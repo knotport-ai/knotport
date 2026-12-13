@@ -13,10 +13,14 @@ import {
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { orchestrationDbFile } from '../orchestration/db/orchestration-db-file'
+import { workerDockSourceOfSession } from '../orchestration/dock/worker-dock-source'
 import type { RuntimeCrewReadModelHost } from '../workspaces/persisted-surfaces/crew-operations'
 import { GatewayShadow, type GatewayShadowReader } from './gateway-shadow'
 import { GatewayShadowWorkerClient } from './gateway-shadow-worker-client'
 import { readGatewayStructuredPrompts } from './gateway-structured-prompts'
+import { GatewayCommandAuthority } from './gateway-command-authority'
+import { createGatewayCommandEffect } from './gateway-command-runtime'
+import { observeGatewayStartedTask } from './gateway-started-task-observation'
 
 export type GatewayShadowRuntime = Pick<KnotportRuntimeService, 'onNotificationDispatched'> & {
   getCrewReadModelHost: () => Pick<
@@ -26,11 +30,33 @@ export type GatewayShadowRuntime = Pick<KnotportRuntimeService, 'onNotificationD
 }
 
 const shadows = new WeakMap<GatewayShadowRuntime, GatewayShadowReader>()
+const authorities = new WeakMap<KnotportRuntimeService, GatewayCommandAuthority>()
+const authorityFactories = new WeakMap<
+  GatewayShadowRuntime,
+  (runtime: KnotportRuntimeService) => GatewayCommandAuthority
+>()
 const REPAIR_INTERVAL_MS = 30_000
 const WAKE_DELAY_MS = 150
 
 export function getGatewayShadow(runtime: GatewayShadowRuntime): GatewayShadowReader | undefined {
   return shadows.get(runtime)
+}
+
+export function getGatewayCommandAuthority(
+  runtime: KnotportRuntimeService
+): GatewayCommandAuthority | undefined {
+  const factory = authorityFactories.get(runtime)
+  if (!factory) {
+    authorities.delete(runtime)
+    return undefined
+  }
+  const existing = authorities.get(runtime)
+  if (existing) {
+    return existing
+  }
+  const authority = factory(runtime)
+  authorities.set(runtime, authority)
+  return authority
 }
 
 function newsId(source: string, ...identity: string[]): string {
@@ -60,17 +86,29 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     }
   }
   const worker = new GatewayShadowWorkerClient(path)
+  const taskFile = orchestrationDbFile(userData)
+  const launchingSessions = new Set<string>()
   const shadow = new GatewayShadow(
     {
       reconcile: (...args) => worker.call('reconcile', ...args),
-      recordInformation: (attention) => worker.call('recordInformation', attention),
+      recordInformation: async ({ origin, ...attention }) => {
+        // The owning task produces its own outcome. A dispatch keeps custody of its bound
+        // session or pane, including the announcement that arrives after it reports completion.
+        if (
+          origin &&
+          ((origin.kind === 'session' && (await worker.call('tracksSession', origin.id))) ||
+            (await worker.call('dispatchAnnouncement', taskFile, origin)))
+        ) {
+          return
+        }
+        await worker.call('recordInformation', attention)
+      },
       snapshot: () => worker.call('snapshot'),
       eventsAfter: (after) => worker.call('eventsAfter', after),
       close: () => worker.close()
     },
     {
-      orchestration: () =>
-        worker.call('orchestration', orchestrationDbFile(userData), botWorkStoreFile(profile)),
+      orchestration: () => worker.call('orchestration', taskFile, botWorkStoreFile(profile)),
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
       structuredPrompts: async () => {
         const host = getStructuredAgentSessionHost()
@@ -83,6 +121,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   let wake: ReturnType<typeof setTimeout> | undefined
   let stopStructured: (() => void) | undefined
   let stopped = false
+  let taskRepair: Promise<void> | undefined
 
   const stop = () => {
     if (stopped) {
@@ -95,6 +134,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       unsubscribe()
     }
     shadows.delete(runtime)
+    authorityFactories.delete(runtime)
     shadow.stop()
   }
   const refresh = async () => {
@@ -104,8 +144,27 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         return
       }
       await shadow.refresh()
+      taskRepair ??= repairTasks().finally(() => {
+        taskRepair = undefined
+      })
+      await taskRepair
     } catch {
       reportFailure()
+    }
+  }
+  const repairTasks = async () => {
+    const host = getStructuredAgentSessionHost()
+    if (!host) {
+      return
+    }
+    for (const entry of await worker.call('runningTasks')) {
+      if (stopped) {
+        return
+      }
+      const outcome = await observeGatewayStartedTask(host, entry).catch(() => undefined)
+      if (outcome && !stopped) {
+        await worker.call('settleTask', entry.sessionId, outcome.status, outcome.at)
+      }
     }
   }
   const schedule = () => {
@@ -123,34 +182,22 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       includePrompts: true,
       emit: (event) => {
         if (event.type === 'completion') {
-          const {
-            scope,
-            sessionId,
-            turnId,
-            outcome,
-            completedAt,
-            journalCursor,
-            awaitingUser,
-            quiet
-          } = event.completion
+          const { scope, sessionId, turnId, outcome, completedAt, awaitingUser, quiet } =
+            event.completion
           if (
             scope.executionHostId === LOCAL_EXECUTION_HOST_ID &&
+            !launchingSessions.has(sessionId) &&
             !awaitingUser &&
             !quiet &&
             (outcome === 'success' || outcome === 'failure')
           ) {
             shadow.recordInformation({
               kind: 'information',
-              id: newsId(
-                'structured-turn',
-                sessionId,
-                turnId,
-                journalCursor?.epoch ?? '',
-                String(journalCursor?.sequence ?? '')
-              ),
+              id: newsId('structured-turn', sessionId, turnId),
               outcome: outcome === 'success' ? 'completed' : 'failed',
               summary: outcome === 'success' ? 'Agent turn completed' : 'Agent turn failed',
-              occurredAt: completedAt
+              occurredAt: completedAt,
+              origin: { kind: 'session', id: workerDockSourceOfSession(sessionId) }
             })
           }
         }
@@ -192,7 +239,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
           id: newsId('terminal-news', event.notificationId),
           outcome: 'completed',
           summary: 'Terminal task completed',
-          occurredAt: event.emittedAt ?? Date.now()
+          occurredAt: event.emittedAt ?? Date.now(),
+          ...(event.paneKey ? { origin: { kind: 'pane', id: event.paneKey } } : {})
         })
         schedule()
       })
@@ -210,6 +258,33 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     armRepair()
     bindStructuredHost()
     shadows.set(runtime, shadow)
+    authorityFactories.set(
+      runtime,
+      (host) =>
+        new GatewayCommandAuthority({
+          claim: (input) => worker.call('claimCommand', input),
+          finish: async (input) => {
+            try {
+              return await worker.call('finishCommand', input)
+            } finally {
+              if (input.startedTask) {
+                launchingSessions.delete(input.startedTask.sessionId)
+              }
+            }
+          },
+          resolution: (id) => worker.call('decisionResolution', id),
+          snapshot: () => shadow.snapshot(),
+          refresh,
+          apply: createGatewayCommandEffect(host, (id, launching) => {
+            if (launching) {
+              launchingSessions.add(id)
+            } else {
+              launchingSessions.delete(id)
+            }
+          }),
+          isServing: () => !stopped && !isHostShuttingDown() && getProfileUserDataPath() === profile
+        })
+    )
     schedule()
   } catch (error) {
     stop()

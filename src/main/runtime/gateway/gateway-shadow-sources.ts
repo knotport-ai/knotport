@@ -1,14 +1,13 @@
-import { access } from 'node:fs/promises'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import type { GatewayAttention } from '../../../shared/gateway/gateway-v1'
 import type { TaskStatus } from '../orchestration/db/orchestration-records'
 import { readHostWorkerApprovals } from '../orchestration/crew/crew-query'
 import { exposeUtcTimestamp } from '../orchestration/db/utc-timestamp'
-import { itemRecordOf } from '../../bots/bot-items-rows'
-import Database from '../../sqlite/sync-database'
 import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayInformation } from './gateway-shadow'
+import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
+import { compactGatewayText } from './gateway-compact-text'
 
 const taskStatuses = {
   pending: 'pending',
@@ -37,22 +36,24 @@ const gateRow = lazyZodSchema(() =>
     task_id: z.string(),
     question: z.string(),
     status: z.enum(['pending', 'resolved', 'timeout']),
+    resolution: z.string().nullable(),
     created_at: z.string(),
     resolved_at: z.string().nullable()
   })
 )
 
 const botWorkRow = lazyZodSchema(() => z.object({ task_id: z.string(), bot_id: z.string() }))
-
-function compactGatewayText(value: string, maxLength: number): string {
-  return sliceAtCodeUnitLimit(
-    value
-      .replaceAll(/\p{Cc}+/gu, ' ')
-      .replaceAll(/\s+/g, ' ')
-      .trim(),
-    maxLength
-  )
-}
+const mailRow = lazyZodSchema(() =>
+  z.object({
+    message_id: z.string(),
+    task_id: z.string(),
+    body: z.string(),
+    status: z.enum(['pending', 'answered', 'closed']),
+    created_at: z.string(),
+    answer_message_id: z.string().nullable(),
+    answer_body: z.string().nullable()
+  })
+)
 
 function time(value: string | null): number | undefined {
   const result = Date.parse(exposeUtcTimestamp(value) ?? '')
@@ -65,22 +66,24 @@ function decision(
   return { kind: 'attention', attention: { kind: 'decision', ...value } }
 }
 
-async function readDatabase<T>(path: string, read: (db: Database) => T): Promise<T | null> {
-  try {
-    await access(path)
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return null
-    }
-    throw error
-  }
-  const db = new Database(path, { readonly: true, fileMustExist: true, timeout: 0 })
-  try {
-    db.exec('BEGIN')
-    return read(db)
-  } finally {
-    db.close()
-  }
+function textResolution(value: string | null) {
+  const text = compactGatewayText(value ?? '', 240)
+  return text ? { answer: { kind: 'text' as const, text } } : undefined
+}
+
+export async function isGatewayDispatchAnnouncement(
+  path: string,
+  origin: NonNullable<GatewayInformation['origin']>
+): Promise<boolean> {
+  return (
+    (await readDatabase(path, (db) => {
+      const sql =
+        origin.kind === 'session'
+          ? 'SELECT 1 FROM dispatch_contexts WHERE assignee_knotport_session_id = ? LIMIT 1'
+          : 'SELECT 1 FROM dispatch_contexts WHERE assignee_pane_key = ? LIMIT 1'
+      return !!db.prepare(sql).get(origin.id)
+    })) ?? false
+  )
 }
 
 export async function readGatewayOrchestration(
@@ -139,7 +142,9 @@ export async function readGatewayOrchestration(
       }
       for (const raw of db
         .prepare(
-          'SELECT id, task_id, question, status, created_at, resolved_at FROM decision_gates'
+          `SELECT g.id, g.task_id, g.question, g.status, g.created_at, g.resolved_at, g.resolution
+            FROM decision_gates g JOIN runs r ON r.id = g.run_id
+            WHERE r.home_database = 'this_database' AND r.legacy = 0`
         )
         .all()) {
         const row = gateRow.parse(raw)
@@ -152,7 +157,35 @@ export async function readGatewayOrchestration(
               row.status === 'pending' ? 'open' : row.status === 'timeout' ? 'expired' : 'resolved',
             summary: compactGatewayText(row.question, 240),
             occurredAt: time(row.created_at) ?? 0,
-            sourceRevision: JSON.stringify([row.status, row.resolved_at])
+            sourceRevision: JSON.stringify([row.status, row.resolved_at]),
+            recordedResolution: textResolution(row.resolution),
+            target: { kind: 'gate', gateId: row.id }
+          })
+        )
+      }
+      for (const raw of db
+        .prepare(`
+        SELECT q.message_id, q.status, q.created_at, q.answer_message_id, q.answer_body, m.body, d.task_id
+        FROM question_threads q
+        JOIN messages m ON m.id = q.message_id AND m.to_handle = 'run:' || q.run_id
+        JOIN runs r ON r.id = q.run_id AND r.home_database = 'this_database' AND r.legacy = 0
+        JOIN dispatch_contexts d ON d.id = q.dispatch_id
+        LEFT JOIN federated_dispatches f ON f.dispatch_id = d.id
+        WHERE f.dispatch_id IS NULL AND m.delivery_contract NOT IN ('legacy_direct', 'audit_only')
+      `)
+        .all()) {
+        const row = mailRow.parse(raw)
+        facts.push(
+          decision({
+            id: `mail-question:${row.message_id}`,
+            taskId: `task:${row.task_id}`,
+            decisionType: 'question',
+            status: row.status === 'pending' ? 'open' : 'resolved',
+            summary: compactGatewayText(row.body, 240),
+            occurredAt: time(row.created_at) ?? 0,
+            sourceRevision: JSON.stringify([row.status, row.answer_message_id]),
+            recordedResolution: textResolution(row.answer_body),
+            target: { kind: 'mail', messageId: row.message_id }
           })
         )
       }
@@ -163,74 +196,38 @@ export async function readGatewayOrchestration(
             id: `worker-approval:${approval.worker.dispatchId}:${approval.approvalId}`,
             taskId: `task:${approval.worker.taskId}`,
             decisionType: 'approval',
-            status: approval.state === 'answered' ? 'resolved' : approval.state,
+            status:
+              approval.outcome?.by === 'terminal-only' ||
+              (approval.state === 'open' && approval.allowedActions.length === 0)
+                ? 'unavailable'
+                : approval.state === 'answered'
+                  ? 'resolved'
+                  : approval.state,
             summary: compactGatewayText(approval.summary.title, 240),
             occurredAt: time(askedAt) ?? 0,
             sourceRevision: JSON.stringify([approval.state, at]),
+            choices: approval.allowedActions.map((action) => ({
+              id: action,
+              label: action === 'allow' ? 'Allow' : 'Deny'
+            })),
+            ...(approval.outcome?.decision
+              ? {
+                  recordedResolution: {
+                    actor: approval.outcome.actor,
+                    answer: { kind: 'choice', choiceId: approval.outcome.decision }
+                  }
+                }
+              : {}),
+            target: {
+              kind: 'worker',
+              dispatchId: approval.worker.dispatchId,
+              promptId: approval.approvalId
+            },
             ...(expiresAt === undefined ? {} : { expiresAt })
           })
         )
       }
       return facts
     })) ?? []
-  )
-}
-
-const itemStatuses = {
-  planned: 'pending',
-  working: 'running',
-  waiting: 'blocked',
-  needs_you: 'blocked',
-  done: 'completed',
-  canceled: 'cancelled'
-} as const
-
-export async function readGatewayBotItems(path: string, now: number): Promise<GatewayFact[]> {
-  return (
-    (await readDatabase(path, (db) =>
-      db
-        .prepare(`SELECT i.*, attention.id AS attention_id, attention.created_at AS attention_at
-          FROM items i
-          LEFT JOIN item_events attention ON attention.id = CASE WHEN i.status = 'needs_you' THEN
-            COALESCE(i.question_event, (
-              SELECT e.id FROM item_events e WHERE e.item_uid = i.uid AND e.kind = 'status'
-                AND json_valid(e.data) AND json_extract(e.data, '$.to') = 'needs_you'
-              ORDER BY e.id DESC LIMIT 1
-            )) END
-          WHERE i.acts_for_accounts IS NULL`)
-        .all()
-        .flatMap((raw) => {
-          const item = itemRecordOf(raw)
-          const id = `bot-item:${item.uid}`
-          const title = compactGatewayText(item.title, 160)
-          const facts: GatewayFact[] = [
-            {
-              kind: 'task',
-              task: {
-                id,
-                title,
-                status: itemStatuses[item.status],
-                botId: item.ownerBotId,
-                createdAt: item.createdAt,
-                ...(item.closedAt === null ? {} : { completedAt: item.closedAt })
-              }
-            }
-          ]
-          if (item.status === 'needs_you') {
-            facts.push(
-              decision({
-                id: `bot-item-attention:${item.uid}:${String(raw.attention_id ?? 'created')}`,
-                taskId: id,
-                decisionType: 'needsYou',
-                status: item.snoozedUntil !== null && item.snoozedUntil > now ? 'snoozed' : 'open',
-                summary: title,
-                occurredAt: Number(raw.attention_at ?? item.createdAt),
-                sourceRevision: String(item.version)
-              })
-            )
-          }
-          return facts
-        })
-    )) ?? []
   )
 }

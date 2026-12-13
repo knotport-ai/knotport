@@ -7,7 +7,9 @@ import type {
 } from '../../../shared/gateway/gateway-v1'
 import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
 
-export type GatewayInformation = Extract<GatewayAttention, { kind: 'information' }>
+export type GatewayInformation = Extract<GatewayAttention, { kind: 'information' }> & {
+  origin?: { kind: 'session' | 'pane'; id: string }
+}
 
 export type GatewayShadowReader = {
   snapshot: () => Promise<GatewaySnapshot>

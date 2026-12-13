@@ -44,6 +44,8 @@ export type AgentSessionPromptRequest = {
   optionId?: string
   answers?: AgentSessionQuestionAnswer[]
   feedback?: string
+  /** Local authority guard. A new gateway command cannot claim a prior person's answer. */
+  beforeCommit?: () => void
 }
 
 function invalid(
@@ -133,6 +135,9 @@ export async function performPrompt(
 ): Promise<TurnOutcome<AgentSessionPromptResult>> {
   const validated = await validatePendingPrompt(ctx, input)
   if (!validated.ok) {
+    if (input.beforeCommit) {
+      return validated
+    }
     // A retry after a lost reply has a new operation ID; resolved prompt state proves acceptance.
     const held = await resolvedWithSameChoice(ctx, input)
     return held ? { ok: true, value: held } : validated
@@ -200,6 +205,8 @@ export async function performPrompt(
       response,
       fence: ctx.fence,
       commit: async () => {
+        const turnScope = await readContextStructuredAgentSessionTurnScope(ctx)
+        input.beforeCommit?.()
         committed.item = await ctx.journal.mutatePrompt(
           {
             itemId: input.itemId,
@@ -208,7 +215,7 @@ export async function performPrompt(
             resolution,
             options: {
               fence: ctx.fence,
-              turnScope: await readContextStructuredAgentSessionTurnScope(ctx)
+              turnScope
             }
           },
           // Commit answer identity before telling the provider.

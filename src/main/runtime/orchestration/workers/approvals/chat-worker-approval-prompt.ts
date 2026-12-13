@@ -81,6 +81,7 @@ export async function answerChatWorkerApproval(input: {
   decision: WorkerApprovalDecision
   /** An agent answers for the coordinator: the agent's person-only prompts stay with the person. */
   byAgent?: boolean
+  beforeEffect?: () => void
   readPrompt?: ChatWorkerPromptReader
 }): Promise<ChatWorkerApprovalAnswer> {
   const { sessionId, approvalId, decision } = input
@@ -126,6 +127,7 @@ export async function answerChatWorkerApproval(input: {
   const { resolution } = prompt.body
   // A retry of this Dispatch's own answer: the same receipt, and no second effect.
   if (
+    !input.beforeEffect &&
     resolution.state === 'resolved' &&
     resolution.resolvedBy === callerKey &&
     resolution.selectedOptionId === option.id
@@ -152,6 +154,7 @@ export async function answerChatWorkerApproval(input: {
         })
       },
       kind: 'approval',
+      beforeCommit: input.beforeEffect,
       ...fields
     }
   )

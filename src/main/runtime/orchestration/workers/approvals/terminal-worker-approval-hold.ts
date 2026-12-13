@@ -11,6 +11,7 @@ import {
 } from '../turn-stops/worker-turn-stop-report'
 import {
   closedApproval,
+  type WorkerApprovalDecision,
   type WorkerApprovalOutcome,
   type WorkerApprovalPayload
 } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
@@ -114,6 +115,14 @@ export function droppedAllowRefusal(
     code: 'approval_requires_person',
     message: `Claude lets only a person approve ${input.approvalId}, in the worker's terminal, so it stays with the user.`
   }
+}
+
+export type TerminalWorkerApprovalResponse = {
+  dispatchId: string
+  approvalId: string
+  decision: WorkerApprovalDecision
+  message: string
+  beforeEffect?: () => void
 }
 
 export type TerminalWorkerApprovalAnswer =

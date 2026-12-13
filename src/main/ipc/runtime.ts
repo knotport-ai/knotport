@@ -149,6 +149,25 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       if (event.senderFrame !== event.sender.mainFrame) {
         throw new Error('Runtime RPC call must originate from the current main frame')
       }
+      if (
+        process.env.KNOTPORT_GATEWAY_SHADOW === '1' &&
+        args.method === 'orchestration.approvalAnswer'
+      ) {
+        const frame = event.senderFrame
+        const { routeDesktopWorkerApproval } =
+          await import('../runtime/gateway/gateway-desktop-worker-approval')
+        const response = await routeDesktopWorkerApproval(
+          runtime,
+          args.params,
+          () => !event.sender.isDestroyed() && frame === event.sender.mainFrame
+        )
+        if (response) {
+          return response
+        }
+        if (event.sender.isDestroyed() || frame !== event.sender.mainFrame) {
+          throw new Error('Runtime RPC sender changed before approval admission')
+        }
+      }
       return dispatcher.dispatch(
         {
           id: 'desktop-ipc',

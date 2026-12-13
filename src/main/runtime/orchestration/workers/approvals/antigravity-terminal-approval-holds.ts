@@ -10,16 +10,14 @@ import {
   type AntigravityPermissionPrompt
 } from '../../../terminal/wait/antigravity-permission-prompt'
 import { reportWorkerApprovalClosed } from '../turn-stops/worker-turn-stop-report'
-import type {
-  WorkerApprovalDecision,
-  WorkerApprovalPayload
-} from '../../../../../shared/orchestration/approvals/worker-approval-payload'
+import type { WorkerApprovalPayload } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
 import type { RuntimeTerminalRowMetadata } from '../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import { firstWithin } from './first-within'
 import type {
   TerminalWorkerApprovalAnswer,
   TerminalWorkerApprovalCloseHow,
-  TerminalWorkerApprovalHoldsDeps
+  TerminalWorkerApprovalHoldsDeps,
+  TerminalWorkerApprovalResponse
 } from './terminal-worker-approval-hold'
 import { TERMINAL_APPROVAL_ID_PREFIX } from './worker-approval-report'
 import { antigravityApprovalPayload as holdPayload } from './worker-approval'
@@ -159,12 +157,7 @@ export class AntigravityTerminalApprovalHolds {
     return holdPayload(hold)
   }
 
-  async answer(input: {
-    dispatchId: string
-    approvalId: string
-    decision: WorkerApprovalDecision
-    message: string
-  }): Promise<TerminalWorkerApprovalAnswer> {
+  async answer(input: TerminalWorkerApprovalResponse): Promise<TerminalWorkerApprovalAnswer> {
     const { dispatchId, approvalId, decision } = input
     const notOpen: TerminalWorkerApprovalAnswer = {
       ok: false,
@@ -201,12 +194,17 @@ export class AntigravityTerminalApprovalHolds {
       this.closeFromScreen(hold, before.lines)
       return notOpen
     }
+    input.beforeEffect?.()
     hold.state = 'answering'
     hold.timer?.cancel()
     hold.timer = null
-    const shown = (): boolean =>
-      this.stillBound(hold) &&
-      matchesHoldPrompt(hold, this.readScreen(hold.paneKey))?.[decision]?.key === option.key
+    const shown = (): boolean => {
+      input.beforeEffect?.()
+      return (
+        this.stillBound(hold) &&
+        matchesHoldPrompt(hold, this.readScreen(hold.paneKey))?.[decision]?.key === option.key
+      )
+    }
     const written = await this.deps.sendKey(hold.handle, option.key, shown).catch(() => false)
     const left = written
       ? await firstWithin(this.deps.setTimer, () => {

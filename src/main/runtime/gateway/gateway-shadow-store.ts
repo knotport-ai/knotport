@@ -6,6 +6,7 @@ import {
   GatewayCursorSchema,
   GatewayEventSchema,
   GatewayRecordSchema,
+  GatewayTaskSchema,
   type GatewayAttention,
   type GatewayChange,
   type GatewayCursor,
@@ -14,6 +15,13 @@ import {
   type GatewayTask
 } from '../../../shared/gateway/gateway-v1'
 import Database from '../../sqlite/sync-database'
+import { gatewayShadowSchema } from './gateway-shadow-schema'
+import {
+  GatewayCommandLedger,
+  type GatewayCommandClaim,
+  type GatewayCommandFinish,
+  type GatewayStartedTask
+} from './gateway-command-ledger'
 
 export type GatewayFact =
   | { kind: 'task'; task: GatewayTask }
@@ -21,36 +29,13 @@ export type GatewayFact =
 
 export type GatewayShadowScope = 'orchestration' | 'botItems' | 'structuredPrompts'
 
-const schema = `
-  CREATE TABLE IF NOT EXISTS gateway_meta (
-    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-    gateway_id TEXT NOT NULL,
-    sequence INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS gateway_projection (
-    scope TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    id TEXT NOT NULL,
-    record TEXT NOT NULL,
-    PRIMARY KEY (scope, kind, id)
-  );
-  CREATE TABLE IF NOT EXISTS gateway_events (
-    sequence INTEGER PRIMARY KEY,
-    event_id TEXT NOT NULL UNIQUE,
-    change TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS gateway_occurrences (
-    id TEXT PRIMARY KEY,
-    event_id TEXT NOT NULL UNIQUE
-  );
-`
-
 function factKey(fact: GatewayFact): string {
   return JSON.stringify([fact.kind, fact.kind === 'task' ? fact.task.id : fact.attention.id])
 }
 
 export class GatewayShadowStore {
   private readonly db: Database
+  private readonly commands: GatewayCommandLedger
   readonly sourceGatewayId: string
 
   constructor(
@@ -63,7 +48,8 @@ export class GatewayShadowStore {
     this.db = new Database(path, { timeout: 0 })
     try {
       this.db.exec('PRAGMA synchronous = FULL')
-      this.db.exec(schema)
+      this.db.exec(gatewayShadowSchema)
+      this.commands = new GatewayCommandLedger(this.db)
       this.db
         .prepare('INSERT OR IGNORE INTO gateway_meta (singleton, gateway_id) VALUES (1, ?)')
         .run(randomUUID())
@@ -78,6 +64,75 @@ export class GatewayShadowStore {
 
   close(): void {
     this.db.close()
+  }
+
+  claimCommand(input: GatewayCommandClaim) {
+    return this.transaction('BEGIN IMMEDIATE', () => this.commands.claim(input))
+  }
+
+  finishCommand(input: GatewayCommandFinish) {
+    return this.transaction('BEGIN IMMEDIATE', () => {
+      const receipt = this.commands.finish(input, (change, id) =>
+        this.append(this.head() + 1, change, id)
+      )
+      if (receipt.status === 'applied' && input.startedTask) {
+        const { sessionId, clientMessageId, fingerprint, task } = input.startedTask
+        this.db
+          .prepare(`INSERT INTO gateway_started_tasks (session_id, client_message_id, fingerprint, task)
+          VALUES (?, ?, ?, ?)`)
+          .run(sessionId, clientMessageId, fingerprint, JSON.stringify(task))
+        this.put('startedTask', { kind: 'task', task })
+      }
+      return receipt
+    })
+  }
+
+  decisionResolution(id: string) {
+    return this.commands.resolution(id)
+  }
+
+  tracksSession(id: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM gateway_started_tasks WHERE session_id = ?').get(id)
+  }
+
+  runningTasks(): GatewayStartedTask[] {
+    return this.db
+      .prepare(`SELECT * FROM gateway_started_tasks WHERE settled = 0
+      ORDER BY rowid`)
+      .all()
+      .map((row) => ({
+        sessionId: String(row.session_id),
+        clientMessageId: String(row.client_message_id),
+        fingerprint: String(row.fingerprint),
+        task: GatewayTaskSchema.parse(JSON.parse(String(row.task)))
+      }))
+  }
+
+  settleTask(sessionId: string, status: 'completed' | 'failed' | 'cancelled', at: number): void {
+    this.transaction('BEGIN IMMEDIATE', () => {
+      const row = this.db
+        .prepare(`UPDATE gateway_started_tasks SET settled = 1
+        WHERE session_id = ? AND settled = 0 RETURNING task`)
+        .get(sessionId)
+      if (!row) {
+        return
+      }
+      const task = GatewayTaskSchema.parse(JSON.parse(String(row.task)))
+      this.put('startedTask', { kind: 'task', task: { ...task, status, completedAt: at } })
+      if (status !== 'cancelled') {
+        this.put('startedTask', {
+          kind: 'attention',
+          attention: {
+            kind: 'information',
+            id: `started-task-outcome:${sessionId}`,
+            taskId: task.id,
+            outcome: status,
+            summary: status === 'completed' ? 'Task completed' : 'Task failed',
+            occurredAt: at
+          }
+        })
+      }
+    })
   }
 
   // Reconcile only a complete read of a source. A failed source read never deletes its records.
@@ -177,7 +232,7 @@ export class GatewayShadowStore {
     })
   }
 
-  private put(scope: GatewayShadowScope | 'news', fact: GatewayFact): void {
+  private put(scope: GatewayShadowScope | 'news' | 'startedTask', fact: GatewayFact): void {
     const id = fact.kind === 'task' ? fact.task.id : fact.attention.id
     const sequence = this.head() + 1
     const eventId = randomUUID()
@@ -207,7 +262,7 @@ export class GatewayShadowStore {
     this.append(this.head() + 1, { type: 'remove', kind, id })
   }
 
-  private append(sequence: number, change: GatewayChange, eventId = randomUUID()): void {
+  private append(sequence: number, change: GatewayChange, eventId: string = randomUUID()): void {
     this.db
       .prepare('INSERT INTO gateway_events (sequence, event_id, change) VALUES (?, ?, ?)')
       .run(sequence, eventId, JSON.stringify(change))
