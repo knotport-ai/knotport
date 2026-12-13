@@ -8,6 +8,7 @@ import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/ru
 import '../../hosts/capabilities/local-runtime-capabilities'
 import '../../rpc/subscriptions/runtime-rpc-subscribe'
 import { STRUCTURED_AGENT_SESSION_METHOD_TIMEOUT_MS } from './structured-agent-session-request-timeouts'
+import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 export async function callStructuredAgentSession<TResult>(
@@ -18,6 +19,7 @@ export async function callStructuredAgentSession<TResult>(
   options: {
     skipCompatibilityCheck?: true
     beforeSend?: () => void
+    paramsForStatus?: (status: RuntimeStatus | null) => unknown
     /** Cancels a paired host's work; a local call only stops waiting unless abortableLocal is set. */
     signal?: AbortSignal
     abortableLocal?: boolean

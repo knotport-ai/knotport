@@ -4,7 +4,10 @@ import { projectAgentLaunchProfile } from '../choices/agent-launch-profile'
 import { agentPickerPanelArguments } from './agent-launch-picker-arguments'
 import { TEXT_ACTION_DEFAULT_MODEL } from './agent-launch-picker-text-action'
 import { agentPickerArgumentsText } from './agent-launch-picker-authority'
-import { agentPickerEffectiveChoices } from './agent-launch-picker-effective-choices'
+import {
+  agentPickerChatEffortAllowed,
+  agentPickerEffectiveChoices
+} from './agent-launch-picker-effective-choices'
 import type { AgentPickerDraft, AgentPickerEntry } from './agent-launch-picker'
 import type { AgentChoicePatch } from '../choices/agent-launch-choices'
 import { agentPickerModels, withComposedParts } from './agent-launch-picker-catalog'
@@ -145,6 +148,20 @@ export function applyAgentPickerEdit(
   draft: AgentPickerDraft,
   edit: AgentPickerEdit
 ): AgentPickerDraft {
+  if (
+    edit.kind === 'choice' &&
+    edit.patch.options?.effort &&
+    edit.patch.options.effort !== TEXT_ACTION_DEFAULT_MODEL &&
+    !agentPickerChatEffortAllowed(
+      entry,
+      draft.surface,
+      edit.patch.model ?? agentPickerEffectiveChoices(entry, draft).model,
+      edit.patch.options.effort
+    )
+  ) {
+    const { effort: _unsupported, ...options } = edit.patch.options
+    edit = { ...edit, patch: { ...edit.patch, options } }
+  }
   if (entry.textGeneration && edit.kind === 'choice') {
     const choices = { ...draft.choices, options: { ...draft.choices.options } }
     const changed = new Set(draft.textChanges)

@@ -8,9 +8,12 @@ import {
   recordAgentModelCatalogProbeFailure,
   createAgentModelCatalogSuccessWriter,
   retireAgentModelCatalogObservations,
-  agentModelCatalogLaunchAgents,
-  agentModelCatalogEntryIsStale
+  agentModelCatalogLaunchAgents
 } from './agent-model-catalog-entry-lifetime'
+import {
+  agentModelCatalogEntryIsStale,
+  agentModelCatalogProbeDue
+} from './agent-model-catalog-freshness'
 import {
   AGENT_MODEL_CATALOG_PERSISTENCE_TTL_MS,
   hydratePersistedAgentModelCatalogEntries
@@ -143,11 +146,6 @@ export class AgentModelCatalogStore {
   /** Whether any account's catalog of `agent` is saved here. */
   hasEntryForAgent(agent: string): boolean {
     return [...this.entries.values()].some((entry) => entry.agent === agent)
-  }
-
-  /** Live saves must not delay account-level discovery. */
-  isStale(entry: AgentModelCatalogEntry): boolean {
-    return agentModelCatalogEntryIsStale(entry, this.dueEntries.has(entry.fingerprint), this.now())
   }
 
   failureDetail = (fingerprint: string): string | null => this.failures.detail(fingerprint)
@@ -301,13 +299,11 @@ export class AgentModelCatalogStore {
     return this.refreshes.has(fingerprint)
   }
 
-  clearPartialAttempts(): void {
-    this.partialAttempts.clear()
-  }
+  clearPartialAttempts = (): void => this.partialAttempts.clear()
 
   verified(entry: AgentModelCatalogEntry): boolean {
     return (
-      !this.isStale(entry) &&
+      !agentModelCatalogEntryIsStale(entry, this.dueEntries.has(entry.fingerprint), this.now()) &&
       !entry.unavailable &&
       (!independentAgentModelCatalog(entry.agent) || entry.discovered?.complete === true) &&
       !this.hasActiveFailure(entry.fingerprint) &&
@@ -324,22 +320,22 @@ export class AgentModelCatalogStore {
   }
 
   shouldRefresh(fingerprint: string): boolean {
-    if (this.isListing(fingerprint) || this.hasActiveFailure(fingerprint)) {
-      return false
-    }
-    const entry = this.entries.get(fingerprint)
-    return !this.partialAttempts.has(fingerprint) && (!entry || this.isStale(entry))
-  }
-
-  /** Only probes can refresh expired unavailability, even beside a fresh live catalog. */
-  heldReasonDue(fingerprint: string): boolean {
-    return this.failures.unavailableDue(fingerprint)
+    return (
+      !this.isListing(fingerprint) &&
+      !this.hasActiveFailure(fingerprint) &&
+      agentModelCatalogProbeDue(
+        this.entries.get(fingerprint),
+        this.now(),
+        this.dueEntries.has(fingerprint),
+        this.partialAttempts.get(fingerprint)?.at
+      )
+    )
   }
 
   probeDue(fingerprint: string): boolean {
     return (
       this.shouldRefresh(fingerprint) ||
-      (!this.isListing(fingerprint) && this.heldReasonDue(fingerprint))
+      (!this.isListing(fingerprint) && this.failures.unavailableDue(fingerprint))
     )
   }
 

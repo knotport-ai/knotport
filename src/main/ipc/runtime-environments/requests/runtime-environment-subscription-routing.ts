@@ -1,3 +1,4 @@
+import { AGENT_SESSION_MODEL_CATALOG_COMPLETION_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { throwIfSignalAborted } from '../../../../shared/concurrency/abort-signal-reason'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
 import { getPreferredPairedRuntimeConnection } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -10,6 +11,7 @@ import {
 } from '../managed-knotportd/runtime-environment-managed-tunnel'
 import { recordRuntimeEnvironmentUsage } from '../../../../shared/remote-runtime/host-store/runtime-environment-usage-record'
 import type * as Rpc from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { subscribeRuntimePinnedUnary } from '../../../../shared/remote-runtime/requests/remote-runtime-pinned-unary'
 import { subscribeRemoteRuntimeTransport } from '../../../../shared/remote-runtime/requests/remote-runtime-subscription-transport'
 import type { RemoteRuntimeTransportSubscription } from '../../../../shared/remote-runtime/requests/remote-runtime-subscription-contract'
 import { withRuntimeUnreachableHint } from './runtime-environment-unreachable-hint'
@@ -54,7 +56,8 @@ export async function subscribeRuntimeEnvironment(
   signal?: AbortSignal,
   preparation?: ManagedRuntimeCallPreparation,
   /** Relays the stream to the paired machine's own WSL host (relayed-wsl-host-calls.ts). */
-  executionHost?: `runtime:${string}`
+  executionHost?: `runtime:${string}`,
+  expectedUnaryRuntimeId?: string
 ): Promise<RemoteRuntimeTransportSubscription> {
   const environment = await resolveManagedRuntimeEnvironment(
     userDataPath,
@@ -179,6 +182,27 @@ export async function subscribeRuntimeEnvironment(
           signal
         })
       }
+      // Browser streams count as use. Other passive traffic leaves the control socket idle.
+      const clientCapabilities =
+        HOLDING_STREAMS.has(method) && !preparation?.background
+          ? ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES
+          : desktopRuntimeClientCapabilities(environment.id)
+      if (expectedUnaryRuntimeId) {
+        return await subscribeRuntimePinnedUnary(
+          pairedConnection,
+          method,
+          params,
+          effectiveTimeoutMs,
+          callbacksWithMarkUsed,
+          {
+            signal,
+            clientCapabilities,
+            idlePassive: preparation?.background,
+            expectedUnaryRuntimeId,
+            requiredUnaryCapability: AGENT_SESSION_MODEL_CATALOG_COMPLETION_RUNTIME_CAPABILITY
+          }
+        )
+      }
       return await subscribeRemoteRuntimeTransport(
         pairedConnection,
         method,
@@ -186,11 +210,7 @@ export async function subscribeRuntimeEnvironment(
         effectiveTimeoutMs,
         callbacksWithMarkUsed,
         {
-          // Passive like the control socket, except browser streams: no idle probe sees a page.
-          clientCapabilities:
-            HOLDING_STREAMS.has(method) && !preparation?.background
-              ? ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES
-              : desktopRuntimeClientCapabilities(environment.id),
+          clientCapabilities,
           idlePassive: preparation?.background,
           signal
         }

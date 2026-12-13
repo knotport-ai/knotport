@@ -78,7 +78,7 @@ export function discoveredModel(
   const effort = effortOption(model, agent)
   const serviceTier = model.serviceTiers?.length ? serviceTierOption(model.serviceTiers) : null
   return {
-    ...(usesModelSpecificAcpEfforts(agent) && model.effortsKnown === false
+    ...((agent === 'codex' || usesModelSpecificAcpEfforts(agent)) && model.effortsKnown === false
       ? { effortsKnown: false as const }
       : {}),
     ...(model.declaredDefaultEffort !== undefined

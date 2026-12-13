@@ -29,7 +29,13 @@ export function captureAgentModelCatalogRead(
   const original = { ...params, records: undefined, operation: undefined }
   const identity = agentModelCatalogRequestKey(deps, original)
   const controller = new AbortController()
-  const signal = AbortSignal.any([lifetime, controller.signal])
+  const signal = AbortSignal.any([
+    lifetime,
+    controller.signal,
+    ...(params.transportSignal
+      ? [params.transportSignal, deps.store.retirements.signal(params.agent)]
+      : [])
+  ])
   return {
     deadline,
     retirement,

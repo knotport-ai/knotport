@@ -1,3 +1,4 @@
+import { readCodexSubmissionChoice } from './protocol/agent-session-execution-options'
 import type { AgentSessionExecutionOptions } from './protocol/agent-session-execution-options'
 import { decodeStructuredAgentSessionOptionValue } from './selection/structured-agent-session-option-codec'
 import {
@@ -108,8 +109,9 @@ export function structuredMessageSteeringOptionsDiffer(
     return false
   }
   const active = input.compiler.activeInput
+  const sealed = readCodexSubmissionChoice(options)
   const next = codexMessageInputOptions(
-    options ?? input.compiler.defaults,
+    sealed ? { ...options, effort: sealed.effort } : (options ?? input.compiler.defaults),
     active,
     input.compiler.active
   )

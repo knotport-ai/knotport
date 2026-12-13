@@ -6,7 +6,27 @@ import {
   reconcileAgentChoiceArgsDetailed
 } from '../choices/agent-choice-reconciliation'
 import { resolveAgentChoiceLayers } from '../choices/agent-choice-layers'
-import type { AgentPickerDraft, AgentPickerEntry } from './agent-launch-picker'
+import type { AgentPickerDraft, AgentPickerEntry, AgentPickerSurface } from './agent-launch-picker'
+import { codexModelAllowsEffort } from '../../agent-session/options/model-catalog/codex-model-effort'
+import { listedModelDescribing } from '../../agent-session/options/model-catalog/structured-agent-session-listed-model'
+
+export function agentPickerChatEffortAllowed(
+  entry: AgentPickerEntry,
+  surface: AgentPickerSurface,
+  model: string | undefined,
+  effort: string | undefined
+): boolean {
+  const { catalog } = entry
+  return (
+    entry.agent !== 'codex' ||
+    surface !== 'chat' ||
+    entry.textGeneration !== undefined ||
+    catalog.origin === 'unknown' ||
+    catalog.verified !== true ||
+    !model ||
+    codexModelAllowsEffort(listedModelDescribing(catalog.models, undefined, model), effort)
+  )
+}
 
 export function agentPickerEffectiveChoices(
   entry: AgentPickerEntry,
@@ -55,6 +75,12 @@ export function agentPickerEffectiveChoices(
     if (resolved.options) {
       delete resolved.options[key]
     }
+  }
+  if (
+    resolved.options &&
+    !agentPickerChatEffortAllowed(entry, draft.surface, resolved.model, resolved.options.effort)
+  ) {
+    delete resolved.options.effort
   }
   return resolved
 }

@@ -1,3 +1,4 @@
+import { writeAgentSessionRecordRows } from './agent-session-effort-recovery-storage'
 import {
   agentSessionConversationView,
   sanitizeAgentSessionRecordDisplayText
@@ -293,15 +294,7 @@ export function writeAgentSessionStoreRows(
   db: Database.Database,
   writes: AgentSessionStoreRowWrites
 ): void {
-  const upsertRecord = db.prepare(
-    'INSERT INTO agent_session_records (session_id, record_json) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET record_json = excluded.record_json'
-  )
-  for (const [sessionId, json] of writes.records.upsert) {
-    upsertRecord.run(sessionId, json)
-  }
-  for (const sessionId of writes.records.remove) {
-    db.prepare('DELETE FROM agent_session_records WHERE session_id = ?').run(sessionId)
-  }
+  writeAgentSessionRecordRows(db, writes.records)
   const upsertOperation = db.prepare(
     'INSERT INTO agent_session_operations (operation_key, row_json) VALUES (?, ?) ON CONFLICT(operation_key) DO UPDATE SET row_json = excluded.row_json'
   )

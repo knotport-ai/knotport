@@ -62,7 +62,14 @@ export function sanitizeAgentSessionRecordDisplayText<
 }
 
 export function agentSessionConversationView(record: ConversationFacts) {
-  const { lease, acquiredAccount: _acquiredAccount, ...conversation } = record
+  const {
+    lease,
+    acquiredAccount: _acquiredAccount,
+    codexEffortChoices: _effortChoices,
+    codexEffortRecovery: _effortRecovery,
+    codexEffortAccountSequence: _effortAccountSequence,
+    ...conversation
+  } = record
   const sanitizedConversation = sanitizeAgentSessionRecordDisplayText(conversation)
   const {
     claimStatus,

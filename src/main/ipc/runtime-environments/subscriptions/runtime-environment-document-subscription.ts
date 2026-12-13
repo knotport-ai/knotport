@@ -185,7 +185,15 @@ export async function subscribeRuntimeEnvironmentForDocument(
         () => transportIsCurrent() && !setupController.signal.aborted,
         setupController.signal,
         args.background || args.wake ? { background: args.background, wake: args.wake } : undefined,
-        relayed ? relayedWslExecutionHost(relayed) : undefined
+        relayed ? relayedWslExecutionHost(relayed) : undefined,
+        !relayed &&
+          args.method === 'agentSession.modelCatalog' &&
+          typeof args.params === 'object' &&
+          args.params !== null &&
+          'waitForCompletion' in args.params &&
+          args.params.waitForCompletion === true
+          ? (args.expectedEnvironmentRuntimeId ?? undefined)
+          : undefined
       )
     } catch (error) {
       if (pendingSubscriptions.get(subscriptionId) === pending) {

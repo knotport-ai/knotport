@@ -118,8 +118,10 @@ export function createAgentModelCatalogService(
     async read(params) {
       const waits = !params.savedOnly && params.waitForListing
       const deadline = params.deadline ?? Date.now() + AGENT_MODEL_CATALOG_PICKER_WAIT_MS
-      if (waits) {
-        const operation = params.operation ?? captureRead({ ...params, deadline })
+      const operation = waits
+        ? (params.operation ?? captureRead({ ...params, deadline }))
+        : undefined
+      if (operation) {
         await waitForAgentModelCatalogRead({
           params,
           reader: { deadline, signal: operation.signal },
@@ -127,6 +129,9 @@ export function createAgentModelCatalogService(
           refresh: () => lookup.request(params, operation),
           binding: () => bindings.get(requestKey(params))
         })
+      }
+      if (params.waitForCompletion && !operation?.current({ ignoreDeadline: true })) {
+        return { origin: 'unknown' }
       }
       const expired = waits && Date.now() >= deadline
       // Expiry ends the wait, but a still-current scope can describe the listing left behind.
@@ -144,11 +149,14 @@ export function createAgentModelCatalogService(
             result,
             () => memoryBinding({ agent: params.agent })?.base
           )
-      if (!expired || !answer.listingInProgress) {
+      if (!answer.listingInProgress) {
         return answer
       }
-      // Expiring a reader cannot settle the listing, including for clients predating waitExpired.
-      return { ...answer, waitExpired: true }
+      return {
+        ...answer,
+        ...(expired ? { waitExpired: true } : {}),
+        ...(params.waitForCompletion ? { completionWaitEnded: true } : {})
+      }
     },
     recordLiveListing: live.recordLiveListing,
     async prewarm() {

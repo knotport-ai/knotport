@@ -9,6 +9,7 @@ export const WARM_AGENT_PICKER_CATALOG_TTL_MS = 5 * 60 * 1000
 export type WarmAgentPickerCatalogScope = {
   exact: string
   host?: string
+  keepStale?: boolean
 }
 
 type WarmCatalogEntry = {
@@ -17,6 +18,23 @@ type WarmCatalogEntry = {
 }
 
 type ListedWarmCatalog = Exclude<AgentSessionModelCatalogResult, { origin: 'unknown' }>
+
+export function isVerifiedCodexPickerCatalog(entry: AgentPickerEntry): boolean {
+  return (
+    entry.agent === 'codex' && entry.catalog.origin !== 'unknown' && entry.catalog.verified === true
+  )
+}
+
+export function keepVerifiedCodexPickerCatalog(
+  previous: AgentPickerEntry,
+  next: AgentSessionModelCatalogResult
+): boolean {
+  return (
+    isVerifiedCodexPickerCatalog(previous) &&
+    !next.unavailable &&
+    (next.origin === 'unknown' || next.listingInProgress === true || !next.verified)
+  )
+}
 
 const warmCatalogs = new Map<string, WarmCatalogEntry>()
 
@@ -29,13 +47,18 @@ function isCacheableCatalog(catalog: AgentSessionModelCatalogResult): catalog is
   )
 }
 
-function readKey(key: string, now: number): AgentSessionModelCatalogResult | undefined {
+function readKey(
+  key: string,
+  now: number,
+  keepStale?: boolean
+): AgentSessionModelCatalogResult | undefined {
   const entry = warmCatalogs.get(key)
   if (!entry) {
     return undefined
   }
   const age = now - entry.storedAt
-  if (age < 0 || age >= WARM_AGENT_PICKER_CATALOG_TTL_MS) {
+  const verified = entry.catalog.origin !== 'unknown' && entry.catalog.verified === true
+  if (age < 0 || (age >= WARM_AGENT_PICKER_CATALOG_TTL_MS && !(keepStale && verified))) {
     warmCatalogs.delete(key)
     return undefined
   }
@@ -63,7 +86,10 @@ export function readWarmAgentPickerCatalog(
   if (!scope) {
     return undefined
   }
-  return readKey(scope.exact, now) ?? (scope.host ? readKey(scope.host, now) : undefined)
+  return (
+    readKey(scope.exact, now, scope.keepStale) ??
+    (scope.host ? readKey(scope.host, now, scope.keepStale) : undefined)
+  )
 }
 
 export function writeWarmAgentPickerCatalog(

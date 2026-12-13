@@ -1,8 +1,10 @@
+import { validateCodexEffortChoices } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import type {
-  AgentSessionAccountHome,
-  AgentSessionLaunchedAccount
+import {
+  agentSessionAccountHomesEqual,
+  type AgentSessionAccountHome,
+  type AgentSessionLaunchedAccount
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import {
   withAcquiredAgentSessionAccount,
@@ -16,10 +18,19 @@ export function withMovedAccountHome<T extends AgentSessionRecord>(
   proved: T,
   record: AgentSessionRecord,
   moved: AgentSessionAccountHome | undefined
-): T {
-  return moved && record.providerHandleChain.length === 0
-    ? { ...proved, accountHome: moved }
-    : proved
+) {
+  if (!moved || record.providerHandleChain.length > 0) {
+    return proved
+  }
+  const accountChanged =
+    proved.provider === 'codex' && !agentSessionAccountHomesEqual(proved.accountHome, moved)
+  return validateCodexEffortChoices({
+    ...proved,
+    accountHome: moved,
+    ...(accountChanged
+      ? { codexEffortAccountSequence: (proved.codexEffortAccountSequence ?? 0) + 1 }
+      : {})
+  })
 }
 
 /** Where the runtime at `fence` launched, when its provider reports a home or a saved account.
@@ -84,6 +95,8 @@ export function createAgentSessionOwnerProof(
       // A runtime that reports no account leaves no stale claim about where this fence ran.
       const launchedAccount = launchedAgentSessionAccount(record, args)
       const launched = launchedAccount ? { ...proved, launchedAccount } : proved
-      return withMovedAccountHome(launched, record, args.movedAccountHome)
+      return validateCodexEffortChoices(
+        withMovedAccountHome(launched, record, args.movedAccountHome)
+      )
     })
 }
