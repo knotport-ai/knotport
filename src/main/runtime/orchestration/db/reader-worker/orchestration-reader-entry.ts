@@ -1,7 +1,8 @@
 // The orchestration reader thread: read-only queries over the orchestration database, off the runtime's
 // thread. One request at a time (the client serializes them); each read's snapshot begins when it
 // arrives, so it sees every commit main finished before sending it.
-import { parentPort } from 'node:worker_threads'
+import { parentPort, workerData } from 'node:worker_threads'
+import { GATEWAY_SHADOW_WORKER_MODE } from '../../../gateway/gateway-shadow-worker-protocol'
 import Database from '../../../../sqlite/sync-database'
 import { SqliteIdleShrinkTimer } from '../../../../sqlite/row-cache/sqlite-idle-shrink-timer'
 import { installWorkerSendLedger } from '../../../../worker-threads/worker-send-ledger'
@@ -21,8 +22,6 @@ import type {
   OrchestrationReaderRequest,
   OrchestrationReaderResponse
 } from './orchestration-reader-protocol'
-
-installWorkerSendLedger('knotport-orchestration-reader')
 
 // Main's own lock wait; a longer one is the client's timeout to report.
 const BUSY_TIMEOUT_MS = 5000
@@ -106,7 +105,22 @@ export function closeOrchestrationReader(): void {
 }
 
 const port = parentPort
-if (port) {
+const options: unknown = workerData
+if (
+  port &&
+  options &&
+  typeof options === 'object' &&
+  'mode' in options &&
+  options.mode === GATEWAY_SHADOW_WORKER_MODE &&
+  'path' in options &&
+  typeof options.path === 'string'
+) {
+  const path = options.path
+  void import('../../../gateway/gateway-shadow-worker').then(({ installGatewayShadowWorker }) =>
+    installGatewayShadowWorker(port, path)
+  )
+} else if (port) {
+  installWorkerSendLedger('knotport-orchestration-reader')
   port.on('message', (request: OrchestrationReaderRequest) => {
     idleShrink.clear()
     port.postMessage(handleOrchestrationRead(request))

@@ -1,0 +1,150 @@
+import { setTimeout as wait } from 'node:timers/promises'
+import type {
+  GatewayAttention,
+  GatewayCursor,
+  GatewayEventFrame,
+  GatewaySnapshot
+} from '../../../shared/gateway/gateway-v1'
+import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
+
+export type GatewayInformation = Extract<GatewayAttention, { kind: 'information' }>
+
+export type GatewayShadowReader = {
+  snapshot: () => Promise<GatewaySnapshot>
+  events: (after: GatewayCursor, signal?: AbortSignal) => AsyncIterable<GatewayEventFrame>
+}
+
+type Awaitable<T> = T | Promise<T>
+
+type GatewayShadowPersistence = {
+  reconcile: (scope: GatewayShadowScope, facts: readonly GatewayFact[]) => Awaitable<void>
+  recordInformation: (attention: GatewayInformation) => Awaitable<void>
+  snapshot: () => Awaitable<GatewaySnapshot>
+  eventsAfter: (after: GatewayCursor) => Awaitable<GatewayEventFrame[]>
+  close: () => void
+}
+
+type SourceReader = () => readonly GatewayFact[] | Promise<readonly GatewayFact[] | null> | null
+
+export class GatewayShadow implements GatewayShadowReader {
+  private stopped = false
+  private refreshRequested = false
+  private refreshJob: Promise<void> | undefined
+  private readonly stopSignal = new AbortController()
+  private readonly news = new Map<string, GatewayInformation>()
+
+  constructor(
+    private readonly store: GatewayShadowPersistence,
+    private readonly sources: Readonly<Record<GatewayShadowScope, SourceReader>>,
+    private readonly onError: () => void
+  ) {}
+
+  recordInformation(attention: GatewayInformation): void {
+    if (!this.stopped && this.news.size < 256 && !this.news.has(attention.id)) {
+      this.news.set(attention.id, attention)
+    }
+  }
+
+  refresh(): Promise<void> {
+    if (this.stopped) {
+      return Promise.resolve()
+    }
+    this.refreshRequested = true
+    this.refreshJob ??= this.drain().finally(() => {
+      this.refreshJob = undefined
+      return this.refreshRequested && !this.stopped ? this.refresh() : undefined
+    })
+    return this.refreshJob
+  }
+
+  private async drain(): Promise<void> {
+    while (!this.stopped && this.refreshRequested) {
+      this.refreshRequested = false
+      await this.flushInformation()
+      await this.reconcile()
+    }
+  }
+
+  private async reconcile(): Promise<void> {
+    for (const scope of ['orchestration', 'botItems', 'structuredPrompts'] as const) {
+      if (this.stopped) {
+        return
+      }
+      try {
+        const facts = await this.sources[scope]()
+        if (this.stopped) {
+          return
+        }
+        if (facts !== null) {
+          await this.store.reconcile(scope, facts)
+        }
+      } catch {
+        this.onError()
+      }
+    }
+  }
+
+  private async flushInformation(): Promise<void> {
+    for (const [id, attention] of this.news) {
+      if (this.stopped) {
+        return
+      }
+      try {
+        await this.store.recordInformation(attention)
+        this.news.delete(id)
+      } catch {
+        this.onError()
+        break
+      }
+    }
+  }
+
+  async snapshot(): Promise<GatewaySnapshot> {
+    return this.store.snapshot()
+  }
+
+  async *events(after: GatewayCursor, signal?: AbortSignal): AsyncGenerator<GatewayEventFrame> {
+    const stop = signal ? AbortSignal.any([signal, this.stopSignal.signal]) : this.stopSignal.signal
+    let cursor = after
+    while (!stop.aborted) {
+      let frames: GatewayEventFrame[]
+      try {
+        frames = await this.store.eventsAfter(cursor)
+      } catch (error) {
+        if (stop.aborted) {
+          return
+        }
+        throw error
+      }
+      for (const frame of frames) {
+        if (stop.aborted) {
+          return
+        }
+        yield frame
+        if (frame.type === 'reset') {
+          return
+        }
+        const { schemaVersion, sourceGatewayId, sequence } = frame.event
+        cursor = { schemaVersion, sourceGatewayId, sequence }
+      }
+      if (frames.length === 0) {
+        try {
+          await wait(250, undefined, { signal: stop })
+        } catch (error) {
+          if (!stop.aborted) {
+            throw error
+          }
+        }
+      }
+    }
+  }
+
+  stop(): void {
+    if (!this.stopped) {
+      this.stopped = true
+      this.stopSignal.abort()
+      this.news.clear()
+      this.store.close()
+    }
+  }
+}
