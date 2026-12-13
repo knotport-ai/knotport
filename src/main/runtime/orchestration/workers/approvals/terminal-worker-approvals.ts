@@ -6,10 +6,7 @@ import type {
   ClaudePermissionHolds
 } from '../../../../agent-hooks/server/claude-permission-hook-hold'
 import type { AgentHookEventPayload } from '../../../../../shared/agent-hook-listener/listener-event'
-import type {
-  WorkerApprovalDecision,
-  WorkerApprovalPayload
-} from '../../../../../shared/orchestration/approvals/worker-approval-payload'
+import type { WorkerApprovalPayload } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
 import type { RuntimeTerminalRowMetadata } from '../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { RuntimeTerminalSend } from '../../../../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { RuntimeTerminalWriteOptions } from '../../../terminal/input/runtime-terminal-writer'
@@ -26,7 +23,8 @@ import {
 import { readClaudeToolRecord } from './claude-tool-result-close'
 import type {
   TerminalWorkerApprovalAnswer,
-  TerminalWorkerApprovalHoldsDeps
+  TerminalWorkerApprovalHoldsDeps,
+  TerminalWorkerApprovalResponse
 } from './terminal-worker-approval-hold'
 import { TerminalWorkerApprovalHolds } from './terminal-worker-approval-holds'
 
@@ -175,12 +173,7 @@ export class TerminalWorkerApprovals implements ClaudePermissionHolds {
     return this.claude.hasOpenApproval(paneKey) || this.antigravity.hasOpenApproval(paneKey)
   }
 
-  answer(input: {
-    dispatchId: string
-    approvalId: string
-    decision: WorkerApprovalDecision
-    message: string
-  }): Promise<TerminalWorkerApprovalAnswer> {
+  answer(input: TerminalWorkerApprovalResponse): Promise<TerminalWorkerApprovalAnswer> {
     return this.antigravity.isHeld(input.approvalId)
       ? this.antigravity.answer(input)
       : this.claude.answer(input)

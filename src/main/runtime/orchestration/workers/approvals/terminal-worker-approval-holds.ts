@@ -23,12 +23,10 @@ import {
   recordHoldDialogWarning,
   type TerminalWorkerApprovalAnswer,
   type TerminalWorkerApprovalCloseHow,
-  type TerminalWorkerApprovalHold
+  type TerminalWorkerApprovalHold,
+  type TerminalWorkerApprovalResponse
 } from './terminal-worker-approval-hold'
-import type {
-  WorkerApprovalDecision,
-  WorkerApprovalPayload
-} from '../../../../../shared/orchestration/approvals/worker-approval-payload'
+import type { WorkerApprovalPayload } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
 import { TERMINAL_APPROVAL_ID_PREFIX } from './worker-approval-report'
 import { TerminalWorkerApprovalBook } from './terminal-worker-approval-book'
 import {
@@ -205,12 +203,7 @@ export class TerminalWorkerApprovalHolds
    *  leaves: Claude takes a hook's answer at once, but records an allow only with the tool's result,
    *  which a long command delays. A dialog that stays, or a record already naming a Yes, a No or the
    *  2:00 auto-block that won the race, refuses it; a record written later only corrects the receipt. */
-  async answer(input: {
-    dispatchId: string
-    approvalId: string
-    decision: WorkerApprovalDecision
-    message: string
-  }): Promise<TerminalWorkerApprovalAnswer> {
+  async answer(input: TerminalWorkerApprovalResponse): Promise<TerminalWorkerApprovalAnswer> {
     const notOpen: TerminalWorkerApprovalAnswer = {
       ok: false,
       code: 'approval_not_open',
@@ -237,6 +230,7 @@ export class TerminalWorkerApprovalHolds
     if (personOnly) {
       return personOnly
     }
+    input.beforeEffect?.()
     hold.state = 'answering'
     hold.timer?.cancel()
     const written = await hold.channel.answer(

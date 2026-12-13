@@ -7,6 +7,9 @@ export const GATEWAY_INITIAL_AUTHORITY_EPOCH = 1
 const id = () => z.string().min(1).max(512)
 const time = () => z.number().int().nonnegative().safe()
 const epoch = () => z.number().int().positive().safe()
+const actor = () =>
+  z.object({ accountId: id(), deviceId: id(), deviceLabel: z.string().max(160).optional() })
+export const GatewayActorSchema = lazyZodSchema(actor)
 const cursor = () =>
   z.object({
     schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
@@ -27,7 +30,8 @@ const task = () =>
     botId: id().optional()
   })
 
-export type GatewayTask = z.infer<ReturnType<typeof task>>
+export const GatewayTaskSchema = lazyZodSchema(task)
+export type GatewayTask = z.infer<typeof GatewayTaskSchema>
 
 const attentionBase = () => ({
   id: id(),
@@ -35,6 +39,8 @@ const attentionBase = () => ({
   summary: z.string().max(240),
   occurredAt: time()
 })
+
+const choice = () => z.object({ id: id(), label: z.string().max(160) })
 
 const attention = () =>
   z.discriminatedUnion('kind', [
@@ -44,6 +50,29 @@ const attention = () =>
       decisionType: z.enum(['approval', 'question', 'needsYou']),
       status: z.enum(['open', 'snoozed', 'resolved', 'expired', 'unavailable']),
       sourceRevision: id(),
+      choices: z.array(choice()).max(64).optional(),
+      questions: z
+        .array(
+          z.object({
+            id: id(),
+            summary: z.string().max(240),
+            choices: z.array(choice()).max(64),
+            multiSelect: z.boolean(),
+            freeText: z.boolean()
+          })
+        )
+        .max(4)
+        .optional(),
+      recordedResolution: resolution().optional(),
+      target: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('worker'), dispatchId: id(), promptId: id() }),
+          z.object({ kind: z.literal('structured'), sessionId: id(), itemId: id() }),
+          z.object({ kind: z.literal('botItem'), botId: id(), itemUid: id(), questionId: id() }),
+          z.object({ kind: z.literal('gate'), gateId: id() }),
+          z.object({ kind: z.literal('mail'), messageId: id() })
+        ])
+        .optional(),
       expiresAt: time().optional()
     }),
     z.object({
@@ -72,7 +101,14 @@ export type GatewayRecord = z.infer<typeof GatewayRecordSchema>
 const change = () =>
   z.discriminatedUnion('type', [
     z.object({ type: z.literal('upsert'), record: record() }),
-    z.object({ type: z.literal('remove'), kind: z.enum(['task', 'attention']), id: id() })
+    z.object({ type: z.literal('remove'), kind: z.enum(['task', 'attention']), id: id() }),
+    z.object({
+      type: z.literal('commandApplied'),
+      clientOperationKey: z.uuid(),
+      command: z.enum(['startTask', 'answerDecision', 'messageBot', 'cancelPendingCommand']),
+      resourceId: id(),
+      actor: actor()
+    })
   ])
 
 export type GatewayChange = z.infer<ReturnType<typeof change>>
@@ -120,11 +156,33 @@ const commandEnvelope = () => ({
   clientOperationKey: z.uuid(),
   targetGatewayId: id(),
   authorityEpoch: epoch(),
-  expiresAt: time(),
-  expectedRevision: epoch().optional()
+  expiresAt: time()
 })
 
 // People and groups use the account chat protocol. Cancelling a queued command leaves a running task alone.
+const decisionAnswer = () =>
+  z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('text'), text: z.string().min(1).max(16_000) }),
+    z.object({
+      kind: z.literal('choice'),
+      choiceId: id(),
+      reason: z.string().max(16_000).optional()
+    }),
+    z.object({
+      kind: z.literal('questions'),
+      answers: z
+        .array(
+          z.object({
+            questionId: id(),
+            values: z.array(z.string().max(1024)).max(32),
+            other: z.string().max(16_000).optional()
+          })
+        )
+        .min(1)
+        .max(32)
+    })
+  ])
+
 export const GatewayCommandSchema = lazyZodSchema(() =>
   z.discriminatedUnion('type', [
     z.object({
@@ -138,17 +196,7 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
       type: z.literal('answerDecision'),
       attentionId: id(),
       expectedRevision: epoch(),
-      answer: z.discriminatedUnion('kind', [
-        z.object({ kind: z.literal('text'), text: z.string().min(1).max(16_000) }),
-        z.object({ kind: z.literal('choice'), choiceId: id() }),
-        z.object({
-          kind: z.literal('questions'),
-          answers: z
-            .array(z.object({ questionId: id(), values: z.array(z.string().max(4000)).max(32) }))
-            .min(1)
-            .max(32)
-        })
-      ])
+      answer: decisionAnswer()
     }),
     z.object({
       ...commandEnvelope(),
@@ -166,6 +214,10 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
 )
 export type GatewayCommand = z.infer<typeof GatewayCommandSchema>
 
+const resolution = () => z.object({ actor: actor().optional(), answer: decisionAnswer() })
+export type GatewayActor = z.infer<ReturnType<typeof actor>>
+export type GatewayDecisionResolution = z.infer<ReturnType<typeof resolution>>
+
 export const GatewayCommandReceiptSchema = lazyZodSchema(() =>
   z.object({
     schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
@@ -173,10 +225,30 @@ export const GatewayCommandReceiptSchema = lazyZodSchema(() =>
     targetGatewayId: id(),
     authorityEpoch: epoch(),
     expiresAt: time(),
-    actor: z.object({ accountId: id(), deviceId: id() }),
-    status: z.enum(['pending', 'applied', 'cancelled', 'conflict', 'expired', 'refused']),
+    actor: actor(),
+    status: z.enum([
+      'pending',
+      'accepted',
+      'applied',
+      'cancelled',
+      'conflict',
+      'expired',
+      'refused',
+      'outcomeUnknown'
+    ]),
     eventId: z.uuid().optional(),
-    currentRevision: epoch().optional()
+    currentRevision: epoch().optional(),
+    resourceId: id().optional(),
+    resolution: resolution().optional(),
+    workerApproval: z
+      .object({
+        approvalId: id(),
+        dispatchId: id(),
+        decision: z.enum(['allow', 'deny']),
+        option: z.string(),
+        reasonMessageId: id().nullable()
+      })
+      .optional()
   })
 )
 export type GatewayCommandReceipt = z.infer<typeof GatewayCommandReceiptSchema>

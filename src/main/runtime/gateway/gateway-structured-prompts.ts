@@ -1,7 +1,18 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
-import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalPromptOption,
+  AgentJournalRenderItem
+} from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { GatewayFact } from './gateway-shadow-store'
+import { agentSessionPromptQuestions } from '../../../shared/agent-session/requests/prompts/agent-session-question-answer'
+import { compactGatewayText } from './gateway-compact-text'
+
+function compactChoices(options: readonly AgentJournalPromptOption[]) {
+  return options
+    .slice(0, 64)
+    .map(({ id, label }) => ({ id, label: compactGatewayText(label, 160) }))
+}
 
 function promptFact(sessionId: string, item: AgentJournalRenderItem): GatewayFact[] {
   const { body } = item
@@ -21,7 +32,21 @@ function promptFact(sessionId: string, item: AgentJournalRenderItem): GatewayFac
         status: 'open',
         summary: body.kind === 'approval' ? 'An agent needs approval' : 'An agent has a question',
         occurredAt: item.observedAt,
-        sourceRevision: String(item.revision)
+        sourceRevision: String(item.revision),
+        ...(body.kind === 'approval'
+          ? { choices: compactChoices(body.options) }
+          : {
+              questions: agentSessionPromptQuestions(body)
+                .slice(0, 4)
+                .map((question) => ({
+                  id: question.id,
+                  summary: compactGatewayText(question.question, 240),
+                  choices: compactChoices(question.options),
+                  multiSelect: question.multiSelect,
+                  freeText: question.freeTextQuestionId !== undefined
+                }))
+            }),
+        target: { kind: 'structured', sessionId, itemId: item.itemId }
       }
     }
   ]

@@ -14,7 +14,8 @@ import Database from '../../sqlite/sync-database'
 import { OrchestrationDb } from '../orchestration/db/orchestration-db'
 import { approvalReportId } from '../orchestration/workers/approvals/worker-approval-report'
 import { GatewayShadow, type GatewayInformation } from './gateway-shadow'
-import { readGatewayBotItems, readGatewayOrchestration } from './gateway-shadow-sources'
+import { readGatewayOrchestration } from './gateway-shadow-sources'
+import { readGatewayBotItems } from './gateway-bot-item-source'
 import { GatewayShadowStore, type GatewayFact } from './gateway-shadow-store'
 
 const work = (id: string, status: 'ready' | 'running'): GatewayFact => ({

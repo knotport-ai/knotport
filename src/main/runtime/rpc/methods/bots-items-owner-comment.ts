@@ -67,7 +67,7 @@ async function postOwnerComment(
   actor: BotItemOwnerActor,
   assertCurrent?: () => void
 ): Promise<number | null> {
-  const { runtime, caller } = context
+  const { runtime, caller, gatewayCommand } = context
   const hasAttachments =
     params.images?.length || params.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)
   const requestId = params.requestId
@@ -106,6 +106,7 @@ async function postOwnerComment(
     return attached
   }
   assertCurrent?.()
+  gatewayCommand?.beforeEffect()
   const outcome = await store.ownerComment(
     item.uid,
     attached.text,

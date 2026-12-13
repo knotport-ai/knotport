@@ -154,6 +154,25 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       // address as a task started by the chat's CLI. The dispatcher verifies the session.
       const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
       const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
+      if (
+        process.env.KNOTPORT_GATEWAY_SHADOW === '1' &&
+        args.method === 'orchestration.approvalAnswer'
+      ) {
+        const frame = event.senderFrame
+        const { routeDesktopWorkerApproval } =
+          await import('../runtime/gateway/gateway-desktop-worker-approval')
+        const response = await routeDesktopWorkerApproval(
+          runtime,
+          args.params,
+          () => !event.sender.isDestroyed() && frame === event.sender.mainFrame
+        )
+        if (response) {
+          return response
+        }
+        if (event.sender.isDestroyed() || frame !== event.sender.mainFrame) {
+          throw new Error('Runtime RPC sender changed before approval admission')
+        }
+      }
       return dispatcher.dispatch(
         {
           id: 'desktop-ipc',

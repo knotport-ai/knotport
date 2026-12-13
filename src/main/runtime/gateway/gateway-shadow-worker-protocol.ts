@@ -1,10 +1,18 @@
 import type {
   GatewayCursor,
+  GatewayCommandReceipt,
+  GatewayDecisionResolution,
   GatewayEventFrame,
   GatewaySnapshot
 } from '../../../shared/gateway/gateway-v1'
 import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
 import type { GatewayInformation } from './gateway-shadow'
+import type {
+  GatewayClaimResult,
+  GatewayCommandClaim,
+  GatewayCommandFinish,
+  GatewayStartedTask
+} from './gateway-command-ledger'
 
 export const GATEWAY_SHADOW_WORKER_MODE = 'gateway-shadow'
 
@@ -15,6 +23,19 @@ export type GatewayWorkerOperations = {
   recordInformation: { args: [attention: GatewayInformation]; value: void }
   snapshot: { args: []; value: GatewaySnapshot }
   eventsAfter: { args: [cursor: GatewayCursor]; value: GatewayEventFrame[] }
+  claimCommand: { args: [input: GatewayCommandClaim]; value: GatewayClaimResult }
+  finishCommand: { args: [input: GatewayCommandFinish]; value: GatewayCommandReceipt }
+  decisionResolution: { args: [id: string]; value: GatewayDecisionResolution | undefined }
+  tracksSession: { args: [id: string]; value: boolean }
+  runningTasks: { args: []; value: GatewayStartedTask[] }
+  settleTask: {
+    args: [id: string, status: 'completed' | 'failed' | 'cancelled', at: number]
+    value: void
+  }
+  dispatchAnnouncement: {
+    args: [path: string, origin: NonNullable<GatewayInformation['origin']>]
+    value: boolean
+  }
 }
 
 export type GatewayWorkerOperation = keyof GatewayWorkerOperations

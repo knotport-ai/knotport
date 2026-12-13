@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { GatewayActorSchema } from '../../gateway/gateway-v1'
 
 /** Marks a prompt Knotport answered from a coordinator's chat, so the chat's own closer leaves it alone.
  *  Builds before the answerer was named wrote it bare, for the coordinator and a person alike. */
@@ -38,7 +39,8 @@ export const WorkerApprovalOutcomeSchema = lazyZodSchema(() =>
     decision: WorkerApprovalDecisionSchema.nullable(),
     reason: z.string().nullable(),
     /** True when the reason was passed directly in the agent's prompt answer. */
-    reasonDelivered: z.boolean()
+    reasonDelivered: z.boolean(),
+    actor: GatewayActorSchema.optional()
   })
 )
 export type WorkerApprovalOutcome = z.infer<typeof WorkerApprovalOutcomeSchema>
