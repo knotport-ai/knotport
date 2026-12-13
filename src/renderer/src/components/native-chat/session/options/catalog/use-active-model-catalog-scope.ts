@@ -4,6 +4,7 @@ import { AGENT_SESSION_MODEL_CATALOG_COMPLETION_RUNTIME_CAPABILITY } from '../..
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import type { AgentSessionModelCatalogResult } from '../../../../../../../shared/agent-session/agent-session-wire'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { recomputeOn } from '@/lib/recompute-on'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { modelMenuCatalogOwnershipContext } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import {
@@ -83,7 +84,9 @@ export function useActiveModelCatalogScope({
     if (!codex) {
       return undefined
     }
-    const { runtime, account } = modelMenuCatalogOwnershipContext(target)
+    const { runtime, account } = recomputeOn([scope, target], () =>
+      modelMenuCatalogOwnershipContext(target)
+    )
     return {
       runtime: `${runtime}\u0000${sessionKey}`,
       account,

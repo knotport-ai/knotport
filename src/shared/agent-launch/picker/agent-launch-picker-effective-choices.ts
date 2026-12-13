@@ -9,6 +9,26 @@ import { resolveAgentChoiceLayers } from '../choices/agent-choice-layers'
 import type { AgentPickerDraft, AgentPickerEntry, AgentPickerSurface } from './agent-launch-picker'
 import { codexModelAllowsEffort } from '../../agent-session/options/model-catalog/codex-model-effort'
 import { listedModelDescribing } from '../../agent-session/options/model-catalog/structured-agent-session-listed-model'
+import { isFastServiceTier } from '../../agent-session/options/model-catalog/structured-agent-session-discovered-model'
+
+function listedCodexChatModel(
+  entry: AgentPickerEntry,
+  surface: AgentPickerSurface,
+  model: string | undefined
+) {
+  const { catalog } = entry
+  if (
+    entry.agent !== 'codex' ||
+    surface !== 'chat' ||
+    entry.textGeneration !== undefined ||
+    catalog.origin === 'unknown' ||
+    catalog.verified !== true ||
+    !model
+  ) {
+    return undefined
+  }
+  return listedModelDescribing(catalog.models, undefined, model)
+}
 
 export function agentPickerChatEffortAllowed(
   entry: AgentPickerEntry,
@@ -16,16 +36,51 @@ export function agentPickerChatEffortAllowed(
   model: string | undefined,
   effort: string | undefined
 ): boolean {
-  const { catalog } = entry
-  return (
-    entry.agent !== 'codex' ||
-    surface !== 'chat' ||
-    entry.textGeneration !== undefined ||
-    catalog.origin === 'unknown' ||
-    catalog.verified !== true ||
-    !model ||
-    codexModelAllowsEffort(listedModelDescribing(catalog.models, undefined, model), effort)
-  )
+  return codexModelAllowsEffort(listedCodexChatModel(entry, surface, model), effort)
+}
+
+/** Drop options disproved by the selected model's verified listing at the launch boundary. */
+export function supportedAgentPickerChatOptions(
+  entry: AgentPickerEntry,
+  surface: AgentPickerSurface,
+  model: string | undefined,
+  options: Readonly<Record<string, string>>
+): Readonly<Record<string, string>> {
+  const listed = listedCodexChatModel(entry, surface, model)
+  if (!listed) {
+    return options
+  }
+  const { effort, serviceTier, fastMode } = options
+  const effortAllowed = codexModelAllowsEffort(listed, effort)
+  const speedTiers = listed.serviceTiers
+  const fastTierRequested =
+    serviceTier === 'fast' ||
+    serviceTier === 'priority' ||
+    (entry.catalog.origin !== 'unknown' &&
+      entry.catalog.models.some((candidate) =>
+        candidate.serviceTiers?.some(
+          (tier) => tier.value === serviceTier && isFastServiceTier(tier)
+        )
+      ))
+  const tierAllowed =
+    !fastTierRequested ||
+    (listed.supportsFastMode !== false &&
+      (speedTiers === undefined || speedTiers.some(({ value }) => value === serviceTier)))
+  const fastAllowed = fastMode !== 'true' || listed.supportsFastMode !== false
+  if (effortAllowed && tierAllowed && fastAllowed) {
+    return options
+  }
+  const supported = { ...options }
+  if (!effortAllowed) {
+    delete supported.effort
+  }
+  if (!tierAllowed) {
+    delete supported.serviceTier
+  }
+  if (!fastAllowed) {
+    delete supported.fastMode
+  }
+  return supported
 }
 
 export function agentPickerEffectiveChoices(

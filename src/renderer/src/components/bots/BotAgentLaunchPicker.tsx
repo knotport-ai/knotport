@@ -12,9 +12,11 @@ import { useAgentLaunchPickerInventory } from '@/components/agent/use-agent-laun
 import type { NewTabAgentMenuModel } from '../agent/launch-menu/new-tab-agent-menu-model'
 import {
   agentPickerDraft,
+  agentPickerEffectiveChoices,
   type AgentPickerDraft,
   type AgentPickerEntry
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
+import { supportedAgentPickerChatOptions } from '../../../../shared/agent-launch/picker/agent-launch-picker-effective-choices'
 import { agentChatPermissionModes } from '../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import {
   isAgentChatPermissionMode,
@@ -44,9 +46,24 @@ function permissionOn(
 }
 
 /** What a pick in the bot's picker keeps: the choices made, and nothing for what follows the defaults. */
-export function botAgentSetupFromDraft(agent: BotAgent, draft: AgentPickerDraft): BotAgentSetup {
-  const launch = botLaunchFromChoices(draft.choices)
-  const { permissionMode } = draft.choices
+export function botAgentSetupFromDraft(
+  agent: BotAgent,
+  draft: AgentPickerDraft,
+  entry?: AgentPickerEntry
+): BotAgentSetup {
+  const { model, options, permissionMode } = draft.choices
+  const launch = botLaunchFromChoices({
+    model,
+    options:
+      entry && options
+        ? supportedAgentPickerChatOptions(
+            entry,
+            draft.surface,
+            model ?? agentPickerEffectiveChoices(entry, draft).model,
+            options
+          )
+        : options
+  })
   return {
     agent,
     ...(launch ? { launch } : {}),
@@ -267,12 +284,12 @@ export function BotAgentLaunchPicker({
   // A kept setup reseeds the panel's drafts from what the bot now has.
   const scope = useAgentPickerDraftScope(JSON.stringify(value))
   const onPick = useCallback<ComponentProps<typeof AgentLaunchPicker>['onPick']>(
-    (agent, draft, _entry, _surface, permissionPicked) => {
+    (agent, draft, entry, _surface, permissionPicked) => {
       if (!isBotAgent(agent)) {
         return
       }
       if (draft) {
-        onChange(botAgentSetupFromDraft(agent, draft), permissionPicked)
+        onChange(botAgentSetupFromDraft(agent, draft, entry), permissionPicked)
       } else if (agent !== value.agent) {
         // Another agent's row: its own defaults, and the bot's permission where it offers it.
         const permissionMode = permissionOn(agent, carried)

@@ -216,9 +216,13 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
     return [modelPlaceholder(state)]
   }
   const { catalog, models, shown, controlsModelId, isCliDefault, controls, values } = drawn
-  const effortChoicesVerified = Boolean(
-    structuredAgentSessionListedCodexEfforts(state, controlsModelId)?.length
-  )
+  const listedEfforts = structuredAgentSessionListedCodexEfforts(state, controlsModelId)
+  const effortChoicesVerified = Boolean(listedEfforts?.length)
+  const savedEffort = values.effort?.value
+  const visibleValues =
+    listedEfforts?.length && typeof savedEffort === 'string' && !listedEfforts.includes(savedEffort)
+      ? { ...values, effort: undefined }
+      : values
   const snapshot =
     models.length === 0
       ? []
@@ -232,7 +236,7 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
           liveTransport: 'agent-session',
           model: shown,
           controls,
-          values,
+          values: visibleValues,
           modelIsCliDefault: isCliDefault,
           effortChoicesVerified
         })
@@ -244,7 +248,7 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
     controlsModelId,
     effortChoicesVerified && snapshot.some((option) => option.id === 'effort')
       ? undefined
-      : values.effort,
+      : visibleValues.effort,
     state.verifiedModelIds,
     snapshot,
     state.record.agent

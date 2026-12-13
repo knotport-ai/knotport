@@ -23,6 +23,7 @@ import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWrit
 import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
+import { useCommandActiveOption } from '../../../../agent/use-command-active-option'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 
 type NativeChatModelComboboxProps = {
@@ -58,6 +59,8 @@ export function NativeChatModelCombobox({
   const searchLabel =
     placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…')
   const search = useRef<HTMLInputElement>(null)
+  const command = useRef<HTMLDivElement>(null)
+  useCommandActiveOption(command)
   const [query, setQuery] = useState('')
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
@@ -110,6 +113,7 @@ export function NativeChatModelCombobox({
   }
   return (
     <Command
+      ref={command}
       surface="inline"
       density="model"
       // The agent picker's flat surface, so this list matches every other agent's.

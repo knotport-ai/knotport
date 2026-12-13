@@ -359,3 +359,76 @@ it('renders all 6 effort stops alongside Fast without truncation inside the wide
   const popover = document.querySelector('[data-slot="popover-content"]')
   expect(popover?.className).toContain('34rem')
 })
+
+it('keeps the composer active descendant aligned without applying the highlight', async () => {
+  const models = [
+    { value: 'fixture-focus-a', label: 'Fixture Focus A' },
+    { value: 'fixture-focus-b', label: 'Fixture Focus B' },
+    { value: 'fixture-focus-c', label: 'Fixture Focus C' }
+  ]
+  const snapshotFor = (currentValue: string): SessionOptionDescriptor[] =>
+    LIVE_SNAPSHOT.map((option) =>
+      option.id === 'model' && option.kind.type === 'select'
+        ? { ...option, kind: { ...option.kind, currentValue, choices: models } }
+        : option
+    )
+  const setOption = vi.fn(async (_id: string, value: SessionOptionValue) => ({
+    snapshot: snapshotFor(String(value))
+  }))
+  const Picker = (value: string) => {
+    const snapshot = snapshotFor(value)
+    return (
+      <TooltipProvider>
+        <NativeChatSessionOptionPickers
+          surface={{
+            getSnapshot: () => snapshot,
+            setOption,
+            invokeAction: async () => ({ snapshot }),
+            subscribe: () => () => {}
+          }}
+          snapshot={snapshot}
+          isWorking={false}
+        />
+      </TooltipProvider>
+    )
+  }
+  const { rerender } = render(Picker('fixture-focus-a'))
+  const open = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }))
+  const search = () => screen.getByRole('combobox')
+  const model = (name: string) => screen.getByRole('option', { name: `Fixture Focus ${name}` })
+  const activeOption = (name: string) =>
+    waitFor(() => {
+      const input = search()
+      const active = document.getElementById(input.getAttribute('aria-activedescendant') ?? '')
+      const list = document.getElementById(input.getAttribute('aria-controls') ?? '')
+      const selected = model(name)
+      expect(selected.getAttribute('aria-selected')).toBe('true')
+      expect(list?.contains(selected)).toBe(true)
+      expect(active).toBe(selected)
+    })
+
+  open('Fixture Focus A')
+  await activeOption('A')
+  search().focus()
+  fireEvent.keyDown(search(), { key: 'End', code: 'End', ctrlKey: true })
+  await activeOption('C')
+  expect(model('A').getAttribute('aria-current')).toBe('true')
+  expect(setOption).not.toHaveBeenCalled()
+
+  fireEvent.change(search(), { target: { value: 'Fixture Focus B' } })
+  await activeOption('B')
+  expect(screen.queryByRole('option', { name: 'Fixture Focus A' })).toBeNull()
+  fireEvent.click(model('B'))
+  expect(setOption).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+  await waitFor(() => {
+    expect(setOption.mock.calls).toEqual([['model', 'fixture-focus-b']])
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  rerender(Picker('fixture-focus-b'))
+  open('Fixture Focus B')
+  await activeOption('B')
+  expect(model('B').getAttribute('aria-current')).toBe('true')
+})

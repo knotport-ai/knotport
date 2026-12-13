@@ -1,9 +1,9 @@
 import { parseExecutionHostId, type ExecutionHostId } from '../../execution-host/execution-host'
 import type { TextActionPickerCatalog } from './agent-launch-picker-text-action'
 import {
-  agentPickerChatEffortAllowed,
   agentPickerEffectiveChoices,
-  agentPickerLaunchChoices
+  agentPickerLaunchChoices,
+  supportedAgentPickerChatOptions
 } from './agent-launch-picker-effective-choices'
 import { agentPickerPanelArguments } from './agent-launch-picker-arguments'
 import { agentPickerArgumentsKnown } from './agent-launch-picker-authority'
@@ -163,19 +163,16 @@ export function agentPickerLaunchInputs(draft: AgentPickerDraft, entry?: AgentPi
     permissionContext: entry?.terminal.permissionMode
   })
   const chat = inputs.chatSessionOptions ?? inputs.sessionOptions
-  if (
-    entry &&
-    draft.surface === 'chat' &&
-    chat?.effort !== undefined &&
-    !agentPickerChatEffortAllowed(
+  if (entry && draft.surface === 'chat' && chat) {
+    const chatSessionOptions = supportedAgentPickerChatOptions(
       entry,
       draft.surface,
       chat.model ?? agentPickerEffectiveChoices(entry, draft).model,
-      chat.effort
+      chat
     )
-  ) {
-    const { effort: _unsupported, ...chatSessionOptions } = chat
-    return { ...inputs, chatSessionOptions }
+    if (chatSessionOptions !== chat) {
+      return { ...inputs, chatSessionOptions }
+    }
   }
   return inputs
 }

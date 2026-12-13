@@ -1,5 +1,6 @@
 import type { AgentSessionStoreRowWrites } from '../../../native-chat/agent-session-journal/journal-writer-store-row-changes'
 import type Database from '../../../sqlite/sync-database'
+import { writeAgentSessionStoreRows } from './agent-session-record-rows'
 
 const prefix = 'journal.codex_effort_recovery.'
 
@@ -37,18 +38,18 @@ function storeAgentSessionEffortRecovery(
   return recovery.record
 }
 
-export function writeAgentSessionRecordRows(
+/** The journal writer owns the transaction for both the archive and the record rows. */
+export function writeAgentSessionStoreRowsWithEffortRecovery(
   db: Database.Database,
-  writes: AgentSessionStoreRowWrites['records']
+  writes: AgentSessionStoreRowWrites
 ): void {
-  const upsertRecord = db.prepare(
-    'INSERT INTO agent_session_records (session_id, record_json) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET record_json = excluded.record_json'
-  )
-  for (const [sessionId, json] of writes.upsert) {
-    upsertRecord.run(sessionId, storeAgentSessionEffortRecovery(db, sessionId, json))
-  }
-  for (const sessionId of writes.remove) {
-    db.prepare('DELETE FROM agent_session_records WHERE session_id = ?').run(sessionId)
+  const { upsert, remove } = writes.records
+  const recordRows = upsert.map(([sessionId, json]): [string, string] => [
+    sessionId,
+    storeAgentSessionEffortRecovery(db, sessionId, json)
+  ])
+  writeAgentSessionStoreRows(db, { ...writes, records: { upsert: recordRows, remove } })
+  for (const sessionId of remove) {
     db.prepare('DELETE FROM agent_session_store_meta WHERE key=?').run(prefix + sessionId)
   }
 }

@@ -9,12 +9,21 @@ import {
   agentSessionRecordFixture
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { agentSessionStoreRowChanges } from '../../../native-chat/agent-session-journal/journal-writer-store-row-changes'
-import { applyAgentSessionRecordCommand } from './agent-session-record-command'
-import { loadAgentSessionStoreRows, writeAgentSessionStoreRows } from './agent-session-record-rows'
+import { writeAgentSessionStoreRowsWithEffortRecovery } from './agent-session-effort-recovery-storage'
 import {
+  applyAgentSessionRecordCommand,
+  type AgentSessionRecordCommand
+} from './agent-session-record-command'
+import { loadAgentSessionStoreRows } from './agent-session-record-rows'
+import {
+  readPersistedTestAgentSessionStore,
   seedTestAgentSessionRecordStore,
   withTestAgentSessionDatabase
 } from './agent-session-record-store-persistence.test-fixture'
+import {
+  closeTestAgentSessionDatabase,
+  openTestAgentSessionDatabase
+} from './agent-session-record-store-test-harness'
 
 it('reloads a model switch without replaying the other model’s effort', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'codex-effort-'))
@@ -42,7 +51,7 @@ it('reloads a model switch without replaying the other model’s effort', async 
         }
         db.exec('BEGIN IMMEDIATE')
         try {
-          writeAgentSessionStoreRows(db, writes)
+          writeAgentSessionStoreRowsWithEffortRecovery(db, writes)
           db.exec('COMMIT')
         } catch (error) {
           db.exec('ROLLBACK')
@@ -128,7 +137,7 @@ it('keeps unattributed legacy effort inert across writes and allows explicit rep
       codexModelEfforts: { 'fixture-b': 'medium' }
     }
     await seedTestAgentSessionRecordStore(dir, { records: [initial] })
-    const update = (select: boolean) =>
+    const update = (select: boolean, finalize: 'COMMIT' | 'ROLLBACK' = 'COMMIT') =>
       withTestAgentSessionDatabase(dir, (db) => {
         const before = loadAgentSessionStoreRows(db)
         const record = before.records.get(initial.sessionId)!
@@ -155,8 +164,8 @@ it('keeps unattributed legacy effort inert across writes and allows explicit rep
         }
         db.exec('BEGIN IMMEDIATE')
         try {
-          writeAgentSessionStoreRows(db, changes)
-          db.exec('COMMIT')
+          writeAgentSessionStoreRowsWithEffortRecovery(db, changes)
+          db.exec(finalize)
         } catch (error) {
           db.exec('ROLLBACK')
           throw error
@@ -166,6 +175,17 @@ it('keeps unattributed legacy effort inert across writes and allows explicit rep
       withTestAgentSessionDatabase(dir, (db) =>
         loadAgentSessionStoreRows(db).records.get(initial.sessionId)!
       )
+    const readArchive = () =>
+      withTestAgentSessionDatabase(dir, (db) =>
+        db
+          .prepare('SELECT value FROM agent_session_store_meta WHERE key=?')
+          .get(`journal.codex_effort_recovery.${initial.sessionId}`)
+      )
+    await update(false, 'ROLLBACK')
+    expect(await readArchive()).toBeUndefined()
+    expect(
+      (await readPersistedTestAgentSessionStore(dir)).records[initial.sessionId].options
+    ).toEqual(initial.options)
     await update(false)
     expect(await load()).toMatchObject({
       conversationName: 'New work',
@@ -174,21 +194,101 @@ it('keeps unattributed legacy effort inert across writes and allows explicit rep
     const migrated = await load()
     expect(migrated.options).not.toHaveProperty('effort')
     expect(agentSessionConversationView(migrated)).not.toHaveProperty('codexEffortRecovery')
+    const { records } = await readPersistedTestAgentSessionStore(dir)
+    expect(records[initial.sessionId]).not.toHaveProperty('codexEffortRecovery')
     await update(true)
     expect(await load()).toMatchObject({
       conversationName: 'New work',
       options: { model: 'fixture-a', effort: 'low' },
       codexEffortChoices: { model: 'fixture-a', effort: 'low' }
     })
-    const privateArchive = await withTestAgentSessionDatabase(dir, (db) =>
-      db
-        .prepare('SELECT value FROM agent_session_store_meta WHERE key=?')
-        .get(`journal.codex_effort_recovery.${initial.sessionId}`)
-    )
+    const privateArchive = await readArchive()
     expect(JSON.parse(String(privateArchive?.value))).toEqual([
       { model: 'fixture-a', effort: 'persistent', remembered: { 'fixture-b': 'medium' } }
     ])
   } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+it('drains recovery and an account switch before closing and refuses effort from the old fence', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'codex-effort-close-'))
+  try {
+    const previousAccount = { variable: 'CODEX_HOME' as const, path: join(dir, 'fake-a') }
+    const nextAccount = { variable: 'CODEX_HOME' as const, path: join(dir, 'fake-b') }
+    const initial = {
+      ...agentSessionRecordFixture(
+        agentSessionLeaseFixture({
+          claimStatus: 'released',
+          ownerProcess: null,
+          provenHandleLinkId: null
+        })
+      ),
+      provider: 'codex',
+      providerHandleChain: [],
+      accountHome: previousAccount,
+      options: { model: 'fixture-a', effort: 'persistent' },
+      codexModelEfforts: { 'fixture-b': 'medium' }
+    }
+    const { sessionId, updatedAt } = initial
+    await seedTestAgentSessionRecordStore(dir, { records: [initial] })
+    const journal = await openTestAgentSessionDatabase(dir)
+    await journal.installRecords()
+    const write = (command: AgentSessionRecordCommand) =>
+      journal.effects([
+        { kind: 'store', mutation: { input: { kind: 'record', sessionId, command } } }
+      ])
+
+    // Post all three writes before closing, without waiting for a writer acknowledgement.
+    const recovery = write({ kind: 'name', name: 'Recovered chat', now: updatedAt + 1 })
+    const switched = write({
+      kind: 'commit-provider-switch',
+      commit: {
+        provider: 'codex',
+        accountHome: nextAccount,
+        options: { model: 'fixture-a' },
+        now: updatedAt + 2
+      }
+    })
+    const stalePick = write({
+      kind: 'pick-option',
+      args: {
+        sessionId,
+        fence: initial.lease.runtimeFence,
+        key: 'effort',
+        value: 'persistent',
+        models: undefined,
+        now: updatedAt + 3
+      }
+    })
+    const rejected = expect(stalePick).rejects.toMatchObject({
+      refusal: { code: 'agent_session_ownership_unknown', details: { reason: 'leaseMoved' } }
+    })
+    const closed = journal.close()
+    await Promise.all([recovery, switched, rejected, closed])
+    expect(() => write({ kind: 'name', name: 'After close', now: updatedAt + 4 })).toThrow(
+      'the chat journal database is closed'
+    )
+
+    const { records } = await readPersistedTestAgentSessionStore(dir)
+    const saved = records[sessionId]
+    expect(saved).toMatchObject({
+      conversationName: 'Recovered chat',
+      accountHome: nextAccount,
+      lease: { runtimeFence: initial.lease.runtimeFence + 1 }
+    })
+    expect(saved.options).toEqual({ model: 'fixture-a' })
+    expect(saved).not.toHaveProperty('codexEffortRecovery')
+    const archive = await withTestAgentSessionDatabase(dir, (db) =>
+      db
+        .prepare('SELECT value FROM agent_session_store_meta WHERE key=?')
+        .get(`journal.codex_effort_recovery.${sessionId}`)
+    )
+    expect(JSON.parse(String(archive?.value))).toEqual([
+      { model: 'fixture-a', effort: 'persistent', remembered: { 'fixture-b': 'medium' } }
+    ])
+  } finally {
+    await closeTestAgentSessionDatabase(dir)
     await rm(dir, { recursive: true, force: true })
   }
 })

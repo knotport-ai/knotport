@@ -1,6 +1,6 @@
 import { writeDeletedChat } from './journal-deleted-chats'
 import type Database from '../../sqlite/sync-database'
-import { writeAgentSessionStoreRows } from '../../runtime/agent-session/records/agent-session-record-rows'
+import { writeAgentSessionStoreRowsWithEffortRecovery } from '../../runtime/agent-session/records/agent-session-effort-recovery-storage'
 import type {
   JournalWriterEffect,
   JournalWriterStoreResult,
@@ -33,7 +33,7 @@ export function applyJournalWriterStoreEffect(
   if (input.kind === 'command' && input.command.kind === 'tab-visibility') {
     commitAgentSessionPublicationFence(input.command.writerFence)
   }
-  writeAgentSessionStoreRows(db, resolved.writes)
+  writeAgentSessionStoreRowsWithEffortRecovery(db, resolved.writes)
   const forgotten =
     input.kind === 'command' && resolved.value === true
       ? input.command.kind === 'forget-idle'
