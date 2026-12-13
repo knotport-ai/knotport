@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
+import { botRefKey } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
+import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
 import type { BotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotAvatar } from './BotAvatar'
 import { useBotAvatarSrc } from './bot-avatar-image'
@@ -16,20 +18,25 @@ export function BotPictureButton({
   picture,
   avatarClassName,
   className,
+  disabled = false,
   children
 }: {
   bot: Bot
   picture: BotPictureSetting
   avatarClassName: string
   className?: string
+  disabled?: boolean
   /** Drawn over the picture, such as its status. */
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  if (disabled && open) {
+    setOpen(false)
+  }
   const previewSrc = useBotAvatarSrc(bot)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && !disabled} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -38,6 +45,7 @@ export function BotPictureButton({
             className
           )}
           aria-label={t('settings.bots.editPicture', 'Edit bot picture')}
+          disabled={disabled}
         >
           <BotAvatar bot={bot} className={avatarClassName} />
           <span
@@ -52,17 +60,32 @@ export function BotPictureButton({
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent tone="menu" className="w-64">
+      <PopoverContent
+        tone="menu"
+        collisionPadding={8}
+        wheelScroll
+        className="flex w-80 max-w-(--radix-popover-content-available-width) flex-col"
+      >
         {/* The whole popover takes a dropped picture, so all of it is outlined while one is dragged. */}
-        <div className={BOT_PICTURE_DROP_OUTLINE}>
+        <div
+          className={cn(
+            BOT_PICTURE_DROP_OUTLINE,
+            'scrollbar-sleek min-h-0 overflow-y-auto overscroll-contain'
+          )}
+        >
           <BotPicturePicker
+            key={botRefKey(bot)}
             previewSrc={previewSrc}
-            preview={<BotAvatar bot={bot} className="mx-auto mt-1 mb-2 size-16 text-lg" />}
+            preview={<BotAvatar bot={bot} className="size-full text-lg" />}
             uploaded={picture.uploaded}
             onUpload={picture.upload}
             onUseFace={picture.useFace}
             onShuffle={picture.shuffle}
             onUndo={picture.undo}
+            editor={{
+              currentKey: bot.avatar,
+              useFaceSeed: isChiefOfStaffBot(bot) ? undefined : picture.useFaceSeed
+            }}
           />
         </div>
       </PopoverContent>

@@ -6310,6 +6310,8 @@
             "signedOutAccounts": "已登出",
             "addAnotherAccount": "新增其他帳戶…",
             "staleCodexSessions_other": "{{count}} 個 Codex 工作階段仍在使用舊帳戶。",
+            "useCodexReset": "使用重設次數",
+            "verifyCodexResetAccount": "請在瀏覽器中核對帳號一致後再確認。",
             "windowWeeks": "{{value0}} 週",
             "museUsageMenu": "Muse 用量",
             "antigravityUsageMenu": "Antigravity 用量"
@@ -30904,7 +30906,17 @@
   },
   "avatars": {
     "menu": {
+      "apply": "使用此頭像",
+      "avatarChoices": "頭像選項",
+      "currentAvatar": "目前的頭像",
+      "nextFace": "下一個頭像",
+      "preview": "頭像預覽",
+      "previousFace": "上一個頭像",
+      "saveFailed": "頭像儲存失敗，請再試一次。",
+      "saving": "正在儲存頭像…",
+      "shuffle": "隨機頭像",
       "upload": "上傳圖片",
+      "uploadShort": "上傳",
       "useFace": "使用產生的頭像"
     }
   },

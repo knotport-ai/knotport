@@ -16758,6 +16758,8 @@
             "signedOutAccounts": "Signed out",
             "staleCodexSessions_one": "{{count}} Codex session is still on the old account.",
             "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account.",
+            "useCodexReset": "Use reset",
+            "verifyCodexResetAccount": "Confirm with the same account in your browser.",
             "windowWeeks": "{{value0}}wk",
             "zcodeUsageMenu": "ZCode Usage"
           },
@@ -19518,8 +19520,17 @@
   },
   "avatars": {
     "menu": {
+      "apply": "Use this face",
+      "avatarChoices": "Avatar choices",
+      "currentAvatar": "Current avatar",
+      "nextFace": "Next face",
+      "preview": "Generated face preview",
+      "previousFace": "Previous face",
+      "saveFailed": "Couldn’t save the face. Try again.",
+      "saving": "Saving face…",
       "shuffle": "Randomize face",
       "upload": "Upload a picture",
+      "uploadShort": "Upload",
       "useFace": "Use the generated face"
     }
   },

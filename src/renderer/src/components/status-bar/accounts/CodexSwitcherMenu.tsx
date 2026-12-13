@@ -1,5 +1,9 @@
 import React from 'react'
-import { CodexResetCredits, CodexResetConfirmation } from './CodexResetCredits'
+import { ExternalLink } from 'lucide-react'
+import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { Button } from '@/components/ui/button'
+import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import { CodexResetCredits } from './CodexResetCredits'
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { useTranslate } from '@/i18n/use-translate'
@@ -24,6 +28,8 @@ import { getCodexStatusRuntimeKey } from './status-bar-runtime-targets'
 import { scopeCodexAuthFailure } from './status-bar-codex-accounts'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { getAccountOwnerKey } from './owner-account-rows'
+
+const CODEX_USAGE_DASHBOARD_URL = 'https://chatgpt.com/codex/settings/usage'
 
 type CodexSwitcherProps = {
   codex: ProviderRateLimits
@@ -59,39 +65,37 @@ function CodexSwitcherForOwner({
   owner
 }: CodexSwitcherProps & { owner: AccountOwner }): React.JSX.Element {
   const t = useTranslate()
+  const resetGuidanceId = React.useId()
   const {
     activeTarget,
-    canRedeemReset,
-    confirmedResetAccountId,
-    handleConfirmReset,
     handleOpenChange,
-    handleResetMenuSelect,
     handleSelectAccount,
     handleSelectRuntime,
     handleSignInAccount,
     hasActiveRuntimeEnvironment,
     inactiveCodexAccounts,
-    isRedeemingReset,
     isSwitching,
     open,
     openSettingsPage,
     openSettingsTarget,
-    providerAccountHostLabel,
     reauthenticatingAccountId,
-    resetConfirmOpen,
     rosterKnown,
     resetCreditCount,
     resetCreditExpiry,
     selectedGroup,
     selectedRuntimeKey,
-    setResetConfirmOpen,
-    setSkipFutureResetConfirm,
-    skipFutureResetConfirm,
     switchGroups
   } = useCodexSwitcherController(codex, ownerUsage, owner)
 
   const isBusy = isSwitching || reauthenticatingAccountId !== null
   const signInRequired = codex.status === 'error' && isCodexUsageSignInRequired(codex)
+  const isLocalOwner = owner.target.kind === 'local' && isLocalDesktopHost()
+  const canOpenResetDashboard =
+    isLocalOwner &&
+    !isBusy &&
+    codex.status === 'ok' &&
+    !codex.usageMetadata?.unverifiableOwner &&
+    (resetCreditCount ?? 0) > 0
   const authFailureAccount = codex.usageMetadata?.authFailureAccount
   const authFailureMatchesActive =
     authFailureAccount !== undefined &&
@@ -206,29 +210,58 @@ function CodexSwitcherForOwner({
       }
       panelFooter={
         !signInRequired && resetCreditCount !== null ? (
-          <CodexResetCredits
-            unsupportedRuntime={
-              owner.wslHostDistro !== null || selectedGroup?.runtimeTarget.runtime === 'wsl'
-                ? 'wsl'
-                : undefined
+          <div
+            className={
+              asSubmenu
+                ? 'space-y-1.5 pb-1 [&>div]:min-h-7 [&>div>div]:wrap-anywhere [&>div>div]:leading-tight'
+                : 'space-y-1'
             }
-            resetCreditCount={resetCreditCount}
-            resetCreditExpiry={resetCreditExpiry}
-            canRedeemReset={canRedeemReset}
-            isRedeemingReset={isRedeemingReset}
-            onReset={handleResetMenuSelect}
-            renderAction={(action) => (
-              <DropdownMenuItem
-                asChild
-                disabled={isRedeemingReset}
-                onSelect={(event) => {
-                  event.preventDefault()
-                }}
+          >
+            <CodexResetCredits
+              unsupportedRuntime={
+                !isLocalOwner &&
+                (owner.wslHostDistro !== null || selectedGroup?.runtimeTarget.runtime === 'wsl')
+                  ? 'wsl'
+                  : undefined
+              }
+              resetCreditCount={resetCreditCount}
+              resetCreditExpiry={resetCreditExpiry}
+              action={
+                canOpenResetDashboard ? (
+                  <DropdownMenuItem
+                    asChild
+                    onSelect={() => void openSystemHttpLink(CODEX_USAGE_DASHBOARD_URL)}
+                  >
+                    <Button
+                      type="button"
+                      variant={asSubmenu ? 'secondary' : 'outline'}
+                      size="xs"
+                      className="shrink-0"
+                      aria-describedby={resetGuidanceId}
+                    >
+                      {t('auto.components.status.bar.StatusBar.useCodexReset', 'Use reset')}
+                      <ExternalLink aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuItem>
+                ) : undefined
+              }
+            />
+            {canOpenResetDashboard ? (
+              <p
+                id={resetGuidanceId}
+                className={
+                  asSubmenu
+                    ? 'wrap-anywhere text-2xs leading-tight text-muted-foreground'
+                    : 'text-2xs text-muted-foreground'
+                }
               >
-                {action}
-              </DropdownMenuItem>
-            )}
-          />
+                {t(
+                  'auto.components.status.bar.StatusBar.verifyCodexResetAccount',
+                  'Confirm with the same account in your browser.'
+                )}
+              </p>
+            ) : null}
+          </div>
         ) : undefined
       }
       topContent={
@@ -244,22 +277,6 @@ function CodexSwitcherForOwner({
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <CodexResetConfirmation
-        open={resetConfirmOpen}
-        onOpenChange={setResetConfirmOpen}
-        skipFutureResetConfirm={skipFutureResetConfirm}
-        onSkipChange={setSkipFutureResetConfirm}
-        isRedeemingReset={isRedeemingReset}
-        onConfirm={handleConfirmReset}
-        {...(providerAccountHostLabel
-          ? {
-              accountLabel: selectedGroup?.targets.find(
-                (target) => target.id === confirmedResetAccountId
-              )?.label,
-              hostLabel: providerAccountHostLabel
-            }
-          : {})}
-      />
       {/* Why: restarting sessions onto a login that needs signing in again would break them. */}
       {open && !signInRequired && displayedCodex.status !== 'fetching' ? (
         <CodexRestartStatusPrompt />
@@ -267,6 +284,7 @@ function CodexSwitcherForOwner({
       {/* Why: until the host lists its accounts, the empty roster's only row would claim "System default". */}
       {rosterKnown ? (
         <AccountSwitchSection
+          compact={asSubmenu}
           heading={t('auto.components.status.bar.AccountSwitchList.accounts', 'Accounts')}
           targets={selectedGroup?.targets ?? []}
           panelShowsActiveAccount={!(activeSignInRequired && canSignInLocally)}

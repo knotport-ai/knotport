@@ -5545,6 +5545,8 @@
             "staleCodexSessions_other": "{{count}} 个 Codex 会话仍在使用旧账户",
             "4025a6f62f": "无限制",
             "a95969101f": "{{value0}} 积分",
+            "useCodexReset": "使用重置次数",
+            "verifyCodexResetAccount": "请在浏览器中核对账号一致后再确认。",
             "windowWeeks": "{{value0}} 周",
             "signedOutAccounts": "已退出登录",
             "addAnotherAccount": "添加其他账户…",
@@ -31433,7 +31435,17 @@
   },
   "avatars": {
     "menu": {
+      "apply": "使用此头像",
+      "avatarChoices": "头像选项",
+      "currentAvatar": "当前头像",
+      "nextFace": "下一个头像",
+      "preview": "头像预览",
+      "previousFace": "上一个头像",
+      "saveFailed": "头像保存失败，请重试。",
+      "saving": "正在保存头像…",
+      "shuffle": "随机头像",
       "upload": "上传图片",
+      "uploadShort": "上传",
       "useFace": "使用生成的头像"
     }
   },

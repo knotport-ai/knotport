@@ -23,8 +23,9 @@ export type BotPictureSetting = {
   /** The bot shows an upload rather than its generated face. */
   uploaded: boolean
   /** A square 512 px PNG, base64. */
-  upload: (png: string) => void
+  upload: (png: string) => Promise<boolean>
   useFace: () => void
+  useFaceSeed: (seed: string) => Promise<boolean>
   /** Rolls another generated face, whatever the bot shows now. */
   shuffle: () => void
   /** Puts back the picture the last upload replaced. */
@@ -39,10 +40,13 @@ export function useBotPictureSetting(
   const update = withSlackIconPublish(save, bot.hostId)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const replaced = useRef<Replaced | null>(null)
-  const then = (step: () => Promise<unknown>): void => {
-    queue.current = queue.current.then(step).catch((error: unknown) => {
+  const then = <T>(step: () => Promise<T>): Promise<T | null> => {
+    const pending = queue.current.then(step).catch((error: unknown) => {
       toast.error(botErrorMessage(error))
+      return null
     })
+    queue.current = pending
+    return pending
   }
   const sendUpload = (png: string): Promise<Bot> => uploadBotAvatar(bot, png)
   const sendFace = (): Promise<Bot | null> => update({ avatar: null })
@@ -52,21 +56,26 @@ export function useBotPictureSetting(
       then(async () => {
         const version = botUploadVersion(bot.avatar)
         const before = version ? await readBotUploadSrc(bot, version) : null
-        replaced.current = {
-          png: before?.startsWith(PNG_DATA_URL_PREFIX)
-            ? before.slice(PNG_DATA_URL_PREFIX.length)
-            : null
-        }
-        // An earlier upload whose bytes could not be read can't be put back.
-        if (version && replaced.current.png === null) {
-          replaced.current = null
-        }
+        const previousPng = before?.startsWith(PNG_DATA_URL_PREFIX)
+          ? before.slice(PNG_DATA_URL_PREFIX.length)
+          : null
         await sendUpload(png)
-      }),
+        // An earlier upload whose bytes could not be read can't be put back.
+        replaced.current = version && previousPng === null ? null : { png: previousPng }
+        return true
+      }).then((saved) => saved === true),
     useFace: () => {
       replaced.current = null
       then(sendFace)
     },
+    useFaceSeed: (seed) =>
+      then(async () => {
+        const saved = await update({ avatar: faceAvatar(seed) })
+        if (saved) {
+          replaced.current = null
+        }
+        return saved !== null
+      }).then((saved) => saved === true),
     shuffle: () => {
       replaced.current = null
       then(() => update({ avatar: faceAvatar(rollFaceSeed(botFaceSeed(bot))) }))
