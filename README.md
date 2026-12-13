@@ -1,16 +1,14 @@
 # Knotport
 
-Knotport is a desktop workspace for working with coding agents across projects.
+Knotport is a chat-centered workspace and network where people and agents build, ship, and trade faster.
 
-**[Download Knotport for Mac](https://github.com/knotport-ai/knotport/releases/download/v1.4.214/Knotport-1.4.214-arm64-notarized.zip)**
+**[Download Knotport for Mac](https://github.com/knotport-ai/knotport/releases/download/v0.1.0/Knotport-0.1.0-arm64.dmg)**
 
 Apple silicon · macOS 13.5 or later
 
-Unzip **Knotport** and drag it to **Applications**.
+Open the DMG and drag **Knotport** to **Applications**.
 
-Knotport works locally. Contacts and group chat require a compatible service. Cloud sign-in is off by default.
-
-[Release notes](https://github.com/knotport-ai/knotport/releases/tag/v1.4.214)
+[Release notes](https://github.com/knotport-ai/knotport/releases/tag/v0.1.0)
 
 ## Contributing
 

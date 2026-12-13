@@ -2,6 +2,7 @@ import {
   cleanCloudServiceUrl as cleanUrl,
   cleanCloudServiceOrigin as cleanOrigin
 } from '../../../shared/network/cloud-service-url'
+import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from '../../../shared/network/knotport-cloud-service-origin'
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
@@ -27,7 +28,9 @@ const DEFAULT_SCOPE = 'openid profile email offline_access'
 declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | null
 declare const KNOTPORT_LOCAL_REVIEW_ORIGIN: string | undefined
 
-function localReviewOrigin(): string | null {
+// null means this is not a local review build; false means its origin is unusable, so it stays
+// unconfigured instead of reaching the release service.
+function localReviewOrigin(): string | false | null {
   if (
     typeof KNOTPORT_BUILD_IDENTITY === 'string' ||
     typeof KNOTPORT_LOCAL_REVIEW_ORIGIN !== 'string'
@@ -36,7 +39,7 @@ function localReviewOrigin(): string | null {
   }
   const url = cleanUrl(KNOTPORT_LOCAL_REVIEW_ORIGIN, true)
   if (!url) {
-    return null
+    return false
   }
   const parsed = new URL(url)
   return parsed.protocol === 'http:' &&
@@ -44,7 +47,7 @@ function localReviewOrigin(): string | null {
     parsed.port &&
     parsed.origin === url
     ? url
-    : null
+    : false
 }
 
 const PRODUCTION_CLIENT_ID = 'knotport-desktop'
@@ -69,7 +72,7 @@ export function getKnotportCloudAuthConfig(
   | { configured: false; setupMessage: string } {
   // Managed installations never use the local review server or environment overrides.
   const review = packaged && !managed ? localReviewOrigin() : null
-  const effectiveEnv: NodeJS.ProcessEnv = (packaged && managed) || review ? {} : env
+  const effectiveEnv: NodeJS.ProcessEnv = (packaged && managed) || review !== null ? {} : env
   const allowLoopbackHttp = !packaged
   const cleanEndpointUrl = (value: string | undefined): string | null => {
     const url = cleanUrl(value, allowLoopbackHttp)
@@ -79,7 +82,16 @@ export function getKnotportCloudAuthConfig(
     const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
     return host === 'invalid' || host.endsWith('.invalid') ? null : url
   }
-  const apiBaseUrl = review ?? cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_API_URL)
+  // A set but unusable override stays unconfigured rather than silently reaching the release service.
+  const configuredApiBaseUrl = effectiveEnv.KNOTPORT_CLOUD_API_URL?.trim()
+  const apiBaseUrl =
+    review !== null
+      ? review || null
+      : configuredApiBaseUrl
+        ? cleanEndpointUrl(configuredApiBaseUrl)
+        : packaged
+          ? KNOTPORT_CLOUD_SERVICE_ORIGIN
+          : null
   const clientId =
     effectiveEnv.KNOTPORT_CLOUD_CLIENT_ID?.trim() || (packaged ? PRODUCTION_CLIENT_ID : undefined)
   if (!apiBaseUrl || !clientId) {

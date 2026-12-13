@@ -1,5 +1,6 @@
 import type { HostAccountSignInPhase } from './agent-accounts/host-account-sign-in-types'
 import type { KnotportCloudOrgSummary } from './knotport-profiles/knotport-profiles'
+import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from './network/knotport-cloud-service-origin'
 
 /** Where the host saves its sign-in; sign-in is refused unless it is sealed. */
 export type KnotportAccountStorage =
@@ -62,9 +63,8 @@ export type KnotportAccountApprovalPrompt = {
 // that computer's word for which site its Knotport Cloud is.
 // Why a prefix and not `new URL().origin`: React Native's URL reads parts with regexes, not a real
 // parser. The computer always sends the normalized link, so its text starts with the origin and `/`.
-// Keep in step with PRODUCTION_API_BASE_URL in profile-cloud-auth-config.ts if the sign-in host moves.
 const KNOTPORT_CLOUD_SIGN_IN_PAGE_PREFIXES: readonly string[] = [
-  'https://login.cloud.knotport.invalid/'
+  `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/`
 ]
 
 /** Whether `url` is an https page of Knotport Cloud's own sign-in site. */

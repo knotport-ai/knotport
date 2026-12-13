@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { isKnotportCloudSignInPage } from '../../../shared/knotport-account-server-sign-in'
+import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from '../../../shared/network/knotport-cloud-service-origin'
 import {
   allowsPlaintextKnotportCloudSession,
   getKnotportCloudAuthConfig,
@@ -13,6 +15,49 @@ const DEV_OVERRIDES = {
   KNOTPORT_CLOUD_CLIENT_ID: 'local-client',
   KNOTPORT_CLOUD_DEV_AUTH: '1',
   KNOTPORT_CLOUD_ALLOW_PLAINTEXT_SESSION: '1'
+}
+
+const RELEASE_ENDPOINTS = [
+  'apiBaseUrl',
+  'authorizeEndpoint',
+  'sessionEndpoint',
+  'refreshEndpoint',
+  'capabilitiesEndpoint',
+  'profileEndpoint',
+  'orgEndpoint',
+  'logoutEndpoint',
+  'relayTokenEndpoint',
+  'connectorTokenEndpoint'
+] as const
+
+// A release build must reach a public HTTPS service: no placeholder, local or IP-literal host.
+function expectPublicHttpsService(value: string): void {
+  const url = new URL(value)
+  const host = url.hostname.toLowerCase().replace(/\.$/, '')
+  expect(url.protocol).toBe('https:')
+  expect(url.username + url.password).toBe('')
+  expect(host).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+  expect(host).not.toMatch(/^\d+(\.\d+){3}$/)
+  expect(host).not.toMatch(/(^|\.)(invalid|localhost|local|test|example|internal|home\.arpa)$/)
+}
+
+function expectReleaseService(state: ReturnType<typeof getKnotportCloudAuthConfig>): void {
+  if (!state.configured) {
+    throw new Error(`Release build has no Knotport Cloud service: ${state.setupMessage}`)
+  }
+  for (const key of RELEASE_ENDPOINTS) {
+    expectPublicHttpsService(state.config[key])
+    expect(new URL(state.config[key]).origin).toBe(KNOTPORT_CLOUD_SERVICE_ORIGIN)
+  }
+  expect(state.config).toMatchObject({
+    apiBaseUrl: KNOTPORT_CLOUD_SERVICE_ORIGIN,
+    authorizeEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/authorize`,
+    sessionEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/session`,
+    refreshEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/refresh`,
+    logoutEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/logout`,
+    capabilitiesEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/capabilities`,
+    clientId: 'knotport-desktop'
+  })
 }
 
 describe('Knotport cloud auth config read from the installed app environment', () => {
@@ -30,7 +75,44 @@ describe('Knotport cloud auth config read from the installed app environment', (
     expect(getKnotportPushGatewayUrl({ KNOTPORT_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
       'https://push.cloud.knotport.invalid'
     )
-    expect(getKnotportCloudAuthConfig({})).toMatchObject({ configured: false })
+    expectReleaseService(getKnotportCloudAuthConfig({}))
+  })
+
+  it('gives every release build the committed public HTTPS service', () => {
+    expect(new URL(KNOTPORT_CLOUD_SERVICE_ORIGIN).origin).toBe(KNOTPORT_CLOUD_SERVICE_ORIGIN)
+    expectPublicHttpsService(KNOTPORT_CLOUD_SERVICE_ORIGIN)
+    expect(isKnotportCloudSignInPage(`${KNOTPORT_CLOUD_SERVICE_ORIGIN}/sign-in/app`)).toBe(true)
+    expect(isKnotportCloudSignInPage('https://login.cloud.knotport.invalid/sign-in/app')).toBe(
+      false
+    )
+
+    expectReleaseService(getKnotportCloudAuthConfig({}, true, false))
+    expectReleaseService(getKnotportCloudAuthConfig({}, true, true))
+    try {
+      for (const channel of ['stable', 'rc']) {
+        vi.stubGlobal('KNOTPORT_BUILD_IDENTITY', channel)
+        vi.stubGlobal('KNOTPORT_LOCAL_REVIEW_ORIGIN', 'http://127.0.0.1:8080')
+        expectReleaseService(getKnotportCloudAuthConfig({}, true, false))
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps HTTPS test overrides in an unmanaged packaged host', () => {
+    expect(
+      getKnotportCloudAuthConfig(
+        { KNOTPORT_CLOUD_API_URL: 'https://staging.example.org' },
+        true,
+        false
+      )
+    ).toMatchObject({
+      configured: true,
+      config: {
+        apiBaseUrl: 'https://staging.example.org',
+        refreshEndpoint: 'https://staging.example.org/v1/desktop/auth/refresh'
+      }
+    })
   })
 
   it('never opens a reserved placeholder host', () => {
@@ -77,10 +159,10 @@ describe('Knotport cloud auth config read from the installed app environment', (
           refreshEndpoint: `${origin}/v1/desktop/auth/refresh`
         }
       })
-      expect(getKnotportCloudAuthConfig(env, true, true).configured).toBe(false)
+      expectReleaseService(getKnotportCloudAuthConfig(env, true, true))
       for (const channel of ['stable', 'rc']) {
         vi.stubGlobal('KNOTPORT_BUILD_IDENTITY', channel)
-        expect(getKnotportCloudAuthConfig({}, true, false).configured).toBe(false)
+        expectReleaseService(getKnotportCloudAuthConfig({}, true, false))
       }
     } finally {
       vi.unstubAllGlobals()
@@ -111,7 +193,14 @@ describe('Knotport cloud auth config read from the installed app environment', (
         true,
         true
       )
-    ).toMatchObject({ configured: false })
+    ).toMatchObject({
+      configured: true,
+      config: {
+        apiBaseUrl: KNOTPORT_CLOUD_SERVICE_ORIGIN,
+        authorizeEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/authorize`,
+        clientId: 'knotport-desktop'
+      }
+    })
   })
 
   it('reads as unpackaged when no app environment is installed, as a bare Node import did', () => {
