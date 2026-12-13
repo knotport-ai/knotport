@@ -1,12 +1,9 @@
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../../shared/agent-session/agent-session-attachments'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { actsForOwner, OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
-import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import { runtimeBotChats, startBotSession } from '../../bots/bot-chat-session'
 import { chatThatTookIt } from '../../bots/bot-automation-sessions'
 import { botMessageBody } from '../../bots/bot-run-message-body'
-import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { RpcDispatcher } from '../rpc/dispatcher'
 import {
@@ -26,6 +23,7 @@ import {
 } from './gateway-command-dispatch'
 import { answerGatewayStructuredPrompt } from './gateway-command-structured'
 import { compactGatewayText } from './gateway-compact-text'
+import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
 
 type DecisionCommand = Extract<Parameters<GatewayCommandEffect>[0], { type: 'answerDecision' }>
 
@@ -38,7 +36,7 @@ async function answerDecision(
   const { answer, attentionId } = command
   const target = context.decision?.target
   if (target?.kind === 'structured') {
-    return answerGatewayStructuredPrompt(dispatcher, target, command, context)
+    return answerGatewayStructuredPrompt(runtime, dispatcher, target, command, context)
   }
   if (target?.kind === 'worker') {
     if (answer.kind !== 'choice' || (answer.choiceId !== 'allow' && answer.choiceId !== 'deny')) {
@@ -169,26 +167,24 @@ export function createGatewayCommandEffect(
     const chats = runtimeBotChats(runtime)
     const sessionId = command.conversationId
     const run = { messageId: context.operationId, beforeDelivery }
-    if (sessionId) {
-      const host = getStructuredAgentSessionHost()
-      const record = host?.deps.store.getRecord(sessionId)
-      const audience = runtime.getOrchestrationDb().getBotConversationActsFor(sessionId)
-      if (
-        record?.location.executionHostId !== LOCAL_EXECUTION_HOST_ID ||
-        !botOfHomeWorkspace([bot], record.location.workspaceId) ||
-        !audience ||
-        audience.listHolder ||
-        !actsForOwner(audience.actsFor)
-      ) {
-        return { status: 'refused' }
+    const checkChat = (id: string | undefined) => {
+      requireCurrentAdmission(context)
+      if (id && !gatewayMayMessageBotChat(runtime, bot, id)) {
+        throw new GatewayAdmissionError('refused')
       }
     }
     try {
+      if (sessionId) {
+        checkChat(sessionId)
+      }
       const delivery = sessionId
         ? await chats.sendToSession(bot.id, sessionId, command.text, run)
-        : await chats.sendToChat(bot.id, 'owner', command.text, undefined, run)
+        : await chats.sendToChat(bot.id, 'owner', command.text, undefined, run, checkChat)
       return { status: 'applied', resourceId: chatThatTookIt(delivery).sessionId }
     } catch (error) {
+      if (error instanceof GatewayAdmissionError) {
+        return { status: error.status }
+      }
       const blocked = context.admit()
       if (blocked && error instanceof Error && error.name === 'AbortError') {
         return { status: blocked }

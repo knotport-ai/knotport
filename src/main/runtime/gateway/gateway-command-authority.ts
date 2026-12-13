@@ -16,11 +16,13 @@ import type {
   GatewayCommandFinish,
   GatewayStartedTask
 } from './gateway-command-ledger'
+import { gatewayOperationId } from './gateway-operation-id'
 
 export type GatewayCommandPrincipal = {
   id: string
   actor: GatewayActor
   channel: 'desktop' | 'pairedDevice'
+  publishReceipt?: boolean
   // Supplied by the local transport. Revocation has to be checked again on release.
   isCurrentOwner: () => boolean
 }
@@ -41,6 +43,7 @@ export type GatewayCommandEffect = (
     channel: GatewayCommandPrincipal['channel']
     decision?: GatewayDecision
     operationId: string
+    admittedAt?: number
     admit: () => 'refused' | 'expired' | undefined
   }
 ) => Promise<EffectResult>
@@ -52,6 +55,11 @@ type AuthorityOptions = {
   snapshot: () => Promise<GatewaySnapshot>
   refresh: () => Promise<void>
   apply: GatewayCommandEffect
+  recover?: (
+    command: GatewayCommand,
+    receipt: GatewayCommandReceipt,
+    operationId: string
+  ) => Promise<{ receipt: GatewayCommandReceipt; startedTask?: GatewayStartedTask } | undefined>
   isServing?: () => boolean
   now?: () => number
 }
@@ -85,7 +93,12 @@ export class GatewayCommandAuthority {
   ): Promise<GatewayCommandReceipt> {
     const { options } = this
     const { clientOperationKey, targetGatewayId, authorityEpoch, expiresAt } = command
-    const key = { principalId: principal.id, clientOperationKey, authorityInstance: this.instance }
+    const key = {
+      principalId: principal.id,
+      clientOperationKey,
+      authorityInstance: this.instance,
+      publishReceipt: principal.publishReceipt
+    }
     const receipt: GatewayCommandReceipt = {
       schemaVersion: GATEWAY_SCHEMA_VERSION,
       clientOperationKey,
@@ -121,8 +134,35 @@ export class GatewayCommandAuthority {
           ? 'pending'
           : 'accepted')
     const fingerprint = createHash('sha256').update(JSON.stringify(command)).digest('hex')
-    const claim = await options.claim({ ...key, fingerprint, receipt: { ...receipt, status } })
+    const claim = await options.claim({
+      ...key,
+      fingerprint,
+      receipt: {
+        ...receipt,
+        status,
+        ...(status === 'accepted' ? { admittedAt: (options.now ?? Date.now)() } : {})
+      }
+    })
     if (!claim.acquired) {
+      if (isOwner() && claim.receipt.status === 'outcomeUnknown' && options.recover) {
+        const recovered = await options
+          .recover(
+            command,
+            claim.receipt,
+            gatewayOperationId(targetGatewayId, principal.id, clientOperationKey)
+          )
+          .catch(() => undefined)
+        if (recovered && isOwner()) {
+          return options.finish({
+            ...key,
+            ...recovered,
+            type: command.type,
+            recovered: true,
+            settledAt: (options.now ?? Date.now)(),
+            ...(command.type === 'answerDecision' ? { decisionId: command.attentionId } : {})
+          })
+        }
+      }
       return isOwner() ? claim.receipt : receipt
     }
     const base = claim.receipt
@@ -183,6 +223,12 @@ export class GatewayCommandAuthority {
       const resolution =
         (await this.options.resolution(command.attentionId)) ?? decision?.recordedResolution
       if (
+        decision?.expiresAt !== undefined &&
+        (this.options.now ?? Date.now)() >= decision.expiresAt
+      ) {
+        return { ...base, status: 'expired' }
+      }
+      if (
         resolution ||
         decision?.status !== 'open' ||
         current?.revision !== command.expectedRevision
@@ -197,12 +243,6 @@ export class GatewayCommandAuthority {
       if (!decision.target) {
         return { ...base, status: 'refused' }
       }
-      if (
-        decision.expiresAt !== undefined &&
-        (this.options.now ?? Date.now)() >= decision.expiresAt
-      ) {
-        return { ...base, status: 'expired' }
-      }
       appliedFacts.decisionId = command.attentionId
     }
     const blockedAfterRead = admit()
@@ -210,21 +250,17 @@ export class GatewayCommandAuthority {
       return { ...base, status: blockedAfterRead }
     }
     // Canonical bot and session operations need a key that is also unique across principals.
-    const digest = createHash('sha256')
-      .update(JSON.stringify([base.targetGatewayId, principal.id, command.clientOperationKey]))
-      .digest('hex')
-    const operationId = [
-      digest.slice(0, 8),
-      digest.slice(8, 12),
-      `4${digest.slice(13, 16)}`,
-      `8${digest.slice(17, 20)}`,
-      digest.slice(20, 32)
-    ].join('-')
+    const operationId = gatewayOperationId(
+      base.targetGatewayId,
+      principal.id,
+      command.clientOperationKey
+    )
     const applied = await this.options.apply(command, {
       actor: base.actor,
       channel: principal.channel,
       decision,
       operationId,
+      admittedAt: base.admittedAt,
       admit: () =>
         admit() ??
         (decision?.expiresAt !== undefined && (this.options.now ?? Date.now)() >= decision.expiresAt

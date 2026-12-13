@@ -33,7 +33,10 @@ import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 import { RuntimeRpcBotShareDevices } from './runtime-rpc-bot-share-devices'
 import { exchangeSocketPairingTicket } from './runtime-rpc-pairing-ticket-exchange'
 import { createPairingDirectEndpointsReader } from './pairing/network/pairing-direct-endpoints'
-import { socketPairingRpcContext } from './runtime-rpc-socket-pairing-context'
+import {
+  socketPairingRpcContext,
+  type PairedDeviceContext
+} from './runtime-rpc-socket-pairing-context'
 import { limitRuntimeRpcReplySize } from './runtime-rpc-reply-size-limit'
 import {
   effectiveStagedReplyCapabilities,
@@ -46,17 +49,6 @@ import {
   isBinaryChannelNumber,
   RUNTIME_BINARY_CHANNELS_CAPABILITY
 } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
-
-type PairedDeviceContext = Pick<
-  RpcDispatchStreamingOptions,
-  | 'updateClientCapabilities'
-  | 'deviceSelf'
-  | 'mobileRelayHosts'
-  | 'peerDesktops'
-  | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairingDirectEndpoints'
->
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
@@ -220,6 +212,11 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         ? AbortSignal.any([abortRegistration.signal, channel.signal])
         : (channel?.signal ?? abortRegistration?.signal)
     try {
+      if (request.method.startsWith('gateway.')) {
+        const phone =
+          callerScope.kind === 'mobile' && !device.view ? authenticatedSocket : undefined
+        return await this.dispatchGatewayDevice(request, phone, signal, sendReply)
+      }
       await this.dispatcher.dispatchStreamingObjects(request, sendReply, {
         // Validated credentials preserve federation ownership without trusting request fields.
         authenticatedCallerFingerprint: principal.callerFingerprint,

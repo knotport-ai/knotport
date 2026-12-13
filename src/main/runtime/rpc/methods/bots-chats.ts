@@ -34,6 +34,7 @@ import { namedOrCallerBot } from './bots-caller-bot'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { defineMethod, InvalidArgumentError, notShared } from '../core'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
+import { observeBotChatsSeen } from '../../gateway/gateway-bot-chat-access'
 import {
   isBotBackgroundRun,
   type BotBackgroundRuns
@@ -72,8 +73,8 @@ const BOT_CHATS_SEEN_METHOD = defineMethod({
   name: 'bots.chats.seen',
   ...notShared('workspace'),
   params: BotChatsSeen,
-  handler: (params, { runtime, callerScope }) => {
-    params.sessionIds.forEach((sessionId) => runtime.markBotThreadSeen(sessionId, callerScope))
+  handler: (params, context) => {
+    observeBotChatsSeen(context, params.sessionIds)
     return { ok: true as const }
   }
 })

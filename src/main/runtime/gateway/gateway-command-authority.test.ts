@@ -92,7 +92,8 @@ function fixture(
     }),
     makeAuthority: (
       finish = (input: Parameters<GatewayShadowStore['finishCommand']>[0]) =>
-        store.finishCommand(input)
+        store.finishCommand(input),
+      recover?: ConstructorParameters<typeof GatewayCommandAuthority>[0]['recover']
     ) =>
       new GatewayCommandAuthority({
         claim: async (input) => store.claimCommand(input),
@@ -101,6 +102,7 @@ function fixture(
         snapshot: async () => store.snapshot(),
         refresh: async () => {},
         apply: effect,
+        recover,
         now: () => clock
       }),
     restart: () => {
@@ -238,6 +240,25 @@ it('returns an unknown outcome after restart in an accepted command and never re
   expect(await rig.makeAuthority().submit(command, rig.phone)).toMatchObject({
     status: 'outcomeUnknown'
   })
+  expect(rig.effect).toHaveBeenCalledTimes(1)
+})
+
+it('reconciles a canonical result for an interrupted command without executing again', async () => {
+  const rig = fixture()
+  const command = rig.command('allow')
+  const authority = rig.makeAuthority(() => {
+    throw new Error('Interrupted before receipt commit')
+  })
+  await expect(authority.submit(command, rig.phone)).rejects.toThrow('Interrupted')
+  rig.restart()
+  const recover = vi.fn(async (_command, prior: GatewayCommandReceipt) => ({
+    receipt: { ...prior, status: 'applied' as const, resourceId: command.attentionId }
+  }))
+  const reopened = rig.makeAuthority(undefined, recover)
+  const result = await reopened.submit(command, rig.phone)
+  expect(result).toMatchObject({ status: 'applied', actor: rig.phone.actor })
+  expect(await reopened.submit(command, rig.phone)).toEqual(result)
+  expect(recover).toHaveBeenCalledTimes(1)
   expect(rig.effect).toHaveBeenCalledTimes(1)
 })
 

@@ -32,13 +32,23 @@ export function mergeDeviceRegistrySave(
   removed: ReadonlySet<string> = new Set()
 ): DeviceEntry[] {
   const known = new Set([...before.map((device) => device.deviceId), ...removed])
+  const beforeById = new Map(before.map((device) => [device.deviceId, device]))
+  const diskById = new Map(disk.devices.map((device) => [device.deviceId, device]))
   const onDisk = new Set(disk.devices.map((device) => device.deviceId))
   const saving = new Set(next.map((device) => device.deviceId))
   const diskLastSeen = new Map(disk.devices.map((device) => [device.deviceId, device.lastSeenAt]))
   return [
     ...next
       .filter((device) => onDisk.has(device.deviceId) || !known.has(device.deviceId))
-      .map((device) => withLatestSighting(device, diskLastSeen.get(device.deviceId))),
+      .map((device) => {
+        const previous = beforeById.get(device.deviceId)
+        const updated = withLatestSighting(device, diskLastSeen.get(device.deviceId))
+        const saved = diskById.get(device.deviceId)
+        // Concurrent sign-in bookkeeping must not restore a grant an owner revoked elsewhere.
+        return previous && saved && device.gatewayGrant?.grantId === previous.gatewayGrant?.grantId
+          ? { ...updated, gatewayGrant: saved.gatewayGrant }
+          : updated
+      }),
     ...disk.devices.filter((device) => !known.has(device.deviceId) && !saving.has(device.deviceId))
   ]
 }

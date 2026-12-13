@@ -1,0 +1,181 @@
+import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  GATEWAY_SCHEMA_VERSION,
+  GatewayCommandSchema,
+  GatewayCursorSchema,
+  GatewayCommandReceiptSchema,
+  type GatewayEventFrame
+} from './gateway-v1'
+
+export const GATEWAY_MAX_HELD_AGE_MS = 24 * 60 * 60 * 1_000
+export const GATEWAY_RECEIPT_MIN_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000
+export const GATEWAY_LEASE_MS = 45_000
+export const GATEWAY_ALERT_FRESHNESS_MS = 15 * 60 * 1_000
+export const GATEWAY_UNKNOWN_OUTCOME_COPY =
+  "Couldn't confirm whether this ran. Check on <Mac name>."
+export const GATEWAY_GENERIC_ALERT = 'A task needs your attention'
+export const GATEWAY_QUEUE_FEATURE = 'gateway.held.v1'
+export const GATEWAY_QUEUE_RETRY_REASON = 'gateway_unavailable'
+export const GATEWAY_QUEUE_UNKNOWN_OUTCOME_REASON = 'gateway_outcome_unknown'
+
+export const GATEWAY_PHONE_METHODS = [
+  'gateway.probe',
+  'gateway.snapshot',
+  'gateway.events',
+  'gateway.submit'
+] as const
+
+export type GatewayPhoneMethod = (typeof GATEWAY_PHONE_METHODS)[number]
+export function isGatewayPhoneMethod(method: string): method is GatewayPhoneMethod {
+  return GATEWAY_PHONE_METHODS.some((candidate) => candidate === method)
+}
+
+const id = () => z.string().min(1).max(512)
+const time = () => z.number().int().nonnegative().safe()
+const version = () => z.literal(GATEWAY_SCHEMA_VERSION)
+const publicKey = () => z.string().regex(/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/)
+const signature = () => z.string().regex(/^[A-Za-z0-9+/]{85}[AQgw]==$/)
+const heldHeader = () =>
+  z
+    .object({
+      schemaVersion: version(),
+      gatewayId: id(),
+      deviceId: id(),
+      grantId: z.uuid(),
+      clientOperationKey: z.uuid(),
+      submittedAt: time(),
+      expiresAt: time(),
+      dedupId: z.string().regex(/^[a-f0-9]{64}$/)
+    })
+    .strict()
+
+// The account service can route, deduplicate, expire and delete this envelope using only its header.
+export const GatewayHeldEnvelopeSchema = lazyZodSchema(() =>
+  heldHeader().extend({
+    ciphertext: z
+      .base64()
+      .min(144)
+      .max(768 * 1024)
+  })
+)
+export type GatewayHeldEnvelope = z.infer<typeof GatewayHeldEnvelopeSchema>
+
+export const GatewayHeldBodySchema = lazyZodSchema(() =>
+  heldHeader().extend({ command: GatewayCommandSchema })
+)
+export type GatewayHeldBody = z.infer<typeof GatewayHeldBodySchema>
+export type GatewayHeldHeader = Omit<GatewayHeldEnvelope, 'ciphertext'>
+
+export const GatewayGrantSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      policy: z.literal('owner-phone-v1'),
+      grantId: z.uuid(),
+      gatewayId: id(),
+      gatewayKey: publicKey(),
+      phoneKey: publicKey(),
+      ownerPrincipal: id(),
+      credentialRevision: time(),
+      firstSequence: time(),
+      grantedAt: time()
+    })
+    .strict()
+)
+export type GatewayGrant = z.infer<typeof GatewayGrantSchema>
+
+export const GatewayRouteAdvertisementSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      gatewayId: id(),
+      encryptionKey: publicKey(),
+      alertSigningKey: publicKey()
+    })
+    .strict()
+)
+export type GatewayRouteAdvertisement = z.infer<typeof GatewayRouteAdvertisementSchema>
+
+export const GatewayProbeSchema = lazyZodSchema(() =>
+  z.object({
+    schemaVersion: version(),
+    gatewayId: id(),
+    displayName: z.string().min(1).max(160),
+    authorityEpoch: z.number().int().positive().safe(),
+    leaseExpiresAt: time(),
+    grantId: z.uuid(),
+    encryptionKey: publicKey(),
+    alertSigningKey: publicKey()
+  })
+)
+export type GatewayProbe = z.infer<typeof GatewayProbeSchema>
+export type GatewayNetworkFrame =
+  | GatewayEventFrame
+  | { type: 'lease'; probe: GatewayProbe }
+  | { type: 'end' }
+export const GatewayNetworkReceiptSchema = lazyZodSchema(() =>
+  GatewayCommandReceiptSchema.omit({ admittedAt: true, workerApproval: true }).extend({
+    guidance: z.string().max(240).optional()
+  })
+)
+
+export const GatewayReadRequestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version()
+    })
+    .strict()
+)
+export const GatewayEventsRequestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      after: GatewayCursorSchema
+    })
+    .strict()
+)
+export const GatewaySubmitRequestSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('delivery', [
+    z
+      .object({
+        schemaVersion: version(),
+        delivery: z.literal('live'),
+        command: GatewayCommandSchema
+      })
+      .strict(),
+    z
+      .object({
+        schemaVersion: version(),
+        delivery: z.literal('held'),
+        envelope: GatewayHeldEnvelopeSchema
+      })
+      .strict()
+  ])
+)
+
+export const GatewayAlertIntentSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      installationId: id(),
+      eventId: z.uuid(),
+      alertClass: z.enum(['decision', 'completed', 'failed']),
+      freshUntil: time(),
+      collapseId: z.uuid()
+    })
+    .strict()
+    .refine((value) => value.collapseId === value.eventId)
+)
+export type GatewayAlertIntent = z.infer<typeof GatewayAlertIntentSchema>
+
+export const GatewaySignedAlertSchema = lazyZodSchema(() =>
+  z
+    .object({
+      intent: GatewayAlertIntentSchema,
+      signingKey: publicKey(),
+      signature: signature()
+    })
+    .strict()
+)
+export type GatewaySignedAlert = z.infer<typeof GatewaySignedAlertSchema>

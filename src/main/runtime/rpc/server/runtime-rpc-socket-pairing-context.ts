@@ -1,3 +1,4 @@
+import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
 import type { PairingRpcContext } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { MobileRelayPairingProvider } from './runtime-rpc-pairing-types'
@@ -20,3 +21,14 @@ export function socketPairingRpcContext(
     provisionRelay: (params) => provider.provisionRelay(context(), params)
   }
 }
+
+export type PairedDeviceContext = Pick<
+  RpcDispatchStreamingOptions,
+  | 'updateClientCapabilities'
+  | 'deviceSelf'
+  | 'mobileRelayHosts'
+  | 'peerDesktops'
+  | 'delegatedMobileDevices'
+  | 'delegatedPhoneServerOffers'
+  | 'pairingDirectEndpoints'
+>

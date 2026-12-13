@@ -8,6 +8,7 @@ import { RUNTIME_DEVICE_GRANTS, type RuntimeDeviceGrant } from '../../callers/rp
 import { isRecord } from '../../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { NETWORK_SOURCE_CLASSES } from '../../transports/websocket/source-admission/network-source-class'
 import { isPairingTokenHash } from './device-token-hash'
+import { GatewayGrantSchema } from '../../../../../shared/gateway/gateway-network-v1'
 
 const GRANTABLE: ReadonlySet<string> = new Set(RUNTIME_DEVICE_GRANTS)
 
@@ -90,6 +91,7 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     // Legacy registries held phones only; missing scope must not grant CLI powers.
     scope: device.scope === 'runtime' ? 'runtime' : 'mobile',
     grants: validGrants(device.grants, device.scope === 'runtime' ? 'runtime' : 'mobile'),
+    gatewayGrant: GatewayGrantSchema.safeParse(device.gatewayGrant).data,
     relayBinding: validRelayBinding(device.relayBinding, device.deviceId),
     mobilePairingConnectionMode:
       device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic',

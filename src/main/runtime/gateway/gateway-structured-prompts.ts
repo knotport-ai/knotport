@@ -4,9 +4,11 @@ import type {
   AgentJournalRenderItem
 } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { GatewayFact } from './gateway-shadow-store'
 import { agentSessionPromptQuestions } from '../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import { compactGatewayText } from './gateway-compact-text'
+import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
 
 function compactChoices(options: readonly AgentJournalPromptOption[]) {
   return options
@@ -54,7 +56,10 @@ function promptFact(sessionId: string, item: AgentJournalRenderItem): GatewayFac
 
 type PromptHost = Pick<StructuredAgentSessionHost, 'currentWork' | 'deps'>
 
-export async function readGatewayStructuredPrompts(host: PromptHost): Promise<GatewayFact[]> {
+async function readGatewayStructuredPrompts(
+  host: PromptHost,
+  ownerSession: (id: string) => boolean
+): Promise<GatewayFact[]> {
   const facts: GatewayFact[] = []
   for (const sessionId of host.deps.store.listHeldSessionIds()) {
     // This read leaves a saved conversation closed. Only a live actionable prompt enters the inbox.
@@ -63,7 +68,7 @@ export async function readGatewayStructuredPrompts(host: PromptHost): Promise<Ga
       continue
     }
     const record = host.deps.store.getRecord(sessionId)
-    if (record?.location.executionHostId !== LOCAL_EXECUTION_HOST_ID) {
+    if (record?.location.executionHostId !== LOCAL_EXECUTION_HOST_ID || !ownerSession(sessionId)) {
       continue
     }
     for (const item of work.actionablePrompts()) {
@@ -71,4 +76,11 @@ export async function readGatewayStructuredPrompts(host: PromptHost): Promise<Ga
     }
   }
   return facts
+}
+
+export function readGatewayOwnerPrompts(
+  runtime: GatewaySessionAudience
+): Promise<GatewayFact[]> | null {
+  const host = getStructuredAgentSessionHost()
+  return host ? readGatewayStructuredPrompts(host, (id) => gatewayOwnerSession(runtime, id)) : null
 }

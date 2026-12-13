@@ -1,4 +1,10 @@
 import { ConnectorBotPurposes } from './connector-bot-purposes'
+import {
+  onGatewayRouteChanged,
+  readGatewayRoute,
+  releaseQueuedGatewayCommand
+} from '../runtime/gateway/gateway-queue-binding'
+import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
 import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sharing-switch'
 import type { ConnectorBotGoogle } from './connector-bot-google'
 import {
@@ -232,14 +238,18 @@ export function createConnectorCloud({
         }
       },
       wantsConnection: () =>
+        gatewayNetworkEnabled() ||
         hostNeedsConnector(
           store.getBots?.() ?? [],
           connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
         ),
+      gatewayCommand: (envelope) => releaseQueuedGatewayCommand(runtime, envelope),
+      gatewayRoute: () => readGatewayRoute(runtime),
       onHelloInputsChanged: (listener) => {
         // One hello per write, once Google's read has what it changed.
         runtime.onBotsWritten(() => void google.botsWritten(listener))
         runtime.onBotShareHostKeyReady(listener)
+        onGatewayRouteChanged(runtime, listener)
         // Shares, purposes, cards, the host key and whether to hold the connection all follow
         // sharing on or off: the purposes and cards are read again (or dropped) first.
         onTeamSharingSwitched(

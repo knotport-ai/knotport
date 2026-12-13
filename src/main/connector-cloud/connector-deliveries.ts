@@ -2,7 +2,6 @@ import {
   CONNECTOR_CLIENT_LIMITS,
   ConnectorDelivery,
   ConnectorDeliveryId,
-  type ConnectorConversation,
   type ConnectorDeliveryResult
 } from '../../shared/connectors/connector-cloud-contract'
 import { teamSharingOn } from '../bots/team-share/team-sharing-switch'
@@ -18,6 +17,7 @@ import type { ConnectorMachine } from './connector-machine'
 import { mutedDeliveryResult } from './connector-thread-mute'
 import type { Delivery } from '../external-conversations/external-conversation-types'
 import { deliveryNote } from './connector-delivery-notes'
+import { dispatchHeldGatewayCommand } from './connector-gateway-delivery'
 import { recordedInTurn } from './connector-delivery-automations'
 
 export type DispatchedDelivery = {
@@ -43,20 +43,7 @@ function settle(call: () => Promise<ConnectorDeliveryResult>): Promise<Connector
   }))
 }
 
-/** The receipt of a delivery an earlier process received; one still running can fail, and is then unknown. */
-export async function recordedDeliveryResult(
-  seam: ExternalConversationSeam,
-  conversation: ConnectorConversation,
-  deliveryId: string
-): Promise<ConnectorDeliveryResult> {
-  return await seam.receipts.recorded(conversation, deliveryId).then(
-    (recorded) => recorded ?? { outcome: 'unknown', reason: 'no_local_record' },
-    (error: unknown) => ({
-      outcome: 'unknown',
-      reason: error instanceof Error && error.message ? error.message : 'failed'
-    })
-  )
-}
+export { recordedDeliveryResult } from './connector-delivery-receipt'
 
 export type DispatchMachine = Pick<
   ConnectorMachine,
@@ -69,6 +56,7 @@ export type DispatchMachine = Pick<
   | 'shareAccept'
   | 'shareDeclined'
   | 'shareSend'
+  | 'gatewayCommand'
 >
 export type RequestDelivery = Extract<ConnectorDelivery, { kind: 'start' | 'send' }>
 export type SendDelivery = Extract<ConnectorDelivery, { kind: 'send' }>
@@ -124,6 +112,9 @@ export function dispatchDelivery(
     : {}
   const laterAutomations = later.flatMap((next) => next.automations ?? [])
   const { deliveryId } = delivery
+  if (delivery.kind === 'gateway_command') {
+    return dispatchHeldGatewayCommand(delivery, machine.gatewayCommand)
+  }
   if (msLeft(delivery.expiresAt) < CONNECTOR_CLIENT_LIMITS.minDeadlineLeftMs) {
     return refuse(deliveryId, { outcome: 'expired' })
   }

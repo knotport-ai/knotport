@@ -62,6 +62,9 @@ it('reaches old-history retirement at serving on empty profiles through both hos
       orchestrationDbChanges: { subscribe: () => () => {} },
       onClientEvent: () => () => {}
     }),
+    chatTabPersonOf: () => 'owner' as const,
+    chatTabPeople: () => [],
+    getOrchestrationDb: KnotportRuntimeWithGetWorktreePs.prototype.getOrchestrationDb,
     onNotificationDispatched: () => () => {}
   }
 

@@ -8,6 +8,8 @@ import { publishHostDescriptor } from '../../hosts/platform-probe/host-descripto
 import type { KnotportRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
+import { registerGatewayQueueHost } from '../../gateway/gateway-queue-binding'
+import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
 import {
   KNOTPORTD_IDLE_STOP_CLOSE_CODE,
   KNOTPORTD_IDLE_STOP_CLOSE_REASON
@@ -26,6 +28,13 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
     super(options)
     // Its share device store owns teammates' devices; the share list and connector reach them here.
     this.runtime.botShareDevices = this
+    if (gatewayNetworkEnabled()) {
+      registerGatewayQueueHost(this.runtime, () =>
+        this.stopping || this.candidateFenced || this.idleStopFenced
+          ? null
+          : { keypair: this.e2eeKeypair, registry: this.deviceRegistry }
+      )
+    }
     // A teammate's view of another's workspace ends with that share, as the owner's view does.
     this.runtime.onBotsWritten(() => {
       const bots = this.runtime.bots.list()
@@ -43,6 +52,18 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
         )
       }
     })
+  }
+
+  protected override loadPairingIdentity(): ReturnType<
+    RuntimeRpcMobilePairing['loadPairingIdentity']
+  > {
+    const identity = super.loadPairingIdentity()
+    if (identity.ok && gatewayNetworkEnabled()) {
+      void import('../../gateway/gateway-queue-binding')
+        .then(({ refreshGatewayRoute }) => refreshGatewayRoute(this.runtime))
+        .catch(() => {})
+    }
+    return identity
   }
 
   /** Each bot's teammates with a share device on it: who already accepted its share. */

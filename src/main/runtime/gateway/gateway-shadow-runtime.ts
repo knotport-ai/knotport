@@ -17,17 +17,23 @@ import { workerDockSourceOfSession } from '../orchestration/dock/worker-dock-sou
 import type { RuntimeCrewReadModelHost } from '../workspaces/persisted-surfaces/crew-operations'
 import { GatewayShadow, type GatewayShadowReader } from './gateway-shadow'
 import { GatewayShadowWorkerClient } from './gateway-shadow-worker-client'
-import { readGatewayStructuredPrompts } from './gateway-structured-prompts'
+import { readGatewayOwnerPrompts } from './gateway-structured-prompts'
 import { GatewayCommandAuthority } from './gateway-command-authority'
 import { createGatewayCommandEffect } from './gateway-command-runtime'
 import { observeGatewayStartedTask } from './gateway-started-task-observation'
+import { setGatewayAlertSource, wakeGatewayAlerts } from './gateway-alert-source'
+import { gatewayAlertsEnabled } from './gateway-switches'
+import { recoverGatewayCommand } from './gateway-command-recovery'
+import { refreshGatewayRoute } from './gateway-queue-binding'
+import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
 
-export type GatewayShadowRuntime = Pick<KnotportRuntimeService, 'onNotificationDispatched'> & {
-  getCrewReadModelHost: () => Pick<
-    RuntimeCrewReadModelHost,
-    'orchestrationDbChanges' | 'onClientEvent'
-  >
-}
+export type GatewayShadowRuntime = GatewaySessionAudience &
+  Pick<KnotportRuntimeService, 'onNotificationDispatched'> & {
+    getCrewReadModelHost: () => Pick<
+      RuntimeCrewReadModelHost,
+      'orchestrationDbChanges' | 'onClientEvent'
+    >
+  }
 
 const shadows = new WeakMap<GatewayShadowRuntime, GatewayShadowReader>()
 const authorities = new WeakMap<KnotportRuntimeService, GatewayCommandAuthority>()
@@ -110,10 +116,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     {
       orchestration: () => worker.call('orchestration', taskFile, botWorkStoreFile(profile)),
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
-      structuredPrompts: async () => {
-        const host = getStructuredAgentSessionHost()
-        return host ? readGatewayStructuredPrompts(host) : null
-      }
+      structuredPrompts: () => readGatewayOwnerPrompts(runtime)
     },
     reportFailure
   )
@@ -134,6 +137,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       unsubscribe()
     }
     shadows.delete(runtime)
+    setGatewayAlertSource(runtime, null)
     authorityFactories.delete(runtime)
     shadow.stop()
   }
@@ -148,6 +152,9 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         taskRepair = undefined
       })
       await taskRepair
+      if (gatewayAlertsEnabled()) {
+        wakeGatewayAlerts(runtime)
+      }
     } catch {
       reportFailure()
     }
@@ -189,7 +196,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
             !launchingSessions.has(sessionId) &&
             !awaitingUser &&
             !quiet &&
-            (outcome === 'success' || outcome === 'failure')
+            (outcome === 'success' || outcome === 'failure') &&
+            gatewayOwnerSession(runtime, sessionId)
           ) {
             shadow.recordInformation({
               kind: 'information',
@@ -258,6 +266,12 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     armRepair()
     bindStructuredHost()
     shadows.set(runtime, shadow)
+    if (gatewayAlertsEnabled()) {
+      setGatewayAlertSource(runtime, {
+        pending: (now) => worker.call('pendingAlerts', now),
+        acknowledge: (id) => worker.call('acknowledgeAlert', id)
+      })
+    }
     authorityFactories.set(
       runtime,
       (host) =>
@@ -275,6 +289,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
           resolution: (id) => worker.call('decisionResolution', id),
           snapshot: () => shadow.snapshot(),
           refresh,
+          recover: (...args) => recoverGatewayCommand(host, ...args),
           apply: createGatewayCommandEffect(host, (id, launching) => {
             if (launching) {
               launchingSessions.add(id)
@@ -286,6 +301,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         })
     )
     schedule()
+    // Publication never blocks when the account transport or listener is still starting.
+    void refreshGatewayRoute(runtime).catch(() => {})
   } catch (error) {
     stop()
     throw error

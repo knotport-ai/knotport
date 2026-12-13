@@ -10,7 +10,7 @@ import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { KnotportRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 import { PushDispatcher, type PushCoverageRequest } from './push-dispatcher'
 import { PushBadgeSync } from './push-badge-sync'
-import type { ExecutionHostPushCoverage } from './push-burst-slots'
+import type { DesktopPushServiceOptions } from './desktop-push-service-options'
 import { mobilePushTokenDigest } from './push-token-digest'
 import {
   storeDevicePushRegistration,
@@ -25,23 +25,10 @@ import {
   type MobilePushDeliveryMode
 } from './mobile-push-delivery-policy'
 import type { PushUnregisterOutbox } from './push-unregister-outbox'
+import { GatewayPushDelivery } from './gateway-push-delivery'
 
 const OUTBOX_RETRY_BASE_MS = 30_000
 const OUTBOX_RETRY_MAX_MS = 10 * 60_000
-
-type DesktopPushServiceOptions = {
-  runtime: KnotportRuntimeService
-  runtimeRpc: KnotportRuntimeRpcServer
-  gatewayUrl: string
-  /** Inject a gateway client for tests. */
-  client?: PushGatewayClient
-  /** Inject outbox backoff scheduling for tests. */
-  scheduleRetry?: (run: () => void, delayMs: number) => void
-  /** Inject the per-device registration bucket for tests. */
-  registerThrottle?: PushRegisterThrottle
-  /** Asks a mirrored session's execution host which of this host's phones it pushes itself. */
-  coverage?: ExecutionHostPushCoverage
-}
 
 export class DesktopPushService {
   private readonly runtime: KnotportRuntimeService
@@ -50,6 +37,7 @@ export class DesktopPushService {
   private readonly outbox: PushUnregisterOutbox
   private readonly client: PushGatewayClient
   private readonly dispatcher: PushDispatcher
+  private readonly gateway?: GatewayPushDelivery
   private readonly badgeSync: PushBadgeSync
   private readonly deliveryMode: MobilePushDeliveryMode
   private readonly registerThrottle: PushRegisterThrottle
@@ -74,11 +62,13 @@ export class DesktopPushService {
     this.outbox = options.runtimeRpc.getPushUnregisterOutbox()
     this.deliveryMode = readMobilePushDeliveryMode()
     this.badgeSync = new PushBadgeSync({ client, registry, runtime: options.runtime })
+    this.gateway = GatewayPushDelivery.create(options, registry, client, this.deliveryMode)
     this.dispatcher = new PushDispatcher({
       client,
       registry,
       deliveryMode: this.deliveryMode,
       coverage: options.coverage,
+      suppressTarget: (event, target) => this.gateway?.suppressLegacy(event, target) ?? false,
       onRegistrationsDropped: () => this.badgeSync.noteRegistrationsChanged()
     })
     this.registerThrottle = options.registerThrottle ?? new PushRegisterThrottle()
@@ -105,6 +95,7 @@ export class DesktopPushService {
   start(): void {
     this.stopped = false
     this.dispatcher.start()
+    this.gateway?.start()
     this.runtime.setMobilePushRegistrar(this)
     this.unsubscribe = this.runtime.onNotificationDispatched((event) => {
       this.dispatcher.enqueue(event)
@@ -123,6 +114,7 @@ export class DesktopPushService {
   stop(): void {
     this.stopped = true
     this.dispatcher.stop()
+    this.gateway?.stop()
     this.unsubscribe?.()
     this.unsubscribe = null
     this.badgeSync.stop()

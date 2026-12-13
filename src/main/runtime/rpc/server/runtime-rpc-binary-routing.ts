@@ -1,6 +1,9 @@
 import { botShareGivenName } from '../../../../shared/bots/bot-home-of'
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import type { WebSocket } from 'ws'
+import type { RpcRequest, RpcResponse } from '../core'
+import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
+import { errorResponse } from '../responses/rpc-response'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { DeviceRegistry } from './pairing/device-registry'
 import { BotShareDeviceStore } from './pairing/bot-share-device-store'
@@ -22,6 +25,55 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     this.runtime.cleanupSubscriptionsForConnection(connectionId)
     this.binaryMessageRouter.deleteConnection(connectionId)
   })
+
+  protected async dispatchGatewayOwner(request: RpcRequest, owner: boolean): Promise<RpcResponse> {
+    if (
+      !owner ||
+      request.executionHost !== undefined ||
+      ![
+        'gateway.admin.grant',
+        'gateway.admin.revoke',
+        'gateway.admin.release',
+        'gateway.admin.cancel'
+      ].includes(request.method)
+    ) {
+      return errorResponse(
+        request.id,
+        { runtimeId: this.runtime.getRuntimeId() },
+        'gateway_forbidden',
+        'Only the local owner can administer the gateway.'
+      )
+    }
+    const { gatewayNetworkFor, gatewayRpcResponse } =
+      await import('../../gateway/gateway-network-binding')
+    return gatewayRpcResponse(request, this.runtime, () =>
+      gatewayNetworkFor({
+        runtime: this.runtime,
+        registry: this.deviceRegistry,
+        keypair: this.e2eeKeypair
+      }).admin(request.method, request.params)
+    )
+  }
+
+  protected async dispatchGatewayDevice(
+    request: RpcRequest,
+    socket: AuthenticatedMobileSocket | undefined,
+    signal: AbortSignal | undefined,
+    reply: (response: RpcResponse) => void
+  ): Promise<void> {
+    const { dispatchGatewayPhone } = await import('../../gateway/gateway-network-binding')
+    return dispatchGatewayPhone(
+      {
+        runtime: this.runtime,
+        registry: this.deviceRegistry,
+        keypair: this.e2eeKeypair
+      },
+      request,
+      socket,
+      signal,
+      reply
+    )
+  }
 
   protected registerBinaryStreamHandler(
     connectionId: string | undefined,
