@@ -1,7 +1,7 @@
 import type Database from '../../sqlite/sync-database'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { agentSessionJournalProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
-import { readAgentSessionExecutionOptions } from '../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import { readStoredAgentSessionExecutionOptions } from '../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
 import type {
   AgentJournalRenderItem,
@@ -127,7 +127,7 @@ export function applyJournalDomainSubmission(
   const sequence = initial.sequence + result.coordinates.length + 1
   const cursor = { epoch: target.epoch, sequence }
   const familyId = operation.consume?.messageId ?? input.queuedMessageId
-  const options = readAgentSessionExecutionOptions(input.options)
+  const options = readStoredAgentSessionExecutionOptions(input.options)
   const submission: AgentJournalSubmission = {
     clientMessageId: input.clientMessageId,
     fence: input.fence,

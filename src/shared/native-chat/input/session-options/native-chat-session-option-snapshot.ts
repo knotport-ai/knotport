@@ -80,6 +80,7 @@ function optionDescriptor(args: {
   liveTransport: NativeChatLiveOptionTransport
   modelIsCliDefault: boolean
   composedModelApply: AgentSessionOptionCatalog['modelApply']
+  effortChoicesVerified?: boolean
 }): SessionOptionDescriptor | null {
   const { option, tracked, mode, liveTransport, modelIsCliDefault, composedModelApply } = args
   const action = actionForApply(option.apply, tracked, mode, liveTransport)
@@ -92,7 +93,7 @@ function optionDescriptor(args: {
   if (option.kind.type === 'select') {
     // Speed offers only the tiers the model lists, as Codex does; a config-only tier still runs.
     const choices =
-      option.id === 'serviceTier'
+      option.id === 'serviceTier' || (option.id === 'effort' && args.effortChoicesVerified)
         ? [...option.kind.choices]
         : choiceWithCurrent(option.kind.choices, tracked)
     if (choices.length <= 1) {
@@ -229,6 +230,7 @@ export function nativeChatSessionOptionDescriptors(args: {
   controls: readonly CatalogOption[]
   values: Readonly<Record<string, TrackedNativeChatSessionOption | undefined>>
   modelIsCliDefault: boolean
+  effortChoicesVerified?: boolean
 }): SessionOptionDescriptor[] {
   const { agent, catalog, models, mode, modelLabel, liveTransport, model } = args
   // Callers reconcile tracked models into choices first; the trigger must never show an unlisted selection.
@@ -265,7 +267,8 @@ export function nativeChatSessionOptionDescriptors(args: {
       mode,
       liveTransport,
       modelIsCliDefault: args.modelIsCliDefault,
-      composedModelApply: catalog.modelApply
+      composedModelApply: catalog.modelApply,
+      effortChoicesVerified: args.effortChoicesVerified
     })
     if (descriptor) {
       snapshot.push(descriptor)

@@ -140,6 +140,7 @@ export const ModelCatalogParams = lazyZodSchema(() =>
     sessionId: SessionId.optional(),
     worktree: Identifier('Invalid worktree selector').optional(),
     waitForListing: z.boolean().optional(),
+    waitForCompletion: z.literal(true).optional(),
     // Read saved data without starting a listing; gate on saved-only capability because older hosts refuse unknown keys.
     savedOnly: z.boolean().optional(),
     // Lists the agent's catalog again first; gate on the relist capability for the same reason.

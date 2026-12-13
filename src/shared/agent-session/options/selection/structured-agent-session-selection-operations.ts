@@ -208,13 +208,20 @@ export function createStructuredSessionSelectionController(
       notify()
       return operation
     },
-    overlay(): Record<string, string> {
-      return Object.fromEntries(
-        currentOperations().map((op) => [
+    overlay(codexModel?: { current: string | null; preview?: string }): Record<string, string> {
+      const visible = currentOperations()
+      const options = Object.fromEntries(
+        visible.map((op) => [
           op.key,
           op.outcome?.kind === 'accepted' ? (op.outcome.options[op.key] ?? op.value) : op.value
         ])
       )
+      const model = codexModel?.preview ?? options.model ?? codexModel?.current
+      const effort = visible.find((operation) => operation.key === 'effort')
+      if (codexModel && model && effort && effort.model !== model) {
+        delete options.effort
+      }
+      return options
     },
     current: (key: string) => operations.get(latest.get(key) ?? -1),
     transmit,

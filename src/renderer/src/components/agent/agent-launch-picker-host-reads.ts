@@ -15,7 +15,10 @@ import {
   modelMenuRequestContext,
   subscribeModelMenuInvalidation
 } from '@/runtime/native-chat/model-catalogs/model-menu-invalidation'
-import { readHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
+import {
+  readHostModelCatalogSnapshot,
+  recordHostModelCatalogSnapshot
+} from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { parseStructuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import { isAgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
@@ -29,39 +32,54 @@ export function agentPickerModelCatalogReads(
 ) {
   const { target, cliDiscoveryRuntime } = input
   return {
+    catalogContext: () => target && modelMenuRequestContext(target),
     catalog: async (
       entry: AgentPickerEntry,
       waitForListing: boolean,
       signal: AbortSignal,
       relist = false
-    ) =>
-      cliDiscoveryRuntime && agentPickerListsCliModels(entry)
-        ? readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime)
-        : !target
-          ? undefined
-          : entry.agent === 'antigravity'
-            ? callStructuredAgentSession<AgentSessionModelCatalogResult>(
-                target,
-                'agentSession.modelCatalog',
-                {
-                  ...(input.worktree ? { worktree: input.worktree } : {}),
-                  agent: entry.agent,
-                  ...(waitForListing ? { waitForListing } : {}),
-                  // The catalog this read answers from, on its host, lists again.
-                  ...(relist &&
-                  (await structuredAgentSessionHostSupports(
-                    target,
-                    AGENT_SESSION_MODEL_CATALOG_RELIST_RUNTIME_CAPABILITY
-                  ))
-                    ? { relist: true }
-                    : {})
-                }
-              )
-            : readModelMenuCatalog(
-                { ...input, target, agent: entry.agent },
-                waitForListing,
-                signal
-              ),
+    ) => {
+      if (cliDiscoveryRuntime && agentPickerListsCliModels(entry)) {
+        return readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime)
+      }
+      if (!target) {
+        return undefined
+      }
+      const context = modelMenuRequestContext(target)
+      const canRelist =
+        relist &&
+        (entry.agent === 'antigravity' || entry.agent === 'codex') &&
+        (await structuredAgentSessionHostSupports(
+          target,
+          AGENT_SESSION_MODEL_CATALOG_RELIST_RUNTIME_CAPABILITY
+        ))
+      if (signal.aborted || context !== modelMenuRequestContext(target)) {
+        return undefined
+      }
+      const scope = { ...input, target, agent: entry.agent }
+      const catalog = await (entry.agent === 'antigravity'
+        ? callStructuredAgentSession<AgentSessionModelCatalogResult>(
+            target,
+            'agentSession.modelCatalog',
+            {
+              agent: scope.agent,
+              ...(scope.worktree ? { worktree: scope.worktree } : {}),
+              ...(waitForListing ? { waitForListing } : {}),
+              ...(canRelist ? { relist: true } : {})
+            }
+          )
+        : readModelMenuCatalog(scope, waitForListing, signal, canRelist))
+      if (
+        !signal.aborted &&
+        context === modelMenuRequestContext(target) &&
+        catalog &&
+        !catalog.listingInProgress &&
+        (catalog.unavailable || (catalog.origin !== 'unknown' && catalog.verified))
+      ) {
+        recordHostModelCatalogSnapshot(target, entry.agent, input.worktree ?? null, catalog)
+      }
+      return catalog
+    },
     refreshOnInvalidation: (entry: Pick<AgentPickerEntry, 'agent'>) =>
       !!target &&
       !(cliDiscoveryRuntime && agentPickerListsCliModels(entry)) &&
@@ -79,7 +97,8 @@ export function agentPickerModelCatalogReads(
       const context = modelMenuRequestContext(target)
       return {
         exact: JSON.stringify(['worktree', target, input.worktree ?? '', context, entry.agent]),
-        host: JSON.stringify(['host', target, context, entry.agent])
+        host: JSON.stringify(['host', target, context, entry.agent]),
+        keepStale: entry.agent === 'codex'
       }
     },
     initialCatalog: (entry: AgentPickerEntry) =>

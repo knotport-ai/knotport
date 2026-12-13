@@ -17,23 +17,12 @@ import {
   readHostStructuredAgentsForRuntime,
   subscribeHostStructuredAgents
 } from '../agent-catalogs/host-structured-agents'
-import { runtimeEnvironmentContinuityStamp } from '../../rpc/environment-revisions/runtime-environment-revision'
+import {
+  hostModelCatalogGeneration,
+  subscribeHostModelCatalogForgotten
+} from './host-model-catalog-snapshots'
 
-export function modelMenuRequestContext(target: RuntimeClientTarget): string {
-  const state = useAppStore.getState()
-  const status =
-    target.kind === 'environment' ? readRuntimeHostStatusEntry(target.environmentId) : undefined
-  return JSON.stringify(
-    target.kind === 'local'
-      ? HOST_MODEL_CATALOG_ACCOUNT_SETTINGS.map((key) => state.settings?.[key])
-      : [
-          runtimeEnvironmentContinuityStamp(target.environmentId),
-          status?.hostContactEpoch,
-          status?.connectionGeneration,
-          lastVerifiedRuntimeStatus(status)?.runtimeId
-        ]
-  )
-}
+export { modelMenuRequestContext } from './host-model-catalog-snapshots'
 
 /** Events only; subscriptions live with committed consumers or outstanding requests. */
 export function subscribeModelMenuInvalidation(
@@ -68,6 +57,14 @@ export function subscribeModelMenuInvalidation(
         })
       : subscribeRuntimeHostContactRegained(target.environmentId, invalidate)
   let settings = useAppStore.getState().settings
+  let generation = hostModelCatalogGeneration(target)
+  const stopCatalog = subscribeHostModelCatalogForgotten(() => {
+    const next = hostModelCatalogGeneration(target)
+    if (next !== generation) {
+      generation = next
+      invalidate()
+    }
+  })
   const stopStore = useAppStore.subscribe((state) => {
     const previous = settings
     settings = state.settings
@@ -84,5 +81,6 @@ export function subscribeModelMenuInvalidation(
     stopAgents()
     stopHost()
     stopStore()
+    stopCatalog()
   }
 }

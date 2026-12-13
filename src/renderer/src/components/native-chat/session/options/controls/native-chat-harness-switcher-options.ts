@@ -138,7 +138,7 @@ export function useSessionOptionHoverPrewarm(input: {
   open: boolean
   canOpen: boolean
   canPrewarmHarness: boolean
-  demandModelCatalog?: () => void
+  demandModelCatalog?: (ifStale?: true) => void
 }): { prewarming: boolean; triggerPrewarm: () => void; stopPrewarm: () => void } {
   const { open, canOpen, canPrewarmHarness, demandModelCatalog } = input
   const wasOpen = useRef(false)
@@ -147,7 +147,7 @@ export function useSessionOptionHoverPrewarm(input: {
   const prewarmedClosed = useRef(false)
   useEffect(() => {
     if (open && !wasOpen.current) {
-      demandModelCatalog?.()
+      demandModelCatalog?.(true)
     }
     if (!open && wasOpen.current) {
       setPrewarming(false)
@@ -162,7 +162,7 @@ export function useSessionOptionHoverPrewarm(input: {
     }
     if (!prewarmedClosed.current) {
       prewarmedClosed.current = true
-      demandModelCatalog?.()
+      demandModelCatalog?.(true)
     }
     if (canPrewarmHarness && !prewarming) {
       const now = Date.now()

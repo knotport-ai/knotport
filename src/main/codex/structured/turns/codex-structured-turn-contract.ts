@@ -1,3 +1,4 @@
+import type { CodexEffortForDispatch } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
@@ -9,6 +10,7 @@ import type { CodexDispatchEchoes } from './codex-structured-dispatch-echo'
 import type { CodexTurnOpenWaits } from './codex-structured-turn-open-wait'
 
 export type CodexTurnHost = {
+  codexHome?: string | null
   account?: AgentSessionAccountKind
   skillReport?: Pick<CodexSkillReport, 'hasSkillPath'>
   connection: Pick<CodexAppServerConnection, 'request'>
@@ -33,6 +35,7 @@ export type CodexTurnInput = {
   requestedAt?: number
   turnOptions?: Readonly<Record<string, string>>
   executionOptions?: AgentSessionExecutionOptions
+  codexEffort?: CodexEffortForDispatch
   signal?: AbortSignal
   isCurrent?: () => boolean
   admitFreshInput?: StructuredAgentSessionAdmitFreshInput

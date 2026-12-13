@@ -1,3 +1,4 @@
+import { validateCodexEffortChoices } from './agent-session-codex-efforts'
 /** Decode stored Claude/Codex typed handles and legacy leases without changing what older builds can read. */
 
 import {
@@ -54,6 +55,7 @@ export function decodePersistedAgentSessionRecord<L extends PersistedAgentSessio
   const {
     sleptAt,
     lastTurn,
+    codexModelEfforts,
     instructionsKey,
     asyncQuestionsSkippedThrough: skipped,
     ...rest
@@ -64,27 +66,32 @@ export function decodePersistedAgentSessionRecord<L extends PersistedAgentSessio
     instructionsKey.length > 0 &&
     instructionsKey.length <= 128
   const lease = normalizeLegacyHandoffLease(record.lease)
+  const decoded = {
+    ...rest,
+    ...(validSleep ? { sleptAt } : {}),
+    ...(validKey ? { instructionsKey } : {}),
+    ...(isAgentSessionLastTurn(lastTurn) ? { lastTurn } : {}),
+    ...(typeof skipped === 'string' && skipped ? { asyncQuestionsSkippedThrough: skipped } : {}),
+    providerHandleChain,
+    lease: { ...lease, deathEvidence: decodeDeathEvidence(lease.deathEvidence) }
+  }
+  const scoped = validateCodexEffortChoices(decoded, codexModelEfforts)
   return {
-    record: {
-      ...rest,
-      ...(validSleep ? { sleptAt } : {}),
-      ...(validKey ? { instructionsKey } : {}),
-      ...(isAgentSessionLastTurn(lastTurn) ? { lastTurn } : {}),
-      ...(typeof skipped === 'string' && skipped ? { asyncQuestionsSkippedThrough: skipped } : {}),
-      providerHandleChain,
-      lease: { ...lease, deathEvidence: decodeDeathEvidence(lease.deathEvidence) }
-    },
+    record: scoped,
     normalized:
       leaseCarriesLegacyHandoffValues(record.lease) ||
       (sleptAt !== undefined && !validSleep) ||
-      (instructionsKey !== undefined && !validKey)
+      (instructionsKey !== undefined && !validKey) ||
+      codexModelEfforts !== undefined ||
+      (record.codexEffortChoices !== undefined && !scoped.codexEffortChoices) ||
+      scoped.options !== record.options
   }
 }
 
 /** The record as a row stores it; Claude and Codex handles and death evidence keep the forms older builds read. */
 export function encodeAgentSessionRecord(record: AgentSessionRecord): PersistedAgentSessionRecord {
   return {
-    ...record,
+    ...validateCodexEffortChoices(record),
     lease: { ...record.lease, deathEvidence: encodeDeathEvidence(record.lease.deathEvidence) },
     providerHandleChain: encodePersistedAgentSessionProviderHandleChain(record.providerHandleChain)
   }

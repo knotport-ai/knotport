@@ -9,6 +9,7 @@ export type HostModelListingJoiner = (catalog: AgentSessionModelCatalogResult | 
 type ListingWait = {
   joiners: Set<HostModelListingJoiner>
   continuation: ReturnType<typeof setTimeout> | null
+  transport?: AbortController
 }
 type HostModelListingTransport = { close: () => void }
 const waits = new Map<string, ListingWait>()
@@ -29,23 +30,35 @@ function listingWaits(owner?: HostModelListingTransport): Map<string, ListingWai
 /** Joins the chat's waiting read, started by `read` only when none is in flight. Returns `leave`. */
 export function joinHostModelListingWait(
   key: string,
-  read: () => Promise<AgentSessionModelCatalogResult>,
+  read: (signal?: AbortSignal) => Promise<AgentSessionModelCatalogResult>,
   onSettled: HostModelListingJoiner,
-  owner?: HostModelListingTransport
+  owner?: HostModelListingTransport,
+  cancelWhenUnobserved = false
 ): () => void {
   const waits = listingWaits(owner)
   let wait = waits.get(key)
   if (!wait) {
-    const started: ListingWait = { joiners: new Set(), continuation: null }
+    const started: ListingWait = {
+      joiners: new Set(),
+      continuation: null,
+      ...(cancelWhenUnobserved ? { transport: new AbortController() } : {})
+    }
     wait = started
     waits.set(key, started)
     const settle = (catalog: AgentSessionModelCatalogResult | null): void => {
+      if (waits.get(key) !== started) {
+        return
+      }
       try {
         for (const joiner of started.joiners) {
           joiner(catalog)
         }
       } finally {
-        if (catalog?.listingInProgress && started.joiners.size > 0) {
+        if (
+          catalog?.listingInProgress &&
+          !catalog.completionWaitEnded &&
+          started.joiners.size > 0
+        ) {
           // A fast host reply must not turn a queued listing into a request spin.
           started.continuation = setTimeout(run, 1_000)
         } else {
@@ -55,9 +68,9 @@ export function joinHostModelListingWait(
     }
     const run = (): void => {
       started.continuation = null
-      new Promise<AgentSessionModelCatalogResult>((resolve) => resolve(read())).then(settle, () =>
-        settle(null)
-      )
+      new Promise<AgentSessionModelCatalogResult>((resolve) =>
+        resolve(read(started.transport?.signal))
+      ).then(settle, () => settle(null))
     }
     run()
   }
@@ -65,9 +78,14 @@ export function joinHostModelListingWait(
   const joined = wait
   return () => {
     joined.joiners.delete(onSettled)
-    if (joined.joiners.size === 0 && joined.continuation !== null) {
-      clearTimeout(joined.continuation)
-      waits.delete(key)
+    if (joined.joiners.size === 0 && waits.get(key) === joined) {
+      if (joined.continuation !== null) {
+        clearTimeout(joined.continuation)
+      }
+      if (joined.continuation !== null || joined.transport) {
+        waits.delete(key)
+        joined.transport?.abort()
+      }
     }
   }
 }

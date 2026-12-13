@@ -1,3 +1,8 @@
+import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import {
+  captureCodexSubmissionEffort,
+  withoutCodexEffort
+} from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionSendResult } from '../../../../shared/agent-session/agent-session-wire'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
@@ -137,11 +142,17 @@ export async function admitStructuredAgentSessionSend(
   // The card keeps the options it was composed with, as before picks, so turning switching off
   // runs it unchanged. A pick carries its own, kept for its agent; empty means none of the outgoing.
   if (targetSelection && (targetSelection.options || targetSelection.agent !== record?.provider)) {
+    const filtered =
+      filterSupportedSwitchOptions(ctx.agents, targetSelection.agent, targetSelection.options) ?? {}
+    const sameCodex = record?.provider === 'codex' && targetSelection.agent === 'codex'
     targetSelection = {
       ...targetSelection,
-      options:
-        filterSupportedSwitchOptions(ctx.agents, targetSelection.agent, targetSelection.options) ??
-        {}
+      options: sameCodex
+        ? (captureCodexSubmissionEffort(
+            record,
+            readAgentSessionExecutionOptions(filtered) ?? undefined
+          ) ?? {})
+        : filtered
     }
   }
   // Never bake the outgoing harness's model/effort onto a send composed for a previous or pending harness.
@@ -158,6 +169,11 @@ export async function admitStructuredAgentSessionSend(
     : params.body.from
       ? AGENT_MESSAGE_SOURCE
       : undefined
+  const options = record
+    ? captureCodexSubmissionEffort(record, captured.options)
+    : ctx.agent === 'codex' && captured.options
+      ? withoutCodexEffort(captured.options)
+      : captured.options
   let refused: { error: unknown } | undefined
   try {
     const commit = await ctx.journal.write(
@@ -174,7 +190,7 @@ export async function admitStructuredAgentSessionSend(
             ? { usageLimitContinuation: params.usageLimitContinuation }
             : {}),
           ...(source ? { source } : {}),
-          options: captured.options,
+          options,
           ...(targetSelection ? { targetSelection } : {})
         },
         fromPerson,

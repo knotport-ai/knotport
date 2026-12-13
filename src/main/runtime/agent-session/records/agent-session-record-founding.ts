@@ -1,3 +1,4 @@
+import { recordCodexEffortChoices } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import { AGENT_SESSION_FOUNDING_FENCE } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import {
@@ -54,7 +55,7 @@ export function foundAgentSessionRecord(
   identity: AgentSessionRecordIdentity,
   lease: { claimKeyId: string; now: number }
 ): AgentSessionRecord {
-  return {
+  return recordCodexEffortChoices({
     ...agentSessionRecordIdentityFields(identity, lease.now),
     providerHandleChain: [],
     lease: {
@@ -74,5 +75,5 @@ export function foundAgentSessionRecord(
       unreconciled: false,
       deathEvidence: null
     }
-  }
+  })
 }

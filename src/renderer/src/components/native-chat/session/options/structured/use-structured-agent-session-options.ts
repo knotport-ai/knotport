@@ -51,6 +51,7 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
     updateOptionState,
     rereadOptions,
     receiveCatalog,
+    setModelCatalogScope,
     isCurrentContext,
     conversationSupport: support,
     sessionSupport
@@ -113,7 +114,8 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
     ...(args.providerRunning ? { providerRunning: true } : {}),
     activeOptionRecordRef,
     updateOptionState,
-    receiveCatalog
+    receiveCatalog,
+    setModelCatalogScope
   })
 
   const readWriteContext = () => {

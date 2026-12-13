@@ -211,6 +211,10 @@ export function projectAgentModelCatalogSnapshot(
   const display =
     listed ?? (bound.exact && !params.verifiedOnly ? deps.store.observation(bound.base) : null)
   const verified = bound.exact && listed !== null && deps.store.verified(listed)
+  const verifiedAccount =
+    params.agent !== 'codex' ||
+    listed?.verifiedAt !== undefined ||
+    listed?.revalidatedAt !== undefined
   const result = display
     ? agentModelCatalogResultFromEntry(
         display,
@@ -226,6 +230,7 @@ export function projectAgentModelCatalogSnapshot(
     : null
   return {
     ...(result ?? { origin: 'unknown' }),
+    ...(result && verified && verifiedAccount ? { verified: true as const } : {}),
     ...(result?.listingNamesConfiguredModel &&
     deps.agentReadsProjectModelConfig?.(params.agent) === false
       ? { defaultHoldsInEveryWorkspace: true as const }

@@ -5,7 +5,11 @@ import type {
   SessionOptionsSurface,
   SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { isEffortLevelsDescriptor, isSwitchableEffortDescriptor } from './native-chat-effort-levels'
+import {
+  hasSwitchableUltracodeDescriptor,
+  isEffortLevelsDescriptor,
+  isSwitchableEffortDescriptor
+} from './native-chat-effort-levels'
 
 function patchDescriptorValue(
   descriptor: SessionOptionDescriptor,
@@ -67,7 +71,11 @@ function isStagedValueValidForDescriptor(
   if (!descriptor || !descriptor.settable) {
     return false
   }
-  if (isEffortLevelsDescriptor(descriptor) && !isSwitchableEffortDescriptor(descriptor)) {
+  if (
+    isEffortLevelsDescriptor(descriptor) &&
+    !isSwitchableEffortDescriptor(descriptor) &&
+    !hasSwitchableUltracodeDescriptor(descriptor)
+  ) {
     return false
   }
   if (descriptor.kind.type === 'boolean') {
@@ -174,6 +182,16 @@ export function useStagedLiveSessionOptions({
     if (key === model.id) {
       return false
     }
+    if (
+      key === 'effort' &&
+      previewSnapshot &&
+      !isStagedValueValidForDescriptor(
+        stagedOptions.find((item) => item.id === key),
+        value
+      )
+    ) {
+      return false
+    }
     const committed = options.find((item) => item.id === key)
     return (
       !committed || committed.valueSource === 'unknown' || committed.kind.currentValue !== value
@@ -181,9 +199,27 @@ export function useStagedLiveSessionOptions({
   })
 
   const stageOption = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
-    setStaged((current) =>
-      normalizeStagedOverrides(current, descriptor.id, value, model, options, previewSnapshot)
-    )
+    setStaged((current) => {
+      if (descriptor.id === 'effort' && previewSnapshot) {
+        const { stagedOptions } = projectStagedSnapshot(model, options, current, previewSnapshot)
+        if (
+          !isStagedValueValidForDescriptor(
+            stagedOptions.find((item) => item.id === 'effort'),
+            value
+          )
+        ) {
+          return current
+        }
+      }
+      return normalizeStagedOverrides(
+        current,
+        descriptor.id,
+        value,
+        model,
+        options,
+        previewSnapshot
+      )
+    })
   }
 
   const commitStaged = (
@@ -222,13 +258,20 @@ export function useStagedLiveSessionOptions({
       if (key === model.id) {
         continue
       }
+      const addedDescriptor = effectiveOptions.find((item) => item.id === key)
+      if (
+        key === 'effort' &&
+        previewSnapshot &&
+        !isStagedValueValidForDescriptor(addedDescriptor, value)
+      ) {
+        continue
+      }
       const committedDescriptor = options.find((item) => item.id === key)
       if (committedDescriptor) {
         onSet(committedDescriptor, value)
         changed = true
         continue
       }
-      const addedDescriptor = effectiveOptions.find((item) => item.id === key)
       if (addedDescriptor) {
         onSet({ ...addedDescriptor, valueSource: 'unknown' }, value)
         changed = true

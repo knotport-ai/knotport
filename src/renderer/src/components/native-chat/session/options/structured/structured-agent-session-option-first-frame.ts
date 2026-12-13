@@ -14,7 +14,7 @@ export function firstFrameOptionState(
   return structuredAgentSessionFirstFrameOptionState(
     agent,
     structuredAgentSessionSeedCatalog(agent),
-    readHostModelCatalogSnapshot(target, agent, launch),
+    launch.newLaunch ? readHostModelCatalogSnapshot(target, agent, launch) : undefined,
     launch
   )
 }

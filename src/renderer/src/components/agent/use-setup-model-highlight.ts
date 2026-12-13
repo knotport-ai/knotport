@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useCommandActiveOption } from './use-command-active-option'
 
 const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End'])
 // Why: cmdk highlights its first row whenever its value is empty; a value no row has keeps it clear.
@@ -24,6 +25,7 @@ export function useSetupModelHighlight(
   const navigating = useRef(false)
   // Why: a keyboard move after the last hover is the user's choice, so leaving keeps it.
   const hovered = useRef(false)
+  const keyboardTarget = useRef<string | null>(null)
   const value = query ? undefined : start
   // Why: cmdk applies `value` only when the prop changes, so after its own pick we release it for
   // one render and set it again. A start that arrives or returns is brought into view.
@@ -38,6 +40,7 @@ export function useSetupModelHighlight(
         ?.scrollIntoView({ block: 'nearest' })
     }
   }, [reassert, returnTo, value, root, catalogSize])
+  useCommandActiveOption(root, keyboardTarget)
   return {
     // The flag spans one event: set before cmdk handles it, cleared once it bubbles past the list.
     command: {
@@ -50,6 +53,7 @@ export function useSetupModelHighlight(
         }
       },
       onPointerMoveCapture: () => {
+        keyboardTarget.current = null
         navigating.current = true
         hovered.current = true
       },
@@ -79,6 +83,10 @@ export function useSetupModelHighlight(
         NAVIGATION_KEYS.has(event.key) || (event.ctrlKey && 'jknp'.includes(event.key))
       if (navigating.current) {
         hovered.current = false
+        keyboardTarget.current =
+          root.current?.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]')?.id ?? ''
+      } else {
+        keyboardTarget.current = null
       }
     },
     endKey: () => {

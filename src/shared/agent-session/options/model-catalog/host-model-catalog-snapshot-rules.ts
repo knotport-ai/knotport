@@ -72,7 +72,11 @@ export function withHostModelCatalogAnswer(
   worktree: string | null,
   catalog: AgentSessionModelCatalogResult
 ): HostModelCatalogSnapshot | undefined {
-  const listed = catalog.origin !== 'unknown' && catalog.models.length > 0
+  const listed = catalog.origin !== 'unknown' && catalog.models.length > 0 && !catalog.unavailable
+  const previous = worktree === null ? snapshot?.account : snapshot?.byWorktree.get(worktree)
+  if (listed && previous && previous.fetchedAt > catalog.fetchedAt) {
+    return snapshot
+  }
   if (catalog.listingInProgress) {
     const held =
       worktree === null
@@ -111,15 +115,22 @@ export function withHostModelCatalogAnswer(
 
 /** Settings that change which account (or binary) a new chat lists under, as the host reads them;
  *  a change makes the held lists stale. */
-export const HOST_MODEL_CATALOG_ACCOUNT_SETTINGS = [
+export const CODEX_MODEL_CATALOG_ACCOUNT_SETTINGS = [
   'activeCodexManagedAccountId',
   'activeCodexManagedAccountIdsByRuntime',
   'codexManagedAccounts',
+  'agentDefaultEnv',
+  'agentDefaultArgs',
+  'agentCmdOverrides',
+  'nativeChatInheritShellEnvironment',
+  'nativeChatShellEnvironmentVariables'
+] as const satisfies readonly (keyof GlobalSettings)[]
+
+export const HOST_MODEL_CATALOG_ACCOUNT_SETTINGS = [
+  ...CODEX_MODEL_CATALOG_ACCOUNT_SETTINGS,
   'activeClaudeManagedAccountId',
   'activeClaudeManagedAccountIdsByRuntime',
-  'claudeManagedAccounts',
-  'agentDefaultEnv',
-  'agentCmdOverrides'
+  'claudeManagedAccounts'
 ] as const satisfies readonly (keyof GlobalSettings)[]
 
 /** A host that advertises saved-only reads answers every agent without starting its CLI. */

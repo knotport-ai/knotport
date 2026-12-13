@@ -302,7 +302,7 @@ function useHarnessSwitcherObservedEntries(
     harnessSwitch.worktreeId ?? null,
     true,
     detectionTarget,
-    wakeOnOpen ? { wakeOnOpen: true } : undefined
+    { wakeOnOpen, cacheFirstChatRows: true }
   )
   // Filter out terminal-only rows and the active agent (whose options come from the live session)
   // before inventory acquisition so neither starts unused model-catalog jobs.

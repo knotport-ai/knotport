@@ -176,10 +176,9 @@ export async function recordStructuredAgentSessionRanOptions(
   if (!model) {
     return
   }
-  // Prefer dispatch proof, else the message's effort; its tier or Fast may not have run.
-  const proposed: Readonly<Record<string, string | undefined>> = executed ?? {
-    effort: message?.effort
-  }
+  // Codex effort needs execution proof; a queued value may come from a different account.
+  const proposed: Readonly<Record<string, string | undefined>> =
+    executed ?? (record.provider === 'codex' ? {} : { effort: message?.effort })
   const ran: Record<string, string> = {}
   for (const [key, value] of Object.entries({ ...proposed, model })) {
     // Persist only choices the agent can accept on future sends.

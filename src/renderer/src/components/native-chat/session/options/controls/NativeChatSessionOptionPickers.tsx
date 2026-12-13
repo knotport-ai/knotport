@@ -92,7 +92,7 @@ function pillAccessibleName(title: string, value: string, t: Translate = transla
 }
 
 function SessionOptionPopover(props: {
-  demandModelCatalog?: () => void
+  demandModelCatalog?: (ifStale?: true) => void
   previewSnapshot?: SessionOptionsSurface['previewSnapshot']
   cliUpdate?: SessionOptionsCliUpdate
   model: SessionOptionDescriptor

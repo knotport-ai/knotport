@@ -14,7 +14,10 @@ import { AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY } from '../../../../../
 import type { StructuredAgentSessionOptionState } from '../../../../../../../shared/agent-session/options/structured-agent-session-options'
 import { structuredAgentSessionReportsAtFence } from '../../../../../../../shared/agent-session/options/reconciliation/structured-agent-session-runtime-reports'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { structuredAgentSessionOptionView } from '../../../../../../../shared/agent-session/options/view/structured-agent-session-option-view'
+import {
+  structuredAgentSessionHeldOptionValues,
+  structuredAgentSessionOptionView
+} from '../../../../../../../shared/agent-session/options/view/structured-agent-session-option-view'
 import {
   AGENT_SESSION_SEND_SELECTION_RUNTIME_CAPABILITY,
   AGENT_SESSION_SEND_OPTIONS_RUNTIME_CAPABILITY
@@ -124,6 +127,7 @@ export function useStructuredAgentSessionOptionState(args: {
     activeOptionRecordRef,
     updateOptionState,
     receiveCatalog,
+    setModelCatalogScope,
     invalidate: rereadOptions
   } = reader
   const takesSelection = useStructuredAgentSessionHostCapability(
@@ -232,21 +236,32 @@ export function useStructuredAgentSessionOptionState(args: {
       seed: Readonly<Record<string, string>> | undefined,
       explicit?: Readonly<Record<string, string>>,
       extraOverlay?: Readonly<Record<string, string>>
-    ) => ({
-      ...applyRuntimePermissionReport(
-        structuredAgentSessionOptionView(
-          // An older fence's report is stale from the render its fence changes in, before re-attach clears it.
-          structuredAgentSessionReportsAtFence(state, reader.supportFor(owner)?.fence, fence),
-          seed,
-          extraOverlay ? { ...controller.overlay(), ...extraOverlay } : controller.overlay(),
-          explicit
+    ) => {
+      const scoped = structuredAgentSessionReportsAtFence(
+        state,
+        reader.supportFor(owner)?.fence,
+        fence
+      )
+      return {
+        ...applyRuntimePermissionReport(
+          structuredAgentSessionOptionView(
+            scoped,
+            seed,
+            structuredAgentSessionHeldOptionValues(
+              controller,
+              scoped,
+              explicit?.model ?? seed?.model,
+              extraOverlay
+            ),
+            explicit
+          ),
+          permissionReport
         ),
-        permissionReport
-      ),
-      ...(launchPermissionMode === undefined ? {} : { launchPermissionMode }),
-      ...(runningPermissionMode === undefined ? {} : { runningPermissionMode }),
-      permissionOwnSupported
-    }),
+        ...(launchPermissionMode === undefined ? {} : { launchPermissionMode }),
+        ...(runningPermissionMode === undefined ? {} : { runningPermissionMode }),
+        permissionOwnSupported
+      }
+    },
     [
       reader,
       owner,
@@ -284,6 +299,7 @@ export function useStructuredAgentSessionOptionState(args: {
     },
     rereadOptions,
     receiveCatalog,
+    setModelCatalogScope,
     isCurrentContext,
     optionState,
     optionStateRef,

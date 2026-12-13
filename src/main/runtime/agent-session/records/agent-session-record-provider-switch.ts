@@ -1,3 +1,7 @@
+import {
+  archiveCodexEffortChoices,
+  recordCodexEffortChoices
+} from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
 import {
@@ -111,9 +115,10 @@ export function commitAgentSessionProviderSwitch(
     acquiredAccount: _acquiredAccount,
     launchArgs: _launchArgs,
     options: _previousOptions,
+    codexEffortChoices: _previousEfforts,
     permissionMode: _previousPermissionMode,
     ...kept
-  } = withoutAgentSessionInstructionsKey(record)
+  } = withoutAgentSessionInstructionsKey(archiveCodexEffortChoices(record))
   const cleanOptions =
     commit.options && Object.keys(commit.options).length > 0 ? { ...commit.options } : undefined
   const switchedAtField = commit.switchedAtPosition
@@ -132,7 +137,7 @@ export function commitAgentSessionProviderSwitch(
       ? (decodePersistedAgentSessionProviderHandleChain(previousHandoff.previousHandleChain) ?? [])
       : []
     const restoredBoundary = previousHandoff.previousContextBoundary
-    return {
+    return recordCodexEffortChoices({
       ...kept,
       ...switchedAtField,
       providerSwitchedAtFence: nextFence,
@@ -144,7 +149,7 @@ export function commitAgentSessionProviderSwitch(
       ...(cleanOptions ? { options: cleanOptions } : {}),
       ...(commit.permissionMode ? { permissionMode: commit.permissionMode } : {}),
       updatedAt: commit.now
-    }
+    })
   }
   // Fresh boundary so switching back to a deterministic-ID provider (e.g. Claude) never collides.
   const nextBoundary = {
@@ -152,7 +157,7 @@ export function commitAgentSessionProviderSwitch(
     afterFence: nextFence,
     clearedAt: commit.now
   }
-  return {
+  return recordCodexEffortChoices({
     ...kept,
     ...switchedAtField,
     ...(commit.idleSwitch
@@ -187,7 +192,7 @@ export function commitAgentSessionProviderSwitch(
     ...(commit.permissionMode ? { permissionMode: commit.permissionMode } : {}),
     ...(commit.handoff ? { providerHandoff: commit.handoff } : {}),
     updatedAt: commit.now
-  }
+  })
 }
 
 export function clearAgentSessionProviderHandoff(

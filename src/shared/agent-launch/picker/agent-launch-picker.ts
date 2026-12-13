@@ -1,6 +1,10 @@
 import { parseExecutionHostId, type ExecutionHostId } from '../../execution-host/execution-host'
 import type { TextActionPickerCatalog } from './agent-launch-picker-text-action'
-import { agentPickerLaunchChoices } from './agent-launch-picker-effective-choices'
+import {
+  agentPickerEffectiveChoices,
+  agentPickerLaunchChoices,
+  supportedAgentPickerChatOptions
+} from './agent-launch-picker-effective-choices'
 import { agentPickerPanelArguments } from './agent-launch-picker-arguments'
 import { agentPickerArgumentsKnown } from './agent-launch-picker-authority'
 
@@ -152,12 +156,25 @@ export function agentPickerLaunchInputs(draft: AgentPickerDraft, entry?: AgentPi
         ...agentPickerOptions(draft.agent, choices.model, 'terminal').map((option) => option.id)
       ])
     })
-  return projectAgentLaunchInputViews(draft.agent, choices, result, {
+  const inputs = projectAgentLaunchInputViews(draft.agent, choices, result, {
     ...(authorized && draft.arguments !== undefined ? { agentArgs: draft.arguments } : {}),
     modelContext: entry?.terminal.model,
     sourceKeys: current?.context.literalKeys,
     permissionContext: entry?.terminal.permissionMode
   })
+  const chat = inputs.chatSessionOptions ?? inputs.sessionOptions
+  if (entry && draft.surface === 'chat' && chat) {
+    const chatSessionOptions = supportedAgentPickerChatOptions(
+      entry,
+      draft.surface,
+      chat.model ?? agentPickerEffectiveChoices(entry, draft).model,
+      chat
+    )
+    if (chatSessionOptions !== chat) {
+      return { ...inputs, chatSessionOptions }
+    }
+  }
+  return inputs
 }
 
 export function agentPickerFreshLaunchInputs(

@@ -1,4 +1,11 @@
-import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import {
+  codexSubmissionEffortForDispatch,
+  withoutCodexEffort
+} from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
+import {
+  readAgentSessionExecutionOptions,
+  type AgentSessionExecutionOptions
+} from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import { isAbortSignalReason } from '../../../../shared/concurrency/abort-signal-reason'
 import { isWorkspaceRestoreWaitTimeoutError } from '../../checkpoints/rewind-checkpoint-workspace-scope'
 import { isAgentSessionOptionRejectedError } from '../options/structured-agent-session-option-error'
@@ -27,7 +34,8 @@ export async function dispatchSafely(
   signal?: AbortSignal
 ): Promise<AgentSessionDispatchOutcome> {
   const { admitFreshInput } = ctx
-  const simulatedLimit = simulatedProviderLimitRefusal(ctx.sessionId, ctx.record()?.provider)
+  const record = ctx.record()
+  const simulatedLimit = simulatedProviderLimitRefusal(ctx.sessionId, record?.provider)
   if (simulatedLimit) {
     return {
       state: 'rejected',
@@ -39,12 +47,25 @@ export async function dispatchSafely(
       )
     }
   }
+  const codexEffort =
+    record?.provider === 'codex'
+      ? codexSubmissionEffortForDispatch(record, executionOptions, !queued)
+      : undefined
+  const options = readAgentSessionExecutionOptions(executionOptions)
+  const captured =
+    record?.provider === 'codex' && options
+      ? {
+          ...withoutCodexEffort(options),
+          ...(codexEffort ? { effort: codexEffort.effort } : {})
+        }
+      : options
   try {
     const outcome = await ctx.adapter.dispatch({
       sessionId: ctx.sessionId,
       clientMessageId,
       body,
-      ...(executionOptions ? { executionOptions } : {}),
+      ...(captured ? { executionOptions: captured } : {}),
+      ...(codexEffort ? { codexEffort } : {}),
       ...(signal ? { signal } : {}),
       ...(admitFreshInput
         ? {

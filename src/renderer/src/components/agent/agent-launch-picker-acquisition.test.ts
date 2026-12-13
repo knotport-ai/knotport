@@ -43,6 +43,61 @@ const catalog = (
 })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+it('keeps the verified rows through a failed relist and rejects an old account answer', async () => {
+  const codex = makeEntry('codex')
+  const stale = Promise.withResolvers<AgentPickerEntry['catalog']>()
+  let scope = 'local/account-one'
+  let invalidate = () => {}
+  let displayed = [codex]
+  let rejectRelist = false
+  let reads = 0
+  const scoped = () => ({ exact: scope, keepStale: true })
+  const rows = () =>
+    displayed[0].catalog.origin === 'unknown' ? [] : displayed[0].catalog.models.map((r) => r.id)
+
+  writeWarmAgentPickerCatalog(scoped(), catalog('first-account', { verified: true }), 1)
+  const stop = observeAgentPickerAcquisition(
+    'verified-codex',
+    [codex],
+    {
+      catalogContext: () => scope,
+      cacheScope: scoped,
+      subscribeInvalidation: (listener) => {
+        invalidate = listener
+        return () => {}
+      },
+      catalog: async () => {
+        if (++reads === 1) {
+          return stale.promise
+        }
+        if (rejectRelist) {
+          throw new Error('fixture probe failed')
+        }
+        return catalog('second-account', { verified: true })
+      },
+      support: async () => undefined
+    },
+    { publish: (next) => (displayed = next), selected: () => 'codex' }
+  )
+  try {
+    expect(rows()).toEqual(['first-account'])
+    scope = 'environment/second-account'
+    invalidate()
+    expect(rows()).toEqual([])
+    await settle()
+    expect(rows()).toEqual(['second-account'])
+    stale.resolve(catalog('obsolete', { verified: true }))
+    await settle()
+    expect(rows()).toEqual(['second-account'])
+    rejectRelist = true
+    retryAgentPickerCatalog('verified-codex', 'codex', true)
+    await settle()
+    expect(rows()).toEqual(['second-account'])
+  } finally {
+    stop()
+  }
+})
+
 it('a Refresh of a settled catalog shows what the listing it started found', async () => {
   // As the host answers: a read that doesn't wait gets the saved catalog while the relist runs.
   let listed = catalog('before-refresh')

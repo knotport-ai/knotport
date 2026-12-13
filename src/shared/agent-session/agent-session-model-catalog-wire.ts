@@ -18,6 +18,8 @@ export type AgentSessionModelCatalogResult = {
   /** A `waitForListing` read ran out of budget while its listing still ran. The answer remains
    *  provisional with `listingInProgress`; a reader still showing the picker may wait again. */
   waitExpired?: true
+  /** An opted-in bounded completion read ended while the shared listing was still running. */
+  completionWaitEnded?: true
   /** Why no chat can start under the account, as the host's probe last found it. Absent is
    *  unknown, which shows nothing; an older host never sends it. */
   unavailable?: AgentSessionUnavailable
@@ -29,6 +31,8 @@ export type AgentSessionModelCatalogResult = {
       models: AgentSessionModelOption[]
       fastModeSupport?: AgentSessionFastModeSupport
       fetchedAt: number
+      /** The host confirmed this listing for the account and invocation answering the read. */
+      verified?: true
       /** The listed default is the model a new chat here launches with: the agent's listing names
        *  its configured model and no workspace config can replace it. Absent from an older host. */
       listingNamesConfiguredModel?: boolean

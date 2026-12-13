@@ -1,3 +1,4 @@
+import { captureCodexSubmissionEffort } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { StructuredAgentSessionCreateOptions } from './structured-agent-session-create-options'
 import { settleOpeningThenRegister } from './structured-agent-session-opening-withdrawal'
 import {
@@ -232,7 +233,12 @@ export async function foundConversation(
               origin: 'client',
               source: { kind: 'user' },
               ...(first.selection === undefined
-                ? openingMessageOptions(candidate.record.options)
+                ? {
+                    options: captureCodexSubmissionEffort(
+                      candidate.record,
+                      openingMessageOptions(candidate.record.options).options
+                    )
+                  }
                 : {})
             },
             caller.userClient,

@@ -1,3 +1,5 @@
+import { withoutCodexEffort } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
+import { codexTurnEffort } from './codex-structured-turn-effort'
 import type { CodexTurnHost, CodexTurnInput } from './codex-structured-turn-contract'
 import { captureCodexMessageCompilerInputs } from '../catalog/codex-structured-service-tier'
 import {
@@ -97,13 +99,25 @@ export async function startCodexTurn(
         input.turnOptions ?? Object.fromEntries(host.options)
       )
     }
-    const { interactionMode, ...nativeOptions } = requested
+    const { interactionMode, ...nativeOptions } = { ...requested }
+    const model = nativeOptions.model ?? previousApplied?.model ?? host.reportedOptions?.model
+    const { picked, reasoningEffort } = codexTurnEffort(host, input.codexEffort, model)
+    if (picked) {
+      nativeOptions.effort = picked
+      requested = { ...requested, effort: picked }
+    } else {
+      delete nativeOptions.effort
+      requested = withoutCodexEffort(requested)
+      inputChoices = withoutCodexEffort(inputChoices)
+      if (input.turnOptions) {
+        host.options.delete('effort')
+      }
+    }
     const collaborationMode = {
       mode: interactionMode,
       settings: {
-        model: nativeOptions.model ?? previousApplied?.model ?? host.reportedOptions?.model,
-        reasoning_effort:
-          nativeOptions.effort ?? previousApplied?.effort ?? host.reportedOptions?.effort ?? null,
+        model,
+        reasoning_effort: reasoningEffort,
         developer_instructions: null
       }
     }
@@ -207,13 +221,21 @@ export async function startCodexTurn(
     }
     throw error
   }
-  host.appliedTurnOptions = { ...previousApplied, ...requested }
+  const effort: Readonly<Record<string, string>> = requestControls.effort
+    ? { effort: requestControls.effort }
+    : {}
+  host.appliedTurnOptions = {
+    ...withoutCodexEffort(previousApplied ?? {}),
+    ...requested,
+    ...effort
+  }
   host.appliedTurnInputOptions = codexMessageInputOptions(
     inputChoices,
     {
       serviceTier: 'default',
       ...requestControls,
-      ...previousInput,
+      ...withoutCodexEffort(previousInput ?? {}),
+      ...effort,
       interactionMode: requestControls.interactionMode
     },
     requested

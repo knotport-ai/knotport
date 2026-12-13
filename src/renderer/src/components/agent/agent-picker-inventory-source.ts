@@ -65,6 +65,7 @@ export type AgentPickerAcquisitionObserver = {
   selected: () => TuiAgent | undefined
 }
 export type AgentPickerAcquisitionReads = {
+  catalogContext?: () => string | null
   settings?: () => Promise<AgentPickerEntry[] | undefined>
   catalog: (
     entry: AgentPickerEntry,

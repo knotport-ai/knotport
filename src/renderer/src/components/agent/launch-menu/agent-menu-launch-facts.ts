@@ -1,5 +1,10 @@
 import type { AppState } from '@/store/types'
 import {
+  nativeChatPreferenceFor,
+  type NativeChatDefaultSettings
+} from '../../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
+import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import {
   runtimeHostStatusEntry,
   type RuntimeStatuses
 } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -35,6 +40,24 @@ import {
 import { getRuntimeEnvironmentRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { runtimeHostPlatform } from '@/components/terminal-pane/pty-transport/host-ownership/pty-owner-machine-platform'
+
+export function agentMenuChatCandidates(
+  localCatalog: readonly string[] | undefined,
+  hostCatalog: readonly string[] | undefined,
+  settings: NativeChatDefaultSettings | null
+) {
+  return [
+    ...new Set([
+      'claude',
+      'codex',
+      ...(localCatalog ?? []),
+      ...(hostCatalog ?? []),
+      ...Object.keys(settings?.nativeChatProviders ?? {})
+        .filter(isTuiAgent)
+        .filter((agent) => nativeChatPreferenceFor(settings, agent))
+    ])
+  ].filter(isTuiAgent)
+}
 
 /** Identity facts for the picker's owner and acquisition keys; readiness stays out of them. */
 export function readAgentMenuLaunchFacts(

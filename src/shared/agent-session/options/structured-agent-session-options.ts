@@ -258,7 +258,11 @@ export function commitStructuredAgentSessionOption(
   if (decoded === null) {
     return state
   }
-  // Keep other picks after a model change; the host reconciles independent values.
+  const modelChanged = id === 'model' && state.record.values.model?.value !== decoded
+  const retiresEffort = modelChanged && state.record.agent === 'codex'
+  if (retiresEffort) {
+    delete state.record.values.effort
+  }
   state.record.values[id] = { value: decoded, source: 'dispatched' }
   dropStaleReportedFast(state, id)
   return {
@@ -266,7 +270,11 @@ export function commitStructuredAgentSessionOption(
     acceptedInputSources:
       state.acceptedInputSources === undefined
         ? undefined
-        : { ...state.acceptedInputSources, [id]: origin }
+        : {
+            ...state.acceptedInputSources,
+            ...(retiresEffort ? { effort: undefined } : {}),
+            [id]: origin
+          }
   }
 }
 
