@@ -1,0 +1,249 @@
+// Shared Bot working/offline transcript row for Group chat & 1:1 DM. Reuses the exact
+// avatar/header geometry of `ContactChatMessageRow` so the Bot identity stays pixel-locked when
+// the live working status swaps atomically to the final Bot reply bubble.
+import { WifiOff } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { orderTranscriptMessages } from '../../../../shared/conversations/message-send-order'
+import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
+import {
+  CHAT_MESSAGE_AVATAR_SLOT_CLASS,
+  CHAT_MESSAGE_BADGE_CLASS,
+  CHAT_MESSAGE_COLUMN_CLASS,
+  CHAT_MESSAGE_HEADER_CLASS,
+  CHAT_MESSAGE_ROW_CLASS,
+  CHAT_MESSAGE_SENDER_NAME_CLASS
+} from './ContactChatMessageRow'
+
+/** Deterministically orders active runs by initial start time, optional trigger index, then runId. */
+export function sortActiveAgentRuns<
+  TRun extends {
+    runId?: string
+    startedAt?: number | null
+    triggerMessageId?: string | null
+  }
+>(runs: readonly TRun[], triggerIndexByServerId?: ReadonlyMap<string, number>): TRun[] {
+  return [...runs].sort((a, b) => {
+    const aStart = a.startedAt ?? Number.MAX_SAFE_INTEGER
+    const bStart = b.startedAt ?? Number.MAX_SAFE_INTEGER
+    if (aStart !== bStart) {
+      return aStart - bStart
+    }
+    if (triggerIndexByServerId) {
+      const aTriggerIdx = a.triggerMessageId
+        ? (triggerIndexByServerId.get(a.triggerMessageId) ?? Number.MAX_SAFE_INTEGER)
+        : Number.MAX_SAFE_INTEGER
+      const bTriggerIdx = b.triggerMessageId
+        ? (triggerIndexByServerId.get(b.triggerMessageId) ?? Number.MAX_SAFE_INTEGER)
+        : Number.MAX_SAFE_INTEGER
+      if (aTriggerIdx !== bTriggerIdx) {
+        return aTriggerIdx - bTriggerIdx
+      }
+    }
+    const aId = a.runId ?? ''
+    const bId = b.runId ?? ''
+    return aId < bId ? -1 : aId > bId ? 1 : 0
+  })
+}
+
+/** Orders transcript rows by server sequence, with unsent rows (queued, sending, failed) at their send time. */
+export function sortTranscriptMessagesChronologically<
+  TMessage extends { serverSeq?: number | null; createdAt: string }
+>(messages: readonly TMessage[]): readonly TMessage[] {
+  return orderTranscriptMessages(messages)
+}
+
+/**
+ * Anchors every trigger-matched run under its triggering message regardless of state
+ * (queued/claimed/working/offline), keeping bottomRuns strictly for unmatched/untriggered runs.
+ */
+export function partitionAnchoredAgentRuns<
+  TRun extends {
+    runId?: string
+    state: 'queued' | 'claimed' | 'working' | 'offline'
+    startedAt?: number | null
+    triggerMessageId?: string | null
+  }
+>(
+  messages: readonly { serverId?: string | null; clientId: string }[],
+  runs: readonly TRun[]
+): {
+  byTriggerMessageKey: Map<string, TRun[]>
+  bottomRuns: TRun[]
+  workingOrderByRunId: Map<string, number>
+} {
+  const triggerKeyByServerId = new Map<string, string>()
+  const triggerIndexByServerId = new Map<string, number>()
+  for (let i = 0; i < messages.length; i += 1) {
+    const message = messages[i]!
+    if (message.serverId) {
+      triggerKeyByServerId.set(message.serverId, message.clientId)
+      triggerIndexByServerId.set(message.serverId, i)
+    }
+  }
+  const byTriggerMessageKey = new Map<string, TRun[]>()
+  const rawBottomRuns: TRun[] = []
+  const rawActiveWorkingRuns: TRun[] = []
+  for (const run of runs) {
+    if (run.state !== 'offline') {
+      rawActiveWorkingRuns.push(run)
+    }
+    const anchorKey = run.triggerMessageId
+      ? triggerKeyByServerId.get(run.triggerMessageId)
+      : undefined
+    if (anchorKey) {
+      const existing = byTriggerMessageKey.get(anchorKey)
+      if (existing) {
+        existing.push(run)
+      } else {
+        byTriggerMessageKey.set(anchorKey, [run])
+      }
+    } else {
+      rawBottomRuns.push(run)
+    }
+  }
+  for (const [key, bucket] of byTriggerMessageKey) {
+    if (bucket.length > 1) {
+      byTriggerMessageKey.set(key, sortActiveAgentRuns(bucket, triggerIndexByServerId))
+    }
+  }
+  const workingOrderByRunId = new Map<string, number>()
+  if (rawActiveWorkingRuns.length >= 2) {
+    const sortedWorking = sortActiveAgentRuns(rawActiveWorkingRuns, triggerIndexByServerId)
+    for (let i = 0; i < sortedWorking.length; i += 1) {
+      const runId = sortedWorking[i]!.runId
+      if (runId) {
+        workingOrderByRunId.set(runId, i + 1)
+      }
+    }
+  }
+  return {
+    byTriggerMessageKey,
+    bottomRuns: sortActiveAgentRuns(rawBottomRuns, triggerIndexByServerId),
+    workingOrderByRunId
+  }
+}
+
+/**
+ * Resolves the immediate trailing Bot reply for an anchored trigger message so single-Bot
+ * in-place atomic swap still fires when no later human/other-Bot message intervened.
+ */
+export function resolveAnchoredAdjacentBotReply<TMessage>(
+  messages: readonly TMessage[],
+  triggerIndex: number,
+  opts: {
+    isSystemOrEvent: (msg: TMessage) => boolean
+    getMessageKey: (msg: TMessage) => string
+    getBotReplyBotId: (msg: TMessage) => string | null
+  }
+): { replyKey: string | null; replyBotId: string | null } {
+  let candidate: TMessage | null = null
+  for (let i = triggerIndex + 1; i < messages.length; i += 1) {
+    const msg = messages[i]!
+    if (opts.isSystemOrEvent(msg)) {
+      continue
+    }
+    if (candidate !== null) {
+      return { replyKey: null, replyBotId: null }
+    }
+    candidate = msg
+  }
+  if (!candidate) {
+    return { replyKey: null, replyBotId: null }
+  }
+  const replyBotId = opts.getBotReplyBotId(candidate)
+  if (!replyBotId) {
+    return { replyKey: null, replyBotId: null }
+  }
+  return {
+    replyKey: opts.getMessageKey(candidate),
+    replyBotId
+  }
+}
+
+export function ChatBotWorkingRow({
+  botId,
+  botName,
+  ownerName,
+  isOwnOwner = false,
+  senderBadge,
+  queueOrder = null,
+  avatar,
+  state,
+  startedAt,
+  stepLabel,
+  offlineAlign = 'default'
+}: {
+  botId: string
+  botName: string
+  ownerName: string
+  isOwnOwner?: boolean
+  senderBadge?: string | null
+  queueOrder?: number | null
+  avatar: React.ReactNode
+  state: 'queued' | 'claimed' | 'working' | 'offline'
+  startedAt: number | null
+  stepLabel: string | null
+  offlineAlign?: 'default' | 'bubble' | 'right'
+}): React.JSX.Element {
+  const t = useTranslate()
+
+  if (state === 'offline') {
+    const selfOwner = isOwnOwner || ownerName === t('people.chat.you', 'You')
+    return (
+      <div
+        data-agent-run-offline={botId}
+        className={cn(
+          'flex items-center gap-1.5 text-xs text-muted-foreground',
+          offlineAlign === 'bubble' && 'pl-8.5',
+          offlineAlign === 'right' && 'justify-end'
+        )}
+      >
+        <WifiOff className="size-3.5 shrink-0" aria-hidden />
+        <span>
+          {selfOwner
+            ? t(
+                'bots.groups.botOfflineNoticeOwn',
+                '{{bot}} is offline — it will answer when your Knotport is back.',
+                { bot: botName }
+              )
+            : t(
+                'bots.groups.botOfflineNotice',
+                '{{bot}} is offline — it will answer when {{owner}}’s Knotport is back.',
+                { bot: botName, owner: ownerName }
+              )}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <div data-agent-run-progress={botId} className={CHAT_MESSAGE_ROW_CLASS}>
+      <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>{avatar}</div>
+      <div className={CHAT_MESSAGE_COLUMN_CLASS}>
+        <div className={CHAT_MESSAGE_HEADER_CLASS}>
+          <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{botName}</span>
+          {senderBadge ? <span className={CHAT_MESSAGE_BADGE_CLASS}>{senderBadge}</span> : null}
+          {queueOrder != null && queueOrder >= 1 ? (
+            <span data-agent-run-order={queueOrder} className={CHAT_MESSAGE_BADGE_CLASS}>
+              #{queueOrder}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex min-h-8 items-center gap-1.5 px-0.5">
+          <span
+            aria-hidden="true"
+            data-agent-run-live-dot=""
+            className="size-1.5 shrink-0 rounded-full bg-agent-working/90 animate-pulse motion-reduce:animate-none"
+          />
+          <NativeChatWorkingStatus
+            startedAt={startedAt}
+            stepLabel={stepLabel}
+            pendingLabel={state === 'queued' ? t('bots.groups.starting', 'Starting…') : undefined}
+            compact
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

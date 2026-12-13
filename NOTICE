@@ -1,0 +1,44 @@
+Knotport
+========
+
+Knotport began as a copy of the Orca source code, used under the MIT licence.
+
+Upstream repository: https://github.com/stablyai/orca
+Upstream commit:     6d07da27398c72f494245f6acc335f596c0feaf9
+Commit date:         2026-12-06T14:41:34-08:00
+Upstream licence:    MIT, Copyright (c) 2026 Lovecast Inc. (see LICENSE)
+
+The initial Knotport snapshot includes changes to the Orca source identified
+above. To review those changes, compare the snapshot with the files at the
+upstream commit. The snapshot starts a separate Git history.
+
+The LICENSE file at the root of this repository is the upstream MIT licence and
+is kept byte-for-byte. Third-party licence files bundled in the source tree are
+kept unchanged as well.
+
+Knotport bundles DiceBear (@dicebear/core 11.2.0 and @dicebear/styles 11.2.0,
+MIT) to draw avatars, with its Gaze 3D and Glass styles (CC0 1.0), and project
+pictures, with its Icons style: Bootstrap Icons, Copyright (c) 2019-2024 The
+Bootstrap Authors, MIT. Their licence texts and the styles' provenance are in
+resources/licenses/dicebear/.
+
+Knotport's client for the sync service's accounts, contacts and presence (in
+src/shared/conversations/ and src/main/people/) follows the wire format of
+Kordi's server and ports parts of Kordi's desktop client, used under the MIT
+licence.
+
+Project:          https://kordi.ai
+Upstream commit:  fee5ac8066a722af1eb7a85cb5a37f6e82151409
+Commit date:      2026-12-06T23:56:40-08:00
+Upstream licence: MIT, Copyright (c) 2025-2026 Kordi Contributors (see
+                  resources/licenses/kordi/LICENSE)
+
+Knotport also ports targeted defensive networking fixes from Orca (in
+src/main/network/public-ip-address.ts, src/main/link-preview/,
+src/main/bots/tool-oauth/ and src/main/host/pinned-address-fetch.ts), used under
+the MIT licence (Copyright (c) 2026 Lovecast Inc., see LICENSE):
+
+Upstream repository: https://github.com/stablyai/orca
+Upstream commits:    64e7145c65e3fb6b88122a17a6f127b9f11583a1 (2026-12-07T01:18:24Z)
+                     f8c64864489eda334e4cfa9b26588e6d206e7610 (2026-12-07T01:35:00Z)
+                     9422711681fcba50b4c029e80e8dbac441c6a889 (2026-12-07T05:50:33Z)

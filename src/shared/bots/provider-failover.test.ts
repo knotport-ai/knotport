@@ -1,0 +1,312 @@
+import { describe, expect, it } from 'vitest'
+import { createEmptyRateLimitState } from '../agent-usage/rate-limits/rate-limit-state-factory'
+import type {
+  ProviderRateLimits,
+  RateLimitState
+} from '../agent-usage/rate-limits/rate-limit-types'
+import { getDefaultSettings } from '../knotport-profiles/constants'
+import { resolveHostOwnedSetting } from '../settings/host-owned-settings'
+import {
+  formatProviderFailoverNotice,
+  isAutoSwitchProviderOnLimitEnabled,
+  isProviderAuthenticated,
+  isProviderRateLimited,
+  isUsageLimitError,
+  providerRemainingHeadroomPercent,
+  selectHealthyFallbackProvider
+} from './provider-failover'
+
+const NOW = 1_765_300_000_000
+const FUTURE = NOW + 60 * 60 * 1000
+const PAST = NOW - 60 * 1000
+
+function makeLimits(
+  provider: ProviderRateLimits['provider'],
+  overrides: Partial<ProviderRateLimits> = {}
+): ProviderRateLimits {
+  return {
+    provider,
+    session: null,
+    weekly: null,
+    updatedAt: NOW,
+    error: null,
+    status: 'ok',
+    ...overrides
+  }
+}
+
+function makeState(overrides: Partial<RateLimitState> = {}): RateLimitState {
+  return {
+    ...createEmptyRateLimitState(),
+    ...overrides
+  }
+}
+
+describe('autoSwitchProviderOnLimit default setting', () => {
+  it('defaults to true in global settings, helper, and host-owned fallbacks', () => {
+    expect(getDefaultSettings('~').autoSwitchProviderOnLimit).toBe(true)
+    expect(isAutoSwitchProviderOnLimitEnabled(undefined)).toBe(true)
+    expect(isAutoSwitchProviderOnLimitEnabled({})).toBe(true)
+    expect(isAutoSwitchProviderOnLimitEnabled({ autoSwitchProviderOnLimit: true })).toBe(true)
+    expect(isAutoSwitchProviderOnLimitEnabled({ autoSwitchProviderOnLimit: false })).toBe(false)
+    expect(resolveHostOwnedSetting({}, 'autoSwitchProviderOnLimit')).toBe(true)
+    expect(
+      resolveHostOwnedSetting({ autoSwitchProviderOnLimit: false }, 'autoSwitchProviderOnLimit')
+    ).toBe(false)
+  })
+})
+
+describe('selectHealthyFallbackProvider', () => {
+  it('returns null on pre-flight when the current provider still has headroom', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        session: { usedPercent: 40, windowMinutes: 300, resetsAt: FUTURE, resetDescription: null },
+        weekly: { usedPercent: 55, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      antigravity: makeLimits('antigravity', {
+        buckets: [
+          {
+            id: 'gemini-weekly',
+            name: 'Gemini',
+            group: 'Gemini models',
+            usedPercent: 10,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          }
+        ]
+      })
+    })
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'antigravity'],
+        rateLimits,
+        now: NOW
+      })
+    ).toBeNull()
+  })
+
+  it('switches from exhausted claude (100% weekly) to healthy antigravity when Gemini pool has headroom even if 3p pool is spent', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        weekly: { usedPercent: 100, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      antigravity: makeLimits('antigravity', {
+        buckets: [
+          {
+            id: 'gemini-weekly',
+            name: 'Gemini',
+            group: 'Gemini models',
+            usedPercent: 15,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          },
+          {
+            id: '3p-weekly',
+            name: 'Claude/GPT',
+            group: '3p models',
+            usedPercent: 100,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          }
+        ]
+      })
+    })
+
+    expect(isProviderRateLimited('claude', rateLimits, NOW)).toBe(true)
+    expect(isProviderRateLimited('antigravity', rateLimits, NOW)).toBe(false)
+    expect(providerRemainingHeadroomPercent('antigravity', rateLimits, NOW)).toBe(85)
+
+    const result = selectHealthyFallbackProvider({
+      currentAgent: 'claude',
+      readyAgents: ['claude', 'antigravity'],
+      rateLimits,
+      now: NOW
+    })
+    expect(result).toEqual({
+      agent: 'antigravity',
+      remainingPercent: 85,
+      reason: 'pre-flight'
+    })
+  })
+
+  it('skips exhausted, unauthenticated, and non-ready providers and ranks healthy ones by remaining headroom', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        weekly: { usedPercent: 100, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      // Unauthenticated (missing credentials) — must be skipped.
+      gemini: makeLimits('gemini', {
+        status: 'error',
+        error: 'Not signed in',
+        usageMetadata: { failureKind: 'missing-credentials' }
+      }),
+      // Exhausted — must be skipped.
+      grok: makeLimits('grok', {
+        monthly: {
+          usedPercent: 100,
+          windowMinutes: 43200,
+          resetsAt: FUTURE,
+          resetDescription: null
+        }
+      }),
+      // Healthy with 60% remaining (bottlenecked by weekly at 40% used).
+      codex: makeLimits('codex', {
+        session: { usedPercent: 10, windowMinutes: 300, resetsAt: FUTURE, resetDescription: null },
+        weekly: { usedPercent: 40, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      // Healthy with 80% remaining — should outrank codex.
+      antigravity: makeLimits('antigravity', {
+        buckets: [
+          {
+            id: 'gemini-weekly',
+            name: 'Gemini',
+            group: 'Gemini',
+            usedPercent: 20,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          }
+        ]
+      })
+    })
+
+    expect(isProviderAuthenticated('gemini', rateLimits)).toBe(false)
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'gemini', 'grok', 'codex', 'antigravity'],
+        rateLimits,
+        now: NOW
+      })
+    ).toEqual({
+      agent: 'antigravity',
+      remainingPercent: 80,
+      reason: 'pre-flight'
+    })
+
+    // If antigravity was already tried (excluded), codex is chosen next.
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'gemini', 'grok', 'codex', 'antigravity'],
+        rateLimits,
+        excludeAgents: ['antigravity'],
+        now: NOW
+      })
+    ).toEqual({
+      agent: 'codex',
+      remainingPercent: 60,
+      reason: 'pre-flight'
+    })
+
+    // Never picks a provider that is not installed/ready even if it has rate-limit data.
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'codex'],
+        rateLimits,
+        now: NOW
+      })
+    ).toEqual({
+      agent: 'codex',
+      remainingPercent: 60,
+      reason: 'pre-flight'
+    })
+  })
+
+  it('returns null when all installed signed-in providers are exhausted', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        weekly: { usedPercent: 100, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      codex: makeLimits('codex', {
+        session: { usedPercent: 100, windowMinutes: 300, resetsAt: FUTURE, resetDescription: null }
+      }),
+      antigravity: makeLimits('antigravity', {
+        buckets: [
+          {
+            id: 'gemini-weekly',
+            name: 'Gemini',
+            group: 'Gemini',
+            usedPercent: 100,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          }
+        ]
+      })
+    })
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'codex', 'antigravity'],
+        rateLimits,
+        now: NOW
+      })
+    ).toBeNull()
+  })
+
+  it('treats expired reset windows as refreshed and overage-backed accounts as not exhausted', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        weekly: { usedPercent: 100, windowMinutes: 10080, resetsAt: PAST, resetDescription: null }
+      }),
+      codex: makeLimits('codex', {
+        weekly: {
+          usedPercent: 100,
+          windowMinutes: 10080,
+          resetsAt: FUTURE,
+          resetDescription: null
+        },
+        extraUsage: {
+          enabled: true,
+          disabledReason: null,
+          resetsAt: null,
+          unit: 'credits',
+          balance: 50,
+          unlimited: false
+        }
+      })
+    })
+    expect(isProviderRateLimited('claude', rateLimits, NOW)).toBe(false)
+    expect(isProviderRateLimited('codex', rateLimits, NOW)).toBe(false)
+  })
+
+  it('supports reactive forceSwitch even if cached rateLimits had not flagged currentAgent yet', () => {
+    const rateLimits = makeState({
+      claude: makeLimits('claude', {
+        weekly: { usedPercent: 80, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      }),
+      codex: makeLimits('codex', {
+        weekly: { usedPercent: 25, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null }
+      })
+    })
+    expect(
+      selectHealthyFallbackProvider({
+        currentAgent: 'claude',
+        readyAgents: ['claude', 'codex'],
+        rateLimits,
+        forceSwitch: true,
+        now: NOW
+      })
+    ).toEqual({
+      agent: 'codex',
+      remainingPercent: 75,
+      reason: 'reactive'
+    })
+  })
+
+  it('identifies usage limit errors and formats crisp notices', () => {
+    expect(isUsageLimitError(new Error('Bot turn failed: usageLimitReached'))).toBe(true)
+    expect(isUsageLimitError({ kind: 'usageLimitReached' })).toBe(true)
+    expect(isUsageLimitError(new Error('Rate limit exceeded'))).toBe(true)
+    expect(isUsageLimitError(new Error('Network timeout'))).toBe(false)
+    expect(formatProviderFailoverNotice('claude', 'antigravity')).toBe(
+      'Switched to Antigravity (Claude reached its usage limit)'
+    )
+  })
+})

@@ -1,0 +1,32 @@
+import type { Store } from '../../persistence/loading-store/store'
+import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import { startWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-startup'
+import { getWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-registry'
+import {
+  knotportdAutomationsKeepHostBusy,
+  startKnotportdAutomations
+} from './knotportd-automations'
+import type { KnotportdUsageClients } from './knotportd-usage-service'
+
+/** The host's own background jobs: automation schedules and workspace cleanup rules. */
+export function startKnotportdSchedulers(
+  runtime: KnotportRuntimeService,
+  store: Store,
+  usage: KnotportdUsageClients,
+  registerCleanup: (cleanup: () => void) => void
+): void {
+  startKnotportdAutomations(runtime, store, usage, registerCleanup)
+  const cleanupRunner = startWorkspaceCleanupRunner(runtime, store)
+  registerCleanup(() => cleanupRunner?.stop())
+}
+
+/** A cleanup run mid-removal must finish before idle exit, like a pending automation run. */
+export function knotportdSchedulersKeepHostBusy(
+  runtime: KnotportRuntimeService,
+  store: Store
+): boolean {
+  return (
+    knotportdAutomationsKeepHostBusy(store) ||
+    getWorkspaceCleanupRunner(runtime)?.isRunning() === true
+  )
+}

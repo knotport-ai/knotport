@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useMemo } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
+import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
+import type { Bot } from '../../../../shared/bot-types'
+import { extractVoiceAttachments } from '../../../../shared/conversations/chat-attachments'
+import type {
+  ClientMessageId,
+  DirectConversationView,
+  MessageView
+} from '../../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../../shared/conversations/people'
+import {
+  buildQuotedMessageMetadata,
+  buildThreadMessageMetadata,
+  extractMessageThreadId
+} from '../conversations/message-actions/message-quote-model'
+import { buildAnchoredDiscussionsByMessageId } from '../conversations/message-actions/MessageDiscussionLink'
+import {
+  useConversationMessageInteractions,
+  type ConversationMessageSummary
+} from '../conversations/message-actions/use-conversation-message-interactions'
+import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
+import { deleteChatMessageForEveryone } from './delete-chat-message'
+import type { MentionLabelHint } from './message-mention-segments'
+import type { ContactView } from './people-view-model'
+
+export { useContactChatComposerHandlers } from './use-contact-chat-composer-handlers'
+
+const NO_THREADS: readonly ConversationThread[] = []
+
+/** Thread scoping + message actions (Quote, Open discussion, Pin, Select, Report, Delete) for 1:1 People DMs. */
+export function useContactChatMessageFlow({
+  accountId,
+  person,
+  personName,
+  conversation,
+  messages,
+  ownBots,
+  scrollRef,
+  inputRef,
+  onDiscard
+}: {
+  accountId: AccountId
+  person: ContactView
+  personName: string
+  conversation: DirectConversationView | null
+  messages: readonly MessageView[]
+  ownBots: readonly Bot[]
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  inputRef: React.RefObject<NativeChatComposerInput | null>
+  onDiscard: (clientId: ClientMessageId) => void
+}) {
+  const t = useTranslate()
+  const origin = useMemo(
+    () => ({
+      kind: 'people' as const,
+      accountId,
+      originId: person.id,
+      conversationId: conversation?.id ?? null
+    }),
+    [accountId, conversation?.id, person.id]
+  )
+  const originKey = useMemo(() => conversationOriginKey(origin), [origin])
+  const threads = useAppStore((s) => s.conversationThreadsByKey[originKey] ?? NO_THREADS)
+  const activeThreadId = useAppStore((s) => s.activeConversationThreadByKey[originKey] ?? null)
+  const activeThread = useMemo(
+    () => (activeThreadId ? (threads.find((entry) => entry.id === activeThreadId) ?? null) : null),
+    [activeThreadId, threads]
+  )
+  const anchoredDiscussionsByMessageId = useMemo(
+    () => buildAnchoredDiscussionsByMessageId(threads, messages),
+    [messages, threads]
+  )
+  const openDiscussionThread = useCallback(
+    (threadId: string) => useAppStore.getState().selectConversationThread(origin, threadId),
+    [origin]
+  )
+  useEffect(() => {
+    if (messages.length > 0) {
+      useAppStore.getState().hydrateConversationThreadsFromMessages(origin, messages)
+    }
+  }, [messages, origin])
+  const threadScopedMessages = useMemo(() => {
+    if (activeThread) {
+      return messages.filter((msg) => extractMessageThreadId(msg.metadata) === activeThread.id)
+    }
+    return messages.filter((msg) => extractMessageThreadId(msg.metadata) === null)
+  }, [activeThread, messages])
+
+  const messageSummaries = useMemo<ConversationMessageSummary[]>(
+    () =>
+      threadScopedMessages.map((msg) => {
+        const isBot = msg.senderKind === 'bot'
+        const isOwn = !isBot && msg.senderId === accountId
+        const botMember = isBot
+          ? conversation?.botMembers?.find((b) => b.botId === msg.senderBotId)
+          : undefined
+        const localBot = isBot ? ownBots.find((b) => b.id === msg.senderBotId) : undefined
+        const authorName = isBot
+          ? (botMember?.displayName ?? localBot?.name ?? 'Bot')
+          : isOwn
+            ? t('bots.groups.you', 'You')
+            : personName
+        const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
+        return {
+          id: msg.clientId,
+          body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
+          authorName,
+          isOwn,
+          senderKind: isBot ? 'bot' : 'person',
+          canDiscardOutbox: msg.state === 'failed' || msg.state === 'queued',
+          deleteScope:
+            msg.serverId === null ? undefined : msg.senderId === accountId ? 'everyone' : 'me'
+        }
+      }),
+    [accountId, conversation?.botMembers, ownBots, personName, t, threadScopedMessages]
+  )
+
+  const interactions = useConversationMessageInteractions({
+    scopeKey: activeThread
+      ? `direct:${person.id}:thread:${activeThread.id}`
+      : `direct:${conversation?.id ?? person.id}`,
+    sourceLabel: activeThread ? `${personName} · ${activeThread.title}` : personName,
+    messages: messageSummaries,
+    scrollContainerRef: scrollRef,
+    onFocusComposer: () => inputRef.current?.focus(),
+    onDiscardOutbox: (id) => {
+      const found = threadScopedMessages.find((m) => m.clientId === id)
+      if (found) {
+        onDiscard(found.clientId)
+      }
+    },
+    onOpenDiscussion: (msg) => {
+      useAppStore.getState().openMessageDiscussion(origin, {
+        messageId: msg.id,
+        authorName: msg.authorName,
+        snippet: msg.body,
+        defaultTitle: t('conversations.thread.discussion', 'Discussion')
+      })
+    },
+    onDeleteForEveryone: (id) =>
+      deleteChatMessageForEveryone(threadScopedMessages.find((m) => m.clientId === id)),
+    allowReport: true
+  })
+
+  const visibleMessages = useMemo(
+    () => threadScopedMessages.filter((msg) => !interactions.deletedIdSet.has(msg.clientId)),
+    [interactions.deletedIdSet, threadScopedMessages]
+  )
+
+  const mentionHints = useMemo<MentionLabelHint[]>(
+    () => [
+      { kind: 'person', label: personName },
+      ...(conversation?.botMembers ?? [])
+        .filter((b) => b.displayName)
+        .map((b): MentionLabelHint => ({ kind: 'bot', label: b.displayName })),
+      ...ownBots
+        .filter((b) => b.name)
+        .map((b): MentionLabelHint => ({ kind: 'bot', label: b.name }))
+    ],
+    [conversation?.botMembers, ownBots, personName]
+  )
+
+  const enrichSendMetadata = (
+    base: Record<string, unknown> | undefined
+  ): Record<string, unknown> | undefined => {
+    let next = base
+    if (interactions.quotedMessage) {
+      next = buildQuotedMessageMetadata(interactions.quotedMessage, next)
+    }
+    if (activeThread) {
+      next = buildThreadMessageMetadata(activeThread, next)
+    }
+    return next
+  }
+
+  return {
+    origin,
+    originKey,
+    activeThread,
+    anchoredDiscussionsByMessageId,
+    openDiscussionThread,
+    visibleMessages,
+    mentionHints,
+    enrichSendMetadata,
+    interactions
+  }
+}

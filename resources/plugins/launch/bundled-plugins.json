@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "pluginKey": "knotport-ai.knotport-github-vscode-theme",
+      "path": "knotport-ai.knotport-github-vscode-theme",
+      "contentHash": "4d0986130d2eeb1a7d8007e602b4ae87f2c9ddb0457f92531ea1a9dd3c6d7f07"
+    },
+    {
+      "pluginKey": "knotport-ai.knotport-vscode-default-themes",
+      "path": "knotport-ai.knotport-vscode-default-themes",
+      "contentHash": "0f1ddadf11885c67a2b8ab010157a51978bb81bb6899d05d77a507c89187c247"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+// Pure view projectors from local SQLite rows to renderer-facing `MessageView`,
+// `DirectConversationView`, and `GroupConversationView`.
+import type { AccountId } from '../../../shared/conversations/people'
+import {
+  ServerMessageIdSchema,
+  type DirectConversationView,
+  type GroupBotMemberView,
+  type GroupConversationView,
+  type GroupPersonMemberView,
+  type LastMessagePreview,
+  type MessageDeliveryState,
+  type MessageView
+} from '../../../shared/conversations/chat-view'
+import type { MessageSnapshot } from '../../../shared/conversations/chat-wire'
+import { extractMessageThreadId } from '../../../shared/conversations/message-thread'
+import type { StoredConversationRow, StoredMessageRow } from './chat-store-schema'
+
+export function projectMessageDeliveryState(
+  msg: StoredMessageRow,
+  conv: StoredConversationRow,
+  viewerAccountId: AccountId
+): MessageDeliveryState {
+  if (msg.serverSeq === null) {
+    return msg.state === 'failed' ? 'failed' : msg.state === 'sending' ? 'sending' : 'queued'
+  }
+  if (msg.sender !== viewerAccountId || msg.senderKind !== 'person') {
+    return msg.serverSeq <= conv.readSeq ? 'read' : 'delivered'
+  }
+  if (msg.serverSeq <= Math.max(conv.peerReadSeq, conv.readOutboxSeq)) {
+    return 'read'
+  }
+  return msg.serverSeq <= conv.peerDeliveredSeq ? 'delivered' : 'sent'
+}
+
+export function projectMessageView(
+  msg: StoredMessageRow,
+  conv: StoredConversationRow,
+  viewerAccountId: AccountId
+): MessageView {
+  return {
+    clientId: msg.clientId,
+    serverId: msg.serverId ? ServerMessageIdSchema.parse(msg.serverId) : null,
+    conversationId: msg.convId,
+    serverSeq: msg.serverSeq,
+    senderId: msg.sender,
+    senderKind: msg.senderKind,
+    senderBotId: msg.senderBotId,
+    kind: msg.kind,
+    body: msg.body,
+    mentions: msg.mentions,
+    metadata: msg.metadata,
+    createdAt: msg.createdAt,
+    state: projectMessageDeliveryState(msg, conv, viewerAccountId),
+    failureReason: msg.serverSeq === null && msg.state === 'failed' ? msg.failureReason : null
+  }
+}
+
+/** What a transcript needs to drop a message the server deleted for everyone. */
+export function projectDeletedMessageView(snapshot: MessageSnapshot): MessageView {
+  return {
+    clientId: snapshot.client_message_id,
+    serverId: snapshot.id,
+    conversationId: snapshot.conversation_id,
+    serverSeq: snapshot.conversation_sequence,
+    senderId: snapshot.sender_account_id,
+    body: '',
+    createdAt: snapshot.created_at,
+    state: 'sent',
+    failureReason: null,
+    deletedAt: snapshot.deleted_at ?? snapshot.created_at
+  }
+}
+
+function projectLastMessage(
+  lastMessageRow: StoredMessageRow | null,
+  conv: StoredConversationRow,
+  viewerAccountId: AccountId
+): LastMessagePreview | null {
+  if (!lastMessageRow) {
+    return null
+  }
+  const hasPreviewMetadata =
+    Object.keys(lastMessageRow.metadata).length > 0 &&
+    (lastMessageRow.kind === 'event' || extractMessageThreadId(lastMessageRow.metadata) !== null)
+  return {
+    clientId: lastMessageRow.clientId,
+    senderId: lastMessageRow.sender,
+    senderKind: lastMessageRow.senderKind,
+    senderBotId: lastMessageRow.senderBotId,
+    kind: lastMessageRow.kind,
+    body: lastMessageRow.body,
+    ...(hasPreviewMetadata ? { metadata: lastMessageRow.metadata } : {}),
+    createdAt: lastMessageRow.createdAt,
+    serverSeq: lastMessageRow.serverSeq,
+    state: projectMessageDeliveryState(lastMessageRow, conv, viewerAccountId)
+  }
+}
+
+export function projectConversationView(
+  conv: StoredConversationRow,
+  unreadCount: number,
+  lastMessageRow: StoredMessageRow | null,
+  viewerAccountId: AccountId,
+  botMembers: GroupBotMemberView[] = []
+): DirectConversationView {
+  return {
+    id: conv.id,
+    peerAccountId: conv.peerAccountId!,
+    peerActive: conv.peerActive,
+    ...(botMembers.length > 0 ? { botMembers } : {}),
+    latestSequence: conv.lastSeq,
+    deliveredSequence: conv.deliveredSeq,
+    readSequence: conv.readSeq,
+    peerDeliveredSequence: conv.peerDeliveredSeq,
+    peerReadSequence: conv.peerReadSeq,
+    readOutboxSequence: conv.readOutboxSeq,
+    unreadCount,
+    lastMessage: projectLastMessage(lastMessageRow, conv, viewerAccountId),
+    updatedAt: conv.updatedAt
+  }
+}
+
+export function projectGroupConversationView(
+  conv: StoredConversationRow,
+  unreadCount: number,
+  lastMessageRow: StoredMessageRow | null,
+  viewerAccountId: AccountId,
+  members: GroupPersonMemberView[],
+  botMembers: GroupBotMemberView[],
+  needsYouCount = 0
+): GroupConversationView {
+  return {
+    id: conv.id,
+    kind: 'group',
+    title: conv.groupTitle ?? 'Group',
+    groupAvatarAsset: conv.groupAvatarAsset,
+    origin: conv.origin,
+    syncState: conv.syncState,
+    folderWorkspaceId: conv.folderWorkspaceId,
+    speakingMode: conv.speakingMode,
+    closedAt: conv.closedAt,
+    closedByAccountId: conv.closedByAccountId,
+    members,
+    botMembers,
+    latestSequence: conv.lastSeq,
+    deliveredSequence: conv.deliveredSeq,
+    readSequence: conv.readSeq,
+    unreadCount,
+    needsYouCount,
+    lastMessage: projectLastMessage(lastMessageRow, conv, viewerAccountId),
+    sidebarOrder: conv.sidebarOrder,
+    updatedAt: conv.updatedAt
+  }
+}

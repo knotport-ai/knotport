@@ -1,0 +1,54 @@
+import { ipcRenderer } from 'electron'
+import {
+  CHAT_CHANGED_CHANNEL,
+  CHAT_IPC_CHANNELS,
+  type ChatChangedEvent
+} from '../../../shared/conversations/chat-view'
+import type { PreloadApi } from '../../api-types'
+
+export const chatApi = {
+  snapshot: () => ipcRenderer.invoke(CHAT_IPC_CHANNELS.snapshot),
+  onChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, event: ChatChangedEvent) => callback(event)
+    ipcRenderer.on(CHAT_CHANGED_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(CHAT_CHANGED_CHANNEL, listener)
+  },
+  open: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.open, args),
+  history: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.history, args),
+  groupHistory: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.groupHistory, args),
+  send: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.send, args),
+  retry: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.retry, args),
+  discard: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.discard, args),
+  deleteMessage: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.deleteMessage, args),
+  markRead: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.markRead, args),
+  createGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroup, args),
+  updateGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.updateGroup, args),
+  addGroupMembers: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.addGroupMembers, args),
+  removeGroupMember: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.removeGroupMember, args),
+  leaveGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.leaveGroup, args),
+  transferGroupOwner: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.transferGroupOwner, args),
+  closeGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.closeGroup, args),
+  createGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroupInvite, args),
+  listGroupInvites: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listGroupInvites, args),
+  revokeGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.revokeGroupInvite, args),
+  previewGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.previewGroupInvite, args),
+  acceptGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.acceptGroupInvite, args),
+  inviteGroupBot: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.inviteGroupBot, args),
+  updateGroupBot: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.updateGroupBot, args),
+  removeGroupBot: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.removeGroupBot, args),
+  requestGroupBot: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.requestGroupBot, args),
+  listMessageReaders: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listMessageReaders, args),
+  listDelegations: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listDelegations, args),
+  getDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.getDelegation, args),
+  createDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createDelegation, args),
+  acceptDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.acceptDelegation, args),
+  askBackDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.askBackDelegation, args),
+  answerDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.answerDelegation, args),
+  completeDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.completeDelegation, args),
+  declineDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.declineDelegation, args),
+  passToPersonDelegation: (args) =>
+    ipcRenderer.invoke(CHAT_IPC_CHANNELS.passToPersonDelegation, args),
+  failDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.failDelegation, args),
+  withdrawDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.withdrawDelegation, args),
+  ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args)
+} satisfies PreloadApi['chat']

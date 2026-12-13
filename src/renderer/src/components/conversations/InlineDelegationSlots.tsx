@@ -1,0 +1,372 @@
+// Receiver activity slots (Bot & Person) for `InlineDelegationBlock`.
+import { Check, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useTranslate } from '@/i18n/use-translate'
+import { useBots } from '@/lib/bot-catalog'
+import { generatedAvatar } from '../../../../shared/avatars/generated-avatar'
+import { botUploadVersion } from '../../../../shared/bot-avatar'
+import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
+import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
+import type { DelegationView } from '../../../../shared/conversations/chat-wire'
+import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
+import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
+import { personFaceOf } from '../bots/BotGroupMosaic'
+import { PersonAvatar } from '../people/PersonAvatar'
+import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
+import type { DelegationParticipantDisplay, InlineDelegationActions } from './InlineDelegationBlock'
+
+export type InlineInputMode = null | 'ask_back' | 'complete' | 'decline'
+
+export function DelegationParticipantAvatar({
+  participant,
+  size
+}: {
+  participant: DelegationParticipantDisplay
+  size: 'xs' | 'sm'
+}): React.JSX.Element {
+  const bots = useBots(participant.kind === 'bot')
+  const dimClass =
+    size === 'xs'
+      ? 'size-3.5 rounded-[2.5px] border-0 text-3xs'
+      : 'size-6 rounded-[4px] border-0 text-xs'
+  if (participant.kind === 'bot') {
+    const localBot = !participant.avatarUrl
+      ? bots.find((entry) => entry.id === participant.id)
+      : undefined
+    if (localBot) {
+      return <BotAvatar bot={localBot} className={dimClass} />
+    }
+    const src =
+      participant.avatarUrl ??
+      generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
+    return <BotAvatarTile src={src} fallback={botInitial(participant.name)} className={dimClass} />
+  }
+  return (
+    <PersonAvatar
+      face={personFaceOf(participant.id, participant.avatarUrl ?? null)}
+      name={participant.name}
+      className={dimClass}
+    />
+  )
+}
+
+function botIdentityOf(
+  participant: DelegationParticipantDisplay,
+  dawnPuff?: boolean,
+  reactiveState?: ChiefOfStaffAvatarState
+) {
+  const src =
+    participant.avatarUrl ??
+    generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
+  return {
+    name: participant.ownerName
+      ? `${participant.ownerName}'s ${participant.name}`
+      : participant.name,
+    src,
+    fallback: botInitial(participant.name),
+    showName: true,
+    ...(dawnPuff ? { dawnPuff: true } : {}),
+    ...(reactiveState ? { reactiveState } : {})
+  }
+}
+
+export function BotReceiverSlot({
+  delegation,
+  receiver,
+  isSender,
+  isTarget,
+  botStepLabel,
+  botStartedAt,
+  botWorkedSeconds,
+  botOffline,
+  busy,
+  actions
+}: {
+  delegation: DelegationView
+  receiver: DelegationParticipantDisplay
+  isSender: boolean
+  isTarget: boolean
+  botStepLabel?: string | null
+  botStartedAt?: number | null
+  botWorkedSeconds?: number | null
+  botOffline: boolean
+  busy: boolean
+  actions?: InlineDelegationActions
+}): React.JSX.Element {
+  const t = useTranslate()
+  const bots = useBots(receiver.kind === 'bot')
+  const localBot = !receiver.avatarUrl ? bots.find((entry) => entry.id === receiver.id) : undefined
+  const dawnPuff = Boolean(
+    localBot && isChiefOfStaffBot(localBot) && botUploadVersion(localBot.avatar) === null
+  )
+  const reactiveState: ChiefOfStaffAvatarState | undefined = dawnPuff
+    ? delegation.state === 'asked_back'
+      ? 'needs-you'
+      : delegation.state === 'done'
+        ? 'done'
+        : undefined
+    : undefined
+  const bot = botIdentityOf(receiver, dawnPuff, reactiveState)
+  const isActive = delegation.state === 'requested' || delegation.state === 'accepted'
+  const fallbackStarted = Date.parse(delegation.createdAt)
+  const startedAt = botStartedAt ?? (Number.isFinite(fallbackStarted) ? fallbackStarted : null)
+
+  let pendingLabel: string | undefined
+  if (isActive && botOffline) {
+    pendingLabel = receiver.ownerName
+      ? t(
+          'conversations.delegation.botOfflineOwner',
+          "Offline — waiting for {{owner}}'s Knotport",
+          { owner: receiver.ownerName }
+        )
+      : t('conversations.delegation.botOffline', 'Offline — waiting for host')
+  } else if (delegation.state === 'asked_back') {
+    pendingLabel = t('conversations.delegation.askedBack', 'Asked back')
+  } else if (delegation.state === 'done' && botWorkedSeconds == null) {
+    pendingLabel = t('conversations.delegation.done', 'Done')
+  } else if (delegation.state === 'declined') {
+    pendingLabel = t('conversations.delegation.declined', 'Declined')
+  } else if (delegation.state === 'failed') {
+    pendingLabel = t('conversations.delegation.failed', "Couldn't finish")
+  } else if (delegation.state === 'withdrawn') {
+    pendingLabel = t('conversations.delegation.withdrawn', 'Withdrawn')
+  }
+
+  const trailingActions =
+    isActive && (isTarget || isSender) ? (
+      <div className="flex shrink-0 items-center gap-1">
+        {isTarget && actions?.onStopBot ? (
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="xs"
+            disabled={busy}
+            onClick={() => void actions.onStopBot?.(delegation)}
+          >
+            {t('conversations.delegation.stop', 'Stop')}
+          </Button>
+        ) : null}
+        {isSender && actions?.onWithdraw ? (
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="xs"
+            disabled={busy}
+            onClick={() => void actions.onWithdraw?.(delegation)}
+          >
+            {t('conversations.delegation.withdraw', 'Withdraw')}
+          </Button>
+        ) : null}
+      </div>
+    ) : undefined
+
+  return (
+    <NativeChatWorkingStatus
+      bot={bot}
+      pendingLabel={pendingLabel}
+      stepLabel={isActive && !botOffline ? botStepLabel : null}
+      startedAt={isActive && !botOffline ? startedAt : null}
+      workedSeconds={delegation.state === 'done' ? (botWorkedSeconds ?? null) : null}
+      verdict={delegation.state === 'failed' ? 'failure' : undefined}
+      actions={trailingActions}
+    />
+  )
+}
+
+export function PersonReceiverSlot({
+  delegation,
+  receiver,
+  isTarget,
+  busy,
+  inputMode,
+  setInputMode,
+  draft,
+  setDraft,
+  onSubmitMode,
+  resultFiles,
+  hasResultFiles,
+  actions
+}: {
+  delegation: DelegationView
+  receiver: DelegationParticipantDisplay
+  isSender: boolean
+  isTarget: boolean
+  busy: boolean
+  inputMode: InlineInputMode
+  setInputMode: (mode: InlineInputMode) => void
+  draft: string
+  setDraft: (value: string) => void
+  onSubmitMode: () => void
+  resultFiles?: React.ReactNode
+  hasResultFiles?: boolean
+  actions?: InlineDelegationActions
+}): React.JSX.Element {
+  const t = useTranslate()
+
+  const statusText = (() => {
+    switch (delegation.state) {
+      case 'requested':
+        return isTarget
+          ? t('conversations.delegation.status.requested', 'Requested')
+          : t('conversations.delegation.status.waitingFor', 'Waiting for {{name}}', {
+              name: receiver.name
+            })
+      case 'accepted':
+        return t('conversations.delegation.status.working', 'Working')
+      case 'asked_back':
+        return t('conversations.delegation.status.askedBack', 'Asked back')
+      case 'done':
+        return t('conversations.delegation.status.done', 'Done')
+      case 'declined':
+        return t('conversations.delegation.status.declined', 'Declined')
+      case 'withdrawn':
+        return t('conversations.delegation.status.withdrawn', 'Withdrawn')
+      case 'failed':
+        return t('conversations.delegation.status.failed', "Couldn't finish")
+    }
+  })()
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex min-h-6 items-center gap-1.5 text-sm text-chat-foreground-faint">
+        <DelegationParticipantAvatar participant={receiver} size="sm" />
+        <span className="font-medium text-chat-foreground">{receiver.name}</span>
+        <span data-delegation-person-status="">{statusText}</span>
+      </div>
+
+      {isTarget && delegation.state === 'requested' && !inputMode ? (
+        <div data-delegation-actions="requested" className="flex flex-wrap items-center gap-1.5">
+          {actions?.onAccept ? (
+            <Button
+              type="button"
+              size="xs"
+              disabled={busy}
+              onClick={() => void actions.onAccept?.(delegation)}
+            >
+              <Check className="size-3" aria-hidden />
+              {t('conversations.delegation.accept', 'Accept')}
+            </Button>
+          ) : null}
+          {actions?.onAskBack ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={busy}
+              onClick={() => {
+                setDraft('')
+                setInputMode('ask_back')
+              }}
+            >
+              {t('conversations.delegation.askBack', 'Ask back')}
+            </Button>
+          ) : null}
+          {actions?.onDecline ? (
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="xs"
+              disabled={busy}
+              onClick={() => {
+                setDraft('')
+                setInputMode('decline')
+              }}
+            >
+              {t('conversations.delegation.decline', 'Decline')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isTarget && delegation.state === 'accepted' && !inputMode ? (
+        <div data-delegation-actions="accepted" className="flex flex-wrap items-center gap-1.5">
+          {actions?.onComplete ? (
+            <Button
+              type="button"
+              size="xs"
+              disabled={busy}
+              onClick={() => {
+                setDraft('')
+                setInputMode('complete')
+              }}
+            >
+              <Check className="size-3" aria-hidden />
+              {t('conversations.delegation.markDone', 'Mark done')}
+            </Button>
+          ) : null}
+          {actions?.onAskBack ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={busy}
+              onClick={() => {
+                setDraft('')
+                setInputMode('ask_back')
+              }}
+            >
+              {t('conversations.delegation.askBack', 'Ask back')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isTarget && inputMode ? (
+        <form
+          className="flex flex-wrap items-center gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSubmitMode()
+          }}
+        >
+          <Input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={
+              inputMode === 'ask_back'
+                ? t('conversations.delegation.askBackPlaceholder', 'Ask a clarifying question…')
+                : inputMode === 'complete'
+                  ? t('conversations.delegation.completePlaceholder', 'Add a short result note…')
+                  : t('conversations.delegation.declinePlaceholder', 'Optional reason…')
+            }
+            disabled={busy}
+            autoFocus
+            className="h-7 flex-1"
+          />
+          <Button
+            type="submit"
+            size="xs"
+            variant={inputMode === 'decline' ? 'destructive' : 'default'}
+            disabled={
+              busy ||
+              (inputMode !== 'decline' &&
+                !draft.trim() &&
+                !(inputMode === 'complete' && hasResultFiles))
+            }
+          >
+            {inputMode === 'ask_back'
+              ? t('conversations.delegation.sendQuestion', 'Send')
+              : inputMode === 'complete'
+                ? t('conversations.delegation.markDone', 'Mark done')
+                : t('conversations.delegation.decline', 'Decline')}
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost-muted"
+            disabled={busy}
+            onClick={() => {
+              setDraft('')
+              setInputMode(null)
+            }}
+            aria-label={t('common.cancel', 'Cancel')}
+          >
+            <X className="size-3" aria-hidden />
+          </Button>
+          {resultFiles ? <div className="basis-full">{resultFiles}</div> : null}
+        </form>
+      ) : null}
+    </div>
+  )
+}

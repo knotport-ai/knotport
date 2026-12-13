@@ -1,0 +1,2034 @@
+{
+  "patterns": [
+    {
+      "source": "(?<=[぀-ヿ一-龯、。・「」（）]) ?(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Tt]erminals?(?![-\\w.])(?! [A-Za-z])(?: (?=[぀-ヿ一-龯、。・「」（）]))?",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![-\\w])(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Tt]erminals?(?![-\\w.]) ?(?=[぀-ヿ一-龯、。・「」（）])",
+      "flags": "g"
+    },
+    {
+      "source": "(?<=[぀-ヿ一-龯、。・「」（）]) ?(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Cc]ommits?(?![-\\w.])(?! [A-Za-z])(?: (?=[぀-ヿ一-龯、。・「」（）]))?",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![-\\w])(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Cc]ommits?(?![-\\w.]) ?(?=[぀-ヿ一-龯、。・「」（）])",
+      "flags": "g"
+    },
+    {
+      "source": "(?<=[぀-ヿ一-龯、。・「」（）]) ?(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Rr]epos?(?![-\\w.])(?! [A-Za-z])(?: (?=[぀-ヿ一-龯、。・「」（）]))?",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![-\\w])(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Rr]epos?(?![-\\w.]) ?(?=[぀-ヿ一-龯、。・「」（）])",
+      "flags": "g"
+    },
+    {
+      "source": "(?<=[぀-ヿ一-龯、。・「」（）]) ?(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Aa]gents?(?![-\\w.])(?! [A-Za-z])(?: (?=[぀-ヿ一-龯、。・「」（）]))?",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![-\\w])(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Aa]gents?(?![-\\w.]) ?(?=[぀-ヿ一-龯、。・「」（）])",
+      "flags": "g"
+    },
+    {
+      "source": "(?<=[぀-ヿ一-龯、。・「」（）]) ?(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Ww]orktrees?(?![-\\w.])(?! [A-Za-z])(?: (?=[぀-ヿ一-龯、。・「」（）]))?",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![-\\w])(?<!\\b(?:git|gh|glab|knotport|npm|pnpm|npx|yarn|docker|kubectl) )[Ww]orktrees?(?![-\\w.]) ?(?=[぀-ヿ一-龯、。・「」（）])",
+      "flags": "g"
+    },
+    {
+      "source": "エージェント",
+      "flags": "g"
+    },
+    {
+      "source": "解雇",
+      "flags": "g"
+    },
+    {
+      "source": "却下",
+      "flags": "g"
+    },
+    {
+      "source": "代理人",
+      "flags": "g"
+    },
+    {
+      "source": "支店",
+      "flags": "g"
+    },
+    {
+      "source": "港(?!口)",
+      "flags": "g"
+    },
+    {
+      "source": "会議",
+      "flags": "g"
+    },
+    {
+      "source": "広報",
+      "flags": "g"
+    },
+    {
+      "source": "端末",
+      "flags": "g"
+    },
+    {
+      "source": "シャチ:\\/\\/",
+      "flags": "g"
+    },
+    {
+      "source": "線形",
+      "flags": "g"
+    },
+    {
+      "source": "グラフQL",
+      "flags": "g"
+    },
+    {
+      "source": "不和",
+      "flags": "g"
+    },
+    {
+      "source": "爽やか",
+      "flags": "g"
+    },
+    {
+      "source": "殺害",
+      "flags": "g"
+    },
+    {
+      "source": "殺す",
+      "flags": "g"
+    },
+    {
+      "source": "皆殺し",
+      "flags": "g"
+    },
+    {
+      "source": "崩壊させる",
+      "flags": "g"
+    },
+    {
+      "source": "崩壊",
+      "flags": "g"
+    },
+    {
+      "source": "一般的な",
+      "flags": "g"
+    },
+    {
+      "source": "高度な",
+      "flags": "g"
+    },
+    {
+      "source": "実験的(?!機能)",
+      "flags": "g"
+    },
+    {
+      "source": "コンピュータの使用",
+      "flags": "g"
+    },
+    {
+      "source": "検索設定",
+      "flags": "g"
+    },
+    {
+      "source": "検索スキル",
+      "flags": "g"
+    },
+    {
+      "source": "検索ブロック",
+      "flags": "g"
+    },
+    {
+      "source": "暗い",
+      "flags": "g"
+    },
+    {
+      "source": "もう一度やり直してください",
+      "flags": "g"
+    },
+    {
+      "source": "今すぐ再起動してください",
+      "flags": "g"
+    },
+    {
+      "source": "待っている",
+      "flags": "g"
+    },
+    {
+      "source": "眠っているのを隠す",
+      "flags": "g"
+    },
+    {
+      "source": "インタフェース",
+      "flags": "g"
+    },
+    {
+      "source": "統合",
+      "flags": "g"
+    },
+    {
+      "source": "統合しました",
+      "flags": "g"
+    },
+    {
+      "source": "統合されています",
+      "flags": "g"
+    },
+    {
+      "source": "再起動します",
+      "flags": "g"
+    },
+    {
+      "source": "オウムガイ",
+      "flags": "g"
+    },
+    {
+      "source": "Kim サブスクリプション",
+      "flags": "g"
+    },
+    {
+      "source": "空き状況",
+      "flags": "g"
+    },
+    {
+      "source": "指示",
+      "flags": "g"
+    },
+    {
+      "source": "弦",
+      "flags": "g"
+    },
+    {
+      "source": "新しい",
+      "flags": "g"
+    },
+    {
+      "source": "Open Linearタスク",
+      "flags": "g"
+    },
+    {
+      "source": "小切手",
+      "flags": "g"
+    },
+    {
+      "source": "査読者",
+      "flags": "g"
+    },
+    {
+      "source": "レビュー担当者",
+      "flags": "g"
+    },
+    {
+      "source": "電話機",
+      "flags": "g"
+    },
+    {
+      "source": "壊れたチェック",
+      "flags": "g"
+    },
+    {
+      "source": "コンピューターの使用",
+      "flags": "g"
+    },
+    {
+      "source": "コンピューター使用",
+      "flags": "g"
+    },
+    {
+      "source": "携帯電話",
+      "flags": "g"
+    },
+    {
+      "source": "実験的機能な",
+      "flags": "g"
+    },
+    {
+      "source": "ジラ",
+      "flags": "g"
+    },
+    {
+      "source": "ジラ",
+      "flags": "g"
+    },
+    {
+      "source": "Linear問題",
+      "flags": "g"
+    },
+    {
+      "source": "Linearの問題",
+      "flags": "g"
+    },
+    {
+      "source": "Jira の問題",
+      "flags": "g"
+    },
+    {
+      "source": "一般的なアクション",
+      "flags": "g"
+    },
+    {
+      "source": "Jira 課題",
+      "flags": "g"
+    },
+    {
+      "source": "GitHub の課題",
+      "flags": "g"
+    },
+    {
+      "source": "サブ課題",
+      "flags": "g"
+    },
+    {
+      "source": "課題タイプ",
+      "flags": "g"
+    },
+    {
+      "source": "課題セット",
+      "flags": "g"
+    },
+    {
+      "source": "課題から",
+      "flags": "g"
+    },
+    {
+      "source": "課題に",
+      "flags": "g"
+    },
+    {
+      "source": "課題を",
+      "flags": "g"
+    },
+    {
+      "source": "課題の",
+      "flags": "g"
+    },
+    {
+      "source": "GitHub の問題",
+      "flags": "g"
+    },
+    {
+      "source": "GitLab の問題",
+      "flags": "g"
+    },
+    {
+      "source": "問題ワークスペース",
+      "flags": "g"
+    },
+    {
+      "source": "問題元",
+      "flags": "g"
+    },
+    {
+      "source": "問題識別子",
+      "flags": "g"
+    },
+    {
+      "source": "問題タイプ",
+      "flags": "g"
+    },
+    {
+      "source": "問題の種類",
+      "flags": "g"
+    },
+    {
+      "source": "問題の説明",
+      "flags": "g"
+    },
+    {
+      "source": "問題の URL",
+      "flags": "g"
+    },
+    {
+      "source": "問題番号",
+      "flags": "g"
+    },
+    {
+      "source": "問題ソース",
+      "flags": "g"
+    },
+    {
+      "source": "問題自動化",
+      "flags": "g"
+    },
+    {
+      "source": "問題コマンド",
+      "flags": "g"
+    },
+    {
+      "source": "サブ問題",
+      "flags": "g"
+    },
+    {
+      "source": "新規問題",
+      "flags": "g"
+    },
+    {
+      "source": "GH問題",
+      "flags": "g"
+    },
+    {
+      "source": "問題 #",
+      "flags": "g"
+    },
+    {
+      "source": "問題を表示",
+      "flags": "g"
+    },
+    {
+      "source": "問題を検索",
+      "flags": "g"
+    },
+    {
+      "source": "問題を編集",
+      "flags": "g"
+    },
+    {
+      "source": "問題を提出",
+      "flags": "g"
+    },
+    {
+      "source": "問題の作成",
+      "flags": "g"
+    },
+    {
+      "source": "問題を更新",
+      "flags": "g"
+    },
+    {
+      "source": "問題を読み込",
+      "flags": "g"
+    },
+    {
+      "source": "問題を作成",
+      "flags": "g"
+    },
+    {
+      "source": "問題を開く",
+      "flags": "g"
+    },
+    {
+      "source": "問題に関連",
+      "flags": "g"
+    },
+    {
+      "source": "問題には",
+      "flags": "g"
+    },
+    {
+      "source": "問題を表示しています",
+      "flags": "g"
+    },
+    {
+      "source": "選択した問題を",
+      "flags": "g"
+    },
+    {
+      "source": "プロジェクトの問題",
+      "flags": "g"
+    },
+    {
+      "source": "フェッチされた問題",
+      "flags": "g"
+    },
+    {
+      "source": "割り当てられた問題",
+      "flags": "g"
+    },
+    {
+      "source": "一致する問題",
+      "flags": "g"
+    },
+    {
+      "source": "範囲が限定された問題",
+      "flags": "g"
+    },
+    {
+      "source": "GitHubの問題",
+      "flags": "g"
+    },
+    {
+      "source": "ドラフト_問題",
+      "flags": "g"
+    },
+    {
+      "source": "、問題、",
+      "flags": "g"
+    },
+    {
+      "source": "PR、問題",
+      "flags": "g"
+    },
+    {
+      "source": "GitHub 発行",
+      "flags": "g"
+    },
+    {
+      "source": "github発行",
+      "flags": "g"
+    },
+    {
+      "source": "発行コマンド",
+      "flags": "g"
+    },
+    {
+      "source": "発行自動化",
+      "flags": "g"
+    },
+    {
+      "source": "サブ発行",
+      "flags": "g"
+    },
+    {
+      "source": "発行元",
+      "flags": "g"
+    },
+    {
+      "source": "、発行、",
+      "flags": "g"
+    },
+    {
+      "source": "プルリクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "プル リクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "プルリクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "プル リクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "電話プレビュー",
+      "flags": "g"
+    },
+    {
+      "source": "電話モード",
+      "flags": "g"
+    },
+    {
+      "source": "電話サイズ",
+      "flags": "g"
+    },
+    {
+      "source": "コンピュータと電話",
+      "flags": "g"
+    },
+    {
+      "source": "前の問題",
+      "flags": "g"
+    },
+    {
+      "source": "ブランチの発行",
+      "flags": "g"
+    },
+    {
+      "source": "ボタン​​",
+      "flags": "g"
+    },
+    {
+      "source": "レビューが要求されました",
+      "flags": "g"
+    },
+    {
+      "source": "列をなして",
+      "flags": "g"
+    },
+    {
+      "source": "列をなして",
+      "flags": "g"
+    },
+    {
+      "source": "打ち上げ",
+      "flags": "g"
+    },
+    {
+      "source": "打ち上げ",
+      "flags": "g"
+    },
+    {
+      "source": "遊ぶ",
+      "flags": "g"
+    },
+    {
+      "source": "指揮者",
+      "flags": "g"
+    },
+    {
+      "source": "マージリクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "マージ リクエスト",
+      "flags": "g"
+    },
+    {
+      "source": "レビュー者",
+      "flags": "g"
+    },
+    {
+      "source": "肩書き",
+      "flags": "g"
+    },
+    {
+      "source": "見直しが必要",
+      "flags": "g"
+    },
+    {
+      "source": "実用的な問題",
+      "flags": "g"
+    },
+    {
+      "source": "アクションレシピ",
+      "flags": "g"
+    },
+    {
+      "source": "クイックアクション",
+      "flags": "g"
+    },
+    {
+      "source": "さらなるアクション",
+      "flags": "g"
+    },
+    {
+      "source": "その他の PR アクション",
+      "flags": "g"
+    },
+    {
+      "source": "アクション",
+      "flags": "g"
+    },
+    {
+      "source": "(ランタイム)?サーバー",
+      "flags": "g"
+    },
+    {
+      "source": "^(?![\\s\\S]*\\bservers?\\b)[\\s\\S]*\\bhosts?\\b",
+      "flags": "i"
+    },
+    {
+      "source": "上流",
+      "flags": "g"
+    },
+    {
+      "source": "起源",
+      "flags": "g"
+    },
+    {
+      "source": "段階的な変更",
+      "flags": "g"
+    },
+    {
+      "source": "紛争",
+      "flags": "g"
+    },
+    {
+      "source": "資格情報",
+      "flags": "g"
+    },
+    {
+      "source": "未知",
+      "flags": "g"
+    },
+    {
+      "source": "クッキー",
+      "flags": "g"
+    },
+    {
+      "source": "プロフィール",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![ンプリ])ロード中",
+      "flags": "g"
+    },
+    {
+      "source": "(?<![ンプリ])ロードしています",
+      "flags": "g"
+    },
+    {
+      "source": "構成されて",
+      "flags": "g"
+    },
+    {
+      "source": "第一方",
+      "flags": "g"
+    },
+    {
+      "source": "早送り",
+      "flags": "g"
+    },
+    {
+      "source": "ファストフォワード",
+      "flags": "g"
+    },
+    {
+      "source": "([぀-ヿ一-龯])\\.\\.\\.",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "([゠-ヿ]) (?=[゠-ヿ])",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "サーバ(?!ー)",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "フォルダ(?!ー)",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "エディタ(?!ー)",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "レンダラ(?!ー)",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "ブラウザー",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "エミュレーター",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "コンピューター",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "インターフェイス",
+      "flags": "g"
+    },
+    {
+      "source": ".",
+      "flags": ""
+    },
+    {
+      "source": "イシュー",
+      "flags": "g"
+    }
+  ],
+  "values": [
+    {
+      "pattern": {
+        "expression": 0
+      },
+      "replacement": "ターミナル",
+      "whenEnIncludes": "terminal"
+    },
+    {
+      "pattern": {
+        "expression": 1
+      },
+      "replacement": "ターミナル",
+      "whenEnIncludes": "terminal"
+    },
+    {
+      "pattern": {
+        "expression": 2
+      },
+      "replacement": "コミット",
+      "whenEnIncludes": "commit"
+    },
+    {
+      "pattern": {
+        "expression": 3
+      },
+      "replacement": "コミット",
+      "whenEnIncludes": "commit"
+    },
+    {
+      "pattern": {
+        "expression": 4
+      },
+      "replacement": "リポジトリ",
+      "whenEnIncludes": "repo"
+    },
+    {
+      "pattern": {
+        "expression": 5
+      },
+      "replacement": "リポジトリ",
+      "whenEnIncludes": "repo"
+    },
+    {
+      "pattern": {
+        "expression": 6
+      },
+      "replacement": "Agent",
+      "whenEnIncludes": "agent"
+    },
+    {
+      "pattern": {
+        "expression": 7
+      },
+      "replacement": "Agent",
+      "whenEnIncludes": "agent"
+    },
+    {
+      "pattern": {
+        "expression": 8
+      },
+      "replacement": "ワークツリー",
+      "whenEnIncludes": "worktree"
+    },
+    {
+      "pattern": {
+        "expression": 9
+      },
+      "replacement": "ワークツリー",
+      "whenEnIncludes": "worktree"
+    },
+    {
+      "pattern": {
+        "expression": 10
+      },
+      "replacement": "Agent",
+      "whenEnIncludes": "agent",
+      "skipKeyPrefixes": [
+        "auto.components.skills.",
+        "components.native-chat.tool.row.subagent"
+      ]
+    },
+    {
+      "pattern": {
+        "expression": 11
+      },
+      "replacement": "閉じる",
+      "whenEnIncludes": "Dismiss"
+    },
+    {
+      "pattern": {
+        "expression": 12
+      },
+      "replacement": "閉じる",
+      "whenEnIncludes": "Dismiss"
+    },
+    {
+      "pattern": {
+        "expression": 13
+      },
+      "replacement": "Agent",
+      "whenEnIncludes": "agent"
+    },
+    {
+      "pattern": {
+        "expression": 14
+      },
+      "replacement": "ブランチ",
+      "whenEnIncludes": "ranch"
+    },
+    {
+      "pattern": {
+        "expression": 15
+      },
+      "replacement": "ポート",
+      "whenEnIncludes": "ort"
+    },
+    {
+      "pattern": {
+        "expression": 16
+      },
+      "replacement": "セッション",
+      "whenEnIncludes": "session"
+    },
+    {
+      "pattern": {
+        "expression": 17
+      },
+      "replacement": "PR",
+      "whenEnIncludes": "PR"
+    },
+    {
+      "pattern": {
+        "expression": 18
+      },
+      "replacement": "ターミナル",
+      "whenEnIncludes": "erminal"
+    },
+    {
+      "pattern": {
+        "expression": 19
+      },
+      "replacement": "knotport://",
+      "whenEnIncludes": "knotport://"
+    },
+    {
+      "pattern": {
+        "expression": 20
+      },
+      "replacement": "Linear",
+      "whenEnIncludes": "Linear"
+    },
+    {
+      "pattern": {
+        "expression": 21
+      },
+      "replacement": "GraphQL",
+      "whenEnIncludes": "GraphQL"
+    },
+    {
+      "pattern": {
+        "expression": 22
+      },
+      "replacement": "Discord",
+      "whenEnIncludes": "Discord"
+    },
+    {
+      "pattern": {
+        "expression": 23
+      },
+      "replacement": "更新中",
+      "whenEnIncludes": "Refreshing"
+    },
+    {
+      "pattern": {
+        "expression": 24
+      },
+      "replacement": "終了中",
+      "whenEnIncludes": "Killing"
+    },
+    {
+      "pattern": {
+        "expression": 25
+      },
+      "replacement": "強制終了",
+      "whenEnIncludes": "Kill"
+    },
+    {
+      "pattern": {
+        "expression": 26
+      },
+      "replacement": "すべて終了",
+      "whenEnIncludes": "kill all"
+    },
+    {
+      "pattern": {
+        "expression": 27
+      },
+      "replacement": "折りたたむ",
+      "whenEnIncludes": "Collapse Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 28
+      },
+      "replacement": "折りたたむ",
+      "whenEnIncludes": "Collapse"
+    },
+    {
+      "pattern": {
+        "expression": 29
+      },
+      "replacement": "一般",
+      "whenEnIncludes": "General"
+    },
+    {
+      "pattern": {
+        "expression": 30
+      },
+      "replacement": "詳細設定",
+      "whenEnIncludes": "Advanced"
+    },
+    {
+      "pattern": {
+        "expression": 31
+      },
+      "replacement": "実験的機能",
+      "whenEnIncludes": "Experimental"
+    },
+    {
+      "pattern": {
+        "expression": 32
+      },
+      "replacement": "コンピュータ操作",
+      "whenEnIncludes": "Computer Use"
+    },
+    {
+      "pattern": {
+        "expression": 33
+      },
+      "replacement": "設定を検索",
+      "whenEnIncludes": "Search settings"
+    },
+    {
+      "pattern": {
+        "expression": 34
+      },
+      "replacement": "スキルを検索",
+      "whenEnIncludes": "Search skills"
+    },
+    {
+      "pattern": {
+        "expression": 35
+      },
+      "replacement": "ブロックを検索",
+      "whenEnIncludes": "Search blocks"
+    },
+    {
+      "pattern": {
+        "expression": 36
+      },
+      "replacement": "ダーク",
+      "whenEnIncludes": "Dark"
+    },
+    {
+      "pattern": {
+        "expression": 37
+      },
+      "replacement": "再試行",
+      "whenEnIncludes": "Try Again"
+    },
+    {
+      "pattern": {
+        "expression": 38
+      },
+      "replacement": "今すぐ再起動",
+      "whenEnIncludes": "Restart now"
+    },
+    {
+      "pattern": {
+        "expression": 39
+      },
+      "replacement": "待機中",
+      "whenEnIncludes": "Waiting"
+    },
+    {
+      "pattern": {
+        "expression": 40
+      },
+      "replacement": "スリープ中を非表示",
+      "whenEnIncludes": "Hide sleeping"
+    },
+    {
+      "pattern": {
+        "expression": 41
+      },
+      "replacement": "インターフェース",
+      "whenEnIncludes": "Interface"
+    },
+    {
+      "pattern": {
+        "expression": 42
+      },
+      "replacement": "連携",
+      "whenEnIncludes": "Integration"
+    },
+    {
+      "pattern": {
+        "expression": 43
+      },
+      "replacement": "マージしました",
+      "whenEnIncludes": "Merged MR"
+    },
+    {
+      "pattern": {
+        "expression": 44
+      },
+      "replacement": "マージされています",
+      "whenEnIncludes": "already merged"
+    },
+    {
+      "pattern": {
+        "expression": 45
+      },
+      "replacement": "再起動",
+      "whenEnIncludes": "Restart Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 46
+      },
+      "replacement": "Nautilus",
+      "whenEnIncludes": "Nautilus"
+    },
+    {
+      "pattern": {
+        "expression": 47
+      },
+      "replacement": "Kimi サブスクリプション",
+      "whenEnIncludes": "Kimi subscription"
+    },
+    {
+      "pattern": {
+        "expression": 48
+      },
+      "replacement": "利用可否",
+      "whenEnIncludes": "availability"
+    },
+    {
+      "pattern": {
+        "expression": 49
+      },
+      "replacement": "コマンド",
+      "whenEnIncludes": "Command"
+    },
+    {
+      "pattern": {
+        "expression": 50
+      },
+      "replacement": "文字列",
+      "whenEnIncludes": "string"
+    },
+    {
+      "pattern": {
+        "expression": 51
+      },
+      "replacement": "新規",
+      "whenEnIncludes": "New"
+    },
+    {
+      "pattern": {
+        "expression": 52
+      },
+      "replacement": "Linear タスクを開く",
+      "whenEnIncludes": "Open Linear tasks"
+    },
+    {
+      "pattern": {
+        "expression": 53
+      },
+      "replacement": "チェック",
+      "whenEnIncludes": "checks"
+    },
+    {
+      "pattern": {
+        "expression": 54
+      },
+      "replacement": "レビュアー",
+      "whenEnIncludes": "reviewer"
+    },
+    {
+      "pattern": {
+        "expression": 55
+      },
+      "replacement": "レビュアー",
+      "whenEnIncludes": "reviewer"
+    },
+    {
+      "pattern": {
+        "expression": 56
+      },
+      "replacement": "スマートフォン",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 57
+      },
+      "replacement": "失敗したチェック",
+      "whenEnIncludes": "broken check"
+    },
+    {
+      "pattern": {
+        "expression": 58
+      },
+      "replacement": "コンピュータ操作",
+      "whenEnIncludes": "Computer Use"
+    },
+    {
+      "pattern": {
+        "expression": 59
+      },
+      "replacement": "コンピュータ操作",
+      "whenEnIncludes": "Computer Use"
+    },
+    {
+      "pattern": {
+        "expression": 60
+      },
+      "replacement": "スマートフォン",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 61
+      },
+      "replacement": "実験的機能",
+      "whenEnIncludes": "experimental"
+    },
+    {
+      "pattern": {
+        "expression": 62
+      },
+      "replacement": "Jira",
+      "whenEnIncludes": "Jira"
+    },
+    {
+      "pattern": {
+        "expression": 63
+      },
+      "replacement": "Jira",
+      "whenEnIncludes": "jira"
+    },
+    {
+      "pattern": {
+        "expression": 64
+      },
+      "replacement": "Linear イシュー",
+      "whenEnIncludes": "Linear issue"
+    },
+    {
+      "pattern": {
+        "expression": 65
+      },
+      "replacement": "Linear イシュー",
+      "whenEnIncludes": "Linear issue"
+    },
+    {
+      "pattern": {
+        "expression": 66
+      },
+      "replacement": "Jira イシュー",
+      "whenEnIncludes": "Jira issue"
+    },
+    {
+      "pattern": {
+        "expression": 67
+      },
+      "replacement": "よく使うアクション",
+      "whenEnIncludes": "common actions"
+    },
+    {
+      "pattern": {
+        "expression": 68
+      },
+      "replacement": "Jira イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 69
+      },
+      "replacement": "GitHub イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 70
+      },
+      "replacement": "サブイシュー",
+      "whenEnIncludes": "sub-issue"
+    },
+    {
+      "pattern": {
+        "expression": 71
+      },
+      "replacement": "イシュータイプ",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 72
+      },
+      "replacement": "イシューセット",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 73
+      },
+      "replacement": "イシューから",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 74
+      },
+      "replacement": "イシューに",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 75
+      },
+      "replacement": "イシューを",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 76
+      },
+      "replacement": "イシューの",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 77
+      },
+      "replacement": "GitHub イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 78
+      },
+      "replacement": "GitLab イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 79
+      },
+      "replacement": "イシューワークスペース",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 80
+      },
+      "replacement": "イシューソース",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 81
+      },
+      "replacement": "イシュー識別子",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 82
+      },
+      "replacement": "イシュータイプ",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 83
+      },
+      "replacement": "イシューの種類",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 84
+      },
+      "replacement": "イシューの説明",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 85
+      },
+      "replacement": "イシューの URL",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 86
+      },
+      "replacement": "イシュー番号",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 87
+      },
+      "replacement": "イシューソース",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 88
+      },
+      "replacement": "イシュー自動化",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 89
+      },
+      "replacement": "イシューコマンド",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 90
+      },
+      "replacement": "サブイシュー",
+      "whenEnIncludes": "sub-issue"
+    },
+    {
+      "pattern": {
+        "expression": 91
+      },
+      "replacement": "新規イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 92
+      },
+      "replacement": "GH イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 93
+      },
+      "replacement": "イシュー #",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 94
+      },
+      "replacement": "イシューを表示",
+      "whenEnIncludes": "view issues"
+    },
+    {
+      "pattern": {
+        "expression": 95
+      },
+      "replacement": "イシューを検索",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 96
+      },
+      "replacement": "イシューを編集",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 97
+      },
+      "replacement": "イシューを登録",
+      "whenEnIncludes": "file an issue"
+    },
+    {
+      "pattern": {
+        "expression": 98
+      },
+      "replacement": "イシューの作成",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 99
+      },
+      "replacement": "イシューを更新",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 100
+      },
+      "replacement": "イシューを読み込",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 101
+      },
+      "replacement": "イシューを作成",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 102
+      },
+      "replacement": "イシューを開く",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 103
+      },
+      "replacement": "イシューに関連",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 104
+      },
+      "replacement": "イシューには",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 105
+      },
+      "replacement": "イシューを表示しています",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 106
+      },
+      "replacement": "選択したイシューを",
+      "whenEnIncludes": "selected issue"
+    },
+    {
+      "pattern": {
+        "expression": 107
+      },
+      "replacement": "プロジェクトのイシュー",
+      "whenEnIncludes": "project issues"
+    },
+    {
+      "pattern": {
+        "expression": 108
+      },
+      "replacement": "取得済みイシュー",
+      "whenEnIncludes": "fetched issues"
+    },
+    {
+      "pattern": {
+        "expression": 109
+      },
+      "replacement": "割り当てられたイシュー",
+      "whenEnIncludes": "assigned issues"
+    },
+    {
+      "pattern": {
+        "expression": 110
+      },
+      "replacement": "一致するイシュー",
+      "whenEnIncludes": "issues match"
+    },
+    {
+      "pattern": {
+        "expression": 111
+      },
+      "replacement": "スコープされたイシュー",
+      "whenEnIncludes": "scoped issues"
+    },
+    {
+      "pattern": {
+        "expression": 112
+      },
+      "replacement": "GitHub イシュー",
+      "whenEnIncludes": "GitHub issues"
+    },
+    {
+      "pattern": {
+        "expression": 113
+      },
+      "replacement": "DRAFT_ISSUE",
+      "whenEnIncludes": "DRAFT_ISSUE"
+    },
+    {
+      "pattern": {
+        "expression": 114
+      },
+      "replacement": "、イシュー、",
+      "whenEnIncludes": "issues"
+    },
+    {
+      "pattern": {
+        "expression": 115
+      },
+      "replacement": "PR、イシュー",
+      "whenEnIncludes": "issues"
+    },
+    {
+      "pattern": {
+        "expression": 116
+      },
+      "replacement": "GitHub イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 117
+      },
+      "replacement": "github イシュー",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 118
+      },
+      "replacement": "イシューコマンド",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 119
+      },
+      "replacement": "イシュー自動化",
+      "whenEnIncludes": "issue"
+    },
+    {
+      "pattern": {
+        "expression": 120
+      },
+      "replacement": "サブイシュー",
+      "whenEnIncludes": "sub-issue"
+    },
+    {
+      "pattern": {
+        "expression": 121
+      },
+      "replacement": "イシューソース",
+      "whenEnIncludes": "Issue source"
+    },
+    {
+      "pattern": {
+        "expression": 122
+      },
+      "replacement": "、イシュー、",
+      "whenEnIncludes": "issues"
+    },
+    {
+      "pattern": {
+        "expression": 123
+      },
+      "replacement": "PR",
+      "whenEnIncludes": "pull request"
+    },
+    {
+      "pattern": {
+        "expression": 124
+      },
+      "replacement": "PR",
+      "whenEnIncludes": "pull request"
+    },
+    {
+      "pattern": {
+        "expression": 125
+      },
+      "replacement": "PR",
+      "whenEnIncludes": "PR"
+    },
+    {
+      "pattern": {
+        "expression": 126
+      },
+      "replacement": "PR",
+      "whenEnIncludes": "PR"
+    },
+    {
+      "pattern": {
+        "expression": 127
+      },
+      "replacement": "スマートフォンプレビュー",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 128
+      },
+      "replacement": "スマートフォンモード",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 129
+      },
+      "replacement": "スマートフォンサイズ",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 130
+      },
+      "replacement": "コンピュータとスマートフォン",
+      "whenEnIncludes": "phone"
+    },
+    {
+      "pattern": {
+        "expression": 131
+      },
+      "replacement": "フロントマター",
+      "whenEnIncludes": "Front Matter"
+    },
+    {
+      "pattern": {
+        "expression": 132
+      },
+      "replacement": "ブランチを公開",
+      "whenEnIncludes": "Publish Branch"
+    },
+    {
+      "pattern": {
+        "expression": 133
+      },
+      "replacement": "ボタン",
+      "whenEnIncludes": "button"
+    },
+    {
+      "pattern": {
+        "expression": 134
+      },
+      "replacement": "レビュー依頼済み",
+      "whenEnIncludes": "Review requested"
+    },
+    {
+      "pattern": {
+        "expression": 135
+      },
+      "replacement": "インライン",
+      "whenEnIncludes": "Inline"
+    },
+    {
+      "pattern": {
+        "expression": 136
+      },
+      "replacement": "インライン",
+      "whenEnIncludes": "inline"
+    },
+    {
+      "pattern": {
+        "expression": 137
+      },
+      "replacement": "起動",
+      "whenEnIncludes": "Launch"
+    },
+    {
+      "pattern": {
+        "expression": 138
+      },
+      "replacement": "起動",
+      "whenEnIncludes": "launch"
+    },
+    {
+      "pattern": {
+        "expression": 139
+      },
+      "replacement": "Play",
+      "whenEnIncludes": "Play"
+    },
+    {
+      "pattern": {
+        "expression": 140
+      },
+      "replacement": "Conductor",
+      "whenEnIncludes": "Conductor"
+    },
+    {
+      "pattern": {
+        "expression": 141
+      },
+      "replacement": "MR",
+      "whenEnIncludes": "merge request"
+    },
+    {
+      "pattern": {
+        "expression": 142
+      },
+      "replacement": "MR",
+      "whenEnIncludes": "merge request"
+    },
+    {
+      "pattern": {
+        "expression": 143
+      },
+      "replacement": "レビュアー",
+      "whenEnIncludes": "Reviewed by"
+    },
+    {
+      "pattern": {
+        "expression": 144
+      },
+      "replacement": "タイトル",
+      "whenEnIncludes": "title is required"
+    },
+    {
+      "pattern": {
+        "expression": 145
+      },
+      "replacement": "レビュー待ち",
+      "whenEnIncludes": "Needs review"
+    },
+    {
+      "pattern": {
+        "expression": 146
+      },
+      "replacement": "対応が必要なイシュー",
+      "whenEnIncludes": "actionable issues"
+    },
+    {
+      "pattern": {
+        "expression": 147
+      },
+      "replacement": "操作レシピ",
+      "whenEnIncludes": "Action recipes"
+    },
+    {
+      "pattern": {
+        "expression": 148
+      },
+      "replacement": "クイック操作",
+      "whenEnIncludes": "Quick Actions"
+    },
+    {
+      "pattern": {
+        "expression": 149
+      },
+      "replacement": "その他の操作",
+      "whenEnIncludes": "More actions"
+    },
+    {
+      "pattern": {
+        "expression": 150
+      },
+      "replacement": "その他の PR 操作",
+      "whenEnIncludes": "More PR actions"
+    },
+    {
+      "pattern": {
+        "expression": 151
+      },
+      "replacement": "操作",
+      "whenEnIncludes": "action"
+    },
+    {
+      "pattern": {
+        "expression": 152
+      },
+      "replacement": "ホスト",
+      "whenEnMatches": {
+        "expression": 153
+      }
+    },
+    {
+      "pattern": {
+        "expression": 154
+      },
+      "replacement": "upstream",
+      "whenEnIncludes": "upstream"
+    },
+    {
+      "pattern": {
+        "expression": 155
+      },
+      "replacement": "origin",
+      "whenEnIncludes": "origin"
+    },
+    {
+      "pattern": {
+        "expression": 156
+      },
+      "replacement": "ステージ済みの変更",
+      "whenEnIncludes": "staged"
+    },
+    {
+      "pattern": {
+        "expression": 157
+      },
+      "replacement": "競合",
+      "whenEnIncludes": "conflict"
+    },
+    {
+      "pattern": {
+        "expression": 158
+      },
+      "replacement": "認証情報",
+      "whenEnIncludes": "credential"
+    },
+    {
+      "pattern": {
+        "expression": 159
+      },
+      "replacement": "不明",
+      "whenEnIncludes": "unknown"
+    },
+    {
+      "pattern": {
+        "expression": 160
+      },
+      "replacement": "Cookie",
+      "whenEnIncludes": "cookie"
+    },
+    {
+      "pattern": {
+        "expression": 161
+      },
+      "replacement": "プロファイル",
+      "whenEnIncludes": "profile"
+    },
+    {
+      "pattern": {
+        "expression": 162
+      },
+      "replacement": "読み込み中",
+      "whenEnIncludes": "load"
+    },
+    {
+      "pattern": {
+        "expression": 163
+      },
+      "replacement": "読み込んでいます",
+      "whenEnIncludes": "load"
+    },
+    {
+      "pattern": {
+        "expression": 164
+      },
+      "replacement": "設定されて",
+      "whenEnIncludes": "configur"
+    },
+    {
+      "pattern": {
+        "expression": 165
+      },
+      "replacement": "ファーストパーティ",
+      "whenEnIncludes": "first-party"
+    },
+    {
+      "pattern": {
+        "expression": 166
+      },
+      "replacement": "fast-forward",
+      "whenEnIncludes": "fast-forward"
+    },
+    {
+      "pattern": {
+        "expression": 167
+      },
+      "replacement": "fast-forward",
+      "whenEnIncludes": "fast-forward"
+    },
+    {
+      "pattern": {
+        "expression": 168
+      },
+      "replacement": "$1…",
+      "whenEnMatches": {
+        "expression": 169
+      }
+    },
+    {
+      "pattern": {
+        "expression": 170
+      },
+      "replacement": "$1",
+      "whenEnMatches": {
+        "expression": 171
+      }
+    },
+    {
+      "pattern": {
+        "expression": 172
+      },
+      "replacement": "サーバー",
+      "whenEnMatches": {
+        "expression": 173
+      }
+    },
+    {
+      "pattern": {
+        "expression": 174
+      },
+      "replacement": "フォルダー",
+      "whenEnMatches": {
+        "expression": 175
+      }
+    },
+    {
+      "pattern": {
+        "expression": 176
+      },
+      "replacement": "エディター",
+      "whenEnMatches": {
+        "expression": 177
+      }
+    },
+    {
+      "pattern": {
+        "expression": 178
+      },
+      "replacement": "レンダラー",
+      "whenEnMatches": {
+        "expression": 179
+      }
+    },
+    {
+      "pattern": {
+        "expression": 180
+      },
+      "replacement": "ブラウザ",
+      "whenEnMatches": {
+        "expression": 181
+      }
+    },
+    {
+      "pattern": {
+        "expression": 182
+      },
+      "replacement": "エミュレータ",
+      "whenEnMatches": {
+        "expression": 183
+      }
+    },
+    {
+      "pattern": {
+        "expression": 184
+      },
+      "replacement": "コンピュータ",
+      "whenEnMatches": {
+        "expression": 185
+      }
+    },
+    {
+      "pattern": {
+        "expression": 186
+      },
+      "replacement": "インターフェース",
+      "whenEnMatches": {
+        "expression": 187
+      }
+    },
+    {
+      "pattern": {
+        "expression": 188
+      },
+      "replacement": "Issue",
+      "whenEnIncludes": "issue"
+    }
+  ]
+}

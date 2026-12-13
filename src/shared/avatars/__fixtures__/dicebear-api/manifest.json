@@ -1,0 +1,96 @@
+{
+  "source": "Pinned DiceBear core with synthetic seeds",
+  "rendererVersion": "dicebear-js-11.2.0",
+  "fixtures": [
+    {
+      "file": "gaze-3d-1-still.svg",
+      "style": "gaze-3d",
+      "seed": "Example project",
+      "animated": false,
+      "sha256": "5d7b866832c08c0789ac397f51a58d15a435760480e3c340fdfa05a9253c944e",
+      "bodyColor": "#d8b1fb"
+    },
+    {
+      "file": "gaze-3d-1-animated.svg",
+      "style": "gaze-3d",
+      "seed": "Example project",
+      "animated": true,
+      "sha256": "11211d398b5c78fad4d0e43bcc2f9ce36e8eb3cf6034685999d186039c1ad3ee",
+      "bodyColor": "#d8b1fb"
+    },
+    {
+      "file": "gaze-3d-2-still.svg",
+      "style": "gaze-3d",
+      "seed": "knotport roadmap",
+      "animated": false,
+      "sha256": "e5da6a1cd91b627d27272e01770d223461169dcdf15d3d8b04871b49a21a20bd",
+      "bodyColor": "#9cc8fb"
+    },
+    {
+      "file": "gaze-3d-2-animated.svg",
+      "style": "gaze-3d",
+      "seed": "knotport roadmap",
+      "animated": true,
+      "sha256": "149cdc04835e24729d5e2f3ac55da392c3e7906ec8a7651cefc8174880f2a4f2",
+      "bodyColor": "#9cc8fb"
+    },
+    {
+      "file": "gaze-3d-3-still.svg",
+      "style": "gaze-3d",
+      "seed": "Fixture Ｗｉｄｅ",
+      "animated": false,
+      "sha256": "d0ee6d77343d57eb755765211a95467b75c7a6a0340f16f045ac71902ba07829",
+      "bodyColor": "#52dcd8"
+    },
+    {
+      "file": "gaze-3d-3-animated.svg",
+      "style": "gaze-3d",
+      "seed": "Fixture Ｗｉｄｅ",
+      "animated": true,
+      "sha256": "8cec12e52fc420de706b1693fde41e19287b49471edb88dd77a81c706bff4f4f",
+      "bodyColor": "#52dcd8"
+    },
+    {
+      "file": "glass-1-still.svg",
+      "style": "glass",
+      "seed": "Example project",
+      "animated": false,
+      "sha256": "bb9b8f5602e577f58036d3cb58acf1c0cddcd7078a1281a3c12396c89770cdbe"
+    },
+    {
+      "file": "glass-1-animated.svg",
+      "style": "glass",
+      "seed": "Example project",
+      "animated": true,
+      "sha256": "1f0f3e351f10c98c5092f2bce3aa2acad08840c8af2b530e558565eec937e3b6"
+    },
+    {
+      "file": "glass-2-still.svg",
+      "style": "glass",
+      "seed": "knotport roadmap",
+      "animated": false,
+      "sha256": "5b113cc44ac0c2d6841cf5e514a3ffe84ede7f61b4fb0e8f184f41902718b779"
+    },
+    {
+      "file": "glass-2-animated.svg",
+      "style": "glass",
+      "seed": "knotport roadmap",
+      "animated": true,
+      "sha256": "1948fd9674edf66bb5d4a955ba594f0b5415013e033d5adc042dfa74eda59795"
+    },
+    {
+      "file": "glass-3-still.svg",
+      "style": "glass",
+      "seed": "Fixture Ｗｉｄｅ",
+      "animated": false,
+      "sha256": "389e575a228bc7a8a24ac0cfd6db70d12be95350a8f5641ffbb374c9f7ce9a0b"
+    },
+    {
+      "file": "glass-3-animated.svg",
+      "style": "glass",
+      "seed": "Fixture Ｗｉｄｅ",
+      "animated": true,
+      "sha256": "2960c944a6e45a4547e0d6c54cc1fb202558fcfb4112aba7c4b01678453ef331"
+    }
+  ]
+}

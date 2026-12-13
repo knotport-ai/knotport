@@ -1,0 +1,82 @@
+import type { ChatChangedEvent } from '../../shared/conversations/chat-view'
+import type { PeopleSnapshot } from '../../shared/conversations/people'
+import { broadcastChatChanged, registerChatHandlers } from '../ipc/chat'
+import { broadcastPeopleChanged, registerPeopleHandlers } from '../ipc/people'
+import { registerNearbyPeopleHandlers } from '../ipc/nearby-people'
+import { desktopSocialWindowIpc } from '../ipc/desktop-social-window-ipc'
+import {
+  refreshSharedBotApprovalVisibility,
+  registerSharedBotApprovalHandlers
+} from '../ipc/shared-bot-approvals'
+import { canAccessSharedBotApproval } from '../bots/shared-groups/shared-bot-approval-access'
+import {
+  closeCanonicalDesktopHost,
+  createCanonicalDesktopHost,
+  invalidateCanonicalDesktopHost
+} from '../core-desktop/canonical-desktop-host'
+import type { KnotportAccountService } from '../knotport-profiles/knotport-account-service'
+import { registerDesktopKnotportProfileChannels } from '../knotportd/desktop-host/knotportd-desktop-profiles'
+import { activePrivateBotApprovalAllowed } from '../p2p/p2p-runtime'
+import type { ChatService } from './chat/chat-service'
+import type { PeopleService } from './people-service'
+import type { NearbyPeopleService } from './nearby/nearby-people-service'
+
+export function registerDesktopPeopleIpc(
+  people: PeopleService,
+  chat: ChatService,
+  nearby: NearbyPeopleService,
+  canonicalBotHost: boolean,
+  accountService?: KnotportAccountService | null
+): () => void {
+  const windowIpc = desktopSocialWindowIpc(people.currentDesktopSocialSession)
+  registerPeopleHandlers(people, windowIpc)
+  registerChatHandlers(chat, windowIpc)
+  registerNearbyPeopleHandlers(nearby, windowIpc)
+  const canonicalIpc = canonicalBotHost ? createCanonicalDesktopHost(people) : undefined
+  if (canonicalIpc) {
+    registerPeopleHandlers(people, canonicalIpc)
+    registerChatHandlers(chat, canonicalIpc)
+  }
+  const stopCanonicalProfiles =
+    canonicalIpc && accountService
+      ? registerDesktopKnotportProfileChannels(canonicalIpc, accountService)
+      : undefined
+  const stopApprovals = registerSharedBotApprovalHandlers({
+    windowIpc,
+    ...(canonicalIpc ? { additionalIpc: canonicalIpc } : {}),
+    canAccess: (entry) => {
+      const accountId = people.currentAccount()
+      return canAccessSharedBotApproval(
+        chat.snapshot(),
+        accountId,
+        entry,
+        ({ conversationId, botId, ownerRequest, sessionId }) =>
+          accountId !== null &&
+          sessionId.startsWith('private-bot-') &&
+          activePrivateBotApprovalAllowed(accountId, conversationId, botId, ownerRequest === true)
+      )
+    }
+  })
+  return () => {
+    closeCanonicalDesktopHost(people)
+    stopCanonicalProfiles?.()
+    stopApprovals()
+  }
+}
+
+export function broadcastDesktopPeople(people: PeopleService, snapshot: PeopleSnapshot): void {
+  if (snapshot.status === 'ready' && snapshot.me.id !== people.currentAccount()) {
+    return
+  }
+  broadcastPeopleChanged(snapshot)
+  invalidateCanonicalDesktopHost(people)
+}
+
+export function broadcastDesktopChat(people: PeopleService, event: ChatChangedEvent): void {
+  if (event.snapshot.status === 'ready' && event.snapshot.accountId !== people.currentAccount()) {
+    return
+  }
+  broadcastChatChanged(event)
+  invalidateCanonicalDesktopHost(people)
+  refreshSharedBotApprovalVisibility()
+}

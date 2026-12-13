@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Allow Knotport to use the camera for QR code scanning.",
+    "NSLocalNetworkUsageDescription": "Knotport connects to the desktop app on your LAN.",
+    "NSMicrophoneUsageDescription": "Allow Knotport to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
+    "NSPhotoLibraryAddUsageDescription": "Allow Knotport to save images from your sessions to Photos.",
+    "NSPhotoLibraryUsageDescription": "Allow Knotport to attach photos from your library to a terminal session on your paired desktop."
+  }
+}

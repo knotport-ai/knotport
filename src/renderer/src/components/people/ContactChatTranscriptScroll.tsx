@@ -1,0 +1,288 @@
+import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import type { ConversationOrigin } from '@/store/slices/ui/conversation-associated-tabs'
+import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
+import type { Bot } from '../../../../shared/bot-types'
+import type {
+  ActiveAgentRunView,
+  ClientMessageId,
+  DirectConversationView,
+  MessageView
+} from '../../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../../shared/conversations/people'
+import {
+  ConversationPinnedBar,
+  type PinnedMessagePreview
+} from '../conversations/message-actions/ConversationPinnedBar'
+import { ThreadAnchorContextQuote } from '../conversations/message-actions/ThreadAnchorContextQuote'
+import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
+import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
+import { ContactChatEmptyState } from './ContactChatEmptyState'
+import { ContactChatStatusBanners } from './ContactChatHeader'
+import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
+import type { MentionLabelHint } from './message-mention-segments'
+import type { ContactView } from './people-view-model'
+
+/** Pinned-message bar, status notices, and transcript/empty body for 1:1 DM. */
+export function ContactChatTranscriptBody({
+  origin,
+  activeThread,
+  pinnedMessages,
+  reachable,
+  error,
+  loadingInitial,
+  scrollRef,
+  stickToBottomRef,
+  hasMore,
+  loadingEarlier,
+  messages,
+  activeRuns,
+  conversation,
+  ownBots,
+  accountId,
+  person,
+  delegations,
+  mentionHints,
+  highlightedMessageId,
+  anchoredDiscussionsByMessageId,
+  selectionMode,
+  selectedIds,
+  floatingHeader,
+  findBar,
+  onToggleSelect,
+  onJumpToMessage,
+  onOpenDiscussionThread,
+  onUnpin,
+  onLoadEarlier,
+  onRetry,
+  onEdit,
+  onDiscard,
+  onReply
+}: {
+  origin: ConversationOrigin
+  activeThread: ConversationThread | null
+  pinnedMessages: readonly PinnedMessagePreview[]
+  reachable: boolean
+  error: string | null
+  loadingInitial: boolean
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  stickToBottomRef: React.MutableRefObject<boolean>
+  hasMore: boolean
+  loadingEarlier: boolean
+  messages: readonly MessageView[]
+  activeRuns: readonly ActiveAgentRunView[]
+  conversation: DirectConversationView | null
+  ownBots: readonly Bot[]
+  accountId: AccountId
+  person: ContactView
+  delegations: ConversationDelegationsState
+  mentionHints: readonly MentionLabelHint[]
+  highlightedMessageId: string | null
+  anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
+  selectionMode: boolean
+  selectedIds: ReadonlySet<string>
+  floatingHeader?: React.ReactNode
+  findBar?: React.ReactNode
+  onToggleSelect: (messageId: string) => void
+  onJumpToMessage: (messageId: string) => void
+  onOpenDiscussionThread?: (threadId: string) => void
+  onUnpin: (messageId: string) => void
+  onLoadEarlier: () => void
+  onRetry: (clientId: ClientMessageId) => void
+  onEdit?: (message: MessageView) => void
+  onDiscard: (clientId: ClientMessageId) => void
+  onReply: (message: MessageView) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const threadTopContext = activeThread ? (
+    <ThreadAnchorContextQuote
+      thread={activeThread}
+      onJumpToAnchor={(anchorId) => {
+        useAppStore.getState().selectConversationThread(origin, null)
+        requestAnimationFrame(() => onJumpToMessage(anchorId))
+      }}
+    />
+  ) : null
+  return (
+    <>
+      <ConversationPinnedBar
+        pinnedMessages={pinnedMessages}
+        onJumpToMessage={onJumpToMessage}
+        onUnpin={onUnpin}
+      />
+      <ContactChatStatusBanners reachable={reachable} error={error} />
+      {floatingHeader}
+      <div className="relative flex min-h-0 flex-1 flex-col [--native-chat-find-top-inset:2.25rem]">
+        {findBar}
+        {messages.length === 0 && activeRuns.length === 0 ? (
+          activeThread ? (
+            <div className="flex flex-1 flex-col px-4 pt-11 pb-7 sm:px-5">
+              <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+                {threadTopContext}
+              </div>
+              <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-muted-foreground">
+                {t('conversations.thread.emptyDiscussion', 'Start discussing this message below.')}
+              </div>
+            </div>
+          ) : (
+            <ContactChatEmptyState person={person} loadingInitial={loadingInitial} />
+          )
+        ) : (
+          <ContactChatTranscriptScroll
+            scrollRef={scrollRef}
+            stickToBottomRef={stickToBottomRef}
+            hasMore={activeThread ? false : hasMore}
+            loadingEarlier={loadingEarlier}
+            messages={messages}
+            activeRuns={activeRuns}
+            resetKey={
+              activeThread
+                ? `${conversation?.id ?? person.id}:thread:${activeThread.id}`
+                : (conversation?.id ?? person.id)
+            }
+            topContext={threadTopContext}
+            conversation={conversation}
+            ownBots={ownBots}
+            accountId={accountId}
+            person={person}
+            delegations={delegations}
+            mentionHints={mentionHints}
+            highlightedMessageId={highlightedMessageId}
+            anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
+            onJumpToMessage={onJumpToMessage}
+            onOpenDiscussionThread={onOpenDiscussionThread}
+            onLoadEarlier={onLoadEarlier}
+            onRetry={onRetry}
+            onEdit={onEdit}
+            onDiscard={onDiscard}
+            onReply={onReply}
+          />
+        )}
+      </div>
+    </>
+  )
+}
+
+export function ContactChatTranscriptScroll({
+  scrollRef,
+  stickToBottomRef,
+  hasMore,
+  loadingEarlier,
+  messages,
+  activeRuns,
+  resetKey,
+  topContext = null,
+  conversation,
+  ownBots,
+  accountId,
+  person,
+  delegations,
+  mentionHints,
+  highlightedMessageId = null,
+  anchoredDiscussionsByMessageId,
+  selectionMode = false,
+  selectedIds,
+  onToggleSelect,
+  onJumpToMessage,
+  onOpenDiscussionThread,
+  onLoadEarlier,
+  onRetry,
+  onEdit,
+  onDiscard,
+  onReply
+}: {
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  stickToBottomRef: React.MutableRefObject<boolean>
+  hasMore: boolean
+  loadingEarlier: boolean
+  messages: readonly MessageView[]
+  activeRuns: readonly ActiveAgentRunView[]
+  resetKey?: string
+  topContext?: React.ReactNode
+  conversation: DirectConversationView | null
+  ownBots: readonly Bot[]
+  accountId: AccountId
+  person: ContactView
+  delegations: ConversationDelegationsState
+  mentionHints: readonly MentionLabelHint[]
+  highlightedMessageId?: string | null
+  anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
+  selectionMode?: boolean
+  selectedIds?: ReadonlySet<string>
+  onToggleSelect?: (messageId: string) => void
+  onJumpToMessage?: (messageId: string) => void
+  onOpenDiscussionThread?: (threadId: string) => void
+  onLoadEarlier: () => void
+  onRetry: (clientId: ClientMessageId) => void
+  onEdit?: (message: MessageView) => void
+  onDiscard: (clientId: ClientMessageId) => void
+  onReply: (message: MessageView) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      ref={scrollRef}
+      data-native-chat-scroll=""
+      aria-label={t('components.native-chat.transcriptLabel', 'Conversation')}
+      onScroll={(event) => {
+        const el = event.currentTarget
+        stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+        if (el.scrollTop < 32 && hasMore && !loadingEarlier) {
+          onLoadEarlier()
+        }
+      }}
+      className="scrollbar-sleek relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-anchor:none] [scrollbar-gutter:stable_both-edges] focus-visible:outline-none"
+    >
+      <div className="px-4 pt-11 pb-7 sm:px-5">
+        <div
+          data-contact-transcript-column=""
+          className="mx-auto w-full max-w-(--chat-content-max-width)"
+        >
+          {topContext}
+          {hasMore ? (
+            <div className="mb-4 flex justify-center">
+              <Button
+                type="button"
+                variant="ghost-inset"
+                size="xs"
+                disabled={loadingEarlier}
+                data-contact-chat-load-earlier=""
+                onClick={onLoadEarlier}
+              >
+                {loadingEarlier ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                {t('people.chat.loadEarlier', 'Load earlier messages')}
+              </Button>
+            </div>
+          ) : null}
+          <ContactChatTranscriptMessages
+            messages={messages}
+            activeRuns={activeRuns}
+            resetKey={resetKey}
+            conversation={conversation}
+            ownBots={ownBots}
+            accountId={accountId}
+            person={person}
+            delegations={delegations}
+            mentionHints={mentionHints}
+            highlightedMessageId={highlightedMessageId}
+            anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
+            onJumpToMessage={onJumpToMessage}
+            onOpenDiscussionThread={onOpenDiscussionThread}
+            onRetry={onRetry}
+            onEdit={onEdit}
+            onDiscard={onDiscard}
+            onReply={onReply}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

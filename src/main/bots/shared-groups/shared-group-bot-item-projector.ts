@@ -1,0 +1,247 @@
+// Projects unified group and 1:1 People DM Bot runs into real Bot Items with the same
+// full lifecycle as Slack/connector tasks: In progress (`working`) -> Needs you (`needs_you`)
+// or Waiting (`waiting`) -> Done (`done`) / Canceled (`canceled`).
+import { BOT_ITEM_LIMITS } from '../../../shared/bots/bot-items'
+import type { BotItemOwnerActionKind } from '../../../shared/bots/bot-item-owner-action'
+import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
+import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import type {
+  BotItemAddInput,
+  BotItemBotActor,
+  BotItemSetInput,
+  BotItemWriteOutcome
+} from '../bot-items-input'
+import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
+import type { BotItemsPeopleScope } from '../bot-items-people-scope'
+
+export type BotItemOwnerResponseEvent = {
+  text?: string
+  canceled?: boolean
+}
+
+export type SharedGroupBotItemsPort = {
+  add: (
+    input: BotItemAddInput,
+    actor: BotItemBotActor,
+    scope: BotItemsPeopleScope
+  ) => Promise<BotItemWriteOutcome>
+  set: (
+    uid: string,
+    changes: BotItemSetInput,
+    actor: BotItemBotActor
+  ) => Promise<BotItemWriteOutcome>
+  close: (
+    uid: string,
+    to: 'done' | 'canceled',
+    note: string | undefined,
+    actor: BotItemBotActor,
+    actsFor?: BotItemAddInput['actsFor']
+  ) => Promise<BotItemWriteOutcome>
+  findByLink?: (
+    kind: 'delegation' | 'ucp_negotiation' | 'ucp_order',
+    ref: string,
+    ownerBotId: BotId,
+    scope: BotItemsPeopleScope
+  ) => Promise<string | null> | string | null
+  getItemNumber?: (uid: string) => Promise<number | null>
+  watchOwnerResponse?: (args: {
+    itemUid: string
+    afterEventId?: number | null
+    onResponse: (event: BotItemOwnerResponseEvent) => void
+  }) => () => void
+}
+
+export type SharedGroupItemConversationKind = 'group' | 'direct'
+
+export type ProjectRunItemStartInput = {
+  botId: BotId
+  sessionId: string
+  conversationId: ConversationId
+  conversationKind: SharedGroupItemConversationKind
+  conversationTitle: string
+  triggerText: string
+  policy: ResolvedTurnToolPolicy
+  delegationId?: string | null
+  ucpNegotiationId?: string | null
+  ucpOrderId?: string | null
+}
+
+function truncateLine(text: string, max: number): string {
+  const plain = formatPlainTextPreview(text, { maxLength: max })
+  if (plain) {
+    return plain
+  }
+  const oneLine = text
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (oneLine.length <= max) {
+    return oneLine
+  }
+  return `${sliceAtCodeUnitLimit(oneLine, Math.max(1, max - 1))}…`
+}
+
+function deriveItemTitle(input: ProjectRunItemStartInput): string {
+  const fromTrigger = truncateLine(input.triggerText, BOT_ITEM_LIMITS.title)
+  if (fromTrigger) {
+    return fromTrigger
+  }
+  const fallback =
+    input.conversationKind === 'direct'
+      ? `Reply in ${input.conversationTitle || 'direct message'}`
+      : `Reply in ${input.conversationTitle || 'group chat'}`
+  return truncateLine(fallback, BOT_ITEM_LIMITS.title)
+}
+
+export class SharedGroupBotItemProjector {
+  constructor(private readonly items: SharedGroupBotItemsPort) {}
+
+  private actorOf(botId: BotId, sessionId: string): BotItemBotActor {
+    return { kind: 'bot', botId, chatId: sessionId }
+  }
+
+  /** Creates (or reuses an existing linked) Bot Item in `working` (`In progress`) state. */
+  async startRunItem(input: ProjectRunItemStartInput): Promise<string> {
+    const scope = {
+      accountId: input.policy.ownerAccountId,
+      conversationId: input.conversationId
+    }
+    if (this.items.findByLink) {
+      const lookupRefs: ['delegation' | 'ucp_negotiation' | 'ucp_order', string][] = []
+      if (input.delegationId) {
+        lookupRefs.push(['delegation', input.delegationId])
+      }
+      if (input.ucpOrderId) {
+        lookupRefs.push(['ucp_order', input.ucpOrderId])
+      }
+      if (input.ucpNegotiationId) {
+        lookupRefs.push(['ucp_negotiation', input.ucpNegotiationId])
+      }
+      for (const [kind, ref] of lookupRefs) {
+        const existingUid = await this.items.findByLink(kind, ref, input.botId, scope)
+        if (existingUid) {
+          return existingUid
+        }
+      }
+    }
+    const actor = this.actorOf(input.botId, input.sessionId)
+    const sourceTitle =
+      input.conversationTitle.trim() ||
+      (input.conversationKind === 'direct' ? 'Direct message' : 'Group chat')
+    const startedIn =
+      input.conversationKind === 'direct'
+        ? `dm:${input.conversationId}`
+        : `group:${input.conversationId}`
+
+    const outcome = await this.items.add(
+      {
+        ownerBotId: input.botId,
+        chatId: input.sessionId,
+        source: { kind: 'chat', title: sourceTitle },
+        actsForAccounts: input.policy.actsForAccounts,
+        actsFor: input.policy.actsFor,
+        title: deriveItemTitle(input),
+        description: input.triggerText.trim()
+          ? input.triggerText.trim().slice(0, BOT_ITEM_LIMITS.description)
+          : undefined,
+        status: 'working',
+        links: [
+          ...(input.delegationId ? [{ kind: 'delegation' as const, ref: input.delegationId }] : []),
+          ...(input.ucpNegotiationId
+            ? [{ kind: 'ucp_negotiation' as const, ref: input.ucpNegotiationId }]
+            : []),
+          ...(input.ucpOrderId ? [{ kind: 'ucp_order' as const, ref: input.ucpOrderId }] : [])
+        ],
+        startedIn
+      },
+      actor,
+      scope
+    )
+    return outcome.uid
+  }
+
+  /** Moves the projected Bot Item to `needs_you` when owner approval/input is required. */
+  async markNeedsOwner(args: {
+    itemUid: string
+    botId: BotId
+    sessionId: string
+    question: string
+    context?: string
+    options?: readonly string[]
+    intent?: BotItemOwnerActionKind
+  }): Promise<number | null> {
+    const actor = this.actorOf(args.botId, args.sessionId)
+    const questionLine = truncateLine(args.question, 200) || 'Owner approval required'
+    const options = (args.options ?? [])
+      .map((label) => label.trim())
+      .filter((label) => label.length > 0)
+      .map((label) => ({ label }))
+    const outcome = await this.items.set(
+      args.itemUid,
+      {
+        status: 'needs_you',
+        comment: args.context ?? questionLine,
+        ...(args.intent ? { intent: args.intent } : {}),
+        ask: {
+          questions: [
+            {
+              prompt: questionLine,
+              options,
+              ...(options.length > 0 ? { recommended: 0 } : {})
+            }
+          ],
+          ...(args.context ? { context: args.context } : {}),
+          ...(args.intent ? { intent: args.intent } : {})
+        },
+        askedInConversation: args.sessionId
+      },
+      actor
+    )
+    return outcome.eventId ?? null
+  }
+
+  /** Moves the projected Bot Item to `waiting` when waiting on a remote requester or external check. */
+  async markWaiting(args: {
+    itemUid: string
+    botId: BotId
+    sessionId: string
+    waitNote: string
+  }): Promise<void> {
+    const actor = this.actorOf(args.botId, args.sessionId)
+    const note = truncateLine(args.waitNote, BOT_ITEM_LIMITS.wait) || 'Waiting on reply'
+    await this.items.set(args.itemUid, { status: 'waiting', note }, actor)
+  }
+
+  /** Moves a `waiting` or `needs_you` Bot Item back to `working` (`In progress`). */
+  async markWorking(args: { itemUid: string; botId: BotId; sessionId: string }): Promise<void> {
+    const actor = this.actorOf(args.botId, args.sessionId)
+    await this.items.set(args.itemUid, { status: 'working' }, actor)
+  }
+
+  /** Settles the projected Bot Item to `done` when the Bot completes and posts its reply. */
+  async completeDone(args: {
+    itemUid: string
+    botId: BotId
+    sessionId: string
+    summary: string
+    policy: ResolvedTurnToolPolicy
+  }): Promise<void> {
+    const actor = this.actorOf(args.botId, args.sessionId)
+    const note = truncateLine(args.summary, BOT_ITEM_LIMITS.text) || 'Replied in chat.'
+    await this.items.close(args.itemUid, 'done', note, actor, args.policy.actsFor)
+  }
+
+  /** Closes the projected Bot Item as `canceled` on quiet join-in, cancel, or unrecoverable failure. */
+  async cancelItem(args: {
+    itemUid: string
+    botId: BotId
+    sessionId: string
+    reason: string
+    policy: ResolvedTurnToolPolicy
+  }): Promise<void> {
+    const actor = this.actorOf(args.botId, args.sessionId)
+    const reason = truncateLine(args.reason, BOT_ITEM_LIMITS.text) || 'Canceled'
+    await this.items.close(args.itemUid, 'canceled', reason, actor, args.policy.actsFor)
+  }
+}

@@ -1,0 +1,105 @@
+import { useMemo, useState } from 'react'
+import { useAppStore } from '@/store/index'
+import { useTranslate } from '@/i18n/use-translate'
+import type { AgentPickerInventorySource } from '../../agent/agent-picker-inventory-source'
+import {
+  buildBotNewChatSearchOptions,
+  buildGlobalBotChatSearchOptions
+} from '../../bots/bot-new-chat-search-options'
+import { useBotNewChatLaunch } from '../../bots/use-bot-new-chat-launch'
+import { launchBotTopicOrHomeChat, useOwningOrDefaultBot } from '../../bots/use-worktree-bot'
+import type { BotNewChatAgent } from '../../../../../shared/bots/bot-agent-choices'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { TabAgentLaunchOption } from './tab-agent-launch-options'
+import TabBarCreateEntry from './TabBarCreateEntry'
+import type { TabBarCreateEntryProps } from './tab-create-entry-props'
+
+type PickerEntryProps = Omit<TabBarCreateEntryProps, 'agentPickerEntries' | 'agentOptions'> & {
+  inventory: AgentPickerInventorySource
+  hideAgents?: boolean
+}
+
+// Subscribe inside the menu so inventory updates do not re-render the tab bar.
+export function TabBarAgentPickerEntry({
+  inventory: _inventory,
+  hideAgents = false,
+  botHome = null,
+  ...props
+}: PickerEntryProps & {
+  /** In a bot's home its chats take the agents' place: typing an agent's name finds its side chat.
+   *  `agents` are the ones its + menu offers (a shared agent's are its owner's). */
+  botHome?: { bot: Bot; agents: BotNewChatAgent[] } | null
+}): React.JSX.Element {
+  const commandOverrides = useAppStore((state) => state.settings?.agentCmdOverrides)
+  if (botHome) {
+    return <BotChatPickerEntry {...props} {...botHome} overrides={commandOverrides} />
+  }
+  return hideAgents ? (
+    <TabBarCreateEntry {...props} />
+  ) : (
+    <GlobalBotChatPickerEntry {...props} overrides={commandOverrides} />
+  )
+}
+
+function BotChatPickerEntry({
+  bot,
+  agents,
+  overrides,
+  onLaunchAgentOption,
+  ...props
+}: Omit<PickerEntryProps, 'inventory' | 'hideAgents'> & {
+  bot: Bot
+  agents: BotNewChatAgent[]
+  overrides: Partial<Record<TabAgentLaunchOption['agent'], string>> | undefined
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { startSideChat, newHomeChat } = useBotNewChatLaunch(bot, props.worktreeId)
+  // The offered agents are a new array on every parent render; keep them until what
+  // they say changes, so only a real inventory or availability change rebuilds the options.
+  const agentsKey = agents
+    .map(({ agent, unavailable }) => (unavailable ? `${agent}:${unavailable}` : agent))
+    .join(',')
+  const [offered, setOffered] = useState({ key: agentsKey, agents })
+  if (offered.key !== agentsKey) {
+    setOffered({ key: agentsKey, agents })
+  }
+  const agentOptions = useMemo(
+    () => buildBotNewChatSearchOptions(bot, offered.agents, overrides, t),
+    [bot, offered.agents, overrides, t]
+  )
+  const launch = (option: TabAgentLaunchOption): boolean | void | Promise<boolean> => {
+    if (!option.botChat) {
+      return onLaunchAgentOption?.(option)
+    }
+    if (option.botChat.home) {
+      void newHomeChat()
+    } else {
+      startSideChat(option.botChat.agent)
+    }
+    return true
+  }
+  return <TabBarCreateEntry {...props} agentOptions={agentOptions} onLaunchAgentOption={launch} />
+}
+
+function GlobalBotChatPickerEntry({
+  overrides,
+  onLaunchAgentOption,
+  ...props
+}: Omit<PickerEntryProps, 'inventory' | 'hideAgents'> & {
+  overrides: Partial<Record<TabAgentLaunchOption['agent'], string>> | undefined
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { bots, targetBot } = useOwningOrDefaultBot(props.worktreeId)
+  const agentOptions = useMemo(
+    () => buildGlobalBotChatSearchOptions(bots, targetBot, overrides, t),
+    [bots, targetBot, overrides, t]
+  )
+  const launch = (option: TabAgentLaunchOption): boolean | void | Promise<boolean> => {
+    if (!option.botChat) {
+      return onLaunchAgentOption?.(option)
+    }
+    launchBotTopicOrHomeChat(option.botChat.bot, option.botChat.home ? 'home' : 'topic')
+    return true
+  }
+  return <TabBarCreateEntry {...props} agentOptions={agentOptions} onLaunchAgentOption={launch} />
+}

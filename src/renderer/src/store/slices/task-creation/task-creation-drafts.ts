@@ -1,0 +1,34 @@
+import type { StateCreator } from 'zustand'
+import type { AppState } from '../../types'
+
+/** Session-only text drafts for Linear creation dialogs; picker selections stay fresh. */
+export type NewLinearIssueDraft = { title: string; body: string }
+export type NewLinearProjectDraft = { name: string; description: string; content: string }
+
+/** Empty forms do not replace a later open with a meaningless draft. */
+export function isTaskCreationDraftContentful(fields: Record<string, string>): boolean {
+  return Object.values(fields).some((value) => value.trim().length > 0)
+}
+
+export type TaskCreationDraftsSlice = {
+  newLinearIssueDraft: NewLinearIssueDraft | null
+  setNewLinearIssueDraft: (draft: NewLinearIssueDraft) => void
+  clearNewLinearIssueDraft: () => void
+  newLinearProjectDraft: NewLinearProjectDraft | null
+  setNewLinearProjectDraft: (draft: NewLinearProjectDraft) => void
+  clearNewLinearProjectDraft: () => void
+}
+
+export const createTaskCreationDraftsSlice: StateCreator<
+  AppState,
+  [],
+  [],
+  TaskCreationDraftsSlice
+> = (set) => ({
+  newLinearIssueDraft: null,
+  setNewLinearIssueDraft: (draft) => set({ newLinearIssueDraft: draft }),
+  clearNewLinearIssueDraft: () => set({ newLinearIssueDraft: null }),
+  newLinearProjectDraft: null,
+  setNewLinearProjectDraft: (draft) => set({ newLinearProjectDraft: draft }),
+  clearNewLinearProjectDraft: () => set({ newLinearProjectDraft: null })
+})

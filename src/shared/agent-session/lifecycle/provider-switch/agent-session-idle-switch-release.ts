@@ -1,0 +1,1 @@
+export const IDLE_PERSONAL_CHAT_SWITCH_RELEASED = true

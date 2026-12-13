@@ -1,0 +1,952 @@
+{
+  "patterns": [
+    {
+      "source": "일반적인",
+      "flags": "g"
+    },
+    {
+      "source": "검토자",
+      "flags": "g"
+    },
+    {
+      "source": "검토자 친화적",
+      "flags": "g"
+    },
+    {
+      "source": "호스팅 검토",
+      "flags": "g"
+    },
+    {
+      "source": "호스팅된 검토",
+      "flags": "g"
+    },
+    {
+      "source": "Git AI 작성자",
+      "flags": "g"
+    },
+    {
+      "source": "지테아",
+      "flags": "g"
+    },
+    {
+      "source": "기테아",
+      "flags": "g"
+    },
+    {
+      "source": "보고된 확인이",
+      "flags": "g"
+    },
+    {
+      "source": "보고된 확인",
+      "flags": "g"
+    },
+    {
+      "source": "에이전트 기술",
+      "flags": "g"
+    },
+    {
+      "source": "오케스트레이션 기술",
+      "flags": "g"
+    },
+    {
+      "source": "컴퓨터 사용 기술",
+      "flags": "g"
+    },
+    {
+      "source": "브라우저 사용 기술",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport CLI 기술",
+      "flags": "g"
+    },
+    {
+      "source": "CLI 및 기술",
+      "flags": "g"
+    },
+    {
+      "source": "로컬 기술",
+      "flags": "g"
+    },
+    {
+      "source": "스캐닝 기술",
+      "flags": "g"
+    },
+    {
+      "source": "맹세하다",
+      "flags": "g"
+    },
+    {
+      "source": "해결하다",
+      "flags": "g"
+    },
+    {
+      "source": "회신하다",
+      "flags": "g"
+    },
+    {
+      "source": "답장하다",
+      "flags": "g"
+    },
+    {
+      "source": "관리하다",
+      "flags": "g"
+    },
+    {
+      "source": "인용하다",
+      "flags": "g"
+    },
+    {
+      "source": "저장하다",
+      "flags": "g"
+    },
+    {
+      "source": "확인하다",
+      "flags": "g"
+    },
+    {
+      "source": "이동하다",
+      "flags": "g"
+    },
+    {
+      "source": "입력하다",
+      "flags": "g"
+    },
+    {
+      "source": "재개하다",
+      "flags": "g"
+    },
+    {
+      "source": "등록하다",
+      "flags": "g"
+    },
+    {
+      "source": "생성하다",
+      "flags": "g"
+    },
+    {
+      "source": "다시 시작하다",
+      "flags": "g"
+    },
+    {
+      "source": "차단하다",
+      "flags": "g"
+    },
+    {
+      "source": "복제하다",
+      "flags": "g"
+    },
+    {
+      "source": "복원하다",
+      "flags": "g"
+    },
+    {
+      "source": "구성하다",
+      "flags": "g"
+    },
+    {
+      "source": "집중하다",
+      "flags": "g"
+    },
+    {
+      "source": "시작하다",
+      "flags": "g"
+    },
+    {
+      "source": "일하다",
+      "flags": "g"
+    },
+    {
+      "source": "표시하다",
+      "flags": "g"
+    },
+    {
+      "source": "통과하다",
+      "flags": "g"
+    },
+    {
+      "source": "유지하다",
+      "flags": "g"
+    },
+    {
+      "source": "승인하다",
+      "flags": "g"
+    },
+    {
+      "source": "지원하다",
+      "flags": "g"
+    },
+    {
+      "source": "추적하다",
+      "flags": "g"
+    },
+    {
+      "source": "공유하다",
+      "flags": "g"
+    },
+    {
+      "source": "개방하다",
+      "flags": "g"
+    },
+    {
+      "source": "재인증하다",
+      "flags": "g"
+    },
+    {
+      "source": "설립하다",
+      "flags": "g"
+    },
+    {
+      "source": "밀어서 말하다",
+      "flags": "g"
+    },
+    {
+      "source": "검토 필요",
+      "flags": "g"
+    },
+    {
+      "source": "검토가 필요하다",
+      "flags": "g"
+    },
+    {
+      "source": "다음과 같은 기술",
+      "flags": "g"
+    },
+    {
+      "source": "검토 필요",
+      "flags": "g"
+    },
+    {
+      "source": "검토 중",
+      "flags": "g"
+    },
+    {
+      "source": "마크다운 검토 노트",
+      "flags": "g"
+    },
+    {
+      "source": "충돌 검토",
+      "flags": "g"
+    },
+    {
+      "source": "메모 검토",
+      "flags": "g"
+    },
+    {
+      "source": "검토 스냅샷",
+      "flags": "g"
+    },
+    {
+      "source": "검토를 위해",
+      "flags": "g"
+    },
+    {
+      "source": "검토 작업",
+      "flags": "g"
+    },
+    {
+      "source": "지휘자 검토",
+      "flags": "g"
+    },
+    {
+      "source": "다시 검토",
+      "flags": "g"
+    },
+    {
+      "source": "검토하고",
+      "flags": "g"
+    },
+    {
+      "source": "검토합니다",
+      "flags": "g"
+    },
+    {
+      "source": "검토하세요",
+      "flags": "g"
+    },
+    {
+      "source": "반복 검토",
+      "flags": "g"
+    },
+    {
+      "source": "출시 준비 검토",
+      "flags": "g"
+    },
+    {
+      "source": "일일 변화 검토",
+      "flags": "g"
+    },
+    {
+      "source": "점검과 검토",
+      "flags": "g"
+    },
+    {
+      "source": "별도로 검토",
+      "flags": "g"
+    },
+    {
+      "source": "변경 사항을 검토",
+      "flags": "g"
+    },
+    {
+      "source": "소스\\/인증 검토",
+      "flags": "g"
+    },
+    {
+      "source": "인증 예외 사례 검토",
+      "flags": "g"
+    },
+    {
+      "source": "실행 가능한 문제만",
+      "flags": "g"
+    },
+    {
+      "source": "설정 > 통합",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport 기술",
+      "flags": "g"
+    },
+    {
+      "source": "확인하다 #",
+      "flags": "g"
+    },
+    {
+      "source": "제출하다\\.",
+      "flags": "g"
+    },
+    {
+      "source": "추적하다",
+      "flags": "g"
+    },
+    {
+      "source": "시작하다:",
+      "flags": "g"
+    },
+    {
+      "source": "시작하다",
+      "flags": "g"
+    },
+    {
+      "source": "표시하다",
+      "flags": "g"
+    },
+    {
+      "source": "구성하다",
+      "flags": "g"
+    },
+    {
+      "source": "유지하다",
+      "flags": "g"
+    },
+    {
+      "source": "확인하다",
+      "flags": "g"
+    }
+  ],
+  "values": [
+    {
+      "pattern": {
+        "expression": 0
+      },
+      "replacement": "일반",
+      "whenEnIncludes": "common"
+    },
+    {
+      "pattern": {
+        "expression": 1
+      },
+      "replacement": "리뷰어",
+      "whenEnIncludes": "Reviewer"
+    },
+    {
+      "pattern": {
+        "expression": 2
+      },
+      "replacement": "리뷰어 친화적",
+      "whenEnIncludes": "reviewer-friendly"
+    },
+    {
+      "pattern": {
+        "expression": 3
+      },
+      "replacement": "호스팅 PR",
+      "whenEnIncludes": "hosted review"
+    },
+    {
+      "pattern": {
+        "expression": 4
+      },
+      "replacement": "호스팅 PR",
+      "whenEnIncludes": "hosted review"
+    },
+    {
+      "pattern": {
+        "expression": 5
+      },
+      "replacement": "Git AI Author",
+      "whenEnIncludes": "Git AI Author"
+    },
+    {
+      "pattern": {
+        "expression": 6
+      },
+      "replacement": "Gitea",
+      "whenEnIncludes": "Gitea"
+    },
+    {
+      "pattern": {
+        "expression": 7
+      },
+      "replacement": "Gitea",
+      "whenEnIncludes": "gitea"
+    },
+    {
+      "pattern": {
+        "expression": 8
+      },
+      "replacement": "보고된 체크가",
+      "whenEnIncludes": "reported checks"
+    },
+    {
+      "pattern": {
+        "expression": 9
+      },
+      "replacement": "보고된 체크",
+      "whenEnIncludes": "reported checks"
+    },
+    {
+      "pattern": {
+        "expression": 10
+      },
+      "replacement": "에이전트 스킬",
+      "whenEnIncludes": "agent skill"
+    },
+    {
+      "pattern": {
+        "expression": 11
+      },
+      "replacement": "오케스트레이션 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 12
+      },
+      "replacement": "Computer Use 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 13
+      },
+      "replacement": "Browser Use 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 14
+      },
+      "replacement": "Knotport CLI 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 15
+      },
+      "replacement": "CLI 및 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 16
+      },
+      "replacement": "로컬 스킬",
+      "whenEnIncludes": "skill"
+    },
+    {
+      "pattern": {
+        "expression": 17
+      },
+      "replacement": "스킬 스캔 중",
+      "whenEnIncludes": "Scanning skills"
+    },
+    {
+      "pattern": {
+        "expression": 18
+      },
+      "replacement": "OAuth",
+      "whenEnIncludes": "oauth"
+    },
+    {
+      "pattern": {
+        "expression": 19
+      },
+      "replacement": "해결",
+      "whenEnIncludes": "Resolve"
+    },
+    {
+      "pattern": {
+        "expression": 20
+      },
+      "replacement": "회신",
+      "whenEnIncludes": "Reply"
+    },
+    {
+      "pattern": {
+        "expression": 21
+      },
+      "replacement": "답장",
+      "whenEnIncludes": "Reply"
+    },
+    {
+      "pattern": {
+        "expression": 22
+      },
+      "replacement": "관리",
+      "whenEnIncludes": "Manage"
+    },
+    {
+      "pattern": {
+        "expression": 23
+      },
+      "replacement": "인용",
+      "whenEnIncludes": "Quote"
+    },
+    {
+      "pattern": {
+        "expression": 24
+      },
+      "replacement": "저장",
+      "whenEnIncludes": "Save"
+    },
+    {
+      "pattern": {
+        "expression": 25
+      },
+      "replacement": "확인",
+      "whenEnIncludes": "Confirm"
+    },
+    {
+      "pattern": {
+        "expression": 26
+      },
+      "replacement": "이동",
+      "whenEnIncludes": "Move"
+    },
+    {
+      "pattern": {
+        "expression": 27
+      },
+      "replacement": "입력",
+      "whenEnIncludes": "Enter"
+    },
+    {
+      "pattern": {
+        "expression": 28
+      },
+      "replacement": "재개",
+      "whenEnIncludes": "Resume"
+    },
+    {
+      "pattern": {
+        "expression": 29
+      },
+      "replacement": "등록",
+      "whenEnIncludes": "Register"
+    },
+    {
+      "pattern": {
+        "expression": 30
+      },
+      "replacement": "생성",
+      "whenEnIncludes": "Create"
+    },
+    {
+      "pattern": {
+        "expression": 31
+      },
+      "replacement": "다시 시작",
+      "whenEnIncludes": "Restart"
+    },
+    {
+      "pattern": {
+        "expression": 32
+      },
+      "replacement": "차단",
+      "whenEnIncludes": "Block"
+    },
+    {
+      "pattern": {
+        "expression": 33
+      },
+      "replacement": "복제",
+      "whenEnIncludes": "Duplicate"
+    },
+    {
+      "pattern": {
+        "expression": 34
+      },
+      "replacement": "복원",
+      "whenEnIncludes": "Restore"
+    },
+    {
+      "pattern": {
+        "expression": 35
+      },
+      "replacement": "구성",
+      "whenEnIncludes": "Configure"
+    },
+    {
+      "pattern": {
+        "expression": 36
+      },
+      "replacement": "집중",
+      "whenEnIncludes": "Focus"
+    },
+    {
+      "pattern": {
+        "expression": 37
+      },
+      "replacement": "시작",
+      "whenEnIncludes": "Start"
+    },
+    {
+      "pattern": {
+        "expression": 38
+      },
+      "replacement": "작업",
+      "whenEnIncludes": "Work"
+    },
+    {
+      "pattern": {
+        "expression": 39
+      },
+      "replacement": "표시",
+      "whenEnIncludes": "Show"
+    },
+    {
+      "pattern": {
+        "expression": 40
+      },
+      "replacement": "통과",
+      "whenEnIncludes": "Pass"
+    },
+    {
+      "pattern": {
+        "expression": 41
+      },
+      "replacement": "유지",
+      "whenEnIncludes": "Maintain"
+    },
+    {
+      "pattern": {
+        "expression": 42
+      },
+      "replacement": "승인",
+      "whenEnIncludes": "Approve"
+    },
+    {
+      "pattern": {
+        "expression": 43
+      },
+      "replacement": "지원",
+      "whenEnIncludes": "Support"
+    },
+    {
+      "pattern": {
+        "expression": 44
+      },
+      "replacement": "추적",
+      "whenEnIncludes": "Track"
+    },
+    {
+      "pattern": {
+        "expression": 45
+      },
+      "replacement": "공유",
+      "whenEnIncludes": "Share"
+    },
+    {
+      "pattern": {
+        "expression": 46
+      },
+      "replacement": "열기",
+      "whenEnIncludes": "Open"
+    },
+    {
+      "pattern": {
+        "expression": 47
+      },
+      "replacement": "재인증",
+      "whenEnIncludes": "Re-authenticate"
+    },
+    {
+      "pattern": {
+        "expression": 48
+      },
+      "replacement": "발견됨",
+      "whenEnIncludes": "Found"
+    },
+    {
+      "pattern": {
+        "expression": 49
+      },
+      "replacement": "누르고 말하기",
+      "whenEnIncludes": "push to talk"
+    },
+    {
+      "pattern": {
+        "expression": 50
+      },
+      "replacement": "리뷰 필요",
+      "whenEnIncludes": "Review needed"
+    },
+    {
+      "pattern": {
+        "expression": 51
+      },
+      "replacement": "리뷰가 필요함",
+      "whenEnIncludes": "Review needed"
+    },
+    {
+      "pattern": {
+        "expression": 52
+      },
+      "replacement": "다음과 같은 스킬",
+      "whenEnIncludes": "Supports skills"
+    },
+    {
+      "pattern": {
+        "expression": 53
+      },
+      "replacement": "리뷰 필요",
+      "whenEnIncludes": "Needs review"
+    },
+    {
+      "pattern": {
+        "expression": 54
+      },
+      "replacement": "리뷰 중",
+      "whenEnIncludes": "In review"
+    },
+    {
+      "pattern": {
+        "expression": 55
+      },
+      "replacement": "마크다운 리뷰 노트",
+      "whenEnIncludes": "Markdown Review Notes"
+    },
+    {
+      "pattern": {
+        "expression": 56
+      },
+      "replacement": "충돌 리뷰",
+      "whenEnIncludes": "Review conflicts"
+    },
+    {
+      "pattern": {
+        "expression": 57
+      },
+      "replacement": "리뷰 노트",
+      "whenEnIncludes": "Review notes"
+    },
+    {
+      "pattern": {
+        "expression": 58
+      },
+      "replacement": "리뷰 스냅샷",
+      "whenEnIncludes": "review snapshot"
+    },
+    {
+      "pattern": {
+        "expression": 59
+      },
+      "replacement": "리뷰를 위해",
+      "whenEnIncludes": "for review"
+    },
+    {
+      "pattern": {
+        "expression": 60
+      },
+      "replacement": "리뷰 작업",
+      "whenEnIncludes": "review task"
+    },
+    {
+      "pattern": {
+        "expression": 61
+      },
+      "replacement": "Conductor 리뷰",
+      "whenEnIncludes": "Conductor Review"
+    },
+    {
+      "pattern": {
+        "expression": 62
+      },
+      "replacement": "재리뷰",
+      "whenEnIncludes": "Re-review"
+    },
+    {
+      "pattern": {
+        "expression": 63
+      },
+      "replacement": "리뷰하고",
+      "whenEnIncludes": "Review and"
+    },
+    {
+      "pattern": {
+        "expression": 64
+      },
+      "replacement": "리뷰합니다",
+      "whenEnIncludes": "Review the"
+    },
+    {
+      "pattern": {
+        "expression": 65
+      },
+      "replacement": "리뷰하세요",
+      "whenEnIncludes": "Review recent"
+    },
+    {
+      "pattern": {
+        "expression": 66
+      },
+      "replacement": "반복 리뷰",
+      "whenEnIncludes": "Recurring review"
+    },
+    {
+      "pattern": {
+        "expression": 67
+      },
+      "replacement": "출시 준비 리뷰",
+      "whenEnIncludes": "Release readiness review"
+    },
+    {
+      "pattern": {
+        "expression": 68
+      },
+      "replacement": "일일 변경 리뷰",
+      "whenEnIncludes": "Daily change review"
+    },
+    {
+      "pattern": {
+        "expression": 69
+      },
+      "replacement": "체크 및 리뷰",
+      "whenEnIncludes": "checks and review"
+    },
+    {
+      "pattern": {
+        "expression": 70
+      },
+      "replacement": "별도로 리뷰",
+      "whenEnIncludes": "reviewed separately"
+    },
+    {
+      "pattern": {
+        "expression": 71
+      },
+      "replacement": "변경 사항을 리뷰",
+      "whenEnIncludes": "review changes"
+    },
+    {
+      "pattern": {
+        "expression": 72
+      },
+      "replacement": "src/auth 리뷰",
+      "whenEnIncludes": "review src/auth"
+    },
+    {
+      "pattern": {
+        "expression": 73
+      },
+      "replacement": "인증 예외 사례 리뷰",
+      "whenEnIncludes": "review auth edge cases"
+    },
+    {
+      "pattern": {
+        "expression": 74
+      },
+      "replacement": "실행 가능한 이슈만",
+      "whenEnIncludes": "actionable issues"
+    },
+    {
+      "pattern": {
+        "expression": 75
+      },
+      "replacement": "설정 > 연동",
+      "whenEnIncludes": "Integrations"
+    },
+    {
+      "pattern": {
+        "expression": 76
+      },
+      "replacement": "Knotport 스킬",
+      "whenEnIncludes": "Knotport skill"
+    },
+    {
+      "pattern": {
+        "expression": 77
+      },
+      "replacement": "체크 #",
+      "whenEnIncludes": "check #"
+    },
+    {
+      "pattern": {
+        "expression": 78
+      },
+      "replacement": "제출.",
+      "whenEnIncludes": "to submit."
+    },
+    {
+      "pattern": {
+        "expression": 79
+      },
+      "replacement": "추적",
+      "whenEnIncludes": "trace"
+    },
+    {
+      "pattern": {
+        "expression": 80
+      },
+      "replacement": "실행:",
+      "whenEnIncludes": "Launch:"
+    },
+    {
+      "pattern": {
+        "expression": 81
+      },
+      "replacement": "실행",
+      "whenEnIncludes": "Launch"
+    },
+    {
+      "pattern": {
+        "expression": 82
+      },
+      "replacement": "표시",
+      "whenEnIncludes": "display"
+    },
+    {
+      "pattern": {
+        "expression": 83
+      },
+      "replacement": "작성",
+      "whenEnIncludes": "compose"
+    },
+    {
+      "pattern": {
+        "expression": 84
+      },
+      "replacement": "유지",
+      "whenEnIncludes": "Keep"
+    },
+    {
+      "pattern": {
+        "expression": 85
+      },
+      "replacement": "검증",
+      "whenEnIncludes": "verify"
+    }
+  ]
+}

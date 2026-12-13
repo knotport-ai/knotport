@@ -1,0 +1,20 @@
+module.exports = Object.freeze({
+  'resources/notification-sounds/beep.mp3':
+    'e9159fec842f7eff5d77f6a2db57da21a16fbb03fb4a473cd342ea724424a64a',
+  'resources/notification-sounds/blip.mp3':
+    'be4760a8e8b0c4b78c86b4c5f7ad9880ac39fa053b34f04f7a17e9f475f08be4',
+  'resources/notification-sounds/blop.mp3':
+    '140c8aa3c974f4dfcfee96a01125b887af568de2039af858bcc9da4c361f21f8',
+  'resources/notification-sounds/bong.mp3':
+    'daab0703167e83017a956ecb2058894f02b668b3c4ba368573fece24411a9bf8',
+  'resources/notification-sounds/clack.mp3':
+    'b6dc19cae24584e22ed63944edfbc0b54d65d35145b6116a308e803c28e8b55c',
+  'resources/notification-sounds/ding.mp3':
+    '695df079ffcf5bf5b2ddead3903654f5e9162355cb477c1d6ab90fe0edb268c4',
+  'resources/notification-sounds/sonar.mp3':
+    '7d912b7218a80163e3c61710672e3e08e29a0845955760af6b36f311092213bd',
+  'resources/notification-sounds/thump.mp3':
+    '166f3a4f015d32148a049c6eacc6e86473d094e6880b1e11ae3cc9e4e14ab317',
+  'resources/notification-sounds/two-tone.mp3':
+    '919869b07043706e58d919a779f2569444372ae0c6a4b5ad2cc910c55293f931'
+})

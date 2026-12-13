@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Разрешите Knotport использовать камеру для сканирования QR-кодов.",
+    "NSLocalNetworkUsageDescription": "Knotport подключается к настольному приложению в вашей локальной сети.",
+    "NSMicrophoneUsageDescription": "Разрешите Knotport использовать микрофон для голосовой диктовки. Речь распознаётся на этом телефоне или на связанном компьютере.",
+    "NSPhotoLibraryAddUsageDescription": "Разрешите Knotport сохранять изображения из ваших сессий в Фото.",
+    "NSPhotoLibraryUsageDescription": "Разрешите Knotport прикреплять фотографии из медиатеки к сессии терминала на связанном компьютере."
+  }
+}

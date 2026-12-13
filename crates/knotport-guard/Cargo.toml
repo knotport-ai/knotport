@@ -1,0 +1,53 @@
+[package]
+name = "knotport-guard"
+version = "0.1.0"
+edition = "2021"
+description = "Knotport Rust Security Kernel (Trusted Computing Base)"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+name = "knotport_guard"
+path = "src/lib.rs"
+
+[[bin]]
+name = "knotport-guard"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive"] }
+ed25519-dalek = { version = "2.1", features = ["rand_core", "zeroize"] }
+hex = "0.4"
+rand = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1.43", features = [
+  "rt-multi-thread",
+  "net",
+  "io-util",
+  "time",
+  "sync",
+  "macros",
+  "signal"
+] }
+tree-sitter = "0.24"
+tree-sitter-bash = "0.23"
+zeroize = { version = "1.8", features = ["derive"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tempfile = "3.15"
+
+[dev-dependencies]
+tempfile = "3.15"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

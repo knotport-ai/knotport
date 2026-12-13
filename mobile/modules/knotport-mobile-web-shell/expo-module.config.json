@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["KnotportMobileWebShellModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.knotportmobilewebshell.KnotportMobileWebShellModule"]
+  }
+}

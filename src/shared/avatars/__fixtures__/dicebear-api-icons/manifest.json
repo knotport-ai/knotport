@@ -1,0 +1,28 @@
+{
+  "source": "Pinned DiceBear core with synthetic seeds",
+  "rendererVersion": "dicebear-js-11.2.0",
+  "fixtures": [
+    {
+      "file": "icons-1.svg",
+      "seed": "Example project",
+      "sha256": "25494ed1a3c70fd2a3644e1b43dafc77960d9d7117c1674e6fc026661cb3bf77"
+    },
+    {
+      "file": "icons-2.svg",
+      "seed": "knotport roadmap",
+      "sha256": "1eb6a88d45ed2e584b73c8b69baaabf9b855a8d63d0ef069eed7bebf08baaa93"
+    },
+    {
+      "file": "icons-3.svg",
+      "seed": "Fixture Ｗｉｄｅ",
+      "sha256": "ea05c2e6776854f8b532405ec3d78f51cc82ff9bdb9885ca640160e68bac9e7d"
+    },
+    {
+      "file": "icons-2-lightbulb-on-3b82f6.svg",
+      "seed": "knotport roadmap",
+      "icon": "lightbulb",
+      "background": "#3b82f6",
+      "sha256": "a4f9c6ed71de7d134c1fbe590fbab38568978c29469f39b6691798a8baa943bb"
+    }
+  ]
+}

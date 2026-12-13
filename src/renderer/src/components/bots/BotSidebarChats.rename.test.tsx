@@ -1,0 +1,225 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAppStore } from '@/store'
+import { STRUCTURED_AGENT_SESSION_RENAME_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import type { Bot } from '../../../../shared/bot-types'
+import { botChatOffersRename, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import {
+  MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
+  RUNTIME_PROTOCOL_VERSION
+} from '../../../../shared/remote-runtime/protocol/protocol-version'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { BotSidebarChats } from './BotSidebarChats'
+import type { BotChatTree } from './use-bot-chat-tree'
+
+const BOT: Bot = {
+  id: 'bot-1',
+  name: 'Builder',
+  hostId: 'local',
+  folder: 'builder',
+  folderWorkspaceId: 'fw-builder',
+  agent: 'claude',
+  avatar: null,
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  chatSessionId: 'chat-home',
+  sidebarOrder: 0,
+  createdAt: 1,
+  updatedAt: 1
+}
+
+const HOME_CHAT: BotChatTreeChat = {
+  chatId: 'chat-home',
+  title: 'Home Chat',
+  origin: 'home',
+  live: 'idle',
+  lastActiveAt: 100,
+  unread: false,
+  closed: false,
+  tab: true,
+  running: [],
+  runningTotal: 0,
+  finished: [],
+  finishedTotal: 0,
+  failedTotal: 0
+}
+
+const TOPIC_CHAT: BotChatTreeChat = {
+  chatId: 'chat-topic-1',
+  liveSessionId: 'chat-topic-1-cleared',
+  title: 'test',
+  origin: 'side',
+  live: 'idle',
+  lastActiveAt: 200,
+  unread: false,
+  closed: false,
+  tab: true,
+  running: [],
+  runningTotal: 0,
+  finished: [],
+  finishedTotal: 0,
+  failedTotal: 0
+}
+
+function makeTree(chats: BotChatTreeChat[]): BotChatTree {
+  return {
+    chats,
+    workspaceChats: {},
+    groups: [],
+    loadMore: () => {},
+    state: 'ready',
+    refreshFailed: false,
+    landed: true,
+    changeUnread: false,
+    retry: () => {}
+  }
+}
+
+let rpcCalls: { method: string; params: unknown }[] = []
+
+beforeEach(() => {
+  rpcCalls = []
+  const localStatus = {
+    runtimeId: 'rt-local',
+    graphStatus: 'ready',
+    runtimeProtocolVersion: RUNTIME_PROTOCOL_VERSION,
+    minCompatibleRuntimeClientVersion: MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
+    capabilities: [STRUCTURED_AGENT_SESSION_RENAME_RUNTIME_CAPABILITY]
+  }
+  Reflect.set(window, 'api', {
+    runtime: {
+      getStatus: async () => localStatus,
+      call: async ({ method, params }: { method: string; params?: unknown }) => {
+        rpcCalls.push({ method, params })
+        if (method === 'status.get') {
+          return { ok: true, result: localStatus }
+        }
+        if (
+          method === 'agentSession.rename' &&
+          params &&
+          typeof params === 'object' &&
+          'name' in params &&
+          typeof params.name === 'string'
+        ) {
+          return { ok: true, result: { name: params.name, applied: true } }
+        }
+        return { ok: true, result: { chats: [], workspaceChats: {} } }
+      }
+    }
+  })
+  useAppStore.setState({
+    unifiedTabsByWorktree: {
+      [folderWorkspaceKey(BOT.folderWorkspaceId)]: []
+    }
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  useAppStore.setState(useAppStore.getInitialState(), true)
+  Reflect.deleteProperty(window, 'api')
+})
+
+function renderSidebarChats(chats: BotChatTreeChat[]) {
+  return render(
+    <ConfirmationDialogProvider>
+      <TooltipProvider>
+        <BotSidebarChats
+          bot={BOT}
+          tree={makeTree(chats)}
+          workspaces={[]}
+          allWorkspaces={[]}
+          lineageChildrenByParentIdentity={new Map()}
+          activeLine={undefined}
+          steps={{}}
+          onStep={() => {}}
+          showOlder={false}
+          onToggleOlder={() => {}}
+          onOpen={() => {}}
+        />
+      </TooltipProvider>
+    </ConfirmationDialogProvider>
+  )
+}
+
+describe('BotSidebarChats Rename chat', () => {
+  it('offers Rename chat only for topic chats, not Home Chat or terminal runs', () => {
+    expect(botChatOffersRename(TOPIC_CHAT)).toBe(true)
+    expect(botChatOffersRename(HOME_CHAT)).toBe(false)
+    expect(botChatOffersRename({ ...HOME_CHAT, homeOf: 'Alice' })).toBe(false)
+    expect(
+      botChatOffersRename({
+        ...TOPIC_CHAT,
+        run: { automationId: 'auto-1', runId: 'run-1' }
+      })
+    ).toBe(false)
+  })
+
+  it('does not offer Rename chat on Home Chat', async () => {
+    const { container } = renderSidebarChats([HOME_CHAT, TOPIC_CHAT])
+    const homeRow = container.querySelector('[data-bot-sidebar-chat="chat-home"]')
+    expect(homeRow).toBeTruthy()
+
+    fireEvent.contextMenu(homeRow!)
+    expect(await screen.findByRole('menuitem', { name: 'Open' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Rename chat' })).toBeNull()
+  })
+
+  it('shows Rename chat between Open and Delete chat in right-click and ... menus and persists via agentSession.rename', async () => {
+    const { container } = renderSidebarChats([HOME_CHAT, TOPIC_CHAT])
+
+    const topicRow = container.querySelector('[data-bot-sidebar-chat="chat-topic-1"]')
+    expect(topicRow).toBeTruthy()
+
+    // Right-click menu on a topic chat lists Open, Rename chat, then Delete chat.
+    fireEvent.contextMenu(topicRow!)
+    const menuItems = await screen.findAllByRole('menuitem')
+    expect(menuItems.map((item) => item.textContent?.trim())).toEqual([
+      'Open',
+      'Rename chat',
+      'Delete chat'
+    ])
+
+    // Escape cancels inline editing without calling agentSession.rename.
+    fireEvent.click(menuItems[1]!)
+    const inputAfterContext = await screen.findByDisplayValue('test')
+    fireEvent.keyDown(inputAfterContext, { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue('test')).toBeNull()
+    })
+    expect(rpcCalls.filter((call) => call.method === 'agentSession.rename')).toHaveLength(0)
+
+    // ... menu also opens Rename chat and commits trimmed new title via agentSession.rename.
+    const moreButton = topicRow!.querySelector('button[aria-label="Chat actions"]')
+    expect(moreButton).toBeTruthy()
+    fireEvent.pointerDown(moreButton!, { button: 0, ctrlKey: false })
+    fireEvent.click(moreButton!)
+    const dropdownRename = await screen.findByRole('menuitem', { name: 'Rename chat' })
+    fireEvent.click(dropdownRename)
+
+    const input = await screen.findByDisplayValue('test')
+    expect(document.activeElement).toBe(input)
+    fireEvent.change(input, { target: { value: '  Deploy notes  ' } })
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' })
+    })
+
+    await waitFor(() => {
+      expect(rpcCalls).toContainEqual({
+        method: 'agentSession.rename',
+        params: {
+          sessionId: 'chat-topic-1-cleared',
+          name: 'Deploy notes'
+        }
+      })
+    })
+    expect(await screen.findByText('Deploy notes')).toBeTruthy()
+  })
+})

@@ -1,0 +1,34 @@
+/** A start whose agent wasn't ready at its caller's budget: Knotport watches on in this runtime, with no
+ *  brief typed, so a stop may end it and a restart fails it. */
+export const WORKER_AWAITING_AGENT_STAGE = 'awaiting_agent'
+
+/** Such a start has typed nothing yet, so it stops as a running worker does. */
+export function isWorkerAwaitingAgent(
+  worker: { state: string; stage: string } | undefined
+): boolean {
+  return worker?.state === 'starting' && worker.stage === WORKER_AWAITING_AGENT_STAGE
+}
+
+/** A start waiting for a free slot on its agent (the per-agent worker cap): nothing is placed yet, so
+ *  a stop just ends it and a restart fails it. */
+export const WORKER_QUEUED_FOR_AGENT_STAGE = 'queued_for_agent'
+
+export function isWorkerQueuedForAgent(
+  worker: { state: string; stage: string } | undefined
+): boolean {
+  return worker?.state === 'starting' && worker.stage === WORKER_QUEUED_FOR_AGENT_STAGE
+}
+
+/** A worker a stop can begin on: running, of unknown start, or still waiting on its agent or a slot. */
+export function isWorkerStoppable(worker: { state: string; stage: string }): boolean {
+  return (
+    worker.state === 'ready' ||
+    worker.state === 'start_unknown' ||
+    isWorkerAwaitingAgent(worker) ||
+    isWorkerQueuedForAgent(worker)
+  )
+}
+
+/** A structured worker whose agent was still starting at its caller's budget. The host holds its brief
+ *  and hands it over when the agent attaches; durably start_unknown, so that turn makes it ready. */
+export const WORKER_AGENT_STARTING_STAGE = 'agent_starting'

@@ -1,0 +1,204 @@
+import { forkProcess, type ForkSpec } from '@knotport/process-host/fork-process'
+import { spawnProcess } from '@knotport/process-host'
+import type { ChildProcess } from 'node:child_process'
+import { basename, dirname, join } from 'node:path'
+import {
+  forkedChildRuntime,
+  spawnBundledNodeScript
+} from '../../worker-threads/forked-child-runtime'
+import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import {
+  isBunCompiledExecutable,
+  isBunStandaloneRuntime
+} from '../../../shared/runtime/bun-compiled-executable'
+import { deleteEnvKeys } from '../../../shared/runtime/install-sibling-require'
+import { removeChromiumDisabledSessionBus } from '../../pty/shell-startup/chromium-session-bus-env'
+import { hostMallocTunablesDaemonEnv } from '../../memory/host-malloc-tunables'
+import {
+  appImageDaemonIdentityPath,
+  buildAppImageDaemonCommand,
+  type AppImageDaemonLaunch
+} from '../executable-host/linux/daemon-appimage-launch'
+import { buildDurableDaemonScopeCommand } from '../process-scopes/daemon-cgroup-scope'
+import {
+  buildAppImageGenerationDaemonCommand,
+  type AppImageGenerationDaemonLaunch
+} from '../executable-host/linux/daemon-appimage-generation-launch'
+import { daemonLogArgs } from './daemon-launch-paths'
+import { TERMINAL_SPAWN_ADMISSION_ARG } from '../admission/terminal-spawn-admission-mode'
+import { FD_CLOSING_EXEC_ARGS } from './daemon-fd-closing-exec'
+
+// Idle terminal polling churns short-lived strings; uncapped, V8 grows the young generation to 64 MB semispaces (~120 MB resident).
+export const DAEMON_V8_FLAGS = ['--max-semi-space-size=4'] as const
+
+export type DaemonChildSpawnOptions = {
+  entryPath: string
+  forkEntryPath: string
+  relocatedExecPath?: string
+  /** Linux AppImage: exec the AppImage file so the daemon owns its mount. */
+  appImage?: AppImageDaemonLaunch
+  /** Linux AppImage: run the bundled Node inside the extracted copy, off every mount. */
+  extractedGeneration?: AppImageGenerationDaemonLaunch
+  userDataPath: string
+  socketPath: string
+  tokenPath: string
+  pidPath: string
+  launchNonce: string
+  macosLoginSessionWatch: boolean
+  spawnAdmission?: 'observe' | 'enforce'
+  /** Defaults to 10 s; a cold first exec on Windows can need longer. */
+  startupTimeoutMs?: number
+  /** Linux: the helper that execs the outermost command with only stdio and the IPC fd. */
+  fdClosingExec?: string
+}
+
+export function buildDaemonScriptArgs(
+  options: Omit<DaemonChildSpawnOptions, 'forkEntryPath' | 'relocatedExecPath'>,
+  spawnerExecPath = process.execPath
+): string[] {
+  const {
+    socketPath,
+    tokenPath,
+    pidPath,
+    launchNonce,
+    entryPath,
+    appImage,
+    extractedGeneration,
+    macosLoginSessionWatch
+  } = options
+  return [
+    '--socket',
+    socketPath,
+    '--token',
+    tokenPath,
+    '--pid-record',
+    pidPath,
+    '--launch-nonce',
+    launchNonce,
+    '--entry-path',
+    extractedGeneration?.identityPath ??
+      (appImage ? appImageDaemonIdentityPath(appImage) : entryPath),
+    '--app-version',
+    getAppEnvironment().getVersion(),
+    '--spawner-exec-path',
+    spawnerExecPath,
+    ...(macosLoginSessionWatch ? ['--login-session-watch'] : []),
+    ...(options.spawnAdmission === 'enforce' ? [TERMINAL_SPAWN_ADMISSION_ARG, 'enforce'] : []),
+    ...daemonLogArgs()
+  ]
+}
+
+/** Wrappers inherit readiness IPC; use the daemon's self-reported identity, not the wrapper PID. */
+export function spawnDaemonChildProcess(
+  options: DaemonChildSpawnOptions,
+  useDurableScope: boolean
+): ChildProcess {
+  const {
+    forkEntryPath,
+    relocatedExecPath,
+    appImage,
+    extractedGeneration,
+    userDataPath,
+    launchNonce,
+    fdClosingExec
+  } = options
+  const daemonV8Flags = 'bun' in process.versions ? [] : [...DAEMON_V8_FLAGS]
+  // Plain Node avoids Electron display initialization interfering with node-pty spawn-helper.
+  const daemonEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    ...(isBunCompiledExecutable() ? { BUN_BE_BUN: '1' } : {}),
+    ...hostMallocTunablesDaemonEnv(),
+    // The detached daemon lacks AppEnvironment; rcfiles must stay outside swept temporary directories.
+    KNOTPORT_USER_DATA_PATH: userDataPath
+  }
+  if (isBunStandaloneRuntime()) {
+    deleteEnvKeys(daemonEnv, ['BUN_OPTIONS'])
+  }
+  // Every PTY inherits this environment (#21119).
+  removeChromiumDisabledSessionBus(daemonEnv)
+  const { execPath: macNodePath, env } = forkedChildRuntime(daemonEnv)
+  const scriptArgs = buildDaemonScriptArgs(options, macNodePath)
+  // Use durable cwd: detached daemons outlive their dev worktrees.
+  // Detach from Electron; ignore stdout to allow exit and pipe stderr for startup failures.
+  const childOptions: Pick<ForkSpec, 'cwd' | 'detached' | 'stdio'> = {
+    cwd: userDataPath,
+    detached: true,
+    stdio: ['ignore', 'ignore', 'pipe', 'ipc']
+  }
+  const unwrapped = !useDurableScope && !appImage && !extractedGeneration
+  if (macNodePath) {
+    if (!unwrapped || fdClosingExec) {
+      throw new Error('The fixed macOS terminal host cannot use a foreign platform launcher.')
+    }
+    const entryName = basename(forkEntryPath)
+    if (entryName !== 'daemon-entry.js' && entryName !== 'daemon-relay-entry.js') {
+      throw new Error('The fixed macOS terminal host received an unsupported entry.')
+    }
+    // Use the helper's Node ABI build of node-pty. Provider hosting still requires launchd.
+    delete env.KNOTPORT_PROVIDER_HOST
+    return spawnBundledNodeScript(macNodePath, {
+      ...childOptions,
+      modulePath: join(
+        dirname(dirname(macNodePath)),
+        'Resources',
+        'daemon',
+        'out',
+        'main',
+        entryName
+      ),
+      args: scriptArgs,
+      execArgv: daemonV8Flags,
+      env
+    })
+  }
+  if (unwrapped && !fdClosingExec) {
+    return forkProcess({
+      ...childOptions,
+      modulePath: forkEntryPath,
+      args: scriptArgs,
+      // Keep the byte-identical Knotport.exe outside the updater's kill zone.
+      ...(relocatedExecPath ? { execPath: relocatedExecPath } : {}),
+      execArgv: [...process.execArgv, ...daemonV8Flags],
+      env: daemonEnv
+    })
+  }
+  const scopeArgs = useDurableScope ? ['--fresh-daemon-scope'] : []
+  const direct = extractedGeneration
+    ? withDaemonV8Flags(
+        buildAppImageGenerationDaemonCommand(
+          extractedGeneration,
+          [...scriptArgs, ...scopeArgs],
+          daemonEnv
+        )
+      )
+    : appImage
+      ? buildAppImageDaemonCommand(appImage, [...scriptArgs, ...scopeArgs], daemonEnv)
+      : {
+          command: relocatedExecPath ?? process.execPath,
+          args: [
+            // The fork this replaces passed main's execArgv.
+            ...(unwrapped ? process.execArgv : []),
+            ...daemonV8Flags,
+            forkEntryPath,
+            ...scriptArgs,
+            ...scopeArgs
+          ],
+          env: daemonEnv
+        }
+  const scoped = useDurableScope
+    ? buildDurableDaemonScopeCommand(direct.command, direct.args, launchNonce, direct.env)
+    : direct
+  // Outermost, so neither systemd-run nor the AppImage runtime's FUSE server holds main's fds.
+  return spawnProcess({
+    ...childOptions,
+    program: fdClosingExec ?? scoped.command,
+    args: fdClosingExec ? [...FD_CLOSING_EXEC_ARGS, scoped.command, ...scoped.args] : scoped.args,
+    env: scoped.env
+  })
+}
+
+// The AppImage `-e` bootstrap path is left alone: AppRun owns that argv shape.
+function withDaemonV8Flags<T extends { args: string[] }>(command: T): T {
+  return { ...command, args: [...DAEMON_V8_FLAGS, ...command.args] }
+}

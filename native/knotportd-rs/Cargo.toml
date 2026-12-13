@@ -1,0 +1,26 @@
+[package]
+name = "knotportd-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "knotportd-rs"
+path = "src/main.rs"
+
+[dependencies]
+knotport-fs-watch = { path = "../knotport-fs-watch" }
+knotport-git = { path = "../knotport-git" }
+knotport-journal = { path = "../knotport-journal" }
+rayon = "1"
+rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "net", "io-util", "macros"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

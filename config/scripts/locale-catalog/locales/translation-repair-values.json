@@ -1,0 +1,51 @@
+{
+  "nativePickerLabels": {
+    "zh": {
+      "chinese": "中文（简体）",
+      "chineseTraditional": "繁體中文（台灣）",
+      "korean": "한국어",
+      "japanese": "日本語",
+      "spanish": "Español",
+      "french": "Français"
+    },
+    "ko": {
+      "chinese": "中文（简体）",
+      "chineseTraditional": "繁體中文（台灣）",
+      "korean": "한국어",
+      "japanese": "日本語",
+      "spanish": "Español",
+      "french": "Français"
+    },
+    "ja": {
+      "chinese": "中文（简体）",
+      "chineseTraditional": "繁體中文（台灣）",
+      "korean": "한국어",
+      "japanese": "日本語",
+      "spanish": "Español",
+      "french": "Français"
+    },
+    "es": {
+      "chinese": "中文（简体）",
+      "chineseTraditional": "繁體中文（台灣）",
+      "korean": "한국어",
+      "japanese": "日本語",
+      "spanish": "Español",
+      "french": "Français"
+    },
+    "fr": {
+      "chinese": "中文（简体）",
+      "chineseTraditional": "繁體中文（台灣）",
+      "korean": "한국어",
+      "japanese": "日本語",
+      "spanish": "Español",
+      "french": "Français"
+    }
+  },
+  "chineseProductNames": [
+    "虎鲸",
+    "逆戟鲸"
+  ],
+  "japaneseProductName": "シャチ",
+  "exploreChinese": "探索 Knotport",
+  "exploreKorean": "Knotport 둘러보기"
+}

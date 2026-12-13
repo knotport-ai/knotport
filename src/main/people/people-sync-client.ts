@@ -1,0 +1,232 @@
+// The sync service's people routes. A refusal throws a PeopleRequestError with the service's error code,
+// and its 401 is what makes the caller refresh the token.
+import type {
+  AccountId,
+  Contact,
+  ContactPermissions,
+  ContactPermissionsPatch,
+  ContactProfileDetails,
+  ContactRequest,
+  ContactRequestId,
+  PeopleAccountProfile,
+  PeopleAccountProfilePatch,
+  PeopleAccountSecurityOverview,
+  Person,
+  Presence,
+  SentContactRequest
+} from '../../shared/conversations/people'
+import {
+  accountProfilePatchBody,
+  contactPermissionsBody,
+  contactRequestBody,
+  parseAccount,
+  parseAccountProfile,
+  parseAccountSecurityOverview,
+  parseContactPermissions,
+  parseContactProfile,
+  parseContactRequests,
+  parseContacts,
+  parsePermissionsDetailsList,
+  parsePermissionsList,
+  parsePresence,
+  parseSentContactRequest,
+  parseServiceError,
+  parseServiceErrorMessage
+} from '../../shared/conversations/people-wire'
+import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profile-cloud-client'
+import { cancelUnreadResponseBody } from '../lib/unread-response-body'
+import { deviceConfirmationRoutes } from './people-device-confirmation-client'
+import { nearbyCloudRoutes } from './nearby/nearby-cloud'
+
+export type SyncAuth = { baseUrl: string; accessToken: string }
+
+export class PeopleRequestError extends KnotportCloudRequestError {
+  constructor(
+    statusCode: number,
+    errorCode: string | undefined,
+    public readonly retryAfterSeconds: number | null,
+    public readonly serverMessage: string | null = null
+  ) {
+    super(statusCode, errorCode)
+    this.name = 'PeopleRequestError'
+  }
+}
+
+const REQUEST_TIMEOUT_MS = 15_000
+
+function retryAfterHeader(response: Response): number | null {
+  const seconds = Number(response.headers.get('retry-after'))
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    await cancelUnreadResponseBody(response)
+    return null
+  }
+  return response.json().catch(() => null)
+}
+
+export type PeopleSyncClient = ReturnType<typeof peopleSyncClient>
+
+export function peopleSyncClient(fetch: typeof globalThis.fetch) {
+  async function call(
+    auth: SyncAuth,
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown
+  ): Promise<unknown> {
+    const authorization = `Bearer ${auth.accessToken}`
+    const response = await fetch(`${auth.baseUrl}${path}`, {
+      method,
+      ...(body === undefined
+        ? { headers: { authorization } }
+        : {
+            headers: { authorization, 'content-type': 'application/json' },
+            body: JSON.stringify(body)
+          }),
+      // A redirect could carry the token to another host.
+      redirect: 'error',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    })
+    if (!response.ok) {
+      const rawBody = await readJson(response)
+      const { code, retryAfterSeconds } = parseServiceError(rawBody)
+      throw new PeopleRequestError(
+        response.status,
+        code ?? undefined,
+        retryAfterSeconds ?? retryAfterHeader(response),
+        parseServiceErrorMessage(rawBody)
+      )
+    }
+    return readJson(response)
+  }
+  const id = encodeURIComponent
+
+  return {
+    nearby: nearbyCloudRoutes(call),
+    me: async (auth: SyncAuth): Promise<Person> =>
+      parseAccount(await call(auth, 'GET', '/v1/cloud/auth/me')),
+    accountProfile: async (auth: SyncAuth): Promise<PeopleAccountProfile> =>
+      parseAccountProfile(await call(auth, 'GET', '/v1/cloud/auth/me')),
+    updateAccountProfile: async (
+      auth: SyncAuth,
+      patch: PeopleAccountProfilePatch
+    ): Promise<PeopleAccountProfile> =>
+      parseAccountProfile(
+        await call(auth, 'PATCH', '/v1/cloud/auth/me', accountProfilePatchBody(patch))
+      ),
+    accountSecurity: async (auth: SyncAuth): Promise<PeopleAccountSecurityOverview> => {
+      try {
+        return parseAccountSecurityOverview(await call(auth, 'GET', '/v1/cloud/account/security'))
+      } catch (error) {
+        if (
+          error instanceof PeopleRequestError &&
+          (error.statusCode === 404 || error.statusCode === 405 || error.statusCode === 501)
+        ) {
+          return { available: false }
+        }
+        throw error
+      }
+    },
+    revokeAccountSession: async (
+      auth: SyncAuth,
+      sessionId: string
+    ): Promise<{ available: boolean }> => {
+      try {
+        await call(auth, 'DELETE', `/v1/cloud/auth/app/sign-ins/${id(sessionId)}`)
+        return { available: true }
+      } catch (error) {
+        if (
+          error instanceof PeopleRequestError &&
+          (error.statusCode === 404 || error.statusCode === 405 || error.statusCode === 501)
+        ) {
+          return { available: error.errorCode === 'not_found' }
+        }
+        throw error
+      }
+    },
+    confirmAccountDevice: async (
+      auth: SyncAuth,
+      deviceId: string
+    ): Promise<{ available: boolean; confirmed: boolean }> => {
+      try {
+        await call(auth, 'POST', `/v1/cloud/account/security/devices/${id(deviceId)}/confirm`)
+        return { available: true, confirmed: true }
+      } catch (error) {
+        if (
+          error instanceof PeopleRequestError &&
+          (error.statusCode === 404 || error.statusCode === 405 || error.statusCode === 501)
+        ) {
+          return { available: error.errorCode === 'device_not_found', confirmed: false }
+        }
+        throw error
+      }
+    },
+    ...deviceConfirmationRoutes(call),
+    /** By the handle or number a person shares, or by account id. */
+    lookUp: async (auth: SyncAuth, knotportId: string): Promise<Person> =>
+      parseAccount(await call(auth, 'GET', `/v1/cloud/accounts/${id(knotportId)}/profile`)),
+    /** Detailed contact profile including cardAccess and shared Profile Card when permitted. */
+    contactProfile: async (auth: SyncAuth, personId: AccountId): Promise<ContactProfileDetails> =>
+      parseContactProfile(await call(auth, 'GET', `/v1/cloud/accounts/${id(personId)}/profile`)),
+    contacts: async (auth: SyncAuth): Promise<Contact[]> =>
+      parseContacts(await call(auth, 'GET', '/v1/cloud/contacts')),
+    requests: async (auth: SyncAuth): Promise<ContactRequest[]> =>
+      parseContactRequests(await call(auth, 'GET', '/v1/cloud/contacts/requests')),
+    sendRequest: async (
+      auth: SyncAuth,
+      to: AccountId,
+      note: string | null
+    ): Promise<SentContactRequest> =>
+      parseSentContactRequest(
+        await call(auth, 'POST', '/v1/cloud/contacts/requests', contactRequestBody(to, note))
+      ),
+    accept: async (auth: SyncAuth, request: ContactRequestId): Promise<void> => {
+      await call(auth, 'POST', `/v1/cloud/contacts/requests/${id(request)}/accept`)
+    },
+    decline: async (auth: SyncAuth, request: ContactRequestId): Promise<void> => {
+      await call(auth, 'POST', `/v1/cloud/contacts/requests/${id(request)}/reject`)
+    },
+    remove: async (auth: SyncAuth, person: AccountId): Promise<void> => {
+      await call(auth, 'DELETE', `/v1/cloud/contacts/${id(person)}`)
+    },
+    permissions: async (auth: SyncAuth, person: AccountId): Promise<ContactPermissions> =>
+      parseContactPermissions(
+        await call(auth, 'GET', `/v1/cloud/contacts/${id(person)}/permissions`)
+      ),
+    /** Use my agent for everyone restricted in any way; the rest are allowed. */
+    permissionsList: async (auth: SyncAuth): Promise<Partial<Record<AccountId, boolean>>> =>
+      parsePermissionsList(await call(auth, 'GET', '/v1/cloud/contacts/permissions')),
+    permissionsDetailsList: async (
+      auth: SyncAuth
+    ): Promise<{
+      agentAccess: Partial<Record<AccountId, boolean>>
+      cardAccess: Partial<Record<AccountId, boolean>>
+    }> => parsePermissionsDetailsList(await call(auth, 'GET', '/v1/cloud/contacts/permissions')),
+    setPermissions: async (
+      auth: SyncAuth,
+      person: AccountId,
+      patch: boolean | ContactPermissionsPatch
+    ): Promise<ContactPermissions> =>
+      parseContactPermissions(
+        await call(
+          auth,
+          'PUT',
+          `/v1/cloud/contacts/${id(person)}/permissions`,
+          contactPermissionsBody(patch)
+        )
+      ),
+    goOnline: async (auth: SyncAuth): Promise<void> => {
+      await call(auth, 'POST', '/v1/cloud/presence/online')
+    },
+    heartbeat: async (auth: SyncAuth): Promise<void> => {
+      await call(auth, 'POST', '/v1/cloud/presence/heartbeat')
+    },
+    goOffline: async (auth: SyncAuth): Promise<void> => {
+      await call(auth, 'POST', '/v1/cloud/presence/offline')
+    },
+    presence: async (auth: SyncAuth): Promise<Partial<Record<AccountId, Presence>>> =>
+      parsePresence(await call(auth, 'GET', '/v1/cloud/presence/contacts'))
+  }
+}

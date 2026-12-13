@@ -1,0 +1,138 @@
+// @vitest-environment happy-dom
+
+import { afterEach, expect, it, vi } from 'vitest'
+import { publishBots, stampBotHost } from '@/lib/bot-catalog-snapshot'
+import { refreshBotHostKnotportAccount } from '@/lib/bot-host-knotport-account'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { useAppStore } from '@/store'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { KnotportAccountServerStatus } from '../../../../../shared/knotport-account-server-sign-in'
+import type { KnotportProfileAuthStatus } from '../../../../../shared/knotport-profiles/knotport-profiles'
+import { initialSlackSetupStep } from './slack-setup-step'
+
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: vi.fn() }))
+
+const localBot: Bot = {
+  id: 'scout',
+  name: 'Scout',
+  hostId: 'local',
+  folder: 'release',
+  folderWorkspaceId: 'fw-release',
+  agent: 'claude',
+  avatar: null,
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  chatSessionId: null,
+  createdAt: 1,
+  updatedAt: 1
+}
+const bot = stampBotHost('runtime:build-box', localBot)
+const email = 'owner@example.test'
+const signedIn: KnotportAccountServerStatus = {
+  state: 'signed-in',
+  userId: 'owner',
+  email,
+  storage: { kind: 'os-keychain' }
+}
+const signedOut: KnotportAccountServerStatus = {
+  state: 'signed-out',
+  storage: { kind: 'os-keychain' }
+}
+const desktopAuth: KnotportProfileAuthStatus = {
+  state: 'connected',
+  configured: true,
+  activeProfileId: 'local',
+  persistence: 'encrypted',
+  cloud: { cloudProfileId: 'profile', userId: 'owner', email, linkedAt: 1 }
+}
+
+afterEach(() => {
+  publishBots([])
+  useAppStore.setState({ knotportProfileAuthStatus: null })
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+})
+
+it('offers all desktop workspaces using an account read sent after Slack setup starts', async () => {
+  publishBots([
+    { ...localBot, slack: { appId: 'A1', teamId: 'T1' } },
+    { ...localBot, id: 'release', slack: { appId: 'A2', teamId: 'T2' } }
+  ])
+  useAppStore.setState({ knotportProfileAuthStatus: desktopAuth })
+  vi.stubGlobal('api', {
+    knotportProfiles: { authStatus: async () => desktopAuth }
+  })
+  const oldRead = Promise.withResolvers<KnotportAccountServerStatus>()
+  vi.mocked(callRuntimeRpc).mockReturnValueOnce(oldRead.promise).mockResolvedValueOnce(signedIn)
+  const earlier = refreshBotHostKnotportAccount(bot.hostId)
+  const step = initialSlackSetupStep(bot, { state: 'not_created' }, undefined, undefined, undefined)
+  oldRead.resolve(signedOut)
+  await earlier
+
+  expect(await step).toMatchObject({
+    kind: 'pick',
+    teamIds: ['T1', 'T2'],
+    sharedAccountId: 'owner'
+  })
+
+  const newRead = Promise.withResolvers<KnotportAccountServerStatus>()
+  vi.mocked(callRuntimeRpc).mockReturnValueOnce(newRead.promise)
+  const retry = initialSlackSetupStep(
+    bot,
+    { state: 'not_created' },
+    undefined,
+    undefined,
+    undefined
+  )
+  await vi.waitFor(() => expect(callRuntimeRpc).toHaveBeenCalledTimes(3))
+  useAppStore.setState({
+    knotportProfileAuthStatus: { ...desktopAuth, state: 'local', cloud: undefined }
+  })
+  newRead.resolve(signedIn)
+
+  expect(await retry).toMatchObject({ kind: 'token' })
+
+  useAppStore.setState({ knotportProfileAuthStatus: desktopAuth })
+  vi.mocked(callRuntimeRpc).mockResolvedValueOnce({ ...signedIn, userId: undefined })
+  expect(
+    await initialSlackSetupStep(bot, { state: 'not_created' }, undefined, undefined, undefined)
+  ).toMatchObject({ kind: 'token' })
+})
+
+it.each(['local auth', 'pending host read'] as const)(
+  'starts no account read after setup closes during %s',
+  async (closeDuring) => {
+    publishBots([{ ...localBot, slack: { appId: 'A1', teamId: 'T1' } }])
+    useAppStore.setState({ knotportProfileAuthStatus: desktopAuth })
+    const own = Promise.withResolvers<KnotportProfileAuthStatus>()
+    const old = Promise.withResolvers<KnotportAccountServerStatus>()
+    const rpc = vi.mocked(callRuntimeRpc).mockReturnValue(old.promise)
+    vi.stubGlobal('api', { knotportProfiles: { authStatus: () => own.promise } })
+    const earlier =
+      closeDuring === 'pending host read' ? refreshBotHostKnotportAccount(bot.hostId) : null
+    const setup = new AbortController()
+    const step = initialSlackSetupStep(
+      bot,
+      { state: 'not_created' },
+      undefined,
+      undefined,
+      undefined,
+      setup.signal
+    )
+    if (earlier) {
+      own.resolve(desktopAuth)
+      await own.promise
+    }
+    setup.abort()
+    own.resolve(desktopAuth)
+    old.resolve(signedIn)
+    await earlier
+
+    expect(await step).toMatchObject({ kind: 'token' })
+    expect(rpc).toHaveBeenCalledTimes(earlier ? 1 : 0)
+  }
+)

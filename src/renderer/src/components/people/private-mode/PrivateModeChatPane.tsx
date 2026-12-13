@@ -1,0 +1,412 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useBots } from '@/lib/bot-catalog'
+import { useAppStore } from '@/store'
+import type { ChatVoiceAttachment } from '../../../../../shared/conversations/chat-attachments'
+import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../../../shared/conversations/people'
+import { ConversationPinnedBar } from '../../conversations/message-actions/ConversationPinnedBar'
+import { ConversationSelectionBar } from '../../conversations/message-actions/ConversationSelectionBar'
+import { ThreadAnchorContextQuote } from '../../conversations/message-actions/ThreadAnchorContextQuote'
+import {
+  NativeChatDock,
+  NativeChatDockTranscript
+} from '../../native-chat/pane/dock/NativeChatDock'
+import { usePrivateModeMessageFlow } from './use-private-mode-message-flow'
+import { usePrivateModeSubscriptions } from './use-private-mode-subscriptions'
+import { usePrivateSafetyFingerprint } from './use-private-safety-fingerprint'
+import { DirectChatBotMentionOverlays } from '../DirectChatBotMentionBar'
+import { SharedBotApprovalStack } from '../SharedBotApprovalCard'
+import type { ContactView } from '../people-view-model'
+import { PrivateKeyChangedBanner } from './PrivateKeyChangedBanner'
+import { PrivateModeComposer } from './PrivateModeComposer'
+import { PrivateModeTimeline } from './PrivateModeTimeline'
+import { PrivateSafetyNumberDialog } from './PrivateSafetyNumberDialog'
+import {
+  defaultPrivateModeClient,
+  PrivateModeRpcError,
+  type PrivateModeClient
+} from './private-mode-rpc'
+import {
+  extractBoundDeviceLabel,
+  type PrivateBotPermissionRecord,
+  type PrivateBotRunStatus,
+  type PrivateChatMessage,
+  type PrivateFileAttachmentItem,
+  type PrivatePeerStatus
+} from './private-mode-types'
+import { dispatchPrivateModeFileUpload } from './private-mode-file-send'
+import { dispatchPrivateModeVoiceMessage } from './private-mode-voice-send'
+import { usePrivateModeBotMentions } from './use-private-mode-bot-mentions'
+import { usePrivateModeStagedImages } from './use-private-mode-staged-images'
+
+export type PrivateModeChatPaneProps = {
+  person: Pick<ContactView, 'id' | 'name' | 'handle' | 'face'>
+  accountId?: AccountId
+  conversation?: DirectConversationView | null
+  peerEndpointId: string
+  status: PrivatePeerStatus
+  client?: PrivateModeClient
+  initialMessages?: PrivateChatMessage[]
+  initialFiles?: PrivateFileAttachmentItem[]
+  safetyDialogOpen: boolean
+  floatingHeader?: React.ReactNode
+  onSafetyDialogOpenChange: (open: boolean) => void
+  onStatusChange?: (next: PrivatePeerStatus) => void
+  onRegisterMentionTrigger?: (trigger: (() => void) | null) => void
+}
+
+export function PrivateModeChatPane({
+  person,
+  accountId,
+  conversation = null,
+  peerEndpointId,
+  status,
+  client = defaultPrivateModeClient,
+  initialMessages,
+  initialFiles,
+  safetyDialogOpen,
+  floatingHeader,
+  onSafetyDialogOpenChange,
+  onStatusChange,
+  onRegisterMentionTrigger
+}: PrivateModeChatPaneProps): React.JSX.Element {
+  const ownBots = useBots()
+  const paneRootRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [messages, setMessages] = useState<PrivateChatMessage[]>(initialMessages ?? [])
+  const [files, setFiles] = useState<PrivateFileAttachmentItem[]>(initialFiles ?? [])
+  const [privateBots, setPrivateBots] = useState<PrivateBotPermissionRecord[]>([])
+  const [activeBotRuns, setActiveBotRuns] = useState<PrivateBotRunStatus[]>([])
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const { fingerprint, loadingFingerprint, verifyingKey, fingerprintError, handleVerifyKey } =
+    usePrivateSafetyFingerprint({
+      client,
+      peerEndpointId,
+      safetyDialogOpen,
+      status,
+      onStatusChange
+    })
+
+  const boundDevice = extractBoundDeviceLabel(peerEndpointId)
+  const keyChanged = status.trustState === 'KEY_CHANGED'
+  const {
+    origin,
+    scopeKey,
+    activeThread,
+    anchoredDiscussionsByMessageId,
+    openDiscussionThread,
+    visibleMessages,
+    interactions,
+    contextMenu
+  } = usePrivateModeMessageFlow({
+    person,
+    accountId,
+    conversation,
+    peerEndpointId,
+    messages,
+    paneRootRef,
+    textareaRef
+  })
+  const activeThreadId = activeThread?.id ?? null
+  const scopedActiveBotRuns = useMemo(
+    () =>
+      activeBotRuns.filter((run) =>
+        activeThreadId ? run.threadId === activeThreadId : !run.threadId
+      ),
+    [activeBotRuns, activeThreadId]
+  )
+  const { stagedImages, handleFilesSelected, removeStagedImage, flushStagedImages } =
+    usePrivateModeStagedImages({
+      peerEndpointId,
+      status,
+      client,
+      keyChanged,
+      setFiles,
+      onStatusChange
+    })
+  const canSend = (draft.trim().length > 0 || stagedImages.length > 0) && !sending && !keyChanged
+
+  const botMentions = usePrivateModeBotMentions({
+    person,
+    accountId,
+    conversation,
+    peerEndpointId,
+    status,
+    client,
+    ownBots,
+    privateBots,
+    setPrivateBots,
+    draft,
+    setDraft,
+    textareaRef,
+    keyChanged,
+    onStatusChange,
+    onError: setErrorBanner
+  })
+
+  useEffect(() => {
+    onRegisterMentionTrigger?.(botMentions.insertAtMention)
+    return () => onRegisterMentionTrigger?.(null)
+  }, [botMentions.insertAtMention, onRegisterMentionTrigger])
+
+  usePrivateModeSubscriptions({
+    client,
+    peerEndpointId,
+    initialMessages,
+    setMessages,
+    setPrivateBots,
+    setActiveBotRuns,
+    setFiles
+  })
+
+  const handleSend = useCallback(async () => {
+    const trimmed = draft.trim()
+    const imagesToSend = stagedImages
+    if ((!trimmed && imagesToSend.length === 0) || sending || keyChanged) {
+      return
+    }
+    setSending(true)
+    setErrorBanner(null)
+    try {
+      if (trimmed) {
+        const mentionsToSend = await botMentions.consumeAndEnsureMentionsForSend(trimmed)
+        const replyToMessageId = interactions.quotedMessage?.messageId
+        const result = await client.sendPrivateMessage({
+          peerEndpointId,
+          body: trimmed,
+          ...(replyToMessageId ? { replyToMessageId } : {}),
+          ...(activeThread ? { threadId: activeThread.id } : {}),
+          ...(mentionsToSend ? { mentions: mentionsToSend } : {})
+        })
+        setDraft('')
+        interactions.clearQuote()
+        setMessages((prev) =>
+          prev.some((existing) => existing.messageId === result.message.messageId)
+            ? prev
+            : [...prev, result.message]
+        )
+        onStatusChange?.({
+          ...status,
+          activeTransport: result.activeTransport,
+          pendingOutboxCount: result.delivered
+            ? status.pendingOutboxCount
+            : status.pendingOutboxCount + 1
+        })
+      }
+      await flushStagedImages(imagesToSend)
+    } catch (err: unknown) {
+      if (err instanceof PrivateModeRpcError && err.code === 'KEY_CHANGED') {
+        onStatusChange?.({ ...status, trustState: 'KEY_CHANGED' })
+      } else {
+        setErrorBanner(err instanceof Error ? err.message : String(err))
+      }
+    } finally {
+      setSending(false)
+    }
+  }, [
+    activeThread,
+    botMentions,
+    client,
+    draft,
+    flushStagedImages,
+    interactions,
+    keyChanged,
+    onStatusChange,
+    peerEndpointId,
+    sending,
+    stagedImages,
+    status
+  ])
+
+  const handleSendVoice = useCallback(
+    async (voice: ChatVoiceAttachment) => {
+      if (sending || keyChanged) {
+        return
+      }
+      setSending(true)
+      setErrorBanner(null)
+      try {
+        await dispatchPrivateModeVoiceMessage({
+          voice,
+          peerEndpointId,
+          replyToMessageId: interactions.quotedMessage?.messageId,
+          threadId: activeThread?.id,
+          status,
+          client,
+          clearQuote: interactions.clearQuote,
+          setMessages,
+          onStatusChange,
+          onError: setErrorBanner
+        })
+      } finally {
+        setSending(false)
+      }
+    },
+    [
+      activeThread,
+      client,
+      interactions,
+      keyChanged,
+      onStatusChange,
+      peerEndpointId,
+      sending,
+      status
+    ]
+  )
+
+  const handleFileSelected = useCallback(
+    async (file: File) => {
+      if (keyChanged) {
+        return
+      }
+      await dispatchPrivateModeFileUpload({
+        file,
+        peerEndpointId,
+        status,
+        client,
+        setFiles,
+        onStatusChange
+      })
+    },
+    [client, keyChanged, onStatusChange, peerEndpointId, status]
+  )
+
+  return (
+    <div
+      ref={paneRootRef}
+      onContextMenuCapture={contextMenu.onContextMenuCapture}
+      onPointerDownCapture={contextMenu.onPointerDownCapture}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <NativeChatDockTranscript>
+        <ConversationPinnedBar
+          pinnedMessages={interactions.pinnedMessages}
+          onJumpToMessage={interactions.jumpToMessage}
+          onUnpin={interactions.unpin}
+        />
+
+        {keyChanged ? (
+          <PrivateKeyChangedBanner
+            peerName={person.name}
+            boundDeviceLabel={boundDevice}
+            onReviewAndVerify={() => onSafetyDialogOpenChange(true)}
+          />
+        ) : null}
+
+        {errorBanner ? (
+          <div
+            role="alert"
+            data-private-mode-error=""
+            className="border-b border-border bg-destructive/10 px-4 py-1.5 text-xs text-destructive"
+          >
+            {errorBanner}
+          </div>
+        ) : null}
+
+        {floatingHeader}
+
+        <PrivateModeTimeline
+          peerName={person.name}
+          peerFace={person.face}
+          localEndpointId={status.localEndpointId}
+          ownBots={ownBots}
+          mentionHints={botMentions.mentionHints}
+          messages={visibleMessages}
+          activeBotRuns={scopedActiveBotRuns}
+          resetKey={scopeKey}
+          files={activeThread ? [] : files}
+          onSaveReceivedFile={client.saveReceivedFile?.bind(client, peerEndpointId)}
+          topContext={
+            activeThread && origin ? (
+              <ThreadAnchorContextQuote
+                thread={activeThread}
+                onJumpToAnchor={(anchorId) => {
+                  useAppStore.getState().selectConversationThread(origin, null)
+                  requestAnimationFrame(() => interactions.jumpToMessage(anchorId))
+                }}
+              />
+            ) : null
+          }
+          highlightedMessageId={interactions.highlightedMessageId}
+          anchoredDiscussionsByMessageId={activeThread ? undefined : anchoredDiscussionsByMessageId}
+          selectionMode={interactions.selectionMode}
+          selectedIds={interactions.selectedIds}
+          onToggleSelect={interactions.toggleSelectMessage}
+          onJumpToMessage={interactions.jumpToMessage}
+          onOpenDiscussionThread={openDiscussionThread}
+        />
+      </NativeChatDockTranscript>
+
+      {interactions.selectionMode ? (
+        <NativeChatDock keepFloatingTerminalTriggerClear>
+          <ConversationSelectionBar
+            selectedCount={interactions.selectedIds.size}
+            onCopy={interactions.copySelected}
+            onForward={interactions.forwardSelected}
+            onDelete={interactions.deleteSelected}
+            onCancel={interactions.cancelSelectMode}
+          />
+        </NativeChatDock>
+      ) : (
+        <PrivateModeComposer
+          peerName={person.name}
+          draft={draft}
+          canSend={canSend}
+          keyChanged={keyChanged}
+          activeTransport={status.activeTransport}
+          textareaRef={textareaRef}
+          mentionHints={botMentions.mentionHints}
+          stagedImages={stagedImages.map((entry) => entry.attachment)}
+          quotedMessage={interactions.quotedMessage}
+          onClearQuote={interactions.clearQuote}
+          aboveComposer={
+            <>
+              <SharedBotApprovalStack conversationId={peerEndpointId} bots={ownBots} />
+              <DirectChatBotMentionOverlays
+                personName={person.name}
+                firstBringBot={botMentions.firstBringBot}
+                bringingBot={botMentions.bringingBot}
+                mentionOpen={Boolean(botMentions.mentionTrigger)}
+                matchingBots={botMentions.matchingBots}
+                mentionIndex={botMentions.mentionIndex}
+                onHoverIndex={botMentions.setMentionIndex}
+                onPickBot={botMentions.pickBot}
+                onChoosePermission={botMentions.handlePermissionChoice}
+                onDismissPermission={botMentions.dismissFirstBring}
+              />
+            </>
+          }
+          onDraftChange={(value, caret) => {
+            setDraft(value)
+            botMentions.syncTrigger(value, caret)
+          }}
+          onCaretSelect={botMentions.syncTrigger}
+          onMentionKeyDown={botMentions.handleMentionKeyDown}
+          onMentionClick={botMentions.insertAtMention}
+          onSend={() => void handleSend()}
+          onSendVoice={(voice) => void handleSendVoice(voice)}
+          onFileSelected={(file) => void handleFileSelected(file)}
+          onFilesSelected={(picked) => void handleFilesSelected(picked)}
+          onRemoveStagedImage={removeStagedImage}
+        />
+      )}
+
+      <PrivateSafetyNumberDialog
+        open={safetyDialogOpen}
+        peerName={person.name}
+        peerEndpointId={peerEndpointId}
+        activeTransport={status.activeTransport}
+        fingerprint={fingerprint}
+        loading={loadingFingerprint}
+        verifying={verifyingKey}
+        error={fingerprintError}
+        onOpenChange={onSafetyDialogOpenChange}
+        onVerify={(opts) => void handleVerifyKey(opts)}
+      />
+      {contextMenu.menu}
+      {interactions.dialogs}
+    </div>
+  )
+}

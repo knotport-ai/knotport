@@ -1,0 +1,328 @@
+/* Dawn Puff — Tomorrow Chief-of-Staff reactive avatar animations (Grokbot-style 4-state machine). */
+
+.tomorrow-avatar {
+  background-color: #1e1f22;
+  overflow: hidden;
+  --tomorrow-gaze-x: 0px;
+  --tomorrow-gaze-y: 0px;
+}
+
+.tomorrow-avatar .tomorrow-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.tomorrow-avatar .tomorrow-motif {
+  transform-box: fill-box;
+  transform-origin: 44% 100%;
+}
+
+.tomorrow-avatar .tomorrow-gaze {
+  transform: translate(var(--tomorrow-gaze-x), var(--tomorrow-gaze-y));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tomorrow-avatar .tomorrow-eyes-blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.tomorrow-avatar .tomorrow-eyes-happy,
+.tomorrow-avatar .tomorrow-radar,
+.tomorrow-avatar .tomorrow-spark,
+.tomorrow-avatar .tomorrow-halo {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.tomorrow-avatar .tomorrow-beacon {
+  fill: #fbbf24;
+  stroke: #2e2a3b;
+  transition: fill 200ms ease-out;
+}
+
+.tomorrow-avatar .tomorrow-halo {
+  fill: #fbbf24;
+}
+
+.tomorrow-avatar .tomorrow-stem {
+  stroke: #f59e0b;
+}
+
+.tomorrow-avatar .tomorrow-beacon-glint {
+  fill: #fef9c3;
+}
+
+.tomorrow-avatar .tomorrow-leaf {
+  fill: #fda4af;
+  stroke: #2e2a3b;
+}
+
+.tomorrow-avatar .tomorrow-cloud-base {
+  fill: #fffaf3;
+}
+
+.tomorrow-avatar .tomorrow-cloud-warm {
+  fill: #fde2d2;
+}
+
+.tomorrow-avatar .tomorrow-cloud-cool {
+  fill: #e0e7ff;
+}
+
+.tomorrow-avatar .tomorrow-cloud-outline {
+  stroke: #2e2a3b;
+}
+
+.tomorrow-avatar .tomorrow-eye-capsule {
+  fill: #1e1b2e;
+}
+
+.tomorrow-avatar .tomorrow-eye-happy-arc {
+  stroke: #1e1b2e;
+}
+
+.tomorrow-avatar .tomorrow-blush {
+  fill: #fda4af;
+}
+
+.tomorrow-avatar .tomorrow-radar-cyan {
+  fill: #38bdf8;
+}
+
+.tomorrow-avatar .tomorrow-radar-pink {
+  fill: #fda4af;
+}
+
+.tomorrow-avatar .tomorrow-spark {
+  fill: #fde047;
+}
+
+/* State: idle — static at rest (0 GPU/compositor wakeups while idle); breathes & blinks on hover/focus */
+.tomorrow-avatar--idle:is(:hover, :focus-visible) .tomorrow-body,
+[data-bot-sidebar-entry]:is(:hover, :focus-within) .tomorrow-avatar--idle .tomorrow-body {
+  animation: tomorrow-idle-bob 3.2s ease-in-out infinite;
+}
+
+.tomorrow-avatar--idle:is(:hover, :focus-visible) .tomorrow-motif,
+[data-bot-sidebar-entry]:is(:hover, :focus-within) .tomorrow-avatar--idle .tomorrow-motif {
+  animation: tomorrow-idle-sway 2.8s ease-in-out infinite;
+}
+
+.tomorrow-avatar--idle:is(:hover, :focus-visible) .tomorrow-eyes-blink,
+[data-bot-sidebar-entry]:is(:hover, :focus-within) .tomorrow-avatar--idle .tomorrow-eyes-blink {
+  animation: tomorrow-eye-blink 4.2s ease-in-out infinite;
+}
+
+/* Pause all Dawn Puff loops when offscreen or inside a hidden/occluded container */
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-body,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-motif,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-gaze,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-eyes-blink,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-radar,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-halo,
+[data-animation-offscreen] .tomorrow-avatar .tomorrow-spark {
+  animation-play-state: paused;
+}
+
+/* State: working — subtle peek-tilt (1.5s), faster sprout sway (1.2s), eye scan (1.3s), sky-cyan orb + twinkling radar */
+.tomorrow-avatar--working .tomorrow-body {
+  animation: tomorrow-working-tilt 1.5s ease-in-out infinite;
+}
+
+.tomorrow-avatar--working .tomorrow-motif {
+  animation: tomorrow-working-sway 1.2s ease-in-out infinite;
+}
+
+.tomorrow-avatar--working .tomorrow-gaze {
+  transition: none;
+  animation: tomorrow-working-scan 1.3s ease-in-out infinite;
+}
+
+.tomorrow-avatar--working .tomorrow-beacon {
+  fill: #38bdf8;
+}
+
+.tomorrow-avatar--working .tomorrow-radar {
+  opacity: 1;
+  animation: tomorrow-radar-twinkle 1.3s ease-in-out infinite;
+}
+
+/* State: needs-you — gentle double-hop bounce (1.45s), warm amber orb + pulsing golden beacon halo (1.1s) */
+.tomorrow-avatar--needs-you .tomorrow-body {
+  animation: tomorrow-needs-hop 1.45s ease-in-out infinite;
+}
+
+.tomorrow-avatar--needs-you .tomorrow-beacon {
+  fill: #fbbf24;
+}
+
+.tomorrow-avatar--needs-you .tomorrow-halo {
+  opacity: 0.45;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: tomorrow-halo-pulse 1.1s ease-in-out infinite;
+}
+
+/* State: done — joyful bounce (1.6s), happy ^ ^ eyes replace capsule eyes, golden 4-point star sparkles */
+.tomorrow-avatar--done .tomorrow-body {
+  animation: tomorrow-done-bounce 1.6s ease-in-out infinite;
+}
+
+.tomorrow-avatar--done .tomorrow-eyes-norm {
+  opacity: 0;
+}
+
+.tomorrow-avatar--done .tomorrow-eyes-happy {
+  opacity: 1;
+}
+
+.tomorrow-avatar--done .tomorrow-spark {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: tomorrow-spark-twinkle 1.6s ease-in-out infinite;
+}
+
+@keyframes tomorrow-idle-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+
+@keyframes tomorrow-idle-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes tomorrow-eye-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94%,
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes tomorrow-working-tilt {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-2.8px) rotate(2deg);
+  }
+}
+
+@keyframes tomorrow-working-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes tomorrow-working-scan {
+  0%,
+  100% {
+    transform: translate(-2.2px, -0.5px);
+  }
+  50% {
+    transform: translate(2.4px, -0.5px);
+  }
+}
+
+@keyframes tomorrow-radar-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes tomorrow-needs-hop {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  18% {
+    transform: translateY(-4.5px);
+  }
+  34% {
+    transform: translateY(0px);
+  }
+  52% {
+    transform: translateY(-3.2px);
+  }
+  68% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes tomorrow-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes tomorrow-done-bounce {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  45% {
+    transform: translateY(-3.8px) scale(1.02);
+  }
+}
+
+@keyframes tomorrow-spark-twinkle {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.85) rotate(-8deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tomorrow-avatar .tomorrow-body,
+  .tomorrow-avatar .tomorrow-motif,
+  .tomorrow-avatar .tomorrow-gaze,
+  .tomorrow-avatar .tomorrow-eyes-blink,
+  .tomorrow-avatar .tomorrow-radar,
+  .tomorrow-avatar .tomorrow-halo,
+  .tomorrow-avatar .tomorrow-spark {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .tomorrow-avatar {
+    --tomorrow-gaze-x: 0px;
+    --tomorrow-gaze-y: 0px;
+  }
+}

@@ -1,0 +1,271 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Editor } from '@tiptap/core'
+import { useSyncExternalStore } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAppStore } from '@/store'
+import type * as PreviewBotPeopleAccess from '../bots/PreviewBotPeopleAccess'
+import type {
+  BotDirectoryBlock,
+  BotDirectoryView
+} from '../../../../shared/conversations/bot-host-wire'
+import { BotSchema, type Bot } from '../../../../shared/bot-types'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import {
+  BotIdSchema,
+  ConversationIdSchema,
+  type ActiveAgentRunView,
+  type BotId,
+  type DirectConversationView,
+  type EndedAgentRunView,
+  type MessageView
+} from '../../../../shared/conversations/chat-view'
+import { AccountIdSchema } from '../../../../shared/conversations/people'
+import ContactChatPage from './ContactChatPage'
+import type { ContactView } from './people-view-model'
+
+const ME_ID = AccountIdSchema.parse('acct_self')
+const CONV_ID = ConversationIdSchema.parse('0193a600-1122-7000-8abc-001122334499')
+
+const BASE_CONTACT: ContactView = {
+  id: AccountIdSchema.parse('acct_riya'),
+  name: 'Riya Patel',
+  handle: '@riya',
+  face: { kind: 'generated', seed: 'seed-riya' },
+  presence: { kind: 'online' },
+  agentsAllowed: true
+}
+
+const FIXED_STARTED_AT = 1_765_216_800_000
+
+function makeLocalBot(id: string, name: string): Bot {
+  return BotSchema.parse({
+    id,
+    hostId: LOCAL_EXECUTION_HOST_ID,
+    name,
+    avatar: null,
+    agent: 'claude',
+    folder: id,
+    folderWorkspaceId: 'fw-1',
+    paused: false,
+    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+    members: [],
+    slack: null,
+    createdAt: FIXED_STARTED_AT,
+    updatedAt: FIXED_STARTED_AT
+  })
+}
+
+const mockDirectChatState: {
+  conversation: DirectConversationView | null
+  messages: MessageView[]
+  reachable: boolean
+  registeredLocalBotIds: readonly BotId[]
+  botDirectoryOff: boolean
+  botDirectoryBlock: BotDirectoryBlock | null
+  loadingInitial: boolean
+  loadingEarlier: boolean
+  hasMore: boolean
+  error: string | null
+  send: ReturnType<typeof vi.fn>
+  inviteOwnBot: ReturnType<typeof vi.fn>
+  retry: ReturnType<typeof vi.fn>
+  discard: ReturnType<typeof vi.fn>
+  loadEarlier: ReturnType<typeof vi.fn>
+} = {
+  conversation: null,
+  messages: [],
+  reachable: true,
+  registeredLocalBotIds: [],
+  botDirectoryOff: false,
+  botDirectoryBlock: null,
+  loadingInitial: false,
+  loadingEarlier: false,
+  hasMore: false,
+  error: null,
+  send: vi.fn(async () => true),
+  inviteOwnBot: vi.fn(async () => true),
+  retry: vi.fn(),
+  discard: vi.fn(),
+  loadEarlier: vi.fn()
+}
+
+const mockActiveRuns: { value: ActiveAgentRunView[] } = {
+  value: []
+}
+const mockEndedRuns: { value: EndedAgentRunView[] } = {
+  value: []
+}
+
+vi.mock('./use-people', () => ({
+  usePeople: () => ({
+    snapshot: {
+      kind: 'ready' as const,
+      accountId: ME_ID,
+      contacts: [BASE_CONTACT],
+      incoming: [],
+      outgoing: [],
+      blocked: [],
+      selfProfile: null
+    }
+  })
+}))
+
+const directChatListeners = new Set<() => void>()
+let directChatVersion = 0
+function notifyDirectChatChange(): void {
+  directChatVersion += 1
+  directChatListeners.forEach((fn) => fn())
+}
+
+vi.mock('./use-direct-chat', () => ({
+  useDirectChat: () => {
+    useSyncExternalStore(
+      (listener) => {
+        directChatListeners.add(listener)
+        return () => directChatListeners.delete(listener)
+      },
+      () => directChatVersion
+    )
+    return { ...mockDirectChatState }
+  }
+}))
+
+vi.mock('./use-chat-agent-runs', () => ({
+  useChatAgentRuns: () => mockActiveRuns.value,
+  useChatEndedAgentRuns: () => mockEndedRuns.value
+}))
+
+vi.mock('../conversations/use-conversation-delegations', () => ({
+  useConversationDelegations: () => []
+}))
+
+vi.mock('./private-mode/use-private-mode-chat', () => ({
+  usePrivateModeChat: () => ({
+    enabled: false,
+    peerPrivateActive: false,
+    switchToPrivate: vi.fn(),
+    headerProps: {},
+    paneProps: {}
+  })
+}))
+
+const mockOwnBots: { value: Bot[] } = { value: [] }
+let mockPreviewEnrollment: BotDirectoryView['previewEnrollment']
+
+vi.mock('../bots/PreviewBotPeopleAccess', async (importOriginal) => {
+  const actual = await importOriginal<typeof PreviewBotPeopleAccess>()
+  return { ...actual, usePreviewBotEnrollment: () => mockPreviewEnrollment }
+})
+
+vi.mock('@/lib/bot-catalog', () => ({
+  useBots: () => mockOwnBots.value,
+  readBotAvatarPng: vi.fn(async () => null)
+}))
+
+afterEach(() => {
+  cleanup()
+  mockDirectChatState.conversation = null
+  mockDirectChatState.messages = []
+  mockDirectChatState.registeredLocalBotIds = []
+  mockDirectChatState.send.mockClear()
+  mockActiveRuns.value = []
+  mockEndedRuns.value = []
+  mockOwnBots.value = []
+  mockPreviewEnrollment = undefined
+  useAppStore.setState(useAppStore.getInitialState(), true)
+})
+
+it('offers the original Bot in both mention popups only while its route is admitted', async () => {
+  const botId = BotIdSchema.parse('existing-original-bot')
+  mockOwnBots.value = [makeLocalBot(botId, 'Original Bot')]
+  mockPreviewEnrollment = {
+    admittedIds: [],
+    localIds: [],
+    retiredIds: [],
+    removableIds: [],
+    inspection: { sameHostIds: [], accountHostedBots: [] }
+  }
+  mockDirectChatState.conversation = {
+    id: CONV_ID,
+    peerAccountId: BASE_CONTACT.id,
+    peerActive: true,
+    botMembers: [],
+    latestSequence: 1,
+    deliveredSequence: 1,
+    readSequence: 1,
+    peerDeliveredSequence: 1,
+    peerReadSequence: 1,
+    readOutboxSequence: 1,
+    unreadCount: 0,
+    lastMessage: null,
+    updatedAt: '2026-12-08T18:05:00.000Z'
+  }
+  act(() =>
+    useAppStore.setState({
+      activeView: 'contact-chat',
+      activeContactChat: { accountId: ME_ID, personId: BASE_CONTACT.id }
+    })
+  )
+  const { container } = render(
+    <TooltipProvider>
+      <ContactChatPage />
+    </TooltipProvider>
+  )
+  const getOption = () =>
+    screen
+      .getByTestId('direct-chat-bot-mention-picker')
+      .querySelector(`[data-direct-bot-option="${botId}"]`)
+  const textbox = screen.getByRole('textbox')
+  if (!('editor' in textbox) || !(textbox.editor instanceof Editor)) {
+    throw new Error('The chat composer is not mounted.')
+  }
+  const editor = textbox.editor
+  act(() => {
+    editor.view.dispatch(editor.state.tr.insertText('@'))
+  })
+  expect(getOption()).toBeNull()
+  expect(
+    screen.getByText(
+      'Unavailable here. Use its original installation or ask its owner to invite it.'
+    )
+  ).toBeTruthy()
+
+  act(() => {
+    mockDirectChatState.registeredLocalBotIds = [botId]
+    notifyDirectChatChange()
+  })
+  const pickAndSend = async () => {
+    const option = getOption()
+    expect(option).toBeTruthy()
+    if (option) {
+      fireEvent.click(option)
+    }
+    const permission = container.querySelector('[data-bot-permission-choice="members"]')
+    if (permission) {
+      fireEvent.click(permission)
+    }
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send message' })))
+  }
+  await pickAndSend()
+  fireEvent.click(screen.getByRole('button', { name: 'Mention' }))
+  await pickAndSend()
+  expect(mockDirectChatState.send).toHaveBeenCalledTimes(2)
+  for (const [, mentions] of mockDirectChatState.send.mock.calls) {
+    expect(mentions).toMatchObject([{ kind: 'bot', botId }])
+  }
+  expect(mockDirectChatState.inviteOwnBot).not.toHaveBeenCalled()
+
+  act(() => {
+    mockDirectChatState.registeredLocalBotIds = []
+    notifyDirectChatChange()
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Mention' }))
+  expect(getOption()).toBeNull()
+  expect(
+    screen.getByText(
+      'Unavailable here. Use its original installation or ask its owner to invite it.'
+    )
+  ).toBeTruthy()
+})

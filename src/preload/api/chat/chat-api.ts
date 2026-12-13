@@ -1,0 +1,225 @@
+import type { AccountId } from '../../../shared/conversations/people'
+import type {
+  ConversationScopeInfo,
+  ConversationScopeKind
+} from '../../../shared/conversations/conversation-scope-types'
+import type {
+  BotId,
+  BotMemberSpeakingModeView,
+  BotMentionableByView,
+  ChatChangedEvent,
+  ChatHistoryPage,
+  ChatResult,
+  ChatSnapshot,
+  ClientMessageId,
+  ConversationId,
+  DelegationId,
+  DirectConversationView,
+  GroupConversationView,
+  GroupHistoryPage,
+  GroupInvitePreviewView,
+  GroupInviteView,
+  GroupSpeakingModeView,
+  MessageMentionView,
+  MessageReaderView,
+  MessageView,
+  ServerMessageId
+} from '../../../shared/conversations/chat-view'
+import type {
+  DelegationEventView,
+  DelegationPurpose,
+  DelegationSenderInput,
+  DelegationState,
+  DelegationTargetInput,
+  DelegationView
+} from '../../../shared/conversations/delegation-wire'
+
+/** Direct 1:1 and unified group People messaging over the local per-account SQLite store and `/v2/chat/*` sync stream. */
+export type ChatApi = {
+  snapshot: () => Promise<ChatSnapshot>
+  onChanged: (callback: (event: ChatChangedEvent) => void) => () => void
+  open: (args: {
+    person: AccountId
+    expectedAccountId?: AccountId
+  }) => Promise<ChatResult<DirectConversationView>>
+  history: (args: {
+    conversationId: ConversationId
+    beforeSequence?: number | null
+    limit?: number
+  }) => Promise<ChatResult<ChatHistoryPage>>
+  groupHistory: (args: {
+    conversationId: ConversationId
+    beforeSequence?: number | null
+    limit?: number
+  }) => Promise<ChatResult<GroupHistoryPage>>
+  send: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    clientId: ClientMessageId
+    text: string
+    mentions?: readonly MessageMentionView[]
+    metadata?: Record<string, unknown>
+  }) => Promise<ChatResult<MessageView>>
+  retry: (args: { clientId: ClientMessageId }) => Promise<ChatResult<MessageView>>
+  discard: (args: { clientId: ClientMessageId }) => Promise<ChatResult<void>>
+  /** Deletes a sent message for everyone; allowed for its sender, or any message for a group owner. */
+  deleteMessage: (args: {
+    conversationId: ConversationId
+    messageId: ServerMessageId
+  }) => Promise<ChatResult<void>>
+  markRead: (args: {
+    conversationId: ConversationId
+    sequence: number
+  }) => Promise<ChatResult<void>>
+  createGroup: (args: {
+    title: string
+    speakingMode?: GroupSpeakingModeView
+    memberAccountIds?: readonly AccountId[]
+    botMembers?: readonly {
+      botId: BotId
+      displayName: string
+      agentKind: string
+      avatarSeed?: string
+      mentionableBy?: BotMentionableByView
+      speakingMode?: BotMemberSpeakingModeView
+    }[]
+    folderWorkspaceId?: string | null
+  }) => Promise<ChatResult<GroupConversationView>>
+  updateGroup: (args: {
+    conversationId: ConversationId
+    title?: string
+    speakingMode?: GroupSpeakingModeView
+    groupAvatarAsset?: string | null
+  }) => Promise<ChatResult<GroupConversationView>>
+  addGroupMembers: (args: {
+    conversationId: ConversationId
+    memberAccountIds: readonly AccountId[]
+  }) => Promise<ChatResult<GroupConversationView>>
+  removeGroupMember: (args: {
+    conversationId: ConversationId
+    accountId: AccountId | 'me'
+  }) => Promise<ChatResult<{ removed: boolean; conversation: GroupConversationView | null }>>
+  leaveGroup: (args: {
+    conversationId: ConversationId
+  }) => Promise<ChatResult<{ removed: boolean; conversation: GroupConversationView | null }>>
+  transferGroupOwner: (args: {
+    conversationId: ConversationId
+    accountId: AccountId
+    role?: 'owner' | 'admin' | 'member'
+  }) => Promise<ChatResult<GroupConversationView>>
+  closeGroup: (args: {
+    conversationId: ConversationId
+  }) => Promise<ChatResult<GroupConversationView>>
+  createGroupInvite: (args: {
+    conversationId: ConversationId
+    expiresInSeconds?: number
+    maxUses?: number
+  }) => Promise<ChatResult<GroupInviteView>>
+  listGroupInvites: (args: {
+    conversationId: ConversationId
+  }) => Promise<ChatResult<GroupInviteView[]>>
+  revokeGroupInvite: (args: {
+    conversationId: ConversationId
+    inviteId: string
+  }) => Promise<ChatResult<GroupInviteView>>
+  previewGroupInvite: (args: { token: string }) => Promise<ChatResult<GroupInvitePreviewView>>
+  acceptGroupInvite: (args: { token: string }) => Promise<ChatResult<GroupConversationView>>
+  inviteGroupBot: (args: {
+    conversationId: ConversationId
+    botId: BotId
+    mentionableBy?: BotMentionableByView
+    speakingMode?: BotMemberSpeakingModeView
+  }) => Promise<ChatResult<GroupConversationView>>
+  updateGroupBot: (args: {
+    conversationId: ConversationId
+    botId: BotId
+    mentionableBy?: BotMentionableByView
+    speakingMode?: BotMemberSpeakingModeView
+  }) => Promise<ChatResult<GroupConversationView>>
+  removeGroupBot: (args: {
+    conversationId: ConversationId
+    botId: BotId
+  }) => Promise<ChatResult<GroupConversationView>>
+  requestGroupBot: (args: {
+    conversationId: ConversationId
+    targetAccountId: AccountId
+  }) => Promise<ChatResult<void>>
+  listMessageReaders: (args: {
+    conversationId: ConversationId
+    messageId: ServerMessageId
+    limit?: number
+  }) => Promise<ChatResult<{ total: number; readers: MessageReaderView[] }>>
+  listDelegations: (args: {
+    conversationId: ConversationId
+    state?: 'open' | 'settled' | 'all'
+    limit?: number
+  }) => Promise<ChatResult<DelegationView[]>>
+  getDelegation: (args: {
+    delegationId: DelegationId
+  }) => Promise<ChatResult<{ delegation: DelegationView; events: DelegationEventView[] }>>
+  createDelegation: (args: {
+    conversationId: ConversationId
+    from?: DelegationSenderInput
+    to: DelegationTargetInput
+    purpose: DelegationPurpose
+    subject: string
+    details?: string
+    passToOwner?: boolean
+    replyToMessageId?: ServerMessageId | null
+  }) => Promise<
+    ChatResult<{ delegation: DelegationView; message: MessageView | null; runId?: string }>
+  >
+  acceptDelegation: (args: {
+    delegationId: DelegationId
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  askBackDelegation: (args: {
+    delegationId: DelegationId
+    questionText: string
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  answerDelegation: (args: {
+    delegationId: DelegationId
+    answerText: string
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  completeDelegation: (args: {
+    delegationId: DelegationId
+    resultText?: string | null
+    resultAttachmentIds?: readonly string[]
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  declineDelegation: (args: {
+    delegationId: DelegationId
+    reason?: string | null
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  passToPersonDelegation: (args: {
+    delegationId: DelegationId
+    note?: string | null
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  failDelegation: (args: {
+    delegationId: DelegationId
+    reason?: string | null
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  withdrawDelegation: (args: {
+    delegationId: DelegationId
+    expectedFromState?: DelegationState
+    expectedVersion?: number
+  }) => Promise<ChatResult<DelegationView>>
+  ensureScope: (args: {
+    accountId: string
+    kind: ConversationScopeKind
+    scopeId: string
+    title?: string
+  }) => Promise<ConversationScopeInfo>
+}

@@ -1,0 +1,135 @@
+# Knotport development environment
+
+## Prerequisites
+
+Use Node 24 and pnpm 12.18.0. Node 24.22.3 is the bundled runtime pin and the version to use when reproducing its checks. The root lockfile also pins Bun 1.4.4 for checks that use Bun.
+
+Native dependencies need Python 3 and a C++ toolchain. Use Xcode or its Command Line Tools on macOS, Visual Studio Build Tools with the desktop C++ workload on Windows, or the equivalent compiler and Electron libraries on Linux. The macOS contributor build also uses the Swift toolchain and macOS SDK, Rust and Cargo, and the WebP tool `cwebp`.
+
+## Install dependencies
+
+Run the commands below from the repository root. The macOS contributor recipe requires a project-local dependency layout.
+
+```bash
+KNOTPORT_PNPM_GLOBAL_VIRTUAL_STORE=0 pnpm install --frozen-lockfile
+```
+
+In PowerShell, set `$env:KNOTPORT_PNPM_GLOBAL_VIRTUAL_STORE = '0'` before running `pnpm install --frozen-lockfile`. The root postinstall builds workspace packages and prepares native dependencies. The install's prepare step invokes Husky. See the [contributor guide](../.github/CONTRIBUTING.md#local-checks-and-ci) for the hook and CI scope.
+
+Install the mobile workspace separately when working on mobile or building the mobile web bundle, including as part of a desktop build:
+
+```bash
+pnpm -C mobile install --frozen-lockfile
+```
+
+Mobile has its own lockfile and postinstall. An install with `--ignore-scripts` checks dependency resolution and linking only. Native modules and generated inputs still need their normal setup before a build or launch.
+
+## Source and runtime requirements
+
+Use a Git checkout with a valid `HEAD` for CLI and daemon builds. The builders record the full commit in the outputs. Source files and dependency locks alone are sufficient for read-only checks such as the contributor build plan.
+
+The current source snapshot lacks some artwork imported by the desktop renderer and mobile web bundle. Those builds require the actual assets, including when the mobile web bundle is built for the desktop daemon. The daemon's runtime preflight also needs an isolated environment that can allocate a private PTY. Full packaging and launch remain unverified.
+
+Generate and verify the bundled CLI guides before a desktop build or first launch:
+
+```bash
+pnpm run prepare:contributor
+```
+
+Once the runtime and assets are available, start with an empty, disposable desktop profile:
+
+```bash
+KNOTPORT_BACKGROUND_LAUNCH=1 pnpm dev:fresh
+```
+
+In PowerShell, set `$env:KNOTPORT_BACKGROUND_LAUNCH = '1'` before running `pnpm dev:fresh`. Omit profile seeding options and use synthetic data for verification and captures.
+
+## Unsigned macOS contributor build
+
+The provisional unpacked contributor recipe selects the architecture of the host Mac, Apple Silicon or Intel. Inspect the command sequence and required paths without building:
+
+```bash
+pnpm run build:contributor:mac --plan
+```
+
+For a build, start from a clean Git checkout with the required dependencies and assets, including the host architecture's Agent Browser dependency. The recipe generates icons from the checked-in day and night artwork. It rejects existing `out` and native build directories.
+
+Keep the inventory in a separate JSON file and pass its absolute path. The top-level keys are `app` and `resources`. Each `app` row names one project-relative file. Each `resources` row supplies a project-relative source and the destination relative to the app's Resources directory. For example:
+
+```json
+{
+  "app": [{ "file": "out/renderer/assets/example.js" }],
+  "resources": [
+    {
+      "source": "node_modules/example/package.json",
+      "file": "node_modules/example/package.json"
+    }
+  ]
+}
+```
+
+Replace the examples with the exact files required by the build. List additional app chunks and runtime files, including bundled module files and the contents of the computer-use and menu-bar helper bundles. Use individual files without globs or duplicate entries. The recipe adds the core app entries, guard and other required native executables, and the selected daemon template files from its generated manifest. The staging and Builder checks verify file presence, checksums, and required executable modes.
+
+The recipe disables signing identity discovery and configures Electron Builder without signing, notarization, or publishing. The computer-use helper takes its contributor build path, which skips the signing step and suppresses automatic ad-hoc linker signing for that helper executable. Other native tools can still carry metadata supplied by their normal linker defaults.
+
+When the required inputs are ready, run:
+
+```bash
+pnpm run build:contributor:mac --inventory /absolute/path/to/inputs.json
+```
+
+The unpacked output goes to `out/unsigned-package`. Verify the guard, daemon, and runtime for the target Mac before using the bundle. Published builds are available through the channel described in the [README](../README.md) when released.
+
+## Verify a change
+
+For documentation, check tracked local guide links:
+
+```bash
+pnpm run check:readme-local-links
+```
+
+With dependencies installed, use `pnpm exec oxfmt --check` followed by the Markdown files you changed. For code changes, select the relevant unit test and type checker. For example:
+
+```bash
+pnpm test src/shared/agent-status/presentation/internal-turn-xml.test.ts --maxWorkers=2
+pnpm tc:node
+```
+
+The standard test command prepares workspace packages and the Node native runtime. Use `pnpm tc:web` for renderer code and `pnpm tc:cli` for CLI code. Record the intended behavior and its acceptance checks in the [development issue template](development/issue-template.md). See the [contributor guide](../.github/CONTRIBUTING.md) for pull request expectations.
+
+### Manual cross-version wire tests
+
+List the files selected by the dedicated runner without executing either test.
+
+```bash
+pnpm exec vitest list --filesOnly --config config/vitest.cross-version-wire.config.mjs
+```
+
+The runner covers the worktree identity downgrade and paired E2EE handshake suites. The ordinary unit runner leaves these out. In checkouts without the dedicated CI workflows, the test-runner check reports their manual mapping.
+
+For a full run, install the root dependencies, build workspace packages with `pnpm run build:packages`, and use a disposable Git checkout with complete, trusted local release snapshots. The downgrade suite needs the `v1.4.199` tag. The handshake suite uses the newest stable desktop tag by default, or a local ref set with `KNOTPORT_CROSS_VERSION_BASELINE_REF`. A snapshot without those refs cannot verify compatibility. The tests create temporary release checkouts and can fetch missing objects or prepare missing dependencies. Leave them at file listing when working offline without those inputs.
+
+Run the full suite explicitly with `pnpm run test:cross-version-wire` after preparing that environment.
+
+### Manual network CLI tests
+
+The network CLI is a standalone npm package under `packages/knotport-network-cli`. It uses Node 20 or newer, npm, and the package-local development dependencies declared in its manifest. Provision TypeScript 5.7 or a later 5.x release and Node 22 type declarations in the package before running the tests. The root pnpm workspace does not provision these dependencies.
+
+From that package directory, run:
+
+```bash
+npm test
+```
+
+This builds the CLI, marks the generated entry executable, and runs the Node tests matching `tests/*.test.mjs`. Use an isolated environment with an empty home and synthetic data. The integration suite runs an HTTP mock on `127.0.0.1` and needs permission to bind and connect to that local mock.
+
+If the environment cannot allocate the loopback mock, run the configuration tests separately from the package directory:
+
+```bash
+npm run build
+node --test tests/config.test.mjs
+```
+
+### Workflow contract tests
+
+The hosted contract suites cover the main-push workflow and PR test-line-count bootstrap and publication behavior. They require the matching reviewed workflow files and entry scripts. In a checkout that supplies those inputs, run `pnpm run test:hosted-workflow-contracts` explicitly. The current source snapshot lacks those inputs. The ordinary unit suite covers portable response parsing, retry budgets, and lint reporting with synthetic data.

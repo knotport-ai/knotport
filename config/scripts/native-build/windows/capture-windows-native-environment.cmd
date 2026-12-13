@@ -1,0 +1,6 @@
+@echo off
+chcp 65001 >nul
+call "%KNOTPORT_WINDOWS_VSDEVCMD%" -no_logo -arch=%KNOTPORT_WINDOWS_NATIVE_ARCH% -host_arch=%KNOTPORT_WINDOWS_NATIVE_ARCH%
+if errorlevel 1 exit /b 1
+echo KNOTPORT_WINDOWS_NATIVE_ENVIRONMENT
+set

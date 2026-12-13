@@ -1,0 +1,21 @@
+{
+  "acp": {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "session/load",
+      "params": {}
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32603,
+        "message": "Synthetic session load refusal",
+        "data": {
+          "errorName": "SessionLoadRejected"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
+import type { Store } from '../persistence/loading-store/store'
+import { RuntimeProjectGroupController } from '../runtime/repositories/runtime-project-group-controller'
+import { BotController } from './bot-controller'
+import { botsRootFolder, localBotHomeFilesystem } from './bot-home'
+
+/** A PNG header for a square image; `salt` changes the bytes without changing the size. */
+function squarePng(size: number, salt = 0): Uint8Array {
+  const bytes = new Uint8Array(32)
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+  new DataView(bytes.buffer).setUint32(16, size)
+  new DataView(bytes.buffer).setUint32(20, size)
+  bytes[31] = salt
+  return bytes
+}
+
+const osHome = vi.hoisted(() => ({ dir: '' }))
+vi.mock('node:os', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  homedir: () => osHome.dir
+}))
+vi.mock('electron', () => ({ app: { getPath: () => testState.dir } }))
+vi.mock('../ssh/config/ssh-config-parser', () => ({
+  loadUserSshConfig: vi.fn(() => []),
+  sshConfigHostsToTargets: vi.fn(() => [])
+}))
+vi.mock('../telemetry/client', () => ({ track: vi.fn() }))
+
+describe('BotController', () => {
+  let store: Store
+  let bots: BotController
+  const botsRoot = () => botsRootFolder()
+
+  beforeEach(() => {
+    testState.dir = mkdtempSync(join(tmpdir(), 'knotport-bots-profile-'))
+    osHome.dir = mkdtempSync(join(tmpdir(), 'knotport-bots-home-'))
+    store = createStore()
+    const projectGroups = new RuntimeProjectGroupController({
+      getStore: () => store,
+      resolveRepo: vi.fn(),
+      notifyReposChanged: vi.fn(),
+      resolveFolderConnectionId: () => null,
+      teardownFolderWorkspacePtys: vi.fn(async () => undefined),
+      acquireFileWatcherRemoval: vi.fn(async () => ({ finish: async () => undefined })),
+      cleanupRemovedFolderWorkspaceState: vi.fn(),
+      emitWorktreeLifecycle: vi.fn()
+    })
+    bots = new BotController({
+      getStore: () => store,
+      notifyBotsWritten: vi.fn(),
+      createFolderWorkspace: async (input) =>
+        (await projectGroups.createFolderWorkspace(input)).folderWorkspace,
+      deleteFolderWorkspace: vi.fn(async () => undefined),
+      deleteBotAutomations: vi.fn(async () => undefined),
+      leaveBotGroups: vi.fn(async () => {}),
+      botsRoot: () => botsRootFolder(),
+      slackIconsRoot: () => join(testState.dir, 'bot-slack-icons'),
+      filesystem: localBotHomeFilesystem,
+      forgetBot: vi.fn()
+    })
+  })
+
+  afterEach(async () => {
+    await closeTestStores()
+    rmSync(testState.dir, { recursive: true, force: true })
+    rmSync(osHome.dir, { recursive: true, force: true })
+  })
+
+  describe('avatar revision', () => {
+    it('bumps on every picture write, the same value again included, and not on a rename', async () => {
+      const bot = await bots.create({ name: 'Reviewer' })
+      expect(bot.avatarRevision).toBeUndefined()
+
+      expect((await bots.setAvatarImage(bot.id, squarePng(512))).avatarRevision).toBe(1)
+      expect((await bots.update(bot.id, { avatar: null })).avatarRevision).toBe(2)
+      expect((await bots.update(bot.id, { avatar: null })).avatarRevision).toBe(3)
+      expect((await bots.update(bot.id, { name: 'Scout' })).avatarRevision).toBe(3)
+    })
+
+    it("recovers an upload from the home's bot.json when the profile lost its last save", async () => {
+      const bot = await bots.create({ name: 'Reviewer' })
+      const saved = await bots.setAvatarImage(bot.id, squarePng(512))
+      expect(
+        JSON.parse(readFileSync(join(botsRoot(), 'reviewer', 'bot.json'), 'utf8')).avatarRevision
+      ).toBe(1)
+      // The profile's debounced write never happened: the record is back where it was.
+      store.saveBot(bot)
+
+      const next = await bots.update(bot.id, { paused: true })
+      expect(next).toMatchObject({ avatar: saved.avatar, avatarRevision: 1, paused: true })
+      expect(await bots.readAvatarImage(bot.id)).toEqual(Buffer.from(squarePng(512)))
+    })
+  })
+})

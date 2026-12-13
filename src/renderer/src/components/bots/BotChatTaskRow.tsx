@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
+import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
+import { TooltipContent } from '@/components/ui/tooltip'
+import { LazyTooltip } from '@/components/ui/lazy-tooltip'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { useTranslate } from '@/i18n/use-translate'
+import { openBotHomeTab } from '@/lib/bot-catalog'
+import { cn } from '@/lib/class-names'
+import type { Bot } from '../../../../shared/bot-types'
+import { botItemStatusName } from '../../../../shared/bots/bot-item-status-name'
+import { botItemWaitLine, botItemWaitReason } from '../../../../shared/bots/bot-item-wait-reason'
+import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
+import type { Worktree } from '../../../../shared/worktree/types'
+import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
+import {
+  chatTaskRunLineText,
+  chatTaskRunShortText,
+  chatTaskRunText,
+  type ChatTaskRun
+} from '../../../../shared/bots/bot-chat-task-run'
+import { chatTaskStateText, type ChatTask } from '../../../../shared/bots/bot-chat-tasks'
+import { ChatCounterpartFace, counterpartKey } from './BotChatActivityLine'
+import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
+import { BotSidebarTaskActions } from './BotSidebarTaskActions'
+import { BotChatTaskRunMark } from './BotChatTaskRunMark'
+import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
+import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
+import { openBotItem } from './items/bot-item-open'
+import { formatWaitTime } from './bot-wait-copy'
+
+/** What a task row's workers need to list under it in the sidebar. */
+export type TaskLinesContext = {
+  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
+  notes: ReadonlyMap<string, string>
+  onOpen: () => void
+}
+
+const FACES_SHOWN = 2
+
+const TASK_ITEM_STATUS = {
+  'needs-you': 'needs_you',
+  working: 'working',
+  waiting: 'waiting'
+} as const
+
+function openTask(bot: Bot, task: ChatTask): void {
+  void openBotHomeTab(bot).then(() => openBotItem(bot, task.uid))
+}
+
+export function BotChatTaskRow({
+  bot,
+  chat,
+  task,
+  run,
+  lines,
+  workers,
+  attention,
+  sidebar
+}: {
+  bot: Bot
+  chat: BotChatTreeChat
+  task: ChatTask
+  run: ChatTaskRun
+  lines: readonly Worktree[]
+  workers: readonly BotChatTreeWorker[]
+  attention: boolean
+  sidebar?: TaskLinesContext
+}): React.JSX.Element {
+  const t = useTranslate()
+  // Below 720px a 320px popover and 288px side tooltip cannot sit side-by-side without clipping.
+  const narrowViewport = useMediaQuery('(max-width: 720px)')
+  // A task whose worker waits on the owner starts unfolded, so that worker keeps its line in sight.
+  const [open, setOpen] = useState(attention)
+  const everyone = task.state.kind === 'working' ? task.state.with : []
+  // Workers get no face: its text counts them and the tooltip names their agents.
+  const asked = everyone.filter((counterpart) => counterpart.kind !== 'worker')
+  const faces = asked.slice(0, FACES_SHOWN)
+  const ended = run.kind === 'failed' || run.kind === 'stopped' ? run : null
+  // Activity rows give an error or usage limit its own line.
+  const reasonLine =
+    ended && (ended.kind === 'failed' || ended.reason.kind === 'usage-limit')
+      ? chatTaskRunLineText(t, ended.reason)
+      : null
+  const waitReason =
+    task.state.kind === 'waiting' ? botItemWaitReason(task.state.on, task.state.wakes) : null
+  const waitLine = waitReason ? botItemWaitLine(waitReason, t, formatWaitTime) : null
+  const fullWait = waitReason ? botItemWaitLine(waitReason, t, formatWaitTime, true) : null
+  const state = reasonLine
+    ? ''
+    : ended
+      ? chatTaskRunShortText(t, ended.reason)
+      : waitLine
+        ? ''
+        : chatTaskStateText(t, task.state)
+  const bots = asked.map((counterpart) => counterpart.name)
+  const agents = new Set(
+    everyone.flatMap((counterpart) =>
+      counterpart.kind === 'worker' && counterpart.agent
+        ? [formatAgentTypeLabel(counterpart.agent)]
+        : []
+    )
+  )
+  const status = sidebar ? botItemStatusName(TASK_ITEM_STATUS[task.state.kind], t) : null
+  const detail = ended ? chatTaskRunText(t, ended.reason) : state
+  const label = [
+    task.title,
+    status,
+    detail === status ? null : detail,
+    fullWait,
+    ...bots,
+    ...agents
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const foldable = sidebar !== undefined && (lines.length > 0 || workers.length > 0)
+  const showWorkers = useSidebarFoldPresence(foldable && open)
+  const buttonClassName =
+    'flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+  const tooltip = (
+    <TooltipContent
+      side={narrowViewport ? 'bottom' : 'right'}
+      sideOffset={6}
+      collisionPadding={8}
+      wrap="normal"
+      className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))]"
+    >
+      <span className="line-clamp-4">{label}</span>
+    </TooltipContent>
+  )
+  const content = (
+    <>
+      <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
+      <span className="min-w-0 truncate text-foreground">{task.title}</span>
+      {!sidebar ? (
+        <span className="min-w-0 flex-1 basis-0 truncate text-right text-2xs in-data-home-chat-tasks:text-xs/4 @max-[13rem]/tasks:hidden">
+          {state}
+        </span>
+      ) : null}
+      <BotChatTaskRunMark run={run} />
+      {faces.length > 0 ? (
+        <span aria-hidden className="flex shrink-0 items-center gap-0.5">
+          {faces.map((counterpart) => (
+            <ChatCounterpartFace
+              key={counterpartKey(counterpart)}
+              counterpart={counterpart}
+              hostId={bot.hostId}
+            />
+          ))}
+          {everyone.length > faces.length ? (
+            <span className="text-3xs tabular-nums in-data-home-chat-tasks:text-2xs/3.5">
+              +{everyone.length - faces.length}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </>
+  )
+  return (
+    <div className="flex flex-col">
+      <div
+        data-sidebar-interactive-row=""
+        data-bot-fold-key={sidebar ? `item:${bot.hostId}:${bot.id}:${task.uid}` : undefined}
+        className={cn(CHAT_TASK_ROW_CLASS, 'group/task in-data-home-chat-tasks:text-xs/4')}
+      >
+        <span className="flex w-4 shrink-0 items-center justify-center">
+          {foldable ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={
+                open
+                  ? t('bots.chats.fold', 'Fold {{name}}', { name: task.title })
+                  : t('bots.chats.unfold', 'Unfold {{name}}', { name: task.title })
+              }
+              className="flex size-4 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onClick={() => setOpen((value) => !value)}
+            >
+              <ChevronRight className={cn('size-3', open && 'rotate-90')} />
+            </button>
+          ) : null}
+        </span>
+        {sidebar ? (
+          <BotSidebarTaskActions
+            bot={bot}
+            chat={chat}
+            uid={task.uid}
+            label={label}
+            className={buttonClassName}
+            tooltip={tooltip}
+            onOpenDetails={() => openTask(bot, task)}
+          >
+            {content}
+          </BotSidebarTaskActions>
+        ) : (
+          <LazyTooltip content={tooltip}>
+            <button
+              type="button"
+              aria-label={label}
+              className={buttonClassName}
+              onClick={() => openTask(bot, task)}
+            >
+              {content}
+            </button>
+          </LazyTooltip>
+        )}
+      </div>
+      {!sidebar && waitLine ? (
+        <span className="truncate pr-2 pl-9 text-2xs leading-4 text-muted-foreground in-data-home-chat-tasks:text-xs/4">
+          {waitLine}
+        </span>
+      ) : null}
+      {!sidebar && reasonLine ? (
+        <span
+          data-task-run-reason=""
+          className={cn(
+            'line-clamp-2 pr-2 pl-9 text-2xs leading-4 in-data-home-chat-tasks:text-xs/4',
+            run.kind === 'failed' ? 'text-destructive' : 'text-muted-foreground'
+          )}
+        >
+          {reasonLine}
+        </span>
+      ) : null}
+      {foldable || showWorkers ? (
+        <SidebarFoldBody open={foldable && open}>
+          {showWorkers && sidebar ? (
+            <div className="ml-7 flex flex-col gap-0.5 pt-0.5">
+              {lines.length > 0 ? (
+                <AttachedWorktreeCards
+                  roots={[...lines]}
+                  lineageChildrenByParentIdentity={sidebar.lineageChildrenByParentIdentity}
+                  compactLine
+                  lineOwnerHostId={bot.hostId}
+                  lineNotes={sidebar.notes}
+                  onOpen={sidebar.onOpen}
+                />
+              ) : null}
+              <BotSidebarWorkerRows bot={bot} workers={workers} onOpen={sidebar.onOpen} />
+            </div>
+          ) : null}
+        </SidebarFoldBody>
+      ) : null}
+    </div>
+  )
+}

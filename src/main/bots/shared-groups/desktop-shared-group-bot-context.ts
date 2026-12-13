@@ -1,0 +1,248 @@
+// Reads shared conversation context (history, thread metadata, and permitted peer Bots)
+// for `desktop-shared-group-bot-runner.ts` and resolves conversation info for `DelegationItemBridge`.
+import { randomUUID } from 'node:crypto'
+import type { Bot } from '../../../shared/bot-types'
+import type {
+  BotId,
+  ConversationId,
+  ServerMessageId
+} from '../../../shared/conversations/chat-view'
+import {
+  extractMessageThread,
+  extractMessageThreadId
+} from '../../../shared/conversations/message-thread'
+import type { AccountId } from '../../../shared/conversations/people'
+import type { ChatService } from '../../people/chat/chat-service'
+import { DelegationItemBridge } from './delegation-item-bridge'
+import type {
+  SharedGroupBotItemsPort,
+  SharedGroupItemConversationKind
+} from './shared-group-bot-item-projector'
+import type { SharedConversationContextSnapshot } from './shared-group-bot-runner-types'
+import type { PermittedPeerBotSummary } from './shared-group-bot-turn-prompt'
+
+export function createDesktopBotSessionBindings(
+  chat: ChatService,
+  isCurrent: () => boolean = () => true
+): {
+  getSessionBinding: (conversationId: ConversationId, botId: BotId) => Promise<string | null>
+  setSessionBinding: (
+    conversationId: ConversationId,
+    botId: BotId,
+    sessionId: string
+  ) => Promise<void>
+  ensureMemberSessionId: (conversationId: ConversationId, botId: BotId) => Promise<string>
+} {
+  const fallback = new Map<string, string>()
+  const getSessionBinding = async (
+    conversationId: ConversationId,
+    botId: BotId
+  ): Promise<string | null> => {
+    if (!isCurrent()) {
+      return null
+    }
+    const stored = await chat.agentRuns
+      .getBotSessionBinding(conversationId, botId)
+      .catch(() => null)
+    return isCurrent() ? (stored ?? fallback.get(`${conversationId}:${botId}`) ?? null) : null
+  }
+  const setSessionBinding = async (
+    conversationId: ConversationId,
+    botId: BotId,
+    sessionId: string
+  ): Promise<void> => {
+    if (!isCurrent()) {
+      throw new Error('The People account changed before binding the Bot session')
+    }
+    fallback.set(`${conversationId}:${botId}`, sessionId)
+    await chat.agentRuns
+      .setBotSessionBinding(conversationId, botId, sessionId)
+      .catch(() => undefined)
+  }
+  const ensureMemberSessionId = async (
+    conversationId: ConversationId,
+    botId: BotId
+  ): Promise<string> => {
+    const existing = await getSessionBinding(conversationId, botId)
+    if (existing) {
+      return existing
+    }
+    const created = `bot-group-member-${randomUUID()}`
+    await setSessionBinding(conversationId, botId, created)
+    return created
+  }
+  return { getSessionBinding, setSessionBinding, ensureMemberSessionId }
+}
+
+export function createDesktopDelegationItemBridge(args: {
+  chat: ChatService
+  botItems: SharedGroupBotItemsPort
+  listBots: () => readonly Bot[]
+  ensureMemberSessionId: (conversationId: ConversationId, botId: BotId) => Promise<string>
+  resolveAccountName?: (accountId: AccountId) => string | null
+}): DelegationItemBridge {
+  return new DelegationItemBridge({
+    items: args.botItems,
+    findItemByDelegationId: (delegationId, ownerBotId, scope) =>
+      args.botItems.findByLink?.('delegation', delegationId, ownerBotId, scope) ?? null,
+    isLocalBot: (botId) =>
+      args.listBots().some((bot) => bot.id === botId && (!bot.hostId || bot.hostId === 'local')),
+    ownerAccountId: () => {
+      const snap = args.chat.snapshot()
+      return snap.status === 'ready' ? snap.accountId : null
+    },
+    resolveConversationInfo: (conversationId) =>
+      resolveDesktopConversationInfo(args.chat, conversationId, args.resolveAccountName),
+    resolveMemberSessionId: args.ensureMemberSessionId,
+    resolveAccountName: args.resolveAccountName,
+    resolveBotName: (conversationId, botId) =>
+      resolveDesktopBotDisplayName(args.chat, conversationId, botId) ??
+      args.listBots().find((bot) => bot.id === botId)?.name ??
+      null
+  })
+}
+
+export function resolveDesktopConversationInfo(
+  chat: ChatService,
+  conversationId: ConversationId,
+  resolveAccountName?: (accountId: AccountId) => string | null
+): { kind: SharedGroupItemConversationKind; title: string } {
+  const snap = chat.snapshot()
+  if (snap.status === 'ready') {
+    const group = snap.groups?.find((g) => g.id === conversationId)
+    if (group) {
+      return { kind: 'group', title: group.title }
+    }
+    const direct = Object.values(snap.conversationsByPeer).find((c) => c?.id === conversationId)
+    if (direct) {
+      const peerName = resolveAccountName?.(direct.peerAccountId)
+      return { kind: 'direct', title: peerName ?? 'Direct message' }
+    }
+  }
+  return { kind: 'direct', title: 'Direct message' }
+}
+
+export function resolveDesktopBotDisplayName(
+  chat: ChatService,
+  conversationId: ConversationId,
+  botId: BotId
+): string | null {
+  const snap = chat.snapshot()
+  if (snap.status !== 'ready') {
+    return null
+  }
+  const group = snap.groups?.find((g) => g.id === conversationId)
+  const fromGroup = group?.botMembers?.find((b) => b.botId === botId)
+  if (fromGroup) {
+    return fromGroup.displayName
+  }
+  const direct = Object.values(snap.conversationsByPeer).find((c) => c?.id === conversationId)
+  const fromDirect = direct?.botMembers?.find((b) => b.botId === botId)
+  return fromDirect?.displayName ?? null
+}
+
+/** Collects active peer Bots in this conversation that the local owner is permitted to delegate to. */
+export function listPermittedPeerBotsInConversation(args: {
+  chat: ChatService
+  conversationId: ConversationId
+  selfBotId?: BotId
+  resolveAccountName?: (accountId: AccountId) => string | null
+}): PermittedPeerBotSummary[] {
+  const snap = args.chat.snapshot()
+  if (snap.status !== 'ready') {
+    return []
+  }
+  const viewerAccountId = snap.accountId
+  const group = snap.groups?.find((g) => g.id === args.conversationId)
+  const direct = !group
+    ? Object.values(snap.conversationsByPeer).find((c) => c?.id === args.conversationId)
+    : undefined
+  const botMembers = group?.botMembers ?? direct?.botMembers ?? []
+  const result: PermittedPeerBotSummary[] = []
+  for (const member of botMembers) {
+    if (member.membershipState !== 'active') {
+      continue
+    }
+    if (args.selfBotId && member.botId === args.selfBotId) {
+      continue
+    }
+    if (member.mentionableBy !== 'members' && member.ownerAccountId !== viewerAccountId) {
+      continue
+    }
+    const ownerDisplayName =
+      member.ownerAccountId === viewerAccountId
+        ? 'You'
+        : (group?.members.find((m) => m.accountId === member.ownerAccountId)?.displayName ??
+          args.resolveAccountName?.(member.ownerAccountId) ??
+          member.ownerAccountId)
+    result.push({
+      botId: member.botId,
+      name: member.displayName,
+      ownerDisplayName
+    })
+  }
+  return result
+}
+
+export async function readDesktopConversationContext(args: {
+  chat: ChatService
+  conversationId: ConversationId
+  triggerMessageId: ServerMessageId | null
+  selfBotId?: BotId
+  resolveAccountName?: (accountId: AccountId) => string | null
+}): Promise<SharedConversationContextSnapshot> {
+  const { chat, conversationId, triggerMessageId, selfBotId, resolveAccountName } = args
+  const snap = chat.snapshot()
+  const group =
+    snap.status === 'ready' ? snap.groups?.find((g) => g.id === conversationId) : undefined
+  const direct =
+    !group && snap.status === 'ready'
+      ? Object.values(snap.conversationsByPeer).find((c) => c?.id === conversationId)
+      : undefined
+  const historyRes = group
+    ? await chat.groups.groupHistory(conversationId, { limit: 20 })
+    : await chat.history(conversationId, { limit: 20 })
+  const messages = historyRes.ok ? historyRes.value.messages : []
+  const trigger = triggerMessageId
+    ? messages.find((m) => m.serverId === triggerMessageId)
+    : messages.at(-1)
+  const triggerThread = extractMessageThread(trigger?.metadata)
+  if (triggerThread && triggerMessageId) {
+    chat.agentRuns.setLocalActiveRunThreadForTrigger?.(
+      conversationId,
+      triggerMessageId,
+      triggerThread.id
+    )
+  }
+  const anchorId = triggerThread?.anchorMessageId ?? null
+  const scopedMessages = triggerThread
+    ? messages.filter(
+        (m) =>
+          extractMessageThreadId(m.metadata) === triggerThread.id ||
+          (anchorId !== null && (m.clientId === anchorId || m.serverId === anchorId))
+      )
+    : messages.filter((m) => extractMessageThreadId(m.metadata) === null)
+  const peerBots = listPermittedPeerBotsInConversation({
+    chat,
+    conversationId,
+    selfBotId,
+    resolveAccountName
+  })
+  return {
+    conversationId,
+    kind: group ? 'group' : 'direct',
+    title: group ? group.title : 'Direct message',
+    scopeId: group ? group.id : (direct?.peerAccountId ?? conversationId),
+    triggerText: trigger?.body ?? '',
+    triggerThread,
+    recentMessages: scopedMessages.slice(-12).map((m) => ({
+      sequence: m.serverSeq,
+      senderId: m.senderId,
+      senderName: m.senderKind === 'bot' ? (m.senderBotId ?? 'Bot') : m.senderId,
+      senderKind: m.senderKind === 'bot' ? 'bot' : m.senderKind === 'system' ? 'system' : 'person',
+      body: m.body,
+      createdAt: m.createdAt
+    })),
+    ...(peerBots.length > 0 ? { peerBots } : {})
+  }
+}

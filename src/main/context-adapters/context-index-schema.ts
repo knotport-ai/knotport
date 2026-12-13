@@ -1,0 +1,290 @@
+import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import {
+  BOT_CONNECTOR_PERMISSION_MODES,
+  type BotConnectorPermissionRecord,
+  type ContextAuditRecord,
+  type ContextItem,
+  type WriteApprovalRequest
+} from '../../shared/context-adapters/types'
+
+export const CONTEXT_INDEX_SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS context_items (
+    id TEXT PRIMARY KEY,
+    connector_id TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    snippet TEXT NOT NULL,
+    body TEXT NOT NULL,
+    authors_json TEXT NOT NULL,
+    participants_json TEXT NOT NULL,
+    timestamp INTEGER NOT NULL,
+    source_url TEXT,
+    thread_id TEXT,
+    metadata_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_context_items_connector_ts
+    ON context_items (connector_id, timestamp DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_context_items_account
+    ON context_items (connector_id, account_id);
+
+  CREATE VIRTUAL TABLE IF NOT EXISTS context_items_fts USING fts5(
+    item_id UNINDEXED,
+    title,
+    snippet,
+    body,
+    authors,
+    participants,
+    tokenize = 'unicode61'
+  );
+
+  CREATE TABLE IF NOT EXISTS context_sync_cursors (
+    connector_id TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    cursor TEXT,
+    last_synced_at INTEGER,
+    last_error TEXT,
+    PRIMARY KEY (connector_id, account_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS bot_connector_permissions (
+    bot_id TEXT NOT NULL,
+    connector_id TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    allowed_repos_json TEXT,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (bot_id, connector_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS context_audit_log (
+    id TEXT PRIMARY KEY,
+    timestamp INTEGER NOT NULL,
+    bot_id TEXT NOT NULL,
+    connector_id TEXT NOT NULL,
+    operation TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    caller_is_owner INTEGER NOT NULL,
+    purpose TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS write_approval_requests (
+    id TEXT PRIMARY KEY,
+    bot_id TEXT NOT NULL,
+    connector_id TEXT NOT NULL,
+    account_id TEXT,
+    action TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    idempotency_key TEXT,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    resolved_at INTEGER,
+    rejection_reason TEXT,
+    execution_result_json TEXT,
+    execution_error TEXT
+  );
+`
+
+const ContextItemKindSchema = lazyZodSchema(() =>
+  z.enum([
+    'email',
+    'calendar_event',
+    'document',
+    'issue',
+    'pull_request',
+    'comment',
+    'message',
+    'chat_message',
+    'memory_entry',
+    'file'
+  ])
+)
+
+export const ContextItemRowSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string(),
+    connector_id: z.string(),
+    account_id: z.string(),
+    kind: ContextItemKindSchema,
+    title: z.string(),
+    snippet: z.string(),
+    body: z.string(),
+    authors_json: z.string(),
+    participants_json: z.string(),
+    timestamp: z.number(),
+    source_url: z.string().nullable(),
+    thread_id: z.string().nullable(),
+    metadata_json: z.string(),
+    updated_at: z.number(),
+    rank: z.number().optional()
+  })
+)
+
+export const SyncCursorRowSchema = lazyZodSchema(() =>
+  z.object({
+    connector_id: z.string(),
+    account_id: z.string(),
+    cursor: z.string().nullable(),
+    last_synced_at: z.number().nullable(),
+    last_error: z.string().nullable()
+  })
+)
+
+export const PermissionModeRowSchema = lazyZodSchema(() =>
+  z.object({
+    mode: z.enum(BOT_CONNECTOR_PERMISSION_MODES),
+    allowed_repos_json: z.string().nullable().optional()
+  })
+)
+
+export const PermissionRowSchema = lazyZodSchema(() =>
+  z.object({
+    bot_id: z.string(),
+    connector_id: z.string(),
+    mode: z.enum(BOT_CONNECTOR_PERMISSION_MODES),
+    allowed_repos_json: z.string().nullable().optional(),
+    updated_at: z.number()
+  })
+)
+
+export const AuditRowSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string(),
+    timestamp: z.number(),
+    bot_id: z.string(),
+    connector_id: z.string(),
+    operation: z.enum(['read', 'write']),
+    decision: z.enum(['allow', 'deny', 'requires_approval']),
+    reason: z.enum([
+      'allowed',
+      'requires_write_approval',
+      'connector_off',
+      'write_forbidden',
+      'non_owner_denied',
+      'repo_not_allowed'
+    ]),
+    caller_is_owner: z.number(),
+    purpose: z.string().nullable()
+  })
+)
+
+export const ApprovalRowSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string(),
+    bot_id: z.string(),
+    connector_id: z.string(),
+    account_id: z.string().nullable(),
+    action: z.string(),
+    payload_json: z.string(),
+    summary: z.string(),
+    idempotency_key: z.string().nullable(),
+    status: z.enum(['pending', 'approved', 'rejected', 'executed', 'failed', 'expired']),
+    created_at: z.number(),
+    expires_at: z.number().nullable().optional(),
+    resolved_at: z.number().nullable(),
+    rejection_reason: z.string().nullable().optional(),
+    execution_result_json: z.string().nullable().optional(),
+    execution_error: z.string().nullable().optional()
+  })
+)
+
+const StringArraySchema = lazyZodSchema(() => z.array(z.string()))
+const RecordSchema = lazyZodSchema(() => z.record(z.string(), z.unknown()))
+
+export function parseJsonStringArray(raw: string): string[] {
+  try {
+    const parsed = StringArraySchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : []
+  } catch {
+    return []
+  }
+}
+
+export function parseJsonRecord(raw: string): Record<string, unknown> {
+  try {
+    const parsed = RecordSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : {}
+  } catch {
+    return {}
+  }
+}
+
+export function mapItemRow(row: z.infer<typeof ContextItemRowSchema>): ContextItem {
+  return {
+    id: row.id,
+    connectorId: row.connector_id,
+    accountId: row.account_id,
+    kind: row.kind,
+    title: row.title,
+    snippet: row.snippet,
+    body: row.body,
+    authors: parseJsonStringArray(row.authors_json),
+    participants: parseJsonStringArray(row.participants_json),
+    timestamp: row.timestamp,
+    sourceUrl: row.source_url ?? undefined,
+    threadId: row.thread_id ?? undefined,
+    metadata: parseJsonRecord(row.metadata_json),
+    updatedAt: row.updated_at
+  }
+}
+
+export function mapPermissionRow(
+  row: z.infer<typeof PermissionRowSchema>
+): BotConnectorPermissionRecord {
+  const allowedRepos =
+    row.allowed_repos_json !== null && row.allowed_repos_json !== undefined
+      ? parseJsonStringArray(row.allowed_repos_json)
+      : undefined
+  return {
+    botId: row.bot_id,
+    connectorId: row.connector_id,
+    mode: row.mode,
+    ...(allowedRepos !== undefined ? { allowedRepos } : {}),
+    updatedAt: row.updated_at
+  }
+}
+
+export function mapAuditRow(row: z.infer<typeof AuditRowSchema>): ContextAuditRecord {
+  return {
+    id: row.id,
+    timestamp: row.timestamp,
+    botId: row.bot_id,
+    connectorId: row.connector_id,
+    operation: row.operation,
+    decision: row.decision,
+    reason: row.reason,
+    callerIsOwner: row.caller_is_owner === 1,
+    purpose: row.purpose ?? undefined
+  }
+}
+
+export function mapApprovalRow(row: z.infer<typeof ApprovalRowSchema>): WriteApprovalRequest {
+  return {
+    id: row.id,
+    botId: row.bot_id,
+    connectorId: row.connector_id,
+    accountId: row.account_id ?? undefined,
+    action: row.action,
+    payload: parseJsonRecord(row.payload_json),
+    summary: row.summary,
+    idempotencyKey: row.idempotency_key ?? undefined,
+    status: row.status,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at ?? undefined,
+    resolvedAt: row.resolved_at ?? undefined,
+    rejectionReason: row.rejection_reason ?? undefined,
+    executionResult:
+      row.execution_result_json !== null && row.execution_result_json !== undefined
+        ? parseJsonRecord(row.execution_result_json)
+        : undefined,
+    executionError: row.execution_error ?? undefined
+  }
+}
+
+export { buildFtsMatchQuery, buildSearchFilters } from './context-index-query-builders'

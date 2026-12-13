@@ -1,0 +1,184 @@
+// Pure recorder helpers for mime negotiation, microphone error copy, level metering, and attachment creation.
+import {
+  MAX_CHAT_VOICE_DATA_URL_BYTES,
+  type ChatVoiceAttachment
+} from '../../../../shared/conversations/chat-attachments'
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { blobToDataUrl } from './voice-audio-utils'
+import {
+  extractVoiceWaveformFromAudioBlob,
+  isVoiceWaveformFlatOrSparse
+} from './voice-waveform-utils'
+
+export const VOICE_SAMPLE_INTERVAL_MS = 80
+export const VOICE_LIVE_WAVEFORM_BARS = 32
+export const VOICE_BITS_PER_SECOND = 24_000
+
+export function pickVoiceRecorderMimeType(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined
+  }
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+  return candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate))
+}
+
+export function formatVoiceMicrophoneError(error: unknown): string {
+  const name = error instanceof Error ? error.name : ''
+  const message = error instanceof Error ? error.message : ''
+  if (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    /permission|denied|not allowed/i.test(message)
+  ) {
+    return 'Microphone access required. Allow Knotport to use your microphone in System Settings.'
+  }
+  if (name === 'NotFoundError' || /no.*microphone|device not found/i.test(message)) {
+    return 'No microphone was found on this device.'
+  }
+  return message || 'Could not start microphone recording.'
+}
+
+export function createVoiceAnalyserMeter(stream: MediaStream): {
+  context: AudioContext
+  sampleLevel: () => number
+} | null {
+  try {
+    const AudioCtx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) {
+      return null
+    }
+    const context = new AudioCtx()
+    if (context.state === 'suspended') {
+      void context.resume().catch(() => undefined)
+    }
+    const source = context.createMediaStreamSource(stream)
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 256
+    analyser.smoothingTimeConstant = 0.65
+    source.connect(analyser)
+    const buf = new Uint8Array(new ArrayBuffer(analyser.fftSize))
+    return {
+      context,
+      sampleLevel: () => {
+        analyser.getByteTimeDomainData(buf)
+        let sumSquares = 0
+        for (let i = 0; i < buf.length; i += 1) {
+          const centered = (buf[i]! - 128) / 128
+          sumSquares += centered * centered
+        }
+        return Math.max(0.12, Math.min(1, Math.sqrt(sumSquares / buf.length) * 3.4))
+      }
+    }
+  } catch {
+    return null
+  }
+}
+
+export function stopMediaRecorderForBlob(
+  recorder: MediaRecorder,
+  chunks: readonly Blob[]
+): Promise<Blob> {
+  const mimeType = recorder.mimeType || 'audio/webm'
+  return new Promise<Blob>((resolve) => {
+    if (recorder.state === 'inactive') {
+      resolve(new Blob([...chunks], { type: mimeType }))
+      return
+    }
+    const onStop = (): void => {
+      recorder.removeEventListener('stop', onStop)
+      resolve(new Blob([...chunks], { type: recorder.mimeType || mimeType }))
+    }
+    recorder.addEventListener('stop', onStop, { once: true })
+    try {
+      recorder.stop()
+    } catch {
+      recorder.removeEventListener('stop', onStop)
+      resolve(new Blob([...chunks], { type: mimeType }))
+    }
+  })
+}
+
+export function startVoiceWaveformSampler(options: {
+  maxDurationMs: number
+  isActive: () => boolean
+  onSample: () => void
+  onMaxDuration: () => void
+}): () => void {
+  let rafId: number | null = null
+  let maxTimerId: number | null = window.setTimeout(() => {
+    maxTimerId = null
+    if (options.isActive()) {
+      options.onMaxDuration()
+    }
+  }, options.maxDurationMs)
+  let lastSampledAt = performance.now()
+  const tick = (now: number): void => {
+    if (!options.isActive()) {
+      rafId = null
+      return
+    }
+    if (now - lastSampledAt >= VOICE_SAMPLE_INTERVAL_MS) {
+      lastSampledAt = now
+      options.onSample()
+      if (!options.isActive()) {
+        rafId = null
+        return
+      }
+    }
+    rafId = window.requestAnimationFrame(tick)
+  }
+  rafId = window.requestAnimationFrame(tick)
+  return () => {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId)
+      rafId = null
+    }
+    if (maxTimerId !== null) {
+      window.clearTimeout(maxTimerId)
+      maxTimerId = null
+    }
+  }
+}
+
+export async function buildVoiceAttachmentFromBlob(params: {
+  blob: Blob
+  durationMs: number
+  waveform: number[]
+}): Promise<{ ok: true; attachment: ChatVoiceAttachment } | { ok: false; error: string }> {
+  try {
+    const dataUrl = await blobToDataUrl(params.blob)
+    if (dataUrl.length > MAX_CHAT_VOICE_DATA_URL_BYTES) {
+      return {
+        ok: false,
+        error: 'Voice message exceeded the maximum size limit. Try a shorter recording.'
+      }
+    }
+    const mimeType = params.blob.type?.startsWith('audio/') ? params.blob.type : 'audio/webm'
+    let waveform = params.waveform
+    if (isVoiceWaveformFlatOrSparse(waveform)) {
+      const decodedWaveform = await extractVoiceWaveformFromAudioBlob(
+        params.blob,
+        VOICE_LIVE_WAVEFORM_BARS
+      )
+      if (decodedWaveform && decodedWaveform.length > 0) {
+        waveform = decodedWaveform
+      }
+    }
+    return {
+      ok: true,
+      attachment: {
+        id: `voice_${createNonSecureContextUuid()}`,
+        kind: 'voice',
+        mimeType,
+        dataUrl,
+        durationMs: params.durationMs,
+        waveform,
+        transcript: null
+      }
+    }
+  } catch {
+    return { ok: false, error: 'Could not prepare the voice recording.' }
+  }
+}

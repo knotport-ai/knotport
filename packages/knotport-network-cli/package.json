@@ -1,0 +1,43 @@
+{
+  "name": "@knotport/network-cli",
+  "version": "0.1.0",
+  "description": "Headless CLI, stdio MCP server, and Agent Skill for the Knotport Network.",
+  "keywords": [
+    "agent-skill",
+    "cli",
+    "knotport",
+    "knotport-network",
+    "mcp",
+    "ucp"
+  ],
+  "license": "Apache-2.0",
+  "bin": {
+    "knotport-network": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "skill",
+    "README.md"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/bin.js', 0o755))\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,18 @@
+[package]
+name = "knotport-sidecar"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "knotport-sidecar"
+path = "src/main.rs"
+
+[dependencies]
+knotport-fs-watch = { path = "../knotport-fs-watch" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

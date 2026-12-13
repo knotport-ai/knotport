@@ -1,0 +1,43 @@
+import type { GitHubRepositoryIdentity as OwnerRepo } from '../../../../shared/github/repositories/repository-identity'
+import type { GhExecOptions } from './../github-exec-scope'
+import { detectRepositoryMergeMetadata } from './repository-merge-metadata'
+import type { MainWorkItem } from './../map/work-item-field-coercion'
+export async function hydrateWorkItemRepositoryMergeMetadata(
+  items: MainWorkItem[],
+  ownerRepo: OwnerRepo | null,
+  ghOptions: GhExecOptions,
+  executionScope?: string
+): Promise<MainWorkItem[]> {
+  const needsMergeMetadata = items.some(
+    (item) =>
+      item.type === 'pr' &&
+      item.mergeMethodSettings === undefined &&
+      item.autoMergeAllowed === undefined
+  )
+  if (!ownerRepo || !needsMergeMetadata) {
+    return items
+  }
+  // Repository-scoped settings share one probe instead of per-PR GraphQL fan-out.
+  const mergeMetadata = await detectRepositoryMergeMetadata(
+    ownerRepo,
+    undefined,
+    ghOptions,
+    executionScope
+  )
+  if (!mergeMetadata.mergeMethodSettings && mergeMetadata.autoMergeAllowed === null) {
+    return items
+  }
+  return items.map((item) =>
+    item.type === 'pr'
+      ? {
+          ...item,
+          ...(mergeMetadata.autoMergeAllowed !== null
+            ? { autoMergeAllowed: mergeMetadata.autoMergeAllowed }
+            : {}),
+          ...(mergeMetadata.mergeMethodSettings
+            ? { mergeMethodSettings: mergeMetadata.mergeMethodSettings }
+            : {})
+        }
+      : item
+  )
+}

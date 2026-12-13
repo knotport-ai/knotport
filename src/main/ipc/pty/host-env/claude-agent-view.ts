@@ -1,0 +1,51 @@
+import { delimiter } from 'node:path'
+import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { getClaudeAgentViewService } from '../../../claude/agent-view/agent-view-service'
+import type { BuildPtyHostEnvOptions } from './types'
+
+/** Drop an inherited Knotport plugin path (named by `markerKey`) so a nested Knotport's panes don't load another Knotport's plugin. */
+export function stripInheritedClaudePluginDir(
+  env: Record<string, string>,
+  markerKey: string
+): void {
+  const previous = env[markerKey] ?? process.env[markerKey]
+  if (previous) {
+    const paths = env.CLAUDE_CODE_PLUGIN_DIRS ?? process.env.CLAUDE_CODE_PLUGIN_DIRS
+    if (paths?.split(delimiter).includes(previous)) {
+      const remaining = paths.split(delimiter).filter((path) => path !== previous)
+      // An empty override is needed only to strip an inherited Knotport path merged later by a daemon.
+      env.CLAUDE_CODE_PLUGIN_DIRS = remaining.join(delimiter)
+    }
+  }
+}
+
+export function applyClaudeAgentViewEnv(
+  env: Record<string, string>,
+  opts: BuildPtyHostEnvOptions
+): void {
+  stripInheritedClaudePluginDir(env, 'KNOTPORT_CLAUDE_AGENT_VIEW_PLUGIN_DIR')
+  delete env.KNOTPORT_CLAUDE_AGENT_VIEW_PLUGIN_DIR
+  delete env.KNOTPORT_CLAUDE_CONFIG_DIR
+  if (
+    !opts.agentStatusHooksEnabled ||
+    opts.claudeSubagentNavigationEnabled === false ||
+    !isTuiAgentEnabled('claude', opts.disabledTuiAgents) ||
+    opts.isWsl
+  ) {
+    return
+  }
+  const cached = getClaudeAgentViewService(opts.userDataPath).read(env.CLAUDE_CONFIG_DIR)
+  if (!cached) {
+    return
+  }
+  const paths =
+    (env.CLAUDE_CODE_PLUGIN_DIRS ?? process.env.CLAUDE_CODE_PLUGIN_DIRS)
+      ?.split(delimiter)
+      .filter(Boolean) ?? []
+  if (!paths.includes(cached.pluginDir)) {
+    paths.push(cached.pluginDir)
+  }
+  env.CLAUDE_CODE_PLUGIN_DIRS = paths.join(delimiter)
+  env.KNOTPORT_CLAUDE_AGENT_VIEW_PLUGIN_DIR = cached.pluginDir
+  env.KNOTPORT_CLAUDE_CONFIG_DIR = cached.configDir
+}

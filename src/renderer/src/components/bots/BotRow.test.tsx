@@ -1,0 +1,299 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { installSharedBotHostCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import type { Bot } from '../../../../shared/bot-types'
+import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
+import { BotRow } from './BotRow'
+
+vi.mock('./team-share/BotTeamShareDialogHost', () => ({
+  BotTeamShareDialogHost: ({ bot }: { bot: Bot }) => <div role="dialog">{bot.id}</div>
+}))
+
+const bot: Bot = {
+  id: 'ada',
+  name: 'Ada',
+  hostId: 'local',
+  folder: 'ada',
+  folderWorkspaceId: 'fw-ada',
+  agent: 'claude',
+  avatar: null,
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  chatSessionId: 'chat-ada',
+  createdAt: 1,
+  updatedAt: 1
+}
+
+let uninstall = (): void => {}
+
+afterEach(() => {
+  cleanup()
+  uninstall()
+  Reflect.deleteProperty(window, 'api')
+})
+
+describe('BotRow context menu', () => {
+  it('Share… opens the Share dialog for that row', async () => {
+    const pending = (): Promise<never> => new Promise(() => {})
+    Reflect.set(window, 'api', {
+      sharedBotHosts: {
+        list: async () => ({ hosts: [], sharing: true }),
+        onChanged: () => () => {}
+      },
+      runtime: { call: pending }
+    })
+    await act(async () => {
+      uninstall = installSharedBotHostCatalog()
+    })
+    const { container } = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={bot}
+            home={makeFolderWorkspace({ id: 'fw-ada', folderPath: '/bots/ada' })}
+            isActive={false}
+            onOpen={() => {}}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    const row = container.querySelector('[data-worktree-card-surface]')
+    expect(row).not.toBeNull()
+    expect(container.querySelector('[data-sidebar-new-chat]')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.contextMenu(screen.getByText('Ada'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Share…' }))
+    expect(screen.getByRole('dialog').textContent).toBe('ada')
+  })
+
+  it('renders the expandable fold toggle without a row + button and leads the context menu with New chat', async () => {
+    const calls: { method: string; params: unknown }[] = []
+    Reflect.set(window, 'api', {
+      runtime: {
+        call: (args: { method: string; params?: unknown }) => {
+          calls.push({ method: args.method, params: args.params })
+          if (args.method === 'bots.session.start') {
+            return Promise.resolve({ ok: true, result: { sessionId: 'chat-new' } })
+          }
+          return new Promise(() => {})
+        }
+      }
+    })
+    const onOpen = vi.fn()
+    const onToggle = vi.fn()
+    const { container } = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={bot}
+            home={makeFolderWorkspace({ id: 'fw-ada', folderPath: '/bots/ada' })}
+            isActive={false}
+            onOpen={onOpen}
+            fold={{
+              folded: true,
+              total: 2,
+              counts: { permission: 0, working: 1, failed: 0 },
+              onToggle
+            }}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    expect(container.querySelector('[data-sidebar-new-chat]')).toBeNull()
+    const unfold = screen.getByRole('button', { name: 'Unfold Ada' })
+    fireEvent.click(unfold)
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+
+    fireEvent.contextMenu(screen.getByText('Ada'))
+    const items = screen.getAllByRole('menuitem')
+    expect(items[0]?.textContent).toContain('New chat')
+    expect(items[1]?.textContent).toContain('New Home Chat')
+    expect(items[2]?.textContent).toContain('Rename')
+    fireEvent.click(items[0]!)
+    await vi.waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'bots.session.start',
+        params: { agent: 'claude', botId: 'ada' }
+      })
+    )
+  })
+
+  it('renders a Chief of Staff role badge for Tomorrow and not for regular bots', () => {
+    const tomorrowBot: Bot = {
+      ...bot,
+      id: 'tomorrow',
+      name: 'Tomorrow',
+      folder: 'tomorrow',
+      folderWorkspaceId: 'fw-tomorrow',
+      chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
+    }
+    const regular = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={bot}
+            home={makeFolderWorkspace({ id: 'fw-ada', folderPath: '/bots/ada' })}
+            isActive={false}
+            onOpen={() => {}}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    expect(regular.container.querySelector('[data-slot="bot-chief-of-staff-badge"]')).toBeNull()
+    cleanup()
+
+    const cos = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={tomorrowBot}
+            home={makeFolderWorkspace({ id: 'fw-tomorrow', folderPath: '/bots/tomorrow' })}
+            isActive={false}
+            onOpen={() => {}}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    const badge = cos.container.querySelector('[data-slot="bot-chief-of-staff-badge"]')
+    expect(badge).not.toBeNull()
+    expect(badge?.textContent).toBe('Chief of Staff')
+  })
+
+  it('shows Chief of Staff without stacking the redundant Cloud badge for cloud-backed Chief of Staff bots', () => {
+    const cloudTomorrowBot: Bot = {
+      ...bot,
+      id: 'tomorrow-cloud',
+      name: 'Tomorrow',
+      agent: 'openai-dots',
+      folder: 'tomorrow',
+      folderWorkspaceId: 'fw-tomorrow',
+      chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
+    }
+    const { container } = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={cloudTomorrowBot}
+            home={makeFolderWorkspace({ id: 'fw-tomorrow', folderPath: '/bots/tomorrow' })}
+            isActive={false}
+            onOpen={() => {}}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    const cosBadge = container.querySelector('[data-slot="bot-chief-of-staff-badge"]')
+    expect(cosBadge).not.toBeNull()
+    expect(cosBadge?.textContent).toBe('Chief of Staff')
+    expect(container.querySelector('[data-slot="bot-cloud-badge"]')).toBeNull()
+  })
+
+  it('offers fold chevron and New chat context menu for Tomorrow including legacy singleSession records', async () => {
+    const calls: { method: string; params: unknown }[] = []
+    Reflect.set(window, 'api', {
+      runtime: {
+        call: (args: { method: string; params?: unknown }) => {
+          calls.push({ method: args.method, params: args.params })
+          if (args.method === 'bots.session.start') {
+            return Promise.resolve({ ok: true, result: { sessionId: 'tomorrow-topic-1' } })
+          }
+          return new Promise(() => {})
+        }
+      }
+    })
+    const legacyTomorrow: Bot = {
+      ...bot,
+      id: 'tomorrow',
+      name: 'Tomorrow',
+      folder: 'tomorrow',
+      folderWorkspaceId: 'fw-tomorrow',
+      chiefOfStaff: { ...DEFAULT_CHIEF_OF_STAFF_CONFIG, singleSession: true }
+    }
+    const onToggle = vi.fn()
+    render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={legacyTomorrow}
+            home={makeFolderWorkspace({ id: 'fw-tomorrow', folderPath: '/bots/tomorrow' })}
+            isActive={false}
+            onOpen={() => {}}
+            fold={{
+              folded: true,
+              total: 1,
+              counts: { permission: 0, working: 0, failed: 0 },
+              onToggle
+            }}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Unfold Tomorrow' }))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+
+    fireEvent.contextMenu(screen.getByText('Tomorrow'))
+    const items = screen.getAllByRole('menuitem')
+    expect(items[0]?.textContent).toContain('New chat')
+    fireEvent.click(items[0]!)
+    await vi.waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'bots.session.start',
+        params: { agent: 'claude', botId: 'tomorrow' }
+      })
+    )
+  })
+
+  it('keeps the agent name bold when expanded with an active child while leaving the parent row surface inactive', () => {
+    const home = makeFolderWorkspace({ id: 'fw-ada', folderPath: '/bots/ada', isUnread: false })
+    const { container, rerender } = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow bot={bot} home={home} isActive hasActiveChild onOpen={() => {}} />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+
+    const parentRow = container.querySelector<HTMLElement>('[data-worktree-card-surface]')!
+    const title = container.querySelector<HTMLElement>('[data-worktree-title-inline-rename]')!
+    expect(parentRow.getAttribute('data-sidebar-active-row')).toBeNull()
+    expect(parentRow.getAttribute('aria-current')).toBeNull()
+    expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()
+    expect(title.className).toContain('font-semibold')
+    expect(title.className).toContain('text-sidebar-foreground')
+    expect(title.className).not.toContain('font-normal')
+    expect(title.className).not.toContain('text-foreground/80')
+
+    // Also holds when a worker workspace child is active and the bot home itself is not active.
+    rerender(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow bot={bot} home={home} isActive={false} hasActiveChild onOpen={() => {}} />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    expect(parentRow.getAttribute('data-sidebar-active-row')).toBeNull()
+    expect(title.className).toContain('font-semibold')
+    expect(title.className).toContain('text-sidebar-foreground')
+    expect(title.className).not.toContain('text-foreground/80')
+
+    // Inactive read row drops back to dimmed normal weight.
+    rerender(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow bot={bot} home={home} isActive={false} hasActiveChild={false} onOpen={() => {}} />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    expect(title.className).toContain('font-normal')
+    expect(title.className).toContain('text-foreground/80')
+    expect(title.className).not.toContain('font-semibold')
+  })
+})

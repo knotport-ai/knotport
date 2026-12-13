@@ -1,0 +1,225 @@
+import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
+import { BotAvatarTile } from '../../../bots/BotAvatar'
+import type { ChiefOfStaffAvatarState } from '../../../bots/chief-of-staff-avatar'
+import { TomorrowAvatar } from '../../../bots/TomorrowAvatar'
+import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { translate } from '@/i18n/i18n'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import {
+  describeNativeChatTurnStatus,
+  NATIVE_CHAT_TURN_STATUS_COPY
+} from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
+
+// Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
+function turnStatusLabel(
+  key: ReturnType<typeof describeNativeChatTurnStatus>['key'],
+  duration: string,
+  t: Translate = translate
+): string {
+  switch (key) {
+    case 'workedFor':
+      return t('components.native-chat.status.workedFor', NATIVE_CHAT_TURN_STATUS_COPY.workedFor, {
+        value0: duration
+      })
+    case 'interruptedAfter':
+      return t(
+        'components.native-chat.status.interruptedAfter',
+        NATIVE_CHAT_TURN_STATUS_COPY.interruptedAfter,
+        { value0: duration }
+      )
+    case 'failedAfter':
+      return t(
+        'components.native-chat.status.failedAfter',
+        NATIVE_CHAT_TURN_STATUS_COPY.failedAfter,
+        { value0: duration }
+      )
+    case 'workingFor':
+      return t(
+        'components.native-chat.status.workingFor',
+        NATIVE_CHAT_TURN_STATUS_COPY.workingFor,
+        { value0: duration }
+      )
+  }
+}
+
+function normalizeStatusStep(value: string): string {
+  return value
+    .trim()
+    .replace(/[.…\u2026]+$/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+function resolveDisplayStepLabel(
+  stepLabel: string | null | undefined,
+  localizedWorking: string
+): string | null {
+  const trimmed = stepLabel?.trim()
+  if (!trimmed) {
+    return null
+  }
+  const normalized = normalizeStatusStep(trimmed)
+  if (!normalized || normalized === 'working') {
+    return null
+  }
+  const normalizedLocalized = normalizeStatusStep(localizedWorking)
+  if (normalizedLocalized && normalized === normalizedLocalized) {
+    return null
+  }
+  return trimmed
+}
+
+/** Run the clock beneath the prompt; after settlement its duration toggles turn details. */
+export function NativeChatWorkingStatus({
+  bot,
+  pendingLabel,
+  stepLabel,
+  startedAt,
+  workedSeconds,
+  verdict,
+  expanded = false,
+  onToggleExpanded,
+  actions,
+  joinsBelow = false,
+  compact = false
+}: {
+  bot?: BotChatIdentity | null
+  pendingLabel?: string
+  /** Sanitized live step label from `agent_run.progress`, shown as `Working for Ns · <stepLabel>`. */
+  stepLabel?: string | null
+  startedAt: number | null
+  workedSeconds?: number | null
+  verdict?: AgentTurnOutcome
+  expanded?: boolean
+  onToggleExpanded?: () => void
+  /** Controls at the line's end. */
+  actions?: ReactNode
+  /** A work or compaction row sits right below, so the line draws it the small gap under it
+   *  (`-mb-2`; the slot estimate agrees). */
+  joinsBelow?: boolean
+  /** Compact 12px density for Group chat & 1:1 People DM working rows. */
+  compact?: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const elapsedSeconds = useNativeChatElapsedSeconds(
+    startedAt,
+    workedSeconds == null && !pendingLabel
+  )
+
+  const { key, duration } = describeNativeChatTurnStatus({
+    workedSeconds,
+    elapsedSeconds,
+    verdict
+  })
+  const label = pendingLabel ?? turnStatusLabel(key, duration, t)
+  const detailsLabel = t(
+    'components.native-chat.status.toggleDetails',
+    NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails
+  )
+  const active = workedSeconds == null && !pendingLabel
+  const dawnPuffState: ChiefOfStaffAvatarState =
+    bot?.reactiveState ??
+    (active
+      ? 'working'
+      : verdict === 'interruption' || verdict === 'failure'
+        ? 'needs-you'
+        : 'idle')
+  const identity = bot ? (
+    <span role="img" aria-label={bot.name} className="mr-1 shrink-0">
+      {bot.dawnPuff ? (
+        <TomorrowAvatar state={dawnPuffState} className="size-4.5 text-2xs" />
+      ) : (
+        <BotAvatarTile src={bot.src} fallback={bot.fallback} className="size-4.5 text-2xs" />
+      )}
+    </span>
+  ) : null
+  // `tabular-nums`: the live clock reflows its own label every second otherwise.
+  const className = cn(
+    'flex items-center gap-1 text-xs leading-[1.42] text-chat-foreground-faint tabular-nums',
+    compact ? 'min-h-5' : 'min-h-6',
+    !actions && joinsBelow && '-mb-2'
+  )
+  const caret =
+    workedSeconds != null && onToggleExpanded ? (
+      <ChevronRight
+        className={cn(
+          'size-3.5 transition-transform motion-reduce:transition-none',
+          expanded && 'rotate-90'
+        )}
+        aria-hidden="true"
+      />
+    ) : null
+  const localizedWorking = t(
+    'components.native-chat.status.working',
+    NATIVE_CHAT_TURN_STATUS_COPY.working
+  )
+  const trimmedStep = active ? resolveDisplayStepLabel(stepLabel, localizedWorking) : null
+  const content = (
+    <>
+      {identity}
+      {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
+      <span>{label}</span>
+      {trimmedStep ? (
+        <>
+          <span aria-hidden className="text-chat-foreground-faint">
+            ·
+          </span>
+          <span data-native-chat-step-label="" className="truncate">
+            {trimmedStep}
+          </span>
+        </>
+      ) : null}
+      {caret}
+    </>
+  )
+  // Built inline, not in a nested function, so the React Compiler memoizes this component.
+  const line =
+    workedSeconds != null && onToggleExpanded ? (
+      <button
+        type="button"
+        data-native-chat-turn-status="settled"
+        className={cn(
+          className,
+          'w-full text-left hover:text-chat-foreground-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+        )}
+        aria-label={bot ? `${bot.name}, ${label}, ${detailsLabel}` : detailsLabel}
+        aria-expanded={expanded}
+        onClick={onToggleExpanded}
+      >
+        {content}
+      </button>
+    ) : (
+      <div
+        className={className}
+        data-native-chat-turn-status={active ? 'active' : 'settled'}
+        // Once settled, screen readers read the visible "Worked for…" text instead.
+        aria-label={
+          active
+            ? [
+                bot?.name,
+                t(
+                  'components.native-chat.status.responding',
+                  NATIVE_CHAT_TURN_STATUS_COPY.responding
+                )
+              ]
+                .filter(Boolean)
+                .join(', ')
+            : undefined
+        }
+      >
+        {content}
+      </div>
+    )
+  return actions ? (
+    <div className={cn('flex min-h-6 items-center gap-2', joinsBelow && '-mb-2')}>
+      <div className="min-w-0 flex-1">{line}</div>
+      {actions}
+    </div>
+  ) : (
+    line
+  )
+}

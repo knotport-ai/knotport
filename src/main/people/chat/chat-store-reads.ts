@@ -1,0 +1,276 @@
+// Read-side SQLite queries for projecting `DirectConversationView`, `GroupConversationView`, and history pages.
+import type { AccountId } from '../../../shared/conversations/people'
+import type {
+  ChatHistoryPage,
+  ConversationId,
+  DirectConversationView,
+  GroupConversationView,
+  GroupHistoryPage
+} from '../../../shared/conversations/chat-view'
+import { interleaveUnsentBySendTime } from '../../../shared/conversations/message-send-order'
+import type SyncDatabase from '../../sqlite/sync-database'
+import { countNeedsYouDelegationsInDb } from './chat-store-delegation-ops'
+import { listConversationBotMembersInDb, listConversationMembersInDb } from './chat-store-group-ops'
+import { DEFAULT_HISTORY_PAGE_LIMIT } from './chat-store-ops'
+import {
+  parseConversationRow,
+  parseMessageRow,
+  projectConversationView,
+  projectGroupConversationView,
+  projectMessageView,
+  type StoredConversationRow,
+  type StoredMessageRow
+} from './chat-store-schema'
+import {
+  CONVERSATION_COLUMNS,
+  getStoredConversationInDb,
+  MESSAGE_COLUMNS
+} from './chat-store-upsert'
+
+export { DEFAULT_HISTORY_PAGE_LIMIT }
+export {
+  advanceLocalReadSequenceInDb,
+  applyHistoryPageInDb,
+  listPendingCursorAcksInDb
+} from './chat-store-history-ops'
+
+function readUnreadAndLastMessageInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conv: StoredConversationRow
+): { unreadCount: number; lastRow: StoredMessageRow | null } {
+  const unreadRow = db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM message
+       WHERE conv_id = ? AND server_seq IS NOT NULL AND server_seq > ?
+         AND (sender != ? OR sender_kind != 'person')
+         AND kind NOT IN ('event', 'bot_invite_request')
+         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
+         AND lower(trim(body)) != 'asked to bring a bot'`
+    )
+    .get(conv.id, conv.readSeq, accountId)
+  const unreadCount = Number(unreadRow?.count ?? 0)
+
+  const newestServer = db
+    .prepare(
+      `SELECT ${MESSAGE_COLUMNS} FROM message
+       WHERE conv_id = ? AND server_seq IS NOT NULL
+         AND kind != 'bot_invite_request'
+         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
+         AND lower(trim(body)) != 'asked to bring a bot'
+       ORDER BY server_seq DESC LIMIT 1`
+    )
+    .get(conv.id)
+  const newestLocal = db
+    .prepare(
+      `SELECT ${MESSAGE_COLUMNS} FROM message
+       WHERE conv_id = ? AND server_seq IS NULL
+         AND kind != 'bot_invite_request'
+         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
+         AND lower(trim(body)) != 'asked to bring a bot'
+       ORDER BY local_order DESC LIMIT 1`
+    )
+    .get(conv.id)
+  const sMsg = newestServer ? parseMessageRow(newestServer) : null
+  const lMsg = newestLocal ? parseMessageRow(newestLocal) : null
+  const lastRow = lMsg && (!sMsg || lMsg.createdAt >= sMsg.createdAt) ? lMsg : (sMsg ?? lMsg)
+  return { unreadCount, lastRow }
+}
+
+export function buildConversationViewInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conv: StoredConversationRow
+): DirectConversationView {
+  const { unreadCount, lastRow } = readUnreadAndLastMessageInDb(db, accountId, conv)
+  const botMembers = listConversationBotMembersInDb(db, conv.id)
+  return projectConversationView(conv, unreadCount, lastRow, accountId, botMembers)
+}
+
+export function buildGroupConversationViewInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conv: StoredConversationRow
+): GroupConversationView {
+  const { unreadCount, lastRow } = readUnreadAndLastMessageInDb(db, accountId, conv)
+  const members = listConversationMembersInDb(db, conv.id)
+  const botMembers = listConversationBotMembersInDb(db, conv.id)
+  const needsYouCount = countNeedsYouDelegationsInDb(db, accountId, conv.id)
+  return projectGroupConversationView(
+    conv,
+    unreadCount,
+    lastRow,
+    accountId,
+    members,
+    botMembers,
+    needsYouCount
+  )
+}
+
+export function listConversationsByPeerInDb(
+  db: SyncDatabase,
+  accountId: AccountId
+): Partial<Record<AccountId, DirectConversationView>> {
+  const rows = db
+    .prepare(
+      `SELECT ${CONVERSATION_COLUMNS} FROM conversation
+       WHERE kind = 'direct' AND peer_account_id IS NOT NULL
+       ORDER BY updated_at DESC`
+    )
+    .all()
+  const result: Partial<Record<AccountId, DirectConversationView>> = {}
+  for (const raw of rows) {
+    const conv = parseConversationRow(raw)
+    if (conv.peerAccountId) {
+      result[conv.peerAccountId] = buildConversationViewInDb(db, accountId, conv)
+    }
+  }
+  return result
+}
+
+export function listGroupConversationsInDb(
+  db: SyncDatabase,
+  accountId: AccountId
+): GroupConversationView[] {
+  const rows = db
+    .prepare(
+      `SELECT ${CONVERSATION_COLUMNS} FROM conversation
+       WHERE kind = 'group'
+       ORDER BY COALESCE(sidebar_order, 2147483647) ASC, updated_at DESC`
+    )
+    .all()
+  return rows.map((raw) => buildGroupConversationViewInDb(db, accountId, parseConversationRow(raw)))
+}
+
+export function hasUndeliveredOutgoingInDb(db: SyncDatabase, accountId: AccountId): boolean {
+  const row = db
+    .prepare(
+      `SELECT 1 AS found
+       FROM message m
+       JOIN conversation c ON c.id = m.conv_id
+       WHERE m.sender = ?
+         AND m.sender_kind = 'person'
+         AND m.server_seq IS NOT NULL
+         AND m.server_seq > MAX(c.peer_delivered_seq, c.peer_read_seq, c.read_outbox_seq)
+       LIMIT 1`
+    )
+    .get(accountId)
+  return Boolean(row)
+}
+
+function readPagedMessagesInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conv: StoredConversationRow,
+  options: { beforeSequence?: number | null; limit?: number } = {}
+) {
+  const limit = Math.max(1, Math.min(200, options.limit ?? DEFAULT_HISTORY_PAGE_LIMIT))
+  const before = options.beforeSequence ?? null
+  const serverRows = (
+    before === null
+      ? db
+          .prepare(
+            `SELECT ${MESSAGE_COLUMNS} FROM message
+             WHERE conv_id = ? AND server_seq IS NOT NULL
+             ORDER BY server_seq DESC LIMIT ?`
+          )
+          .all(conv.id, limit + 1)
+      : db
+          .prepare(
+            `SELECT ${MESSAGE_COLUMNS} FROM message
+             WHERE conv_id = ? AND server_seq IS NOT NULL AND server_seq < ?
+             ORDER BY server_seq DESC LIMIT ?`
+          )
+          .all(conv.id, before, limit + 1)
+  ).map(parseMessageRow)
+
+  const hasMoreLocal = serverRows.length > limit
+  const slice = serverRows.slice(0, limit).toReversed()
+  const oldestReturnedSeq = slice[0]?.serverSeq ?? before ?? conv.lastSeq + 1
+  const hasUnfetchedServerGap =
+    conv.historyFloorSeq > 1 && oldestReturnedSeq <= conv.historyFloorSeq
+  const needsServerFetch =
+    conv.syncState === 'synced' &&
+    conv.lastSeq > 0 &&
+    conv.historyFloorSeq > 1 &&
+    !hasMoreLocal &&
+    (before === null || before <= conv.historyFloorSeq)
+
+  const pendingRows =
+    before === null
+      ? db
+          .prepare(
+            `SELECT ${MESSAGE_COLUMNS} FROM message
+             WHERE conv_id = ? AND server_seq IS NULL
+             ORDER BY local_order ASC`
+          )
+          .all(conv.id)
+          .map(parseMessageRow)
+      : []
+
+  const hasMore =
+    hasMoreLocal || (conv.historyFloorSeq > 1 && oldestReturnedSeq >= conv.historyFloorSeq)
+  const nextBeforeSequence = hasMore
+    ? (slice[0]?.serverSeq ?? (conv.historyFloorSeq > 1 ? conv.historyFloorSeq : null))
+    : null
+
+  return {
+    messages: interleaveUnsentBySendTime(slice, pendingRows).map((m) =>
+      projectMessageView(m, conv, accountId)
+    ),
+    nextBeforeSequence,
+    hasMore: hasMore && nextBeforeSequence !== null && nextBeforeSequence > 1,
+    needsServerFetch: needsServerFetch || (slice.length === 0 && hasUnfetchedServerGap),
+    fetchBeforeSequence: before !== null ? before : (slice[0]?.serverSeq ?? null)
+  }
+}
+
+export function readHistoryPageInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conversationId: ConversationId,
+  options: { beforeSequence?: number | null; limit?: number } = {}
+): { view: ChatHistoryPage; needsServerFetch: boolean; fetchBeforeSequence: number | null } | null {
+  const conv = getStoredConversationInDb(db, conversationId)
+  if (!conv || conv.kind !== 'direct') {
+    return null
+  }
+  const paged = readPagedMessagesInDb(db, accountId, conv, options)
+  return {
+    view: {
+      conversation: buildConversationViewInDb(db, accountId, conv),
+      messages: paged.messages,
+      nextBeforeSequence: paged.nextBeforeSequence,
+      hasMore: paged.hasMore
+    },
+    needsServerFetch: paged.needsServerFetch,
+    fetchBeforeSequence: paged.fetchBeforeSequence
+  }
+}
+
+export function readGroupHistoryPageInDb(
+  db: SyncDatabase,
+  accountId: AccountId,
+  conversationId: ConversationId,
+  options: { beforeSequence?: number | null; limit?: number } = {}
+): {
+  view: GroupHistoryPage
+  needsServerFetch: boolean
+  fetchBeforeSequence: number | null
+} | null {
+  const conv = getStoredConversationInDb(db, conversationId)
+  if (!conv || conv.kind !== 'group') {
+    return null
+  }
+  const paged = readPagedMessagesInDb(db, accountId, conv, options)
+  return {
+    view: {
+      conversation: buildGroupConversationViewInDb(db, accountId, conv),
+      messages: paged.messages,
+      nextBeforeSequence: paged.nextBeforeSequence,
+      hasMore: paged.hasMore
+    },
+    needsServerFetch: paged.needsServerFetch,
+    fetchBeforeSequence: paged.fetchBeforeSequence
+  }
+}

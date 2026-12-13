@@ -1,0 +1,32 @@
+{
+  "nativeNames": {
+    "system": "System",
+    "en": "English",
+    "zh": "中文（简体）",
+    "zh-Hant": "繁體中文（台灣）",
+    "ko": "한국어",
+    "ja": "日本語",
+    "es": "Español",
+    "fr": "Français",
+    "pt": "Português (Brasil)",
+    "ru": "Русский",
+    "tr": "Türkçe",
+    "de": "Deutsch"
+  },
+  "searchTerms": [
+    "语言",
+    "語言",
+    "언어",
+    "言語",
+    "Idioma",
+    "Langue",
+    "Язык",
+    "Dil",
+    "Sprache"
+  ],
+  "voiceDefaults": {
+    "chineseLanguageLabel": "中文",
+    "autoLanguageTooltip": "Voice language: Auto (中/En)",
+    "chineseLanguageTooltip": "Voice language: 中文"
+  }
+}

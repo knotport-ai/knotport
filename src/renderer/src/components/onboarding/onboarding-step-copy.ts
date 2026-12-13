@@ -1,0 +1,99 @@
+import { translate } from '@/i18n/i18n'
+
+export const stepCopy = {
+  agent: {
+    get title() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.198b148b3c',
+        'Pick your default agent'
+      )
+    },
+    get subtitle() {
+      return translate(
+        'components.onboarding.flow.agentChat.subtitle',
+        'Agents run in Chat mode by default. Choose the one you’ll reach for most.'
+      )
+    }
+  },
+  theme: {
+    get title() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.f396db9f20',
+        'Make it feel like home'
+      )
+    },
+    get subtitle() {
+      return translate('components.onboarding.theme.changeAnyTime', 'Change any time in Settings.')
+    }
+  },
+  notifications: {
+    get title() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.b054332836',
+        'Set up notifications'
+      )
+    },
+    get subtitle() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.ff92d15436',
+        'Knotport will notify you when agents are done or need help.'
+      )
+    }
+  },
+  integrations: {
+    get title() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.ae3b00ca82',
+        'Set up GitHub tasks'
+      )
+    },
+    get subtitle() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.97c42cda00',
+        'Install the GitHub CLI to:'
+      )
+    }
+  },
+  windows_terminal: {
+    get title() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.windowsTerminalTitle',
+        'Set Windows terminal defaults'
+      )
+    },
+    get subtitle() {
+      return translate(
+        'auto.components.onboarding.OnboardingFlow.windowsTerminalSubtitle',
+        'Choose the default shell for new panes and how right-click behaves in the terminal.'
+      )
+    }
+  }
+} as const
+
+export const stepTooltipLabels = {
+  agent: {
+    get value() {
+      return translate('components.onboarding.flow.stepTooltip.agent', 'Default Agent')
+    }
+  },
+  theme: {
+    get value() {
+      return translate('components.onboarding.flow.stepTooltip.theme', 'Appearance')
+    }
+  },
+  windows_terminal: {
+    get value() {
+      return translate('components.onboarding.flow.stepTooltip.windowsTerminal', 'Windows Terminal')
+    }
+  },
+  notifications: {
+    get value() {
+      return translate('components.onboarding.flow.stepTooltip.notifications', 'Notifications')
+    }
+  },
+  integrations: {
+    get value() {
+      return translate('components.onboarding.flow.stepTooltip.integrations', 'Integrations')
+    }
+  }
+} as const

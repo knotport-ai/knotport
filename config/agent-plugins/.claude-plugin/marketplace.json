@@ -1,0 +1,12 @@
+{
+  "name": "knotport-agent-plugins",
+  "owner": { "name": "Knotport" },
+  "description": "Repository-local plugins for coding agents working in Knotport",
+  "plugins": [
+    {
+      "name": "knotport-typescript",
+      "source": "./knotport-typescript",
+      "description": "TypeScript 7 diagnostics and code navigation from the repo's own compiler"
+    }
+  ]
+}

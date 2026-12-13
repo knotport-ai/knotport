@@ -1,0 +1,271 @@
+// Moves a chat whose agent hit a usage limit or kept throttling onto the next available agent, with its
+// conversation, and continues it there. Bots' chats and orchestration workers both come through here.
+import type { Bot, BotAgent } from '../../../shared/bot-types'
+import { isAutoSwitchProviderOnLimitEnabled } from '../../../shared/settings/auto-switch-provider-on-limit'
+import {
+  botProviderDisplayName,
+  formatProviderFailoverNotice,
+  type ProviderFailoverCause
+} from '../../../shared/bots/provider-failover'
+import { formatUsageLimitResetClock } from '../../../shared/agent-session/failures/agent-session-usage-limit'
+import type { ChatRequestError } from '../../runtime/orchestration/workers/turn-stops/chat-worker-error-words'
+import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import { readReadyBotAgents } from '../../bots/bot-provider-failover'
+import { chooseFailoverAgent } from './failover-agent-choice'
+import {
+  classifyProviderLimit,
+  throttleBackoffMs,
+  THROTTLE_RETRIES_BEFORE_SWITCH,
+  type ProviderLimitVerdict
+} from './provider-limit-classification'
+import { providerLimitLedger } from './provider-limit-ledger'
+import {
+  continueSession,
+  exhaustedNotice,
+  moveRefusedNotice,
+  moveSession,
+  writeFailoverNote,
+  type FailoverHost
+} from './session-failover-actions'
+
+export const FAILOVER_CONTINUE_TEXT = 'Continue where you left off.'
+
+/** Failures that say the agent could not start: an agent failover just moved to is skipped for them. */
+const START_FAILURE_KINDS: ReadonlySet<string> = new Set([
+  'providerStartFailed',
+  'startFailed',
+  'notSignedIn',
+  'cliMissing',
+  'agentCommandNotRunnable',
+  'runtimeNotInstalled',
+  'launchPreparationFailed'
+])
+
+export type SessionFailoverRole = { kind: 'bot'; bot: Bot } | { kind: 'worker' }
+
+export type SessionFailoverOutcome =
+  | { kind: 'not-a-limit' }
+  /** The owner turned failover off: the failure stands as it was. */
+  | { kind: 'off'; verdict: ProviderLimitVerdict }
+  | { kind: 'retrying'; agent: string; attempt: number; retryAt: number; notice: string }
+  | { kind: 'switched'; from: string; to: BotAgent; cause: ProviderFailoverCause; notice: string }
+  /** No agent could take over; the chat says so with the reset time. */
+  | { kind: 'exhausted'; agent: string; resetsAt?: number; notice: string }
+
+/** A limit this long after the chat's last one starts a new chain: agents tried then may have room. */
+const FAILOVER_CHAIN_MS = 30 * 60_000
+
+type SessionFailoverInput = {
+  sessionId: string
+  failureId: string
+  error: ChatRequestError
+  refusedText?: string
+  /** What a failed turn was answering, told to the next agent with the continue. */
+  answeringText?: string
+  role: SessionFailoverRole
+}
+
+type SessionState = {
+  lastFailureAt: number
+  tried: Set<string>
+  throttleAttempts: number
+  /** The agent failover last moved this chat to: its failed start moves the chat on again. */
+  movedTo?: string
+  outcomes: Map<string, Promise<SessionFailoverOutcome>>
+  retry?: ReturnType<typeof setTimeout>
+}
+
+const sessions = new Map<string, SessionState>()
+
+function stateOf(sessionId: string, now: number): SessionState {
+  let state = sessions.get(sessionId)
+  if (!state || (state.retry === undefined && now - state.lastFailureAt > FAILOVER_CHAIN_MS)) {
+    state = { lastFailureAt: now, tried: new Set(), throttleAttempts: 0, outcomes: new Map() }
+    sessions.set(sessionId, state)
+  }
+  return state
+}
+
+/** A turn ran on the chat's agent: its throttling is over and a later limit starts afresh. */
+export function noteSessionTurnSucceeded(sessionId: string, agent?: string): void {
+  const state = sessions.get(sessionId)
+  if (state) {
+    clearTimeout(state.retry)
+    sessions.delete(sessionId)
+  }
+  if (agent) {
+    providerLimitLedger.succeeded(agent)
+  }
+}
+
+/** Failover is moving this chat or retrying it, so its failed request is not its last word. */
+export function isSessionFailingOver(sessionId: string): boolean {
+  const state = sessions.get(sessionId)
+  return state !== undefined && (state.retry !== undefined || state.movedTo !== undefined)
+}
+
+/** One failed request of a chat, read as a provider limit and acted on once however often it is
+ *  reported. `refusedText` is the message a refused send carried, resent on the new agent. */
+export function failOverLimitedSession(
+  runtime: KnotportRuntimeService,
+  host: FailoverHost,
+  input: SessionFailoverInput
+): Promise<SessionFailoverOutcome> {
+  const state = stateOf(input.sessionId, Date.now())
+  const seen = state.outcomes.get(input.failureId)
+  if (seen) {
+    return seen
+  }
+  state.lastFailureAt = Date.now()
+  const outcome = decide(runtime, host, state, input).catch((error: unknown) => {
+    console.warn('[provider-failover] failover failed', input.sessionId, error)
+    return { kind: 'not-a-limit' } as const
+  })
+  state.outcomes.set(input.failureId, outcome)
+  return outcome
+}
+
+async function decide(
+  runtime: KnotportRuntimeService,
+  host: FailoverHost,
+  state: SessionState,
+  input: SessionFailoverInput
+): Promise<SessionFailoverOutcome> {
+  const record = host.deps.store.getRecord(input.sessionId)
+  if (!record) {
+    return { kind: 'not-a-limit' }
+  }
+  const agent = record.provider
+  const now = Date.now()
+  const { error } = input
+  const verdict = classifyProviderLimit(
+    {
+      failureKind: error.kind,
+      text: error.text,
+      detail: error.detail,
+      status: error.status,
+      resetsAt: error.resetsAt
+    },
+    now
+  )
+  const startFailed = !verdict && error.kind !== undefined && START_FAILURE_KINDS.has(error.kind)
+  if (startFailed) {
+    providerLimitLedger.record(agent, 'start-failed')
+  }
+  if (verdict?.kind === 'quota') {
+    providerLimitLedger.record(agent, 'quota', verdict.resetsAt)
+  }
+  // A start that failed only matters here when failover itself just moved the chat onto it.
+  if (!verdict && !(startFailed && state.movedTo === agent)) {
+    return { kind: 'not-a-limit' }
+  }
+  if (!isAutoSwitchProviderOnLimitEnabled(runtime.requireStore().getSettings())) {
+    return verdict ? { kind: 'off', verdict } : { kind: 'not-a-limit' }
+  }
+  if (verdict?.kind === 'throttle') {
+    state.throttleAttempts += 1
+    if (state.throttleAttempts <= THROTTLE_RETRIES_BEFORE_SWITCH) {
+      return retryLater(host, state, input, agent)
+    }
+    providerLimitLedger.record(agent, 'throttle')
+  }
+  const cause: ProviderFailoverCause = verdict?.kind ?? 'start-failed'
+  state.tried.add(agent)
+  const [readyAgents, rateLimits] = await Promise.all([
+    readReadyBotAgents(runtime).catch(() => []),
+    runtime
+      .getUsageRateLimits?.()
+      ?.getState()
+      .catch(() => null)
+  ])
+  const target = chooseFailoverAgent({
+    currentAgent: agent,
+    readyAgents,
+    rateLimits,
+    unavailable: providerLimitLedger.unavailableAgents(),
+    tried: state.tried,
+    now
+  })
+  const resetsAt = providerLimitLedger.get(agent)?.resetsAt
+  if (!target) {
+    const notice = exhaustedNotice(agent, cause, resetsAt, now)
+    await writeFailoverNote(
+      host,
+      input.sessionId,
+      `provider-failover-exhausted:${input.failureId}`,
+      notice,
+      'warning'
+    )
+    sessions.delete(input.sessionId)
+    return { kind: 'exhausted', agent, ...(resetsAt !== undefined ? { resetsAt } : {}), notice }
+  }
+  const resetsWhen =
+    cause === 'quota' && resetsAt !== undefined
+      ? formatUsageLimitResetClock(resetsAt, now, undefined, { short: true })
+      : undefined
+  const notice = formatProviderFailoverNotice(agent, target, cause, resetsWhen)
+  const moved = await moveSession(runtime, host, input, agent, target, notice)
+  if (!moved.moved) {
+    const refused = moveRefusedNotice(agent, target, cause, moved, resetsAt, now)
+    await writeFailoverNote(
+      host,
+      input.sessionId,
+      `provider-failover-exhausted:${input.failureId}`,
+      refused,
+      'warning'
+    )
+    if (!moved.staged) {
+      return { kind: 'exhausted', agent, notice: refused }
+    }
+  }
+  state.movedTo = target
+  state.throttleAttempts = 0
+  await continueSession(host, input.sessionId, continuationText(input))
+  return { kind: 'switched', from: agent, to: target, cause, notice }
+}
+
+function retryLater(
+  host: FailoverHost,
+  state: SessionState,
+  input: SessionFailoverInput,
+  agent: string
+): Promise<SessionFailoverOutcome> {
+  const delayMs = throttleBackoffMs(state.throttleAttempts)
+  const retryAt = Date.now() + delayMs
+  const name = botProviderDisplayName(agent)
+  const notice = `${name} is rate limiting requests. Knotport tries again in ${Math.round(delayMs / 1000)} s, and moves this chat to another agent if it keeps happening.`
+  clearTimeout(state.retry)
+  state.retry = setTimeout(() => {
+    state.retry = undefined
+    const record = host.deps.store.getRecord(input.sessionId)
+    // A newer turn ran or runs meanwhile, or a person moved the chat: that turn's outcome decides.
+    if (
+      sessions.get(input.sessionId) !== state ||
+      !record ||
+      record.provider !== agent ||
+      record.lastTurn?.state === 'open'
+    ) {
+      return
+    }
+    void continueSession(host, input.sessionId, continuationText(input)).catch((error: unknown) =>
+      console.warn('[provider-failover] throttled retry failed', input.sessionId, error)
+    )
+  }, delayMs)
+  state.retry.unref?.()
+  return writeFailoverNote(
+    host,
+    input.sessionId,
+    `provider-failover-retry:${input.failureId}`,
+    notice,
+    'notice'
+  ).then(() => ({ kind: 'retrying', agent, attempt: state.throttleAttempts, retryAt, notice }))
+}
+
+function continuationText(input: { refusedText?: string; answeringText?: string }): string {
+  if (input.refusedText?.trim()) {
+    return input.refusedText
+  }
+  return input.answeringText?.trim()
+    ? `${FAILOVER_CONTINUE_TEXT} The previous agent was answering this message when it stopped:\n\n${input.answeringText}`
+    : FAILOVER_CONTINUE_TEXT
+}

@@ -1,0 +1,52 @@
+{
+  "request": {
+    "operation": "sync_enrolled",
+    "payload": { "confirm_representation": true }
+  },
+  "server_now": "2030-01-02T03:04:00Z",
+  "primary_a": {
+    "status": 200,
+    "body": {
+      "account_id": "acct_a_fixture",
+      "device_id": "dev_a_fixture",
+      "app_sign_in_id": "asi_a_fixture",
+      "host_key_id": "Zmh6rfhivXdsj8GLj1gkIAiXFIVu4jOzkCpZHQ1fKSU",
+      "representation_epoch": "7",
+      "expires_at": "2030-01-02T03:04:15Z"
+    }
+  },
+  "attached_b": {
+    "status": 200,
+    "body": {
+      "account_id": "acct_b_fixture",
+      "device_id": "dev_b_fixture",
+      "app_sign_in_id": "asi_b_fixture",
+      "host_key_id": "Zmh6rfhivXdsj8GLj1gkIAiXFIVu4jOzkCpZHQ1fKSU",
+      "representation_epoch": "1000000009",
+      "expires_at": "2030-01-02T03:04:08Z"
+    }
+  },
+  "rotated_b": {
+    "status": 200,
+    "body": {
+      "account_id": "acct_b_fixture",
+      "device_id": "dev_b_fixture",
+      "app_sign_in_id": "asi_b_fixture",
+      "host_key_id": "Zmh6rfhivXdsj8GLj1gkIAiXFIVu4jOzkCpZHQ1fKSU",
+      "representation_epoch": "1000000009",
+      "expires_at": "2030-01-02T03:04:15Z"
+    }
+  },
+  "fresh_b_before_attach": {
+    "status": 409,
+    "body": { "error": { "code": "BOT_REPRESENTATION_CHANGED" } }
+  },
+  "stale_epoch_or_detached_b": {
+    "status": 409,
+    "body": { "error": { "code": "BOT_REPRESENTATION_CHANGED" } }
+  },
+  "wrong_host_at_challenge": {
+    "status": 403,
+    "body": { "error": { "code": "BOT_HOST_MISMATCH" } }
+  }
+}

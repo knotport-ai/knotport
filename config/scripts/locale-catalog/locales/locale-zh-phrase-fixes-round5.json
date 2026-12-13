@@ -1,0 +1,369 @@
+{
+  "patterns": [
+    {
+      "source": "Knotport集成开发环境",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport第一",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport移动",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport标志",
+      "flags": "g"
+    },
+    {
+      "source": "喜欢Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "认识Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "支持Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "展开Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "来自Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "正在重新启动Knotport",
+      "flags": "g"
+    },
+    {
+      "source": "Knotport([\\u4e00-\\u9fff])",
+      "flags": "g"
+    },
+    {
+      "source": "Linear([\\u4e00-\\u9fff])",
+      "flags": "g"
+    },
+    {
+      "source": "Codex([\\u4e00-\\u9fff])",
+      "flags": "g"
+    },
+    {
+      "source": "Claude([\\u4e00-\\u9fff])",
+      "flags": "g"
+    },
+    {
+      "source": "Claude代码",
+      "flags": "g"
+    },
+    {
+      "source": "GitHub 和Linear",
+      "flags": "g"
+    },
+    {
+      "source": "托管审阅",
+      "flags": "g"
+    },
+    {
+      "source": "托管审阅",
+      "flags": "g"
+    },
+    {
+      "source": "审阅笔记",
+      "flags": "g"
+    },
+    {
+      "source": "审阅任务",
+      "flags": "g"
+    },
+    {
+      "source": "待审阅",
+      "flags": "g"
+    },
+    {
+      "source": "重新审核",
+      "flags": "g"
+    },
+    {
+      "source": "依赖项审核",
+      "flags": "g"
+    },
+    {
+      "source": "Git AI 作者",
+      "flags": "g"
+    },
+    {
+      "source": "基本引用",
+      "flags": "g"
+    },
+    {
+      "source": "重新开放PR",
+      "flags": "g"
+    },
+    {
+      "source": "重新开放",
+      "flags": "g"
+    },
+    {
+      "source": "受限制的钥匙",
+      "flags": "g"
+    },
+    {
+      "source": "更换钥匙",
+      "flags": "g"
+    },
+    {
+      "source": "根据所看到的内容采取行动",
+      "flags": "g"
+    },
+    {
+      "source": "建议下一步行动",
+      "flags": "g"
+    },
+    {
+      "source": "可操作的问题",
+      "flags": "g"
+    },
+    {
+      "source": "显示 Knotport 移动按钮",
+      "flags": "g"
+    }
+  ],
+  "values": [
+    {
+      "pattern": {
+        "expression": 0
+      },
+      "replacement": "Knotport IDE",
+      "whenEnIncludes": "Knotport IDE"
+    },
+    {
+      "pattern": {
+        "expression": 1
+      },
+      "replacement": "Knotport 优先",
+      "whenEnIncludes": "Knotport first"
+    },
+    {
+      "pattern": {
+        "expression": 2
+      },
+      "replacement": "Knotport Mobile",
+      "whenEnIncludes": "Knotport Mobile"
+    },
+    {
+      "pattern": {
+        "expression": 3
+      },
+      "replacement": "Knotport 标志",
+      "whenEnIncludes": "Knotport logo"
+    },
+    {
+      "pattern": {
+        "expression": 4
+      },
+      "replacement": "喜欢 Knotport",
+      "whenEnIncludes": "Enjoying Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 5
+      },
+      "replacement": "了解 Knotport",
+      "whenEnIncludes": "Get to know Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 6
+      },
+      "replacement": "支持 Knotport",
+      "whenEnIncludes": "Support Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 7
+      },
+      "replacement": "展开 Knotport",
+      "whenEnIncludes": "Expand Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 8
+      },
+      "replacement": "来自 Knotport",
+      "whenEnIncludes": "from Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 9
+      },
+      "replacement": "正在重启 Knotport",
+      "whenEnIncludes": "Restarting Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 10
+      },
+      "replacement": "Knotport $1",
+      "whenEnIncludes": "Knotport"
+    },
+    {
+      "pattern": {
+        "expression": 11
+      },
+      "replacement": "Linear $1",
+      "whenEnIncludes": "Linear"
+    },
+    {
+      "pattern": {
+        "expression": 12
+      },
+      "replacement": "Codex $1",
+      "whenEnIncludes": "Codex"
+    },
+    {
+      "pattern": {
+        "expression": 13
+      },
+      "replacement": "Claude $1",
+      "whenEnIncludes": "Claude"
+    },
+    {
+      "pattern": {
+        "expression": 14
+      },
+      "replacement": "Claude Code",
+      "whenEnIncludes": "Claude Code"
+    },
+    {
+      "pattern": {
+        "expression": 15
+      },
+      "replacement": "GitHub 和 Linear",
+      "whenEnIncludes": "Linear tasks"
+    },
+    {
+      "pattern": {
+        "expression": 16
+      },
+      "replacement": "托管评审",
+      "whenEnIncludes": "hosted-review"
+    },
+    {
+      "pattern": {
+        "expression": 17
+      },
+      "replacement": "托管评审",
+      "whenEnIncludes": "Hosted-review"
+    },
+    {
+      "pattern": {
+        "expression": 18
+      },
+      "replacement": "评审笔记",
+      "whenEnIncludes": "review note"
+    },
+    {
+      "pattern": {
+        "expression": 19
+      },
+      "replacement": "评审任务",
+      "whenEnIncludes": "review task"
+    },
+    {
+      "pattern": {
+        "expression": 20
+      },
+      "replacement": "待评审",
+      "whenEnIncludes": "need review"
+    },
+    {
+      "pattern": {
+        "expression": 21
+      },
+      "replacement": "重新评审",
+      "whenEnIncludes": "Re-review"
+    },
+    {
+      "pattern": {
+        "expression": 22
+      },
+      "replacement": "依赖项审计",
+      "whenEnIncludes": "dependency audit"
+    },
+    {
+      "pattern": {
+        "expression": 23
+      },
+      "replacement": "Git AI Author",
+      "whenEnIncludes": "Git AI Author"
+    },
+    {
+      "pattern": {
+        "expression": 24
+      },
+      "replacement": "基础引用",
+      "whenEnIncludes": "base ref"
+    },
+    {
+      "pattern": {
+        "expression": 25
+      },
+      "replacement": "重新打开 PR",
+      "whenEnIncludes": "Reopen PR"
+    },
+    {
+      "pattern": {
+        "expression": 26
+      },
+      "replacement": "重新打开",
+      "whenEnIncludes": "reopen"
+    },
+    {
+      "pattern": {
+        "expression": 27
+      },
+      "replacement": "受限制的密钥",
+      "whenEnIncludes": "restricted keys"
+    },
+    {
+      "pattern": {
+        "expression": 28
+      },
+      "replacement": "更换密钥",
+      "whenEnIncludes": "Replace key"
+    },
+    {
+      "pattern": {
+        "expression": 29
+      },
+      "replacement": "根据所看到的内容执行操作",
+      "whenEnIncludes": "act on what they see"
+    },
+    {
+      "pattern": {
+        "expression": 30
+      },
+      "replacement": "建议下一步操作",
+      "whenEnIncludes": "suggest next actions"
+    },
+    {
+      "pattern": {
+        "expression": 31
+      },
+      "replacement": "需处理的问题",
+      "whenEnIncludes": "actionable issues"
+    },
+    {
+      "pattern": {
+        "expression": 32
+      },
+      "replacement": "显示 Knotport Mobile 按钮",
+      "whenEnIncludes": "Show Knotport Mobile Button"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+// Types for `SharedGroupBotRunner` (Phase 5b desktop host runner).
+import type { Bot, BotAgent } from '../../../shared/bot-types'
+import type { ResolveBotTurnFailoverFn } from '../bot-provider-failover'
+import type {
+  AgentRunSnapshot,
+  ClaimedAgentRunSnapshot
+} from '../../../shared/conversations/agent-run-wire'
+import type {
+  BotId,
+  ClientMessageId,
+  ConversationId,
+  ServerMessageId
+} from '../../../shared/conversations/chat-view'
+import type { MessageThreadReference } from '../../../shared/conversations/message-thread'
+import type { AccountId } from '../../../shared/conversations/people'
+import type { WithSyncAuth } from '../../people/people-service'
+import type { SyncAuth } from '../../people/people-sync-client'
+import type { NonOwnerPolicyOptions, ResolvedTurnToolPolicy } from './non-owner-tool-policy'
+import type { RunHeartbeatFn } from './shared-group-bot-heartbeat'
+import type {
+  SharedGroupBotItemsPort,
+  SharedGroupItemConversationKind
+} from './shared-group-bot-item-projector'
+import type {
+  ConversationMemoryScopeContext,
+  PermittedPeerBotSummary,
+  SharedConversationHistoryEntry
+} from './shared-group-bot-turn-prompt'
+import type { StepEventInput } from './step-label-sanitizer'
+import type { NonOwnerTrustStore } from './non-owner-trust-store'
+import type { SharedBotPendingApprovalRegistry } from './shared-bot-pending-approvals'
+import type { OwnerCommandVerifier } from '../../security/owner-command-verifier'
+
+export type SharedConversationContextSnapshot = {
+  conversationId: ConversationId
+  kind: SharedGroupItemConversationKind
+  title: string
+  /** Peer account ID for 1:1 direct messages, used to key the per-contact scoped workspace. */
+  scopeId?: string
+  triggerText: string
+  triggerThread?: MessageThreadReference | null
+  recentMessages: readonly SharedConversationHistoryEntry[]
+  /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
+  peerBots?: readonly PermittedPeerBotSummary[]
+}
+
+export type BotTurnCallbacks = {
+  onStepEvent: (event: StepEventInput) => void
+  onNeedsOwnerApproval: (args: { question: string; context?: string }) => Promise<void>
+  onWaiting: (args: { waitNote: string }) => Promise<void>
+  onResumedWorking: () => Promise<void>
+}
+
+export type ExecuteBotTurnInput = {
+  bot: Bot
+  sessionId: string
+  conversationId: ConversationId
+  conversationKind: SharedGroupItemConversationKind
+  conversationTitle?: string
+  runId?: string
+  /** Optional owner-local UI conversation scope key (e.g. Private Mode peerEndpointId). */
+  approvalConversationId?: string
+  prompt: string
+  policy: ResolvedTurnToolPolicy
+  memoryScope?: ConversationMemoryScopeContext | null
+  signal: AbortSignal
+  callbacks: BotTurnCallbacks
+}
+
+export type SharedGroupBotRunnerApi = {
+  listPendingAgentRuns: (
+    auth: SyncAuth,
+    args?: { deviceId?: string; limit?: number }
+  ) => Promise<AgentRunSnapshot[]>
+  claimAgentRun: (
+    auth: SyncAuth,
+    args: { runId: string; deviceId: string }
+  ) => Promise<ClaimedAgentRunSnapshot>
+  heartbeatAgentRun: RunHeartbeatFn
+  completeAgentRun: (
+    auth: SyncAuth,
+    args: {
+      runId: string
+      leaseToken: string
+      outcome: 'quiet' | 'failed'
+      failureCode?: string | null
+    }
+  ) => Promise<AgentRunSnapshot>
+  sendBotReply: (
+    auth: SyncAuth,
+    args: {
+      conversationId: ConversationId
+      clientMessageId: ClientMessageId
+      senderBotId: BotId
+      runId: string
+      leaseToken: string
+      body: string
+      metadata: Record<string, unknown>
+    }
+  ) => Promise<unknown>
+}
+
+export type SharedGroupBotDelegationsPort = {
+  accept: (args: { delegationId: string }) => Promise<unknown>
+  complete: (args: { delegationId: string; summary?: string | null }) => Promise<unknown>
+  decline: (args: { delegationId: string; reason?: string | null }) => Promise<unknown>
+}
+
+export type SharedGroupBotRunnerDeps = {
+  listBots: () => readonly Bot[]
+  getDeviceId: () => string | null
+  withAuth: WithSyncAuth
+  api: SharedGroupBotRunnerApi
+  getSessionBinding: (conversationId: ConversationId, botId: BotId) => Promise<string | null>
+  setSessionBinding: (
+    conversationId: ConversationId,
+    botId: BotId,
+    sessionId: string
+  ) => Promise<void>
+  readConversationContext: (
+    conversationId: ConversationId,
+    triggerMessageId: ServerMessageId | null,
+    selfBotId?: BotId
+  ) => Promise<SharedConversationContextSnapshot>
+  resolveConversationScope?: (args: {
+    conversationId: ConversationId
+    conversationKind: SharedGroupItemConversationKind
+    scopeId?: string
+    title?: string
+  }) => Promise<ConversationMemoryScopeContext | null>
+  executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
+  /** Optional provider failover resolver for pre-flight checks and reactive retry on usageLimitReached. */
+  resolveFailoverProvider?: ResolveBotTurnFailoverFn
+  onProviderSwitched?: (info: {
+    botId: BotId
+    fromAgent: BotAgent
+    toAgent: BotAgent
+    notice: string
+  }) => void
+  stopSession?: (sessionId: string) => Promise<void>
+  botItems?: SharedGroupBotItemsPort
+  /** Optional server delegation lifecycle port so claimed delegation runs settle cleanly. */
+  delegations?: SharedGroupBotDelegationsPort
+  enqueueOfflineBotReply?: (args: {
+    conversationId: ConversationId
+    clientMessageId: ClientMessageId
+    senderBotId: BotId
+    body: string
+    metadata: Record<string, unknown>
+  }) => Promise<void>
+  policyOptions?: (bot: Bot) => NonOwnerPolicyOptions
+  /** Owner-local pre-execution trust store for external requesters per Bot. */
+  trustStore?: NonOwnerTrustStore
+  /** Owner-local pending approval registry (defaults to process singleton). */
+  approvalRegistry?: SharedBotPendingApprovalRegistry
+  /** Optional display name lookup for peer Bots (used in handoff approval cards). */
+  resolveBotName?: (conversationId: ConversationId, botId: BotId) => string | null
+  /** Optional local Tailnet-Lock Ed25519 verifier for signed remote owner agent runs. */
+  ownerCommandVerifier?: OwnerCommandVerifier
+  /** When true, fails closed on unsigned remote owner runs (default false during rollout). */
+  requireSignedOwnerRuns?: boolean | (() => boolean)
+  heartbeatIntervalMs?: number
+  stepThrottleMs?: number
+  now?: () => number
+  onError?: (error: unknown) => void
+}
+
+export type OfflineOwnBotTurnInput = {
+  conversationId: ConversationId
+  conversationKind: SharedGroupItemConversationKind
+  conversationTitle: string
+  ownerAccountId: AccountId
+  botId: BotId
+  triggerClientMessageId: ClientMessageId
+  triggerText: string
+  triggerThread?: MessageThreadReference | null
+  recentMessages: readonly SharedConversationHistoryEntry[]
+  /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
+  peerBots?: readonly PermittedPeerBotSummary[]
+}

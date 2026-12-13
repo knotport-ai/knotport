@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useBots } from '@/lib/bot-catalog'
+import { useAppStore } from '@/store'
+import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
+import { takePendingConversationPaneFlash } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
+import type { GroupConversationView } from '../../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../../shared/conversations/people'
+import {
+  ConversationAssociatedTabPane,
+  useActiveConversationAssociatedTab
+} from '../conversations/ConversationAssociatedTabPane'
+import { registerConversationContextSnapshot } from '../conversations/conversation-context-snapshot'
+import { useConversationDelegations } from '../conversations/use-conversation-delegations'
+import { useChatAgentRuns, useChatEndedAgentRuns } from '../people/use-chat-agent-runs'
+import { chatTabId, chatTabPanelId } from '../tab-bar/strip/ChatTabStrip'
+import { PaneCard } from '../tab-group/panel/PaneCard'
+import { tabGroupPaneFrameAttributes } from '../tab-group/panel/tab-group-frame'
+import { LazyBotGroupMembersDialog } from './lazy-bot-dialogs'
+import { UnifiedGroupChatView } from './UnifiedGroupChat'
+import { useUnifiedGroupChat } from './use-unified-group-chat'
+import { useUnifiedGroups } from './use-unified-groups'
+
+const groupDrafts = new Map<string, string>()
+
+export default function UnifiedGroupChatPage(): React.JSX.Element | null {
+  const target = useAppStore((s) => s.activeGroupChat)
+  const { accountId, groups } = useUnifiedGroups()
+  const accountMatches = accountId !== null && accountId === target?.accountId
+  const group = accountMatches
+    ? groups.find((entry) => entry.id === target?.conversationId)
+    : undefined
+  const paneCardRef = useRef<HTMLDivElement | null>(null)
+  const paneKey = target
+    ? conversationOriginKey({
+        kind: 'group',
+        accountId: target.accountId,
+        originId: target.conversationId
+      })
+    : null
+  const activeAssociatedTab = useActiveConversationAssociatedTab(
+    target ? { kind: 'group', accountId: target.accountId, originId: target.conversationId } : null
+  )
+
+  useLayoutEffect(() => {
+    if (paneKey && !activeAssociatedTab && paneCardRef.current) {
+      takePendingConversationPaneFlash(paneKey, paneCardRef.current)
+    }
+  })
+
+  useEffect(() => {
+    if (!target || accountId === null) {
+      return
+    }
+    if (!accountMatches) {
+      const state = useAppStore.getState()
+      if (state.activeView === 'group-chat' && state.activeGroupChat === target) {
+        useAppStore.setState({ groupChatTabs: null })
+        state.closeGroupChat()
+      }
+    }
+  }, [accountId, accountMatches, target])
+
+  if (!target || !accountMatches) {
+    return null
+  }
+  if (activeAssociatedTab && group) {
+    return <ConversationAssociatedTabPane tab={activeAssociatedTab} originTitle={group.title} />
+  }
+  const chatKey = JSON.stringify(['group', target.accountId, target.conversationId])
+  return (
+    <PaneCard
+      key={chatKey}
+      {...tabGroupPaneFrameAttributes(false)}
+      cardRef={paneCardRef}
+      data-conversation-pane-key={paneKey ?? undefined}
+      role="tabpanel"
+      aria-labelledby={chatTabId(target.conversationId)}
+      id={chatTabPanelId(target.conversationId)}
+      data-unified-group-chat={target.conversationId}
+    >
+      <UnifiedGroupChatRoom
+        key={chatKey}
+        draftKey={chatKey}
+        accountId={target.accountId}
+        conversationId={target.conversationId}
+        initialGroup={group ?? null}
+      />
+    </PaneCard>
+  )
+}
+
+function UnifiedGroupChatRoom({
+  draftKey,
+  accountId,
+  conversationId,
+  initialGroup
+}: {
+  draftKey: string
+  accountId: AccountId
+  conversationId: GroupConversationView['id']
+  initialGroup: GroupConversationView | null
+}): React.JSX.Element | null {
+  const chat = useUnifiedGroupChat(accountId, conversationId)
+  const localBots = useBots()
+  const activeRuns = useChatAgentRuns(conversationId)
+  const endedRuns = useChatEndedAgentRuns(conversationId)
+  const { delegations } = useConversationDelegations(conversationId)
+  const [managingMembers, setManagingMembers] = useState(false)
+  const [initialDraft] = useState(() => groupDrafts.get(draftKey) ?? '')
+  const saveDraft = useCallback(
+    (draft: string) => {
+      if (draft) {
+        groupDrafts.set(draftKey, draft)
+      } else {
+        groupDrafts.delete(draftKey)
+      }
+    },
+    [draftKey]
+  )
+  const liveGroup = initialGroup ? (chat.group ?? initialGroup) : null
+
+  useEffect(() => {
+    if (!liveGroup) {
+      return
+    }
+    registerConversationContextSnapshot({
+      origin: {
+        kind: 'group',
+        accountId,
+        originId: conversationId,
+        conversationId
+      },
+      title: liveGroup.title,
+      conversationId,
+      folderWorkspaceId: liveGroup.folderWorkspaceId,
+      messages: chat.messages,
+      members: liveGroup.members,
+      botMembers: liveGroup.botMembers,
+      updatedAt: Date.now()
+    })
+  }, [accountId, chat.messages, conversationId, liveGroup])
+
+  useEffect(() => {
+    if (!liveGroup && !chat.loadingInitial) {
+      const state = useAppStore.getState()
+      if (
+        state.activeView === 'group-chat' &&
+        state.activeGroupChat?.accountId === accountId &&
+        state.activeGroupChat.conversationId === conversationId
+      ) {
+        state.closeGroupChatTab({ accountId, conversationId })
+      }
+    }
+  }, [accountId, chat.loadingInitial, conversationId, liveGroup])
+
+  if (!liveGroup) {
+    return null
+  }
+
+  return (
+    <>
+      <UnifiedGroupChatView
+        group={liveGroup}
+        accountId={accountId}
+        initialDraft={initialDraft}
+        onDraftChange={saveDraft}
+        messages={chat.messages}
+        localBots={localBots}
+        activeRuns={activeRuns}
+        endedRuns={endedRuns}
+        delegations={delegations}
+        onSend={(text, mentions, metadata) => {
+          void chat.send(text, mentions, metadata)
+        }}
+        onRetry={chat.retry}
+        onDiscard={chat.discard}
+        onManageMembers={() => setManagingMembers(true)}
+      />
+      {managingMembers ? (
+        <LazyBotGroupMembersDialog
+          unifiedGroup={liveGroup}
+          onClose={() => setManagingMembers(false)}
+        />
+      ) : null}
+    </>
+  )
+}

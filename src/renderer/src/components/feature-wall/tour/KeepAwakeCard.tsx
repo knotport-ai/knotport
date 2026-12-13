@@ -1,0 +1,61 @@
+import type { JSX } from 'react'
+import { Switch } from '@/components/ui/switch'
+import {
+  getAgentAwakeDescription,
+  getAgentAwakeTitle
+} from '../../settings/agents/behavior/agent-awake-copy'
+import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { useTranslate } from '@/i18n/use-translate'
+import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
+import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/knotport-profiles/knotport-cloud-team-policy'
+import {
+  computerAwakeSettingsForMode,
+  normalizeComputerAwakeMode
+} from '../../../../../shared/app-lifecycle/computer-awake-mode'
+import { StatusBadge } from '@/components/ui/status-badge'
+
+export function KeepAwakeCard(props: {
+  settings: GlobalSettings
+  updateSettings: (updates: Partial<GlobalSettings>) => void
+}): JSX.Element {
+  const t = useTranslate()
+  const blocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.keepAwake)
+  const { settings, updateSettings } = props
+  const enabled =
+    !blocked &&
+    normalizeComputerAwakeMode(
+      settings.computerAwakeMode,
+      settings.keepComputerAwakeWhileAgentsRun
+    ) !== 'off'
+  const title = getAgentAwakeTitle(t)
+  return (
+    <div className="rounded-xl border border-border bg-muted/20 p-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 shrink space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="text-[15px] font-semibold leading-tight text-foreground">{title}</div>
+            <StatusBadge variant="tag">
+              {t('auto.components.feature.wall.KeepAwakeCard.209713d3c7', 'Optional')}
+            </StatusBadge>
+          </div>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {blocked
+              ? t(
+                  'settings.keepAwake.teamDisabled',
+                  'Keep computer awake is turned off by your team.'
+                )
+              : getAgentAwakeDescription(undefined, t)}
+          </p>
+        </div>
+        <Switch
+          aria-label={title}
+          checked={enabled}
+          disabled={blocked}
+          onCheckedChange={(checked) =>
+            updateSettings(computerAwakeSettingsForMode(checked ? 'auto' : 'off'))
+          }
+        />
+      </div>
+    </div>
+  )
+}

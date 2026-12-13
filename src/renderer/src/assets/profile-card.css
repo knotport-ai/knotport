@@ -1,0 +1,79 @@
+/* Quiet Editorial Dossier topic pill tokens (Option A / B2 borderless tinted pills). */
+
+:root {
+  --kp-topic-cyan-bg: rgba(14, 165, 233, 0.11);
+  --kp-topic-cyan-dot: #0ea5e9;
+  --kp-topic-amber-bg: rgba(245, 158, 11, 0.13);
+  --kp-topic-amber-dot: #f59e0b;
+  --kp-topic-violet-bg: rgba(139, 92, 246, 0.12);
+  --kp-topic-violet-dot: #8b5cf6;
+  --kp-topic-emerald-bg: rgba(16, 185, 129, 0.11);
+  --kp-topic-emerald-dot: #10b981;
+  --kp-topic-pink-bg: rgba(236, 72, 153, 0.11);
+  --kp-topic-pink-dot: #ec4899;
+  --kp-topic-pill-active-ring: color-mix(in srgb, var(--foreground) 20%, transparent);
+}
+
+.dark {
+  --kp-topic-cyan-bg: rgba(56, 189, 248, 0.16);
+  --kp-topic-cyan-dot: #38bdf8;
+  --kp-topic-amber-bg: rgba(251, 191, 36, 0.16);
+  --kp-topic-amber-dot: #fbbf24;
+  --kp-topic-violet-bg: rgba(167, 139, 250, 0.17);
+  --kp-topic-violet-dot: #a78bfa;
+  --kp-topic-emerald-bg: rgba(52, 211, 153, 0.15);
+  --kp-topic-emerald-dot: #34d399;
+  --kp-topic-pink-bg: rgba(244, 114, 182, 0.16);
+  --kp-topic-pink-dot: #f472b6;
+  --kp-topic-pill-active-ring: color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+
+.kp-topic-pill {
+  border: 0;
+  color: var(--foreground);
+  background: var(--kp-topic-cyan-bg);
+}
+
+.kp-topic-pill[data-topic-color='cyan'] {
+  background: var(--kp-topic-cyan-bg);
+}
+
+.kp-topic-pill[data-topic-color='cyan'] .kp-topic-pill-dot {
+  background: var(--kp-topic-cyan-dot);
+}
+
+.kp-topic-pill[data-topic-color='amber'] {
+  background: var(--kp-topic-amber-bg);
+}
+
+.kp-topic-pill[data-topic-color='amber'] .kp-topic-pill-dot {
+  background: var(--kp-topic-amber-dot);
+}
+
+.kp-topic-pill[data-topic-color='violet'] {
+  background: var(--kp-topic-violet-bg);
+}
+
+.kp-topic-pill[data-topic-color='violet'] .kp-topic-pill-dot {
+  background: var(--kp-topic-violet-dot);
+}
+
+.kp-topic-pill[data-topic-color='emerald'] {
+  background: var(--kp-topic-emerald-bg);
+}
+
+.kp-topic-pill[data-topic-color='emerald'] .kp-topic-pill-dot {
+  background: var(--kp-topic-emerald-dot);
+}
+
+.kp-topic-pill[data-topic-color='pink'] {
+  background: var(--kp-topic-pink-bg);
+}
+
+.kp-topic-pill[data-topic-color='pink'] .kp-topic-pill-dot {
+  background: var(--kp-topic-pink-dot);
+}
+
+.kp-topic-pill[data-active-filter='true'] {
+  box-shadow: 0 0 0 1.5px var(--kp-topic-pill-active-ring);
+}

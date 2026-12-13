@@ -1,0 +1,195 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
+import { getProviderRuntimeContextKey } from '@/runtime/hosts/observations/provider-runtime-context'
+import { useAppStore } from '@/store'
+import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
+import { IntegrationsPane } from './IntegrationsPane'
+
+const callRuntimeRpcMock = vi.fn()
+
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
+  callRuntimeRpc: (...args: unknown[]) => callRuntimeRpcMock(...args)
+}))
+
+vi.mock('../../../runtime/hosts/observations/use-integration-provider-status-refresh', () => ({
+  useIntegrationProviderStatusRefresh: () => {}
+}))
+
+vi.mock('../../integrations/source-control/source-control-preflight-card-status', () => ({
+  usePreflightCardStatuses: () => ({
+    statuses: {
+      ghStatus: 'not-authenticated',
+      glabStatus: 'not-installed',
+      bitbucketStatus: 'not-configured',
+      bitbucketAccount: null,
+      azureDevOpsStatus: 'not-configured',
+      azureDevOpsAccount: null,
+      azureDevOpsBaseUrl: null,
+      giteaStatus: 'not-configured',
+      giteaAccount: null,
+      giteaBaseUrl: null,
+      giteaTokenConfigured: false
+    },
+    unavailable: false,
+    host: { target: { kind: 'local' }, followsWorkspace: false },
+    refresh: vi.fn()
+  })
+}))
+
+vi.mock('@/runtime/source-control/bitbucket/runtime-bitbucket-credentials-client', () => ({
+  bitbucketCredentialStatus: vi.fn(async () => ({
+    configured: false,
+    source: 'none',
+    credentialProtection: null,
+    account: null,
+    authMode: null,
+    email: null,
+    baseUrl: null
+  })),
+  bitbucketConnect: vi.fn(),
+  bitbucketDisconnect: vi.fn(),
+  BitbucketCredentialsHostOutdatedError: class extends Error {}
+}))
+
+vi.mock('../../skills/setup/linear-agent-skill-install-cta', () => ({
+  LinearAgentSkillInstallCta: () => null
+}))
+
+beforeEach(() => {
+  callRuntimeRpcMock.mockReset()
+  callRuntimeRpcMock.mockImplementation(async (_target: unknown, method: string) => {
+    if (method === 'contextAdapters.listConnections') {
+      return { connections: [] }
+    }
+    if (method === 'contextAdapters.listPendingApprovals') {
+      return { approvals: [] }
+    }
+    if (method === 'bots.composio.key') {
+      return { key: 'none', hint: null }
+    }
+    return {}
+  })
+  const initial = useAppStore.getInitialState()
+  useAppStore.setState({
+    ...initial,
+    linearStatus: { connected: false, viewer: null, workspaces: [] },
+    linearStatusChecked: true,
+    linearStatusContextKey: getProviderRuntimeContextKey(initial.settings)
+  })
+  Object.defineProperty(window, 'api', {
+    configurable: true,
+    writable: true,
+    value: {
+      ui: { writeClipboardText: vi.fn(async () => {}) },
+      knotportProfiles: {
+        authStatus: vi.fn(async () => ({
+          activeProfileId: 'local-default',
+          configured: false,
+          state: 'unconfigured',
+          persistence: 'none'
+        }))
+      },
+      linear: {
+        status: vi.fn(async () => ({ connected: false, workspaces: [] }))
+      }
+    }
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  useAppStore.setState(useAppStore.getInitialState(), true)
+})
+
+function renderPane() {
+  return render(
+    <ConfirmationDialogProvider>
+      <TooltipProvider>
+        <IntegrationsPane hostScope={LOCAL_SETTINGS_HOST_SCOPE} />
+      </TooltipProvider>
+    </ConfirmationDialogProvider>
+  )
+}
+
+describe('IntegrationsPane', () => {
+  it('renders Connected apps, More Git hosts, and unified icon badges with zero duplicate GitHub/Linear cards', async () => {
+    const { container } = renderPane()
+
+    expect(screen.getByText('Connected apps')).toBeTruthy()
+    expect(screen.getByText('More Git hosts')).toBeTruthy()
+    expect(screen.getByText('Advanced bridges')).toBeTruthy()
+    expect(screen.queryByText('Review providers')).toBeNull()
+    expect(screen.queryByText('Task providers')).toBeNull()
+
+    // GitHub and Linear each appear once as primary entries (not duplicated in separate groups).
+    expect(screen.getAllByText('GitHub')).toHaveLength(1)
+    expect(screen.getAllByText('Linear')).toHaveLength(1)
+
+    // Embedded GitHub CLI & Linear task-provider controls stay accessible under their unified entries.
+    expect(screen.getByTestId('github-cli-subrow')).toBeTruthy()
+    expect(screen.getByText('PR reviews and checks (gh CLI)')).toBeTruthy()
+    expect(screen.getByTestId('linear-task-provider-subrow')).toBeTruthy()
+    expect(screen.getByText('Issue tracker')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add Linear access' })).toBeTruthy()
+
+    // All 11 integrations share the unified size-8 rounded-lg SVG icon badge container.
+    const expectedBadges = [
+      'gmail',
+      'github',
+      'linear',
+      'slack',
+      'timneh',
+      'gitlab',
+      'bitbucket',
+      'azuredevops',
+      'gitea',
+      'remote-mcp',
+      'composio'
+    ]
+    for (const id of expectedBadges) {
+      const badge = container.querySelector(`[data-integration-icon-badge="${id}"]`)
+      expect(badge).not.toBeNull()
+      expect(badge?.className).toContain('size-8')
+      expect(badge?.className).toContain('rounded-lg')
+      expect(badge?.querySelector('svg')).not.toBeNull()
+    }
+  })
+
+  it('collapses Advanced bridges by default and expands on click or matching Settings Search', async () => {
+    renderPane()
+
+    const disclosureTrigger = screen.getByRole('button', { name: /Advanced bridges/ })
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('false')
+
+    // Click expands Remote MCP + Composio API key.
+    fireEvent.click(disclosureTrigger)
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Remote MCP Server (ChatGPT / Claude)')).toBeTruthy()
+    expect(screen.getByTestId('composio-integration-row')).toBeTruthy()
+
+    // Collapse back.
+    fireEvent.click(disclosureTrigger)
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('false')
+
+    // Settings Search matching "Composio" auto-expands Advanced bridges.
+    act(() => {
+      useAppStore.setState({ settingsSearchQuery: 'Composio' })
+    })
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('true')
+
+    // Settings Search matching "MCP" also auto-expands Advanced bridges.
+    act(() => {
+      useAppStore.setState({ settingsSearchQuery: 'MCP' })
+    })
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('true')
+
+    // Clearing search returns to collapsed state.
+    act(() => {
+      useAppStore.setState({ settingsSearchQuery: '' })
+    })
+    expect(disclosureTrigger.getAttribute('aria-expanded')).toBe('false')
+  })
+})

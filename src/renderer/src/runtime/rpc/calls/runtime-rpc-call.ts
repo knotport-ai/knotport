@@ -1,0 +1,190 @@
+import { LOCAL_STREAM_REMOTE_ENVIRONMENT_ID } from '../../../../../shared/browser/browser-backend-mode'
+import { waitForPromiseWithSignal } from '../../../../../shared/concurrency/abort-signal-reason'
+import type {
+  RuntimeRpcResponse,
+  RuntimeRpcSuccess
+} from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { withBrowserPaneUiRuntimeRpcSource } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-feature-interaction-source'
+import { createRuntimeRpcAbortError } from './abortable-runtime-environment-call'
+import { callRuntimeEnvironmentWithRevision } from './runtime-rpc-environment-call'
+import { RuntimeRpcCallError } from './runtime-rpc-result'
+import { hasRecentUserGestureFor, isBackgroundRuntimeCall } from './runtime-rpc-background-read'
+import { captureRuntimeEnvironmentRequestRevision } from '../environment-revisions/runtime-environment-revision'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { ensureRuntimeEnvironmentCompatible } from '../compatibility/runtime-compatibility-probe'
+
+type RuntimeRpcCallOptions = {
+  timeoutMs?: number
+  suppressFeatureInteraction?: boolean
+  reuseRecentCompatibilityFailure?: boolean
+  skipCompatibilityCheck?: boolean
+  signal?: AbortSignal
+  /** Opt-in: route a local call through runtime:subscribe so aborting `signal` cancels main-process work. */
+  abortableLocal?: boolean
+  /** Stops waiting for compatibility without changing how the admitted RPC is transported. */
+  admissionSignal?: AbortSignal
+  expectedEnvironmentPairingRevision?: number
+  expectedEnvironmentRuntimeId?: string
+  beforeSend?: () => void
+  paramsForStatus?: (status: RuntimeStatus | null) => unknown
+  /** A poll or refresh the user didn't ask for: no use of an idle WSL host (#46567). */
+  background?: boolean
+  /** The user asked for it: it may wake a WSL host Knotport stopped idle. Defaults to a recent gesture. */
+  wake?: boolean
+  /** A paired host keeps this orchestration write's receipt under this key, as local IPC does.
+   *  Not with `signal`: an abortable call carries none. */
+  orchestrationRequestId?: string
+}
+
+export async function callRuntimeRpc<TResult>(
+  target: RuntimeClientTarget,
+  method: string,
+  params?: unknown,
+  options: RuntimeRpcCallOptions = {}
+): Promise<TResult> {
+  return (await callRuntimeRpcResponse<TResult>(target, method, params, options)).result
+}
+
+async function callLocalRuntimeRpcAbortable(
+  method: string,
+  params: unknown,
+  signal: AbortSignal
+): Promise<RuntimeRpcResponse<unknown>> {
+  if (signal.aborted) {
+    throw createRuntimeRpcAbortError()
+  }
+  return new Promise<RuntimeRpcResponse<unknown>>((resolve, reject) => {
+    let settled = false
+    let handle: { unsubscribe: () => void } | null = null
+    const cleanup = () => {
+      signal.removeEventListener('abort', onAbort)
+      handle?.unsubscribe()
+      handle = null
+    }
+    const onAbort = () => {
+      if (settled) {
+        return
+      }
+      settled = true
+      cleanup()
+      reject(createRuntimeRpcAbortError())
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    void window.api.runtime
+      .subscribe({ method, params }, (response) => {
+        if (settled) {
+          return
+        }
+        settled = true
+        cleanup()
+        resolve(response)
+      })
+      .then(
+        (opened) => {
+          if (settled) {
+            opened.unsubscribe()
+            return
+          }
+          handle = opened
+        },
+        (error) => {
+          if (settled) {
+            return
+          }
+          settled = true
+          cleanup()
+          reject(error)
+        }
+      )
+  })
+}
+
+export async function callRuntimeRpcResponse<TResult>(
+  target: RuntimeClientTarget,
+  method: string,
+  params?: unknown,
+  options: RuntimeRpcCallOptions = {}
+): Promise<RuntimeRpcSuccess<TResult>> {
+  if (options.signal?.aborted || options.admissionSignal?.aborted) {
+    throw createRuntimeRpcAbortError()
+  }
+  const isLocalTarget =
+    target.kind === 'local' ||
+    (target.kind === 'environment' && target.environmentId === LOCAL_STREAM_REMOTE_ENVIRONMENT_ID)
+  const background = isBackgroundRuntimeCall(options.background, params)
+  // Captured before any await: only a call made while the user acts may boot a stopped host.
+  const wake =
+    options.wake ??
+    (!background &&
+      !isLocalTarget &&
+      target.kind === 'environment' &&
+      hasRecentUserGestureFor(target.environmentId))
+  const expectedEnvironmentPairingRevision =
+    !isLocalTarget && target.kind === 'environment'
+      ? captureRuntimeEnvironmentRequestRevision(
+          target.environmentId,
+          options.expectedEnvironmentPairingRevision
+        )
+      : undefined
+  const compatibilityStatus =
+    !isLocalTarget &&
+    target.kind === 'environment' &&
+    method !== 'status.get' &&
+    options.skipCompatibilityCheck !== true
+      ? await waitForPromiseWithSignal(
+          ensureRuntimeEnvironmentCompatible(target.environmentId, {
+            ...options,
+            expectedEnvironmentPairingRevision,
+            wake
+          }),
+          options.admissionSignal ?? options.signal
+        )
+      : null
+  if (options.signal?.aborted || options.admissionSignal?.aborted) {
+    throw createRuntimeRpcAbortError()
+  }
+  const selectedParams = options.paramsForStatus
+    ? options.paramsForStatus(compatibilityStatus)
+    : params
+  const nextParams = options.suppressFeatureInteraction
+    ? withBrowserPaneUiRuntimeRpcSource(selectedParams)
+    : selectedParams
+  options.beforeSend?.()
+  const response = isLocalTarget
+    ? options.abortableLocal && options.signal && typeof window.api.runtime.subscribe === 'function'
+      ? await callLocalRuntimeRpcAbortable(method, nextParams, options.signal)
+      : await window.api.runtime.call({
+          method,
+          params: nextParams,
+          ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {})
+        })
+    : await callRuntimeEnvironmentWithRevision({
+        environmentId: target.environmentId,
+        method,
+        params: nextParams,
+        timeoutMs: options.timeoutMs,
+        signal: options.signal,
+        expectedEnvironmentPairingRevision,
+        expectedEnvironmentRuntimeId:
+          options.expectedEnvironmentRuntimeId ??
+          (options.paramsForStatus ? compatibilityStatus?.runtimeId : undefined),
+        background,
+        wake,
+        ...(options.orchestrationRequestId
+          ? { orchestrationRequestId: options.orchestrationRequestId }
+          : {})
+      })
+  return successOf<TResult>(response, target)
+}
+
+function successOf<TResult>(
+  response: unknown,
+  target: RuntimeClientTarget
+): RuntimeRpcSuccess<TResult> {
+  const envelope = response as RuntimeRpcResponse<TResult>
+  if (!envelope.ok) {
+    throw new RuntimeRpcCallError(envelope, target)
+  }
+  return envelope
+}

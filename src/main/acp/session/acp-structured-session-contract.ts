@@ -1,0 +1,59 @@
+import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
+import type {
+  AgentChatPermissionChoice,
+  AgentChatPermissionMode
+} from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import type { AcpChildStops } from '../acp-dialects/acp-dialect'
+import type { AcpStructuredConnection } from '../process/acp-structured-connection'
+import type { AcpStructuredLane } from '../journal/acp-structured-lane'
+import type { AcpStructuredOptions } from '../options/acp-structured-options'
+import type { AcpStructuredPrompts } from '../requests/acp-structured-prompts'
+import type { AcpStructuredTurns } from '../turns/acp-structured-turns'
+import type { StructuredAgentSessionEventSink } from '../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
+import type { StructuredAgentSessionProviderOpenResult } from '../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
+import type { ResolvedTurnToolPolicy } from '../../bots/shared-groups/non-owner-tool-policy'
+
+export type AcpStructuredSession = {
+  events?: StructuredAgentSessionEventSink
+  sessionId: string
+  fence: number
+  acquisitionGeneration: string
+  spec: AcpLaunchSpec
+  /** The session's folder on the agent's host. */
+  cwd: string
+  /** Session modes this launch reports as Knotport's permission modes. */
+  permissionModes: Readonly<Partial<Record<AgentChatPermissionMode, string>>> | undefined
+  /** The chat's permission choice this agent applies now; a pick moves it once applied. */
+  permission: AgentChatPermissionChoice
+  /** Full access came from launch arguments, so only a restart can take it away. */
+  launchArgsGrantFullAccess: boolean
+  /** Frozen non-owner/UCP confinement policy enforced on ACP permissions; absent for owner sessions. */
+  confinedPolicy?: ResolvedTurnToolPolicy
+  /** A kept agent that had ended when its acquisition finished: it only replays its output. */
+  endedBeforeAcquire?: true
+  childStops?: AcpChildStops
+  connection: AcpStructuredConnection
+  lane: AcpStructuredLane
+  prompts: AcpStructuredPrompts
+  options: AcpStructuredOptions
+  turns: AcpStructuredTurns
+  closeRequested: boolean
+  /** Why Knotport stopped this agent after its own failure (stream loss, a refused journal write). */
+  failureClose: string | null
+  /** Null while provider events can still reach the journal. */
+  journalClosed: string | null
+  historyCatchUp?: AbortController
+  resumeCursor?: string
+  persistedResumeCursor?: string
+  resumeCursorWriteRevision?: number
+  resumeCursorWrite?: Promise<void>
+  syncResumeCursor?: () => void
+  /** Exit was proven and reported to the host. */
+  ended: boolean
+  exitObservedAt: number | null
+  unbindReadingControl?: () => void
+  /** Ensures a shared tool process's caller identity and file are published before a turn runs. */
+  ensureSharedToolsPublished?: () => Promise<void>
+  dispose: () => void
+  open: (signal: AbortSignal) => Promise<StructuredAgentSessionProviderOpenResult>
+}

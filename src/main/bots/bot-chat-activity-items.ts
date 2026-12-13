@@ -1,0 +1,75 @@
+import type SyncDatabase from '../sqlite/sync-database'
+import type { ChatTaskItem } from '../../shared/bots/bot-chat-tasks'
+import { resolveBotItemOwnerActionFromEventData } from '../../shared/bots/bot-item-owner-action'
+import { text } from './bot-items-rows'
+
+/** The bot's Needs you, In progress and Waiting items in sight, newest activity first, for its
+ *  chats' task rows: open rows only, so a long history of closed items costs nothing. Each carries
+ *  its ask's question count, its wait's note and the Dispatches it links. */
+export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: number) {
+  return db
+    .prepare(
+      `SELECT i.uid, i.number, i.chat_id, i.status, i.title,
+          (SELECT json_array_length(e.data, '$.ask.questions') FROM item_events e
+            WHERE e.id = i.question_event) AS questions,
+          (SELECT e.data FROM item_events e
+            WHERE e.id = i.question_event) AS question_data,
+          (SELECT json_extract(e.data, '$.note') FROM item_events e
+            WHERE e.id = i.wait_event) AS wait_note,
+          CASE WHEN i.status = 'waiting' THEN
+            (SELECT json_group_array(ref) FROM (
+              SELECT ref FROM item_links WHERE item_uid = i.uid AND kind = 'automation'
+              ORDER BY added_event, ref
+            ))
+          END AS wait_automations,
+          (SELECT json_group_array(l.ref) FROM item_links l
+            WHERE l.item_uid = i.uid AND l.kind = 'dispatch') AS dispatch_refs
+        FROM items i
+        WHERE i.owner_bot_id = ? AND i.status IN ('needs_you', 'working', 'waiting')
+          AND (i.snoozed_until IS NULL OR i.snoozed_until <= ?)
+        ORDER BY i.last_activity_at DESC, i.number DESC`
+    )
+    .all(botId, now)
+    .map((row) => {
+      const refs: unknown = JSON.parse(String(row.dispatch_refs ?? '[]'))
+      const waitAutomations: unknown = JSON.parse(String(row.wait_automations ?? '[]'))
+      const status: ChatTaskItem['status'] =
+        row.status === 'needs_you' || row.status === 'waiting' ? row.status : 'working'
+      let ownerActionIntent: ChatTaskItem['ownerActionIntent']
+      let ownerActionPrompt: ChatTaskItem['ownerActionPrompt']
+      if (status === 'needs_you' && typeof row.question_data === 'string' && row.question_data) {
+        try {
+          const parsed: unknown = JSON.parse(row.question_data)
+          if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+            const action = resolveBotItemOwnerActionFromEventData(
+              // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: parsed JSON object from item_events.data.
+              parsed as Record<string, unknown>
+            )
+            if (action.intent) {
+              ownerActionIntent = action.intent
+            }
+            if (action.detail) {
+              ownerActionPrompt = action.detail
+            }
+          }
+        } catch {
+          // Malformed legacy JSON falls back to the question count.
+        }
+      }
+      return {
+        uid: text(row, 'uid'),
+        number: Number(row.number),
+        chatId: text(row, 'chat_id'),
+        status,
+        title: text(row, 'title'),
+        questions: Number(row.questions ?? 1),
+        ...(ownerActionIntent ? { ownerActionIntent } : {}),
+        ...(ownerActionPrompt ? { ownerActionPrompt } : {}),
+        waitText: typeof row.wait_note === 'string' && row.wait_note ? row.wait_note : null,
+        ...(Array.isArray(waitAutomations) && waitAutomations.length > 0
+          ? { waitAutomationRefs: waitAutomations.filter((ref) => typeof ref === 'string') }
+          : {}),
+        dispatchRefs: Array.isArray(refs) ? refs.filter((ref) => typeof ref === 'string') : []
+      }
+    })
+}

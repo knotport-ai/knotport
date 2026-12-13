@@ -1,0 +1,10 @@
+import type { SVGProps } from 'react'
+
+// Azure DevOps geometric ribbon mark (monochrome, matching GitHubIcon / GitLabIcon / BitbucketIcon).
+export function AzureDevOpsIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M0 8.877 2.247 5.91l8.405-3.416V.022l7.37 5.393L2.966 8.338v8.225L0 15.707Zm24-4.45v14.651l-5.753 4.9-9.303-3.057v3.056l-5.978-7.416 15.057 1.798V5.415Z" />
+    </svg>
+  )
+}

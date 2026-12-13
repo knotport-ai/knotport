@@ -1,0 +1,61 @@
+import {
+  activeBotDirectorySignedIn,
+  refreshActivePeopleAccount,
+  leaveActivePeopleServices,
+  prepareActiveBotDirectorySwitch
+} from '../people/chat/chat-service-slot'
+import { KnotportAccountService } from '../knotport-profiles/knotport-account-service'
+import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
+import {
+  mainProcessConnectorCloud,
+  refreshSharedBotHosts
+} from './cloud-startup/main-process-connector-startup'
+import { mainProcessState as state } from './main-process-state'
+import { redeclarePairedDesktopAccounts } from '../ipc/runtime-environments/connections/runtime-environment-request-connections'
+import { broadcastKnotportProfileAuthStatusChanged } from '../ipc/profiles/knotport-profile-auth-status-broadcast'
+import { scheduleTeamPolicyRefresh } from '../knotport-profiles/cloud-auth/team-policy-refresh'
+
+export function createDesktopKnotportAccountService(
+  openBrowser: (url: string) => Promise<void>
+): KnotportAccountService {
+  const account = new KnotportAccountService({
+    openBrowser,
+    accountBoundLinks: botAccountSwitchBlocker({
+      bots: () => state.core.runtime?.bots ?? null,
+      profileId: () => state.activeKnotportProfile?.profile.id ?? null
+    }),
+    hooks: {
+      onAuthMutation: () => {
+        // An auth change retries relay installation after launch-time failure.
+        state.core.relayHost?.accountChanged()
+        mainProcessConnectorCloud()?.accountChanged()
+        refreshSharedBotHosts()
+        redeclarePairedDesktopAccounts()
+        broadcastKnotportProfileAuthStatusChanged()
+        refreshActivePeopleAccount()
+      },
+      onSignedIn: () => {
+        mainProcessConnectorCloud()?.signedIn()
+        activeBotDirectorySignedIn()
+      },
+      // Only sign-out fences paired phones; reasonless quit/relaunch must not look like logout.
+      onPrepareAccountSwitch: prepareActiveBotDirectorySwitch,
+      onBeforeSignOut: (nextAccountId) => {
+        state.core.relayHost?.signOutStarted()
+        mainProcessConnectorCloud()?.signOutStarted()
+        // Sharing hides now, not once the logout request returns.
+        refreshSharedBotHosts()
+        return leaveActivePeopleServices(nextAccountId)
+      },
+      onAfterSignOut: () => {
+        mainProcessConnectorCloud()?.signOutFinished()
+        refreshSharedBotHosts()
+        redeclarePairedDesktopAccounts()
+        refreshActivePeopleAccount()
+      }
+    }
+  })
+  state.core.stopTeamPolicyRefresh?.()
+  state.core.stopTeamPolicyRefresh = scheduleTeamPolicyRefresh(account)
+  return account
+}

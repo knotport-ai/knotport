@@ -1,0 +1,199 @@
+/* Placement and motion for BotChatActivityStatus; its chip is the worker dock's (chat-status-chip). */
+[data-bot-chat-activity] {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Regular topic/named bot chats: centered pill with a soft top edge fade scrim. */
+[data-bot-chat-activity][data-placement='centered'] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 9px 4.5rem 16px;
+  background: linear-gradient(to bottom, var(--chat-canvas) 20%, transparent 100%);
+}
+
+/* Home Chat: left of BotHomeBanner, sharing its vertical centerline (24px) with zero overlap. */
+[data-bot-chat-activity][data-placement='leading'] {
+  position: absolute;
+  top: 11px;
+  left: 8px;
+  z-index: 0;
+  max-width: calc(100% - 7rem);
+}
+
+@container bot-chat-pane (width > 264px) {
+  [data-bot-chat-activity][data-placement='leading'] {
+    max-width: calc(50% - 8.5rem);
+  }
+}
+
+/* Short of room the counts clip before the chevron, which always shows. */
+[data-bot-chat-activity-counts] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+[data-bot-chat-activity-segment] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The first count keeps its width while the +N chip and the other counts give way; only a chip
+   narrower than the count itself ends its label in an ellipsis. */
+[data-bot-chat-activity-segment][data-primary='true'] {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* New Needs you work brightens the mark twice. */
+[data-bot-chat-activity-dot='needs-you'][data-arrived='true'] {
+  animation: bot-activity-needs-arrive 1.5s ease-in-out 2;
+}
+
+[data-bot-chat-activity-dot='running'] {
+  background-color: var(--bot-activity-pill-working-dot);
+}
+
+/* In progress items pulse only while one of them has live work; workers no item holds always do. */
+[data-bot-chat-activity-pill][data-live='true'] [data-bot-chat-activity-dot='working'],
+[data-bot-chat-activity-dot='running'] {
+  animation: bot-activity-dot-pulse 1.6s ease-in-out infinite;
+}
+
+[data-bot-chat-activity-label='waiting'] {
+  color: var(--muted-foreground);
+}
+
+[data-bot-chat-activity-sep] {
+  color: var(--muted-foreground);
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+/* Compact "+N" chip smoothly collapses to 0fr as secondary counts expand. */
+[data-bot-chat-activity-more] {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+  opacity: 1;
+  min-width: 0;
+  transition:
+    grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease;
+}
+
+[data-bot-chat-activity-more-inner] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+[data-bot-chat-activity-more-badge] {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  background-color: var(--bot-activity-pill-chip-bg);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Secondary counts sit at 0fr at rest and glide open on hover, focus-visible, or open popover. */
+[data-bot-chat-activity-extra] {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  min-width: 0;
+  flex-shrink: 1;
+  transition:
+    grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+[data-bot-chat-activity-extra-inner] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+[data-bot-chat-activity-extra-row] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+}
+
+[data-bot-chat-activity-pill]:is(
+    :hover,
+    :focus-visible,
+    [data-expanded='true'],
+    [data-state='open']
+  )
+  [data-bot-chat-activity-extra] {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+
+[data-bot-chat-activity-pill]:is(
+    :hover,
+    :focus-visible,
+    [data-expanded='true'],
+    [data-state='open']
+  )
+  [data-bot-chat-activity-more] {
+  grid-template-columns: 0fr;
+  opacity: 0;
+}
+
+@keyframes bot-activity-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes bot-activity-needs-arrive {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  45% {
+    opacity: 0.5;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-bot-chat-activity-more],
+  [data-bot-chat-activity-extra],
+  [data-bot-chat-activity-dot='working'],
+  [data-bot-chat-activity-pill][data-live='true'] [data-bot-chat-activity-dot='working'],
+  [data-bot-chat-activity-dot='running'],
+  [data-bot-chat-activity-dot='needs-you'][data-arrived='true'] {
+    transition: none;
+    animation: none;
+  }
+}
