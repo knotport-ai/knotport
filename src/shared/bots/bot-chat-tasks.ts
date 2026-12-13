@@ -140,9 +140,8 @@ function taskState(
   }
 }
 
-export function chatNeedsYouCount(chat: BotChatTreeChat): number {
-  const tasks = chat.tasks?.filter((task) => task.state.kind === 'needs-you').length ?? 0
-  return tasks + Number(chat.live === 'needs-you') + chatWaitingCount(chat)
+export function chatLiveNeedsYouCount(chat: BotChatTreeChat): number {
+  return Number(chat.live === 'needs-you') + chatWaitingCount(chat)
 }
 
 /** A chat's line while it has task rows. Running counts workers no task holds. */
@@ -157,7 +156,7 @@ export function chatTaskCounts(chat: BotChatTreeChat): ChatTaskCounts | null {
   const count = (kind: ChatTaskState['kind']) =>
     tasks.filter((task) => task.state.kind === kind).length
   return {
-    needsYou: chatNeedsYouCount(chat),
+    needsYou: count('needs-you') + chatLiveNeedsYouCount(chat),
     working: count('working'),
     waiting: count('waiting'),
     running: chat.running.filter(

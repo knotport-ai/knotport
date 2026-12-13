@@ -17,7 +17,7 @@ import {
   type ChatCounterpart
 } from '../../../../shared/bots/bot-chat-activity'
 import {
-  chatNeedsYouCount,
+  chatLiveNeedsYouCount,
   chatTaskCounts,
   chatTaskCountSegments,
   chatTaskCountsText,
@@ -39,15 +39,35 @@ import {
 } from '../native-chat/tools/tasks/dock/chat-status-chip'
 import './bot-chat-activity-status.css'
 
-/** Track count rises after the first fresh read and clear the pulse when the summary disappears. */
-function useNeedsYouArrivals(scope: string, count: number | null, hasSummary: boolean): number {
-  const [seen, setSeen] = useState({ scope, count, arrivals: 0 })
+/** Track rises after the first fresh read. An incomplete read can still report live prompts. */
+function useNeedsYouArrivals(
+  scope: string,
+  liveCount: number | null,
+  itemCount: number | null,
+  hasSummary: boolean
+): number {
+  const [seen, setSeen] = useState({ scope, liveCount, itemCount, hasSummary, arrivals: 0 })
+  const knownItems = itemCount ?? seen.itemCount
   if (seen.scope !== scope) {
-    setSeen({ scope, count, arrivals: 0 })
-  } else if (seen.count !== count || (!hasSummary && seen.arrivals > 0)) {
-    const rose = seen.count !== null && count !== null && count > seen.count
-    const arrivals = rose ? seen.arrivals + 1 : seen.arrivals
-    setSeen({ scope, count, arrivals: hasSummary ? arrivals : 0 })
+    setSeen({ scope, liveCount, itemCount, hasSummary, arrivals: 0 })
+  } else if (
+    seen.liveCount !== liveCount ||
+    seen.itemCount !== knownItems ||
+    seen.hasSummary !== hasSummary
+  ) {
+    // A read without activity or item rows leaves the last known item count in place.
+    const itemDelta =
+      knownItems !== null && seen.itemCount !== null ? knownItems - seen.itemCount : 0
+    const rose =
+      seen.liveCount !== null && liveCount !== null && liveCount - seen.liveCount + itemDelta > 0
+    const arrivals = seen.hasSummary === hasSummary ? seen.arrivals : 0
+    setSeen({
+      scope,
+      liveCount,
+      itemCount: knownItems,
+      hasSummary,
+      arrivals: rose ? arrivals + 1 : arrivals
+    })
   }
   return seen.arrivals
 }
@@ -104,12 +124,24 @@ export function BotChatActivityStatus({
   const chat = chats.find(
     (entry) => entry.chatId === sessionId || entry.liveSessionId === sessionId
   )
-  const activity = chat?.activity
   const counts = chat ? chatTaskCounts(chat) : null
+  const reportedActivity = chat?.activity
+  const reportedCount = reportedActivity?.kind === 'waiting-on-you' ? reportedActivity.count : 0
+  const liveCount = chat ? chatLiveNeedsYouCount(chat) : 0
+  const itemCount = counts
+    ? counts.needsYou - liveCount
+    : reportedActivity
+      ? Math.max(0, reportedCount - liveCount)
+      : null
+  const activity =
+    liveCount > reportedCount
+      ? { kind: 'waiting-on-you' as const, count: liveCount }
+      : reportedActivity
   // A kept tree can paint the pill; only a fresh read sets the count new work is measured from.
   const arrivals = useNeedsYouArrivals(
     `${botRefKey(bot)}\u0000${chat?.chatId ?? ''}`,
-    landed && chat ? (counts?.needsYou ?? chatNeedsYouCount(chat)) : null,
+    landed && chat ? liveCount : null,
+    landed ? itemCount : null,
     counts !== null
   )
   const runs = useChatTaskRuns(bot, chat ?? null)
@@ -197,6 +229,7 @@ export function BotChatActivityStatus({
     return null
   }
   const counterparts = chatActivityCounterparts(activity)
+  const waitingOnYou = activity.kind === 'waiting-on-you'
   return (
     <div data-bot-chat-activity="" data-placement={placement} className={containerClass}>
       <div data-bot-chat-activity-chip="" className={CHAT_STATUS_CHIP_CLASS}>
@@ -205,7 +238,13 @@ export function BotChatActivityStatus({
           data-interactive="false"
           className={CHAT_STATUS_CHIP_ROW_CLASS}
         >
-          <span aria-hidden className={CHAT_STATUS_CHIP_MARK_CLASS}>
+          <span
+            key={waitingOnYou ? arrivals : undefined}
+            aria-hidden
+            data-bot-chat-activity-dot={waitingOnYou ? 'needs-you' : undefined}
+            data-arrived={waitingOnYou && arrivals > 0 ? 'true' : undefined}
+            className={CHAT_STATUS_CHIP_MARK_CLASS}
+          >
             <ChatActivityDot kind={activity.kind} className="size-2" />
           </span>
           <span className="min-w-0 truncate">{chatActivityText(t, activity)}</span>
