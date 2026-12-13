@@ -98,10 +98,6 @@ export function connectorHelloSaid(
   machine: ConnectorMachine,
   cloudFeatures: ReadonlySet<string> | null
 ): ConnectorHelloSaid {
-  const bots = machine.bots()
-  const triggers = machine.triggers()
-  // Only from a machine that takes share_send: without it, the cloud holds nothing for this machine.
-  const hostKey = machine.shareSend?.hostKey() ?? null
   const route = machine.gatewayRoute?.()
   const gateway = route
     ? {
@@ -109,6 +105,13 @@ export function connectorHelloSaid(
         ...(cloudFeatures?.has(GATEWAY_QUEUE_FEATURE) ? { gateway: route } : {})
       }
     : {}
+  if (machine.gatewayOnly?.()) {
+    return { bots: null, paged: false, cut: false, triggers: [], hostKey: null, ...gateway }
+  }
+  const bots = machine.bots()
+  const triggers = machine.triggers()
+  // Only from a machine that takes share_send: without it, the cloud holds nothing for this machine.
+  const hostKey = machine.shareSend?.hostKey() ?? null
   const { maxHelloBots } = CONNECTOR_CLIENT_LIMITS
   if (bots.length <= maxHelloBots) {
     return { bots, paged: false, cut: false, triggers, hostKey, ...gateway }
