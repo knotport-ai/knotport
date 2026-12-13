@@ -33,6 +33,7 @@ import {
   readBotHostConnectorStatus,
   readConnectorNeedsSignIn,
   type BotHostConnectorStatus,
+  readLocalDefaultsPending,
   readHasBot,
   readBotHostIds,
   readHostBots,
@@ -87,6 +88,10 @@ function subscribe(listener: () => void): () => void {
 export { subscribe as subscribeToBotCatalog }
 
 const useCatalogRead = <T>(read: () => T): T => useSyncExternalStore(subscribe, read, read)
+
+export function useLocalDefaultsPending(): boolean {
+  return useCatalogRead(readLocalDefaultsPending)
+}
 
 const subscribeToNothing = (): (() => void) => () => {}
 const readNoBots = (): readonly Bot[] => NO_BOTS

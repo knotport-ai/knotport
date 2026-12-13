@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 // Desktop host for group-bot outputs: bots propose through the runtime, the signed-in owner approves
 // from the trusted window only, and approval publishes the staged copy with bot attribution.
 import { randomUUID } from 'node:crypto'
@@ -25,7 +26,7 @@ type CloudCall = (
 
 type Ctx = { accountId: string; senderId: number; withAuth: WithSyncAuth }
 
-const FileList = z.object({ items: z.array(SpaceFileWire) })
+const FileList = lazyZodSchema(() => z.object({ items: z.array(SpaceFileWire) }))
 
 export function createBotOutputHost(deps: {
   call: CloudCall

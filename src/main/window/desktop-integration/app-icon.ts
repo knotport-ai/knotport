@@ -114,12 +114,12 @@ function getMacAppBundlePath(): string | undefined {
 export function persistMacDockIcon(value: unknown, options: PersistMacDockIconOptions = {}): void {
   const platform = options.platform ?? process.platform
   const isDevApp = options.isDevApp ?? !app.isPackaged
-  // Writing Finder metadata changes the signed acceptance bundle.
-  if (
-    platform !== 'darwin' ||
-    isDevApp ||
-    readPackagedPreviewMetadata(app.getAppPath()).macFixedAcceptance
-  ) {
+  if (platform !== 'darwin' || isDevApp) {
+    return
+  }
+  // Preview bundles must keep their signature intact. Only update the running Dock tile.
+  const preview = readPackagedPreviewMetadata(app.getAppPath())
+  if (preview.macFixedAcceptance || preview.userDataDirName) {
     return
   }
   const appBundlePath = options.appBundlePath ?? getMacAppBundlePath()

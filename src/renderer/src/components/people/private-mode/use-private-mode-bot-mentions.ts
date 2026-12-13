@@ -25,7 +25,7 @@ import {
   buildPrivateMentionCandidates,
   buildPrivateMentionHints,
   resolvePrivateMentionsForSend
-} from './private-mode-bot-mention-helpers'
+} from './private-mode-bot-mentions'
 import { PrivateModeRpcError, type PrivateModeClient } from './private-mode-rpc'
 import type {
   PrivateBotPermissionRecord,

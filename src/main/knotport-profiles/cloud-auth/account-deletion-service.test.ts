@@ -47,6 +47,7 @@ function jsonReply(status: number, body: unknown): Response {
 
 describe('account-deletion-service', () => {
   beforeEach(() => {
+    vi.stubEnv('KNOTPORT_CLOUD_API_URL', 'https://auth.example.test')
     vi.useFakeTimers()
     vi.setSystemTime(FIXED_NOW_MS)
     installFakeAppEnvironment({ isPackaged: () => true })
@@ -75,6 +76,7 @@ describe('account-deletion-service', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.useRealTimers()
     installFakeAppEnvironment()
   })

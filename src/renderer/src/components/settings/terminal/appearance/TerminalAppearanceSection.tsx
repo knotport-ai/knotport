@@ -48,7 +48,7 @@ import type { UseTerminalConfigImportReturn } from '../configuration/useTerminal
 import { WarpThemeImportModal } from '../themes/WarpThemeImportModal'
 import type { UseWarpThemeImportReturn } from '../themes/useWarpThemeImport'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
-import ghosttyIcon from '../../../../../../../resources/ghostty.svg'
+import { ghosttyIcon } from '@/lib/optional-terminal-icons'
 import { useTranslate } from '@/i18n/use-translate'
 
 type TerminalAppearanceSectionProps = {
@@ -204,7 +204,9 @@ export function TerminalAppearanceSection({
                   className="gap-1.5"
                   onClick={() => void terminalConfigImport.handleClick('ghostty')}
                 >
-                  <img src={ghosttyIcon} alt="" aria-hidden="true" className="size-4" />
+                  {ghosttyIcon && (
+                    <img src={ghosttyIcon} alt="" aria-hidden="true" className="size-4" />
+                  )}
                   {t(
                     'auto.components.settings.TerminalAppearanceSection.855a76343a',
                     'Import from Ghostty'

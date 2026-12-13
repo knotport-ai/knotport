@@ -27,7 +27,7 @@ import { NativeChatPromptEditor } from '../native-chat/composer/editor/NativeCha
 import { useVoiceLanguage } from '../voice/use-voice-language'
 import { useVoiceRecorder } from '../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../voice/VoiceRecordingRail'
-import { appendVoiceTranscript } from '../voice/voice-audio-utils'
+import { appendVoiceTranscript } from '../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from './composer/ChatImageAttachmentStrip'
 import { ContactChatGroupAction } from './ContactChatGroupAction'
 import { ConversationQuotePreviewBar } from '../conversations/message-actions/ConversationQuotePreviewBar'

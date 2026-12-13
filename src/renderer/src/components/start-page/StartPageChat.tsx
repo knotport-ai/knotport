@@ -1,4 +1,5 @@
 import React from 'react'
+import { StartSetupContext } from '@/app-shell/startup/automatic-guidance'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
@@ -30,6 +31,7 @@ export function StartPageChat({
   preflight?: React.ReactNode
 } = {}): React.JSX.Element {
   const t = useTranslate()
+  const startSetup = React.useContext(StartSetupContext)
   const appearance = useNativeChatStoreAppearanceStyle()
   const bots = useBots()
   const groups = useBotGroups()
@@ -61,7 +63,13 @@ export function StartPageChat({
         <NativeChatDockTranscript>
           <div className="scrollbar-sleek min-h-0 flex-1 overflow-x-clip overflow-y-auto px-3 sm:px-4">
             <div className="mx-auto flex min-h-full w-full max-w-(--chat-content-max-width) flex-col gap-7 pt-6 pb-2">
-              {!to && knownNoBot ? (
+              {!to && startSetup ? (
+                <div className="m-auto">
+                  <Button type="button" variant="secondary" size="sm" onClick={startSetup}>
+                    {t('quickTips.startSetup', 'Set up Knotport')}
+                  </Button>
+                </div>
+              ) : !to && knownNoBot ? (
                 <div className="flex flex-col items-start gap-3 px-2">
                   <p className="text-xs text-muted-foreground">
                     {t('start.noBot.text', 'Create a bot to start a conversation.')}

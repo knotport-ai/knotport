@@ -1,8 +1,6 @@
-import qoderUrl from '../../../../../shared/agent-icons/qoder.png?url'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import grokUrl from '../../../../../shared/agent-icons/grok.png?url'
 import mimoCodeUrl from '../../../../../shared/agent-icons/mimo-code.png?url'
-import minimaxCodeUrl from '../../../../../shared/agent-icons/minimax-code.png?url'
 import anteUrl from '../../../../../shared/agent-icons/ante.png?url'
 import traeUrl from '../../../../../shared/agent-icons/trae.png?url'
 import primeAgentUrl from '../../../../../shared/agent-icons/prime-agent.png?url'
@@ -11,7 +9,6 @@ import antigravityUrl from '../../../../../shared/agent-icons/antigravity.png?ur
 import gooseUrl from '../../../../../shared/agent-icons/goose.png?url'
 import ampUrl from '../../../../../shared/agent-icons/amp.png?url'
 import kiroUrl from '../../../../../shared/agent-icons/kiro.png?url'
-import crushUrl from '../../../../../shared/agent-icons/crush.png?url'
 import augUrl from '../../../../../shared/agent-icons/aug.png?url'
 import autohandUrl from '../../../../../shared/agent-icons/autohand.png?url'
 import clineUrl from '../../../../../shared/agent-icons/cline.png?url'
@@ -27,29 +24,35 @@ import rovoUrl from '../../../../../shared/agent-icons/rovo.png?url'
 import hermesUrl from '../../../../../shared/agent-icons/hermes.png?url'
 import devinUrl from '../../../../../shared/agent-icons/devin.png?url'
 import museUrl from '../../../../../shared/agent-icons/muse.png?url'
-import zcodeUrl from '../../../../../shared/agent-icons/zcode.png?url'
 import openclawUrl from '../../../../../shared/agent-icons/openclaw.png?url'
 import dshUrl from '../../../../../shared/agent-icons/dsh.png?url'
 import reasonixUrl from '../../../../../shared/agent-icons/reasonix.png?url'
-import jcodeUrl from '../../../../../shared/agent-icons/jcode.png?url'
-import codebuddyUrl from '../../../../../shared/agent-icons/codebuddy.png?url'
+
+const favicons = import.meta.glob<string>(
+  '../../../../../shared/agent-icons/{qoder,minimax-code,crush,zcode,jcode,codebuddy}.png',
+  {
+    query: '?url',
+    import: 'default',
+    eager: true
+  }
+)
 
 // Bundle favicons for offline/Google-blocked regions (#8451); shared/agent-icons also supplies mobile-agent-icon-assets.ts.
 export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
   grok: grokUrl,
   'mimo-code': mimoCodeUrl,
-  'minimax-code': minimaxCodeUrl,
+  'minimax-code': favicons['../../../../../shared/agent-icons/minimax-code.png'],
   ante: anteUrl,
   trae: traeUrl,
   'prime-agent': primeAgentUrl,
-  qoder: qoderUrl,
-  'qoder-cn': qoderUrl,
+  qoder: favicons['../../../../../shared/agent-icons/qoder.png'],
+  'qoder-cn': favicons['../../../../../shared/agent-icons/qoder.png'],
   gemini: geminiUrl,
   antigravity: antigravityUrl,
   goose: gooseUrl,
   amp: ampUrl,
   kiro: kiroUrl,
-  crush: crushUrl,
+  crush: favicons['../../../../../shared/agent-icons/crush.png'],
   aug: augUrl,
   autohand: autohandUrl,
   cline: clineUrl,
@@ -67,8 +70,8 @@ export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
   muse: museUrl,
   dsh: dshUrl,
   reasonix: reasonixUrl,
-  zcode: zcodeUrl,
+  zcode: favicons['../../../../../shared/agent-icons/zcode.png'],
   openclaw: openclawUrl,
-  jcode: jcodeUrl,
-  codebuddy: codebuddyUrl
+  jcode: favicons['../../../../../shared/agent-icons/jcode.png'],
+  codebuddy: favicons['../../../../../shared/agent-icons/codebuddy.png']
 }

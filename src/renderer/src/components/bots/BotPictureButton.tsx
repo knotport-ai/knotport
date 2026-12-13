@@ -84,7 +84,7 @@ export function BotPictureButton({
             onUndo={picture.undo}
             editor={{
               currentKey: bot.avatar,
-              useFaceSeed: isChiefOfStaffBot(bot) ? undefined : picture.useFaceSeed
+              saveFaceSeed: isChiefOfStaffBot(bot) ? undefined : picture.saveFaceSeed
             }}
           />
         </div>

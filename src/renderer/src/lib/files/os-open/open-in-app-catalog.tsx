@@ -4,12 +4,17 @@ import type { OpenInApplication } from '../../../../../shared/ui-chrome/ui-chrom
 import antigravityIconUrl from '../../../../../shared/agent-icons/antigravity.png?url'
 import cursorIconUrl from '../../../../../shared/agent-icons/cursor.png?url'
 import devinIconUrl from '../../../../../shared/agent-icons/devin.png?url'
-import vscodeIconUrl from '@/assets/editor-brands/vscode.png?url'
-import zedIconUrl from '@/assets/editor-brands/zed.png?url'
+import editorIconUrl from '@/assets/editor-brands/editor.svg?url'
 import { cn } from '../../class-names'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { BUILT_IN_EDITOR_COMMANDS } from '../../../../../shared/editor/launch/open-in-applications'
+
+const editorIcons = import.meta.glob<string>('../../../assets/editor-brands/{vscode,zed}.png', {
+  query: '?url',
+  import: 'default',
+  eager: true
+})
 
 export type OpenInAppPreset = {
   id: string
@@ -24,7 +29,7 @@ export const getOpenInAppPresets = createLocalizedCatalog(() => [
     id: 'vscode',
     label: translate('auto.lib.open.in.app.catalog.173553f73a', 'VS Code'),
     command: BUILT_IN_EDITOR_COMMANDS.vscode,
-    iconUrl: vscodeIconUrl
+    iconUrl: editorIcons['../../../assets/editor-brands/vscode.png'] ?? editorIconUrl
   },
   {
     id: 'cursor',
@@ -36,7 +41,7 @@ export const getOpenInAppPresets = createLocalizedCatalog(() => [
     id: 'zed',
     label: translate('auto.lib.open.in.app.catalog.f8b8ca2711', 'Zed'),
     command: BUILT_IN_EDITOR_COMMANDS.zed,
-    iconUrl: zedIconUrl,
+    iconUrl: editorIcons['../../../assets/editor-brands/zed.png'] ?? editorIconUrl,
     // Why: Zed's mark is black on transparent, so it disappears on dark menus.
     iconClassName: 'dark:invert'
   },

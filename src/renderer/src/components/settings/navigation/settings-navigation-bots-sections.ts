@@ -1,3 +1,4 @@
+import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { Bot as BotIcon } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
@@ -46,7 +47,13 @@ export function buildBotsPageSettingsSections(
             'settings.bots.autoSwitchProviderOnLimitDescription',
             'Automatically switch to another installed, signed-in provider when the current provider reaches its usage limit.'
           ),
-          keywords: ['usage limit', 'provider', 'failover', 'quota', 'switch']
+          keywords: [
+            ...translateSearchKeyword('settings.search.keywordUsageLimit', 'usage limit'),
+            ...translateSearchKeyword('settings.search.keywordProvider', 'provider'),
+            ...translateSearchKeyword('settings.search.keywordFailover', 'failover'),
+            ...translateSearchKeyword('settings.search.keywordQuota', 'quota'),
+            ...translateSearchKeyword('settings.search.keywordSwitch', 'switch')
+          ]
         },
         getWorkspaceCleanupSettingsSearchParts().botWorkspaces
       ],

@@ -2,8 +2,7 @@
 // Reads ONLY items whose chat/session ID belongs to this exact conversation (never a Bot's
 // global Home Chat, dev, or other unrelated chats) and never pulls bot-global `useBotNow` asks.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { translate } from '@/i18n/i18n'
-import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import type { Bot } from '../../../../shared/bot-types'
 import { botRefKey, type BotRef } from '@/lib/bot-hosts'
@@ -62,7 +61,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
   now: number
   report: (botId: string, read: ScopedMemberRead | null) => void
 }): null {
-  const uiLanguageRevision = useUiLanguageRevision()
+  const t = useTranslate()
   const chatRead = useBotChatItems(bot, scopedChatIds, 'default')
   const offline = useBotHostOffline(bot.hostId)
   const read = chatRead.read
@@ -103,10 +102,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
     const end = botItemCursorPlace(cursor)
     const after = await chatMore()
     if (!after) {
-      void uiLanguageRevision
-      throw new Error(
-        translate('bots.items.readMoreClosedFailed', 'Reading more Closed items failed')
-      )
+      throw new Error(t('bots.items.readMoreClosedFailed', 'Reading more Closed items failed'))
     }
     const scopedAfter = filterConversationScopedBotItems(after.items, itemScope)
     return {
@@ -115,7 +111,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
       ),
       more: Boolean(after.nextClosedCursor)
     }
-  }, [chatMore, cursor, itemScope, scopedItems, uiLanguageRevision])
+  }, [chatMore, cursor, itemScope, scopedItems, t])
 
   const closedTotal =
     needsYouOnly || !read || droppedOutOfScope

@@ -23,7 +23,30 @@ export type KnotportCloudAuthConfig = {
 }
 
 const DEFAULT_SCOPE = 'openid profile email offline_access'
-const PRODUCTION_API_BASE_URL = 'https://login.cloud.knotport.invalid'
+// Only the separate local review target defines this constant. Never read it from runtime env.
+declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | null
+declare const KNOTPORT_LOCAL_REVIEW_ORIGIN: string | undefined
+
+function localReviewOrigin(): string | null {
+  if (
+    typeof KNOTPORT_BUILD_IDENTITY === 'string' ||
+    typeof KNOTPORT_LOCAL_REVIEW_ORIGIN !== 'string'
+  ) {
+    return null
+  }
+  const url = cleanUrl(KNOTPORT_LOCAL_REVIEW_ORIGIN, true)
+  if (!url) {
+    return null
+  }
+  const parsed = new URL(url)
+  return parsed.protocol === 'http:' &&
+    parsed.hostname === '127.0.0.1' &&
+    parsed.port &&
+    parsed.origin === url
+    ? url
+    : null
+}
+
 const PRODUCTION_CLIENT_ID = 'knotport-desktop'
 const PRODUCTION_RELAY_DIRECTOR_URL = 'https://relay.cloud.knotport.invalid'
 
@@ -44,19 +67,19 @@ export function getKnotportCloudAuthConfig(
 ):
   | { configured: true; config: KnotportCloudAuthConfig }
   | { configured: false; setupMessage: string } {
-  // Packaged managed builds pin first-party endpoints so local env vars cannot spoof knotport-cloud.
-  const effectiveEnv: NodeJS.ProcessEnv = packaged && managed ? {} : env
-  // Plain HTTP token endpoints are development-only.
+  // Managed installations never use the local review server or environment overrides.
+  const review = packaged && !managed ? localReviewOrigin() : null
+  const effectiveEnv: NodeJS.ProcessEnv = (packaged && managed) || review ? {} : env
   const allowLoopbackHttp = !packaged
-  const cleanEndpointUrl = (value: string | undefined): string | null =>
-    cleanUrl(value, allowLoopbackHttp)
-  const configuredApiBaseUrl = effectiveEnv.KNOTPORT_CLOUD_API_URL?.trim()
-  // Packaged builds need defaults; first-party endpoints and public client IDs are not secrets.
-  const apiBaseUrl = configuredApiBaseUrl
-    ? cleanEndpointUrl(configuredApiBaseUrl)
-    : packaged
-      ? PRODUCTION_API_BASE_URL
-      : null
+  const cleanEndpointUrl = (value: string | undefined): string | null => {
+    const url = cleanUrl(value, allowLoopbackHttp)
+    if (!url) {
+      return null
+    }
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
+    return host === 'invalid' || host.endsWith('.invalid') ? null : url
+  }
+  const apiBaseUrl = review ?? cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_API_URL)
   const clientId =
     effectiveEnv.KNOTPORT_CLOUD_CLIENT_ID?.trim() || (packaged ? PRODUCTION_CLIENT_ID : undefined)
   if (!apiBaseUrl || !clientId) {

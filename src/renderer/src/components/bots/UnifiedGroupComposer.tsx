@@ -25,7 +25,7 @@ import type { MentionLabelHint } from '../people/message-mention-segments'
 import { useVoiceLanguage } from '../voice/use-voice-language'
 import { useVoiceRecorder } from '../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../voice/VoiceRecordingRail'
-import { appendVoiceTranscript } from '../voice/voice-audio-utils'
+import { appendVoiceTranscript } from '../voice/voice-transcription'
 import type { UnifiedGroupMentionCandidate } from './unified-group-mentions'
 import { UnifiedGroupMentionPicker } from './UnifiedGroupChatParts'
 import {

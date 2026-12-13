@@ -33,7 +33,7 @@ import {
   TEST_SPAWN_TOKEN
 } from '../../runtime/agent-session/launch/structured-agent-launch-composition.test-support'
 import { SessionMcpTools } from '../../mcp-servers/session-mcp-tools'
-import { ensureSharedBotTurnSession } from './desktop-bot-runtime-helpers'
+import { ensureSharedBotTurnSession } from './desktop-bot-shared-turn'
 import { executeFallbackBotTurn } from './desktop-shared-group-bot-runner'
 import {
   assertConfinedBotAgentSupported,

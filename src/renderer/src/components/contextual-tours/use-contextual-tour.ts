@@ -1,3 +1,4 @@
+import { automaticGuidanceEnabled } from '../../app-shell/startup/automatic-guidance'
 import { useEffect, useRef } from 'react'
 import type { ContextualTourId } from '../../../../shared/feature-education/contextual-tours/contextual-tours'
 import {
@@ -170,6 +171,7 @@ export function useContextualTour(
       typeof window === 'undefined' ||
       typeof document === 'undefined' ||
       !persistedUIReady ||
+      !automaticGuidanceEnabled ||
       contextualToursAutoEligible !== true ||
       contextualToursOnboardingVisible ||
       contextualToursBlockingSurfaceVisible ||

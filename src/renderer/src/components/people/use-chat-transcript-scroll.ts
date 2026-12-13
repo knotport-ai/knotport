@@ -1,10 +1,5 @@
-// Shared bottom-pinning scroll keeper for 1:1 DM and Group chat transcripts.
-// Snaps synchronously before paint on Bot/peer replies and active run updates so there is no
-// visible scroll bounce, while smoothly scrolling only when the viewer sends a new human message.
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
-import type { AccountId } from '../../../../shared/conversations/people'
 import type { ReconcilableAgentRun } from './use-reconciled-agent-runs'
 
 export function useChatTranscriptAutoScroll({
@@ -13,7 +8,6 @@ export function useChatTranscriptAutoScroll({
   prependAnchorRef,
   messages,
   activeRuns,
-  accountId,
   scrollOnInitial = false
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -21,7 +15,6 @@ export function useChatTranscriptAutoScroll({
   prependAnchorRef?: React.RefObject<number | null>
   messages: readonly MessageView[]
   activeRuns: readonly ReconcilableAgentRun[]
-  accountId: AccountId
   scrollOnInitial?: boolean
 }): void {
   const lastTailKeyRef = useRef<string | null>(null)
@@ -58,30 +51,39 @@ export function useChatTranscriptAutoScroll({
     if (!stickToBottomRef.current) {
       return
     }
-    const isOwnHumanTail =
-      prevTailKey !== null &&
-      tail !== undefined &&
-      tail.senderKind !== 'bot' &&
-      tail.senderKind !== 'system' &&
-      tail.senderId === accountId &&
-      !prevTailKey.startsWith(`${tail.clientId}:`)
-    if (isOwnHumanTail && typeof scroller.scrollTo === 'function') {
-      scroller.scrollTo({
-        top: scroller.scrollHeight,
-        behavior: motionSafeScrollBehavior()
-      })
-    } else {
-      scroller.scrollTop = scroller.scrollHeight
+    // A smooth send emits intermediate scroll events far from the bottom. Those events
+    // would turn off following before an immediate reply can be displayed.
+    scroller.scrollTop = scroller.scrollHeight
+  }, [activeRuns, messages, prependAnchorRef, scrollOnInitial, scrollRef, stickToBottomRef])
+}
+
+/** Mount with the scroll box, including when the first message replaces an empty state. */
+export function useChatTranscriptResize(
+  scrollRef: React.RefObject<HTMLDivElement | null>,
+  stickToBottomRef: React.RefObject<boolean>
+): void {
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    const content = scroller?.firstElementChild
+    if (!scroller || !content || typeof ResizeObserver === 'undefined') {
+      return
     }
-  }, [
-    accountId,
-    activeRuns,
-    messages,
-    prependAnchorRef,
-    scrollOnInitial,
-    scrollRef,
-    stickToBottomRef
-  ])
+
+    // The viewport shrinks as the composer grows. Message layout can also change after
+    // paint (images, streamed text, or a collapsing progress row) without a new tail ID.
+    const observer = new ResizeObserver(() => {
+      if (scrollRef.current !== scroller || !stickToBottomRef.current || !scroller.clientHeight) {
+        return
+      }
+      const bottom = scroller.scrollHeight - scroller.clientHeight
+      if (bottom > scroller.scrollTop) {
+        scroller.scrollTop = bottom
+      }
+    })
+    observer.observe(scroller)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [scrollRef, stickToBottomRef])
 }
 
 export function useAnchoredLoadEarlier(

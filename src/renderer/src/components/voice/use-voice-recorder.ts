@@ -5,17 +5,19 @@ import {
   MIN_CHAT_VOICE_DURATION_MS,
   type ChatVoiceAttachment
 } from '../../../../shared/conversations/chat-attachments'
-import { downsampleVoiceWaveform, transcribeAudioBlob } from './voice-audio-utils'
+import { downsampleVoiceWaveform, transcribeAudioBlob } from './voice-transcription'
 import {
   buildVoiceAttachmentFromBlob,
   createVoiceAnalyserMeter,
   formatVoiceMicrophoneError,
+  shortRecordingMessage,
+  recordingUnavailableMessage,
   pickVoiceRecorderMimeType,
   startVoiceWaveformSampler,
   stopMediaRecorderForBlob,
   VOICE_BITS_PER_SECOND,
   VOICE_LIVE_WAVEFORM_BARS
-} from './voice-recorder-helpers'
+} from './voice-recorder-format'
 
 export type VoiceRecorderPhase =
   | 'idle'
@@ -139,7 +141,7 @@ export function useVoiceRecorder({
       commit({
         ...INITIAL_STATE,
         phase: 'error',
-        error: 'Microphone recording is not available in this environment.'
+        error: recordingUnavailableMessage()
       })
       return false
     }
@@ -220,7 +222,7 @@ export function useVoiceRecorder({
       commit({
         ...INITIAL_STATE,
         phase: 'error',
-        error: 'Recording is too short. Hold or speak for at least half a second.'
+        error: shortRecordingMessage()
       })
       return null
     }

@@ -25,7 +25,7 @@ export {
   chatErrorSentence,
   deriveLiveServerState,
   mergeConversationMessages
-} from './chat-client-helpers'
+} from './chat-conversation-state'
 
 export type ChatClientStore = {
   api: ChatApi | null

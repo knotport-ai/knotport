@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { requestDesktopNative, sendDesktopNative } from '../desktop-native-bridge'
 import { openInDefaultBrowser } from '../open-in-default-browser'
-import { noop, withGetters } from './shim-helpers'
+import { noop, withGetters } from './shim-properties'
 
 // ── app ──
 const appEmitter = new EventEmitter()

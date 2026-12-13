@@ -26,7 +26,7 @@ import {
   deduplicateWorkItemRepos,
   getStaleCachedWorkItemsForRepo,
   withPerRepoTimeout
-} from './work-item-aggregate-helpers'
+} from './work-item-aggregation'
 import {
   getGitHubWorkItemRequestContext,
   findGitHubWorkItemRepo,

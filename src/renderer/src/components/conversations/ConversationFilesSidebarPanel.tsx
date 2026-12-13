@@ -19,6 +19,7 @@ import FileExplorer from '../right-sidebar/file-explorer/panel/FileExplorer'
 import type { TreeNode } from '../right-sidebar/file-explorer/tree/file-explorer-types'
 
 export default function ConversationFilesSidebarPanel(): React.JSX.Element | null {
+  const t = useTranslate()
   const activeView = useAppStore((s) => s.activeView)
   const activeContactChat = useAppStore((s) => s.activeContactChat)
   const activeGroupChat = useAppStore((s) => s.activeGroupChat)
@@ -50,7 +51,7 @@ export default function ConversationFilesSidebarPanel(): React.JSX.Element | nul
         accountId={activeGroupChat.accountId}
         kind="group"
         scopeId={activeGroupChat.conversationId}
-        label={group?.title ?? 'Group'}
+        label={group?.title ?? t('people.chat.groupFallback', 'Group')}
       />
     )
   }

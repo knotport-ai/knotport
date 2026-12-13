@@ -1,3 +1,4 @@
+import { automaticGuidanceEnabled } from './automatic-guidance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { onOnboardingReopened } from '../../components/onboarding/show-onboarding-event'
@@ -23,6 +24,7 @@ export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
 /** Keep feature-tip education suppressed until onboarding state is known. */
 export function useOnboardingAndFeatureTips() {
   const [onboarding, setOnboarding] = useState<OnboardingState | null>(null)
+  const [requested, setRequested] = useState(false)
   const [onboardingLoaded, setOnboardingLoaded] = useState(false)
   const [featureTipCliInstalled, setFeatureTipCliInstalled] = useState<boolean | null>(null)
   const [chatUiHereCornerCardOpen, setChatUiHereCornerCardOpen] = useState(false)
@@ -54,17 +56,31 @@ export function useOnboardingAndFeatureTips() {
   }, [])
 
   useEffect(() => {
-    return onOnboardingReopened(setOnboarding)
+    return onOnboardingReopened((state) => {
+      setRequested(true)
+      setOnboarding(state)
+    })
   }, [])
+
+  const startSetup = useCallback(() => setRequested(true), [])
+  const shouldRender =
+    (requested || automaticGuidanceEnabled) &&
+    onboarding !== null &&
+    shouldShowOnboarding(onboarding)
 
   useEffect(() => {
     // Suppress tours during unknown onboarding so first-run users cannot consume them before onboarding.
-    const suppressTours = !onboardingLoaded || shouldShowOnboarding(onboarding)
+    const suppressTours = !onboardingLoaded || shouldRender
     actions.setContextualToursOnboardingVisible(suppressTours)
-  }, [actions, onboarding, onboardingLoaded])
+  }, [actions, shouldRender, onboardingLoaded])
 
   useEffect(() => {
-    if (!persistedUIReady || !onboardingLoaded || contextualToursAutoEligible !== null) {
+    if (
+      !automaticGuidanceEnabled ||
+      !persistedUIReady ||
+      !onboardingLoaded ||
+      contextualToursAutoEligible !== null
+    ) {
       return
     }
     // Classify existing profiles once; auto-tour only first-run onboarding users.
@@ -72,7 +88,7 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, contextualToursAutoEligible, onboarding, onboardingLoaded, persistedUIReady])
 
   useEffect(() => {
-    if (!persistedUIReady) {
+    if (!automaticGuidanceEnabled || !persistedUIReady) {
       return
     }
 
@@ -97,7 +113,7 @@ export function useOnboardingAndFeatureTips() {
   }, [persistedUIReady])
 
   useEffect(() => {
-    if (!persistedUIReady) {
+    if (!automaticGuidanceEnabled || !persistedUIReady) {
       return
     }
 
@@ -122,6 +138,9 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, persistedUIReady])
 
   useEffect(() => {
+    if (!automaticGuidanceEnabled) {
+      return
+    }
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
       cliInstalled: featureTipCliInstalled,
@@ -190,16 +209,16 @@ export function useOnboardingAndFeatureTips() {
     settings
   ])
 
-  const shouldRender = onboarding !== null && shouldShowOnboarding(onboarding)
   return useMemo(
     () => ({
       applyStartupOnboardingState,
       onboarding,
       setOnboarding,
+      startSetup: !shouldRender && shouldShowOnboarding(onboarding) ? startSetup : null,
       shouldRender,
       chatUiHereCornerCardOpen,
       setChatUiHereCornerCardOpen
     }),
-    [applyStartupOnboardingState, onboarding, shouldRender, chatUiHereCornerCardOpen]
+    [applyStartupOnboardingState, onboarding, shouldRender, startSetup, chatUiHereCornerCardOpen]
   )
 }

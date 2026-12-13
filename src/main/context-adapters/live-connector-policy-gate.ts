@@ -19,10 +19,7 @@ import {
   type ContextAdapterRuntime
 } from './context-adapter-runtime'
 import { ContextIndexDb } from './context-index-db'
-import {
-  formatLiveConnectorDenialMessage,
-  parseGitHubTargetRepo
-} from './live-connector-policy-helpers'
+import { formatLiveConnectorDenialMessage, parseGitHubTargetRepo } from './live-connector-denial'
 
 export { parseGitHubTargetRepo }
 

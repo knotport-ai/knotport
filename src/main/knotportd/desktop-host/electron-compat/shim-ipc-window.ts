@@ -6,7 +6,7 @@ import {
   ensureDesktopIpcHost
 } from '../desktop-ipc-host'
 import { sendDesktopNative } from '../desktop-native-bridge'
-import { noop } from './shim-helpers'
+import { noop } from './shim-properties'
 
 // ── ipcMain ──
 const ipcEmitter = new EventEmitter()

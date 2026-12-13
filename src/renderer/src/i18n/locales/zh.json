@@ -74,7 +74,6 @@
         "antigravityGoogle": "将每个聊天的第一条消息发送给 Antigravity 来命名，会占用你 Google 账户的 Antigravity 配额"
       },
       "providers": {
-        "title": "提供方",
         "searchAgents": "代理",
         "searchTerminal": "终端",
         "searchCli": "CLI"
@@ -99,7 +98,6 @@
       "optionShortcutHint": "选择“两个都”使用 Option 快捷键，选择“关”输入重音字符和符号，或选择“左边”/“右边”让两个 Option 键各司其职",
       "windows": {
         "administratorDialogScope": "这会更改整个应用的权限，SSH 和 WSL 保留各自的权限",
-        "administratorDocumentation": "阅读指南",
         "administratorLabel": "管理员模式",
         "administratorScope": "Knotport 应用的权限，现有终端可能有所不同",
         "administratorSearchDescription": "查看 Knotport 的 Windows 权限，或通过管理员批准进行重启",
@@ -571,8 +569,6 @@
       },
       "installCliForTerminal": "安装 {{value0}} CLI 即可在终端中打开",
       "chatRuntime": "聊天运行时",
-      "chatChoiceTitle": "以聊天或 CLI 打开",
-      "chatChoiceDescription": "选择每个智能体以聊天还是其 CLI 打开",
       "defaultSurfaceTitle": "智能体打开方式",
       "defaultSurfaceDescription": "这台电脑上智能体的默认打开方式",
       "defaultSurfaceChatDescription": "富文本消息、可视化内容和图片",
@@ -786,10 +782,7 @@
       "placeholder": "npx --no-install prettier --stdin-filepath \"${file}\""
     },
     "sharedLinks": {
-      "bots": "Bots",
-      "skills": "技能",
       "title": "分享链接",
-      "description": "你已发布的链接",
       "keywordBots": "bots",
       "keywordSkills": "技能",
       "keywordShare": "分享"
@@ -1171,14 +1164,10 @@
       "useTheirs": "使用磁盘版本",
       "keepMine": "保留我的版本",
       "connectors": "连接器",
-      "connectorsDescription": "人们可以通过这些渠道联系你的 bots",
-      "noSlackWorkspaces": "还没有 Slack 工作区",
-      "comingSoon": "即将推出",
       "pageTitle": "Bots > {{name}}",
       "fileSaveFailed": "无法保存文件",
       "title": "Bots",
       "description": "你的 AI 队友，拥有名字、记忆和自动化",
-      "slackConnected": "已连接",
       "permissionSameAsChats": "与聊天相同",
       "permissionSameAsChatsDescription": "像任何新聊天一样，按你的聊天权限设置开始",
       "slackStatus": {
@@ -1193,14 +1182,12 @@
         "unlinked": "未关联",
         "notInstalled": "未安装 Knotport"
       },
-      "noLinearBots": "Linear 上还没有 bots",
       "githubStatus": {
         "checking": "检查中",
         "unknown": "无法检查",
         "unlinked": "未关联",
         "notInstalled": "未安装 Knotport"
       },
-      "noGitHubBots": "GitHub 上还没有 bots",
       "connectorPeopleCount": "{{count}} 人有访问权限",
       "whoCanAsk": "谁可以向 {{bot}} 提问",
       "addConnector": "添加连接器",
@@ -1297,8 +1284,6 @@
       "editPicture": "编辑 bot 头像",
       "retry": "重试",
       "edit": "编辑",
-      "googleNotConnected": "尚未连接",
-      "composioKey": "Composio 密钥",
       "composioKeyDescription": "此电脑上的所有 bot 共用一个密钥，用于你在 Composio 连接的应用。你的应用登录信息由 Composio 保管",
       "skills": {
         "count_one": "{{count}} 个技能",
@@ -1340,7 +1325,6 @@
         "updateNeeded": "请更新 {{host}} 上的 Knotport，以便在此管理其 bots",
         "offline": "无法连接到 {{host}}"
       },
-      "connectorsOnHost": "人们可以通过这些渠道联系 {{host}} 上的 bots",
       "enableOnHost": "在 {{host}} 上启用 bots",
       "enableOnHostDescription": "允许 {{host}} 上的 bots 接收消息并运行自动化，适用于与其配对的所有设备。关闭后会在所有地方隐藏它们；它们的文件夹、记忆和聊天仍保留在 {{host}} 上",
       "composioKeyOnHost": "{{host}} 上的所有 bot 共用一个密钥，用于你在 Composio 连接的应用。你的应用登录信息由 Composio 保管",
@@ -1578,9 +1562,6 @@
       "sharedAgent": "{{agent}}（共享）"
     },
     "about": {
-      "star": {
-        "starred": "已加星标"
-      },
       "servers": {
         "readyCount": "{{value0}} 个就绪",
         "updateAll": "全部更新",
@@ -1649,7 +1630,6 @@
     "contextConnectors": {
       "title": "统一上下文连接器",
       "description": "为此配置文件连接一次外部工具。索引内容将加密保存在本地存储中。",
-      "notConnectedHint": "支持配置文件级单次连接",
       "indexedCount": "已索引 {{count}} 项",
       "neverSynced": "尚未同步",
       "syncedJustNow": "刚刚同步",
@@ -1664,7 +1644,6 @@
       "pendingApprovalsTitle": "待审批的写入操作",
       "pendingApprovalsDescription": "在 Bot 对已连接工具执行写入操作前进行审核。",
       "approvalBotLabel": "Bot {{botId}}",
-      "actionFailed": "暂时无法完成此 Knotport Network 操作，请重试。",
       "approve": "批准",
       "reject": "拒绝",
       "approveSuccess": "已批准并执行写入操作",
@@ -1724,23 +1703,10 @@
     "profileCard": {
       "aboutHeading": "简介",
       "buildFailed": "无法生成个人名片。",
-      "buildSelectedButton": "从所选文件生成",
-      "buildWithAgentButton": "使用 Agent 生成",
-      "buildingWithAgent": "正在由 Agent 生成…",
-      "builtFallbackToast": "已从本地文件更新个人名片",
       "builtWithAgentBadge": "由 Agent 生成",
       "builtWithAgentToast": "已由 Agent 生成个人名片",
       "collaborationStyleHeading": "协作风格",
-      "customizeLookHint": "点击名片上的图标方块可更改主题背景或图标。",
-      "customizeLookLabel": "自定义名片背景和图标",
-      "emptyHeadlineHint": "使用 Agent 自动总结你的个人简介",
-      "lookBackground": "背景",
-      "lookIcon": "图标",
       "rescanButton": "重新扫描本地文件",
-      "sourceShortMany": "{{count}} 个文件",
-      "sourceShortOne": "1 个文件",
-      "topicCountMany": "{{count}} 个主题",
-      "topicCountOne": "1 个主题",
       "topicsHeading": "主题"
     },
     "remoteMcp": {
@@ -1877,7 +1843,6 @@
     "showStatusBar": "显示状态栏",
     "showTasksButton": "显示任务按钮",
     "showAutomationsButton": "显示自动化按钮",
-    "showMobileButton": "显示 Knotport Mobile 按钮",
     "showTitlebarAppName": "显示标题栏应用名称",
     "view": "查看",
     "reload": "重新加载",
@@ -3056,14 +3021,8 @@
         "225071c560": "实验性",
         "e338c507c1": "排查问题用的底层兼容性设置",
         "580a04cd81": "高级",
-        "8400cfe1c1": "匿名使用数据与遥测控制",
-        "3618579df6": "隐私与遥测",
-        "privacyTitle": "隐私",
-        "privacyDescription": "零遥测隐私架构与本地诊断工具",
         "65ec7d1968": "终端启动的开发者工具所需的 macOS 隐私权限",
         "d91ae31fbd": "macOS 权限",
-        "95a1886d94": "用手机控制终端和代理",
-        "1cd25673df": "移动端",
         "31e57d1c70": "通过 SSH 在已有机器上处理文件、终端、Git 和工作区",
         "94a5afe910": "SSH 主机",
         "40d80bad8a": "测试版",
@@ -3098,7 +3057,6 @@
         "724c440e72": "入门",
         "0505d0df29": "开始使用 Knotport",
         "ea0b1bc7b8": "设置指南",
-        "8ac3de82f5": "设备端模型本地语音转文字",
         "6a50cdcd7c": "语音",
         "0059bd17f3": "让代理控制本机应用",
         "b35e92364b": "计算机控制",
@@ -3125,9 +3083,7 @@
         "artifactsTitle": "网络",
         "artifactsDescription": "发布到 Knotport Network、分享链接并管理侧边栏中的网络入口",
         "automationsTitle": "自动化",
-        "automationsDescription": "安排代理工作，并控制侧边栏是否显示自动化",
-        "shareSkillsTitle": "分享技能",
-        "shareSkillsDescription": "通过非公开链接分享技能，任何拥有链接的人都可以安装"
+        "automationsDescription": "安排代理工作，并控制侧边栏是否显示自动化"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "粘贴内容过大"
@@ -3182,15 +3138,6 @@
         "d3e8a1f4b2": "账户已切换",
         "9375620cc3": "重启此会话以使用 {{value0}}，在重启之前，它将继续使用旧账户",
         "6133594b12": "保留旧账户"
-      },
-      "FirstLaunchBanner": {
-        "b9e1b966c7": "关闭通知",
-        "94cc673726": "知道了",
-        "fc5cc29955": "退出",
-        "d1deebb050": "隐私政策",
-        "958d2cc31b": "你使用的功能的匿名计数有助于我们确定要构建的内容的优先级，没有文件内容、提示、终端输出或任何可以识别你身份的内容，随时在“设置”->“隐私和遥测”中进行更改",
-        "9784b4d7bc": "帮助我们决定下一步要构建什么",
-        "fcbee32f08": "遥测通知"
       },
       "GitHubItemDialog": {
         "3cd5ae5b7b": "没有更改任何文件",
@@ -3820,16 +3767,6 @@
       "SelectedTextCopyMenu": {
         "9b40d7b018": "复制"
       },
-      "StarNagCard": {
-        "30c36231c1": "Knotport 是开源项目，如果它今天帮到了你，GitHub 星标会帮助其他开发者找到它",
-        "b5e685e4d9": "关闭",
-        "5f6df21046": "喜欢 Knotport 吗？",
-        "2d67b6c849": "在 GitHub 上点击 Star",
-        "af3c9bbb37": "正在Star…",
-        "d32015fec7": "正在打开...",
-        "157bb5ecbb": "打开 GitHub",
-        "8c967b4d15": "稍后"
-      },
       "TaskPage": {
         "issueFilterState": "状态",
         "issueFilterPreset": "预设",
@@ -4356,7 +4293,6 @@
             "840c268665": "添加仓库",
             "dffa899f36": "取消",
             "7037c8f5f1": "存储库不在 Knotport 中",
-            "512fc171d6": "选择一个项目来开始",
             "71fb69926c": "刷新",
             "a8fa0d2bf5": "刷新中",
             "fd15491034": "在 GitHub 中打开视图",
@@ -6310,25 +6246,19 @@
           "08a321a984": "没有技能匹配当前搜索和筛选条件",
           "cd7893fbc1": "正在扫描技能",
           "35b9a724a0": "可用",
-          "c13b82793c": "管理安装",
-          "aee7b99cc6": "从链接安装",
           "filterProvider": "按代理筛选",
           "allSources": "全部",
           "clearFilters": "清除筛选",
           "closeSkills": "关闭技能",
           "closeTooltip": "关闭 · Esc",
           "moreActions": "更多操作",
-          "sharedLinks": "分享链接",
-          "emptyCopy": "扫描的技能文件夹为空，请安装共享包，或添加技能后刷新",
           "retry": "重试",
-          "remoteShareNotice": "这些技能位于 {{host}}，请在该机器上打开“技能”以进行共享",
           "viewSwitch": "显示",
           "searchLinks": "搜索链接",
           "deleteSkills": "删除技能…",
           "emptyCopyLocal": "扫描的技能文件夹为空。添加技能后请刷新。"
         },
         "SkillShareSelectionControls": {
-          "01c5a15e02": "分享技能",
           "01c5a15e06": "请在此技能所属的设备上打开它以进行分享",
           "01c5a15e07": "请先安装此技能再分享",
           "01c5a15e08": "只能分享主目录和工作区技能",
@@ -6492,7 +6422,6 @@
           "cancelRequestFailed": "Knotport 无法发送取消请求，上传仍可能完成"
         },
         "SkillCard": {
-          "d25a1b8ae6": "分享技能",
           "01c5a16e01": "选择 {{value0}}"
         },
         "SkillInstallDialog": {
@@ -7138,7 +7067,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "搜索",
-          "c86d83b5c3": "新功能",
           "1b5c41caee": "Knotport 手机端",
           "f323383e9a": "自动化",
           "c39ab10000": "打开 Linear 任务",
@@ -7164,10 +7092,7 @@
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "重启 Knotport",
           "29c56f30ee": "检查更新",
-          "5f83d86d92": "变更日志",
-          "cdc87f897e": "文档",
           "e565171a7c": "键盘快捷键",
-          "4cf5b868d7": "发送反馈",
           "a428c25998": "设置",
           "2991a0106c": "帮助",
           "4e8f5710d3": "无法重新启动 Knotport",
@@ -8307,12 +8232,6 @@
           "67e3c33670": "OpenCode Go 会话 cookie",
           "ea631977b5": "配置 OpenCode Go 提供商设置",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "从本机 Gemini CLI 提取 OAuth 凭据，供 {{value0}} Google 登录，可能随 CLI 更新失效",
-          "96f3649526": "使用 Gemini CLI 凭据(实验)",
-          "d676c41fc6": "从本机 Gemini CLI 提取 Google OAuth 凭据，可能随 CLI 更新失效",
-          "0c7f915b01": "使用 Gemini CLI 凭据",
-          "973741a871": "配置 Gemini 提供商设置",
-          "0c64dc2a64": "Gemini CLI（旧版）",
           "db209ee572": "移除",
           "8a0f870153": "重新验证",
           "3d245ef7d9": "Codex 报告此登录已过时",
@@ -8510,7 +8429,6 @@
         },
         "AppearancePane": {
           "0cd9b8228f": "选择 Dock 和窗口切换器中显示的应用程序图标",
-          "61d842eca0": "在侧边栏中显示 Knotport 手机端 快捷方式，它仍然可以从工具箱中获取",
           "dc29f3cc0d": "侧边栏",
           "ef89200c1f": "当不在终端窗格中时",
           "fd89b5487c": "浅色",
@@ -8544,7 +8462,6 @@
           "3a5d06686d": "状态栏",
           "7be0027489": "显示自动化按钮",
           "8063dd3b6b": "标题栏应用程序名称",
-          "d2b4ddbea0": "显示 Knotport 手机端按钮",
           "657a7230a2": "IDE字体",
           "95a5581f66": "关闭时最小化到托盘",
           "e90c5d745a": "窗口和侧边栏"
@@ -9039,7 +8956,6 @@
           "2351aa5a31": "git 用户名",
           "cc63fce906": "分支命名",
           "b559bf9899": "例如 feature",
-          "aefa1ecb59": "没有配置 git 用户名",
           "3d172725cc": "没有任何",
           "1f32ba27a6": "自定义",
           "sourceControlGroupOrderDescription": "选择在源代码管理中优先显示“已暂存更改”还是“更改”",
@@ -9076,12 +8992,6 @@
         "InputPane": {
           "db15068196": "Linux / macOS 默认启用，Linux 用系统选择剪贴板，其他平台用私有缓冲",
           "dc26974909": "单击鼠标中键从所选内容粘贴"
-        },
-        "IntegrationsPane": {
-          "3ba07f933b": "连接 Knotport 可用于浏览任务并启动带链接上下文工作区的议题追踪器",
-          "70e885705b": "任务提供商",
-          "1683acbac4": "连接 Knotport 可用于拉取请求、合并请求、检查和评审状态的源代码主机",
-          "298c65ecac": "评审提供商"
         },
         "KagiSessionLinkForm": {
           "92f0b4e472": "清除",
@@ -9260,25 +9170,6 @@
           "e1b1724793": "编码智能体请求权限或提出问题",
           "05f5c5ab50": "智能体需要输入"
         },
-        "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "本地运行时密钥使用 Electron 加密存储(如果可用)存储在 ~/.knotport 中",
-          "c3380e4ca5": "sk-...",
-          "2f797018f0": "API 密钥已配置",
-          "07ed3e512e": "仅当选择 OpenAI 语音模型时，音频才会发送到 OpenAI",
-          "bce1b6d18a": "保存密钥",
-          "be6c3f2eba": "清除键",
-          "bf1ff9c891": "OpenAI 转录",
-          "c3dfb3840e": "API密钥"
-        },
-        "OpenAiTranscriptionSettingsRow": {
-          "85c589cd61": "添加API密钥",
-          "ae2df8f511": "断开 OpenAI API 密钥",
-          "a622bc3b37": "更换密钥",
-          "3b0ab3fc0b": "已连接",
-          "893790e13b": "在选择云语音转文本模型之前添加 OpenAI API 密钥",
-          "b59b9b2b51": "为云语音转文本模型配置的 API 密钥",
-          "ff28e99b54": "OpenAI 转录"
-        },
         "OpenInMenuSetting": {
           "03b00b1f64": "定制应用程序",
           "c1d817e027": "额外",
@@ -9358,16 +9249,6 @@
           "49fc6c80e8": "诊断信息已发送",
           "db3228e01a": "已打开查看文件",
           "a2b3505c77": "已创建查看文件"
-        },
-        "PrivacyPane": {
-          "36e0e2e63b": "环境变量，取消设置并重新启动以重新启用",
-          "79a0f3c16c": "遥测被禁用",
-          "e3970bbbf5": "由于设置了 CI 环境变量，遥测被禁用，取消设置并重新启动",
-          "fe904ac984": "共享匿名使用数据",
-          "77410e0566": "隐私政策",
-          "8bfdd23a88": "帮助我们弄清楚下一步要构建什么，Knotport 会发送匿名计数，记录你使用的功能以及出现故障的位置",
-          "noTelemetryTitle": "无遥测",
-          "noTelemetryDescription": "Knotport 不包含第三方分析 SDK，也不收集后台使用遥测数据。除非你主动分享或同步，否则你的对话、凭据和工作区文件都会保留在本地设备上。"
         },
         "QuickCommandsPane": {
           "8764c6e9e4": "删除 {{value0}}",
@@ -9486,8 +9367,6 @@
           "2b7d27b93c": "使用 {{value0}} 仓库颜色",
           "useRepoIcon": "使用 {{value0}} 仓库图标",
           "fde066a63b": "PNG 上传必须为 256KB 或更小",
-          "cc1286e263": "网站图标",
-          "03ca1a4e9b": "example.com",
           "381b4844fd": "上传PNG",
           "7da623abcc": "默认使用 — GitHub 始终提供一个，即使所有者尚未设置自定义图像",
           "c490787d24": "表情符号",
@@ -9499,8 +9378,6 @@
           "549d126081": "重置",
           "d71df44587": "无法解析 GitHub 仓库",
           "f79972271a": "找不到此仓库的 GitHub 远程",
-          "4d039317f4": "网站图标",
-          "acf31559a0": "输入有效的网站 URL",
           "868c5c9b56": "无法导入仓库图标",
           "emojiTooLongForRepoIcon": "此表情符号无法用作仓库图标",
           "currentEmojiSelection": "当前：{{value0}}",
@@ -9738,11 +9615,8 @@
           "8b017f2506": "实验性",
           "499c1cd7f9": "排查问题用的底层兼容性设置",
           "1c87f8d024": "高级",
-          "c1b43dc4e2": "匿名使用数据与遥测控制",
           "9b83cc62c2": "终端启动的开发者工具所需的 macOS 隐私权限",
           "65660d4548": "macOS 权限",
-          "c6c01ac209": "用手机控制终端和代理",
-          "c40dadaac8": "移动端",
           "c2ee313198": "通过 SSH 在已有机器上处理文件、终端、Git 和工作区",
           "7686cb5c36": "将此浏览器连接到已保存的 Knotport 服务器",
           "8acf3f22e0": "Knotport 统计，以及 Claude、Codex、OpenCode、Muse Token 分析和 Grok 订阅使用量",
@@ -9798,7 +9672,6 @@
           "4198aae333": "AI 提供商账户",
           "3f3e11cb5d": "计算机控制",
           "084f34826d": "统计和使用情况",
-          "742ca66ea6": "隐私与遥测",
           "privacyTitle": "隐私",
           "privacyDescription": "零遥测隐私架构与本地诊断工具",
           "c2bb9fc528": "浮动工作区",
@@ -9821,14 +9694,11 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "项目",
           "dbceaa8840": "搜索设置",
           "60f8a673a7": "返回应用",
-          "df38d612b7": "尚未添加项目",
           "progressComplete": "已完成 {{value0}}/{{value1}}"
         },
         "ShortcutFilterRail": {
-          "28b63545bf": "状态",
           "8a1e78c14b": "快捷键状态筛选条件",
           "df8466f3fc": "清除快捷方式搜索",
           "f733c4b89f": "搜索命令或按键",
@@ -9853,12 +9723,8 @@
           "38e86e206a": "自定义或编辑快捷键",
           "f0b35b0b2e": "当终端或 TUI 具有键盘焦点时禁用",
           "5c65d5db9d": "终端优先",
-          "dfa8ff612f": "也在终端或 TUI 具有键盘焦点时运行",
-          "2a0e8aeccf": "Knotport 优先",
           "3c0fac059a": "当终端具有键盘焦点时仍然运行",
           "25b0004fbf": "终端活跃",
-          "781cb74d22": "从终端窗口运行",
-          "cb02e00202": "终端",
           "d8c988dab4": "~/.knotport/keybindings.json",
           "shortcutUnavailable": "此快捷键已不再可用",
           "9a3a3ca03d": "键盘快捷键"
@@ -10282,26 +10148,12 @@
           "c2c64b24d0": "重置"
         },
         "VoicePane": {
-          "68de13f72c": "删除模型失败",
-          "cfde55c7b0": "下载模型失败",
           "ba4a900d1d": "听写模式",
-          "62d2a84d31": "无法清除 OpenAI API 密钥",
-          "37aba8bb63": "OpenAI API 密钥已清除",
-          "8572bbb537": "无法保存 OpenAI API 密钥",
-          "506df81ba6": "OpenAI API 密钥已保存",
-          "91980ce124": "{{value0}} MB",
-          "61a16c8141": "正在提取...",
           "174da92062": "保持",
           "118b3c2dee": "切换",
           "ad5d036ecc": "无法请求麦克风权限，未启用语音听写",
-          "f9a9cf6928": "启用语音听写之前需要麦克风许可",
-          "1eac933202": "打开 macOS 隐私和安全，授予访问权限后再次启用听写",
           "cd9fe37556": "已授予麦克风权限",
-          "6fa734ed95": "删除 {{value0}}",
-          "openAiKeyName": "你的 OpenAI 转录密钥",
-          "dictationModeAuto": "自动",
-          "speechGpuLabel": "使用 GPU",
-          "c5ea32143e": "语音模型"
+          "dictationModeAuto": "自动"
         },
         "WorktreeSymlinksSection": {
           "1c1e35b219": "删除 {{value0}}",
@@ -10353,13 +10205,6 @@
             "38d22ff8d6": "如果自动查找失败，可选的工作区 ID 覆盖",
             "9c4e40cf6b": "会话",
             "61f7d1fcbe": "cookies",
-            "b7c2cee442": "实验性",
-            "7118d2f908": "证书",
-            "933deaf732": "OAuth",
-            "8630464352": "CLI",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "从本地 Gemini CLI 安装中提取 OAuth 凭据以通过 Google 认证",
-            "d819755b02": "使用 Gemini CLI 凭据",
             "35b461d817": "登入",
             "f2d666a886": "可选",
             "8b06729e0f": "活跃",
@@ -10543,14 +10388,10 @@
             "1f2880a9d5": "knotport",
             "2cfb3420c0": "应用程序图标",
             "e80c2af428": "选择 Dock 和窗口切换器中显示的应用程序图标",
-            "839fb1e3ed": "工具箱",
             "ac79fe4a04": "显示",
             "648eeada79": "隐藏",
             "6cf5f54ce1": "按钮",
             "5bff6a2ef0": "侧边栏",
-            "5e5b8878bf": "手机",
-            "74618577c7": "移动端",
-            "682293cadf": "在左侧边栏顶部显示 Knotport 手机端按钮",
             "4c920ab2d1": "日程",
             "58f4e22fa2": "自动化",
             "b186f3cefb": "自动化",
@@ -10687,7 +10528,6 @@
             "glm": "格鲁姆",
             "37e6b58b0e": "用户界面缩放",
             "931c53cd16": "Claude 使用情况",
-            "1b404ee6ad": "显示 Knotport 手机端按钮",
             "183e6b8ef9": "Z代码使用",
             "d408ece868": "关闭时最小化到托盘",
             "585be839e9": "Gemini 使用情况",
@@ -11344,10 +11184,8 @@
             "760e2446e0": "使用保存的 API 令牌或环境变量进行 Bitbucket Cloud 身份验证",
             "af5ae87847": "访问令牌",
             "9e238582e8": "Bitbucket 集成",
-            "a17a94d0b0": "GitHub 集成",
             "86a08aa60c": "Gitea 集成",
             "cd74b2f587": "GitLab 集成",
-            "d905b3ecee": "Linear 集成",
             "b3efe7ab71": "Azure DevOps 集成"
           }
         },
@@ -11555,38 +11393,7 @@
         },
         "privacy": {
           "search": {
-            "3922051573": "数据",
-            "e8bc614a18": "禁用",
-            "d8191ae5ca": "环境变量",
-            "94e04427f6": "环境",
-            "664f1a8984": "持续集成",
-            "5854a5c752": "ci",
-            "69637f4dc4": "knotport_telemetry_disabled",
-            "058550f6bc": "不跟踪",
-            "83a6cd79b3": "不跟踪",
-            "f7a2d9f137": "禁用遥测传输的环境变量",
-            "e058a3c98d": "遥测环境变量",
-            "1686c07fee": "支持",
-            "c0494ff48a": "诊断",
-            "8b08f32366": "应用诊断和支持共享控件",
-            "6d258d2ed6": "诊断",
-            "ead1deded2": "分享",
-            "27a27b2f63": "选择退出",
-            "4d4bb76bf4": "选择加入",
-            "b021b9cb81": "匿名",
-            "79c319948b": "用量",
-            "77d3180def": "遥测",
-            "b707cc3981": "通过发送匿名功能使用事件来帮助改进 Knotport",
-            "2b5a5c312f": "邮差",
-            "4104f6f0f3": "分析",
-            "10124159f1": "隐私",
-            "aa3b794c17": "匿名产品使用数据、诊断和遥测控制",
-            "a966af0840": "隐私与遥测",
-            "6776226be7": "共享匿名使用数据",
-            "privacyTitle": "隐私",
-            "privacyDescription": "零遥测隐私架构与本地诊断工具",
-            "noTelemetryTitle": "无遥测",
-            "noTelemetryDescription": "Knotport 不包含第三方分析 SDK，也不收集后台使用遥测数据。"
+            "ead1deded2": "分享"
           }
         },
         "quick": {
@@ -12123,15 +11930,9 @@
         "voice": {
           "pane": {
             "search": {
-              "f6e0dfa61c": "云",
-              "2d206de105": "API密钥",
-              "04c25a6fb0": "开放伊",
-              "b9dee49cd7": "下载",
               "10d45a9fce": "时间",
               "3d8b853963": "演讲",
-              "080202facb": "模型",
               "7640ed9848": "语音",
-              "56defcd6c3": "选择用于听写的本地或云语音转文本模型",
               "931b1a9e53": "即按即说",
               "064a9bd94a": "保持",
               "6fa48bcd41": "切换",
@@ -12139,42 +11940,18 @@
               "089d31a45b": "听写",
               "748b33e531": "切换或按住说话听写行为",
               "e360027a65": "麦克风",
-              "698376a38d": "语音听写功能的主开关",
               "322d457a0d": "转录",
-              "dcc7846641": "配置用于云语音转文本模型的 OpenAI API 密钥",
               "microphoneTitle": "麦克风",
               "microphoneDescription": "选择语音听写使用的输入设备",
               "micInput": "输入",
               "micDevice": "设备",
               "micAirpods": "耳机",
               "micDefault": "系统默认",
-              "dictationLanguageDescription": "告诉语音模型你说的是哪种语言",
               "dictationLanguageKeyword": "语言",
-              "modelUnloadDescription": "选择何时从内存中卸载本地语音模型",
-              "modelUnloadKeyword": "卸载",
-              "modelMemoryKeyword": "内存",
-              "fillerWordsDescription": "从听写文本中去掉“嗯”“呃”之类的语气词",
-              "fillerWordsKeyword": "语气词",
-              "vocabularyTitle": "词汇",
-              "vocabularyDescription": "听写按你的写法拼写的名称和代码术语，可用于个人或某个仓库",
-              "vocabularyKeyword": "词典",
-              "7f5a2416a6": "语音模型",
-              "9d83747eae": "听写语言",
-              "ffaa3efe7c": "OpenAI 转录",
-              "c7a7eaa0da": "移除语气词",
               "d0c230c061": "听写模式",
-              "silenceStopTitle": "静音后停止",
-              "silenceStopDescription": "选择你停止说话后听写还会继续听多久",
-              "silenceStopKeyword": "静音",
-              "dictationTitle": "听写",
               "shortcutTitle": "快捷键",
               "shortcutDescription": "开始听写的按键",
-              "shortcutKeyword": "键盘",
-              "keepLoadedTitle": "保持模型加载",
-              "gpuKeyword": "显卡",
-              "cleanupDescription": "在文本插入前，用你的智能体修正标点、数字和口头更正",
-              "cleanupKeyword": "纠正词",
-              "cleanupScratchKeyword": "撤回刚才的话"
+              "shortcutKeyword": "键盘"
             }
           }
         },
@@ -13339,7 +13116,6 @@
           "signInAgain": "重新登录",
           "signIn": "登录 Knotport",
           "title": "Knotport 账户",
-          "description": "即时分享工作，并随时通过 Knotport Mobile 访问桌面",
           "searchDescription": "登录或退出产物和 Knotport Relay 使用的账户",
           "managed": "你的团队管理着部分 Knotport 设置",
           "deviceReportNamedViewers": "{{teams}} 的所有者和管理员可以查看此设备的报告",
@@ -13349,10 +13125,6 @@
           "benefitsTitle": "账户已包含",
           "artifactsTitle": "产物分享",
           "artifactsDescription": "发布 HTML 和 Markdown 文件，然后在 Knotport 中管理所有分享链接",
-          "relayTitle": "Knotport Relay",
-          "relayDescription": "通过蜂窝网络或任意 Wi-Fi 将 Knotport Mobile 连接到此桌面",
-          "skillsTitle": "技能分享",
-          "skillsDescription": "通过非公开链接分享单个技能或整套技能，并在你使用的任何设备上安装",
           "keywordAccount": "账户",
           "keywordLogin": "登录",
           "keywordLogout": "退出登录",
@@ -13382,35 +13154,11 @@
           "9cb6e73d53": "开放式自动化"
         },
         "shareSkills": {
-          "description": "通过非公开链接分享技能，任何拥有链接的人都可以安装",
-          "allowAgentPublishing": "允许代理和 Knotport CLI 发布技能链接",
-          "allowAgentPublishingDescription": "允许命令发布明确指定的已安装技能，技能文件夹可能包含脚本、配置或密钥，因此默认关闭",
-          "allowAgentPublishingWebDescription": "仅限桌面端，请在主机设备上打开“设置 → 分享技能”更改此设置",
-          "selectTitle": "选择一个或多个技能",
-          "selectDescription": "打开“技能”，选择“分享技能”，然后选择要通过同一链接打包的技能",
-          "reviewTitle": "检查并发布",
-          "reviewDescription": "上传不可变的技能包前，请检查其中的文件、脚本和可执行文件",
-          "copyTitle": "复制非公开链接",
-          "copyDescription": "任何拥有链接的人无需登录即可查看并安装全部或所选技能",
-          "manageTitle": "管理或撤销链接",
-          "manageDescription": "撤销链接会阻止后续访问，已安装到其他设备的技能仍会保留",
-          "linkTitle": "非公开技能链接",
-          "linkDescription": "已分享的技能包不会出现在 Knotport 的搜索或列表中，链接即为访问凭证，请仅发送给信任的人",
-          "signInTitle": "登录以分享技能",
           "signInWebDescription": "请在 Knotport 桌面应用中发布和管理链接",
-          "signInDescription": "使用 Knotport 账户发布技能包并管理链接，接收者无需账户",
-          "signInAgain": "重新登录",
           "signIn": "登录 Knotport",
-          "howToTitle": "如何分享技能",
-          "howToDescription": "通过一个链接发布单个技能或包含多个技能的技能包",
-          "openSkillsDescription": "发布技能包、从链接安装，或管理已安装和已分享的技能",
-          "searchDescription": "通过非公开链接分享技能，任何拥有链接的人都可以安装",
-          "linksReconnect": "请重新登录以管理分享链接",
-          "linksUnavailable": "分享链接当前不可用",
           "linkCopied": "分享链接已复制",
           "linkRevoked": "链接已撤销",
           "revokeFailed": "Knotport 无法撤销此链接，",
-          "activeLinks": "有效的分享链接",
           "activeLinksDescription": "只有拥有链接的人才能打开，取消分享可阻止后续查看和安装",
           "noActiveLinks": "没有有效链接，请从“技能”中发布技能包以创建链接",
           "copyLink": "复制链接",
@@ -13420,12 +13168,6 @@
           "showButtonDescription": "在侧边栏显示“技能”快捷入口",
           "keywordSkills": "技能",
           "keywordShare": "分享",
-          "keywordBundle": "技能包",
-          "keywordLink": "链接",
-          "keywordUnlisted": "非公开",
-          "keywordRevoke": "撤销",
-          "ca754fefa1": "分享技能",
-          "57e360b791": "管理技能",
           "c07ba8ab0b": "开放技能"
         },
         "bitbucket": {
@@ -16118,7 +15860,6 @@
           "forkOf": "{{repo}} 的 Fork"
         },
         "ProjectPeek": {
-          "faviconPlaceholder": "用来获取网站图标的网址",
           "folderProject": "文件夹 · 不是 Git 仓库",
           "forkOf": "{{value0}} 的 Fork",
           "lettersInput": "最多 2 个字母",
@@ -16132,10 +15873,7 @@
           "styleImage": "图片",
           "undo": "撤销",
           "useLetters": "使用“{{value0}}”",
-          "noIconFound": "未找到图标",
           "githubAvatar": "GitHub 头像",
-          "websiteIcon": "网站图标",
-          "fetchIcon": "获取",
           "uploadTooLarge": "超过 256 KB",
           "options": "选项"
         }
@@ -18096,22 +17834,8 @@
         "report": {
           "CrashReportDialog": {
             "835037edc9": "Knotport",
-            "8e24fe4f75": "已发送错误报告",
             "8b8473c544": "已复制错误报告",
-            "765591798d": "正在检查错误报告...",
-            "ead6fc0510": "没有捕获到自动崩溃报告，你仍然可以发送详情，并在可用时包含最近的诊断日志"
-          },
-          "submit": {
-            "notice": {
-              "unknownError": "崩溃报告请求在返回原因之前失败",
-              "ticketUploaded": "诊断工单 {{value0}} 已上传但未关联",
-              "uncheckDiagnostics": "取消勾选“附加最近的诊断日志”并重试，或复制详细信息",
-              "checkConnection": "请检查网络连接并重试，或复制详细信息",
-              "notSent": "崩溃报告未发送",
-              "copyDetails": "复制详情",
-              "sentWithoutDiagnostics": "崩溃报告已发送，但未附带诊断日志",
-              "diagnosticsReason": "诊断日志未附加：{{value0}}"
-            }
+            "765591798d": "正在检查错误报告..."
           },
           "copy": {
             "copyFailed": "无法复制崩溃报告详细信息"
@@ -18120,8 +17844,6 @@
             "reportTitle": "报告崩溃",
             "uiErrorTitle": "Knotport 遇到了可恢复的界面错误",
             "closedTitle": "Knotport 意外关闭",
-            "reportDescription": "发送一份保护隐私的崩溃报告。如有可用，会附上最近经过脱敏的诊断日志",
-            "uiErrorDescription": "发送一份保护隐私的诊断报告，帮助我们了解出错的界面部分",
             "reportNotesPlaceholder": "可选：发生了什么？",
             "uiErrorNotesPlaceholder": "可选：出现此界面错误前你在做什么？",
             "renderErrorIn": "{{surface}} 中的 React 渲染错误",
@@ -18630,8 +18352,6 @@
           "noGrace": "无宽限期",
           "graceMinutes_other": "{{count}} 分钟",
           "graceHours_other": "{{count}} 小时",
-          "usageUnavailable": "不可用",
-          "noRuns": "无运行记录",
           "projectDefault": "项目默认值",
           "reuseLiveSession": "复用活动会话",
           "freshEachRun": "每次运行新建",
@@ -19025,7 +18745,6 @@
           "uncheckedHost": "无法检查 {{host}}",
           "uncheckedHostCount_other": "无法检查 {{count}} 台主机",
           "retryUncheckedHosts": "重试",
-          "uncheckedHostActions": "主机操作",
           "removeNamedUncheckedHost": "删除 {{host}}…",
           "removeUncheckedHost": "删除主机…"
         },
@@ -19143,8 +18862,6 @@
           "output": "输出",
           "runNumber": "运行 #{{number}}",
           "runFailed": "运行失败",
-          "scheduledAt": "计划于 {{time}}",
-          "startedAt": "开始于 {{time}}",
           "noFailureReason": "此次运行未启动，且没有记录原因"
         },
         "runTable": {
@@ -19447,22 +19164,6 @@
       },
       "ShortcutKeyCombo": {
         "07eb4985a1": "双击 {{value0}}"
-      },
-      "star": {
-        "nag": {
-          "StarNagToastHost": {
-            "starredThanks": "已Star，谢谢！",
-            "githubOpened": "已打开 GitHub",
-            "opening": "正在打开…",
-            "starring": "正在Star…",
-            "openGithub": "打开 GitHub",
-            "starOnGithub": "在 GitHub 上点击 Star",
-            "onboardingCompleted": "入门流程已完成！",
-            "body": "如果你目前喜欢 Knotport，在 GitHub 上点击 Star 可以帮助其他开发者发现它",
-            "dismiss": "关闭",
-            "later": "稍后"
-          }
-        }
       },
       "nativeChat": {
         "contextMenu": {
@@ -19854,10 +19555,6 @@
         "1f6b2c9d4e": "重新登录后可用",
         "8d2e4f7a1b": "产物分享",
         "2c9a5b6e8d": "发布 HTML 和 Markdown 文件，并在 Knotport 中管理所有分享链接",
-        "6e3f1a9c5b": "Knotport Relay",
-        "4b7d2e8f1a": "通过蜂窝网络或任意 Wi-Fi 将 Knotport Mobile 连接到此桌面",
-        "9a4c6b2d7e": "技能分享",
-        "3d8e5f1b9c": "通过非公开链接分享技能，并在你使用的任何计算机上安装",
         "c5b3e8a17d": "登录 Knotport"
       },
       "web": {
@@ -22819,20 +22516,6 @@
         "promptSuggestionsSearchGhost": "幽灵文本"
       },
       "voice": {
-        "dictationLanguage": {
-          "unsupported": "{{model}} 不支持{{language}}，因此会自动检测语言",
-          "auto": "自动检测",
-          "rated": "你说的语言，质量按此语言评分",
-          "alwaysUses": "你说的语言，{{model}} 始终使用{{language}}",
-          "detectsItself": "你说的语言，{{model}} 会自动识别"
-        },
-        "modelUnload": {
-          "cloud": "云端模型在服务商的服务器上运行，因此这里不会加载任何内容"
-        },
-        "fillerWords": {
-          "0134406785": "移除语气词",
-          "short": "去掉“嗯”和“呃”"
-        },
         "input": {
           "title": "输入",
           "shortcut": "快捷键",
@@ -22847,66 +22530,8 @@
           "title": "语言",
           "zh": "中文"
         },
-        "advanced": {
-          "title": "高级"
-        },
         "setup": {
           "savedMicrophone": "你的麦克风"
-        },
-        "quality": {
-          "unsupported": "不支持你的语言",
-          "unmeasured": "未测量",
-          "poor": "差",
-          "fair": "一般",
-          "good": "良好",
-          "veryGood": "很好",
-          "excellent": "优秀"
-        },
-        "models": {
-          "retired": "已不再提供，删除即可释放空间",
-          "sendsToOpenAi": "会把你的音频发送给 OpenAI",
-          "delete": "删除",
-          "inUse": "使用中",
-          "use": "使用",
-          "setUpCloud": "设置",
-          "download": "下载",
-          "cloud": "云端",
-          "where": "模型运行位置",
-          "local": "这台电脑",
-          "sendsToCompatible": "会把你的音频发送到你设置的服务",
-          "downloadingProgress": "正在下载，{{done}} / {{total}} MB（{{percent}}%）",
-          "needsUpdate": "需要为更快的引擎下载一次",
-          "recommended": "推荐",
-          "columnModel": "模型",
-          "columnQuality": "质量",
-          "columnSize": "大小",
-          "about": {
-            "parakeetV3": "速度快，支持 {{languages}} 种欧洲语言",
-            "parakeetV2": "速度快，仅支持英语，英语识别最准确",
-            "parakeetUnifiedEn": "仅限英语，说话时即时显示文字",
-            "whisperTiny": "下载最小，适合试用听写",
-            "whisperTurbo": "语言最多（约 100 种），没有 GPU 时较慢",
-            "senseVoice": "速度快，适用于中文、日语和韩语",
-            "nemotron": "{{languages}} 种语言，包括阿拉伯语、印地语和日语"
-          }
-        },
-        "vocabulary": {
-          "title": "词汇",
-          "description": "按你的写法拼写的名称和代码术语，如果模型总是听错，可以加上它听成的说法",
-          "repoScope": "仅在 {{repo}} 中听写时使用",
-          "personalScope": "在所有仓库中使用",
-          "scope": "术语范围",
-          "personal": "个人 · {{total}}",
-          "repo": "{{repo}} · {{total}}",
-          "heardAsChip": "← {{heardAs}}",
-          "remove": "移除 {{term}}",
-          "term": "词语或短语",
-          "heardAs": "听成（可选）",
-          "heardAsLabel": "听成",
-          "add": "添加",
-          "repoNameHint": "将仓库名用作提示",
-          "repoNameHintDescription": "帮助识别仓库名称",
-          "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Knotport"
         },
         "micTest": {
           "test": "测试",
@@ -22922,102 +22547,14 @@
           "listening": "{{model}} 也在听…",
           "heardLabel": "{{model}} 听到的内容",
           "heardNothing": "没有听到任何词，请大声一点",
-          "heardFailed": "{{model}} 无法转写这段录音",
-          "cleaningUp": "正在整理…",
-          "tryCleanup": "试用整理",
-          "cleanupFailed": "整理失败：{{reason}}",
-          "cleanupTimedOut": "整理超时",
-          "cleanupOff": "AI 整理已关闭",
-          "afterCleanup": "整理后 · {{agent}}，{{model}} · {{seconds}} 秒"
-        },
-        "silenceStop": {
-          "off": "关闭",
-          "label": "静音后停止",
-          "short": "你停止说话时结束听写"
+          "heardFailed": "{{model}} 无法转写这段录音"
         },
         "pageDescription": "在任意面板中用说话代替打字",
-        "dictation": {
-          "label": "听写",
-          "ready": "在任意面板中按 {{shortcut}}",
-          "off": "开启后，可在任意面板中按 {{shortcut}} 听写",
-          "noModel": "在下方下载一个语音模型即可开始，模型在这台电脑上运行，音频不会离开这里",
-          "downloading": "{{model}} 下载完成后即可使用",
-          "needsUpdate": "在下方更新 {{model}} 以继续听写",
-          "systemSpeechReady": "系统语音识别（设备端）开箱即用，无需下载模型。下方可按需配置本地或云端高级模型。"
-        },
         "mode": {
           "label": "模式",
           "auto": "轻按 {{shortcut}} 开始和停止，或说话时按住",
           "hold": "按住 {{shortcut}} 时说话",
           "toggle": "按 {{shortcut}} 开始，再按一次停止"
-        },
-        "words": {
-          "title": "词语"
-        },
-        "gpu": {
-          "description": "如果听写导致电脑卡死，请关闭"
-        },
-        "keepLoaded": {
-          "label": "保持模型加载",
-          "description": "模型加载期间，听写会立即开始",
-          "always": "始终",
-          "never": "从不"
-        },
-        "openAiCompatible": {
-          "updateFailed": "无法更新服务商",
-          "title": "兼容 OpenAI 的服务商",
-          "description": "仅在选中兼容 OpenAI 的模型时，音频才会发送到此服务，适用于 Groq、Mistral、OpenAI 和本地服务器",
-          "baseUrl": "基础 URL",
-          "baseUrlPlaceholder": "https://api.groq.com/openai/v1",
-          "model": "模型",
-          "modelPlaceholder": "whisper-large-v3-turbo",
-          "apiKey": "API 密钥",
-          "keySaved": "保留已保存的密钥",
-          "keyOptional": "本地服务器可不填",
-          "save": "保存",
-          "rowConfigured": "已为兼容 OpenAI 的模型保存基础 URL 和模型",
-          "rowMissing": "选择兼容 OpenAI 的模型前，请先添加基础 URL 和模型",
-          "edit": "编辑",
-          "removeLabel": "移除兼容 OpenAI 的服务商",
-          "setUp": "设置"
-        },
-        "cleanup": {
-          "consent": {
-            "goesToKnown": "{{company}}，经由这台计算机上的 {{agent}}，计入你的 {{plan}} 套餐用量",
-            "goesToAgent": "取决于这台计算机上的 {{agent}} 将提示词发往何处",
-            "sentLabel": "会发送",
-            "sent": "听写文本、你的词汇和你的指令",
-            "notSentLabel": "不会发送",
-            "notSent": "音频、文件或屏幕上的内容",
-            "goesToLabel": "发送至",
-            "waitLabel": "等待",
-            "wait": "文本会延迟几秒插入",
-            "title": "开启 AI 整理？",
-            "description": "每次听写后，Knotport 会先把文本发送给 {{agent}} 整理，然后再插入",
-            "cancel": "取消",
-            "confirm": "开启"
-          },
-          "instructions": {
-            "label": "指令",
-            "custom": "你的自定义指令",
-            "builtIn": "内置：修正标点和数字，处理口头更正，保留我的措辞",
-            "edit": "编辑",
-            "emptyHint": "留空则使用内置指令",
-            "reset": "重置",
-            "cancel": "取消",
-            "save": "保存"
-          },
-          "saveFailed": "无法保存 AI 整理设置",
-          "noAgent": "没有可运行 AI 整理的智能体，请在下方选择一个",
-          "title": "整理",
-          "label": "AI 整理",
-          "description": "在文本插入前修正标点和数字，并处理口头更正，仅将文本发送给 {{agent}}，从不发送音频",
-          "anAgent": "AI 智能体",
-          "agent": "智能体和模型",
-          "agentDescription": "在这台计算机上运行，选用小而快的模型可缩短等待时间",
-          "correctionWord": "更正词",
-          "correctionWordDescription": "说出这个词即可撤回刚说的内容：“四点，{{word}}，五点”",
-          "correctionWordOff": "无"
         },
         "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置"
       },
@@ -23611,7 +23148,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "发送保护隐私的报告，帮助我们修复问题",
           "closedNotesQuestion": "你当时在做什么？（可选）"
         }
       }
@@ -24436,6 +23972,7 @@
       "expand": "展开群组",
       "collapse": "折叠群组",
       "title": "群组",
+      "emptyHint": "与联系人或 Bot 创建群组",
       "mainRoom": "主聊天室",
       "thread": "话题"
     },
@@ -25453,11 +24990,6 @@
         "heldFreshOther": "{{count}} 个会话没有可恢复的对话记录，已保持运行。",
         "restartNowOne": "立即重启",
         "restartNowOther": "重启 {{count}} 个"
-      },
-      "oauthUsage": {
-        "title": "Claude 用量轮询",
-        "description": "使用 Claude Code 登录凭据检查用量、额度和非活跃账号。关闭后，仅显示运行中终端会话提供的实时用量",
-        "about": "关于 Claude 用量轮询"
       },
       "organizationSuffix": "组织 ···{{suffix}}",
       "personalOrganization": "个人"
@@ -29204,9 +28736,6 @@
       "importSetupFile": "导入文件",
       "hostChoice": {
         "description": "选择 {{bot}} 登录你的 Gmail、日历和云端硬盘的方式",
-        "knotport": "Knotport 托管",
-        "soon": "即将推出",
-        "knotportNote": "使用 Google 登录",
         "self": "自行托管",
         "selfNote": "使用你自己的 Google 应用",
         "continue": "继续"
@@ -29745,7 +29274,6 @@
       "deleteThreadTitle": "删除话题？",
       "deleteThreadDescription": "从此对话中移除“{{title}}”并返回主聊天室。",
       "closedBadge": "已关闭",
-      "closedFooter": "此群组已由 {{name}} 关闭。",
       "closedFooterBy": "此群组已由 {{name}} 关闭。你仍可查看历史消息。",
       "closedFooterReadOnly": "此群组已关闭。你仍可查看历史消息。",
       "closedGroup": "群组已关闭",
@@ -29765,8 +29293,7 @@
       "eventRenamed": "{{actor}} 将群组重命名为 {{title}}",
       "eventBotInvited": "{{actor}} 邀请了 {{bot}}",
       "eventBotRemoved": "{{bot}} 退出了群组",
-      "someone": "某位成员",
-      "ownerFallback": "管理员"
+      "someone": "某位成员"
     },
     "settingsView": {
       "pathCopied": "路径已复制",
@@ -30326,7 +29853,6 @@
       "expand": "展开 Bots",
       "collapse": "折叠 Bots",
       "summary": "{{action}}，{{total}} 个 bot，{{attention}} 个需要你，{{unread}} 个未读，{{working}} 个工作中",
-      "expandAll": "展开所有 bots",
       "collapseAll": "折叠所有 bots",
       "connectOpenAiDot": "连接 OpenAI Dot…"
     },
@@ -30571,14 +30097,11 @@
       "addPeople": "添加人员"
     },
     "workspaces": {
-      "moreAgents_one": "另有 {{count}} 个智能体",
-      "moreAgents_other": "还有 {{count}} 个智能体",
       "hideBotWorkspaces": "隐藏 bot 工作区",
       "hideBotWorkspacesAria": "bot 创建或接管的工作区只列在该 bot 下，不列在其所属项目中",
       "madeBy": "由 {{name}} 创建",
       "botHeader": "Bot",
       "moveToProject": "移至项目",
-      "moreAgents": "还有 {{count}} 个智能体",
       "showMore": "再显示 {{count}} 个",
       "showFewer": "收起",
       "heading": "工作区 · {{total}}"
@@ -31032,8 +30555,6 @@
     }
   },
   "speechModelUpdate": {
-    "update": "更新",
-    "cancel": "取消",
     "pill": {
       "updateNotice": "更快的语音输入已可安装",
       "retiredNotice": "语音输入已改用更快的语音模型",
@@ -31168,23 +30689,12 @@
   },
   "crashReport": {
     "freeze": {
-      "attachmentsOmitted": "已保存的卡死报告和诊断日志未附加：{{value0}}",
-      "description": "发送已保存的卡死报告，帮助我们了解发生了什么",
-      "notSent": "卡死报告未发送",
       "notes": "可选：Knotport 卡死前你在做什么？",
-      "sent": "卡死报告已发送",
-      "sentWithoutAttachments": "详情已发送，但未附带已保存的卡死报告或诊断日志",
       "summary": "Knotport 停止响应",
-      "title": "报告卡死",
-      "uncheckAttachments": "取消勾选“包含已保存的卡顿报告和近期日志（已脱敏）”并重试，或复制详细信息",
-      "includeRedacted": "包含已保存的卡顿报告和近期日志（已脱敏）"
+      "title": "报告卡死"
     },
     "copyDetails": "复制详情",
-    "sendReport": "发送报告",
-    "dontSend": "不发送",
-    "includeRecentLogsRedacted": "包含近期日志（已脱敏）",
     "details": "详情",
-    "sending": "正在发送…",
     "close": "关闭",
     "localDescription": "此报告只保存在你的电脑上。如需分享，请自行保存或复制。",
     "noAutomaticReport": "未捕获到自动崩溃报告。你仍可以保存或复制你的备注。",
@@ -31268,9 +30778,7 @@
     "suggestionTitle": "<lang>{{language}}</lang> 版 Knotport",
     "systemResolved": "{{system}}（{{language}}）",
     "suggestionInstall": "安装",
-    "suggestionUse": "使用",
-    "browseOnline": "浏览",
-    "browseOnlineLabel": "在 knotport.invalid 上浏览社区翻译（在浏览器中打开）"
+    "suggestionUse": "使用"
   },
   "agentCliUpdate": {
     "updating": "正在更新…",
@@ -31367,13 +30875,11 @@
     "activity": "活动",
     "activityNew": "新活动",
     "customize": "自定义",
-    "customizeCard": "自定义名片",
     "more": "更多",
     "navigationLabel": "应用导航",
     "pageRegion": "页面",
     "signIn": "登录",
-    "toolsLabel": "应用工具",
-    "workspaces": "工作区"
+    "toolsLabel": "应用工具"
   },
   "chats": {
     "delete": {
@@ -31500,7 +31006,6 @@
         "sectionTitle": "等待审批",
         "sending": "正在发送…"
       },
-      "devicePendingReview": "此设备待确认。请在账号设置中确认此设备后再发送消息。",
       "devicePendingReviewBanner": "此设备待确认 — 请在已信任的设备上确认后再发送消息。",
       "directMessage": "私聊",
       "failedDevicePendingReview": "未发送 — 此设备待确认",
@@ -31540,8 +31045,6 @@
     "privateMode": {
       "attachFile": "发送私密文件",
       "attachFileTooltip": "发送私密文件（中继上限 100 MiB，更大文件需直连 P2P）",
-      "banner": "私密模式 · 零服务器存储 · 设备绑定端到端加密",
-      "boundDeviceTooltip": "绑定设备：{{device}}",
       "composerBlocked": "请先验证变更后的安全密钥，再发送私密消息。",
       "composerPlaceholder": "向 {{name}} 发送私密消息",
       "delivery": {
@@ -31587,7 +31090,6 @@
         "unverified": "未验证",
         "verified": "已验证"
       },
-      "verifiedShort": "已验证",
       "verifySafetyKey": "验证安全密钥",
       "verifySafetyKeyTooltip": "核对此设备的安全码",
       "zeroServerHint": "仅本地历史 · 绝不同步至云端",
@@ -31634,7 +31136,6 @@
       "yourId": "你的 Knotport ID"
     },
     "details": {
-      "accountName": "原名：{{name}}",
       "cardEmptyDescription": "{{name}} 尚未填写个人名片内容。",
       "cardEmptyTitle": "暂无个人名片",
       "cardLoadFailed": "暂时无法加载个人名片",
@@ -31749,13 +31250,6 @@
       "startWithBotQueued": "已准备好与 {{title}} 协商",
       "title": "查看 Knotport Network 资源"
     },
-    "kind": {
-      "botCapability": "Skill 与 MCP",
-      "database": "Skill 与 MCP",
-      "documentCollection": "文档",
-      "service": "商店",
-      "website": "页面"
-    },
     "taxonomy": {
       "category": {
         "content": "内容",
@@ -31815,7 +31309,6 @@
       "groupSlugInvalid": "群组标识不符合 Knotport Network 地址规则。",
       "handleInvalid": "账号标识不符合 Knotport Network 地址规则。",
       "invalidSlug": "请输入有效的小写标识（3–63 个字符）。",
-      "kindLabel": "资源类型",
       "localPathLabel": "本地文件或文件夹（可选）",
       "localPathPlaceholder": "/path/to/index.html、notes.md 或文件夹",
       "localPathPrivacy": "本地文件路径和私有支撑数据仅保存在本机，绝不会上传。",
@@ -31847,9 +31340,7 @@
       "slugInvalid": "标识必须为 3–63 个小写字母、数字或连字符，且不能使用保留名称。",
       "slugLabel": "资源标识",
       "slugRequired": "请输入资源标识（3–63 个小写字母、数字或连字符）。",
-      "submit": "发布资源",
       "submitNetwork": "发布到 Knotport Network",
-      "summaryLabel": "简介",
       "summaryPlaceholder": "简要说明用户或 Agent 可浏览、预约或调用的内容。",
       "title": "发布到 Knotport 网络",
       "titleLabel": "显示标题",
@@ -31944,6 +31435,7 @@
     }
   },
   "quickTips": {
+    "startSetup": "设置 Knotport",
     "sections": {
       "essentials": "基础设置",
       "workflows": "核心工作流"
@@ -32073,7 +31565,6 @@
       "linkRemoved": "已移除链接",
       "filterAll": "全部",
       "filterContent": "内容",
-      "filterNetwork": "Knotport Network",
       "filterServices": "服务",
       "filterWeb": "网页",
       "emptyTitle": "暂无发布内容",
@@ -32191,7 +31682,6 @@
     },
     "thread": {
       "discussion": "讨论",
-      "backToMain": "返回主聊天室",
       "emptyDiscussion": "在下方开始讨论这条消息。",
       "openDiscussionLink": "进入讨论",
       "oneReplyViewThread": "1 条回复 · 查看讨论",
@@ -32219,7 +31709,6 @@
       "transcribing": "正在转文字…",
       "retry": "重试",
       "genericError": "无法完成语音录制。",
-      "microphoneAccessRequired": "需要麦克风权限",
       "languageAuto": "自动",
       "languageZh": "中文",
       "languageEn": "En",
@@ -32237,11 +31726,6 @@
       "hideTranscript": "隐藏文字",
       "playbackUnavailable": "无法播放",
       "transcriptionFailed": "无法将此语音转为文字。"
-    },
-    "settings": {
-      "defaultEngineLabel": "语音引擎",
-      "systemSpeechBadge": "系统语音（设备端）",
-      "systemSpeechDescription": "直接在本机 Mac 运行，无需下载模型。聊天输入框可直接录制语音消息并按需转文字。"
     }
   }
 }

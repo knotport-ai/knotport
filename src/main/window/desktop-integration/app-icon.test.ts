@@ -366,15 +366,19 @@ describe('app-icon theme switching', () => {
     expect(electronState.dockIcons).toEqual([null])
   })
 
-  it.each(['original', 'preview'] as const)(
-    'keeps the %s acceptance bundle untouched while updating runtime icons',
+  it.each(['original', 'preview', 'standalone'] as const)(
+    'keeps the %s test bundle untouched while updating runtime icons',
     async (role) => {
       const bundle = join(electronState.userDataDir, `${role}.app`)
       const resources = join(bundle, 'Contents', 'Resources', 'app.asar')
       mkdirSync(resources, { recursive: true })
       writeFileSync(
         join(resources, 'package.json'),
-        JSON.stringify({ knotportMacFixedEntry: true, knotportMacFixedAcceptance: role })
+        JSON.stringify(
+          role === 'standalone'
+            ? { knotportUserDataDirName: 'Knotport Preview' }
+            : { knotportMacFixedEntry: true, knotportMacFixedAcceptance: role }
+        )
       )
       const previousAppPath = electronState.appPath
       const previousExePath = electronState.exePath

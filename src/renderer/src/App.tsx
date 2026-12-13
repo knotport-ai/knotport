@@ -1,3 +1,4 @@
+import { StartSetupContext } from './app-shell/startup/automatic-guidance'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -136,11 +137,13 @@ function App(): React.JSX.Element {
                   <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />
                 )}
                 {!attached && <SpaceWindowStatePublisher />}
-                <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-                <AppRootSurfaces
-                  floatingWorkspace={floatingWorkspace}
-                  onboardingGate={onboardingGate}
-                />
+                <StartSetupContext.Provider value={attached ? null : onboardingGate.startSetup}>
+                  <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  <AppRootSurfaces
+                    floatingWorkspace={floatingWorkspace}
+                    onboardingGate={onboardingGate}
+                  />
+                </StartSetupContext.Provider>
                 <BrowserWebAuthnAccountDialog />
                 <BrowserExtensionInstallDialog />
               </LinkRoutingPreferenceDialogProvider>

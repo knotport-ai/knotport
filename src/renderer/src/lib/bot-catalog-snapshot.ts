@@ -308,6 +308,11 @@ export function readBots(): readonly Bot[] {
 
 const NO_HOST_BOTS: readonly Bot[] = []
 
+export function readLocalDefaultsPending(): boolean {
+  const entry = entryOf(LOCAL_EXECUTION_HOST_ID)
+  return entry?.state === 'live' && entry.listed === 'read' && entry.defaultBotsPending
+}
+
 /** One host's bots as last read; none, the same list every time, for a host that isn't listed. */
 export function readHostBots(hostId: ExecutionHostId): readonly Bot[] {
   return entryOf(hostId)?.bots ?? NO_HOST_BOTS

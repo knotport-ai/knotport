@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { StartSetupContext } from '@/app-shell/startup/automatic-guidance'
+import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
+import { useContext, useMemo, useState } from 'react'
 import {
   getFeatureWallSetupSteps,
   getFirstIncompleteFeatureWallSetupStepId
@@ -8,6 +11,8 @@ import { FeatureWallSetupChecklist } from '../../feature-wall/setup/FeatureWallS
 import { useSetupGuideProgress } from '../../setup-guide/use-setup-guide-progress'
 
 export function SettingsSetupGuidePane(): React.JSX.Element {
+  const t = useTranslate()
+  const startSetup = useContext(StartSetupContext)
   const setupSteps = useMemo(() => getFeatureWallSetupSteps(), [])
   const [orchestrationSkillInstalled, setOrchestrationSkillInstalled] = useState(false)
   const [cliSkillInstalled, setCliSkillInstalled] = useState(false)
@@ -24,6 +29,11 @@ export function SettingsSetupGuidePane(): React.JSX.Element {
 
   return (
     <div className="h-[min(740px,calc(100vh-14rem))] min-h-[540px] px-7 py-6">
+      {startSetup ? (
+        <Button type="button" size="sm" variant="secondary" onClick={startSetup} className="mb-3">
+          {t('quickTips.startSetup', 'Set up Knotport')}
+        </Button>
+      ) : null}
       <FeatureWallSetupChecklist
         layout="embedded"
         activeStep={activeStep}

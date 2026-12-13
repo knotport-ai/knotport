@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 // Hands off custom domain DNS setup to an Agent/Bot chat with a structured brief
 // containing the custom domain, CNAME target, TXT verification record, and verify step.
 import { toast } from 'sonner'
@@ -76,9 +77,14 @@ export async function delegateCustomDomainDnsToAgent(
       ? window.api.ui.writeClipboardText(payload.brief)
       : navigator.clipboard?.writeText(payload.brief)
     await Promise.resolve(write)
-    toast.success('DNS setup brief copied — paste it into an Agent chat to configure DNS.')
+    toast.success(
+      translate(
+        'ucp.dns.briefCopied',
+        'DNS setup brief copied — paste it into an Agent chat to configure DNS.'
+      )
+    )
   } catch {
-    toast.error('Could not copy the DNS setup brief.')
+    toast.error(translate('ucp.dns.copyFailed', 'Could not copy the DNS setup brief.'))
   }
   return { mode: 'clipboard', brief: payload.brief }
 }

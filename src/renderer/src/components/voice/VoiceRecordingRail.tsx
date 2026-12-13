@@ -4,7 +4,7 @@ import { AlertCircle, ArrowUp, Loader2, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { formatVoiceDuration } from './voice-audio-utils'
+import { formatVoiceDuration } from './voice-transcription'
 import { useVoiceLanguage, voiceLanguagePillKind } from './use-voice-language'
 import { VoiceWaveform } from './VoiceWaveform'
 import type { VoiceRecorderState } from './use-voice-recorder'
@@ -47,9 +47,15 @@ export function VoiceRecordingRail({
           : activeLanguage.slice(0, 2).replace(/^[a-z]/, (ch) => ch.toUpperCase())
   const languageTooltip =
     langKind === 'auto'
-      ? t('voice.recordingRail.languageTooltipAuto', uiLanguageLabels.voiceDefaults.autoLanguageTooltip)
+      ? t(
+          'voice.recordingRail.languageTooltipAuto',
+          uiLanguageLabels.voiceDefaults.autoLanguageTooltip
+        )
       : langKind === 'zh'
-        ? t('voice.recordingRail.languageTooltipZh', uiLanguageLabels.voiceDefaults.chineseLanguageTooltip)
+        ? t(
+            'voice.recordingRail.languageTooltipZh',
+            uiLanguageLabels.voiceDefaults.chineseLanguageTooltip
+          )
         : langKind === 'en'
           ? t('voice.recordingRail.languageTooltipEn', 'Voice language: English')
           : t('voice.recordingRail.languageTooltipCustom', 'Voice language: {{language}}', {

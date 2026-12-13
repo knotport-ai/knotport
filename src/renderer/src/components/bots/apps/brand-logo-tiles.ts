@@ -1,4 +1,8 @@
-import zoomLogo from '@/assets/connector-brands/zoom.png'
+const connectorIcons = import.meta.glob<string>('../../../assets/connector-brands/zoom.png', {
+  query: '?url',
+  import: 'default',
+  eager: true
+})
 
 // The tile each logo is drawn on, where it isn't the plain white one: the colour the brand itself sits on.
 // `brand`: Knotport's bundled marks, by connector or BOT_MCP_APPS id, drawn mark-sized on the tile.
@@ -47,7 +51,7 @@ export const LOGO_TILES: {
     zoom: '#0b5cff'
   },
   filled: {
-    zoom: zoomLogo
+    zoom: connectorIcons['../../../assets/connector-brands/zoom.png']
   }
 }
 

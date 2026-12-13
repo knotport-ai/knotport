@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import type { TerminalConfigImportPreview } from '../../../../shared/terminal/appearance/terminal-config-import-preview'
-import ghosttyIcon from '../../../../../resources/ghostty.svg'
+import { ghosttyIcon } from '@/lib/optional-terminal-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import type { DiscoveryState } from './ThemeStep'
 
@@ -49,7 +49,7 @@ export function GhosttyDiscoveryRow({
   const { preview, fields } = discovery
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
-      <img src={ghosttyIcon} alt="" className="size-4 shrink-0" />
+      {ghosttyIcon && <img src={ghosttyIcon} alt="" className="size-4 shrink-0" />}
       <div className="min-w-0 flex-1">
         <div className="text-[12px] text-foreground">
           <span className="font-medium">

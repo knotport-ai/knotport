@@ -1,37 +1,44 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { IncomingMessage } from 'node:http'
 import { z } from 'zod'
 
 const MAX_BATCH_BYTES = 256 * 1024
-const oid = z.string().regex(/^[a-f0-9]{64}$/)
-const size = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
-export const gitLfsObject = z.object({ oid, size })
-export const gitLfsBatchInput = z.object({
-  operation: z.enum(['download', 'upload']),
-  objects: z.array(gitLfsObject).max(100),
-  ref: z.object({ name: z.string().max(1024) }).optional()
-})
-const actionLink = z.object({
-  href: z.string().max(8192),
-  header: z.record(z.string(), z.string()).optional(),
-  expires_in: z.number().positive().optional(),
-  expires_at: z.string().optional()
-})
-export const gitLfsBatchOutput = z.object({
-  objects: z
-    .array(
-      gitLfsObject.extend({
-        actions: z
-          .object({
-            download: actionLink.optional(),
-            upload: actionLink.optional(),
-            verify: actionLink.optional()
-          })
-          .optional(),
-        error: z.object({ code: z.number().int() }).optional()
-      })
-    )
-    .max(100)
-})
+const oid = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
+const size = lazyZodSchema(() => z.number().int().min(0).max(Number.MAX_SAFE_INTEGER))
+export const gitLfsObject = lazyZodSchema(() => z.object({ oid, size }))
+export const gitLfsBatchInput = lazyZodSchema(() =>
+  z.object({
+    operation: z.enum(['download', 'upload']),
+    objects: z.array(gitLfsObject).max(100),
+    ref: z.object({ name: z.string().max(1024) }).optional()
+  })
+)
+const actionLink = lazyZodSchema(() =>
+  z.object({
+    href: z.string().max(8192),
+    header: z.record(z.string(), z.string()).optional(),
+    expires_in: z.number().positive().optional(),
+    expires_at: z.string().optional()
+  })
+)
+export const gitLfsBatchOutput = lazyZodSchema(() =>
+  z.object({
+    objects: z
+      .array(
+        gitLfsObject.extend({
+          actions: z
+            .object({
+              download: actionLink.optional(),
+              upload: actionLink.optional(),
+              verify: actionLink.optional()
+            })
+            .optional(),
+          error: z.object({ code: z.number().int() }).optional()
+        })
+      )
+      .max(100)
+  })
+)
 export async function readGitLfsJson(stream: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0

@@ -228,7 +228,6 @@ function ContactChat({
     prependAnchorRef,
     messages: visibleMessages,
     activeRuns,
-    accountId,
     scrollOnInitial: true
   })
 

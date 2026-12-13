@@ -27,22 +27,22 @@ function mountBootSplashDom(): { splash: HTMLDivElement; style: HTMLStyleElement
   return { splash, style }
 }
 
-describe('cold-start sand dune boot splash', () => {
+describe('cold-start quiet boot splash', () => {
   afterEach(() => {
     document.getElementById(BOOT_SPLASH_ID)?.remove()
     document.getElementById(BOOT_SPLASH_STYLE_ID)?.remove()
     vi.useRealTimers()
   })
 
-  it('ships dual-mode sand dune splash markup and styles in renderer index.html', () => {
+  it('ships only a delayed loading indicator in renderer index.html', () => {
     const html = readFileSync(resolve('src/renderer/index.html'), 'utf8')
     expect(html).toContain(`id="${BOOT_SPLASH_ID}"`)
     expect(html).toContain(`id="${BOOT_SPLASH_STYLE_ID}"`)
-    expect(html).toContain('./loading/dune-light.jpg')
-    expect(html).toContain('./loading/dune-dark.jpg')
-    expect(html).toContain('Preparing workspace…')
+    expect(html).not.toContain('./loading/dune-light.jpg')
+    expect(html).not.toContain('./loading/dune-dark.jpg')
+    expect(html).not.toContain('Preparing workspace…')
     expect(html).toContain('@media (prefers-reduced-motion: reduce)')
-    expect(html).toContain('object-fit: cover')
+    expect(html).toContain('startup-spin 900ms linear 400ms')
     expect(html).toContain('-webkit-app-region: drag')
     expect(html).toContain('knotport.pluginAppTheme.lastApplied')
     expect(html).toContain(THEME_PREFERENCE_CACHE_KEY)

@@ -26,7 +26,10 @@ import { useTrackedAnchoredRunKeys } from '../people/ChatBotWorkingRunList'
 import { ContactChatMessageRow, formatBotOwnerBadge } from '../people/ContactChatMessageRow'
 import { useStableRowHandlers } from '../people/use-stable-row-handlers'
 import type { MentionLabelHint } from '../people/message-mention-segments'
-import { useChatTranscriptAutoScroll } from '../people/use-chat-transcript-scroll'
+import {
+  useChatTranscriptAutoScroll,
+  useChatTranscriptResize
+} from '../people/use-chat-transcript-scroll'
 import { useReconciledAgentRuns } from '../people/use-reconciled-agent-runs'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
@@ -183,12 +186,12 @@ export function UnifiedGroupTranscript({
     }
   })
 
+  useChatTranscriptResize(scrollRef, stickToBottomRef)
   useChatTranscriptAutoScroll({
     scrollRef,
     stickToBottomRef,
     messages: visibleMessages,
     activeRuns: reconciledRuns,
-    accountId,
     scrollOnInitial: true
   })
   const mentionHints = useMemo<MentionLabelHint[]>(() => {

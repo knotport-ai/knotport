@@ -1076,7 +1076,6 @@
     "showStatusBar": "Mostrar Barra de Status",
     "showTasksButton": "Mostrar Botão de Tarefas",
     "showAutomationsButton": "Mostrar Botão de Automações",
-    "showMobileButton": "Mostrar Botão do Knotport Mobile",
     "showTitlebarAppName": "Mostrar Nome do App na Barra de Título",
     "view": "Exibir",
     "reload": "Recarregar",
@@ -2073,7 +2072,6 @@
         "antigravityGoogle": "Envia a primeira mensagem de cada chat ao Antigravity para dar nome ao chat, o que usa a cota do Antigravity da sua conta Google."
       },
       "providers": {
-        "title": "Provedores",
         "searchAgents": "agentes",
         "searchCli": "CLI",
         "searchTerminal": "terminal"
@@ -2117,7 +2115,6 @@
         "launchStandard": "Abra o Knotport normalmente pelo menu Iniciar do Windows.",
         "launchAdministrator": "No menu Iniciar do Windows, clique com o botão direito no Knotport e escolha Executar como administrador. Aprove a solicitação do Windows usando sua conta habitual.",
         "retainedTerminalPermissions": "Se os novos terminais ainda usarem as permissões anteriores, abra Gerenciar sessões e escolha Reiniciar daemon. Isso fecha os terminais locais e os comandos em execução neles.",
-        "administratorDocumentation": "Ler o guia",
         "cancelAdministratorRestart": "Cancelar",
         "closeAdministratorHelp": "Fechar",
         "restartingAdministrator": "Reiniciando…",
@@ -2235,8 +2232,6 @@
       },
       "installCliForTerminal": "Instale a CLI do {{value0}} para abri-lo em um terminal.",
       "chatRuntime": "Runtime de chat",
-      "chatChoiceTitle": "Abrir como chat ou CLI",
-      "chatChoiceDescription": "Escolha se cada agente abre como chat ou na sua CLI.",
       "defaultSurfaceTitle": "Abrir agentes como",
       "defaultSurfaceDescription": "O padrão para os agentes neste computador.",
       "defaultSurfaceChatDescription": "Mensagens formatadas, recursos visuais e imagens.",
@@ -2455,12 +2450,9 @@
     },
     "sharedLinks": {
       "title": "Links compartilhados",
-      "description": "Links que você publicou.",
       "keywordBots": "bots",
       "keywordSkills": "skills",
-      "keywordShare": "compartilhar",
-      "bots": "Bots",
-      "skills": "Skills"
+      "keywordShare": "compartilhar"
     },
     "breadcrumb": {
       "settings": "Configurações",
@@ -2953,14 +2945,10 @@
       "useTheirs": "Usar o deles",
       "keepMine": "Manter o meu",
       "connectors": "Conectores",
-      "connectorsDescription": "Onde as pessoas podem falar com seus bots.",
-      "noSlackWorkspaces": "Nenhum workspace do Slack ainda",
-      "comingSoon": "Em breve",
       "pageTitle": "Bots > {{name}}",
       "fileSaveFailed": "Não foi possível salvar o arquivo",
       "title": "Bots",
       "description": "Seu colega de equipe de IA, com nome, memória e automações.",
-      "slackConnected": "Conectado",
       "permissionSameAsChats": "Igual aos chats",
       "permissionSameAsChatsDescription": "Inicia como qualquer chat novo, a partir da sua configuração de permissão de chat.",
       "slackStatus": {
@@ -2975,14 +2963,12 @@
         "unlinked": "Não vinculado",
         "notInstalled": "Knotport não instalado"
       },
-      "noLinearBots": "Nenhum bot no Linear ainda",
       "githubStatus": {
         "checking": "Verificando",
         "unknown": "Não foi possível verificar",
         "unlinked": "Não vinculado",
         "notInstalled": "Knotport não instalado"
       },
-      "noGitHubBots": "Nenhum bot no GitHub ainda",
       "connectorPeopleCount": "{{count}} com acesso",
       "whoCanAsk": "Quem pode perguntar ao {{bot}}",
       "addConnector": "Adicionar um conector",
@@ -2995,8 +2981,6 @@
       "editPicture": "Editar imagem do bot",
       "retry": "Tentar novamente",
       "edit": "Editar",
-      "googleNotConnected": "Ainda não conectado",
-      "composioKey": "Chave Composio",
       "composioKeyDescription": "Uma chave para todos os bots neste computador, para os apps que você conecta no Composio. Seus logins nos apps ficam com o Composio.",
       "askNewHomeChat": "Perguntar antes de um novo Home Chat",
       "askNewHomeChatDescription": "Confirmar antes que Novo Home Chat substitua a conversa que o bot mantém.",
@@ -3010,7 +2994,6 @@
         "updateNeeded": "Atualize o Knotport em {{host}} para gerenciar os bots dele aqui",
         "offline": "Não foi possível acessar {{host}}"
       },
-      "connectorsOnHost": "Onde as pessoas podem falar com os bots em {{host}}.",
       "enableOnHost": "Ativar bots em {{host}}",
       "enableOnHostDescription": "Permite que os bots de {{host}} recebam mensagens e executem automações, para todos os dispositivos pareados a ele. Ao desativar, eles ficam ocultos em todos os lugares; as pastas, a memória e os chats deles continuam em {{host}}.",
       "composioKeyOnHost": "Uma chave para todos os bots em {{host}}, para os apps que você conecta no Composio. Seus logins nos apps ficam com o Composio.",
@@ -3230,9 +3213,6 @@
       "sharedAgent": "{{agent}} (compartilhado)"
     },
     "about": {
-      "star": {
-        "starred": "Com estrela"
-      },
       "servers": {
         "readyCount": "{{value0}} prontos",
         "updateAll": "Atualizar tudo",
@@ -3307,7 +3287,6 @@
     "contextConnectors": {
       "title": "Unified context connectors",
       "description": "Connect external tools once for this profile. Indexed items stay local in encrypted storage.",
-      "notConnectedHint": "Single profile connection available",
       "indexedCount": "{{count}} items indexed",
       "neverSynced": "Not synced yet",
       "syncedJustNow": "Synced just now",
@@ -3373,23 +3352,10 @@
     "profileCard": {
       "aboutHeading": "Sobre",
       "buildFailed": "Não foi possível gerar o cartão de perfil.",
-      "buildSelectedButton": "Gerar dos arquivos selecionados",
-      "buildWithAgentButton": "Gerar com agente",
-      "buildingWithAgent": "Gerando com agente…",
-      "builtFallbackToast": "Cartão de perfil atualizado a partir dos arquivos locais",
       "builtWithAgentBadge": "Gerado por agente",
       "builtWithAgentToast": "Cartão de perfil gerado com agente",
       "collaborationStyleHeading": "Estilo de colaboração",
-      "customizeLookHint": "Clique no ícone do cartão para alterar o tema ou o ícone.",
-      "customizeLookLabel": "Personalizar fundo e ícone do cartão",
-      "emptyHeadlineHint": "Gere com agente para resumir seu perfil",
-      "lookBackground": "Fundo",
-      "lookIcon": "Ícone",
       "rescanButton": "Reescanear arquivos locais",
-      "sourceShortMany": "{{count}} arquivos",
-      "sourceShortOne": "1 arquivo",
-      "topicCountMany": "{{count}} tópicos",
-      "topicCountOne": "1 tópico",
       "topicsHeading": "Tópicos"
     },
     "remoteMcp": {
@@ -3920,12 +3886,8 @@
         "225071c560": "Experimental",
         "e338c507c1": "Configurações de compatibilidade de baixo nível para solução de problemas.",
         "580a04cd81": "Avançado",
-        "8400cfe1c1": "Controles de dados de uso anônimos e telemetria.",
-        "3618579df6": "Privacidade e Telemetria",
         "65ec7d1968": "Acesso de privacidade do macOS para ferramentas de desenvolvedor iniciadas pelo terminal.",
         "d91ae31fbd": "Permissões do macOS",
-        "95a1886d94": "Controle terminais e agentes a partir do seu celular.",
-        "1cd25673df": "Mobile",
         "31e57d1c70": "Use máquinas existentes via SSH para arquivos, terminais, Git e espaços de trabalho.",
         "94a5afe910": "Hosts SSH",
         "40d80bad8a": "Beta",
@@ -3960,7 +3922,6 @@
         "724c440e72": "primeiros passos",
         "0505d0df29": "comece a usar o Knotport",
         "ea0b1bc7b8": "guia de configuração",
-        "8ac3de82f5": "Ditado de voz para texto local com modelos no dispositivo.",
         "6a50cdcd7c": "Voz",
         "0059bd17f3": "Permita que agentes controlem qualquer aplicativo no seu computador.",
         "b35e92364b": "Uso do Computador",
@@ -3987,9 +3948,7 @@
         "artifactsTitle": "Artefatos",
         "artifactsDescription": "Compartilhe arquivos HTML e Markdown com sua equipe e gerencie seus links públicos.",
         "automationsTitle": "Automações",
-        "automationsDescription": "Agende o trabalho dos agentes e escolha se Automações aparece na barra lateral.",
-        "shareSkillsTitle": "Compartilhar Skills",
-        "shareSkillsDescription": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las."
+        "automationsDescription": "Agende o trabalho dos agentes e escolha se Automações aparece na barra lateral."
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "A colagem é muito grande."
@@ -6004,12 +5963,6 @@
           "67e3c33670": "Cookie de sessão do OpenCode Go",
           "ea631977b5": "Configure as opções do provedor OpenCode Go.",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google em {{value0}}. Isso usa credenciais emitidas para o app Gemini CLI, não para o Knotport. Pode deixar de funcionar se o Google atualizar a CLI. Use por sua conta e risco.",
-          "96f3649526": "Usar credenciais da Gemini CLI (experimental)",
-          "d676c41fc6": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google. Isso usa credenciais emitidas para o app Gemini CLI, não para o Knotport. Pode deixar de funcionar se o Google atualizar a CLI. Use por sua conta e risco.",
-          "0c7f915b01": "Usar credenciais da Gemini CLI",
-          "973741a871": "Configure as opções do provedor Gemini.",
-          "0c64dc2a64": "Gemini",
           "db209ee572": "Remover",
           "8a0f870153": "Reautenticar",
           "3d245ef7d9": "O Codex informou que este login está desatualizado",
@@ -6148,14 +6101,10 @@
             "1f2880a9d5": "knotport",
             "2cfb3420c0": "ícone do app",
             "e80c2af428": "Escolha o ícone do app exibido no Dock e no alternador de janelas.",
-            "839fb1e3ed": "caixa de ferramentas",
             "ac79fe4a04": "mostrar",
             "648eeada79": "ocultar",
             "6cf5f54ce1": "botão",
             "5bff6a2ef0": "barra lateral",
-            "5e5b8878bf": "celular",
-            "74618577c7": "mobile",
-            "682293cadf": "Mostra o botão do Knotport Mobile no topo da barra lateral esquerda.",
             "4c920ab2d1": "agendar",
             "58f4e22fa2": "automação",
             "b186f3cefb": "automações",
@@ -6294,7 +6243,6 @@
             "meta": "meta",
             "37e6b58b0e": "Zoom da Interface",
             "931c53cd16": "Uso do Claude",
-            "1b404ee6ad": "Mostrar Botão do Knotport Mobile",
             "183e6b8ef9": "Uso do ZCode",
             "d408ece868": "Minimizar para a Bandeja ao Fechar",
             "585be839e9": "Uso do Gemini",
@@ -7009,11 +6957,8 @@
           "8b017f2506": "Experimental",
           "499c1cd7f9": "Configurações de compatibilidade de baixo nível para solução de problemas.",
           "1c87f8d024": "Avançado",
-          "c1b43dc4e2": "Controles de dados de uso anônimos e telemetria.",
           "9b83cc62c2": "Acesso de privacidade do macOS para ferramentas de desenvolvedor iniciadas pelo terminal.",
           "65660d4548": "Permissões do macOS",
-          "c6c01ac209": "Controle terminais e agentes a partir do seu celular.",
-          "c40dadaac8": "Mobile",
           "c2ee313198": "Use máquinas existentes via SSH para arquivos, terminais, Git e espaços de trabalho.",
           "7686cb5c36": "Conecte este navegador a um servidor Knotport salvo.",
           "8acf3f22e0": "Estatísticas do Knotport, além de análises de tokens do Claude, Codex, OpenCode e uso da assinatura do Grok.",
@@ -7069,7 +7014,6 @@
           "4198aae333": "Contas de Provedores de IA",
           "3f3e11cb5d": "Uso do Computador",
           "084f34826d": "Estatísticas e Uso",
-          "742ca66ea6": "Privacidade e Telemetria",
           "c2bb9fc528": "Espaço de Trabalho Flutuante",
           "f1fddf7764": "Entrada e Edição",
           "d60b7f0e58": "Comandos Rápidos"
@@ -7144,12 +7088,6 @@
               "icons": "ícones"
             }
           }
-        },
-        "IntegrationsPane": {
-          "3ba07f933b": "Conecte rastreadores de issue que o Knotport pode usar para navegar por tarefas e iniciar espaços de trabalho com contexto vinculado.",
-          "70e885705b": "Provedores de tarefas",
-          "1683acbac4": "Conecte os hosts de código que o Knotport pode usar para pull requests, merge requests, verificações e status de revisão.",
-          "298c65ecac": "Provedores de revisão"
         },
         "TerminalWindowSection": {
           "1705318506": "Cor magenta ANSI",
@@ -7369,13 +7307,6 @@
             "38d22ff8d6": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
             "9c4e40cf6b": "sessão",
             "61f7d1fcbe": "cookie",
-            "b7c2cee442": "experimental",
-            "7118d2f908": "credenciais",
-            "933deaf732": "oauth",
-            "8630464352": "cli",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google.",
-            "d819755b02": "Usar credenciais da Gemini CLI",
             "35b461d817": "entrar",
             "f2d666a886": "opcional",
             "8b06729e0f": "ativo",
@@ -7446,7 +7377,6 @@
         "AppearancePane": {
           "b707773a0d": "Quando ativado, fechar a janela mantém o Knotport em execução na bandeja do sistema em vez de encerrá-lo.",
           "0cd9b8228f": "Escolha o ícone do app exibido no Dock e no alternador de janelas.",
-          "61d842eca0": "Mostra o atalho do Knotport Mobile na barra lateral. Ele continua disponível na Caixa de Ferramentas.",
           "dc29f3cc0d": "Barra Lateral",
           "ef89200c1f": "quando não estiver em um painel de terminal.",
           "fd89b5487c": "Claro",
@@ -7479,7 +7409,6 @@
           "3a5d06686d": "Barra de Status",
           "7be0027489": "Mostrar Botão de Automações",
           "8063dd3b6b": "Nome do App na Barra de Título",
-          "d2b4ddbea0": "Mostrar Botão do Knotport Mobile",
           "657a7230a2": "Fonte do IDE",
           "95a5581f66": "Minimizar para a Bandeja ao Fechar",
           "e90c5d745a": "Janela e Barra Lateral"
@@ -7683,35 +7612,11 @@
           "unusedLinkExpires": "O link não usado expira às {{time}}"
         },
         "shareSkills": {
-          "description": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las.",
-          "allowAgentPublishing": "Permitir que agentes e a CLI do Knotport publiquem links de skills",
-          "allowAgentPublishingDescription": "Permite que comandos publiquem skills instaladas explicitamente nomeadas. Pastas de skill podem conter scripts, configurações ou segredos, então isso é desativado por padrão.",
-          "allowAgentPublishingWebDescription": "Somente desktop. Abra Configurações → Compartilhar Skills no dispositivo host para alterar esta configuração.",
-          "selectTitle": "Selecione uma ou mais skills",
-          "selectDescription": "Abra Skills, escolha Compartilhar skills e selecione as skills para agrupar em um único link.",
-          "reviewTitle": "Revisar e publicar",
-          "reviewDescription": "Revise os arquivos, scripts e executáveis incluídos antes de enviar o pacote imutável.",
-          "copyTitle": "Copiar o link não listado",
-          "copyDescription": "Qualquer pessoa com o link pode inspecionar e instalar todas ou algumas das skills sem entrar.",
-          "manageTitle": "Gerenciar ou revogar links",
-          "manageDescription": "Revogar bloqueia o acesso futuro. Skills já instaladas em outra máquina permanecem lá.",
-          "linkTitle": "Links de skill não listados",
-          "linkDescription": "Pacotes compartilhados não são pesquisáveis nem listados no Knotport. O link é a credencial, então envie-o somente para pessoas de confiança.",
-          "signInTitle": "Entre para compartilhar skills",
           "signInWebDescription": "A publicação e o gerenciamento de links estão disponíveis no app desktop do Knotport.",
-          "signInDescription": "Use sua conta Knotport para publicar pacotes e gerenciar seus links. Os destinatários não precisam de uma conta.",
-          "signInAgain": "Entrar novamente",
           "signIn": "Entrar no Knotport",
-          "howToTitle": "Como compartilhar skills",
-          "howToDescription": "Publique uma skill ou um pacote, como uma coleção de 30 skills, em um único link.",
-          "openSkillsDescription": "Publique um pacote, instale a partir de um link, ou gerencie skills instaladas e compartilhadas.",
-          "searchDescription": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las.",
-          "linksReconnect": "Entre novamente para gerenciar links compartilhados.",
-          "linksUnavailable": "Os links compartilhados estão indisponíveis agora.",
           "linkCopied": "Link de compartilhamento copiado",
           "linkRevoked": "Link revogado",
           "revokeFailed": "O Knotport não conseguiu revogar este link.",
-          "activeLinks": "Links compartilhados ativos",
           "activeLinksDescription": "Somente pessoas com o link podem abri-lo. Descompartilhe um link para bloquear inspeções e instalações futuras.",
           "noActiveLinks": "Nenhum link ativo. Publique um pacote de skill em Skills para criar um.",
           "copyLink": "Copiar link",
@@ -7721,12 +7626,6 @@
           "showButtonDescription": "Mostra o atalho de Skills na barra lateral.",
           "keywordSkills": "skills",
           "keywordShare": "compartilhar",
-          "keywordBundle": "pacote",
-          "keywordLink": "link",
-          "keywordUnlisted": "não listado",
-          "keywordRevoke": "revogar",
-          "ca754fefa1": "Compartilhar Skills",
-          "57e360b791": "Gerenciar em Skills",
           "c07ba8ab0b": "Abrir Skills"
         },
         "TerminalAppearanceSection": {
@@ -7989,7 +7888,6 @@
           "2351aa5a31": "nome de usuário do git",
           "cc63fce906": "nomenclatura de branch",
           "b559bf9899": "ex.: feature",
-          "aefa1ecb59": "Nenhum nome de usuário do git configurado",
           "3d172725cc": "Nenhum",
           "1f32ba27a6": "Personalizado",
           "sourceControlGroupOrderDescription": "Escolha se Alterações, Alterações no Stage ou Arquivos Não Rastreados aparecem primeiro no Controle de Versão.",
@@ -8048,10 +7946,8 @@
             "760e2446e0": "Autenticação do Bitbucket Cloud com um token de API salvo ou variáveis de ambiente.",
             "af5ae87847": "token de acesso",
             "9e238582e8": "Integração com o Bitbucket",
-            "a17a94d0b0": "Integração com o GitHub",
             "86a08aa60c": "Integração com o Gitea",
             "cd74b2f587": "Integração com o GitLab",
-            "d905b3ecee": "Integração com o Linear",
             "b3efe7ab71": "Integração com o Azure DevOps"
           }
         },
@@ -8374,25 +8270,11 @@
           "f8cf6fc086": "Adicionar Comando"
         },
         "VoicePane": {
-          "6fa734ed95": "Excluir {{value0}}",
-          "68de13f72c": "Falha ao excluir o modelo.",
-          "cfde55c7b0": "Falha ao baixar o modelo.",
-          "62d2a84d31": "Falha ao limpar a chave de API da OpenAI",
-          "37aba8bb63": "Chave de API da OpenAI removida",
-          "8572bbb537": "Falha ao salvar a chave de API da OpenAI",
-          "506df81ba6": "Chave de API da OpenAI salva",
-          "91980ce124": "{{value0}} MB",
-          "61a16c8141": "Extraindo...",
           "174da92062": "Manter Pressionado",
           "118b3c2dee": "Alternar",
           "ad5d036ecc": "Não foi possível solicitar a permissão do microfone. O ditado por voz não foi ativado.",
-          "f9a9cf6928": "A permissão do microfone é necessária antes de ativar o ditado por voz.",
-          "1eac933202": "Privacidade e Segurança do macOS aberta. Ative o ditado novamente após conceder o acesso.",
           "cd9fe37556": "Permissão do microfone concedida",
-          "openAiKeyName": "Sua chave de transcrição da OpenAI",
           "dictationModeAuto": "Automático",
-          "speechGpuLabel": "Usar GPU",
-          "c5ea32143e": "Modelo de Voz",
           "ba4a900d1d": "Modo de Ditado"
         },
         "NotificationsPane": {
@@ -8476,15 +8358,9 @@
         "voice": {
           "pane": {
             "search": {
-              "f6e0dfa61c": "nuvem",
-              "2d206de105": "chave de api",
-              "04c25a6fb0": "openai",
-              "b9dee49cd7": "download",
               "10d45a9fce": "stt",
               "3d8b853963": "voz",
-              "080202facb": "modelo",
               "7640ed9848": "voz",
-              "56defcd6c3": "Selecione um modelo local ou na nuvem de voz para texto para usar no ditado.",
               "931b1a9e53": "pressionar para falar",
               "064a9bd94a": "manter pressionado",
               "6fa48bcd41": "alternar",
@@ -8492,42 +8368,18 @@
               "089d31a45b": "ditado",
               "748b33e531": "Comportamento de ditado por alternância ou manter pressionado para falar.",
               "e360027a65": "microfone",
-              "698376a38d": "Interruptor principal dos recursos de ditado por voz.",
               "322d457a0d": "transcrição",
-              "dcc7846641": "Configure a chave de API da OpenAI usada para modelos de voz para texto na nuvem.",
               "microphoneTitle": "Microfone",
               "microphoneDescription": "Escolha qual dispositivo de entrada o ditado por voz usa.",
               "micInput": "entrada",
               "micDevice": "dispositivo",
               "micAirpods": "airpods",
               "micDefault": "padrão do sistema",
-              "dictationLanguageDescription": "Informe ao modelo de voz qual idioma você fala.",
               "dictationLanguageKeyword": "idioma",
-              "modelUnloadDescription": "Escolha quando o modelo de voz local é descarregado da memória.",
-              "modelUnloadKeyword": "descarregar",
-              "modelMemoryKeyword": "memória",
-              "fillerWordsDescription": "Remove “hã”, “hum” e sons parecidos do texto ditado.",
-              "fillerWordsKeyword": "hesitações",
-              "vocabularyTitle": "Vocabulário",
-              "vocabularyDescription": "Nomes e termos de código que o ditado escreve do seu jeito, para você ou para um repositório.",
-              "vocabularyKeyword": "dicionário",
-              "7f5a2416a6": "Modelo de Voz",
-              "9d83747eae": "Idioma do ditado",
-              "ffaa3efe7c": "Transcrição da OpenAI",
-              "c7a7eaa0da": "Remover hesitações",
               "d0c230c061": "Modo de Ditado",
-              "silenceStopTitle": "Parar após silêncio",
-              "silenceStopDescription": "Escolha por quanto tempo o ditado continua ouvindo quando você para de falar.",
-              "silenceStopKeyword": "silêncio",
-              "dictationTitle": "Ditado",
               "shortcutTitle": "Atalho",
               "shortcutDescription": "A tecla que inicia o ditado.",
-              "shortcutKeyword": "teclado",
-              "keepLoadedTitle": "Manter modelo carregado",
-              "gpuKeyword": "placa de vídeo",
-              "cleanupDescription": "Corrija pontuação, números e correções faladas com seu agente antes de inserir o texto.",
-              "cleanupKeyword": "palavra de correção",
-              "cleanupScratchKeyword": "esqueça isso"
+              "shortcutKeyword": "teclado"
             }
           }
         },
@@ -8557,34 +8409,7 @@
         },
         "privacy": {
           "search": {
-            "3922051573": "dados",
-            "e8bc614a18": "desativar",
-            "d8191ae5ca": "variável de ambiente",
-            "94e04427f6": "env",
-            "664f1a8984": "integração contínua",
-            "5854a5c752": "ci",
-            "69637f4dc4": "knotport_telemetry_disabled",
-            "058550f6bc": "do_not_track",
-            "83a6cd79b3": "não rastrear",
-            "f7a2d9f137": "Variáveis de ambiente que desativam a transmissão de telemetria.",
-            "e058a3c98d": "Variáveis de ambiente de telemetria",
-            "1686c07fee": "suporte",
-            "c0494ff48a": "diagnósticos",
-            "8b08f32366": "Controles de compartilhamento de diagnósticos e suporte do aplicativo.",
-            "6d258d2ed6": "Diagnósticos",
-            "ead1deded2": "compartilhar",
-            "27a27b2f63": "sair",
-            "4d4bb76bf4": "aderir",
-            "b021b9cb81": "anônimo",
-            "79c319948b": "uso",
-            "77d3180def": "telemetria",
-            "b707cc3981": "Ajude a melhorar o Knotport enviando eventos anônimos de uso de recursos.",
-            "2b5a5c312f": "posthog",
-            "4104f6f0f3": "análises",
-            "10124159f1": "privacidade",
-            "aa3b794c17": "Controles de dados de uso anônimos do produto, diagnósticos e telemetria.",
-            "a966af0840": "Privacidade e Telemetria",
-            "6776226be7": "Compartilhar Dados de Uso Anônimos"
+            "ead1deded2": "compartilhar"
           }
         },
         "PluginSettingsRow": {
@@ -8777,8 +8602,6 @@
           "2b7d27b93c": "Usar cor {{value0}} do repositório",
           "useRepoIcon": "Usar ícone {{value0}} do repositório",
           "fde066a63b": "Envios de PNG devem ter 256KB ou menos.",
-          "cc1286e263": "Favicon",
-          "03ca1a4e9b": "example.com",
           "381b4844fd": "Enviar PNG",
           "7da623abcc": "Usado por padrão — o GitHub sempre fornece um, mesmo quando o proprietário não definiu uma imagem personalizada.",
           "c490787d24": "Emoji",
@@ -8790,8 +8613,6 @@
           "549d126081": "Redefinir",
           "d71df44587": "Falha ao resolver o repositório do GitHub.",
           "f79972271a": "Nenhum remote do GitHub encontrado para este repositório.",
-          "4d039317f4": "Favicon do site",
-          "acf31559a0": "Digite uma URL de site válida.",
           "868c5c9b56": "Falha ao importar o ícone do repositório",
           "emojiTooLongForRepoIcon": "Este emoji não pode ser usado como ícone de repositório.",
           "currentEmojiSelection": "Atual: {{value0}}",
@@ -8951,7 +8772,6 @@
           "signInAgain": "Entrar novamente",
           "signIn": "Entrar no Knotport",
           "title": "Conta do Knotport",
-          "description": "Compartilhe trabalho instantaneamente e acesse seu desktop pelo Knotport Mobile de onde estiver.",
           "searchDescription": "Entre ou saia da conta usada por Artefatos e Knotport Relay.",
           "managed": "Sua equipe gerencia algumas configurações do Knotport.",
           "deviceReportNamedViewers": "Proprietários e administradores de {{teams}} podem ver os relatórios deste dispositivo.",
@@ -8961,10 +8781,6 @@
           "benefitsTitle": "Incluído na sua conta",
           "artifactsTitle": "Compartilhamento de Artefatos",
           "artifactsDescription": "Publique arquivos HTML e Markdown e depois gerencie todos os links compartilhados a partir do Knotport.",
-          "relayTitle": "Knotport Relay",
-          "relayDescription": "Conecte o Knotport Mobile a este desktop por rede celular ou qualquer Wi-Fi.",
-          "skillsTitle": "Compartilhamento de Skills",
-          "skillsDescription": "Compartilhe uma skill ou um conjunto inteiro por trás de um link não listado, e instale-as em qualquer máquina que você use.",
           "keywordAccount": "conta",
           "keywordLogin": "login",
           "keywordLogout": "logout",
@@ -9713,12 +9529,8 @@
           "38e86e206a": "Personalize atalhos visualmente ou edite",
           "f0b35b0b2e": "Desativado enquanto um terminal ou TUI tem o foco do teclado.",
           "5c65d5db9d": "Terminal primeiro",
-          "dfa8ff612f": "Também é executado enquanto um terminal ou TUI tem o foco do teclado.",
-          "2a0e8aeccf": "Knotport primeiro",
           "3c0fac059a": "Ainda é executado enquanto um terminal tem o foco do teclado.",
           "25b0004fbf": "Terminal ativo",
-          "781cb74d22": "Executado a partir de painéis de terminal.",
-          "cb02e00202": "Terminal",
           "d8c988dab4": "~/.knotport/keybindings.json",
           "shortcutUnavailable": "O atalho não está mais disponível.",
           "9a3a3ca03d": "Atalhos de Teclado"
@@ -10177,16 +9989,6 @@
           "1f608e7d60": "Falha ao copiar o prompt.",
           "2b077b5544": "Prompt copiado."
         },
-        "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "As chaves do runtime local são armazenadas em ~/.knotport usando armazenamento criptografado do Electron quando disponível.",
-          "c3380e4ca5": "sk-...",
-          "2f797018f0": "Chave de API configurada",
-          "07ed3e512e": "O áudio é enviado à OpenAI somente quando um modelo de voz da OpenAI é selecionado.",
-          "bce1b6d18a": "Salvar Chave",
-          "be6c3f2eba": "Limpar Chave",
-          "bf1ff9c891": "Transcrição da OpenAI",
-          "c3dfb3840e": "Chave de API"
-        },
         "PrivacyDiagnosticsSection": {
           "af2fc82cde": "Enviar diagnósticos do app ao suporte",
           "c18cbe45df": "Diagnósticos enviados excluídos",
@@ -10206,10 +10008,8 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "Projetos",
           "dbceaa8840": "Pesquisar configurações",
           "60f8a673a7": "Voltar ao app",
-          "df38d612b7": "Nenhum projeto adicionado ainda.",
           "progressComplete": "{{value0}}/{{value1}} concluído"
         },
         "computer": {
@@ -10273,23 +10073,6 @@
           "5cb5475664": "Confirmar antes de fechar abas fixadas",
           "editor_preview_tabs": "Reutilizar uma aba de prévia ao navegar pelos arquivos"
         },
-        "OpenAiTranscriptionSettingsRow": {
-          "85c589cd61": "Adicionar chave de API",
-          "ae2df8f511": "Desconectar chave de API da OpenAI",
-          "a622bc3b37": "Substituir chave",
-          "3b0ab3fc0b": "Conectado",
-          "893790e13b": "Adicione uma chave de API da OpenAI antes de selecionar modelos de voz para texto na nuvem.",
-          "b59b9b2b51": "Chave de API configurada para modelos de voz para texto na nuvem.",
-          "ff28e99b54": "Transcrição da OpenAI"
-        },
-        "PrivacyPane": {
-          "36e0e2e63b": "variável de ambiente. Remova-a e reinicie para reativar.",
-          "79a0f3c16c": "A telemetria está desativada pela",
-          "e3970bbbf5": "A telemetria está desativada porque uma variável de ambiente de CI está definida. Remova-a e reinicie.",
-          "fe904ac984": "Compartilhar dados de uso anônimos",
-          "77410e0566": "Política de privacidade",
-          "8bfdd23a88": "Ajude-nos a descobrir o que construir a seguir. O Knotport envia contagens anônimas de quais recursos você usa e onde as coisas quebram."
-        },
         "RepositorySourceControlAiSection": {
           "112f3b934f": "IA de Controle de Versão"
         },
@@ -10327,7 +10110,6 @@
           "d3dba51b15": "Encerrando…"
         },
         "ShortcutFilterRail": {
-          "28b63545bf": "Status",
           "8a1e78c14b": "Filtros de status de atalho",
           "df8466f3fc": "Limpar busca de atalho",
           "f733c4b89f": "Pesquisar comando ou teclas",
@@ -13973,10 +13755,7 @@
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "Reiniciar o Knotport",
           "29c56f30ee": "Verificar Atualizações",
-          "5f83d86d92": "Changelog",
-          "cdc87f897e": "Documentação",
           "e565171a7c": "Atalhos de Teclado",
-          "4cf5b868d7": "Enviar Feedback",
           "a428c25998": "Configurações",
           "2991a0106c": "Ajuda",
           "4e8f5710d3": "Não foi possível reiniciar o Knotport.",
@@ -13997,7 +13776,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Buscar",
-          "c86d83b5c3": "Novo",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automações",
           "c39ab10000": "Abrir tarefas do Linear",
@@ -15826,18 +15604,13 @@
           "6a62a0168c": "Nenhuma correspondência",
           "cd7893fbc1": "Escaneando skills",
           "35b9a724a0": "Disponível",
-          "c13b82793c": "Gerenciar instalações",
-          "aee7b99cc6": "Instalar de link",
           "filterProvider": "Filtrar por agente",
           "allSources": "Todas",
           "clearFilters": "Limpar filtros",
           "closeSkills": "Fechar skills",
           "closeTooltip": "Fechar · Esc",
           "moreActions": "Mais ações",
-          "sharedLinks": "Links compartilhados",
-          "emptyCopy": "As pastas de skills escaneadas estão vazias. Instale um pacote compartilhado, ou atualize após adicionar uma skill.",
           "retry": "Tentar novamente",
-          "remoteShareNotice": "Estas skills estão em {{host}}. Abra Skills nessa máquina para compartilhá-las.",
           "viewSwitch": "Mostrar",
           "searchLinks": "Buscar links",
           "deleteSkills": "Excluir skills…",
@@ -16103,7 +15876,6 @@
           "opening": "Abrindo este link…"
         },
         "SkillShareSelectionControls": {
-          "01c5a15e02": "Compartilhar skills",
           "01c5a15e06": "Abra esta skill na máquina que a possui para compartilhá-la.",
           "01c5a15e07": "Instale esta skill antes de compartilhá-la.",
           "01c5a15e08": "Somente skills de início e de espaço de trabalho podem ser compartilhadas.",
@@ -16177,7 +15949,6 @@
           "replaceWithKnotport": "Substituir pela cópia do Knotport (mantém um backup)"
         },
         "SkillCard": {
-          "d25a1b8ae6": "Compartilhar skill",
           "01c5a16e01": "Selecionar {{value0}}"
         },
         "SkillInstallWorkspaceCombobox": {
@@ -16470,8 +16241,6 @@
           "graceHours_one": "{{count}} hora",
           "graceHours_other": "{{count}} horas",
           "graceHours_many": "{{count}} horas",
-          "usageUnavailable": "Indisponível",
-          "noRuns": "Nenhuma execução",
           "projectDefault": "Padrão do projeto",
           "reuseLiveSession": "Reutilizar sessão ativa",
           "freshEachRun": "Nova a cada execução",
@@ -16714,7 +16483,6 @@
           "uncheckedHostCount_other": "Não foi possível verificar {{count}} hosts",
           "uncheckedHostCount_many": "Não foi possível verificar {{count}} hosts",
           "retryUncheckedHosts": "Tentar novamente",
-          "uncheckedHostActions": "Ações do host",
           "removeNamedUncheckedHost": "Remover {{host}}…",
           "removeUncheckedHost": "Remover host…"
         },
@@ -16896,8 +16664,6 @@
           "output": "Saída",
           "runNumber": "Execução nº {{number}}",
           "runFailed": "A execução falhou.",
-          "scheduledAt": "Agendada para {{time}}",
-          "startedAt": "Iniciada {{time}}",
           "noFailureReason": "Esta execução não foi iniciada e nenhum motivo foi registrado."
         },
         "runTable": {
@@ -17916,7 +17682,6 @@
             "840c268665": "Adicionar repositório",
             "dffa899f36": "Cancelar",
             "7037c8f5f1": "Repositório não está no Knotport",
-            "512fc171d6": "Escolha um projeto para começar.",
             "71fb69926c": "Atualizar",
             "a8fa0d2bf5": "Atualizando",
             "fd15491034": "Abrir visualização no GitHub",
@@ -19736,9 +19501,6 @@
           "deleteNamedFailed": "Não foi possível excluir \"{{name}}\".",
           "deleteBatchStopped_one": "Não foi possível excluir \"{{name}}\". {{count}} outro não foi excluído.",
           "deleteBatchStopped_other": "Não foi possível excluir \"{{name}}\". {{count}} outros não foram excluídos.",
-          "deleted_one": "{{count}} artefato excluído",
-          "deleted_other": "{{count}} artefatos excluídos",
-          "deleted_many": "{{count}} artefatos excluídos",
           "deleteBatchStopped_many": "Não foi possível excluir \"{{name}}\". {{count}} outros não foram excluídos."
         },
         "copySuccess": "Link do artefato copiado",
@@ -20811,15 +20573,11 @@
           "undo": "Desfazer",
           "styleLetters": "Letras",
           "styleImage": "Imagem",
-          "faviconPlaceholder": "Site para o favicon",
           "lettersInput": "Até 2 letras",
           "lettersPlaceholder": "1–2 letras",
           "useLetters": "Usar “{{value0}}”",
           "openSettings": "Abrir Configurações",
-          "noIconFound": "Nenhum ícone encontrado",
           "githubAvatar": "Avatar do GitHub",
-          "websiteIcon": "Ícone do site",
-          "fetchIcon": "Buscar",
           "uploadTooLarge": "Mais de 256 KB",
           "options": "Opções"
         }
@@ -20938,22 +20696,8 @@
         "report": {
           "CrashReportDialog": {
             "835037edc9": "Knotport",
-            "8e24fe4f75": "Relatório de falha enviado.",
             "8b8473c544": "Relatório de falha copiado.",
-            "765591798d": "Verificando relatórios de falha...",
-            "ead6fc0510": "Nenhum relatório de falha automático foi capturado. Você ainda pode enviar detalhes e incluir logs de diagnóstico recentes quando disponíveis."
-          },
-          "submit": {
-            "notice": {
-              "unknownError": "A solicitação do relatório de falha falhou antes de retornar um motivo.",
-              "ticketUploaded": "O ticket de diagnóstico {{value0}} foi enviado, mas não vinculado.",
-              "uncheckDiagnostics": "Desmarque \"Anexar logs de diagnóstico recentes\" e tente novamente, ou copie os detalhes.",
-              "checkConnection": "Verifique sua conexão e tente novamente, ou copie os detalhes.",
-              "notSent": "O relatório de falha não foi enviado",
-              "copyDetails": "Copiar Detalhes",
-              "sentWithoutDiagnostics": "Relatório de falha enviado sem logs de diagnóstico",
-              "diagnosticsReason": "Os logs de diagnóstico não foram anexados: {{value0}}"
-            }
+            "765591798d": "Verificando relatórios de falha..."
           },
           "copy": {
             "copyFailed": "Não foi possível copiar os detalhes do relatório de falha."
@@ -20962,8 +20706,6 @@
             "reportTitle": "Relatar uma falha",
             "uiErrorTitle": "O Knotport encontrou um erro de UI recuperável",
             "closedTitle": "O Knotport foi fechado inesperadamente",
-            "reportDescription": "Envie um relatório de falha que preserva sua privacidade. Logs de diagnóstico recentes com dados sensíveis removidos são incluídos quando disponíveis.",
-            "uiErrorDescription": "Envie um relatório de diagnóstico que preserva sua privacidade para nos ajudar a entender a parte da UI que falhou.",
             "reportNotesPlaceholder": "Opcional: o que aconteceu?",
             "uiErrorNotesPlaceholder": "Opcional: o que você estava fazendo antes deste erro de UI?",
             "renderError": "Erro de renderização do React",
@@ -21193,16 +20935,6 @@
           "a683a4bc8e": "Tentar carregar predefinidos novamente"
         }
       },
-      "StarNagCard": {
-        "30c36231c1": "O Knotport é open source. Se ele ajudou hoje, uma estrela no GitHub ajuda outros desenvolvedores a encontrá-lo.",
-        "b5e685e4d9": "Descartar",
-        "5f6df21046": "Está gostando do Knotport?",
-        "2d67b6c849": "Dar estrela no GitHub",
-        "af3c9bbb37": "Dando estrela…",
-        "d32015fec7": "Abrindo...",
-        "157bb5ecbb": "Abrir GitHub",
-        "8c967b4d15": "Mais tarde"
-      },
       "dictation": {
         "DictationController": {
           "de136f1199": "Erro de fala: {{value0}}",
@@ -21314,10 +21046,6 @@
         "1f6b2c9d4e": "O que você recupera",
         "8d2e4f7a1b": "Compartilhamento de artefatos",
         "2c9a5b6e8d": "Publique arquivos HTML e Markdown e gerencie todos os links compartilhados a partir do Knotport.",
-        "6e3f1a9c5b": "Knotport Relay",
-        "4b7d2e8f1a": "Conecte o Knotport Mobile a este desktop através de dados móveis ou qualquer Wi-Fi.",
-        "9a4c6b2d7e": "Compartilhamento de skills",
-        "3d8e5f1b9c": "Compartilhe skills através de um link não listado e instale-as em qualquer máquina que você use.",
         "c5b3e8a17d": "Entrar no Knotport"
       },
       "dashboard": {
@@ -21441,22 +21169,6 @@
         "noProjectsAddedDescription": "Adicione um projeto do GitHub ou local para que o Knotport possa listar PRs, Issues e Projects.",
         "noProjectsAddedTitle": "Nenhum projeto adicionado ainda"
       },
-      "star": {
-        "nag": {
-          "StarNagToastHost": {
-            "starredThanks": "Estrela dada — obrigado!",
-            "githubOpened": "GitHub aberto",
-            "opening": "Abrindo…",
-            "starring": "Dando estrela…",
-            "openGithub": "Abrir GitHub",
-            "starOnGithub": "Dar estrela no GitHub",
-            "onboardingCompleted": "Integração concluída!",
-            "body": "Se você está gostando do Knotport até agora, uma estrela no GitHub ajuda outros desenvolvedores a descobri-lo.",
-            "dismiss": "Descartar",
-            "later": "Mais tarde"
-          }
-        }
-      },
       "worktree": {
         "creation": {
           "WorktreeCreationPanel": {
@@ -21527,15 +21239,6 @@
           "50cdb57c03": "Gerencie agentes de IA, defina um padrão, e personalize comandos.",
           "fc0268e4ed": "Agentes"
         }
-      },
-      "FirstLaunchBanner": {
-        "b9e1b966c7": "Descartar aviso",
-        "94cc673726": "Entendi",
-        "fc5cc29955": "Recusar",
-        "d1deebb050": "Política de privacidade",
-        "958d2cc31b": "Contagens anônimas de quais recursos você usa nos ajudam a priorizar o que construir. Nenhum conteúdo de arquivo, prompt, saída de terminal, ou qualquer coisa que o identifique. Altere isso a qualquer momento em Configurações -> Privacidade e Telemetria.",
-        "9784b4d7bc": "Ajude-nos a decidir o que construir a seguir",
-        "fcbee32f08": "Aviso de telemetria"
       },
       "TerminalSearch": {
         "db234b7519": "Fechar",
@@ -24821,20 +24524,6 @@
         "usageLimitContinueUpdateFailed": "Não foi possível atualizar a configuração em {{host}}."
       },
       "voice": {
-        "dictationLanguage": {
-          "unsupported": "{{model}} não suporta {{language}}, por isso detecta o idioma sozinho.",
-          "auto": "Detectar automaticamente",
-          "rated": "O idioma que você fala. A qualidade é avaliada para ele.",
-          "alwaysUses": "O idioma que você fala. {{model}} sempre usa {{language}}.",
-          "detectsItself": "O idioma que você fala. {{model}} o detecta sozinho."
-        },
-        "modelUnload": {
-          "cloud": "Modelos na nuvem rodam nos servidores do provedor, então nada fica carregado aqui."
-        },
-        "fillerWords": {
-          "0134406785": "Remover hesitações",
-          "short": "Remove “hã” e “hum”."
-        },
         "input": {
           "title": "Entrada",
           "shortcut": "Atalho",
@@ -24845,66 +24534,8 @@
         "language": {
           "title": "Idioma"
         },
-        "advanced": {
-          "title": "Avançado"
-        },
         "setup": {
           "savedMicrophone": "Seu microfone"
-        },
-        "quality": {
-          "unsupported": "Não suporta seu idioma",
-          "unmeasured": "Não medido",
-          "poor": "Ruim",
-          "fair": "Razoável",
-          "good": "Boa",
-          "veryGood": "Muito boa",
-          "excellent": "Excelente"
-        },
-        "models": {
-          "retired": "Não é mais oferecido. Exclua para liberar espaço.",
-          "sendsToOpenAi": "Envia seu áudio para a OpenAI.",
-          "delete": "Excluir",
-          "inUse": "Em uso",
-          "use": "Usar",
-          "setUpCloud": "Configurar",
-          "download": "Baixar",
-          "cloud": "Nuvem",
-          "where": "Onde os modelos rodam",
-          "local": "Neste computador",
-          "sendsToCompatible": "Envia seu áudio para o serviço que você configurou.",
-          "downloadingProgress": "Baixando, {{done}} de {{total}} MB ({{percent}}%)",
-          "needsUpdate": "Precisa de um download único para o mecanismo mais rápido.",
-          "recommended": "Recomendado",
-          "columnModel": "Modelo",
-          "columnQuality": "Qualidade",
-          "columnSize": "Tamanho",
-          "about": {
-            "parakeetV3": "Rápido. {{languages}} idiomas europeus.",
-            "parakeetV2": "Rápido. Só inglês, e o mais preciso nele.",
-            "parakeetUnifiedEn": "Somente inglês. As palavras aparecem enquanto você fala.",
-            "whisperTiny": "O menor download. Bom para experimentar o ditado.",
-            "whisperTurbo": "Mais idiomas, cerca de 100. Lento sem GPU.",
-            "senseVoice": "Rápido. Para chinês, japonês e coreano.",
-            "nemotron": "{{languages}} idiomas, incluindo árabe, hindi e japonês."
-          }
-        },
-        "vocabulary": {
-          "title": "Vocabulário",
-          "description": "Nomes e termos de código escritos do seu jeito. Adicione como o modelo os ouve errado, se ele continuar errando.",
-          "repoScope": "Usado só ao ditar em {{repo}}.",
-          "personalScope": "Usado em todos os repositórios.",
-          "scope": "Termos para",
-          "personal": "Pessoal · {{total}}",
-          "repo": "{{repo}} · {{total}}",
-          "heardAsChip": "← {{heardAs}}",
-          "remove": "Remover {{term}}",
-          "term": "Palavra ou frase",
-          "heardAs": "Ouvido como (opcional)",
-          "heardAsLabel": "Ouvido como",
-          "add": "Adicionar",
-          "repoNameHint": "Usar o nome do repositório como dica",
-          "repoNameHintDescription": "Ajuda a reconhecer o nome do repositório.",
-          "repoSaveFailed": "Não foi possível salvar os termos do repositório. O host deste repositório pode precisar de uma atualização do Knotport."
         },
         "micTest": {
           "test": "Testar",
@@ -24920,101 +24551,14 @@
           "listening": "{{model}} também está ouvindo…",
           "heardLabel": "{{model}} ouviu",
           "heardNothing": "Nenhuma palavra. Tente falar mais alto.",
-          "heardFailed": "{{model}} não conseguiu transcrever a gravação.",
-          "cleaningUp": "Revisando…",
-          "tryCleanup": "Testar revisão",
-          "cleanupFailed": "Falha na revisão: {{reason}}",
-          "cleanupTimedOut": "A revisão demorou demais.",
-          "cleanupOff": "A revisão por IA está desativada.",
-          "afterCleanup": "Após a revisão · {{agent}}, {{model}} · {{seconds}} s"
-        },
-        "silenceStop": {
-          "off": "Desativado",
-          "label": "Parar após silêncio",
-          "short": "Encerra o ditado quando você para de falar."
+          "heardFailed": "{{model}} não conseguiu transcrever a gravação."
         },
         "pageDescription": "Fale em vez de digitar em qualquer painel.",
-        "dictation": {
-          "label": "Ditado",
-          "ready": "Pressione {{shortcut}} em qualquer painel.",
-          "off": "Ative para ditar com {{shortcut}} em qualquer painel.",
-          "noModel": "Baixe um modelo de voz abaixo para começar. Ele roda neste computador, então seu áudio fica aqui.",
-          "downloading": "Funciona quando o download de {{model}} terminar.",
-          "needsUpdate": "Atualize {{model}} abaixo para continuar ditando."
-        },
         "mode": {
           "label": "Modo",
           "auto": "Toque em {{shortcut}} para iniciar e parar, ou segure enquanto fala.",
           "hold": "Fale enquanto segura {{shortcut}}.",
           "toggle": "Pressione {{shortcut}} para iniciar e de novo para parar."
-        },
-        "words": {
-          "title": "Palavras"
-        },
-        "gpu": {
-          "description": "Desative se o ditado travar o computador."
-        },
-        "cleanup": {
-          "consent": {
-            "goesToKnown": "{{company}}, por meio de {{agent}} neste computador. Contabilizado no seu plano {{plan}}.",
-            "goesToAgent": "Para o destino configurado no {{agent}} deste computador para o envio de prompts.",
-            "sentLabel": "Enviado",
-            "sent": "O texto ditado, seu vocabulário e suas instruções.",
-            "notSentLabel": "Não enviado",
-            "notSent": "Áudio, arquivos ou o que está na tela.",
-            "goesToLabel": "Destino",
-            "waitLabel": "Espera",
-            "wait": "O texto é inserido alguns segundos depois.",
-            "title": "Ativar a revisão por IA?",
-            "description": "Após cada ditado, o Knotport envia o texto para {{agent}} revisá-lo antes de inseri-lo.",
-            "cancel": "Cancelar",
-            "confirm": "Ativar"
-          },
-          "instructions": {
-            "label": "Instruções",
-            "custom": "Suas próprias instruções.",
-            "builtIn": "Padrão: corrigir pontuação, números e correções. Manter minhas palavras.",
-            "edit": "Editar",
-            "emptyHint": "Deixe vazio para usar as instruções padrão.",
-            "reset": "Redefinir",
-            "cancel": "Cancelar",
-            "save": "Salvar"
-          },
-          "saveFailed": "Não foi possível salvar a revisão por IA.",
-          "noAgent": "Nenhum agente pode executar a revisão por IA. Escolha um abaixo.",
-          "title": "Revisão",
-          "label": "Revisão por IA",
-          "description": "Corrige pontuação, números e correções faladas antes de inserir o texto. Envia o texto para {{agent}}, nunca o áudio.",
-          "anAgent": "um agente de IA",
-          "agent": "Agente e modelo",
-          "agentDescription": "Executado neste computador. Um modelo pequeno e rápido reduz a espera.",
-          "correctionWord": "Palavra de correção",
-          "correctionWordDescription": "Diga essa palavra para desfazer o que acabou de dizer: “às quatro, {{word}}, às cinco”.",
-          "correctionWordOff": "Nenhuma"
-        },
-        "keepLoaded": {
-          "label": "Manter modelo carregado",
-          "description": "O ditado começa na hora enquanto ele estiver carregado.",
-          "always": "Sempre",
-          "never": "Nunca"
-        },
-        "openAiCompatible": {
-          "updateFailed": "Não foi possível atualizar o provedor",
-          "title": "Provedor compatível com OpenAI",
-          "description": "O áudio vai para este serviço somente enquanto o modelo compatível com OpenAI estiver selecionado. Funciona com Groq, Mistral, OpenAI e servidores locais.",
-          "baseUrl": "URL base",
-          "baseUrlPlaceholder": "https://api.groq.com/openai/v1",
-          "model": "Modelo",
-          "modelPlaceholder": "whisper-large-v3-turbo",
-          "apiKey": "Chave de API",
-          "keySaved": "Chave salva mantida",
-          "keyOptional": "Opcional para servidores locais",
-          "save": "Salvar",
-          "rowConfigured": "URL base e modelo salvos para o modelo compatível com OpenAI.",
-          "rowMissing": "Adicione uma URL base e um modelo antes de selecionar o modelo compatível com OpenAI.",
-          "edit": "Editar",
-          "removeLabel": "Remover provedor compatível com OpenAI",
-          "setUp": "Configurar"
         },
         "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias."
       },
@@ -25594,7 +25138,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Envie um relatório que protege sua privacidade para podermos corrigir isso.",
           "closedNotesQuestion": "O que você estava fazendo? (opcional)"
         }
       }
@@ -26180,11 +25723,6 @@
         "heldFreshOther": "{{count}} sessões não têm chat salvo para retomar e continuaram em execução.",
         "restartNowOne": "Reiniciar agora",
         "restartNowOther": "Reiniciar {{count}}"
-      },
-      "oauthUsage": {
-        "title": "Consulta de uso do Claude",
-        "description": "Usa seu login do Claude Code para consultar o uso, os créditos e as contas inativas. Desative para usar apenas as leituras em tempo real das sessões do terminal.",
-        "about": "Sobre a consulta de uso do Claude"
       },
       "organizationSuffix": "Organização ···{{suffix}}",
       "personalOrganization": "Pessoal"
@@ -30338,7 +29876,6 @@
       "expand": "Expandir bots",
       "collapse": "Recolher bots",
       "summary": "{{action}}, {{total}} bots, {{attention}} precisam de você, {{unread}} não lidos, {{working}} trabalhando",
-      "expandAll": "Expandir todos os bots",
       "collapseAll": "Recolher todos os bots",
       "connectOpenAiDot": "Conectar OpenAI Dot…"
     },
@@ -30883,10 +30420,7 @@
         "revoke": "Remover e revogar no Google"
       },
       "hostChoice": {
-        "soon": "Em breve",
         "description": "Escolha como {{bot}} entra no seu Gmail, Agenda e Drive.",
-        "knotport": "Hospedado pelo Knotport",
-        "knotportNote": "Entre com o Google.",
         "self": "Auto-hospedado",
         "selfNote": "Seu próprio app do Google.",
         "continue": "Continuar"
@@ -31272,15 +30806,11 @@
       "enterKey": "Inserir chave"
     },
     "workspaces": {
-      "moreAgents_one": "{{count}} agente a mais",
-      "moreAgents_other": "{{count}} agentes a mais",
-      "moreAgents_many": "{{count}} agentes a mais",
       "hideBotWorkspaces": "Ocultar espaços de trabalho do bot",
       "hideBotWorkspacesAria": "Listar os espaços de trabalho de um bot, criados ou assumidos por ele, apenas sob o bot, e não no projeto deles",
       "madeBy": "Criado por {{name}}",
       "botHeader": "Bot",
       "moveToProject": "Mover para o projeto",
-      "moreAgents": "{{count}} agentes a mais",
       "showMore": "Mostrar mais {{count}}",
       "showFewer": "Mostrar menos",
       "heading": "Espaços de trabalho · {{total}}"
@@ -31586,8 +31116,6 @@
     }
   },
   "speechModelUpdate": {
-    "update": "Atualizar",
-    "cancel": "Cancelar",
     "pill": {
       "updateNotice": "O ditado mais rápido está pronto para instalar",
       "retiredNotice": "O ditado agora usa um modelo de fala mais rápido",
@@ -31722,23 +31250,12 @@
   },
   "crashReport": {
     "freeze": {
-      "attachmentsOmitted": "O relatório de travamento salvo e os logs de diagnóstico não foram anexados: {{value0}}",
-      "description": "Envie o relatório de travamento salvo para nos ajudar a entender o que aconteceu.",
-      "notSent": "O relatório de travamento não foi enviado",
       "notes": "Opcional: o que você estava fazendo antes de o Knotport travar?",
-      "sent": "Relatório de travamento enviado.",
-      "sentWithoutAttachments": "Detalhes enviados sem o relatório de travamento salvo nem os logs de diagnóstico",
       "summary": "O Knotport parou de responder",
-      "title": "Relatar um travamento",
-      "includeRedacted": "Incluir o relatório de travamento salvo e os logs recentes (anonimizados)",
-      "uncheckAttachments": "Desmarque \"Incluir o relatório de travamento salvo e os logs recentes (anonimizados)\" e tente novamente, ou copie os detalhes."
+      "title": "Relatar um travamento"
     },
-    "includeRecentLogsRedacted": "Incluir logs recentes (anonimizados)",
     "details": "Detalhes",
     "copyDetails": "Copiar detalhes",
-    "dontSend": "Não enviar",
-    "sending": "Enviando…",
-    "sendReport": "Enviar relatório",
     "close": "Fechar",
     "localDescription": "Este relatório fica no seu computador. Salve ou copie para compartilhá-lo você mesmo.",
     "noAutomaticReport": "Nenhum relatório de falha automático foi capturado. Você ainda pode salvar ou copiar suas anotações.",
@@ -31824,9 +31341,7 @@
     "suggestionTitle": "Knotport em <lang>{{language}}</lang>",
     "systemResolved": "{{system}} ({{language}})",
     "suggestionInstall": "Instalar",
-    "suggestionUse": "Usar",
-    "browseOnline": "Explorar",
-    "browseOnlineLabel": "Explorar traduções da comunidade em knotport.invalid (abre no navegador)"
+    "suggestionUse": "Usar"
   },
   "agentCliUpdate": {
     "updating": "Atualizando…",
@@ -31934,13 +31449,11 @@
     "activity": "Atividade",
     "activityNew": "Nova atividade",
     "customize": "Personalizar",
-    "customizeCard": "Personalizar cartão",
     "more": "Mais",
     "navigationLabel": "Navegação do app",
     "pageRegion": "Página",
     "signIn": "Entrar",
-    "toolsLabel": "Ferramentas do app",
-    "workspaces": "Espaços de Trabalho"
+    "toolsLabel": "Ferramentas do app"
   },
   "chats": {
     "delete": {
@@ -32080,8 +31593,6 @@
     "privateMode": {
       "attachFile": "Enviar arquivo privado",
       "attachFileTooltip": "Enviar arquivo privado (até 100 MiB via relay; maior requer P2P direto)",
-      "banner": "Modo privado · Zero armazenamento no servidor · Criptografia ponta a ponta por dispositivo",
-      "boundDeviceTooltip": "Dispositivo vinculado: {{device}}",
       "composerBlocked": "Verifique a chave de segurança alterada antes de enviar mensagens privadas.",
       "composerPlaceholder": "Enviar mensagem privada para {{name}}",
       "delivery": {
@@ -32127,7 +31638,6 @@
         "unverified": "Não verificado",
         "verified": "Verificado"
       },
-      "verifiedShort": "Verificado",
       "verifySafetyKey": "Verificar chave de segurança",
       "verifySafetyKeyTooltip": "Comparar número de segurança deste dispositivo",
       "zeroServerHint": "Histórico somente local · nunca sincronizado na nuvem",
@@ -32229,13 +31739,6 @@
       "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
-    "kind": {
-      "botCapability": "Bot capability",
-      "database": "Store database",
-      "documentCollection": "Dataset",
-      "service": "Tool service",
-      "website": "Website"
-    },
     "list": {
       "autoAcceptUnder": "Auto-accept under {{amount}}",
       "editResource": "Edit resource",
@@ -32254,7 +31757,6 @@
       "groupSlugInvalid": "Group slug is not valid for UCP addressing.",
       "handleInvalid": "Account handle is not valid for UCP addressing.",
       "invalidSlug": "Enter a valid lowercase slug (3–63 characters).",
-      "kindLabel": "Resource kind",
       "localPathLabel": "Caminho local (opcional)",
       "localPathPrivacy": "Local file paths and database connections stay on this computer and are never uploaded.",
       "publishedToast": "Publicado \"{{title}}\" na Knotport Network",
@@ -32279,9 +31781,7 @@
       "slugInvalid": "Slug must be 3–63 lowercase letters, digits, or hyphens and cannot use a reserved name.",
       "slugLabel": "Resource slug",
       "slugRequired": "Enter a resource slug (3–63 lowercase letters, digits, or hyphens).",
-      "submit": "Publish resource",
       "submitNetwork": "Publicar na Knotport Network",
-      "summaryLabel": "Summary",
       "summaryPlaceholder": "Briefly describe what buyers or other Bots can browse or order.",
       "title": "Publish to Knotport Network",
       "titleLabel": "Display title",
@@ -32452,7 +31952,6 @@
       "unpublishFailed": "Não foi possível despublicar o recurso",
       "linkRemoved": "Link removido",
       "filterAll": "Todos",
-      "filterNetwork": "Knotport Network",
       "filterWeb": "Web",
       "emptyTitle": "Nenhum artefato ainda",
       "emptyDescription": "Publique um site, loja, ferramenta ou conjunto de dados na Knotport Network, ou salve um link compartilhado do OpenAI ou Claude.",

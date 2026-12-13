@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import {
   getTauriRuntimeGlobal,
   type TauriLocalRuntimeBootstrap
@@ -131,7 +132,10 @@ export async function bootstrapTauriLocalDesktopEnvironment(
 ): Promise<TauriLocalRuntimeBootstrapResult> {
   const runtime = getTauriRuntimeGlobal(options.candidate)
   if (!runtime) {
-    return { kind: 'error', message: 'Tauri runtime bridge is unavailable.' }
+    return {
+      kind: 'error',
+      message: translate('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.')
+    }
   }
 
   if (runtime.localRuntime?.enabled === false) {
@@ -173,7 +177,10 @@ export async function bootstrapTauriLocalDesktopEnvironment(
   if (!invoke) {
     return {
       kind: 'error',
-      message: 'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
+      message: translate(
+        'desktop.bridgeTimeout',
+        'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
+      )
     }
   }
 
@@ -203,7 +210,10 @@ export async function bootstrapTauriLocalDesktopEnvironment(
   if (!environment) {
     return {
       kind: 'error',
-      message: 'Local Knotport runtime reported ready without valid loopback credentials.'
+      message: translate(
+        'desktop.invalidLoopback',
+        'Local Knotport runtime reported ready without valid loopback credentials.'
+      )
     }
   }
 

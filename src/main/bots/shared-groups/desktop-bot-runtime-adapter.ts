@@ -18,7 +18,7 @@ import {
   createRuntimeBotItemsPort,
   ensureSharedBotTurnSession,
   resolveOpenAiDotsSharedTurnLaunchOptions
-} from './desktop-bot-runtime-helpers'
+} from './desktop-bot-shared-turn'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import {
   recordSharedBotPendingApproval,
@@ -31,7 +31,7 @@ export {
   resolveEffectiveSharedBotSessionId,
   resolveOpenAiDotsSharedTurnLaunchOptions,
   type OpenAiDotsSharedTurnLaunchOptions
-} from './desktop-bot-runtime-helpers'
+} from './desktop-bot-shared-turn'
 
 export type DesktopBotRuntimeAdapter = {
   runTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>

@@ -9,7 +9,7 @@ import {
   getCachedVoiceTranscript,
   setCachedVoiceTranscript,
   transcribeAudioDataUrl
-} from './voice-audio-utils'
+} from './voice-transcription'
 import { useVoiceLanguage } from './use-voice-language'
 import { VoiceWaveform } from './VoiceWaveform'
 

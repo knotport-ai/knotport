@@ -1,7 +1,20 @@
-import claudeUrl from '../../../../../resources/claude.webp?url'
-import opencodeUrl from '../../../../../resources/opencode.webp?url'
-import gremlinUrl from '../../../../../resources/gremlin.webp?url'
+import { generatedAvatar } from '../../../../shared/avatars/generated-avatar'
 import { translate } from '@/i18n/i18n'
+
+const artwork = import.meta.glob<string>(
+  '../../../../../resources/{claude,opencode,gremlin}.webp',
+  {
+    query: '?url',
+    import: 'default',
+    eager: true
+  }
+)
+
+function petArtwork(name: string): string {
+  return (
+    artwork[`../../../../../resources/${name}.webp`] ?? generatedAvatar('gaze-3d', name, false).src
+  )
+}
 
 export const DEFAULT_PET_ID = 'claude-the-mage'
 export const OPENCODE_PET_ID = 'opencode-the-rogue'
@@ -21,21 +34,27 @@ export const BUNDLED_PETS: readonly BundledPet[] = [
     get label() {
       return translate('auto.components.pet.pet.models.2528586aa7', 'Claudino')
     },
-    url: claudeUrl
+    get url() {
+      return petArtwork('claude')
+    }
   },
   {
     id: OPENCODE_PET_ID,
     get label() {
       return translate('auto.components.pet.pet.models.a84d5677ff', 'OpenCode')
     },
-    url: opencodeUrl
+    get url() {
+      return petArtwork('opencode')
+    }
   },
   {
     id: GREMLIN_PET_ID,
     get label() {
       return translate('auto.components.pet.pet.models.7433516faf', 'Gremlin')
     },
-    url: gremlinUrl
+    get url() {
+      return petArtwork('gremlin')
+    }
   }
 ] as const
 

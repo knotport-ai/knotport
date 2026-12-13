@@ -23,7 +23,7 @@ import {
   registeredDirectChatBots,
   resolveDirectMentionsForSend
 } from './direct-chat-bot-mention-resolve'
-import { resolvePrivateMentionsForSend } from './private-mode/private-mode-bot-mention-helpers'
+import { resolvePrivateMentionsForSend } from './private-mode/private-mode-bot-mentions'
 
 const OWNER_ID = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const PEER_ID = AccountIdSchema.parse('acct_22222222222222222222222222222222')

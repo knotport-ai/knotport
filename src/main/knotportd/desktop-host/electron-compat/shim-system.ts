@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { sendDesktopNative } from '../desktop-native-bridge'
-import { inert, noop, withGetters } from './shim-helpers'
+import { inert, noop, withGetters } from './shim-properties'
 
 // ── appearance and system ──
 function systemUsesDarkColors(): boolean {

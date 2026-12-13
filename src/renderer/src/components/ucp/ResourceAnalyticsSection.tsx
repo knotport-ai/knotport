@@ -143,7 +143,16 @@ function AnalyticsTrendChart({
           return (
             <g key={bucket.date}>
               <title>
-                {`${bucket.date}: ${bucket.views} views, ${bucket.search_appearances} impressions, ${bucket.invocations} calls`}
+                {t(
+                  'ucp.analytics.dailySummary',
+                  '{{date}}: {{views}} views, {{impressions}} impressions, {{calls}} calls',
+                  {
+                    date: bucket.date,
+                    views: bucket.views,
+                    impressions: bucket.search_appearances,
+                    calls: bucket.invocations
+                  }
+                )}
               </title>
               {imprH > 0 ? (
                 <rect

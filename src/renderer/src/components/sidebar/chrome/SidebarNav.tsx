@@ -8,7 +8,7 @@ import { cn } from '@/lib/class-names'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
+import { QuickTipsEntry } from '../../setup-guide/QuickTipsEntry'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -127,7 +127,7 @@ const SidebarNav = React.memo(function SidebarNav() {
           ))}
         </span>
       </button>
-      <SetupGuideSidebarEntry />
+      <QuickTipsEntry />
       {showActivityButton ? (
         <ActivityFloatingPopover inbox>
           <button

@@ -79,7 +79,7 @@ export function PublishedOutputActivity({ refreshSignal }: { refreshSignal: numb
       {failed ? (
         <p role="status" className="text-settings-detail text-muted-foreground">
           {t(
-            'collaboration.shares.activityFailed',
+            'collaboration.shares.activityRetryFailed',
             'Could not load activity. Refresh to try again.'
           )}
         </p>

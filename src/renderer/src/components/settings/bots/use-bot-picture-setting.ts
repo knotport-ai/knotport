@@ -25,7 +25,7 @@ export type BotPictureSetting = {
   /** A square 512 px PNG, base64. */
   upload: (png: string) => Promise<boolean>
   useFace: () => void
-  useFaceSeed: (seed: string) => Promise<boolean>
+  saveFaceSeed: (seed: string) => Promise<boolean>
   /** Rolls another generated face, whatever the bot shows now. */
   shuffle: () => void
   /** Puts back the picture the last upload replaced. */
@@ -68,7 +68,7 @@ export function useBotPictureSetting(
       replaced.current = null
       then(sendFace)
     },
-    useFaceSeed: (seed) =>
+    saveFaceSeed: (seed) =>
       then(async () => {
         const saved = await update({ avatar: faceAvatar(seed) })
         if (saved) {

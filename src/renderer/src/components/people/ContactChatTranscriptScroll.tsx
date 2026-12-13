@@ -19,6 +19,7 @@ import {
 import { ThreadAnchorContextQuote } from '../conversations/message-actions/ThreadAnchorContextQuote'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
+import { useChatTranscriptResize } from './use-chat-transcript-scroll'
 import { ContactChatEmptyState } from './ContactChatEmptyState'
 import { ContactChatStatusBanners } from './ContactChatHeader'
 import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
@@ -223,6 +224,7 @@ export function ContactChatTranscriptScroll({
   onDiscard: (clientId: ClientMessageId) => void
   onReply: (message: MessageView) => void
 }): React.JSX.Element {
+  useChatTranscriptResize(scrollRef, stickToBottomRef)
   const t = useTranslate()
   return (
     <div

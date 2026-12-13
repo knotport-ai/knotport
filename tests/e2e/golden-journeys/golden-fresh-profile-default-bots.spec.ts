@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/knotport-app'
-import { waitForOnboardingDefaultAgentStep } from '../desktop/renderer-probes/onboarding-navigation'
+import { openSetupFromQuickTips } from '../desktop/renderer-probes/onboarding-navigation'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 import { configureGoldenStubAgent, getGoldenStubAgentLaunchEnv } from './golden-stub-agent'
 
@@ -47,7 +47,7 @@ test('a fresh profile gets the two default bots in English on the agent picked i
     new MutationObserver(note).observe(document.body, { childList: true, subtree: true })
     note()
   })
-  await waitForOnboardingDefaultAgentStep(knotportPage)
+  await openSetupFromQuickTips(knotportPage)
   await configureGoldenStubAgent(knotportPage)
   await knotportPage
     .locator('[data-onboarding-modal]')

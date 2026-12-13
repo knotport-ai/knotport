@@ -60,8 +60,8 @@ function buildArtifactsSettingsSearchEntries(includeDesktopOnly: boolean): Setti
         ...translateSearchKeyword('settings.sharedLinks.keywordSkills', 'skills'),
         ...translateSearchKeyword('settings.sharedLinks.keywordShare', 'share'),
         ...translateSearchKeyword('auto.components.settings.artifacts.keywordNetwork', 'network'),
-        'shared link',
-        'published links'
+        ...translateSearchKeyword('settings.search.keywordSharedLink', 'shared link'),
+        ...translateSearchKeyword('settings.search.keywordPublishedLinks', 'published links')
       ]
     },
     ...(includeDesktopOnly
@@ -89,9 +89,9 @@ function buildArtifactsSettingsSearchEntries(includeDesktopOnly: boolean): Setti
                 'auto.components.settings.artifacts.keywordNetwork',
                 'network'
               ),
-              'sidebar',
-              'button',
-              'shortcut'
+              ...translateSearchKeyword('settings.search.keywordSidebar', 'sidebar'),
+              ...translateSearchKeyword('settings.search.keywordButton', 'button'),
+              ...translateSearchKeyword('settings.search.keywordShortcut', 'shortcut')
             ]
           }
         ]

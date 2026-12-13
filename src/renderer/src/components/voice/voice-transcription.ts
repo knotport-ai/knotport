@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 // Audio encoding, waveform downsampling, duration formatting, and on-demand transcription helpers for voice messages.
 import { encodePcm16MonoWav16k } from '../../../../shared/speech/wav-encoder'
 import type { VoiceTranscribeAudioResult } from '../../../../shared/speech/voice-transcription-types'
@@ -227,7 +228,10 @@ export async function transcribeAudioBlob(
     return {
       ok: false,
       code: 'unavailable',
-      message: 'Speech transcription is unavailable in this environment.'
+      message: translate(
+        'voice.noTranscription',
+        'Speech transcription is unavailable in this environment.'
+      )
     }
   }
   const encoded = await decodeAudioBlobToWav16k(blob)
@@ -247,7 +251,7 @@ export async function transcribeAudioDataUrl(
     return {
       ok: false,
       code: 'failed',
-      message: 'Voice message audio is unavailable.'
+      message: translate('voice.noAudio', 'Voice message audio is unavailable.')
     }
   }
   const blob = new Blob([parsed.bytes as BlobPart], { type: parsed.mimeType })

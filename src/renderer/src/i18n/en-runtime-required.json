@@ -207,9 +207,7 @@
           "deleteBatchStopped_one": "Could not delete “{{name}}”. {{count}} more was not deleted.",
           "deleteBatchStopped_other": "Could not delete “{{name}}”. {{count}} more were not deleted.",
           "deleteManyDescription_one": "{{count}} artifact will no longer be available at its public link.",
-          "deleteManyDescription_other": "{{count}} artifacts will no longer be available at their public links.",
-          "deleted_one": "{{count}} artifact deleted",
-          "deleted_other": "{{count}} artifacts deleted"
+          "deleteManyDescription_other": "{{count}} artifacts will no longer be available at their public links."
         }
       },
       "automations": {
@@ -726,7 +724,9 @@
           "coordinatorApprovalsKeywordApprove": "approve",
           "coordinatorApprovalsKeywordPermission": "permission",
           "workerAutoReleaseKeywordClose": "close",
-          "workerAutoReleaseKeywordRelease": "release"
+          "workerAutoReleaseKeywordRelease": "release",
+          "workersPerAgentKeywordLimit": "limit",
+          "workersPerAgentKeywordQuota": "quota"
         },
         "OrchestrationSkillAgentCoverage": {
           "fullCoverage_one": "All 1 detected agent has the skill.",
@@ -802,8 +802,6 @@
           "23c6874fdf": "AI capabilities",
           "8bd117d669": "Interface",
           "9abb9be3bc": "Set up",
-          "c40dadaac8": "Mobile",
-          "c6c01ac209": "Control terminals and agents from your phone.",
           "e1578cd4bc": "Workflows"
         },
         "SshPane": {
@@ -897,6 +895,36 @@
         "computerUseSummary": {
           "permissionsRequired_one": "{{value0}} permission required before agents can operate app windows.",
           "permissionsRequired_other": "{{value0}} permissions required before agents can operate app windows."
+        },
+        "integrations": {
+          "search": {
+            "03a7b275be": "ado",
+            "129fc59aa8": "gitea",
+            "20540996ef": "credentials",
+            "2ec2bd328c": "api token",
+            "33180e8c10": "self-hosted",
+            "371ee914d2": "merge request",
+            "3c3d3d8ffa": "connect",
+            "41ccade05c": "gh",
+            "50d20817f7": "bitbucket",
+            "581844769a": "mr",
+            "7319e3015b": "linear",
+            "8c568d761c": "pull request",
+            "a626990bd2": "disconnect",
+            "af5ae87847": "access token",
+            "b38b5d27f1": "azure devops",
+            "b40cbe5de4": "glab",
+            "b79c21bd42": "github",
+            "b939695c69": "gitlab",
+            "c450244ad7": "integration",
+            "ed63380247": "azure repos",
+            "faa0b5a0d9": "api key"
+          }
+        },
+        "privacy": {
+          "search": {
+            "ead1deded2": "share"
+          }
         },
         "repository": {
           "search": {
@@ -1300,7 +1328,9 @@
             "combobox": {
               "hostCount": "{{value0}} hosts",
               "hostCount_one": "{{count}} host",
-              "hostCount_other": "{{count}} hosts"
+              "hostCount_other": "{{count}} hosts",
+              "repoCount_one": "{{count}} repo",
+              "repoCount_other": "{{count}} repos"
             }
           }
         }
@@ -1351,10 +1381,6 @@
         "nativeDropTempCopyFailed": "Knotport couldn't copy {{count}} dropped files.",
         "nativeDropTempCopyFailed_one": "Knotport couldn't copy {{count}} dropped file.",
         "nativeDropTempCopyFailed_other": "Knotport couldn't copy {{count}} dropped files."
-      },
-      "useSettingsNavigationMetadata": {
-        "1cd25673df": "Mobile",
-        "95a1886d94": "Control terminals and agents from your phone."
       }
     },
     "lib": {
@@ -1744,6 +1770,9 @@
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers"
     },
+    "chiefOfStaff": {
+      "sidebarDescription": "Your personal Chief of Staff — oversees all your bots, tasks, sessions, and connected tools."
+    },
     "connectors": {
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
@@ -1894,6 +1923,15 @@
         "automation": "Automation",
         "watchingPr": "Watching PR #{{number}}"
       },
+      "ownerAction": {
+        "decision": "Decision needed",
+        "group": {
+          "decide": "Decide",
+          "other": "Other",
+          "verify": "Verify"
+        },
+        "verify": "Ready for verification"
+      },
       "pill": {
         "moveCount_one": "Move {{count}} item to",
         "moveCount_other": "Move {{count}} items to"
@@ -1993,6 +2031,22 @@
         }
       }
     },
+    "taskRun": {
+      "cancelled": "Its last turn was stopped",
+      "cancelledShort": "Stopped",
+      "interrupted": "{{agent}} was interrupted",
+      "interruptedShort": "Interrupted",
+      "startFailed": "{{agent}} failed to start",
+      "startFailedShort": "Failed to start",
+      "turnFailed": "{{agent}} stopped with an error",
+      "turnFailedShort": "Failed",
+      "usageLimitContinuesLine": "{{agent}} limit · continues {{time}}",
+      "usageLimitLine": "{{agent}} limit · resets {{time}}",
+      "workersEnded": "Its workers ended; nothing is running",
+      "workersEndedShort": "Nothing running",
+      "workersFailed": "{{count}} of {{total}} workers failed",
+      "workersFailedShort": "{{count}} failed"
+    },
     "templateSkills": {
       "lines": {
         "bug-reproduction": "Write down the exact steps that show the bug before looking for its cause.",
@@ -2074,6 +2128,22 @@
         "name": "Bug investigation",
         "reports": "Here, when it has a repro and a cause",
         "watches": "Bug reports you hand it, and Linear issues assigned to you"
+      },
+      "chief-of-staff": {
+        "does": "Surfaces decisions you owe, filters noise with durable delta sweeps, and delegates specialist work to the right bot.",
+        "example1": "Needs you (2): PR #412 review approval on DevBot; Linear TRI-88 priority decision.",
+        "example2": "Delegated: ReleaseBot is drafting v1.4 notes. 14 routine updates filtered out.",
+        "firstChat": "Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.",
+        "line": "Your personal Chief of Staff across all bots, sessions, activity, and connected tools.",
+        "name": "Tomorrow",
+        "reports": "Here, whenever something genuinely needs your attention",
+        "schedules": {
+          "chief-of-staff-pulse": {
+            "what": "Chief of Staff pulse",
+            "when": "Every 30 minutes"
+          }
+        },
+        "watches": "All bots, items, sessions, activity, approvals, and read-only connectors"
       },
       "ci-failures": {
         "does": "Tells flaky checks from real failures, explains each failure, and keeps a list of flaky checks.",
@@ -3171,6 +3241,7 @@
         "sendAfterStop": "Send a message to run after the stop",
         "toggleDetails": "Toggle turn details",
         "workedFor": "Worked for {{value0}}",
+        "working": "Working…",
         "workingFor": "Working for {{value0}}"
       },
       "subagents": {
@@ -3284,6 +3355,8 @@
         "backgroundCommandCount_other": "{{count}} background commands",
         "clearAllLabel_one": "Clear failed worker",
         "clearAllLabel_other": "Clear all {{count}} failed workers",
+        "clearFinishedLabel_one": "Clear the finished command",
+        "clearFinishedLabel_other": "Clear {{count}} finished commands",
         "commandCount_one": "{{count}} command",
         "commandCount_other": "{{count}} commands",
         "elsewhereRowStatic_one": "{{chat}}, {{count}} worker running",
@@ -3294,6 +3367,8 @@
         "elsewhereSpoken_other": "{{count}} workers running in other chats",
         "newQuestions_one": "{{count}} new worker question waiting on you",
         "newQuestions_other": "{{count}} new worker questions waiting on you",
+        "outputLines_one": "1 line",
+        "outputLines_other": "{{count}} lines",
         "subagentCount_one": "{{count}} subagent",
         "subagentCount_other": "{{count}} subagents",
         "workerCount_one": "{{count}} worker",
@@ -3409,6 +3484,11 @@
       }
     },
     "settings": {
+      "voice": {
+        "language": {
+          "zh": "中文"
+        }
+      },
       "workspaceCleanup": {
         "activity": {
           "chatsDeletedCount_one": "1 chat deleted",
@@ -3589,6 +3669,7 @@
       "recipeResultPairingCodeInvalid": "Recipe result pairingCode is not a valid Knotport pairing code.",
       "recipeResultProjectRootNotAbsolute": "Recipe result projectRoot must be an absolute runtime path.",
       "recipeTimedOut": "The recipe {{mode}} step did not finish within {{timeout}}, so Knotport stopped it. Check the recipe output, or raise timeoutSeconds in knotport.yaml if it needs longer.",
+      "recipeTrustRequired": "Repository VM recipe \"{{recipeId}}\" requires trust approval before executing shell commands.",
       "remoteRepoUnsupported": "Ephemeral VM recipes run on the local desktop host in v1.",
       "repoNotFound": "Repo not found: {{repoId}}",
       "resumeExited": "Resume exited with code {{exitCode}}.",
@@ -3639,11 +3720,31 @@
     "unhide": "Show All",
     "zoom": "Zoom"
   },
-  "people": {
-    "chat": {
-      "empty": "Start a new chat",
-      "yourBotsSection": "Your bots"
-    }
+  "notifications": {
+    "agentStatus": {
+      "failed": "failed",
+      "finished": "finished",
+      "needsInput": "needs input",
+      "stopped": "stopped",
+      "working": "working"
+    },
+    "agentTool": {
+      "input": "Tool input: {{input}}",
+      "using": "Using {{tool}}",
+      "usingWithInput": "Using {{tool}}: {{input}}"
+    },
+    "bell": {
+      "attentionRequested": "Attention requested",
+      "title": "Bell in {{worktree}}"
+    },
+    "taskComplete": {
+      "body": "A coding agent finished working.",
+      "title": "Task complete in {{worktree}}"
+    },
+    "test": {
+      "body": "This is a test notification from Knotport."
+    },
+    "workspaceFallback": "workspace"
   },
   "perfNotices": {
     "hiddenTabs": {
@@ -3793,6 +3894,14 @@
       "permissionOverridesKept_one": "{{count}} agent still uses their own permission setting:",
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
     },
+    "appearance": {
+      "language": {
+        "chinese": "中文（简体）",
+        "chineseTraditional": "繁體中文（台灣）",
+        "japanese": "日本語",
+        "korean": "한국어"
+      }
+    },
     "bots": {
       "connectorRequests": "{{count}} requests",
       "connectorRequests_one": "{{count}} request",
@@ -3827,14 +3936,14 @@
         "count_other": "{{count}} skills"
       },
       "tidyUp": {
+        "archivedRow_one": "{{count}} old line to memory/archive.md",
+        "archivedRow_other": "{{count}} old lines to memory/archive.md",
         "changes_one": "{{count}} change",
         "changes_other": "{{count}} changes",
-        "filed_one": "Filed {{count}} line into memory/{{topic}}.md",
-        "filed_other": "Filed {{count}} lines into memory/{{topic}}.md",
-        "merged_one": "Merged {{count}} repeated line",
-        "merged_other": "Merged {{count}} repeated lines",
-        "moved_one": "Moved {{count}} old line to memory/archive.md",
-        "moved_other": "Moved {{count}} old lines to memory/archive.md",
+        "filedRow_one": "{{count}} line into memory/{{topic}}.md",
+        "filedRow_other": "{{count}} lines into memory/{{topic}}.md",
+        "mergedRow_one": "{{count}} repeated line merged",
+        "mergedRow_other": "{{count}} repeated lines merged",
         "readChats_one": "read {{count}} chat",
         "readChats_other": "read {{count}} chats"
       }
@@ -3847,6 +3956,22 @@
         "imported_other": "Imported {{count}} passwords",
         "neverHeading_one": "Never saved for {{count}} site",
         "neverHeading_other": "Never saved for {{count}} sites"
+      }
+    },
+    "contextConnectors": {
+      "hints": {
+        "github": "Pull requests, issues, and repository context",
+        "google": "Gmail, Calendar, and Drive",
+        "linear": "Issues, projects, and workspace context",
+        "slack": "Channels, threads, and direct messages",
+        "timneh": "Personal local memory node"
+      },
+      "search": {
+        "approvals": "approvals",
+        "context": "context",
+        "gmail": "gmail",
+        "slack": "slack",
+        "timneh": "timneh"
       }
     },
     "deleteAccount": {
@@ -3870,6 +3995,18 @@
         "previewOpenFailed": "could not open review file",
         "sendingDisabled": "sending diagnostics is disabled",
         "sendingNotConfigured": "sending diagnostics is not configured for this build"
+      }
+    },
+    "integrations": {
+      "search": {
+        "bridges": "bridges",
+        "calendar": "calendar",
+        "composio": "composio",
+        "composioKey": "composio key",
+        "drive": "drive",
+        "google": "google",
+        "mcp": "mcp",
+        "memory": "memory"
       }
     },
     "mcp": {
@@ -3954,25 +4091,7 @@
         "unsupportedProtocol": "Use an http, https, socks, socks4, or socks5 proxy URL."
       }
     },
-    "profileCard": {
-      "actionsRowDescription": "Stored locally in your Knotport profile and shown in My Card.",
-      "actionsRowTitle": "Card storage",
-      "buildFailed": "Could not build profile card.",
-      "builtFallbackToast": "Profile card updated from local files",
-      "builtWithAgentToast": "Profile card built with agent",
-      "customizeLookHint": "Click the icon square on the card to change its theme or icon.",
-      "openMyCard": "Open My Card",
-      "saveButton": "Save card",
-      "savedInline": "Profile card saved locally.",
-      "sectionDescription": "Synthesize a personal Knotport Profile Card from your local agent markdown files. Internal bot rules and secrets are excluded automatically."
-    },
     "project": {
-      "header": {
-        "folderCount_one": "{{count}} folder",
-        "folderCount_other": "{{count}} folders",
-        "repoCount_one": "{{count}} repository",
-        "repoCount_other": "{{count}} repositories"
-      },
       "hub": {
         "memberCount_one": "{{count}} member",
         "memberCount_other": "{{count}} members",
@@ -3982,6 +4101,15 @@
       "members": {
         "refreshAdded_one": "Added {{count}} repository from folder",
         "refreshAdded_other": "Added {{count}} repositories from folder"
+      }
+    },
+    "remoteMcp": {
+      "search": {
+        "chatgpt": "chatgpt",
+        "claude": "claude",
+        "oauth": "oauth",
+        "openaiDots": "openai dots",
+        "remoteMcp": "remote mcp"
       }
     },
     "repository": {
@@ -4342,11 +4470,6 @@
       "count_other": "{{count}} running terminals"
     }
   },
-  "ucp": {
-    "publish": {
-      "submit": "Publish resource"
-    }
-  },
   "updates": {
     "failure": {
       "automaticInstallCheckpointFailed": "Knotport could not save the current window before restarting. Try installing the update again.",
@@ -4381,6 +4504,13 @@
       "unknownReleaseChannel": "Unknown release channel \"{{channel}}\".",
       "unsignedDevChannel": "{{channel}} builds are unsigned, and this signed build only installs updates signed by Knotport's publisher. Download the installer from the release page and run it once — updates work normally from there, including back to Stable.",
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
+    }
+  },
+  "voice": {
+    "recordingRail": {
+      "languageTooltipAuto": "Voice language: Auto (中/En)",
+      "languageTooltipZh": "Voice language: 中文",
+      "languageZh": "中文"
     }
   },
   "workspace": {

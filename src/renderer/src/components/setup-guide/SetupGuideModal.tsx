@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
+import { QuickTipsTour } from './QuickTipsTour'
+import { StartSetupContext, automaticGuidanceEnabled } from '@/app-shell/startup/automatic-guidance'
+import { useCallback, useContext, useEffect, useMemo, useState, type JSX } from 'react'
 import {
   FEATURE_WALL_SETUP_STEP_IDS,
   getFirstIncompleteFeatureWallSetupStepId,
@@ -22,6 +24,15 @@ import { useTranslate } from '@/i18n/use-translate'
 const SETUP_GUIDE_CLOSE_LINGER_MS = 300
 
 export default function SetupGuideModal(): JSX.Element | null {
+  const chatTour = useAppStore((s) => s.modalData.guide === 'chat')
+  const open = useAppStore((s) => s.activeModal === 'setup-guide')
+  if (chatTour) {
+    return open ? <QuickTipsTour /> : null
+  }
+  return <SetupChecklist />
+}
+
+function SetupChecklist(): JSX.Element | null {
   const open = useAppStore((s) => s.activeModal === 'setup-guide')
   const [lingering, setLingering] = useState(open)
   useEffect(() => {
@@ -47,6 +58,7 @@ function SetupGuideModalContent({
   lingering: boolean
 }): JSX.Element {
   const t = useTranslate()
+  const startSetup = useContext(StartSetupContext)
   const modalData = useAppStore((s) => s.modalData)
   const closeModal = useAppStore((s) => s.closeModal)
   const setupGuideSidebarDismissed = useAppStore((s) => s.setupGuideSidebarDismissed)
@@ -146,8 +158,20 @@ function SetupGuideModalContent({
           }
         }}
       >
-        {/* Label Hide separately from Close; small layouts retain the sidebar’s hide control. */}
-        {setupGuideSidebarDismissed ? null : (
+        {startSetup ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              closeModal()
+              startSetup()
+            }}
+            className="absolute right-11 top-3.5"
+          >
+            {t('quickTips.startSetup', 'Set up Knotport')}
+          </Button>
+        ) : !automaticGuidanceEnabled || setupGuideSidebarDismissed ? null : (
           <Button
             type="button"
             variant="ghost"

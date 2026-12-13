@@ -9,7 +9,7 @@ import { botFaceSrc } from './bot-avatar-image'
 
 export type BotPictureEditorOptions = {
   currentKey: string | null
-  useFaceSeed?: (seed: string) => Promise<boolean>
+  saveFaceSeed?: (seed: string) => Promise<boolean>
 }
 
 export function BotPictureEditor({
@@ -66,7 +66,7 @@ export function BotPictureEditor({
   const save = async (): Promise<void> => {
     setStatus('saving')
     try {
-      if (seed && (await options.useFaceSeed?.(seed))) {
+      if (seed && (await options.saveFaceSeed?.(seed))) {
         cancel()
         return
       }
@@ -92,12 +92,12 @@ export function BotPictureEditor({
         aria-label={t('avatars.menu.avatarChoices', 'Avatar choices')}
         className={cn(
           'mx-auto grid max-w-72 items-center gap-2',
-          options.useFaceSeed
+          options.saveFaceSeed
             ? 'grid-cols-[minmax(44px,1fr)_minmax(0,7rem)_minmax(44px,1fr)]'
             : 'grid-cols-[minmax(0,1fr)_minmax(0,7rem)_minmax(0,1fr)]'
         )}
       >
-        {options.useFaceSeed &&
+        {options.saveFaceSeed &&
           ([-1, 1] as const).map((offset) => {
             const previous = offset === -1
             const label = previous

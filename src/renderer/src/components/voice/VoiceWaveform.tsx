@@ -1,6 +1,7 @@
+import { useTranslate } from '@/i18n/use-translate'
 // Compact waveform bar visualization with optional interactive scrubbing.
 import { cn } from '@/lib/class-names'
-import { displayVoiceWaveform } from './voice-audio-utils'
+import { displayVoiceWaveform } from './voice-transcription'
 
 export function VoiceWaveform({
   samples,
@@ -21,6 +22,7 @@ export function VoiceWaveform({
   seekValueText?: string
   className?: string
 }): React.JSX.Element {
+  const t = useTranslate()
   const values = displayVoiceWaveform(samples, count)
   const clampedProgress = Math.max(0, Math.min(1, progress))
 
@@ -55,7 +57,7 @@ export function VoiceWaveform({
           max={1}
           step={0.01}
           value={clampedProgress}
-          aria-label={seekAriaLabel ?? 'Voice message position'}
+          aria-label={seekAriaLabel ?? t('voice.seekPosition', 'Voice message position')}
           aria-valuetext={seekValueText}
           onChange={(event) => onSeek(Number(event.target.value))}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -840,7 +840,6 @@
         "cliArgumentsPlaceholder": "Adlandırma için yapılandırılan CLI ajanına iletilecek isteğe bağlı bağımsız değişkenler"
       },
       "providers": {
-        "title": "Sağlayıcılar",
         "searchAgents": "ajanlar",
         "searchCli": "CLI",
         "searchTerminal": "terminal"
@@ -884,7 +883,6 @@
         "launchStandard": "Knotport'yı Windows Başlat menüsünden normal şekilde açın.",
         "launchAdministrator": "Windows Başlat menüsünde Knotport'ya sağ tıklayın ve Yönetici olarak çalıştır'ı seçin. Windows istemini her zamanki hesabınızla onaylayın.",
         "retainedTerminalPermissions": "Yeni terminaller hâlâ önceki izinleri kullanıyorsa Oturumları Yönet'i açıp Arka plan hizmetini yeniden başlat'ı seçin. Bu işlem yerel terminalleri ve içlerinde çalışan komutları kapatır.",
-        "administratorDocumentation": "Kılavuzu okuyun",
         "cancelAdministratorRestart": "İptal",
         "closeAdministratorHelp": "Kapat",
         "restartingAdministrator": "Yeniden başlatılıyor…",
@@ -1334,8 +1332,6 @@
       },
       "installCliForTerminal": "Terminalde açmak için {{value0}} CLI'ını yükleyin.",
       "chatRuntime": "Sohbet çalışma ortamı",
-      "chatChoiceTitle": "Sohbet veya CLI olarak aç",
-      "chatChoiceDescription": "Her ajanın sohbet olarak mı yoksa kendi CLI'ında mı açılacağını seçin.",
       "defaultSurfaceTitle": "Ajanları şu şekilde aç",
       "defaultSurfaceDescription": "Bu bilgisayardaki ajanlar için varsayılan.",
       "defaultSurfaceChatDescription": "Zengin mesajlar, görseller ve resimler.",
@@ -1939,14 +1935,10 @@
       "useTheirs": "Onların değişikliğini kullan",
       "keepMine": "Kendi değişikliğimi koru",
       "connectors": "Bağlayıcılar",
-      "connectorsDescription": "İnsanların botlarınıza ulaşabileceği yerler.",
-      "noSlackWorkspaces": "Henüz Slack çalışma alanı yok",
-      "comingSoon": "Yakında",
       "pageTitle": "Botlar > {{name}}",
       "fileSaveFailed": "Dosya kaydedilemedi",
       "title": "Botlar",
       "description": "Adı, hafızası ve otomasyonları olan yapay zekâ ekip arkadaşınız.",
-      "slackConnected": "Bağlandı",
       "permissionSameAsChats": "Sohbetlerle aynı",
       "permissionSameAsChatsDescription": "Diğer yeni sohbetler gibi sohbet izin ayarınızla başlar.",
       "slackStatus": {
@@ -1961,14 +1953,12 @@
         "unlinked": "Bağlı değil",
         "notInstalled": "Knotport kurulu değil"
       },
-      "noLinearBots": "Linear’da henüz bot yok",
       "githubStatus": {
         "checking": "Kontrol ediliyor",
         "unknown": "Kontrol edilemiyor",
         "unlinked": "Bağlı değil",
         "notInstalled": "Knotport kurulu değil"
       },
-      "noGitHubBots": "GitHub’da henüz bot yok",
       "connectorPeopleCount": "{{count}} kişinin erişimi var",
       "whoCanAsk": "{{bot}} botuna kim soru sorabilir?",
       "addConnector": "Bağlayıcı ekle",
@@ -2048,8 +2038,6 @@
       "editPicture": "Bot görselini düzenle",
       "retry": "Yeniden dene",
       "edit": "Düzenle",
-      "googleNotConnected": "Henüz bağlanmadı",
-      "composioKey": "Composio anahtarı",
       "composioKeyDescription": "Composio’dan bağladığınız uygulamalar için bu bilgisayardaki tüm botlar tek anahtar kullanır. Uygulamaların oturum bilgilerini Composio saklar.",
       "askNewHomeChat": "Yeni ana sohbet açmadan önce sor",
       "askNewHomeChatDescription": "Yeni ana sohbet, botun sürdürdüğü konuşmanın yerini almadan önce onay iste.",
@@ -2063,7 +2051,6 @@
         "updateNeeded": "Botları buradan yönetmek için {{host}} üzerindeki Knotport’yı güncelleyin",
         "offline": "{{host}} adresine ulaşılamıyor"
       },
-      "connectorsOnHost": "İnsanların {{host}} üzerindeki botlara ulaşabileceği yerler.",
       "enableOnHost": "{{host}} üzerindeki botları etkinleştir",
       "enableOnHostDescription": "{{host}} ile eşleştirilmiş tüm cihazlarda botların mesaj almasını ve otomasyon çalıştırmasını sağlar. Kapatınca botlar her yerde gizlenir; klasörleri, hafızaları ve sohbetleri {{host}} üzerinde kalır.",
       "composioKeyOnHost": "Composio’dan bağladığınız uygulamalar için {{host}} üzerindeki tüm botlar tek anahtar kullanır. Uygulamaların oturum bilgilerini Composio saklar.",
@@ -2128,10 +2115,7 @@
       "crlf": "CRLF"
     },
     "sharedLinks": {
-      "bots": "Botlar",
-      "skills": "Beceriler",
       "title": "Paylaşılan bağlantılar",
-      "description": "Yayımladığınız bağlantılar.",
       "keywordBots": "botlar",
       "keywordSkills": "beceriler",
       "keywordShare": "paylaş"
@@ -2312,9 +2296,6 @@
       "sharedAgent": "{{agent}} (paylaşılan)"
     },
     "about": {
-      "star": {
-        "starred": "Yıldızlandı"
-      },
       "servers": {
         "readyCount": "{{value0}} hazır",
         "updateAll": "Tümünü güncelle",
@@ -2389,7 +2370,6 @@
     "contextConnectors": {
       "title": "Unified context connectors",
       "description": "Connect external tools once for this profile. Indexed items stay local in encrypted storage.",
-      "notConnectedHint": "Single profile connection available",
       "indexedCount": "{{count}} items indexed",
       "neverSynced": "Not synced yet",
       "syncedJustNow": "Synced just now",
@@ -2455,23 +2435,10 @@
     "profileCard": {
       "aboutHeading": "Hakkında",
       "buildFailed": "Profil kartı oluşturulamadı.",
-      "buildSelectedButton": "Seçili dosyalardan oluştur",
-      "buildWithAgentButton": "Ajanla oluştur",
-      "buildingWithAgent": "Ajanla oluşturuluyor…",
-      "builtFallbackToast": "Profil kartı yerel dosyalardan güncellendi",
       "builtWithAgentBadge": "Ajanla oluşturuldu",
       "builtWithAgentToast": "Profil kartı ajanla oluşturuldu",
       "collaborationStyleHeading": "İş birliği stili",
-      "customizeLookHint": "Temayı veya simgeyi değiştirmek için karttaki simge karesine tıklayın.",
-      "customizeLookLabel": "Kart arka planını ve simgesini özelleştir",
-      "emptyHeadlineHint": "Profilinizi özetlemek için ajanla oluşturun",
-      "lookBackground": "Arka plan",
-      "lookIcon": "Simge",
       "rescanButton": "Yerel dosyaları yeniden tara",
-      "sourceShortMany": "{{count}} dosya",
-      "sourceShortOne": "1 dosya",
-      "topicCountMany": "{{count}} konu",
-      "topicCountOne": "1 konu",
       "topicsHeading": "Konular"
     },
     "remoteMcp": {
@@ -2550,7 +2517,6 @@
     "showStatusBar": "Durum Çubuğunu Göster",
     "showTasksButton": "Görevler Düğmesini Göster",
     "showAutomationsButton": "Otomasyonlar Düğmesini Göster",
-    "showMobileButton": "Knotport Mobil Düğmesini Göster",
     "showTitlebarAppName": "Başlık Çubuğunda Uygulama Adını Göster",
     "view": "Görünüm",
     "reload": "Yenile",
@@ -3736,12 +3702,8 @@
         "225071c560": "Deneysel",
         "e338c507c1": "Sorun giderme için düşük seviyeli uyumluluk ayarları.",
         "580a04cd81": "Gelişmiş",
-        "8400cfe1c1": "Anonim kullanım verisi ve telemetri denetimleri.",
-        "3618579df6": "Gizlilik ve Telemetri",
         "65ec7d1968": "Terminalden başlatılan geliştirici araçları için macOS gizlilik erişimi.",
         "d91ae31fbd": "macOS İzinleri",
-        "95a1886d94": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
-        "1cd25673df": "Mobil",
         "31e57d1c70": "Dosyalar, terminaller, Git ve çalışma alanları için SSH üzerinden mevcut makineleri kullanın.",
         "94a5afe910": "SSH Sunucuları",
         "40d80bad8a": "Beta",
@@ -3776,7 +3738,6 @@
         "724c440e72": "başlarken",
         "0505d0df29": "Knotport ile başlayın",
         "ea0b1bc7b8": "kurulum kılavuzu",
-        "8ac3de82f5": "Cihaz üzerindeki modellerle yerel sesten metne dikte.",
         "6a50cdcd7c": "Ses",
         "0059bd17f3": "Ajanların bilgisayarınızdaki herhangi bir uygulamayı kontrol etmesini etkinleştirin.",
         "b35e92364b": "Bilgisayar Kullanımı",
@@ -3803,9 +3764,7 @@
         "artifactsTitle": "Artifact'ler",
         "artifactsDescription": "HTML ve Markdown dosyalarını ekibinizle paylaşın ve genel bağlantılarını yönetin.",
         "automationsTitle": "Otomasyonlar",
-        "automationsDescription": "Ajan işini zamanlayın ve Otomasyonlar'ın kenar çubuğunda görünüp görünmeyeceğini seçin.",
-        "shareSkillsTitle": "Becerileri paylaş",
-        "shareSkillsDescription": "Becerilerinizi listelenmemiş bir bağlantıyla paylaşın. Bağlantıya sahip olan herkes onları yükleyebilir."
+        "automationsDescription": "Ajan işini zamanlayın ve Otomasyonlar'ın kenar çubuğunda görünüp görünmeyeceğini seçin."
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "Yapıştırılan içerik çok büyük."
@@ -3864,15 +3823,6 @@
         "d3e8a1f4b2": "Hesap değiştirildi",
         "9375620cc3": "{{value0}} hesabını kullanmak için bu oturumu yeniden başlatın. Siz yapana kadar önceki hesapta kalır.",
         "6133594b12": "Eski hesabı koru"
-      },
-      "FirstLaunchBanner": {
-        "b9e1b966c7": "Bildirimi kapat",
-        "94cc673726": "Anladım",
-        "fc5cc29955": "Vazgeç",
-        "d1deebb050": "Gizlilik politikası",
-        "958d2cc31b": "Hangi özellikleri kullandığınızın anonim sayıları, neyi öncelikli geliştireceğimize karar vermemize yardımcı olur. Dosya içeriği, istemler, terminal çıktısı veya sizi tanımlayan hiçbir şey gönderilmez. Ayarlar -> Gizlilik ve Telemetri'den istediğiniz zaman değiştirebilirsiniz.",
-        "9784b4d7bc": "Sırada neyi geliştireceğimize karar vermemize yardımcı olun",
-        "fcbee32f08": "Telemetri bildirimi"
       },
       "GitHubItemDialog": {
         "3cd5ae5b7b": "Değiştirilen dosya yok.",
@@ -4540,16 +4490,6 @@
         "activityMonitorCount_other": "{{count}} arka plan görevi izleniyor",
         "activityMonitorCount_one": "{{count}} arka plan görevi izleniyor"
       },
-      "StarNagCard": {
-        "30c36231c1": "Knotport açık kaynaktır. Bugün işinize yaradıysa, bir GitHub yıldızı diğer geliştiricilerin onu bulmasına yardımcı olur.",
-        "b5e685e4d9": "Kapat",
-        "5f6df21046": "Knotport'yı beğendiniz mi?",
-        "2d67b6c849": "GitHub'da yıldızla",
-        "af3c9bbb37": "Yıldızlanıyor…",
-        "d32015fec7": "Açılıyor...",
-        "157bb5ecbb": "GitHub'ı aç",
-        "8c967b4d15": "Daha sonra"
-      },
       "TaskPage": {
         "issueFilterState": "Durum",
         "issueFilterPreset": "Ön ayar",
@@ -5083,7 +5023,6 @@
             "840c268665": "Repo ekle",
             "dffa899f36": "İptal",
             "7037c8f5f1": "Repository Knotport'da değil",
-            "512fc171d6": "Başlamak için bir proje seçin.",
             "71fb69926c": "Yenile",
             "a8fa0d2bf5": "Yenileniyor",
             "fd15491034": "Görünümü GitHub'da aç",
@@ -7058,18 +6997,13 @@
           "6a62a0168c": "Eşleşme yok",
           "cd7893fbc1": "Beceriler taranıyor",
           "35b9a724a0": "Kullanılabilir",
-          "c13b82793c": "Yüklemeleri yönet",
-          "aee7b99cc6": "Bağlantıdan yükle",
           "filterProvider": "Ajana göre filtrele",
           "allSources": "Tümü",
           "clearFilters": "Filtreleri temizle",
           "closeSkills": "Becerileri kapat",
           "closeTooltip": "Kapat · Esc",
           "moreActions": "Diğer işlemler",
-          "sharedLinks": "Paylaşılan bağlantılar",
-          "emptyCopy": "Taranan beceri klasörleri boş. Paylaşılan bir paket yükleyin veya bir beceri ekledikten sonra yenileyin.",
           "retry": "Yeniden dene",
-          "remoteShareNotice": "Bu beceriler {{host}} üzerinde bulunuyor. Paylaşmak için o makinede Beceriler bölümünü açın.",
           "viewSwitch": "Göster",
           "searchLinks": "Bağlantılarda ara",
           "deleteSkills": "Becerileri sil…",
@@ -7149,7 +7083,6 @@
           "cancelRequestFailed": "Knotport iptal isteğini gönderemedi. Yükleme yine de tamamlanabilir."
         },
         "SkillCard": {
-          "d25a1b8ae6": "Beceriyi paylaş",
           "01c5a16e01": "{{value0}} seçin"
         },
         "SkillInstallDialog": {
@@ -7244,7 +7177,6 @@
           "01c5a11e13": "{{value0}} ({{value1}}) değiştir"
         },
         "SkillShareSelectionControls": {
-          "01c5a15e02": "Becerileri paylaş",
           "01c5a15e06": "Paylaşmak için bu beceriyi sahibi olan makinede açın.",
           "01c5a15e07": "Paylaşmadan önce bu beceriyi yükleyin.",
           "01c5a15e08": "Yalnızca ana dizin ve çalışma alanı becerileri paylaşılabilir.",
@@ -7955,7 +7887,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Ara",
-          "c86d83b5c3": "Yeni",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Otomasyonlar",
           "c39ab10000": "Linear görevlerini aç",
@@ -7982,10 +7913,7 @@
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "Knotport'yı Yeniden Başlat",
           "29c56f30ee": "Güncellemeleri Kontrol Et",
-          "5f83d86d92": "Değişiklik Günlüğü",
-          "cdc87f897e": "Belgeler",
           "e565171a7c": "Klavye Kısayolları",
-          "4cf5b868d7": "Geri Bildirim Gönder",
           "a428c25998": "Ayarlar",
           "2991a0106c": "Yardım",
           "4e8f5710d3": "Knotport yeniden başlatılamadı.",
@@ -9133,12 +9061,6 @@
           "0335bd31d5": "Oran sınırı verilerini almak için __Host-console_session dahil tam opencode.ai Cookie başlığını yapıştırın.",
           "ea631977b5": "OpenCode Go sağlayıcı ayarlarını yapılandırın.",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "{{value0}} için Google ile kimlik doğrulaması yapmak amacıyla yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır. Bu, Knotport'ya değil Gemini CLI uygulamasına verilen kimlik bilgilerini kullanır. Google, CLI'yi güncellerse bozulabilir. Kendi sorumluluğunuzda kullanın.",
-          "96f3649526": "Gemini CLI kimlik bilgilerini kullan (deneysel)",
-          "d676c41fc6": "Google ile kimlik doğrulaması yapmak amacıyla yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır. Bu, Knotport'ya değil Gemini CLI uygulamasına verilen kimlik bilgilerini kullanır. Google, CLI'yi güncellerse bozulabilir. Kendi sorumluluğunuzda kullanın.",
-          "0c7f915b01": "Gemini CLI kimlik bilgilerini kullan",
-          "973741a871": "Mevcut Gemini CLI oturumlarını kullanılabilir tutun. Gemini kimlik bilgileri Antigravity'de oturum açmanızı sağlamaz.",
-          "0c64dc2a64": "Gemini CLI (eski)",
           "db209ee572": "Kaldır",
           "8a0f870153": "Yeniden kimlik doğrula",
           "3d245ef7d9": "Codex, bu girişin güncel olmadığını bildirdi",
@@ -9333,7 +9255,6 @@
         "AppearancePane": {
           "b707773a0d": "Etkinleştirildiğinde, pencereyi kapatmak Knotport'dan çıkmak yerine onu sistem tepsisinde çalışır durumda tutar.",
           "0cd9b8228f": "Dock ve pencere değiştiricide gösterilen uygulama simgesini seçin.",
-          "61d842eca0": "Knotport Mobile kısayolunu kenar çubuğunda gösterin. Araç kutusundan erişilebilir olmaya devam eder.",
           "dc29f3cc0d": "Kenar Çubuğu",
           "ef89200c1f": "bir terminal bölmesinde değilken.",
           "fd89b5487c": "Açık",
@@ -9366,7 +9287,6 @@
           "3a5d06686d": "Durum Çubuğu",
           "7be0027489": "Otomasyonlar Düğmesini Göster",
           "8063dd3b6b": "Başlık Çubuğu Uygulama Adı",
-          "d2b4ddbea0": "Knotport Mobile Düğmesini Göster",
           "657a7230a2": "IDE Yazı Tipi",
           "95a5581f66": "Kapatınca Tepsiye Küçült",
           "e90c5d745a": "Pencere ve Kenar Çubuğu"
@@ -9900,7 +9820,6 @@
           "2351aa5a31": "git kullanıcı adı",
           "cc63fce906": "branch adlandırma",
           "b559bf9899": "e.g. feature",
-          "aefa1ecb59": "Yapılandırılmış git kullanıcı adı yok",
           "3d172725cc": "Yok",
           "1f32ba27a6": "Özel",
           "sourceControlGroupOrderDescription": "Kaynak kontrolü bölümünde Hazırlanan değişiklikler veya Değişiklikler gruplarından hangisinin önce görüneceğini seçin.",
@@ -9937,12 +9856,6 @@
         "InputPane": {
           "db15068196": "Linux ve macOS'ta varsayılan olarak etkindir. Linux, sistem seçim panosunu kullanır; diğer platformlar özel bir arabellek kullanır.",
           "dc26974909": "Orta Tıkla Seçimden Yapıştır"
-        },
-        "IntegrationsPane": {
-          "3ba07f933b": "Görevlere göz atmak ve bağlı bağlamla çalışma alanları başlatmak için Knotport'nın kullanabileceği sorun izleyicileri bağlayın.",
-          "70e885705b": "Görev sağlayıcıları",
-          "1683acbac4": "Knotport'nın pull request'ler, merge request'ler, kontroller ve inceleme durumu için kullanabileceği kaynak sunucularını bağlayın.",
-          "298c65ecac": "İnceleme sağlayıcıları"
         },
         "KagiSessionLinkForm": {
           "92f0b4e472": "Temizle",
@@ -10121,25 +10034,6 @@
           "e1b1724793": "Bir kodlama ajanı izin istiyor veya soru soruyor.",
           "05f5c5ab50": "Ajan yanıt bekliyor"
         },
-        "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Yerel çalışma zamanı anahtarları, mevcut olduğunda Electron şifreli depolama kullanılarak ~/.knotport içinde saklanır.",
-          "c3380e4ca5": "sk-...",
-          "2f797018f0": "API anahtarı yapılandırıldı",
-          "07ed3e512e": "Ses, yalnızca bir OpenAI konuşma modeli seçildiğinde OpenAI'ye gönderilir.",
-          "bce1b6d18a": "Anahtarı Kaydet",
-          "be6c3f2eba": "Anahtarı Temizle",
-          "bf1ff9c891": "OpenAI Transkripsiyon",
-          "c3dfb3840e": "API Anahtarı"
-        },
-        "OpenAiTranscriptionSettingsRow": {
-          "85c589cd61": "API anahtarı ekle",
-          "ae2df8f511": "OpenAI API anahtarının bağlantısını kes",
-          "a622bc3b37": "Anahtarı değiştir",
-          "3b0ab3fc0b": "Bağlandı",
-          "893790e13b": "Bulut tabanlı sesten metne modellerini seçmeden önce bir OpenAI API anahtarı ekleyin.",
-          "b59b9b2b51": "Bulut tabanlı sesten metne modelleri için API anahtarı yapılandırıldı.",
-          "ff28e99b54": "OpenAI Transkripsiyon"
-        },
         "OpenInMenuSetting": {
           "03b00b1f64": "Özel uygulama",
           "c1d817e027": "Eklendi",
@@ -10215,14 +10109,6 @@
           "49fc6c80e8": "Tanılama bilgileri gönderildi",
           "db3228e01a": "İnceleme dosyası açıldı",
           "a2b3505c77": "İnceleme dosyası oluşturuldu"
-        },
-        "PrivacyPane": {
-          "36e0e2e63b": "ortam değişkeni. Yeniden etkinleştirmek için değişkeni kaldırın ve yeniden başlatın.",
-          "79a0f3c16c": "Telemetri şu nedenle devre dışı:",
-          "e3970bbbf5": "Bir CI ortam değişkeni ayarlandığı için telemetri devre dışı. Değişkeni kaldırın ve yeniden başlatın.",
-          "fe904ac984": "Anonim kullanım verilerini paylaş",
-          "77410e0566": "Gizlilik politikası",
-          "8bfdd23a88": "Sırada neyi geliştireceğimizi belirlememize yardımcı olun. Knotport, hangi özellikleri kullandığınızın ve nerede sorun yaşandığının anonim sayımlarını gönderir."
         },
         "QuickCommandsList": {
           "noSearchMatches": "Bu aramayla eşleşen komut yok."
@@ -10347,8 +10233,6 @@
           "2b7d27b93c": "{{value0}} reposunun rengini kullan",
           "useRepoIcon": "{{value0}} repo simgesini kullan",
           "fde066a63b": "PNG yüklemeleri 256KB veya daha küçük olmalıdır.",
-          "cc1286e263": "Favicon",
-          "03ca1a4e9b": "example.com",
           "381b4844fd": "PNG Yükle",
           "7da623abcc": "Varsayılan olarak kullanılır - sahibi özel bir görsel ayarlamamış olsa bile GitHub her zaman bir tane sağlar.",
           "c490787d24": "Emoji",
@@ -10360,8 +10244,6 @@
           "549d126081": "Sıfırla",
           "d71df44587": "GitHub reposu çözümlenemedi.",
           "f79972271a": "Bu repo için GitHub remote'u bulunamadı.",
-          "4d039317f4": "Web sitesi favicon'u",
-          "acf31559a0": "Geçerli bir web sitesi URL'si girin.",
           "868c5c9b56": "Repo simgesi içe aktarılamadı",
           "emojiTooLongForRepoIcon": "Bu emoji, repo simgesi olarak kullanılamaz.",
           "currentEmojiSelection": "Geçerli: {{value0}}",
@@ -10599,11 +10481,8 @@
           "8b017f2506": "Deneysel",
           "499c1cd7f9": "Sorun giderme için düşük seviyeli uyumluluk ayarları.",
           "1c87f8d024": "Gelişmiş",
-          "c1b43dc4e2": "Anonim kullanım verileri ve telemetri kontrolleri.",
           "9b83cc62c2": "Terminalden başlatılan geliştirici araçları için macOS gizlilik erişimi.",
           "65660d4548": "macOS İzinleri",
-          "c6c01ac209": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
-          "c40dadaac8": "Mobil",
           "c2ee313198": "Dosyalar, terminaller, Git ve çalışma alanları için SSH üzerinden mevcut makineleri kullanın.",
           "7686cb5c36": "Kayıtlı bir Knotport sunucusuna bağlanın.",
           "8acf3f22e0": "Knotport istatistikleri; Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
@@ -10659,7 +10538,6 @@
           "4198aae333": "AI Sağlayıcı Hesapları",
           "3f3e11cb5d": "Bilgisayar Kullanımı",
           "084f34826d": "İstatistikler ve Kullanım",
-          "742ca66ea6": "Gizlilik ve Telemetri",
           "c2bb9fc528": "Yüzen Çalışma Alanı",
           "f1fddf7764": "Girdi ve Düzenleme",
           "d60b7f0e58": "Hızlı Komutlar"
@@ -10680,14 +10558,11 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "Projeler",
           "dbceaa8840": "Ayarlarda ara",
           "60f8a673a7": "Uygulamaya dön",
-          "df38d612b7": "Henüz proje eklenmedi.",
           "progressComplete": "{{value0}}/{{value1}} tamamlandı"
         },
         "ShortcutFilterRail": {
-          "28b63545bf": "Durum",
           "8a1e78c14b": "Kısayol durumu filtreleri",
           "df8466f3fc": "Kısayol aramasını temizle",
           "f733c4b89f": "Komut veya tuş ara",
@@ -10712,12 +10587,8 @@
           "38e86e206a": "Kısayolları arayüzden özelleştirin veya",
           "f0b35b0b2e": "Bir terminal veya TUI klavye odağındayken devre dışıdır.",
           "5c65d5db9d": "Önce terminal",
-          "dfa8ff612f": "Bir terminal veya TUI klavye odağındayken de çalışır.",
-          "2a0e8aeccf": "Önce Knotport",
           "3c0fac059a": "Bir terminal klavye odağındayken de çalışmaya devam eder.",
           "25b0004fbf": "Terminal etkin",
-          "781cb74d22": "Terminal bölmelerinden çalışır.",
-          "cb02e00202": "Terminal",
           "d8c988dab4": "~/.knotport/keybindings.json",
           "shortcutUnavailable": "Kısayol artık kullanılamıyor.",
           "9a3a3ca03d": "Klavye Kısayolları"
@@ -11145,25 +11016,11 @@
           "c2c64b24d0": "Sıfırla"
         },
         "VoicePane": {
-          "6fa734ed95": "{{value0}} silinsin mi",
-          "68de13f72c": "Model silinemedi.",
-          "cfde55c7b0": "Model indirilemedi.",
-          "62d2a84d31": "OpenAI API anahtarı temizlenemedi",
-          "37aba8bb63": "OpenAI API anahtarı temizlendi",
-          "8572bbb537": "OpenAI API anahtarı kaydedilemedi",
-          "506df81ba6": "OpenAI API anahtarı kaydedildi",
-          "91980ce124": "{{value0}} MB",
-          "61a16c8141": "Çıkarılıyor...",
           "174da92062": "Basılı Tut",
           "118b3c2dee": "Aç/kapat",
           "ad5d036ecc": "Mikrofon izni istenemedi. Sesli dikte etkinleştirilmedi.",
-          "f9a9cf6928": "Sesli dikteyi etkinleştirmeden önce mikrofon izni gereklidir.",
-          "1eac933202": "macOS Gizlilik ve Güvenlik açıldı. Erişimi verdikten sonra dikteyi tekrar etkinleştirin.",
           "cd9fe37556": "Mikrofon izni verildi",
-          "openAiKeyName": "OpenAI transkripsiyon anahtarınız",
           "dictationModeAuto": "Otomatik",
-          "speechGpuLabel": "GPU kullan",
-          "c5ea32143e": "Konuşma Modeli",
           "ba4a900d1d": "Dikte Modu"
         },
         "WorktreeSymlinksSection": {
@@ -11218,13 +11075,6 @@
             "61f7d1fcbe": "çerez",
             "37020a02c2": "konsol",
             "25591bf95b": "Hız sınırı bilgisi almak için __Host-console_session dahil tam opencode.ai Cookie başlığını yapıştırın.",
-            "b7c2cee442": "deneysel",
-            "7118d2f908": "kimlik bilgileri",
-            "933deaf732": "oauth",
-            "8630464352": "cli",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "Google ile kimlik doğrulamak için yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır.",
-            "d819755b02": "Gemini CLI kimlik bilgilerini kullan",
             "35b461d817": "giriş yap",
             "f2d666a886": "opsiyonel",
             "8b06729e0f": "etkin",
@@ -11394,14 +11244,10 @@
             "1f2880a9d5": "knotport",
             "2cfb3420c0": "uygulama simgesi",
             "e80c2af428": "Dock ve pencere değiştiricide gösterilen uygulama simgesini seçin.",
-            "839fb1e3ed": "araç kutusu",
             "ac79fe4a04": "göster",
             "648eeada79": "gizle",
             "6cf5f54ce1": "düğme",
             "5bff6a2ef0": "kenar çubuğu",
-            "5e5b8878bf": "telefon",
-            "74618577c7": "mobil",
-            "682293cadf": "Sol kenar çubuğunun üstünde Knotport Mobile düğmesini gösterin.",
             "4c920ab2d1": "zamanlama",
             "58f4e22fa2": "otomasyon",
             "b186f3cefb": "otomasyonlar",
@@ -11537,7 +11383,6 @@
             },
             "37e6b58b0e": "UI Yakınlaştırma",
             "931c53cd16": "Claude Kullanımı",
-            "1b404ee6ad": "Knotport Mobile Düğmesini Göster",
             "183e6b8ef9": "ZCode Kullanımı",
             "d408ece868": "Kapatınca Sistem Tepsisine Küçült",
             "585be839e9": "Gemini Kullanımı",
@@ -12184,10 +12029,8 @@
             "760e2446e0": "Kaydedilmiş bir API token'ı veya ortam değişkenleriyle Bitbucket Cloud kimlik doğrulaması.",
             "af5ae87847": "erişim token'ı",
             "9e238582e8": "Bitbucket Entegrasyonu",
-            "a17a94d0b0": "GitHub Entegrasyonu",
             "86a08aa60c": "Gitea Entegrasyonu",
             "cd74b2f587": "GitLab Entegrasyonu",
-            "d905b3ecee": "Linear Entegrasyonu",
             "b3efe7ab71": "Azure DevOps Entegrasyonu"
           }
         },
@@ -12395,34 +12238,7 @@
         },
         "privacy": {
           "search": {
-            "3922051573": "veri",
-            "e8bc614a18": "devre dışı bırak",
-            "d8191ae5ca": "ortam değişkeni",
-            "94e04427f6": "env",
-            "664f1a8984": "sürekli entegrasyon",
-            "5854a5c752": "ci",
-            "69637f4dc4": "knotport_telemetry_disabled",
-            "058550f6bc": "do_not_track",
-            "83a6cd79b3": "izleme reddi",
-            "f7a2d9f137": "Telemetri iletimini devre dışı bırakan ortam değişkenleri.",
-            "e058a3c98d": "Telemetri ortam değişkenleri",
-            "1686c07fee": "destek",
-            "c0494ff48a": "tanılama",
-            "8b08f32366": "Uygulama tanılama ve destek paylaşımı denetimleri.",
-            "6d258d2ed6": "Tanılama",
-            "ead1deded2": "paylaş",
-            "27a27b2f63": "vazgeç",
-            "4d4bb76bf4": "katıl",
-            "b021b9cb81": "anonim",
-            "79c319948b": "kullanım",
-            "77d3180def": "telemetri",
-            "b707cc3981": "Anonim özellik kullanım olayları göndererek Knotport'nın geliştirilmesine yardımcı olun.",
-            "2b5a5c312f": "posthog",
-            "4104f6f0f3": "analitik",
-            "10124159f1": "gizlilik",
-            "aa3b794c17": "Anonim ürün kullanım verileri, tanılama ve telemetri denetimleri.",
-            "a966af0840": "Gizlilik ve Telemetri",
-            "6776226be7": "Anonim Kullanım Verilerini Paylaş"
+            "ead1deded2": "paylaş"
           }
         },
         "quick": {
@@ -12955,15 +12771,9 @@
         "voice": {
           "pane": {
             "search": {
-              "f6e0dfa61c": "bulut",
-              "2d206de105": "api anahtarı",
-              "04c25a6fb0": "openai",
-              "b9dee49cd7": "indir",
               "10d45a9fce": "stt",
               "3d8b853963": "konuşma",
-              "080202facb": "model",
               "7640ed9848": "ses",
-              "56defcd6c3": "Dikte için kullanılacak yerel veya bulut konuşmadan metne modelini seçin.",
               "931b1a9e53": "bas ve konuş",
               "064a9bd94a": "basılı tut",
               "6fa48bcd41": "aç/kapat",
@@ -12971,42 +12781,18 @@
               "089d31a45b": "dikte",
               "748b33e531": "Aç/kapat veya basılı tutarak konuşma dikte davranışı.",
               "e360027a65": "mikrofon",
-              "698376a38d": "Sesli dikte özellikleri için ana anahtar.",
               "322d457a0d": "yazıya dökme",
-              "dcc7846641": "Bulut konuşmadan metne modelleri için kullanılan OpenAI API anahtarını yapılandırın.",
               "microphoneTitle": "Mikrofon",
               "microphoneDescription": "Sesli diktenin hangi giriş cihazını kullanacağını seçin.",
               "micInput": "giriş",
               "micDevice": "cihaz",
               "micAirpods": "airpods",
               "micDefault": "sistem varsayılanı",
-              "dictationLanguageDescription": "Konuşma modeline hangi dili konuştuğunuzu söyleyin.",
               "dictationLanguageKeyword": "dil",
-              "modelUnloadDescription": "Yerel konuşma modelinin bellekten ne zaman kaldırılacağını seçin.",
-              "modelUnloadKeyword": "kaldır",
-              "modelMemoryKeyword": "bellek",
-              "fillerWordsDescription": "Dikte edilen metinden “hmm” gibi duraksama seslerini çıkarır.",
-              "fillerWordsKeyword": "dolgu",
-              "vocabularyTitle": "Sözcük dağarcığı",
-              "vocabularyDescription": "Diktenin senin yazımınla yazdığı adlar ve kod terimleri, senin için veya bir depo için.",
-              "vocabularyKeyword": "sözlük",
-              "7f5a2416a6": "Konuşma Modeli",
-              "9d83747eae": "Dikte dili",
-              "ffaa3efe7c": "OpenAI Yazıya Dökme",
-              "c7a7eaa0da": "Dolgu seslerini kaldır",
               "d0c230c061": "Dikte Modu",
-              "silenceStopTitle": "Sessizlikten sonra durdur",
-              "silenceStopDescription": "Konuşmayı bıraktığınızda diktenin ne kadar dinlemeye devam edeceğini seçin.",
-              "silenceStopKeyword": "sessizlik",
-              "dictationTitle": "Dikte",
               "shortcutTitle": "Kısayol",
               "shortcutDescription": "Dikteyi başlatan tuş.",
-              "shortcutKeyword": "klavye",
-              "keepLoadedTitle": "Modeli yüklü tut",
-              "gpuKeyword": "ekran kartı",
-              "cleanupDescription": "Metin eklenmeden önce ajanınızla noktalama işaretlerini, sayıları ve sözlü düzeltmeleri düzenleyin.",
-              "cleanupKeyword": "düzeltme sözcüğü",
-              "cleanupScratchKeyword": "son söyleneni geri al"
+              "shortcutKeyword": "klavye"
             }
           }
         },
@@ -14025,7 +13811,6 @@
           "signInAgain": "Tekrar oturum aç",
           "signIn": "Knotport'da oturum aç",
           "title": "Knotport Hesabı",
-          "description": "Çalışmanızı anında paylaşın ve nerede olursanız olun Knotport Mobile'dan masaüstünüze ulaşın.",
           "searchDescription": "Artifact'ler ve Knotport Relay tarafından kullanılan hesapta oturum açın veya kapatın.",
           "managed": "Knotport ayarlarının bir kısmı ekibiniz tarafından yönetiliyor.",
           "deviceReportNamedViewers": "{{teams}} içindeki sahipler ve yöneticiler bu cihazdan gelen raporları görüntüleyebilir.",
@@ -14035,10 +13820,6 @@
           "benefitsTitle": "Hesabınıza dahil",
           "artifactsTitle": "Artifact paylaşımı",
           "artifactsDescription": "HTML ve Markdown dosyalarını yayınlayın, ardından paylaşılan her bağlantıyı Knotport'dan yönetin.",
-          "relayTitle": "Knotport Relay",
-          "relayDescription": "Knotport Mobile'ı mobil veri veya herhangi bir Wi-Fi üzerinden bu masaüstüne bağlayın.",
-          "skillsTitle": "Beceri paylaşımı",
-          "skillsDescription": "Tek bir beceriyi veya bir beceri setinin tamamını listelenmeyen bir bağlantı üzerinden paylaşın ve kullandığınız her makineye yükleyin.",
           "keywordAccount": "hesap",
           "keywordLogin": "giriş",
           "keywordLogout": "çıkış",
@@ -14091,35 +13872,11 @@
           "b3249d1abc": "GitHub Hesabı"
         },
         "shareSkills": {
-          "description": "Becerilerinizi listelenmeyen bir bağlantıyla paylaşın. Bağlantıya sahip herkes bunları yükleyebilir.",
-          "allowAgentPublishing": "Ajanların ve Knotport CLI'nin beceri bağlantıları yayınlamasına izin ver",
-          "allowAgentPublishingDescription": "Komutların açıkça adlandırılmış yüklü becerileri yayınlamasına izin verin. Beceri klasörleri betik, yapılandırma veya gizli bilgiler içerebileceğinden bu varsayılan olarak kapalıdır.",
-          "allowAgentPublishingWebDescription": "Yalnızca masaüstü. Bu ayarı değiştirmek için sunucu cihazda Ayarlar → Becerileri paylaş bölümünü açın.",
-          "selectTitle": "Bir veya daha fazla beceri seçin",
-          "selectDescription": "Beceriler bölümünü açın, Becerileri paylaş seçeneğini seçin ve tek bir bağlantı üzerinden paylaşılacak becerileri belirleyin.",
-          "reviewTitle": "İnceleyin ve yayınlayın",
-          "reviewDescription": "Değiştirilemez paketi yüklemeden önce dahil edilen dosyaları, betikleri ve yürütülebilir dosyaları inceleyin.",
-          "copyTitle": "Listelenmeyen bağlantıyı kopyalayın",
-          "copyDescription": "Bağlantıya sahip herkes oturum açmadan tüm becerileri veya seçilenleri inceleyip yükleyebilir.",
-          "manageTitle": "Bağlantıları yönetin veya iptal edin",
-          "manageDescription": "İptal etmek gelecekteki erişimi engeller. Başka bir makineye zaten yüklenmiş beceriler orada kalır.",
-          "linkTitle": "Listelenmeyen beceri bağlantıları",
-          "linkDescription": "Paylaşılan paketler Knotport'da aranamaz veya listelenmez. Bağlantı, kimlik bilgisi görevi görür; bu yüzden yalnızca güvendiğiniz kişilere gönderin.",
-          "signInTitle": "Beceri paylaşmak için oturum açın",
           "signInWebDescription": "Yayınlama ve bağlantı yönetimi Knotport masaüstü uygulamasında kullanılabilir.",
-          "signInDescription": "Paketleri yayınlamak ve bağlantılarını yönetmek için Knotport hesabınızı kullanın. Alıcıların hesaba ihtiyacı yoktur.",
-          "signInAgain": "Tekrar oturum aç",
           "signIn": "Knotport'da oturum aç",
-          "howToTitle": "Beceriler nasıl paylaşılır",
-          "howToDescription": "Tek bir beceriyi veya 30 becerilik bir koleksiyon gibi bir paketi tek bir bağlantı üzerinden yayınlayın.",
-          "openSkillsDescription": "Bir paket yayınlayın, bir bağlantıdan yükleyin veya yüklü ve paylaşılan becerileri yönetin.",
-          "searchDescription": "Becerilerinizi listelenmeyen bir bağlantıyla paylaşın. Bağlantıya sahip herkes bunları yükleyebilir.",
-          "linksReconnect": "Paylaşılan bağlantıları yönetmek için tekrar oturum açın.",
-          "linksUnavailable": "Paylaşılan bağlantılar şu anda kullanılamıyor.",
           "linkCopied": "Paylaşım bağlantısı kopyalandı",
           "linkRevoked": "Bağlantı iptal edildi",
           "revokeFailed": "Knotport bu bağlantıyı iptal edemedi.",
-          "activeLinks": "Etkin paylaşılan bağlantılar",
           "activeLinksDescription": "Yalnızca bağlantıya sahip kişiler onu açabilir. Gelecekteki incelemeyi ve yüklemeyi engellemek için bir bağlantıyı paylaşımdan kaldırın.",
           "noActiveLinks": "Etkin bağlantı yok. Bir tane oluşturmak için Beceriler bölümünden bir beceri paketi yayınlayın.",
           "copyLink": "Bağlantıyı kopyala",
@@ -14129,12 +13886,6 @@
           "showButtonDescription": "Beceriler kısayolunu kenar çubuğunda gösterin.",
           "keywordSkills": "beceriler",
           "keywordShare": "paylaş",
-          "keywordBundle": "paket",
-          "keywordLink": "bağlantı",
-          "keywordUnlisted": "listelenmeyen",
-          "keywordRevoke": "iptal et",
-          "ca754fefa1": "Becerileri paylaş",
-          "57e360b791": "Beceriler bölümünde yönet",
           "c07ba8ab0b": "Beceriler bölümünü aç"
         },
         "bitbucket": {
@@ -16884,15 +16635,11 @@
           "undo": "Geri al",
           "styleLetters": "Harfler",
           "styleImage": "Görsel",
-          "faviconPlaceholder": "Favicon için web sitesi",
           "lettersInput": "En fazla 2 harf",
           "lettersPlaceholder": "1–2 harf",
           "useLetters": "“{{value0}}” kullan",
           "openSettings": "Ayarları Aç",
-          "noIconFound": "Simge bulunamadı",
           "githubAvatar": "GitHub avatarı",
-          "websiteIcon": "Web sitesi simgesi",
-          "fetchIcon": "Getir",
           "uploadTooLarge": "256 KB'tan büyük",
           "options": "Seçenekler"
         }
@@ -18867,22 +18614,8 @@
         "report": {
           "CrashReportDialog": {
             "835037edc9": "Knotport",
-            "8e24fe4f75": "Çökme raporu gönderildi.",
             "8b8473c544": "Çökme raporu kopyalandı.",
-            "765591798d": "Çökme raporları kontrol ediliyor...",
-            "ead6fc0510": "Otomatik bir çökme raporu alınmadı. Yine de ayrıntıları gönderebilir ve varsa son tanılama günlüklerini ekleyebilirsiniz."
-          },
-          "submit": {
-            "notice": {
-              "unknownError": "Çökme raporu isteği tamamlanamadı; hata nedeni alınamadı.",
-              "ticketUploaded": "{{value0}} tanılama kaydı yüklendi ancak bağlantılandırılmadı.",
-              "uncheckDiagnostics": "\"Son tanılama günlüklerini ekle\" seçeneğinin işaretini kaldırıp tekrar deneyin veya ayrıntıları kopyalayın.",
-              "checkConnection": "Bağlantınızı kontrol edip tekrar deneyin veya ayrıntıları kopyalayın.",
-              "notSent": "Çökme raporu gönderilmedi",
-              "copyDetails": "Ayrıntıları Kopyala",
-              "sentWithoutDiagnostics": "Çökme raporu tanılama günlükleri olmadan gönderildi",
-              "diagnosticsReason": "Tanılama günlükleri eklenmedi: {{value0}}"
-            }
+            "765591798d": "Çökme raporları kontrol ediliyor..."
           },
           "copy": {
             "copyFailed": "Çökme raporu ayrıntıları kopyalanamadı."
@@ -18891,8 +18624,6 @@
             "reportTitle": "Çökme bildir",
             "uiErrorTitle": "Knotport'da kurtarılabilir bir arayüz hatası oluştu",
             "closedTitle": "Knotport beklenmedik şekilde kapandı",
-            "reportDescription": "Gizliliğinizi koruyan bir çökme raporu gönderin. Varsa hassas bilgileri gizlenmiş son tanılama günlükleri de eklenir.",
-            "uiErrorDescription": "Hata veren arayüz bölümünü anlamamıza yardımcı olmak için gizliliğinizi koruyan bir tanılama raporu gönderin.",
             "reportNotesPlaceholder": "İsteğe bağlı: ne oldu?",
             "uiErrorNotesPlaceholder": "İsteğe bağlı: bu arayüz hatasından önce ne yapıyordunuz?",
             "renderError": "React render hatası",
@@ -19376,8 +19107,6 @@
           "graceMinutes_one": "{{count}} dakika",
           "graceHours_other": "{{count}} saat",
           "graceHours_one": "{{count}} saat",
-          "usageUnavailable": "Kullanılamıyor",
-          "noRuns": "Çalıştırma yok",
           "projectDefault": "Proje varsayılanı",
           "reuseLiveSession": "Etkin oturumu yeniden kullan",
           "freshEachRun": "Her çalıştırmada yeni",
@@ -19760,7 +19489,6 @@
           "uncheckedHostCount_one": "{{count}} sunucu kontrol edilemedi",
           "uncheckedHostCount_other": "{{count}} sunucu kontrol edilemedi",
           "retryUncheckedHosts": "Yeniden dene",
-          "uncheckedHostActions": "Sunucu işlemleri",
           "removeNamedUncheckedHost": "{{host}} kaldır…",
           "removeUncheckedHost": "Sunucuyu kaldır…"
         },
@@ -19928,8 +19656,6 @@
           "output": "Çıktı",
           "runNumber": "Çalıştırma #{{number}}",
           "runFailed": "Çalıştırma başarısız oldu.",
-          "scheduledAt": "Planlanan zaman: {{time}}",
-          "startedAt": "Başlangıç: {{time}}",
           "noFailureReason": "Bu çalıştırma başlatılamadı. Nedeni kaydedilmedi."
         },
         "runTable": {
@@ -20248,22 +19974,6 @@
       "ShortcutKeyCombo": {
         "07eb4985a1": "{{value0}} tuşuna iki kez basın"
       },
-      "star": {
-        "nag": {
-          "StarNagToastHost": {
-            "starredThanks": "Yıldızlandı, teşekkürler!",
-            "githubOpened": "GitHub açıldı",
-            "opening": "Açılıyor…",
-            "starring": "Yıldızlanıyor…",
-            "openGithub": "GitHub'ı aç",
-            "starOnGithub": "GitHub'da yıldızla",
-            "onboardingCompleted": "Kurulum tamamlandı!",
-            "body": "Knotport'yı şu ana kadar beğendiyseniz bir GitHub yıldızı, diğer geliştiricilerin onu keşfetmesine yardımcı olur.",
-            "dismiss": "Kapat",
-            "later": "Daha sonra"
-          }
-        }
-      },
       "nativeChat": {
         "contextMenu": {
           "copy": "Kopyala"
@@ -20436,9 +20146,7 @@
           "deleteManyDescription_other": "{{count}} artifact'e artık herkese açık bağlantıları üzerinden erişilemeyecek.",
           "deleteNamedFailed": "“{{name}}” silinemedi.",
           "deleteBatchStopped_one": "“{{name}}” silinemedi. Kalan {{count}} artifact silinmedi.",
-          "deleteBatchStopped_other": "“{{name}}” silinemedi. Kalan {{count}} artifact silinmedi.",
-          "deleted_one": "{{count}} artifact silindi",
-          "deleted_other": "{{count}} artifact silindi"
+          "deleteBatchStopped_other": "“{{name}}” silinemedi. Kalan {{count}} artifact silinmedi."
         },
         "copySuccess": "Artifact bağlantısı kopyalandı",
         "copyFailed": "Artifact bağlantısı kopyalanamadı",
@@ -20642,10 +20350,6 @@
         "1f6b2c9d4e": "Geri kazandıklarınız",
         "8d2e4f7a1b": "Artifact paylaşımı",
         "2c9a5b6e8d": "HTML ve Markdown dosyalarını yayınlayın ve tüm paylaşılan bağlantıları Knotport'dan yönetin.",
-        "6e3f1a9c5b": "Knotport Relay",
-        "4b7d2e8f1a": "Knotport Mobile'ı mobil veri veya herhangi bir Wi-Fi üzerinden bu masaüstüne bağlayın.",
-        "9a4c6b2d7e": "Beceri paylaşımı",
-        "3d8e5f1b9c": "Becerileri listelenmemiş bir bağlantının arkasında paylaşın ve kullandığınız herhangi bir makineye kurun.",
         "c5b3e8a17d": "Knotport'da oturum aç"
       },
       "web": {
@@ -23679,20 +23383,6 @@
         "ciResultLinesSearchPr": "PR"
       },
       "voice": {
-        "dictationLanguage": {
-          "unsupported": "{{model}} {{language}} dilini desteklemiyor, bu yüzden dili kendisi algılar.",
-          "auto": "Otomatik algıla",
-          "rated": "Konuştuğunuz dil. Kalite buna göre puanlanır.",
-          "alwaysUses": "Konuştuğunuz dil. {{model}} her zaman {{language}} kullanır.",
-          "detectsItself": "Konuştuğunuz dil. {{model}} dili kendisi algılar."
-        },
-        "modelUnload": {
-          "cloud": "Bulut modelleri sağlayıcının sunucularında çalışır, bu yüzden burada hiçbir şey yüklü kalmaz."
-        },
-        "fillerWords": {
-          "0134406785": "Dolgu seslerini kaldır",
-          "short": "“ıı” ve “hmm” seslerini çıkarır."
-        },
         "input": {
           "title": "Giriş",
           "shortcut": "Kısayol",
@@ -23703,66 +23393,8 @@
         "language": {
           "title": "Dil"
         },
-        "advanced": {
-          "title": "Gelişmiş"
-        },
         "setup": {
           "savedMicrophone": "Mikrofonunuz"
-        },
-        "quality": {
-          "unsupported": "Dilinizi desteklemiyor",
-          "unmeasured": "Ölçülmedi",
-          "poor": "Zayıf",
-          "fair": "Orta",
-          "good": "İyi",
-          "veryGood": "Çok iyi",
-          "excellent": "Mükemmel"
-        },
-        "models": {
-          "retired": "Artık sunulmuyor. Yer açmak için silin.",
-          "sendsToOpenAi": "Sesinizi OpenAI'ye gönderir.",
-          "delete": "Sil",
-          "inUse": "Kullanımda",
-          "use": "Kullan",
-          "setUpCloud": "Kur",
-          "download": "İndir",
-          "cloud": "Bulut",
-          "where": "Modellerin çalıştığı yer",
-          "local": "Bu bilgisayarda",
-          "sendsToCompatible": "Sesinizi kurduğunuz hizmete gönderir.",
-          "downloadingProgress": "İndiriliyor, {{done}} / {{total}} MB (%{{percent}})",
-          "needsUpdate": "Daha hızlı motor için bir kerelik indirme gerekiyor.",
-          "recommended": "Önerilen",
-          "columnModel": "Model",
-          "columnQuality": "Kalite",
-          "columnSize": "Boyut",
-          "about": {
-            "parakeetV3": "Hızlı. {{languages}} Avrupa dili.",
-            "parakeetV2": "Hızlı. Yalnızca İngilizce, bunda en doğrusu.",
-            "parakeetUnifiedEn": "Yalnızca İngilizce. Kelimeler siz konuşurken görünür.",
-            "whisperTiny": "En küçük indirme. Dikteyi denemek için iyi.",
-            "whisperTurbo": "En çok dil, yaklaşık 100. GPU olmadan yavaş.",
-            "senseVoice": "Hızlı. Çince, Japonca ve Korece için.",
-            "nemotron": "Arapça, Hintçe ve Japonca dahil {{languages}} dil."
-          }
-        },
-        "vocabulary": {
-          "title": "Sözcük dağarcığı",
-          "description": "Kendi yazımınla yazılacak adlar ve kod terimleri. Model sürekli yanlış duyuyorsa nasıl duyduğunu da ekle.",
-          "repoScope": "Yalnızca {{repo}} içinde dikte ederken kullanılır.",
-          "personalScope": "Her depoda kullanılır.",
-          "scope": "Terimler",
-          "personal": "Kişisel · {{total}}",
-          "repo": "{{repo}} · {{total}}",
-          "heardAsChip": "← {{heardAs}}",
-          "remove": "{{term}} kaldır",
-          "term": "Sözcük veya ifade",
-          "heardAs": "Duyulan biçim (isteğe bağlı)",
-          "heardAsLabel": "Duyulan biçim",
-          "add": "Ekle",
-          "repoNameHint": "Depo adını ipucu olarak kullan",
-          "repoNameHintDescription": "Depo adının tanınmasına yardımcı olur.",
-          "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Knotport güncellemesi gerekebilir."
         },
         "micTest": {
           "test": "Test et",
@@ -23778,103 +23410,16 @@
           "listening": "{{model}} da dinliyor…",
           "heardLabel": "{{model}} şunu duydu",
           "heardNothing": "Hiç kelime yok. Daha yüksek sesle konuşmayı deneyin.",
-          "heardFailed": "{{model}} kaydı yazıya dökemedi.",
-          "cleaningUp": "Düzeltiliyor…",
-          "tryCleanup": "Düzeltmeyi dene",
-          "cleanupFailed": "Metin düzeltilemedi: {{reason}}",
-          "cleanupTimedOut": "Düzeltme çok uzun sürdü.",
-          "cleanupOff": "Yapay zekâ ile düzeltme kapalı.",
-          "afterCleanup": "Düzeltme sonrası · {{agent}}, {{model}} · {{seconds}} sn"
-        },
-        "silenceStop": {
-          "off": "Kapalı",
-          "label": "Sessizlikten sonra durdur",
-          "short": "Konuşmayı bıraktığınızda dikteyi bitirir."
+          "heardFailed": "{{model}} kaydı yazıya dökemedi."
         },
         "pageDescription": "Her bölmede yazmak yerine konuşun.",
-        "dictation": {
-          "label": "Dikte",
-          "ready": "Herhangi bir bölmede {{shortcut}} tuşuna basın.",
-          "off": "Her bölmede {{shortcut}} ile dikte etmek için açın.",
-          "noModel": "Başlamak için aşağıdan bir konuşma modeli indirin. Bu bilgisayarda çalışır, sesiniz burada kalır.",
-          "downloading": "{{model}} indirildiğinde çalışır.",
-          "needsUpdate": "Dikteye devam etmek için aşağıdan {{model}} modelini güncelleyin."
-        },
         "mode": {
           "label": "Mod",
           "auto": "Başlatıp durdurmak için {{shortcut}} tuşuna dokunun veya konuşurken basılı tutun.",
           "hold": "{{shortcut}} basılıyken konuşun.",
           "toggle": "Başlatmak için {{shortcut}} tuşuna, durdurmak için yine basın."
         },
-        "words": {
-          "title": "Kelimeler"
-        },
-        "gpu": {
-          "description": "Dikte bilgisayarınızı donduruyorsa kapatın."
-        },
-        "cleanup": {
-          "consent": {
-            "goesToKnown": "Bu bilgisayardaki {{agent}} aracılığıyla {{company}}. {{plan}} planınızın kullanımına dâhil edilir.",
-            "goesToAgent": "Bu bilgisayardaki {{agent}} ajanının istem göndermek üzere yapılandırıldığı yere.",
-            "sentLabel": "Gönderilen",
-            "sent": "Dikte edilen metin, sözlüğünüz ve talimatlarınız.",
-            "notSentLabel": "Gönderilmeyen",
-            "notSent": "Ses kaydı, dosyalar veya ekran içeriği.",
-            "goesToLabel": "Gönderildiği yer",
-            "waitLabel": "Bekleme",
-            "wait": "Metin birkaç saniye sonra eklenir.",
-            "title": "Yapay zekâ ile düzeltme açılsın mı?",
-            "description": "Her diktenin ardından Knotport, metni eklemeden önce düzeltmesi için {{agent}} ajanına gönderir.",
-            "cancel": "İptal",
-            "confirm": "Aç"
-          },
-          "instructions": {
-            "label": "Talimatlar",
-            "custom": "Kendi talimatlarınız.",
-            "builtIn": "Yerleşik: noktalama işaretlerini, sayıları ve düzeltmeleri düzenle. İfadelerimi koru.",
-            "edit": "Düzenle",
-            "emptyHint": "Yerleşik talimatları kullanmak için boş bırakın.",
-            "reset": "Sıfırla",
-            "cancel": "İptal",
-            "save": "Kaydet"
-          },
-          "saveFailed": "Yapay zekâ ile düzeltme kaydedilemedi.",
-          "noAgent": "Yapay zekâ ile düzeltme yapabilecek bir ajan yok. Aşağıdan birini seçin.",
-          "title": "Düzeltme",
-          "label": "Yapay zekâ ile düzeltme",
-          "description": "Metin eklenmeden önce noktalama işaretlerini, sayıları ve sözlü düzeltmeleri düzenler. Metnin gönderildiği alıcı: {{agent}}. Ses asla gönderilmez.",
-          "anAgent": "bir yapay zekâ ajanı",
-          "agent": "Ajan ve model",
-          "agentDescription": "Bu bilgisayarda çalışır. Küçük ve hızlı bir model beklemeyi kısaltır.",
-          "correctionWord": "Düzeltme sözcüğü",
-          "correctionWordDescription": "Az önce söylediğinizi geri almak için bu sözcüğü söyleyin: “saat dörtte, {{word}}, saat beşte”.",
-          "correctionWordOff": "Yok"
-        },
-        "localOnlyNotice": "Herhangi bir bölmede yazmak yerine konuşun. Bu ayarlar yalnızca bu bilgisayar için geçerlidir; {{host}} kendi ayarlarını korur.",
-        "keepLoaded": {
-          "label": "Modeli yüklü tut",
-          "description": "Yüklü olduğu sürece dikte hemen başlar.",
-          "always": "Her zaman",
-          "never": "Asla"
-        },
-        "openAiCompatible": {
-          "updateFailed": "Sağlayıcı güncellenemedi",
-          "title": "OpenAI uyumlu sağlayıcı",
-          "description": "Ses kaydı bu hizmete yalnızca OpenAI uyumlu model seçiliyken gönderilir. Groq, Mistral, OpenAI ve yerel sunucular desteklenir.",
-          "baseUrl": "Temel URL",
-          "baseUrlPlaceholder": "https://api.groq.com/openai/v1",
-          "model": "Model",
-          "modelPlaceholder": "whisper-large-v3-turbo",
-          "apiKey": "API Anahtarı",
-          "keySaved": "Kayıtlı anahtar korundu",
-          "keyOptional": "Yerel sunucular için isteğe bağlı",
-          "save": "Kaydet",
-          "rowConfigured": "OpenAI uyumlu modelin temel URL’si ve model adı kaydedildi.",
-          "rowMissing": "OpenAI uyumlu modeli seçmeden önce temel URL’yi ve model adını girin.",
-          "edit": "Düzenle",
-          "removeLabel": "OpenAI uyumlu sağlayıcıyı kaldır",
-          "setUp": "Kur"
-        }
+        "localOnlyNotice": "Herhangi bir bölmede yazmak yerine konuşun. Bu ayarlar yalnızca bu bilgisayar için geçerlidir; {{host}} kendi ayarlarını korur."
       },
       "advanced": {
         "localOnlyNotice": "Sorun giderme için düşük seviyeli uyumluluk ayarları. Bu ayarlar {{host}} üzerinde değil, bu bilgisayarda saklanır."
@@ -24384,7 +23929,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Bunu düzeltebilmemiz için gizliliği koruyan bir rapor gönderin.",
           "closedNotesQuestion": "Ne yapıyordunuz? (isteğe bağlı)"
         }
       }
@@ -25750,11 +25294,6 @@
         "heldFreshOther": "{{count}} oturumda devam edilecek kayıtlı sohbet yok ve çalışmaya devam etti.",
         "restartNowOne": "Şimdi yeniden başlat",
         "restartNowOther": "{{count}} oturumu yeniden başlat"
-      },
-      "oauthUsage": {
-        "title": "Claude kullanımını sorgula",
-        "description": "Kullanımı, kredileri ve etkin olmayan hesapları kontrol etmek için Claude Code oturumunuzu kullanır. Yalnızca çalışan terminal oturumlarından gelen canlı verileri kullanmak için kapatın.",
-        "about": "Claude kullanım sorgulaması hakkında"
       },
       "organizationSuffix": "Kuruluş ···{{suffix}}",
       "personalOrganization": "Kişisel"
@@ -29277,7 +28816,6 @@
       "expand": "Botları genişlet",
       "collapse": "Botları daralt",
       "summary": "{{action}}: {{total}} bot; {{attention}} bot sizden işlem bekliyor, {{unread}} okunmamış, {{working}} bot çalışıyor",
-      "expandAll": "Tüm botları genişlet",
       "collapseAll": "Tüm botları daralt",
       "connectOpenAiDot": "OpenAI Dot bağla…"
     },
@@ -29907,9 +29445,6 @@
       "importSetupFile": "Dosyayı içe aktar",
       "hostChoice": {
         "description": "{{bot}} botunun Gmail, Takvim ve Drive hesaplarınıza nasıl giriş yapacağını seçin.",
-        "knotport": "Knotport’da barındırılıyor",
-        "soon": "Yakında",
-        "knotportNote": "Google ile oturum açın.",
         "self": "Kendi sunucunuzda",
         "selfNote": "Kendi Google uygulamanız.",
         "continue": "Devam et"
@@ -30219,14 +29754,11 @@
       "homeDidNotLoad": "Botun ana çalışma alanı yüklenemedi."
     },
     "workspaces": {
-      "moreAgents_one": "{{count}} ajan daha",
-      "moreAgents_other": "{{count}} ajan daha",
       "hideBotWorkspaces": "Botların çalışma alanlarını gizle",
       "hideBotWorkspacesAria": "Botun oluşturduğu veya devraldığı çalışma alanlarını projelerinde gösterme; yalnızca botun altında listele",
       "madeBy": "Oluşturan: {{name}}",
       "botHeader": "Bot",
       "moveToProject": "Projeye taşı",
-      "moreAgents": "{{count}} ajan daha",
       "showMore": "{{count}} tane daha göster",
       "showFewer": "Daha az göster",
       "heading": "Çalışma alanları · {{total}}"
@@ -31154,8 +30686,6 @@
     "openDiff": "Diff aç"
   },
   "speechModelUpdate": {
-    "update": "Güncelle",
-    "cancel": "İptal",
     "pill": {
       "updateNotice": "Daha hızlı dikte kurulmaya hazır",
       "retiredNotice": "Dikte daha hızlı bir konuşma modeline geçti",
@@ -31261,9 +30791,7 @@
     "suggestionTitle": "Knotport: <lang>{{language}}</lang>",
     "systemResolved": "{{system}} ({{language}})",
     "suggestionInstall": "Yükle",
-    "suggestionUse": "Kullan",
-    "browseOnline": "Gözat",
-    "browseOnlineLabel": "knotport.invalid üzerinde topluluk çevirilerine göz atın (tarayıcınızda açılır)"
+    "suggestionUse": "Kullan"
   },
   "backgroundWorkerPaused": {
     "title": "Bazı arka plan işleri art arda çöktüğü için duraklatıldı",
@@ -31297,13 +30825,11 @@
     "activity": "Etkinlik",
     "activityNew": "Yeni etkinlik",
     "customize": "Özelleştir",
-    "customizeCard": "Kartı özelleştir",
     "more": "Daha fazla",
     "navigationLabel": "Uygulamada gezinme",
     "pageRegion": "Sayfa",
     "signIn": "Oturum aç",
-    "toolsLabel": "Uygulama araçları",
-    "workspaces": "Çalışma Alanları"
+    "toolsLabel": "Uygulama araçları"
   },
   "chats": {
     "delete": {
@@ -31342,23 +30868,12 @@
   },
   "crashReport": {
     "freeze": {
-      "includeRedacted": "Kaydedilmiş donma raporunu ve son günlükleri ekle (maskelenmiş)",
-      "uncheckAttachments": "\"Kaydedilmiş donma raporunu ve son günlükleri ekle (maskelenmiş)\" seçeneğinin işaretini kaldırıp tekrar deneyin veya ayrıntıları kopyalayın.",
-      "attachmentsOmitted": "Kaydedilen donma raporu ve tanılama günlükleri eklenmedi: {{value0}}",
-      "description": "Ne olduğunu anlamamıza yardımcı olmak için kaydedilen donma raporunu gönderin.",
-      "notSent": "Donma raporu gönderilmedi",
       "notes": "İsteğe bağlı: Knotport donmadan önce ne yapıyordunuz?",
-      "sent": "Donma raporu gönderildi.",
-      "sentWithoutAttachments": "Ayrıntılar, kayıtlı donma raporu ve tanılama günlükleri olmadan gönderildi",
       "summary": "Knotport yanıt vermeyi durdurdu",
       "title": "Donma bildir"
     },
-    "includeRecentLogsRedacted": "Son günlükleri ekle (maskelenmiş)",
     "details": "Ayrıntılar",
     "copyDetails": "Ayrıntıları kopyala",
-    "dontSend": "Gönderme",
-    "sending": "Gönderiliyor…",
-    "sendReport": "Raporu gönder",
     "close": "Kapat",
     "localDescription": "Bu rapor bilgisayarınızda kalır. Kendiniz paylaşmak için kaydedin veya kopyalayın.",
     "noAutomaticReport": "Otomatik çökme raporu yakalanmadı. Notlarınızı yine de kaydedebilir veya kopyalayabilirsiniz.",
@@ -31577,8 +31092,6 @@
     "privateMode": {
       "attachFile": "Gizli dosya gönder",
       "attachFileTooltip": "Gizli dosya gönder (aktarıcı ile en fazla 100 MiB, daha büyüğü doğrudan P2P gerektirir)",
-      "banner": "Gizli mod · Sıfır sunucu depolama · Cihaza bağlı uçtan uca şifreleme",
-      "boundDeviceTooltip": "Bağlı cihaz: {{device}}",
       "composerBlocked": "Gizli mesaj göndermeden önce değişen güvenlik anahtarını doğrulayın.",
       "composerPlaceholder": "{{name}} kişisine gizli mesaj gönder",
       "delivery": {
@@ -31624,7 +31137,6 @@
         "unverified": "Doğrulanmadı",
         "verified": "Doğrulandı"
       },
-      "verifiedShort": "Doğrulandı",
       "verifySafetyKey": "Güvenlik anahtarını doğrula",
       "verifySafetyKeyTooltip": "Bu cihazın güvenlik numarasını karşılaştır",
       "zeroServerHint": "Yalnızca yerel geçmiş · buluta asla eşitlenmez",
@@ -31726,13 +31238,6 @@
       "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
-    "kind": {
-      "botCapability": "Bot capability",
-      "database": "Store database",
-      "documentCollection": "Dataset",
-      "service": "Tool service",
-      "website": "Website"
-    },
     "list": {
       "autoAcceptUnder": "Auto-accept under {{amount}}",
       "editResource": "Edit resource",
@@ -31751,7 +31256,6 @@
       "groupSlugInvalid": "Group slug is not valid for UCP addressing.",
       "handleInvalid": "Account handle is not valid for UCP addressing.",
       "invalidSlug": "Enter a valid lowercase slug (3–63 characters).",
-      "kindLabel": "Resource kind",
       "localPathLabel": "Yerel yol (isteğe bağlı)",
       "localPathPrivacy": "Local file paths and database connections stay on this computer and are never uploaded.",
       "publishedToast": "\"{{title}}\" Knotport Network’te yayınlandı",
@@ -31776,9 +31280,7 @@
       "slugInvalid": "Slug must be 3–63 lowercase letters, digits, or hyphens and cannot use a reserved name.",
       "slugLabel": "Resource slug",
       "slugRequired": "Enter a resource slug (3–63 lowercase letters, digits, or hyphens).",
-      "submit": "Publish resource",
       "submitNetwork": "Knotport Network’te yayınla",
-      "summaryLabel": "Summary",
       "summaryPlaceholder": "Briefly describe what buyers or other Bots can browse or order.",
       "title": "Publish to Knotport Network",
       "titleLabel": "Display title",
@@ -31949,7 +31451,6 @@
       "unpublishFailed": "Kaynağın yayını kaldırılamadı",
       "linkRemoved": "Bağlantı kaldırıldı",
       "filterAll": "Tümü",
-      "filterNetwork": "Knotport Network",
       "filterWeb": "Web",
       "emptyTitle": "Henüz yapıt yok",
       "emptyDescription": "Knotport Network üzerinde bir site, mağaza, araç veya veri kümesi yayınlayın ya da bir OpenAI veya Claude paylaşım bağlantısı kaydedin.",

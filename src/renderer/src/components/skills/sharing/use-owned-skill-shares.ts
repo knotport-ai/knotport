@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SkillCloudOwnedShare } from '../../../../../shared/skills/sharing/skill-cloud-contract'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useKnotportProfileAuthStatusRefresh } from '@/components/knotport-profiles/use-knotport-profile-auth-status-refresh'
@@ -17,6 +17,7 @@ type Inventory = {
 export type OwnedSkillShares = ReturnType<typeof useOwnedSkillShares>
 
 export function useOwnedSkillShares() {
+  const t = useTranslate()
   useKnotportProfileAuthStatusRefresh()
   const auth = useAppStore((state) => state.knotportProfileAuthStatus)
   const [revision, setRevision] = useState(0)
@@ -59,11 +60,11 @@ export function useOwnedSkillShares() {
       const unsupported = detail?.startsWith('HTTP 404 (') === true
       next.error = {
         message: unsupported
-          ? translate(
+          ? t(
               'auto.components.skills.SkillSharedLinksView.unsupported',
               'Skill share links are not available on this server yet.'
             )
-          : translate(
+          : t(
               'auto.components.skills.SkillSharedLinksView.loadFailed',
               'Could not load shared links.'
             ),
@@ -75,7 +76,7 @@ export function useOwnedSkillShares() {
       setResult(next)
       setLoading(false)
     }
-  }, [scope, signedOut, web, setupMessage])
+  }, [scope, signedOut, web, setupMessage, t])
 
   useEffect(() => {
     void load()
@@ -104,7 +105,7 @@ export function useOwnedSkillShares() {
         (previous) =>
           previous && { ...previous, shares: previous.shares.filter((s) => s.id !== share.id) }
       )
-      toast.success(translate('auto.components.settings.shareSkills.linkRevoked', 'Link revoked'))
+      toast.success(t('auto.components.settings.shareSkills.linkRevoked', 'Link revoked'))
     } catch (cause) {
       if (generation.current === current) {
         setResult(
@@ -112,7 +113,7 @@ export function useOwnedSkillShares() {
             previous && {
               ...previous,
               error: {
-                message: translate(
+                message: t(
                   'auto.components.settings.shareSkills.revokeFailed',
                   'Knotport could not revoke this link.'
                 ),

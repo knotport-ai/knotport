@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import type { WriteApprovalRequest } from '../../shared/context-adapters/types'
 import {
@@ -20,16 +21,18 @@ import { refuse } from './github-broker-error'
 import { GITHUB_BROKER_API_ORIGIN, requestGithubBrokerApi } from './github-broker-http2'
 import { GITHUB_BROKER_HEAD_SHA, type GithubMergePlan } from './github-broker-merge-plan'
 
-const account = z.string().regex(/^[a-z\d][a-z\d-]{0,38}$/i)
-const mergePayload = z.object({
-  repo: z.string().refine((slug) => githubBrokerRepository(slug) !== null),
-  account,
-  pullNumber: z.number().int().positive(),
-  head: z.string().regex(GITHUB_BROKER_HEAD_SHA),
-  method: z.enum(['merge', 'squash', 'rebase']),
-  title: z.string().max(1024).optional(),
-  message: z.string().max(16_384).optional()
-})
+const account = lazyZodSchema(() => z.string().regex(/^[a-z\d][a-z\d-]{0,38}$/i))
+const mergePayload = lazyZodSchema(() =>
+  z.object({
+    repo: z.string().refine((slug) => githubBrokerRepository(slug) !== null),
+    account,
+    pullNumber: z.number().int().positive(),
+    head: z.string().regex(GITHUB_BROKER_HEAD_SHA),
+    method: z.enum(['merge', 'squash', 'rebase']),
+    title: z.string().max(1024).optional(),
+    message: z.string().max(16_384).optional()
+  })
+)
 
 export function requestGithubBrokerMerge(
   principal: GitHubBrokerPrincipal,

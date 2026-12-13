@@ -32,7 +32,10 @@ export function ChatImageAttachmentStrip({
             >
               <img
                 src={image.dataUrl}
-                alt={image.name || `Image ${index + 1}`}
+                alt={
+                  image.name ||
+                  t('people.chat.imageNumber', 'Image {{number}}', { number: index + 1 })
+                }
                 className="size-full rounded-[7px] object-cover"
               />
               <button

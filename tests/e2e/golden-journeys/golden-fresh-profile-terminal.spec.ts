@@ -1,7 +1,10 @@
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/knotport-app'
 import { expect } from '@stablyai/playwright-test'
-import { waitForOnboardingDefaultAgentStep } from '../desktop/renderer-probes/onboarding-navigation'
+import {
+  openSetupFromQuickTips,
+  waitForOnboardingDefaultAgentStep
+} from '../desktop/renderer-probes/onboarding-navigation'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
@@ -234,7 +237,7 @@ for (const arm of ['control', 'treatment'] as const) {
     }) => {
       await waitForSessionReady(knotportPage)
       const modal = knotportPage.locator('[data-onboarding-modal]')
-      await waitForOnboardingDefaultAgentStep(knotportPage)
+      await openSetupFromQuickTips(knotportPage)
       const telemetry = await knotportPage.evaluate(
         async () => (await window.api.settings.get()).telemetry
       )

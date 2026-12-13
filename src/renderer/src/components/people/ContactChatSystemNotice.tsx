@@ -211,7 +211,7 @@ export function renderDirectSystemNotice({
           />
         )}
         <span>
-          {t('bots.groups.eventBotRemoved', '{{bot}} left the conversation', { bot: botName })}
+          {t('people.chat.botLeftConversation', '{{bot}} left the conversation', { bot: botName })}
         </span>
       </span>
     )

@@ -21,7 +21,7 @@ import {
   getChatClientStore,
   mergeConversationMessages
 } from './chat-client-store'
-import { withLiveState } from './chat-client-helpers'
+import { withLiveState } from './chat-conversation-state'
 import { shareStructure } from './chat-snapshot-sharing'
 import { useChatStoreSelection } from './use-chat-store-selection'
 import { useWindowForegroundFocused } from './use-window-foreground-focused'

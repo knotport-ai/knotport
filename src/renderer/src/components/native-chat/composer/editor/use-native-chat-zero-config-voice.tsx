@@ -3,7 +3,7 @@ import { useCallback, type RefObject } from 'react'
 import { useVoiceLanguage } from '../../../voice/use-voice-language'
 import { useVoiceRecorder } from '../../../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../../../voice/VoiceRecordingRail'
-import { appendVoiceTranscript } from '../../../voice/voice-audio-utils'
+import { appendVoiceTranscript } from '../../../voice/voice-transcription'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { nativeChatDictationFieldProps, useNativeChatDictation } from './use-native-chat-dictation'
 

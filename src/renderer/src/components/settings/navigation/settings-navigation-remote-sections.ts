@@ -1,3 +1,4 @@
+import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
 import { getAdvancedPaneSearchEntries } from '@/components/settings/advanced/advanced-search'
@@ -104,15 +105,30 @@ export function buildRemoteSettingsSections(
             'settings.privacy.trustControls.description',
             'Kernel-enforced sandboxing, local signature verification, and tool schema integrity.'
           ),
-          keywords: ['privacy', 'security', 'sandbox', 'tailnet-lock', 'mcp', 'audit', 'encryption']
+          keywords: [
+            ...translateSearchKeyword('settings.search.keywordPrivacy', 'privacy'),
+            ...translateSearchKeyword('settings.search.keywordSecurity', 'security'),
+            ...translateSearchKeyword('settings.search.keywordSandbox', 'sandbox'),
+            ...translateSearchKeyword('settings.search.keywordTailnet-lock', 'tailnet-lock'),
+            ...translateSearchKeyword('settings.search.keywordMcp', 'mcp'),
+            ...translateSearchKeyword('settings.search.keywordAudit', 'audit'),
+            ...translateSearchKeyword('settings.search.keywordEncryption', 'encryption')
+          ]
         },
         {
           title: t('settings.privacy.auditLog.title', 'Security audit log'),
           description: t(
-            'settings.privacy.auditLog.description',
+            'settings.privacy.auditLog.searchDescription',
             'Hash-chained record of security policy, egress, and connector approvals.'
           ),
-          keywords: ['audit', 'log', 'hash', 'egress', 'connector', 'security']
+          keywords: [
+            ...translateSearchKeyword('settings.search.keywordAudit', 'audit'),
+            ...translateSearchKeyword('settings.search.keywordLog', 'log'),
+            ...translateSearchKeyword('settings.search.keywordHash', 'hash'),
+            ...translateSearchKeyword('settings.search.keywordEgress', 'egress'),
+            ...translateSearchKeyword('settings.search.keywordConnector', 'connector'),
+            ...translateSearchKeyword('settings.search.keywordSecurity', 'security')
+          ]
         }
       ],
       group: 'security'

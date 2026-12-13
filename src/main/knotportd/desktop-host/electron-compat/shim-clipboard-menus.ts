@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { requestDesktopNative } from '../desktop-native-bridge'
 import { desktopWindow } from './shim-ipc-window'
-import { inert, noop } from './shim-helpers'
+import { inert, noop } from './shim-properties'
 import { nativeImage } from './shim-system'
 
 // ── clipboard (knotportd runs on this Mac, so the system pasteboard is the window's) ──

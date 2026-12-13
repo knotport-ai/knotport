@@ -30,7 +30,9 @@ export function QuickTipsMenuItemContent({
   return (
     <DropdownMenuItem
       onSelect={() =>
-        useAppStore.getState().openModal('setup-guide', { telemetrySource: 'help_menu' })
+        useAppStore
+          .getState()
+          .openModal('setup-guide', { telemetrySource: 'help_menu', guide: 'chat' })
       }
     >
       <img

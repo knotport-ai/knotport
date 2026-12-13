@@ -85,7 +85,6 @@
         "antigravityGoogle": "名前を付けるために各チャットの最初のメッセージを Antigravity に送信します。Google アカウントの Antigravity クォータを使用します。"
       },
       "providers": {
-        "title": "プロバイダー",
         "searchAgents": "Agent",
         "searchTerminal": "ターミナル",
         "searchCli": "CLI"
@@ -99,7 +98,6 @@
       "optionShortcutHint": "Optionショートカットには「両方」、アクセント付き文字や記号には「オフ」、用途を左右のOptionキーに分けるには「左」または「右」を選んでください。",
       "windows": {
         "administratorDialogScope": "これによりアプリ全体の権限が変更されます。SSH と WSL はそれぞれ独自の権限を保持します。",
-        "administratorDocumentation": "ガイドを読む",
         "administratorLabel": "管理者モード",
         "administratorScope": "Knotport アプリの権限。既存のターミナルでは異なる場合があります。",
         "administratorSearchDescription": "Knotport の Windows 権限を確認するか、管理者承認で再起動します。",
@@ -567,8 +565,6 @@
       },
       "installCliForTerminal": "ターミナルで開くには {{value0}} CLI をインストールしてください。",
       "chatRuntime": "チャットランタイム",
-      "chatChoiceTitle": "チャットまたは CLI で開く",
-      "chatChoiceDescription": "各 Agent をチャットで開くか CLI で開くかを選びます。",
       "defaultSurfaceTitle": "Agent の開き方",
       "defaultSurfaceDescription": "このコンピューター上の Agent の既定の開き方です。",
       "defaultSurfaceChatDescription": "リッチなメッセージ、ビジュアル、画像。",
@@ -1109,14 +1105,10 @@
       "useTheirs": "相手の内容を使う",
       "keepMine": "自分の内容を残す",
       "connectors": "コネクター",
-      "connectorsDescription": "ボットに連絡できる場所です。",
-      "noSlackWorkspaces": "Slack ワークスペースはまだありません",
-      "comingSoon": "近日公開",
       "pageTitle": "Bots > {{name}}",
       "fileSaveFailed": "ファイルを保存できませんでした",
       "title": "Bots",
       "description": "名前、メモリー、オートメーションを持つ、あなたの AI チームメイトです。",
-      "slackConnected": "接続済み",
       "permissionSameAsChats": "チャットと同じ",
       "permissionSameAsChatsDescription": "チャットの権限設定に従い、新規チャットと同じ状態で開始します。",
       "slackStatus": {
@@ -1131,14 +1123,12 @@
         "unlinked": "未リンク",
         "notInstalled": "Knotport 未インストール"
       },
-      "noLinearBots": "Linear 上のボットはまだありません",
       "githubStatus": {
         "checking": "確認中",
         "unknown": "確認できません",
         "unlinked": "未リンク",
         "notInstalled": "Knotport 未インストール"
       },
-      "noGitHubBots": "GitHub 上のボットはまだありません",
       "connectorPeopleCount": "アクセス権のあるユーザー {{count}} 人",
       "whoCanAsk": "{{bot}} に質問できる人",
       "addConnector": "コネクターを追加",
@@ -1188,7 +1178,6 @@
         "updateNeeded": "{{host}} の Knotport を更新すると、ここでそのボットを管理できます",
         "offline": "{{host}} に接続できません"
       },
-      "connectorsOnHost": "{{host}} のボットに連絡できる場所です。",
       "enableOnHost": "{{host}} でボットを有効にする",
       "enableOnHostDescription": "{{host}} のボットがメッセージを受け取りオートメーションを実行できるようにします。ペアリングされたすべてのデバイスが対象です。オフにするとどこでも非表示になりますが、フォルダー、メモリー、チャットは {{host}} に残ります。",
       "composioKeyOnHost": "{{host}} のすべてのボットで共通のキーです。Composio で接続するアプリに使われます。アプリのサインイン情報は Composio が保持します。",
@@ -1296,8 +1285,6 @@
       "editPicture": "ボットの画像を編集",
       "retry": "再試行",
       "edit": "編集",
-      "googleNotConnected": "まだ接続されていません",
-      "composioKey": "Composio キー",
       "composioKeyDescription": "このコンピュータ上のすべてのボットで共通の 1 つのキーで、Composio で接続するアプリに使います。アプリのサインイン情報は Composio が保持します。",
       "skills": {
         "count_other": "{{count}} 件のスキル",
@@ -1330,10 +1317,7 @@
       "memoryNoFact": "まず言葉を入力してください。"
     },
     "sharedLinks": {
-      "bots": "Bots",
-      "skills": "スキル",
       "title": "共有リンク",
-      "description": "公開したリンクです。",
       "keywordBots": "ボット",
       "keywordSkills": "スキル",
       "keywordShare": "共有"
@@ -1526,9 +1510,6 @@
       "sharedAgent": "{{agent}}（共有）"
     },
     "about": {
-      "star": {
-        "starred": "スター済み"
-      },
       "servers": {
         "readyCount": "{{value0}} 件準備完了",
         "updateAll": "すべて更新",
@@ -1603,7 +1584,6 @@
     "contextConnectors": {
       "title": "Unified context connectors",
       "description": "Connect external tools once for this profile. Indexed items stay local in encrypted storage.",
-      "notConnectedHint": "Single profile connection available",
       "indexedCount": "{{count}} items indexed",
       "neverSynced": "Not synced yet",
       "syncedJustNow": "Synced just now",
@@ -1669,23 +1649,10 @@
     "profileCard": {
       "aboutHeading": "自己紹介",
       "buildFailed": "プロフィールカードを作成できませんでした。",
-      "buildSelectedButton": "選択したファイルから作成",
-      "buildWithAgentButton": "Agent で作成",
-      "buildingWithAgent": "Agent で作成中…",
-      "builtFallbackToast": "ローカルファイルからプロフィールカードを更新しました",
       "builtWithAgentBadge": "Agent 作成",
       "builtWithAgentToast": "Agent でプロファイルカードを作成しました",
       "collaborationStyleHeading": "コラボレーションスタイル",
-      "customizeLookHint": "カードのアイコンをクリックしてテーマやアイコンを変更できます。",
-      "customizeLookLabel": "カードの背景とアイコンをカスタマイズ",
-      "emptyHeadlineHint": "Agent でプロファイルを自動要約",
-      "lookBackground": "背景",
-      "lookIcon": "アイコン",
       "rescanButton": "ローカルファイルを再スキャン",
-      "sourceShortMany": "{{count}} 件のファイル",
-      "sourceShortOne": "1 件のファイル",
-      "topicCountMany": "{{count}} 件のトピック",
-      "topicCountOne": "1 件のトピック",
       "topicsHeading": "トピック"
     },
     "remoteMcp": {
@@ -1746,7 +1713,7 @@
       "descriptionDesktop": "Knotport アカウントで作業を共有し、ほかのユーザーとチャットできます。"
     },
     "skills": {
-      "openSkillsLocalDescription": "エージェントが読み込むスキルを確認し、ファイルを表示したり削除したりできます。"
+      "openSkillsLocalDescription": "Agentが読み込むスキルを確認し、ファイルを表示したり削除したりできます。"
     }
   },
   "menu": {
@@ -1764,7 +1731,6 @@
     "showStatusBar": "ステータスバーを表示",
     "showTasksButton": "タスクボタンを表示",
     "showAutomationsButton": "オートメーションボタンを表示",
-    "showMobileButton": "Knotport Mobile ボタンを表示",
     "showTitlebarAppName": "タイトルバーのアプリ名を表示",
     "view": "表示",
     "reload": "リロード",
@@ -2948,12 +2914,8 @@
         "225071c560": "実験的機能",
         "e338c507c1": "トラブルシューティングのための低レベルの互換性設定。",
         "580a04cd81": "詳細設定",
-        "8400cfe1c1": "匿名の使用状況データとテレメトリ制御。",
-        "3618579df6": "プライバシーとテレメトリ",
         "65ec7d1968": "ターミナルで起動される開発者ツールの macOS プライバシーアクセス。",
         "d91ae31fbd": "macOS のアクセス許可",
-        "95a1886d94": "スマートフォンからターミナルと Agent を操作します。",
-        "1cd25673df": "モバイル",
         "31e57d1c70": "ファイル、ターミナル、Git、ワークスペースに既存のマシンを SSH 経由で使用します。",
         "94a5afe910": "SSH ホスト",
         "40d80bad8a": "ベータ",
@@ -2988,7 +2950,6 @@
         "724c440e72": "はじめる",
         "0505d0df29": "Knotport を始めましょう",
         "ea0b1bc7b8": "セットアップガイド",
-        "8ac3de82f5": "オンデバイスモデルを使用したローカルの音声からテキストへのディクテーション。",
         "6a50cdcd7c": "音声",
         "0059bd17f3": "Agent がコンピュータ上の任意のアプリを制御できるようにします。",
         "b35e92364b": "コンピュータ操作",
@@ -3015,9 +2976,7 @@
         "artifactsTitle": "アーティファクト",
         "artifactsDescription": "HTML および Markdown ファイルをチームと共有し、パブリックリンクを管理します。",
         "automationsTitle": "自動化",
-        "automationsDescription": "Agent の作業をスケジュールし、自動化をサイドバーに表示するかどうかを選択します。",
-        "shareSkillsTitle": "スキルを共有する",
-        "shareSkillsDescription": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。"
+        "automationsDescription": "Agent の作業をスケジュールし、自動化をサイドバーに表示するかどうかを選択します。"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "貼り付け内容が大きすぎます。"
@@ -3072,15 +3031,6 @@
         "d3e8a1f4b2": "アカウントを切り替えました",
         "9375620cc3": "このセッションを再起動して {{value0}} を使用してください。それまでは前のアカウントのままです。",
         "6133594b12": "以前のアカウントを保持"
-      },
-      "FirstLaunchBanner": {
-        "b9e1b966c7": "通知を閉じる",
-        "94cc673726": "了解",
-        "fc5cc29955": "オプトアウト",
-        "d1deebb050": "プライバシーポリシー",
-        "958d2cc31b": "使用している機能を匿名でカウントすることは、何を構築するかを優先するのに役立ちます。ファイルの内容、プロンプト、ターミナル出力など、あなたを特定するものは何もありません。 [設定] -> [プライバシーとテレメトリ]でいつでも変更できます。",
-        "9784b4d7bc": "次に何を構築するかを決定するのにご協力ください",
-        "fcbee32f08": "テレメトリ通知"
       },
       "GitHubItemDialog": {
         "refreshTask": "タスクを更新",
@@ -3727,16 +3677,6 @@
       "SelectedTextCopyMenu": {
         "9b40d7b018": "コピー"
       },
-      "StarNagCard": {
-        "30c36231c1": "Knotport はオープンソースです。今日役に立ったなら、GitHub のスターが他の開発者の発見につながります。",
-        "b5e685e4d9": "閉じる",
-        "5f6df21046": "Knotport を楽しんでいますか？",
-        "2d67b6c849": "GitHub でスターを付ける",
-        "af3c9bbb37": "スターを付けています…",
-        "d32015fec7": "開いています…",
-        "157bb5ecbb": "GitHub を開く",
-        "8c967b4d15": "後で"
-      },
       "TaskPage": {
         "issueFilterState": "状態",
         "issueFilterPreset": "プリセット",
@@ -4263,7 +4203,6 @@
             "840c268665": "リポジトリを追加",
             "dffa899f36": "キャンセル",
             "7037c8f5f1": "このリポジトリは Knotport に登録されていません",
-            "512fc171d6": "開始するには、プロジェクトを選択してください。",
             "71fb69926c": "更新",
             "a8fa0d2bf5": "更新中",
             "fd15491034": "GitHub でビューを開く",
@@ -6200,25 +6139,19 @@
           "08a321a984": "現在の検索条件とフィルターに一致するスキルはありません。",
           "cd7893fbc1": "スキルをスキャン中",
           "35b9a724a0": "利用可能",
-          "c13b82793c": "インストールを管理",
-          "aee7b99cc6": "リンクからインストール",
           "filterProvider": "Agent で絞り込み",
           "allSources": "すべて",
           "clearFilters": "フィルターをクリア",
           "closeSkills": "スキルを閉じる",
           "closeTooltip": "閉じる · Esc",
           "moreActions": "その他の操作",
-          "sharedLinks": "共有リンク",
-          "emptyCopy": "スキャンしたスキルフォルダーは空です。共有バンドルをインストールするか、スキルを追加後に更新してください。",
           "retry": "再試行",
-          "remoteShareNotice": "これらのスキルは {{host}} にあります。共有するには、そのマシンでスキルを開いてください。",
           "viewSwitch": "表示",
           "searchLinks": "リンクを検索",
           "deleteSkills": "スキルを削除…",
           "emptyCopyLocal": "スキャンしたスキルフォルダーは空です。スキルを追加したら更新してください。"
         },
         "SkillShareSelectionControls": {
-          "01c5a15e02": "スキルを共有",
           "01c5a15e06": "このスキルをそのマシン上で開いて共有します。",
           "01c5a15e07": "このスキルを共有する前にインストールしてください。",
           "01c5a15e08": "共有できるのは自宅とワークスペースのスキルのみです。",
@@ -6356,7 +6289,6 @@
           "cancelRequestFailed": "Knotport はキャンセルリクエストを送信できませんでした。アップロードはまだ完了している可能性があります。"
         },
         "SkillCard": {
-          "d25a1b8ae6": "スキルをシェアする",
           "01c5a16e01": "{{value0}} を選択してください"
         },
         "SkillInstallDialog": {
@@ -7032,7 +6964,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "検索",
-          "c86d83b5c3": "新機能",
           "1b5c41caee": "Knotport モバイル",
           "f323383e9a": "自動化",
           "c39ab10000": "Linear タスクを開く",
@@ -7058,10 +6989,7 @@
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "Knotport を再起動",
           "29c56f30ee": "アップデートをチェックする",
-          "5f83d86d92": "変更履歴",
-          "cdc87f897e": "ドキュメント",
           "e565171a7c": "キーボードショートカット",
-          "4cf5b868d7": "フィードバックを送信する",
           "a428c25998": "設定",
           "2991a0106c": "ヘルプ",
           "4e8f5710d3": "Knotport を再起動できませんでした。",
@@ -8195,12 +8123,6 @@
           "67e3c33670": "OpenCode Go セッション Cookie",
           "ea631977b5": "OpenCode Go プロバイダー設定を構成します。",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "ローカルの Gemini CLI インストールから OAuth 認証情報を抽出し、{{value0}} の Google 認証に使用します。これは、Knotport ではなく、Gemini CLI アプリに発行された認証情報を使用します。Google が CLI を更新すると壊れる可能性があります。ご自身の責任でご使用ください。",
-          "96f3649526": "Gemini CLI 認証情報を使用する (実験的機能)",
-          "d676c41fc6": "ローカルの Gemini CLI インストールから OAuth 認証情報を抽出して、Google で認証します。これは、Knotport ではなく、Gemini CLI アプリに発行された認証情報を使用します。 Google が CLI を更新すると壊れる可能性があります。ご自身の責任でご使用ください。",
-          "0c7f915b01": "Gemini CLI 認証情報を使用する",
-          "973741a871": "既存の Gemini CLI セッションを利用可能な状態に保ちます。Gemini の認証情報では Antigravity にサインインできません。",
-          "0c64dc2a64": "Gemini CLI (レガシー)",
           "db209ee572": "削除",
           "8a0f870153": "再認証",
           "3d245ef7d9": "Codex はこのサインインが古いと報告しました",
@@ -8398,7 +8320,6 @@
         },
         "AppearancePane": {
           "0cd9b8228f": "Dock とウィンドウのスイッチャーに表示されるアプリのアイコンを選択します。",
-          "61d842eca0": "Knotport Mobile のショートカットをサイドバーに表示します。ツールボックスから引き続き利用できます。",
           "dc29f3cc0d": "サイドバー",
           "ef89200c1f": "ターミナルペインにないとき。",
           "fd89b5487c": "ライト",
@@ -8432,7 +8353,6 @@
           "3a5d06686d": "ステータスバー",
           "7be0027489": "オートメーションボタンを表示",
           "8063dd3b6b": "タイトルバーアプリ名",
-          "d2b4ddbea0": "Knotport Mobile ボタンを表示",
           "657a7230a2": "IDE フォント",
           "95a5581f66": "閉じるときにトレイへ最小化",
           "e90c5d745a": "ウィンドウとサイドバー"
@@ -8966,7 +8886,6 @@
           "2351aa5a31": "git ユーザー名",
           "cc63fce906": "ブランチの命名",
           "b559bf9899": "例: feature",
-          "aefa1ecb59": "git ユーザー名が設定されていません",
           "3d172725cc": "なし",
           "1f32ba27a6": "カスタム",
           "sourceControlGroupOrderDescription": "ソース管理で「変更」「ステージ済みの変更」「未追跡ファイル」のどれを先に表示するかを選択します。",
@@ -9003,12 +8922,6 @@
         "InputPane": {
           "db15068196": "Linux および macOS ではデフォルトで有効になっています。 Linux はシステム選択クリップボードを使用します。他のプラットフォームはプライベートバッファを使用します。",
           "dc26974909": "中クリックして「選択範囲から貼り付け」"
-        },
-        "IntegrationsPane": {
-          "3ba07f933b": "Knotport がタスクの閲覧や、コンテキストを引き継いだワークスペースの作成に使える Issue トラッカーを接続します。",
-          "70e885705b": "タスクプロバイダー",
-          "1683acbac4": "Knotport が PR、MR、チェック、レビュー状況に使えるソースホストを接続します。",
-          "298c65ecac": "レビュープロバイダー"
         },
         "KagiSessionLinkForm": {
           "92f0b4e472": "クリア",
@@ -9187,25 +9100,6 @@
           "38e3bbeb25": "カスタムファイルの選択",
           "05f5c5ab50": "Agent が入力を求めている"
         },
-        "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "ローカルランタイムキーは、利用可能な場合は Electron 暗号化ストレージを使用して ~/.knotport に保存されます。",
-          "c3380e4ca5": "sk-...",
-          "2f797018f0": "APIキーが設定されました",
-          "07ed3e512e": "音声は、OpenAI 音声モデルが選択されている場合にのみ OpenAI に送信されます。",
-          "bce1b6d18a": "キーの保存",
-          "be6c3f2eba": "クリアキー",
-          "bf1ff9c891": "OpenAI 文字起こし",
-          "c3dfb3840e": "APIキー"
-        },
-        "OpenAiTranscriptionSettingsRow": {
-          "85c589cd61": "APIキーを追加",
-          "ae2df8f511": "OpenAI APIキーの切断",
-          "a622bc3b37": "キーを交換する",
-          "3b0ab3fc0b": "接続済み",
-          "893790e13b": "クラウド音声テキスト変換モデルを選択する前に、OpenAI API キーを追加します。",
-          "b59b9b2b51": "クラウド音声テキスト変換モデル用に構成された API キー。",
-          "ff28e99b54": "OpenAI 文字起こし"
-        },
         "OpenInMenuSetting": {
           "03b00b1f64": "カスタムアプリ",
           "c1d817e027": "追加した",
@@ -9281,14 +9175,6 @@
           "49fc6c80e8": "診断情報を送信しました",
           "db3228e01a": "確認用ファイルを開きました",
           "a2b3505c77": "確認用ファイルを作成しました"
-        },
-        "PrivacyPane": {
-          "36e0e2e63b": "環境変数。設定を解除し、再起動して再度有効にします。",
-          "79a0f3c16c": "テレメトリは、",
-          "e3970bbbf5": "CI 環境変数が設定されているため、テレメトリは無効になっています。設定を解除して再起動してください。",
-          "fe904ac984": "匿名の使用状況データを共有する",
-          "77410e0566": "プライバシーポリシー",
-          "8bfdd23a88": "次に何を構築するかを考えるのに協力してください。 Knotport は、使用した機能と問題が発生した場所の匿名のカウントを送信します。"
         },
         "QuickCommandsPane": {
           "8764c6e9e4": "{{value0}} を削除",
@@ -9407,8 +9293,6 @@
           "2b7d27b93c": "{{value0}} リポジトリカラーを使用する",
           "useRepoIcon": "{{value0}} リポジトリアイコンを使用する",
           "fde066a63b": "PNG アップロードは 256KB 以下である必要があります。",
-          "cc1286e263": "ファビコン",
-          "03ca1a4e9b": "example.com",
           "381b4844fd": "PNG をアップロードする",
           "7da623abcc": "デフォルトで使用 — 所有者がカスタムイメージを設定していない場合でも、GitHub は常にイメージを提供します。",
           "c490787d24": "絵文字",
@@ -9420,8 +9304,6 @@
           "549d126081": "リセット",
           "d71df44587": "GitHub リポジトリを解決できませんでした。",
           "f79972271a": "このリポジトリの GitHub リモートが見つかりません。",
-          "4d039317f4": "ウェブサイトのファビコン",
-          "acf31559a0": "有効な Web サイトの URL を入力してください。",
           "868c5c9b56": "リポジトリアイコンのインポートに失敗しました",
           "emojiTooLongForRepoIcon": "この絵文字はリポジトリアイコンとして使用できません。",
           "currentEmojiSelection": "現在: {{value0}}",
@@ -9659,11 +9541,8 @@
           "8b017f2506": "実験的機能",
           "499c1cd7f9": "トラブルシューティングのための低レベルの互換性設定。",
           "1c87f8d024": "詳細設定",
-          "c1b43dc4e2": "匿名の使用状況データとテレメトリ制御。",
           "9b83cc62c2": "ターミナルで起動される開発者ツールの macOS プライバシーアクセス。",
           "65660d4548": "macOS のアクセス許可",
-          "c6c01ac209": "スマートフォンからターミナルと Agent を操作します。",
-          "c40dadaac8": "モバイル",
           "c2ee313198": "ファイル、ターミナル、Git、ワークスペースに既存のマシンを SSH 経由で使用します。",
           "7686cb5c36": "このブラウザを保存された Knotport サーバーに接続します。",
           "8acf3f22e0": "Knotport の統計に加え、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
@@ -9719,7 +9598,6 @@
           "4198aae333": "AI プロバイダーアカウント",
           "3f3e11cb5d": "コンピュータ操作",
           "084f34826d": "統計と使用状況",
-          "742ca66ea6": "プライバシーとテレメトリ",
           "c2bb9fc528": "フローティングワークスペース",
           "f1fddf7764": "入力と編集",
           "d60b7f0e58": "クイックコマンド"
@@ -9740,14 +9618,11 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "プロジェクト",
           "dbceaa8840": "設定を検索",
           "60f8a673a7": "アプリに戻る",
-          "df38d612b7": "まだ追加されたプロジェクトはありません。",
           "progressComplete": "{{value0}}/{{value1}} 完了"
         },
         "ShortcutFilterRail": {
-          "28b63545bf": "状態",
           "8a1e78c14b": "ショートカットステータスフィルター",
           "df8466f3fc": "ショートカット検索のクリア",
           "f733c4b89f": "コマンドまたはキーを検索する",
@@ -9772,12 +9647,8 @@
           "38e86e206a": "ショートカットを視覚的にカスタマイズまたは編集する",
           "f0b35b0b2e": "ターミナルまたは TUI にキーボードフォーカスがある間は無効になります。",
           "5c65d5db9d": "ターミナルファースト",
-          "dfa8ff612f": "ターミナルまたは TUI にキーボードフォーカスがあるときにも実行されます。",
-          "2a0e8aeccf": "まずは Knotport",
           "3c0fac059a": "ターミナルにキーボードフォーカスがある間も実行されます。",
           "25b0004fbf": "ターミナルがアクティブです",
-          "781cb74d22": "ターミナルペインから実行します。",
-          "cb02e00202": "ターミナル",
           "d8c988dab4": "~/.knotport/keybindings.json",
           "shortcutUnavailable": "ショートカットは利用できなくなりました。",
           "9a3a3ca03d": "キーボードショートカット"
@@ -10201,25 +10072,11 @@
           "c2c64b24d0": "リセット"
         },
         "VoicePane": {
-          "68de13f72c": "モデルの削除に失敗しました。",
-          "cfde55c7b0": "モデルのダウンロードに失敗しました。",
-          "62d2a84d31": "OpenAI APIキーのクリアに失敗しました",
-          "37aba8bb63": "OpenAI APIキーがクリアされました",
-          "8572bbb537": "OpenAI APIキーの保存に失敗しました",
-          "506df81ba6": "OpenAI API キーが保存されました",
-          "91980ce124": "{{value0}} MB",
-          "61a16c8141": "抽出中…",
           "174da92062": "ホールド",
           "118b3c2dee": "トグル",
           "ad5d036ecc": "マイクの許可を要求できませんでした。音声ディクテーションが有効になっていませんでした。",
-          "f9a9cf6928": "音声ディクテーションを有効にする前に、マイクの許可が必要です。",
-          "1eac933202": "macOS のプライバシーとセキュリティを開きました。アクセスを許可した後、ディクテーションを再度有効にします。",
           "cd9fe37556": "マイクの許可が与えられました",
-          "6fa734ed95": "{{value0}} を削除",
-          "openAiKeyName": "OpenAI 転写キー",
           "dictationModeAuto": "自動",
-          "speechGpuLabel": "GPU を使用",
-          "c5ea32143e": "音声モデル",
           "ba4a900d1d": "ディクテーションモード"
         },
         "WorktreeSymlinksSection": {
@@ -10272,13 +10129,6 @@
             "38d22ff8d6": "自動検索が失敗した場合は、オプションのワークスペース ID をオーバーライドします。",
             "9c4e40cf6b": "セッション",
             "61f7d1fcbe": "Cookie",
-            "b7c2cee442": "実験的機能",
-            "7118d2f908": "認証情報",
-            "933deaf732": "認証",
-            "8630464352": "CLI",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "ローカルの Gemini CLI インストールから OAuth 認証情報を抽出して、Google で認証します。",
-            "d819755b02": "Gemini CLI 認証情報を使用する",
             "35b461d817": "サインイン",
             "f2d666a886": "オプション",
             "8b06729e0f": "アクティブ",
@@ -10449,14 +10299,10 @@
             "1f2880a9d5": "knotport",
             "2cfb3420c0": "アプリアイコン",
             "e80c2af428": "Dock とウィンドウのスイッチャーに表示されるアプリのアイコンを選択します。",
-            "839fb1e3ed": "ツールボックス",
             "ac79fe4a04": "表示",
             "648eeada79": "非表示",
             "6cf5f54ce1": "ボタン",
             "5bff6a2ef0": "サイドバー",
-            "5e5b8878bf": "スマートフォン",
-            "74618577c7": "モバイル",
-            "682293cadf": "左サイドバー上部に Knotport Mobile ボタンを表示します。",
             "4c920ab2d1": "スケジュール",
             "58f4e22fa2": "オートメーション",
             "b186f3cefb": "自動化",
@@ -10603,7 +10449,6 @@
             },
             "37e6b58b0e": "UIズーム",
             "931c53cd16": "Claude 使用量",
-            "1b404ee6ad": "Knotport Mobile ボタンを表示",
             "183e6b8ef9": "ZCode の使用量",
             "d408ece868": "閉じるときにトレイへ最小化",
             "585be839e9": "Gemini 使用量",
@@ -11240,10 +11085,8 @@
             "760e2446e0": "保存された API トークンまたは環境変数を使用した Bitbucket クラウド認証。",
             "af5ae87847": "アクセストークン",
             "9e238582e8": "Bitbucket 連携",
-            "a17a94d0b0": "GitHub 連携",
             "86a08aa60c": "Gitea 連携",
             "cd74b2f587": "GitLab 連携",
-            "d905b3ecee": "Linear 連携",
             "b3efe7ab71": "Azure DevOps 連携"
           }
         },
@@ -11451,34 +11294,7 @@
         },
         "privacy": {
           "search": {
-            "3922051573": "データ",
-            "e8bc614a18": "無効化",
-            "d8191ae5ca": "環境変数",
-            "94e04427f6": "環境",
-            "664f1a8984": "継続的インテグレーション",
-            "5854a5c752": "ci",
-            "69637f4dc4": "knotport_telemetry_disabled",
-            "058550f6bc": "追跡しない",
-            "83a6cd79b3": "追跡しない",
-            "f7a2d9f137": "テレメトリ送信を無効にする環境変数。",
-            "e058a3c98d": "テレメトリ環境変数",
-            "1686c07fee": "サポート",
-            "c0494ff48a": "診断",
-            "8b08f32366": "アプリ診断とサポート共有のコントロール。",
-            "6d258d2ed6": "診断",
-            "ead1deded2": "共有",
-            "27a27b2f63": "身を引く",
-            "4d4bb76bf4": "オプトインする",
-            "b021b9cb81": "匿名",
-            "79c319948b": "使用量",
-            "77d3180def": "テレメトリー",
-            "b707cc3981": "匿名の機能使用イベントを送信して、Knotport の改善にご協力ください。",
-            "2b5a5c312f": "posthog",
-            "4104f6f0f3": "分析",
-            "10124159f1": "プライバシー",
-            "aa3b794c17": "匿名の製品使用状況データ、診断、テレメトリ制御。",
-            "a966af0840": "プライバシーとテレメトリ",
-            "6776226be7": "匿名の使用状況データを共有する"
+            "ead1deded2": "共有"
           }
         },
         "quick": {
@@ -12015,15 +11831,9 @@
         "voice": {
           "pane": {
             "search": {
-              "f6e0dfa61c": "雲",
-              "2d206de105": "APIキー",
-              "04c25a6fb0": "openai",
-              "b9dee49cd7": "ダウンロード",
               "10d45a9fce": "stt",
               "3d8b853963": "スピーチ",
-              "080202facb": "モデル",
               "7640ed9848": "声",
-              "56defcd6c3": "ディクテーションに使用するローカルまたはクラウドの音声テキスト変換モデルを選択します。",
               "931b1a9e53": "押して話をする",
               "064a9bd94a": "長押し",
               "6fa48bcd41": "トグル",
@@ -12031,42 +11841,18 @@
               "089d31a45b": "口述筆記",
               "748b33e531": "ディクテーション動作を切り替えたり、押し続けたりします。",
               "e360027a65": "マイクロフォン",
-              "698376a38d": "音声ディクテーション機能のマスター切り替え。",
               "322d457a0d": "転写",
-              "dcc7846641": "クラウド音声テキスト変換モデルに使用される OpenAI API キーを構成します。",
               "microphoneTitle": "マイクロフォン",
               "microphoneDescription": "音声ディクテーションが使用する入力デバイスを選択します。",
               "micInput": "入力",
               "micDevice": "デバイス",
               "micAirpods": "エアポッド",
               "micDefault": "システムのデフォルト",
-              "dictationLanguageDescription": "話す言語を音声モデルに伝えます。",
               "dictationLanguageKeyword": "言語",
-              "modelUnloadDescription": "ローカル音声モデルをメモリから解放するタイミングを選びます。",
-              "modelUnloadKeyword": "解放",
-              "modelMemoryKeyword": "メモリ",
-              "fillerWordsDescription": "「えーと」「うーん」などのつなぎ言葉を音声入力のテキストから取り除きます。",
-              "fillerWordsKeyword": "フィラー",
-              "vocabularyTitle": "語彙",
-              "vocabularyDescription": "音声入力が自分の書き方で表記する名前やコード用語。個人用またはリポジトリ用。",
-              "vocabularyKeyword": "辞書",
-              "7f5a2416a6": "音声モデル",
-              "9d83747eae": "音声入力の言語",
-              "ffaa3efe7c": "OpenAI 文字起こし",
-              "c7a7eaa0da": "フィラーを削除",
               "d0c230c061": "ディクテーションモード",
-              "silenceStopTitle": "無音で停止",
-              "silenceStopDescription": "話すのをやめた後、音声入力が聞き取りを続ける時間を選びます。",
-              "silenceStopKeyword": "無音",
-              "dictationTitle": "音声入力",
               "shortcutTitle": "ショートカット",
               "shortcutDescription": "音声入力を開始するキー。",
-              "shortcutKeyword": "キーボード",
-              "keepLoadedTitle": "モデルを読み込んだままにする",
-              "gpuKeyword": "グラフィックカード",
-              "cleanupDescription": "テキストが入力される前に、Agent で句読点、数字、口頭での訂正を修正します。",
-              "cleanupKeyword": "訂正語",
-              "cleanupScratchKeyword": "取り消し"
+              "shortcutKeyword": "キーボード"
             }
           }
         },
@@ -13191,7 +12977,6 @@
           "signInAgain": "再度サインインしてください",
           "signIn": "Knotport にサインインする",
           "title": "Knotport アカウント",
-          "description": "作業を即座に共有し、どこにいても Knotport Mobile からデスクトップにアクセスできます。",
           "searchDescription": "Artifacts と Knotport Relay で使用されるアカウントにサインインまたはサインアウトします。",
           "managed": "一部の Knotport 設定はチームによって管理されています。",
           "deviceReportNamedViewers": "{{teams}} のオーナーと管理者は、このデバイスからのレポートを表示できます。",
@@ -13201,10 +12986,6 @@
           "benefitsTitle": "アカウントに含まれています",
           "artifactsTitle": "成果物の共有",
           "artifactsDescription": "HTML ファイルと Markdown ファイルを公開し、Knotport からのすべての共有リンクを管理します。",
-          "relayTitle": "Knotport リレー",
-          "relayDescription": "Knotport Mobile を携帯電話または Wi-Fi 経由でこのデスクトップに接続します。",
-          "skillsTitle": "スキルの共有",
-          "skillsDescription": "1 つのスキルまたはスキルセット全体を非公開リンクで共有し、使用するマシンにインストールします。",
           "keywordAccount": "アカウント",
           "keywordLogin": "ログイン",
           "keywordLogout": "ログアウト",
@@ -13234,35 +13015,11 @@
           "9cb6e73d53": "オープンオートメーション"
         },
         "shareSkills": {
-          "description": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。",
-          "allowAgentPublishing": "Agent と Knotport CLI がスキルリンクを公開できるようにする",
-          "allowAgentPublishingDescription": "コマンドが明示的に指定されたインストール済みスキルを公開できるようにします。スキルフォルダーにはスクリプト、設定、またはシークレットを含めることができるため、これはデフォルトではオフになっています。",
-          "allowAgentPublishingWebDescription": "デスクトップのみ。この設定を変更するには、ホストデバイスで [設定] → [スキルの共有] を開きます。",
-          "selectTitle": "1 つ以上のスキルを選択してください",
-          "selectDescription": "[スキル] を開き、[スキルの共有] を選択して、1 つのリンクにバンドルするスキルを選択します。",
-          "reviewTitle": "レビューして公開する",
-          "reviewDescription": "不変バンドルをアップロードする前に、含まれているファイル、スクリプト、および実行可能ファイルを確認してください。",
-          "copyTitle": "非公開リンクをコピーする",
-          "copyDescription": "リンクを知っている人は誰でも、サインインせずにすべてまたは選択したスキルを検査してインストールできます。",
-          "manageTitle": "リンクを管理または取り消す",
-          "manageDescription": "取り消すと、今後のアクセスがブロックされます。別のマシンにすでにインストールされているスキルはそこに残ります。",
-          "linkTitle": "非公開スキルリンク",
-          "linkDescription": "共有バンドルは Knotport で検索したりリストしたりすることはできません。リンクは認証情報なので、信頼できる人にのみ送信してください。",
-          "signInTitle": "サインインしてスキルを共有する",
           "signInWebDescription": "公開とリンク管理は Knotport デスクトップアプリで利用できます。",
-          "signInDescription": "Knotport アカウントを使用してバンドルを公開し、そのリンクを管理します。受信者にはアカウントは必要ありません。",
-          "signInAgain": "再度サインインしてください",
           "signIn": "Knotport にサインインする",
-          "howToTitle": "スキルを共有する方法",
-          "howToDescription": "1 つのスキル、または 30 個のスキルのコレクションなどのバンドルを 1 つのリンクで公開します。",
-          "openSkillsDescription": "バンドルを公開したり、リンクからインストールしたり、インストールおよび共有されたスキルを管理したりできます。",
-          "searchDescription": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。",
-          "linksReconnect": "共有リンクを管理するには、再度サインインしてください。",
-          "linksUnavailable": "現在、共有リンクは利用できません。",
           "linkCopied": "共有リンクがコピーされました",
           "linkRevoked": "リンクが取り消されました",
           "revokeFailed": "Knotport はこのリンクを取り消すことができませんでした。",
-          "activeLinks": "アクティブな共有リンク",
           "activeLinksDescription": "リンクを知っている人だけが開くことができます。リンクの共有を解除すると、今後の検査とインストールがブロックされます。",
           "noActiveLinks": "アクティブなリンクはありません。スキルバンドルを作成するには、[スキル] からスキルバンドルを公開します。",
           "copyLink": "リンクをコピー",
@@ -13272,12 +13029,6 @@
           "showButtonDescription": "サイドバーにスキルのショートカットを表示します。",
           "keywordSkills": "スキル",
           "keywordShare": "共有",
-          "keywordBundle": "バンドル",
-          "keywordLink": "リンク",
-          "keywordUnlisted": "非上場",
-          "keywordRevoke": "取り消す",
-          "ca754fefa1": "スキルを共有する",
-          "57e360b791": "スキルで管理",
           "c07ba8ab0b": "オープンスキル"
         },
         "bitbucket": {
@@ -15929,15 +15680,11 @@
           "undo": "元に戻す",
           "styleLetters": "文字",
           "styleImage": "画像",
-          "faviconPlaceholder": "ファビコンを取得するウェブサイト",
           "lettersInput": "2 文字まで",
           "lettersPlaceholder": "1〜2 文字",
           "useLetters": "「{{value0}}」を使用",
           "openSettings": "設定を開く",
-          "noIconFound": "アイコンが見つかりません",
           "githubAvatar": "GitHub アバター",
-          "websiteIcon": "Web サイトのアイコン",
-          "fetchIcon": "取得",
           "uploadTooLarge": "256 KB を超えています",
           "options": "オプション"
         }
@@ -17898,22 +17645,8 @@
         "report": {
           "CrashReportDialog": {
             "835037edc9": "Knotport",
-            "8e24fe4f75": "クラッシュレポートが送信されました。",
             "8b8473c544": "クラッシュレポートがコピーされました。",
-            "765591798d": "クラッシュレポートを確認しています…",
-            "ead6fc0510": "自動のクラッシュレポートは取得されませんでした。詳細を送信し、利用できる場合は最近の診断ログを添付できます。"
-          },
-          "submit": {
-            "notice": {
-              "unknownError": "クラッシュレポートの要求が、理由を返す前に失敗しました。",
-              "ticketUploaded": "診断チケット {{value0}} はアップロードされましたが、関連付けられていません。",
-              "uncheckDiagnostics": "[最近の診断ログを添付] のチェックを外してもう一度試すか、詳細をコピーしてください。",
-              "checkConnection": "接続を確認してもう一度試すか、詳細をコピーしてください。",
-              "notSent": "クラッシュレポートは送信されませんでした",
-              "copyDetails": "詳細をコピー",
-              "sentWithoutDiagnostics": "診断ログなしでクラッシュレポートを送信しました",
-              "diagnosticsReason": "診断ログは添付されませんでした: {{value0}}"
-            }
+            "765591798d": "クラッシュレポートを確認しています…"
           },
           "copy": {
             "copyFailed": "クラッシュレポートの詳細をコピーできませんでした。"
@@ -17922,8 +17655,6 @@
             "reportTitle": "クラッシュを報告",
             "uiErrorTitle": "Knotport で回復可能な UI エラーが発生しました",
             "closedTitle": "Knotport が予期せず終了しました",
-            "reportDescription": "プライバシーに配慮したクラッシュレポートを送信します。利用可能な場合は、機密情報を除去した最近の診断ログが含まれます。",
-            "uiErrorDescription": "プライバシーに配慮した診断レポートを送信して、失敗した UI の把握にご協力ください。",
             "reportNotesPlaceholder": "任意: 何が起きましたか？",
             "uiErrorNotesPlaceholder": "任意: この UI エラーの前に何をしていましたか？",
             "renderErrorIn": "{{surface}} で React レンダリングエラー",
@@ -18432,8 +18163,6 @@
           "noGrace": "猶予なし",
           "graceMinutes_other": "{{count}} 分",
           "graceHours_other": "{{count}} 時間",
-          "usageUnavailable": "利用不可",
-          "noRuns": "実行なし",
           "projectDefault": "プロジェクトのデフォルト",
           "reuseLiveSession": "実行中のセッションを再利用",
           "freshEachRun": "実行ごとに新規作成",
@@ -18827,7 +18556,6 @@
           "uncheckedHost": "{{host}} を確認できませんでした",
           "uncheckedHostCount_other": "{{count}} 台のホストを確認できませんでした",
           "retryUncheckedHosts": "再試行",
-          "uncheckedHostActions": "ホストの操作",
           "removeNamedUncheckedHost": "{{host}} を削除…",
           "removeUncheckedHost": "ホストを削除…"
         },
@@ -18945,8 +18673,6 @@
           "output": "出力",
           "runNumber": "実行 #{{number}}",
           "runFailed": "実行に失敗しました。",
-          "scheduledAt": "{{time}} に予定",
-          "startedAt": "{{time}} に開始",
           "noFailureReason": "この実行は開始されず、理由も記録されていません。"
         },
         "runTable": {
@@ -19250,22 +18976,6 @@
       "ShortcutKeyCombo": {
         "07eb4985a1": "{{value0}} を 2 回押す"
       },
-      "star": {
-        "nag": {
-          "StarNagToastHost": {
-            "starredThanks": "スターを付けました。ありがとうございます！",
-            "githubOpened": "GitHub を開きました",
-            "opening": "開いています…",
-            "starring": "スターを付けています…",
-            "openGithub": "GitHub を開く",
-            "starOnGithub": "GitHub でスターを付ける",
-            "onboardingCompleted": "初期設定が完了しました！",
-            "body": "ここまでの Knotport を気に入っていただけたら、GitHub でスターを付けると他の開発者が見つけやすくなります。",
-            "dismiss": "閉じる",
-            "later": "後で"
-          }
-        }
-      },
       "nativeChat": {
         "contextMenu": {
           "copy": "コピー"
@@ -19407,8 +19117,7 @@
           "openAccountSettings": "アカウント設定を開く",
           "deleteManyDescription_other": "{{count}} 件のアーティファクトは、公開リンクで利用できなくなります。",
           "deleteNamedFailed": "「{{name}}」を削除できませんでした。",
-          "deleteBatchStopped_other": "「{{name}}」を削除できませんでした。残りの {{count}} 件は削除されていません。",
-          "deleted_other": "{{count}} 件のアーティファクトを削除しました"
+          "deleteBatchStopped_other": "「{{name}}」を削除できませんでした。残りの {{count}} 件は削除されていません。"
         },
         "ArtifactPublishButton": {
           "a4a49da6af": "成果物として共有",
@@ -19657,10 +19366,6 @@
         "1f6b2c9d4e": "何が戻ってくるか",
         "8d2e4f7a1b": "成果物の共有",
         "2c9a5b6e8d": "HTML ファイルと Markdown ファイルを公開し、Knotport からのすべての共有リンクを管理します。",
-        "6e3f1a9c5b": "Knotport リレー",
-        "4b7d2e8f1a": "Knotport Mobile を携帯電話または Wi-Fi 経由でこのデスクトップに接続します。",
-        "9a4c6b2d7e": "スキルの共有",
-        "3d8e5f1b9c": "非公開リンクでスキルを共有し、使用するマシンにインストールします。",
         "c5b3e8a17d": "Knotport にサインインする"
       },
       "web": {
@@ -22604,38 +22309,6 @@
         "usageLimitContinueUpdateFailed": "{{host}} の設定を更新できませんでした。"
       },
       "voice": {
-        "dictationLanguage": {
-          "unsupported": "{{model}} は{{language}}に対応していないため、言語を自動で判定します。",
-          "auto": "自動検出",
-          "rated": "話す言語。品質はこの言語で評価されます。",
-          "alwaysUses": "話す言語。{{model}} は常に{{language}}を使います。",
-          "detectsItself": "話す言語。{{model}} は自動で判別します。"
-        },
-        "modelUnload": {
-          "cloud": "クラウドモデルはプロバイダーのサーバーで動くため、ここには何も読み込まれません。"
-        },
-        "fillerWords": {
-          "0134406785": "フィラーを削除",
-          "short": "「えーと」「うーん」を取り除きます。"
-        },
-        "openAiCompatible": {
-          "updateFailed": "プロバイダーを更新できませんでした",
-          "title": "OpenAI 互換プロバイダー",
-          "description": "音声は、OpenAI 互換モデルが選択されている間だけこのサービスに送信されます。Groq、Mistral、OpenAI、ローカルサーバーで動作します。",
-          "baseUrl": "ベース URL",
-          "baseUrlPlaceholder": "https://api.groq.com/openai/v1",
-          "model": "モデル",
-          "modelPlaceholder": "whisper-large-v3-turbo",
-          "apiKey": "APIキー",
-          "keySaved": "保存済みのキーを保持",
-          "keyOptional": "ローカルサーバーでは任意",
-          "save": "保存",
-          "rowConfigured": "OpenAI 互換モデルのベース URL とモデルを保存済みです。",
-          "rowMissing": "OpenAI 互換モデルを選択する前に、ベース URL とモデルを追加してください。",
-          "edit": "編集",
-          "removeLabel": "OpenAI 互換プロバイダーを削除",
-          "setUp": "セットアップ"
-        },
         "input": {
           "title": "入力",
           "shortcut": "ショートカット",
@@ -22646,66 +22319,8 @@
         "language": {
           "title": "言語"
         },
-        "advanced": {
-          "title": "詳細設定"
-        },
         "setup": {
           "savedMicrophone": "選択したマイク"
-        },
-        "quality": {
-          "unsupported": "お使いの言語に非対応",
-          "unmeasured": "未測定",
-          "poor": "低い",
-          "fair": "まずまず",
-          "good": "良い",
-          "veryGood": "とても良い",
-          "excellent": "非常に優秀"
-        },
-        "models": {
-          "retired": "提供終了。削除すると空き容量が増えます。",
-          "sendsToOpenAi": "音声を OpenAI に送信します。",
-          "delete": "削除",
-          "inUse": "使用中",
-          "use": "使用",
-          "setUpCloud": "設定",
-          "download": "ダウンロード",
-          "cloud": "クラウド",
-          "where": "モデルの実行場所",
-          "local": "このコンピューター",
-          "sendsToCompatible": "音声を設定したサービスに送信します。",
-          "downloadingProgress": "ダウンロード中、{{done}} / {{total}} MB（{{percent}}%）",
-          "needsUpdate": "高速エンジン用に一度だけダウンロードが必要です。",
-          "recommended": "おすすめ",
-          "columnModel": "モデル",
-          "columnQuality": "品質",
-          "columnSize": "サイズ",
-          "about": {
-            "parakeetV3": "高速。ヨーロッパの {{languages}} 言語。",
-            "parakeetV2": "高速。英語専用で、英語では最も正確です。",
-            "parakeetUnifiedEn": "英語のみ。話すそばから文字が表示されます。",
-            "whisperTiny": "最小のダウンロード。音声入力のお試しに。",
-            "whisperTurbo": "最多の約 100 言語。GPU がないと低速です。",
-            "senseVoice": "高速。中国語、日本語、韓国語向け。",
-            "nemotron": "アラビア語、ヒンディー語、日本語を含む {{languages}} 言語。"
-          }
-        },
-        "vocabulary": {
-          "title": "語彙",
-          "description": "名前やコード用語を自分の書き方で入力します。モデルが繰り返し聞き間違える場合は、聞き取られる言い方も追加してください。",
-          "repoScope": "{{repo}} で音声入力するときだけ使います。",
-          "personalScope": "すべてのリポジトリで使います。",
-          "scope": "用語の対象",
-          "personal": "個人 · {{total}}",
-          "repo": "{{repo}} · {{total}}",
-          "heardAsChip": "← {{heardAs}}",
-          "remove": "{{term}} を削除",
-          "term": "単語またはフレーズ",
-          "heardAs": "聞き取られ方（任意）",
-          "heardAsLabel": "聞き取られ方",
-          "add": "追加",
-          "repoNameHint": "リポジトリ名をヒントとして使う",
-          "repoNameHintDescription": "リポジトリ名を認識しやすくします。",
-          "repoSaveFailed": "リポジトリの用語を保存できませんでした。このリポジトリのホストで Knotport の更新が必要かもしれません。"
         },
         "micTest": {
           "test": "テスト",
@@ -22721,83 +22336,14 @@
           "listening": "{{model}} も聞き取っています…",
           "heardLabel": "{{model}} の認識結果",
           "heardNothing": "言葉は認識されませんでした。もう少し大きな声で話してください。",
-          "heardFailed": "{{model}} は録音を文字起こしできませんでした。",
-          "cleaningUp": "クリーンアップ中…",
-          "tryCleanup": "クリーンアップを試す",
-          "cleanupFailed": "クリーンアップに失敗しました: {{reason}}",
-          "cleanupTimedOut": "クリーンアップに時間がかかりすぎました。",
-          "cleanupOff": "AI クリーンアップはオフです。",
-          "afterCleanup": "クリーンアップ後 · {{agent}}、{{model}} · {{seconds}} 秒"
-        },
-        "silenceStop": {
-          "off": "オフ",
-          "label": "無音で停止",
-          "short": "話し終えると音声入力を終了します。"
+          "heardFailed": "{{model}} は録音を文字起こしできませんでした。"
         },
         "pageDescription": "どのペインでも、入力の代わりに話せます。",
-        "dictation": {
-          "label": "音声入力",
-          "ready": "どのペインでも {{shortcut}} を押します。",
-          "off": "オンにすると、どのペインでも {{shortcut}} で音声入力できます。",
-          "noModel": "下の音声モデルをダウンロードして始めましょう。このコンピューター上で動くので、音声は外に出ません。",
-          "downloading": "{{model}} のダウンロードが終わると使えます。",
-          "needsUpdate": "音声入力を続けるには、下で {{model}} を更新してください。"
-        },
         "mode": {
           "label": "モード",
           "auto": "{{shortcut}} をタップして開始・停止、または話す間押し続けます。",
           "hold": "{{shortcut}} を押している間だけ話します。",
           "toggle": "{{shortcut}} を押して開始、もう一度押して停止します。"
-        },
-        "words": {
-          "title": "単語"
-        },
-        "gpu": {
-          "description": "音声入力でコンピューターがフリーズする場合はオフにしてください。"
-        },
-        "cleanup": {
-          "consent": {
-            "goesToKnown": "{{company}}（このコンピュータの {{agent}} 経由）。{{plan}} プランの使用量に含まれます。",
-            "goesToAgent": "このコンピュータの {{agent}} がプロンプトを送信するよう設定されている送信先。",
-            "sentLabel": "送信されるもの",
-            "sent": "音声入力したテキスト、登録した語彙、指示。",
-            "notSentLabel": "送信されないもの",
-            "notSent": "音声、ファイル、画面に表示されている内容。",
-            "goesToLabel": "送信先",
-            "waitLabel": "待ち時間",
-            "wait": "テキストは数秒遅れて入力されます。",
-            "title": "AI クリーンアップをオンにしますか?",
-            "description": "音声入力のたびに、Knotport はテキストを {{agent}} に送信し、入力される前に整えます。",
-            "cancel": "キャンセル",
-            "confirm": "オンにする"
-          },
-          "instructions": {
-            "label": "指示",
-            "custom": "独自の指示を使用します。",
-            "builtIn": "組み込み: 句読点、数字、言い直しを修正します。言い回しはそのまま残します。",
-            "edit": "編集",
-            "emptyHint": "組み込みの指示を使う場合は空欄のままにしてください。",
-            "reset": "リセット",
-            "cancel": "キャンセル",
-            "save": "保存"
-          },
-          "saveFailed": "AI クリーンアップを保存できませんでした。",
-          "noAgent": "AI クリーンアップを実行できる Agent がありません。以下から選択してください。",
-          "title": "クリーンアップ",
-          "label": "AI クリーンアップ",
-          "description": "テキストが入力される前に、句読点、数字、口頭での言い直しを修正します。{{agent}} に送信するのはテキストのみで、音声は送信しません。",
-          "anAgent": "AI Agent",
-          "agent": "Agent とモデル",
-          "agentDescription": "このコンピュータ上で実行されます。小さく高速なモデルを使うと待ち時間が短くなります。",
-          "correctionWord": "訂正ワード",
-          "correctionWordDescription": "直前に言ったことを取り消すときに言います: 「4 時に、{{word}}、5 時に」。",
-          "correctionWordOff": "なし"
-        },
-        "keepLoaded": {
-          "label": "モデルを読み込んだままにする",
-          "description": "読み込まれている間は、音声入力がすぐに始まります。",
-          "always": "常に",
-          "never": "しない"
         },
         "localOnlyNotice": "どのペインでも、入力する代わりに話せます。これらの設定はこのコンピュータにのみ適用され、{{host}} は独自の設定を保持します。"
       },
@@ -23361,7 +22907,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "修正に役立つ、プライバシーに配慮したレポートを送信してください。",
           "closedNotesQuestion": "何をしていましたか?（任意）"
         }
       }
@@ -25196,11 +24741,6 @@
         "heldFreshOther": "{{count}} 件のセッションは再開できる会話がないため継続しました。",
         "restartNowOne": "今すぐ再起動",
         "restartNowOther": "{{count}} 件を再起動"
-      },
-      "oauthUsage": {
-        "title": "Claude の使用量の定期取得",
-        "description": "Claude Code のログイン情報を使って、使用量、クレジット、非アクティブなアカウントを確認します。オフにすると、実行中のターミナルセッションからの使用量データのみを表示します。",
-        "about": "Claude の使用量の定期取得について"
       },
       "organizationSuffix": "組織 ···{{suffix}}",
       "personalOrganization": "個人"
@@ -27503,13 +27043,11 @@
       "requestFrom": "{{name}} から: {{subject}}"
     },
     "workspaces": {
-      "moreAgents_other": "ほか {{count}} 個の Agent",
       "hideBotWorkspaces": "ボットのワークスペースを非表示",
       "hideBotWorkspacesAria": "ボットが作成または引き継いだワークスペースを、プロジェクト内ではなくボットの下にのみ表示します",
       "madeBy": "作成: {{name}}",
       "botHeader": "ボット",
       "moveToProject": "プロジェクトに移動",
-      "moreAgents": "ほか {{count}} 個の Agent",
       "showMore": "さらに {{count}} 個を表示",
       "showFewer": "表示数を減らす",
       "heading": "ワークスペース · {{total}}"
@@ -28742,7 +28280,6 @@
       "expand": "ボットを展開",
       "collapse": "ボットを折りたたむ",
       "summary": "{{action}}、ボット {{total}} 件、対応が必要 {{attention}} 件、未読 {{unread}} 件、作業中 {{working}} 件",
-      "expandAll": "すべてのボットを展開",
       "collapseAll": "すべてのボットを折りたたむ",
       "connectOpenAiDot": "OpenAI Dot を接続…"
     },
@@ -30104,9 +29641,6 @@
       "importSetupFile": "ファイルをインポート",
       "hostChoice": {
         "description": "{{bot}} が Gmail、カレンダー、ドライブにサインインする方法を選択してください。",
-        "knotport": "Knotport ホスト",
-        "soon": "近日公開",
-        "knotportNote": "Google でサインイン。",
         "self": "セルフホスト",
         "selfNote": "自分の Google アプリ。",
         "continue": "続行"
@@ -30294,7 +29828,7 @@
     "openaiDots": {
       "settingsTitle": "OpenAI Dot",
       "sectionTitle": "OpenAI Dot 接続",
-      "agentIdLabel": "エージェントまたはワークフロー ID",
+      "agentIdLabel": "Agentまたはワークフロー ID",
       "agentIdPlaceholder": "任意（例: pmpt_… または wf_…）",
       "modelLabel": "直接モデルフォールバック",
       "targetHelp": "保存済みの OpenAI Agent / ワークフロー ID、直接モデルフォールバック、または両方を指定します。",
@@ -30344,8 +29878,6 @@
     }
   },
   "speechModelUpdate": {
-    "update": "更新",
-    "cancel": "キャンセル",
     "pill": {
       "updateNotice": "より高速な音声入力をインストールできます",
       "retiredNotice": "音声入力はより高速な音声モデルに移行しました",
@@ -30389,23 +29921,12 @@
   },
   "crashReport": {
     "freeze": {
-      "includeRedacted": "保存済みのフリーズレポートと最近のログを含める（秘匿化済み）",
-      "uncheckAttachments": "Uncheck \"Include the saved freeze report and recent logs (redacted)\" and try again, or copy the details.",
-      "attachmentsOmitted": "保存済みのフリーズレポートと診断ログは添付されませんでした: {{value0}}",
-      "description": "何が起きたのかを把握するため、保存済みのフリーズレポートを送信してください。",
-      "notSent": "フリーズレポートを送信できませんでした",
       "notes": "任意: Knotport がフリーズする前に何をしていましたか？",
-      "sent": "フリーズレポートを送信しました。",
-      "sentWithoutAttachments": "保存済みのフリーズレポートと診断ログなしで詳細を送信しました",
       "summary": "Knotport が応答しなくなりました",
       "title": "フリーズを報告"
     },
-    "includeRecentLogsRedacted": "最近のログを含める（秘匿化済み）",
     "details": "詳細",
     "copyDetails": "詳細をコピー",
-    "dontSend": "送信しない",
-    "sending": "送信中…",
-    "sendReport": "レポートを送信",
     "close": "閉じる",
     "localDescription": "このレポートはお使いのコンピューターから送信されません。共有するには保存またはコピーしてください。",
     "noAutomaticReport": "自動クラッシュレポートは取得されませんでした。メモの保存やコピーは引き続きできます。",
@@ -30489,9 +30010,7 @@
     "suggestionTitle": "<lang>{{language}}</lang> の Knotport",
     "systemResolved": "{{system}}（{{language}}）",
     "suggestionInstall": "インストール",
-    "suggestionUse": "使用",
-    "browseOnline": "参照",
-    "browseOnlineLabel": "knotport.invalid でコミュニティ翻訳を参照（ブラウザで開きます）"
+    "suggestionUse": "使用"
   },
   "agentCliUpdate": {
     "updating": "更新中…",
@@ -30587,13 +30106,11 @@
     "activity": "アクティビティ",
     "activityNew": "新しいアクティビティ",
     "customize": "カスタマイズ",
-    "customizeCard": "カードをカスタマイズ",
     "more": "その他",
     "navigationLabel": "アプリのナビゲーション",
     "pageRegion": "ページ",
     "signIn": "サインイン",
-    "toolsLabel": "アプリのツール",
-    "workspaces": "ワークスペース"
+    "toolsLabel": "アプリのツール"
   },
   "chats": {
     "delete": {
@@ -30731,8 +30248,6 @@
     "privateMode": {
       "attachFile": "プライベートファイルを送信",
       "attachFileTooltip": "プライベートファイルを送信（リレーは最大 100 MiB、それ以上は直接 P2P が必要）",
-      "banner": "プライベートモード · サーバー保存なし · デバイス紐付けエンドツーエンド暗号化",
-      "boundDeviceTooltip": "紐付けデバイス: {{device}}",
       "composerBlocked": "プライベートメッセージを送信する前に、変更された安全キーを確認してください。",
       "composerPlaceholder": "{{name}} にプライベートメッセージを送信",
       "delivery": {
@@ -30778,7 +30293,6 @@
         "unverified": "未検証",
         "verified": "検証済み"
       },
-      "verifiedShort": "検証済み",
       "verifySafetyKey": "安全キーを検証",
       "verifySafetyKeyTooltip": "このデバイスの安全番号を照合",
       "zeroServerHint": "ローカル履歴のみ · クラウドには同期されません",
@@ -30880,13 +30394,6 @@
       "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
-    "kind": {
-      "botCapability": "Bot capability",
-      "database": "Store database",
-      "documentCollection": "Dataset",
-      "service": "Tool service",
-      "website": "Website"
-    },
     "list": {
       "autoAcceptUnder": "Auto-accept under {{amount}}",
       "editResource": "Edit resource",
@@ -30905,7 +30412,6 @@
       "groupSlugInvalid": "Group slug is not valid for UCP addressing.",
       "handleInvalid": "Account handle is not valid for UCP addressing.",
       "invalidSlug": "Enter a valid lowercase slug (3–63 characters).",
-      "kindLabel": "Resource kind",
       "localPathLabel": "ローカルパス（任意）",
       "localPathPrivacy": "Local file paths and database connections stay on this computer and are never uploaded.",
       "publishedToast": "「{{title}}」を Knotport Network に公開しました",
@@ -30930,9 +30436,7 @@
       "slugInvalid": "Slug must be 3–63 lowercase letters, digits, or hyphens and cannot use a reserved name.",
       "slugLabel": "Resource slug",
       "slugRequired": "Enter a resource slug (3–63 lowercase letters, digits, or hyphens).",
-      "submit": "Publish resource",
       "submitNetwork": "Knotport Network に公開",
-      "summaryLabel": "Summary",
       "summaryPlaceholder": "Briefly describe what buyers or other Bots can browse or order.",
       "title": "Publish to Knotport Network",
       "titleLabel": "Display title",
@@ -31103,7 +30607,6 @@
       "unpublishFailed": "リソースの公開を取り消せませんでした",
       "linkRemoved": "リンクを削除しました",
       "filterAll": "すべて",
-      "filterNetwork": "Knotport Network",
       "filterWeb": "Web",
       "emptyTitle": "アーティファクトはまだありません",
       "emptyDescription": "サイト、ストア、ツール、データセットを Knotport Network に公開するか、OpenAI や Claude の共有リンクを保存します。",

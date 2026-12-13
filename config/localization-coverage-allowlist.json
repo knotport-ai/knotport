@@ -1,0 +1,582 @@
+[
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/platform/terminal-advanced-platform-search.ts",
+    "kind": "object-property:keywords",
+    "text": "ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/configuration/terminal-config-import-search.ts",
+    "kind": "object-property:keywords",
+    "text": "ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/platform/terminal-advanced-platform-search.ts",
+    "kind": "object-property:keywords",
+    "text": "Ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/configuration/terminal-config-import-search.ts",
+    "kind": "object-property:keywords",
+    "text": "Ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/configuration/terminal-config-import-search.ts",
+    "kind": "object-property:keywords",
+    "text": "Kitty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/configuration/terminal-config-import-search.ts",
+    "kind": "object-property:keywords",
+    "text": "kitty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/configuration/terminal-config-import-search.ts",
+    "kind": "object-property:keywords",
+    "text": "kitty.conf",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/appearance/terminal-pane-appearance-search.ts",
+    "kind": "object-property:keywords",
+    "text": "ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/terminal/appearance/terminal-pane-appearance-search.ts",
+    "kind": "object-property:keywords",
+    "text": "Ghostty",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/onboarding/OnboardingLanguageSwitcher.tsx",
+    "kind": "jsx-text",
+    "text": "Language",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/component-fixtures/component-fixture-explorer.tsx",
+    "kind": "jsx-text",
+    "text": "Component fixtures",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/component-fixtures/component-fixture-explorer.tsx",
+    "kind": "jsx-text",
+    "text": "fixtures · files named *.fixture.tsx under src/renderer/src",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/component-fixtures/fixture-bot-picture.tsx",
+    "kind": "object-property:error",
+    "text": "unavailable",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/component-fixtures/fixture-bot-picture.tsx",
+    "kind": "object-property:error",
+    "text": "usage-limit",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/component-fixtures/fixture-bot-picture.tsx",
+    "kind": "object-property:error",
+    "text": "timed-out",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/appearance/chat/ChatFontFamilySetting.tsx",
+    "kind": "jsx-text",
+    "text": "fontFamily",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "Slack",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "Discord",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "Google",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "Linear",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
+    "kind": "object-property:label",
+    "text": "GitHub",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/bots/BotMemoryList.tsx",
+    "kind": "jsx-text",
+    "text": "MEMORY.md",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Claude",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Canonical agent brand in the approved Claude CLI still; preserve the exact brand."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "Claude Code",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Canonical CLI product name in the approved terminal still; preserve the exact brand."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "· ~/projects/acme-web",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Literal sample workspace path and CLI separator in the terminal still; paths are not translated."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "&gt;",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Literal Claude CLI prompt marker in the terminal still; preserve command-line syntax."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "Read",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Actual Claude CLI tool label in the terminal still; preserve the external interface text."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "(src/",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Literal tool-argument path prefix in the terminal still; preserve path and CLI syntax."
+  },
+  {
+    "filePath": "src/renderer/src/components/agent/launch-settings/AgentDefaultSurfacePreviews.tsx",
+    "kind": "jsx-text",
+    "text": "⎿ Read 84 lines",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Actual Claude CLI tool-result line in the terminal still; preserve the illustrative output and line count."
+  },
+  {
+    "filePath": "src/renderer/src/components/emulator-pane/streaming/use-emulator-video-stream.ts",
+    "kind": "object-property:error",
+    "text": "This build does not support WebCodecs H.264 decoding.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-header-items.tsx",
+    "kind": "jsx-attribute:label",
+    "text": "sidebar",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/sidebar/workspace-card/template/card-primitives.tsx",
+    "kind": "object-property:title",
+    "text": "text-[13px] leading-5",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/languages/LanguagePickerView.tsx",
+    "kind": "jsx-text",
+    "text": "Switch back to",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/languages/LanguagePackDiscoverySummary.tsx",
+    "kind": "jsx-expression",
+    "text": "Community translation by",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/languages/LanguagePackDiscoverySummary.tsx",
+    "kind": "jsx-expression",
+    "text": "Community translation.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/languages/LanguagePackDiscoverySummary.tsx",
+    "kind": "jsx-text",
+    "text": "Switch back to",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "watches",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "does",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "reports",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "willPropose",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "takesOver",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-create-offer-view.ts",
+    "kind": "object-property:label",
+    "text": "template",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-mcp-apps.ts",
+    "kind": "object-property:label",
+    "text": "Datadog site",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-mcp-apps.ts",
+    "kind": "object-property:label",
+    "text": "GitLab address (optional)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-mcp-apps.ts",
+    "kind": "object-property:label",
+    "text": "Intercom region",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-mcp-apps.ts",
+    "kind": "object-property:placeholder",
+    "text": "gitlab.example.com",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:label",
+    "text": "Manual",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:description",
+    "text": "Drag bots to arrange them. New bots go on top.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:label",
+    "text": "Agent Activity",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:description",
+    "text": "Bots that need you, then most recent activity.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:label",
+    "text": "Recent",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-sidebar-view.ts",
+    "kind": "object-property:label",
+    "text": "Name",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/webhook-card-view.ts",
+    "kind": "object-property:title",
+    "text": "Webhook",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-connector-offer.ts",
+    "reason": "Agent-facing: the RPC result the bot reads after offering a card."
+  },
+  {
+    "filePath": "src/shared/bots/bot-connectors-view.ts",
+    "reason": "CLI and agent text for knotport bot connectors."
+  },
+  {
+    "filePath": "src/shared/bots/bot-work-list.ts",
+    "reason": "CLI and agent text."
+  },
+  {
+    "filePath": "src/shared/bots/bot-item-ask.ts",
+    "reason": "Agent mail for item asks."
+  },
+  {
+    "filePath": "src/shared/bots/bot-item-ask-advice.ts",
+    "reason": "Agent mail for item asks."
+  },
+  {
+    "filePath": "src/renderer/src/components/artifacts/ArtifactsMyTab.tsx",
+    "kind": "object-property:label",
+    "text": "OpenAI",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/artifacts/ArtifactsMyTab.tsx",
+    "kind": "object-property:label",
+    "text": "Claude",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/artifacts/ArtifactsMyTab.tsx",
+    "kind": "object-property:label",
+    "text": "GitHub",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/bots/OpenAiDotsFields.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "https://api.openai.com/v1",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/native-chat/pane/actions/ConversationMessageContextMenuItems.tsx",
+    "kind": "jsx-expression",
+    "text": "⌘C",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/native-chat/pane/actions/ConversationMessageContextMenuItems.tsx",
+    "kind": "jsx-expression",
+    "text": "Ctrl+C",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/people/nearby/use-nearby.ts",
+    "kind": "object-property:error",
+    "text": "unavailable",
+    "dynamic": false,
+    "count": 3
+  },
+  {
+    "filePath": "src/renderer/src/components/people/private-mode/PrivateFileAttachmentCard.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "SHA-256:",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/people/private-mode/PrivateFileAttachmentCard.tsx",
+    "kind": "jsx-text",
+    "text": "SHA-256",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/shared-spaces/shared-spaces-fixture-data.ts",
+    "kind": "object-property:title",
+    "text": "Release review",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/shared-spaces/shared-spaces-fixture-data.ts",
+    "kind": "object-property:description",
+    "text": "Desktop preview release checks",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/shared-spaces/shared-spaces-fixture-data.ts",
+    "kind": "object-property:title",
+    "text": "Launch planning",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/shared-spaces/shared-spaces-fixture-data.ts",
+    "kind": "object-property:title",
+    "text": "Sample pricing notes",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/shared-spaces/shared-spaces-fixture-data.ts",
+    "kind": "object-property:title",
+    "text": "Q1 roadmap",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/task-page/board/task-board-fixture-knotport.ts",
+    "kind": "object-property:title",
+    "text": "Survey how other apps name their sync services",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/ucp/CustomDomainSetupCard.tsx",
+    "kind": "jsx-text",
+    "text": "CNAME",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/ucp/CustomDomainSetupCard.tsx",
+    "kind": "jsx-text",
+    "text": "TXT",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/ucp/PublishResourceIdentitySection.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "ceramic-studio-store",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/ucp/PublishResourceIdentitySection.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "studio-handbook",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/ui/status-badge.tsx",
+    "kind": "object-property:error",
+    "text": "bg-status-dot-error",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/voice/VoiceMessageBubble.tsx",
+    "kind": "jsx-text",
+    "text": "Aa",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/voice/VoiceRecordingRail.tsx",
+    "kind": "jsx-text",
+    "text": "Aa",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/web/preload-api/desktop-host/desktop-native-requests.ts",
+    "kind": "object-property:error",
+    "text": "desktop_native_command_refused:",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/web/preload-api/local-desktop/tauri-local-desktop.ts",
+    "kind": "object-property:error",
+    "text": "tauri_unavailable",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-record-schemas.ts",
+    "kind": "object-property:message",
+    "text": "API base URL must use http or https",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/shared/bots/bot-record-schemas.ts",
+    "kind": "object-property:message",
+    "text": "OpenAI Dot configuration requires either remoteAgentId or model",
+    "dynamic": false,
+    "count": 1
+  }
+]

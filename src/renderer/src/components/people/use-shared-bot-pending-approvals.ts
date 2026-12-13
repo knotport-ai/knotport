@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 // Renderer subscription store for owner-local shared Bot approval prompts.
 // Shares a single IPC listener across active DM, Group, Private Mode, and Right-Sidebar Home views.
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
@@ -73,7 +74,10 @@ export async function respondToSharedBotApproval(
 ): Promise<SharedBotApprovalRespondResult> {
   const api = window.api?.sharedBotApprovals
   if (!api) {
-    return { ok: false, error: 'Approval bridge unavailable.' }
+    return {
+      ok: false,
+      error: translate('people.chat.approvalUnavailable', 'Approval bridge unavailable.')
+    }
   }
   try {
     const result = await api.respond(input)

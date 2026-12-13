@@ -1,14 +1,15 @@
+import { translate } from '@/i18n/i18n'
 // Pure recorder helpers for mime negotiation, microphone error copy, level metering, and attachment creation.
 import {
   MAX_CHAT_VOICE_DATA_URL_BYTES,
   type ChatVoiceAttachment
 } from '../../../../shared/conversations/chat-attachments'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import { blobToDataUrl } from './voice-audio-utils'
+import { blobToDataUrl } from './voice-transcription'
 import {
   extractVoiceWaveformFromAudioBlob,
   isVoiceWaveformFlatOrSparse
-} from './voice-waveform-utils'
+} from './voice-waveform-extraction'
 
 export const VOICE_SAMPLE_INTERVAL_MS = 80
 export const VOICE_LIVE_WAVEFORM_BARS = 32
@@ -20,6 +21,20 @@ export function pickVoiceRecorderMimeType(): string | undefined {
   }
   const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
   return candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate))
+}
+
+export function recordingUnavailableMessage(): string {
+  return translate(
+    'voice.noRecording',
+    'Microphone recording is not available in this environment.'
+  )
+}
+
+export function shortRecordingMessage(): string {
+  return translate(
+    'voice.tooShort',
+    'Recording is too short. Hold or speak for at least half a second.'
+  )
 }
 
 export function formatVoiceMicrophoneError(error: unknown): string {
@@ -152,7 +167,10 @@ export async function buildVoiceAttachmentFromBlob(params: {
     if (dataUrl.length > MAX_CHAT_VOICE_DATA_URL_BYTES) {
       return {
         ok: false,
-        error: 'Voice message exceeded the maximum size limit. Try a shorter recording.'
+        error: translate(
+          'voice.tooLarge',
+          'Voice message exceeded the maximum size limit. Try a shorter recording.'
+        )
       }
     }
     const mimeType = params.blob.type?.startsWith('audio/') ? params.blob.type : 'audio/webm'
@@ -179,6 +197,9 @@ export async function buildVoiceAttachmentFromBlob(params: {
       }
     }
   } catch {
-    return { ok: false, error: 'Could not prepare the voice recording.' }
+    return {
+      ok: false,
+      error: translate('voice.prepareFailed', 'Could not prepare the voice recording.')
+    }
   }
 }

@@ -9,7 +9,6 @@ const NODE_RUNTIME_INCLUDE = [
   // The relay's backpressure rides on Node's fetch; Bun's fetch reads a body ahead of its reader.
   'src/main/bots/tool-relay/bot-tool-relay.test.ts',
   // Electron main's undici Request ties its signal to the caller's by WeakRef; Bun's reuses it.
-  'src/main/bots/tool-relay/bot-tool-relay-upstream.test.ts',
   // The stand-in Relay cell pauses its sockets' TCP reads as the real cell does, which needs Node's net.
   'src/main/runtime/rpc/server/runtime-one-link-relay-fault.test.ts',
   'src/main/runtime/rpc/server/runtime-one-link-stream-lifecycle.test.ts',
@@ -19,9 +18,7 @@ const NODE_RUNTIME_INCLUDE = [
   // A failed write must surface as Node's async stream 'error', as on Electron main's stdio.
   'src/renderer/src/components/terminal-pane/pty-transport/input/pty-input-write-queue.test.ts',
   // Stubs Node's tcp_wrap binding to fail a dial at once; Bun has no process.binding('tcp_wrap').
-  'src/main/host/pinned-address-fetch.test.ts',
   // Node ws honors options.agent (matching Electron main and knotportd); Bun's built-in ws ignores agent.
-  'src/shared/network/websocket/env-proxy-websocket-agent.test.ts',
   // Electron main's spawn finds a bare name in the cwd through an empty PATH entry; Bun's skips it.
   'src/main/agent-launch/preflight/agent-cli-version-probe.test.ts',
   // Exercises the packaged Node transport and a blocked Node fs stream close.
@@ -44,7 +41,6 @@ const NODE_RUNTIME_INCLUDE = [
   'src/**/*memory*.test.ts',
   'src/**/*allocation*.test.ts',
   'src/**/*expiry*.test.ts',
-  'src/main/git/worktrees/removal/worktree-removal-real-git.test.ts',
   'src/main/foreign-sqlite-readers/**/*.test.ts',
   'src/main/browser/*cookie*.test.ts',
   'src/main/browser/cookies/*cookie*.test.ts',

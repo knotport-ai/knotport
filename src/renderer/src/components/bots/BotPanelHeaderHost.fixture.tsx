@@ -48,7 +48,7 @@ const noPicture: Parameters<typeof BotPanelHeader>[0]['picture'] = {
   uploaded: false,
   upload: async () => false,
   useFace: () => {},
-  useFaceSeed: async () => false,
+  saveFaceSeed: async () => false,
   shuffle: () => {},
   undo: () => {}
 }
