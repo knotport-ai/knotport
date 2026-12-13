@@ -63,10 +63,11 @@ export async function answerWorkerApproval(
   ctx: {
     runtime: ApprovalAnswerRuntime
     orchestrationCaller?: RpcContext['orchestrationCaller']
+    gatewayCommand?: RpcContext['gatewayCommand']
   },
   access: WorkerApprovalAccess
 ): Promise<WorkerApprovalAnswerReceipt> {
-  const { runtime } = ctx
+  const { runtime, gatewayCommand } = ctx
   const db = runtime.getOrchestrationDb()
   const dispatch = db.getDispatchContextById(params.dispatch)
   const worker = dispatch?.assignee_handle
@@ -93,6 +94,7 @@ export async function answerWorkerApproval(
       dispatchId: dispatch.id,
       approvalId: params.prompt,
       decision: params.decision,
+      ...(gatewayCommand ? { beforeEffect: gatewayCommand.beforeEffect } : {}),
       // Claude gives the model this text word for word, and the turn continues.
       message: access.reason ?? 'Denied by the owner.'
     })
@@ -125,6 +127,7 @@ export async function answerWorkerApproval(
         approval: closedApproval(answered.approval, {
           by: access.answeredBy,
           decision: params.decision,
+          ...(gatewayCommand ? { actor: gatewayCommand.actor } : {}),
           reason: reasonDelivered || access.answeredBy === 'coordinator' ? access.reason : null,
           reasonDelivered
         })
@@ -144,7 +147,8 @@ export async function answerWorkerApproval(
     approvalId: params.prompt,
     dispatchId: dispatch.id,
     decision: params.decision,
-    byAgent: access.answeredBy === 'coordinator'
+    byAgent: access.answeredBy === 'coordinator',
+    ...(gatewayCommand ? { beforeEffect: gatewayCommand.beforeEffect } : {})
   })
   if (!answered.ok) {
     // Answered in the worker's own chat, or gone: say so now, not at the worker's next turn edge.
@@ -184,6 +188,7 @@ export async function answerWorkerApproval(
         outcome: {
           by: access.answeredBy,
           decision: params.decision,
+          ...(gatewayCommand ? { actor: gatewayCommand.actor } : {}),
           reason: access.answeredBy === 'coordinator' ? access.reason : null,
           reasonDelivered: false
         }

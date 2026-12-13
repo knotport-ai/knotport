@@ -57,7 +57,7 @@ async function postOwnerComment(
   store: BotItemsRemote,
   item: BotItemRecord,
   params: z.output<typeof BotItemsOwnerComment>,
-  { runtime, caller }: RpcContext,
+  { runtime, caller, gatewayCommand }: RpcContext,
   actor: BotItemOwnerActor,
   assertCurrent?: () => void
 ): Promise<number | null> {
@@ -99,6 +99,7 @@ async function postOwnerComment(
     return attached
   }
   assertCurrent?.()
+  gatewayCommand?.beforeEffect()
   const outcome = await store.ownerComment(
     item.uid,
     attached.text,

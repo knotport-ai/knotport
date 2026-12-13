@@ -1,6 +1,7 @@
 import type { MessagePort } from 'node:worker_threads'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
-import { readGatewayBotItems, readGatewayOrchestration } from './gateway-shadow-sources'
+import { isGatewayDispatchAnnouncement, readGatewayOrchestration } from './gateway-shadow-sources'
+import { readGatewayBotItems } from './gateway-bot-item-source'
 import { GatewayShadowStore } from './gateway-shadow-store'
 import type {
   GatewayWorkerOperations,
@@ -28,6 +29,20 @@ export function installGatewayShadowWorker(port: MessagePort, path: string): voi
         return store.snapshot()
       case 'eventsAfter':
         return store.eventsAfter(...request.args)
+      case 'claimCommand':
+        return store.claimCommand(...request.args)
+      case 'finishCommand':
+        return store.finishCommand(...request.args)
+      case 'decisionResolution':
+        return store.decisionResolution(...request.args)
+      case 'tracksSession':
+        return store.tracksSession(...request.args)
+      case 'runningTasks':
+        return store.runningTasks()
+      case 'settleTask':
+        return store.settleTask(...request.args)
+      case 'dispatchAnnouncement':
+        return isGatewayDispatchAnnouncement(...request.args)
     }
   }
 
