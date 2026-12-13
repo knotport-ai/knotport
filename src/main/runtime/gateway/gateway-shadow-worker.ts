@@ -1,0 +1,46 @@
+import type { MessagePort } from 'node:worker_threads'
+import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
+import { readGatewayBotItems, readGatewayOrchestration } from './gateway-shadow-sources'
+import { GatewayShadowStore } from './gateway-shadow-store'
+import type {
+  GatewayWorkerOperations,
+  GatewayWorkerOperation,
+  GatewayWorkerRequest,
+  GatewayWorkerResponse
+} from './gateway-shadow-worker-protocol'
+
+export function installGatewayShadowWorker(port: MessagePort, path: string): void {
+  installWorkerSendLedger('knotport-gateway-shadow')
+  const store = new GatewayShadowStore(path)
+
+  type Value = GatewayWorkerOperations[GatewayWorkerOperation]['value']
+  function run(request: GatewayWorkerRequest): Value | Promise<Value> {
+    switch (request.operation) {
+      case 'orchestration':
+        return readGatewayOrchestration(...request.args)
+      case 'botItems':
+        return readGatewayBotItems(...request.args)
+      case 'reconcile':
+        return store.reconcile(...request.args)
+      case 'recordInformation':
+        return store.recordInformation(...request.args)
+      case 'snapshot':
+        return store.snapshot()
+      case 'eventsAfter':
+        return store.eventsAfter(...request.args)
+    }
+  }
+
+  port.on('message', (request: GatewayWorkerRequest) => {
+    void (async () => {
+      // The client has one operation in flight. A reply is sent only after a write commits.
+      try {
+        const value = await run(request)
+        port.postMessage({ id: request.id, ok: true, value } satisfies GatewayWorkerResponse)
+      } catch {
+        port.postMessage({ id: request.id, ok: false } satisfies GatewayWorkerResponse)
+      }
+    })()
+  })
+  port.on('close', () => store.close())
+}

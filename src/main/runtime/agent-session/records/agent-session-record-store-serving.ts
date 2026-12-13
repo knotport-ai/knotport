@@ -1,3 +1,4 @@
+import type { GatewayShadowRuntime } from '../../gateway/gateway-shadow-runtime'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 import { isHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
 import { listenForPairedServerAsksIfWanted } from '../../orchestration/federation/paired-server-asks/paired-server-ask-listening'
@@ -7,7 +8,8 @@ type ServingRuntime = Pick<
   KnotportRuntimeService,
   'openAgentSessionRecordStore' | 'startPullRequestWatches'
 > &
-  Parameters<typeof listenForPairedServerAsksIfWanted>[0]
+  Parameters<typeof listenForPairedServerAsksIfWanted>[0] &
+  GatewayShadowRuntime
 
 function startOldChatHistoryCleanup(runtime: ServingRuntime): void {
   void runtime.openAgentSessionRecordStore().catch((error: unknown) => {
@@ -28,6 +30,12 @@ export function agentSessionRecordStoreHostServing(runtime: ServingRuntime): voi
   startOldChatHistoryCleanup(runtime)
   runtime.startPullRequestWatches({ admit: true })
   listenForPairedServerAsksIfWanted(runtime)
+  // The projection is local and opt-in while its coverage is being verified.
+  if (process.env.KNOTPORT_GATEWAY_SHADOW === '1') {
+    void import('../../gateway/gateway-shadow-runtime')
+      .then(({ startGatewayShadow }) => startGatewayShadow(runtime))
+      .catch(() => console.warn('[gateway] Shadow projection could not start'))
+  }
   // Desktop and headless hosts both serve through here; a naming home a crash or a failed removal
   // left may hold a copy of the agent's login, whatever the naming settings now say.
   void import('../../../acp/text-task/acp-text-task-homes-at-launch')

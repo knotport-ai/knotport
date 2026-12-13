@@ -12,6 +12,7 @@ export type WorkerThreadRole =
   | 'knotport-command-path-directory'
   | 'knotport-environment-store'
   | 'knotport-foreign-sqlite-reader'
+  | 'knotport-gateway-shadow'
   | 'knotport-google-pdf-text'
   | 'knotport-journal-checkpoint'
   | 'knotport-journal-sql-reader'

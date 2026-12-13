@@ -57,7 +57,12 @@ it('reaches old-history retirement at serving on empty profiles through both hos
     startPullRequestWatches: () => {},
     bots: { enabled: () => false, list: () => [] },
     listOrchestrationWorkerServers: async () => [],
-    ensureOrchestrationPeerMailRelay: () => {}
+    ensureOrchestrationPeerMailRelay: () => {},
+    getCrewReadModelHost: () => ({
+      orchestrationDbChanges: { subscribe: () => () => {} },
+      onClientEvent: () => () => {}
+    }),
+    onNotificationDispatched: () => () => {}
   }
 
   Object.assign(mainProcessState.core, { runtime })

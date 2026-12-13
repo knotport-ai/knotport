@@ -156,9 +156,18 @@ const CREW_APPROVAL_ROWS = 100
 
 /** Each worker approval's newest report to this party, oldest first: receipts are the chat's
  *  history, so they stay. Only Knotport's own stop reports count, never a payload a worker sent itself. */
-export function readCrewApprovals(
-  db: OrchestrationDb,
-  aliases: string[]
+export function readCrewApprovals(db: OrchestrationDb, aliases: string[]) {
+  return readWorkerApprovalReports(db, aliases)
+}
+
+/** The local shadow reads original reports across mailboxes through its read-only connection. */
+export function readHostWorkerApprovals(db: OrchestrationDb['db']) {
+  return readWorkerApprovalReports({ db }, null)
+}
+
+function readWorkerApprovalReports(
+  db: Pick<OrchestrationDb, 'db'>,
+  aliases: string[] | null
 ): { approval: WorkerApprovalPayload; at: string; askedAt: string }[] {
   const rows = z
     .object({
@@ -175,12 +184,12 @@ export function readCrewApprovals(
       db.db
         .prepare(`WITH reports AS (
           SELECT id, payload, created_at, sequence, json_extract(payload, '$.approval.approvalId') AS approval_id
-          FROM messages WHERE to_handle IN (SELECT value FROM json_each(?))
+          FROM messages WHERE ${aliases === null ? '1' : 'to_handle IN (SELECT value FROM json_each(?))'}
             AND id LIKE 'msg\\_stop\\_%' ESCAPE '\\' AND payload LIKE '%"approval":%' AND json_valid(payload)
             AND json_type(payload, '$.approval') = 'object'
         ), newest AS (SELECT approval_id, MAX(sequence) AS sequence, MIN(created_at) AS asked_at,
             MIN(sequence) AS asked_sequence
-          FROM reports GROUP BY approval_id)
+          FROM reports GROUP BY approval_id${aliases === null ? ", json_extract(payload, '$.approval.worker.dispatchId')" : ''})
         SELECT reports.id, reports.payload, reports.created_at, newest.asked_at, newest.asked_sequence,
           d.status IS NOT NULL AND d.status NOT IN ('pending', 'dispatched') AS ended,
           COALESCE(d.completed_at, reports.created_at) AS ended_at
@@ -190,8 +199,8 @@ export function readCrewApprovals(
         ORDER BY (json_extract(reports.payload, '$.approval.state') = 'open'
             AND (d.status IS NULL OR d.status IN ('pending', 'dispatched'))) DESC,
           reports.sequence DESC
-        LIMIT ${CREW_APPROVAL_ROWS}`)
-        .all(JSON.stringify(aliases))
+        LIMIT ${aliases === null ? -1 : CREW_APPROVAL_ROWS}`)
+        .all(...(aliases === null ? [] : [JSON.stringify(aliases)]))
     )
     .toSorted((a, b) => a.asked_sequence - b.asked_sequence)
   const shown: { approval: WorkerApprovalPayload; at: string; askedAt: string }[] = []
