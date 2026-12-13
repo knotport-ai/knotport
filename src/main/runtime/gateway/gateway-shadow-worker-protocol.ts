@@ -7,6 +7,7 @@ import type {
 } from '../../../shared/gateway/gateway-v1'
 import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
 import type { GatewayInformation } from './gateway-shadow'
+import type { GatewayPendingAlert } from './gateway-alert-outbox'
 import type {
   GatewayClaimResult,
   GatewayCommandClaim,
@@ -28,6 +29,8 @@ export type GatewayWorkerOperations = {
   decisionResolution: { args: [id: string]; value: GatewayDecisionResolution | undefined }
   tracksSession: { args: [id: string]; value: boolean }
   runningTasks: { args: []; value: GatewayStartedTask[] }
+  pendingAlerts: { args: [now: number]; value: GatewayPendingAlert[] }
+  acknowledgeAlert: { args: [eventId: string]; value: void }
   settleTask: {
     args: [id: string, status: 'completed' | 'failed' | 'cancelled', at: number]
     value: void

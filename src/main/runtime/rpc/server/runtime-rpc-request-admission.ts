@@ -47,6 +47,10 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
     }
     const { request, callerScope, caller, agentPrincipal, agentBrokerChannel } = parsed
 
+    if (request.method.startsWith('gateway.')) {
+      return this.dispatchGatewayOwner(request, callerScope.kind === 'owner' && !agentBrokerChannel)
+    }
+
     if (request.method === GITHUB_BROKER_METHOD && agentPrincipal?.github) {
       const { handleGithubBrokerRpc } = await import('./runtime-rpc-github-broker.js')
       return await handleGithubBrokerRpc(request, this.runtime, context)

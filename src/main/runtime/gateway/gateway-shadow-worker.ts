@@ -3,6 +3,7 @@ import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger
 import { isGatewayDispatchAnnouncement, readGatewayOrchestration } from './gateway-shadow-sources'
 import { readGatewayBotItems } from './gateway-bot-item-source'
 import { GatewayShadowStore } from './gateway-shadow-store'
+import { gatewayAlertsEnabled } from './gateway-switches'
 import type {
   GatewayWorkerOperations,
   GatewayWorkerOperation,
@@ -12,7 +13,7 @@ import type {
 
 export function installGatewayShadowWorker(port: MessagePort, path: string): void {
   installWorkerSendLedger('knotport-gateway-shadow')
-  const store = new GatewayShadowStore(path)
+  const store = new GatewayShadowStore(path, undefined, gatewayAlertsEnabled())
 
   type Value = GatewayWorkerOperations[GatewayWorkerOperation]['value']
   function run(request: GatewayWorkerRequest): Value | Promise<Value> {
@@ -39,6 +40,10 @@ export function installGatewayShadowWorker(port: MessagePort, path: string): voi
         return store.tracksSession(...request.args)
       case 'runningTasks':
         return store.runningTasks()
+      case 'pendingAlerts':
+        return store.alerts.pending(...request.args)
+      case 'acknowledgeAlert':
+        return store.alerts.acknowledge(...request.args)
       case 'settleTask':
         return store.settleTask(...request.args)
       case 'dispatchAnnouncement':

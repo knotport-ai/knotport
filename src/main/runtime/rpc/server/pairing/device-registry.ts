@@ -5,7 +5,7 @@ import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
 import * as Tickets from './pairing-ticket-exchange'
 import { planIdleEphemeralPrune } from './ephemeral-device-rows'
-import { DeviceRegistrySightings } from './device-registry-sightings'
+import { GatewayDeviceRegistry } from './gateway-device-registry'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -18,7 +18,7 @@ import { sameKnotportAccount } from './paired-device-typist'
 import * as Device from './device-entry'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 
-export class DeviceRegistry extends DeviceRegistrySightings {
+export class DeviceRegistry extends GatewayDeviceRegistry {
   addDevice(
     name: string,
     scope: DeviceScope = 'mobile',

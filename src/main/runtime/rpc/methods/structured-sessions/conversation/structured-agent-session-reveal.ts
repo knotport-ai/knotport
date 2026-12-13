@@ -1,6 +1,7 @@
 import { assertBotLinkOpenAuthority } from '../../../../../bots/bot-link-open-authority'
 import { callerTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { holdAgentSessionPublicationFence } from '../../../../agent-session/agent-session-publication-fence'
+import { observeGatewayDesktopChatOpen } from '../../../../gateway/gateway-bot-chat-access'
 import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { StructuredWorkspaceUnavailable } from '../../../../session-tabs/chat/structured-workspace-authority'
 import type { StructuredSessionWorkspaceRemovedDetails } from '../../../../../../shared/agent-session/view/open-structured-agent-session'
@@ -176,6 +177,9 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         // A thread is no longer new once its owner opens it anywhere.
         for (const id of new Set([params.sessionId, revealed.sessionId])) {
           ctx.runtime.markBotThreadSeen(id, ctx.callerScope)
+        }
+        if (!personList && revealed.readable) {
+          observeGatewayDesktopChatOpen(ctx, revealed.sessionId)
         }
         // Return named fields only; private journal-open reasons stay on the host.
         const { sessionId, workspaceId, agent, readable } = revealed

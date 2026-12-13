@@ -47,6 +47,7 @@ type PushDispatcherOptions = {
   scheduleRetry?: (run: () => void, delayMs: number) => void
   coverage?: ExecutionHostPushCoverage
   onRegistrationsDropped?: () => void
+  suppressTarget?: (event: MobileNotificationEvent, target: PushTarget) => boolean
 }
 
 export type PushCoverageRequest = NotificationPushCoverageRequest
@@ -64,10 +65,12 @@ export class PushDispatcher {
   private readonly scheduleRetry: (run: () => void, delayMs: number) => void
   private readonly coverage: ExecutionHostPushCoverage | undefined
   private readonly onRegistrationsDropped: (() => void) | undefined
+  private readonly suppressTarget: PushDispatcherOptions['suppressTarget']
 
   constructor(options: PushDispatcherOptions) {
     this.coverage = options.coverage
     this.onRegistrationsDropped = options.onRegistrationsDropped
+    this.suppressTarget = options.suppressTarget
     this.client = options.client
     this.registry = options.registry
     this.deliveryMode = options.deliveryMode ?? 'full'
@@ -199,6 +202,7 @@ export class PushDispatcher {
       const { deviceId, registration } = target
       if (
         !allowsMobilePushDelivery(registration.filter, event) ||
+        this.suppressTarget?.(event, target) ||
         (registration.tokenDigest !== undefined && covered.has(registration.tokenDigest))
       ) {
         return []

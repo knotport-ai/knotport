@@ -30,7 +30,7 @@ export function agentSessionRecordStoreHostServing(runtime: ServingRuntime): voi
   startOldChatHistoryCleanup(runtime)
   runtime.startPullRequestWatches({ admit: true })
   listenForPairedServerAsksIfWanted(runtime)
-  // The projection is local and opt-in while its coverage is being verified.
+  // Both serving modes start the opt-in gateway independently of journal startup.
   if (process.env.KNOTPORT_GATEWAY_SHADOW === '1') {
     void import('../../gateway/gateway-shadow-runtime')
       .then(({ startGatewayShadow }) => startGatewayShadow(runtime))

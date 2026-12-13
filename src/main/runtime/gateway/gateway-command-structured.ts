@@ -4,6 +4,7 @@ import { agentSessionPromptQuestions } from '../../../shared/agent-session/reque
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { RpcDispatcher } from '../rpc/dispatcher'
+import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
 import type { GatewayCommandEffect } from './gateway-command-authority'
 import {
   dispatchGatewayAction,
@@ -15,6 +16,7 @@ import {
 type DecisionCommand = Extract<Parameters<GatewayCommandEffect>[0], { type: 'answerDecision' }>
 
 export async function answerGatewayStructuredPrompt(
+  runtime: GatewaySessionAudience,
   dispatcher: RpcDispatcher,
   target: { sessionId: string; itemId: string },
   command: DecisionCommand,
@@ -30,6 +32,9 @@ export async function answerGatewayStructuredPrompt(
   const work = await host.currentWork(target.sessionId)
   const item = work?.actionablePrompts().find(({ itemId }) => itemId === target.itemId)
   const conversation = host.deps.store.getConversation(target.sessionId)
+  if (context.channel === 'pairedDevice' && !gatewayOwnerSession(runtime, target.sessionId)) {
+    return { status: 'refused' }
+  }
   if (!item || !conversation || String(item.revision) !== context.decision?.sourceRevision) {
     return { status: 'conflict' }
   }
@@ -84,7 +89,10 @@ export async function answerGatewayStructuredPrompt(
       ...response,
       envelope: {
         sessionId: target.sessionId,
-        clientOperationId: createStructuredAgentSessionOperationId(() => context.operationId),
+        clientOperationId: createStructuredAgentSessionOperationId(
+          () => context.operationId,
+          context.admittedAt
+        ),
         expectedRuntimeFence: conversation.currentFence,
         payloadFingerprint: computeAgentSessionPayloadFingerprint({
           method: `agentSession.respondTo:${kind}`,

@@ -159,7 +159,7 @@ export class RuntimeMobileNotificationController {
   }
 
   // Unknown must not silence phones; require fresh desktop/local activity. Headless serves use attached desktops, whose silence means away (#31570).
-  private resolveDesktopAway(): boolean | undefined {
+  resolveDesktopAway(): boolean | undefined {
     if (this.desktopClients.anyPresent(Date.now())) {
       return false
     }

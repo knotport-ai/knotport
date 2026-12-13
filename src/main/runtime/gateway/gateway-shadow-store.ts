@@ -16,8 +16,10 @@ import {
 } from '../../../shared/gateway/gateway-v1'
 import Database from '../../sqlite/sync-database'
 import { gatewayShadowSchema } from './gateway-shadow-schema'
+import { GatewayAlertOutbox } from './gateway-alert-outbox'
 import {
   GatewayCommandLedger,
+  commandReceiptChange,
   type GatewayCommandClaim,
   type GatewayCommandFinish,
   type GatewayStartedTask
@@ -36,11 +38,13 @@ function factKey(fact: GatewayFact): string {
 export class GatewayShadowStore {
   private readonly db: Database
   private readonly commands: GatewayCommandLedger
+  readonly alerts: GatewayAlertOutbox
   readonly sourceGatewayId: string
 
   constructor(
     path: string,
-    private readonly eventLimit = 4096
+    private readonly eventLimit = 4096,
+    private readonly alertsEnabled = false
   ) {
     if (!Number.isSafeInteger(eventLimit) || eventLimit < 1) {
       throw new Error('Gateway event retention must be positive')
@@ -50,6 +54,7 @@ export class GatewayShadowStore {
       this.db.exec('PRAGMA synchronous = FULL')
       this.db.exec(gatewayShadowSchema)
       this.commands = new GatewayCommandLedger(this.db)
+      this.alerts = new GatewayAlertOutbox(this.db)
       this.db
         .prepare('INSERT OR IGNORE INTO gateway_meta (singleton, gateway_id) VALUES (1, ?)')
         .run(randomUUID())
@@ -67,7 +72,13 @@ export class GatewayShadowStore {
   }
 
   claimCommand(input: GatewayCommandClaim) {
-    return this.transaction('BEGIN IMMEDIATE', () => this.commands.claim(input))
+    return this.transaction('BEGIN IMMEDIATE', () => {
+      const result = this.commands.claim(input)
+      if (result.changed && !result.acquired) {
+        this.append(this.head() + 1, commandReceiptChange(result.receipt))
+      }
+      return result
+    })
   }
 
   finishCommand(input: GatewayCommandFinish) {
@@ -75,6 +86,9 @@ export class GatewayShadowStore {
       const receipt = this.commands.finish(input, (change, id) =>
         this.append(this.head() + 1, change, id)
       )
+      if (input.publishReceipt) {
+        this.append(this.head() + 1, commandReceiptChange(receipt))
+      }
       if (receipt.status === 'applied' && input.startedTask) {
         const { sessionId, clientMessageId, fingerprint, task } = input.startedTask
         this.db
@@ -96,6 +110,7 @@ export class GatewayShadowStore {
   }
 
   runningTasks(): GatewayStartedTask[] {
+    this.commands.pruneCancellationMarkers(Date.now())
     return this.db
       .prepare(`SELECT * FROM gateway_started_tasks WHERE settled = 0
       ORDER BY rowid`)
@@ -245,6 +260,9 @@ export class GatewayShadowStore {
         ON CONFLICT (scope, kind, id) DO UPDATE SET record = excluded.record`)
       .run(scope, record.kind, id, JSON.stringify(record))
     this.append(sequence, { type: 'upsert', record }, eventId)
+    if (this.alertsEnabled) {
+      this.alerts.enqueue(this.sourceGatewayId, eventId, record, Date.now())
+    }
   }
 
   private attentionIdentity(id: string, eventId: string): { attentionEventId: string } {
