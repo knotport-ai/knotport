@@ -17,6 +17,7 @@ import {
   type ChatCounterpart
 } from '../../../../shared/bots/bot-chat-activity'
 import {
+  chatNeedsYouCount,
   chatTaskCounts,
   chatTaskCountSegments,
   chatTaskCountsText,
@@ -38,15 +39,15 @@ import {
 } from '../native-chat/tools/tasks/dock/chat-status-chip'
 import './bot-chat-activity-status.css'
 
-/** How often the chat's Needs you count has risen since a fresh read gave its baseline; `count` is
- *  null until then. Each rise remounts the dot, which pulses twice. */
-function useNeedsYouArrivals(scope: string, count: number | null): number {
+/** Track count rises after the first fresh read and clear the pulse when the summary disappears. */
+function useNeedsYouArrivals(scope: string, count: number | null, hasSummary: boolean): number {
   const [seen, setSeen] = useState({ scope, count, arrivals: 0 })
   if (seen.scope !== scope) {
     setSeen({ scope, count, arrivals: 0 })
-  } else if (seen.count !== count) {
+  } else if (seen.count !== count || (!hasSummary && seen.arrivals > 0)) {
     const rose = seen.count !== null && count !== null && count > seen.count
-    setSeen({ scope, count, arrivals: rose ? seen.arrivals + 1 : seen.arrivals })
+    const arrivals = rose ? seen.arrivals + 1 : seen.arrivals
+    setSeen({ scope, count, arrivals: hasSummary ? arrivals : 0 })
   }
   return seen.arrivals
 }
@@ -108,7 +109,8 @@ export function BotChatActivityStatus({
   // A kept tree can paint the pill; only a fresh read sets the count new work is measured from.
   const arrivals = useNeedsYouArrivals(
     `${botRefKey(bot)}\u0000${chat?.chatId ?? ''}`,
-    landed && chat ? (counts?.needsYou ?? 0) : null
+    landed && chat ? (counts?.needsYou ?? chatNeedsYouCount(chat)) : null,
+    counts !== null
   )
   const runs = useChatTaskRuns(bot, chat ?? null)
   if (!chat) {

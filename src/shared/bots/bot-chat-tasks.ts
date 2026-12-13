@@ -2,6 +2,7 @@
 // tasks the owner's other bots sent it, and who is on the other side when the chat is a negotiation.
 import {
   botChatTreeWorkerIsWorking,
+  chatWaitingCount,
   type BotChatTranslate,
   type BotChatTreeChat,
   type BotChatTreeWorker
@@ -139,8 +140,12 @@ function taskState(
   }
 }
 
-/** A chat's line while it has task rows: Needs you counts its own prompt and every worker asking
- *  too, and running counts workers no task holds. */
+export function chatNeedsYouCount(chat: BotChatTreeChat): number {
+  const tasks = chat.tasks?.filter((task) => task.state.kind === 'needs-you').length ?? 0
+  return tasks + Number(chat.live === 'needs-you') + chatWaitingCount(chat)
+}
+
+/** A chat's line while it has task rows. Running counts workers no task holds. */
 export type ChatTaskCounts = { needsYou: number; working: number; waiting: number; running: number }
 
 export function chatTaskCounts(chat: BotChatTreeChat): ChatTaskCounts | null {
@@ -152,10 +157,7 @@ export function chatTaskCounts(chat: BotChatTreeChat): ChatTaskCounts | null {
   const count = (kind: ChatTaskState['kind']) =>
     tasks.filter((task) => task.state.kind === kind).length
   return {
-    needsYou:
-      count('needs-you') +
-      (chat.live === 'needs-you' ? 1 : 0) +
-      chat.running.filter((worker) => worker.state === 'needs-you').length,
+    needsYou: chatNeedsYouCount(chat),
     working: count('working'),
     waiting: count('waiting'),
     running: chat.running.filter(
