@@ -113,6 +113,25 @@ describe('cold-start quiet boot splash', () => {
     expect(document.getElementById(BOOT_SPLASH_STYLE_ID)).toBeNull()
   })
 
+  it('dismisses the splash even when a hidden window withholds its first frame', () => {
+    vi.useFakeTimers()
+    mountBootSplashDom()
+    const frames: FrameRequestCallback[] = []
+    dismissBootSplash({
+      doc: document,
+      matchMedia: () => ({ matches: false }),
+      requestAnimationFrame: (callback) => frames.push(callback),
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout
+    })
+    expect(frames).toHaveLength(1)
+    vi.advanceTimersByTime(BOOT_SPLASH_FADE_MS + 100)
+    expect(document.getElementById(BOOT_SPLASH_ID)).toBeNull()
+    expect(document.getElementById(BOOT_SPLASH_STYLE_ID)).toBeNull()
+    frames[0](1000)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('removes the boot splash immediately when prefers-reduced-motion is enabled', () => {
     mountBootSplashDom()
 
