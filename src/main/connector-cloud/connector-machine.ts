@@ -1,4 +1,5 @@
 import type { ConnectorTurnEvents } from './connector-turn-events'
+import type { GatewayRouteAdvertisement } from '../../shared/gateway/gateway-network-v1'
 import type {
   ConnectorBot,
   ConnectorDelivery,
@@ -18,6 +19,10 @@ export type ConnectorRuntimeKind = 'desktop' | 'serve'
 
 /** What the connector needs from this Knotport. */
 export type ConnectorMachine = {
+  gatewayCommand?: (
+    envelope: Extract<ConnectorDelivery, { kind: 'gateway_command' }>['envelope']
+  ) => Promise<ConnectorDeliveryResult>
+  gatewayRoute?: () => GatewayRouteAdvertisement | undefined
   /** The desktop app, or a server: Electron `knotport serve` or knotportd. */
   runtime: ConnectorRuntimeKind
   knotportVersion: string

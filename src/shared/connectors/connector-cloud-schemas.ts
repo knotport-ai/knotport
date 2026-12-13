@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { GatewayHeldEnvelopeSchema } from '../gateway/gateway-network-v1'
 import { ConnectorAnswerFields } from '../connector-prompt-contract'
 import {
   ConnectorTriggerEvent,
@@ -145,7 +146,12 @@ export const ConnectorDelivery = lazyZodSchema(() => {
       event: PrEvent
     }),
     // A shared bot's people (connector-share-contract.ts), on the share's own conversation.
-    ...SHARE_DELIVERIES
+    ...SHARE_DELIVERIES,
+    GatewayHeldEnvelopeSchema.pick({ expiresAt: true }).extend({
+      kind: z.literal('gateway_command'),
+      deliveryId: z.string().min(1),
+      envelope: GatewayHeldEnvelopeSchema
+    })
   ])
 })
 export type ConnectorDelivery = z.infer<typeof ConnectorDelivery>

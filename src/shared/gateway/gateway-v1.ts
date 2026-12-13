@@ -41,6 +41,17 @@ const attentionBase = () => ({
 })
 
 const choice = () => z.object({ id: id(), label: z.string().max(160) })
+const commandStatus = () =>
+  z.enum([
+    'pending',
+    'accepted',
+    'applied',
+    'cancelled',
+    'conflict',
+    'expired',
+    'refused',
+    'outcomeUnknown'
+  ])
 
 const attention = () =>
   z.discriminatedUnion('kind', [
@@ -103,6 +114,14 @@ const change = () =>
     z.object({ type: z.literal('upsert'), record: record() }),
     z.object({ type: z.literal('remove'), kind: z.enum(['task', 'attention']), id: id() }),
     z.object({
+      type: z.literal('commandReceipt'),
+      clientOperationKey: z.uuid(),
+      deviceId: id(),
+      status: commandStatus(),
+      resourceId: id().optional(),
+      appliedEventId: z.uuid().optional()
+    }),
+    z.object({
       type: z.literal('commandApplied'),
       clientOperationKey: z.uuid(),
       command: z.enum(['startTask', 'answerDecision', 'messageBot', 'cancelPendingCommand']),
@@ -139,17 +158,6 @@ export type GatewayEventFrame =
       reason: 'cursorExpired' | 'invalidCursor' | 'historyGap'
       cursor: GatewayCursor
     }
-
-// Use the first attention event id for every alert attempt and as the APNs collapse id.
-export const GatewayAlertIntentSchema = lazyZodSchema(() =>
-  z.object({
-    schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
-    sourceGatewayId: id(),
-    eventId: z.uuid(),
-    freshUntil: time()
-  })
-)
-export type GatewayAlertIntent = z.infer<typeof GatewayAlertIntentSchema>
 
 const commandEnvelope = () => ({
   schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
@@ -226,16 +234,8 @@ export const GatewayCommandReceiptSchema = lazyZodSchema(() =>
     authorityEpoch: epoch(),
     expiresAt: time(),
     actor: actor(),
-    status: z.enum([
-      'pending',
-      'accepted',
-      'applied',
-      'cancelled',
-      'conflict',
-      'expired',
-      'refused',
-      'outcomeUnknown'
-    ]),
+    admittedAt: time().optional(),
+    status: commandStatus(),
     eventId: z.uuid().optional(),
     currentRevision: epoch().optional(),
     resourceId: id().optional(),

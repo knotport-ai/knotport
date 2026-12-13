@@ -1,0 +1,121 @@
+import type { KnotportRuntimeService } from '../knotport-runtime'
+import type { RpcRequest, RpcResponse } from '../rpc/core'
+import type { AuthenticatedMobileSocket } from '../rpc/mobile/mobile-socket-wiring'
+import { errorResponse, successResponse } from '../rpc/responses/rpc-response'
+import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
+import type { GatewayPhoneRegistry } from './gateway-phone-grant'
+import { getGatewayCommandAuthority, getGatewayShadow } from './gateway-shadow-runtime'
+import { GatewayNetworkHost } from './gateway-network-host'
+import { GatewayNetworkRefusal } from './gateway-network-error'
+
+import { gatewayNetworkEnabled } from './gateway-switches'
+import { gatewayOwnerSession } from './gateway-bot-chat-access'
+
+type Binding = {
+  runtime: KnotportRuntimeService
+  keypair: E2EEKeypair | null
+  registry: GatewayPhoneRegistry | null
+}
+
+const hosts = new WeakMap<
+  KnotportRuntimeService,
+  {
+    keypair: E2EEKeypair
+    registry: GatewayPhoneRegistry
+    reader: NonNullable<ReturnType<typeof getGatewayShadow>>
+    service: GatewayNetworkHost
+  }
+>()
+
+export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): GatewayNetworkHost {
+  const reader = getGatewayShadow(runtime)
+  const authority = getGatewayCommandAuthority(runtime)
+  if (!gatewayNetworkEnabled() || !keypair || !registry || !reader || !authority) {
+    throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway is unavailable.')
+  }
+  const prior = hosts.get(runtime)
+  if (prior?.keypair === keypair && prior.registry === registry && prior.reader === reader) {
+    return prior.service
+  }
+  const service = new GatewayNetworkHost({
+    keypair,
+    registry,
+    reader,
+    authority,
+    currentAccount: () => runtime.getConnectorCloud()?.signedInAccount() ?? null,
+    displayName: () => runtime.readMachineName(),
+    selectSnapshot: (snapshot) => ({
+      ...snapshot,
+      records: snapshot.records.filter((record) => {
+        if (record.kind !== 'attention' || record.attention.kind !== 'decision') {
+          return true
+        }
+        const target = record.attention.target
+        return target?.kind !== 'structured' || gatewayOwnerSession(runtime, target.sessionId)
+      })
+    }),
+    isServing: () =>
+      gatewayNetworkEnabled() &&
+      hosts.get(runtime)?.service === service &&
+      getGatewayShadow(runtime) === reader
+  })
+  hosts.set(runtime, { keypair, registry, reader, service })
+  return service
+}
+
+export async function gatewayRpcResponse(
+  request: RpcRequest,
+  runtime: KnotportRuntimeService,
+  run: () => Promise<unknown>
+): Promise<RpcResponse> {
+  const meta = { runtimeId: runtime.getRuntimeId() }
+  try {
+    return successResponse(request.id, meta, await run())
+  } catch (error) {
+    return error instanceof GatewayNetworkRefusal
+      ? errorResponse(request.id, meta, error.code, error.message, error.data)
+      : errorResponse(
+          request.id,
+          meta,
+          'gateway_unavailable',
+          'The gateway could not finish the request.'
+        )
+  }
+}
+
+export async function dispatchGatewayPhone(
+  binding: Binding,
+  request: RpcRequest,
+  socket: AuthenticatedMobileSocket | undefined,
+  signal: AbortSignal | undefined,
+  reply: (response: RpcResponse) => void
+): Promise<void> {
+  const { runtime } = binding
+  const response = await gatewayRpcResponse(request, runtime, async () => {
+    if (!socket || !signal || request.executionHost !== undefined || !gatewayNetworkEnabled()) {
+      throw new GatewayNetworkRefusal(
+        'gateway_forbidden',
+        'This connection cannot access the gateway.'
+      )
+    }
+    const browser =
+      socket.transport.transport === 'direct' && socket.transport.hasUpgradeOrigin === true
+    return await gatewayNetworkFor(binding).phone(
+      request.method,
+      request.params,
+      {
+        device: socket.device,
+        browser,
+        signal
+      },
+      (frame) =>
+        reply({
+          ...successResponse(request.id, { runtimeId: runtime.getRuntimeId() }, frame),
+          streaming: true
+        })
+    )
+  })
+  if (!signal?.aborted) {
+    reply(response)
+  }
+}

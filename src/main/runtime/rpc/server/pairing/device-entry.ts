@@ -2,6 +2,7 @@ import type { PairedOwnerExecutionGrant } from '../../../../security/paired-owne
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
+import type { GatewayGrant } from '../../../../../shared/gateway/gateway-network-v1'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
@@ -54,6 +55,7 @@ export type DeviceEntry = {
   // Absent means bearer row; device-key rows require this public key's proof.
   credentialKind?: 'device-key'
   devicePublicKeyB64?: string
+  gatewayGrant?: GatewayGrant
   // The token row this installation migrated from; that row stays for its other holders.
   forkedFrom?: string
   // True once a forked device key's first sign-in retired this row's single-use bearer token.
