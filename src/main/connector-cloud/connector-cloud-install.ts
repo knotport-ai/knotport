@@ -135,6 +135,12 @@ export function createConnectorCloud({
   // Batches held when Knotport last quit go out when due.
   prWaker.resume()
   const muteDeps = threadMuteDeps(runtime, store)
+  const wantsConnector = () =>
+    hostNeedsConnector(
+      store.getBots?.() ?? [],
+      connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
+    )
+  const gatewayOnly = () => gatewayNetworkEnabled() && !wantsConnector()
   return new ConnectorCloud({
     userDataPath,
     origin: resolveConnectorOrigin(process.env, environment.isPackaged()),
@@ -237,12 +243,8 @@ export function createConnectorCloud({
           )
         }
       },
-      wantsConnection: () =>
-        gatewayNetworkEnabled() ||
-        hostNeedsConnector(
-          store.getBots?.() ?? [],
-          connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
-        ),
+      wantsConnection: () => !!readGatewayRoute(runtime) || wantsConnector(),
+      ...(gatewayNetworkEnabled() ? { gatewayOnly } : {}),
       gatewayCommand: (envelope) => releaseQueuedGatewayCommand(runtime, envelope),
       gatewayRoute: () => readGatewayRoute(runtime),
       onHelloInputsChanged: (listener) => {

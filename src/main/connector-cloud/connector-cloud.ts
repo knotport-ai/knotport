@@ -20,6 +20,7 @@ import type {
 } from '../../shared/connectors/connector-cloud-contract'
 import { InviteWake } from './connector-invite-wake'
 import { connectorBotListFacts, type ConnectorBotListFacts } from './connector-bot-list-facts'
+import { connectorMachineForPoll } from './connector-machine'
 
 export type { ConnectorCloudOptions } from './connector-cloud-options'
 import type { ConnectorCloudOptions } from './connector-cloud-options'
@@ -109,12 +110,12 @@ export class ConnectorCloud {
     const hold = temporary ? 'provisional' : 'required'
     this.holds[hold]++
     try {
-      this.reconcile()
+      this.helloInputsChanged()
       await this.client?.helloTaken()
       return await run()
     } finally {
       this.holds[hold]--
-      this.reconcile()
+      this.helloInputsChanged()
     }
   }
 
@@ -279,7 +280,7 @@ export class ConnectorCloud {
         transport: this.reach.tracked(this.transportFor(account)),
         events,
         seam,
-        machine: this.options.machine,
+        machine: connectorMachineForPoll(this.options.machine, this.holds),
         onSharesChanged: () => this.invites.sharesChanged(),
         wakeSocketFactory: this.options.wakeSocketFactory,
         onHalt: (reason) => {
