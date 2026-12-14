@@ -46,7 +46,7 @@ export type StructuredSessionTurn = {
   personsMessage?: true
   /** Host proof for the exact first structured worker brief. */
   ordinaryWorker?: { dispatchId: string; current: () => boolean }
-  /** Host proof for an approved scheduled reuse of an owner-only conversation. */
+  /** Host proof for an approved schedule or an authenticated local owner handoff. */
   ordinaryOwnerCurrent?: () => boolean
 }
 

@@ -1,3 +1,4 @@
+import { agentJournalSubmissionKey } from '../../shared/agent-session/journal/agent-session-journal-item-key'
 // The person-side messages each of a chat's turns took, from Knotport's own journal: the one that opened
 // it and those steered into it. Who a turn acts for and whether it may leave its thread both read this.
 import type {
@@ -73,4 +74,53 @@ export function turnMessages(
     }
   }
   return turns.map((turn) => byTurn.get(turn.itemId) ?? [])
+}
+
+/** Each turn's messages, newest turn first: the one that opened it and those steered into it. A
+ *  message still queued belongs to no turn yet. A host that keeps no turn rows gives each its own.
+ *  The opener is the chat's own anchor: a turn names a sent message by the provider's id for it. */
+export function turnWindows(
+  items: readonly AgentJournalRenderItem[],
+  submissions: readonly AgentJournalSubmission[],
+  newestTurns: number | null
+): AgentJournalRenderItem[][] {
+  // Of a bounded read, only the turns from its newest `newestTurns` root turn records on.
+  const records = items.flatMap((item, index) => (isRootTurnRecord(item) ? [index] : []))
+  const floor = newestTurns === null ? 0 : (records.at(-newestTurns) ?? 0)
+  const turns = records.filter((index) => index >= floor).map((index) => items[index]!)
+  if (turns.length === 0) {
+    return newestTurns === null
+      ? items
+          .filter(isRootUserMessage)
+          .map((message) => [message])
+          .toReversed()
+      : []
+  }
+  // A turn with no message stays as an empty window, so the first window is always the newest turn.
+  return turnMessages(items, submissions, turns.toReversed())
+}
+
+export function matchesOwnerMail(
+  window: readonly AgentJournalRenderItem[],
+  submissions: readonly AgentJournalSubmission[],
+  messageId?: string,
+  fence?: number
+) {
+  const sole = window.length === 1 ? window[0] : undefined
+  return (
+    fence !== undefined &&
+    messageId !== undefined &&
+    sole?.body.kind === 'message' &&
+    sole.body.from?.orchestration?.message === 'mail-notice' &&
+    submissions.some(
+      (send) =>
+        send.clientMessageId === messageId &&
+        send.fence === fence &&
+        send.origin === 'host' &&
+        send.dispatchState === 'accepted' &&
+        !send.recovered &&
+        (sole.itemId === agentJournalSubmissionKey(send.clientMessageId) ||
+          sole.itemId === send.providerItemId)
+    )
+  )
 }

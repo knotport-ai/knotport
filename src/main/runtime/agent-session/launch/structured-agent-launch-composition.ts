@@ -207,7 +207,9 @@ export function composeStructuredLaunch<L>(
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
     const [roots, hostWrites] =
-      sandbox && process.platform !== 'win32'
+      sandbox &&
+      process.platform !== 'win32' &&
+      !mayUseOrdinaryOwnerLaunch(sandbox, process.platform)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites(sandbox, child.env)

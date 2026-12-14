@@ -1,4 +1,8 @@
-import { ordinaryOwnerLaunch } from '../security/ordinary-owner-execution'
+import { isOrdinaryOwnerHome } from '../security/ordinary-owner-authority'
+import {
+  ordinaryOwnerLaunch,
+  mayUseOrdinaryOwnerLaunch
+} from '../security/ordinary-owner-execution'
 import { projectGithubLaunchPolicy } from '../security/github-project-provider'
 import { linkedWorktreeSandbox } from '../security/linked-worktree-sandbox'
 import { githubWorkerAuthority } from './orchestration/workers/launch/worker-github-authority'
@@ -73,15 +77,6 @@ function localFolderPath(
     id
   )
   return host.kind === 'local' ? folder.folderPath : undefined
-}
-
-function isOrdinaryOwnerHome(bot: WiredBot): boolean {
-  return (
-    bot.hostId === LOCAL_EXECUTION_HOST_ID &&
-    !bot.remoteBot &&
-    !bot.shareViewer &&
-    bot.projectGitHubIssueRepo === undefined
-  )
 }
 
 export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWithBots {
@@ -230,6 +225,9 @@ export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWi
         const scope = githubBrokerScopeForRepo(repo)
         projectGithubScope = scope && { ...scope, ...policy }
       }
+    }
+    if (grants.ordinaryOwnerLaunch && mayUseOrdinaryOwnerLaunch(grants, process.platform)) {
+      return grants
     }
     const restoredOwner = grants.ordinaryOwnerLaunch
     if (

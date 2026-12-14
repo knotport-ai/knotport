@@ -22,8 +22,19 @@ import type { QueuedMessageRow } from '../../agent-session-journal/queued-messag
 import type { BotOwnerGithubIntent } from '../../../security/github-bot-owner-turn'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
 
+// The regular send fingerprint deliberately excludes sender metadata. A queued
+// delegation must still name precisely the same mail and carry the original text.
+export function ownerMailBinding(sessionId: string, body: QueuedMessageRow['body']) {
+  return structuredAgentSessionPayloadFingerprint({
+    method: 'queued-owner-mail',
+    sessionId,
+    fields: { from: body.from, blocks: body.blocks }
+  })
+}
+
 export type QueuedOwnerIntent = {
   current: () => boolean
+  mailSource?: string
   github?: BotOwnerGithubIntent
   pairedOwner?: PairedOwnerExecutionProof
 }
@@ -125,6 +136,22 @@ export async function canRefreshOrdinaryOwnerQueueCard(
   epoch: string,
   card: QueuedMessageRow
 ): Promise<boolean> {
+  // A desktop card may have only a process-local proof. Use the same authority on
+  // explicit Send as on automatic delivery, without trusting a stamp after a restart.
+  const live = intents.peek(cardKey(sessionId, card.messageId))
+  if (live) {
+    return (
+      !live.mailSource &&
+      !live.pairedOwner &&
+      !card.targetSelection &&
+      ordinaryOwnerQueueBody(card) &&
+      live.epoch === epoch &&
+      live.fingerprint === card.fingerprint &&
+      live.ceiling === (card.body.queuedPermissionCeiling ?? null) &&
+      live.expiresAt > Date.now() &&
+      currentOrdinaryOwnerAuthority(sessionId, live.current)
+    )
+  }
   const fact = await readLocalOwnerQueueFact(sessionId, card.messageId)
   const record = getStructuredAgentSessionHost()?.deps.store.getRecord(sessionId)
   return Boolean(

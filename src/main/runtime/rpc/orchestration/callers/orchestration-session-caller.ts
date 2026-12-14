@@ -69,7 +69,9 @@ function authenticatedBotTool(
     principal?.principalKind === 'bot' &&
     !principal.sessionToolsOnly &&
     !principal.github &&
-    (method === 'orchestration.callerShow' || method === 'orchestration.workerStart')
+    (method === 'orchestration.callerShow' ||
+      method === 'orchestration.workerStart' ||
+      method === 'cos.delegate')
   ) {
     return principal
   }

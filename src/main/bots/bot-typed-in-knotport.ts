@@ -30,7 +30,12 @@ export function personSendsOf(
       (isPersonSend(sent) ||
         (admittedOwnerQueueFence !== undefined &&
           sent.fence === admittedOwnerQueueFence &&
-          sent.origin === 'host' &&
+          // Automatic delivery uses the host. An explicit Send on a waiting card uses
+          // the client and may steer the current turn. Require its actual handover.
+          (sent.origin === 'host' ||
+            (sent.origin === 'client' &&
+              sent.handedOverAt !== undefined &&
+              itemId === agentJournalSubmissionKey(sent.clientMessageId))) &&
           sent.source === undefined &&
           sent.queuedMessageId !== undefined &&
           sent.handoverRecorded === true &&

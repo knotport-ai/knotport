@@ -1,3 +1,5 @@
+import { captureOrdinaryOwnerDelegation } from '../../../../security/ordinary-owner-delegation'
+import { turnActsForOwner } from '../../../../bots/bot-request-asker'
 import {
   agentSessionLeaseAdmitsWriter,
   agentSessionLeaseIsReleased
@@ -45,8 +47,8 @@ export function missingBotCaller(reason: string): OrchestrationError {
   )
 }
 
-/** Recover missing shell identity only for the same live, directly owner-driven work. A valid
- * capability for a scheduled, shared or handed-off turn does not authorize this recovery. */
+/** Recover missing shell identity for the same live owner input. A token alone cannot
+ * authenticate a delivery. Its host submission must match the current grant and lease. */
 export async function assertRecoverableOwnerBotCaller(
   runtime: KnotportRuntimeService,
   request: RpcRequest,
@@ -65,12 +67,14 @@ export async function assertRecoverableOwnerBotCaller(
   ) {
     throw missingBotCaller('Knotport could not verify an active local owner turn for this bot.')
   }
+  const input = captureOrdinaryOwnerDelegation(principal)
   const { turn, conversation, actsFor, triggeredBy } = await readBotTurn(
     runtime,
     runtime.getOrchestrationDb(),
     sessionId,
     undefined,
-    record.lease.runtimeFence
+    record.lease.runtimeFence,
+    input?.grant.fence === record.lease.runtimeFence ? input.grant.messageId : undefined
   ).catch(() => {
     throw missingBotCaller('Knotport could not read who opened this bot turn.')
   })
@@ -81,11 +85,14 @@ export async function assertRecoverableOwnerBotCaller(
   const current = getStructuredAgentSessionHost()?.deps.store.getRecord(sessionId)
   if (
     !turn.rootItemId ||
-    !turn.typedByOwner ||
+    !(
+      turn.typedByOwner ||
+      (turn.verifiedOwnerMail && turnActsForOwner(turn) && input?.admitting())
+    ) ||
     turn.typedByAnother ||
     turn.automationRun ||
     turn.readBack ||
-    turn.requestIds.length > 0 ||
+    (turn.requestIds.length > 0 && !turn.verifiedOwnerMail) ||
     conversation ||
     triggeredBy ||
     actsFor.length === 0 ||

@@ -3,7 +3,10 @@
 import type { BotHomeOf } from '../../../../../../shared/bots/bot-home-of'
 import type { BotConversationActsFor } from '../../../../orchestration/db/bot-requests/bot-conversation-acts-for-store'
 import { vi, type Mock } from 'vitest'
-import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalRenderItem,
+  AgentJournalSubmission
+} from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { latestStructuredAgentSessionUserItem } from '../../../../../../shared/agent-session/requests/structured-agent-session-latest-request'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { RpcContext } from '../../../core'
@@ -52,12 +55,19 @@ export const botSessionTabsMock = {
   botOfSession: (bots: { list: () => Bot[] }, sessionId: string) =>
     bots.list().find((bot) => sessionsOf[bot.id]?.includes(sessionId)) ?? null
 }
+export const clientSubmissions = new Map<
+  string,
+  (Pick<AgentJournalSubmission, 'clientMessageId'> & Partial<AgentJournalSubmission>)[]
+>()
 export const botChatSessionMock = {
   requireStructuredHost: async () => ({
     journalReads: async (sessionId: string) => {
       const items = journals[sessionId] ?? []
       return {
-        operationWindow: async () => ({ complete: true, snapshot: { items, submissions: [] } }),
+        operationWindow: async () => ({
+          complete: true,
+          snapshot: { items, submissions: clientSubmissions.get(sessionId) ?? [] }
+        }),
         promptItem: async (end: 'first' | 'last') =>
           latestStructuredAgentSessionUserItem(end === 'first' ? items.toReversed() : items)
       }
@@ -143,6 +153,8 @@ export function caller(sessionId: string): OrchestrationSessionCaller {
 /** Ranger and Docs on one host; Dana may ask Docs. Call in beforeEach. */
 export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>) {
   const { db, runtime } = h.setup(false)
+  // The permission resolver reads the host's default chat settings for every request.
+  Object.assign(runtime, { requireStore: () => ({ getSettings: () => ({}) }) })
   const bots = [
     makeTestBot({ id: 'ranger', name: 'Ranger', slack: { appId: 'A1', teamId: 'T1' } }),
     makeTestBot({
@@ -172,6 +184,7 @@ export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>
   vi.spyOn(runtime, 'notifyMessageArrived').mockImplementation(() => {})
   // A `--chat new` chat's tab, shown in the bot's home.
   const publishTab = vi.spyOn(runtime, 'publishStructuredAgentSessionTab').mockResolvedValue()
+  clientSubmissions.clear()
   startBotSession.mockClear()
   closeBotSession.mockClear()
   setUserConversationName.mockClear()
