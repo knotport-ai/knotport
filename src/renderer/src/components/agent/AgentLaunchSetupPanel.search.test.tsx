@@ -109,3 +109,68 @@ it('composer menu panel uses the inset pill search', () => {
   expect(wrapper.className).toContain('rounded-[8px]')
   expect(wrapper.parentElement?.className).toContain('px-2')
 })
+
+it('orders kept setup controls from effort to permissions, optional chips and Apply', () => {
+  const draft: AgentPickerDraft = {
+    agent: 'claude',
+    surface: 'chat',
+    choices: { model: 'fixture' }
+  }
+  const panel = (chips: boolean) => (
+    <TooltipProvider>
+      <AgentLaunchSetupPanel
+        mode="select"
+        entry={{
+          ...ENTRY,
+          agent: 'claude',
+          label: 'Claude',
+          rows: [{ kind: 'cli', agent: 'claude', chat: true }],
+          keptSetup: { permissions: ['ask', 'full-access'], inheritLabel: 'Same as chats' },
+          structured: { permissionMode: 'full-access' },
+          catalog: {
+            origin: 'probe',
+            fetchedAt: 1,
+            verified: true,
+            models: [
+              {
+                ...model('fixture'),
+                isDefault: true,
+                efforts: [
+                  { value: 'low', label: 'Low' },
+                  { value: 'high', label: 'High' }
+                ],
+                chatEfforts: chips ? [{ value: 'ultracode', label: 'Ultracode' }] : [],
+                supportsFastMode: chips
+              }
+            ]
+          }
+        }}
+        draft={draft}
+        getDraft={() => draft}
+        onDraftChange={() => {}}
+        onUse={() => {}}
+        applyFooter={{ canApply: true, onApply: vi.fn() }}
+      />
+    </TooltipProvider>
+  )
+  const { rerender } = render(panel(true))
+  const button = (name: string) => screen.getByRole('button', { name })
+  const permissions = button('Claude permissions')
+  expect(permissions.textContent).toContain('Same as chats')
+  expect(permissions.textContent).toContain('Full access')
+  const controls = [
+    screen.getByRole('radio', { name: 'High' }),
+    permissions,
+    button('Ultracode'),
+    button('Fast'),
+    button('Apply')
+  ]
+  for (const [index, element] of controls.slice(1).entries()) {
+    expect(
+      controls[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  }
+  rerender(panel(false))
+  expect(screen.queryByRole('button', { name: /Ultracode|Fast/ })).toBeNull()
+  expect(button('Apply').hasAttribute('disabled')).toBe(false)
+})

@@ -62,7 +62,6 @@ type AgentLaunchPickerDropdownProps = {
 export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps) {
   const t = useTranslate()
   const { entries, agent, draftScope, onPaneChange, blankTerminal } = props
-  const leadingChoices = props.choices?.filter((choice) => choice.leading)
   const underChoices = props.choices?.filter((choice) => !choice.leading)
   const leadingRows = useRef<HTMLDivElement>(null)
   useRetiredAgentPickerDrafts(entries, draftScope, 'select')
@@ -79,10 +78,10 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     entries.find((entry) => entry.agent === agent) ??
     entries.find((entry) => entry.surfaces.length > 0) ??
     entries[0]
-  const showPane = (next: Agent, stagedDraft?: AgentPickerDraft) => {
-    if (stagedDraft) {
-      setStagedSeeds((prev) => ({ ...prev, [next]: stagedDraft }))
-    }
+  const stageModel = (draft: AgentPickerDraft) => {
+    setStagedSeeds((prev) => ({ ...prev, [draft.agent]: draft }))
+  }
+  const showPane = (next: Agent) => {
     setPaneAgent(next)
     setSwitched(true)
     if (next !== pane.agent) {
@@ -107,6 +106,11 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       </DropdownMenuItem>
     )
   }
+  // Only a model staged in this pane takes the check from Chat default. Browsing isn't a pick.
+  const stagedSeed = stagedSeeds[pane.agent]
+  const leadingChoices = props.choices
+    ?.filter((choice) => choice.leading)
+    .map((choice) => (stagedSeed && choice.checked ? { ...choice, checked: false } : choice))
   const rail: AgentPickerAgentRailProps = {
     entries,
     pane: terminalPane ? null : pane.agent,
@@ -126,7 +130,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   }
   return (
     <div
-      className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28"
+      className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto"
       style={{
         height: agentPickerBodyHeight(
           entries.length,
@@ -172,8 +176,9 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           leadingChoices={leadingChoices}
           initialQuery={switched ? '' : props.initialQuery}
           entry={pane}
-          stagedSeed={stagedSeeds[pane.agent]}
+          stagedSeed={stagedSeed}
           onShowAgent={showPane}
+          onStageModel={stageModel}
           onSearchQueryChange={(query) => setSearching(query.trim().length > 0)}
           frame={railPane.frame}
           searchSlot={railPane.searchSlot}
@@ -202,6 +207,7 @@ function AgentLaunchPickerPane({
   onPick,
   onClose,
   onShowAgent,
+  onStageModel,
   onSearchQueryChange,
   frame,
   searchSlot
@@ -209,7 +215,8 @@ function AgentLaunchPickerPane({
   leadingChoices?: readonly AgentPickerChoice[]
   entry: AgentPickerEntry
   stagedSeed?: AgentPickerDraft
-  onShowAgent: (agent: Agent, stagedDraft?: AgentPickerDraft) => void
+  onStageModel: (draft: AgentPickerDraft) => void
+  onShowAgent: (agent: Agent) => void
   onSearchQueryChange: (query: string) => void
   frame: (search: ReactNode) => ReactNode
   searchSlot: HTMLElement | null
@@ -247,6 +254,8 @@ function AgentLaunchPickerPane({
     setup.change(draft)
     if (close) {
       commit(true, usesApplyFooter ? undefined : entry.defaultSurface)
+    } else if (uncommittedAgent) {
+      onStageModel(draft)
     }
   }
   const pickSearchResult = (result: AgentPickerSetup, close: boolean) => {
@@ -269,7 +278,8 @@ function AgentLaunchPickerPane({
       onPick(other.agent, surface ? { ...edited, surface } : edited, other, surface)
       onClose()
     } else {
-      onShowAgent(other.agent, edited)
+      onStageModel(edited)
+      onShowAgent(other.agent)
     }
   }
   const pickAgent = (picked: AgentPickerEntry, close: boolean) => {
@@ -314,8 +324,10 @@ function AgentLaunchPickerPane({
     JSON.stringify(stagedAccepted.delegated ?? []) !==
       JSON.stringify(baselineAccepted.delegated ?? []) ||
     JSON.stringify(stagedAccepted.choices) !== JSON.stringify(baselineAccepted.choices)
+  const currentAgent = stagedSeed ? entry.agent : committedAgent
+  const currentDraft = currentAgent === entry.agent ? setup.draft : value
   const currentModel =
-    committedAgent && value?.agent === committedAgent ? value?.choices.model : undefined
+    currentDraft?.agent === currentAgent ? currentDraft?.choices.model : undefined
   return (
     <AgentLaunchSetupPanel
       entry={entry}
@@ -331,7 +343,7 @@ function AgentLaunchPickerPane({
       searchSlot={searchSlot}
       search={{
         entries,
-        current: committedAgent ? { agent: committedAgent, model: currentModel } : undefined,
+        current: currentAgent ? { agent: currentAgent, model: currentModel } : undefined,
         onPick: pickSearchResult,
         onPickAgent: pickAgent,
         choices,
@@ -346,6 +358,7 @@ function AgentLaunchPickerPane({
         }
         setup.change(draft)
       }}
+      showCurrentModel={!uncommittedAgent || Boolean(stagedSeed)}
       onPickModel={pickModel}
       onUse={(draft) => commit(true, usesApplyFooter ? undefined : draft.surface)}
       applyFooter={
