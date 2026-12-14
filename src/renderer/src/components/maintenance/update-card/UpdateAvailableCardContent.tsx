@@ -118,8 +118,10 @@ export function UpdateAvailableSimpleContent({
   onUpdate,
   onClose,
   externallyManaged = false,
-  publicRelease
+  publicRelease,
+  summary
 }: {
+  summary?: string
   version: string
   releaseUrl?: string
   onUpdate: () => void
@@ -156,6 +158,11 @@ export function UpdateAvailableSimpleContent({
             )}
           </p>
         )
+      )}
+      {summary && (
+        <p className="scrollbar-sleek max-h-28 overflow-y-auto break-words text-sm text-muted-foreground">
+          {summary}
+        </p>
       )}
       {releaseUrl && (
         <button

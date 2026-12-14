@@ -224,6 +224,7 @@ function setup(
       browser.events.push('lookup')
       return Response.json({
         tag_name: `v${targetVersion}`,
+        body: 'Restore drafts after updating.',
         draft: false,
         prerelease: false,
         html_url: `${releases}/tag/v${targetVersion}`,
@@ -315,6 +316,11 @@ async function offer(updater, canInstall) {
   updater.checkForUpdatesFromMenu()
   await flush()
   assert.equal(browser.events.filter((event) => event === 'lookup').length, 1)
+  assert.deepEqual(updater.getUpdateStatus().changelog?.release, {
+    title: `Knotport v${targetVersion}`,
+    description: 'Restore drafts after updating.',
+    releaseNotesUrl: `${releases}/tag/v${targetVersion}`
+  })
   assert.deepEqual(updater.getUpdateStatus().publicRelease, {
     canInstall,
     installerUrl: `${feed}/${dmg}`
