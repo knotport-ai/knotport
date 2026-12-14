@@ -97,13 +97,15 @@ export function buildBotSidebarTree<T extends { id: string }>(
     stepsOf: (chatId: string) => number
     /** Pinned chat session IDs sorted immediately below Home. */
     pinnedChatIds?: readonly string[]
+    includeFormerHomes?: boolean
   } & ({ activeLineId: string | null } | { activeLine: T | undefined })
 ): BotSidebarTree<T> {
   const groups = groupBotWorkspacesByChat(
     input.chats,
     input.workspaces,
     input.workspaceChats,
-    input.pinnedChatIds
+    input.pinnedChatIds,
+    input.includeFormerHomes
   )
   const liveIds = botLiveWorkspaceIds(input.chats)
   const isActiveLine =

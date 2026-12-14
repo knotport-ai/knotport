@@ -246,3 +246,36 @@ export async function settleDeclinedPreExecutionRun(args: {
     })
   )
 }
+
+export async function settleQuietClaimedRun(args: {
+  deps: SharedGroupBotRunnerDeps
+  projector: SharedGroupBotItemProjector | null
+  active: ActiveClaimedRunHandle
+  claimed: ClaimedAgentRunSnapshot
+  sessionId: string
+  policy: ResolvedTurnToolPolicy
+}): Promise<void> {
+  const { deps, projector, active, claimed, sessionId, policy } = args
+  if (projector && active.itemUid) {
+    await projector.cancelItem({
+      itemUid: active.itemUid,
+      botId: claimed.bot_id,
+      sessionId,
+      reason: claimed.frozen_identity.joined_in
+        ? 'Quiet join-in (no reply needed)'
+        : 'Quiet turn (no reply needed)',
+      policy
+    })
+  }
+  await deps.withAuth((auth) =>
+    deps.api.completeAgentRun(auth, {
+      runId: claimed.run_id,
+      leaseToken: claimed.lease_token,
+      outcome: 'quiet'
+    })
+  )
+  if (claimed.delegation_id && !active.delegationSettled) {
+    active.delegationSettled = true
+    await declineRunDelegation(deps, claimed.delegation_id, 'No reply needed')
+  }
+}

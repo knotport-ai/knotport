@@ -20,7 +20,7 @@ export const OWNER_UNMADE_HOME_ID = 'no-home'
 export const HOME_CHAT_TITLE = 'Home Chat'
 
 /** On the agent's host, before a viewer's projection: whose Home Chat a chat is, by identity. */
-type WhoseHome = { whoseHome?: BotHomeOf }
+type WhoseHome = { whoseHome?: BotHomeOf; whoseFormerHome?: BotHomeOf }
 export type BotChatHostFacts = BotChatFacts & WhoseHome
 export type BotChatHostChat = BotChatTreeChat & WhoseHome
 export type BotChatHostTree = Omit<BotChatTreeRead, 'chats'> & { chats: BotChatHostChat[] }
@@ -89,7 +89,7 @@ export function placeBotChatDispatches(
     if (!chat) {
       return { dispatch, chatId: homeRow(dispatch.chatId) }
     }
-    if (chat.closed && !dispatch.settled) {
+    if (chat.closed && chat.formerHomeAt === undefined && !dispatch.settled) {
       return { dispatch, chatId: homeRow(chat.chatId), note: 'from-closed-chat' }
     }
     return { dispatch, chatId: chat.chatId }

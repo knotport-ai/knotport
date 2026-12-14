@@ -5,7 +5,7 @@ const rail = (name: string): string => `[data-app-rail-item="${name}"]`
 
 export const chatTips = [
   [
-    'Ask Tomorrow',
+    'Ask Superagent',
     'Ask for a summary of your work and what needs your attention.',
     'What’s blocking the launch?',
     '[data-native-chat-composer-scope]'

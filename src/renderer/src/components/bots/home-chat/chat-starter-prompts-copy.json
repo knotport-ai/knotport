@@ -1,0 +1,145 @@
+{
+  "en": {
+    "label": "Suggested next actions",
+    "examples": [
+      "Help me plan the next steps for a task",
+      "Explain a topic in plain language",
+      "Review a change for possible issues"
+    ],
+    "history": {
+      "review": "Review {{title}}",
+      "revisit": "Revisit {{title}}",
+      "continue": "Continue {{title}}"
+    }
+  },
+  "zh": {
+    "label": "建议的下一步",
+    "examples": [
+      "帮我规划这项任务的后续步骤",
+      "用通俗的语言解释一个主题",
+      "帮我检查一项改动可能有哪些问题"
+    ],
+    "history": {
+      "review": "检查{{title}}",
+      "revisit": "回顾{{title}}",
+      "continue": "继续处理{{title}}"
+    }
+  },
+  "zh-Hant": {
+    "label": "建議的下一步",
+    "examples": [
+      "幫我規劃這項任務的後續步驟",
+      "用淺白的語言解釋一個主題",
+      "幫我檢查一項改動可能有哪些問題"
+    ],
+    "history": {
+      "review": "檢查{{title}}",
+      "revisit": "回顧{{title}}",
+      "continue": "繼續處理{{title}}"
+    }
+  },
+  "de": {
+    "label": "Vorgeschlagene nächste Schritte",
+    "examples": [
+      "Hilf mir, die nächsten Schritte für eine Aufgabe zu planen",
+      "Erkläre ein Thema in einfachen Worten",
+      "Prüfe eine Änderung auf mögliche Probleme"
+    ],
+    "history": {
+      "review": "{{title}} prüfen",
+      "revisit": "{{title}} erneut ansehen",
+      "continue": "An {{title}} weiterarbeiten"
+    }
+  },
+  "es": {
+    "label": "Próximas acciones sugeridas",
+    "examples": [
+      "Ayúdame a planificar los siguientes pasos de una tarea",
+      "Explícame un tema con palabras sencillas",
+      "Revisa un cambio en busca de posibles problemas"
+    ],
+    "history": {
+      "review": "Revisa {{title}}",
+      "revisit": "Vuelve a examinar {{title}}",
+      "continue": "Continúa con {{title}}"
+    }
+  },
+  "fr": {
+    "label": "Prochaines actions suggérées",
+    "examples": [
+      "Aide-moi à planifier les prochaines étapes d’une tâche",
+      "Explique-moi un sujet en termes simples",
+      "Vérifie si une modification pose problème"
+    ],
+    "history": {
+      "review": "Vérifie {{title}}",
+      "revisit": "Reviens sur {{title}}",
+      "continue": "Poursuis le travail sur {{title}}"
+    }
+  },
+  "ja": {
+    "label": "次のアクションの候補",
+    "examples": [
+      "タスクの次の手順を一緒に考えて",
+      "あるテーマをわかりやすい言葉で説明して",
+      "変更に問題がないか確認して"
+    ],
+    "history": {
+      "review": "{{title}}を確認して",
+      "revisit": "{{title}}をもう一度見直して",
+      "continue": "{{title}}の作業を続けて"
+    }
+  },
+  "ko": {
+    "label": "추천하는 다음 작업",
+    "examples": [
+      "작업의 다음 단계를 계획할 수 있게 도와줘",
+      "어떤 주제를 쉬운 말로 설명해 줘",
+      "변경 사항에 문제가 있는지 검토해 줘"
+    ],
+    "history": {
+      "review": "{{title}} 검토해 줘",
+      "revisit": "{{title}} 다시 살펴봐 줘",
+      "continue": "{{title}} 작업을 이어서 진행해 줘"
+    }
+  },
+  "pt": {
+    "label": "Próximas ações sugeridas",
+    "examples": [
+      "Ajuda-me a planear os próximos passos de uma tarefa",
+      "Explica um tema em linguagem simples",
+      "Revê uma alteração à procura de possíveis problemas"
+    ],
+    "history": {
+      "review": "Revê {{title}}",
+      "revisit": "Volta a analisar {{title}}",
+      "continue": "Continua o trabalho em {{title}}"
+    }
+  },
+  "ru": {
+    "label": "Предлагаемые следующие действия",
+    "examples": [
+      "Помоги спланировать следующие шаги задачи",
+      "Объясни тему простыми словами",
+      "Проверь изменение на возможные проблемы"
+    ],
+    "history": {
+      "review": "Проверь «{{title}}»",
+      "revisit": "Вернись к теме «{{title}}»",
+      "continue": "Продолжи работу над «{{title}}»"
+    }
+  },
+  "tr": {
+    "label": "Önerilen sonraki adımlar",
+    "examples": [
+      "Bir iş için sonraki adımları planlamama yardım et",
+      "Bir konuyu sade bir dille açıkla",
+      "Bir değişikliği olası sorunlar açısından incele"
+    ],
+    "history": {
+      "review": "{{title}} konusunu incele",
+      "revisit": "{{title}} konusuna yeniden göz at",
+      "continue": "{{title}} üzerinde çalışmaya devam et"
+    }
+  }
+}

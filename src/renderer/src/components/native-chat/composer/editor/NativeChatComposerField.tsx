@@ -1,7 +1,11 @@
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { NativeChatComposerCard, NativeChatComposerColumn } from './NativeChatComposerCard'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
-import type { NativeChatComposerInput } from './native-chat-composer-input'
+import {
+  writeNativeChatComposerText,
+  type NativeChatComposerInput
+} from './native-chat-composer-input'
+import { BotHomeNextActions } from '@/components/bots/home-chat/BotHomeNextActions'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
@@ -30,6 +34,7 @@ function noop(): void {}
 export type { NativeChatComposerFieldProps } from '../../native-chat-composer-field-props'
 
 export function NativeChatComposerField({
+  showStarterPrompts,
   editSession,
   draftScopeKey,
   positionTarget,
@@ -254,6 +259,25 @@ export function NativeChatComposerField({
         className="mb-1.5"
       />
       {joinedCard}
+      {showStarterPrompts &&
+      !editSession &&
+      joinedCard === null &&
+      !disabled &&
+      !isWorking &&
+      !hasDraft &&
+      !sendPending &&
+      draft === '' &&
+      imageAttachments.length === 0 ? (
+        <BotHomeNextActions
+          onChoose={(text) => {
+            const input = textareaRef.current
+            if (input && !input.disabled && input.value === '' && !imeEnterGesture.isComposing()) {
+              writeNativeChatComposerText(input, text, text.length)
+              editorChange(input)
+            }
+          }}
+        />
+      ) : null}
       <NativeChatComposerCard
         ref={card}
         launch={launch}

@@ -15,6 +15,7 @@ export type MenuBarQACommand =
 export type MenuBarSnapshot = {
   images: { scale: number; png: string }[]
   template: boolean
+  title?: string
   tooltip: string
   menu: MenuBarItem[]
 }

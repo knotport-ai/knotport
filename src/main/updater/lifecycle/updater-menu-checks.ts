@@ -8,12 +8,11 @@ import { resolveHostPinnedRemoteTarget } from '../releases/updater-pinned-remote
 import { holdForDaemonProtocol } from '../releases/updater-daemon-protocol-hold'
 import { getReleaseDownloadUrl } from '../releases/updater-release-readiness'
 import { UpdaterCodedError } from './updater-coded-error'
-import { UpdaterScheduling } from './updater-scheduling'
+import { PublicMacChecks } from './public-mac-checks'
 import { isPendingTeamRestart, ReleaseFeedPreflightError } from './updater-state'
 import type { UpdateCheckVariant } from './updater-types'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
-
-export abstract class UpdaterMenuChecks extends UpdaterScheduling {
+export abstract class UpdaterMenuChecks extends PublicMacChecks {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
     if (
       this.pendingQuitAndInstallTimer ||
@@ -25,7 +24,7 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
     ) {
       return
     }
-    if (!app.isPackaged || !UPSTREAM_SERVICES_ENABLED || this.updatesDisabledForAcceptance()) {
+    if (!app.isPackaged || this.updatesDisabledForAcceptance()) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }
@@ -49,6 +48,15 @@ export abstract class UpdaterMenuChecks extends UpdaterScheduling {
         ...updaterCodedMessage('teamUpdatePolicy'),
         userInitiated: true
       })
+      return
+    }
+    if (!UPSTREAM_SERVICES_ENABLED) {
+      if (this.currentStatus.state === 'checking') {
+        this.publicManualCheck = true
+        this.sendStatus({ state: 'checking', userInitiated: true })
+        return
+      }
+      void this.checkPublicRelease(team, options)
       return
     }
     if (options?.localBuild) {

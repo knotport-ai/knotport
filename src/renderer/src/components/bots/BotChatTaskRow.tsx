@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
-import { TooltipContent } from '@/components/ui/tooltip'
-import { LazyTooltip } from '@/components/ui/lazy-tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
@@ -124,7 +123,7 @@ export function BotChatTaskRow({
       sideOffset={6}
       collisionPadding={8}
       wrap="normal"
-      className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))]"
+      className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] [overflow-wrap:anywhere]"
     >
       <span className="line-clamp-4">{label}</span>
     </TooltipContent>
@@ -194,16 +193,19 @@ export function BotChatTaskRow({
             {content}
           </BotSidebarTaskActions>
         ) : (
-          <LazyTooltip content={tooltip}>
-            <button
-              type="button"
-              aria-label={label}
-              className={buttonClassName}
-              onClick={() => openTask(bot, task)}
-            >
-              {content}
-            </button>
-          </LazyTooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={label}
+                className={buttonClassName}
+                onClick={() => openTask(bot, task)}
+              >
+                {content}
+              </button>
+            </TooltipTrigger>
+            {tooltip}
+          </Tooltip>
         )}
       </div>
       {!sidebar && waitLine ? (

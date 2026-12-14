@@ -344,6 +344,9 @@ export function NativeChatResolvedView({
           >
             <NativeChatComposer
               ref={shownPromptCard ? undefined : composerRef}
+              showStarterPrompts={
+                isVisible && viewState.kind === 'empty' && !isWorking && !shownPromptCard
+              }
               inputOwnedByCard={shownPromptCard !== null}
               terminalTabId={terminalTabId}
               paneKey={paneKey}

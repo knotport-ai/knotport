@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { StructuredSessionBackgroundTasksView } from '../../../../../../shared/agent-session/view/structured-session-background-tasks-view'
+import type { WorkerDockSnapshot } from '../../../../../../shared/orchestration/dock/worker-dock'
 import type { WorkerDockRowView } from './dock/WorkerDockRow'
 import { NativeChatStructuredSessionStatus } from './NativeChatStructuredSessionStatus'
 
@@ -14,6 +15,7 @@ const hoisted = vi.hoisted(() => {
   return {
     rpc: vi.fn<(target: unknown, method: string, params: unknown) => Promise<unknown>>(),
     workers,
+    identities: undefined as WorkerDockSnapshot['identities'] | undefined,
     pairedDockOwner: false,
     clientCapabilities: [PERSON]
   }
@@ -36,7 +38,7 @@ vi.mock('./dock/worker-dock-feed', () => ({
       party: 'party-synthetic',
       available: true,
       rows: new Map(rows.map((row) => [row.id, row])),
-      snapshot: { identities: rows },
+      snapshot: { identities: hoisted.identities ?? rows },
       loadWindow: async () => {},
       readLosses: () => 0
     }
@@ -74,8 +76,8 @@ const commandTasks: StructuredSessionBackgroundTasksView = {
   incomplete: false
 }
 
-function renderStrip(target: RuntimeClientTarget, onStop = vi.fn()) {
-  render(
+function strip(target: RuntimeClientTarget, onStop = vi.fn()) {
+  return (
     <TooltipProvider>
       <NativeChatStructuredSessionStatus
         sessionId="session-synthetic"
@@ -87,6 +89,10 @@ function renderStrip(target: RuntimeClientTarget, onStop = vi.fn()) {
       />
     </TooltipProvider>
   )
+}
+
+function renderStrip(target: RuntimeClientTarget, onStop = vi.fn()) {
+  render(strip(target, onStop))
   fireEvent.click(screen.getByRole('button', { expanded: false }))
   return onStop
 }
@@ -95,6 +101,7 @@ beforeEach(() => {
   hoisted.rpc.mockReset()
   hoisted.rpc.mockResolvedValue({})
   hoisted.workers = []
+  hoisted.identities = undefined
   hoisted.pairedDockOwner = false
   hoisted.clientCapabilities = ['orchestration.person-approvals.v1']
 })
@@ -122,6 +129,54 @@ const failed: WorkerDockRowView = {
   settlement: 'settlement-2',
   stoppable: false
 }
+
+it('replaces a failed workspace start with its retry while concurrent work keeps running', () => {
+  const start: WorkerDockRowView = {
+    ...failed,
+    title: 'Check the staging workspace',
+    state: 'starting',
+    settlement: null,
+    reason: null,
+    progressNote: 'Creating workspace'
+  }
+  hoisted.workers = [start, worker]
+  const { rerender } = render(strip(LOCAL))
+  fireEvent.click(screen.getByRole('button', { expanded: false }))
+  const running = screen.getByRole('button', { name: /^Worker · Review journal.*Working/ })
+  expect(
+    screen.getByRole('button', { name: /Check the staging workspace.*Starting/ })
+  ).toBeVisible()
+
+  // The start failed before there was an agent address. The host publishes its settlement first,
+  // while the renderer may still have the previous details window with the starting progress note.
+  hoisted.identities = [
+    {
+      ...start,
+      state: 'failed',
+      settlement: 'workspace-start-failed',
+      hasModel: Boolean(start.model)
+    },
+    { ...worker, hasModel: Boolean(worker.model) }
+  ]
+  rerender(strip(LOCAL))
+  const failure = screen.getByRole('button', { name: /Check the staging workspace.*Failed/ })
+  expect(failure).not.toHaveAccessibleName(/Creating workspace|Starting/)
+  expect(screen.getByRole('button', { name: 'Clear Cleaner' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /^Stop Cleaner/ })).toBeNull()
+  expect(running).toBeVisible()
+
+  const retry = { ...start, id: 'home/source/worker/attempt-3', dispatchId: 'attempt-3' }
+  // The current roster replaces the old attempt by identity, even while its details are cached.
+  hoisted.identities = [retry, worker].map((row) => ({ ...row, hasModel: Boolean(row.model) }))
+  hoisted.workers = [start, worker, retry]
+  rerender(strip(LOCAL))
+  expect(failure).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Clear Cleaner' })).toBeNull()
+  expect(
+    screen.getByRole('button', { name: /Check the staging workspace.*Starting/ })
+  ).toBeVisible()
+  expect(running).toBeVisible()
+})
 
 it("keeps a remote chat's orchestration worker Open-only on a host that refuses this window's Clear and Stop", () => {
   hoisted.workers = [worker, failed]

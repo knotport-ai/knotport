@@ -18,6 +18,7 @@ import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { isLocalDesktopHost } from './app-shell/platform/web-client-location'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
+import { DefaultBotStartup } from './app-shell/startup/DefaultBotStartup'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import {
@@ -132,6 +133,7 @@ function App(): React.JSX.Element {
               <BrowserPagePrompts />
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
+                {!attached && <DefaultBotStartup />}
                 {!attached && <AppBackgroundServices />}
                 {showsDockBadge && (
                   <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />

@@ -20,6 +20,7 @@ export function NativeChatStructuredDockFooter({
   paneKey,
   composerRef,
   composerShown,
+  showStarterPrompts,
   botServerDown,
   hostOutage,
   install,
@@ -36,6 +37,7 @@ export function NativeChatStructuredDockFooter({
   paneKey: string
   composerRef: RefObject<NativeChatComposerHandle | null>
   composerShown: boolean
+  showStarterPrompts?: boolean
   botServerDown: boolean
   hostOutage: Parameters<typeof BotServerOutageCard>[0]['outage'] | null
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
@@ -60,7 +62,7 @@ export function NativeChatStructuredDockFooter({
   const confirmStop =
     composerShown &&
     pane.isVisible &&
-    onStop &&
+    onStop !== undefined &&
     stopRequest?.sessionId === pane.sessionId &&
     stopRequest.turnId === turnId
   if (stopRequest && !confirmStop) {
@@ -91,6 +93,7 @@ export function NativeChatStructuredDockFooter({
       {composerShown ? (
         <NativeChatComposer
           ref={composerRef}
+          showStarterPrompts={showStarterPrompts}
           terminalTabId={pane.tabId}
           paneKey={paneKey}
           draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
@@ -105,17 +108,18 @@ export function NativeChatStructuredDockFooter({
           recallSource={{ messages, withoutImageMarkers: true }}
         />
       ) : null}
-      {confirmStop && (
-        <CloseTerminalDialog
-          open
-          copyKind="chat-agent"
-          onCancel={() => setStopRequest(null)}
-          onConfirm={() => {
-            setStopRequest(null)
+      {/* Keep the dialog mounted through dismissal so it can restore focus to the opener. */}
+      <CloseTerminalDialog
+        open={confirmStop}
+        copyKind="chat-agent"
+        onCancel={() => setStopRequest(null)}
+        onConfirm={() => {
+          setStopRequest(null)
+          if (confirmStop) {
             onStop()
-          }}
-        />
-      )}
+          }
+        }}
+      />
     </>
   )
 }

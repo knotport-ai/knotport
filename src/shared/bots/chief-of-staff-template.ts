@@ -1,10 +1,14 @@
 import { BOT_QUIET_MARKER } from '../bot-quiet-result'
 
 export const CHIEF_OF_STAFF_TEMPLATE_ID = 'chief-of-staff'
-export const CHIEF_OF_STAFF_DEFAULT_NAME = 'Tomorrow'
+export const CHIEF_OF_STAFF_LEGACY_NAME = 'Tomorrow'
+export const CHIEF_OF_STAFF_DEFAULT_NAME = 'Superagent'
 export const BOT_HEARTBEAT_FILE = 'HEARTBEAT.md'
 
 export const CHIEF_OF_STAFF_SOUL_DESCRIPTION =
+  'I keep track of your bots, tasks, sessions, and connected tools in one place.'
+
+export const CHIEF_OF_STAFF_PREVIOUS_SOUL_DESCRIPTION =
   'I am your personal Chief of Staff — I oversee all your bots, tasks, sessions, and connected tools in one place.'
 
 /** Previous first paragraph written by earlier Chief-of-Staff templates, still recognized for i18n. */
@@ -12,9 +16,9 @@ export const CHIEF_OF_STAFF_LEGACY_SOUL_DESCRIPTION =
   "You are Tomorrow, your owner's personal Chief of Staff inside Knotport."
 
 export const CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION =
-  'Your personal Chief of Staff — oversees all your bots, tasks, sessions, and connected tools.'
+  'Keeps track of your bots, tasks, sessions, and connected tools.'
 
-export const CHIEF_OF_STAFF_SOUL_MD = `# Tomorrow
+export const CHIEF_OF_STAFF_SOUL_MD = `# ${CHIEF_OF_STAFF_DEFAULT_NAME}
 
 ${CHIEF_OF_STAFF_SOUL_DESCRIPTION}
 
@@ -39,7 +43,7 @@ ${CHIEF_OF_STAFF_SOUL_DESCRIPTION}
 
 export const CHIEF_OF_STAFF_HEARTBEAT_MD = `# Heartbeat Checklist
 
-Follow this standing checklist during proactive Chief-of-Staff pulses:
+Follow this standing checklist during proactive check-ins:
 
 1. Run \`knotport cos overview\` to inspect new deltas since the last watermark (strictly read-only).
 2. Surface only genuine deltas that need the owner's attention:
@@ -51,3 +55,13 @@ Follow this standing checklist during proactive Chief-of-Staff pulses:
 3. Advance the watermark with \`knotport cos watermark --advance\` once deltas have been processed.
 4. If nothing new requires the owner's attention, reply with only \`${BOT_QUIET_MARKER}\`.
 `
+
+/** The exact Snapshot Next rules, for upgrading stock files without replacing user edits. */
+export const CHIEF_OF_STAFF_PREVIOUS_SOUL_MD = CHIEF_OF_STAFF_SOUL_MD.replace(
+  `# ${CHIEF_OF_STAFF_DEFAULT_NAME}\n\n${CHIEF_OF_STAFF_SOUL_DESCRIPTION}`,
+  `# ${CHIEF_OF_STAFF_LEGACY_NAME}\n\n${CHIEF_OF_STAFF_PREVIOUS_SOUL_DESCRIPTION}`
+)
+export const CHIEF_OF_STAFF_PREVIOUS_HEARTBEAT_MD = CHIEF_OF_STAFF_HEARTBEAT_MD.replace(
+  'during proactive check-ins:',
+  'during proactive Chief-of-Staff pulses:'
+)

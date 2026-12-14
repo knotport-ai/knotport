@@ -17,7 +17,9 @@ import {
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import {
   buildSharedConversationTurnPrompt,
-  deterministicRunReplyMessageId
+  deterministicRunReplyMessageId,
+  type DirectOwnerIntroduction,
+  type SharedTurnPromptInput
 } from './shared-group-bot-turn-prompt'
 import type { BotTurnCallbacks, SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
 import { executeBotTurnWithFailover } from '../bot-provider-failover'
@@ -28,8 +30,8 @@ import {
 import {
   acceptRunDelegation,
   completeRunDelegation,
-  declineRunDelegation,
-  settleDeclinedPreExecutionRun
+  settleDeclinedPreExecutionRun,
+  settleQuietClaimedRun
 } from './shared-group-bot-delegation-lifecycle'
 
 export type ActiveClaimedRunHandle = {
@@ -206,7 +208,7 @@ export async function runClaimedBotTurn(args: {
           .catch(() => null)
       : null
 
-  const prompt = buildSharedConversationTurnPrompt({
+  const promptInput: SharedTurnPromptInput = {
     conversationKind: context.kind,
     conversationTitle: context.title,
     botName: bot.name,
@@ -218,7 +220,12 @@ export async function runClaimedBotTurn(args: {
     peerBots: context.peerBots,
     ownerGuidance,
     ownerApproved
-  })
+  }
+  const readOwnerIntroduction = (): DirectOwnerIntroduction | null =>
+    args.isActive() && policy.isOwnerRequest
+      ? (deps.resolveDirectOwnerIntroduction?.(claimed, context) ?? null)
+      : null
+  let ownerIntroduction: DirectOwnerIntroduction | null = null
   const { result, switchNotice } = await executeBotTurnWithFailover({
     bot,
     signal: active.controller.signal,
@@ -227,20 +234,22 @@ export async function runClaimedBotTurn(args: {
       heartbeat.pushLabel('Working')
       deps.onProviderSwitched?.({ botId: claimed.bot_id, fromAgent, toAgent, notice })
     },
-    executeTurn: (effectiveBot) =>
-      deps.executeTurn({
+    executeTurn: (effectiveBot) => {
+      ownerIntroduction = readOwnerIntroduction()
+      return deps.executeTurn({
         bot: effectiveBot,
         sessionId,
         conversationId: claimed.conversation_id,
         conversationKind: context.kind,
         conversationTitle: context.title,
         runId: claimed.run_id,
-        prompt,
+        prompt: buildSharedConversationTurnPrompt({ ...promptInput, ownerIntroduction }),
         policy,
         memoryScope,
         signal: active.controller.signal,
         callbacks: args.makeTurnCallbacks(claimed.bot_id, sessionId, itemState, heartbeat)
       })
+    }
   })
   if (!args.isActive()) {
     return
@@ -253,28 +262,7 @@ export async function runClaimedBotTurn(args: {
       : deliverableReply
     : null
   if (!cleanReply) {
-    if (projector && active.itemUid) {
-      await projector.cancelItem({
-        itemUid: active.itemUid,
-        botId: claimed.bot_id,
-        sessionId,
-        reason: claimed.frozen_identity.joined_in
-          ? 'Quiet join-in (no reply needed)'
-          : 'Quiet turn (no reply needed)',
-        policy
-      })
-    }
-    await deps.withAuth((auth) =>
-      deps.api.completeAgentRun(auth, {
-        runId: claimed.run_id,
-        leaseToken: claimed.lease_token,
-        outcome: 'quiet'
-      })
-    )
-    if (claimed.delegation_id && !active.delegationSettled) {
-      active.delegationSettled = true
-      await declineRunDelegation(deps, claimed.delegation_id, 'No reply needed')
-    }
+    await settleQuietClaimedRun({ deps, projector, active, claimed, sessionId, policy })
     return
   }
 
@@ -286,8 +274,15 @@ export async function runClaimedBotTurn(args: {
   const replyMetadata = context.triggerThread
     ? buildThreadMessageMetadata(context.triggerThread, baseMetadata)
     : baseMetadata
-  await deps.withAuth((auth) =>
-    deps.api.sendBotReply(auth, {
+  const sent = await deps.withAuth(async (auth) => {
+    // A simulated or generated reply may be stale by the time auth is ready to send it.
+    if (ownerIntroduction) {
+      const current = readOwnerIntroduction()
+      if (!current || (ownerIntroduction.about && current.about !== ownerIntroduction.about)) {
+        return false
+      }
+    }
+    await deps.api.sendBotReply(auth, {
       conversationId: claimed.conversation_id,
       clientMessageId: deterministicRunReplyMessageId(claimed.run_id),
       senderBotId: claimed.bot_id,
@@ -296,7 +291,12 @@ export async function runClaimedBotTurn(args: {
       body: cleanReply,
       metadata: replyMetadata
     })
-  )
+    return true
+  })
+  if (sent.status === 'ok' && !sent.value) {
+    await settleQuietClaimedRun({ deps, projector, active, claimed, sessionId, policy })
+    return
+  }
   if (projector && active.itemUid) {
     await projector.completeDone({
       itemUid: active.itemUid,

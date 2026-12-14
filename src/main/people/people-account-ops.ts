@@ -114,6 +114,15 @@ export function personFromAccountProfile(profile: PeopleAccountProfile): Person 
   }
 }
 
+export function applyRunSelfProfile(run: Run, profile: PeopleAccountProfile): boolean {
+  run.profileAbout = profile.accountId === run.account ? profile.about : null
+  if (!run.lists) {
+    return false
+  }
+  run.lists = { ...run.lists, me: personFromAccountProfile(profile) }
+  return true
+}
+
 export function readMeOrAccountProfile(
   client: PeopleSyncClient,
   auth: SyncAuth,
@@ -155,6 +164,11 @@ export async function readAndApplyRunLists(args: {
   )
   if (read.ok && args.isCurrent()) {
     const [selfResult, contacts, requests, permissions] = read.value
+    if (selfResult.profile?.accountId === args.run.account) {
+      args.run.profileAbout = selfResult.profile.about
+    } else if (!existingMe && selfResult.person.id === args.run.account) {
+      args.run.profileAbout = selfResult.person.about ?? null
+    }
     const hasCardAccess = Object.keys(permissions.cardAccess).length > 0
     args.run.devicePendingReview = false
     args.run.lists = {

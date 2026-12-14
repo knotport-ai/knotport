@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Check, ExternalLink, Globe, KeyRound, Laptop, Mail, ShieldCheck } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Check,
+  ExternalLink,
+  Globe,
+  KeyRound,
+  Laptop,
+  Loader2,
+  Mail,
+  ShieldCheck
+} from 'lucide-react'
 import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SettingsGroup,
@@ -12,12 +21,17 @@ import type {
   PeopleAccountSecurityOverview,
   PeopleAccountSessionSummary
 } from '../../../../../../shared/conversations/people'
+import type { KnotportProfileCloudSummary } from '../../../../../../shared/knotport-profiles/knotport-profiles'
 import {
   KnotportActiveDeviceRow,
   confirmDeviceEntry,
   revokeSessionEntry
 } from './KnotportActiveDeviceRow'
 import { KnotportDeviceSelfConfirmation } from './KnotportDeviceSelfConfirmation'
+import {
+  deviceConfirmationAccountScope,
+  deviceConfirmationForOverview
+} from './device-confirmation-memory'
 
 const IDENTITY_METHODS = [
   { id: 'google', icon: Globe },
@@ -43,36 +57,76 @@ function identityMethodLabel(
 }
 
 export function KnotportSecurityDevicesCard(): React.JSX.Element | null {
+  const auth = useAppStore((s) => s.knotportProfileAuthStatus)
+  const scope = deviceConfirmationAccountScope(auth)
+  return scope && auth?.cloud ? (
+    <SecurityDevices key={scope} scope={scope} cloud={auth.cloud} />
+  ) : null
+}
+
+function needsDeviceConfirmation(
+  overview: Extract<PeopleAccountSecurityOverview, { available: true }>
+): boolean {
+  return overview.deviceAuthorizationState === 'pending_review' || !overview.canManageOtherSessions
+}
+
+function SecurityDevices({
+  scope,
+  cloud
+}: {
+  scope: string
+  cloud: KnotportProfileCloudSummary
+}): React.JSX.Element {
   const t = useTranslate()
-  const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
   const [security, setSecurity] = useState<PeopleAccountSecurityOverview | null>(null)
+  const [confirmation, setConfirmation] =
+    useState<ReturnType<typeof deviceConfirmationForOverview>>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [revokingId, setRevokingId] = useState<string | null>(null)
   const [confirmingDeviceId, setConfirmingDeviceId] = useState<string | null>(null)
+  const lastLoad = useRef(0)
 
   const loadSecurity = useCallback(async () => {
+    const load = ++lastLoad.current
     if (typeof window.api?.people?.accountSecurity !== 'function') {
       setSecurity({ available: false })
+      setLoading(false)
       return
     }
-    try {
-      const result = await window.api.people.accountSecurity()
-      setSecurity(result.ok ? result.value : { available: false })
-    } catch {
-      setSecurity({ available: false })
+    setLoading(true)
+    const result = await Promise.resolve()
+      .then(() => window.api.people.accountSecurity())
+      .catch(() => null)
+    if (
+      lastLoad.current !== load ||
+      deviceConfirmationAccountScope(useAppStore.getState().knotportProfileAuthStatus) !== scope
+    ) {
+      return
     }
-  }, [])
+    const overview = result?.ok ? result.value : { available: false as const }
+    setConfirmation(
+      overview.available
+        ? deviceConfirmationForOverview(scope, overview, needsDeviceConfirmation(overview))
+        : null
+    )
+    setSecurity(overview)
+    setLoadFailed(!overview.available)
+    setLoading(false)
+  }, [scope])
 
   useEffect(() => {
-    if (!cloud?.userId) {
-      return
-    }
-    setSecurity(null)
+    const request = lastLoad
     void loadSecurity()
-  }, [cloud?.userId, loadSecurity])
+    return () => {
+      request.current++
+    }
+  }, [loadSecurity])
 
-  if (!cloud) {
-    return null
-  }
+  const refreshSecurityAndPeople = useCallback(() => {
+    void loadSecurity()
+    void window.api.people.refresh().catch(() => {})
+  }, [loadSecurity])
 
   const handleRevokeSession = async (session: PeopleAccountSessionSummary): Promise<void> => {
     if (revokingId || confirmingDeviceId || session.current) {
@@ -89,10 +143,7 @@ export function KnotportSecurityDevicesCard(): React.JSX.Element | null {
   }
 
   const detailed = security?.available === true ? security : null
-  const currentDevicePendingReview = Boolean(
-    detailed &&
-    (detailed.deviceAuthorizationState === 'pending_review' || !detailed.canManageOtherSessions)
-  )
+  const currentDevicePendingReview = Boolean(detailed && needsDeviceConfirmation(detailed))
 
   return (
     <SettingsGroup
@@ -185,14 +236,34 @@ export function KnotportSecurityDevicesCard(): React.JSX.Element | null {
           'Sessions currently signed in to your account.'
         )}
       >
-        {detailed && currentDevicePendingReview ? (
+        {loadFailed ? (
+          <div className="flex flex-wrap items-center gap-2 py-2">
+            <p role="status" className="text-xs text-muted-foreground">
+              {t(
+                'settings.knotportAccount.securityLoadFailed',
+                'Could not load sign-in methods and active devices.'
+              )}
+            </p>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={loading}
+              onClick={() => void loadSecurity()}
+            >
+              {loading ? <Loader2 className="animate-spin" /> : null}
+              {t('settings.knotportAccount.securityRetry', 'Retry')}
+            </Button>
+          </div>
+        ) : null}
+        {detailed && currentDevicePendingReview && confirmation ? (
           <KnotportDeviceSelfConfirmation
+            key={confirmation.key}
             email={detailed.email.address}
             passwordSet={detailed.password.set}
-            onConfirmed={() => {
-              void loadSecurity()
-              void window.api.people.refresh()
-            }}
+            flow={confirmation.flow}
+            refreshing={loading}
+            onSecurityChanged={refreshSecurityAndPeople}
           />
         ) : null}
         {detailed && detailed.sessions.length > 0 ? (

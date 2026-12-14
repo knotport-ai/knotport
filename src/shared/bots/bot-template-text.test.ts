@@ -114,7 +114,7 @@ describe('a template in Chinese', () => {
     )
   })
 
-  it('translates Tomorrow’s default SOUL.md description in English and Chinese while keeping custom text', () => {
+  it('translates Superagent’s default SOUL.md description in English and Chinese while keeping custom text', () => {
     const tEn = (_key: string, fallback: string): string => fallback
     expect(botTemplateText(CHIEF_OF_STAFF_SOUL_DESCRIPTION, tEn)).toBe(
       CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION

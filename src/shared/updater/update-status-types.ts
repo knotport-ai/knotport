@@ -91,8 +91,10 @@ export type UpdateStatus = (
       state: 'available'
       version: string
       activeNudgeId?: string
-      // Kept for Settings release-link fallback; the current update-available handler does not populate it.
+      /** Exact release page when the source verified its URL. */
       releaseUrl?: string
+      /** Official installer link and readiness of the separate in-app updater payload. */
+      publicRelease?: { installerUrl: string; canInstall: boolean }
       // Main always sets this: null means fetch failure/missing version, object enables rich mode. Avoid an undefined third state.
       changelog: ChangelogData | null
       /** Linux only: a package manager owns this install, so Knotport cannot apply the update itself.
@@ -117,6 +119,8 @@ export type UpdateStatus = (
       installing?: boolean
       /** Automatic install waited because restarting would end live sessions; older clients render plain downloaded. */
       automaticInstallHeld?: true
+      /** User requested install and relaunch once active work stops. */
+      restartWhenIdle?: true
       teamRestart?: TeamUpdateRestart
     }
   | {

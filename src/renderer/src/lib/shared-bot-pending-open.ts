@@ -20,6 +20,8 @@ import {
 /** How an agent's Home opens: `draft` for its composer; `current` false once the open is no longer
  *  wanted, as when the user went elsewhere while a remembered click was handing off. */
 export type BotHomeOpenOptions = {
+  /** A startup default yields to explicit navigation and requires a real Home session. */
+  startup?: boolean
   draft?: string
   current?: () => boolean
   rpc?: Parameters<typeof callRuntimeRpc>[3]

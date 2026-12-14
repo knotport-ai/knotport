@@ -17,6 +17,7 @@ import {
   teamDisablesUpdatesFor
 } from '../../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import { resolveAutomaticUpdateMode } from '../../../../../shared/updater/automatic-update-mode'
+import { UPSTREAM_SERVICES_ENABLED } from '../../../../../shared/upstream-services/upstream-services'
 import { getBuiltInAppIconUrl } from '../appearance/app-icon-urls'
 import { UpdateStatusRow } from './UpdateStatusRow'
 import { getUpdateStatusRowModel } from './update-status-row-model'
@@ -25,6 +26,14 @@ export function GeneralUpdateSettingsSection({
   headerAction
 }: { headerAction?: React.ReactNode } = {}): React.JSX.Element {
   const t = useTranslate()
+  const remoteWeb = isRemoteWebClientLocation()
+  const publicDesktop =
+    !UPSTREAM_SERVICES_ENABLED &&
+    !remoteWeb &&
+    Boolean(window.api.updater.cancelPublicUpdateRestart)
+  const localPlatform = window.api.platform?.get?.()
+  const supportsBackgroundChecks =
+    !publicDesktop || (localPlatform?.platform === 'darwin' && localPlatform.arch === 'arm64')
   const updateStatus = useAppStore((s) => s.updateStatus)
   // Older hosts omit error versions; retain the target for accurate failure copy. Derived state,
   // not a ref, so the render stays pure.
@@ -56,7 +65,8 @@ export function GeneralUpdateSettingsSection({
   // when the user turned checks off and the team neither sets a delay nor forces updates.
   const showUpdateDelay =
     !updatesDisabledByTeam &&
-    (automaticUpdateMode !== 'off' ||
+    (publicDesktop ||
+      automaticUpdateMode !== 'off' ||
       teamDelayDays !== undefined ||
       teamPolicy?.forceUpdates === true)
   const [failedRestartTarget, setFailedRestartTarget] = useState<typeof installTarget>(null)
@@ -133,7 +143,7 @@ export function GeneralUpdateSettingsSection({
       onHeaderClick={(event) => {
         // Only the title reveals channels; an Option-click on the header's Star must stay a star.
         const onAction = event.target instanceof Element && event.target.closest('button')
-        if (event.altKey && !onAction) {
+        if (event.altKey && !onAction && !publicDesktop) {
           setChannelSwitcherRevealed((revealed) => !revealed)
         }
       }}
@@ -158,9 +168,11 @@ export function GeneralUpdateSettingsSection({
           onRestart={handleRestartToUpdate}
         />
       </SearchableSetting>
-      {isRemoteWebClientLocation() ? null : <AutomaticUpdatesSetting appVersion={appVersion} />}
+      {!remoteWeb && supportsBackgroundChecks ? (
+        <AutomaticUpdatesSetting checkOnly={publicDesktop} appVersion={appVersion} />
+      ) : null}
       {showUpdateDelay ? <UpdateDelaySetting /> : null}
-      {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
+      {!publicDesktop && channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates />
     </SettingsGroup>
   )

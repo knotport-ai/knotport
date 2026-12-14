@@ -80,6 +80,27 @@ pnpm run build:contributor:mac --inventory /absolute/path/to/inputs.json
 
 The unpacked output goes to `out/unsigned-package`. Verify the guard, daemon, and runtime for the target Mac before using the bundle. Published builds are available through the channel described in the [README](../README.md) when released.
 
+### Public macOS update artifacts
+
+Use a clean Apple silicon macOS checkout with the project-local dependency layout and the reviewed inventory described above. Include the runtime dependency tree for `electron-updater`. Run the following in a release environment with Developer ID signing and notarization configured.
+
+```bash
+node config/scripts/release/publication/build-public-mac.mjs --inventory /absolute/path/to/inputs.json
+```
+
+This command sets the stable build identity for compilation, stages the desktop runtime, prepares and signs the terminal host, and checks the notarized app. It creates local artifacts in `dist/public-mac-release` with publishing disabled. The final step checks the update feed against the actual ZIP, including the file length, SHA-512 digest and daemon protocol, and adds the minimum Darwin version. Running the builder directly skips feed finalization.
+
+For version `VERSION`, the release needs `Knotport-VERSION-arm64.dmg`, `Knotport-VERSION-arm64-mac.zip`, and `latest-mac.yml` from the same packaging run. The disk image is the manual download. The updater manifest points to the signed app ZIP and carries its SHA-512 digest and daemon protocol version. The app's packaged version and the GitHub tag `vVERSION` must match.
+
+Run `bun test ./config/scripts/release/publication/verify-public-mac-update.mjs` for the offline naming, release-selection, and restart fixtures.
+
+Run the updater and draft checkpoint fixtures serially with Node 22. They use fake Electron and storage APIs.
+
+```bash
+node --experimental-transform-types --test --test-concurrency=1 config/scripts/release/publication/verify-public-mac-update-lifecycle.mjs
+node --test config/scripts/release/publication/verify-public-mac-artifacts.mjs
+```
+
 ## Verify a change
 
 For documentation, check tracked local guide links:

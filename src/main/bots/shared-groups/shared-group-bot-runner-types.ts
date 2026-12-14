@@ -23,6 +23,7 @@ import type {
 } from './shared-group-bot-item-projector'
 import type {
   ConversationMemoryScopeContext,
+  DirectOwnerIntroduction,
   PermittedPeerBotSummary,
   SharedConversationHistoryEntry
 } from './shared-group-bot-turn-prompt'
@@ -38,6 +39,7 @@ export type SharedConversationContextSnapshot = {
   /** Peer account ID for 1:1 direct messages, used to key the per-contact scoped workspace. */
   scopeId?: string
   triggerText: string
+  triggerSenderAccountId?: AccountId
   triggerThread?: MessageThreadReference | null
   recentMessages: readonly SharedConversationHistoryEntry[]
   /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
@@ -122,6 +124,10 @@ export type SharedGroupBotRunnerDeps = {
     triggerMessageId: ServerMessageId | null,
     selfBotId?: BotId
   ) => Promise<SharedConversationContextSnapshot>
+  resolveDirectOwnerIntroduction?: (
+    claimed: ClaimedAgentRunSnapshot,
+    context: SharedConversationContextSnapshot
+  ) => DirectOwnerIntroduction | null
   resolveConversationScope?: (args: {
     conversationId: ConversationId
     conversationKind: SharedGroupItemConversationKind

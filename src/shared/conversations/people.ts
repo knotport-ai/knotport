@@ -150,11 +150,26 @@ export type PeopleAccountSecurityOverview =
       recentSignIn: boolean
     }
 
+export const DEVICE_CONFIRMATION_RESEND_SECONDS = 60
+
 /** Asking for the emailed code that lets this device confirm itself. */
 export type DeviceConfirmationCodeResult =
-  | { status: 'sent'; verificationId: string; retryAfterSeconds: number }
+  | {
+      status: 'accepted'
+      verificationId: string
+      expiresAt: number
+      retryAfterSeconds: number
+    }
   /** `unavailable`: this sync service only confirms devices from a trusted device. */
-  | { status: 'unavailable' | 'already-confirmed' | 'email-missing' | 'email-unavailable' }
+  | {
+      status:
+        | 'unavailable'
+        | 'already-confirmed'
+        | 'email-missing'
+        | 'email-unavailable'
+        | 'invalid-response'
+        | 'superseded'
+    }
 
 /** The emailed code, and the account password when the account has one. */
 export type DeviceConfirmationProof = {
@@ -172,6 +187,7 @@ export type DeviceProofConfirmationResult = {
     | 'invalid-password'
     | 'email-unavailable'
     | 'account-changed'
+    | 'invalid-response'
 }
 
 export type Person = {

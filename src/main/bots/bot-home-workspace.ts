@@ -30,11 +30,11 @@ export async function allocateBotHome(
   const folder = checkpoint ? `${slug}-${id}` : slug
   await checkpoint?.({ ...draft, folder, folderWorkspaceId: id })
   const templateSoul =
-    templateId === CHIEF_OF_STAFF_TEMPLATE_ID
-      ? CHIEF_OF_STAFF_SOUL_MD.replace(/^# Tomorrow\b/, `# ${name}`)
-      : undefined
+    templateId === CHIEF_OF_STAFF_TEMPLATE_ID ? CHIEF_OF_STAFF_SOUL_MD : undefined
   const soul =
-    fixedSoul ?? templateSoul ?? (input.seed ? proposalSoul(name, input.seed) : undefined)
+    fixedSoul ??
+    templateSoul?.replace(/^# [^\n]+/, () => `# ${name}`) ??
+    (input.seed ? proposalSoul(name, input.seed) : undefined)
   const fill = (path: string, folder: string) =>
     writeBotHome(deps.filesystem, path, { ...draft, folder, folderWorkspaceId: '' }, soul)
   return makeBotsHome(deps, store, folder, name, agent, fill, Boolean(checkpoint))

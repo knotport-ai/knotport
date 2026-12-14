@@ -67,21 +67,31 @@ export async function nameNewHome(
       await releaseName(host, replaced, name)
     }
   }
-  await releaseReplacedHomes(host, bot)
+  await releaseReplacedHomes(host, bot, replaced)
 }
 
 /** Every chat in the agent's home named "Home" but a current Home gives up the name and is named from
  *  its content, as side chats are: the sweep for Homes older builds replaced. */
-export async function releaseReplacedHomes(host: BotHomeHost, bot: Bot): Promise<void> {
+export async function releaseReplacedHomes(
+  host: BotHomeHost,
+  bot: Bot,
+  replaced?: string | null
+): Promise<void> {
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
   // By /clear root, so a Home continued by /clear stays a Home.
   const rootOf = botHomeRootOf(host)
   const current = new Set(botHomes(bot).map((entry) => rootOf(entry.sessionId)))
+  // Earlier entries now have normal user-editable names, including "Home" if chosen by the user.
+  const previous = new Set((bot.formerHomes ?? []).map((entry) => rootOf(entry.sessionId)))
+  if (replaced) {
+    previous.delete(rootOf(replaced))
+  }
   for (const conversation of host.deps.store.listConversations()) {
     if (
       conversation.location.workspaceId === home &&
       bearsBotHomeName(conversation) &&
-      !current.has(rootOf(conversation.sessionId))
+      !current.has(rootOf(conversation.sessionId)) &&
+      !previous.has(rootOf(conversation.sessionId))
     ) {
       await releaseName(host, conversation.sessionId, BOT_HOME_NAME)
     }

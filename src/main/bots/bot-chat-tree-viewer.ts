@@ -66,13 +66,19 @@ export function hostChatId(chatId: string, person: BotHomeOf): string {
  *  (rule 6), so none goes to a teammate: their tabs are their own (`withViewerChatTabs`), and their
  *  desktop reads unread against its own acks of `turnDone`. */
 function wireChat(
-  { whoseHome: _internal, ...chat }: BotChatHostChat,
+  { whoseHome: _internal, whoseFormerHome, formerHomeAt, ...chat }: BotChatHostChat,
   viewer: BotChatTreeViewer
 ): BotChatTreeChat {
+  const ownFormerHome =
+    formerHomeAt !== undefined &&
+    whoseFormerHome &&
+    !viewer.teammateReads &&
+    sameBotHome(whoseFormerHome, viewer.person)
+  const row = ownFormerHome ? { ...chat, formerHomeAt } : chat
   if (viewer.person === 'owner' && !viewer.teammateReads) {
-    return chat
+    return row
   }
-  const { tab: _hostTab, unseen: _ownerSeen, ...theirs } = chat
+  const { tab: _hostTab, unseen: _ownerSeen, ...theirs } = row
   return { ...theirs, unread: false }
 }
 

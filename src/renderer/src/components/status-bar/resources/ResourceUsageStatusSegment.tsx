@@ -2,7 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Activity, Terminal } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ResourcePtyPanel, type ResourcePtyEndAllConfirmation } from './pty/ResourcePtyPanel'
-import React, { useRef, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,11 +13,12 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import { Popover, PopoverContent } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { DaemonActionDialog } from '../../shared/useDaemonActions'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { useResourceUsageStatusController } from './use-resource-usage-status-controller'
-import { renderResourceUsageStatusTrigger } from './popover/resource-usage-status-trigger'
+import { useStatusResourceDestination } from '../composition/status-resource-destination'
+import { formatTerminalSessionCount } from './popover/resource-manager-terminal-copy'
 import {
   renderDaemonUnreachableBanner,
   renderResourceUsagePopoverHeaderActions,
@@ -56,7 +57,6 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
     memoryUnavailable,
     runtimeHostResources,
     runtimeHostNotices,
-    spaceScanReady,
     recordFeatureInteraction,
     unifiedRepos,
     teammateRows,
@@ -69,7 +69,6 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
     daemonUnreachable,
     sessionsOnlyError,
     resourceManagerTooltipLines,
-    resourceManagerAriaLabel,
     toggleRepo,
     toggleWorktree,
     navigateToWorktree,
@@ -85,42 +84,62 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
     openSpaceResults
   } = controller
 
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen) {
+        takeChatOpenedClose()
+        recordFeatureInteraction('resource-manager')
+      }
+      setOpen(nextOpen)
+    },
+    [recordFeatureInteraction, setOpen, takeChatOpenedClose]
+  )
+  const warning = daemonUnreachable
+    ? t('auto.components.status.bar.ResourceUsageStatusSegment.ca95d077db', 'Daemon unreachable')
+    : sessionsOnlyError
+      ? t(
+          'auto.components.status.bar.ResourceUsageStatusSegment.e7cf14ec78',
+          'Terminal sessions unavailable. The list may be stale.'
+        )
+      : undefined
+  const title = t('statusBar.resources.resourceManager', 'Resource Manager')
+  const note = [
+    resourceManagerTooltipLines.find((line) => line.id === 'space-scan')?.text,
+    commitToneClass && t('statusBar.resources.highTrackedCommit', 'High tracked memory commit')
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const destination = useStatusResourceDestination(
+    'resources',
+    {
+      title,
+      count: formatTerminalSessionCount(triggerSessionCount, t),
+      note,
+      warning
+    },
+    () => handleOpenChange(true)
+  )
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (nextOpen) {
-          takeChatOpenedClose()
-          recordFeatureInteraction('resource-manager')
-        }
-        setOpen(nextOpen)
-      }}
-    >
-      {renderResourceUsageStatusTrigger(
-        {
-          daemonUnreachable,
-          resourceManagerAriaLabel,
-          spaceScanReady,
-          commitToneClass,
-          triggerSessionCount,
-          orphanCount,
-          resourceManagerTooltipLines
-        },
-        t
-      )}
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverAnchor virtualRef={destination.anchorRef} />
 
       <PopoverContent
         ref={popoverRef}
+        aria-label={title}
         side="top"
         align="end"
         sideOffset={8}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         // Why max-h: the popover fits its content and keeps the footer under it; only past the cap does the list scroll.
         className="flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-[328px] max-w-[calc(100vw-2rem)] flex-col"
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        onOpenAutoFocus={destination.onOpenAutoFocus}
+        onEscapeKeyDown={destination.onEscapeKeyDown}
         onCloseAutoFocus={(event) => {
           if (takeChatOpenedClose()) {
             event.preventDefault()
+          } else {
+            destination.onCloseAutoFocus(event)
           }
         }}
         // Why: activating a tab focuses xterm's DOM node; Radix would read that as focus-outside and close. Outside-click and Escape still close.
@@ -128,6 +147,8 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
         onInteractOutside={(event) => {
           if (killConfirm || endAllConfirmation) {
             event.preventDefault()
+          } else {
+            destination.onInteractOutside()
           }
         }}
       >

@@ -99,7 +99,7 @@ const hoverCardContentVariants = cva('', {
         'w-[360px] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3 text-xs scrollbar-sleek',
       // A list row's details beside its panel: compact, one short fact per line.
       'row-details':
-        'max-h-(--radix-hover-card-content-available-height) w-64 overflow-y-auto p-2.5 text-xs leading-4 [overflow-wrap:anywhere]'
+        'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-64 max-w-[min(var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto p-2.5 text-xs leading-4 [overflow-wrap:anywhere]'
     },
     motion: {
       default:

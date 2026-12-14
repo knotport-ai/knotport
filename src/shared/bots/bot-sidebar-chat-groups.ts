@@ -20,20 +20,22 @@ export function withViewerChatTabs(
 /** Keep running or unread chats listed after their tabs close so they can be reopened here. */
 export function botSidebarListedChats(
   chats: readonly BotChatTreeChat[],
-  pinnedChatIds?: ReadonlySet<string>
+  pinnedChatIds?: ReadonlySet<string>,
+  includeFormerHomes = false
 ): BotChatTreeChat[] {
-  return chats.filter(
-    (chat) =>
-      !chat.closed &&
-      (chat.origin === 'home' ||
-        chat.tab !== false ||
-        chat.live !== 'idle' ||
-        chat.unread ||
-        chat.negotiation !== undefined ||
-        (chat.tasks?.length ?? 0) > 0 ||
-        (chat.requests?.length ?? 0) > 0 ||
-        (pinnedChatIds !== undefined &&
-          isPinnedKey(pinnedChatIds, chat.chatId, [chat.liveSessionId])))
+  return chats.filter((chat) =>
+    chat.formerHomeAt !== undefined
+      ? includeFormerHomes
+      : !chat.closed &&
+        (chat.origin === 'home' ||
+          chat.tab !== false ||
+          chat.live !== 'idle' ||
+          chat.unread ||
+          chat.negotiation !== undefined ||
+          (chat.tasks?.length ?? 0) > 0 ||
+          (chat.requests?.length ?? 0) > 0 ||
+          (pinnedChatIds !== undefined &&
+            isPinnedKey(pinnedChatIds, chat.chatId, [chat.liveSessionId])))
   )
 }
 
@@ -43,10 +45,11 @@ export function groupBotWorkspacesByChat<T extends { id: string }>(
   chats: readonly BotChatTreeChat[],
   workspaces: readonly T[],
   workspaceChats: Readonly<Record<string, string>>,
-  pinnedChatIds?: readonly string[]
+  pinnedChatIds?: readonly string[],
+  includeFormerHomes = false
 ): BotSidebarChatGroup<T>[] {
   const pinnedSet = pinnedChatIds && pinnedChatIds.length > 0 ? new Set(pinnedChatIds) : undefined
-  const open = botSidebarListedChats(chats, pinnedSet)
+  const open = botSidebarListedChats(chats, pinnedSet, includeFormerHomes)
   const nonHome = open.filter((chat) => chat.origin !== 'home')
   const orderedNonHome = pinnedSet
     ? partitionPinnedFirst(nonHome, (chat) =>

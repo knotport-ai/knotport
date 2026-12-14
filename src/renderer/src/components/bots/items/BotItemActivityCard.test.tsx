@@ -41,6 +41,46 @@ afterEach(() => {
 })
 
 const agent = { kind: 'bot', botId: fixtureCos.id, chatId: 'chat-home' } as const
+
+it.each([
+  ['decision', 'Decision needed'],
+  ['verify', 'Ready for verification']
+] as const)('uses the Activity color block for an open %s ask', (intent, label) => {
+  const prompt = 'Is the release checklist complete?'
+  const ask: BotItemEvent = {
+    id: 'release-check',
+    kind: 'commented',
+    actor: agent,
+    data: {
+      ask: { intent, questions: [{ prompt, options: [{ label: 'Yes' }, { label: 'No' }] }] }
+    },
+    at: 1
+  }
+  const item = makeTestBotItem(1, {
+    status: 'needs_you',
+    question: { eventId: ask.id, text: prompt, intent }
+  })
+  render(
+    <TooltipProvider>
+      <BotItemActivityList
+        bot={fixtureCos}
+        item={item}
+        events={[ask]}
+        quickReplies={{ send: () => {}, edit: () => {}, restore: () => true, type: () => {} }}
+      />
+    </TooltipProvider>
+  )
+
+  const card = screen.getByRole('article')
+  const badge = screen.getByText(label)
+  expect(badge.getAttribute('data-owner-action-intent')).toBe(intent)
+  expect(badge.closest('[data-item-activity-card]')).toBe(card)
+  expect(card.getAttribute('data-item-activity-tone')).toBe('owner-action')
+  expect(card.classList.contains('bg-status-warning-background')).toBe(true)
+  expect(card.className).not.toContain('before:bg-agent-question')
+  expect(screen.getByRole('group', { name: prompt })).toBeTruthy()
+})
+
 it('labels each opened field of a two-field edit above its own before and after', () => {
   const edit: BotItemEvent = {
     id: 'e1',

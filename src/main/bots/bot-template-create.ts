@@ -1,3 +1,4 @@
+import { isRemovedDemoBotPresetId } from '../../shared/bots/default-bots'
 // Create from a built-in template: the bot is made from the owner's reviewed seed (SOUL.md), then gets the
 // template's package from this host's own catalog: the skills the owner kept, schedules turned off, and
 // a setup note offering its event automations and connectors in its first chat.
@@ -82,6 +83,9 @@ export function botTemplateCreation(
   input: BotTemplateCreateParams
 ): { params: BotCreateParams; origin?: BotOrigin; finish: (bot: Bot) => Promise<Bot> } {
   const { fromTemplate, ...params } = input
+  if (isRemovedDemoBotPresetId(fromTemplate.id)) {
+    throw new Error('This bot template is no longer available.')
+  }
   const template = botTemplate(fromTemplate.id)
   if (!template) {
     return { params, finish: async (bot) => bot }

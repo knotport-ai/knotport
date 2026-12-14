@@ -178,18 +178,20 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
 
         // Deferred Squirrel staging outlives quitAndInstall; keep the server intact until staging succeeds.
         if (this.isMacStagingDeferredToInstall() && !isMacInstallerReady()) {
+          const publicDesktop = trigger === 'public-update'
           // MacUpdater's retained completion listener can install late; report timeout without abandoning the live handoff.
           this.macDeferredStagingTimer = setTimeout(() => {
             this.macDeferredStagingTimer = null
             recordUpdaterLifecycle(
               'macos_deferred_staging_slow',
               { timeoutMs: MAC_DEFERRED_STAGING_TIMEOUT_MS },
-              { level: 'warn', message: 'Squirrel has not staged the supervised serve update' }
+              { level: 'warn', message: 'Squirrel has not staged the update' }
             )
             this.sendInstallFailureStatus({
               state: 'error',
-              message:
-                'macOS has not finished preparing the update. Knotport keeps serving and installs it once ready; restart the Knotport service if it never does.',
+              message: publicDesktop
+                ? 'macOS is still preparing the update. Knotport will restart when it is ready.'
+                : 'macOS has not finished preparing the update. Knotport keeps serving and installs it once ready; restart the Knotport service if it never does.',
               ...(pendingVersion ? { version: pendingVersion } : {}),
               retryable: false
             })
@@ -221,6 +223,9 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         return
       }
       const quitAndInstallNativeInvokedBeforeReset = this.quitAndInstallNativeInvoked
+      if (this.publicMacRelease && quitAndInstallNativeInvokedBeforeReset) {
+        this.publicMacNativeInstallFailed = true
+      }
       failServeUpdateHandoff('Could not invoke the native updater.')
       this.resetQuitForUpdateState()
       recordUpdaterLifecycle(
@@ -249,23 +254,6 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
           : 'Could not restart to install the update. Quit and reopen Knotport, then try again.'
       })
     }
-  }
-
-  // These downloads reach Squirrel inside quitAndInstall, after the final policy check.
-  protected isMacStagingDeferredToInstall(): boolean {
-    return (
-      process.platform === 'darwin' &&
-      (this.macTeamDownloadDeferred || this.updateInstallMode === 'supervised-headless-serve')
-    )
-  }
-
-  protected isAwaitingMacStaging(): boolean {
-    return (
-      this.isMacStagingDeferredToInstall() &&
-      this.quitAndInstallInProgress &&
-      this.quitAndInstallNativeInvoked &&
-      !this.updateInstallCommitted
-    )
   }
 
   /** Squirrel staged the bundle that quitAndInstall asked for; the installer now owns the swap. */
@@ -319,6 +307,10 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
       return false
     }
     failServeUpdateHandoff('The native updater rejected the install request.')
+    if (this.publicMacRelease) {
+      // MacUpdater may still have a native completion listener from the failed attempt.
+      this.publicMacNativeInstallFailed = true
+    }
     this.resetQuitForUpdateState()
     recordUpdaterLifecycle(
       'quit_and_install_failed_via_event',

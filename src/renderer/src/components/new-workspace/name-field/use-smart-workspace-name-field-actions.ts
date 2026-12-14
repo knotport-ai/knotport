@@ -1,12 +1,5 @@
 import { useCallback } from 'react'
-import type React from 'react'
 import { lookupGitHubWorkItemByOwnerRepoForSource } from '@/lib/work-items/github/github-work-item-source-lookup'
-import {
-  applyWorkspaceEmojiSuggestion,
-  type WorkspaceEmojiReplacement,
-  type getActiveWorkspaceEmojiShortcode
-} from '@/lib/workspace/display/workspace-emoji-shortcodes'
-import type { StandardEmojiShortcodeEntry } from '../../../../../shared/text/emoji-shortcode-catalog'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import { buildTaskSourceContextFromRepo } from '../../../../../shared/work-items/task-source-context'
 import type {
@@ -18,32 +11,13 @@ import { getRepoSlugCached, sameSlug } from '../source-search/smart-workspace-re
 import type { useWorkItemSourceSearch } from '../source-search/use-work-item-source-search'
 import type { useSmartWorkspaceFieldFocusControls } from './use-smart-workspace-field-focus-controls'
 import { useAppStore } from '@/store/index'
-import type { useWorkItemSourcePresentation } from '../source-search/use-work-item-source-presentation'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 type Foundation = ReturnType<typeof useWorkItemSourceSearch> &
   SmartWorkspaceNameFieldProps &
   ReturnType<typeof useSmartWorkspaceFieldFocusControls>
-type Presentation = ReturnType<typeof useWorkItemSourcePresentation> & {
-  activeEmojiShortcode: ReturnType<typeof getActiveWorkspaceEmojiShortcode>
-}
 
-function scheduleEmojiInputFocus(
-  frameRef: React.RefObject<number | null>,
-  inputRef: React.RefObject<HTMLInputElement | null>,
-  replacement: WorkspaceEmojiReplacement
-): void {
-  frameRef.current = requestAnimationFrame(() => {
-    frameRef.current = null
-    inputRef.current?.focus({ preventScroll: true })
-    inputRef.current?.setSelectionRange(replacement.cursor, replacement.cursor)
-  })
-}
-
-export function useSmartWorkspaceNameFieldActions(
-  foundation: Foundation,
-  presentation: Presentation
-) {
+export function useSmartWorkspaceNameFieldActions(foundation: Foundation) {
   const {
     onBranchSelect,
     onGitHubItemSelect,
@@ -52,11 +26,6 @@ export function useSmartWorkspaceNameFieldActions(
     onValueChange,
     setOpen,
     selectedSource,
-    setEmojiCursor,
-    cancelLocalInputFocusFrame,
-    localInputFocusFrameRef,
-    localInputRef,
-    value,
     crossRepoPrompt,
     handledCrossRepoUrlRef,
     debouncedQuery,
@@ -68,7 +37,6 @@ export function useSmartWorkspaceNameFieldActions(
     repoSlugCacheRef
   } = foundation
   const addRepo = useAppStore((s) => s.addRepo)
-  const { activeEmojiShortcode } = presentation
 
   const handleSelect = useCallback(
     (row: RowEntry) => {
@@ -100,30 +68,6 @@ export function useSmartWorkspaceNameFieldActions(
       openAppHttpLink(selectedSource.url)
     }
   }, [selectedSource?.url])
-  const applyEmojiReplacement = useCallback(
-    (replacement: WorkspaceEmojiReplacement): void => {
-      onValueChange(replacement.value)
-      setEmojiCursor(null)
-      cancelLocalInputFocusFrame()
-      scheduleEmojiInputFocus(localInputFocusFrameRef, localInputRef, replacement)
-    },
-    [
-      cancelLocalInputFocusFrame,
-      localInputFocusFrameRef,
-      localInputRef,
-      onValueChange,
-      setEmojiCursor
-    ]
-  )
-  const handleEmojiSelect = useCallback(
-    (suggestion: StandardEmojiShortcodeEntry): void => {
-      if (!activeEmojiShortcode) {
-        return
-      }
-      applyEmojiReplacement(applyWorkspaceEmojiSuggestion(value, activeEmojiShortcode, suggestion))
-    },
-    [activeEmojiShortcode, applyEmojiReplacement, value]
-  )
   const acceptGitHubLink = useCallback(
     async (targetRepo: RepoOption): Promise<void> => {
       if (!crossRepoPrompt) {
@@ -202,8 +146,6 @@ export function useSmartWorkspaceNameFieldActions(
   return {
     handleSelect,
     openSelectedSource,
-    applyEmojiReplacement,
-    handleEmojiSelect,
     acceptGitHubLink,
     handleUseCurrentRepo,
     handleAddMatchingRepo,

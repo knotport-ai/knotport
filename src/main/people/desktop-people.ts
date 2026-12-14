@@ -262,6 +262,7 @@ export async function installDesktopPeople({
       chatClient,
       withAuth: scopePeopleAuth(withAuth, current),
       listBots,
+      readSharedOwnerAbout: (owner, recipient) => people.sharedAboutForContact(owner, recipient),
       resolveAccountName: (accountId) => {
         const snap = people.snapshot()
         return snap.status === 'ready'

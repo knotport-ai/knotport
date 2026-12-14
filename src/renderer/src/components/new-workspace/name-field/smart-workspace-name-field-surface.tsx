@@ -4,7 +4,6 @@ import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { SmartWorkspaceSourceTabs } from '../source-search/SmartWorkspaceSourceTabs'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/WorkspaceEmojiSuggestionPopover'
 import { renderSmartWorkspaceCrossRepoDialog } from './smart-workspace-cross-repo-dialog'
 import { renderSmartWorkspaceNameInput } from './smart-workspace-name-input-surface'
 import { renderSmartWorkspaceSourceResults } from './smart-workspace-source-results-surface'
@@ -16,7 +15,6 @@ export function renderSmartWorkspaceNameField(
 ): React.JSX.Element {
   const {
     mode,
-    localInputRef,
     disabled,
     selectedSource,
     open,
@@ -25,13 +23,7 @@ export function renderSmartWorkspaceNameField(
     isQueryStale,
     setCommandValue,
     linearStatusId,
-    unresolvedLinearUrlIntent,
-    emojiMenuOpen,
-    resolvedEmojiCommandValue,
-    emojiSuggestions,
-    setEmojiCommandValue,
-    handleEmojiSelect,
-    setEmojiCursor
+    unresolvedLinearUrlIntent
   } = controller
 
   return (
@@ -74,20 +66,6 @@ export function renderSmartWorkspaceNameField(
           )}
         </div>
       ) : null}
-      <WorkspaceEmojiSuggestionPopover
-        anchorRef={localInputRef}
-        open={emojiMenuOpen}
-        commandValue={resolvedEmojiCommandValue}
-        heading={t('auto.components.new.workspace.SmartWorkspaceNameField.emoji', 'Emoji')}
-        suggestions={emojiSuggestions}
-        onCommandValueChange={setEmojiCommandValue}
-        onSelect={handleEmojiSelect}
-        onOpenChange={(next) => {
-          if (!next) {
-            setEmojiCursor(null)
-          }
-        }}
-      />
       {renderSmartWorkspaceCrossRepoDialog(controller, t)}
     </div>
   )

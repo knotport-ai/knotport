@@ -1,15 +1,9 @@
-import { useEffect, useMemo } from 'react'
-import {
-  getActiveWorkspaceEmojiShortcode,
-  searchWorkspaceEmojiShortcodes
-} from '@/lib/workspace/display/workspace-emoji-shortcodes'
-import type { StandardEmojiShortcodeEntry } from '../../../../../shared/text/emoji-shortcode-catalog'
+import { useEffect } from 'react'
 import type { SmartWorkspaceNameFieldProps } from './smart-workspace-name-field-model'
 import { useWorkItemSourceSearch } from '../source-search/use-work-item-source-search'
 import { useSmartWorkspaceFieldFocusControls } from './use-smart-workspace-field-focus-controls'
 import { useSmartWorkspaceNameFieldActions } from './use-smart-workspace-name-field-actions'
 import { getSmartWorkspaceNameFieldCopy } from './smart-workspace-name-field-copy'
-import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFieldProps) {
@@ -28,35 +22,8 @@ export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFi
     },
     state: search
   })
-  const { value, selectedSource, disabled = false, onActiveSourceModeChange } = props
+  const { selectedSource, onActiveSourceModeChange } = props
   const { mode: sourceMode } = search
-  // Why: the composer's value handler changes identity per keystroke; a stable wrapper lets the memoized emoji button skip re-renders.
-  const handleEmojiPickerValueChange = useLatestHandler(props.onValueChange)
-  const { emojiCursor, emojiCommandValue } = focus
-  const activeEmojiShortcode = useMemo(
-    () => getActiveWorkspaceEmojiShortcode(value, emojiCursor),
-    [emojiCursor, value]
-  )
-  const emojiSuggestions: StandardEmojiShortcodeEntry[] = useMemo(
-    () => (activeEmojiShortcode ? searchWorkspaceEmojiShortcodes(activeEmojiShortcode.query) : []),
-    [activeEmojiShortcode]
-  )
-  const emojiMenuOpen =
-    !disabled &&
-    selectedSource === null &&
-    activeEmojiShortcode !== null &&
-    emojiSuggestions.length > 0
-  const resolvedEmojiCommandValue = emojiSuggestions.some(
-    (suggestion) => `emoji:${suggestion.shortcode}` === emojiCommandValue
-  )
-    ? emojiCommandValue
-    : emojiSuggestions[0]
-      ? `emoji:${emojiSuggestions[0].shortcode}`
-      : ''
-  const selectedEmojiSuggestion =
-    emojiSuggestions.find(
-      (suggestion) => `emoji:${suggestion.shortcode}` === resolvedEmojiCommandValue
-    ) ?? null
   useEffect(() => {
     onActiveSourceModeChange?.(sourceMode)
   }, [sourceMode, onActiveSourceModeChange])
@@ -80,7 +47,7 @@ export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFi
     ...focus,
     allowCrossRepoProjectAdd: props.allowCrossRepoProjectAdd ?? true
   }
-  const actions = useSmartWorkspaceNameFieldActions(foundation, { ...search, activeEmojiShortcode })
+  const actions = useSmartWorkspaceNameFieldActions(foundation)
   const copy = getSmartWorkspaceNameFieldCopy(
     {
       ...search,
@@ -93,12 +60,6 @@ export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFi
     ...actions,
     ...copy,
     handleModeChange,
-    handleEmojiPickerValueChange,
-    activeEmojiShortcode,
-    emojiSuggestions,
-    emojiMenuOpen,
-    resolvedEmojiCommandValue,
-    selectedEmojiSuggestion,
     open: focus.open && !search.crossRepoPrompt && !search.disabled && search.mode !== 'text'
   }
 }

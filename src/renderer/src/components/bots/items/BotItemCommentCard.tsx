@@ -43,7 +43,7 @@ function NeedsYouTag({ intent }: { intent: BotItemOwnerActionKind | null }): Rea
   return (
     <span
       data-owner-action-intent={intent ?? 'legacy'}
-      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/12 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text"
+      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/6 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text not-dark:in-data-[item-activity-tone=owner-action]:[--agent-question-text:var(--color-orange-800)]"
     >
       <BotItemStatusGlyph status="needs_you" />
       {label}
@@ -143,8 +143,8 @@ export function BotItemCommentCard({
     ? resolveBotItemOwnerActionFromEventData(event.data).intent
     : null
   const tone = waiting
-    ? ownerActionIntent === 'verify' && !done
-      ? 'verification'
+    ? ownerActionIntent !== null && !done
+      ? 'owner-action'
       : 'needs-you'
     : isViewerOwnerActor(bot, event.actor)
       ? 'owner'

@@ -254,6 +254,7 @@ export default function PendingNativeChatCreation({
             />
             <NativeChatComposer
               ref={composerRef}
+              showStarterPrompts={!held && !handedOff && !entry.queuedChatMessages?.length}
               terminalTabId={tabId}
               paneKey={`${tabId}:composer`}
               draftScopeKey={pendingCreationChatDraftScopeKey(creationId)}
