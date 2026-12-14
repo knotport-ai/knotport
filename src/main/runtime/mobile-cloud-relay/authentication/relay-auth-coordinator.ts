@@ -19,6 +19,7 @@ import { RelayLingerTimer } from './relay-linger-timer'
 import { authLossCloseReason, relayIdentityKey, type RelayAuthContext } from './relay-auth-identity'
 
 export type CoordinatedRelayBroker = {
+  readonly hostId?: string
   closeNow(hostCloseReason?: RelayHostCloseReason): void
   isLive?(): boolean
   /** A dead control whose own retry is already re-asking the director. */

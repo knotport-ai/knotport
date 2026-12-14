@@ -4,6 +4,7 @@ import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import type { WebSocket } from 'ws'
 import type { RpcRequest, RpcResponse } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
+import { isGatewayCloudAdminMethod } from '../../../../shared/gateway/gateway-cloud-v1'
 import { errorResponse } from '../responses/rpc-response'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { DeviceRegistry } from './pairing/device-registry'
@@ -31,12 +32,13 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     if (
       !owner ||
       request.executionHost !== undefined ||
-      ![
-        'gateway.admin.grant',
-        'gateway.admin.revoke',
-        'gateway.admin.release',
-        'gateway.admin.cancel'
-      ].includes(request.method)
+      (!isGatewayCloudAdminMethod(request.method) &&
+        ![
+          'gateway.admin.grant',
+          'gateway.admin.revoke',
+          'gateway.admin.release',
+          'gateway.admin.cancel'
+        ].includes(request.method))
     ) {
       return errorResponse(
         request.id,

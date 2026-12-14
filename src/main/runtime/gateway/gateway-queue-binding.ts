@@ -8,27 +8,34 @@ import type { ConnectorDeliveryResult } from '../../../shared/connectors/connect
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
 import type { GatewayPhoneRegistry } from './gateway-phone-grant'
-import { gatewayNetworkEnabled } from './gateway-switches'
+import { gatewayAccountDeliveryEnabled, gatewayNetworkEnabled } from './gateway-switches'
 import type { GatewayShadowRuntime } from './gateway-shadow-runtime'
+import { startGatewayAccountRuntime, stopGatewayAccountRuntime } from './gateway-account-runtime'
 
 type PairingIdentity = {
   keypair: E2EEKeypair | null
   registry: GatewayPhoneRegistry | null
 }
+type HostRouting = {
+  userDataPath: string
+  standalone: boolean
+  route: () => string | null
+}
 const identities = new WeakMap<
   GatewayShadowRuntime,
-  () => (PairingIdentity & { runtime: KnotportRuntimeService }) | null
+  () => (PairingIdentity & HostRouting & { runtime: KnotportRuntimeService }) | null
 >()
 const routes = new WeakMap<GatewayShadowRuntime, GatewayRouteAdvertisement>()
 const listeners = new WeakMap<GatewayShadowRuntime, () => void>()
 
 export function registerGatewayQueueHost(
   runtime: KnotportRuntimeService,
-  identity: () => PairingIdentity | null
+  identity: () => PairingIdentity | null,
+  routing: HostRouting
 ): void {
   identities.set(runtime, () => {
     const current = identity()
-    return current ? { ...current, runtime } : null
+    return current ? { ...current, ...routing, runtime } : null
   })
 }
 
@@ -37,6 +44,7 @@ export function readGatewayRoute(
 ): GatewayRouteAdvertisement | undefined {
   const route = routes.get(runtime)
   return gatewayNetworkEnabled() &&
+    !gatewayAccountDeliveryEnabled() &&
     identities.get(runtime)?.()?.keypair?.publicKeyB64 === route?.encryptionKey
     ? route
     : undefined
@@ -46,13 +54,30 @@ export function onGatewayRouteChanged(runtime: KnotportRuntimeService, listener:
   listeners.set(runtime, listener)
 }
 
+export function clearGatewayRoute(runtime: GatewayShadowRuntime): void {
+  routes.delete(runtime)
+  const identity = identities.get(runtime)?.()
+  if (identity) {
+    stopGatewayAccountRuntime(identity.runtime)
+  }
+  listeners.get(runtime)?.()
+}
+
 export async function refreshGatewayRoute(runtime: GatewayShadowRuntime): Promise<void> {
   const identity = identities.get(runtime)?.()
   if (!identity?.keypair || !identity.registry || !gatewayNetworkEnabled()) {
     return
   }
   const { gatewayNetworkFor } = await import('./gateway-network-binding')
-  const route = await gatewayNetworkFor(identity).advertisement()
+  const host = gatewayNetworkFor(identity)
+  const route = await host.advertisement()
+  startGatewayAccountRuntime({
+    ...identity,
+    key: identity.keypair,
+    host,
+    serving: () => identities.get(runtime)?.()?.keypair === identity.keypair && host.serving(),
+    changed: () => listeners.get(runtime)?.()
+  })
   if (route && JSON.stringify(route) !== JSON.stringify(routes.get(runtime))) {
     routes.set(runtime, route)
     listeners.get(runtime)?.()
@@ -64,7 +89,7 @@ export async function releaseQueuedGatewayCommand(
   envelope: GatewayHeldEnvelope
 ): Promise<ConnectorDeliveryResult> {
   const identity = identities.get(runtime)?.()
-  if (!gatewayNetworkEnabled() || !identity) {
+  if (!gatewayNetworkEnabled() || !identity || gatewayAccountDeliveryEnabled()) {
     return { outcome: 'unsupported' }
   }
   const { gatewayNetworkFor } = await import('./gateway-network-binding')

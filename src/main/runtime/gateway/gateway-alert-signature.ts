@@ -12,6 +12,9 @@ export function gatewayAlertSigner(hostSecret: Uint8Array) {
   const signingKey = Buffer.from(pair.publicKey).toString('base64')
   return {
     signingKey,
+    signBytes(bytes: Uint8Array): string {
+      return Buffer.from(nacl.sign.detached(bytes, pair.secretKey)).toString('base64')
+    },
     sign(intent: GatewayAlertIntent): GatewaySignedAlert {
       const bytes = gatewayAlertProofBytes(intent)
       return {

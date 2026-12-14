@@ -23,7 +23,8 @@ export const GATEWAY_PHONE_METHODS = [
   'gateway.probe',
   'gateway.snapshot',
   'gateway.events',
-  'gateway.submit'
+  'gateway.submit',
+  'gateway.forward'
 ] as const
 
 export type GatewayPhoneMethod = (typeof GATEWAY_PHONE_METHODS)[number]
@@ -32,6 +33,7 @@ export function isGatewayPhoneMethod(method: string): method is GatewayPhoneMeth
 }
 
 const id = () => z.string().min(1).max(512)
+const uuid = () => z.uuid().refine((value) => value === value.toLowerCase())
 const time = () => z.number().int().nonnegative().safe()
 const version = () => z.literal(GATEWAY_SCHEMA_VERSION)
 const publicKey = () => z.string().regex(/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/)
@@ -40,10 +42,10 @@ const heldHeader = () =>
   z
     .object({
       schemaVersion: version(),
-      gatewayId: id(),
+      gatewayId: uuid(),
       deviceId: id(),
-      grantId: z.uuid(),
-      clientOperationKey: z.uuid(),
+      grantId: uuid(),
+      clientOperationKey: uuid(),
       submittedAt: time(),
       expiresAt: time(),
       dedupId: z.string().regex(/^[a-f0-9]{64}$/)
@@ -102,6 +104,8 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
     schemaVersion: version(),
     gatewayId: id(),
     displayName: z.string().min(1).max(160),
+    gatewayKind: z.enum(['mac', 'cloud']).optional(),
+    forwardingGatewayId: uuid().optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),
@@ -158,11 +162,11 @@ export const GatewayAlertIntentSchema = lazyZodSchema(() =>
   z
     .object({
       schemaVersion: version(),
-      installationId: id(),
-      eventId: z.uuid(),
+      installationId: uuid(),
+      eventId: uuid(),
       alertClass: z.enum(['decision', 'completed', 'failed']),
       freshUntil: time(),
-      collapseId: z.uuid()
+      collapseId: uuid()
     })
     .strict()
     .refine((value) => value.collapseId === value.eventId)

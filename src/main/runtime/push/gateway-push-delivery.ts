@@ -10,7 +10,7 @@ import { gatewayAlertSigner } from '../gateway/gateway-alert-signature'
 import { gatewayAlertSource, onGatewayAlertAvailable } from '../gateway/gateway-alert-source'
 import { gatewayOwnerSession } from '../gateway/gateway-bot-chat-access'
 import { currentGatewayPhone, gatewayOwnerPrincipal } from '../gateway/gateway-phone-grant'
-import { gatewayAlertsEnabled } from '../gateway/gateway-switches'
+import { gatewayAccountDeliveryEnabled, gatewayAlertsEnabled } from '../gateway/gateway-switches'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
 import type { DeviceRegistry } from '../rpc/server/pairing/device-registry'
@@ -125,7 +125,7 @@ export class GatewayPushDelivery {
   }
 
   private wake(): void {
-    if (!this.active()) {
+    if (!this.active() || gatewayAccountDeliveryEnabled()) {
       return
     }
     if (this.flushing || this.retry) {
@@ -166,6 +166,9 @@ export class GatewayPushDelivery {
   }
 
   private async send({ sequence, intent }: GatewayPendingAlert): Promise<boolean> {
+    if (gatewayAccountDeliveryEnabled()) {
+      return false
+    }
     const needsInput = intent.alertClass === 'decision'
     const settings = this.deps.settings()
     if (

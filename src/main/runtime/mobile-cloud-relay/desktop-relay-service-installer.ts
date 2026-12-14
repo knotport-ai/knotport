@@ -25,6 +25,7 @@ export type DesktopRelayServiceInstaller = {
 
 function pairingProviderFor(service: DesktopRelayService): MobileRelayPairingProvider {
   return {
+    gatewayRouteId: () => service.gatewayRouteId(),
     createPairingRelay: (relayDeviceId) => service.createPairingRelay(relayDeviceId),
     onDeviceRevokeQueued: (item) => service.onDeviceRevokeQueued(item),
     onDemandStateChanged: () => service.demandStateChanged(),

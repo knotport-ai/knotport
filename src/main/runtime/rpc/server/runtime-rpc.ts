@@ -10,6 +10,7 @@ import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-reque
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
 import { registerGatewayQueueHost } from '../../gateway/gateway-queue-binding'
 import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
+import { stopGatewayAccountRuntime } from '../../gateway/gateway-account-runtime'
 import {
   KNOTPORTD_IDLE_STOP_CLOSE_CODE,
   KNOTPORTD_IDLE_STOP_CLOSE_REASON
@@ -29,10 +30,19 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
     // Its share device store owns teammates' devices; the share list and connector reach them here.
     this.runtime.botShareDevices = this
     if (gatewayNetworkEnabled()) {
-      registerGatewayQueueHost(this.runtime, () =>
-        this.stopping || this.candidateFenced || this.idleStopFenced
-          ? null
-          : { keypair: this.e2eeKeypair, registry: this.deviceRegistry }
+      registerGatewayQueueHost(
+        this.runtime,
+        () =>
+          this.stopping || this.candidateFenced || this.idleStopFenced
+            ? null
+            : { keypair: this.e2eeKeypair, registry: this.deviceRegistry },
+        {
+          userDataPath: this.userDataPath,
+          standalone: this.serveNetworkSources !== null,
+          route: () =>
+            this.mobileRelayPairingProvider?.gatewayRouteId?.() ??
+            (this.wsBoundHost ? (process.env.KNOTPORT_GATEWAY_DIRECT_ROUTE_ID ?? null) : null)
+        }
       )
     }
     // A teammate's view of another's workspace ends with that share, as the owner's view does.
@@ -119,6 +129,7 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
     this.stopFollowingSharing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true
+    stopGatewayAccountRuntime(this.runtime)
     const pendingExposure = this.networkExposurePromise
     if (pendingExposure) {
       await pendingExposure.catch(() => {

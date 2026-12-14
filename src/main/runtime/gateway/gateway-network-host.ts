@@ -1,18 +1,12 @@
-import { z } from 'zod'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import { openGatewayHeldCommand } from '../../../shared/gateway/gateway-held-seal'
-import {
-  GATEWAY_SCHEMA_VERSION,
-  GatewayCommandSchema,
-  type GatewaySnapshot
-} from '../../../shared/gateway/gateway-v1'
+import { GatewayForwardRequestSchema } from '../../../shared/gateway/gateway-cloud-v1'
+import { GATEWAY_SCHEMA_VERSION, type GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
 import {
   GATEWAY_LEASE_MS,
   GATEWAY_MAX_HELD_AGE_MS,
   GATEWAY_UNKNOWN_OUTCOME_COPY,
   GatewayEventsRequestSchema,
-  GatewayHeldEnvelopeSchema,
   GatewayNetworkReceiptSchema,
   GatewayReadRequestSchema,
   GatewaySubmitRequestSchema,
@@ -33,35 +27,30 @@ import {
   verifyGatewayVersion
 } from './gateway-network-error'
 import { GatewayPhoneStreams } from './gateway-phone-streams'
+import { gatewayOwnerAdmin } from './gateway-network-admin'
 import {
   currentGatewayPhone,
   gatewayOwnerPrincipal,
   gatewayPhoneLabel,
-  issueGatewayPhoneGrant,
   type GatewayPhoneRegistry
 } from './gateway-phone-grant'
-
-const AdminParams = lazyZodSchema(() =>
-  z
-    .object({
-      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
-      deviceId: z.string().min(1).max(512)
-    })
-    .strict()
-)
 
 const invalid = () =>
   new GatewayNetworkRefusal('gateway_invalid_request', 'The gateway request is invalid.')
 
-type HostOptions = {
+export type GatewayNetworkHostOptions = {
   keypair: E2EEKeypair
   registry: GatewayPhoneRegistry
   reader: GatewayShadowReader
   authority: GatewayCommandAuthority
   currentAccount: () => string | null
+  gatewayKind?: () => 'mac' | 'cloud' | undefined
+  forwardingGatewayId?: () => string | undefined
   displayName: () => string
   isServing: () => boolean
   selectSnapshot?: (snapshot: GatewaySnapshot) => GatewaySnapshot
+  accountAdmin?: (method: string, params: unknown) => Promise<unknown>
+  forward?: (envelope: GatewayHeldEnvelope, admit: () => boolean) => Promise<unknown>
   now?: () => number
 }
 
@@ -72,63 +61,23 @@ export class GatewayNetworkHost {
   private readonly now: () => number
   private readonly signingKey: string
 
-  constructor(private readonly options: HostOptions) {
+  constructor(private readonly options: GatewayNetworkHostOptions) {
     this.now = options.now ?? Date.now
     this.streams = new GatewayPhoneStreams(options.reader, this.now)
     this.signingKey = gatewayAlertSigner(options.keypair.secretKey).signingKey
   }
 
-  async admin(method: string, params: unknown): Promise<unknown> {
-    verifyGatewayVersion(params)
-    if (method === 'gateway.admin.release') {
-      const envelope = GatewayHeldEnvelopeSchema.safeParse(params)
-      if (!envelope.success) {
-        throw invalid()
-      }
-      return this.releaseHeld(envelope.data)
-    }
-    if (method === 'gateway.admin.cancel') {
-      const command = GatewayCommandSchema.safeParse(params)
-      if (!command.success || command.data.type !== 'cancelPendingCommand') {
-        throw invalid()
-      }
-      this.assertServing()
-      const { cursor } = await this.options.reader.snapshot()
-      const account = this.options.currentAccount()
-      const id = gatewayOwnerPrincipal(cursor.sourceGatewayId, account)
-      return this.submit(command.data, {
-        id,
-        actor: { accountId: id, deviceId: `desktop:${cursor.sourceGatewayId}` },
-        channel: 'desktop',
-        publishReceipt: true,
-        isCurrentOwner: () => this.options.isServing() && this.options.currentAccount() === account
-      })
-    }
-    const parsed = AdminParams.safeParse(params)
-    if (!parsed.success) {
-      throw invalid()
-    }
-    const { deviceId } = parsed.data
-    const snapshot = await this.options.reader.snapshot()
-    this.assertServing()
-    if (method === 'gateway.admin.revoke') {
-      return { revoked: this.options.registry.setGatewayGrant(deviceId, undefined) }
-    }
-    if (method !== 'gateway.admin.grant') {
-      throw refused()
-    }
-    const grant = issueGatewayPhoneGrant(
-      this.options.registry,
-      deviceId,
-      this.options.keypair.publicKeyB64,
-      snapshot.cursor,
-      gatewayOwnerPrincipal(snapshot.cursor.sourceGatewayId, this.options.currentAccount()),
-      this.now()
-    )
-    if (!grant) {
-      throw refused()
-    }
-    return grant
+  serving(): boolean {
+    return this.options.isServing()
+  }
+
+  admin(method: string, params: unknown): Promise<unknown> {
+    return gatewayOwnerAdmin(this.options, method, params, {
+      assertServing: () => this.assertServing(),
+      now: this.now,
+      submit: (command, principal) => this.submit(command, principal),
+      releaseHeld: (envelope) => this.releaseHeld(envelope)
+    })
   }
 
   async advertisement(): Promise<GatewayRouteAdvertisement> {
@@ -193,6 +142,17 @@ export class GatewayNetworkHost {
           emit
         )
       }
+      case 'gateway.forward': {
+        const input = GatewayForwardRequestSchema.safeParse(params)
+        if (
+          !input.success ||
+          !this.options.forward ||
+          input.data.envelope.gatewayId === gatewayId
+        ) {
+          throw invalid()
+        }
+        return this.options.forward(input.data.envelope, principal.isCurrentOwner)
+      }
       case 'gateway.submit': {
         const input = GatewaySubmitRequestSchema.safeParse(params)
         if (!input.success) {
@@ -213,7 +173,11 @@ export class GatewayNetworkHost {
     }
   }
 
-  async releaseHeld(envelope: GatewayHeldEnvelope, connection?: PhoneConnection) {
+  async releaseHeld(
+    envelope: GatewayHeldEnvelope,
+    connection?: PhoneConnection,
+    authorize?: () => boolean
+  ) {
     const snapshot = await this.options.reader.snapshot()
     const gatewayId = snapshot.cursor.sourceGatewayId
     const principal = this.principal(gatewayId, envelope.deviceId, connection)
@@ -237,7 +201,15 @@ export class GatewayNetworkHost {
     if (!opened) {
       throw refused()
     }
-    return this.submit(opened.command, principal)
+    return this.submit(
+      opened.command,
+      authorize
+        ? {
+            ...principal,
+            isCurrentOwner: () => authorize() && principal.isCurrentOwner()
+          }
+        : principal
+    )
   }
 
   private async submit(
@@ -295,6 +267,8 @@ export class GatewayNetworkHost {
       authorityEpoch,
       grantId,
       displayName: sanitizeDeviceLabel(this.options.displayName(), 'This computer'),
+      gatewayKind: this.options.gatewayKind?.(),
+      forwardingGatewayId: this.options.forwardingGatewayId?.(),
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

@@ -6,7 +6,7 @@ type AlertSource = {
   acknowledge: (eventId: string) => Promise<void>
 }
 const sources = new WeakMap<GatewayShadowRuntime, AlertSource>()
-const listeners = new WeakMap<GatewayShadowRuntime, () => void>()
+const listeners = new WeakMap<GatewayShadowRuntime, Set<() => void>>()
 
 export function gatewayAlertSource(runtime: GatewayShadowRuntime): AlertSource | undefined {
   return sources.get(runtime)
@@ -27,14 +27,14 @@ export function onGatewayAlertAvailable(
   runtime: GatewayShadowRuntime,
   wake: () => void
 ): () => void {
-  listeners.set(runtime, wake)
+  const set = listeners.get(runtime) ?? new Set()
+  set.add(wake)
+  listeners.set(runtime, set)
   return () => {
-    if (listeners.get(runtime) === wake) {
-      listeners.delete(runtime)
-    }
+    set.delete(wake)
   }
 }
 
 export function wakeGatewayAlerts(runtime: GatewayShadowRuntime): void {
-  listeners.get(runtime)?.()
+  listeners.get(runtime)?.forEach((wake) => wake())
 }
