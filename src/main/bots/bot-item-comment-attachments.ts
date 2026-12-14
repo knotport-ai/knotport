@@ -51,6 +51,8 @@ export type BotItemCommentAttachmentDeps = {
 export type BotItemCommentAttached = {
   text: string
   images: BotItemCommentImage[]
+  /** Store paths produced by this admission, never paths parsed from free text. */
+  admittedFiles?: string[]
   /** The uploads claimed for the item's chat, when the comment names any. */
   claimed?: AdmittedCommentClaim
 }
@@ -112,7 +114,12 @@ export async function admitBotItemCommentAttachments(
     throw refused(botFailure('commentChatDeleted'))
   }
   await claimBotItemCommentAttachments(deps.claim, chat.sessionId, body)
-  return { text, images, claimed: { sessionId: chat.sessionId, uploadIds } }
+  return {
+    text,
+    images,
+    ...(storedFiles.length ? { admittedFiles: storedFiles } : {}),
+    claimed: { sessionId: chat.sessionId, uploadIds }
+  }
 }
 
 async function claimBotItemCommentAttachments(

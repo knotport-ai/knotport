@@ -36,6 +36,7 @@ const NO_HELD_SCOPE = 'bot-item-answers:none'
 
 export function BotItemQuestionLines({
   shape,
+  attachments,
   askId,
   heldScope,
   waiting,
@@ -45,6 +46,7 @@ export function BotItemQuestionLines({
   onShowLive,
   actions
 }: {
+  attachments?: React.ReactNode
   shape: BotItemQuestionShape
   /** The ask's event id. */
   askId: string
@@ -153,6 +155,7 @@ export function BotItemQuestionLines({
               >
                 <BotItemMarkdown text={decision.question} />
               </div>
+              {index === 0 ? attachments : null}
               {open && actions ? (
                 <div className={BOT_ITEM_OPEN_QUESTION_BLOCK}>
                   <BotItemQuickReplyRows

@@ -9,6 +9,7 @@ import {
   parseBotItemEventId,
   type BotItemStatus
 } from '../../../../shared/bots/bot-items'
+import { scopeItemAttachments } from './bots-items-attachment-scope'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   BotItemsList,
@@ -115,7 +116,7 @@ const SHOW = defineMethod({
     const last = page.at(-1)
     return {
       item: item!,
-      events: botItemEventsForClient(page, context),
+      events: scopeItemAttachments(context, record, botItemEventsForClient(page, context)),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }
   }

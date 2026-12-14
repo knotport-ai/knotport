@@ -250,6 +250,23 @@ const askOf = (id: string, prompts: string[], at: number): BotItemEvent => ({
   },
   at
 })
+it('puts the gallery below the waiting question and keeps other file links', () => {
+  const asked = askOf('q1', ['Which picture?'], 1)
+  const base = '/demo/agent-session-attachments/10000000-0000-4000-9000-000000000000/'
+  asked.data.text = `@"${base}cover.png"\n@"${base}notes.txt"`
+  asked.data.images = [{ path: `${base}cover.png`, name: 'cover.png', bytes: 18 }]
+  const { container } = render(<Activity item={asking('q1')} events={[asked]} />)
+  const block = container.querySelector('[data-bot-item-question]')
+  const gallery = block?.querySelector('[data-bot-item-comment-images]')
+  expect(gallery).toBeTruthy()
+  expect(
+    screen.getByText('Which picture?').compareDocumentPosition(gallery!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  expect(container.querySelectorAll('[data-bot-item-comment-images] > div')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'notes.txt' })).toBeTruthy()
+})
+
 const NO_ACTIONS = {
   send: () => {},
   edit: () => {},

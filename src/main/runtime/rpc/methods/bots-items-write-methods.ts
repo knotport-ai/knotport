@@ -115,6 +115,7 @@ const SET = defineMethod({
       ask,
       intent,
       images,
+      admittedFiles: attached.admittedFiles,
       ...asked
     }
     const defined = Object.fromEntries(
@@ -146,7 +147,7 @@ const COMMENT = defineMethod({
     }
     // Validate a `--for` maker's destination before admitting files so a closed chat claims nothing.
     const makerChat = isMaker ? await requireMakerCommentChat(context.runtime, item) : undefined
-    const { text, images } = await admitBotItemFiles(
+    const { text, images, admittedFiles } = await admitBotItemFiles(
       context,
       item,
       params.text,
@@ -155,7 +156,7 @@ const COMMENT = defineMethod({
     )
     const outcome = isMaker
       ? await commentAsMaker(context, writer, item, text, images, makerChat)
-      : await store.comment(item.uid, text, writer.actor, images)
+      : await store.comment(item.uid, text, writer.actor, images, undefined, admittedFiles)
     return writeResult(context, outcome, writer)
   }
 })
