@@ -121,6 +121,7 @@ export const E2EE_KEY_UNAVAILABLE_GUIDANCE =
   'The E2EE identity is unavailable. Verify that the Knotport data directory is writable.'
 
 export type MobileRelayPairingProvider = {
+  gatewayRouteId?(): string | null
   createPairingRelay(
     relayDeviceId: string
   ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }>

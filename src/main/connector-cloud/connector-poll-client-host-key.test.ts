@@ -40,7 +40,7 @@ it('negotiates gateway routing without publishing the local bot roster, then rel
   const publicKey = Buffer.alloc(32).toString('base64')
   const route = {
     schemaVersion: 1 as const,
-    gatewayId: 'fixture-gateway',
+    gatewayId: '00000000-0000-4000-8000-000000000003',
     encryptionKey: publicKey,
     alertSigningKey: publicKey
   }
