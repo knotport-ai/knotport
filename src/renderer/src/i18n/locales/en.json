@@ -20847,6 +20847,9 @@
         "you": "You"
       },
       "ask": {
+        "answerImagesLimit": "One answer can contain up to {{max}} images.",
+        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
+        "answerTextLimit": "One answer can contain up to {{max}} characters.",
         "answered": "Answered",
         "answeredCount": "{{count}} of {{total}} answered",
         "change": "Change",

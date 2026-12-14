@@ -202,7 +202,13 @@ export async function sendBotItemMail(
         uid: item.uid,
         number: item.number,
         eventId: botItemEventId(event.id),
-        kind: event.kind
+        kind: event.kind,
+        ...(event.kind === 'commented' &&
+        event.actor.kind === 'owner' &&
+        typeof event.data.answers === 'string' &&
+        typeof event.data.questionLine === 'number'
+          ? { questionId: event.data.answers, questionLine: event.data.questionLine }
+          : {})
       })),
       ...(itemOwner ? { itemOwner } : {}),
       // Delivered as the chat's image blocks, as chat sends a pasted image.

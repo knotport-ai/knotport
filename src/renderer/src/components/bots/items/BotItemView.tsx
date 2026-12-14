@@ -239,7 +239,7 @@ export function BotItemBody({
     [fileContext?.fileLinkContext, runtimeContext]
   )
   // `waitingLine`: the question the comment box names, until a reply is on its way.
-  const { steps, sent, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
+  const { steps, sent, failed, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
     useBotItemQuestionSteps(viewBot, item, view.events, sendLatest, pending.shown, view.eventsRead)
   const quickReplies = useMemo(
     () =>
@@ -262,9 +262,10 @@ export function BotItemBody({
               comment.current?.answer(words)
             },
             steps,
+            failed,
             sent
           },
-    [deleted, comment, quick, answerNone, answerWaiting, steps, sent]
+    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed]
   )
   const questionId = item.waitingAsk ?? item.question?.eventId
   useScrollToInitialBotItemQuestion(

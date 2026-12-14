@@ -6,7 +6,7 @@ import {
   BOT_ITEM_STATUSES
 } from '../bots/bot-items'
 import { BOT_ITEM_ACTIVITY_MARKS_PER_CALL } from '../bots/bot-item-activity-marks'
-import { BotItemAskSchema } from '../bots/bot-item-ask'
+import { BOT_ITEM_ASK_LIMITS, BotItemAskSchema } from '../bots/bot-item-ask'
 import { BOT_ITEM_OWNER_ACTION_KINDS } from '../bots/bot-item-owner-action'
 import { AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT } from '../agent-session/agent-session-attachments'
 import {
@@ -228,6 +228,13 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       /** The question this comment answers (a quick reply): refused with `item_changed` if the agent has
        *  since asked another. Only to a host advertising BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY. */
       questionId: z.string().min(1).max(128).optional(),
+      /** One independent answer. Other lines remain open. */
+      questionLine: z
+        .number()
+        .int()
+        .min(0)
+        .max(BOT_ITEM_ASK_LIMITS.questions - 1)
+        .optional(),
       /** A comment of its own: it answers no question the agent waits on. Only to a host advertising
        *  BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY. */
       plain: z.literal(true).optional(),
@@ -239,6 +246,11 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional()
     })
     .refine((value) => value.text.trim() || value.images?.length, 'Missing text')
+    .refine(
+      (value) =>
+        value.questionLine === undefined || (value.questionId && !value.plain && !value.skipped),
+      'A line answer needs its question and cannot skip other lines.'
+    )
 )
 
 /** One status for one or many items; Cancel may carry a reason, Waiting needs a note, Needs you may

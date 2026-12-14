@@ -238,8 +238,13 @@ export function botItemMailWithoutExpiredImages(
 
 function changeWords(event: BotItemEventRecord): string | null {
   switch (event.kind) {
-    case 'commented':
-      return isAnswer(event) ? `answered your question ${str(event.data.answers)}` : 'commented'
+    case 'commented': {
+      if (!isAnswer(event)) {
+        return 'commented'
+      }
+      const line = event.data.questionLine
+      return `answered your question ${str(event.data.answers)}${typeof line === 'number' ? `, line ${line + 1}` : ''}`
+    }
     case 'status': {
       const note = str(event.data.note)
       const words = statusWords(statusOf(event.data.from), statusOf(event.data.to))

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, render, fireEvent, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { BotItemQuestionLines } from './BotItemQuestionLines'
@@ -91,4 +91,122 @@ it('keeps the line breaks of plain answer words, as a send on its way shows them
   const { container } = render(<BotItemAnswerLine question="Why?" words={'First\nSecond'} />)
   const words = container.querySelector('span.whitespace-pre-line')
   expect(words?.textContent).toBe('First\nSecond')
+})
+
+function twoQuestions() {
+  const shape = botItemQuestionShape({
+    text: 'Choose',
+    ask: {
+      questions: ['Start?', 'Finish?'].map((prompt) => ({
+        prompt,
+        options: [{ label: 'Yes' }, { label: 'No' }]
+      }))
+    }
+  })
+  const pick = vi.fn(() => null)
+  const actions = {
+    send: vi.fn(),
+    type: vi.fn(),
+    edit: vi.fn(),
+    restore: vi.fn(() => true),
+    steps: { askId: 'e5', lines: [0, 1], pick, bind: vi.fn() }
+  }
+  return { shape, pick, actions }
+}
+
+it('submits the second answer immediately, leaving the first editable', () => {
+  const { shape, pick, actions } = twoQuestions()
+  render(
+    <div data-bot-item-pane="">
+      <BotItemQuestionLines
+        shape={shape}
+        actions={actions}
+        askId="e5"
+        heldScope="draft-order"
+        waiting
+      />
+    </div>
+  )
+  const [first, second] = screen.getAllByRole('textbox')
+  fireEvent.change(second!, { target: { value: 'Tomorrow' } })
+  fireEvent.keyDown(second!, { key: 'Enter' })
+  expect(pick).toHaveBeenCalledExactlyOnceWith(1, 'Tomorrow')
+  fireEvent.change(first!, { target: { value: 'Today' } })
+  fireEvent.keyDown(first!, { key: 'Enter' })
+  expect(pick).toHaveBeenLastCalledWith(0, 'Today')
+})
+
+it('routes a number key to the focused question only', () => {
+  const { shape, pick, actions } = twoQuestions()
+  render(
+    <div data-bot-item-pane="">
+      <BotItemQuestionLines
+        shape={shape}
+        actions={actions}
+        askId="e5"
+        heldScope="draft-key"
+        waiting
+      />
+    </div>
+  )
+  fireEvent.keyDown(screen.getAllByTitle('Yes')[1]!, { key: '2' })
+  expect(pick).toHaveBeenCalledExactlyOnceWith(1, 'No')
+})
+
+it('keeps both a pending answer and an unsent draft on their original card after replacement', () => {
+  const { shape, actions } = twoQuestions()
+  const sent = new Map([['e5', [null, 'Tomorrow']]])
+  const original = { shape, askId: 'e5', heldScope: 'draft-replacement' }
+  const { rerender } = render(<BotItemQuestionLines {...original} actions={actions} waiting />)
+  const [first, second] = screen.getAllByRole('textbox')
+  fireEvent.change(first!, { target: { value: 'Keep my draft' } })
+  fireEvent.change(second!, { target: { value: 'Tomorrow' } })
+  fireEvent.keyDown(second!, { key: 'Enter' })
+  rerender(<BotItemQuestionLines {...original} actions={{ ...actions, sent }} waiting />)
+  expect(screen.getByText(/Sending.*Tomorrow/)).toBeTruthy()
+  expect(screen.getByRole('textbox')).toHaveProperty('value', 'Keep my draft')
+  const replaced = (pending: boolean) => (
+    <>
+      <BotItemQuestionLines
+        {...original}
+        waiting={false}
+        ended="replaced"
+        actions={{ ...actions, steps: null, sent: pending ? sent : undefined }}
+      />
+      <BotItemQuestionLines
+        shape={shape}
+        askId="e6"
+        heldScope="draft-new"
+        waiting
+        actions={{ ...actions, steps: { ...actions.steps, askId: 'e6' } }}
+      />
+    </>
+  )
+  rerender(replaced(true))
+  expect(screen.getByText(/Sending.*Tomorrow/)).toBeTruthy()
+  expect(screen.getByText('Keep my draft')).toBeTruthy()
+  rerender(replaced(false))
+  expect(screen.getByText('Tomorrow')).toBeTruthy()
+  expect(screen.getByText('Keep my draft')).toBeTruthy()
+  expect(screen.getAllByRole('textbox').map((node) => (node as HTMLInputElement).value)).toEqual([
+    '',
+    ''
+  ])
+  expect(actions.steps.pick).toHaveBeenCalledTimes(1)
+})
+
+it('shows an unconfirmed failure as unsent while other questions remain open', () => {
+  const { shape, actions } = twoQuestions()
+  const failed = new Map([['e5', ['Later', null]]])
+  render(
+    <BotItemQuestionLines
+      shape={shape}
+      askId="e5"
+      actions={{ ...actions, sent: failed, failed }}
+      waiting
+    />
+  )
+  expect(screen.getByText(/Later.*not sent yet/)).toBeTruthy()
+  expect(screen.queryByText(/Sending/)).toBeNull()
+  expect(screen.getAllByRole('textbox')).toHaveLength(1)
 })

@@ -25,7 +25,7 @@ import {
   type BotItemWriteOutcome
 } from './bot-items-input'
 import { eventRecordOf } from './bot-items-rows'
-import { skippedQuestionsOf } from './bot-item-waiting-ask-keep'
+import { assertAnswerTarget, skippedQuestionsOf } from './bot-item-waiting-ask-keep'
 import type { BotItemEventRecord, BotItemMail, BotItemRecord } from './bot-items-schema'
 
 const OWED_MAIL_PAGE = 50
@@ -65,7 +65,8 @@ export class BotItemsOwner extends BotItemsWrites {
     plain = false,
     skills: readonly BotItemCommentSkill[] = [],
     /** The answered ask's lines, by index, this answer skips: they close unanswered. */
-    skipped: readonly number[] = []
+    skipped: readonly number[] = [],
+    questionLine?: number
   ): BotItemWriteOutcome {
     assertBotItemText('text', commentText)
     if (!commentText.trim() && images.length === 0) {
@@ -85,23 +86,12 @@ export class BotItemsOwner extends BotItemsWrites {
       // item on with a line still open: replies go to it.
       const waitingAsk = isOpenBotItemStatus(item.status) ? this.waitingAsk(item) : null
       const asking = question !== null || waitingAsk !== null
-      if (questionEventId !== undefined) {
-        if (!isOpenBotItemStatus(item.status)) {
-          throw new BotItemError('item_closed', `Item ${item.number} is closed.`)
-        }
-        if (!asking) {
-          throw new BotItemError(
-            'item_changed',
-            `Item ${item.number} is no longer waiting on that question.`
-          )
-        }
-        if (question?.id !== questionEventId && waitingAsk !== questionEventId) {
-          throw new BotItemError(
-            'item_changed',
-            `Item ${item.number} has a new question. Read it, then reply.`
-          )
-        }
-      }
+      assertAnswerTarget(this.db, item, question?.id, waitingAsk, {
+        questionEventId,
+        questionLine,
+        plain,
+        skipped
+      })
       // While the bot asks, a comment not sent as plain is the answer: it names the question (a quick
       // reply's own, else the ask waiting), and the move it makes says so. A plain one answers nothing,
       // and leaves the item waiting while an ask is open.
@@ -133,7 +123,8 @@ export class BotItemsOwner extends BotItemsWrites {
               text: commentText,
               answers
             })
-          : []
+          : [],
+        questionLine
       )
       this.endSnooze(uid, actor, now)
       // A reply hands the item back to the bot. A plain one leaves an open ask waiting; with none open
@@ -177,13 +168,15 @@ export class BotItemsOwner extends BotItemsWrites {
     plain = false,
     skills: readonly BotItemCommentSkill[] = [],
     askedInConversation?: string,
-    skipped: readonly string[] = []
+    skipped: readonly string[] = [],
+    questionLine?: number
   ): number {
     const data = {
       text: commentText,
       ...(images.length > 0 ? { images } : {}),
       ...(requestId === undefined ? {} : { requestId }),
       ...(answers === undefined ? {} : { answers }),
+      ...(questionLine === undefined ? {} : { questionLine }),
       ...(plain ? { plain: true } : {}),
       ...(skills.length > 0 ? { skills } : {}),
       ...(askedInConversation === undefined ? {} : { askedInConversation }),
