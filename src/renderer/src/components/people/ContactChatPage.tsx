@@ -6,7 +6,6 @@ import { useAppStore } from '@/store'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import { takePendingConversationPaneFlash } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
 import type { AccountId } from '../../../../shared/conversations/people'
-import { LazyBotGroupMembersDialog } from '../bots/lazy-bot-dialogs'
 import {
   ConversationAssociatedTabPane,
   useActiveConversationAssociatedTab
@@ -136,7 +135,6 @@ function ContactChat({
   const [hasDraftText, setHasDraftText] = useState(
     () => (drafts.get(chatKey)?.trim().length ?? 0) > 0
   )
-  const [creatingGroup, setCreatingGroup] = useState(false)
   const privateMode = usePrivateModeChat(person.id)
   const chat = useDirectChat(accountId, person.id)
   const ownBots = useBots()
@@ -389,19 +387,12 @@ function ContactChat({
                 onSubmit={submitDraft}
                 onSendVoice={sendVoiceMessage}
                 onMention={insertAtMention}
-                onCreateGroup={() => setCreatingGroup(true)}
               />
             )}
           </NativeChatDock>
           {interactions.dialogs}
         </>
       )}
-      {creatingGroup ? (
-        <LazyBotGroupMembersDialog
-          initialPersonIds={[person.id]}
-          onClose={() => setCreatingGroup(false)}
-        />
-      ) : null}
     </NativeChatSurface>
   )
 }

@@ -29,7 +29,6 @@ import { useVoiceRecorder } from '../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../voice/VoiceRecordingRail'
 import { appendVoiceTranscript } from '../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from './composer/ChatImageAttachmentStrip'
-import { ContactChatGroupAction } from './ContactChatGroupAction'
 import { ConversationQuotePreviewBar } from '../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from './message-mention-segments'
@@ -193,8 +192,7 @@ export function ContactChatComposer({
   onRemoveImage,
   onSubmit,
   onSendVoice,
-  onMention,
-  onCreateGroup
+  onMention
 }: {
   inputRef: React.RefObject<NativeChatComposerInput | null>
   fileInputRef?: React.RefObject<HTMLInputElement | null>
@@ -227,12 +225,10 @@ export function ContactChatComposer({
   onSubmit: () => void
   onSendVoice?: (voice: ChatVoiceAttachment) => void
   onMention: () => void
-  onCreateGroup?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const personName = contactDisplayName(person)
   const voiceRecorder = useVoiceRecorder({ disabled: peerUnavailable })
-  const groupAction = { name: personName, disabled: peerUnavailable, onCreate: onCreateGroup }
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
 
@@ -369,7 +365,6 @@ export function ContactChatComposer({
                     {t('people.chat.mention', 'Mention')}
                   </TooltipContent>
                 </Tooltip>
-                <ContactChatGroupAction {...groupAction} />
                 {statusHint ? (
                   <span id={hintId} className="ml-1.5 truncate text-2xs text-chat-foreground-faint">
                     {statusHint}
