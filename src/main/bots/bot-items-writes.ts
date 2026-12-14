@@ -41,7 +41,8 @@ export class BotItemsWrites extends BotItemsEdits {
     commentText: string,
     actor: BotItemBotActor,
     images: readonly BotItemCommentImage[] = [],
-    now = Date.now()
+    now = Date.now(),
+    admittedFiles?: readonly string[]
   ): BotItemWriteOutcome {
     assertBotItemText('text', commentText)
     if (!commentText.trim() && images.length === 0) {
@@ -59,7 +60,11 @@ export class BotItemsWrites extends BotItemsEdits {
         )
       }
       const mail = !maker && mailsItemChat(item, actor)
-      const data = { text: commentText, ...(images.length > 0 ? { images } : {}) }
+      const data = {
+        text: commentText,
+        ...(admittedFiles?.length ? { admittedFiles } : {}),
+        ...(images.length > 0 ? { images } : {})
+      }
       const eventId = this.appendEvent(uid, 'commented', actor, data, mail, now)
       return { uid, eventId }
     })

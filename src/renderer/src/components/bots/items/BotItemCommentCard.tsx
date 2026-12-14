@@ -14,8 +14,7 @@ import { botItemCommentImages, type BotItem } from '../../../../../shared/bots/b
 import { botItemCommentFiles } from '../../../../../shared/bots/bot-item-comment-files'
 import { sliceAtCodeUnitLimit } from '../../../../../shared/text/surrogate-safe-text-slice'
 import { useNativeChatMessageTimeLabel } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
-import { BotItemCommentImages } from './BotItemCommentImages'
-import { BotItemCommentFiles } from './BotItemCommentFiles'
+import { BotItemAttachments } from './BotItemAttachments'
 import { stripSentImagePromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { BotItemActivityCard, BotItemActorAvatar, isViewerOwnerActor } from './BotItemActivityCard'
 import { BotItemClampedText } from './BotItemClampedText'
@@ -135,6 +134,9 @@ export function BotItemCommentCard({
     stripSentImagePromptMarkers(entry.beside ?? shape.body, images.length)
   )
   const { files } = botItemCommentFiles(typeof event.data.text === 'string' ? event.data.text : '')
+  const attachments =
+    images.length || files.length ? <BotItemAttachments images={images} paths={files} /> : null
+  const besideQuestion = waiting && total === 1 && !done
   const name = botItemActorName(event, item, t, bot)
   const fullTime = useNativeChatMessageTimeLabel(event.at)
   const jump =
@@ -233,10 +235,10 @@ export function BotItemCommentCard({
             />
           )
         ) : null}
-        <BotItemCommentImages images={images} />
-        <BotItemCommentFiles paths={files} />
+        {besideQuestion ? null : attachments}
         {shape.decisions.length > 0 ? (
           <BotItemQuestionLines
+            attachments={besideQuestion ? attachments : null}
             shape={shape}
             askId={event.id}
             heldScope={
