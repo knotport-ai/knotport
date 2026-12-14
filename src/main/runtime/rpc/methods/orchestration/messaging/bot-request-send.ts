@@ -42,6 +42,7 @@ import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { handoffMailbox } from '../../../../orchestration/dock/worker-dock-delegations'
 import { statusNoteInstead } from './bot-status-note'
+import { projectBotMail } from './bot-request-task'
 import { groupRequestChat } from './bot-group-request-chat'
 
 type SendParamsInput = Pick<
@@ -91,8 +92,9 @@ export async function sendToBot(
   if (note) {
     return note
   }
-  const held: (() => void)[] = []
+  const delivery: { id?: string; nudge?: () => void } = {}
   const receipt = await sendBotRequest({
+    delivery,
     runtime,
     db,
     ...mail,
@@ -101,13 +103,23 @@ export async function sendToBot(
     acting,
     senderRunId: mail.routing.run?.id,
     senderPaneKey: mail.sender.paneKey ?? undefined,
-    recordMutationReceipt: context.recordMutationReceipt,
-    ...(mail.holdNudge ? { held } : {})
+    recordMutationReceipt: context.recordMutationReceipt
   })
-  return { receipt, nudge: () => held.splice(0).forEach((nudge) => nudge()) }
+  if (delivery.id) {
+    await projectBotMail(runtime, db, delivery.id)
+  }
+  const nudge = () => {
+    delivery.nudge?.()
+    delivery.nudge = undefined
+  }
+  if (!mail.holdNudge) {
+    nudge()
+  }
+  return { receipt, nudge }
 }
 
 type SendBotRequestArgs = ActingMail & {
+  delivery: { id?: string; nudge?: () => void }
   ownerSource?: Awaited<ReturnType<typeof ownerRequestSource>>
   runtime: KnotportRuntimeService
   db: OrchestrationDb
@@ -126,8 +138,6 @@ type SendBotRequestArgs = ActingMail & {
   pairedSender?: PairedSender
   /** Store images claimed for the receiving chat (`send --item --file`). */
   images?: readonly string[]
-  /** Nudges the sender runs later instead of now. */
-  held?: (() => void)[]
   /** Commits with the request's admission, before anyone is woken for it. */
   onAdmitted?: () => void
   /** Knotport picked the addressed chat (`--item`'s, a maker comment's); the sender didn't name it. */
@@ -164,6 +174,7 @@ async function admitBotRequestMail(
   const landsIn = groupRequestChat(groupScope, args, target.name)
   // Kept by uid: an item's number reads as a different item on a paired computer.
   const item = params.item ? await resolveItem(runtime.botItems.store(), params.item) : null
+  const route = !args.messageId && !groupScope
   const record: BotRequestRecord = {
     ...(groupScope
       ? {
@@ -177,7 +188,7 @@ async function admitBotRequestMail(
         }
       : {}),
     ...(item ? { item: item.uid } : {}),
-    ...botRequestSender(acting.bot, args.pairedSender),
+    ...botRequestSender(acting.bot, args.pairedSender, target.id, route, item?.ownerBotId),
     ...(acting.worker ? { fromWorker: true } : {}),
     toBotId: target.id,
     toBotName: target.name,
@@ -198,9 +209,10 @@ async function admitBotRequestMail(
   const sendTurn = acting.worker ? `dispatch:${acting.worker}` : chain.turnKey
   const key = {
     rootKey: chain.rootKey ?? `send:${randomUUID()}`,
-    // A send is keyed by the chat it lands in: only this same send to that chat again is a duplicate;
-    // a new request to a bot the chain reached is delivered.
-    ...(sendTurn ? { sendKey: botRequestSendKey(sendTurn, target, landsIn, purpose, params) } : {}),
+    // Identical text for different tasks in one chat is still two different requests.
+    ...(sendTurn
+      ? { sendKey: botRequestSendKey(sendTurn, target, landsIn, purpose, params, item?.uid) }
+      : {}),
     toBotId: target.id,
     purpose
   }
@@ -208,6 +220,7 @@ async function admitBotRequestMail(
     blocked: Exclude<BotRequestAdmission, { kind: 'sent' }>
   ): { sent: false; receipt: unknown } => {
     const earlier = db.getMessageById(blocked.messageId)
+    args.delivery.id = earlier?.id
     return {
       sent: false,
       receipt: {
@@ -271,6 +284,7 @@ async function admitBotRequestMail(
       return blockedReceipt(admission)
     }
     const { message } = admission
+    args.delivery.id = message.id
     bindOwnerRequest(args, address, record, message)
     runtimeBotGroups(runtime).noteMailed(groupScope?.operationId, target.id)
     card.write({ messageId: message.id })
@@ -279,11 +293,7 @@ async function admitBotRequestMail(
       { message: exposeMessage(message), next: heldChatSentNext(record, held) },
       () => runtime.notifyMessageArrived(message.to_handle, message.type)
     )
-    if (args.held) {
-      args.held.push(sent.nudge)
-    } else {
-      sent.nudge()
-    }
+    args.delivery.nudge = sent.nudge
     return { sent: true, receipt: sent.receipt }
   }
   /** `--chat new`: the request opens a chat the bot starts for it, shown in its tab bar. */

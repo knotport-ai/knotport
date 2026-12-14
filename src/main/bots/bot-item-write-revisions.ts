@@ -55,6 +55,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   linkStartedWorker: 'uid',
   usageLimitWait: 'uid',
   knotportComment: 'uid',
+  routeRequest: 'all',
   ownerComment: 'uid',
   ownerRename: 'uid',
   add: 'add',

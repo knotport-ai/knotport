@@ -115,6 +115,8 @@ const activitySchema = lazyZodSchema(() =>
 const taskSchema = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
+    mailEvent: salvagedOptional('mailEvent', z.number()),
+    unanswered: salvagedOptional('unanswered', z.boolean()),
     number: z.number(),
     title: z.string(),
     state: z.discriminatedUnion('kind', [
@@ -151,6 +153,7 @@ const taskSchema = lazyZodSchema(() =>
 const requestSchema = lazyZodSchema(() =>
   z.looseObject({
     messageId: z.string(),
+    canRoute: salvagedOptional('canRoute', z.boolean()),
     from: botCounterpartSchema(),
     purpose: z.enum(['question', 'handoff']),
     subject: z.string()

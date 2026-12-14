@@ -38,6 +38,7 @@ export const BOT_ITEMS_OPS = [
   'waitEnded',
   'usageLimitWaitUids',
   'knotportComment',
+  'routeRequest',
   'ownerComment',
   'ownerCommentByRequest',
   'ownerRename',

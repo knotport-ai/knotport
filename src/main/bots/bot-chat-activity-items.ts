@@ -10,6 +10,8 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
   return db
     .prepare(
       `SELECT i.uid, i.number, i.chat_id, i.status, i.title,
+          (SELECT MAX(e.id) FROM item_events e WHERE e.item_uid=i.uid
+            AND json_extract(e.data, '$.botMailId') IS NOT NULL) AS mail_event,
           (SELECT json_array_length(e.data, '$.ask.questions') FROM item_events e
             WHERE e.id = i.question_event) AS questions,
           (SELECT e.data FROM item_events e
@@ -35,12 +37,15 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       const waitAutomations: unknown = JSON.parse(String(row.wait_automations ?? '[]'))
       const status: ChatTaskItem['status'] =
         row.status === 'needs_you' || row.status === 'waiting' ? row.status : 'working'
+      let unanswered = false
       let ownerActionIntent: ChatTaskItem['ownerActionIntent']
       let ownerActionPrompt: ChatTaskItem['ownerActionPrompt']
       if (status === 'needs_you' && typeof row.question_data === 'string' && row.question_data) {
         try {
           const parsed: unknown = JSON.parse(row.question_data)
           if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+            unanswered =
+              'purpose' in parsed && parsed.purpose === 'question' && 'botMailId' in parsed
             const action = resolveBotItemOwnerActionFromEventData(
               // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: parsed JSON object from item_events.data.
               parsed as Record<string, unknown>
@@ -62,6 +67,8 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
         chatId: text(row, 'chat_id'),
         status,
         title: text(row, 'title'),
+        ...(row.mail_event ? { mailEvent: Number(row.mail_event) } : {}),
+        ...(unanswered ? { unanswered: true } : {}),
         questions: Number(row.questions ?? 1),
         ...(ownerActionIntent ? { ownerActionIntent } : {}),
         ...(ownerActionPrompt ? { ownerActionPrompt } : {}),

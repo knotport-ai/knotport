@@ -25,6 +25,8 @@ import {
 /** An open item of a chat in sight (not snoozed; Planned ones wait their turn), as its row shows it. */
 export type ChatTask = {
   uid: string
+  mailEvent?: number
+  unanswered?: boolean
   number: number
   title: string
   state: ChatTaskState
@@ -44,6 +46,7 @@ export type ChatTaskState =
 /** A question or task another of the owner's bots sent the chat, with no outcome yet and no item. */
 export type ChatRequest = {
   messageId: string
+  canRoute?: boolean
   from: ChatBotCounterpart
   purpose: 'question' | 'handoff'
   subject: string
@@ -56,10 +59,7 @@ export type NegotiationParty =
   | { kind: 'person'; name: string; accountId?: string }
 
 /** An open item as the host reads it for its chat's row. */
-export type ChatTaskItem = {
-  uid: string
-  number: number
-  title: string
+export type ChatTaskItem = Omit<ChatTask, 'state' | 'workerKeys'> & {
   status: 'needs_you' | 'working' | 'waiting'
   questions: number
   ownerActionIntent?: BotItemOwnerActionKind
@@ -94,6 +94,8 @@ export function chatTasksOf(input: {
       workers.forEach((worker) => claimed.add(worker.key))
       return {
         uid: item.uid,
+        ...(item.mailEvent ? { mailEvent: item.mailEvent } : {}),
+        ...(item.unanswered ? { unanswered: true } : {}),
         number: item.number,
         title: item.title,
         state: taskState(item, workers, input.asks),
@@ -314,14 +316,6 @@ export function chatTaskStateText(t: BotChatTranslate, state: ChatTaskState): st
         ? t('bots.activity.taskWaitingOn', 'Waiting: {{on}}', { on: state.on })
         : t('bots.activity.taskWaiting', 'Waiting')
   }
-}
-
-/** 'From Ask me anything: which agent?' */
-export function chatRequestText(t: BotChatTranslate, request: ChatRequest): string {
-  return t('bots.activity.requestFrom', 'From {{name}}: {{subject}}', {
-    name: request.from.name,
-    subject: request.subject
-  })
 }
 
 /** Where a negotiation stands: on the owner, on the bot's reply, or answered. */
