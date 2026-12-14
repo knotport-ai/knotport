@@ -1,4 +1,10 @@
-import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Check, SquareTerminal } from 'lucide-react'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
@@ -64,11 +70,12 @@ const focusAfterRail = (rail: Element) => {
   return false
 }
 
-/** Rail rows and padding and a footer row, in px, and the tallest model list cap (composer: search + 233px list). */
-const RAIL_ROW_HEIGHT = 30
+/** Match the model row height so icons and model names share a baseline. */
+const RAIL_ROW_HEIGHT = 32
 const RAIL_PADDING = 8
 const RAIL_DIVIDER_HEIGHT = 9
-const LIST_CAP_HEIGHT = '17rem'
+// Eight model rows, list padding and the inset search.
+const LIST_CAP_HEIGHT = '20rem'
 export const AGENT_PICKER_FOOTER_ROW_HEIGHT = 41
 
 /**
@@ -105,6 +112,17 @@ export type AgentPickerAgentRailProps = {
 export function useAgentPickerRailPane() {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
+  // The footer can finish laying out after cmdk has revealed the initial model.
+  useLayoutEffect(() => {
+    if (!slot) {
+      return
+    }
+    const observer = new ResizeObserver(() => {
+      slot.querySelector('[cmdk-item][data-current="true"]')?.scrollIntoView({ block: 'nearest' })
+    })
+    observer.observe(slot)
+    return () => observer.disconnect()
+  }, [slot])
   return {
     paneRef: setSlot,
     searchRef: setSearchSlot,
@@ -150,9 +168,11 @@ export function AgentPickerAgentRail({
 }) {
   return (
     // The picker body holds one height (agentPickerBodyHeight); this row takes what its footers leave.
-    <div className="flex min-h-28 flex-1 flex-col">
+    <div className="flex flex-1 flex-col">
       {searchRef ? <div ref={searchRef} className="shrink-0 px-2 pt-2 pb-1.5" /> : null}
-      <div className="flex min-h-0 flex-1 px-2 pb-1.5">
+      {/* Four rows plus group padding stay available even if the outer picker has to scroll.
+          Round both panes down together so the footer never cuts through the next row. */}
+      <div className="mb-1.5 flex min-h-34 flex-1 px-2 [&>*]:max-h-[calc(round(down,100%_-_0.5rem,2rem)_+_0.5rem)]">
         <div className={cn('relative w-12 shrink-0', searching && 'hidden')}>
           <AgentPickerAgentList {...rail} />
         </div>
@@ -333,7 +353,7 @@ function AgentPickerRailTab({
         named
           ? 'jump-palette-item h-8 min-w-0 gap-2 rounded-md px-2 text-left text-[13px] text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring/60'
           : cn(
-              'h-[30px] justify-start pl-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
+              'h-8 justify-start pl-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
               selected
                 ? 'w-full rounded-l-md rounded-r-none bg-muted/55 text-foreground'
                 : 'w-[42px] rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground'

@@ -29,7 +29,7 @@ export function AgentLaunchSetupPermission({
       <AgentPermissionMenu
         agentId={entry.agent}
         label={entry.label}
-        layout="row"
+        layout="picker"
         inheritLabel={entry.keptSetup?.inheritLabel}
         disabled={disabled || !permissions.length}
         permission={{

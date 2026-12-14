@@ -244,9 +244,11 @@ export function AgentLaunchSetupOptionBar({
   entry,
   optionRows,
   currentModel,
+  inlinePart,
   onEdit
 }: {
   entry: AgentPickerEntry
+  inlinePart?: 'levels' | 'chips'
   optionRows: readonly SessionOptionDescriptor[]
   currentModel: string | undefined
   onEdit: (edit: AgentPickerEdit) => void
@@ -254,28 +256,32 @@ export function AgentLaunchSetupOptionBar({
   if (!hasVisibleSessionOptionRows(optionRows)) {
     return null
   }
-  return (
+  const controls = (
+    <NativeChatSessionOptionRows
+      inlinePart={inlinePart}
+      options={optionRows}
+      shownReason={null}
+      pendingIds={new Set()}
+      divided={false}
+      layout="inline"
+      onSet={(option, value) => {
+        if (entry.textGeneration && value === 'arguments') {
+          return
+        }
+        onEdit(
+          option.id === 'fastMode' || option.id === 'serviceTier'
+            ? { kind: 'speed', key: option.id, value: String(value), model: currentModel }
+            : { kind: 'choice', patch: { options: { [option.id]: String(value) } } }
+        )
+      }}
+      onAction={() => {}}
+    />
+  )
+  return inlinePart ? (
+    controls
+  ) : (
     <div className="flex min-w-0 items-center">
-      <div className="min-w-0 flex-1">
-        <NativeChatSessionOptionRows
-          options={optionRows}
-          shownReason={null}
-          pendingIds={new Set()}
-          divided={false}
-          layout="inline"
-          onSet={(option, value) => {
-            if (entry.textGeneration && value === 'arguments') {
-              return
-            }
-            onEdit(
-              option.id === 'fastMode' || option.id === 'serviceTier'
-                ? { kind: 'speed', key: option.id, value: String(value), model: currentModel }
-                : { kind: 'choice', patch: { options: { [option.id]: String(value) } } }
-            )
-          }}
-          onAction={() => {}}
-        />
-      </div>
+      <div className="min-w-0 flex-1">{controls}</div>
     </div>
   )
 }
@@ -322,6 +328,29 @@ export function AgentLaunchSetupPanelBottom({
   children?: ReactNode
 }): React.JSX.Element {
   if (mode === 'select') {
+    const choiceRows =
+      choices.length > 0 && !searching ? (
+        <AgentPickerChoiceRows
+          ref={choiceListRef}
+          {...{ choices, disabled }}
+          onLeaveUp={onFocusSearch}
+        />
+      ) : null
+    if (applyFooter && entry.keptSetup && installed && !searching) {
+      const bar = { entry, optionRows, currentModel, onEdit }
+      return (
+        <div className="flex shrink-0 flex-col gap-2 px-3 pt-1 pb-3">
+          <AgentLaunchSetupOptionBar {...bar} inlinePart="levels" />
+          <AgentLaunchSetupPermission {...{ entry, draft, disabled }} onEdit={onEdit} />
+          {children}
+          {choiceRows}
+          <AgentPickerApplyFooter
+            {...applyFooter}
+            actions={<AgentLaunchSetupOptionBar {...bar} inlinePart="chips" />}
+          />
+        </div>
+      )
+    }
     return (
       <>
         <AgentLaunchSetupSelectFooter
@@ -332,13 +361,7 @@ export function AgentLaunchSetupPanelBottom({
         >
           {children}
         </AgentLaunchSetupSelectFooter>
-        {choices.length > 0 && !searching ? (
-          <AgentPickerChoiceRows
-            ref={choiceListRef}
-            {...{ choices, disabled }}
-            onLeaveUp={onFocusSearch}
-          />
-        ) : null}
+        {choiceRows}
         {applyFooter ? <AgentPickerApplyFooter {...applyFooter} /> : null}
       </>
     )

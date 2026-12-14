@@ -45,6 +45,8 @@ type NativeChatSessionOptionRowsProps = {
   divided?: boolean
   /** Settings grids provide their own inset and spacing; inline puts levels, unlabeled, left of the rest on one line. */
   layout?: 'menu' | 'settings' | 'inline'
+  /** In a picker, keep levels above permissions and place the chips beside Apply. */
+  inlinePart?: 'levels' | 'chips'
 }
 
 /** Speed renders as one chip (Fast on/off, or a tier list), so it shares the effort row. */
@@ -242,10 +244,12 @@ export function NativeChatSessionOptionRows({
   onSet,
   onAction,
   divided = true,
+  inlinePart,
   layout = 'menu'
 }: NativeChatSessionOptionRowsProps): React.JSX.Element | null {
   const rows = options.filter(isVisibleSessionOptionRow)
-  const switchableEffortRows = rows.filter((row) => isSwitchableEffortDescriptor(row))
+  const switchableEffortRows =
+    inlinePart === 'chips' ? [] : rows.filter((row) => isSwitchableEffortDescriptor(row))
   const ultracodeEffortRows = rows.filter((row) => hasSwitchableUltracodeDescriptor(row))
   const footerRows =
     layout === 'inline'
@@ -255,7 +259,8 @@ export function NativeChatSessionOptionRows({
     layout === 'inline'
       ? []
       : rows.filter((row) => !isEffortLevelsDescriptor(row) && !isSpeedChip(row))
-  const hasChips = ultracodeEffortRows.length > 0 || footerRows.length > 0
+  const hasChips =
+    inlinePart !== 'levels' && (ultracodeEffortRows.length > 0 || footerRows.length > 0)
   const hasFooter = switchableEffortRows.length > 0 || hasChips
   const isEmpty = !hasFooter && restRows.length === 0
 
@@ -345,7 +350,12 @@ export function NativeChatSessionOptionRows({
         </div>
       ))}
       {hasChips ? (
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div
+          className={cn(
+            'flex items-center gap-1.5',
+            inlinePart === 'chips' ? 'flex-wrap' : 'ml-auto shrink-0'
+          )}
+        >
           {ultracodeEffortRows.map((descriptor) => (
             <Fragment key={`${descriptor.id}:ultracode`}>
               {renderEffort(descriptor, 'ultracode')}
@@ -356,6 +366,9 @@ export function NativeChatSessionOptionRows({
       ) : null}
     </div>
   )
+  if (inlinePart) {
+    return footer
+  }
   return (
     <div
       ref={frame}

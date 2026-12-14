@@ -415,3 +415,63 @@ it('keeps the announced launch row aligned with the highlight without applying i
   await announced('Fixture Focus B')
   expect(model('Fixture Focus B').getAttribute('aria-current')).toBe('true')
 })
+
+it('checks Chat default until a model is staged, then checks only that model', async () => {
+  vi.mocked(callStructuredAgentModelCatalog).mockResolvedValue(
+    listing(['first', 'First model'], ['second', 'Second model'])
+  )
+  fixtureAccount('synthetic-chat-default')
+  function Picker() {
+    const [value, setValue] = useState<AgentPickerDraft>()
+    return (
+      <TooltipProvider>
+        <AgentLaunchPicker
+          model={fixtureModel(local)}
+          agent="codex"
+          selectAgentOnTab
+          uncommittedAgent={!value}
+          choices={[
+            {
+              id: 'chat-default',
+              label: 'Chat default',
+              leading: true,
+              checked: !value,
+              onSelect: () => setValue(undefined)
+            }
+          ]}
+          value={value}
+          onPick={(_, draft) => setValue(draft)}
+        />
+      </TooltipProvider>
+    )
+  }
+  render(<Picker />)
+  const open = () =>
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Select agent/ }), { button: 0 })
+  const checked = (name?: string) => {
+    expect(screen.getByRole('menuitemcheckbox').getAttribute('aria-checked')).toBe(String(!name))
+    expect(
+      [...document.querySelectorAll('[role="option"][data-current="true"]')].map(
+        (row) => row.textContent
+      )
+    ).toEqual(name ? [name] : [])
+  }
+  open()
+  const first = await screen.findByRole('option', { name: 'First model' })
+  checked()
+  fireEvent.click(first)
+  checked('First model')
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Second model' } })
+  fireEvent.click(screen.getByRole('option', { name: /Second model/ }))
+  checked('Second model')
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+  await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+  open()
+  await screen.findByRole('option', { name: 'Second model' })
+  checked('Second model')
+  fireEvent.click(screen.getByRole('menuitemcheckbox'))
+  await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+  open()
+  await screen.findByRole('option', { name: 'First model' })
+  checked()
+})

@@ -40,7 +40,7 @@ export function AgentPickerModelRow({
         className="flex min-w-0 flex-1 items-baseline gap-2 leading-normal"
         title={detail ? `${label} · ${detail}` : label}
       >
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
         {/* Keep a provider column visible without letting a long provider consume the name. */}
         {detail ? (
           <span className="min-w-0 max-w-[45%] shrink-0 truncate text-2xs text-muted-foreground">
