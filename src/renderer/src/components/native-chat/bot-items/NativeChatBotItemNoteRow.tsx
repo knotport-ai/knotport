@@ -3,7 +3,7 @@
 // is their own message, headed by the item's chip. A run of the owner's quick changes to one item
 // folds into one row that opens into each change; a line stays on one line (chips and a worker's name
 // cut short, a cut-short note opens whole), and a bulk line shows a few chips then "+N more".
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ListTodo, MessageSquare } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -24,6 +24,8 @@ import type { BotItemNoteItem, BotItemNoteView } from '../../../../../shared/bot
 import { stripSentImagePromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { NativeChatEventRow } from '../messages/events/NativeChatEventRow'
 import {
+  NativeChatTranscriptTaskLinks,
+  NATIVE_CHAT_TASK_LINK,
   NATIVE_CHAT_INLINE_CHIP,
   NATIVE_CHAT_ROW_SHARE
 } from '../messages/events/native-chat-inline-chip'
@@ -74,6 +76,7 @@ export function ItemChip({
   const t = useTranslate()
   // The preview, and its live read, exist only while the tooltip is open.
   const [open, setOpen] = useState(false)
+  const inTranscript = useContext(NativeChatTranscriptTaskLinks)
   const selected = useRevealedBotItemUid(useNativeChatVisualOwner()?.sessionId) === item.uid
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
@@ -86,7 +89,11 @@ export function ItemChip({
             status: botItemStatusName(item.status, t)
           })}
           data-revealed-bot-item={selected ? '' : undefined}
-          className={cn(NATIVE_CHAT_INLINE_CHIP, selected && 'ring-1 ring-ring', className)}
+          className={
+            inTranscript
+              ? cn(NATIVE_CHAT_TASK_LINK, 'text-chat-foreground', className)
+              : cn(NATIVE_CHAT_INLINE_CHIP, selected && 'ring-1 ring-ring', className)
+          }
           onClick={() => openChipItem(item.uid)}
         >
           <BotItemStatusGlyph status={item.status} />
