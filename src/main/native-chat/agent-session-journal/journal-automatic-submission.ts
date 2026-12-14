@@ -23,7 +23,9 @@ export type JournalAutomaticSelection = {
   mailJoinsTurn: boolean
   /** Journal cursor of the most recent harness switch; cards queued earlier drop stale provider options. */
   ignoreCardOptionsBefore?: AgentSessionJournalPosition
-  /** Switching is released, so a card's own pick decides its options; unreleased, picks are ignored. */
+  /** Current provider for same-provider choices, even when switching is disabled. */
+  currentProvider?: string
+  /** A released switch uses the destination options before the host commits it. */
   cardPicksApply?: true
   /** Switching is released: the chat's agent, and once asked, whether it owes work. */
   picks?: JournalQueuePicks

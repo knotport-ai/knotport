@@ -48,7 +48,7 @@ export function agentPickerModelCatalogReads(
       const context = modelMenuRequestContext(target)
       const canRelist =
         relist &&
-        (entry.agent === 'antigravity' || entry.agent === 'codex') &&
+        (entry.agent === 'antigravity' || entry.agent === 'codex' || entry.agent === 'claude') &&
         (await structuredAgentSessionHostSupports(
           target,
           AGENT_SESSION_MODEL_CATALOG_RELIST_RUNTIME_CAPABILITY

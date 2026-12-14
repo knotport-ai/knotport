@@ -87,7 +87,7 @@ describe('knotport bot connectors', () => {
       state: 'a signed-in host with no linked bots',
       account: 'owner',
       linked: false,
-      note: 'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `knotport bot connectors --offer <slack|linear|github>` to link one.'
+      note: 'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `knotport bot connectors --offer <slack|linear>` to link one.'
     },
     {
       state: 'a signed-out host',
@@ -99,7 +99,7 @@ describe('knotport bot connectors', () => {
       state: 'a linked bot waiting for a connection',
       account: 'owner',
       linked: true,
-      note: "Knotport isn't connected to Knotport Cloud: sign in to Knotport Cloud and connect a bot to Slack, Linear or GitHub, then try again."
+      note: "Knotport isn't connected to Knotport Cloud: sign in to Knotport Cloud and connect a bot to Slack or Linear, then try again."
     }
   ])('explains missing workspace refs on $state', async ({ account, linked, note }) => {
     expect((await connectorsText(false, account, linked)).split('\n').at(-1)).toBe(note)

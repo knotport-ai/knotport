@@ -2,6 +2,7 @@ import {
   spawnCodexAppServerConnection,
   spawnRelayedCodexAppServerConnection
 } from '../../app-server/codex-app-server-connection'
+import { KeptProviderRelayUnreachableError } from '../../../provider-relay/provider-relay-kept-rebind'
 import { codexLaunchToolsKey } from '../../app-server/codex-app-server-relay'
 import { reportCodexServerLaunch } from '../../app-server/codex-server-launch-telemetry'
 import { sharedCodexServerPool } from '../../app-server/shared-servers/codex-shared-server-pool'
@@ -55,12 +56,30 @@ export function codexConnectionOpener(
     | 'ephemeral'
     | 'confined'
     | 'threadConfig'
+    | 'sandbox'
   >,
   /** The chat's start: cancelled or superseded, or its Stop aborted the signal. */
   startup: { attempt?: { readonly cancelled: boolean }; signal?: AbortSignal | undefined } = {},
   platform: NodeJS.Platform = process.platform,
   pool: () => Pick<ReturnType<typeof sharedCodexServerPool>, 'open'> = sharedCodexServerPool
 ): CodexConnectionOpen {
+  const scope = launch.sandbox?.githubBrokerScope
+  if (
+    launch.sandbox?.ordinaryOwnerLaunch ||
+    launch.sandbox?.githubProjectUnattended ||
+    (scope && 'repository' in scope && scope.botTurnSpawnToken)
+  ) {
+    return async (connectionLaunch, handlers) => {
+      if (
+        (codexPooledRunOf(sessionId) || providerRelayPlacedRunOf(sessionId)) &&
+        (await providerRelayRunGate(sessionId, 'unknown')) !== 'gone'
+      ) {
+        throw new KeptProviderRelayUnreachableError(sessionId, 'unrouted')
+      }
+      refuseFrontOutsideRelay(sessionId)
+      return spawnCodexAppServerConnection(connectionLaunch, handlers)
+    }
+  }
   if (deps.openConnection) {
     return deps.openConnection
   }
@@ -71,7 +90,8 @@ export function codexConnectionOpener(
   } else if (launch.ephemeral) {
     traceRelayFallback('its thread is ephemeral')
   }
-  const appBound = launch.appBoundGrants === true || launch.ephemeral === true
+  const scopedWorker = scope && 'repository' in scope && Boolean(scope.workerDispatchId)
+  const appBound = launch.appBoundGrants === true || launch.ephemeral === true || scopedWorker
   const wantsShared = deps.sharedServers?.() === true
   const launchOwn = spawnRelayedCodexAppServerConnection({
     chatKey: sessionId,
@@ -94,6 +114,7 @@ export function codexConnectionOpener(
   // none, so its tools would end with this app.
   const canShare = (): boolean =>
     !launch.customCommand &&
+    !scopedWorker &&
     !launch.confined &&
     platform !== 'win32' &&
     !providerRelayFrontPinned(sessionId)

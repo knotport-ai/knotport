@@ -5,6 +5,7 @@ type SenderState = {
   connectionId: string
   sender: WebContents
   subscriptions: Map<string, AbortController>
+  requests: AbortController
 }
 
 type CleanupRuntime = Pick<KnotportRuntimeService, 'cleanupSubscriptionsForConnection'>
@@ -17,6 +18,10 @@ export class DesktopRuntimeSenderLifecycle {
 
   connectionIdFor(sender: WebContents): string {
     return this.stateFor(sender).connectionId
+  }
+
+  requestSignalFor(sender: WebContents): AbortSignal {
+    return this.stateFor(sender).requests.signal
   }
 
   subscriptionsFor(sender: WebContents): Map<string, AbortController> {
@@ -39,7 +44,8 @@ export class DesktopRuntimeSenderLifecycle {
     const state: SenderState = {
       connectionId: this.mintConnectionId(sender.id),
       sender,
-      subscriptions: new Map()
+      subscriptions: new Map(),
+      requests: new AbortController()
     }
     this.senders.set(sender.id, state)
     const retireDocument = (): void => this.retire(state, false)
@@ -54,10 +60,12 @@ export class DesktopRuntimeSenderLifecycle {
       return
     }
     const retiredConnectionId = state.connectionId
+    state.requests.abort()
     if (destroyed) {
       this.senders.delete(state.sender.id)
     } else {
       state.connectionId = this.mintConnectionId(state.sender.id)
+      state.requests = new AbortController()
     }
     for (const controller of state.subscriptions.values()) {
       controller.abort()

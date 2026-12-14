@@ -227,7 +227,9 @@ function serviceLines(service: BotConnectorService, botName: string): string[] {
     : service.signedIn
       ? service.actsAs === 'bot'
         ? 'Connected.'
-        : 'Signed in.'
+        : service.source === 'github'
+          ? 'Signed in on the host.'
+          : 'Signed in.'
       : // GitHub's signed-out line says so itself.
         service.source === 'github' && service.gap !== GH_MISSING
         ? (service.gap ?? '')
@@ -237,7 +239,9 @@ function serviceLines(service: BotConnectorService, botName: string): string[] {
       ? null
       : service.wakes
         ? `  Connected: Knotport wakes ${botName} on @mentions and watched events here.`
-        : `  Not connected for wakes: \`knotport bot connectors --offer ${service.source}\` to be @mentioned or to watch.`
+        : service.source === 'github'
+          ? '  GitHub mentions and events are disconnected.'
+          : `  Not connected for wakes: \`knotport bot connectors --offer ${service.source}\` to be @mentioned or to watch.`
   return [
     `${name}: \`${service.tool}\`, ${as}. ${state}`,
     ...(service.detail ? [`  ${service.detail}`] : []),

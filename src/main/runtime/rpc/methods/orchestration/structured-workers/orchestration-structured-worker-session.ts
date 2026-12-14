@@ -1,11 +1,9 @@
+import { supportsOrdinaryOwnerPermission } from '../../../../../security/ordinary-owner-execution'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import {
   closeStructuredAgentSessionChild,
   type StructuredAgentSessionCloseOptions
 } from '../../../../agent-session/lifecycle/structured-agent-session-close'
-/** Create structured workers directly; attach is not readiness, so hold the preamble until the agent takes it.
- * Open dispatches retain agents through the idle sweep; settled workers rest and restart on mail. The preamble is a turn, never keystrokes. */
-
 import { randomUUID } from 'node:crypto'
 import { isDefinitiveAgentSessionCreateRefusal } from '../../../../../../shared/agent-session/failures/agent-session-definitive-refusal'
 import type { AgentMessageSource } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
@@ -21,8 +19,6 @@ import type {
 import type { StructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
-import { antigravityListedFamilySelection } from '../../../../../acp/acp-dialects/antigravity-dialect'
-import type { AgentSessionRecord } from '../../../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { KnotportRuntimeService } from '../../../../knotport-runtime'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { mintAgentSessionOperationId } from '../../../../orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
@@ -46,6 +42,7 @@ import {
 } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
 import type { NewChatTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { createStructuredAgentSessionForWorktree } from '../../structured-sessions/creation/structured-agent-session-create'
+import { seedListedAntigravityFamily } from './worker-provider-family'
 
 // The worker's handle, keyed by its root session: a reused worker outlives the Dispatch that created it.
 // Its mail waits on journal edges only while mail is parked, through that mail's own watch.
@@ -89,35 +86,6 @@ export function rebindReusedStructuredWorker(handle: string, db: OrchestrationDb
   }
 }
 
-/** A chat lists a leveled id's family with a level picker, so seed that row while the chat is at
- *  rest (#46913); without a saved listing to prove the family, the id stays. */
-async function seedListedAntigravityFamily(
-  host: StructuredAgentSessionHost,
-  record: AgentSessionRecord
-): Promise<Readonly<Record<string, string>> | undefined> {
-  const { sessionId, provider, lease, options: requested } = record
-  const listed =
-    provider === 'antigravity' ? host.deps.modelCatalog?.peek(sessionId)?.models : undefined
-  const options = requested && listed && antigravityListedFamilySelection(requested, listed)
-  if (!options) {
-    return requested
-  }
-  // agy accepts the level id too, so a refused rewrite keeps it rather than failing the start.
-  try {
-    const { options: seeded } = await host.deps.store.replaceSessionOptions({
-      sessionId,
-      fence: lease.runtimeFence,
-      options,
-      now: Date.now()
-    })
-    host.reads.publishStatus(sessionId)
-    return seeded
-  } catch (error) {
-    console.warn("[orchestration] kept a worker's Antigravity level id", sessionId, error)
-    return requested
-  }
-}
-
 /** Whom a new worker chat acts for, stamped before it is founded, once its host can tell it is new. */
 async function stampWorkerChat(
   runtime: KnotportRuntimeService,
@@ -137,6 +105,7 @@ export async function createStructuredWorkerSession(args: {
   worktreeId: string
   agent: TuiAgent
   dispatchId: string
+  assertCheckout?: () => void
   /** The dispatch's model, effort and inherited chat permission seeds. */
   options?: Readonly<Record<string, string>>
   person: NewChatTabPerson
@@ -162,11 +131,13 @@ export async function createStructuredWorkerSession(args: {
   })
   let created: Awaited<ReturnType<typeof createStructuredAgentSessionForWorktree>> | undefined
   try {
+    args.assertCheckout?.()
     await stampWorkerChat(args.runtime, args.worktreeId, sessionId, args.dispatchId)
     created = await createStructuredAgentSessionForWorktree({
       runtime: args.runtime,
       ensureHost: async () => {
         await args.runtime.ensureStructuredAgentSessionHost()
+        args.assertCheckout?.()
         return requireInstalledHost()
       },
       caller: { callerKey: structuredPointerCallerKey(args.dispatchId) },
@@ -202,7 +173,9 @@ export async function createStructuredWorkerSession(args: {
         'A structured worker must run on the local execution host outside WSL.'
       )
     }
+    args.assertCheckout?.()
     const options = await seedListedAntigravityFamily(host, record)
+    args.assertCheckout?.()
     ensureStructuredWorkerSessionBinding(identity)
     return { identity, host, fence: created.value.fence, options }
   } catch (error) {
@@ -270,6 +243,8 @@ export async function sendStructuredWorkerPreamble(args: {
   from: AgentMessageSource
   /** The worker start's readiness budget, which the agent's start counts against. */
   budgetMs?: number
+  assertCheckout?: () => void
+  ordinaryCurrent?: () => boolean
 }): Promise<'accepted' | 'pending' | 'starting'> {
   const body: AgentJournalMessageItem = {
     kind: 'message',
@@ -280,7 +255,20 @@ export async function sendStructuredWorkerPreamble(args: {
   if (args.host.deps.store.selectWritableRecord(args.sessionId).kind === 'missing') {
     throw new Error('The structured worker session has no durable record to dispatch into.')
   }
-  const fence = args.host.deps.store.requireWritableRecord(args.sessionId).lease.runtimeFence
+  const record = args.host.deps.store.requireWritableRecord(args.sessionId)
+  const fence = record.lease.runtimeFence
+  const ordinaryCurrent = args.ordinaryCurrent
+  const originallyPlaced = structuredWorkerHostScope(record.location)
+  const current = () => {
+    const active = args.host.deps.store.requireWritableRecord(args.sessionId)
+    return (
+      ordinaryCurrent?.() === true &&
+      originallyPlaced?.kind === 'local' &&
+      structuredWorkerHostScope(active.location)?.kind === 'local' &&
+      active.location.workspaceId === record.location.workspaceId &&
+      active.provider === record.provider
+    )
+  }
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host: args.host,
@@ -290,6 +278,12 @@ export async function sendStructuredWorkerPreamble(args: {
     turn: {
       body,
       delivery: 'now',
+      ...(ordinaryCurrent && supportsOrdinaryOwnerPermission(record.provider)
+        ? { ordinaryWorker: { dispatchId: args.dispatchId, current } }
+        : {}),
+      ...(args.assertCheckout
+        ? { beforeRun: args.assertCheckout, admitting: args.assertCheckout }
+        : {}),
       operationId: mintAgentSessionOperationId(Date.now()),
       expectedRuntimeFence: fence
     }

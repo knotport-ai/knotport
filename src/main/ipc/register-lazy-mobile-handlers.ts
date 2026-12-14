@@ -10,6 +10,7 @@ const LAZY_MOBILE_CHANNELS = [
   'mobile:getRuntimePairingUrl',
   'mobile:listDevices',
   'mobile:listRuntimeAccessGrants',
+  'mobile:setOwnerBotExecution',
   'mobile:revokeDevice',
   'mobile:revokeRuntimeAccess',
   'mobile:getWindowsFirewallStatus',

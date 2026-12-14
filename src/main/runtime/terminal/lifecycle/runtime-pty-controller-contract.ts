@@ -125,6 +125,8 @@ export type RuntimePtyController = {
     spawnIntent?: SpawnIntent
     signal?: AbortSignal
     refuseSleptWorktree?: boolean
+    /** Recheck the worker checkout immediately before the provider starts. */
+    onBeforeProviderSpawn?: () => void
     onPtySpawnCommitted?: () => void
     /** Layout-owner build: whether a fresh start resumed its agent, told before its bind is written. */
     onResumeOutcome?: (ptyId: string, outcome: PaneResumeOutcome) => void

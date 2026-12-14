@@ -2,77 +2,48 @@ import { resolveAgentModelCatalogAccount } from './agent-model-catalog-account-r
 import type { AgentModelCatalogAdmission } from './agent-model-catalog-admission'
 import { agentModelCatalogFingerprint } from './agent-model-catalog-fingerprint'
 import { independentAgentModelCatalog } from '../../../shared/agent-session/options/model-catalog/agent-model-catalog-ownership'
-import type {
-  AgentModelCatalogReadParams,
-  AgentModelCatalogServiceDeps
-} from './agent-model-catalog-service-contract'
-import type { AgentModelCatalogReadRecords } from './agent-model-catalog-running-account'
-import {
-  agentModelCatalogDefaultFollowsAccount,
-  agentModelCatalogListedDefault
-} from './agent-model-catalog-workspace'
+import type * as Service from './agent-model-catalog-service-contract'
+import * as Workspace from './agent-model-catalog-workspace'
 import { resolveAgentModelCatalogScope } from './agent-model-catalog-scope'
 import { scopedAgentModelCatalogLister } from './agent-model-catalog-scoped-lister'
 import { seedAccountList } from './agent-model-catalog-account-list'
 import type { AgentModelCatalogEntry } from './agent-model-catalog-entry'
-import {
-  agentModelCatalogReleasedOwner,
-  bindAgentModelCatalogScope,
-  type AgentModelCatalogBinding
-} from './agent-model-catalog-snapshot'
-import type { AgentModelCatalogReadOperation } from './agent-model-catalog-operation'
-
-/** What a refresh resolves, captured when it starts; no reader's session, deadline or callback. */
-export type AgentModelCatalogLaunch = {
-  agent: string
-  records: AgentModelCatalogReadRecords
-  workspacePath?: string | null
-  inSessionWorkspace?: true
-  legacy?: boolean
-  /** Resolves saved scope only and lists nothing (a saved-only read, or a deleted chat's). */
-  passive: boolean
-  bindingKey: string
-  identity: string
-}
-
-export type AgentModelCatalogRefresh = {
-  current: () => boolean
-  /** Its scope is bound and the listing it found started (or none was due), or it ended. */
-  listing: Promise<void>
-  /** The folder's default settings reached its binding, or it ended. */
-  defaults: Promise<void>
-  /** Its listing ingested and the account's list seeded, or it ended. */
-  done: Promise<void>
-  hold: (reader: AgentModelCatalogReadOperation) => void
-  /** Also lists efforts for a reader's selected model. */
-  want: (model: string | undefined) => void
-  /** Lists its catalog again once its scope is resolved (a user's Refresh). */
-  relist: () => void
-}
-
-type Held = AgentModelCatalogRefresh & { workspaceId?: string; end: () => void }
+import * as Snapshot from './agent-model-catalog-snapshot'
+import type {
+  AgentModelCatalogLaunch,
+  AgentModelCatalogRefresh,
+  Held
+} from './agent-model-catalog-refresh-types'
+export {
+  type AgentModelCatalogLaunch,
+  type AgentModelCatalogRefresh
+} from './agent-model-catalog-refresh-types'
 
 /** Equivalent requests share one refresh that belongs to no reader. It ends when it finishes, at
  *  on its agent's or workspace's retirement, or with the service; readers only
  *  wait on it, each until its own deadline or cancellation, and never extend or end it. */
 export function createAgentModelCatalogRefreshes(context: {
-  deps: AgentModelCatalogServiceDeps
+  deps: Service.AgentModelCatalogServiceDeps
   lifetime: AbortSignal
   admission: AgentModelCatalogAdmission
-  bindings: Map<string, AgentModelCatalogBinding>
-  requestKey: (params: AgentModelCatalogReadParams) => string
+  bindings: Map<string, Snapshot.AgentModelCatalogBinding>
+  requestKey: (params: Service.AgentModelCatalogReadParams) => string
   tasks: Set<Promise<unknown>>
 }) {
   const { deps, lifetime, admission, bindings, requestKey, tasks } = context
   const refreshes = new Map<string, Held>()
-  const start = (key: string, launch: AgentModelCatalogLaunch): Held => {
+  const start = (key: string, launch: AgentModelCatalogLaunch, freshClaude = false): Held => {
     const { agent } = launch
     const retirement = deps.store.retirementRevision(agent)
+    let claudeAuth: { account: string; revision: number } | undefined
+    const scopeCurrent = (): boolean =>
+      !lifetime.aborted &&
+      deps.store.retirementRevision(agent) === retirement &&
+      (!claudeAuth || deps.store.claudeAuthCurrent(claudeAuth.account, claudeAuth.revision))
     const ended = new AbortController()
     // Scope work belongs to the host, independent of reader deadlines.
     const signal = AbortSignal.any([lifetime, ended.signal, deps.store.retirements.signal(agent)])
-    const current = (): boolean =>
-      !signal.aborted && deps.store.retirementRevision(agent) === retirement
+    const current = (): boolean => !signal.aborted && scopeCurrent()
     const gone = new Promise<null>((resolve) => {
       signal.addEventListener('abort', () => resolve(null), { once: true })
     })
@@ -92,7 +63,7 @@ export function createAgentModelCatalogRefreshes(context: {
     let register: ((holder?: AbortSignal) => void) | undefined
     let demand: ((model: string) => void) | undefined
     let projecting: Promise<void> | undefined
-    let relisting = false
+    let relisting = freshClaude
     let resolvedFingerprint: string | undefined
     const run = async (): Promise<void> => {
       const facts = await bounded(resolveAgentModelCatalogAccount(deps, launch, current))
@@ -100,20 +71,27 @@ export function createAgentModelCatalogRefreshes(context: {
         return
       }
       const { record, scoped, workspacePath, folder, base, probeHome } = facts
-      const bound: AgentModelCatalogBinding = {
+      if (agent === 'claude' && probeHome) {
+        claudeAuth = {
+          account: agentModelCatalogFingerprint({ agent, accountHome: probeHome, wslDistro: null }),
+          revision: deps.store.claudeAuthRevision
+        }
+      }
+      const bound: Snapshot.AgentModelCatalogBinding = {
         identity: launch.identity,
         agent,
         legacy: launch.legacy,
         local: !record || record.location.executionHostId === 'local',
         workspaceId: record?.location.workspaceId,
-        current: () => !lifetime.aborted && deps.store.retirementRevision(agent) === retirement,
+        current: scopeCurrent,
         fingerprint: base,
         base,
         exact: false,
         folder,
         workspacePath,
         // A workspace that was named but cannot be inspected here may pick its own model.
-        keepDefault: workspacePath === undefined || agentModelCatalogDefaultFollowsAccount(agent)
+        keepDefault:
+          workspacePath === undefined || Workspace.agentModelCatalogDefaultFollowsAccount(agent)
       }
       // Prewarm proves the selected account before command/folder resolution can finish.
       if (
@@ -123,11 +101,11 @@ export function createAgentModelCatalogRefreshes(context: {
         !launch.legacy &&
         !launch.passive
       ) {
-        bindAgentModelCatalogScope(bindings, launch.bindingKey, bound, requestKey, true)
+        Snapshot.bindAgentModelCatalogScope(bindings, launch.bindingKey, bound, requestKey, true)
       }
       // The folder's own settings, read alongside discovery; they only ever describe this binding.
       bound.projecting = bounded(
-        agentModelCatalogListedDefault(deps, agent, workspacePath, probeHome)
+        Workspace.agentModelCatalogListedDefault(deps, agent, workspacePath, probeHome)
       ).then((keepDefault) => {
         if (keepDefault !== null) {
           bound.keepDefault = keepDefault
@@ -153,19 +131,24 @@ export function createAgentModelCatalogRefreshes(context: {
       }
       const { fingerprint, exact, resolved, cwd, unavailable } = scope
       resolvedFingerprint = fingerprint
+      if (claudeAuth) {
+        deps.store.registerClaudeScope(claudeAuth.account, fingerprint)
+      }
       Object.assign(bound, { fingerprint, exact, cwd })
-      bindAgentModelCatalogScope(bindings, launch.bindingKey, bound, requestKey)
+      Snapshot.bindAgentModelCatalogScope(bindings, launch.bindingKey, bound, requestKey)
       if (unavailable) {
         return
       }
-      if (relisting) {
+      if (freshClaude) {
+        deps.store.relistClaudeScope(fingerprint)
+      } else if (relisting) {
         deps.store.relistScope(fingerprint)
       }
       const probe = deps.probes?.[agent]
       let completion: Promise<AgentModelCatalogEntry | null> | undefined
       if (
         !launch.passive &&
-        (exact || !agentModelCatalogReleasedOwner(scoped)) &&
+        (exact || !Snapshot.agentModelCatalogReleasedOwner(scoped)) &&
         probe &&
         probeHome
       ) {
@@ -302,9 +285,17 @@ export function createAgentModelCatalogRefreshes(context: {
   }
   return {
     /** Joins the running refresh for this request, or starts one; joining changes nothing. */
-    join(key: string, launch: AgentModelCatalogLaunch): AgentModelCatalogRefresh {
+    join(
+      key: string,
+      launch: AgentModelCatalogLaunch,
+      freshClaude = false
+    ): AgentModelCatalogRefresh {
       const running = refreshes.get(key)
-      return running?.current() ? running : start(key, launch)
+      if (running?.current() && !freshClaude) {
+        return running
+      }
+      running?.end()
+      return start(key, launch, freshClaude)
     },
     pending: (key: string): boolean => refreshes.get(key)?.current() === true,
     /** A workspace's folder or command context changed: its refreshes (all, without one) end. */

@@ -42,6 +42,7 @@ export async function prepareRuntimeLocalWorktreeSetup(args: {
   settings: ReturnType<RuntimeStore['getSettings']>
   runtimeTarget: { wslDistro?: string } | undefined
   shouldUseSetupRunner: boolean
+  beforeRunnerWrite?: () => void
   warning?: string
   /** Required for folder workspaces, whose shared directory can't name the workspace. */
   identity?: HookWorkspaceIdentity
@@ -112,7 +113,8 @@ export async function prepareRuntimeLocalWorktreeSetup(args: {
           args.runtimeTarget,
           resolveSetupRunnerShell(settings),
           yamlHooks?.setupAgentStartupPolicy,
-          args.identity
+          args.identity,
+          args.beforeRunnerWrite
         )
       } catch (error) {
         console.error(`[hooks] Failed to prepare setup runner for ${worktreePath}:`, error)

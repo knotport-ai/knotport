@@ -1,3 +1,7 @@
+import {
+  canApprovePairedOwnerExecution,
+  pairedOwnerExecutionProof
+} from '../security/paired-owner-execution'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
 import type { IpcMainInvokeEvent } from 'electron'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
@@ -48,6 +52,8 @@ function toRuntimeAccessGrant(
     createdAt: device.pairedAt,
     lastSeenAt: device.lastSeenAt > 0 ? device.lastSeenAt : null,
     usesLegacyEncryption: usesLegacyE2EE(device),
+    canApproveOwnerBotExecution: canApprovePairedOwnerExecution(device),
+    ownerBotExecution: Boolean(pairedOwnerExecutionProof(device, device.credentialRevision ?? 0)),
     ...(usesOlderPairingMethod(device, devices) ? { olderPairingMethod: true as const } : {})
   }
 }
@@ -177,6 +183,8 @@ export function registerMobileHandlers(
           name: d.name,
           pairedAt: d.pairedAt,
           lastSeenAt: d.lastSeenAt,
+          canApproveOwnerBotExecution: canApprovePairedOwnerExecution(d),
+          ownerBotExecution: Boolean(pairedOwnerExecutionProof(d, d.credentialRevision ?? 0)),
           usesLegacyEncryption: usesLegacyE2EE(d),
           ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
         }))
@@ -198,6 +206,23 @@ export function registerMobileHandlers(
         .map((d) => toRuntimeAccessGrant(d, all))
     }
   })
+
+  ipc.handle(
+    'mobile:setOwnerBotExecution',
+    (event, args?: { deviceId?: unknown; enabled?: unknown }) => {
+      if (
+        event.senderFrame !== event.sender.mainFrame ||
+        typeof args?.deviceId !== 'string' ||
+        typeof args.enabled !== 'boolean'
+      ) {
+        return { saved: false }
+      }
+      return {
+        saved:
+          rpcServer.getDeviceRegistry()?.setOwnerBotExecution(args.deviceId, args.enabled) ?? false
+      }
+    }
+  )
 
   ipc.handle('mobile:revokeDevice', async (_event, args: { deviceId: string }) => {
     const registry = rpcServer.getDeviceRegistry()

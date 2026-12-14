@@ -7,6 +7,7 @@ import {
   KNOTPORTD_MOBILE_WEB_MANIFEST,
   KNOTPORTD_SERVER_TARGET_FILENAME,
   KNOTPORTD_VERSION,
+  LEGACY_KNOTPORTD_NAMING_DATA,
   knotportdArtifactFilenames,
   knotportdMobileWebAssetFilenames
 } from '../../../shared/remote-runtime/knotportd-distribution/knotportd-artifacts'
@@ -62,7 +63,8 @@ export async function listKnotportdArtifactFilenames(directory: string): Promise
         target,
         knotportdMobileWebAssetFilenames(
           await readFile(join(directory, KNOTPORTD_MOBILE_WEB_MANIFEST), 'utf8')
-        )
+        ),
+        await pathExists(LEGACY_KNOTPORTD_NAMING_DATA)
       )
       if (await pathExists(browser)) {
         filenames.push(browser)
@@ -95,7 +97,8 @@ export async function listKnotportdArtifactFilenames(directory: string): Promise
     target,
     knotportdMobileWebAssetFilenames(
       await readFile(join(directory, KNOTPORTD_MOBILE_WEB_MANIFEST), 'utf8')
-    )
+    ),
+    await pathExists(LEGACY_KNOTPORTD_NAMING_DATA)
   )
   if (existsSync(join(directory, browser))) {
     filenames.push(browser)

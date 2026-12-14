@@ -33,7 +33,9 @@ export function installationDeviceSigningKeyPath(): string {
     : LEGACY_DEVICE_SIGNING_KEY_PATH
 }
 
-async function readPrivateInstallationSigningKeyFile(filePath: string): Promise<string | null> {
+export async function readPrivateInstallationSigningKeyFile(
+  filePath: string
+): Promise<string | null> {
   const uid = process.getuid?.()
   try {
     if (uid === undefined) {

@@ -1,6 +1,4 @@
-// One authenticated device's call, once its message is parsed and routed: shared by full pairings and
-// teammates' share devices, which get only what `dispatchForDevice` gives every device.
-import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
+import { pairedOwnerExecutionProof } from '../../../security/paired-owner-execution'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from 'ws'
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -40,12 +38,8 @@ import {
   RuntimeRpcStagedReplies,
   type AdmittedRpcRequest
 } from './runtime-rpc-staged-replies'
-import type { OpenedBinaryChannel } from './runtime-binary-channels'
 import { isEndResult } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
-import {
-  isBinaryChannelNumber,
-  RUNTIME_BINARY_CHANNELS_CAPABILITY
-} from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
+import { openRequestBinaryChannel } from './runtime-request-binary-channel'
 
 type PairedDeviceContext = Pick<
   RpcDispatchStreamingOptions,
@@ -159,6 +153,19 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     > = {}
   ): Promise<void> {
     const { principal, callerScope } = device
+    const bound = authenticatedSocket?.device
+    const recognizedDevice =
+      bound &&
+      bound.deviceToken === undefined &&
+      !device.view &&
+      (callerScope.kind === 'mobile' ||
+        (callerScope.kind === 'runtime-paired' && !callerScope.browser))
+        ? this.deviceRegistry?.resolveAuthenticatedPrincipal(bound)
+        : undefined
+    const pairedOwnerExecution =
+      recognizedDevice && recognizedDevice.deviceId === device.deviceId
+        ? pairedOwnerExecutionProof(recognizedDevice, principal.credentialRevision)
+        : undefined
 
     const longPoll = classifyRuntimeLongPoll(request)
     const rejection = this.admitLongPoll(longPoll, device.deviceId)
@@ -188,7 +195,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         : boundedReply
 
     const socketConnectionId = ws ? this.mobileSocketWiring?.getConnectionId(ws) : undefined
-    const channel = this.openRequestBinaryChannel(
+    const channel = openRequestBinaryChannel(
+      this.binaryChannels,
       request,
       socketConnectionId,
       authenticatedSocket,
@@ -227,6 +235,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         clientId: principal.clientId,
         pairedDeviceId: device.deviceId,
         pairedDeviceParentId: device.parentDeviceId,
+        pairedOwnerExecution,
         // Diet only mobile payloads; retain full web/desktop replies.
         clientKind: device.scope,
         callerScope,
@@ -246,36 +255,6 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       abortRegistration?.dispose()
       this.releaseLongPoll(longPoll, device.deviceId)
     }
-  }
-
-  private openRequestBinaryChannel(
-    request: RpcRequest,
-    socketConnectionId: string | undefined,
-    authenticatedSocket: AuthenticatedMobileSocket | undefined,
-    sendBinary: RpcBinarySender
-  ): OpenedBinaryChannel | { error: string } | null {
-    if (request.binaryChannel === undefined) {
-      return null
-    }
-    if (
-      !socketConnectionId ||
-      !authenticatedSocket?.clientCapabilities.includes(RUNTIME_BINARY_CHANNELS_CAPABILITY)
-    ) {
-      return { error: 'Binary channels are not available on this connection.' }
-    }
-    if (!isBinaryChannelNumber(request.binaryChannel)) {
-      return { error: 'Binary channel must be an integer from 1 to 2^32-1.' }
-    }
-    // Its own socket declared the stream's capabilities; without them it reads by this socket's.
-    const capabilities = Array.isArray(request.binaryChannelCapabilities)
-      ? parseRuntimeClientCapabilities(request.binaryChannelCapabilities)
-      : authenticatedSocket.clientCapabilities
-    return this.binaryChannels.open(
-      socketConnectionId,
-      request.binaryChannel,
-      sendBinary,
-      capabilities
-    )
   }
 
   /** A teammate's message held while this host was away: see `deliverBotShareHeldMessage`. */

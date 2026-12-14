@@ -1,12 +1,15 @@
 import emojiShortcodes from 'emojibase-data/en/shortcodes/emojibase.json'
 import {
-  getStandardEmojiShortcodeEntries,
-  setEmojiShortcodeDatasetLoader,
+  createStandardEmojiShortcodeEntries,
   type StandardEmojiShortcodeEntry
 } from '../../../../../shared/text/emoji-shortcode-catalog'
 
-// Keep transforms synchronous with eager catalog data; lazy loading once persisted literal :wink: during its unresolved window.
-setEmojiShortcodeDatasetLoader(() => emojiShortcodes)
+// Keep display input synchronous while deferring the index until the first search or replacement.
+let shortcodeEntries: readonly StandardEmojiShortcodeEntry[] | undefined
+
+function getStandardEmojiShortcodeEntries(): readonly StandardEmojiShortcodeEntry[] {
+  return (shortcodeEntries ??= createStandardEmojiShortcodeEntries(emojiShortcodes))
+}
 
 export type ActiveWorkspaceEmojiShortcode = {
   end: number

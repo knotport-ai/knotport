@@ -99,11 +99,13 @@ function cloudEventNames(rules: readonly EventRule[]): string {
 }
 
 function signedOutRefusal(bot: BotConnectors, rules: readonly EventRule[]): string {
-  const offer = rules[0].source === 'webhook' ? 'webhook' : rules[0].source
+  const offer = rules.find(({ source }) => source !== 'github' || bot.github)?.source
   return withServerSignInSteps(
     [
       `${hostNotSignedIn(bot.signInServer)}, and ${cloudEventNames(rules)} reach ${bot.name} through Knotport Cloud, so nothing was saved.`,
-      `Run \`knotport bot connectors --offer ${offer}\` to show your owner a Sign in line in this chat, then save it again once they say they're signed in.`,
+      offer
+        ? `Run \`knotport bot connectors --offer ${offer}\` to show your owner a Sign in line in this chat, then save it again once they say they're signed in.`
+        : '',
       unknownHostSignInHint(bot.signInServer)
     ]
       .filter(Boolean)
@@ -168,7 +170,9 @@ export function botEventTriggerRefusal(
     heard.length > 0
       ? `It can start on ${connectorNames(heard, 'and')} events, on a schedule, or once at a time (\`--once --by\`); \`knotport automations trigger-options --bot "${bot.name}"\` lists them.`
       : 'It has no connectors, so it can start only on a schedule or once at a time (`--once --by`).',
-    "Its owner can add a connector in the bot's settings."
+    ...(unheard.some(({ source }) => source === 'slack' || source === 'linear')
+      ? ["Its owner can add a connector in the bot's settings."]
+      : [])
   ].join(' ')
 }
 

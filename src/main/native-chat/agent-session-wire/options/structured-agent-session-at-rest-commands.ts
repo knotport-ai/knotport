@@ -1,6 +1,8 @@
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionSlashCommand } from '../../../../shared/agent-session/agent-session-wire'
 
+import type { ForegroundOwnerDiscovery } from '../../../security/foreground-owner-discovery'
+
 export type AtRestCommandChange = { retired: (record: AgentSessionRecord) => boolean }
 
 /** Read resting commands on their execution host; undefined until known, onChange when changed. */
@@ -13,6 +15,10 @@ export type StructuredAgentSessionAtRestCommands = {
     commandsPending: boolean
     retryableFailure?: boolean
   }
+  foreground?(
+    record: AgentSessionRecord,
+    scope: ForegroundOwnerDiscovery
+  ): Promise<AgentSessionSlashCommand[] | undefined>
   read(record: AgentSessionRecord): AgentSessionSlashCommand[] | undefined
   onChange(listener: (change?: AtRestCommandChange) => void): () => void
   /** Follow owner changes within one shared read deadline. */

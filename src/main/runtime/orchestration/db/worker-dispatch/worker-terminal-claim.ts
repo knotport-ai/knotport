@@ -50,7 +50,32 @@ export function refuseClaimedWorkerTerminal(
   if (!handle) {
     return
   }
-  const claim = findWorkerTerminalClaim(db, handle, runtime, knownPaneKey)
+  const paneKey = knownPaneKey ?? runtime.getTerminalPaneKey(handle) ?? undefined
+  const prior = db.getLatestDispatchForTerminal(handle, paneKey)
+  const options = prior && db.getWorkerDispatch(prior.id)?.start_options
+  if (options) {
+    let recorded: unknown
+    try {
+      recorded = JSON.parse(options)
+    } catch {
+      throw new OrchestrationError(
+        'terminal_busy',
+        'Start a fresh worker because this terminal has unreadable launch authority.'
+      )
+    }
+    if (
+      recorded &&
+      typeof recorded === 'object' &&
+      'ordinaryOwnerTerminal' in recorded &&
+      recorded.ordinaryOwnerTerminal === true
+    ) {
+      throw new OrchestrationError(
+        'terminal_busy',
+        'Start a fresh worker for this task. The previous terminal was reserved for its original Dispatch.'
+      )
+    }
+  }
+  const claim = findWorkerTerminalClaim(db, handle, runtime, paneKey)
   if (claim && !(followUpOf && claim.followUpOf === followUpOf)) {
     throw terminalBusyError(db, handle, claim)
   }

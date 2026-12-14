@@ -193,7 +193,7 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
   }
   // Resolve once before parse and unary/streaming branching so both see the same caller.
   const callerField = method.orchestrationAccess?.caller
-  if (needsOrchestrationCallerResolution(rawRequest, callerField)) {
+  if (needsOrchestrationCallerResolution(rawRequest, callerField, options)) {
     return resolveOrchestrationSessionCaller(runtime, rawRequest, options, callerField).then(
       admitResolved,
       (error) => reject(mapDispatcherError(rawRequest, meta, error))

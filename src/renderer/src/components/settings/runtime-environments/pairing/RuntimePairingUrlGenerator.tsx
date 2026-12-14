@@ -22,15 +22,7 @@ import {
 } from './runtime-pairing-link-state'
 import { useRuntimePairingLinkExpiry } from './use-runtime-pairing-link-expiry'
 import { useRuntimePairingUrlCopy } from './use-runtime-pairing-url-copy'
-
-type RuntimePairingUrlGeneratorProps = {
-  framed?: boolean
-  showHeader?: boolean
-  showGeneratorForm?: boolean
-  runtimeAccessGrants: RuntimeAccessGrant[] | null
-  loadRuntimeAccessGrants: () => Promise<void>
-  onAccessGrantRevoked: (deviceId: string) => void
-}
+import type { RuntimePairingUrlGeneratorProps } from './runtime-pairing-url-props'
 
 export function RuntimePairingUrlGenerator({
   framed = true,
@@ -376,6 +368,40 @@ export function RuntimePairingUrlGenerator({
 
       {runtimeAccessGrants ? (
         <RuntimeAccessGrantList
+          onOwnerBotAccess={(grant, enabled) => {
+            if (
+              enabled &&
+              !window.confirm(
+                t(
+                  'settings.pairing.confirmOwnerBotExecution',
+                  'Allow this device to run your Bots with your permissions on this computer?'
+                )
+              )
+            ) {
+              return
+            }
+            void window.api.mobile
+              .setOwnerBotExecution({ deviceId: grant.deviceId, enabled })
+              .then(({ saved }) => {
+                if (!saved) {
+                  toast.error(
+                    t(
+                      'settings.pairing.ownerBotExecutionUnavailable',
+                      'Could not change owner Bot access.'
+                    )
+                  )
+                }
+                return loadRuntimeAccessGrants()
+              })
+              .catch(() =>
+                toast.error(
+                  t(
+                    'settings.pairing.ownerBotExecutionUnavailable',
+                    'Could not change owner Bot access.'
+                  )
+                )
+              )
+          }}
           className={sharedAccessClassName}
           grants={runtimeAccessGrants}
           currentGrantId={runtimePairingDeviceId}

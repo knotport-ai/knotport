@@ -2,6 +2,11 @@ import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../catalog/tui-agent'
 import {
+  hasTypedAgentPermission,
+  resolveAgentPermission,
+  type AgentPermissionChoice
+} from '../permissions/tui-agent-permission-choice'
+import {
   agentLaunchPermissionSettings,
   resolveTuiAgentLaunchEnv
 } from '../choices/tui-agent-launch-defaults'
@@ -29,6 +34,7 @@ export type AgentStartupPlanInputs = {
   cmdOverrides: Partial<Record<TuiAgent, string>>
   agentArgs: string | null
   agentEnv: Record<string, string>
+  nativePermissionChoice?: AgentPermissionChoice
   platform: NodeJS.Platform
   shell: AgentStartupShell | undefined
   isRemote: boolean
@@ -78,6 +84,9 @@ export function resolveAgentStartupPlanInputs(args: {
     cmdOverrides: settings.agentCmdOverrides ?? {},
     agentArgs: options.agentArgs ?? null,
     agentEnv: resolveTuiAgentLaunchEnv(agent, settings, platform),
+    ...(hasTypedAgentPermission(settings)
+      ? { nativePermissionChoice: resolveAgentPermission(agent, settings).choice }
+      : {}),
     platform,
     shell,
     isRemote,

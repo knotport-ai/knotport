@@ -1,3 +1,7 @@
+import { hasOrdinaryWorkerReservation } from '../../../../../../../security/ordinary-owner-execution'
+import { workerSessionSandbox } from '../../../../../../terminal/launch/terminal-create-options'
+import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
+import { workerRepositoryScope } from '../../../../../../../security/github-broker-scope'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 /** Create PTY worktrees agent-first; structured workers create sessions afterwards without startup agents. Setup/default tabs/lineage stay identical. */
 
@@ -148,10 +152,12 @@ export async function createWorkerWorktree(args: {
   setupReceipt: WorkerSetupReceipt
 }> {
   const { runtime, db, dispatchId, requestedWorktree, target, params, effects } = args
-  const setupDecision = resolveUnattendedSetupDecision(
-    await runtime.showRepo(target.repoSelector),
-    params.setup
-  )
+  const repo = await runtime.showRepo(target.repoSelector)
+  const setupDecision = resolveUnattendedSetupDecision(repo, params.setup)
+  const dispatch = db.getDispatchContextById(dispatchId)
+  const authority = args.withAgentTerminal
+    ? githubWorkerAuthority(runtime, db, dispatch, repo.id)
+    : undefined
   let terminalCreation: RuntimeTerminalCreate | undefined
   db.recordWorkerStage({ dispatchId, stage: 'worktree_creating', effects })
   const created = await runtime.createManagedWorktree({
@@ -175,6 +181,24 @@ export async function createWorkerWorktree(args: {
     ...(args.withAgentTerminal
       ? {
           startupAgent: args.agent,
+          ...(authority || hasOrdinaryWorkerReservation(dispatchId)
+            ? {
+                [workerSessionSandbox]: {
+                  sessionId: dispatchId,
+                  ...(hasOrdinaryWorkerReservation(dispatchId)
+                    ? { ordinaryWorkerRequested: true }
+                    : {}),
+                  principalKind: 'worker' as const,
+                  actsFor: authority ? ('owner' as const) : undefined,
+                  githubWorkerDispatch: true as const,
+                  githubWorkerAuthority: authority,
+                  githubBrokerScope: workerRepositoryScope(
+                    runtime.requireStore().getRepoForHost?.(repo.id, 'local'),
+                    { githubWorkerAuthority: authority }
+                  )
+                }
+              }
+            : {}),
           startupLaunchSource: 'orchestration',
           startupSuppressUpdatePrompt: true,
           ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
@@ -203,7 +227,8 @@ export async function createWorkerWorktree(args: {
     kind: 'worktree',
     action: requestedWorktree === 'new-child' ? 'created_child' : 'created_top_level',
     id: created.worktree.id,
-    name: created.worktree.displayName
+    name: created.worktree.displayName,
+    workspaceInstanceId: created.worktree.instanceId
   })
   db.recordWorkerStage({
     dispatchId,

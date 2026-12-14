@@ -38,7 +38,6 @@ import { stageKnotportdWindowsSecurity } from './knotportd-windows-security.mjs'
 import { stageKnotportdLinearSdk } from './knotportd-linear-sdk-package.mjs'
 import { stageKnotportdMobileWebBundle } from './knotportd-mobile-web-bundle.mjs'
 import {
-  KNOTPORTD_EMOJI_SHORTCODE_DATASET,
   KNOTPORTD_CLI_ENTRY_FILENAME,
   KNOTPORTD_CLI_PACKAGE_FILENAME,
   KNOTPORTD_COMPUTER_USE_RUNTIME_ARTIFACTS,
@@ -204,12 +203,6 @@ stageKnotportdWindowsSecurity(ROOT, OUT_DIR, BUILD_TARGET, undefined, undefined,
   enabled: process.env.KNOTPORT_REUSE_PREPARED_WINDOWS_SECURITY === 'true',
   runtimePath: nodeRuntimePath
 })
-const emojiDatasetOutput = join(OUT_DIR, KNOTPORTD_EMOJI_SHORTCODE_DATASET)
-mkdirSync(dirname(emojiDatasetOutput), { recursive: true })
-copyFileSync(
-  createRequire(import.meta.url).resolve('emojibase-data/en/shortcodes/emojibase.json'),
-  emojiDatasetOutput
-)
 await stageKnotportdLinearSdk(ROOT, OUT_DIR)
 // The desktop template omits it: ~10 MB per target, and knotportd already treats it as optional.
 if (existsSync(AGENT_BROWSER_SOURCE) && process.env.KNOTPORTD_OMIT_AGENT_BROWSER !== '1') {

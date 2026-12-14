@@ -53,8 +53,10 @@ export function createAgentModelCatalogLookup(
       if (!found) {
         return undefined
       }
-      const refresh = refreshes.join(found.key, found.launch)
-      if (params.relist && !params.savedOnly) {
+      const relist = params.relist === true && !found.launch.passive
+      const freshClaude = relist && params.agent === 'claude'
+      const refresh = refreshes.join(found.key, found.launch, freshClaude)
+      if (relist && !freshClaude) {
         refresh.relist()
       }
       refresh.hold(operation)

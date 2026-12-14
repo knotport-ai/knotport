@@ -49,7 +49,7 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
 
     if (request.method === GITHUB_BROKER_METHOD && agentPrincipal?.github) {
       const { handleGithubBrokerRpc } = await import('./runtime-rpc-github-broker.js')
-      return await handleGithubBrokerRpc(request, this.runtime.getRuntimeId(), context)
+      return await handleGithubBrokerRpc(request, this.runtime, context)
     }
 
     // Only long polls consume admission slots; short RPCs bypass (design §7).
@@ -237,11 +237,16 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
         (channel !== 'agent-broker' ||
           !permitsSessionToolRequest(request, verified.payload, this.runtime))
       ) {
+        const guidance =
+          request.method === 'orchestration.workerStart' ||
+          request.method === 'preflight.installedAgents'
+            ? "Run it from the bot's own active owner chat or from your own terminal. This session's restricted credential does not authorize it."
+            : 'Use its own session or Dispatch for bot and orchestration commands, or run the command from your own terminal.'
         return {
           error: this.buildError(
             request.id,
             UNAUTHORIZED_AGENT_CALLER_CODE,
-            `Knotport blocked ${request.method} for this session. Use its own session or Dispatch for bot and orchestration commands, or run the command from your own terminal.`
+            `Knotport blocked ${request.method} for this session. ${guidance}`
           )
         }
       }

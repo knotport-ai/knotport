@@ -127,6 +127,7 @@ export function useNativeChatStructuredPaneNotices({
     worktreeId: ownerWorktreeId,
     account,
     failure: provisionalLaunch.failure,
+    catalogSignedOut: props.agent === 'claude' && unavailable?.reason === 'notSignedIn',
     startFailures,
     journalItems: controller.journalItems,
     onRechecked

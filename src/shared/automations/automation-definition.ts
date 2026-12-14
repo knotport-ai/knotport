@@ -42,6 +42,12 @@ export type AutomationCreator = {
   endedAt?: number
 }
 
+export type AutomationOwnerDevice = {
+  deviceId: string
+  credentialRevision: number
+  grantId: string
+}
+
 export type Automation = {
   id: string
   /** Optional client request key used to make cross-authority creates retry-safe. */
@@ -102,11 +108,17 @@ export type Automation = {
   createdAt: number
   updatedAt: number
   createdBy?: AutomationCreator
+  /** Host-signed provenance for the exact scheduled definition approved by its owner. */
+  ownerScheduleSignature?: string
+  /** Durable identity, never the device's credential. */
+  ownerScheduleDevice?: AutomationOwnerDevice
 }
 
 export type AutomationCreateInput = {
   /** Optional idempotency key; repeated creates return the original record. */
   creationKey?: string
+  /** Internal only. The authenticated owner surface can request a signed schedule. */
+  approveOwnerSchedule?: true | AutomationOwnerDevice
   name: string
   prompt: string
   precheck?: AutomationPrecheck | null
@@ -137,7 +149,10 @@ export type AutomationCreateInput = {
   createdBy?: AutomationCreator
 }
 
-export type AutomationUpdateInput = { launchSetupPatch?: AutomationLaunchSetupPatch } & Partial<
+export type AutomationUpdateInput = {
+  launchSetupPatch?: AutomationLaunchSetupPatch
+  approveOwnerSchedule?: true | AutomationOwnerDevice
+} & Partial<
   Pick<
     Automation,
     | 'name'

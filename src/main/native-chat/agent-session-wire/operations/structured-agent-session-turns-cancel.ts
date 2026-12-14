@@ -1,3 +1,4 @@
+import { cancelBotOwnerGithubTurn } from '../../../security/github-bot-owner-turn'
 import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { AgentJournalStatusItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -82,6 +83,7 @@ export async function performCancel(
       return answerCancelOfSettledPrompt(ctx, { ...input, prompt: input.prompt }, validated)
     }
   }
+  cancelBotOwnerGithubTurn(ctx.sessionId, input.turnId)
   // An accepted chat Stop owns every turn its captured child ends, whatever its event names.
   const settle = input.opensSettle
     ? await Promise.resolve(

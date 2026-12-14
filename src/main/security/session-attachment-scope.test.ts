@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -12,6 +12,7 @@ import {
 } from './session-attachment-scope'
 import { wrapAgentSpawnWithWorkspaceSandbox } from './universal-agent-sandbox'
 import { resolveKnotportGuardBinary } from './knotport-guard-bridge'
+import { recordedSessionReadScope, sessionScopeAllows } from './session-read-scope'
 import {
   hasUnsupportedOpenAiDotsAttachment,
   rejectOpenAiDotsDispatch
@@ -80,7 +81,46 @@ describe('session-attachment-scope', () => {
       resolveSandboxSessionScope({ cwd, botHomeDir: '/home/test/.knotport/bots/own' }, {})
         .botHomeDir
     ).toBe('/home/test/.knotport/bots/own')
+    expect(
+      resolveSandboxSessionScope({ botHomeDir: cwd, actsFor: 'non_owner' }, {}).botHomeDir
+    ).toBeNull()
   })
+
+  it.skipIf(process.platform !== 'darwin' || !resolveKnotportGuardBinary())(
+    'blocks a non-owner from reading its registered bot home through Seatbelt or a host file request',
+    async () => {
+      const root = makeTempDir('kp-non-owner-bot-home-')
+      const botHomeDir = join(root, 'profile', 'bots', 'fixture')
+      const conversation = join(root, 'conversation')
+      const soul = join(botHomeDir, 'SOUL.md')
+      mkdirSync(botHomeDir, { recursive: true })
+      mkdirSync(conversation)
+      writeFileSync(soul, 'Private bot instructions')
+      const sessionId = 'restricted-bot-home-fixture'
+      const wrapped = wrapAgentSpawnWithWorkspaceSandbox({
+        command: '/bin/cat',
+        args: [soul],
+        cwd: conversation,
+        botHomeDir,
+        botHomes: [botHomeDir],
+        homeDir: root,
+        env: { PATH: '/usr/bin:/bin', HOME: root },
+        ownerControlSocketPath: null,
+        actsFor: 'non_owner',
+        sessionId
+      })
+      expect(wrapped.sandboxed).toBe(true)
+      const result = spawnSync(wrapped.command, wrapped.args, {
+        env: wrapped.env,
+        encoding: 'utf8'
+      })
+      expect(result.status).toBe(1)
+      expect(result.stdout).toBe('')
+      const scope = recordedSessionReadScope(sessionId)
+      expect(scope?.kind).toBe('roots')
+      expect(await sessionScopeAllows(scope!, soul)).toBe(false)
+    }
+  )
 
   it('flags image-ref and staged file attachments as unsupported for text-only OpenAI Dots adapter', () => {
     expect(

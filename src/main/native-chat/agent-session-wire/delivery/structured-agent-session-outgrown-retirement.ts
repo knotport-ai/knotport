@@ -1,5 +1,11 @@
 // Replace a chat's agent the chat outgrew: before a send's handover, or after an account switch.
 
+import {
+  projectGithubNeedsReplacement,
+  retireProjectGithubGrant
+} from '../../../security/github-project-provider'
+import { ordinaryOwnerChildNeedsReplacement } from '../../../security/ordinary-owner-execution'
+import { botOwnerGithubChild, hasBotOwnerGithubSend } from '../../../security/github-bot-owner-turn'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionClientDelivery } from '../publication/subscribers/structured-agent-session-client-delivery'
 import type {
@@ -97,6 +103,7 @@ export function createStructuredAgentSessionOutgrownRetirement(input: {
   return async (sessionId, continuingId, next, committed) => {
     // Defer retirement while personal Stop holds handover; its next step decides.
     const session = (await input.readStopping(sessionId)) ? undefined : sessions.get(sessionId)
+    const retiring = session?.child
     await retireOutgrownStructuredAgentSessionChild(sessionId, session, {
       next,
       requiresModelTransitionRestart: (submission) =>
@@ -121,10 +128,38 @@ export function createStructuredAgentSessionOutgrownRetirement(input: {
             mode !== session?.child?.permissionMode),
       stopAgent: (sessionId, onlyIf) => {
         deps.store.requireWritableRecord(sessionId)
-        return input.stopOutgrownAgent(sessionId, onlyIf)
+        if (
+          !retiring ||
+          !next ||
+          !projectGithubNeedsReplacement(sessionId, retiring.fence, next.clientMessageId)
+        ) {
+          return input.stopOutgrownAgent(sessionId, onlyIf)
+        }
+        return input.stopOutgrownAgent(sessionId, () => {
+          if (session?.child !== retiring || (onlyIf && !onlyIf())) {
+            return false
+          }
+          retireProjectGithubGrant(sessionId, retiring.fence)
+          return true
+        })
       },
       ...childAccountReads(deps, sessionId),
       launchToolsChanged: async () => {
+        const child = session?.child
+        const scoped = child && botOwnerGithubChild(sessionId, child.fence)
+        if (
+          (scoped &&
+            (scoped.signal.aborted || (next && next.clientMessageId !== scoped.messageId))) ||
+          (next && !scoped && hasBotOwnerGithubSend(sessionId, next.clientMessageId)) ||
+          (child &&
+            next &&
+            ordinaryOwnerChildNeedsReplacement(sessionId, child.fence, next.clientMessageId)) ||
+          (child &&
+            next &&
+            projectGithubNeedsReplacement(sessionId, child.fence, next.clientMessageId))
+        ) {
+          return true
+        }
         const kept = await deps.adapter.keptLaunchOutgrown?.(
           sessionId,
           launchTools?.outdated(sessionId) === true,

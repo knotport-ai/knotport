@@ -32,12 +32,11 @@ const ALLOWED_LAUNCHER_PREFIXES = [
 
 // Reject any shell chaining, piping, redirection, backgrounding, substitution, or control chars.
 const FORBIDDEN_METACHAR_RE = /[;|&><`$\n\r\0(){}]/
-const POSIX_KNOTPORT_PATH_RE = /^(?:\/[^\s/]+)+\/(?:knotport|knotport-dev)$/
-const WIN_KNOTPORT_PATH_RE =
-  /^[A-Za-z]:\\(?:[^\\\s]+\\)*(?:knotport|knotport-dev)(?:\.exe|\.cmd)?$/i
+const POSIX_KNOTPORT_PATH_RE = /^(?:\/[^\s/]+)+\/knotport(?:-dev|-ide)?$/
+const WIN_KNOTPORT_PATH_RE = /^[A-Za-z]:\\(?:[^\\\s]+\\)*knotport(?:-dev|-ide)?(?:\.exe|\.cmd)?$/i
 
 function isAllowedExecutable(token: string): boolean {
-  if (token === 'knotport' || token === 'knotport-dev') {
+  if (token === 'knotport' || token === 'knotport-dev' || token === 'knotport-ide') {
     return true
   }
   if (token.includes('..')) {
@@ -213,6 +212,11 @@ function isAllowedDiscoveryArgs(args: readonly string[]): boolean {
   }
   if (first === 'repo') {
     return second === 'list' && (third === undefined || third.startsWith('-'))
+  }
+  if (first === 'agent') {
+    return (
+      second === 'installed' && (args.length === 2 || (args.length === 3 && third === '--json'))
+    )
   }
   if (first === 'worktree') {
     return second === 'ps' && (third === undefined || third.startsWith('-'))

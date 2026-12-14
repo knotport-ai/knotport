@@ -19,6 +19,10 @@ import type { OrchestrationWorkerLaunchReceipt } from './launch/worker-launch-pr
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { replaceDispatchCapabilities } from '../../../../../orchestration/terminal-authority/views/worker-terminal-redaction'
 import { redactString } from '../../../../../../../shared/observability/redactor'
+import {
+  isWorkspaceNamingDataError,
+  WORKSPACE_NAMING_DATA_ERROR
+} from './legacy-workspace-naming-error'
 
 type WorkerStartFailureArgs = {
   runtime: KnotportRuntimeService
@@ -87,13 +91,17 @@ export async function failWorkerStartWithReceipt(args: WorkerStartFailureArgs): 
 
 function failedWorkerStartReceipt(args: WorkerStartFailureArgs): unknown {
   const hostCap = readTerminalHostCapRefusal(args.error)
+  const message = args.error instanceof Error ? args.error.message : String(args.error)
+  const namingDataFailure =
+    args.failedStage === 'worktree_create' && isWorkspaceNamingDataError(message)
   // A launch's printed output can echo its injected capability or other secrets; the receipt must never carry them.
   const reason = redactString(
     replaceDispatchCapabilities(
       (hostCap && describeTerminalHostCapRefusal(hostCap, "the worker's terminal")) ??
         formatTerminalStartFailure(args.error) ??
-        (args.error instanceof Error ? args.error.message : String(args.error))
-    ).value
+        (namingDataFailure ? WORKSPACE_NAMING_DATA_ERROR : message)
+    ).value,
+    'server'
   )
   const unknown = isUnknownWorkerStartOutcome(args.error)
   const worker = unknown
@@ -133,6 +141,7 @@ function failedWorkerStartReceipt(args: WorkerStartFailureArgs): unknown {
     failedStage: args.failedStage,
     lastError: reason,
     ...(hostCap ? { blockedReason: hostCap.code } : {}),
+    ...(namingDataFailure ? { blockedReason: 'workspace_naming_data_unavailable' } : {}),
     setup: args.setup,
     launch: args.launch,
     mode: args.mode,

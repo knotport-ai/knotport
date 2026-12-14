@@ -49,6 +49,7 @@ export async function resolveAgentModelCatalogScope(
   const probe = deps.probes?.[params.agent]
   // Fixed when its readers asked: no chat closing later turns a shared refresh passive.
   const savedOnly = () => !!params.savedOnly
+  const relistClaude = () => params.agent === 'claude' && params.relistRequested()
   if (params.legacy && independentAgentModelCatalog(params.agent)) {
     const fingerprint = agentModelCatalogScopeFingerprint(base, 'legacy-account')
     let resolved = await probe
@@ -60,7 +61,7 @@ export async function resolveAgentModelCatalogScope(
     if (!savedOnly() || resolved?.inputStamp !== undefined) {
       deps.store.observeInputs(fingerprint, resolved?.inputStamp)
     }
-    if (!savedOnly() && deps.store.probeDue(fingerprint)) {
+    if (!savedOnly() && (relistClaude() || deps.store.probeDue(fingerprint))) {
       resolved = await probe?.resolveLegacy?.(home, operation, 'recover').catch(() => null)
     }
     if (!current()) {
@@ -143,7 +144,7 @@ export async function resolveAgentModelCatalogScope(
   const recovering =
     !savedOnly() &&
     (resolved
-      ? deps.store.probeDue(scopeKey(resolved))
+      ? relistClaude() || deps.store.probeDue(scopeKey(resolved))
       : params.relistRequested() || !deps.store.hasActiveFailure(refusedKey))
   if (recovering) {
     resolved = await resolve('recover')

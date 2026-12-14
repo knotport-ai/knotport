@@ -1,3 +1,4 @@
+import { registerPairedOwnerExecutionHost } from '../../../security/paired-owner-execution'
 import { botShareGivenName } from '../../../../shared/bots/bot-home-of'
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import type { WebSocket } from 'ws'
@@ -168,6 +169,12 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
         failure: pairingUnavailable('e2ee_key_unavailable', E2EE_KEY_UNAVAILABLE_GUIDANCE)
       }
     }
+    registerPairedOwnerExecutionHost(
+      this.userDataPath,
+      () => this.runtime.getConnectorCloud()?.signedInAccount() ?? null,
+      (id) =>
+        deviceRegistry.listDevices({ fresh: true }).find((device) => device.deviceId === id) ?? null
+    )
     // Read beside the registry, so an identity reset that wipes one wipes both.
     return {
       ok: true,

@@ -26,6 +26,7 @@ type DeliveryDeps = {
   rejectedAfterAcceptance: (fact: SubmissionRejectionFact) => void
   settled: (id: string, outcome: AgentSessionDispatchOutcome) => void
   failed: (error: Error) => void
+  authorizeSignInRetry?: (frame: JsonlRpcRecord) => boolean
   beforeWrite?: () => void
   refused?: () => void
 }
@@ -170,6 +171,12 @@ export class PiRpcPromptDelivery {
           const frame = submission.frame
           if (!frame) {
             this.deps.failed(new Error('Pi retry lost its unaccepted prompt'))
+            return
+          }
+          if (this.deps.authorizeSignInRetry?.(frame) === false) {
+            this.remove(submission)
+            this.deps.settled(submission.id, piRejection({ ...fact, neverReachedAgent: true }))
+            this.deps.refused?.()
             return
           }
           submission.signInRefusal = undefined

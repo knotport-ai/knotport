@@ -32,6 +32,7 @@ export function captureAgentModelCatalogRead(
   const signal = AbortSignal.any([
     lifetime,
     controller.signal,
+    ...(params.foregroundDiscovery ? [params.foregroundDiscovery.signal] : []),
     ...(params.transportSignal
       ? [params.transportSignal, deps.store.retirements.signal(params.agent)]
       : [])
@@ -43,6 +44,7 @@ export function captureAgentModelCatalogRead(
     controller,
     current: (options) =>
       !signal.aborted &&
+      (params.foregroundDiscovery?.current() ?? true) &&
       (options?.ignoreDeadline || deadline === undefined || Date.now() < deadline) &&
       deps.store.retirementRevision(params.agent) === retirement &&
       agentModelCatalogRequestKey(deps, original) === identity

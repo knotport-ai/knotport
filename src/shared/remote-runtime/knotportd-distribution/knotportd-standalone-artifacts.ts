@@ -8,6 +8,8 @@ export function isKnotportdNativeBinaryArtifact(filename: string): boolean {
   )
 }
 
+const LEGACY_NAMING_DATA = 'node_modules/emojibase-data/en/shortcodes/emojibase.json'
+
 const STANDALONE_COMMON_FILES: readonly string[] = [
   'out/cli/index.js',
   'out/package.json',
@@ -39,7 +41,7 @@ const STANDALONE_COMMON_FILES: readonly string[] = [
   'computer-sidecar.js',
   'computer-use-linux/runtime.py',
   'computer-use-windows/runtime.ps1',
-  'node_modules/emojibase-data/en/shortcodes/emojibase.json',
+  LEGACY_NAMING_DATA,
   'node_modules/@linear/sdk/index.js',
   'ripgrep/licenses/JEMALLOC-COPYING',
   'ripgrep/licenses/LICENSE-MIT',
@@ -92,10 +94,11 @@ export function knotportdStandaloneTargetNativeArtifacts(target: string): string
 /** Standalone Bun slot files in hash order for `<os>-<arch>[-<libc>]`. */
 export function knotportdStandaloneArtifactFilenames(
   target: string,
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[],
+  includeLegacyNamingData = false
 ): string[] {
   return [
-    ...STANDALONE_COMMON_FILES,
+    ...knotportdStandaloneTemplateCommonFilenames([], includeLegacyNamingData),
     '.server-target',
     '.build-hash',
     ...knotportdStandaloneTargetNativeArtifacts(target),
@@ -105,9 +108,13 @@ export function knotportdStandaloneArtifactFilenames(
 
 /** Files shared by every standalone Bun template target; the rest live under `targets/<target>/`. */
 export function knotportdStandaloneTemplateCommonFilenames(
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[],
+  includeLegacyNamingData = false
 ): string[] {
-  return [...STANDALONE_COMMON_FILES, ...mobileWebAssets]
+  const common = includeLegacyNamingData
+    ? STANDALONE_COMMON_FILES
+    : STANDALONE_COMMON_FILES.filter((filename) => filename !== LEGACY_NAMING_DATA)
+  return [...common, ...mobileWebAssets]
 }
 
 /** Files stored under a standalone Bun template's `targets/<target>/`. */

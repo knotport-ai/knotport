@@ -138,7 +138,7 @@ export function useSessionOptionHoverPrewarm(input: {
   open: boolean
   canOpen: boolean
   canPrewarmHarness: boolean
-  demandModelCatalog?: (ifStale?: true) => void
+  demandModelCatalog?: (ifStale?: true, foreground?: AbortSignal) => void
 }): { prewarming: boolean; triggerPrewarm: () => void; stopPrewarm: () => void } {
   const { open, canOpen, canPrewarmHarness, demandModelCatalog } = input
   const wasOpen = useRef(false)
@@ -146,14 +146,17 @@ export function useSessionOptionHoverPrewarm(input: {
   const lastPrewarmAt = useRef(0)
   const prewarmedClosed = useRef(false)
   useEffect(() => {
+    let foreground: AbortController | undefined
     if (open && !wasOpen.current) {
-      demandModelCatalog?.(true)
+      foreground = new AbortController()
+      demandModelCatalog?.(true, foreground.signal)
     }
     if (!open && wasOpen.current) {
       setPrewarming(false)
       prewarmedClosed.current = false
     }
     wasOpen.current = open
+    return () => foreground?.abort()
   }, [open, demandModelCatalog])
   const stopPrewarm = useCallback(() => setPrewarming(false), [])
   const triggerPrewarm = (): void => {

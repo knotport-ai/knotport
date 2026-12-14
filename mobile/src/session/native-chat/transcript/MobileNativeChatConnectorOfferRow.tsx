@@ -111,7 +111,7 @@ export function MobileNativeChatConnectorOfferRow({
   offer: ConnectorCardOffer
   cardId: string
   fontScale: number
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -127,12 +127,15 @@ export function MobileNativeChatConnectorOfferRow({
   const github = usePhoneGitHubAccount(
     host?.client ?? null,
     host?.hostKey ?? '',
-    connected && offer.source === 'github',
+    offer.source === 'github',
     0
   )
   const ghOut =
     offer.source === 'github' && github.view.status === 'ready' && ghSignedOut(github.view.value)
   const panel = useBotPanelOpener(offer.botId)
+  if (offer.source === 'github' && github.view.status !== 'ready' && !paused) {
+    return null
+  }
   const openSetup = panel ? () => panel.open({ settings: connectPage(offer.source, bot) }) : null
   // As the desktop: an offer naming another workspace of a source the bot has adds that workspace.
   const addsWorkspace =

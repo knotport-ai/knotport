@@ -4,6 +4,9 @@ const { join, resolve } = require('node:path')
 const {
   assertPackagedWebClient
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-serve-payload.cjs')
+const {
+  verifyPackagedMacNodePtySpawnHelper
+} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-macos-node-pty.cjs')
 const notificationTones = require('./scripts/desktop-distribution/macos/unsigned-notification-tones.cjs')
 const notificationToneHashes = new Set(Object.values(notificationTones))
 
@@ -11,7 +14,9 @@ const root = resolve(__dirname, '..')
 const input = join(root, 'out', 'unsigned-package-inputs')
 const output = join(root, 'out', 'unsigned-package')
 for (const directory of [join(root, 'out'), input]) {
-  if (!lstatSync(directory).isDirectory()) throw new Error('Unsigned input root must be regular')
+  if (!lstatSync(directory).isDirectory()) {
+    throw new Error('Unsigned input root must be regular')
+  }
 }
 const inputManifest = join(input, 'inputs.json')
 const manifestStat = lstatSync(inputManifest)
@@ -84,6 +89,7 @@ const appEntries = [
   'out/package.json',
   'LICENSE',
   'NOTICE',
+  'resources/licenses/emojibase-data/LICENSE',
   'out/main/index.js',
   'out/main/daemon-entry.js',
   'out/preload/index.js',
@@ -126,13 +132,16 @@ const nativeChatVisualsPluginFiles = nativeChatVisualsPluginDirectories.map(
 )
 
 function validPath(path) {
-  if (typeof path !== 'string' || !normalPath.test(path) || reserved.test(path)) return false
+  if (typeof path !== 'string' || !normalPath.test(path) || reserved.test(path)) {
+    return false
+  }
   if (
     path === 'out/renderer/.knotport-web-client-files.json' ||
     path === 'relay/wsl/.browser-network-version' ||
     nativeChatVisualsPluginFiles.includes(path)
-  )
+  ) {
     return true
+  }
   if (
     /^knotportd-template\/targets\/darwin-(?:arm64|x64)\/\.(?:server-target|runtime-node)$/.test(
       path
@@ -169,7 +178,7 @@ function isResourceFile(path) {
 function filesFor(key, isAllowed, required) {
   const rows = metadata[key]
   if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('Missing unsigned packaging input group: ' + key)
+    throw new Error(`Missing unsigned packaging input group: ${key}`)
   }
   const found = new Map()
   const folded = new Set()
@@ -180,7 +189,7 @@ function filesFor(key, isAllowed, required) {
       !/^[0-9a-f]{64}$/.test(sha256) ||
       folded.has(file.toLowerCase())
     ) {
-      throw new Error('Invalid or duplicate unsigned packaging input in ' + key)
+      throw new Error(`Invalid or duplicate unsigned packaging input in ${key}`)
     }
     if (
       file.includes('.app/') &&
@@ -190,13 +199,15 @@ function filesFor(key, isAllowed, required) {
     }
     const toneHash = key === 'app' ? notificationTones[file] : undefined
     if (toneHash ? sha256 !== toneHash : notificationToneHashes.has(sha256)) {
-      throw new Error('Invalid unsigned notification tone checksum or placement: ' + file)
+      throw new Error(`Invalid unsigned notification tone checksum or placement: ${file}`)
     }
     found.set(file, sha256)
     folded.add(file.toLowerCase())
   }
   for (const path of required) {
-    if (!found.has(path)) throw new Error('Missing required unsigned packaging input: ' + path)
+    if (!found.has(path)) {
+      throw new Error(`Missing required unsigned packaging input: ${path}`)
+    }
   }
   return found
 }
@@ -221,16 +232,17 @@ const resources = filesFor('resources', isResourceFile, [
   'relay/wsl/wsl-browser-network-relay.js',
   'relay/wsl/.browser-network-version',
   'knotportd-template/knotportd-template.json',
-  templateTarget + '/.server-target',
-  templateTarget + '/.runtime-node',
+  `${templateTarget}/.server-target`,
+  `${templateTarget}/.runtime-node`,
   'knotportd-template/knotportd-server.js',
-  'agent-browser-darwin-' + metadata.arch
+  `agent-browser-darwin-${metadata.arch}`
 ])
 const extraFiles = filesFor('macos', (path) => helpers.includes(path), helpers)
 
 async function verifyInputTree(directory, entries, prefix = '') {
-  if (!lstatSync(directory).isDirectory())
+  if (!lstatSync(directory).isDirectory()) {
     throw new Error('Unsigned input directory must be regular')
+  }
   for (const file of readdirSync(directory, { withFileTypes: true })) {
     const path = prefix + file.name
     const absolute = join(directory, file.name)
@@ -238,16 +250,18 @@ async function verifyInputTree(directory, entries, prefix = '') {
       ? entries.has(`${path}/plugin.json`)
       : !nativeChatVisualsPluginFiles.includes(path) && validPath(path)
     if (file.isDirectory() && validDirectory) {
-      await verifyInputTree(absolute, entries, path + '/')
+      await verifyInputTree(absolute, entries, `${path}/`)
       continue
     }
     if (!file.isFile() || !entries.has(path)) {
-      throw new Error('Unlisted or non-regular unsigned packaging input: ' + path)
+      throw new Error(`Unlisted or non-regular unsigned packaging input: ${path}`)
     }
     const hash = createHash('sha256')
-    for await (const bytes of createReadStream(absolute)) hash.update(bytes)
+    for await (const bytes of createReadStream(absolute)) {
+      hash.update(bytes)
+    }
     if (hash.digest('hex') !== entries.get(path)) {
-      throw new Error('Unsigned input checksum mismatch: ' + path)
+      throw new Error(`Unsigned input checksum mismatch: ${path}`)
     }
     entries.delete(path)
   }
@@ -260,10 +274,10 @@ function resourceFileSets() {
     {
       from: join(input, 'resources'),
       to: '.',
-      filter: files.filter((file) => !nested.some((parent) => file.startsWith(parent + '/')))
+      filter: files.filter((file) => !nested.some((parent) => file.startsWith(`${parent}/`)))
     },
     ...nested.flatMap((parent) => {
-      const selected = files.filter((file) => file.startsWith(parent + '/'))
+      const selected = files.filter((file) => file.startsWith(`${parent}/`))
       return selected.length === 0
         ? []
         : [
@@ -309,7 +323,7 @@ module.exports = {
       const outstanding = new Map(manifest)
       await verifyInputTree(join(input, name), outstanding)
       if (outstanding.size > 0) {
-        throw new Error('Missing staged unsigned packaging files in ' + name)
+        throw new Error(`Missing staged unsigned packaging files in ${name}`)
       }
     }
     const manifest = JSON.parse(readFileSync(join(input, 'app', 'package.json'), 'utf8'))
@@ -320,7 +334,7 @@ module.exports = {
       join(input, 'resources', templateTarget, '.server-target'),
       'utf8'
     )
-    if (declaredTarget.trim() !== 'darwin-' + metadata.arch) {
+    if (declaredTarget.trim() !== `darwin-${metadata.arch}`) {
       throw new Error('Staged daemon template target does not match the requested architecture')
     }
     for (const [group, executables] of [
@@ -346,7 +360,7 @@ module.exports = {
     for (const path of nativeEntries) {
       const entry = lstatSync(join(resourcesDir, path), { throwIfNoEntry: false })
       if (!entry?.isFile() || !(entry.mode & 0o111)) {
-        throw new Error('Missing or non-executable unsigned runtime file: ' + path)
+        throw new Error(`Missing or non-executable unsigned runtime file: ${path}`)
       }
     }
     for (const [file, expectedHash] of Object.entries(notificationTones)) {
@@ -355,7 +369,7 @@ module.exports = {
         !lstatSync(unpackedTone, { throwIfNoEntry: false })?.isFile() ||
         createHash('sha256').update(readFileSync(unpackedTone)).digest('hex') !== expectedHash
       ) {
-        throw new Error('Missing or altered unpacked unsigned notification tone: ' + file)
+        throw new Error(`Missing or altered unpacked unsigned notification tone: ${file}`)
       }
     }
     const remoteDaemon = join(resourcesDir, 'knotportd-template', 'knotportd-server.js')
@@ -363,5 +377,6 @@ module.exports = {
       throw new Error('Missing packaged unsigned daemon template')
     }
     assertPackagedWebClient(resourcesDir)
+    verifyPackagedMacNodePtySpawnHelper(resourcesDir, metadata.arch)
   }
 }

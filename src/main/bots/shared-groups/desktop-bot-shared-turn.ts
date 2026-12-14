@@ -122,7 +122,6 @@ export async function ensureSharedBotTurnSession(args: {
     await reconcileResumedBotSessionPermissionMode({
       runtime,
       host: fullHost,
-      bot: input.bot,
       sessionId: effectiveSessionId,
       confined: Boolean(confinedPolicy || dotLaunch.confined)
     }).catch(() => undefined)

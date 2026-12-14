@@ -1,6 +1,8 @@
 import {
+  GITHUB_BROKER_BOT_TURN_UNAVAILABLE,
   GITHUB_BROKER_GIT_PROXY_ENV,
   GITHUB_BROKER_REPOSITORY_ENV,
+  GITHUB_BROKER_STATUS_ENV,
   GITHUB_BROKER_TOKEN_ENV,
   GITHUB_GIT_TRANSPORT_HOST
 } from '../../shared/security/github-broker-contract'
@@ -9,11 +11,31 @@ export function githubBrokerNativeShell(tool: string): string {
   if (tool !== 'gh') {
     return ''
   }
-  return `if [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ] && [ -n "\${KNOTPORT_GUARD_POLICY_JSON:-}" ] && [ -x "\${KNOTPORT_GUARD_BIN:-}" ]; then
+  return `local_help=0
+if [ -n "\${${GITHUB_BROKER_STATUS_ENV}:-}" ]; then
+  case "$#:\${1:-}:\${2:-}:\${3:-}" in
+    1:--version::|1:--help::|1:-h::|1:help::|2:[a-z]*:--help:|2:[a-z]*:-h:|3:[a-z]*:[a-z]*:--help|3:[a-z]*:[a-z]*:-h)
+      local_help=1;;
+  esac
+fi
+if [ "$local_help" -eq 0 ] && [ -z "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ]; then
+  case "\${${GITHUB_BROKER_STATUS_ENV}:-}" in
+    bot-unscoped)
+      printf '%s\\n' '${GITHUB_BROKER_BOT_TURN_UNAVAILABLE}' >&2
+      exit 1;;
+    unscoped)
+      printf '%s\\n' 'GitHub is unavailable in this workspace. Open the repository in Knotport, or use --repo OWNER/REPO in Home Chat.' >&2
+      exit 1;;
+    offline|ready)
+      printf '%s\\n' 'The Knotport GitHub broker is disconnected. Start a new chat or worker and retry.' >&2
+      exit 1;;
+  esac
+fi
+if [ "$local_help" -eq 0 ] && [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ] && [ -n "\${KNOTPORT_GUARD_POLICY_JSON:-}" ] && [ -x "\${KNOTPORT_GUARD_BIN:-}" ]; then
   native_gh=0
   has_workflow_ref=0
   case "\${1:-}:\${2:-}" in
-    api:?*|auth:status|repo:clone|repo:view|pr:view|pr:list|pr:checks|pr:diff|pr:comment|pr:review|pr:merge|issue:view|issue:list|issue:comment|run:list|run:view|workflow:list|workflow:view|workflow:run) native_gh=1;;
+    api:?*|auth:status|repo:clone|repo:view|pr:view|pr:list|pr:checks|pr:diff|pr:comment|pr:review|pr:merge|issue:view|issue:list|issue:create|issue:comment|run:list|run:view|workflow:list|workflow:view|workflow:run) native_gh=1;;
   esac
   for arg in "$@"; do
     case "$arg" in
@@ -37,13 +59,17 @@ fi
 
 export function githubBrokerShell(tool: string): string {
   if (tool === 'gh') {
-    return `  if [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ]; then
+    return `  if [ "$local_help" -eq 1 ]; then
+    unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+    GH_CONFIG_DIR="$SHIM_DIR/.gh-help" GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 GH_NO_EXTENSION_UPDATE_NOTIFIER=1 exec "$REAL_BIN" "$@"
+  fi
+  if [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ]; then
     exec "\${KNOTPORT_CLI_COMMAND:-knotport}" __github-broker "$@"
   fi
 `
   }
   if (tool === 'git') {
-    return `  if [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ] && [ -n "\${KNOTPORT_AGENT_RPC_ENDPOINT:-}" ]; then
+    return `  if [ -n "\${${GITHUB_BROKER_TOKEN_ENV}:-}" ] && [ -n "\${${GITHUB_BROKER_REPOSITORY_ENV}:-}" ] && [ -n "\${KNOTPORT_AGENT_RPC_ENDPOINT:-}" ]; then
     repo="$${GITHUB_BROKER_REPOSITORY_ENV}"
     base='http://${GITHUB_GIT_TRANSPORT_HOST}'
     dest="$base/$repo"

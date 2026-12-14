@@ -1,12 +1,16 @@
+import {
+  releaseOrdinaryOwnerChild,
+  takeOrdinaryOwnerControl,
+  type OrdinaryOwnerLaunch
+} from '../../security/ordinary-owner-execution'
+import {
+  claimOrdinaryProviderProcess,
+  takeOrdinaryProviderInput
+} from '../../security/ordinary-provider-input'
 import { z } from 'zod'
 import type { ProviderProcessSpawner } from '../../provider-process/provider-process-spawn'
 import { spawnProcess } from '@knotport/process-host'
-import {
-  STDERR_TAIL_MAX_CHARS,
-  spawnManagedProviderProcess,
-  type ManagedProviderProcess,
-  type ProviderProcessExit
-} from '../../provider-process/managed-provider-process'
+import * as Managed from '../../provider-process/managed-provider-process'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { withLostProviderOutcome } from '../../provider-process/provider-process-exit-status'
 import {
@@ -17,38 +21,20 @@ import {
   withProviderSpawnAbsence,
   type ProviderSpawnAbsence
 } from '../../provider-process/provider-executable-missing'
-import {
-  AcpAgentExitedError,
-  AcpConnectionClosedError,
-  AcpSignInPromptError
-} from '../transport/acp-errors'
-import { resolveAcpPeerOptions, type AcpPeerOptions } from '../transport/acp-peer-limits'
+import * as Errors from '../transport/acp-errors'
+import { resolveAcpPeerOptions } from '../transport/acp-peer-limits'
 import { AcpSessionRuntime, type AcpSessionCallOptions } from '../protocol/acp-session-runtime'
 import { redactString, redactTextTail } from '../../../shared/observability/redactor'
-import type { AcpSessionRuntimeOptions } from '../protocol/acp-session-runtime-options'
 import { keptAcpSession, type AcpKeptSession, type AcpRelayedProcess } from './acp-kept-session'
 import { wrapProviderProcessLaunchWithWorkspaceSandbox } from '../../security/universal-agent-sandbox'
+import {
+  type AcpAgentConnectionOptions,
+  type AcpConnectionLifecycle,
+  createSignInReader,
+  SIGN_IN_LINE_MAX_CHARS
+} from './acp-connection-options'
 
-export type AcpSignInWatch = {
-  /** Returns a valid link, null for a malformed sign-in line, or undefined for other output. */
-  read(line: string, source: 'stdout' | 'stderr'): string | null | undefined
-  answered?(signedIn: boolean): void
-  /** Keeps the connection open for sign-in instead of closing it signed out. */
-  link?(link: string): void
-}
-
-// Allow full sign-in links while keeping the diagnostic tail smaller.
-const SIGN_IN_LINE_MAX_CHARS = 32_768
-
-export type AcpAgentConnectionOptions = Omit<AcpSessionRuntimeOptions, 'peer'> & {
-  /** The agent the terminal daemon runs for this chat, launched or kept from before a restart. */
-  relayed?: AcpRelayedProcess
-  peer?: Omit<AcpPeerOptions, 'closeOnInputEnd'>
-  /** Process exit evidence, including expected closes and processless spawn failures. */
-  onExit?: (error: Error, context: { expected: boolean; exit: ProviderProcessExit }) => void
-  onOutput?: () => void
-  signIn?: AcpSignInWatch
-}
+export type { AcpAgentConnectionOptions, AcpSignInWatch } from './acp-connection-options'
 
 /** The host owns process lifetime; the adapter owns turns and Stop. */
 export function createAcpAgentConnection(
@@ -59,20 +45,22 @@ export function createAcpAgentConnection(
   return new AcpAgentConnection(launch, options, spawnImpl)
 }
 
-type AcpConnectionLifecycle = {
-  closing: boolean
-  error?: Error
-  /** The process's own failure, such as its spawn; it is no refusal by Knotport. */
-  processError?: Error
-  /** Why the connection closed before the process exited, unless Knotport closed it or the process
-   *  itself failed. Taken when it closed. */
-  lost?: Error
-  finishExit?: () => void
-  outputEndTimer?: ReturnType<typeof setTimeout>
-}
-
 export class AcpAgentConnection extends AcpSessionRuntime {
-  private readonly managed: ManagedProviderProcess
+  private readonly ordinary: OrdinaryOwnerLaunch | undefined
+
+  override async prompt(...args: Parameters<AcpSessionRuntime['prompt']>) {
+    if (this.ordinary && !takeOrdinaryOwnerControl(this.ordinary, 'compact', 'model-selection')) {
+      takeOrdinaryProviderInput(this.ordinary, args[0])
+    }
+    try {
+      return await super.prompt(...args)
+    } finally {
+      if (this.ordinary) {
+        delete this.ordinary.delegatedBy
+      }
+    }
+  }
+  private readonly managed: Managed.ManagedProviderProcess
   /** The agent kept running under the terminal daemon from before this app started. */
   readonly kept: AcpKeptSession | null
   private readonly relayTurns: AcpRelayedProcess['turns'] | undefined
@@ -96,26 +84,19 @@ export class AcpAgentConnection extends AcpSessionRuntime {
     let answerAuth = (_signedIn: boolean): void => {}
     let signedOut = (): void => {}
     let unreadable = (): void => {}
-    // Never retain sign-in links in diagnostics.
-    const signInLine = (line: string, source: 'stdout' | 'stderr', cut = false): boolean => {
-      const link = signIn?.read(line, source)
-      if (link === undefined) {
-        return false
-      }
-      if (link !== null && !cut) {
-        if (signIn?.link) {
-          signIn.link(link)
-        } else {
-          signedOut()
-        }
-      } else if (source === 'stdout') {
-        unreadable()
-      }
-      return true
+    const signInLine = createSignInReader(
+      signIn,
+      () => signedOut(),
+      () => unreadable()
+    )
+    if (options.relayed && launch.sandbox?.ordinaryOwnerLaunch) {
+      throw new Error('Ordinary owner execution cannot use an ACP relay')
     }
+    const wrapped = options.relayed ? null : wrapProviderProcessLaunchWithWorkspaceSandbox(launch)
+    const ordinary = wrapped ? claimOrdinaryProviderProcess(launch.sandbox, wrapped) : undefined
     const managed =
       options.relayed?.managed ??
-      spawnManagedProviderProcess(wrapProviderProcessLaunchWithWorkspaceSandbox(launch), {
+      Managed.spawnManagedProviderProcess(wrapped ?? launch, {
         spawnImpl,
         site: 'acp-agent-teardown',
         ...(options.onOutput ? { onOutput: options.onOutput } : {}),
@@ -197,15 +178,19 @@ export class AcpAgentConnection extends AcpSessionRuntime {
     })
     signedOut = () => {
       answerAuth(false)
-      super.close(new AcpSignInPromptError('The agent asked to sign in in a browser'))
+      super.close(new Errors.AcpSignInPromptError('The agent asked to sign in in a browser'))
     }
     // A malformed protocol-stream link closes the connection without reporting signed-out status.
     unreadable = () =>
       super.close(
-        new AcpConnectionClosedError('The agent printed a sign-in link Knotport cannot read')
+        new Errors.AcpConnectionClosedError('The agent printed a sign-in link Knotport cannot read')
       )
     child.stderr.on('error', (error) => super.close(error))
+    this.ordinary = ordinary
     managed.onExit((exit) => {
+      if (ordinary) {
+        releaseOrdinaryOwnerChild(ordinary.sessionId, ordinary.fence)
+      }
       const expected = lifecycle.closing
       const finish = (): void => {
         clearTimeout(lifecycle.outputEndTimer)
@@ -215,8 +200,8 @@ export class AcpAgentConnection extends AcpSessionRuntime {
         const error = withProviderSpawnAbsence(
           lifecycle.error ??
             (expected
-              ? new AcpConnectionClosedError(detail)
-              : new AcpAgentExitedError(detail, stderr)),
+              ? new Errors.AcpConnectionClosedError(detail)
+              : new Errors.AcpAgentExitedError(detail, stderr)),
           managed.spawnAbsence
         )
         withLostProviderOutcome(error, exit)
@@ -261,7 +246,7 @@ export class AcpAgentConnection extends AcpSessionRuntime {
     return this.managed.rootVerdict === 'exited'
   }
 
-  get rootVerdict(): ManagedProviderProcess['rootVerdict'] {
+  get rootVerdict(): Managed.ManagedProviderProcess['rootVerdict'] {
     return this.managed.rootVerdict
   }
 
@@ -271,7 +256,7 @@ export class AcpAgentConnection extends AcpSessionRuntime {
   }
 
   /** Null tree means no observation. */
-  get lastCloseResult(): Readonly<ManagedProviderProcess['lastCloseResult']> {
+  get lastCloseResult(): Readonly<Managed.ManagedProviderProcess['lastCloseResult']> {
     return this.managed.lastCloseResult
   }
 
@@ -285,7 +270,9 @@ export class AcpAgentConnection extends AcpSessionRuntime {
   stderrTail(): string {
     const tail = this.managed.stderrTail()
     // A full tail starts mid-line, where a credential may have lost the marker that identifies it.
-    return (tail.length < STDERR_TAIL_MAX_CHARS ? redactString(tail) : redactTextTail(tail)).trim()
+    return (
+      tail.length < Managed.STDERR_TAIL_MAX_CHARS ? redactString(tail) : redactTextTail(tail)
+    ).trim()
   }
 
   /** Requires advertised session listing support. */
@@ -314,7 +301,7 @@ export class AcpAgentConnection extends AcpSessionRuntime {
   }
 
   /** First managed exit observation, including processless spawn failure. */
-  get exitStatus(): ProviderProcessExit | null {
+  get exitStatus(): Managed.ProviderProcessExit | null {
     return this.managed.exitStatus
   }
 
@@ -326,7 +313,9 @@ export class AcpAgentConnection extends AcpSessionRuntime {
 
   /** `requested`: Knotport was closing the agent when it exited. `lost`: why the connection had
    *  already closed before the exit, such as Knotport refusing what the agent wrote. */
-  onExit(listener: (exit: ProviderProcessExit, requested?: boolean, lost?: Error) => void): void {
+  onExit(
+    listener: (exit: Managed.ProviderProcessExit, requested?: boolean, lost?: Error) => void
+  ): void {
     this.managed.onExit((exit) => {
       try {
         listener(exit, this.lifecycle.closing, this.lifecycle.lost)

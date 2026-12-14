@@ -12,6 +12,8 @@ import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { sendAgentTurn } from '../../../orchestration/turn-delivery/send-agent-turn'
 import { structuredPointerCallerKey } from '../../../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host'
 import type { DispatchContextRow } from '../../../orchestration/db/orchestration-records'
+import { bindOrdinaryStructuredWorkerBrief } from '../../../orchestration/workers/launch/ordinary-worker-authority'
+import { resolveStructuredWorkerIdentity } from '../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { preambleDispatchState } from './structured-workers/orchestration-structured-worker-session'
 
 /** Handed over in every case: started, still starting its agent, or held as a card. */
@@ -20,7 +22,8 @@ export type ChatTaskDelivery = 'accepted' | 'pending' | 'queued'
 type ChatTaskDispatch = Pick<
   DispatchContextRow,
   'id' | 'assignee_knotport_session_id' | 'created_at'
->
+> &
+  Partial<Pick<DispatchContextRow, 'assignee_handle'>>
 
 /** The host's `<13-digit ms>-<32 hex>` shape, stamped at the Dispatch's creation. */
 export function chatTaskOperationId(
@@ -60,6 +63,12 @@ export async function sendChatTask(args: {
     blocks: [{ type: 'text', text: args.preamble }],
     from: args.from
   }
+  const claimed = args.dispatch.assignee_handle
+  const identity = claimed && resolveStructuredWorkerIdentity(claimed, args.db)
+  const ordinaryCurrent =
+    identity && identity.sessionId === observed.session.sessionId
+      ? bindOrdinaryStructuredWorkerBrief(args.db, args.dispatch.id, identity)
+      : undefined
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host,
@@ -70,6 +79,9 @@ export async function sendChatTask(args: {
       // As a person's message is: a busy chat queues it as a card, sent when the queue reaches it.
       delivery: 'queue',
       operationId: chatTaskOperationId(args.dispatch),
+      ...(ordinaryCurrent
+        ? { ordinaryWorker: { dispatchId: args.dispatch.id, current: ordinaryCurrent } }
+        : {}),
       expectedRuntimeFence: observed.session.currentFence
     }
   })

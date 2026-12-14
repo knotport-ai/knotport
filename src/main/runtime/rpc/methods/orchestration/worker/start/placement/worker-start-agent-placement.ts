@@ -22,6 +22,7 @@ import {
   type OrchestrationWorkerLaunchReceipt
 } from '../launch/worker-launch-preferences'
 import { recordWorkerLaunchObservation } from '../../../../../../orchestration/workers/launch/worker-launch-observation'
+import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
 import { resolveWorkerPlacementStartupPrompt } from '../launch/windows-worker-startup-prompt'
 
 /** Name only the two required fields so untyped worktree accessors cannot introduce any into unions. */
@@ -67,6 +68,8 @@ type WorkerAgentPlacementArgs = {
     receipt: OrchestrationWorkerLaunchReceipt
   }
   effects: WorkerEffect[]
+  checkout?: WorkerRetryCheckout
+  assertCheckout?: () => void
   /** Attributes a throw to the step that was running, the way the caller's own stages do. */
   onStage: (stage: string) => void
   /** A follow-up continuing a worker; a closed one is brought back in place of a launch. */
@@ -127,7 +130,8 @@ export async function placeWorkerAgent(
     // Persist before spawn so `orchestration brief` sees earlierWork immediately on fresh launch.
     args.db.recordDispatchBriefContext(args.dispatchId, { extraSpec })
   }
-  const startupPrompt = await resolveWorkerPlacementStartupPrompt(args)
+  // A pinned retry delivers through the live write guard, even on hosts that can carry a brief in argv.
+  const startupPrompt = args.checkout ? undefined : await resolveWorkerPlacementStartupPrompt(args)
   const launched = await launchWorkerAgent(args, existing, startupPrompt)
   // A reopen refused before spawning anything: the fresh agent gets the earlier work instead.
   return extraSpec ? { ...launched, extraSpec } : launched

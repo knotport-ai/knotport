@@ -88,7 +88,10 @@ export async function reuseAutomationChat(
             clientOperationId: operationId,
             expectedRuntimeFence: current.currentFence,
             delivery: 'queue-if-active',
-            body: structuredAgentSessionSendBody(automation.prompt, [])
+            body: {
+              ...structuredAgentSessionSendBody(automation.prompt, []),
+              origin: 'automation-run'
+            }
           }),
           // Asked again once a mutation queued ahead of it lets the send run, and as it commits.
           beforeRun: gate.check,

@@ -83,7 +83,7 @@ export function useBotConnectorInventory(
     if (bot.google && google.status !== 'ready') {
       unresolved.push('google')
     }
-    if (bot.github && github.status !== 'ready') {
+    if (bot.github && github.status !== 'ready' && github.status !== 'off') {
       unresolved.push('github')
     }
     if (!composio.status || (composio.status.key !== 'none' && !composio.connections)) {
@@ -105,7 +105,7 @@ export function botConnectorEntries(
   { slack, linear, github, google, composio, tools }: BotConnectorSources,
   t: Translate = translate
 ): BotConnectorEntry[] {
-  return sharedBotConnectorEntries(bot, {
+  const entries = sharedBotConnectorEntries(bot, {
     slack: (teamId) => {
       const face = slackCardFace(slack, teamId, null)
       return {
@@ -143,4 +143,5 @@ export function botConnectorEntries(
       titleSeparator: botConnectorTitleSeparator()
     }
   })
+  return github.status === 'off' ? entries.filter((entry) => entry.kind !== 'github') : entries
 }

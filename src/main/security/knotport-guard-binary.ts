@@ -44,6 +44,7 @@ export type GuardSandboxPolicy = {
   profile: GuardSandboxProfile
   writableRoots?: readonly string[]
   ownerWritableRoots?: readonly string[]
+  ownerFreshNpmPrefix?: string
   readableRoots?: readonly string[]
   launchPrograms?: {
     commands: string[]
@@ -201,6 +202,7 @@ export function serializeSandboxConfig(policy: GuardSandboxPolicy): string {
     ...(policy.ownerWritableRoots?.length
       ? { owner_writable_roots: policy.ownerWritableRoots }
       : {}),
+    ...(policy.ownerFreshNpmPrefix ? { owner_fresh_npm_prefix: policy.ownerFreshNpmPrefix } : {}),
     readable_roots: policy.readableRoots ? [...policy.readableRoots] : [],
     ...(policy.launchPrograms ? { launch_programs: policy.launchPrograms } : {}),
     home_dir: policy.homeDir ?? homedir(),

@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react-native'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
+import { BOT_GITHUB_OFF } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
 import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
@@ -255,6 +256,7 @@ function ConnectorsPage(
       slack: slack.view,
       linear: linear.view,
       githubState,
+      githubOff: github.view.status === 'failed' && github.view.error === BOT_GITHUB_OFF,
       googleEmails: (google.status?.accounts ?? []).map((account) => account.email),
       composio,
       tools: tools.tools ? { own: tools.tools.own, problems: tools.problems } : null,

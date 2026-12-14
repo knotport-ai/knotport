@@ -1,26 +1,22 @@
+import { recordBotOwnerGithubSend } from '../../../security/github-bot-owner-turn'
+import { rememberOrdinaryOwnerQueueCard } from './structured-agent-session-owner-queue'
+import { recordOrdinaryOwnerSend } from '../../../security/ordinary-owner-execution'
 import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import {
   captureCodexSubmissionEffort,
   withoutCodexEffort
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
-import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionSendResult } from '../../../../shared/agent-session/agent-session-wire'
-import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import {
   USER_MESSAGE_SOURCE,
   AGENT_MESSAGE_SOURCE
 } from '../../../../shared/agent-session/journal/agent-session-message-source'
 import { agentSessionSendBodyFingerprint } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import type { StructuredAgentSessionTargetSelection } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { copyJournalCurrentWorkAuthority } from '../../agent-session-journal/journal-observer-read'
-import type {
-  JournalContinuationLaunch,
-  JournalSendAdmissionResult
-} from '../../agent-session-journal/journal-send-admission'
+import type { JournalSendAdmissionResult } from '../../agent-session-journal/journal-send-admission'
 import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
 import {
-  type AgentSessionTurnContext,
   type TurnOutcome,
   agentSessionAdmissionWriteRefusal
 } from '../operations/structured-agent-session-turns'
@@ -31,47 +27,13 @@ import {
 } from '../operations/structured-agent-session-provider-handoff'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
-
-export type StructuredSendAdmissionParams = {
-  envelope: { clientOperationId: string; expectedRuntimeFence?: number | null }
-  body: AgentJournalMessageItem
-  delivery?: 'queue-if-active'
-  queuedImageCards?: boolean
-  options?: Readonly<Record<string, string>>
-  selection?: Readonly<Record<string, string>>
-  optionsAgent?: StructuredAgentId
-  targetSelection?: StructuredAgentSessionTargetSelection
-  userSend?: true
-  personsMessage?: true
-  usageLimitContinuationOfTurnItemId?: string
-  failedTurnContinuationOfTurnItemId?: string
-  usageLimitContinuation?: { turnItemId: string; resetsAt: number; resetFromSwitch: true }
-  expectedContinuationLaunch?: JournalContinuationLaunch
-  expectedEpoch?: string
-  /** Asked inside the admission write, right before it commits; a throw refuses the send as itself. */
-  admitting?: () => void
-}
-
-export type StructuredSendHostParams = Pick<
-  StructuredSendAdmissionParams,
-  | 'expectedContinuationLaunch'
-  | 'expectedEpoch'
-  | 'admitting'
-  | 'failedTurnContinuationOfTurnItemId'
->
-
-type SendContext = Pick<
-  AgentSessionTurnContext,
-  | 'sessionId'
-  | 'logger'
-  | 'journal'
-  | 'fence'
-  | 'operationReceipt'
-  | 'agents'
-  | 'agent'
-  | 'persistedOptions'
-  | 'currentWork'
->
+import { queuedPermissionCeiling } from '../options/structured-agent-session-queued-permission'
+import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
+import type { StructuredSendAdmissionParams, SendContext } from './structured-send-admission-types'
+export {
+  type StructuredSendAdmissionParams,
+  type StructuredSendHostParams
+} from './structured-send-admission-types'
 
 /** Capture only live host authority; the writer decides and persists queue or immediate admission. */
 export async function admitStructuredAgentSessionSend(
@@ -80,12 +42,14 @@ export async function admitStructuredAgentSessionSend(
   params: StructuredSendAdmissionParams,
   queueOnly?: false
 ): Promise<TurnOutcome<AgentSessionSendResult>>
+
 export async function admitStructuredAgentSessionSend(
   context: StructuredAgentSessionMutationContext,
   ctx: SendContext,
   params: StructuredSendAdmissionParams,
   queueOnly: true
 ): Promise<TurnOutcome<AgentSessionSendResult> | null>
+
 export async function admitStructuredAgentSessionSend(
   context: StructuredAgentSessionMutationContext,
   ctx: SendContext,
@@ -97,6 +61,7 @@ export async function admitStructuredAgentSessionSend(
   let targetSelection = params.targetSelection
   if (
     targetSelection &&
+    targetSelection.agent !== record?.provider &&
     !(context.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased())
   ) {
     ctx.logger.warn('dropping send target selection while provider switching is disabled', {
@@ -174,6 +139,12 @@ export async function admitStructuredAgentSessionSend(
     : ctx.agent === 'codex' && captured.options
       ? withoutCodexEffort(captured.options)
       : captured.options
+  const { queuedPermissionCeiling: _untrustedCeiling, ...message } = params.body
+  const ceiling = queuedPermissionCeiling(
+    record ? structuredAgentSessionImmediatePermission(context.deps, record) : undefined,
+    params.targetSelection?.permissionMode
+  )
+  const body = ceiling ? { ...message, queuedPermissionCeiling: ceiling } : message
   let refused: { error: unknown } | undefined
   try {
     const commit = await ctx.journal.write(
@@ -181,7 +152,7 @@ export async function admitStructuredAgentSessionSend(
         kind: 'send-admission',
         input: {
           clientMessageId: params.envelope.clientOperationId,
-          body: params.body,
+          body,
           payloadFingerprint: agentSessionSendBodyFingerprint(ctx.sessionId, params.body),
           fence: ctx.fence,
           handoverRecorded: true,
@@ -250,6 +221,35 @@ export async function admitStructuredAgentSessionSend(
     }
     if (result.kind !== 'admitted') {
       throw new Error('send admission left mail custody unanswered')
+    }
+    if (params.ordinaryOwnerCurrent) {
+      if ('queued' in result.value) {
+        if (!params.ordinaryWorkerDispatchId) {
+          await rememberOrdinaryOwnerQueueCard(
+            ctx.sessionId,
+            result.value.queued.messageId,
+            ctx.journal.cursor().epoch,
+            agentSessionSendBodyFingerprint(ctx.sessionId, params.body),
+            {
+              current: () => params.ordinaryOwnerCurrent?.('queue') === true,
+              github: params.botOwnerGithub,
+              pairedOwner: params.ordinaryPairedOwner
+            },
+            targetSelection,
+            ceiling
+          )
+        }
+      } else {
+        recordOrdinaryOwnerSend(
+          ctx.sessionId,
+          result.value.clientMessageId,
+          params.ordinaryOwnerCurrent,
+          params.ordinaryWorkerDispatchId
+        )
+      }
+    }
+    if (params.botOwnerGithub && !('queued' in result.value)) {
+      recordBotOwnerGithubSend(ctx.sessionId, result.value.clientMessageId, params.botOwnerGithub)
     }
     return { ok: true as const, value: result.value }
   } catch (error) {

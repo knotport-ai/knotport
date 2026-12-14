@@ -65,6 +65,7 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
   readinessDeadline: number
   effects: WorkerEffect[]
   terminalRevealWarning: string | undefined
+  assertCheckout?: () => void
   /** Keeps the caller's failure receipt naming the stage that actually failed. */
   onStage: (stage: 'dispatch_input' | 'turn_observation') => void
 }): Promise<unknown> {
@@ -92,6 +93,7 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
         devMode: args.devMode,
         requestId: args.requestId,
         launchedAgent: args.launchedAgent,
+        assertCheckout: args.assertCheckout,
         readinessTimeoutMs: Math.max(0, args.readinessDeadline - Date.now())
       })
   const warning = joinWorkerStartWarnings(

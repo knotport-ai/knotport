@@ -90,6 +90,8 @@ pub struct SandboxConfig {
     #[serde(default)]
     pub owner_writable_roots: Vec<PathBuf>,
     #[serde(default)]
+    pub owner_fresh_npm_prefix: Option<PathBuf>,
+    #[serde(default)]
     pub readable_roots: Vec<PathBuf>,
     #[serde(skip)]
     pub readable_launch_files: Vec<PathBuf>,
@@ -137,6 +139,7 @@ impl SandboxConfig {
             profile: envelope.profile,
             writable_roots: envelope.writable_roots.clone(),
             owner_writable_roots: Vec::new(),
+            owner_fresh_npm_prefix: None,
             readable_roots: envelope.readable_roots.clone(),
             readable_launch_files: Vec::new(),
             home_dir: default_home_dir(),
@@ -179,6 +182,18 @@ impl SandboxConfig {
         }
     }
 
+    fn owner_fresh_npm_prefix(&self) -> Option<&PathBuf> {
+        if self.profile != SandboxProfile::WorkspaceYolo {
+            return None;
+        }
+        let prefix = self.owner_fresh_npm_prefix.as_ref()?;
+        let home = self.home_dir.canonicalize().ok()?;
+        (prefix.as_path() != home
+            && prefix.starts_with(&home)
+            && lexical_normalize_path(prefix) == *prefix)
+            .then_some(prefix)
+    }
+
     pub fn effective_immutable_files(&self) -> Vec<PathBuf> {
         let mut out = Vec::new();
         let mut roots = self.writable_roots.clone();
@@ -186,11 +201,14 @@ impl SandboxConfig {
             self.owner_writable_roots()
                 .iter()
                 .filter(|p| p.is_dir())
+                .chain(self.owner_fresh_npm_prefix())
                 .cloned(),
         );
         roots.extend(self.confined_dir.iter().cloned());
         if let Some(ref bot_home) = self.bot_home_dir {
             roots.push(bot_home.clone());
+            // Knotport generates this file in bot homes to load AGENTS.md in Claude.
+            out.push(bot_home.join("CLAUDE.md"));
         }
         for root in &roots {
             for f in IMMUTABLE_POLICY_FILES {
@@ -212,6 +230,7 @@ impl SandboxConfig {
             self.owner_writable_roots()
                 .iter()
                 .filter(|p| p.is_dir())
+                .chain(self.owner_fresh_npm_prefix())
                 .cloned(),
         );
         roots.extend(self.confined_dir.iter().cloned());
@@ -396,6 +415,17 @@ pub fn compile_seatbelt_profile(config: &SandboxConfig) -> Result<String, Sandbo
                 "(allow file-read* file-write* ({filter} \"{path}\"))"
             ));
         }
+        if let Some(prefix) = config.owner_fresh_npm_prefix() {
+            let path = escape_sbpl(path_to_clean_str(prefix)?.as_str())?;
+            lines.push(format!(
+                "(allow file-read* file-write* (subpath \"{path}\"))"
+            ));
+            // Allow mkdir -p at each missing ancestor, without granting access to its other entries.
+            for parent in prefix.ancestors().skip(1).take_while(|path| !path.exists()) {
+                let path = escape_sbpl(path_to_clean_str(parent)?.as_str())?;
+                lines.push(format!("(allow file-write-create (literal \"{path}\"))"));
+            }
+        }
         for rel in [
             ".cache",
             ".npm",
@@ -440,6 +470,14 @@ pub fn compile_seatbelt_profile(config: &SandboxConfig) -> Result<String, Sandbo
         }
     } else {
         lines.push("(allow network*)".to_string());
+    }
+
+    if let Some(ref socket) = config.agent_broker_socket {
+        for path in expand_macos_paths(socket)? {
+            lines.push(format!(
+                "(allow network-outbound (remote unix-socket (path-literal \"{path}\")))"
+            ));
+        }
     }
 
     Ok(lines.join("\n") + "\n")
@@ -523,7 +561,13 @@ fn append_macos_protected_paths(
         }
     }
 
-    if !config.owner_writable_roots().is_empty() {
+    let owner_roots = || {
+        config
+            .owner_writable_roots()
+            .iter()
+            .chain(config.owner_fresh_npm_prefix())
+    };
+    if owner_roots().next().is_some() {
         // A writable ancestor must not move a protected descendant to an unprotected name.
         let protected = config
             .denied_secret_dirs()
@@ -537,11 +581,7 @@ fn append_macos_protected_paths(
         for path in protected {
             let real = path.canonicalize().unwrap_or_else(|_| path.clone());
             for ancestor in path.ancestors().skip(1).chain(real.ancestors().skip(1)) {
-                if config
-                    .owner_writable_roots()
-                    .iter()
-                    .any(|root| ancestor.starts_with(root))
-                {
+                if owner_roots().any(|root| ancestor.starts_with(root)) {
                     ancestors.insert(ancestor.to_owned());
                 }
             }
@@ -795,6 +835,7 @@ mod tests {
             profile: SandboxProfile::WorkspaceYolo,
             writable_roots: vec![],
             owner_writable_roots: vec![],
+            owner_fresh_npm_prefix: None,
             readable_roots: vec![],
             readable_launch_files: vec![],
             home_dir: PathBuf::from("/Users/tester"),
@@ -848,6 +889,7 @@ mod tests {
                 profile,
                 writable_roots: vec![PathBuf::from("/workspace/proj")],
                 owner_writable_roots: vec![],
+                owner_fresh_npm_prefix: None,
                 readable_roots: vec![PathBuf::from("/workspace")],
                 readable_launch_files: vec![],
                 home_dir: PathBuf::from("/Users/tester"),
@@ -878,6 +920,47 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
+    fn owner_can_create_a_fresh_npm_prefix_without_writing_siblings() {
+        let fixture = tempfile::tempdir_in("/private/var/tmp").unwrap();
+        let home = fixture.path();
+        let prefix = home.join(".local/tools/npm");
+        let sibling = home.join(".local/tools/unrelated");
+        let mut config: SandboxConfig = serde_json::from_value(serde_json::json!({
+            "profile": "read-only", "home_dir": home, "owner_fresh_npm_prefix": prefix
+        }))
+        .unwrap();
+        let create = |policy: &SandboxConfig| {
+            run_sandboxed_output(
+                policy,
+                "/bin/mkdir",
+                &["-p".into(), prefix.display().to_string()],
+                None,
+            )
+            .unwrap()
+            .status
+            .success()
+        };
+        assert!(!create(&config));
+        config.profile = SandboxProfile::WorkspaceYolo;
+        assert!(create(&config));
+        let touch = |file: &Path| {
+            run_sandboxed_output(
+                &config,
+                "/usr/bin/touch",
+                &[file.display().to_string()],
+                None,
+            )
+            .unwrap()
+            .status
+            .success()
+        };
+        assert!(touch(&prefix.join("installed-tool")));
+        assert!(!touch(&prefix.join("AGENTS.md")));
+        assert!(!touch(&sibling));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
     fn owner_can_only_read_registered_siblings_and_own_policy_stays_immutable() {
         let fixture = tempdir().unwrap();
         let home = fixture.path();
@@ -886,13 +969,16 @@ mod tests {
         let other = bots.join("two");
         let unlisted = bots.join("unlisted");
         let creds = home.join(".knotport/bot-tool-credentials");
-        for path in [&own, &other, &unlisted, &creds] {
+        let workspace = home.join("workspace");
+        for path in [&own, &other, &unlisted, &creds, &workspace] {
             std::fs::create_dir_all(path).unwrap();
             std::fs::write(path.join("SOUL.md"), "fixture").unwrap();
         }
+        std::fs::write(own.join("CLAUDE.md"), "@AGENTS.md\n").unwrap();
         let mut config: SandboxConfig = serde_json::from_value(serde_json::json!({
             "profile": "workspace-yolo", "home_dir": home,
-            "bot_home_dir": own, "bot_homes": [own, other], "read_sibling_bots": true
+            "bot_home_dir": own, "bot_homes": [own, other], "read_sibling_bots": true,
+            "writable_roots": [workspace]
         }))
         .unwrap();
         let read = |cfg: &SandboxConfig, dir: &Path| {
@@ -916,6 +1002,8 @@ mod tests {
         assert!(touch(&config, own.join("scratch")));
         assert!(!touch(&config, other.join("scratch")));
         assert!(!touch(&config, own.join("SOUL.md")));
+        assert!(!touch(&config, own.join("CLAUDE.md")));
+        assert!(touch(&config, workspace.join("CLAUDE.md")));
         assert!(!read(&config, &unlisted));
         assert!(!read(&config, &creds));
         config.read_sibling_bots = false;
@@ -974,6 +1062,7 @@ mod tests {
             profile: SandboxProfile::WorkspaceYolo,
             writable_roots: vec![workspace.clone()],
             owner_writable_roots: vec![],
+            owner_fresh_npm_prefix: None,
             readable_roots: vec![workspace.clone()],
             readable_launch_files: vec![],
             home_dir: fake_home.clone(),

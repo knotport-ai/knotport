@@ -1,172 +1,70 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type MutableRefObject
-} from 'react'
+import { useEffect } from 'react'
 import {
   readAgentSessionUnavailable,
   type AgentSessionUnavailable
 } from '../../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionModelCatalogResult } from '../../../../../../../shared/agent-session/agent-session-wire'
-import type { AgentType } from '../../../../../../../shared/agent-status/contracts/agent-status-types'
-import type { AgentSessionOptionCatalog } from '../../../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
-import {
-  settleStructuredAgentSessionBuiltinCatalog,
-  type StructuredAgentSessionOptionState
-} from '../../../../../../../shared/agent-session/options/structured-agent-session-options'
-import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { settleStructuredAgentSessionBuiltinCatalog } from '../../../../../../../shared/agent-session/options/structured-agent-session-options'
 import { callStructuredAgentModelCatalog } from '@/runtime/native-chat/requests/structured-agent-model-catalog-call'
+import { structuredAgentSessionHostSupports } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-support'
 import { recordHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
-import type { StructuredAgentModelCatalogScope } from '../../../../../../../shared/agent-session/options/reconciliation/structured-agent-session-catalog-scope'
-import {
-  keepVerifiedActiveCatalog,
-  useActiveCatalogDemand,
-  useActiveModelCatalogScope
-} from './use-active-model-catalog-scope'
-import {
-  readAntigravityChatAuthVersion,
-  subscribeAntigravityChatSignIns
-} from '@/runtime/provider-accounts/sign-in/antigravity-chat-sign-in-status'
-import {
-  structuredAgentSessionHostKey,
-  useStructuredAgentSessionHostCapabilityState
-} from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
-import type { StructuredAgentSessionOptionRecord } from '../../../../../../../shared/agent-session/options/reconciliation/structured-agent-session-option-state'
+import { keepVerifiedActiveCatalog } from './use-active-model-catalog-scope'
 import {
   isHostModelListingWaitInFlight,
   joinHostModelListingWait
 } from '../../../../../../../shared/agent-session/options/model-catalog/host-model-listing-waits'
-import { usesModelSpecificAcpEfforts } from '../../../../../../../shared/agent-session/options/model-catalog/agent-model-catalog-ownership'
-import { AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY } from '../../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
-
-const subscribeToNothing = (): (() => void) => () => {}
+import { AGENT_SESSION_MODEL_CATALOG_RELIST_RUNTIME_CAPABILITY } from '../../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import { FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY } from '../../../../../../../shared/security/github-broker-contract'
+import {
+  type CatalogUpgradeInput,
+  useModelCatalogDemandState
+} from './use-model-catalog-demand-state'
 
 /** Warm visible chats from the host catalog and share one listing wait per chat. Recheck held unavailability on agent changes, focus and turn edges. */
-export function useHostModelCatalogUpgrade(args: {
-  agent: AgentType
-  selectedModel?: string
-  sessionId: string
-  target: RuntimeClientTarget
-  optionCatalog: AgentSessionOptionCatalog | null
-  /** The pane is on screen: a read can start a listing process, so hidden restored tabs must not. */
-  enabled: boolean
-  /** A launch runs the CLI default when nothing is seeded; a reopened session may not. */
-  newLaunch: boolean
-  /** Where the launch runs: the host names no default its config could replace. */
-  worktree?: string
-  /** The chat has a turn or a send, so its answers are its own account's, which a new chat may no longer pin. */
-  hasTurn?: boolean
-  fence: number | null
-  /** The chat's running turn: one running proves its start, which the host re-checks against. */
-  turnId?: string | null
-  /** A new chat’s unpicked reported model may establish the configured default; refresh the next chat’s first-frame cache. */
-  reportedUnpickedModel?: boolean
-  /** The host runs the chat's agent: a reason its start gave ends with it. */
-  providerRunning?: boolean
-  /** A listing landed after the chat's options were read, which answered without it. */
-  onListingLanded?: () => void
-  receiveCatalog: (
-    catalog: AgentSessionModelCatalogResult | null,
-    event: 'demand' | 'progress' | 'settled',
-    scope?: StructuredAgentModelCatalogScope
-  ) => void
-  setModelCatalogScope?: (
-    scope: StructuredAgentModelCatalogScope,
-    seed: AgentSessionOptionCatalog | null
-  ) => boolean
-  activeOptionRecordRef: MutableRefObject<StructuredAgentSessionOptionRecord>
-  updateOptionState: (
-    update: (current: StructuredAgentSessionOptionState) => StructuredAgentSessionOptionState
-  ) => void
-}): { unavailable: AgentSessionUnavailable | null; demandModelCatalog: (ifStale?: true) => void } {
+export function useHostModelCatalogUpgrade(args: CatalogUpgradeInput): {
+  unavailable: AgentSessionUnavailable | null
+  demandModelCatalog: (ifStale?: true, foreground?: AbortSignal) => void
+} {
   const {
     activeOptionRecordRef,
     agent,
+    antigravityAuthVersion,
+    catalogKey,
+    catalogScope,
+    claude,
     enabled,
     fence,
+    foregroundRelist,
+    listingKey,
     newLaunch,
     onListingLanded,
     optionCatalog,
+    markPending,
+    reportedUnpickedModel,
+    readScope,
+    rereads,
+    relistRevision,
+    running,
+    scope,
     sessionId,
-    setModelCatalogScope,
+    selectedModel,
+    turnWhileSaid,
     target,
+    terminalWait,
     updateOptionState,
-    worktree
-  } = args
-  // Agent start/stop invalidates reasons derived from its previous run.
-  const running = args.providerRunning === true
-  const recordsLaunch = newLaunch && args.hasTurn !== true && (agent !== 'codex' || !running)
-  const receiver = useRef(args.receiveCatalog)
-  const verified = useRef<Parameters<typeof keepVerifiedActiveCatalog>[0]['current']>(undefined)
-  const recordsNewChat = useRef(recordsLaunch)
-  const recordingWait = useRef<string | null>(null)
-  useEffect(() => {
-    receiver.current = args.receiveCatalog
-    recordsNewChat.current = recordsLaunch
-  }, [args.receiveCatalog, recordsLaunch])
-  const waitKey = `${structuredAgentSessionHostKey(target)}\u0000${agent}\u0000${sessionId}`
-  const { catalogScope, scope, readScope, terminalWait } = useActiveModelCatalogScope({
-    codex: agent === 'codex',
-    enabled,
-    target,
-    sessionKey: waitKey,
-    fence,
-    pinned: running
-  })
-  const catalogKey = catalogScope?.request ?? waitKey
-  const listingKey = terminalWait ? `${catalogKey}\u0000completion` : catalogKey
-  const publishedScope = useRef(catalogScope)
-  useLayoutEffect(() => {
-    publishedScope.current = catalogScope
-    if (catalogScope && setModelCatalogScope?.(catalogScope, optionCatalog)) {
-      verified.current = undefined
-    }
-  }, [catalogScope, optionCatalog, setModelCatalogScope])
-  // Re-read Antigravity's catalog and drop stale signed-out verdicts on sign-in or auth changes across threads.
-  const antigravityAuthVersion = useSyncExternalStore(
-    agent === 'antigravity' && enabled ? subscribeAntigravityChatSignIns : subscribeToNothing,
-    () => (agent === 'antigravity' ? readAntigravityChatAuthVersion(target) : 0),
-    () => 0
-  )
-  const [verdict, setVerdict] = useState<{
-    key: string
-    unavailable: AgentSessionUnavailable | null
-    authVersion: number
-  } | null>(null)
-  const unavailable =
-    verdict?.key === catalogKey &&
-    !(
-      verdict.unavailable?.reason === 'notSignedIn' &&
-      verdict.authVersion !== antigravityAuthVersion
-    )
-      ? verdict.unavailable
-      : null
-  const { markPending, demand, recheck, rereads } = useActiveCatalogDemand(
-    agent === 'codex',
-    enabled,
-    catalogKey,
-    verified
-  )
-  // Rechecking a refused Command spawns a login shell, so focus and turn edges leave it to picker opens.
-  const said = unavailable !== null && unavailable.reason !== 'agentCommandNotRunnable'
-  const turnWhileSaid = said ? (args.turnId ?? null) : null
-  const reportedUnpickedModel = args.reportedUnpickedModel === true
-  const canDiscoverEfforts =
-    useStructuredAgentSessionHostCapabilityState(
-      usesModelSpecificAcpEfforts(agent) ? target : null,
-      AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY
-    ) === 'supported'
-  const selectedModel = canDiscoverEfforts ? args.selectedModel : undefined
-  useEffect(() => {
-    if (!said) {
-      return
-    }
-    window.addEventListener('focus', recheck)
-    return () => window.removeEventListener('focus', recheck)
-  }, [said, recheck])
+    verdictKey,
+    worktree,
+    publishedScope,
+    receiver,
+    sentRelist,
+    nextRelist,
+    recordsNewChat,
+    verified,
+    recordingWait,
+    demandModelCatalog,
+    unavailable,
+    setVerdict
+  } = useModelCatalogDemandState(args)
   useEffect(() => {
     if (!enabled || !optionCatalog) {
       return
@@ -185,12 +83,48 @@ export function useHostModelCatalogUpgrade(args: {
       ...(selectedModel ? { selectedModel } : {}),
       ...(newLaunch && worktree ? { worktree } : {})
     }
-    const read = (waitForListing: boolean, signal?: AbortSignal) =>
-      callStructuredAgentModelCatalog(
+    const currentRequest = () =>
+      (!claude && !foregroundRelist) ||
+      (scope === readScope() &&
+        relistRevision ===
+          (nextRelist.current?.key === catalogKey ? nextRelist.current.revision : undefined))
+    const read = async (
+      waitForListing: boolean,
+      signal?: AbortSignal
+    ): Promise<AgentSessionModelCatalogResult> => {
+      const relisting =
+        waitForListing && relistRevision !== undefined && sentRelist.current !== relistRevision
+      const force =
+        relisting &&
+        (await structuredAgentSessionHostSupports(
+          target,
+          AGENT_SESSION_MODEL_CATALOG_RELIST_RUNTIME_CAPABILITY
+        ))
+      const foreground =
+        force &&
+        foregroundRelist &&
+        target.kind === 'local' &&
+        (await structuredAgentSessionHostSupports(
+          target,
+          FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY
+        ))
+      if (!currentRequest() || signal?.aborted) {
+        return { origin: 'unknown' } as const
+      }
+      if (relisting) {
+        sentRelist.current = relistRevision
+      }
+      return callStructuredAgentModelCatalog(
         target,
-        waitForListing ? { ...params, waitForListing } : params,
-        signal
+        {
+          ...params,
+          ...(waitForListing ? { waitForListing: true } : {}),
+          ...(force ? { relist: true } : {}),
+          ...(foreground ? { foregroundDiscovery: true } : {})
+        },
+        terminalWait || foreground ? signal : undefined
       )
+    }
     const apply = (
       catalog: AgentSessionModelCatalogResult | null,
       settled = false,
@@ -199,6 +133,7 @@ export function useHostModelCatalogUpgrade(args: {
     ): boolean => {
       if (
         stale ||
+        !currentRequest() ||
         (catalogScope && (publishedScope.current !== catalogScope || scope !== readScope()))
       ) {
         return false
@@ -209,7 +144,7 @@ export function useHostModelCatalogUpgrade(args: {
       const next = readAgentSessionUnavailable(catalog?.unavailable)
       setVerdict((current) => {
         const shown =
-          current?.key === catalogKey &&
+          current?.key === verdictKey &&
           !(
             current.unavailable?.reason === 'notSignedIn' &&
             current.authVersion !== antigravityAuthVersion
@@ -221,7 +156,7 @@ export function useHostModelCatalogUpgrade(args: {
           current?.authVersion === antigravityAuthVersion) ||
           (catalog?.listingInProgress === true && next !== null)
           ? current
-          : { key: catalogKey, unavailable: next, authVersion: antigravityAuthVersion }
+          : { key: verdictKey, unavailable: next, authVersion: antigravityAuthVersion }
       })
       if (agent === 'codex') {
         catalog = keepVerifiedActiveCatalog(verified, catalogKey, catalog, next !== null)
@@ -251,10 +186,26 @@ export function useHostModelCatalogUpgrade(args: {
           }
         },
         undefined,
-        terminalWait
+        terminalWait || claude
       )
     }
-    if (isHostModelListingWaitInFlight(listingKey)) {
+    if (foregroundRelist) {
+      // One foreground menu request owns its transport and result; it never joins background waits.
+      const privateRead = new AbortController()
+      leave = () => privateRead.abort()
+      const signal = AbortSignal.any([privateRead.signal, foregroundRelist])
+      void read(true, signal)
+        .then((catalog) => {
+          if (!signal.aborted) {
+            apply(catalog, true)
+          }
+        })
+        .catch(() => {
+          if (!signal.aborted) {
+            apply(null)
+          }
+        })
+    } else if (relistRevision !== undefined || isHostModelListingWaitInFlight(listingKey)) {
       // Register a newly chosen target with the host's shared in-flight discovery.
       if (selectedModel) {
         void read(false)
@@ -297,8 +248,10 @@ export function useHostModelCatalogUpgrade(args: {
     antigravityAuthVersion,
     catalogKey,
     catalogScope,
+    claude,
     enabled,
     fence,
+    foregroundRelist,
     listingKey,
     newLaunch,
     onListingLanded,
@@ -307,6 +260,7 @@ export function useHostModelCatalogUpgrade(args: {
     reportedUnpickedModel,
     readScope,
     rereads,
+    relistRevision,
     running,
     scope,
     sessionId,
@@ -315,7 +269,16 @@ export function useHostModelCatalogUpgrade(args: {
     target,
     terminalWait,
     updateOptionState,
+    verdictKey,
+    receiver,
+    publishedScope,
+    verified,
+    nextRelist,
+    sentRelist,
+    recordsNewChat,
+    setVerdict,
+    recordingWait,
     worktree
   ])
-  return { unavailable, demandModelCatalog: demand }
+  return { unavailable, demandModelCatalog }
 }

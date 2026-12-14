@@ -26,14 +26,29 @@ import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 import type { TerminalCreateOptions } from './terminal-create-options'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
+import {
+  guardWorkerRetryTerminal,
+  resolveWorkerRetryTerminalScope
+} from './terminal-worker-retry-checkout'
 
 export abstract class KnotportRuntimeWithTerminalCreateDeduplication extends KnotportRuntimeWithCreateAgentSession {
   /** A create's scope: its `wslUserAct` lets the folder check start a stopped WSL distro (E9). */
   protected resolveTerminalCreateLaunchScope(
     selector: string,
-    opts: { wslUserAct?: boolean },
+    opts: Pick<TerminalCreateOptions, 'wslUserAct' | 'workerRetryCheckout'>,
     ...[createdWorktree, resolvedWorktree, resolvedFolder]: TerminalWorkspaceCreationEvidence
   ): Promise<TerminalWorkspaceLaunchScope> {
+    if (opts.workerRetryCheckout) {
+      return resolveWorkerRetryTerminalScope(this.store, selector, opts.workerRetryCheckout, () =>
+        this.resolveTerminalWorkspaceLaunchTarget(
+          selector,
+          createdWorktree,
+          { readOnly: true },
+          resolvedWorktree,
+          resolvedFolder
+        )
+      )
+    }
     return this.resolveTerminalWorkspaceLaunchScope(
       selector,
       createdWorktree,
@@ -41,6 +56,10 @@ export abstract class KnotportRuntimeWithTerminalCreateDeduplication extends Kno
       resolvedWorktree,
       resolvedFolder
     )
+  }
+
+  protected guardWorkerRetryTerminal(opts: TerminalCreateOptions): TerminalCreateOptions {
+    return guardWorkerRetryTerminal(this.store, opts)
   }
 
   async dedupeTerminalCreate(

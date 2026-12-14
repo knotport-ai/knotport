@@ -1,16 +1,10 @@
-// Commit action receipts with effects so lost replies replay without ledger admission.
-// Published cards own rendered text; mutation answers carry none.
-
 import { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { isSystemMailWithdrawalCaller } from '../../agent-session-journal/writing/mail-withdrawal-receipts'
-import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
   AgentSessionMutationEnvelope,
   AgentSessionMutationResult,
-  AgentSessionQueuedSendReceipt,
   AgentSessionSendResult
 } from '../../../../shared/agent-session/agent-session-wire'
-import type { QueuedMessageRow } from '../../agent-session-journal/queued-messages/queued-message-table'
 import type {
   AgentSessionQueuedMessageDeleteResult,
   AgentSessionQueuedMessagesResumeResult
@@ -19,83 +13,44 @@ import {
   QueuedMessageNotConsumableError,
   QueuedMessageNotOwedError
 } from '../../agent-session-journal/queued-messages/queued-message-consume-error'
-import { refusingNewerKnotportJournal } from '../../agent-session-journal/replay/journal-open-failure'
 import {
   journalRowReceiptResult,
   type MutationPlan
 } from '../operations/structured-agent-session-mutation-plans'
-import type { CommandReceiptResult } from '../../agent-session-journal/writing/command-receipt-schema'
+import {
+  canRefreshOrdinaryOwnerQueueCard,
+  forgetOrdinaryOwnerQueueCard,
+  ordinaryOwnerQueueBody,
+  rememberOrdinaryOwnerQueueCard,
+  type QueuedOwnerIntent
+} from './structured-agent-session-owner-queue'
 import { structuredQueueHold } from './structured-agent-session-queued-gate'
 import * as queuedPick from './structured-agent-session-queued-send-pick'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { admitQueuedMessage } from './structured-agent-session-queued-mail'
 import { resumeStructuredQueue } from './structured-agent-session-queued-pause'
-import {
-  mutateStructuredAgentSession,
-  type StructuredAgentSessionMutationContext
-} from '../operations/structured-agent-session-mutation-context'
+import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
 import type { StructuredAgentSessionCaller } from '../host/structured-agent-session-host-types'
+import { structuredAgentSessionSendBlock } from '../operations/structured-agent-session-send-preparation'
+import type { TurnOutcome } from '../operations/structured-agent-session-turns'
 import {
-  openForWrite,
-  structuredAgentSessionSendBlock
-} from '../operations/structured-agent-session-send-preparation'
-import type {
-  AgentSessionTurnContext,
-  TurnOutcome
-} from '../operations/structured-agent-session-turns'
-
-function invalid(message: string): {
-  ok: false
-  refusal: { code: 'agent_session_operation_invalid'; message: string }
-} {
-  return { ok: false, refusal: { code: 'agent_session_operation_invalid', message } }
-}
-
-function queuedReceipt(card: QueuedMessageRow): AgentSessionQueuedSendReceipt {
-  return { messageId: card.messageId, position: card.position, state: card.state }
-}
-
-async function submissionFor(
-  ctx: AgentSessionTurnContext,
-  clientMessageId: string
-): Promise<AgentJournalSubmission | undefined> {
-  return ctx.journal.reads.submission(clientMessageId)
-}
-
-function submissionRowReceipt(
-  ctx: AgentSessionTurnContext,
-  submission: AgentJournalSubmission | undefined
-): CommandReceiptResult {
-  if (submission?.submittedSequence === undefined) {
-    throw new Error('an acknowledged hand-off requires its submission row')
-  }
-  return {
-    kind: 'journal-row',
-    epoch: ctx.journal.cursor().epoch,
-    sequence: submission.submittedSequence
-  }
-}
-
-export function mutateQueued<TValue>(
-  context: StructuredAgentSessionMutationContext,
-  caller: StructuredAgentSessionCaller,
-  envelope: AgentSessionMutationEnvelope,
-  plan: MutationPlan<TValue>
-): Promise<AgentSessionMutationResult<TValue>> {
-  return mutateStructuredAgentSession(
-    context,
-    caller,
-    envelope,
-    { ...plan, run: (ctx) => refusingNewerKnotportJournal(plan.run(ctx)) },
-    openForWrite(context, envelope)
-  )
-}
+  invalid,
+  queuedReceipt,
+  submissionFor,
+  submissionRowReceipt,
+  mutateQueued
+} from './queued-message-receipts'
+export { mutateQueued } from './queued-message-receipts'
 
 /** Override FIFO/hold/working policy only, never send/prompt safety gates; link via queuedMessageId. */
 export function sendQueuedStructuredAgentMessage(
   context: StructuredAgentSessionMutationContext,
   caller: StructuredAgentSessionCaller,
-  params: { envelope: AgentSessionMutationEnvelope; messageId: string }
+  params: {
+    envelope: AgentSessionMutationEnvelope
+    messageId: string
+    ordinaryOwnerSendNow?: QueuedOwnerIntent
+  }
 ): Promise<AgentSessionMutationResult<AgentSessionSendResult>> {
   const { messageId } = params
   const operationId = params.envelope.clientOperationId
@@ -135,6 +90,25 @@ export function sendQueuedStructuredAgentMessage(
         return submission
           ? { ok: true, value: { clientMessageId: submission.clientMessageId, submission } }
           : invalid('This queued message was already sent.')
+      }
+      if (
+        params.ordinaryOwnerSendNow &&
+        row.state === 'waiting' &&
+        ordinaryOwnerQueueBody(row, params.ordinaryOwnerSendNow.pairedOwner) &&
+        (await canRefreshOrdinaryOwnerQueueCard(ctx.sessionId, ctx.journal.cursor().epoch, row))
+      ) {
+        // This desktop Send authorizes the selected untouched body even if an earlier host exited.
+        await rememberOrdinaryOwnerQueueCard(
+          ctx.sessionId,
+          messageId,
+          ctx.journal.cursor().epoch,
+          row.fingerprint,
+          params.ordinaryOwnerSendNow,
+          row.targetSelection,
+          row.body.queuedPermissionCeiling
+        )
+      } else {
+        forgetOrdinaryOwnerQueueCard(ctx.sessionId, messageId)
       }
       // Commands cannot steer; enforce idle-only Send even for older clients.
       if (row.body.command && work.working()) {

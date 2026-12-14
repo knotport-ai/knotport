@@ -6,6 +6,7 @@ import {
   type buildWorktreeStartupForDraft,
   resolveWorktreeCreateAgentStartup
 } from './runtime-worktree-agent-startup'
+import { bindFinalizedWorkerStartup } from './worker-finalized-checkout'
 
 type StartupBuilders = {
   agent: Parameters<typeof resolveWorktreeCreateAgentStartup>[1]
@@ -80,8 +81,14 @@ export async function resolveManagedWorktreeCreateStartup(
       draftStartup?.agent ??
       (requestedAgentEnabled ? requestedAgent : undefined))
   const effectiveDraftPaste = args.startupDraftPaste ?? draftStartup?.draftPaste
+  const binding = agentStartup?.bindWorkerStartupToWorktree
   return {
     effectiveStartup,
+    bindWorkerStartupToWorktree:
+      effectiveStartup && binding
+        ? (repoPath: string, checkout: Parameters<typeof bindFinalizedWorkerStartup>[3]) =>
+            bindFinalizedWorkerStartup(effectiveStartup, binding, repoPath, checkout)
+        : undefined,
     effectiveStartupFollowup,
     startupLaunchRuntime,
     effectiveCreatedWithAgent,

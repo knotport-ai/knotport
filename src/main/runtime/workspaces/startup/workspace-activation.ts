@@ -1,11 +1,11 @@
 import { KnotportRuntimeWithForegroundInspection } from './workspace-foreground-inspection'
 import {
-  type RuntimeNavigationTarget,
   navigationTargetsClients,
   navigationTargetsHost,
   resolveRuntimeNavigationTarget
 } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { phoneWakeReport } from '../../../../shared/workspace/lifecycle/workspace-sleep'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
@@ -41,9 +41,11 @@ import {
   type FreshComposerPtyHost
 } from '../../terminal/wait/launch-composer-watch'
 import { ownsHostReadMarks } from '../../../bots/team-share/teammate-rules'
-import type { RpcCallerScope } from '../../rpc/callers/rpc-caller-scope'
-
-type HostWindowOutcome = 'requested' | 'none' | 'unavailable'
+import type {
+  WorktreeActivationOptions,
+  WorktreeActivationResult,
+  HostWindowOutcome
+} from './workspace-activation-types'
 
 export abstract class KnotportRuntimeWithActivateManagedWorktree extends KnotportRuntimeWithForegroundInspection {
   protected abstract toAgentSessionOptions(
@@ -56,22 +58,8 @@ export abstract class KnotportRuntimeWithActivateManagedWorktree extends Knotpor
 
   async activateManagedWorktree(
     worktreeSelector: string,
-    opts: {
-      notifyClients?: boolean
-      clientKind?: 'mobile' | 'runtime'
-      navigation?: RuntimeNavigationTarget
-      /** Whose read clears the unread mark: a teammate's leaves the owner's (rule 6). */
-      reader: RpcCallerScope | undefined
-    }
-  ): Promise<{
-    repoId: string
-    worktreeId: string
-    activated: boolean
-    /** unsupported-headless means no renderer holds wake records; clients must not claim agents resumed. */
-    sleepingAgentWake: 'requested' | 'unsupported-headless' | 'not-applicable'
-    /** Request delivery to the host window, without an acknowledgement of navigation. */
-    hostWindow?: HostWindowOutcome
-  }> {
+    opts: WorktreeActivationOptions
+  ): Promise<WorktreeActivationResult> {
     this.assertGraphReady()
     const worktree = await this.resolveGitWorktreeSelector(worktreeSelector)
     const repo = this.store?.getRepo(worktree.repoId)
@@ -200,6 +188,7 @@ export abstract class KnotportRuntimeWithActivateManagedWorktree extends Knotpor
       extraAgentArgs?: string
       suppressStartupUpdatePrompt?: boolean
       launchSource?: string
+      workerSandbox?: Parameters<typeof buildWorktreeStartupForAgent>[0]['workerSandbox']
       onPromptCarry?: (carried: boolean) => void
       forceLine?: true
       /** The existing workspace it starts in; absent is a new workspace of `repo`. */
@@ -219,8 +208,14 @@ export abstract class KnotportRuntimeWithActivateManagedWorktree extends Knotpor
       ...(launchInputs?.extraAgentArgs ? { extraAgentArgs: launchInputs.extraAgentArgs } : {}),
       ...(launchInputs?.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),
       ...(launchInputs?.launchSource ? { launchSource: launchInputs.launchSource } : {}),
+      workerSandbox: launchInputs?.workerSandbox,
       ...(launchInputs?.onPromptCarry ? { onPromptCarry: launchInputs.onPromptCarry } : {}),
       ...(launchInputs?.forceLine ? { forceLine: true } : {}),
+      bindWorkerSandboxAfterCreate:
+        !launchInputs?.launchScope &&
+        process.platform === 'darwin' &&
+        !isFolderRepo(repo) &&
+        getRepoExecutionHostId(repo) === 'local',
       settings: this.store.getSettings(),
       getLaunchRuntime: (agent) =>
         this.resolveStartupAgentLaunchRuntime(repo, agent, launchInputs?.launchScope),

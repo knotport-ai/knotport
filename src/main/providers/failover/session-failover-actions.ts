@@ -128,7 +128,6 @@ export async function moveSession(
   await reconcileResumedBotSessionPermissionMode({
     runtime,
     host,
-    bot: role.bot,
     sessionId
   }).catch(() => undefined)
   return switched

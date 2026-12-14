@@ -1,35 +1,19 @@
-// Runtime-agnostic OS workspace sandbox & PATH-shim wrapper for ALL local AI agent / Bot / worker spawns.
+import * as Owner from './ordinary-owner-execution'
+import * as Capability from '../../shared/security/agent-capability-env'
+import { localOwnerQueueDeniedPath } from './local-owner-queue-facts'
+import { activateNativeProjectGithub } from './github-project-provider'
 import { runtimeLaunchPrograms } from './universal-agent-sandbox-roots'
 import { homedir, userInfo } from 'node:os'
 import { basename, join, resolve } from 'node:path'
-import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
-import { GITHUB_BROKER_GIT_PROXY_ENV } from '../../shared/security/github-broker-contract'
-import { githubCredentialFiles, injectSandboxAgentCapabilities } from './github-broker-scope'
-import { isSessionTainted } from './taint-policy'
-import {
-  getActiveAgentBrokerEndpoint,
-  getActiveAgentBrokerGitProxyPort,
-  getActiveOwnerControlSocketPath
-} from './owner-control-socket-slot'
-import {
-  buildSandboxedSpawnArgs,
-  serializeEffectiveEnvelope,
-  type GuardSandboxPolicy,
-  type GuardSandboxProfile
-} from './knotport-guard-bridge'
-import {
-  KNOTPORT_GUARD_BIN_ENV,
-  KNOTPORT_GUARD_POLICY_JSON_ENV,
-  ensureRuntimeShimsDir,
-  prependRuntimeShimsToPath
-} from './runtime-shims'
+import { githubCredentialFiles } from './github-broker-scope'
+import { configureWorkspaceGithubBroker } from './workspace-github-broker-launch'
+import * as Control from './owner-control-socket-slot'
+import * as Guard from './knotport-guard-bridge'
+import * as Shims from './runtime-shims'
 import { resolveSandboxSessionScope } from './session-attachment-scope'
 import { recordLaunchReadScope } from './session-read-scope'
 import { allowsOwnerHostWrites, isHostConfigRuntimeRoot } from './owner-host-writable-roots'
-import {
-  requiresPackagedWorkspaceSandbox,
-  resolveWorkspaceSandboxGuard
-} from './workspace-sandbox-guard'
+import * as WorkspaceGuard from './workspace-sandbox-guard'
 import {
   KNOTPORT_WORKSPACE_SANDBOX_ENV,
   buildImmutablePolicyPaths,
@@ -41,46 +25,25 @@ import {
   isAlreadyWrappedByGuard,
   isImmutablePolicyPath,
   isSensitiveSecretPath,
-  parseSandboxEnvFlag,
   passthroughAgentSpawn,
   sandboxAgentRuntimeDirs,
   type AgentSandboxLaunchOptions,
   type WrapAgentSpawnInput,
   type WrappedAgentSpawn
 } from './universal-agent-sandbox-policy'
+import { isWorkspaceSandboxEnabled, spawnOrdinaryOwner } from './ordinary-owner-spawn'
+export {
+  getGlobalWorkspaceSandboxEnabled,
+  setGlobalWorkspaceSandboxEnabled,
+  isWorkspaceSandboxEnabled,
+  ORDINARY_OWNER_ENV_TO_DELETE
+} from './ordinary-owner-spawn'
 
 export {
   KNOTPORT_WORKSPACE_SANDBOX_ENV,
   type AgentSandboxLaunchOptions,
   type WrapAgentSpawnInput,
   type WrappedAgentSpawn
-}
-
-let globalWorkspaceSandboxEnabled = true
-
-export function getGlobalWorkspaceSandboxEnabled(): boolean {
-  return globalWorkspaceSandboxEnabled
-}
-
-export function setGlobalWorkspaceSandboxEnabled(enabled: boolean): void {
-  globalWorkspaceSandboxEnabled = enabled
-}
-
-export function isWorkspaceSandboxEnabled(
-  explicit?: boolean,
-  env?: Readonly<Record<string, string | undefined>>
-): boolean {
-  if (requiresPackagedWorkspaceSandbox()) {
-    return true
-  }
-  if (explicit !== undefined) {
-    return explicit
-  }
-  return (
-    parseSandboxEnvFlag(env?.[KNOTPORT_WORKSPACE_SANDBOX_ENV]) ??
-    parseSandboxEnvFlag(process.env[KNOTPORT_WORKSPACE_SANDBOX_ENV]) ??
-    globalWorkspaceSandboxEnabled
-  )
 }
 
 /** Wraps any local AI agent / Bot / worker spawn in `knotport-guard exec` + PATH-prepended shims. */
@@ -90,22 +53,57 @@ export function wrapAgentSpawnWithWorkspaceSandbox(input: WrapAgentSpawnInput): 
 
 function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
   const platform = input.platform ?? process.platform
-  const required = requiresPackagedWorkspaceSandbox(platform)
-  const profile: GuardSandboxProfile =
+  if (input.githubProjectUnattended && platform !== 'darwin' && platform !== 'linux') {
+    throw new Error('Scheduled project chats require a supported local workspace guard')
+  }
+  const required =
+    WorkspaceGuard.requiresPackagedWorkspaceSandbox(platform) ||
+    input.githubProjectUnattended === true
+  const profile: Guard.GuardSandboxProfile =
     required && input.profile === 'host-admin'
       ? 'workspace-yolo'
       : (input.profile ?? 'workspace-yolo')
   const baseEnv = definedEnvRecord(input.env)
+  const ordinaryWorker = Owner.mayUseOrdinaryWorkerLaunch(input, platform, input.cwd)
+  if (input.nativeWorkerTerminal && !ordinaryWorker) {
+    throw new Error('The worker’s native execution authority changed before launch')
+  }
+  const inspection = input.ordinaryOwnerInspection
+  const ordinaryInspection =
+    inspection && Owner.mayUseOrdinaryOwnerInspection(input, platform, input.cwd)
+  const ordinaryChat = Owner.mayUseOrdinaryOwnerLaunch(input, platform)
+  if (inspection && !ordinaryInspection) {
+    throw new Error('The foreground inspection authority is no longer current')
+  }
+  if (ordinaryWorker || ordinaryInspection || ordinaryChat) {
+    if (ordinaryInspection) {
+      delete baseEnv[Capability.AGENT_CAPABILITY_TOKEN_ENV]
+      delete baseEnv[Capability.AGENT_RPC_ENDPOINT_ENV]
+    }
+    const spawn = spawnOrdinaryOwner(input, baseEnv)
+    if (ordinaryChat && input.ordinaryOwnerLaunch) {
+      const { sessionId, spawnToken } = input.ordinaryOwnerLaunch
+      activateNativeProjectGithub(sessionId, spawnToken)
+    }
+    if (ordinaryInspection) {
+      Owner.consumeOrdinaryOwnerInspection(inspection)
+    }
+    if (ordinaryWorker) {
+      Owner.consumeOrdinaryWorkerLaunch(input.sessionId)
+    }
+    return spawn
+  }
   const homeDir = resolve(input.homeDir ?? baseEnv.HOME ?? homedir())
   const ownerControlSocketPath =
     input.ownerControlSocketPath !== undefined
       ? input.ownerControlSocketPath
-      : getActiveOwnerControlSocketPath()
+      : Control.getActiveOwnerControlSocketPath()
   const deniedReadPaths = dedupeResolvedPaths([
     ...(input.deniedReadPaths ?? []),
     ...githubCredentialFiles(process.env),
     ...githubCredentialFiles(baseEnv),
-    ownerControlSocketPath
+    ownerControlSocketPath,
+    localOwnerQueueDeniedPath()
   ])
   const agent = input.agentId ?? basename(input.agentCommand ?? input.command)
   if (platform === 'darwin' && !baseEnv.USER) {
@@ -128,12 +126,15 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
           (entry) => !isImmutablePolicyPath(entry) && !isSensitiveSecretPath(entry, homeDir)
         )
 
-  const enabled = required || isWorkspaceSandboxEnabled(input.workspaceSandboxEnabled, baseEnv)
+  const enabled =
+    required ||
+    input.githubWorkerDispatch ||
+    isWorkspaceSandboxEnabled(input.workspaceSandboxEnabled, baseEnv)
   if (!enabled || profile === 'host-admin' || (platform !== 'darwin' && platform !== 'linux')) {
     return passthroughAgentSpawn(input, baseEnv, profile, writableRoots, deniedReadPaths)
   }
 
-  const guardBinaryPath = resolveWorkspaceSandboxGuard(platform, input.binaryPath, {
+  const guardBinaryPath = WorkspaceGuard.resolveWorkspaceSandboxGuard(platform, input.binaryPath, {
     ...process.env,
     ...baseEnv
   })
@@ -141,18 +142,28 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
     if (platform === 'linux') {
       throw new Error('The Linux workspace sandbox requires knotport-guard on the execution host')
     }
+    if (input.githubWorkerDispatch) {
+      throw new Error('Orchestration workers require knotport-guard on this host')
+    }
+    if (input.githubProjectUnattended) {
+      throw new Error('Scheduled project chats require knotport-guard on this host')
+    }
     return passthroughAgentSpawn(input, baseEnv, profile, writableRoots, deniedReadPaths)
   }
 
   const shimResult =
-    input.enableRuntimeShims === false
+    input.enableRuntimeShims === false && !input.githubProjectUnattended
       ? null
-      : ensureRuntimeShimsDir({ shimDir: input.shimDir, homeDir: input.homeDir, platform })
+      : Shims.ensureRuntimeShimsDir({ shimDir: input.shimDir, homeDir: input.homeDir, platform })
   const scope = resolveSandboxSessionScope(input, baseEnv)
   const ownerSession = input.actsFor === 'owner' && !input.tainted && profile !== 'confined-chat'
   const ownerWrites = allowsOwnerHostWrites({ ...input, profile }) ? input.hostWrites?.owner : null
   const ownerWritableRoots = ownerWrites?.roots ?? []
-  const effectiveWritableRoots = dedupeResolvedPaths([...writableRoots, ...ownerWritableRoots])
+  const effectiveWritableRoots = dedupeResolvedPaths([
+    ...writableRoots,
+    ...ownerWritableRoots,
+    ownerWrites?.freshNpmPrefix
+  ])
   const effectiveDeniedReadPaths = deniedReadPaths.concat(ownerWrites?.extraDeniedPaths ?? [])
   const readableRoots = dedupeResolvedPaths([
     scope.sessionAttachmentScopeDir,
@@ -175,7 +186,7 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
         ])
   ]).filter((entry) => !isSensitiveSecretPath(entry, homeDir))
 
-  const execPolicyJson = serializeEffectiveEnvelope({
+  const execPolicyJson = Guard.serializeEffectiveEnvelope({
     profile,
     principalKind: input.principalKind ?? (input.botId ? 'bot' : 'worker'),
     ...(input.botId ? { botId: input.botId } : {}),
@@ -189,40 +200,24 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
     readableRoots
   })
 
-  const agentBroker = getActiveAgentBrokerEndpoint()
-  const githubOwner =
-    ownerSession &&
-    input.principalKind !== 'automation' &&
-    !input.blockOwnerHostWrites &&
-    (!input.sessionId || !isSessionTainted(input.sessionId)) &&
-    !isBotGroupMemberSession(input.sessionId)
-  const nativeGithubOnMacos = platform === 'darwin' && process.env.KNOTPORT_GITHUB_BROKER === '0'
-  const brokeredGithub = injectSandboxAgentCapabilities(
-    baseEnv,
-    ownerSession ? agentBroker : null,
+  const agentBroker = Control.getActiveAgentBrokerEndpoint()
+  const { brokeredGithub, botIssueScope, ownerGhConfig } = configureWorkspaceGithubBroker(
     input,
-    {
-      enabled: githubOwner && shimResult !== null && !nativeGithubOnMacos,
-      writable: profile === 'workspace-yolo'
-    }
+    baseEnv,
+    { agentBroker, ownerSession, platform, profile, shimsEnabled: shimResult !== null }
   )
-  delete baseEnv[GITHUB_BROKER_GIT_PROXY_ENV]
-  const githubGitProxyPort = brokeredGithub ? getActiveAgentBrokerGitProxyPort() : undefined
-  if (githubGitProxyPort !== undefined) {
-    baseEnv[GITHUB_BROKER_GIT_PROXY_ENV] = String(githubGitProxyPort)
-  }
   const envWithBasePath: Record<string, string> = {
     ...(baseEnv.PATH === undefined && process.env.PATH ? { PATH: process.env.PATH } : {}),
     ...baseEnv
   }
   const envWithShims = shimResult
-    ? prependRuntimeShimsToPath(envWithBasePath, shimResult.dir, platform)
+    ? Shims.prependRuntimeShimsToPath(envWithBasePath, shimResult.dir, platform)
     : envWithBasePath
   const finalEnv: Record<string, string> = {
     ...envWithShims,
     ...ownerWrites?.env,
-    [KNOTPORT_GUARD_BIN_ENV]: guardBinaryPath,
-    [KNOTPORT_GUARD_POLICY_JSON_ENV]: execPolicyJson
+    [Shims.KNOTPORT_GUARD_BIN_ENV]: guardBinaryPath,
+    [Shims.KNOTPORT_GUARD_POLICY_JSON_ENV]: execPolicyJson
   }
 
   if (
@@ -246,10 +241,11 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
     }
   }
 
-  const sandboxPolicy: GuardSandboxPolicy = {
+  const sandboxPolicy: Guard.GuardSandboxPolicy = {
     profile,
     writableRoots,
     ownerWritableRoots,
+    ownerFreshNpmPrefix: ownerWrites?.freshNpmPrefix,
     readableRoots,
     launchPrograms: runtimeLaunchPrograms(
       input,
@@ -261,7 +257,7 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
     botHomeDir: scope.botHomeDir,
     botHomes: input.botHomes,
     readSiblingBots: ownerSession,
-    ownerGhConfig: githubOwner && nativeGithubOnMacos,
+    ownerGhConfig,
     confinedDir:
       profile === 'confined-chat' ? (input.conversationScopeDir ?? input.cwd ?? null) : null,
     extraDeniedSecretPaths: effectiveDeniedReadPaths,
@@ -270,17 +266,20 @@ function guardAgentSpawn(input: WrapAgentSpawnInput): WrappedAgentSpawn {
       [...(input.immutablePolicyPaths ?? []), ...(ownerWrites?.immutablePaths ?? [])]
     ),
     ownerControlSocket: ownerControlSocketPath ?? null,
-    agentBrokerSocket: platform === 'linux' && ownerSession ? agentBroker : null,
+    agentBrokerSocket:
+      (platform === 'linux' && ownerSession) || (platform === 'darwin' && brokeredGithub)
+        ? agentBroker
+        : null,
     egressProxyPort: input.egressProxyPort ?? null,
     allowLocalhostDevPorts: input.allowLocalhostDevPorts ?? true,
     envAllowlist: buildSandboxEnvAllowlist(finalEnv, input.envAllowlist),
     ...(input.cwd ? { cwd: input.cwd } : {})
   }
-  const spawn = buildSandboxedSpawnArgs(input.command, input.args, sandboxPolicy, {
+  const spawn = Guard.buildSandboxedSpawnArgs(input.command, input.args, sandboxPolicy, {
     binaryPath: guardBinaryPath,
     platform
   })
-  if (brokeredGithub && spawn.sandboxed && platform === 'darwin') {
+  if (brokeredGithub && !botIssueScope && spawn.sandboxed && platform === 'darwin') {
     setImmediate(() => {
       void import('./github-broker-prewarm.js')
         .then(({ prewarmGithubBroker }) =>

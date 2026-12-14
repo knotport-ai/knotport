@@ -1,3 +1,4 @@
+import type { WorkerRetryCheckout } from '../../workspaces/startup/worker-retry-checkout-instance'
 import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
 
 export const workerSessionSandbox = Symbol('workerSessionSandbox')
@@ -21,6 +22,8 @@ import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spaw
 
 export type TerminalCreateOptions = {
   [workerSessionSandbox]?: AgentSandboxLaunchOptions
+  /** Main-only: the original local Setup registration this terminal must use. */
+  workerRetryCheckout?: WorkerRetryCheckout
   command?: string
   /** Spawn Windows shell as the PTY process; selecting it through command creates only a child and later returns to the unwanted default shell. */
   shellOverride?: string

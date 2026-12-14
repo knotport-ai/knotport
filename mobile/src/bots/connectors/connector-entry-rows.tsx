@@ -62,6 +62,7 @@ export type ConnectorRowsInput = {
   slack: PhoneSlackView
   linear: PhoneLinearView
   githubState: ConnectorGitHubState | null
+  githubOff?: boolean
   /** The emails of the host's Google accounts read so far. */
   googleEmails: readonly string[]
   composio: MobileComposio
@@ -85,6 +86,7 @@ export type PhoneConnectorSources = Pick<
   | 'slack'
   | 'linear'
   | 'githubState'
+  | 'githubOff'
   | 'googleEmails'
   | 'composio'
   | 'tools'
@@ -96,7 +98,7 @@ export type PhoneConnectorSources = Pick<
 export function phoneConnectorEntries(input: PhoneConnectorSources): PhoneConnectorEntry[] {
   const { bot, t } = input
   const linear = input.linear.status === 'ready' ? input.linear.value : null
-  return botConnectorEntries(bot, {
+  const entries = botConnectorEntries(bot, {
     slack: (teamId) => {
       const face = slackRowFace(input.slack, teamId, input.hostName, t)
       return {
@@ -126,6 +128,7 @@ export function phoneConnectorEntries(input: PhoneConnectorSources): PhoneConnec
       titleSeparator: t('bots.connector.titleSeparator', ' · ')
     }
   })
+  return input.githubOff ? entries.filter((entry) => entry.kind !== 'github') : entries
 }
 
 function linearStatus(

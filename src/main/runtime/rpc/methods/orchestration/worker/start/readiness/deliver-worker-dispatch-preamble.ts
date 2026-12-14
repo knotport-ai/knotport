@@ -1,3 +1,4 @@
+import { bindOrdinaryStructuredWorkerBrief } from '../../../../../../orchestration/workers/launch/ordinary-worker-authority'
 import type { RuntimeTerminalSend } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
@@ -54,6 +55,7 @@ export async function deliverWorkerDispatchPreamble(args: {
   launchedAgent?: string | null
   /** The caller's readiness budget; a structured worker's start counts against it. */
   readinessTimeoutMs?: number
+  assertCheckout?: () => void
 }): Promise<{
   prompt?: RuntimeTerminalSend['prompt']
   structuredTurnStart?: WorkerTurnStartObservation
@@ -67,6 +69,7 @@ export async function deliverWorkerDispatchPreamble(args: {
     recheckLiveForeground: !chat && !structuredSession && !args.launchedAgent,
     fallbackAgent: args.launchedAgent ?? args.structuredSession?.identity.agent
   })
+  args.assertCheckout?.()
   const preamble = buildDispatchPreamble({
     // Only depth gates nesting; resolve structured callers' workspace so they can dispatch like PTY workers.
     canDispatchSubWorkers: args.dispatchDepth < runtime.getNestedWorkerMaxDepth(),
@@ -106,19 +109,34 @@ export async function deliverWorkerDispatchPreamble(args: {
       throw new Error('request_aborted')
     }
     const sessionId = structuredSession.identity.sessionId
+    let ordinaryCurrent = bindOrdinaryStructuredWorkerBrief(
+      args.db,
+      args.dispatchId,
+      structuredSession.identity
+    )
     const tried = new Set<string>()
     // An agent that refuses the brief with a usage limit hands the worker to the next agent.
     const delivery = await sendBriefMovingOffLimits(
-      () =>
-        sendStructuredWorkerPreamble({
+      () => {
+        args.assertCheckout?.()
+        const current = ordinaryCurrent
+        // Provider failover is a separate acquisition and cannot replay this authority.
+        ordinaryCurrent = undefined
+        return sendStructuredWorkerPreamble({
           host: structuredSession.host,
           sessionId,
           dispatchId: args.dispatchId,
           preamble,
           from: workerTaskSource(args),
-          ...(args.readinessTimeoutMs === undefined ? {} : { budgetMs: args.readinessTimeoutMs })
-        }),
-      (limit) => moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried)
+          ...(args.readinessTimeoutMs === undefined ? {} : { budgetMs: args.readinessTimeoutMs }),
+          assertCheckout: args.assertCheckout,
+          ordinaryCurrent: current
+        })
+      },
+      (limit) => {
+        args.assertCheckout?.()
+        return moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried)
+      }
     )
     return {
       structuredTurnStart:
@@ -152,9 +170,11 @@ export async function deliverWorkerDispatchPreamble(args: {
   }
   const beforeWrite = async (ptyId: string): Promise<void> => {
     assertStarting()
+    args.assertCheckout?.()
     await briefGuard?.beforeWrite(ptyId)
-    // The foreground read awaits, and a stop can land meanwhile.
+    // The foreground read awaits, and a stop or checkout replacement can land meanwhile.
     assertStarting()
+    args.assertCheckout?.()
   }
   const usesBriefPointer = shouldUseWindowsDispatchBriefPointer({
     runsOnNativeWindows: cliTarget.runsOnNativeWindows

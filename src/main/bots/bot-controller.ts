@@ -1,3 +1,4 @@
+import { revokeBotOwnerGithubTurns } from '../security/github-bot-owner-turn'
 import { BotShareNameChanges } from './bot-share-name-changes'
 import {
   type BotAllocationCheckpoint,
@@ -9,6 +10,7 @@ import {
 } from './bot-controller-store'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
 import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { BOT_AVATAR_FILE, isUploadAvatar } from '../../shared/bot-avatar'
 import type { Bot } from '../../shared/bot-types'
@@ -196,6 +198,13 @@ export class BotController {
         assertBotNameFree(store.getBotsIncludingPending?.() ?? store.getBots(), updates.name, botId)
       }
       const updated: Bot = { ...applyBotUpdates(bot, updates), updatedAt: Date.now() }
+      if (updates.projectGitHubIssueRepo && updated.projectGitHubIssueRepo) {
+        // Selecting access again must not revive a capability from an earlier selection.
+        updated.projectGitHubIssueRepo = {
+          ...updated.projectGitHubIssueRepo,
+          grantId: randomUUID()
+        }
+      }
       // Any picture choice counts, even one that sets the same value again. Every other edit keeps the
       // highest revision seen, so rewriting bot.json from a record that lost it can't lower it.
       if (pictureChoice) {
@@ -209,6 +218,19 @@ export class BotController {
         store.updateFolderWorkspace(bot.folderWorkspaceId, { name: next.name })
       }
       store.saveBot(next)
+      if (
+        next.paused !== bot.paused ||
+        next.projectId !== bot.projectId ||
+        next.projectGitHubIssueRepo !== bot.projectGitHubIssueRepo
+      ) {
+        revokeBotOwnerGithubTurns(bot.id)
+      }
+      if (
+        updates.projectGitHubIssueRepo !== undefined ||
+        bot.projectGitHubIssueRepo !== next.projectGitHubIssueRepo
+      ) {
+        await persistBotStore(store)
+      }
       this.shareNames.saved(bot, next)
       this.deps.notifyBotsWritten(next.name !== bot.name)
       if (next.agent !== bot.agent) {
@@ -263,11 +285,11 @@ export class BotController {
   }
 
   /** Its owner's first turn in its Chat is handled, so first-run rules end; a no-op for a bot not in them. */
-  endFirstRun(botId: string): Promise<void> {
+  endFirstRun(botId: string, sessionId: string): Promise<void> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
       const bot = store.getBots().find((entry) => entry.id === botId)
-      if (bot?.firstRun) {
+      if (bot?.firstRun && bot.chatSessionId === sessionId) {
         const { firstRun: _done, remoteOfferKickoff: _remoteOfferKickoff, ...rest } = bot
         store.saveBot({ ...rest, updatedAt: Date.now() })
         this.deps.notifyBotsWritten(false)
@@ -305,6 +327,7 @@ export class BotController {
         // Before the record goes, so a failed removal can be retried.
         await this.deps.filesystem.removeTree(folderPath)
       }
+      revokeBotOwnerGithubTurns(bot.id)
       store.removeBot(bot)
       await persistBotStore(store)
       await this.deps.forgetBot?.(bot.id)

@@ -8,6 +8,7 @@ import type { ClaudeManagedAccount } from '../../shared/agent-accounts/managed-a
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import { ClaudeAccountSelection } from './selection/claude-account-selection'
 import { ClaudeAccountService } from './service'
+import { agentModelCatalogStore } from '../native-chat/agent-model-catalog/agent-model-catalog-store'
 import { claudeStateFile } from './sign-in/claude-account-folder'
 
 // Listing accounts must never reach the real Keychain.
@@ -160,3 +161,52 @@ it.each([false, true])(
     }
   }
 )
+
+it('fences the managed profile only when finish accepts the login or removal succeeds', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'claude-auth-change-'))
+  roots.push(root)
+  const notify = vi.spyOn(agentModelCatalogStore, 'claudeAccountAuthChanged')
+  let settings = { ...getDefaultSettings('/tmp'), claudeManagedAccounts: [account] }
+  const runtimeAuth = {
+    router: {
+      accountHome: () => root,
+      userConfigDir: () => join(root, 'personal'),
+      systemDefaultHome: () => join(root, 'personal'),
+      copiedLoginIntoSystemDefault: () => false,
+      coveredBySystemDefault: () => false
+    },
+    syncForCurrentSelection: vi.fn(async () => {}),
+    publishAll: vi.fn(async () => {}),
+    prepareAccountFolder: vi.fn(async () => ({ readPath: root, configDir: root })),
+    removeAccountFolder: vi.fn(async () => {}),
+    getRuntimeConfigDir: () => root
+  }
+  const service = new ClaudeAccountService(
+    {
+      getSettings: () => settings,
+      updateSettings: (patch) => {
+        settings = { ...settings, ...patch }
+      }
+    },
+    {
+      evictInactiveClaudeCache: vi.fn(),
+      refreshForClaudeAccountChange: vi.fn(async () => createEmptyRateLimitState())
+    },
+    runtimeAuth
+  )
+
+  try {
+    await expect(service.finishSignIn({ accountId: account.id })).rejects.toThrow('not finished')
+    expect(notify).not.toHaveBeenCalled()
+    writeFileSync(
+      claudeStateFile(root),
+      JSON.stringify({ oauthAccount: { emailAddress: account.email } })
+    )
+    await service.finishSignIn({ accountId: account.id })
+    expect(notify.mock.calls).toEqual([[root]])
+    await service.removeAccount(account.id)
+    expect(notify.mock.calls).toEqual([[root], [root]])
+  } finally {
+    notify.mockRestore()
+  }
+})

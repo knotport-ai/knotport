@@ -1,6 +1,6 @@
+import type { GithubWorkerRpcCaller } from '../../../../../orchestration/workers/launch/worker-github-authority'
+import { resolveLocalWorkerTarget } from './local-worker-target'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
-import type { RpcCallerScope } from '../../../../callers/rpc-caller-scope'
-import { resolveLocalWorkerStartLaunch } from './launch/worker-opencode-model-preflight'
 import type { KnotportRuntimeService } from '../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import type {
@@ -10,16 +10,9 @@ import type {
 } from '../../../../../orchestration/db/orchestration-records'
 import type { OrchestrationEntryCaller } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import type { OrchestrationPartyIdentity as OrchestrationCallerIdentity } from '../../../../../../../shared/orchestration/mailbox/orchestration-party-identity'
-import { resolveDispatchCallerWorktreeId } from '../../orchestration-caller-workspace'
-import {
-  refuseUnmatchedWorkerSelector,
-  workerStartTargetLabel
-} from './worker-start-selector-refusal'
 import { preflightWorkerLaunchMode } from './launch/worker-agent-host-preflight'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { EXISTING_WORKTREE_SETUP, placeWorkerAgent } from './placement/worker-start-agent-placement'
-import { resolveExistingWorkerWorkspace } from './placement/folder-worktree-placement'
-import { resolveWorkerWorktreeCreationTarget } from './placement/worker-worktree-creation'
 import type { WorkerStartInput } from './worker-start-input'
 import type { CoordinatorChatPermission } from './worker-chat-permission'
 import {
@@ -27,10 +20,6 @@ import {
   persistWorkerReadinessStage
 } from './readiness/worker-setup-gate'
 import { failWorkerStartWithReceipt } from './worker-start-receipt'
-import {
-  assertExplicitWorkerUsable,
-  explicitWorkerWorkspace
-} from './placement/explicit-worker-terminal-validation'
 import { resolveDispatchAssigneeParty } from '../../../../../orchestration/addressing/orchestration-party'
 import { chatAssigneeOf } from '../../chat-assignee-admission'
 import { recordCreatedWorkerTerminalCustody } from './placement/created-worker-terminal-custody'
@@ -50,6 +39,11 @@ import {
 } from '../../../../../orchestration/workers/launch/worker-start-card'
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty, type WorkerFollowUp } from '../follow-up/worker-follow-up-placement'
+import {
+  executeWorkerSetupRetry,
+  recordFailedWorkerSetupOutcome,
+  recordWorkerRetryCheckout
+} from './readiness/worker-retry-setup'
 
 export async function startLocalWorker(args: {
   params: WorkerStartInput
@@ -61,7 +55,7 @@ export async function startLocalWorker(args: {
   coordinator: OrchestrationCallerIdentity | null
   callerSession?: OrchestrationEntryCaller
   /** Who the call came from (`startingDispatchCreator`): whose work this worker is. */
-  callerScope?: RpcCallerScope
+  callerProvenance?: GithubWorkerRpcCaller
   existingTask?: TaskRow
   orchestrationMutation?: WorkerStartMutation
   /** Settings-driven; the executing host still gets to refuse below. */
@@ -79,53 +73,23 @@ export async function startLocalWorker(args: {
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
   const params = terminal ? { ...args.params, terminal: terminal.address } : args.params
   const chat = terminal ? chatAssigneeOf(terminal) : null
-  const requestedWorktree =
-    params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
-  const createsWorktree = requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level'
-  const creationTargetFor = (callerWorktreeId: string) =>
-    resolveWorkerWorktreeCreationTarget({
-      runtime,
-      requestedWorktree,
-      repo: params.repo,
-      callerWorktreeId,
-      crossStoreParent: params.crossStoreParent
-    })
-  const coordinatorWorktreeId = await refuseUnmatchedWorkerSelector(
-    { flag: '--from', value: params.from },
-    () => resolveDispatchCallerWorktreeId(runtime, params.from, callerSession)
-  )
-  const existingWorktree =
-    requestedWorktree === 'current' ? `id:${coordinatorWorktreeId}` : requestedWorktree
-  const targetLabel = workerStartTargetLabel({ ...args.params, createsWorktree, requestedWorktree })
-  const resolvedLaunch = await resolveLocalWorkerStartLaunch({
-    params,
+  const {
+    requestedWorktree,
     createsWorktree,
-    existingWorktree,
-    targetLabel,
+    creationTarget,
+    resolvedWorktree,
+    retrySetup,
+    binding,
+    resolvedLaunch,
+    agent
+  } = await resolveLocalWorkerTarget({
     runtime,
-    resolveTarget: async () =>
-      createsWorktree
-        ? { repo: (await creationTargetFor(coordinatorWorktreeId)).repoSelector }
-        : { worktree: existingWorktree }
+    db,
+    params,
+    terminal: terminal || undefined,
+    callerSession,
+    coordinator
   })
-  const { agent } = resolvedLaunch
-  const creationTarget = createsWorktree
-    ? await creationTargetFor(coordinatorWorktreeId)
-    : undefined
-  let resolvedWorktree: { id: string; repoId: string } | undefined =
-    await refuseUnmatchedWorkerSelector(targetLabel, () =>
-      resolveExistingWorkerWorkspace(runtime, creationTarget, existingWorktree)
-    )
-  if (terminal) {
-    await assertExplicitWorkerUsable({
-      runtime,
-      db,
-      terminal,
-      from: params.from,
-      coordinator,
-      resolvedWorktreeId: resolvedWorktree?.id
-    })
-  }
   const preflight = await preflightWorkerLaunchMode({
     ...args,
     params,
@@ -140,25 +104,38 @@ export async function startLocalWorker(args: {
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
-  const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
+  const { run, started, retained, effects } = await createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,
     createsWorktree,
     mode,
-    resolvedWorktreeId: resolvedWorktree?.id,
+    resolvedWorktree,
     repoSelector: creationTarget?.repoSelector,
     agent,
     launchReceipt: launch.receipt
   })
-  releaseRetriedWorkerTerminal(runtime, db, params)
+  recordWorkerRetryCheckout(db, started.dispatch.id, effects, binding?.checkout)
   const task = started.task
   let terminalHandle = params.terminal
   let placed: Awaited<ReturnType<typeof placeWorkerAgent>> | undefined
   let failedStage = 'terminal_create'
   const onStage = (stage: string) => void (failedStage = stage)
   let result: unknown
-  const failStart = (error: unknown, stage = failedStage): Promise<unknown> =>
-    failWorkerStartWithReceipt({
+  const retryReceipt = retrySetup?.receipt
+  const failStart = async (error: unknown, stage = failedStage): Promise<unknown> => {
+    const setup = placed?.setupReceipt ?? retryReceipt ?? EXISTING_WORKTREE_SETUP
+    if (placed) {
+      await recordFailedWorkerSetupOutcome({
+        runtime,
+        db,
+        dispatchId: started.dispatch.id,
+        worktreeId: placed.worktree.id,
+        terminalHandle: placed.terminalHandle,
+        setup,
+        effects
+      })
+    }
+    return failWorkerStartWithReceipt({
       runtime,
       structuredSession: placed?.structuredSession ?? null,
       db,
@@ -167,11 +144,12 @@ export async function startLocalWorker(args: {
       dispatchId: started.dispatch.id,
       failedStage: stage,
       error,
-      setup: placed?.setupReceipt ?? EXISTING_WORKTREE_SETUP,
+      setup,
       launch: placed?.launch ?? launch.receipt,
       mode,
       warning: joinWorkerStartWarnings(retryLaunchWarning, placed?.warning)
     })
+  }
   const recordOutcome = (outcome: unknown): void => {
     closeFailedSetupOnceRetryReady(runtime, db, params.retryOf, outcome)
     recordWorkerStartOutcome(recordStart, outcome, {
@@ -185,7 +163,23 @@ export async function startLocalWorker(args: {
     })
   }
   try {
+    binding?.assertCheckout()
+    releaseRetriedWorkerTerminal(runtime, db, params)
+    if (retrySetup && retryReceipt) {
+      onStage('setup_wait')
+      await executeWorkerSetupRetry({
+        runtime,
+        db,
+        dispatchId: started.dispatch.id,
+        retry: retrySetup,
+        receipt: retryReceipt,
+        effects,
+        timeoutMs: params.timeoutMs ?? 60_000
+      })
+    }
+    binding?.assertCheckout()
     placed = await placeWorkerAgent({
+      ...binding,
       runtime,
       db,
       dispatchId: started.dispatch.id,
@@ -204,6 +198,9 @@ export async function startLocalWorker(args: {
       followUp:
         retained && followUp && !terminal ? { ...followUp, reopen: retained.publish } : followUp
     })
+    if (retryReceipt) {
+      placed.setupReceipt = retryReceipt
+    }
     // New worktrees resolve host support after creation, so the final mode receipt may differ from preflight.
     mode = placed.mode
     terminalHandle = placed.terminalHandle
@@ -218,6 +215,7 @@ export async function startLocalWorker(args: {
       effects
     }
     recordCreatedWorkerTerminalCustody(runtime, setupStage, created && !structuredSession)
+    binding?.assertCheckout()
     if (persistGatedSetupSpawnFailure(setupStage)) {
       failedStage = 'setup_start'
       throw new Error('Setup terminal failed to start before the gated agent launch.')
@@ -256,6 +254,7 @@ export async function startLocalWorker(args: {
       bindTerminal()
     }
     const handOver = async (deliveryDeadline = readinessDeadline): Promise<unknown> => {
+      binding?.assertCheckout()
       bindTerminal()
       if (workerChat) {
         rebindReusedStructuredWorker(handle, db)
@@ -284,6 +283,7 @@ export async function startLocalWorker(args: {
         readinessDeadline: deliveryDeadline,
         effects,
         terminalRevealWarning: warning,
+        assertCheckout: binding?.assertCheckout,
         onStage
       })
     }

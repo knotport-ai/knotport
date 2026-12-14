@@ -1,6 +1,5 @@
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
@@ -31,7 +30,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   supportsCreate = (location: AgentSessionExecutionLocation, agent: string): boolean => {
     const adapter = this.agents.registration(agent)?.adapter
-    return adapter ? (adapter.supportsLocation?.(location) ?? false) : false
+    return adapter?.supportsLocation?.(location) ?? false
   }
 
   supportsLocation = (location: AgentSessionExecutionLocation): boolean =>
@@ -212,6 +211,10 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     this.liveOwnerOrNull(sessionId)?.readCommands?.(sessionId)
 
   atRestCommands: StructuredAgentSessionAtRestCommands = {
+    foreground: (record, scope) =>
+      this.agents
+        .registration(record.provider)
+        ?.adapter.atRestCommands?.foreground?.(record, scope) ?? Promise.resolve(undefined),
     read: (record) =>
       this.agents.registration(record.provider)?.adapter.atRestCommands?.read(record),
     snapshot: (record) =>
@@ -364,9 +367,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     return route?.state === 'live' ? route.registration.adapter : null
   }
 
-  private requireAgent(
-    identity: Pick<AgentSessionJournalIdentity, 'agent'>
-  ): StructuredAgentRegistration {
+  private requireAgent(identity: { agent: string }): StructuredAgentRegistration {
     const registration = this.agents.registration(identity.agent)
     if (!registration) {
       throw new Error(`structured sessions do not support ${identity.agent}`)

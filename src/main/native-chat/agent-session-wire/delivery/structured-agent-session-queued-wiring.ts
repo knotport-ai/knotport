@@ -103,6 +103,7 @@ export function wireStructuredAgentSessionQueuedMessages(
         ...(record?.providerSwitchedAt
           ? { ignoreCardOptionsBefore: record.providerSwitchedAt }
           : {}),
+        ...(record ? { currentProvider: record.provider } : {}),
         ...(released ? { cardPicksApply: true as const } : {}),
         ...(released && record ? { picks: { owner: record.provider } } : {})
       }

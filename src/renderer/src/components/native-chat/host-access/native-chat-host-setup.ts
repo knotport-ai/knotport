@@ -142,6 +142,7 @@ type NativeChatHostSetupInput = {
   groupId?: string
   account: AgentSessionAccountKind | undefined
   failure: unknown
+  catalogSignedOut?: boolean
   startFailures: readonly { kind: string }[]
   journalItems: readonly AgentJournalRenderItem[]
   /** After a recheck reads the host's agents, so the chat can retry what the install fixed. */
@@ -180,7 +181,8 @@ function useNativeChatSignIn(
     managedProvider,
     accountId,
     input.failure,
-    signInFailureRows
+    signInFailureRows,
+    input.catalogSignedOut
   )
   const shell = useAppStoreWithHostStatuses((s, statuses) => {
     const status =

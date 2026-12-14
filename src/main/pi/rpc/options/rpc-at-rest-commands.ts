@@ -1,3 +1,4 @@
+import { foregroundDiscoverySandbox } from '../../../security/foreground-owner-discovery'
 import { PrioritySemaphore } from '../../../../shared/concurrency/priority-semaphore'
 import {
   isLegacyAgentSessionAccountHome,
@@ -72,6 +73,7 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
     const completions = new Set<Promise<unknown>>()
     super({
       label: 'pi-commands',
+      foregroundProbe: true,
       scanTimeoutMs: SCAN_TIMEOUT_MS,
       missingWorkspaceIsFailure: true,
       resolveWorkspacePath: deps.resolveWorkspacePath,
@@ -79,10 +81,10 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
         record.provider === 'pi' &&
         supportsSupervisedProviderChildLocation(record.location) &&
         isLegacyAgentSessionAccountHome(record.accountHome),
-      scan: (record, cwd, isCurrent, _generation, contextSignal, admitted, demand) => {
+      scan: (record, cwd, isCurrent, _generation, contextSignal, admitted, demand, foreground) => {
         const signal = AbortSignal.any([lifetime.signal, contextSignal])
         const run = async (): Promise<AtRestCommandScan> => {
-          if (!demand.independent) {
+          if (!demand.independent && !foreground) {
             await waitForExplicitRead(demand, signal)
           }
           if (!isCurrent()) {
@@ -123,14 +125,27 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
               ...piRpcSessionlessEnvironment(env),
               fullAccess: true
             })
+            const sandbox = await foregroundDiscoverySandbox(
+              foreground,
+              'commands',
+              'pi',
+              record.accountHome,
+              cwd
+            )
             const result = await runAgentModelCatalogSession(
               () =>
                 (deps.connect ?? connectPiSessionlessProbe)({
                   ...launch,
+                  sandbox,
                   args: [...launch.args, '--no-session']
                 }),
               (connection) => readPiRpcCommands(connection),
-              { label: 'pi-commands', signal, timeoutMs: PROBE_TIMEOUT_MS }
+              {
+                label: 'pi-commands',
+                signal,
+                timeoutMs: PROBE_TIMEOUT_MS,
+                nativeInspection: sandbox?.ordinaryOwnerInspection
+              }
             )
             return { commands: result.commands, fromAgent: true }
           } finally {

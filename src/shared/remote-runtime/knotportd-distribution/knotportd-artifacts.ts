@@ -115,7 +115,8 @@ export function knotportdNodePtyNativeArtifacts(target: string): string[] {
 
 export const KNOTPORTD_PARCEL_WATCHER_ENTRY = 'node_modules/@parcel/watcher/index.js'
 export const KNOTPORTD_PARCEL_WATCHER_NATIVE = 'node_modules/@parcel/watcher/watcher.node'
-export const KNOTPORTD_EMOJI_SHORTCODE_DATASET =
+/** Read old template inventories and slot hashes in their original order. */
+export const LEGACY_KNOTPORTD_NAMING_DATA =
   'node_modules/emojibase-data/en/shortcodes/emojibase.json'
 // linear-sdk.ts loads it through createRequire, which the server bundle cannot follow.
 export const KNOTPORTD_LINEAR_SDK_ENTRY = 'node_modules/@linear/sdk/index.js'
@@ -309,7 +310,7 @@ export const KNOTPORTD_ARTIFACTS: readonly KnotportdArtifact[] = [
   { filename: KNOTPORTD_NODE_RUNTIME_MARKER_FILENAME },
   { filename: KNOTPORTD_PARCEL_WATCHER_ENTRY },
   { filename: KNOTPORTD_PARCEL_WATCHER_NATIVE },
-  { filename: KNOTPORTD_EMOJI_SHORTCODE_DATASET },
+  { filename: LEGACY_KNOTPORTD_NAMING_DATA, optional: true },
   { filename: KNOTPORTD_LINEAR_SDK_ENTRY },
   ...KNOTPORTD_NODE_PTY_JS_ARTIFACTS.map((filename) => ({ filename })),
   ...KNOTPORTD_RIPGREP_LICENSE_ARTIFACTS.map((filename) => ({ filename })),
@@ -329,11 +330,13 @@ export const KNOTPORTD_INSTALL_COMPLETE_FILENAME = '.install-complete'
 /** Slot files in hash order for <os>-<arch>[-<libc>]; mobileWebAssets comes from the slot’s own page manifest. */
 export function knotportdArtifactFilenames(
   target: string,
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[],
+  includeLegacyNamingData = false
 ): string[] {
-  const filenames = KNOTPORTD_ARTIFACTS.filter((artifact) => !artifact.optional).map(
-    (artifact) => artifact.filename
-  )
+  const filenames = KNOTPORTD_ARTIFACTS.filter(
+    ({ filename, optional }) =>
+      !optional || (includeLegacyNamingData && filename === LEGACY_KNOTPORTD_NAMING_DATA)
+  ).map(({ filename }) => filename)
   filenames.push(...knotportdNodePtyNativeArtifacts(target), knotportdRipgrepArtifact(target))
   if (isWindowsTarget(target)) {
     filenames.push(
@@ -349,10 +352,14 @@ export function knotportdArtifactFilenames(
 }
 
 /** Files shared by every template target; the rest live under `targets/<target>/`. */
-export function knotportdTemplateCommonFilenames(mobileWebAssets: readonly string[]): string[] {
+export function knotportdTemplateCommonFilenames(
+  mobileWebAssets: readonly string[],
+  includeLegacyNamingData = false
+): string[] {
   const filenames = KNOTPORTD_ARTIFACTS.filter(
     (artifact) =>
-      !artifact.optional &&
+      (!artifact.optional ||
+        (includeLegacyNamingData && artifact.filename === LEGACY_KNOTPORTD_NAMING_DATA)) &&
       artifact.filename !== KNOTPORTD_SERVER_TARGET_FILENAME &&
       artifact.filename !== KNOTPORTD_NODE_RUNTIME_MARKER_FILENAME &&
       artifact.filename !== KNOTPORTD_PARCEL_WATCHER_NATIVE

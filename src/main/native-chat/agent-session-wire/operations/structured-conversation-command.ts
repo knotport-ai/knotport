@@ -46,6 +46,8 @@ export type ConversationCommandParams = {
   /** Only /compact queues: the drain delivers provider messages; /clear needs host-side execution. */
   delivery?: 'queue-if-active'
   userSend?: true
+  /** Internal, set only by the authenticated local request path. */
+  ordinaryOwnerCurrent?: () => boolean
   /** /compact only: Knotport compacts an idle chat on its own. */
   idle?: true
 }
