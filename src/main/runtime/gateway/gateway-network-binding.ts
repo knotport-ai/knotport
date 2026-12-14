@@ -10,6 +10,7 @@ import { GatewayNetworkRefusal } from './gateway-network-error'
 
 import { gatewayNetworkEnabled } from './gateway-switches'
 import { gatewayOwnerSession } from './gateway-bot-chat-access'
+import { gatewayAccountRuntime } from './gateway-account-runtime'
 
 type Binding = {
   runtime: KnotportRuntimeService
@@ -42,7 +43,32 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
     registry,
     reader,
     authority,
-    currentAccount: () => runtime.getConnectorCloud()?.signedInAccount() ?? null,
+    currentAccount: () =>
+      gatewayAccountRuntime(runtime)?.account() ??
+      runtime.getConnectorCloud()?.signedInAccount() ??
+      null,
+    gatewayKind: () => gatewayAccountRuntime(runtime)?.kind(),
+    forwardingGatewayId: () => gatewayAccountRuntime(runtime)?.forwardingGatewayId(),
+    accountAdmin: (method, params) => {
+      const account = gatewayAccountRuntime(runtime)
+      if (!account) {
+        throw new GatewayNetworkRefusal(
+          'gateway_unavailable',
+          'The account gateway route is unavailable.'
+        )
+      }
+      return account.admin(method, params)
+    },
+    forward: (envelope, admit) => {
+      const account = gatewayAccountRuntime(runtime)
+      if (!account) {
+        throw new GatewayNetworkRefusal(
+          'gateway_unavailable',
+          'The alternate gateway route is unavailable.'
+        )
+      }
+      return account.forward(envelope, admit)
+    },
     displayName: () => runtime.readMachineName(),
     selectSnapshot: (snapshot) => ({
       ...snapshot,
@@ -57,6 +83,7 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
     isServing: () =>
       gatewayNetworkEnabled() &&
       hosts.get(runtime)?.service === service &&
+      gatewayAccountRuntime(runtime)?.servingCloud() !== false &&
       getGatewayShadow(runtime) === reader
   })
   hosts.set(runtime, { keypair, registry, reader, service })

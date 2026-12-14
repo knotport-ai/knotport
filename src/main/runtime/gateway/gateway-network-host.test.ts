@@ -23,6 +23,8 @@ import { GatewayCommandAuthority } from './gateway-command-authority'
 import { GatewayNetworkHost } from './gateway-network-host'
 import { GatewayShadowStore } from './gateway-shadow-store'
 import { GatewayShadow } from './gateway-shadow'
+import { GatewayCloudDelivery } from './gateway-cloud-delivery'
+import { fakeGatewayAccount, testGateway } from './gateway-cloud-delivery.test-fixture'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -137,6 +139,7 @@ async function fixture() {
   }
   return {
     root,
+    keypair,
     registry,
     projection,
     shadow,
@@ -150,6 +153,7 @@ async function fixture() {
     apply,
     command,
     held,
+    now: () => clock,
     advance: (ms: number) => {
       clock += ms
     },
@@ -159,7 +163,7 @@ async function fixture() {
   }
 }
 
-it('exposes exactly four phone methods, with explicit version refusal and a named lease', async () => {
+it('enforces the phone method scope, with explicit version refusal and a named lease', async () => {
   const rig = await fixture()
   expect(rig.probe.displayName).toBe('Fixture Mac')
   rig.advance(GATEWAY_LEASE_MS)
@@ -208,6 +212,72 @@ it('exposes exactly four phone methods, with explicit version refusal and a name
   rig.switchAccount()
   await expect(rig.request('gateway.snapshot')).rejects.toMatchObject({ code: 'gateway_forbidden' })
 })
+
+it.each(['direct', 'cloud'] as const)(
+  'keeps the original phone actor when %s delivery reaches the Mac first',
+  async (first) => {
+    const rig = await fixture()
+    const account = fakeGatewayAccount(rig.now)
+    const mac = testGateway('Mac A', account, rig.now, {
+      keypair: rig.keypair,
+      gatewayId: rig.probe.gatewayId
+    })
+    const cloud = testGateway('Fixture cloud', account, rig.now)
+    const owner = mac.enrollment()
+    const alternate = cloud.enrollment()
+    await owner.registerMac()
+    const invitation = await owner.approveCloud(await alternate.newChallenge())
+    await alternate.activateCloud(
+      invitation.gatewayId,
+      invitation.ciphertext,
+      mac.descriptor.alertSigningKey
+    )
+    const command = rig.command()
+    const packet = await rig.held(command)
+    const inject = {
+      client: account.client,
+      now: rig.now,
+      route: () => null,
+      current: () => true,
+      alerts: () => null,
+      allowAlert: () => true,
+      parallel: () => true
+    }
+    const cloudRelease = vi.fn(async () => ({ status: 'applied' as const }))
+    const relay = new GatewayCloudDelivery({
+      ...inject,
+      enrollment: alternate,
+      key: cloud.key,
+      release: cloudRelease
+    })
+    const destination = new GatewayCloudDelivery({
+      ...inject,
+      enrollment: owner,
+      key: mac.key,
+      release: (envelope, admit) => rig.host.releaseHeld(envelope, undefined, admit)
+    })
+    try {
+      if (first === 'direct') {
+        await rig.host.releaseHeld(packet)
+      }
+      expect(await relay.forward(packet, () => true)).toMatchObject({ status: 'pending' })
+      await relay.forward(packet, () => true)
+      expect(account.envelopes.size).toBe(1)
+      expect(rig.apply).toHaveBeenCalledTimes(first === 'direct' ? 1 : 0)
+      await destination.drain()
+      expect(await rig.host.releaseHeld(packet)).toMatchObject({
+        status: 'applied',
+        actor: { accountId: 'fixture-owner', deviceId: rig.phone.id }
+      })
+      expect(rig.apply).toHaveBeenCalledTimes(1)
+      expect(cloudRelease).not.toHaveBeenCalled()
+      expect([...account.envelopes.values()][0]?.receipt.held).toBe(false)
+    } finally {
+      destination.close()
+      relay.close()
+    }
+  }
+)
 
 it('revalidates and deduplicates a sealed operation, and sends a compact receipt in the resumed stream', async () => {
   const rig = await fixture()

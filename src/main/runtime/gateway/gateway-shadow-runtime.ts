@@ -24,7 +24,7 @@ import { observeGatewayStartedTask } from './gateway-started-task-observation'
 import { setGatewayAlertSource, wakeGatewayAlerts } from './gateway-alert-source'
 import { gatewayAlertsEnabled } from './gateway-switches'
 import { recoverGatewayCommand } from './gateway-command-recovery'
-import { refreshGatewayRoute } from './gateway-queue-binding'
+import { clearGatewayRoute, refreshGatewayRoute } from './gateway-queue-binding'
 import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
 
 export type GatewayShadowRuntime = GatewaySessionAudience &
@@ -137,6 +137,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       unsubscribe()
     }
     shadows.delete(runtime)
+    clearGatewayRoute(runtime)
     setGatewayAlertSource(runtime, null)
     authorityFactories.delete(runtime)
     shadow.stop()
