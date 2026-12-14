@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ProviderProcessSpawner } from '../provider-process/provider-process-spawn'
+import * as providerOwnership from '../provider-process/provider-ownership-journal'
 import { createClaudeCodeProcessSpawn } from '../claude/child-process/claude-agent-sdk-process-spawn'
 import { spawnCodexAppServerConnection } from '../codex/app-server/codex-app-server-connection'
 import { createAcpAgentConnection } from '../acp/process/acp-agent-connection'
@@ -14,8 +15,11 @@ import { createOpenCodeAcpConnection } from '../opencode/acp/opencode-acp-connec
 import { JsonlRpcAgentConnection } from '../jsonl-rpc/agent-connection'
 import {
   clearActiveOwnerControlSocketPath,
-  setActiveOwnerControlSocketPath
-} from '../runtime/rpc/server/runtime-rpc-agent-broker'
+  setActiveOwnerControlSocketPath,
+  clearActiveAgentBrokerEndpoint,
+  setActiveAgentBrokerEndpoint
+} from './owner-control-socket-slot'
+import { GITHUB_BROKER_TOKEN_ENV } from '../../shared/security/github-broker-contract'
 import { resolveAgentTerminalCreateOptions } from '../runtime/terminal/launch/runtime-agent-terminal-startup'
 import { resolveKnotportGuardBinary } from './knotport-guard-bridge'
 import {
@@ -30,6 +34,8 @@ import {
 } from './universal-agent-sandbox'
 
 const execFileAsync = promisify(execFile)
+
+vi.mock('./github-broker-prewarm', () => ({ prewarmGithubBroker: vi.fn() }))
 
 const tempDirs: string[] = []
 function makeTempDir(prefix: string): string {
@@ -66,6 +72,8 @@ function makeFakeChild() {
 afterEach(() => {
   setGlobalWorkspaceSandboxEnabled(true)
   clearActiveOwnerControlSocketPath()
+  clearActiveAgentBrokerEndpoint()
+  vi.unstubAllEnvs()
   while (tempDirs.length > 0) {
     rmSync(tempDirs.pop()!, { recursive: true, force: true })
   }
@@ -73,6 +81,72 @@ afterEach(() => {
 
 describe('universal-agent-sandbox', () => {
   const guardBin = resolveKnotportGuardBinary()
+
+  it.runIf(process.platform === 'darwin')(
+    'preserves the guarded gh PATH in authorized Codex threads at start and resume',
+    async () => {
+      const ownership = vi.spyOn(providerOwnership, 'providerOwnershipBootId').mockReturnValue(null)
+      onTestFinished(() => {
+        ownership.mockRestore()
+      })
+      vi.stubEnv('KNOTPORT_GITHUB_BROKER', undefined)
+      const cwd = makeTempDir('kp-gh-workspace-')
+      const shimDir = join(cwd, 'shims')
+      const homeDir = join(cwd, 'home')
+      setActiveAgentBrokerEndpoint(join(cwd, 'agent.sock'))
+
+      for (const actsFor of ['owner', 'non_owner'] as const) {
+        const child = makeFakeChild()
+        const captured: unknown[] = []
+        child.stdin.on('data', (bytes: Buffer) => {
+          const request = JSON.parse(bytes.toString())
+          captured.push(request.params.config)
+          child.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, result: {} })}\n`)
+        })
+        const connection = await spawnCodexAppServerConnection(
+          {
+            command: '/usr/local/bin/codex',
+            args: ['app-server'],
+            cwd,
+            env: { PATH: '/opt/homebrew/bin:/usr/bin:/bin', HOME: homeDir },
+            sandbox: {
+              actsFor,
+              sessionId: `fixture-${actsFor}`,
+              githubBrokerScope: { repository: 'fixture/repo' },
+              shimDir,
+              binaryPath: '/usr/bin/true'
+            }
+          },
+          {},
+          (spec) => {
+            expect(spec.env?.PATH?.split(delimiter)[0]).toBe(shimDir)
+            expect(Boolean(spec.env?.[GITHUB_BROKER_TOKEN_ENV])).toBe(actsFor === 'owner')
+            return child as never
+          }
+        )
+        try {
+          await connection.request('thread/start', { config: { 'features.plugins': false } })
+          await connection.request('thread/resume', { threadId: 'fixture' })
+          await connection.request('thread/fork', { threadId: 'fixture' })
+          const guardedConfig = {
+            allow_login_shell: false,
+            'shell_environment_policy.set.PATH': `${shimDir}:/opt/homebrew/bin:/usr/bin:/bin`
+          }
+          expect(captured).toEqual(
+            actsFor === 'owner'
+              ? [{ 'features.plugins': false, ...guardedConfig }, guardedConfig, guardedConfig]
+              : [{ 'features.plugins': false }, undefined, undefined]
+          )
+        } finally {
+          child.stdout.end()
+          child.stderr.end()
+          child.exitCode = 0
+          child.emit('exit', 0, null)
+          await connection.close()
+        }
+      }
+    }
+  )
 
   it('builds workspace-yolo, read-only, confined-chat policies and passes through host-admin / disabled cleanly', () => {
     const root = makeTempDir('kp-uas-unit-')

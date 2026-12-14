@@ -26,7 +26,7 @@ import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
 import { checkedWorkerOrigin } from '../../bots-items-worker-origin'
-import { decideStartMode, noteTerminalFallbackOnItem } from './start/worker-chat-lineage'
+import { decideStartMode, reportWorkerFallback } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withWorkerStartLaunchDefaults } from './start/worker-start-launch-defaults'
 import type { WorkerStartInput } from './start/worker-start-input'
@@ -43,8 +43,7 @@ export {
   MAX_ACTIVE_WORKERS_DEFAULT
 } from './start/admission/worker-breadth-limit'
 
-type WorkerStartContext = Pick<RpcContext, 'runtime' | 'orchestrationMutation' | 'callerScope'> &
-  Pick<RpcContext, 'orchestrationCompatibilityEvidence' | 'orchestrationCaller'>
+type WorkerStartContext = RpcContext
 
 export const ORCHESTRATION_WORKER_START_METHODS = [
   defineOrchestrationMethod({
@@ -140,7 +139,7 @@ export async function startWorker(
     taskDeps,
     coordinator,
     callerSession: orchestrationCaller,
-    callerScope: ctx.callerScope,
+    callerProvenance: ctx,
     existingTask,
     orchestrationMutation,
     mode,
@@ -151,7 +150,7 @@ export async function startWorker(
   })
   await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
   const note = { itemUid: checked?.itemUid, chatLineage, terminal: params.terminal }
-  void noteTerminalFallbackOnItem(runtime, note, receipt).catch(warnItemNote)
+  reportWorkerFallback(runtime, note, receipt)
   const next = withKeepOpenDefault(runtime, params.worktree, withWorkerStartNext(receipt))
   const started = withTerminalUsage(runtime, withLink(withRun(next)))
   return checked && started && typeof started === 'object'
@@ -308,8 +307,4 @@ export async function prepareWorkerStart(
     existingTask,
     withRun
   }
-}
-
-function warnItemNote(error: unknown): void {
-  console.warn('[orchestration] item fallback note failed', error)
 }

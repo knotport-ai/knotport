@@ -9,6 +9,10 @@ import { queuedCardTurnOptions } from '../../../../shared/agent-session/lifecycl
 import type { QueuedMessageRow } from '../../agent-session-journal/queued-messages/queued-message-table'
 import type { StructuredAgentSessionObservedWork } from '../observations/structured-agent-session-observed-work'
 import { structuredAgentSessionSendBlock } from '../operations/structured-agent-session-send-preparation'
+import {
+  permissionWithinQueuedCeiling,
+  queuedPermissionCeiling
+} from '../options/structured-agent-session-queued-permission'
 
 /** Host-local gate shared by admission, drain and Send-now; automatic mail steering and Send-now may join active work. */
 export type StructuredQueueHold = 'blocked' | 'working' | 'prompt'
@@ -66,6 +70,18 @@ export function canSteerStructuredQueuedMessage(
   card: QueuedMessageRow
 ): boolean {
   const effectiveOptions = queuedCardTurnOptions(card, undefined, input.record ?? undefined)
+  const limit = queuedPermissionCeiling(
+    card.body.queuedPermissionCeiling,
+    card.targetSelection?.permissionMode
+  )
+  const running = input.child?.permissionMode
+  if (
+    limit &&
+    input.record &&
+    (!running || permissionWithinQueuedCeiling(input.record.provider, running, limit) !== running)
+  ) {
+    return false
+  }
   return Boolean(
     input.record &&
     !input.record.pendingProviderSwitch &&

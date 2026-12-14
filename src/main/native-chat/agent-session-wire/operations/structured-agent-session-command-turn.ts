@@ -1,3 +1,4 @@
+import { withOrdinaryOwnerControl } from '../../../security/ordinary-owner-execution'
 import { isStructuredAgentSessionStopNote } from '../../../../shared/agent-session/view/structured-agent-session-stop-note-identity'
 export {
   isStructuredAgentSessionStopNote,
@@ -179,17 +180,24 @@ export async function handOverStructuredAgentSessionCommand(
   const instructions = body.command?.instructions
   let admission: AgentSessionCommandAdmission
   try {
-    admission = await ctx.adapter.compact!({
-      sessionId: ctx.sessionId,
-      fence: ctx.fence,
-      command: {
-        clientMessageId,
-        ...turn,
-        running,
-        ...(instructions ? { instructions } : {}),
-        ...(body.command?.idle ? { idle: true } : {})
-      }
-    })
+    admission = await withOrdinaryOwnerControl(
+      ctx.sessionId,
+      ctx.fence,
+      clientMessageId,
+      'compact',
+      () =>
+        ctx.adapter.compact!({
+          sessionId: ctx.sessionId,
+          fence: ctx.fence,
+          command: {
+            clientMessageId,
+            ...turn,
+            running,
+            ...(instructions ? { instructions } : {}),
+            ...(body.command?.idle ? { idle: true } : {})
+          }
+        })
+    )
   } catch (error) {
     // Ready-child writes can lose replies after running; never infer non-delivery from throws.
     await settleUnsentCommand(ctx, clientMessageId, {

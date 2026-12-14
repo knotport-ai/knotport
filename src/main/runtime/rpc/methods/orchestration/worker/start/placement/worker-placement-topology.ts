@@ -1,3 +1,4 @@
+import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
 import { workerSessionSandbox } from '../../../../../../terminal/launch/terminal-create-options'
 import type { AgentSandboxLaunchOptions } from '../../../../../../../security/universal-agent-sandbox'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
@@ -33,6 +34,8 @@ export type WorkerEffect = {
   id?: string
   /** A created worktree's name, so the coordinator can tell the user where the worker runs. */
   name?: string
+  /** Binds an explicit setup retry to the same checkout registration. */
+  workspaceInstanceId?: string
   state?: string
   tabId?: string
   leafId?: string
@@ -85,6 +88,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   worktreeId: string
   agent: TuiAgent
   sandbox?: AgentSandboxLaunchOptions
+  workerRetryCheckout?: WorkerRetryCheckout
   parentPermission?: CoordinatorChatPermission
   launchPreferences?: AgentLaunchPreferences
   startupPrompt?: string
@@ -109,6 +113,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     args.launchPreferences
   )
   const terminal = await args.runtime.createTerminal(`id:${args.worktreeId}`, {
+    ...(args.workerRetryCheckout ? { workerRetryCheckout: args.workerRetryCheckout } : {}),
     ...(list !== 'host' ? { holder: list } : {}),
     // Resolve ids through agent config; cursor alone opens the desktop app, its CLI is cursor-agent.
     [workerSessionSandbox]: args.sandbox,
@@ -139,13 +144,15 @@ export async function createStructuredWorkerSessionForWorktree(args: {
   worktreeId: string
   agent: TuiAgent
   dispatchId: string
+  assertCheckout?: () => void
   parentPermission: CoordinatorChatPermission | undefined
   /** `--model`/`--effort`, matching a new chat picked onto that model; without `--model`, overlays the new-chat seed. */
   launchPreferences?: AgentLaunchPreferences
   effects: WorkerEffect[]
   person: NewChatTabPerson
 }): Promise<Awaited<ReturnType<typeof createStructuredWorkerSession>>> {
-  const requested = narrowStructuredLaunchSeedOptions(args.launchPreferences)
+  const { launchPreferences, parentPermission, effects, ...session } = args
+  const requested = narrowStructuredLaunchSeedOptions(launchPreferences)
   const selection = requested?.model
     ? supportedStructuredSeedOptions(
         args.agent,
@@ -156,7 +163,6 @@ export async function createStructuredWorkerSessionForWorktree(args: {
       )
     : requested
   const support = agentChatPermissionModes(args.agent)
-  const { parentPermission } = args
   // Another agent's own settings say nothing about this one's: it takes the new-chat default.
   const inheritedMode =
     parentPermission?.mode === 'own' && parentPermission.agent !== args.agent
@@ -171,14 +177,10 @@ export async function createStructuredWorkerSessionForWorktree(args: {
         }
       : selection
   const created = await createStructuredWorkerSession({
-    runtime: args.runtime,
-    worktreeId: args.worktreeId,
-    agent: args.agent,
-    dispatchId: args.dispatchId,
-    person: args.person,
+    ...session,
     ...(options ? { options } : {})
   })
-  args.effects.push({
+  effects.push({
     kind: 'terminal',
     role: 'agent',
     action: 'created',

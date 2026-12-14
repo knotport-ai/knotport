@@ -184,7 +184,6 @@ export function GitHubAccountSettings({
   const view = useBotGitHub(hostId)
   const connect = useConnectorConnect(hostId, 'github')
 
-  // Until the cloud has GitHub, the Connectors list says "Coming soon".
   if (view.status === 'off' || view.status === 'loading') {
     return null
   }

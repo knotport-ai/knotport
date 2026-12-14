@@ -1,3 +1,12 @@
+import {
+  claimedOrdinaryOwnerChild,
+  ordinaryOwnerInputCurrent
+} from '../../security/ordinary-owner-execution'
+import {
+  authorizeOrdinaryProviderInput,
+  reflectOrdinaryProviderWire,
+  rearmUnwrittenOrdinaryProviderInput
+} from '../../security/ordinary-provider-input'
 import type { PiRpcConnection, PiRpcSessionDeps } from './rpc-session-contracts'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { withStructuredHistoryInvocation } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-history-invocation'
@@ -21,6 +30,7 @@ import type { AgentSessionProviderHandleLink } from '../../../shared/agent-sessi
 import { PiRpcSessionStartup } from './rpc-session-startup'
 import { PiHistoryCapture } from './history/rpc-history-capture'
 import { closeFailedPiSession } from './rpc-failure-cleanup'
+import { drainPiTimeline } from './rpc-session-exit-drain'
 
 export type { PiRpcConnection, PiRpcSessionDeps } from './rpc-session-contracts'
 
@@ -88,6 +98,16 @@ export class PiRpcSession {
       lane: this.lane,
       generation,
       send: (frame) => this.connection.send(frame),
+      preparePromptWrite: (original, wire) => {
+        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
+        if (ordinary) {
+          reflectOrdinaryProviderWire(ordinary, original, wire)
+        }
+      },
+      authorizeSignInRetry: (original) => {
+        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
+        return !ordinary || rearmUnwrittenOrdinaryProviderInput(ordinary, original)
+      },
       request: (command, params, options) => this.connection.request(command, params, options),
       prepareStateObservation: () =>
         this.optionObservations.prepareState((current) =>
@@ -96,7 +116,13 @@ export class PiRpcSession {
       settled: (id, outcome) => this.settle(id, outcome),
       accepting: (id, opener) => this.joinedTurns.accepting(id, opener),
       idle: () => this.dialogs.cancelAll(),
-      turnEnded: () => this.history.turnEnded(),
+      turnEnded: () => {
+        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
+        if (ordinary) {
+          delete ordinary.delegatedBy
+        }
+        this.history.turnEnded()
+      },
       failed: (error) => this.fail(error),
       diagnostic: (error) =>
         deps.logger.warn('Pi context usage could not be read', {
@@ -156,11 +182,21 @@ export class PiRpcSession {
   }
 
   async submit(...args: Parameters<PiRpcTurns['submit']>): ReturnType<PiRpcTurns['submit']> {
-    const [clientMessageId] = args
+    const [clientMessageId, requestedAt, frame, before] = args
+    const ordinary = claimedOrdinaryOwnerChild(this.input.identity.sessionId, this.input.fence)
+    if (ordinary && (!ordinaryOwnerInputCurrent(ordinary, clientMessageId) || ordinary.started)) {
+      throw new Error('The provider input no longer matches the current local owner submission')
+    }
+    const authorize = ordinary
+      ? async () => {
+          await before?.()
+          authorizeOrdinaryProviderInput(ordinary, clientMessageId, frame)
+        }
+      : before
     this.heldSends.add(clientMessageId)
     let outcome: AgentSessionDispatchOutcome | undefined
     try {
-      return (outcome = await this.turns.submit(...args))
+      return (outcome = await this.turns.submit(clientMessageId, requestedAt, frame, authorize))
     } finally {
       if (outcome?.state !== 'admitted') {
         this.heldSends.delete(clientMessageId)
@@ -252,24 +288,9 @@ export class PiRpcSession {
       type: 'session.ended',
       verdict: { state: 'interrupted', completedAt: observedAt }
     })
-    let timer: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([
-      this.lane.drained(),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(() => {
-          this.deps.logger.warn('Pi final timeline did not drain before exit publication', {
-            scope: 'pi-exit-drain',
-            sessionId: this.input.identity.sessionId
-          })
-          resolve()
-        }, 2_000)
-        timer.unref()
-      })
-    ]).finally(() => {
-      clearTimeout(timer)
-      // Final transfer must not treat an already received backlog as startup work.
+    await drainPiTimeline(this.lane, this.deps.logger, this.input.identity.sessionId, () =>
       this.unbindReadingControl?.()
-    })
+    )
     this.deps.onLifecycle({
       type: 'ended',
       ...(this.connection.lastCloseResult?.killDelivered && this.connection.rootVerdict !== 'exited'

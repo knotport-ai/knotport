@@ -99,6 +99,7 @@ export abstract class KnotportRuntimeWithCreateManagedWorktree extends KnotportR
     ])
     const {
       effectiveStartup,
+      bindWorkerStartupToWorktree,
       effectiveStartupFollowup,
       startupLaunchRuntime,
       effectiveCreatedWithAgent,
@@ -199,6 +200,8 @@ export abstract class KnotportRuntimeWithCreateManagedWorktree extends KnotportR
     const { worktree, worktreePath, includeCopyWarning, created, addResult, metadataResult } =
       localCreate
     const { lineage, workspaceLineage } = metadataResult
+    const worker = await bindWorkerStartupToWorktree?.(repo.path, localCreate)
+    const startup = worker?.startup ?? effectiveStartup
 
     const preparedSetup = await prepareRuntimeLocalWorktreeSetup({
       request: args,
@@ -206,7 +209,7 @@ export abstract class KnotportRuntimeWithCreateManagedWorktree extends KnotportR
       worktreePath,
       settings: createSettings,
       runtimeTarget: this.getLocalGitExecutionOptionArgs(repo)[0],
-      shouldUseSetupRunner: this.canUseSetupRunner(effectiveStartup),
+      shouldUseSetupRunner: this.canUseSetupRunner(startup),
       warning:
         [includeCopyWarning, addResult.upstreamWarning].filter(Boolean).join(' ') || undefined
     })
@@ -231,12 +234,12 @@ export abstract class KnotportRuntimeWithCreateManagedWorktree extends KnotportR
       startupTerminalPaneKey,
       startupTerminalPtyId
     } = await startRuntimeLocalWorktreeTerminals({
-      request: args,
+      request: worker ? { ...args, startupCwd: worker.cwd } : args,
       repo,
       worktree,
       setup,
       defaultTabs,
-      startup: effectiveStartup,
+      startup,
       startupFollowup: effectiveStartupFollowup,
       startupLaunchRuntime,
       createdWithAgent: effectiveCreatedWithAgent,

@@ -67,6 +67,25 @@ function validKnotportAccount(value: unknown): DeviceKnotportAccount | undefined
     : undefined
 }
 
+function ownerBotExecution(value: unknown): DeviceEntry['ownerBotExecution'] {
+  if (
+    !isRecord(value) ||
+    typeof value.grantId !== 'string' ||
+    typeof value.credentialRevision !== 'number' ||
+    !Number.isSafeInteger(value.credentialRevision) ||
+    typeof value.accountId !== 'string' ||
+    typeof value.signature !== 'string'
+  ) {
+    return undefined
+  }
+  return {
+    grantId: value.grantId,
+    credentialRevision: value.credentialRevision,
+    accountId: value.accountId,
+    signature: value.signature
+  }
+}
+
 export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
   if (
     !isRecord(device) ||
@@ -90,6 +109,7 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     // Legacy registries held phones only; missing scope must not grant CLI powers.
     scope: device.scope === 'runtime' ? 'runtime' : 'mobile',
     grants: validGrants(device.grants, device.scope === 'runtime' ? 'runtime' : 'mobile'),
+    ownerBotExecution: ownerBotExecution(device.ownerBotExecution),
     relayBinding: validRelayBinding(device.relayBinding, device.deviceId),
     mobilePairingConnectionMode:
       device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic',

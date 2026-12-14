@@ -60,6 +60,7 @@ const subscribeToNothing = (): (() => void) => () => {}
 
 export function useActiveModelCatalogScope({
   codex,
+  claude,
   enabled,
   target,
   sessionKey,
@@ -67,6 +68,7 @@ export function useActiveModelCatalogScope({
   pinned
 }: {
   codex: boolean
+  claude: boolean
   enabled: boolean
   target: RuntimeClientTarget
   sessionKey: string
@@ -76,8 +78,10 @@ export function useActiveModelCatalogScope({
   const readScope = useCallback(() => modelMenuRequestContext(target), [target])
   const watchScope = useCallback(
     (notify: () => void) =>
-      codex && enabled ? subscribeModelMenuInvalidation(target, notify) : subscribeToNothing(),
-    [codex, enabled, target]
+      (codex || claude) && enabled
+        ? subscribeModelMenuInvalidation(target, notify)
+        : subscribeToNothing(),
+    [claude, codex, enabled, target]
   )
   const scope = useSyncExternalStore(watchScope, readScope, readScope)
   const catalogScope = useMemo(() => {

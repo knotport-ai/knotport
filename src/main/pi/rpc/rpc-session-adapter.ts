@@ -29,9 +29,9 @@ import { directProviderSpawnAdmission } from '../../provider-relay/provider-rela
 import * as piHistory from './history/rpc-history-capture'
 
 export type PiRpcSessionAdapterDeps = PiRpcSessionDeps & {
-  resolveLaunch: (input: {
-    [K in 'identity' | 'spawnToken']: StructuredAgentSessionAcquireInput[K]
-  }) => Promise<PiRpcResolvedLaunch>
+  resolveLaunch: (
+    input: Pick<StructuredAgentSessionAcquireInput, 'identity' | 'spawnToken' | 'permissionMode'>
+  ) => Promise<PiRpcResolvedLaunch>
   readProcessStartTime?: (pid: number) => Promise<number | null>
   atRestCommands?: StructuredAgentSessionAtRestCommands
 }

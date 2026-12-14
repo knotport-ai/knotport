@@ -9,6 +9,8 @@ export type PairedMobileDevice = {
   usesLegacyEncryption?: boolean
   // Paired by an app from before single-use pairing codes.
   olderPairingMethod?: true
+  canApproveOwnerBotExecution?: boolean
+  ownerBotExecution?: boolean
 }
 
 type PairedMobileDevicesSnapshot = {

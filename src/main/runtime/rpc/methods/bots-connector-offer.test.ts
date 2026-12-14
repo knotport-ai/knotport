@@ -11,6 +11,7 @@ const state = vi.hoisted(
     store: boolean
     cloud: string
     github: { installationId: string } | null
+    githubEnabled: boolean
   } => ({
     links: [],
     appended: 0,
@@ -19,7 +20,8 @@ const state = vi.hoisted(
     seam: true,
     store: true,
     cloud: 'ok',
-    github: null
+    github: null,
+    githubEnabled: true
   })
 )
 const BOT = {
@@ -65,7 +67,21 @@ const context = {
   runtime: {
     bots: { assertEnabled: () => {} },
     lookAround: { botOfLook: () => null },
-    getConnectorCloud: () => ({ status: () => state.cloud }),
+    getConnectorCloud: () => ({
+      status: () => state.cloud,
+      call: async () =>
+        state.githubEnabled
+          ? {
+              ok: true,
+              value: {
+                installUrl: 'https://example.test/install',
+                account: null,
+                installations: [],
+                defaultBotId: null
+              }
+            }
+          : { ok: false, status: 404, error: null }
+    }),
     getExternalConversationSeam: () =>
       state.seam ? { conversationTurn: () => state.conversationTurn } : null,
     ensureStructuredAgentSessionHost: async () => {},
@@ -89,7 +105,7 @@ const SLACK_LINK = {
 }
 
 async function offer(
-  source: 'github' | 'google' | 'webhook' = 'github'
+  source: 'github' | 'google' | 'slack' | 'webhook' = 'github'
 ): Promise<{ offered: boolean; message: string }> {
   return BOT_CONNECTOR_OFFER_METHOD.handler({ callerSessionId: 'chat-1', source }, context)
 }
@@ -104,6 +120,7 @@ describe('bots.connector.offer', () => {
     state.store = true
     state.cloud = 'ok'
     state.github = null
+    state.githubEnabled = true
   })
 
   it('tells a bot answering a Slack thread that the card is only in Knotport, and what to write there', async () => {
@@ -120,6 +137,27 @@ describe('bots.connector.offer', () => {
     state.github = { installationId: 'i-1' }
     const { message } = await offer()
     expect(message).toContain('"Open Knotport to add more GitHub repositories or organizations."')
+  })
+
+  it('skips GitHub setup when the cloud has the connector off, including add-access offers', async () => {
+    state.githubEnabled = false
+    for (const link of [null, { installationId: 'i-1' }]) {
+      state.github = link
+      expect(await offer()).toEqual({
+        offered: false,
+        message: 'GitHub connector setup is unavailable on this host.'
+      })
+    }
+    expect(state.appended).toBe(0)
+    expect((await offer('slack')).offered).toBe(true)
+    expect(state.appended).toBe(1)
+  })
+
+  it('preserves the cloud sign-in card for an existing GitHub connection', async () => {
+    state.github = { installationId: 'i-1' }
+    state.cloud = 'signed-out'
+    expect((await offer()).message).toContain('"Open Knotport to sign in to Knotport Cloud."')
+    expect(state.appended).toBe(1)
   })
 
   it('gives the sign-in line for a Sign in card', async () => {

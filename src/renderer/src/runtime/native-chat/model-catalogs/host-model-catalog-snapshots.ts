@@ -130,6 +130,9 @@ export function recordHostModelCatalogSnapshot(
   worktree: string | null,
   catalog: AgentSessionModelCatalogResult
 ): void {
+  if (catalog.foregroundOnly) {
+    return
+  }
   const key = snapshotKey(structuredAgentSessionHostKey(target), agent)
   const context = modelCatalogRuntimeContext(target)
   const held = snapshots.get(key)

@@ -1,3 +1,7 @@
+import {
+  claimedOrdinaryOwnerChild,
+  ordinaryOwnerInputCurrent
+} from '../../security/ordinary-owner-execution'
 import { RequestPermissionResponseSchema } from '../generated/acp-protocol.generated'
 import type { AcpPermissionHandler } from '../protocol/acp-permission-requests'
 import { acpAnswersRequests } from '../launch/acp-launch-permission-modes'
@@ -20,6 +24,13 @@ export function acpStructuredPermissionHandler(
     }
     if (!childState.isAcpReadySession(child) || !child.turns?.acceptsRequests) {
       // Nobody can answer during Stop, a steer or teardown.
+      return { outcome: { outcome: 'cancelled' } }
+    }
+    const ordinary = claimedOrdinaryOwnerChild(child.sessionId, child.fence)
+    if (
+      ordinary &&
+      (!ordinary.started || !ordinaryOwnerInputCurrent(ordinary, ordinary.messageId))
+    ) {
       return { outcome: { outcome: 'cancelled' } }
     }
     const running = acpRunningPermission(child)

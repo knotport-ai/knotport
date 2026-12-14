@@ -50,16 +50,18 @@ function SlackOffer(props: OfferProps): React.JSX.Element {
   return <OfferCard {...props} names={names} />
 }
 
-function GitHubOffer(props: OfferProps): React.JSX.Element {
+function GitHubOffer(props: OfferProps): React.JSX.Element | null {
   const view = useBotGitHub(props.bot.hostId)
   const ghHost = useGhSignedOutHost(props.bot.hostId, view)
+  if (view.status !== 'ready') {
+    return null
+  }
   const removed = props.bot.github?.removedInstallationIds ?? []
-  const names =
-    props.bot.github && view.status === 'ready'
-      ? view.github.installations
-          .filter((entry) => !removed.includes(entry.installationId))
-          .map((entry) => entry.accountLogin)
-      : []
+  const names = props.bot.github
+    ? view.github.installations
+        .filter((entry) => !removed.includes(entry.installationId))
+        .map((entry) => entry.accountLogin)
+    : []
   return (
     <OfferCard
       {...props}
@@ -249,10 +251,13 @@ export function NativeChatConnectorOfferCard({
   messageId: string
   /** The host's line, for a bot this window doesn't list. */
   fallback: string
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   // The bot on the host this chat runs on: ids are random per host, so another host's may match.
   const { bot } = useCardBot(offer.botId)
   if (!bot) {
+    if (offer.source === 'github' && !offer.signIn) {
+      return null
+    }
     return <p className="text-sm text-chat-foreground-faint">{fallback}</p>
   }
   if (offer.signIn || offer.source === 'webhook') {

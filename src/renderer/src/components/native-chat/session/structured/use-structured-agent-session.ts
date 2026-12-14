@@ -13,10 +13,7 @@ import {
 } from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useStructuredLegacyLaunchStop } from '@/lib/agent-session/launch/structured-agent-session-legacy-launch-stop'
-import {
-  useStructuredAgentSessionHostQueuesCommands,
-  useStructuredAgentSessionHostQueuesMessagesState
-} from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
+import * as HostCapability from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { structuredAgentSessionStopControl } from '../../../../../../shared/agent-session/view/structured-agent-session-stop-control'
 import type { AgentSessionPromptResponse } from '../../../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import {
@@ -121,7 +118,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     ...(launch ? { launch } : {})
   })
   // Only a capable host may see `delivery`; a card any host publishes shows, with its actions.
-  const queueCapability = useStructuredAgentSessionHostQueuesMessagesState(target)
+  const queueCapability = HostCapability.useStructuredAgentSessionHostQueuesMessagesState(target)
   const queuedMessageIds = useQueuedMessageIds(transportState.queuedMessages)
   const stopControlInput = { sessionId, target, transportState, hostStopping, mutate }
   const stopControl = useStructuredAgentSessionStop(stopControlInput)
@@ -242,7 +239,8 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
       pending: commandPending,
       // A /compact waits in line only where its card renders.
       commandsWait:
-        useStructuredAgentSessionHostQueuesCommands(target) && queueCapability === 'supported',
+        HostCapability.useStructuredAgentSessionHostQueuesCommands(target) &&
+        queueCapability === 'supported',
       chat: transportState,
       prompts,
       rewindInFlight: rewind.blockedRef,
@@ -317,7 +315,9 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
       respondToStructuredAgentSessionPrompt({ item, response, action: admit() }),
     optionSnapshot,
     optionSurface,
-    sessionCommands: transportEnabled ? (state.commands ?? undefined) : undefined,
+    sessionCommands: transportEnabled
+      ? (commandMenu.foregroundCommands ?? state.commands ?? undefined)
+      : undefined,
     ...commandMenu,
     setStructuredOption,
     /** Why the host's catalog probe says no chat can start here; the chat shows it as a notice. */

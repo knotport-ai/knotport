@@ -1,5 +1,5 @@
+import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
 import { readPiSessionHeader, samePiDirectory } from './pi-session-header'
-export { readPiSessionHeader, samePiDirectory } from './pi-session-header'
 import { isAbsolute } from 'node:path'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
@@ -11,20 +11,8 @@ import { agentSessionProviderHandleKey } from '../../../../shared/agent-session/
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { resolveCliCommand } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { hasReachedAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
-import {
-  checkAgentCliVersion,
-  type AgentCliVersionCheck,
-  type AgentCliVersionReader
-} from '../../../agent-launch/preflight/agent-cli-version-probe'
+import type { AgentCliVersionReader } from '../../../agent-launch/preflight/agent-cli-version-probe'
 import { AgentCliInstallationError } from '../../../native-chat/agent-launch/agent-cli-installation-error'
-import {
-  resolveAgainAfterRefreshOnMissingProgram,
-  assertStructuredAgentResolutionCurrent,
-  type StructuredAgentResolutionOperation,
-  resolveStructuredAgentCommand,
-  type StructuredAgentCommand,
-  type StructuredAgentCommandSettings
-} from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
 import { isWindowsProcessStartTimeAvailable } from '../../../windows/windows-process-table'
 import { sessionIdFromFileName } from '../../../ai-vault/parsing/session-scanner-accumulator'
@@ -50,8 +38,23 @@ import {
   piBotToolsConfig
 } from '../../../bots/bot-tools-pi'
 import { writePiExtensionFile } from './pi-extension-file'
+import {
+  PI_SHRINKS_EVERY_IMAGE_VERSION,
+  checkPiRpcVersion,
+  resolvePiRpcInvocation
+} from './pi-rpc-invocation'
+export {
+  PI_RPC_MINIMUM_VERSIONS,
+  resolvePiRpcCommand,
+  checkPiRpcVersion,
+  resolvePiRpcInvocation
+} from './pi-rpc-invocation'
+
+export { readPiSessionHeader, samePiDirectory } from './pi-session-header'
 
 export type PiRpcResolvedLaunch = PiRpcLaunchOptions & {
+  sandbox?: AgentSandboxLaunchOptions
+  configuredProgram?: string
   previous: AgentSessionProviderHandleLink | null
   replacement?: 'unsaved' | 'restore-failed'
   /** Conversation files, newest first; empty for a new conversation. */
@@ -59,6 +62,7 @@ export type PiRpcResolvedLaunch = PiRpcLaunchOptions & {
   /** Pi shrinks every image it is sent, including ones queued mid-turn. */
   shrinksImages?: true
 }
+
 export type PiRpcLaunchPartDeps = {
   resolveCommand?: typeof resolveCliCommand
   probeVersion?: AgentCliVersionReader
@@ -68,77 +72,6 @@ export type PiRpcLaunchPartDeps = {
   logger?: StructuredAgentSessionLogger
   /** Where a chat's standing instructions are written for Pi to read. */
   dataDirectory: string
-}
-
-// RPC turns require agent_settled (Pi 0.84+); older versions remain terminal-only.
-export const PI_RPC_MINIMUM_VERSIONS = ['0.84.0'] as const
-// Before 1.5.1 Pi shrinks prompt images but sends steered and follow-up ones as given.
-const PI_SHRINKS_EVERY_IMAGE_VERSION = '1.5.1'
-
-export function resolvePiRpcCommand(
-  env: Readonly<Record<string, string>>,
-  commandSettings: StructuredAgentCommandSettings = {},
-  resolve?: typeof resolveCliCommand
-): StructuredAgentCommand {
-  const homePath = env.HOME ?? env.USERPROFILE
-  return resolveStructuredAgentCommand(
-    'pi',
-    commandSettings,
-    { pathEnv: env.PATH ?? env.Path ?? null, ...(homePath ? { homePath } : {}) },
-    resolve ? { resolve } : {}
-  )
-}
-
-export function checkPiRpcVersion(
-  launch: {
-    operation?: StructuredAgentResolutionOperation
-    command: string
-    prefixArgs?: readonly string[]
-    cwd: string
-    env: Record<string, string>
-  },
-  read?: AgentCliVersionReader
-): Promise<AgentCliVersionCheck> {
-  return checkAgentCliVersion(
-    {
-      program: launch.command,
-      prefixArgs: launch.prefixArgs,
-      cwd: launch.cwd,
-      env: launch.env,
-      operation: launch.operation
-    },
-    PI_RPC_MINIMUM_VERSIONS,
-    read
-  )
-}
-
-/** Resolve chat/catalog launches identically; refresh the environment once if Pi is missing. */
-export function resolvePiRpcInvocation(deps: {
-  operation?: StructuredAgentResolutionOperation
-  accountDir: string
-  resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
-  commandSettings?: StructuredAgentCommandSettings
-  resolveCommand?: typeof resolveCliCommand
-  refreshEnvironmentAfterMiss?: (askedAt: number) => Promise<void>
-  /** Base for relative PATH entries; defaults to Knotport's working directory. */
-  resolveWorkingDirectory?: () => Promise<string> | string
-}): Promise<StructuredAgentCommand & { env: Record<string, string> }> {
-  return resolveAgainAfterRefreshOnMissingProgram(
-    async () => {
-      const env: Record<string, string> = {}
-      for (const [key, value] of Object.entries(await deps.resolveEnvironment())) {
-        if (value !== undefined) {
-          env[key] = value
-        }
-      }
-      assertStructuredAgentResolutionCurrent(deps.operation)
-      env.PI_CODING_AGENT_DIR = deps.accountDir
-      return { env, ...resolvePiRpcCommand(env, deps.commandSettings, deps.resolveCommand) }
-    },
-    deps.refreshEnvironmentAfterMiss,
-    { env: ({ env }) => env, cwd: deps.resolveWorkingDirectory },
-    deps.operation
-  )
 }
 
 export function piRpcLaunchPart(
@@ -151,7 +84,7 @@ export function piRpcLaunchPart(
     }
     const accountHome = requireLegacyAgentSessionAccountHome(record.accountHome)
     const cwd = await basis.launchDirectory()
-    const { env, command, prefixArgs } = await resolvePiRpcInvocation({
+    const { env, command, prefixArgs, configuredProgram } = await resolvePiRpcInvocation({
       accountDir: accountHome.path,
       resolveEnvironment: basis.environment,
       commandSettings: basis.commandSettings(),
@@ -238,6 +171,7 @@ export function piRpcLaunchPart(
       launch: {
         command,
         prefixArgs,
+        ...(configuredProgram ? { configuredProgram } : {}),
         fullAccess: deps.resolveFullAccess?.() ?? true,
         previous,
         ...(sessionFile || forkFile

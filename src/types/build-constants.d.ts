@@ -1,5 +1,6 @@
 // Official CI release builds inject stable|rc; contributor builds use null.
-declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | null
+declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | 'nightly' | null
+declare const KNOTPORT_NIGHTLY_OWNER_HARDENING: boolean
 
 // CI supplies the diagnostics token endpoint; null disables upload in contributor builds.
 // KNOTPORT_DIAGNOSTICS_TOKEN_URL overrides it for developers testing packaged builds against staging.

@@ -62,7 +62,10 @@ export type AgentModelCatalogService = {
   providerStarted: (record: AgentSessionRecord, source?: () => boolean) => void
 }
 
+import type { ForegroundOwnerDiscovery } from '../../security/foreground-owner-discovery'
+
 export type AgentModelCatalogReadParams = {
+  foregroundDiscovery?: ForegroundOwnerDiscovery
   agent: string
   /** Older readers follow only actual wait expiry, so retain their terminal wait. */
   progress?: boolean

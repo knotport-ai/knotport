@@ -58,6 +58,7 @@ export function prepareLocalWorkerStart(args: {
   createsWorktree: boolean
   runtime: KnotportRuntimeService
   openCodeModelLaunchSupported?: boolean
+  allowsSetupRetry?: boolean
 }): { agent: TuiAgent | undefined; launch: WorkerStartLaunch } {
   const { params, createsWorktree, runtime } = args
   assertWorkerLaunchPreferencesCreateTerminal(params)
@@ -70,7 +71,10 @@ export function prepareLocalWorkerStart(args: {
       '--terminal cannot combine with new-worktree creation.'
     )
   }
-  if (!createsWorktree && (params.name || params.repo || params.baseBranch || params.setup)) {
+  if (
+    !createsWorktree &&
+    (params.name || params.repo || params.baseBranch || (params.setup && !args.allowsSetupRetry))
+  ) {
     throw new OrchestrationError(
       'invalid_argument',
       'Creation and setup options apply only to new-child or new-top-level worktrees.'

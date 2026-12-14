@@ -3,6 +3,9 @@ import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
 import CloseTerminalDialog from '@/components/terminal-pane/layout/close/CloseTerminalDialog'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
+import { NativeChatBotGithubSetup } from '../../NativeChatBotGithubSetup'
+import { useNativeChatTabOwnerWorktreeId } from '../ownership/use-native-chat-tab-owner'
+import { useBotChatIdentity } from '@/components/bots/use-bot-chat-identity'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
@@ -51,6 +54,8 @@ export function NativeChatStructuredDockFooter({
     sessionId: string
     turnId: string | null
   } | null>(null)
+  const workspaceId = useNativeChatTabOwnerWorktreeId(pane.tabId)
+  const bot = useBotChatIdentity(workspaceId, pane.sessionId, pane.target)
   const { onStop } = composerStopControls
   const confirmStop =
     composerShown &&
@@ -74,6 +79,15 @@ export function NativeChatStructuredDockFooter({
           inCard={setupFailedInCard}
         />
       )}
+      {composerShown && transport && !transport.sendBlockedReason && !setupFailedInCard ? (
+        <NativeChatBotGithubSetup
+          bot={bot}
+          sessionId={pane.sessionId}
+          agent={pane.agent}
+          target={pane.target}
+          options={transport.optionSnapshot}
+        />
+      ) : null}
       {composerShown ? (
         <NativeChatComposer
           ref={composerRef}

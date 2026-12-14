@@ -454,6 +454,7 @@ export type AgentSessionSlashCommand = {
 
 /** Per-session provider commands; older hosts return method_not_found and clients retain their curated catalog. */
 export type AgentSessionCommandsResult = {
+  foregroundOnly?: true
   commands?: AgentSessionSlashCommand[]
   commandsPending?: boolean
 }

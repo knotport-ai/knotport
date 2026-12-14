@@ -1,5 +1,5 @@
 import { linkedWorktreeSandbox } from '../../../security/linked-worktree-sandbox'
-import { githubBrokerScopeForRepo } from '../../../security/github-broker-scope'
+import { workerRepositoryScope } from '../../../security/github-broker-scope'
 import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
@@ -248,10 +248,15 @@ async function buildRuntimeAgentTerminalStartupOptions(
   const sandbox = await linkedWorktreeSandbox(
     isRemote ? undefined : workspace.repo?.path,
     scope.cwd,
-    sandboxOptions && {
-      ...sandboxOptions,
-      githubBrokerScope: isRemote ? undefined : githubBrokerScopeForRepo(workspace.repo)
-    }
+    opts.launchSource === 'orchestration'
+      ? {
+          ...sandboxOptions,
+          githubWorkerDispatch: true,
+          githubBrokerScope: isRemote
+            ? undefined
+            : workerRepositoryScope(workspace.repo, sandboxOptions)
+        }
+      : undefined
   )
   return withOrchestrationWorkerTerminalSandbox(
     result,
@@ -259,7 +264,8 @@ async function buildRuntimeAgentTerminalStartupOptions(
     runtime.platform,
     isRemote,
     { id: agent, override: scope.inputs.cmdOverrides[agent] },
-    sandbox
+    sandbox,
+    scope.inputs.nativePermissionChoice
   )
 }
 

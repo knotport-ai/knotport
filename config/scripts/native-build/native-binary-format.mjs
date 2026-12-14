@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 const MACHO_MAGIC_64_LE = 0xfeedfacf
 const MACHO_FAT_MAGIC_BE = 0xcafebabe
 const MACHO_MH_EXECUTE = 2
+const MACHO_MH_BUNDLE = 8
 const MACHO_LC_SEGMENT_64 = 0x19
 const MACHO_CPU_TYPES = { arm64: 0x0100000c, x64: 0x01000007 }
 const ELF_ET_EXEC = 2
@@ -13,7 +14,7 @@ const PE_MACHINES = { arm64: 0xaa64, x64: 0x8664 }
 const PE_IMAGE_FILE_EXECUTABLE_IMAGE = 0x0002
 const PE_IMAGE_FILE_DLL = 0x2000
 
-function verifyMacho64Executable(buffer, offset, sliceEnd, expectedCpu, arch) {
+function verifyMacho64Slice(buffer, offset, sliceEnd, expectedCpu, arch, expectedFiletype) {
   if (offset + 32 > sliceEnd || sliceEnd > buffer.length) {
     throw new Error(`Truncated Mach-O 64-bit header for darwin/${arch}`)
   }
@@ -28,10 +29,10 @@ function verifyMacho64Executable(buffer, offset, sliceEnd, expectedCpu, arch) {
     )
   }
   const filetype = buffer.readUInt32LE(offset + 12)
-  if (filetype !== MACHO_MH_EXECUTE) {
-    throw new Error(
-      `Expected Mach-O executable (MH_EXECUTE=2) for darwin/${arch}, got filetype ${filetype}`
-    )
+  if (filetype !== expectedFiletype) {
+    const type =
+      expectedFiletype === MACHO_MH_EXECUTE ? 'executable (MH_EXECUTE=2)' : 'addon (MH_BUNDLE=8)'
+    throw new Error(`Expected Mach-O ${type} for darwin/${arch}, got filetype ${filetype}`)
   }
   const ncmds = buffer.readUInt32LE(offset + 16)
   const sizeofcmds = buffer.readUInt32LE(offset + 20)
@@ -61,40 +62,54 @@ function verifyMacho64Executable(buffer, offset, sliceEnd, expectedCpu, arch) {
   }
 }
 
+function verifyDarwinFormat(buffer, arch, filetype) {
+  const expectedCpu = MACHO_CPU_TYPES[arch]
+  if (!expectedCpu) {
+    throw new Error(`Unsupported darwin arch: ${arch}`)
+  }
+  if (buffer.length < 8) {
+    throw new Error(`Truncated Mach-O binary (${buffer.length} bytes)`)
+  }
+  const magicLe = buffer.readUInt32LE(0)
+  if (magicLe === MACHO_MAGIC_64_LE) {
+    verifyMacho64Slice(buffer, 0, buffer.length, expectedCpu, arch, filetype)
+    return
+  }
+  const magicBe = buffer.readUInt32BE(0)
+  if (magicBe === MACHO_FAT_MAGIC_BE) {
+    const count = buffer.readUInt32BE(4)
+    for (let i = 0; i < count && 8 + (i + 1) * 20 <= buffer.length; i += 1) {
+      if (buffer.readUInt32BE(8 + i * 20) === expectedCpu) {
+        const sliceOffset = buffer.readUInt32BE(8 + i * 20 + 8)
+        const sliceSize = buffer.readUInt32BE(8 + i * 20 + 12)
+        if (sliceSize < 32 || sliceOffset + sliceSize > buffer.length) {
+          throw new Error(`Truncated universal Mach-O slice for darwin/${arch}`)
+        }
+        verifyMacho64Slice(
+          buffer,
+          sliceOffset,
+          sliceOffset + sliceSize,
+          expectedCpu,
+          arch,
+          filetype
+        )
+        return
+      }
+    }
+    throw new Error(`Universal Mach-O binary does not contain darwin/${arch} slice`)
+  }
+  throw new Error(`Expected Mach-O binary for darwin/${arch}, got magic 0x${magicBe.toString(16)}`)
+}
+
+export function verifyMacNativeAddonFormat(path, arch) {
+  verifyDarwinFormat(readFileSync(path), arch, MACHO_MH_BUNDLE)
+}
+
 export function verifyNativeBinaryFormat(bufferOrPath, platform, arch, options = {}) {
   const buffer = typeof bufferOrPath === 'string' ? readFileSync(bufferOrPath) : bufferOrPath
   if (platform === 'darwin') {
-    const expectedCpu = MACHO_CPU_TYPES[arch]
-    if (!expectedCpu) {
-      throw new Error(`Unsupported darwin arch: ${arch}`)
-    }
-    if (buffer.length < 8) {
-      throw new Error(`Truncated Mach-O binary (${buffer.length} bytes)`)
-    }
-    const magicLe = buffer.readUInt32LE(0)
-    if (magicLe === MACHO_MAGIC_64_LE) {
-      verifyMacho64Executable(buffer, 0, buffer.length, expectedCpu, arch)
-      return
-    }
-    const magicBe = buffer.readUInt32BE(0)
-    if (magicBe === MACHO_FAT_MAGIC_BE && buffer.length >= 8) {
-      const count = buffer.readUInt32BE(4)
-      for (let i = 0; i < count && 8 + (i + 1) * 20 <= buffer.length; i += 1) {
-        if (buffer.readUInt32BE(8 + i * 20) === expectedCpu) {
-          const sliceOffset = buffer.readUInt32BE(8 + i * 20 + 8)
-          const sliceSize = buffer.readUInt32BE(8 + i * 20 + 12)
-          if (sliceSize < 32 || sliceOffset + sliceSize > buffer.length) {
-            throw new Error(`Truncated universal Mach-O slice for darwin/${arch}`)
-          }
-          verifyMacho64Executable(buffer, sliceOffset, sliceOffset + sliceSize, expectedCpu, arch)
-          return
-        }
-      }
-      throw new Error(`Universal Mach-O binary does not contain darwin/${arch} slice`)
-    }
-    throw new Error(
-      `Expected Mach-O binary for darwin/${arch}, got magic 0x${magicBe.toString(16)}`
-    )
+    verifyDarwinFormat(buffer, arch, MACHO_MH_EXECUTE)
+    return
   }
 
   if (platform === 'linux') {

@@ -1,13 +1,7 @@
-import type {
-  Automation,
-  AutomationBotResultsTo
-} from '../../shared/automations/automation-definition'
+import type { Automation } from '../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import { automationRunMemoryLabel } from '../bots/bot-turn-source'
 import { automationRunOperationId } from './launch/automation-run-operation'
-import { LINEAR_ISSUE_KEY_PATTERN } from '../../shared/connector-bot-linear-contract'
-import type { LinkableChat } from '../external-conversations/external-conversation-chat-delivery'
-import type { ConversationKey } from '../external-conversations/external-conversation-types'
 import type { Bot } from '../../shared/bot-types'
 import { automationActsFor, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import type { BotConversationActsFor } from '../runtime/orchestration/db/bot-requests/bot-conversation-acts-for-store'
@@ -26,6 +20,13 @@ import { markSessionTainted } from '../security/taint-policy'
 import type { AgentJournalAutomationRunNotStartedItem } from '../../shared/agent-journal-knotport-card-items'
 import { BotSessionRefusedError } from '../bots/bot-session-refused-error'
 import { AutomationLaunchWithdrawnError } from './launch/automation-launch-gate'
+import {
+  type BotRunThreads,
+  type ThreadRoute,
+  threadRoute,
+  threadResults
+} from './automation-thread-results'
+export { type BotRunThreads } from './automation-thread-results'
 
 /** Where a bot run's prompt goes; each resolves to the structured session and message that took it. */
 export type BotAutomationSessions = {
@@ -97,74 +98,16 @@ function notStartedError(error: unknown): string {
   return message.slice(0, MAX_NOT_STARTED_ERROR_LENGTH)
 }
 
-/** Links a run's chat to the cloud conversation its event came in; false when it couldn't. */
-export type BotRunThreads = {
-  adopt(conversation: ConversationKey, chat: LinkableChat, text: string): boolean
-  /** The chat linked here to a thread's owning conversation; 'gone' once that chat was deleted,
-   *  null when no chat here answers it. */
-  ownerChat?(conversation: ConversationKey): Promise<LinkableChat | 'gone' | null>
-  /** Tells the cloud a conversation's chat is gone, so its thread is free. */
-  release?(conversation: ConversationKey): void
-}
-
-/** Where a run that answers in its event's thread goes: into the chat that owns the thread, its own
- *  chat that takes the thread, or a chat that leaves the thread alone and posts its result there. */
-type ThreadRoute =
-  | { kind: 'owner'; conversation: ConversationKey; chat: LinkableChat }
-  | { kind: 'take' }
-  | { kind: 'post'; conversation: ConversationKey }
-
-async function threadRoute(
-  threads: BotRunThreads | undefined,
-  run: Pick<AutomationRun, 'event' | 'trigger'>,
-  runsIn: 'new' | 'chat'
-): Promise<ThreadRoute> {
-  const { event } = run
-  if (run.trigger !== 'event' || !event?.conversation) {
-    return { kind: 'take' }
-  }
-  // The Chat or a chosen chat answers many threads, so a run there never takes this one.
-  if (runsIn === 'chat') {
-    return { kind: 'post', conversation: event.conversation }
-  }
-  const owner = event.threadOwner && (await threads?.ownerChat?.(event.threadOwner.conversation))
-  if (!event.threadOwner || !owner) {
-    return { kind: 'take' }
-  }
-  if (owner === 'gone') {
-    threads?.release?.(event.threadOwner.conversation)
-    return { kind: 'take' }
-  }
-  return { kind: 'owner', conversation: event.threadOwner.conversation, chat: owner }
-}
-
-/**
- * Where a run that answers in the event's thread sends its result. A linked Slack or GitHub thread
- * posts the final message itself; a Linear issue takes it as the bot's comment. Run now replays the
- * last event for its prompt only, so it, and an event the cloud bound to no thread, keeps the result
- * in its own conversation.
- */
-function threadResults(
-  threads: BotRunThreads | undefined,
-  run: Pick<AutomationRun, 'event' | 'trigger'>,
-  chat: LinkableChat,
-  title: string
-): AutomationBotResultsTo {
-  const { event } = run
-  if (run.trigger === 'manual') {
-    return 'none'
-  }
-  if (event?.source === 'linear' && event.subject && LINEAR_ISSUE_KEY_PATTERN.test(event.subject)) {
-    return { linearIssue: event.subject }
-  }
-  return event?.conversation && threads?.adopt(event.conversation, chat, title) ? 'thread' : 'none'
-}
-
 /** The run completes when the turn its prompt started ends, after its result is delivered. */
 export function createBotAutomationDispatcher(
   sessions: BotAutomationSessions,
   results: BotRunResults,
-  threads?: BotRunThreads
+  threads?: BotRunThreads,
+  ownerScheduleCurrent?: (
+    automation: Automation,
+    run: AutomationRun,
+    bot: Bot
+  ) => (() => boolean) | undefined
 ): AutomationBotLauncher {
   return async ({ automation, run, target, gate }) => {
     const turns = await results.watch()
@@ -265,6 +208,9 @@ export function createBotAutomationDispatcher(
       ...(automationRun ? { automationRun } : {}),
       messageId: automationRunOperationId(run, 'run-message'),
       beforeDelivery: gate.open,
+      ...(route.kind === 'take'
+        ? { ordinaryOwnerCurrent: ownerScheduleCurrent?.(automation, run, target.bot) }
+        : {}),
       admitted: (send) => gate.accept(launchFor(send))
     }
     // A new conversation that never opened has no chat to show why: the bot's Chat does.

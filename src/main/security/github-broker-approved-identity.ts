@@ -49,16 +49,15 @@ export async function reuseGithubMergeIdentity(
   ) {
     return
   }
-  const cached = readCachedGithubBrokerCredential(principal)
-  const credential = await cached
+  const credential = await readCachedGithubBrokerCredential(principal).catch(() => undefined)
   if (
     credential &&
-    createHash('sha256').update(credential).digest('hex') === identity.credentialHash &&
+    createHash('sha256').update(credential.value).digest('hex') === identity.credentialHash &&
+    (await credential.isCurrent()) &&
     identity.expiresAt > Date.now() &&
-    cached === readCachedGithubBrokerCredential(principal) &&
     githubBrokerPrincipal(identity.workspaceToken)?.github.writable
   ) {
-    return credential
+    return credential.value
   }
   return undefined
 }

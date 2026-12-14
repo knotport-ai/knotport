@@ -94,6 +94,9 @@ export type BotActingTurnLookups = {
   automationPlace?: (run?: AutomationRunMessage) => BotWakingPlace | null
   /** The workspace of the conversation this session answers, from its link. */
   conversationWorkspaceId: string | null
+  /** Only local worker identity recovery checks an accepted queue handover at this live fence.
+   * Its projected message must still carry the desktop owner's stamp. */
+  admittedOwnerQueueFence?: number
   /** A teammate's name by account id, for a run made for them; trust reads only the id. */
   personName?: (accountId: string) => string | null
   /** The shared agent whose chat this is, for who typed a message (`botMessageTypist`). */
@@ -237,7 +240,7 @@ export function readBotActingTurnWithin(
   newestTurns: number | null
 ): BotActingTurn | null {
   // One index of the read's sends, built only when a message needs it.
-  const sends = personSendsOf(submissions)
+  const sends = personSendsOf(submissions, lookups.admittedOwnerQueueFence)
   // A turn only worker mail woke reads an older turn's askers, never its place: its work is no thread's.
   for (const [index, window] of turnWindows(items, submissions, newestTurns).entries()) {
     const readings = window.map((item) => ({ item, reading: readItem(item.body, lookups) }))

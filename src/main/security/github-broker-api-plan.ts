@@ -116,7 +116,7 @@ export function planGithubApi(args: string[], repository: string): GitHubCommand
       }
       default:
         refuse(
-          'This GitHub API option is unavailable through the broker. Use native owner mode for this option.'
+          'This GitHub API option is unavailable in Knotport. Run it in your own terminal outside the chat.'
         )
     }
   }
@@ -168,7 +168,7 @@ export function planGithubApi(args: string[], repository: string): GitHubCommand
         (key) => !['merge_method', 'sha', 'commit_title', 'commit_message'].includes(key)
       )
     ) {
-      refuse('Use native owner mode for these pull request merge options')
+      refuse('These pull request merge options are unavailable in Knotport.')
     }
     return {
       operation: 'api-merge-approval',
@@ -200,6 +200,6 @@ export function planGithubApi(args: string[], repository: string): GitHubCommand
     return { operation: 'api-review', path: url.pathname, body }
   }
   return refuse(
-    'This GitHub REST operation is unavailable through the broker. Use native owner mode for this operation.'
+    'This GitHub REST operation is unavailable in Knotport. Run it in your own terminal outside the chat.'
   )
 }

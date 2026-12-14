@@ -10,6 +10,7 @@ import {
 // options reads at-rest records/catalogs or the live provider; modelCatalog reads stored/start-published facts without waiting on attach.
 // Older hosts return method_not_found (mobile may see forbidden); clients retain static seeds.
 
+import { foregroundOwnerDiscoveryFor } from './foreground-owner-discovery-admission'
 import { defineMethod } from '../../../core'
 import { SHARE_BY_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
 import { AGENT_MODEL_CATALOG_COMPLETION_WAIT_MS } from '../../../../../../shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout'
@@ -22,6 +23,7 @@ import {
   requireStructuredAgentAudience
 } from '../creation/structured-agent-session-gate'
 import {
+  ForegroundCommandsParams,
   HandoffStatusParams,
   ModelCatalogParams,
   OptionsParams
@@ -60,12 +62,38 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
     name: 'agentSession.commands',
     permission: 'workspace',
     share: 'not-shared',
-    params: OptionsParams,
-    handler: async (params, ctx) =>
-      (await requireInstalledStructuredHost(ctx, params.sessionId)).readCommands(
-        params.sessionId,
-        clientRequestsCommands(ctx)
-      )
+    params: ForegroundCommandsParams,
+    handler: async (params, ctx) => {
+      const host = await requireInstalledStructuredHost(ctx, params.sessionId)
+      const explicit = clientRequestsCommands(ctx)
+      const foreground =
+        explicit && params.foregroundDiscovery
+          ? await foregroundOwnerDiscoveryFor(ctx, host, params.sessionId, undefined, 'commands')
+          : undefined
+      if (foreground) {
+        try {
+          const { adapter, store } = host.deps
+          const record = store.getRecord(params.sessionId)
+          if (record && foreground.current()) {
+            const live = adapter.readCommands?.(params.sessionId)
+            if (live !== undefined) {
+              return { commands: live, commandsPending: false }
+            }
+            const commands = await adapter.atRestCommands?.foreground?.(record, foreground)
+            if (foreground.current() && commands !== undefined) {
+              return { commands, commandsPending: false, foregroundOnly: true as const }
+            }
+          }
+          if (!foreground.current()) {
+            return { commandsPending: false }
+          }
+        } finally {
+          foreground.close()
+        }
+      }
+      ctx.signal?.throwIfAborted()
+      return host.readCommands(params.sessionId, explicit)
+    }
   }),
   defineMethod({
     name: 'agentSession.options',
@@ -113,7 +141,7 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
     share: SHARE_BY_SESSION,
     params: ModelCatalogParams,
     // Session reads may build the host; session-less terminal reads must not open unused structured journals.
-    handler: async ({ worktree, waitForCompletion, ...params }, ctx) => {
+    handler: async ({ worktree, waitForCompletion, foregroundDiscovery, ...params }, ctx) => {
       requireStructuredAgentAudience(ctx, params.agent)
       const transportSignal =
         waitForCompletion && params.agent === 'codex' && params.waitForListing && !params.savedOnly
@@ -196,6 +224,23 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
         if (!waits && !host && !params.savedOnly && !follows) {
           void catalog.demand(request)
         }
+        const foreground =
+          foregroundDiscovery &&
+          host &&
+          params.sessionId &&
+          waits &&
+          params.relist &&
+          worktree === undefined
+            ? await foregroundOwnerDiscoveryFor(ctx, host, params.sessionId, params.agent, 'models')
+            : undefined
+        if (foreground && host) {
+          try {
+            return await host.readModelCatalog({ ...request, foregroundDiscovery: foreground })
+          } finally {
+            foreground.close()
+          }
+        }
+        ctx.signal?.throwIfAborted()
         const result = host ? await host.readModelCatalog(request) : await catalog.read(request)
         return follows ? { ...result, listingInProgress: true } : result
       }

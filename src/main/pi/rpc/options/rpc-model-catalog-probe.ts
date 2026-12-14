@@ -25,6 +25,7 @@ import type {
   AgentModelCatalogLookup
 } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import type { AgentModelCatalogSuccess } from '../../../native-chat/agent-model-catalog/agent-model-catalog-entry'
+import { foregroundDiscoverySandbox } from '../../../security/foreground-owner-discovery'
 import { runAgentModelCatalogSession } from '../../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 import { AgentModelCatalogUnavailableError } from '../../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
 import type { ProviderProcessLaunch } from '../../../provider-process/provider-process-launch'
@@ -150,10 +151,18 @@ export function createPiModelCatalogProbe(deps: PiModelCatalogProbeDeps): AgentM
           ...piRpcSessionlessEnvironment(env),
           fullAccess: true
         })
+        const sandbox = await foregroundDiscoverySandbox(
+          operation?.foregroundDiscovery,
+          'models',
+          'pi',
+          accountHome,
+          cwd
+        )
         const success = await runAgentModelCatalogSession(
           () =>
             (deps.connect ?? connectPiSessionlessProbe)({
               ...launch,
+              sandbox,
               args: [...launch.args, '--no-session']
             }),
           async (connection): Promise<AgentModelCatalogSuccess> => {
@@ -207,7 +216,12 @@ export function createPiModelCatalogProbe(deps: PiModelCatalogProbeDeps): AgentM
             }
             return { models, origin: 'probe', ...(configured ? { configured } : {}) }
           },
-          { label: 'pi', signal: options?.signal, timeoutMs: null }
+          {
+            label: 'pi',
+            signal: options?.signal,
+            timeoutMs: null,
+            nativeInspection: sandbox?.ordinaryOwnerInspection
+          }
         )
         if (success.models.length === 0) {
           throw new Error('pi listed no models')

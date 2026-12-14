@@ -67,7 +67,7 @@ export abstract class KnotportRuntimeWithCreateTerminal extends KnotportRuntimeW
       const agentOpts = await this.resolveAgentTerminalCreateOptions(workspace, opts)
       // The workspace it is filed under: a teammate's own for theirs, else the one it runs in.
       const list = tabListOfPty({ worktreeId: workspace.id, holder: agentOpts.holder })
-      const launchOpts = heldTerminalCreate({ id: list }, agentOpts)
+      const launchOpts = this.guardWorkerRetryTerminal(heldTerminalCreate({ id: list }, agentOpts))
       const launchTitleAt = { sequence: this.nextTitleObservationSequence(), epochMs: Date.now() }
       let cwd = this.resolveWorkspaceTerminalStartupCwd(workspace, launchOpts.cwd) ?? workspace.path
       // The window's latest published active group is where its reveal places the tab.

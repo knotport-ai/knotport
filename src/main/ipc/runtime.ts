@@ -12,6 +12,11 @@ import type { ClientHostedBrowserRowsEvent } from '../../shared/browser/client-h
 import { TERMINAL_FIT_RESTORE_DEADLINE_MS } from '../../shared/terminal/viewport/terminal-fit-restore-deadline'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from './runtime-client/desktop-renderer-runtime-capabilities'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
+import { ordinaryOwnerBuild } from '../security/ordinary-owner-execution'
+import {
+  FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY,
+  NATIVE_OWNER_EXECUTION_CAPABILITY
+} from '../../shared/security/github-broker-contract'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
 import {
@@ -109,7 +114,17 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS),
       ensureBundledMobileWebBundleCheckedAsync()
     ])
-    return runtime.getStatus()
+    const status = runtime.getStatus()
+    return ordinaryOwnerBuild()
+      ? {
+          ...status,
+          capabilities: [
+            ...(status.capabilities ?? []),
+            NATIVE_OWNER_EXECUTION_CAPABILITY,
+            FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY
+          ]
+        }
+      : status
   })
 
   // Registry build walks every method; do it once, not per IPC call.
@@ -154,6 +169,9 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
           caller: DESKTOP_RPC_CALLER,
           clientKind: 'runtime',
           connectionId: desktopSenders.connectionIdFor(event.sender),
+          ...(args.method === 'agentSession.modelCatalog' || args.method === 'agentSession.commands'
+            ? { signal: desktopSenders.requestSignalFor(event.sender) }
+            : {}),
           clientCapabilities: DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
         }
       )

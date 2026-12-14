@@ -111,3 +111,9 @@ const TerminalFallbackReceipt = lazyZodSchema(() =>
     mode: z.object({ mode: z.string(), detail: z.string() })
   })
 )
+
+export function reportWorkerFallback(...args: Parameters<typeof noteTerminalFallbackOnItem>): void {
+  void noteTerminalFallbackOnItem(...args).catch((error: unknown) =>
+    console.warn('[orchestration] item fallback note failed', error)
+  )
+}

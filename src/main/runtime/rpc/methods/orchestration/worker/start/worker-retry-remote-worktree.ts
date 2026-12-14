@@ -1,7 +1,7 @@
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { KnotportRuntimeService } from '../../../../../knotport-runtime'
 import { remoteServerName } from '../../../../../orchestration/federation/remote-owned/remote-owned-reads'
-import type { RecordedWorkerLaunchOptions } from './launch/worker-launch-preferences'
+import type { RecordedWorkerLaunchOptions } from './launch/recorded-worker-launch-options'
 import {
   retryRemoteHostMismatchError,
   retryWorkspaceGoneError

@@ -23,6 +23,7 @@ const coreApp = [
   'out/package.json',
   'LICENSE',
   'NOTICE',
+  'resources/licenses/emojibase-data/LICENSE',
   'out/main/index.js',
   'out/main/daemon-entry.js',
   'out/preload/index.js',
@@ -56,18 +57,18 @@ export function buildRecipe(platform, arch) {
   if (platform !== 'darwin' || !['arm64', 'x64'].includes(arch)) {
     throw new Error('The unsigned contributor recipe requires a native macOS arm64 or x64 host.')
   }
-  const target = 'darwin-' + arch
+  const target = `darwin-${arch}`
   const app = coreApp.map((file) => ({ source: file, file }))
   const remoteDaemon = [
     'knotportd-template.json',
-    'targets/' + target + '/.server-target',
-    'targets/' + target + '/.runtime-node',
+    `targets/${target}/.server-target`,
+    `targets/${target}/.runtime-node`,
     'knotportd-server.js'
   ]
   const resources = [
     ...runtime.nativeRuntimeFiles('darwin', arch).map(([name, folder]) => ({
-      source: folder + '/' + name,
-      file: 'bin/' + name
+      source: `${folder}/${name}`,
+      file: `bin/${name}`
     })),
     { source: 'resources/darwin/bin/knotport', file: 'bin/knotport' },
     {
@@ -87,18 +88,18 @@ export function buildRecipe(platform, arch) {
       file: 'licenses/fonts/SymbolsNerdFontMono-OFL.txt'
     },
     {
-      source: 'node_modules/@agent-browser/cli-' + target + '/bin/agent-browser',
-      file: 'agent-browser-' + target
+      source: `node_modules/@agent-browser/cli-${target}/bin/agent-browser`,
+      file: `agent-browser-${target}`
     },
     ...remoteDaemon.map((name) => ({
-      source: 'out/knotportd-template/' + name,
-      file: 'knotportd-template/' + name
+      source: `out/knotportd-template/${name}`,
+      file: `knotportd-template/${name}`
     }))
   ]
   const macos = Object.entries({
     ...helperSources,
-    'knotport-provider-exec': 'native/provider-exec/.build/' + target
-  }).map(([file, folder]) => ({ source: folder + '/' + file, file }))
+    'knotport-provider-exec': `native/provider-exec/.build/${target}`
+  }).map(([file, folder]) => ({ source: `${folder}/${file}`, file }))
 
   return {
     platform,
@@ -108,7 +109,7 @@ export function buildRecipe(platform, arch) {
     nativeFolders: [
       ...runtime.nativeRuntimeFiles('darwin', arch).map(([, folder]) => folder),
       ...Object.values(helperSources),
-      'native/provider-exec/.build/' + target,
+      `native/provider-exec/.build/${target}`,
       'native/computer-use-macos/.build/release',
       'native/menu-bar-macos/.build/release'
     ],
@@ -135,7 +136,7 @@ export function buildRecipe(platform, arch) {
         'process-footprint',
         'menu-bar',
         'socket-owner'
-      ].map((helper) => ['pnpm', 'run', 'build:' + helper + '-macos']),
+      ].map((helper) => ['pnpm', 'run', `build:${helper}-macos`]),
       ['pnpm', 'run', 'ensure:electron-runtime'],
       ['pnpm', 'run', 'build:knotportd-template', '--targets', target]
     ],
@@ -147,7 +148,7 @@ export function buildRecipe(platform, arch) {
       builder,
       '--mac',
       'dir',
-      '--' + arch,
+      `--${arch}`,
       '--publish',
       'never'
     ]
@@ -228,7 +229,7 @@ export async function stageInputs(root, recipe, inventory) {
         throw new Error('Expected the freshly generated contributor daemon template.')
       }
       const prefix = 'knotportd-template/'
-      const slotPrefix = 'targets/' + recipe.target + '/'
+      const slotPrefix = `targets/${recipe.target}/`
       const fixed = new Set(required.map((row) => row.file))
       const daemonFiles = [
         ...Object.keys(daemonManifest.commonSha256),
@@ -237,7 +238,9 @@ export async function stageInputs(root, recipe, inventory) {
       ]
       for (const path of daemonFiles) {
         const file = prefix + path
-        if (!fixed.has(file)) extras.push({ file, source: 'out/' + file })
+        if (!fixed.has(file)) {
+          extras.push({ file, source: `out/${file}` })
+        }
       }
     }
     for (const row of [...required, ...extras]) {
@@ -263,18 +266,18 @@ export async function stageInputs(root, recipe, inventory) {
         )
       }
       if ((group === 'macos' || file.startsWith('bin/')) && !(from.mode & 0o111)) {
-        throw new Error('Required contributor runtime input must be executable: ' + basename(file))
+        throw new Error(`Required contributor runtime input must be executable: ${basename(file)}`)
       }
       const to = join(target, group, file)
       mkdirSync(dirname(to), { recursive: true })
       const toneHash = group === 'app' ? notificationTones[file] : undefined
       if (toneHash) {
         if (realpathSync(from.file) !== join(realpathSync(root), row.source)) {
-          throw new Error('Notification tone input must not traverse a symlink: ' + file)
+          throw new Error(`Notification tone input must not traverse a symlink: ${file}`)
         }
         const bytes = readFileSync(from.file)
         if (createHash('sha256').update(bytes).digest('hex') !== toneHash) {
-          throw new Error('Unsigned notification tone checksum mismatch: ' + file)
+          throw new Error(`Unsigned notification tone checksum mismatch: ${file}`)
         }
         writeFileSync(to, bytes, { flag: 'wx' })
       } else if (group === 'app' && file === 'package.json') {
@@ -283,18 +286,18 @@ export async function stageInputs(root, recipe, inventory) {
         const appPackage = Object.fromEntries(
           fields.filter((key) => key in source).map((key) => [key, source[key]])
         )
-        writeFileSync(to, JSON.stringify(appPackage) + '\n', { flag: 'wx' })
+        writeFileSync(to, `${JSON.stringify(appPackage)}\n`, { flag: 'wx' })
       } else {
         copyFileSync(from.file, to)
       }
       const sha256 = createHash('sha256').update(readFileSync(to)).digest('hex')
       if (!toneHash && notificationToneHashes.has(sha256)) {
-        throw new Error('Duplicate unsigned notification tone bytes: ' + file)
+        throw new Error(`Duplicate unsigned notification tone bytes: ${file}`)
       }
       manifest[group].push({ file, sha256 })
     }
   }
-  writeFileSync(join(target, 'inputs.json'), JSON.stringify(manifest) + '\n', { flag: 'wx' })
+  writeFileSync(join(target, 'inputs.json'), `${JSON.stringify(manifest)}\n`, { flag: 'wx' })
   const configure = createRequire(import.meta.url)(join(root, builder))
   await configure.beforePack({
     electronPlatformName: recipe.platform,
@@ -308,22 +311,24 @@ export async function runBuild(root, recipe, inventory, execute) {
   for (const path of ['out', ...recipe.nativeFolders]) {
     if (lstatSync(join(root, path), { throwIfNoEntry: false })) {
       throw new Error(
-        'Use a clean source copy without existing contributor output: ' + basename(path)
+        `Use a clean source copy without existing contributor output: ${basename(path)}`
       )
     }
   }
   for (const file of [
     'resources/icon-source/knotport-icon.png',
     'resources/icon-source/knotport-icon-night.png',
-    'node_modules/@agent-browser/cli-' + recipe.target + '/bin/agent-browser'
+    `node_modules/@agent-browser/cli-${recipe.target}/bin/agent-browser`
   ]) {
     try {
       getFile(root, file)
     } catch {
-      throw new Error('Missing required contributor source or dependency: ' + file)
+      throw new Error(`Missing required contributor source or dependency: ${file}`)
     }
   }
-  for (const [program, ...args] of recipe.commands) execute(program, args)
+  for (const [program, ...args] of recipe.commands) {
+    execute(program, args)
+  }
   await stageInputs(root, recipe, inventory)
   const verifier = createRequire(import.meta.url)(
     '../../knotportd-distribution/template/verify-packaged-knotportd-template.cjs'
@@ -346,7 +351,9 @@ function environmentForBuild(source) {
     'CARGO_HOME',
     'RUSTUP_HOME'
   ]) {
-    if (source[key]) env[key] = source[key]
+    if (source[key]) {
+      env[key] = source[key]
+    }
   }
   return {
     ...env,

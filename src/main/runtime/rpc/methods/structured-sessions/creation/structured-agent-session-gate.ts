@@ -1,3 +1,4 @@
+import { currentPairedOwnerExecution } from '../../../../../security/paired-owner-execution'
 // Require structured.v1 across every agentSession method before exposing journals or mutations,
 // except rename, which also admits rename-only clients (requireRenameStructuredHost).
 // Legacy tab restore may still install the host for fallback rows; that never admits agentSession calls.
@@ -158,6 +159,34 @@ export async function requireRenameStructuredHost(
     await ctx.runtime.ensureStructuredAgentSessionHost()
   }
   return requireHostOrRefusal()
+}
+
+export function verifiedLocalDesktopOwner(ctx: RpcContext): boolean {
+  return (
+    ctx.caller?.kind === 'desktop' &&
+    !ctx.agentPrincipal &&
+    !ctx.orchestrationCaller &&
+    (ctx.callerScope === undefined || ctx.callerScope.kind === 'owner')
+  )
+}
+
+export function verifiedOwnerChatAuthority(ctx: RpcContext): (() => boolean) | undefined {
+  if (verifiedLocalDesktopOwner(ctx)) {
+    return () => true
+  }
+  const proof = ctx.pairedOwnerExecution
+  if (
+    ctx.caller?.kind !== 'paired-device' ||
+    ctx.caller.agent ||
+    ctx.agentPrincipal ||
+    ctx.orchestrationCaller ||
+    !proof ||
+    ctx.caller.deviceId !== proof.deviceId ||
+    !currentPairedOwnerExecution(proof)
+  ) {
+    return undefined
+  }
+  return () => currentPairedOwnerExecution(proof)
 }
 
 /** Persist/share proven paired device id, never clientId bearer credentials (for example, who answered a prompt). */

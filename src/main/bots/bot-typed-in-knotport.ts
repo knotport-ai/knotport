@@ -17,12 +17,26 @@ export type PersonSends = (itemId: string) => boolean
 
 /** Knotport's sends by the journal item each became, indexed on the first lookup: one pass over the
  *  submissions however many messages a turn took. */
-export function personSendsOf(submissions: readonly AgentJournalSubmission[]): PersonSends {
+export function personSendsOf(
+  submissions: readonly AgentJournalSubmission[],
+  admittedOwnerQueueFence?: number
+): PersonSends {
   let byItem: Map<string, AgentJournalSubmission> | undefined
   return (itemId) => {
     byItem ??= sendsByItem(submissions)
     const sent = byItem.get(itemId)
-    return sent !== undefined && isPersonSend(sent)
+    return (
+      sent !== undefined &&
+      (isPersonSend(sent) ||
+        (admittedOwnerQueueFence !== undefined &&
+          sent.fence === admittedOwnerQueueFence &&
+          sent.origin === 'host' &&
+          sent.source === undefined &&
+          sent.queuedMessageId !== undefined &&
+          sent.handoverRecorded === true &&
+          !sent.recovered &&
+          sent.dispatchState === 'accepted'))
+    )
   }
 }
 

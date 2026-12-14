@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path'
 import {
   KNOTPORTD_TEMPLATE_TARGETS_DIR,
+  LEGACY_KNOTPORTD_NAMING_DATA,
   isKnotportdExecutableArtifact,
   knotportdArtifactFilenames,
   knotportdTemplateCommonFilenames,
@@ -46,6 +47,7 @@ export function resolveTemplateArtifactSources(
     targetManifest.packagedRipgrep
   )
   const standalone = isStandaloneBunTemplateManifest(manifest)
+  const includeLegacyNamingData = Object.hasOwn(manifest.commonSha256, LEGACY_KNOTPORTD_NAMING_DATA)
   const shared = manifest.packagedCommonPaths
   const targetFiles = new Set(
     standalone
@@ -53,8 +55,8 @@ export function resolveTemplateArtifactSources(
       : knotportdTemplateTargetFilenames(resolvedTarget)
   )
   const allFilenames = standalone
-    ? knotportdStandaloneArtifactFilenames(resolvedTarget, mobileWebAssets)
-    : knotportdArtifactFilenames(resolvedTarget, mobileWebAssets)
+    ? knotportdStandaloneArtifactFilenames(resolvedTarget, mobileWebAssets, includeLegacyNamingData)
+    : knotportdArtifactFilenames(resolvedTarget, mobileWebAssets, includeLegacyNamingData)
   const required = allFilenames.map((filename) => {
     const rel = shared && Object.hasOwn(shared, filename) ? shared[filename] : undefined
     const root =
@@ -103,10 +105,11 @@ export function resolveExpectedTemplateSha256(
     )
   }
   const standalone = isStandaloneBunTemplateManifest(manifest)
+  const includeLegacyNamingData = Object.hasOwn(manifest.commonSha256, LEGACY_KNOTPORTD_NAMING_DATA)
   const expected = new Map<string, ExpectedSha256>()
   const commonFiles = standalone
-    ? knotportdStandaloneTemplateCommonFilenames(mobileWebAssets)
-    : knotportdTemplateCommonFilenames(mobileWebAssets)
+    ? knotportdStandaloneTemplateCommonFilenames(mobileWebAssets, includeLegacyNamingData)
+    : knotportdTemplateCommonFilenames(mobileWebAssets, includeLegacyNamingData)
   for (const filename of commonFiles) {
     const sha256 = manifest.commonSha256[filename]
     if (!sha256) {

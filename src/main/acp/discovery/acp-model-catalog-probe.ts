@@ -1,4 +1,5 @@
 import { readAgentCliVersion } from '../../agent-launch/preflight/agent-cli-version-probe'
+import { foregroundDiscoverySandbox } from '../../security/foreground-owner-discovery'
 import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import {
   assertStructuredAgentResolutionCurrent,
@@ -7,11 +8,7 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { AgentCliVersionReader } from '../../agent-launch/preflight/agent-cli-version-probe'
-import type {
-  AgentModelCatalogProgress,
-  AgentModelCatalogProbe,
-  AgentModelCatalogLookup
-} from '../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
+import type * as Catalog from '../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import { acpModelCatalogInputStamp } from './acp-model-catalog-input-stamp'
 import {
   runAgentModelCatalogListing,
@@ -44,6 +41,7 @@ import { signedOutAsUnavailable } from './acp-listing-signed-out'
 import { cleanupAcpListingSession } from './acp-listing-session-discard'
 import { sealSharedToolProcessChild } from '../../runtime/agent-session/environment/structured-session-child-env'
 import { usesModelSpecificAcpEfforts } from '../../../shared/agent-session/options/model-catalog/agent-model-catalog-ownership'
+import { listingProgress } from './acp-listing-progress'
 
 type AcpListingConnect<C> = (
   launch: ProviderProcessLaunch,
@@ -63,11 +61,11 @@ export type AcpModelCatalogProbeDeps = AcpLaunchInvocationDeps & {
 export function createAcpModelCatalogProbe(
   agentSpec: AcpLaunchSpec,
   deps: AcpModelCatalogProbeDeps
-): AgentModelCatalogProbe {
+): Catalog.AgentModelCatalogProbe {
   const resolve = async (
-    accountHome: Parameters<AgentModelCatalogProbe>[0],
+    accountHome: Parameters<Catalog.AgentModelCatalogProbe>[0],
     workspace: string,
-    lookup: AgentModelCatalogLookup = 'recover',
+    lookup: Catalog.AgentModelCatalogLookup = 'recover',
     operation?: StructuredAgentResolutionOperation
   ) => {
     assertStructuredAgentResolutionCurrent(operation)
@@ -79,7 +77,7 @@ export function createAcpModelCatalogProbe(
     }
     // Start in home; only explicit chat-folder discovery reads project config.
     const cwd = deps.homePath ?? homedir()
-    const { command, prefixArgs, env, envToDelete, antigravityChatAuth, spec } =
+    const { command, prefixArgs, env, envToDelete, antigravityChatAuth, spec, configuredProgram } =
       await resolveAcpLaunchInvocation(accountSpec, accountHome, {
         ...deps,
         ...(lookup !== 'recover'
@@ -106,7 +104,7 @@ export function createAcpModelCatalogProbe(
         signal?: AbortSignal,
         runOperation = operation,
         selectedModels?: readonly string[],
-        publish?: AgentModelCatalogProgress
+        publish?: Catalog.AgentModelCatalogProgress
       ) => {
         const operation = runOperation
         assertStructuredAgentResolutionCurrent(operation)
@@ -142,6 +140,18 @@ export function createAcpModelCatalogProbe(
           // Chats send this identity, and some servers list models only to clients they allowlist.
           const connectionOptions = { clientInfo: acpClientInfo(spec) }
           const run = { label: spec.agent, signal: gate.signal, timeoutMs: null }
+          // The isolated listing flag applies only after the built-in launcher supplied its own
+          // disposable store and never to a configured command or a provider connection pool.
+          const inspection = async (isolated = false) =>
+            (spec.sharedServer || spec.sharedToolProcess || spec.hostBackend) && !isolated
+              ? undefined
+              : foregroundDiscoverySandbox(
+                  operation?.foregroundDiscovery,
+                  'models',
+                  spec.agent,
+                  accountHome,
+                  launch.cwd
+                )
           // OMP records every model switch as account usage; starting on the picked model records none.
           const launchedModel =
             spec.launchesWithModel && usesModelSpecificAcpEfforts(spec.agent)
@@ -181,6 +191,12 @@ export function createAcpModelCatalogProbe(
                   folderArgs && folder ? await folderArgs(folder.path, base, env, auth) : base
                 const args = [...prefixArgs, ...listed]
                 assertStructuredAgentResolutionCurrent(operation)
+                const isolated =
+                  listing.isolatedRecoveryStore === true &&
+                  folder !== null &&
+                  !configuredProgram &&
+                  prefixArgs.length === 0
+                const sandbox = await inspection(isolated)
                 return await runAgentModelCatalogSession<
                   AcpModelCatalogSessionConnection,
                   Awaited<ReturnType<typeof readSessionModels>>
@@ -188,7 +204,7 @@ export function createAcpModelCatalogProbe(
                   () =>
                     (listingProcess = gate.retain(
                       (deps.connectSession ?? createAcpAgentConnection)(
-                        { ...launch, args },
+                        { ...launch, args, sandbox },
                         connectionOptions
                       )
                     )),
@@ -202,31 +218,11 @@ export function createAcpModelCatalogProbe(
                       selectedModels,
                       model,
                       spec.dialect.effortChangesModel ? ready : undefined,
-                      (result) =>
-                        publish?.(
-                          {
-                            ...result,
-                            models: [...result.models],
-                            attemptedModels: [...result.attemptedModels],
-                            origin: 'probe',
-                            complete: false
-                          },
-                          true
-                        ),
-                      publish?.defer && publish.demanded
-                        ? {
-                            defer: (read, known) =>
-                              publish.defer?.(
-                                () => ({ ...read(), origin: 'probe', complete: false }),
-                                known
-                              ),
-                            demanded: publish.demanded
-                          }
-                        : undefined,
+                      ...listingProgress(publish),
                       gate.onSession(started),
                       auth
                     ),
-                  run
+                  { ...run, nativeInspection: sandbox?.ordinaryOwnerInspection }
                 )
               } finally {
                 await cleanupAcpListingSession({
@@ -259,9 +255,15 @@ export function createAcpModelCatalogProbe(
             models = result.models
             attemptedModels = result.attemptedModels
           } else {
+            const sandbox = await inspection()
             models = await runAgentModelCatalogSession(
               () =>
-                gate.retain((deps.connect ?? createAcpAgentConnection)(launch, connectionOptions)),
+                gate.retain(
+                  (deps.connect ?? createAcpAgentConnection)(
+                    { ...launch, sandbox },
+                    connectionOptions
+                  )
+                ),
               async (connection) => {
                 const initialized = await connection.initialize()
                 assertStructuredAgentResolutionCurrent(operation)
@@ -269,7 +271,7 @@ export function createAcpModelCatalogProbe(
                 gate.sessionStarted()
                 return listing.read(initialized, connection)
               },
-              run
+              { ...run, nativeInspection: sandbox?.ordinaryOwnerInspection }
             )
           }
         } catch (error) {
@@ -292,7 +294,7 @@ export function createAcpModelCatalogProbe(
       }
     }
   }
-  const probe: AgentModelCatalogProbe = (home, options) =>
+  const probe: Catalog.AgentModelCatalogProbe = (home, options) =>
     resolve(home, options?.workspacePath ?? '', 'recover', options?.operation).then((resolved) =>
       resolved
         .run(options?.signal, options?.operation, options?.selectedModels, options?.publish)

@@ -1,6 +1,7 @@
 import React, { useEffect, useSyncExternalStore } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { readBotHostListed, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
+import { useBotGitHub } from '@/lib/bot-github-state'
 import {
   closeGitHubInstall,
   expandGitHubInstall,
@@ -18,8 +19,9 @@ export function GitHubInstallSurface({
 }: {
   record: GitHubInstallRecord
 }): React.JSX.Element | null {
+  const unavailable = useBotGitHub(record.bot.hostId).status === 'off'
   // Minimized still counts: an "Open Knotport" return lands here instead of sending the owner to Settings.
-  useConnectorSetupOpen(true)
+  useConnectorSetupOpen(!unavailable)
   const bot = useBots().find(
     (candidate) => candidate.id === record.bot.id && candidate.hostId === record.bot.hostId
   )
@@ -29,19 +31,22 @@ export function GitHubInstallSurface({
   )
   const gone = !bot && hostListed
   useEffect(() => {
-    if (gone) {
+    if (gone || unavailable) {
       closeGitHubInstall()
     }
-  }, [gone])
+  }, [gone, unavailable])
   // This setup's own sign-in, linked while minimized, brings it back to carry on from it.
   const linked =
     useConnectorConnect(record.bot.hostId, 'github').status === 'linked' &&
     hasConnectorResume(record.bot.hostId, 'github', gitHubSetupOwner(record.bot))
   useEffect(() => {
-    if (linked) {
+    if (linked && !unavailable) {
       expandGitHubInstall()
     }
-  }, [linked])
+  }, [linked, unavailable])
+  if (unavailable) {
+    return null
+  }
   return (
     <>
       {bot ? <BotGitHubSetupDialog bot={bot} record={record} /> : null}

@@ -19,32 +19,6 @@ import {
   type CallerPrivilegeCeiling
 } from './bot-request-policy'
 
-const MAX_EXPLICIT_PICK_SESSIONS = 1024
-const explicitPermissionPickSessions = new Set<string>()
-
-/** Records that a user explicitly switched this session's permission mode in the current run. */
-export function markExplicitSessionPermissionModePick(sessionId: string): void {
-  if (explicitPermissionPickSessions.size >= MAX_EXPLICIT_PICK_SESSIONS) {
-    const oldest = explicitPermissionPickSessions.values().next().value
-    if (oldest !== undefined) {
-      explicitPermissionPickSessions.delete(oldest)
-    }
-  }
-  explicitPermissionPickSessions.add(sessionId)
-}
-
-export function hasExplicitSessionPermissionModePick(sessionId: string): boolean {
-  return explicitPermissionPickSessions.has(sessionId)
-}
-
-export function clearExplicitSessionPermissionModePick(sessionId?: string): void {
-  if (sessionId === undefined) {
-    explicitPermissionPickSessions.clear()
-  } else {
-    explicitPermissionPickSessions.delete(sessionId)
-  }
-}
-
 /** Resolves the structured-chat permission mode for a bot session: confined non-owner/UCP sessions
  *  stay restricted (`'ask'`), explicit bot overrides are honored, unset (`null`/`undefined`,
  *  "Same as chats") inherits the user's configured global chat permission mode when settings are
@@ -77,64 +51,35 @@ export function resolveBotSessionPermissionMode(
   return newChatPermissionMode(agent, permissionModeFromPrivilegeLevel(effective.level))
 }
 
-/** Pure decision for reconciling a resumed Bot session's stored permission mode.
- *  - Confined sessions ALWAYS enforce `'ask'` (returning `'ask'` if stored mode drifted).
- *  - Unconfined owner sessions with unset or `'full-access'` bot config reconcile stale `'ask'`
- *    (or unset) records to `'full-access'`, unless the user explicitly picked a mode for this session.
- *  - Explicit `bot.permissionMode === 'ask'` is preserved strictly. */
+/** A resumed owner chat keeps its saved mode, including older records with no mode.
+ *  Creation defaults never replace an existing choice. Confinement can only attenuate. */
 export function resolveReconciledBotSessionPermissionMode(input: {
   agent: BotAgent
-  configuredPermissionMode: Bot['permissionMode']
   storedPermissionMode: string | undefined
   confined?: boolean
-  hasExplicitSessionPick?: boolean
 }): AgentChatPermissionChoice | null {
-  if (input.confined) {
-    const confinedMode = newChatPermissionMode(input.agent, 'ask')
-    if (confinedMode && input.storedPermissionMode !== confinedMode) {
-      return confinedMode
-    }
+  if (!input.confined) {
     return null
   }
-  if (input.hasExplicitSessionPick) {
-    return null
-  }
-  if (
-    input.configuredPermissionMode !== undefined &&
-    input.configuredPermissionMode !== 'full-access'
-  ) {
-    return null
-  }
-  const desired = resolveBotSessionPermissionMode(input.agent, input.configuredPermissionMode, {
-    confined: false
-  })
-  if (desired !== 'full-access') {
-    return null
-  }
-  if (input.storedPermissionMode === undefined || input.storedPermissionMode === 'ask') {
-    return 'full-access'
-  }
-  return null
+  const confinedMode = newChatPermissionMode(input.agent, 'ask')
+  return confinedMode !== input.storedPermissionMode ? confinedMode : null
 }
 
-type PermissionReconcileHost = {
+export type PermissionReconcileHost = {
   deps: {
-    store: Partial<
-      Pick<AgentSessionRecordStore, 'getConversation' | 'getRecord' | 'replaceSessionOptions'>
-    >
+    store: Partial<Pick<AgentSessionRecordStore, 'getRecord' | 'replaceSessionOptions'>>
     toolFreeSession?: (sessionId: string) => boolean
   }
 }
 
-/** Reconciles stale `'ask'` permission mode on a resumed owner Bot session before opening or sending. */
+/** Reasserts confinement on an existing Bot session before opening or sending. */
 export async function reconcileResumedBotSessionPermissionMode(input: {
   runtime: Pick<KnotportRuntimeService, 'getSessionConfinementPolicy'>
   host: PermissionReconcileHost
-  bot: Pick<Bot, 'permissionMode'>
   sessionId: string
   confined?: boolean
 }): Promise<AgentChatPermissionChoice | null> {
-  const { runtime, host, bot, sessionId } = input
+  const { runtime, host, sessionId } = input
   const store = host.deps.store
   if (!store.getRecord || !store.replaceSessionOptions) {
     return null
@@ -150,10 +95,8 @@ export async function reconcileResumedBotSessionPermissionMode(input: {
     host.deps.toolFreeSession?.(sessionId) === true
   const nextMode = resolveReconciledBotSessionPermissionMode({
     agent: record.provider,
-    configuredPermissionMode: bot.permissionMode,
     storedPermissionMode: record.permissionMode,
-    confined: isConfined,
-    hasExplicitSessionPick: hasExplicitSessionPermissionModePick(sessionId)
+    confined: isConfined
   })
   if (!nextMode) {
     return null
@@ -172,9 +115,9 @@ export function createBotHomePermissionReconciler(
 ) {
   return async (
     host: PermissionReconcileHost,
-    bot: Pick<Bot, 'permissionMode'>,
+    _bot: Pick<Bot, 'permissionMode'>,
     sessionId: string
   ): Promise<void> => {
-    await reconcileResumedBotSessionPermissionMode({ runtime, host, bot, sessionId })
+    await reconcileResumedBotSessionPermissionMode({ runtime, host, sessionId })
   }
 }

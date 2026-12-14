@@ -1,10 +1,11 @@
 import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
-import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
-// Compose shared admission, cwd, environment, visuals and child sealing; agent parts add only agent-specific inputs and never set cwd/sealed env.
-
+import {
+  mayUseOrdinaryOwnerLaunch,
+  ordinaryOwnerToolMode
+} from '../../../security/ordinary-owner-execution'
+import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
-import type { ResolvedTurnToolPolicy } from '../../../bots/shared-groups/non-owner-tool-policy'
 import {
   ensureConfinedSandboxCwd,
   isConfinedTurnPolicy,
@@ -13,126 +14,37 @@ import {
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import {
   pinProviderRelayFront,
-  takeProviderRelayFrontRefused
+  canPinStructuredProviderRelayFront
 } from '../../../provider-relay/provider-relay-front-pins'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentDefinition } from '../../../native-chat/agent-session-wire/providers/structured-agent-definition'
-import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
-import {
-  createNativeChatVisualsDelivery,
-  type NativeChatVisualsLaunch,
-  type PrepareNativeChatVisuals
-} from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
+import { createNativeChatVisualsDelivery } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { resolveAgentSessionLaunchDirectory } from './agent-session-launch-directory'
 import { admittedRecord } from './structured-agent-launch-record-admission'
-import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { StructuredAgentAdapterContext } from '../installation/structured-agent-runtime-registration-types'
 import {
   sealStructuredSessionChildAsync,
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
-import { type LinkedSkills, NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
-
-/** Where a launch's shared inputs come from. */
-export type StructuredAgentLaunchSources = {
-  store: Pick<
-    AgentSessionRecordStore,
-    'selectWritableRecord' | 'requireWritableRecord' | 'pinLaunchDirectory'
-  >
-  resolveWorkspacePath: (workspaceId: string) => Promise<string>
-  resolveBaseEnvironment: () => Promise<Record<string, string>>
-  /** The base environment with the user's overlay for `agent` laid over it. */
-  resolveAgentEnvironment: (agent: string) => Promise<Record<string, string>>
-  resolveAgentLaunchEnv?: (agent: string) => Record<string, string>
-  resolveSessionEnv?: (record: AgentSessionRecord) => Promise<Record<string, string>>
-  resolveCommandSettings?: () => StructuredAgentCommandSettings
-  prepareVisuals?: PrepareNativeChatVisuals
-  /** Standing instructions the agent's own system prompt carries for this session; null adds none. */
-  resolveInstructions?: (
-    record: AgentSessionRecord,
-    launchDirectory: string,
-    /** How to use the linked projects' skills, as `linkedSkillsSection` writes it; null for none. */
-    linkedSkills: string | null,
-    /** See `StructuredAgentDefinition.instructionsEachStart`. */
-    eachStart: boolean
-  ) => Promise<string | null>
-  /** Rereads the base environment after a lookup that started at `askedAt` found no program in
-   *  it; absent never retries. */
-  refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
-  /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
-  readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
-  /** Frozen non-owner/UCP confinement policy enforced before process launch; absent or null: none. */
-  resolveSessionSandbox?: (record: AgentSessionRecord) => Promise<AgentSandboxLaunchOptions>
-  confinedSessionPolicy?: (sessionId: string) => ResolvedTurnToolPolicy | null
-  /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
-  prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
-  /** The MCP servers Knotport adds to the session: a bot's own, and the host's list; absent adds none. */
-  resolveToolServers?: (
-    record: AgentSessionRecord,
-    launchDirectory: string,
-    /** The launch's agent runs under the terminal daemon, so its tools may reach a daemon front. */
-    relays: boolean,
-    spawnToken?: string
-  ) => Promise<SessionMcpTools>
-  /** A bot's linked-skills folder and the projects in it, scanned for this launch; absent: none. */
-  resolveLinkedSkills?: (record: AgentSessionRecord) => Promise<LinkedSkills>
-  /** A bot's own skill folders (skills/<name> in its home), for an agent to load directly; absent: none. */
-  resolveOwnSkills?: (record: AgentSessionRecord) => Promise<readonly string[]>
-  /** The agent loaded fewer linked skills than its instructions said; this section replaces it. */
-  reportLinkedSkills?: (sessionId: string, linkedSkills: string | null) => void
-}
-
-/** Resolve each input lazily once in agent-defined order; refusals before directory reads leave floating records unpinned. */
-export type StructuredAgentLaunchBasis = {
-  /** Exists, belongs to this agent, runs on this host, and pins what this agent drives. */
-  record: AgentSessionRecord
-  launchDirectory(): Promise<string>
-  baseEnvironment(): Promise<Record<string, string>>
-  /** The user's overlay for this agent; empty when none. */
-  launchEnv(): Record<string, string>
-  /** The base environment with the user's overlay laid over it. */
-  environment(): Promise<Record<string, string>>
-  /** Null when the chat gets no visuals. */
-  visuals(): Promise<NativeChatVisualsLaunch | null>
-  /** Null when there are none. A resumed conversation keeps the ones it started with, in both agents. */
-  instructions(linkedSkills?: string | null): Promise<string | null>
-  /** The MCP servers Knotport adds (a bot's own and the host's list); none for a read-only session.
-   *  `relays`: the part starts this launch's agent under the terminal daemon; the first call decides. */
-  toolServers(relays?: boolean): Promise<SessionMcpTools>
-  /** The bot's linked-skills folder the chat loads beside the agent's own; none for any other chat. */
-  linkedSkills(): Promise<LinkedSkills>
-  /** The bot's own skill folders; none for any other chat. */
-  ownSkills(): Promise<readonly string[]>
-  /** After launch, when the agent turned the linked skill roots down. */
-  linkedSkillsRefused(linkedSkills: string | null): void
-  commandSettings(): StructuredAgentCommandSettings
-  /** After a missing program, refresh both environment reads together; absent means no retry. */
-  refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
-  /** The permission mode the host decided this start runs with; absent asks. */
-  permissionMode?: AgentChatPermissionChoice
-  /** The session may only read: the agent's part adds its own enforcement of this mode. */
-  readOnly: ReadOnlySessionMode | null
-  /** The run needs no tools (`toolFreeSession`): it gets no skills either, and a part that can't
-   *  turn tools off refuses every request and stops the run at its first tool call. */
-  toolFree: boolean
-  /** Non-null when this session runs under hard non-owner/UCP confinement. */
-  confinedPolicy?: ResolvedTurnToolPolicy | null
-}
-
-export type * from './structured-launch-request'
+import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import type {
   StructuredAgentLaunchPart,
   StructuredAgentLaunchReader,
   StructuredAgentLaunchResolver
 } from './structured-launch-request'
+import type {
+  StructuredAgentLaunchSources,
+  StructuredAgentLaunchBasis,
+  StructuredAgentLaunchPartResolver
+} from './structured-launch-context'
+export {
+  type StructuredAgentLaunchSources,
+  type StructuredAgentLaunchBasis,
+  type StructuredAgentLaunchPartResolver
+} from './structured-launch-context'
 
-/** An agent's own part of a launch; it sees the session, never the spawn token. */
-export type StructuredAgentLaunchPartResolver<L> = (
-  basis: StructuredAgentLaunchBasis,
-  identity: AgentSessionJournalIdentity
-) => Promise<StructuredAgentLaunchPart<L>>
+export type * from './structured-launch-request'
 
 /** The first call's arguments decide. */
 function once<A extends unknown[], T>(read: (...args: A) => T): (...args: A) => T {
@@ -148,8 +60,9 @@ async function composedPart<L>(
   permissionMode: AgentChatPermissionChoice | undefined,
   /** The launch attempt, whose front pin is its own; absent for a read of the launch (a
    *  conversation copy): no front, and the chat's own launch's pin stays. */
-  spawnToken: string | undefined
-): Promise<StructuredAgentLaunchPart<L> & { cwd: string }> {
+  spawnToken: string | undefined,
+  preferLocalToolFront: () => Promise<boolean> = async () => false
+): Promise<StructuredAgentLaunchPart<L> & { cwd: string; readOnly: ReadOnlySessionMode | null }> {
   const read = spawnToken === undefined
   const record = admittedRecord(definition, sources.store, identity.sessionId)
   const confinedPolicy = resolveLaunchConfinementPolicy(
@@ -162,7 +75,7 @@ async function composedPart<L>(
     ? once(async () => ensureConfinedSandboxCwd(confinedPolicy))
     : once(() => resolveAgentSessionLaunchDirectory(sources, record))
   // The launch after one refused its daemon front gets its tools at the app's own address.
-  const mayFront = !read && !takeProviderRelayFrontRefused(record.sessionId)
+  const mayFront = canPinStructuredProviderRelayFront(record.sessionId, spawnToken)
   const pin = (front: string | null) =>
     !read && pinProviderRelayFront({ chatKey: record.sessionId, spawnToken }, front)
   const readEnvironments = () => ({
@@ -205,7 +118,12 @@ async function composedPart<L>(
       const tools =
         readOnly || !sources.resolveToolServers
           ? SessionMcpTools.none
-          : await sources.resolveToolServers(record, cwd, relays && mayFront, spawnToken)
+          : await sources.resolveToolServers(
+              record,
+              cwd,
+              relays && mayFront && !(await preferLocalToolFront()),
+              spawnToken
+            )
       // An agent given a daemon start's tool front may only run under that start.
       pin(tools.front)
       return tools
@@ -241,6 +159,7 @@ async function composedPart<L>(
   const composed = await part(basis, identity)
   return {
     ...composed,
+    readOnly,
     // Why: applied once here so no agent can opt out of stripping the launching pane's identity.
     inheritedEnvToDelete: [...STRUCTURED_CHILD_ENV_TO_DELETE, ...composed.inheritedEnvToDelete],
     cwd: await basis.launchDirectory()
@@ -253,13 +172,30 @@ export function composeStructuredLaunch<L>(
   part: StructuredAgentLaunchPartResolver<L>
 ): StructuredAgentLaunchResolver<L> {
   return async ({ identity, spawnToken, permissionMode }) => {
-    const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv } =
-      await composedPart(definition, sources, part, identity, permissionMode, spawnToken)
     const record = admittedRecord(definition, sources.store, identity.sessionId)
+    const ownerMode = ordinaryOwnerToolMode(record.provider, record.permissionMode, permissionMode)
+    const resolveSandbox = once(() => sources.resolveSessionSandbox?.(record))
+    const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv, readOnly } =
+      await composedPart(
+        definition,
+        sources,
+        part,
+        identity,
+        permissionMode,
+        spawnToken,
+        async () => {
+          const sandbox = ownerMode ? await resolveSandbox() : undefined
+          return Boolean(sandbox && mayUseOrdinaryOwnerLaunch(sandbox, process.platform))
+        }
+      )
+    admittedRecord(definition, sources.store, identity.sessionId)
     const sessionEnv = isConfinedTurnPolicy(sources.confinedSessionPolicy?.(record.sessionId))
       ? null
       : await sources.resolveSessionEnv?.(record)
-    const sandbox = await sources.resolveSessionSandbox?.(record)
+    const sandbox = restrictGithubBroker(await resolveSandbox(), readOnly)
+    if (sandbox?.ordinaryOwnerLaunch && (readOnly || !ownerMode)) {
+      delete sandbox.ordinaryOwnerLaunch
+    }
     const child = await sealStructuredSessionChildAsync({
       sandbox,
       sessionId: identity.sessionId,
@@ -325,9 +261,7 @@ export function structuredAgentLaunchSources(
     ...(deps.resolveAgentCommandSettings
       ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
       : {}),
-    ...(deps.resolveSessionInstructions
-      ? { resolveInstructions: deps.resolveSessionInstructions }
-      : {}),
+    resolveInstructions: deps.resolveSessionInstructions,
     ...(deps.readOnlySession ? { readOnlySession: deps.readOnlySession } : {}),
     resolveSessionSandbox: deps.resolveSessionSandbox,
     ...(deps.confinedSessionPolicy ? { confinedSessionPolicy: deps.confinedSessionPolicy } : {}),

@@ -35,7 +35,10 @@ import {
 } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { managedAgentCommandFor } from '../../managed-agent-cli/managed-agent-cli-registry'
 
+import type { ForegroundOwnerDiscovery } from '../../security/foreground-owner-discovery'
+
 export type StructuredAgentResolutionOperation = {
+  foregroundDiscovery?: ForegroundOwnerDiscovery
   deadline?: number
   current?: () => boolean
   signal?: AbortSignal

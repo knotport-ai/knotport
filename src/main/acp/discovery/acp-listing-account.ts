@@ -2,6 +2,7 @@ import type { AntigravityChatAuthConfig } from '../../../shared/agent-accounts/a
 import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { enterAcpListingGate } from './acp-listing-launch-gate'
+import type { ForegroundOwnerDiscovery } from '../../security/foreground-owner-discovery'
 import { prepareWorkspaceSandbox } from '../../security/workspace-sandbox-guard'
 
 /** An account a listing must not run on: its agent would otherwise sign in some other way. */
@@ -45,9 +46,12 @@ export async function enterAcpListingAccount(
   },
   signal: AbortSignal,
   check: () => void,
-  accountHome: AgentSessionAccountHome
+  accountHome: AgentSessionAccountHome,
+  foreground?: ForegroundOwnerDiscovery
 ) {
-  await prepareWorkspaceSandbox()
+  if (!foreground) {
+    await prepareWorkspaceSandbox()
+  }
   const gate = await enterAcpListingGate(launch.spec.launchGate, signal, accountHome)
   const gated = gate.signal ?? signal
   const current = () => {

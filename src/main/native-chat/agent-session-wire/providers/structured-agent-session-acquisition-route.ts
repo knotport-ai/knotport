@@ -1,3 +1,4 @@
+import { ordinaryOwnerLaunch } from '../../../security/ordinary-owner-execution'
 import './structured-agent-session-adapter'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { AgentSessionAcquisitionRootExitObservedError } from '../acquisition/structured-agent-session-acquisition-errors'
@@ -41,8 +42,9 @@ export async function acquireSessionRoute(
   try {
     const location = input.launch?.location
     if (
-      !location ||
-      (location.executionHostId === LOCAL_EXECUTION_HOST_ID && location.wslDistro === null)
+      !ordinaryOwnerLaunch(input.identity.sessionId, input.spawnToken) &&
+      (!location ||
+        (location.executionHostId === LOCAL_EXECUTION_HOST_ID && location.wslDistro === null))
     ) {
       await prepareWorkspaceSandbox()
     }

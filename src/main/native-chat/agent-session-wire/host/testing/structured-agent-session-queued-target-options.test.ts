@@ -105,13 +105,14 @@ it('resolves the target account under the permission mode the switch commits', a
 })
 
 // Composed on Opus, then picked Sonnet for the same agent while switching was on.
-async function queueSonnetPick(): Promise<{
+async function queueSonnetPick(released = true): Promise<{
   current: QueuedMessageTestRig
   running: string
   messageId: string
 }> {
   const current = await switchingRig()
   const running = await current.workingSend()
+  gate.released = released
   const queued = await current.send('Picked Sonnet', 'queue-if-active', {
     carried: { model: 'claude-opus-4-8' },
     targetSelection: { agent: 'claude', options: { model: 'claude-sonnet-5-5' } }
@@ -124,9 +125,9 @@ async function queueSonnetPick(): Promise<{
 
 it.each([
   [true, 'claude-sonnet-5-5'],
-  [false, 'claude-opus-4-8']
+  [false, 'claude-sonnet-5-5']
 ])('runs a queued pick with switching on=%s on %s', async (released, model) => {
-  const { current, running } = await queueSonnetPick()
+  const { current, running } = await queueSonnetPick(released)
   gate.released = released
   await current.settleAccepted(running, 'running')
   await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(2))
@@ -135,9 +136,9 @@ it.each([
 
 it.each([
   [true, 'claude-sonnet-5-5'],
-  [false, 'claude-opus-4-8']
+  [false, 'claude-sonnet-5-5']
 ])('sends a queued pick now with switching on=%s on %s', async (released, model) => {
-  const { current, messageId } = await queueSonnetPick()
+  const { current, messageId } = await queueSonnetPick(released)
   expect(await current.stop()).toMatchObject({ ok: true })
   gate.released = released
   const before = current.dispatch.mock.calls.length
@@ -187,3 +188,50 @@ it('refuses a pick to an agent that never asks from a chat with no saved mode, w
   expect(await sent.result).toMatchObject({ ok: false })
   expect(current.store.getRecord(SESSION)?.provider).toBe('claude')
 })
+
+it.each([undefined, 'ask', 'full-access'] as const)(
+  'retains the admission ceiling after restart for an Ask chat and picked mode %s',
+  async (pick) => {
+    const current = await rigOn('ask')
+    const running = await current.workingSend()
+    const sent = await current.send(
+      'Limited fixture',
+      'queue-if-active',
+      pick ? { targetSelection: { agent: 'claude', permissionMode: pick } } : undefined
+    ).result
+    if (!sent.ok || !('queued' in sent.value)) {
+      throw new Error('expected an admitted queued card')
+    }
+    const { messageId } = sent.value.queued
+    const get = async () =>
+      (await current.host.conversation(SESSION)).journal.queuedMessages.get(messageId)
+    expect((await get())?.body.queuedPermissionCeiling).toBe('ask')
+    await current.crashRestartHostFromDisk()
+    expect((await get())?.body.queuedPermissionCeiling).toBe('ask')
+    const record = current.store.getRecord(SESSION)!
+    await current.store.replaceSessionOptions({
+      sessionId: SESSION,
+      fence: record.lease.runtimeFence,
+      permissionMode: 'full-access',
+      now: 1_700_000_000_001
+    })
+    expect(current.store.getRecord(SESSION)?.permissionMode).toBe('full-access')
+    expect(running).toBeDefined()
+  }
+)
+
+it.each([true, false])(
+  'preserves the lower same-provider pick with switching on=%s',
+  async (released) => {
+    const current = await rigOn('full-access')
+    const running = await current.workingSend()
+    gate.released = released
+    const sent = await current.send('Keep this message limited', 'queue-if-active', {
+      targetSelection: { agent: 'claude', permissionMode: 'ask' }
+    }).result
+    expect(sent).toMatchObject({ ok: true, value: { queued: {} } })
+    await current.settleAccepted(running, 'running')
+    await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(2))
+    expect(current.store.getRecord(SESSION)?.permissionMode).toBe('ask')
+  }
+)

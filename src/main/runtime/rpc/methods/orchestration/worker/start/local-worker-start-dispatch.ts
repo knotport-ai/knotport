@@ -1,3 +1,21 @@
+import { agentSessionAccountHomesEqual } from '../../../../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../../shared/execution-host/execution-host'
+import { getStructuredAgentSessionHost } from '../../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { snapshotCoordinatorChatPermission } from './worker-chat-permission'
+import { ordinaryRetainedWorkerInitiator } from '../../../../../orchestration/workers/launch/ordinary-worker-follow-up'
+import { resolveStructuredWorkerIdentity } from '../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import { sessionCallerOf } from '../../../../../orchestration/addressing/orchestration-caller-identity'
+import {
+  ordinaryWorkerInitiator,
+  retainOrdinaryWorkerLaunch
+} from '../../../../../orchestration/workers/launch/ordinary-worker-authority'
+import {
+  githubWorkerInitiator,
+  retainGithubWorkerDelegation,
+  scopeGithubWorkerStart
+} from '../../../../../orchestration/workers/launch/worker-github-authority'
+import { supportsOrdinaryOwnerPermission } from '../../../../../../security/ordinary-owner-execution'
+import { hasConfigurableTuiAgentPermissions } from '../../../../../../../shared/agent-launch/permissions/tui-agent-permissions'
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import {
@@ -14,7 +32,7 @@ import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placeme
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
 
-export function createLocalWorkerStartDispatch(
+export async function createLocalWorkerStartDispatch(
   {
     runtime,
     db,
@@ -22,7 +40,7 @@ export function createLocalWorkerStartDispatch(
     taskDeps,
     coordinator,
     callerSession,
-    callerScope,
+    callerProvenance,
     existingTask,
     orchestrationMutation,
     helperCreator,
@@ -34,7 +52,7 @@ export function createLocalWorkerStartDispatch(
     requestedWorktree,
     createsWorktree,
     mode,
-    resolvedWorktreeId,
+    resolvedWorktree,
     repoSelector,
     agent,
     launchReceipt
@@ -43,13 +61,75 @@ export function createLocalWorkerStartDispatch(
     requestedWorktree: string
     createsWorktree: boolean
     mode: WorkerStartModeReceipt
-    resolvedWorktreeId: string | undefined
+    resolvedWorktree: { id: string; repoId: string } | undefined
     repoSelector: string | undefined
     agent: TuiAgent | undefined
     launchReceipt: OrchestrationWorkerLaunchReceipt
   }
 ) {
+  const ordinaryInitiator =
+    agent &&
+    (supportsOrdinaryOwnerPermission(agent) || hasConfigurableTuiAgentPermissions(agent)) &&
+    !params.terminal &&
+    !followUp &&
+    !params.retryOf
+      ? ordinaryWorkerInitiator(callerProvenance)
+      : undefined
+  const resolvedWorktreeId = resolvedWorktree?.id
+  const initiator = callerProvenance && githubWorkerInitiator(callerProvenance)
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
+  const currentCaller = ordinaryWorkerInitiator(callerProvenance)
+  const source = sessionCallerOf(callerSession)
+  const readSource = () =>
+    source ? getStructuredAgentSessionHost()?.deps.store.getRecord(source.sessionId) : undefined
+  const startSource = readSource()
+  const sameSource = () => {
+    if (!source) {
+      return true
+    }
+    const live = readSource()
+    return Boolean(
+      startSource &&
+      live &&
+      startSource.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
+      live.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
+      live.location.wslDistro === null &&
+      startSource.location.wslDistro === null &&
+      live.location.workspaceId === startSource.location.workspaceId &&
+      live.provider === startSource.provider &&
+      live.providerSwitchedAtFence === startSource.providerSwitchedAtFence &&
+      agentSessionAccountHomesEqual(live.accountHome, startSource.accountHome)
+    )
+  }
+  const retainedIdentity = followUp?.retainedChat
+    ? resolveStructuredWorkerIdentity(followUp.retainedChat.handle, db)
+    : undefined
+  const retainedAuthority =
+    currentCaller &&
+    source &&
+    callerProvenance?.agentPrincipal?.sessionId === source.sessionId &&
+    followUp &&
+    retainedIdentity?.hostScope.kind === 'local' &&
+    retainedRun &&
+    resolvedWorktreeId
+      ? ordinaryRetainedWorkerInitiator(db, {
+          priorDispatchId: followUp.of,
+          worktreeId: resolvedWorktreeId,
+          runId: retainedRun.id,
+          callerRoot: source.knotportSessionId,
+          callerSessionId: source.sessionId,
+          handle: retainedIdentity.handle,
+          paneKey: retainedIdentity.paneKey,
+          incarnation: retainedIdentity.processIncarnation,
+          currentCaller
+        })
+      : undefined
+  const githubWorkerScope = await scopeGithubWorkerStart(
+    runtime,
+    db,
+    (params.terminal || followUp) && !retainedAuthority?.() ? undefined : initiator,
+    { repoId: resolvedWorktree?.repoId, repoSelector, retryOf: params.retryOf }
+  )
   if (retainedRun && followUp) {
     qualifyLiveWorkerFollowUp(
       runtime,
@@ -87,11 +167,13 @@ export function createLocalWorkerStartDispatch(
     : []
   const startOptions = {
     worktree: requestedWorktree,
+    ...(githubWorkerScope ? { githubWorkerScope } : {}),
     mode,
     resolvedWorktreeId: resolvedWorktreeId ?? null,
     name: params.name ?? null,
     repo: repoSelector ?? params.repo ?? null,
     baseBranch: params.baseBranch ?? null,
+    ...(createsWorktree ? { displayName: params.displayName, comment: params.comment } : {}),
     terminal: params.terminal ?? null,
     agent: agent ?? null,
     // Mail from a reuse start that never binds still names the agent already running there.
@@ -111,7 +193,12 @@ export function createLocalWorkerStartDispatch(
       : 'existing_worktree'
   }
   const started = db.createStartingWorkerDispatch({
-    creator: startingDispatchCreator(runtime, params.from, callerSession, callerScope),
+    creator: startingDispatchCreator(
+      runtime,
+      params.from,
+      callerSession,
+      callerProvenance?.callerScope
+    ),
     maxDepth: runtime.getNestedWorkerMaxDepth(),
     requiredCreatorDispatchId: helperCreator?.id,
     taskId: existingTask?.id,
@@ -150,5 +237,34 @@ export function createLocalWorkerStartDispatch(
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
     ...(chatLineage ? { chatLineage } : {})
   })
+  const dispatchId = started.dispatch.id
+  const freshAuthority =
+    ordinaryInitiator &&
+    (!callerProvenance?.agentPrincipal ||
+      (source?.knotportSessionId && callerProvenance.agentPrincipal.sessionId === source.sessionId))
+      ? () =>
+          ordinaryInitiator() &&
+          db.getDispatchContextById(dispatchId)?.creator_knotport_session_id ===
+            (source?.knotportSessionId ?? null)
+      : undefined
+  const executionAuthority = retainedAuthority ?? freshAuthority
+  if (executionAuthority) {
+    retainOrdinaryWorkerLaunch(
+      db,
+      dispatchId,
+      () => sameSource() && executionAuthority(),
+      (mode) => {
+        // Only the current host record supplies a running coordinator’s privilege ceiling.
+        if (!source) {
+          return true
+        }
+        const parent = snapshotCoordinatorChatPermission(callerSession)
+        return Boolean(parent && (mode === 'ask' || parent.mode === 'full-access'))
+      }
+    )
+  }
+  if (githubWorkerScope) {
+    retainGithubWorkerDelegation(db, started.dispatch.id, initiator)
+  }
   return { run, started, retained, effects }
 }

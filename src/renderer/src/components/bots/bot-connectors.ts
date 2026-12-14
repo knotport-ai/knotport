@@ -54,7 +54,7 @@ export function useBotConnectorAvailable(
 ): (connector: BotConnector) => boolean {
   const linear = useBotLinear(hostId)
   const github = useBotGitHub(hostId)
-  const cloudOn = { linear: cloudHasIt(linear.status), github: cloudHasIt(github.status) }
+  const cloudOn = { linear: cloudHasIt(linear.status), github: github.status === 'ready' }
   return (connector) =>
     connector.available &&
     connector.add === 'link' &&
@@ -86,7 +86,11 @@ export function useBotConnectorState(bot: Bot): {
   // Slack, Linear and GitHub set up on the bot's host; an older one can't from here.
   const setUpHere = useBotHostHas(bot.hostId, BOTS_CONNECTORS_RUNTIME_CAPABILITY)
   return {
-    catalog: BOT_CONNECTORS.filter((connector) => connector.id !== 'webhooks' || webhooks !== null),
+    catalog: BOT_CONNECTORS.filter(
+      (connector) =>
+        (connector.id !== 'webhooks' || webhooks !== null) &&
+        (connector.id !== 'github' || accountAvailable(connector))
+    ),
     available: (connector) =>
       connector.id === 'webhooks'
         ? webhooks !== null

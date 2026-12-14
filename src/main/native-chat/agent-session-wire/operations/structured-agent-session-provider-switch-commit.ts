@@ -21,6 +21,7 @@ import { adapterSupportsCreateIfDeclared } from '../providers/structured-agent-s
 import { readHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import { structuredAgentSessionChildOwesWork } from '../recovery/structured-agent-session-outgrown-child'
 import { stopIsAPersons } from '../../agent-session-journal/context-epochs/journal-stop-turn-end'
+import { bindOrdinaryOwnerQueuedDestination } from '../delivery/structured-agent-session-owner-queue'
 import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
 import * as switchRecord from '../../../runtime/agent-session/records/agent-session-record-provider-switch'
 import {
@@ -279,6 +280,19 @@ export async function commitPendingStructuredAgentSessionProviderSwitch(
     (await sessionOwesWorkForProviderSwitch(context, sessionId, session))
   ) {
     return false
+  }
+  if (pending.forSubmission) {
+    const selection = await session.journal.reads.submission(pending.forSubmission)
+    const queuedId = selection?.queuedMessageId
+    const card = queuedId ? await session.journal.queuedMessages.get(queuedId) : undefined
+    if (card) {
+      await bindOrdinaryOwnerQueuedDestination(
+        latest,
+        session.journal.cursor().epoch,
+        card,
+        pending
+      )
+    }
   }
   await commitProviderSwitchOnRecord(context, sessionId, session, latest, {
     provider: pending.provider,

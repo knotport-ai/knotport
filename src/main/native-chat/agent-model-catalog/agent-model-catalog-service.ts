@@ -26,6 +26,7 @@ import {
   agentModelCatalogMemoryBinding,
   type AgentModelCatalogBinding
 } from './agent-model-catalog-snapshot'
+import { readForegroundOwnerModelCatalog } from './agent-model-catalog-foreground'
 import { AgentModelCatalogAdmission } from './agent-model-catalog-admission'
 import {
   AGENT_MODEL_CATALOG_PICKER_WAIT_MS,
@@ -98,7 +99,7 @@ export function createAgentModelCatalogService(
       return snapshot(params)
     },
     demand: async (params) => {
-      if (!params.savedOnly) {
+      if (!params.savedOnly && !params.foregroundDiscovery) {
         await demand(params)
       }
     },
@@ -116,6 +117,9 @@ export function createAgentModelCatalogService(
       live.providerStarted(record, source)
     },
     async read(params) {
+      if (params.foregroundDiscovery) {
+        return readForegroundOwnerModelCatalog(deps, admission, lifetime.signal, params)
+      }
       const waits = !params.savedOnly && params.waitForListing
       const deadline = params.deadline ?? Date.now() + AGENT_MODEL_CATALOG_PICKER_WAIT_MS
       const operation = waits

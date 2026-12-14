@@ -25,6 +25,7 @@ export function ownerOpened(journal: AgentJournalTurnOpenerRows, turnId: string)
     body.role === 'user' &&
     !body.from &&
     !body.memorySource &&
+    body.typedBy?.by !== 'agent' &&
     // A teammate's words, typed on their own device, are not the owner's.
     !typedOnAnotherDevice({ body }) &&
     (body.origin === undefined || body.origin === 'card-answer')

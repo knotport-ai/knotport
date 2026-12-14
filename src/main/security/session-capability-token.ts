@@ -8,9 +8,26 @@ export const UNAUTHORIZED_AGENT_CALLER_CODE = 'UNAUTHORIZED_AGENT_CALLER'
 export type SessionCapabilityPrincipalKind = 'bot' | 'worker' | 'automation'
 export type SessionCapabilityActsFor = 'owner' | 'non_owner'
 
-export type SessionGitHubCapability = {
+export type GitHubCapabilityRepository = {
   repository: string
   account?: string
+}
+
+export type SessionGitHubCapability = (
+  | (GitHubCapabilityRepository & {
+      botProjectId?: string
+      botGrantId?: string
+      workerDispatchId?: string
+    })
+  | {
+      repositories: GitHubCapabilityRepository[]
+      repository?: never
+      account?: never
+      botProjectId?: never
+      botGrantId?: never
+      workerDispatchId?: never
+    }
+) & {
   parentTokenId: string
   writable: boolean
 }
@@ -55,15 +72,44 @@ export type SessionCapabilityVerifyResult =
 const VALID_PRINCIPAL_KINDS: ReadonlySet<string> = new Set(['bot', 'worker', 'automation'])
 const VALID_ACTS_FOR: ReadonlySet<string> = new Set(['owner', 'non_owner'])
 
-function isValidGitHubCapability(value: unknown): value is SessionGitHubCapability {
+function isGitHubCapabilityRepository(value: unknown): value is GitHubCapabilityRepository {
   return (
-    Boolean(value) &&
     value !== null &&
     typeof value === 'object' &&
     'repository' in value &&
     typeof value.repository === 'string' &&
     githubBrokerRepository(value.repository) === value.repository &&
-    (!('account' in value) || value.account === undefined || typeof value.account === 'string') &&
+    (!('account' in value) || value.account === undefined || typeof value.account === 'string')
+  )
+}
+
+function isValidGitHubCapability(value: unknown): value is SessionGitHubCapability {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    ('repositories' in value
+      ? !('repository' in value) &&
+        !('account' in value) &&
+        !('botProjectId' in value) &&
+        !('botGrantId' in value) &&
+        !('workerDispatchId' in value) &&
+        Array.isArray(value.repositories) &&
+        value.repositories.every(isGitHubCapabilityRepository)
+      : isGitHubCapabilityRepository(value) &&
+        (!('workerDispatchId' in value) ||
+          (!('botProjectId' in value) &&
+            typeof value.workerDispatchId === 'string' &&
+            value.workerDispatchId.startsWith('ctx_') &&
+            value.workerDispatchId.length <= 128)) &&
+        (!('botProjectId' in value)
+          ? !('botGrantId' in value)
+          : typeof value.botProjectId === 'string' &&
+            value.botProjectId.length > 0 &&
+            value.botProjectId.length <= 256 &&
+            'botGrantId' in value &&
+            typeof value.botGrantId === 'string' &&
+            value.botGrantId.length > 0 &&
+            value.botGrantId.length <= 36)) &&
     'parentTokenId' in value &&
     typeof value.parentTokenId === 'string' &&
     value.parentTokenId.length > 0 &&
@@ -184,20 +230,23 @@ export class SessionCapabilityTokenRegistry {
     if (!isValidPayload(parsed)) {
       return { ok: false, reason: 'invalid_format' }
     }
-    if (this.now() >= parsed.expiresAt) {
-      return { ok: false, reason: 'expired' }
+    const reason = this.expiredOrRevoked(parsed)
+    return reason ? { ok: false, reason } : { ok: true, payload: parsed }
+  }
+
+  /** Recheck a payload already authenticated by this registry. This does not verify signatures. */
+  expiredOrRevoked(payload: SessionCapabilityTokenPayload): 'expired' | 'revoked' | undefined {
+    if (this.now() >= payload.expiresAt) {
+      return 'expired'
     }
     if (
-      this.revokedTokenIds.has(parsed.tokenId) ||
-      (parsed.github && this.revokedTokenIds.has(parsed.github.parentTokenId))
+      this.revokedTokenIds.has(payload.tokenId) ||
+      (payload.github && this.revokedTokenIds.has(payload.github.parentTokenId)) ||
+      payload.gen < (this.botRevocationGeneration.get(payload.botId) ?? 0)
     ) {
-      return { ok: false, reason: 'revoked' }
+      return 'revoked'
     }
-    const currentGen = this.botRevocationGeneration.get(parsed.botId) ?? 0
-    if (parsed.gen < currentGen) {
-      return { ok: false, reason: 'revoked' }
-    }
-    return { ok: true, payload: parsed }
+    return undefined
   }
 
   /** Instantaneously invalidates all active tokens previously issued for `botId`. */

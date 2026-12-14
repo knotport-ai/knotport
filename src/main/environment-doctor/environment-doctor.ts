@@ -9,6 +9,7 @@ import {
   check,
   PROBE_TIMEOUT_MS,
   runSafely,
+  type EnvironmentDoctorCommandResult,
   type EnvironmentDoctorDeps,
   type EnvironmentDoctorOptions
 } from './environment-doctor-check'
@@ -25,11 +26,11 @@ const GIB = 1024 ** 3
 const DISK_FAIL_BYTES = 1 * GIB
 const DISK_WARN_BYTES = 5 * GIB
 
-// Exit codes only: CLI status wording changes between releases (skill §4).
+// Claude's structured result distinguishes sign-out from unsupported or failed status checks.
 const AGENT_SIGN_IN_PROBES: Readonly<
   Record<string, { command: string; args: string[]; signIn: string }>
 > = {
-  claude: { command: 'claude', args: ['auth', 'status'], signIn: 'claude auth login' },
+  claude: { command: 'claude', args: ['auth', 'status', '--json'], signIn: 'claude auth login' },
   codex: { command: 'codex', args: ['login', 'status'], signIn: 'codex login --device-auth' }
 }
 
@@ -131,7 +132,31 @@ async function checkAgents(
         cwd: worktreePath,
         timeoutMs: PROBE_TIMEOUT_MS
       })
-      if (result.code === 0) {
+      if (agent === 'claude') {
+        const signedIn = claudeDoctorSignedIn(result)
+        if (signedIn === undefined) {
+          return check(
+            'agents',
+            `agent.${agent}`,
+            'warn',
+            result.timedOut
+              ? `${name} sign-in check timed out.`
+              : `${name} sign-in status is unavailable.`
+          )
+        }
+        if (!signedIn) {
+          return check(
+            'agents',
+            `agent.${agent}`,
+            'warn',
+            `${name} is installed but not signed in.`,
+            {
+              remediation: `Run \`${probe.signIn}\` in this environment.`
+            }
+          )
+        }
+      }
+      if (agent === 'claude' || result.code === 0) {
         return check('agents', `agent.${agent}`, 'pass', `${name} is installed and signed in.`)
       }
       // A CLI too old for the status verb also lands here, so this never fails the run.
@@ -151,6 +176,27 @@ async function checkAgents(
     checks.push(check('agents', 'agent.cli', 'pass', `Also installed: ${names.join(', ')}.`))
   }
   return checks
+}
+
+function claudeDoctorSignedIn(result: EnvironmentDoctorCommandResult): boolean | undefined {
+  if (result.timedOut || (result.code !== 0 && result.code !== 1)) {
+    return undefined
+  }
+  try {
+    const status: unknown = JSON.parse(result.stdout)
+    if (
+      status &&
+      typeof status === 'object' &&
+      'loggedIn' in status &&
+      typeof status.loggedIn === 'boolean' &&
+      (!status.loggedIn || result.code === 0)
+    ) {
+      return status.loggedIn
+    }
+  } catch {
+    // Older CLIs and wrappers may return text instead of a status record.
+  }
+  return undefined
 }
 
 async function checkDisk(

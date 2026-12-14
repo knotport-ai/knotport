@@ -49,7 +49,7 @@ import { finalizeAcpLaunchConfinement } from './acp-confinement'
 export function acpProcessEnvironment(
   launch: Pick<AcpStructuredLaunch, 'spec' | 'env' | 'envToDelete' | 'confinedPolicy'>
 ): { env: Record<string, string>; envToDelete: string[] } {
-  return launch.spec.sharedToolProcess || launch.confinedPolicy
+  return launch.spec.sharedServer || launch.spec.sharedToolProcess || launch.confinedPolicy
     ? withoutCallerIdentity(launch.env, launch.envToDelete)
     : { env: launch.env, envToDelete: launch.envToDelete }
 }
@@ -139,7 +139,16 @@ export function acpStructuredLaunchPart(
       ...(deps.inheritedEnv ? { inheritedEnv: deps.inheritedEnv } : {}),
       dataDirectory: deps.dataDirectory
     })
-    const { env, envToDelete, command, prefixArgs, spec, antigravityChatAuth, version } = invocation
+    const {
+      env,
+      envToDelete,
+      command,
+      prefixArgs,
+      configuredProgram,
+      spec,
+      antigravityChatAuth,
+      version
+    } = invocation
     noteManagedServerUse(spec.agent, spec.managedRuntime, version)
     const cwd = await basis.launchDirectory()
     const visuals = spec.skillRoots || visualsByInstructions(spec) ? await basis.visuals() : null
@@ -249,6 +258,7 @@ export function acpStructuredLaunchPart(
         ...(antigravityChatAuth ? { antigravityChatAuth } : {}),
         command,
         prefixArgs,
+        ...(configuredProgram ? { configuredProgram } : {}),
         args: [...prefixArgs, ...finalized.args],
         fullAccess,
         ...(confinedPolicy

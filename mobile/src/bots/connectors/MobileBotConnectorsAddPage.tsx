@@ -54,14 +54,17 @@ export function MobileBotConnectorsAddPage(props: {
           add: () => setUpSlack(undefined),
           manage: list
         },
-        {
-          id: 'github',
-          added: props.bot.github !== null,
-          // Another org: GitHub's install page, where the owner picks it, as the desktop does.
-          ...(installUrl ? { addAnother: () => openGitHubLink(installUrl) } : {}),
-          add: () => props.setPage({ kind: 'github-setup', from: props.page }),
-          manage: list
-        },
+        ...(installUrl
+          ? [
+              {
+                id: 'github' as const,
+                added: props.bot.github !== null,
+                addAnother: () => openGitHubLink(installUrl),
+                add: () => props.setPage({ kind: 'github-setup', from: props.page }),
+                manage: list
+              }
+            ]
+          : []),
         {
           id: 'linear',
           added: botLinearWorkspaces(props.bot).length > 0,

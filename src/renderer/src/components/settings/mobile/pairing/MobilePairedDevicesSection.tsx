@@ -1,7 +1,11 @@
 import { Trash2 } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import type { PairedMobileDevice } from '../../../mobile/paired-mobile-devices'
+import {
+  refreshPairedMobileDevices,
+  type PairedMobileDevice
+} from '../../../mobile/paired-mobile-devices'
+import { toast } from 'sonner'
 import { LegacyEncryptionNotice } from '../../legacy-encryption-notice'
 
 type MobilePairedDevicesSectionProps = {
@@ -44,6 +48,47 @@ export function MobilePairedDevicesSection({
                   {t('auto.components.settings.MobilePane.254a6d09e4', 'Paired')}
                   {new Date(device.pairedAt).toLocaleDateString(intlLocale)}
                 </div>
+                {device.canApproveOwnerBotExecution || device.ownerBotExecution ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      const enabled = !device.ownerBotExecution
+                      if (
+                        enabled &&
+                        !window.confirm(
+                          t(
+                            'settings.pairing.confirmOwnerBotExecution',
+                            'Allow this device to run your Bots with your permissions on this computer?'
+                          )
+                        )
+                      ) {
+                        return
+                      }
+                      const error = () =>
+                        toast.error(
+                          t(
+                            'settings.pairing.ownerBotExecutionUnavailable',
+                            'Could not change owner Bot access.'
+                          )
+                        )
+                      void window.api.mobile
+                        .setOwnerBotExecution({ deviceId: device.deviceId, enabled })
+                        .then(({ saved }) => {
+                          if (!saved) {
+                            error()
+                          }
+                          return refreshPairedMobileDevices({ force: true })
+                        })
+                        .catch(error)
+                    }}
+                  >
+                    {device.ownerBotExecution
+                      ? t('settings.pairing.revokeOwnerBotExecution', 'Remove owner Bot access')
+                      : t('settings.pairing.approveOwnerBotExecution', 'Allow owner Bot access')}
+                  </Button>
+                ) : null}
                 {device.usesLegacyEncryption ? (
                   <LegacyEncryptionNotice
                     message={t(

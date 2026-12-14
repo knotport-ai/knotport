@@ -1,18 +1,15 @@
 import { githubBrokerRepository } from '../../shared/security/github-broker-contract'
-import { githubActionsOptions, planGithubActions } from './github-broker-actions-plan'
+import { planGithubActions } from './github-broker-actions-plan'
 import { planGithubApi } from './github-broker-api-plan'
 import { refuse } from './github-broker-error'
 import type { GitHubGraphqlPlan } from './github-broker-graphql'
 import { planGithubMerge, type GithubMergePlan } from './github-broker-merge-plan'
+import {
+  commandOptions,
+  targetMatches,
+  type GitHubCommandRequest
+} from './github-broker-command-options'
 
-type Request = {
-  command: string
-  args: string[]
-  branch?: string
-  raw?: boolean
-  jsonFields?: string
-  native?: boolean
-}
 export type GitHubWriteBody = Record<string, unknown>
 
 export type GitHubCommandPlan = {
@@ -29,106 +26,15 @@ export type GitHubCommandPlan = {
   defaultBase?: true
 }
 
-export function isCommand(value: unknown): value is Request {
-  if (!value || typeof value !== 'object' || !('command' in value) || !('args' in value)) {
-    return false
-  }
-  return (
-    typeof value.command === 'string' &&
-    value.command.length < 32 &&
-    (!('raw' in value) || typeof value.raw === 'boolean') &&
-    (!('native' in value) || typeof value.native === 'boolean') &&
-    (!('jsonFields' in value) ||
-      value.jsonFields === undefined ||
-      (typeof value.jsonFields === 'string' && value.jsonFields.length <= 1024)) &&
-    (!('branch' in value) ||
-      value.branch === undefined ||
-      (typeof value.branch === 'string' && value.branch.length < 255)) &&
-    Array.isArray(value.args) &&
-    value.args.length <= 30 &&
-    value.args.every((argument) => typeof argument === 'string' && argument.length <= 65536)
-  )
-}
-
-function options(args: string[], names: string[], switches: string[] = []) {
-  const values = new Map<string, string>()
-  const flags = new Set<string>()
-  const positionals: string[] = []
-  for (let index = 0; index < args.length; index++) {
-    const raw = args[index]!
-    const equal = raw.indexOf('=')
-    const option = equal > 0 ? raw.slice(0, equal) : raw
-    if (names.includes(option) || ['--repo', '-R', '--hostname'].includes(option)) {
-      const value = equal > 0 ? raw.slice(equal + 1) : args[++index]
-      if (value === undefined || (equal === -1 && value.startsWith('--')) || values.has(option)) {
-        refuse('Invalid or repeated GitHub option')
-      }
-      values.set(option, value)
-    } else if (switches.includes(raw)) {
-      flags.add(raw)
-    } else if (raw.startsWith('-')) {
-      refuse('This GitHub option is unavailable in the workspace sandbox')
-    } else {
-      positionals.push(raw)
-    }
-  }
-  return { values, flags, positionals }
-}
-
-function targetMatches(values: Map<string, string>, repository: string): boolean {
-  return (
-    (!values.has('--hostname') || values.get('--hostname') === 'github.com') &&
-    ['--repo', '-R'].every((flag) => {
-      const value = values.get(flag)
-      return !value || githubBrokerRepository(value.replace(/^github\.com\//i, '')) === repository
-    })
-  )
-}
-
-export function planGithubCommand(request: Request, repository: string): GitHubCommandPlan {
+export function planGithubCommand(
+  request: GitHubCommandRequest,
+  repository: string
+): GitHubCommandPlan {
   if (request.command === 'api') {
     return planGithubApi(request.args, repository)
   }
-  if (request.command.startsWith('extension ')) {
-    refuse('Use native owner mode for GitHub CLI extensions')
-  }
   const root = `/repos/${repository}`
-  const common = ['--hostname', '--repo', '-R']
-  const optionsByCommand: Record<string, readonly [string[], string[]]> = {
-    'auth status': [common, []],
-    'repo view': [common, []],
-    'pr view': [common, []],
-    'pr checks': [common, []],
-    'pr diff': [common, ['--patch']],
-    'pr comment': [['--body', '-b'], []],
-    'pr merge': [
-      ['--match-head-commit', '--subject', '-t', '--body', '-b'],
-      ['--merge', '-m', '--squash', '-s', '--rebase', '-r']
-    ],
-    'issue view': [common, []],
-    'issue list': [
-      ['--state', '-s', '--limit', '-L', '--assignee', '-a', '--author', '-A', '--label', '-l'],
-      []
-    ],
-    'issue comment': [['--body', '-b'], []],
-    ...githubActionsOptions,
-    'pr list': [['--state', '-s', '--limit', '-L', '--head', '-H', '--base', '-B'], []],
-    'pr create': [
-      ['--title', '-t', '--body', '-b', '--base', '-B', '--head', '-H'],
-      ['--draft', '-d']
-    ],
-    'pr review': [
-      ['--body', '-b'],
-      ['--approve', '-a', '--comment', '-c', '--request-changes', '-r']
-    ]
-  }
-  const available = optionsByCommand[request.command]
-  if (!available || !Object.hasOwn(optionsByCommand, request.command)) {
-    refuse(
-      'This GitHub command is unavailable through the broker. Use native owner mode for unsupported commands or extensions.'
-    )
-  }
-  const { values, flags, positionals } = options(request.args, ...available)
+  const { values, flags, positionals, repeated } = commandOptions(request)
   if (!targetMatches(values, repository) || positionals.length > 1) {
     refuse('This GitHub command is outside the session repository scope')
   }
@@ -291,6 +197,22 @@ export function planGithubCommand(request: Request, repository: string): GitHubC
         }
       }
       break
+    }
+    case 'issue create': {
+      const title = value('--title', '-t')
+      const body = value('--body', '-b')
+      if (positional || !title?.trim() || body === undefined) {
+        refuse('Supply an issue title and --body or --body-file.')
+      }
+      const labels = [
+        ...new Set(repeated.flatMap((label) => label.split(',').map((name) => name.trim())))
+      ].filter(Boolean)
+      return {
+        operation: 'issue-create',
+        path: `${root}/issues`,
+        format: 'url',
+        body: { title, body, ...(labels.length ? { labels } : {}) }
+      }
     }
   }
   return refuse('These GitHub arguments are unavailable in the workspace sandbox')

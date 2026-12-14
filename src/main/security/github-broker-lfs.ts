@@ -8,10 +8,11 @@ import {
   GITHUB_GIT_TRANSPORT_HOST,
   githubBrokerRepository
 } from '../../shared/security/github-broker-contract'
-import { auditGithubBrokerUse, githubBrokerPrincipal } from './github-broker-auth'
+import { auditGithubBrokerUse, githubGitTransportPrincipal } from './github-broker-auth'
 import {
   type githubBrokerCredential,
-  invalidateGithubBrokerCredential
+  type GitHubBrokerCredential,
+  currentGithubReadChunks
 } from './github-broker-credentials'
 import {
   gitLfsBatchInput,
@@ -27,6 +28,7 @@ const MAX_TRANSFERS = 1024
 const MAX_TRANSFER_TTL = 5 * 60_000
 type Transfer = {
   tokenId: string
+  credential: GitHubBrokerCredential
   url: URL
   headers: Record<string, string>
   expiresAt: number
@@ -69,7 +71,7 @@ export function createGithubLfsHandler(services: LfsServices) {
     const supplied = req.headers['x-knotport-github-capability'] ?? req.headers.authorization
     const token =
       typeof supplied === 'string' ? /^Bearer ([\w.-]+)$/.exec(supplied)?.[1] : undefined
-    const principal = githubBrokerPrincipal(token)
+    const principal = githubGitTransportPrincipal(token)
     const repository = githubBrokerRepository(match[1])
     let outcome = 'denied'
     let operation = 'git-lfs-batch'
@@ -77,6 +79,14 @@ export function createGithubLfsHandler(services: LfsServices) {
       if (!principal || !repository || principal.github.repository !== repository) {
         sendError(res, 403, 'Git LFS requires an authorized owner repository')
         return true
+      }
+      const isCurrent = async (credential: GitHubBrokerCredential) => {
+        const current = !res.destroyed && (await credential.isCurrent())
+        if (!githubGitTransportPrincipal(token)) {
+          credential.invalidate()
+          return false
+        }
+        return current && !res.destroyed
       }
 
       if (match[3]) {
@@ -110,7 +120,8 @@ export function createGithubLfsHandler(services: LfsServices) {
           headers['content-type'] ??= LFS_JSON
           headers['content-length'] = String(Buffer.byteLength(verifyBody))
         }
-        if (!githubBrokerPrincipal(token) || res.destroyed) {
+        if (!(await isCurrent(transfer.credential))) {
+          transfers.delete(match[3])
           sendError(res, 403, 'The Git LFS scope was revoked')
           return true
         }
@@ -127,7 +138,13 @@ export function createGithubLfsHandler(services: LfsServices) {
           const [remote] = await Promise.all([response, uploading])
           outcome = `http-${remote.statusCode}`
           remote.resume()
-          if (remote.statusCode && remote.statusCode >= 200 && remote.statusCode < 300) {
+          if (!(await isCurrent(transfer.credential))) {
+            sendError(
+              res,
+              403,
+              'GitHub authorization changed during the upload. Check its outcome before retrying.'
+            )
+          } else if (remote.statusCode && remote.statusCode >= 200 && remote.statusCode < 300) {
             res.writeHead(204).end()
           } else {
             sendError(res, 502, 'Git LFS object upload failed')
@@ -137,7 +154,10 @@ export function createGithubLfsHandler(services: LfsServices) {
         request.end(verifyBody)
         const remote = await response
         outcome = `http-${remote.statusCode}`
-        if (!remote.statusCode || remote.statusCode < 200 || remote.statusCode >= 300) {
+        if (!(await isCurrent(transfer.credential))) {
+          remote.destroy()
+          sendError(res, 403, 'GitHub authorization changed during the transfer')
+        } else if (!remote.statusCode || remote.statusCode < 200 || remote.statusCode >= 300) {
           remote.resume()
           sendError(res, 502, 'Git LFS object transfer failed')
         } else if (method === 'GET') {
@@ -146,7 +166,10 @@ export function createGithubLfsHandler(services: LfsServices) {
             'Content-Length': String(transfer.object.size),
             'Cache-Control': 'no-store'
           })
-          await pipeline(remote, res)
+          await pipeline(
+            currentGithubReadChunks(remote, () => isCurrent(transfer.credential)),
+            res
+          )
         } else {
           remote.resume()
           res.writeHead(204).end()
@@ -165,7 +188,7 @@ export function createGithubLfsHandler(services: LfsServices) {
         return true
       }
       const credential = await services.loadCredential(principal, true)
-      if (!githubBrokerPrincipal(token) || res.destroyed) {
+      if (!(await isCurrent(credential))) {
         sendError(res, 403, 'The Git LFS scope was revoked')
         return true
       }
@@ -175,7 +198,7 @@ export function createGithubLfsHandler(services: LfsServices) {
         path: `/${repository}.git/info/lfs/objects/batch`,
         method: 'POST',
         headers: {
-          Authorization: `Basic ${Buffer.from(`x-access-token:${credential}`).toString('base64')}`,
+          Authorization: `Basic ${Buffer.from(`x-access-token:${credential.value}`).toString('base64')}`,
           Accept: LFS_JSON,
           'Content-Type': LFS_JSON,
           'Content-Length': String(Buffer.byteLength(body))
@@ -187,13 +210,17 @@ export function createGithubLfsHandler(services: LfsServices) {
       outcome = `http-${remote.statusCode}`
       if (remote.statusCode !== 200) {
         if (remote.statusCode === 401) {
-          invalidateGithubBrokerCredential(principal)
+          credential.invalidate()
         }
         remote.resume()
         sendError(res, 502, 'GitHub refused the Git LFS batch')
         return true
       }
       const upstream = gitLfsBatchOutput.parse(await readGitLfsJson(remote))
+      if (!(await isCurrent(credential))) {
+        sendError(res, 403, 'GitHub authorization changed during the transfer')
+        return true
+      }
       const allowed = new Map(batch.objects.map((entry) => [entry.oid, entry.size]))
       const now = Date.now()
       const objects = upstream.objects.map(({ oid, size, actions, error }) => {
@@ -233,6 +260,7 @@ export function createGithubLfsHandler(services: LfsServices) {
             : Number.POSITIVE_INFINITY
           transfers.set(id, {
             tokenId: principal.tokenId,
+            credential,
             url,
             headers,
             expiresAt: Math.min(

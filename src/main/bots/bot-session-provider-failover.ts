@@ -34,11 +34,10 @@ export async function preflightBotSessionSend(
   if (!bot) {
     return { switched: false }
   }
-  // Reconcile stale pre-Item-86 `'ask'` permission mode on unconfined owner Bot sessions.
+  // Preserve the saved mode and recheck confinement before and after provider failover.
   await reconcileResumedBotSessionPermissionMode({
     runtime,
     host,
-    bot,
     sessionId
   }).catch(() => undefined)
   if (hasExplicitTargetSelection) {
@@ -57,7 +56,6 @@ export async function preflightBotSessionSend(
   await reconcileResumedBotSessionPermissionMode({
     runtime,
     host,
-    bot,
     sessionId
   }).catch(() => undefined)
   const nextRecord = host.deps.store.getRecord(sessionId)

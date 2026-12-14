@@ -1,5 +1,4 @@
 import { finished } from 'node:stream/promises'
-import type { StructuredAgentSessionEventSink } from '../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import {
   openClaudeStreamJsonConnection,
   type ClaudeStreamJsonConnection,
@@ -7,6 +6,9 @@ import {
   type ClaudeStreamJsonLaunch
 } from '../claude-stream-json-connection'
 import { launchRelayedProviderProcess } from '../../provider-relay/app-provider-relays'
+import { providerRelayRunGate } from '../../provider-relay/provider-relay-run-liveness'
+import { providerRelayPlacedRunOf } from '../../provider-relay/provider-relay-placed-records'
+import { refuseFrontOutsideRelay } from '../../provider-relay/provider-relay-front-pins'
 import { traceRelayFallback } from '../../provider-relay/provider-relay-route'
 import { CLAUDE_RELAY_WORK_MARKERS, claudeRelayAttachTaskIds } from './claude-relay-markers'
 import { ClaudeKeptAgentResponder } from './claude-kept-agent-responder'
@@ -24,61 +26,13 @@ import { relayedClaudeChildTree } from './claude-relayed-child-tree'
 import { claudeKeptLaunchOutgrown, feedClaudeKeptModeLines } from './claude-relay-kept-mode'
 import { createClaudeKeptLinePump } from './claude-kept-line-pump'
 import { DaemonProtocolError } from '../../daemon/protocol/daemon-errors'
-
-/** Present on a connection to an agent that kept running while Knotport was closed. */
-export type ClaudeKeptAgentRelay = {
-  /** Lets the kept output through once the chat can route it. */
-  releaseOutput: () => void
-  /** Background tasks open when the last app let go, and those that ended since: this app never
-   *  saw them start, so each is restated and the replayed end settles one that ended. */
-  taskIds: readonly string[]
-  /** False when no app handed the daemon its open work (a crash): the saved rows are the record. */
-  workCarried: boolean
-  /** Claude's last reported mode as the daemon kept it, when it kept one. */
-  confirmedMode: string | null | undefined
-  /** It runs the user's own Claude settings, as launched: only then does that choice keep it. */
-  ownSettings: boolean
-  /** Reattached for a launch whose tools it lacks: a fresh agent is due once its replay is acked. */
-  launchOutgrown: Awaited<ReturnType<typeof claudeKeptLaunchOutgrown>>
-}
-
-export type ClaudeKeptAgentConnection = ClaudeStreamJsonConnection & {
-  readonly kept: ClaudeKeptAgentRelay
-}
-
-/** The kept-agent side of a connection, when it is one. */
-export function keptClaudeAgentRelay(
-  connection: ClaudeStreamJsonConnection
-): ClaudeKeptAgentRelay | null {
-  return isKeptConnection(connection) ? connection.kept : null
-}
-
-/** The one note a chat shows when its kept agent couldn't take a message and a new one did; every
- *  message that agent turned away shares it. */
-export function noteKeptClaudeAgentReplaced(session: {
-  events: StructuredAgentSessionEventSink | undefined
-  acquisitionGeneration: string
-}): void {
-  session.events?.appendItem(
-    {
-      provider: 'knotport',
-      clientMessageId: `kept-agent-replaced:${session.acquisitionGeneration}`
-    },
-    {
-      kind: 'status',
-      tone: 'neutral',
-      text: 'Knotport restarted this chat\u2019s agent to send your message.'
-    },
-    { turnScope: { kind: 'thread' } }
-  )
-  session.events?.publish()
-}
-
-function isKeptConnection(
-  connection: ClaudeStreamJsonConnection
-): connection is ClaudeKeptAgentConnection {
-  return 'kept' in connection
-}
+import type { ClaudeKeptAgentConnection } from './claude-kept-agent-relay'
+export {
+  type ClaudeKeptAgentRelay,
+  type ClaudeKeptAgentConnection,
+  keptClaudeAgentRelay,
+  noteKeptClaudeAgentReplaced
+} from './claude-kept-agent-relay'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -129,6 +83,17 @@ export function claudeChatConnectionOpener(
     const scopedLaunch: ClaudeStreamJsonLaunch = {
       ...launch,
       sandbox: { ...sandbox, ...launch.sandbox, sessionId: chatKey }
+    }
+    if (scopedLaunch.sandbox?.ordinaryOwnerLaunch) {
+      // An ordinary process never lives in the daemon or adopts a kept process.
+      if (
+        providerRelayPlacedRunOf(chatKey) &&
+        (await providerRelayRunGate(chatKey, 'unknown')) !== 'gone'
+      ) {
+        throw new Error('Close the kept Claude process before starting a dedicated owner turn')
+      }
+      refuseFrontOutsideRelay(chatKey)
+      return open(scopedLaunch, handlers)
     }
     // A kept agent is reattached whatever this launch's grants: it carries the ones it started with.
     return (

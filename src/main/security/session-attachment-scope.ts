@@ -56,14 +56,19 @@ export function ensureSessionAttachmentScopeDir(
 
 /** Resolves the session-scoped read-only attachment directory and single-bot home dir for Seatbelt. */
 export function resolveSandboxSessionScope(
-  input: { sessionId?: string | null; botHomeDir?: string | null; cwd?: string | null },
+  input: {
+    sessionId?: string | null
+    botHomeDir?: string | null
+    cwd?: string | null
+    actsFor?: 'owner' | 'non_owner'
+  },
   baseEnv: Readonly<Record<string, string>>
 ): { sessionAttachmentScopeDir: string | null; botHomeDir: string | null } {
   const effectiveSessionId = input.sessionId ?? baseEnv.KNOTPORT_SESSION_ID
   const stateDir = defaultStateDirectory(baseEnv)
   return {
     sessionAttachmentScopeDir: ensureSessionAttachmentScopeDir(stateDir, effectiveSessionId),
-    botHomeDir: input.botHomeDir ?? null
+    botHomeDir: input.actsFor === 'non_owner' ? null : (input.botHomeDir ?? null)
   }
 }
 

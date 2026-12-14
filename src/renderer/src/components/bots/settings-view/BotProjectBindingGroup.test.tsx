@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { Project } from '../../../../../shared/project/project-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import { applyBotUpdates } from '../../../../../shared/rpc-contract/bots-params'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
+
+vi.mock('@/app-shell/platform/user-agent-platform', () => ({ isMacUserAgent: () => true }))
+vi.mock('@/app-shell/platform/web-client-location', () => ({ isLocalDesktopHost: () => true }))
 
 const makeProject = (
   overrides: Partial<Project> & Pick<Project, 'id' | 'displayName'>
@@ -61,10 +66,81 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  useAppStore.setState({ projects: [] })
+  useAppStore.setState({ projects: [], repos: [] })
 })
 
 describe('BotProjectBindingGroup', () => {
+  it('guides the owner to a project chat and lets them turn a saved repository off', () => {
+    const repo: Repo = {
+      id: 'repo-local',
+      path: '/fixture/repo',
+      displayName: 'Fixture',
+      badgeColor: '#737373',
+      addedAt: 1,
+      gitRemoteIdentity: {
+        canonicalKey: 'github.com/fixture/repo',
+        remoteName: 'origin',
+        remoteUrl: 'https://github.com/fixture/repo'
+      }
+    }
+    useAppStore.setState({
+      projects: [{ ...projects[0]!, sourceRepoIds: [repo.id, 'remote'] }, projects[1]!],
+      repos: [
+        repo,
+        { ...repo, id: 'remote', executionHostId: 'runtime:test' },
+        { ...repo, id: 'outside' }
+      ]
+    })
+    const update = vi.fn(async () => null)
+    const { rerender } = render(<BotProjectBindingGroup bot={makeBot()} update={update} />)
+    expect(screen.queryByText('GitHub issues')).toBeNull()
+    rerender(
+      <BotProjectBindingGroup bot={makeBot({ projectId: 'proj-knotport' })} update={update} />
+    )
+    expect(screen.getByText('GitHub issues')).toBeTruthy()
+    expect(
+      screen.getByText('To use GitHub CLI, open a chat in the repository’s project.')
+    ).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: 'GitHub issues' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear saved repository' })).toBeNull()
+    const configured = makeBot({
+      projectId: 'proj-knotport',
+      projectGitHubIssueRepo: {
+        projectId: 'proj-knotport',
+        repoId: repo.id,
+        repository: 'fixture/repo'
+      }
+    })
+    rerender(<BotProjectBindingGroup bot={configured} update={update} />)
+    expect(screen.getByText('Saved repository: fixture/repo')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear saved repository' }))
+    expect(update).toHaveBeenLastCalledWith({ projectGitHubIssueRepo: null })
+    const cleared = applyBotUpdates(configured, { projectGitHubIssueRepo: null })
+    rerender(<BotProjectBindingGroup bot={cleared} update={update} />)
+    expect(screen.getByText('Off')).toBeTruthy()
+
+    rerender(<BotProjectBindingGroup bot={{ ...cleared, agent: 'codex' }} update={update} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'GitHub issues' }))
+    expect(screen.getAllByRole('option').map(({ textContent }) => textContent)).toEqual([
+      'Off',
+      'fixture/repo'
+    ])
+    fireEvent.click(screen.getByRole('option', { name: 'fixture/repo' }))
+    expect(update).toHaveBeenLastCalledWith({
+      projectGitHubIssueRepo: {
+        projectId: 'proj-knotport',
+        repoId: repo.id,
+        repository: 'fixture/repo'
+      }
+    })
+    expect(
+      applyBotUpdates(cleared, { projectId: projects[1]!.id }).projectGitHubIssueRepo
+    ).toBeNull()
+    expect(
+      applyBotUpdates(configured, { projectId: projects[1]!.id }).projectGitHubIssueRepo
+    ).toBeNull()
+  })
+
   it('stacks the project select cleanly below title and detail in narrow containers instead of squeezing horizontally with fixed w-48', () => {
     const update = vi.fn(async () => null)
     const { container } = render(<BotProjectBindingGroup bot={makeBot()} update={update} />)

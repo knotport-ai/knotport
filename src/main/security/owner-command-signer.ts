@@ -1,8 +1,9 @@
-// Persistent per-installation Ed25519 device key: signs owner commands (`knotport-owner-cmd/v1`)
-// and proves the installation's identity at sign-in.
-// Seals the 32-byte private seed via SecretStore (safeStorage) with 0o600 permissions.
-import { randomBytes, sign as cryptoSign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import {
+  createPublicKey,
+  randomBytes,
+  sign as cryptoSign,
+  verify as cryptoVerify
+} from 'node:crypto'
 import type { BotHostChallenge, BotHostOperation } from '../../shared/conversations/bot-host-wire'
 import type { NearbySignedPayload } from '../../shared/conversations/nearby-people-proof'
 import type { ExpectedRuntimeSource } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
@@ -14,8 +15,7 @@ import {
   deviceKeyProofMessage,
   installationDeviceSigningKeyPath,
   loadCanonicalInstallationSigningKey,
-  proveAdmittedBotHostKey,
-  resolveSigningKey
+  proveAdmittedBotHostKey
 } from './device-signing-key-file'
 import {
   OWNER_COMMAND_SIGNATURE_VERSION,
@@ -25,20 +25,9 @@ import {
 } from './owner-command-crypto'
 import {
   OwnerCommandSigningKeyError,
-  defaultDesktopSigningDeviceId,
-  decodeSigningKeyMaterial,
   writeAtomicPrivateFileAsync,
-  type PersistedSigningKey,
   type SigningSecretStore
 } from './owner-command-signer-storage'
-
-export {
-  OwnerCommandSigningKeyError,
-  defaultDesktopSigningDeviceId,
-  extractAccountIdFromJwt,
-  type SigningSecretStore
-} from './owner-command-signer-storage'
-
 import type {
   DeviceSigningKeyInfo,
   LoadedKey,
@@ -46,6 +35,14 @@ import type {
   SignedOwnerCommand,
   SignOwnerCommandInput
 } from './owner-command-signer-types'
+import { loadDeviceKey, readOwnerSigningKey } from './owner-signing-key-loader'
+
+export {
+  OwnerCommandSigningKeyError,
+  defaultDesktopSigningDeviceId,
+  extractAccountIdFromJwt,
+  type SigningSecretStore
+} from './owner-command-signer-storage'
 export type {
   DeviceSigningKeyInfo,
   OwnerCommandSignerOptions,
@@ -87,49 +84,19 @@ export class OwnerCommandSigner {
     return hasSecretStore() ? getSecretStore() : null
   }
 
-  private loadKey(filePath: string, payload: PersistedSigningKey): LoadedKey {
-    return {
-      filePath,
-      deviceId: this.configuredDeviceId ?? payload.deviceId,
-      ...decodeSigningKeyMaterial(payload),
-      createdAt: payload.createdAt
-    }
-  }
-
   private loadOrCreate(): LoadedKey {
     const filePath = this.configuredFilePath ?? installationDeviceSigningKeyPath()
     if (this.cached?.filePath === filePath) {
       return this.cached
     }
-    // The legacy shared key is only looked at when this installation has no key file yet.
-    let sealed: string | null = null
-    let legacySealed: string | null = null
-    for (const candidate of [filePath, this.legacyFilePath]) {
-      if (!candidate || sealed !== null) {
-        continue
-      }
-      try {
-        const text = readFileSync(candidate, 'utf8')
-        if (candidate === filePath) {
-          sealed = text
-        } else {
-          legacySealed = text
-        }
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException)?.code
-        if (candidate === filePath && code !== 'ENOENT' && code !== 'ENOTDIR') {
-          throw error
-        }
-      }
-    }
-    const { payload, unsaved } = resolveSigningKey({
-      sealed,
-      legacySealed,
-      store: this.secretStore(),
-      deviceId: () => this.configuredDeviceId ?? defaultDesktopSigningDeviceId(),
-      nowUnixSecs: this.nowUnixSecs
-    })
-    this.cached = this.loadKey(filePath, payload)
+    const { payload, unsaved } = readOwnerSigningKey(
+      filePath,
+      this.legacyFilePath,
+      () => this.secretStore(),
+      this.configuredDeviceId,
+      this.nowUnixSecs
+    )
+    this.cached = loadDeviceKey(filePath, payload, this.configuredDeviceId)
     this.unsaved = unsaved
     if (unsaved !== null) {
       this.persist(filePath, unsaved)
@@ -193,12 +160,38 @@ export class OwnerCommandSigner {
       throw new OwnerCommandSigningKeyError('The installation signing key has not been saved')
     }
     const payload = await loadCanonicalInstallationSigningKey(filePath, this.secretStore())
-    const key = this.loadKey(filePath, payload)
+    const key = loadDeviceKey(filePath, payload, this.configuredDeviceId)
     if (this.canonicalCheck !== check || botHostKeyId(key.publicKeyRaw) !== expected) {
       throw new OwnerCommandSigningKeyError('The Bot host key does not match this installation')
     }
     this.cached = key
     this.canonicalKey = key
+  }
+
+  /** Host-only provenance for a specific saved queue card. This never loads or creates a key. */
+  signLocalOwnerQueueFact(fact: string): string | undefined {
+    const key = this.canonicalKey
+    return key
+      ? cryptoSign(
+          null,
+          Buffer.from(`knotport-local-owner-queue/v1\0${fact}`),
+          key.privateKey
+        ).toString('base64url')
+      : undefined
+  }
+
+  verifyLocalOwnerQueueFact(fact: string, signature: string): boolean {
+    const key = this.canonicalKey
+    return Boolean(
+      key &&
+      /^[A-Za-z0-9_-]{86}$/.test(signature) &&
+      cryptoVerify(
+        null,
+        Buffer.from(`knotport-local-owner-queue/v1\0${fact}`),
+        createPublicKey(key.privateKey),
+        Buffer.from(signature, 'base64url')
+      )
+    )
   }
 
   proveLocalRuntimeOwner(nonce: string, source: ExpectedRuntimeSource) {

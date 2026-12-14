@@ -1,3 +1,4 @@
+import { signOwnerBotSchedule } from '../../automations/owner-scheduled-bot-authority'
 import { retainAutomationReselectionContexts } from './automation-host-reselection'
 import { getRepoSshConnectionId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -129,7 +130,8 @@ export function mergeAutomationUpdate(
     options?.destination,
     projectionContext
   )
-  const launchSetupUpdate = applyAutomationLaunchSetupPatch(updates, current)
+  const { approveOwnerSchedule, ...changes } = updates
+  const launchSetupUpdate = applyAutomationLaunchSetupPatch(changes, current)
   // Ignore undefined values preserved by structuredClone; explicit clears use null.
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: filtering removes only undefined entries from the validated patch and retains every remaining field's type.
   const definedUpdates = Object.fromEntries(
@@ -239,9 +241,18 @@ export function mergeAutomationUpdate(
   if (options?.destination) {
     assertExecutionTargetMatchesDestination(executionTarget, options.destination, workspaceSshPin)
   }
-  return applyAutomationExecutionTarget(
+  const next = applyAutomationExecutionTarget(
     merged,
     executionTarget,
     workspaceSshPinMoved ? undefined : workspaceSshPin
   )
+  delete next.ownerScheduleSignature
+  delete next.ownerScheduleDevice
+  if (approveOwnerSchedule) {
+    if (approveOwnerSchedule !== true) {
+      next.ownerScheduleDevice = approveOwnerSchedule
+    }
+    next.ownerScheduleSignature = signOwnerBotSchedule(next)
+  }
+  return next
 }

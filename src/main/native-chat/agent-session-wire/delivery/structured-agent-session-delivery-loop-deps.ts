@@ -1,3 +1,7 @@
+import {
+  recordStructuredAgentSessionDeliveryFailure,
+  type startThatFailedWhileQueued
+} from '../startup/structured-agent-session-start-failure-row'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { UnsentSendHold } from '../../agent-session-journal/queued-messages/journal-unsent-send-hold'
@@ -21,6 +25,18 @@ import type {
   StructuredAgentSessionHostSession,
   StructuredAgentSessionProviderChildIdentity
 } from '../host/structured-agent-session-host-types'
+
+export type StructuredAgentSessionPreparedDelivery =
+  | 'stop'
+  | 'continue'
+  | { start: StructuredAgentSessionStartClaim }
+  | {
+      ok: true
+      awaited: StructuredAgentSessionProviderChildIdentity
+      clientMessageId: string
+      readiness: StructuredAgentSessionStartReadiness | null
+      before: Promise<void>
+    }
 
 export type StructuredAgentSessionDeliveryLoopDeps = {
   startFlights?: Pick<StructuredAgentSessionStartFlights, 'get'>
@@ -49,6 +65,11 @@ export type StructuredAgentSessionDeliveryLoopDeps = {
   /** Clears pending provider handoff after the new harness accepts a turn. */
   clearProviderHandoff?: (sessionId: string) => Promise<void>
   immediatePermission?: (sessionId: string) => AgentChatPermissionChoice | null
+  /** Reapply only a restriction, under the same serialization as provider start and handover. */
+  enforceQueuedPermission?: (
+    sessionId: string,
+    submission: AgentJournalSubmission
+  ) => Promise<boolean>
   stopPermissionTransitionChild?: (sessionId: string) => Promise<void>
   retainedWork?: (sessionId: string, continuingId: string) => Promise<boolean>
   /** `due`: this chat's tools changed since its child launched and it owes no work (see
@@ -154,4 +175,22 @@ export async function awaitToolsRefresh(
     answer = await waitForPromiseWithSignal(refresh(), signal)
   }
   return answer
+}
+
+export async function failStructuredAgentSessionDelivery(
+  deps: StructuredAgentSessionDeliveryLoopDeps,
+  sessionId: string,
+  failure: NonNullable<Awaited<ReturnType<typeof startThatFailedWhileQueued>>>,
+  clientMessageId: string | null
+): Promise<'continue'> {
+  const session = deps.sessions.get(sessionId)
+  if (session) {
+    await recordStructuredAgentSessionDeliveryFailure(
+      { journal: session.journal, fence: deps.conversationFence(sessionId) },
+      failure,
+      await deps.failureTextContext(sessionId),
+      clientMessageId
+    )
+  }
+  return 'continue'
 }

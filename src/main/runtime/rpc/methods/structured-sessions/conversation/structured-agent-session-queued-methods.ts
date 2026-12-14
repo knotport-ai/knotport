@@ -23,6 +23,7 @@ import {
   QueuedMessageUpdateParams,
   QueuedMessageEditHoldParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
+import { currentQueuedOwnerIntent } from './queued-owner-intent'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 
@@ -34,15 +35,19 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     params: QueuedMessageUpdateParams,
     handler: async (params, ctx) => {
       // A changed card is the editor's words now: it posts as whoever typed the edit.
-      const typedBy = typedByOf(ctx)
-      return requireSessionHost(ctx, params.envelope.sessionId).queuedMessageUpdate(
-        callerFor(ctx),
-        {
-          ...params,
-          ...(typedBy ? { typedBy } : {}),
-          queuedImageCards: readsQueuedImageCards(ctx)
-        }
-      )
+      const sessionId = params.envelope.sessionId
+      const host = requireSessionHost(ctx, sessionId)
+      const ordinaryOwner = currentQueuedOwnerIntent(ctx, host, sessionId)
+      const device = ordinaryOwner?.pairedOwner
+      const typedBy = device
+        ? { by: 'device' as const, deviceId: device.deviceId, own: true }
+        : typedByOf(ctx)
+      return host.queuedMessageUpdate(callerFor(ctx), {
+        ...params,
+        ...(typedBy ? { typedBy } : {}),
+        ordinaryOwner,
+        queuedImageCards: readsQueuedImageCards(ctx)
+      })
     }
   }),
   defineMethod({
@@ -64,12 +69,15 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     permission: 'workspace',
     share: SHARE_BY_ENVELOPE_SESSION,
     params: QueuedMessageActionParams,
-    handler: async (params, ctx) =>
-      requireSessionHost(ctx, params.envelope.sessionId).queuedMessageSend(
+    handler: async (params, ctx) => {
+      const sessionId = params.envelope.sessionId
+      const host = requireSessionHost(ctx, sessionId)
+      return host.queuedMessageSend(
         // A card picked for another agent switches the chat to it, so this client must use it too.
         { ...callerFor(ctx), readsAgent: (agent) => clientReadsStructuredSessionAgent(ctx, agent) },
-        params
+        { ...params, ordinaryOwnerSendNow: currentQueuedOwnerIntent(ctx, host, sessionId) }
       )
+    }
   }),
   defineMethod({
     name: 'agentSession.queuedMessagesSendAll',

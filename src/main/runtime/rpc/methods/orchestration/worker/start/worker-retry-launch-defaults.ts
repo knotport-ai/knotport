@@ -9,15 +9,17 @@ import {
   createPendingWorkerLaunchReceipt,
   formatDroppedRetryLaunchWarning,
   joinWorkerStartWarnings,
-  parseRecordedWorkerLaunchOptions,
   resolveFederatedWorkerLaunchPreferences,
   type OrchestrationWorkerLaunchReceipt
 } from './launch/worker-launch-preferences'
+import { parseRecordedWorkerLaunchOptions } from './launch/recorded-worker-launch-options'
 import {
   retryWorkspaceGoneError,
   translateRemoteRetryWorkspaceError
 } from './worker-start-selector-refusal'
 import { matchesRetriedAgent, inheritRemoteRetryWorktree } from './worker-retry-remote-worktree'
+import { isWorkspaceNamingDataError } from './legacy-workspace-naming-error'
+import type { WorkerStartInput } from './worker-start-input'
 
 export type RetryLaunchRuntime = Partial<
   Pick<
@@ -25,6 +27,11 @@ export type RetryLaunchRuntime = Partial<
     'resolveOrchestrationAgentLauncher' | 'resolveOrchestrationWorkerServer'
   >
 >
+
+type RetryWorkspaceOptions = Pick<
+  WorkerStartInput,
+  'worktree' | 'repo' | 'name' | 'baseBranch' | 'displayName' | 'comment' | 'setup'
+> & { inheritedWorktree?: true }
 
 const REMOTE_LAUNCH_PREFERENCE_MESSAGE =
   /launch-time model selection|only supports --model and --effort in Chat mode|needs a provider\/id model|does not support effort|requested launch preferences|^--effort requires --model\.$/
@@ -39,6 +46,12 @@ export async function withRetryWorkerLaunchDefaults<
     agent?: string
     model?: string
     effort?: string
+    name?: string
+    repo?: string
+    baseBranch?: string
+    displayName?: string
+    comment?: string
+    setup?: 'run' | 'skip' | 'inherit'
     inheritedLaunchPreferences?: boolean
     inheritedWorktree?: boolean
   }
@@ -84,7 +97,7 @@ export async function withRetryWorkerLaunchDefaults<
   }
   const prior = parseRecordedWorkerLaunchOptions(priorWorker.start_options)
   const federatedPrior = db.getFederatedDispatch(params.retryOf)
-  let inherited: { worktree?: string; inheritedWorktree?: true } = {}
+  let inherited: RetryWorkspaceOptions = {}
   if (params.worktree === undefined) {
     if (federatedPrior) {
       inherited = await inheritRemoteRetryWorktree(runtime, params.retryOf, params.on, {
@@ -94,10 +107,27 @@ export async function withRetryWorkerLaunchDefaults<
       })
     } else if (!params.on) {
       const priorWorktreeId = priorWorker.worktree_id ?? prior.resolvedWorktreeId
-      if (!priorWorktreeId) {
+      if (priorWorktreeId) {
+        inherited = { worktree: `id:${priorWorktreeId}`, inheritedWorktree: true }
+      } else if (
+        prior.newWorkspace &&
+        priorWorker.state === 'failed' &&
+        priorWorker.stage === 'worktree_create' &&
+        isWorkspaceNamingDataError(priorWorker.last_error)
+      ) {
+        // Historical catalog failures happened before Git created a workspace or branch.
+        inherited = {
+          worktree: prior.newWorkspace.worktree,
+          repo: params.repo ?? prior.newWorkspace.repo,
+          name: params.name ?? prior.newWorkspace.name,
+          baseBranch: params.baseBranch ?? prior.newWorkspace.baseBranch,
+          displayName: params.displayName ?? prior.newWorkspace.displayName,
+          comment: params.comment ?? prior.newWorkspace.comment,
+          setup: params.setup ?? prior.newWorkspace.setup
+        }
+      } else {
         throw retryWorkspaceGoneError(params.retryOf)
       }
-      inherited = { worktree: `id:${priorWorktreeId}`, inheritedWorktree: true }
     }
   }
   const agent = params.agent ?? prior.agent

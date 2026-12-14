@@ -20,6 +20,7 @@ import {
 import { BotIdSchema } from '../../../../shared/conversations/chat-view'
 import { InvalidArgumentError } from '../core'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { githubBrokerScopeForBotHome } from '../../../security/github-broker-scope'
 
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const existing = context.runtime.bots.list().find((entry) => entry.id === params.botId)
@@ -55,6 +56,28 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     ownerOnly(context, 'Only the owner can change what posts to Slack')
   }
   const u = params.updates
+  if (u.projectGitHubIssueRepo !== undefined) {
+    const refusal = 'Only the owner can change GitHub issue access in Knotport.'
+    ownerOnly(context, refusal)
+    if (context.callerScope && context.callerScope.kind !== 'owner') {
+      throw new InvalidArgumentError(refusal)
+    }
+    if (
+      u.projectGitHubIssueRepo &&
+      !githubBrokerScopeForBotHome(
+        {
+          paused: false,
+          projectId: u.projectId === null ? undefined : (u.projectId ?? existing?.projectId),
+          projectGitHubIssueRepo: u.projectGitHubIssueRepo
+        },
+        context.runtime.requireStore()
+      )
+    ) {
+      throw new InvalidArgumentError(
+        'Choose a registered local GitHub repository in the bound project.'
+      )
+    }
+  }
   if (
     u.members !== undefined ||
     u.addMembers !== undefined ||

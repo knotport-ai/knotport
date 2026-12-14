@@ -78,12 +78,18 @@ export type MobileApi = {
       lastSeenAt: number
       usesLegacyEncryption?: boolean
       olderPairingMethod?: true
+      canApproveOwnerBotExecution?: boolean
+      ownerBotExecution?: boolean
     }[]
   }>
   revokeDevice: (args: {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
+  setOwnerBotExecution: (args: {
+    deviceId: string
+    enabled: boolean
+  }) => Promise<{ saved: boolean }>
   revokeRuntimeAccess: (args: {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>

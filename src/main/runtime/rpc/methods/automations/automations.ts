@@ -16,6 +16,7 @@ import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/bot-wait-cancel'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, readsGoogleRules } from '../../google-rules-for-client'
+import { verifiedOwnerChatAuthority } from '../structured-sessions/creation/structured-agent-session-gate'
 import { targetInCallerChat, withCallerHome } from './runs-in-caller-chat'
 import type { Automation } from '../../../../../shared/automations/automation-definition'
 import { onceClaimed } from '../../../../../shared/automation-once'
@@ -123,7 +124,14 @@ export const AUTOMATION_METHODS = [
           : params.bot
       const bot = inChat && withCallerHome(context.runtime, caller, inChat)
       const { plugin } = context
-      const input = { ...params, bot }
+      const owner = verifiedOwnerChatAuthority(context)
+      const input = {
+        ...params,
+        bot,
+        ...(!caller && !plugin && owner?.()
+          ? { approveOwnerSchedule: context.pairedOwnerExecution ?? (true as const) }
+          : {})
+      }
       const automation = plugin
         ? await context.runtime.createAutomation(
             // Provenance comes from the in-process caller only; params cannot claim it.
@@ -144,11 +152,21 @@ export const AUTOMATION_METHODS = [
     params: AutomationUpdate,
     handler: async (params, context) => {
       refuseFromLookAround(params.callerSessionId, context)
-      const automation = await context.runtime.updateAutomation(params.id, params.updates, {
-        expectedOwner: mutationOwner(params.id, params.expectedOwner, context),
-        destination: params.destination,
-        expectedWorkspaceMode: params.expectedWorkspaceMode
-      })
+      const owner = verifiedOwnerChatAuthority(context)
+      const automation = await context.runtime.updateAutomation(
+        params.id,
+        {
+          ...params.updates,
+          ...(!params.callerSessionId && !context.plugin && owner?.()
+            ? { approveOwnerSchedule: context.pairedOwnerExecution ?? (true as const) }
+            : {})
+        },
+        {
+          expectedOwner: mutationOwner(params.id, params.expectedOwner, context),
+          destination: params.destination,
+          expectedWorkspaceMode: params.expectedWorkspaceMode
+        }
+      )
       const caller = chatOfCaller(params.callerSessionId, context)
       recordAutomationSavedCard(caller, 'updated', automation)
       return { automation: automationForClient(automation, context) }

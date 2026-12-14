@@ -16,7 +16,8 @@ export function useManagedAccountSignIn(
   provider: keyof typeof SIGN_IN_TO_ACCOUNT,
   accountId: string | null,
   failure: unknown,
-  failureRows: number
+  failureRows: number,
+  catalogSignedOut = false
 ): NativeChatSignIn | null {
   // Per account, read synchronously: the notice and a transcript row both sign in, and a second press from any
   // view, a remounted one included, would cancel the first login.
@@ -41,6 +42,7 @@ export function useManagedAccountSignIn(
       .finally(() => endClaudeAccountSignIn(accountId))
   }, [provider, accountId, failure, failureRows, setSignedInFor])
   const signedInSinceFailure =
+    !catalogSignedOut &&
     signedInFor !== null &&
     signedInFor.accountId === accountId &&
     signedInFor.failure === failure &&

@@ -1,7 +1,10 @@
+import {
+  claimForegroundOwnerDiscovery,
+  type ForegroundOwnerDiscovery
+} from '../../../security/foreground-owner-discovery'
 import { AtRestCommandDemand } from './at-rest-command-demand'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionSlashCommand } from '../../../../shared/agent-session/agent-session-wire'
-import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { agentSessionPinnedLaunchDirectory } from '../../../runtime/agent-session/records/agent-session-record-launch-directory'
 import type {
   AtRestCommandChange,
@@ -11,72 +14,23 @@ import { atRestCommandContextReady } from './at-rest-command-context'
 import { stat } from 'node:fs/promises'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
-import {
-  type AtRestCommandStamp,
-  type AtRestCommandStamped,
-  rescanIfStampChanged,
-  stampBeforeScan
-} from './at-rest-command-stamp'
+import { rescanIfStampChanged, stampBeforeScan } from './at-rest-command-stamp'
+import type { AtRestCommandScan, AtRestCommandSource, Entry } from './at-rest-command-entry'
+export { type AtRestCommandScan, type AtRestCommandSource } from './at-rest-command-entry'
 
 /** Running chats supply their own lists; rescan resting folders/accounts after this TTL. */
 export const AT_REST_COMMANDS_TTL_MS = 5 * 60_000
+
 /** Retry failures before the full TTL can hide commands, but only a few times: a folder that never answers would rescan forever. */
 const FAILED_SCAN_RETRY_MS = 10_000
+
 const MAX_FAILED_SCANS = 3
+
 /** Long past any TTL, so a shown chat never loses its list to eviction between reads. */
 const EVICT_UNREAD_MS = 60 * 60_000
+
 /** Phones read once per menu; finish within their request timeout. */
 export const AT_REST_COMMANDS_READ_BUDGET_MS = 10_000
-
-/** Fallbacks never replace agent-provided lists; undefined means no provider list. */
-export type AtRestCommandScan = {
-  commands: AgentSessionSlashCommand[] | undefined
-  fromAgent: boolean
-}
-
-export type AtRestCommandSource = {
-  /** Other hosts must scan their own folders. */
-  accepts: (record: AgentSessionRecord) => boolean
-  scan: (
-    record: AgentSessionRecord,
-    cwd: string,
-    isCurrent: () => boolean,
-    generation: number,
-    signal: AbortSignal,
-    admitted: () => void,
-    demand: AtRestCommandDemand
-  ) => Promise<AtRestCommandScan>
-  /** A menu open rescans before the TTL once this changes. */
-  stamp?: AtRestCommandStamp
-  scanTimeoutMs?: number
-  maxFailedScans?: number | null
-  evictUnreadMs?: number | null
-  missingWorkspaceIsFailure?: boolean
-  resolveWorkspacePath: (workspaceId: string) => Promise<string>
-  /** The account a start uses now, read at scan time; absent scans the chat's saved account. */
-  resolveAccountHome?: () => Promise<AgentSessionAccountHome>
-  label: string
-  now?: () => number
-  dispose?: () => void
-}
-
-type Entry = {
-  key: string
-  workspaceId: string
-  generation: number
-  commands?: AgentSessionSlashCommand[]
-  fromAgent?: boolean
-  /** Failures age the retained answer for earlier retry. */
-  scannedAt: number
-  failures: number
-  scanning: boolean
-  demand?: AtRestCommandDemand
-  attempt?: AbortController
-  lastReadAt: number
-  settled: Set<() => void>
-  stamped?: AtRestCommandStamped
-  restamping?: Promise<void>
-}
 
 /** Cache commands from each resting chat’s launch folder; publish changed scan results. */
 export class AtRestCommandCatalog implements StructuredAgentSessionAtRestCommands {
@@ -173,6 +127,38 @@ export class AtRestCommandCatalog implements StructuredAgentSessionAtRestCommand
         return undefined
       }
     }
+  }
+
+  foreground = async (record: AgentSessionRecord, scope: ForegroundOwnerDiscovery) => {
+    if (
+      this.disposed ||
+      !this.source.foregroundProbe ||
+      !this.source.accepts(record) ||
+      scope.sessionId !== record.sessionId ||
+      scope.provider !== record.provider ||
+      !claimForegroundOwnerDiscovery(scope, 'commands')
+    ) {
+      return undefined
+    }
+    const generation = this.generation
+    const current = () => !this.disposed && this.generation === generation && scope.current()
+    const discover = async () => {
+      await waitForPromiseWithSignal(Promise.resolve(atRestCommandContextReady()), scope.signal)
+      await scope.assertCurrent()
+      const answer = await this.source.scan(
+        record,
+        scope.workspace,
+        current,
+        generation,
+        scope.signal,
+        () => {},
+        new AtRestCommandDemand(false),
+        scope
+      )
+      await scope.assertCurrent()
+      return current() ? answer.commands : undefined
+    }
+    return waitForPromiseWithSignal(discover(), scope.signal).catch(() => undefined)
   }
 
   onChange = (listener: (change?: AtRestCommandChange) => void): (() => void) => {

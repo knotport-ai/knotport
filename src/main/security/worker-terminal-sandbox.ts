@@ -3,12 +3,24 @@ import {
   getTuiAgentLaunchCommand
 } from '../../shared/agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
+import type { SleepingAgentLaunchConfig } from '../../shared/agent-session/lifecycle/agent-session-resume'
+import type { AgentPermissionChoice } from '../../shared/agent-launch/permissions/tui-agent-permission-choice'
+import { ordinaryWorkerTerminalPermission } from './ordinary-worker-terminal-permissions'
+import {
+  hasOrdinaryWorkerReservation,
+  mayUseOrdinaryWorkerLaunch
+} from './ordinary-owner-execution'
 import { parseAgentCommand } from '../../shared/agent-launch/startup/agent-command-plan'
+import { KNOTPORT_GUARDED_PATH_RESTORE } from '../../shared/shell/launch/knotport-cli-shell-path'
+import { isSensitiveInheritedEnvVar } from '../../shared/native-chat/settings/native-chat-shell-environment'
 import { KNOTPORT_RUNTIME_SHIM_DIR_ENV, quoteShimArg } from './runtime-shims'
 import { definedEnvRecord, type AgentSandboxLaunchOptions } from './universal-agent-sandbox-policy'
 import { preparedLaunchRoots } from './universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from './owner-host-writable-roots'
-import { wrapAgentSpawnWithWorkspaceSandbox } from './workspace-sandbox-spawn'
+import {
+  ORDINARY_OWNER_ENV_TO_DELETE,
+  wrapAgentSpawnWithWorkspaceSandbox
+} from './workspace-sandbox-spawn'
 import {
   prepareWorkspaceSandbox,
   requiresPackagedWorkspaceSandbox
@@ -33,6 +45,7 @@ export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
     return { launchCommand: input.launchCommand, env: baseEnv, sandboxed: false, shimDir: null }
   }
   if (
+    !input.sandbox?.githubWorkerDispatch &&
     !requiresPackagedWorkspaceSandbox(platform) &&
     input.launchCommand.includes('knotport-guard') &&
     input.launchCommand.includes(' exec --policy-json ')
@@ -48,15 +61,28 @@ export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
     principalKind: 'worker',
     ...input.sandbox,
     command: '/bin/sh',
-    args: ['-c', input.launchCommand],
+    args: ['-c', `${KNOTPORT_GUARDED_PATH_RESTORE}\n${input.launchCommand}`],
     cwd: input.cwd,
     env: baseEnv,
     platform
   })
+  const args = [...wrapped.args]
+  if (wrapped.nativeOwnerExecution) {
+    const removed = new Set(ORDINARY_OWNER_ENV_TO_DELETE)
+    for (const key of Object.keys({ ...process.env, ...baseEnv })) {
+      if (isSensitiveInheritedEnvVar(key) && !Object.hasOwn(wrapped.env, key)) {
+        removed.add(key)
+      }
+    }
+    // PTYs overlay the base environment again. Strip inherited values in the launched shell.
+    const names = [...removed].filter((key) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key))
+    args[1] = `unset ${names.join(' ')}\n${args[1]}`
+  }
   return {
-    launchCommand: wrapped.sandboxed
-      ? [wrapped.command, ...wrapped.args].map(quoteShimArg).join(' ')
-      : input.launchCommand,
+    launchCommand:
+      wrapped.sandboxed || wrapped.shimsEnabled || wrapped.nativeOwnerExecution
+        ? [wrapped.command, ...args].map(quoteShimArg).join(' ')
+        : input.launchCommand,
     env: wrapped.env,
     sandboxed: wrapped.sandboxed,
     shimDir: wrapped.shimDir
@@ -65,17 +91,61 @@ export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
 
 /** Wraps a resolved terminal startup launch when `launchSource === 'orchestration'` on a local host. */
 export async function withOrchestrationWorkerTerminalSandbox<
-  T extends { launchSource?: string; command?: string; env?: Record<string, string> }
+  T extends {
+    launchSource?: string
+    command?: string
+    env?: Record<string, string>
+    launchConfig?: SleepingAgentLaunchConfig
+  }
 >(
   launch: T,
   cwd: string,
   platform: NodeJS.Platform,
   isRemote: boolean,
   agent?: { id: TuiAgent; override?: string },
-  sandbox?: AgentSandboxLaunchOptions
+  sandbox?: AgentSandboxLaunchOptions,
+  choice?: AgentPermissionChoice
 ): Promise<T> {
   if (!launch.command || launch.launchSource !== 'orchestration' || isRemote) {
     return launch
+  }
+  const reserved = sandbox?.sessionId && hasOrdinaryWorkerReservation(sandbox.sessionId)
+  if (sandbox?.ordinaryWorkerRequested && !reserved) {
+    throw new Error('The worker’s native execution reservation expired before launch')
+  }
+  if (sandbox && reserved) {
+    const mode = ordinaryWorkerTerminalPermission(
+      agent,
+      launch.launchConfig,
+      launch.command,
+      launch.env,
+      platform,
+      choice
+    )
+    if (mode) {
+      const candidate = {
+        ...sandbox,
+        actsFor: 'owner',
+        githubWorkerDispatch: true,
+        nativeWorkerTerminal: { mode, cwd }
+      } as const
+      if (!mayUseOrdinaryWorkerLaunch(candidate, platform, cwd)) {
+        throw new Error('The worker’s native execution authority changed before launch')
+      }
+      const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
+        launchCommand: launch.command,
+        sandbox: candidate,
+        cwd,
+        env: launch.env,
+        platform
+      })
+      return { ...launch, command: wrapped.launchCommand, env: wrapped.env }
+    }
+    if (choice === 'ask') {
+      throw new Error(
+        'This terminal launch cannot enforce native Ask. Use a chat or a stock terminal preset that supports Ask.'
+      )
+    }
   }
   await prepareWorkspaceSandbox(platform)
   const program =
@@ -92,6 +162,7 @@ export async function withOrchestrationWorkerTerminalSandbox<
     launchCommand: launch.command,
     sandbox: {
       ...sandbox,
+      githubWorkerDispatch: true,
       hostWrites,
       readableRoots: [...(sandbox?.readableRoots ?? []), ...roots],
       agentId: agent?.id,

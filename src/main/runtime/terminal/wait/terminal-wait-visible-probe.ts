@@ -125,7 +125,8 @@ export abstract class KnotportRuntimeWithStartTuiIdleVisibleReadProbe extends Kn
 
   async waitForSetupTerminalCompletion(
     handle: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    requireMarker = false
   ): Promise<{ exitCode: number | null }> {
     // Why: once the window adopts the setup pane, the handle names its leaf, not a pty: record.
     const ptyId = this.getTerminalPtyIdForHandle(handle)
@@ -133,6 +134,9 @@ export abstract class KnotportRuntimeWithStartTuiIdleVisibleReadProbe extends Kn
       throw new Error('terminal_handle_stale')
     }
     const completionToken = this.setupCompletionTokenByPtyId.get(ptyId)
+    if (requireMarker && !completionToken) {
+      throw new Error('Setup completion could not be verified.')
+    }
     const exitAbort = new AbortController()
     return await new Promise<{ exitCode: number | null }>((resolve, reject) => {
       let settled = false
@@ -186,7 +190,7 @@ export abstract class KnotportRuntimeWithStartTuiIdleVisibleReadProbe extends Kn
         })
           .then((wait) => {
             if (wait.satisfied && wait.condition === 'exit' && wait.status === 'exited') {
-              finish(wait.exitCode)
+              finish(requireMarker ? null : wait.exitCode)
             }
           })
           .catch(fail)

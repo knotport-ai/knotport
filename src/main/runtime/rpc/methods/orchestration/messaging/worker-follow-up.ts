@@ -45,7 +45,14 @@ export type WorkerFollowUpOutcome =
 
 export type FollowUpContext = Pick<
   RpcContext,
-  'runtime' | 'orchestrationCompatibilityEvidence' | 'orchestrationCaller' | 'orchestrationMutation'
+  | 'runtime'
+  | 'orchestrationCompatibilityEvidence'
+  | 'orchestrationCaller'
+  | 'orchestrationMutation'
+  | 'caller'
+  | 'callerScope'
+  | 'agentPrincipal'
+  | 'agentBrokerChannel'
 >
 
 /** Synchronous, so a send to a working worker is admitted as mail before anything can settle it.

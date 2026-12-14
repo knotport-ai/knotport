@@ -15,6 +15,11 @@ import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/
 import { isWslShellName } from '../../../../../shared/shell/launch/local-windows-terminal-runtime'
 import type { NativeChatHostCommandTerminal } from './native-chat-host-command-terminal'
 import type { NativeChatSignIn } from './native-chat-host-setup'
+import { modelMenuRequestContext } from '@/runtime/native-chat/model-catalogs/model-menu-invalidation'
+import {
+  claudeTerminalLoginContext,
+  useClaudeTerminalLoginReturn
+} from './claude-terminal-login-return'
 
 /** A slow host must not hold the press: the sign-in opens with the agent's own env instead. */
 export const NATIVE_CHAT_SIGN_IN_ENV_TIMEOUT_MS = 3_000
@@ -81,20 +86,32 @@ export function useNativeChatTerminalSignIn(
   displayCommand: string | null
 ): NativeChatSignIn | null {
   const { agent, sessionId, target, worktreeId } = input
+  const [, noteClaudeLogin] = useClaudeTerminalLoginReturn(agent)
   return useMemo(
     () =>
       command && terminal
         ? {
             signingIn: terminal.opening,
-            signIn: () =>
-              void terminal.open(command, () =>
-                worktreeId !== null && nativeChatSignInRunsInWsl(target, worktreeId)
-                  ? Promise.resolve(agentSessionSignInEnv(agent))
-                  : readNativeChatSignInEnv(target, sessionId, agent)
-              ),
+            signIn: () => {
+              const scope =
+                agent === 'claude'
+                  ? claudeTerminalLoginContext(target, sessionId, modelMenuRequestContext(target))
+                  : null
+              void terminal
+                .open(command, () =>
+                  worktreeId !== null && nativeChatSignInRunsInWsl(target, worktreeId)
+                    ? Promise.resolve(agentSessionSignInEnv(agent))
+                    : readNativeChatSignInEnv(target, sessionId, agent)
+                )
+                .then((opened) => {
+                  if (opened && scope !== null) {
+                    noteClaudeLogin(scope)
+                  }
+                })
+            },
             loginCommand: displayCommand ?? command
           }
         : null,
-    [agent, sessionId, target, worktreeId, command, displayCommand, terminal]
+    [agent, sessionId, target, worktreeId, command, displayCommand, terminal, noteClaudeLogin]
   )
 }

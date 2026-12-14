@@ -1,31 +1,39 @@
+import { authorizeClaudeOrdinaryOwnerMessage } from './claude-ordinary-owner-message'
+import { releaseOrdinaryOwnerChild } from '../security/ordinary-owner-execution'
+import { claudeLaunchMatchesOwnerPermission } from './structured/launch/claude-structured-spawn-options'
 import { withKnotportClaudeChatEntrypoint } from '../../shared/agent-launch/startup/claude-chat-entrypoint'
 import { claudeStartupAnswerObservation } from './child-process/claude-startup-answer-observation'
 import type { ProviderProcessSpawner } from '../provider-process/provider-process-spawn'
 import type * as ClaudeAgentSdk from '@anthropic-ai/claude-agent-sdk'
-import type { CanUseTool, OnUserDialog, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { spawnProcess } from '@knotport/process-host'
 import { buildClaudeChildProcessEnv } from './child-process/claude-child-process-environment'
 import { withoutInheritedClaudeConfigDir } from './structured/launch/claude-config-dir-pin'
 import { withoutRejectedClaudeApiKey } from './configuration/claude-rejected-api-key'
-import {
-  createClaudeControlSurface,
-  type ClaudeControlSurface
-} from './sdk-transport/claude-agent-sdk-control-requests'
+import { createClaudeControlSurface } from './sdk-transport/claude-agent-sdk-control-requests'
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
-import type { DescendantTreeVerdict } from '../pty/process-retirement/pty-descendant-exit-verification'
 import { claudeChildCloseProven } from './child-process/claude-child-exit-proof-ladder'
 import { createClaudeCodeProcessSpawn } from './child-process/claude-agent-sdk-process-spawn'
 import {
   claudeUnwrittenUserMessageError,
   createClaudeUserMessageQueue
 } from './sdk-transport/claude-agent-sdk-user-message-queue'
-import type { ClaudeStructuredSdkOptions } from './structured/launch/claude-structured-launch-resolution'
 import { withProviderSpawnAbsence } from '../provider-process/provider-executable-missing'
 import { claudeStreamJsonExitError } from './sdk-transport/claude-stream-json-exit-error'
 import { withObservedProviderExit } from '../native-chat/agent-session-wire/startup/structured-agent-session-failure-text'
 import type { ProviderProcessCloseOptions } from '../provider-process/provider-process-close'
 import { withLostProviderOutcome } from '../provider-process/provider-process-exit-status'
-import type { AgentSandboxLaunchOptions } from '../security/universal-agent-sandbox'
+import type {
+  ClaudeStreamJsonLaunch,
+  ClaudeStreamJsonConnectionHandlers,
+  ClaudeStreamJsonConnection
+} from './claude-stream-json-types'
+export {
+  type ClaudeStreamJsonLaunch,
+  type ClaudeStreamJsonConnectionHandlers,
+  type ClaudeChildExitVerdict,
+  type ClaudeStreamJsonConnection
+} from './claude-stream-json-types'
 
 /** Bound output draining after proven exit so inherited pipes cannot hold close open. */
 export const CLAUDE_READER_DRAIN_AFTER_EXIT_MS = 2_000
@@ -42,71 +50,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-export type ClaudeStreamJsonLaunch = {
-  /** Knotport's resolved user CLI; the SDK falls back to a bundled binary that is not installed. */
-  pathToClaudeCodeExecutable: string
-  prefixArgs?: readonly string[]
-  options: ClaudeStructuredSdkOptions
-  cwd: string
-  env?: Record<string, string>
-  /** Delete these keys after merging inherited and launch env. */
-  envToDelete?: readonly string[]
-  /** The chat whose agent runs under the terminal daemon where it can, so it outlives a restart. */
-  relayChatKey?: string
-  /** Optional OS workspace sandbox and PATH-shim policy overrides for this Claude spawn. */
-  sandbox?: AgentSandboxLaunchOptions
-}
-
-export type ClaudeStreamJsonConnectionHandlers = {
-  onMessage?: (message: Record<string, unknown>) => void
-  /** Raw stdout before the SDK reads it, for state that must keep wire order with permission requests. */
-  onStdout?: (chunk: Buffer | string) => void
-  /** The connection is to an agent kept from before this app, ahead of any of its output; may
-   *  return a raw stdout observer for the kept connection. */
-  onReattach?: () => ((chunk: string) => void) | void
-  /** The SDK handles request IDs, aborts and deduplication; cannot combine with permissionPromptToolName. */
-  canUseTool?: CanUseTool
-  /** `request_user_dialog` control; the CLI only emits kinds declared in `supportedDialogKinds`. */
-  onUserDialog?: OnUserDialog
-  /** A transport/process fault; a physical root exit arrives marked observed and is followed by onExit. */
-  onFault?: (error: Error) => void
-  /** Report observed root exit once; expected stays true even after an unproven close attempt. */
-  onExit?: (error: Error, exit?: { expected: boolean }) => void
-}
-
-/** Root proof comes from our child handle or processless settlement; tree proof is independently verified. */
-export type ClaudeChildExitVerdict = {
-  root: DescendantTreeVerdict
-  tree: DescendantTreeVerdict
-  processless?: boolean
-  killDelivered?: true
-}
-
-export type ClaudeStreamJsonConnection = ClaudeControlSurface & {
-  readonly pid: number | undefined
-  /** Settles once the CLI starts or its launch fails. */
-  readonly spawned?: Promise<void>
-  readonly closed: boolean
-  /** What the ladder has observed so far; read after a `close()` that returned false. */
-  readonly exitVerdict: ClaudeChildExitVerdict
-  readonly executableMissing?: boolean
-  /** Handed to the terminal host at quit, where the agent keeps running. */
-  readonly handedOff?: boolean
-  exited?: Promise<Error>
-  startupFailure?: () => Error | undefined
-  pauseReading?: () => void
-  resumeReading?: () => void
-  send: (message: Record<string, unknown>, beforeDispatch?: () => Promise<void>) => Promise<void>
-  /** Resolves true after processless settlement, or root exit plus observed tree exit. */
-  close: (options?: ProviderProcessCloseOptions) => Promise<boolean>
-}
-
 export async function openClaudeStreamJsonConnection(
   launch: ClaudeStreamJsonLaunch,
   handlers: ClaudeStreamJsonConnectionHandlers = {},
   spawnImpl: ProviderProcessSpawner = spawnProcess,
   queryImpl?: typeof ClaudeAgentSdk.query
 ): Promise<ClaudeStreamJsonConnection> {
+  const ordinary = launch.sandbox?.ordinaryOwnerLaunch
+  if (
+    ordinary &&
+    !claudeLaunchMatchesOwnerPermission(launch.options, ordinary.launchPermissionMode)
+  ) {
+    throw new Error('Claude did not resolve the current native owner permission mode')
+  }
   const { query } = await loadClaudeAgentSdk()
   const startup = claudeStartupAnswerObservation(handlers.onStdout)
   const spawner = createClaudeCodeProcessSpawn(spawnImpl, process.platform, launch, startup.feed)
@@ -197,6 +153,9 @@ export async function openClaudeStreamJsonConnection(
       faultReported = true
       handlers.onFault?.(terminalError)
     }
+    if (ordinary?.claimed && managed.rootVerdict === 'exited') {
+      releaseOrdinaryOwnerChild(ordinary.sessionId, ordinary.fence)
+    }
     if (managed.rootVerdict === 'exited' && !managed.processless && !exitReported) {
       exitReported = true
       handlers.onExit?.(terminalError, { expected: closing })
@@ -228,6 +187,9 @@ export async function openClaudeStreamJsonConnection(
           await waitUntilReadable()
           if (!isRecord(next.value)) {
             throw new Error('claude stream-json yielded a non-object message')
+          }
+          if (ordinary?.claimed && next.value.type === 'result') {
+            delete ordinary.delegatedBy
           }
           handlers.onMessage?.(next.value)
           spawner.handled(next.value)
@@ -272,7 +234,12 @@ export async function openClaudeStreamJsonConnection(
     }
     startup.finish()
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: dispatch constructs the SDK user envelope after mapping every content block.
-    return inbox.push(message as unknown as SDKUserMessage, beforeDispatch)
+    return inbox.push(
+      message as unknown as SDKUserMessage,
+      ordinary?.claimed
+        ? () => authorizeClaudeOrdinaryOwnerMessage(ordinary, message, beforeDispatch)
+        : beforeDispatch
+    )
   }
 
   const close = (options?: ProviderProcessCloseOptions): Promise<boolean> => {

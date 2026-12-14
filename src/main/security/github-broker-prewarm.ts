@@ -24,6 +24,7 @@ export async function prewarmGithubBroker({
   if (
     process.platform !== 'darwin' ||
     !principal ||
+    principal.principalKind === 'bot' ||
     !endpoint ||
     endpoint !== getActiveAgentBrokerEndpoint()
   ) {

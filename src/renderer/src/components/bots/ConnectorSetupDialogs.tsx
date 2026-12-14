@@ -43,6 +43,10 @@ export function useConnectorSetup(bot: Bot): {
   const [setupOpen, setSetupOpen] = useState<BotConnectorId | 'google-accounts' | null>(null)
   const openSlackSetup = useOwnedSlackSetup(bot)
   const start = (connector: BotConnectorId, options: { workspace?: string } = {}): void => {
+    const github = connector === 'github' ? readBotGitHub(bot.hostId) : null
+    if (github && github.status !== 'ready') {
+      return
+    }
     if (handOffConnectorSetup(bot, connector)) {
       return
     }
@@ -69,10 +73,9 @@ export function useConnectorSetup(bot: Bot): {
       })
       return
     }
-    const github = readBotGitHub(bot.hostId)
     // Another org: a GitHub sign-in reads what the login picked reaches, and GitHub's install page
     // opens only for an org it can't. A paired web client can't start a sign-in: the page alone.
-    if (connector === 'github' && bot.github && github.status === 'ready') {
+    if (bot.github && github?.status === 'ready') {
       const installPage = () => void openGitHubInstallPage(bot, github.github.installUrl)
       if (isPairedWebClientWindow()) {
         installPage()

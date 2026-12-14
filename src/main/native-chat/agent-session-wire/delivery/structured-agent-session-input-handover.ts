@@ -1,7 +1,4 @@
-import {
-  accountSwitchRefreshDue,
-  createFreshInputAdmission
-} from './structured-agent-session-fresh-input-admission'
+import * as Admission from './structured-agent-session-fresh-input-admission'
 import { StructuredAgentSessionInputNotAdmitted } from './structured-agent-session-input-admission'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -9,21 +6,11 @@ import { agentSessionFailureFact } from '../../../../shared/agent-session/failur
 import { continuingStructuredAgentSessionInput } from './structured-agent-session-handing-over'
 import type { StructuredAgentSessionDeliveryLoopDeps } from './structured-agent-session-delivery-loop-deps'
 import { awaitToolsRefresh } from './structured-agent-session-delivery-loop-deps'
-import type {
-  StructuredAgentSessionHostSession,
-  StructuredAgentSessionProviderChild
-} from '../host/structured-agent-session-host-types'
-import {
-  beginSubmissionHandover,
-  type StructuredAgentSessionPendingHandover
-} from './structured-agent-session-handover'
+import type * as Host from '../host/structured-agent-session-host-types'
+import * as Handover from './structured-agent-session-handover'
 import { assertStructuredAgentSessionInputReady } from './structured-agent-session-input-readiness'
 import { providerStartupFailureFact } from '../startup/structured-agent-session-failure-text'
-import {
-  refusedStructuredAgentSessionStart,
-  failedStructuredAgentSessionInputContinuation,
-  type startThatFailedWhileQueued
-} from '../startup/structured-agent-session-start-failure-row'
+import * as StartFailureRow from '../startup/structured-agent-session-start-failure-row'
 import { structuredAgentSessionEndedChildFailure } from '../termination/structured-agent-session-ended-child-failure'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { previousExitUnverifiableRefusal } from '../termination/structured-agent-session-child-close'
@@ -32,17 +19,21 @@ const neverReachedAgent = () => ({
   failure: agentSessionFailureFact('restartFailed', { neverReachedAgent: true })
 })
 
-type StartFailure = NonNullable<Awaited<ReturnType<typeof startThatFailedWhileQueued>>>
+import { bindOrdinaryOwnerInput } from '../../../security/ordinary-owner-execution'
+
+type StartFailure = NonNullable<
+  Awaited<ReturnType<typeof StartFailureRow.startThatFailedWhileQueued>>
+>
 
 /** The scheduler's selected input keeps one handover while its exact child binding changes. */
 export async function beginStructuredAgentSessionInputHandover(
   deps: StructuredAgentSessionDeliveryLoopDeps,
   sessionId: string,
-  session: StructuredAgentSessionHostSession,
-  awaitedChild: StructuredAgentSessionProviderChild,
+  session: Host.StructuredAgentSessionHostSession,
+  awaitedChild: Host.StructuredAgentSessionProviderChild,
   next: AgentJournalSubmission,
   isDisposed: () => boolean
-): Promise<StructuredAgentSessionPendingHandover | null> {
+): Promise<Handover.StructuredAgentSessionPendingHandover | null> {
   let binding = awaitedChild
   let recorder = deps.recordRanOptions?.(sessionId, binding.fence)
   const ownsInput = () => deps.sessions.get(sessionId) === session
@@ -52,7 +43,7 @@ export async function beginStructuredAgentSessionInputHandover(
     (await deps.launchToolsRefreshDue?.(sessionId, next.clientMessageId)) ?? 'not-due'
   const toolsDue = async () => (await toolsRefresh()) === 'due'
   const accountDue = (signal?: AbortSignal) =>
-    accountSwitchRefreshDue(deps, sessionId, next.clientMessageId, signal)
+    Admission.accountSwitchRefreshDue(deps, sessionId, next.clientMessageId, signal)
   const validate = (signal?: AbortSignal) =>
     assertStructuredAgentSessionInputReady({
       deps,
@@ -77,7 +68,19 @@ export async function beginStructuredAgentSessionInputHandover(
     return null
   }
   const failureTextContext = await deps.failureTextContext(sessionId)
-  return beginSubmissionHandover(
+  // Some native adapters use their own asynchronous writer instead of admitFreshInput.
+  if (
+    !isCurrent() ||
+    !bindOrdinaryOwnerInput(
+      sessionId,
+      binding.fence,
+      next.clientMessageId,
+      deps.immediatePermission?.(sessionId)
+    )
+  ) {
+    return null
+  }
+  return Handover.beginSubmissionHandover(
     {
       sessionId,
       journal: session.journal,
@@ -101,7 +104,7 @@ export async function beginStructuredAgentSessionInputHandover(
         : {}),
       ...(deps.childOnOtherAccount ? { accountRefreshDue: accountDue } : {}),
 
-      admitFreshInput: createFreshInputAdmission(
+      admitFreshInput: Admission.createFreshInputAdmission(
         deps,
         sessionId,
         next,
@@ -115,7 +118,7 @@ export async function beginStructuredAgentSessionInputHandover(
           fence: number,
           startKey = next.clientMessageId
         ) =>
-          failedStructuredAgentSessionInputContinuation(
+          StartFailureRow.failedStructuredAgentSessionInputContinuation(
             session.journal,
             failureTextContext,
             cause,
@@ -216,7 +219,10 @@ export async function beginStructuredAgentSessionInputHandover(
               failed(
                 started.aborted
                   ? { failure: agentSessionFailureFact('cancelled') }
-                  : refusedStructuredAgentSessionStart(deps.record(sessionId), started).cause,
+                  : StartFailureRow.refusedStructuredAgentSessionStart(
+                      deps.record(sessionId),
+                      started
+                    ).cause,
                 deps.conversationFence(sessionId)
               )
             )

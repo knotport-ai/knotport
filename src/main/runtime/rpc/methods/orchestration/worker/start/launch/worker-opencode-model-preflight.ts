@@ -38,6 +38,7 @@ export async function resolveLocalWorkerStartLaunch(args: {
   targetLabel: WorkerStartSelectorLabel
   runtime: KnotportRuntimeService
   resolveTarget: () => Promise<{ repo?: string; worktree?: string }>
+  allowsSetupRetry?: boolean
 }) {
   const { createsWorktree, existingWorktree, targetLabel, runtime, resolveTarget } = args
   const launchParams = await refuseUnmatchedWorkerSelector(targetLabel, () =>
@@ -67,6 +68,7 @@ export async function resolveLocalWorkerStartLaunch(args: {
       ? { ...launchParams, model: undefined, effort: undefined, inheritedLaunchPreferences: false }
       : launchParams,
     createsWorktree,
+    allowsSetupRetry: args.allowsSetupRetry,
     runtime,
     openCodeModelLaunchSupported
   })

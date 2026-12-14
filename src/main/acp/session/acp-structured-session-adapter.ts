@@ -1,9 +1,7 @@
 import * as sharedPool from '../shared-server/acp-shared-server-pool-resolve'
 import { startAcpStructuredSession } from './start/acp-structured-start'
-
 import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { AgentSessionAcquisitionExitUnprovenError } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-acquisition-errors'
-
 import type {
   AgentSessionAcquisition,
   AgentSessionDispatchOutcome as DispatchOutcome,
@@ -11,10 +9,8 @@ import type {
   StructuredAgentSessionAdapter as SessionAdapter,
   StructuredAgentSessionSetOptionInput as SetOptionInput
 } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
-
 import { admitAcpDispatch, rejectedAcpDispatch } from '../turns/acp-dispatch-rejection'
 import type { AcpStructuredSession } from './acp-structured-session-contract'
-
 import { applyAcpMessageOptions, mailModelCommand } from '../turns/acp-message-execution-options'
 import * as stop from '../turns/acp-structured-stop'
 import { acpDispatchPrompt } from '../turns/acp-prompt-content'
@@ -39,6 +35,7 @@ import { supportsAcpStructuredLocation } from './acp-structured-location-support
 import { acpAcquireFailure } from './start/acp-startup-outcome'
 import { openAcpStart } from './start/acp-structured-start-open'
 import { orchestrationMailNotice } from '../../../shared/agent-session/journal/agent-session-message-source'
+import { dispatchAcpPrompt, authorizedModelCommand } from './acp-owner-dispatch'
 
 export class AcpStructuredSessionAdapter implements SessionAdapter {
   readonly atRestCommands: adapterDeps.AcpStructuredSessionAdapterDeps['atRestCommands']
@@ -153,7 +150,11 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
         (key, value) => this.setOption({ sessionId, fence, key, value, signal }),
         () => isCurrent() && !session.closeRequested,
         signal,
-        mailModelCommand(fallback.command, mail && session.turns.steersMail, session.turns),
+        mailModelCommand(
+          authorizedModelCommand(input, fallback.command),
+          mail && session.turns.steersMail,
+          session.turns
+        ),
         input.admitFreshInput
           ? () => this.children.claimStaleModelRecycle(sessionId, input.clientMessageId)
           : undefined
@@ -169,16 +170,9 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
       input.signal?.throwIfAborted()
       await Promise.all([input.beforeDispatch?.(), session.ensureSharedToolsPublished?.()])
       input.signal?.throwIfAborted()
-      const commit = fallback.admitting(() =>
-        session.turns.dispatch(
-          {
-            clientMessageId: input.clientMessageId,
-            prompt,
-            requestedAt: input.requestedAt ?? this.now()
-          },
-          mail ? 'mail' : input.body.from === undefined ? 'steer' : 'cancel'
-        )
-      )
+      const commit = fallback.admitting(() => {
+        return dispatchAcpPrompt(session, input, prompt, mail, () => this.now())
+      })
       return admitAcpDispatch(session, input.admitFreshInput, isCurrent, commit, signal)
     })
   }
