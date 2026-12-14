@@ -83,7 +83,7 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  knotport repo list [--json]',
   '  knotport repo add --path <path> [--kind git|folder] [--json]',
   '  knotport repo show --repo <selector> [--json]',
-  '  knotport repo set --repo <selector> [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
+  '  knotport repo set --repo <selector> [--display-name <text>] [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
   '  knotport repo hide --repo <selector> [--host <host>] [--json]',
   '  knotport repo unhide --repo <selector> [--host <host>] [--json]',
   '  knotport repo set-base-ref --repo <selector> --ref <ref> [--json]',

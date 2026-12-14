@@ -88,10 +88,14 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
     const repo = getRequiredStringFlag(flags, 'repo')
     const visibility = getOptionalStringFlag(flags, 'external-worktree-visibility')
     const browserProfile = getOptionalStringFlag(flags, 'browser-profile')
-    if (visibility === undefined && browserProfile === undefined) {
+    const displayName = getOptionalStringFlag(flags, 'display-name')?.trim()
+    if (flags.has('display-name') && !displayName) {
+      throw new RuntimeClientError('invalid_argument', '--display-name must not be blank.')
+    }
+    if (visibility === undefined && browserProfile === undefined && displayName === undefined) {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Pass --external-worktree-visibility or --browser-profile.'
+        'Pass --display-name, --external-worktree-visibility, or --browser-profile.'
       )
     }
     if (
@@ -112,6 +116,7 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
     const result = await client.call<{ repo: Record<string, unknown> }>('repo.update', {
       repo,
       updates: {
+        ...(displayName === undefined ? {} : { displayName }),
         ...(visibility === undefined
           ? {}
           : { externalWorktreeVisibility: visibility === 'inherit' ? null : visibility }),
@@ -125,9 +130,9 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
     ) {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        visibility === undefined
+        visibility === undefined && displayName === undefined
           ? 'This Knotport host does not support per-repo browser profiles. Update Knotport on that host.'
-          : 'This Knotport host does not support per-repo browser profiles, so only the worktree visibility was saved. Update Knotport on that host.'
+          : 'This Knotport host does not support per-repo browser profiles, so only the other settings were saved. Update Knotport on that host.'
       )
     }
     printResult(result, json, formatRepoShow)
