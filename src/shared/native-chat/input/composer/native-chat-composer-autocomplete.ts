@@ -1,3 +1,4 @@
+import { mayHoldAgentReferences } from '../../../orchestration/mailbox/orchestration-agent-reference'
 import type { DiscoveredSkill } from '../../../skills/discovery/skills'
 import { formatNativeChatFileReference } from './agent-image-paste'
 import { skillDirectoryName } from './native-chat-reported-skill'
@@ -254,6 +255,7 @@ export function matchMentionTrigger(
   if (
     start === -1 ||
     query.length > MAX_SPACED_MENTION ||
+    mayHoldAgentReferences(query) ||
     (start > 0 && !/\s/.test(before[start - 1])) ||
     !/^[^\s][^\n]*$/.test(query) ||
     !nameMatches(query)

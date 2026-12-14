@@ -322,6 +322,7 @@ describe('PrivateModeChatPane', () => {
     fireEvent.change(textarea, {
       target: { value: '@Atlas summarize our rotation plan', selectionStart: 34 }
     })
+    expect(screen.queryByTestId('direct-chat-bot-mention-picker')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Send private message' }))
 
     await waitFor(() => {

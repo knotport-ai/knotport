@@ -1,3 +1,4 @@
+import { MentionComposerColumn } from '../composer/MentionComposerColumn'
 import { ArrowUp, AtSign, Plus } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -123,7 +124,7 @@ export function PrivateModeComposer({
   return (
     <NativeChatDock keepFloatingTerminalTriggerClear>
       <NativeChatComposerColumn>
-        <div
+        <MentionComposerColumn
           data-private-composer-column=""
           className="mx-auto w-full max-w-(--chat-content-max-width)"
         >
@@ -326,7 +327,7 @@ export function PrivateModeComposer({
               </div>
             </div>
           </NativeChatComposerCard>
-        </div>
+        </MentionComposerColumn>
       </NativeChatComposerColumn>
     </NativeChatDock>
   )

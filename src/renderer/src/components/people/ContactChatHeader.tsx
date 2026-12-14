@@ -1,3 +1,4 @@
+import { MentionComposerColumn } from './composer/MentionComposerColumn'
 // Lightweight conversation header and composer chrome for 1:1 People direct chat.
 import { ArrowUp, AtSign, CloudOff, Lock, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -257,7 +258,7 @@ export function ContactChatComposer({
   }
   return (
     <NativeChatComposerColumn>
-      <div
+      <MentionComposerColumn
         data-contact-composer-column=""
         className="mx-auto w-full max-w-(--chat-content-max-width)"
       >
@@ -396,7 +397,7 @@ export function ContactChatComposer({
         </NativeChatComposerCard>
         {/* The bot composer's context row height, so People and Bots composers end at the same line. */}
         <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
-      </div>
+      </MentionComposerColumn>
     </NativeChatComposerColumn>
   )
 }

@@ -225,6 +225,9 @@ it('offers the original Bot in both mention popups only while its route is admit
   act(() => {
     editor.view.dispatch(editor.state.tr.insertText('@'))
   })
+  fireEvent.compositionStart(textbox)
+  expect(screen.queryByTestId('direct-chat-bot-mention-picker')).toBeNull()
+  fireEvent.compositionEnd(textbox)
   expect(getOption()).toBeNull()
   expect(
     screen.getByText(
@@ -242,6 +245,10 @@ it('offers the original Bot in both mention popups only while its route is admit
     if (option) {
       fireEvent.click(option)
     }
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText('hi'))
+    })
+    expect(screen.queryByTestId('direct-chat-bot-mention-picker')).toBeNull()
     const permission = container.querySelector('[data-bot-permission-choice="members"]')
     if (permission) {
       fireEvent.click(permission)
