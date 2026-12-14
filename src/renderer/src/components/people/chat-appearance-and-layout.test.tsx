@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -157,7 +158,29 @@ vi.mock('@/lib/bot-catalog', () => ({
 
 afterEach(() => {
   cleanup()
+  useAppStore.setState(useAppStore.getInitialState(), true)
   vi.restoreAllMocks()
+})
+
+it('tabs from Attach through Mention to dictation without a Create group shortcut', async () => {
+  const user = userEvent.setup()
+  useAppStore.getState().openContactChat({ accountId: ME_ID, personId: CONTACT.id })
+  render(
+    <TooltipProvider>
+      <ContactChatPage />
+    </TooltipProvider>
+  )
+
+  expect(screen.queryByRole('button', { name: /Create group/i, hidden: true })).toBeNull()
+  const attach = screen.getByRole('button', { name: 'Attach file' })
+  const mention = screen.getByRole('button', { name: 'Mention' })
+  attach.focus()
+  await user.tab()
+  expect(document.activeElement).toBe(mention)
+  await user.tab()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start dictation' }))
+  await user.tab({ shift: true })
+  expect(document.activeElement).toBe(mention)
 })
 
 describe('People 1:1 DM chat appearance menu and narrow-pane bubble layout', () => {

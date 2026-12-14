@@ -28589,8 +28589,6 @@
       "accountSettings": "Account Settings",
       "connectedOnKnotport": "Connected on Knotport",
       "copy": "Copy",
-      "createGroup": "Create group",
-      "createGroupWith": "Create group with {{name}}",
       "dateToday": "Today",
       "dateYesterday": "Yesterday",
       "devicePendingReviewBanner": "This device is pending review — confirm it from a trusted device before sending messages.",
