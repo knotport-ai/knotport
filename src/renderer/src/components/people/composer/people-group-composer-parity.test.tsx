@@ -5,12 +5,15 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import {
   BotIdSchema,
+  ClientMessageIdSchema,
   ConversationIdSchema,
-  type GroupConversationView
+  type GroupConversationView,
+  type MessageView
 } from '../../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../../shared/conversations/people'
 import { UnifiedGroupChatView } from '../../bots/UnifiedGroupChat'
 import { ContactChatComposer } from '../ContactChatHeader'
+import { ContactChatMessageRow } from '../ContactChatMessageRow'
 import type { ContactView } from '../people-view-model'
 import { PrivateModeComposer } from '../private-mode/PrivateModeComposer'
 import { useChatComposerImages } from './use-chat-composer-images'
@@ -103,9 +106,10 @@ const GROUP: GroupConversationView = {
   updatedAt: '2026-12-08T00:00:00.000Z'
 }
 
-function makePngFile(name: string): File {
+function makePngFile(name: string, lastModified = 1): File {
   return new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, {
-    type: 'image/png'
+    type: 'image/png',
+    lastModified
   })
 }
 
@@ -115,11 +119,11 @@ afterEach(() => {
 })
 
 describe('People DM, Private Mode, and Group chat composer parity', () => {
-  it('supports multi-image select/remove/send, voice mic button, and inline @mention range highlight in 1:1 DM composer', async () => {
+  function renderDirectComposer() {
     useAppStore.setState({
       settings: { ...useAppStore.getState().settings, voice: { enabled: true } } as never
     })
-    const onSend = vi.fn()
+    const onSend = vi.fn<(body: string, metadata: MessageView['metadata']) => void>()
 
     function Harness() {
       const inputRef = useRef<NativeChatComposerInput>(null)
@@ -168,7 +172,88 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
       )
     }
 
-    const { container } = render(<Harness />)
+    return { ...render(<Harness />), onSend }
+  }
+
+  it.each(['paste', 'drop'])(
+    'stages, sends and displays one image per %s for both participants',
+    async (action) => {
+      const { container, onSend, rerender } = renderDirectComposer()
+      const editor = screen.getByRole('textbox')
+      // One screenshot, exposed as two File wrappers with different timestamps.
+      const transfer = {
+        files: [makePngFile('shot.png', 1)],
+        items: [{ kind: 'file', getAsFile: () => makePngFile('shot.png', 2) }]
+      }
+      if (action === 'paste') {
+        fireEvent.paste(editor, { clipboardData: transfer })
+      } else {
+        fireEvent.drop(editor, { dataTransfer: transfer })
+      }
+      await waitFor(() => {
+        expect(container.querySelectorAll('[data-chat-composer-attachment]')).toHaveLength(1)
+      })
+      const preview = container
+        .querySelector('[data-chat-composer-attachment] img')
+        ?.getAttribute('src')
+      expect(preview).toMatch(/^data:image\/png;base64,/)
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+      expect(onSend).toHaveBeenCalledTimes(1)
+      const [body, metadata] = onSend.mock.calls[0]!
+      expect(metadata?.attachments).toHaveLength(1)
+
+      const message: MessageView = {
+        clientId: ClientMessageIdSchema.parse('550e8400-e29b-41d4-a716-446655440555'),
+        serverId: null,
+        conversationId: GROUP_ID,
+        serverSeq: 1,
+        senderId: ME_ID,
+        body,
+        metadata,
+        createdAt: GROUP.updatedAt,
+        state: 'delivered',
+        failureReason: null
+      }
+      for (const isOwn of [true, false]) {
+        rerender(
+          <TooltipProvider>
+            <ContactChatMessageRow
+              message={message}
+              isOwn={isOwn}
+              showHeader
+              person={PERSON}
+              onRetry={vi.fn()}
+              onDiscard={vi.fn()}
+            />
+          </TooltipProvider>
+        )
+        expect(container.querySelectorAll('[data-chat-message-image]')).toHaveLength(1)
+        expect(container.querySelector('[data-chat-message-image] img')?.getAttribute('src')).toBe(
+          preview
+        )
+      }
+    }
+  )
+
+  it('keeps distinct files with matching metadata and an intentional item-only repeat', async () => {
+    const { container } = renderDirectComposer()
+    const editor = screen.getByRole('textbox')
+    const first = makePngFile('shot.png')
+    const second = new File([new Uint8Array(first.size)], first.name, {
+      type: first.type,
+      lastModified: first.lastModified
+    })
+    fireEvent.paste(editor, { clipboardData: { files: [first, second] } })
+    const previews = () => container.querySelectorAll('[data-chat-composer-attachment]')
+    await waitFor(() => expect(previews()).toHaveLength(2))
+    fireEvent.paste(editor, {
+      clipboardData: { files: [], items: [{ kind: 'file', getAsFile: () => first }] }
+    })
+    await waitFor(() => expect(previews()).toHaveLength(3))
+  })
+
+  it('supports multi-image select/remove/send, voice mic button, and inline @mention range highlight in 1:1 DM composer', async () => {
+    const { container, onSend } = renderDirectComposer()
 
     // Voice dictation button is present and enabled.
     const micButton = screen.getByRole('button', { name: 'Start dictation' })
