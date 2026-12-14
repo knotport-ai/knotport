@@ -3,7 +3,8 @@
 // needs a verified entry; truncating 15.4 to 24.0.0 would offer the update to macOS 15.0.
 const MINOR_FLOOR_DARWIN_VERSIONS: Readonly<Record<string, string>> = {
   // 13.3.x runs Darwin 22.4.0; 13.4 and 13.4.1 run 22.5.0.
-  '13.4': '22.5.0'
+  '13.4': '22.5.0',
+  '13.5': '22.6.0'
 }
 
 // macOS 11-15 run Darwin 20-24; macOS 26 runs Darwin 25.

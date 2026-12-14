@@ -114,6 +114,7 @@ export function UpdateReadyToInstallContent({
   requiredByTeam,
   requiredByKnotport,
   automaticInstallHeld,
+  restartWhenIdle,
   onRestart,
   onClose
 }: {
@@ -121,6 +122,7 @@ export function UpdateReadyToInstallContent({
   requiredByTeam?: boolean
   requiredByKnotport?: boolean
   automaticInstallHeld?: boolean
+  restartWhenIdle?: boolean
   onRestart: () => void
   onClose: () => void
 }): React.JSX.Element {
@@ -144,25 +146,30 @@ export function UpdateReadyToInstallContent({
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {requiredByKnotport
+        {restartWhenIdle
           ? t(
-              'updates.emergencyRequired.summary',
-              'Knotport {{version}} is required. Restart to update.',
-              { version }
+              'updates.publicMac.restartWhenIdle',
+              'Knotport will restart after active work finishes.'
             )
-          : requiredByTeam
+          : requiredByKnotport
             ? t(
-                'updates.teamRequired.summary',
-                'Your team requires Knotport {{version}}. Restart to update.',
+                'updates.emergencyRequired.summary',
+                'Knotport {{version}} is required. Restart to update.',
                 { version }
               )
-            : t(
-                'auto.components.UpdateCard.6714206e5a',
-                "Knotport v{{value0}} is downloaded. Restart when you're ready.",
-                { value0: version }
-              )}
+            : requiredByTeam
+              ? t(
+                  'updates.teamRequired.summary',
+                  'Your team requires Knotport {{version}}. Restart to update.',
+                  { version }
+                )
+              : t(
+                  'auto.components.UpdateCard.6714206e5a',
+                  "Knotport v{{value0}} is downloaded. Restart when you're ready.",
+                  { value0: version }
+                )}
       </p>
-      {automaticInstallHeld && (
+      {automaticInstallHeld && !restartWhenIdle && (
         <p className="text-xs text-muted-foreground">
           {t(
             'updates.failure.automaticInstallTerminalBusy',
@@ -170,9 +177,20 @@ export function UpdateReadyToInstallContent({
           )}
         </p>
       )}
-      <Button variant="default" size="sm" onClick={onRestart} className="w-full">
-        {t('auto.components.UpdateCard.68b235d264', 'Restart to Update')}
-      </Button>
+      {restartWhenIdle ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)}
+        >
+          {t('updates.publicMac.cancelRestart', 'Cancel restart')}
+        </Button>
+      ) : (
+        <Button variant="default" size="sm" onClick={onRestart} className="w-full">
+          {t('auto.components.UpdateCard.68b235d264', 'Restart to Update')}
+        </Button>
+      )}
     </div>
   )
 }

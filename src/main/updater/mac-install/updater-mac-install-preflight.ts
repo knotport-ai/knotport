@@ -71,4 +71,22 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
 
     return true
   }
+  // These downloads reach Squirrel inside quitAndInstall, after the final policy check.
+  protected isMacStagingDeferredToInstall(): boolean {
+    return (
+      process.platform === 'darwin' &&
+      (this.publicMacRelease !== null ||
+        this.macTeamDownloadDeferred ||
+        this.updateInstallMode === 'supervised-headless-serve')
+    )
+  }
+
+  protected isAwaitingMacStaging(): boolean {
+    return (
+      this.isMacStagingDeferredToInstall() &&
+      this.quitAndInstallInProgress &&
+      this.quitAndInstallNativeInvoked &&
+      !this.updateInstallCommitted
+    )
+  }
 }

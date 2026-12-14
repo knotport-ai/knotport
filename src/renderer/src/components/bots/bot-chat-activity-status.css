@@ -6,32 +6,9 @@
   min-width: 0;
 }
 
-/* Regular topic/named bot chats: centered pill with a soft top edge fade scrim. */
-[data-bot-chat-activity][data-placement='centered'] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 0;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 9px 4.5rem 16px;
-  background: linear-gradient(to bottom, var(--chat-canvas) 20%, transparent 100%);
-}
-
-/* Home Chat: left of BotHomeBanner, sharing its vertical centerline (24px) with zero overlap. */
-[data-bot-chat-activity][data-placement='leading'] {
-  position: absolute;
-  top: 11px;
-  left: 8px;
-  z-index: 0;
-  max-width: calc(100% - 7rem);
-}
-
-@container bot-chat-pane (width > 264px) {
-  [data-bot-chat-activity][data-placement='leading'] {
-    max-width: calc(50% - 8.5rem);
-  }
+[data-native-chat-floating-actions] [data-bot-chat-activity] {
+  max-width: 9rem;
+  margin-inline-end: 0.25rem;
 }
 
 /* Short of room the counts clip before the chevron, which always shows. */

@@ -11,14 +11,7 @@ import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
 import { ConversationWorkspaceActions } from './ConversationWorkspaceActions'
 import { useBotForChatTab } from '../../../bots/bot-workspace'
-import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import { BotChatActivityStatus } from '../../../bots/BotChatActivityStatus'
-import { botHomeOfSession, botSharePersonName } from '../../../../../../shared/bots/bot-home-of'
-import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import { isHostedBotChatTab } from '../../../../../../shared/bots/bot-home-tab'
-import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
-import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
@@ -53,16 +46,6 @@ export function NativeChatPaneHeader({
       state.unifiedTabsByWorktree[worktreeId]?.find((entry) => entry.id === tabId)?.executionHostId
   )
   const bot = useBotForChatTab(worktreeId, tabHostId)
-  const homeRule = useBotHomeRuleApplies(bot)
-  const hostedChat = useAppStore((state) => {
-    const tab = state.unifiedTabsByWorktree[worktreeId]?.find((entry) => entry.id === tabId)
-    return Boolean(
-      state.workspaceSessionReady &&
-      tab &&
-      tab.entityId === nativeChat.sessionId &&
-      isHostedBotChatTab(tab, bot, hostlessChatsAreLocal(state, worktreeId))
-    )
-  })
   const documentDark = useDocumentDarkTheme()
   const light = colorScheme ? colorScheme === 'light' : !documentDark
   const split = t('components.native-chat.splitRightSentence', 'Split right')
@@ -71,37 +54,19 @@ export function NativeChatPaneHeader({
     'components.agentSessionContinuation.handOffToAnotherAgent',
     'Hand off to agent'
   )
-  const homeOf = hostedChat && homeRule && bot ? botHomeOfSession(bot, nativeChat.sessionId) : null
-  const sharedHost = useSharedBotHostOf(bot?.hostId ?? LOCAL_EXECUTION_HOST_ID)
-  const homeNote =
-    homeOf === null || !bot
-      ? undefined
-      : homeOf !== 'owner'
-        ? t('bots.chats.personMainChat', '{{name}}’s chat', {
-            name: botSharePersonName(bot, homeOf.accountId)
-          })
-        : sharedHost
-          ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
-          : undefined
   return (
     <div
       className="pane-title-bar z-20"
       data-chromeless=""
       data-active-pane={focused ? '' : undefined}
-      data-pane-title-surface={light ? 'light' : 'dark'}
+      data-native-chat-floating-actions=""
       style={HEADER_STYLE}
+      data-pane-title-surface={light ? 'light' : 'dark'}
     >
-      {homeOf !== null && bot ? (
-        <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
-      ) : null}
       {bot ? (
-        <BotChatActivityStatus
-          bot={bot}
-          sessionId={nativeChat.sessionId}
-          hasHomeBanner={homeOf !== null}
-        />
+        <BotChatActivityStatus bot={bot} sessionId={nativeChat.sessionId} actionableOnly />
       ) : null}
-      <div className="pane-title-actions relative z-10 ml-auto flex shrink-0 items-center gap-0">
+      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0 [-webkit-app-region:no-drag]">
         {handOff && focused ? (
           <Tooltip>
             <TooltipTrigger asChild>

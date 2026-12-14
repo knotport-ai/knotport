@@ -110,7 +110,7 @@ export function BotSidebarWorkerRows({
               sideOffset={6}
               collisionPadding={8}
               wrap="normal"
-              className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))]"
+              className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] [overflow-wrap:anywhere]"
             >
               <span className="line-clamp-4">{label}</span>
             </TooltipContent>

@@ -22473,8 +22473,8 @@
         "watches": "Your Knotport workspaces and their pull requests"
       },
       "chief-of-staff": {
-        "name": "Tomorrow",
-        "line": "Your personal Chief of Staff across all bots, sessions, activity, and connected tools.",
+        "name": "Superagent",
+        "line": "Keeps track of your bots, tasks, sessions, and connected tools.",
         "firstChat": "Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.",
         "watches": "All bots, items, sessions, activity, approvals, and read-only connectors",
         "does": "Surfaces decisions you owe, filters noise with durable delta sweeps, and delegates specialist work to the right bot.",
@@ -22484,7 +22484,7 @@
         "schedules": {
           "chief-of-staff-pulse": {
             "when": "Every 30 minutes",
-            "what": "Chief of Staff pulse"
+            "what": "Check for updates"
           }
         }
       }
@@ -22846,10 +22846,9 @@
       }
     },
     "chiefOfStaff": {
-      "roleBadge": "Chief of Staff",
-      "sidebarDescription": "Your personal Chief of Staff — oversees all your bots, tasks, sessions, and connected tools.",
-      "emptyBadge": "Personal Chief of Staff",
-      "emptySubtitle": "Oversees all your bots, open items, sessions, and connected tools — surfaces what needs your decision and delegates execution to specialist bots."
+      "roleHint": "Ask me to create a bot, delegate a task, or summarize what needs your decision.",
+      "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools.",
+      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools."
     },
     "cloudBadge": "Cloud",
     "openaiDots": {
@@ -30141,8 +30140,8 @@
       "useTheirs": "Use theirs",
       "whoCanAsk": "Who can ask {{bot}}",
       "chiefOfStaff": {
-        "title": "Chief of Staff access",
-        "enable": "Enable Chief of Staff",
+        "title": "Coordination access",
+        "enable": "Enable coordination",
         "enableDetail": "Grant cross-bot visibility and executive coordination for owner turns.",
         "footer": "Owner-only access. External peers, shared groups, and webhooks are always denied, and external writes require approval.",
         "scopes": {
@@ -30813,6 +30812,8 @@
       "savingAvatar": "Saving avatar…",
       "savingChanges": "Saving…",
       "securityDescription": "Connected login providers and devices signed in to this Knotport account.",
+      "securityLoadFailed": "Could not load sign-in methods and active devices.",
+      "securityRetry": "Retry",
       "securityTitle": "Sign-in methods and active devices",
       "sessionRevoked": "Signed out device",
       "signInRequiredError": "Sign in to Knotport to update your profile.",
@@ -30841,19 +30842,26 @@
       "deviceConfirmed": "Device confirmed",
       "pendingReviewBadge": "Pending review",
       "selfConfirmAction": "Confirm this device",
+      "selfConfirmChallengeChanged": "This code is no longer valid. Request a new one.",
       "selfConfirmCodePlaceholder": "Email code",
-      "selfConfirmCodeSent": "Code sent to {{email}}",
-      "selfConfirmDescription": "This device is waiting for confirmation. Confirm it here with a code we email to {{email}}, or confirm it from an already trusted device.",
-      "selfConfirmDescriptionPassword": "This device is waiting for confirmation. Confirm it here with your account password and a code we email to {{email}}, or confirm it from an already trusted device.",
+      "selfConfirmDescription": "Confirm this device here with an email code, or confirm it from an already trusted device.",
+      "selfConfirmDescriptionPassword": "Confirm this device here with your account password and an email code, or confirm it from an already trusted device.",
+      "selfConfirmEmailDestination": "Email address: {{email}}",
       "selfConfirmEmailUnavailable": "Email codes are unavailable right now. Try again later.",
+      "selfConfirmExpired": "That code has expired. Request a new one.",
       "selfConfirmFailed": "Could not confirm this device.",
-      "selfConfirmInvalidCode": "That code is wrong or expired. Request a new one.",
+      "selfConfirmInvalidCode": "That code is wrong or expired. Check the newest email or request a new code.",
       "selfConfirmInvalidPassword": "The password is incorrect.",
       "selfConfirmPasswordPlaceholder": "Account password",
       "selfConfirmPasswordRequired": "Enter your account password.",
+      "selfConfirmProofWait": "Try confirming again in {{seconds}} s.",
       "selfConfirmRateLimited": "Too many attempts. Try again later.",
+      "selfConfirmRequestAccepted": "Code requested for {{email}}. Allow a few minutes and check your spam or junk folder if it doesn’t arrive.",
+      "selfConfirmRequestAcceptedNoAddress": "Code requested. Allow a few minutes and check your spam or junk folder if it doesn’t arrive.",
+      "selfConfirmRequestFailed": "Could not get a usable email code. Try requesting a new one.",
       "selfConfirmResend": "Send a new code",
       "selfConfirmSendCode": "Email me a code",
+      "selfConfirmSendWait": "Next code request in {{seconds}} s.",
       "selfConfirmTitle": "Confirm this device",
       "selfConfirmTrustedDeviceOnly": "This device cannot be verified by email here yet. Confirm it from an already trusted device.",
       "descriptionDesktop": "Share work and chat with people through your Knotport account.",
@@ -33275,6 +33283,14 @@
       "quit": "Quit Knotport",
       "summary": "Quit Knotport. Reopen after installation.",
       "title": "Update ready to install"
+    },
+    "publicMac": {
+      "cancelRestart": "Cancel restart",
+      "delayed": "An update is available after your configured delay.",
+      "download": "Download DMG",
+      "manualOnly": "In-app installation is unavailable for this release.",
+      "restartWhenIdle": "Knotport will restart after active work finishes.",
+      "updateAndRestart": "Update and restart"
     },
     "releaseNotReady": {
       "title": "No update yet"

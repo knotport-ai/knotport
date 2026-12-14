@@ -55,11 +55,11 @@ afterEach(() => {
 })
 
 describe('useBotChatPersona', () => {
-  it('introduces Tomorrow clearly as the owner’s Personal Chief of Staff in empty chat', () => {
+  it('uses the Superagent name once in empty Home Chat', () => {
     state.bot = {
       ...baseBot,
       id: 'tomorrow',
-      name: 'Tomorrow',
+      name: 'Superagent',
       folder: 'tomorrow',
       folderWorkspaceId: 'fw-tomorrow',
       chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
@@ -67,29 +67,27 @@ describe('useBotChatPersona', () => {
     state.description = CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION
 
     const { container } = render(<Harness />)
-    expect(screen.getByText('Tomorrow')).not.toBeNull()
+    expect(screen.getAllByText('Superagent')).toHaveLength(1)
     const badge = container.querySelector('[data-slot="native-chat-persona-badge"]')
-    expect(badge?.textContent).toBe('Personal Chief of Staff')
+    expect(badge).toBeNull()
     expect(
       screen.getByText(
-        'Oversees all your bots, open items, sessions, and connected tools — surfaces what needs your decision and delegates execution to specialist bots.'
+        'Shows what needs your decision and delegates work across your bots, chats, and connected tools.'
       )
     ).not.toBeNull()
   })
 
-  it('keeps the Personal Chief of Staff badge when the owner customizes Tomorrow’s SOUL.md', () => {
+  it('keeps the owner’s custom Superagent description', () => {
     state.bot = {
       ...baseBot,
       id: 'tomorrow',
-      name: 'Tomorrow',
+      name: 'Superagent',
       chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
     }
     state.description = 'My custom executive coordinator.'
 
     const { container } = render(<Harness />)
-    expect(container.querySelector('[data-slot="native-chat-persona-badge"]')?.textContent).toBe(
-      'Personal Chief of Staff'
-    )
+    expect(container.querySelector('[data-slot="native-chat-persona-badge"]')).toBeNull()
     expect(screen.getByText('My custom executive coordinator.')).not.toBeNull()
   })
 

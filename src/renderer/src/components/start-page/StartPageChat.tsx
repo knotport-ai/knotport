@@ -3,6 +3,7 @@ import { StartSetupContext } from '@/app-shell/startup/automatic-guidance'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
+import { useAppStore } from '@/store'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export function StartPageChat({
   preflight?: React.ReactNode
 } = {}): React.JSX.Element {
   const t = useTranslate()
+  const pinnedBotIds = useAppStore((state) => state.pinnedBotIds)
   const startSetup = React.useContext(StartSetupContext)
   const appearance = useNativeChatStoreAppearanceStyle()
   const bots = useBots()
@@ -44,7 +46,7 @@ export function StartPageChat({
   const composerRef = React.useRef<NativeChatComposerHandle>(null)
   const [pickedId, setPickedId] = React.useState<string | null>(null)
   const to: StartConversation | null =
-    entries.find((entry) => entry.id === pickedId) ?? defaultStartRecipient(entries)
+    entries.find((entry) => entry.id === pickedId) ?? defaultStartRecipient(entries, pinnedBotIds)
   const hasConversationActivity = entries.some((entry) => conversationActiveAt(entry) !== null)
   const [newBotOpen, setNewBotOpen] = React.useState(false)
 

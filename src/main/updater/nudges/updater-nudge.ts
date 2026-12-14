@@ -75,7 +75,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
       this.clearAutomaticUpdateTimers()
       return
     }
-    if (!this.nudgeCheckTimer) {
+    if (UPSTREAM_SERVICES_ENABLED && !this.nudgeCheckTimer) {
       this.scheduleUpdateNudgeCheck()
     }
     if (this.autoUpdateCheckTimer) {
@@ -138,7 +138,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
       this.clearAutomaticUpdateTimers()
       return
     }
-    if (!this.nudgeCheckTimer) {
+    if (UPSTREAM_SERVICES_ENABLED && !this.nudgeCheckTimer) {
       this.scheduleUpdateNudgeCheck()
     }
     this.teamPolicyCheckPending = true

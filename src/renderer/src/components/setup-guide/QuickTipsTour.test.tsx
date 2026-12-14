@@ -32,7 +32,7 @@ function mount() {
 it('starts from the sidebar, visits all examples and finishes without a setup modal', () => {
   mount()
   fireEvent.click(screen.getByText('Quick tips'))
-  expect(screen.getByText('Ask Tomorrow')).toBeTruthy()
+  expect(screen.getByText('Ask Superagent')).toBeTruthy()
   fireEvent.click(screen.getByText('Next'))
   expect(screen.getByText('Switch models')).toBeTruthy()
   fireEvent.click(screen.getByText('Back'))
@@ -59,22 +59,22 @@ it('supports skip, hide, help menu replay and Escape', () => {
   act(() =>
     useAppStore.getState().openModal('setup-guide', { guide: 'chat', telemetrySource: 'help_menu' })
   )
-  expect(screen.getByText('Ask Tomorrow')).toBeTruthy()
+  expect(screen.getByText('Ask Superagent')).toBeTruthy()
   fireEvent.keyDown(window, { key: 'Escape' })
-  expect(screen.queryByText('Ask Tomorrow')).toBeNull()
+  expect(screen.queryByText('Ask Superagent')).toBeNull()
 })
 
 it('waits for Chat, starts once and respects dismissal on remount', async () => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   const view = mount()
-  expect(screen.queryByText('Ask Tomorrow')).toBeNull()
+  expect(screen.queryByText('Ask Superagent')).toBeNull()
   const composer = document.createElement('div')
   composer.dataset.nativeChatComposerScope = 'test'
   Object.defineProperty(composer, 'getClientRects', { value: () => [new DOMRect(20, 50, 250, 50)] })
   view.container.append(composer)
-  expect(await screen.findByText('Ask Tomorrow')).toBeTruthy()
+  expect(await screen.findByText('Ask Superagent')).toBeTruthy()
   fireEvent.click(screen.getByText('Skip tour'))
   view.unmount()
   mount()
-  expect(screen.queryByText('Ask Tomorrow')).toBeNull()
+  expect(screen.queryByText('Ask Superagent')).toBeNull()
 })

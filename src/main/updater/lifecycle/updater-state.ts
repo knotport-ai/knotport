@@ -11,6 +11,7 @@ import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import type { PrimaryEventSuppression, UpdateCheckVariant } from './updater-types'
 import type { TeamUpdateApproval, TeamUpdatePolicy } from '../releases/updater-release-policy'
+import type { PublicMacRelease } from '../releases/public-mac-release'
 
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 export const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
@@ -38,7 +39,12 @@ export type UpdateInstallMode =
   | 'unsupported-headless-serve'
 export type PreQuitCleanupFailureMode = 'continue' | 'abort'
 /** 'manual' is the local window's preload, which checkpoints the renderer before invoking; every other trigger needs main to. */
-export type UpdateInstallTrigger = 'manual' | 'remote' | 'automatic' | 'team-policy'
+export type UpdateInstallTrigger =
+  | 'manual'
+  | 'remote'
+  | 'automatic'
+  | 'team-policy'
+  | 'public-update'
 
 export function isPendingTeamRestart(status: UpdateStatus): boolean {
   return (
@@ -76,6 +82,8 @@ export abstract class UpdaterState {
   protected getAutomaticUpdateMode: (() => AutomaticUpdateMode) | null = null
   protected getAutomaticUpdates: (() => boolean) | null = null
   protected availableReleaseUrl: string | null = null
+  protected publicMacRelease: PublicMacRelease | null = null
+  protected publicMacNativeInstallFailed = false
   protected pendingCheckFailureKey: string | null = null
   protected pendingCheckFailurePromise: Promise<void> | null = null
   protected autoUpdateCheckTimer: ReturnType<typeof setTimeout> | null = null

@@ -116,6 +116,7 @@ export function NativeChatModelCombobox({
       ref={command}
       surface="inline"
       density="model"
+      className="h-auto min-h-0"
       // The agent picker's flat surface, so this list matches every other agent's.
       data-agent-launch-setup=""
       label={searchLabel}

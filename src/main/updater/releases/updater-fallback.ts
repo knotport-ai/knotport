@@ -55,6 +55,8 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.version === right.version &&
         left.activeNudgeId === right.activeNudgeId &&
         left.releaseUrl === right.releaseUrl &&
+        left.publicRelease?.installerUrl === right.publicRelease?.installerUrl &&
+        left.publicRelease?.canInstall === right.publicRelease?.canInstall &&
         // Changelog objects are recreated per check; dedupe by presence rather than reference.
         Boolean(left.changelog) === Boolean(right.changelog)
       )
@@ -72,6 +74,7 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.activeNudgeId === right.activeNudgeId &&
         left.releaseUrl === right.releaseUrl &&
         left.automaticInstallHeld === right.automaticInstallHeld &&
+        left.restartWhenIdle === right.restartWhenIdle &&
         left.teamRestart?.phase === right.teamRestart?.phase &&
         left.teamRestart?.deadlineAt === right.teamRestart?.deadlineAt &&
         (left.teamRestart?.phase !== 'countdown' ||

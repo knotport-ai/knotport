@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties
+} from 'react'
 import { inRowCardGraceArea, type Point } from './bot-row-card-grace'
 
 /** The right sidebar's panel; a row's card opens outside its left edge. */
@@ -110,6 +117,11 @@ export function useBotRowCardPlacement() {
     [close]
   )
 
+  const besidePanel = maxWidth === undefined || maxWidth >= 160
+  const style: CSSProperties & { '--bot-row-card-max-width'?: string } = {}
+  if (besidePanel && maxWidth !== undefined) {
+    style['--bot-row-card-max-width'] = `${maxWidth}px`
+  }
   return {
     root: { open, onOpenChange },
     trigger: {
@@ -126,11 +138,11 @@ export function useBotRowCardPlacement() {
       }, []),
       onPointerEnter: settle,
       onPointerDownOutside: settle,
-      onEscapeKeyDown: settle,
-      style: { maxWidth },
-      side: 'left' as const,
+      onEscapeKeyDown: close,
+      style,
+      side: besidePanel ? ('left' as const) : ('bottom' as const),
       align: 'start' as const,
-      sideOffset,
+      sideOffset: besidePanel ? sideOffset : PANEL_GAP,
       collisionPadding: PANEL_GAP
     }
   }

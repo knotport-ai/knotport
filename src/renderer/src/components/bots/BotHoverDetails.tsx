@@ -61,11 +61,13 @@ export function useBotRowDetails(bot: Bot, home: FolderWorkspace) {
 export function BotHoverDetails({
   bot,
   details,
+  roleHint,
   showHostOnFocus,
   onOpenHome
 }: {
   bot: Bot
   details: ReturnType<typeof useBotRowDetails>
+  roleHint?: string | null
   showHostOnFocus: boolean
   onOpenHome: () => void
 }): React.JSX.Element {
@@ -165,6 +167,7 @@ export function BotHoverDetails({
           <TooltipContent side="top">{homeLabel}</TooltipContent>
         </Tooltip>
       </div>
+      {roleHint ? <p className="text-xs leading-4 text-muted-foreground">{roleHint}</p> : null}
       {shareLine ? <BotHoverShareLine line={shareLine} /> : null}
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
       {line?.kind === 'needYouElsewhere' ? null : (

@@ -47,6 +47,8 @@ export type NativeChatComposerRoom = {
 }
 
 export type NativeChatComposerProps = {
+  /** This entry point has confirmed there is no transcript or queued first message. */
+  showStarterPrompts?: boolean
   room?: NativeChatComposerRoom
   /** Tab hosting the agent; used to resolve the live ptyId + runtime settings. */
   terminalTabId: string

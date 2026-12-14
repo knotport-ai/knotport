@@ -26,6 +26,7 @@ export type UpdateStatusActionKind =
   | 'retry-install'
   | 'retry-check'
   | 'quit'
+  | 'cancel-restart'
   | 'none'
 
 export type UpdateStatusAction = { kind: UpdateStatusActionKind; busy: boolean; disabled: boolean }
@@ -36,6 +37,7 @@ export type UpdateStatusDetails =
   | 'install-block'
   | 'unsupported-system'
   | 'externally-managed'
+  | 'public-manual'
   | null
 
 export type UpdateStatusRowModel = {
@@ -165,8 +167,16 @@ function getPrimaryModel(
       return {
         line: { kind: 'available', version: status.version },
         // A package manager owns this install, so the only useful action is another check.
-        action: act(status.externallyManaged ? 'check' : 'download'),
-        details: status.externallyManaged ? 'externally-managed' : null,
+        action: act(
+          status.externallyManaged || status.publicRelease?.canInstall === false
+            ? 'check'
+            : 'download'
+        ),
+        details: status.externallyManaged
+          ? 'externally-managed'
+          : status.publicRelease?.canInstall === false
+            ? 'public-manual'
+            : null,
         notesVersion: notesFor(status, status.version)
       }
     case 'downloading':
@@ -188,7 +198,7 @@ function getPrimaryModel(
       }
       return {
         line: { kind: 'ready', version: status.version },
-        action: act('restart'),
+        action: act(status.restartWhenIdle ? 'cancel-restart' : 'restart'),
         details: null,
         notesVersion: notesFor(status, status.version)
       }

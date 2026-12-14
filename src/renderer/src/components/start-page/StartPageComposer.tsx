@@ -122,6 +122,7 @@ export function StartPageComposer({
   const composer = (
     <NativeChatComposer
       ref={composerRef}
+      showStarterPrompts
       terminalTabId={TAB_ID}
       paneKey={`${TAB_ID}:composer`}
       draftScopeKey={START_PAGE_DRAFT_SCOPE}

@@ -49,7 +49,7 @@ export function BotItemChatLink({
       type="button"
       disabled={!canOpen}
       title={tooltip}
-      className="flex min-w-0 items-center gap-1.5 text-foreground hover:underline disabled:pointer-events-none disabled:text-muted-foreground"
+      className="flex min-w-0 items-center gap-1.5 rounded-sm text-(--chat-link) hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:text-muted-foreground"
       onClick={() => openBotItemChatTarget(bot, chat)}
     >
       <ChatIcon className="size-3 shrink-0 text-muted-foreground" />

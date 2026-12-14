@@ -1,3 +1,4 @@
+import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 import { app } from 'electron'
 import { loadElectronAutoUpdater, type ElectronAutoUpdater } from '../electron-updater-loader'
 import { statusesEqual } from '../releases/updater-fallback'
@@ -38,7 +39,7 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
     ) {
       return 'notify'
     }
-    return localMode
+    return !UPSTREAM_SERVICES_ENABLED && localMode === 'auto' ? 'notify' : localMode
   }
 
   protected areBackgroundUpdateChecksEnabled(): boolean {
@@ -67,6 +68,7 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
   }
 
   protected clearAvailableUpdateContext(): void {
+    this.publicMacRelease = null
     this.availableVersion = null
     this.availableReleaseUrl = null
     this.automaticDownloadOfferVersion = null

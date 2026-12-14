@@ -103,13 +103,26 @@ export function BotRow({
   // A teammate's agent: its owner's computer runs it, named by the share mark, and only the owner manages it.
   const shared = useSharedBotHostOf(bot.hostId) !== null
   const isCloudBot = isCloudBackedBotAgent(bot.agent)
-  const isChiefOfStaff = isChiefOfStaffBot(bot)
   const hostPill = hostLabel && !shared ? <BotRowHostIcon label={hostLabel} /> : null
+  const superHint = isChiefOfStaffBot(bot)
+    ? t(
+        'bots.chiefOfStaff.roleHint',
+        'Ask me to create a bot, delegate a task, or summarize what needs your decision.'
+      )
+    : null
   const nameMark =
-    isChiefOfStaff || shareLine || isCloudBot ? (
+    superHint || shareLine || isCloudBot ? (
       <>
-        {isChiefOfStaff ? <BotRowChiefOfStaffBadge /> : null}
-        {!isChiefOfStaff && isCloudBot ? <BotRowCloudBadge /> : null}
+        {superHint ? (
+          <Badge
+            variant="sidebarRole"
+            className="shrink-0 border-transparent bg-primary/10 text-primary"
+            data-slot="bot-chief-of-staff-badge"
+          >
+            Super<span className="sr-only">. {superHint}</span>
+          </Badge>
+        ) : null}
+        {isCloudBot ? <BotRowCloudBadge /> : null}
         {shareLine ? <BotShareMark line={shareLine} /> : null}
       </>
     ) : null
@@ -209,6 +222,7 @@ export function BotRow({
           <BotHoverDetails
             bot={bot}
             details={details}
+            roleHint={superHint}
             showHostOnFocus={keyboardFocus}
             onOpenHome={() => openBotHomePanelFromSidebar(bot, onOpen)}
           />
@@ -293,16 +307,6 @@ export function openBotHomePanelFromSidebar(bot: Bot, onOpened: () => void): voi
   if (openBotFromSidebar(bot, onOpened)) {
     revealBotHome()
   }
-}
-
-/** Subtle role pill identifying the owner's personal Chief of Staff bot. */
-function BotRowChiefOfStaffBadge(): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <Badge variant="sidebarRole" data-slot="bot-chief-of-staff-badge">
-      <span className="truncate">{t('bots.chiefOfStaff.roleBadge', 'Chief of Staff')}</span>
-    </Badge>
-  )
 }
 
 /** Subtle cloud badge for cloud-backed bots (e.g. OpenAI Dots). */

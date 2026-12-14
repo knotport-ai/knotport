@@ -19,26 +19,11 @@ import { scrollStripSidewaysOnWheel } from '../tab-bar/strip/tab-strip-scroll-me
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { StatusBarResources } from './composition/StatusBarResources'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
 )
-const ResourceUsageStatusSegment = lazyWithRetry(() =>
-  import('./resources/ResourceUsageStatusSegment').then((module) => ({
-    default: module.ResourceUsageStatusSegment
-  }))
-)
-const PortsStatusSegment = lazyWithRetry(() =>
-  import('./host-connections/PortsStatusSegment').then((module) => ({
-    default: module.PortsStatusSegment
-  }))
-)
-const SshStatusSegment = lazyWithRetry(() =>
-  import('./host-connections/SshStatusSegment').then((module) => ({
-    default: module.SshStatusSegment
-  }))
-)
-
 /** Vertical wheel scrolls the segments sideways, as the tab strip does; React's onWheel is passive. */
 function attachSidewaysWheel(el: HTMLDivElement | null): (() => void) | undefined {
   if (!el) {
@@ -114,10 +99,14 @@ export function StatusBarSurface({
           {showGitBlame ? <GitBlameStatusSegment /> : null}
           <React.Suspense fallback={null}>
             {petEnabled ? <PetStatusSegment /> : null}
-            {showResourceUsage ? <ResourceUsageStatusSegment /> : null}
-            {showPorts ? <PortsStatusSegment /> : null}
-            {showSsh ? <SshStatusSegment /> : null}
           </React.Suspense>
+          {(showResourceUsage || showPorts || showSsh) && (
+            <StatusBarResources
+              showResourceUsage={showResourceUsage}
+              showPorts={showPorts}
+              showSsh={showSsh}
+            />
+          )}
           {showFloatingTerminalToggle && (
             <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">
               <Tooltip>

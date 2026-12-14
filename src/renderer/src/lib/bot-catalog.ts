@@ -1,7 +1,7 @@
 // Every listed host's bots, read from its runtime; the catalog-change bridge refreshes the host that changed.
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../shared/bot-types'
-import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
+
 import type { BotListWait } from '../../../shared/bots/bot-list-waits'
 import type {
   BotCreateParams,
@@ -212,34 +212,12 @@ export async function createBot(
   return stampBotHost(hostId, bot)
 }
 
-/** Takes a fact out of the bot's MEMORY.md on its host, so no turn end puts it back. */
-export async function forgetBotMemory(bot: BotRef, fact: string): Promise<void> {
-  await callBotRpc(bot, 'bots.memory.forget', { botId: bot.id, fact })
-}
-
-/** A new fact in the bot's MEMORY.md, or `fact` (its words as shown) reworded. */
-export function editBotMemory(
-  bot: BotRef,
-  text: string,
-  fact?: string
-): Promise<{ alreadyInMemory?: boolean }> {
-  return callBotRpc(bot, 'bots.memory.edit', { botId: bot.id, text, ...(fact ? { fact } : {}) })
-}
-
-/** The changes to the bot's MEMORY.md, newest first. */
-export async function readBotMemoryHistory(bot: BotRef): Promise<BotMemoryHistoryView[]> {
-  const { rows } = await callBotRpc<{ rows: BotMemoryHistoryView[] }>(bot, 'bots.memory.history', {
-    botId: bot.id
-  })
-  return rows
-}
-
-/** Undoes one change; false when the file no longer had anything of it to undo. */
-export const undoBotMemoryChange = (bot: BotRef, id: string): Promise<boolean> =>
-  callBotRpc<{ undone: boolean }>(bot, 'bots.memory.undo', { botId: bot.id, id }).then(
-    ({ undone }) => undone
-  )
-
+export {
+  forgetBotMemory,
+  editBotMemory,
+  readBotMemoryHistory,
+  undoBotMemoryChange
+} from './bot-memory-client'
 /** Keeps the bot's Chat, its Home tab, or creates one if it has none that still fits. */
 export async function openBotChat(bot: BotRef, rpc?: BotRpcOptions): Promise<string> {
   const { sessionId } = await callBotRpc<{ sessionId: string }>(
@@ -290,9 +268,10 @@ export const deleteBot = async (
 }
 
 /** False when the home is not in the catalog (or not reachable) yet. */
-export const openBotHome = (bot: Bot): boolean =>
+export const openBotHome = (bot: Bot, activationSource?: 'startup'): boolean =>
   activateAndRevealFolderWorkspace(bot.folderWorkspaceId, {
     executionHostId: bot.hostId,
+    activationSource,
     // Bots are not rows of the workspace list, so there is nothing there to reveal.
     revealInSidebar: false,
     // Its surface is this account's Home chat, which BotHomeChat opens on the page: never a seeded terminal.
@@ -310,11 +289,16 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
       openBotHomeTab(listed, { ...options, current })
     )
   }
-  cancelPendingBotThreadOpen()
+  if (options?.current?.() === false) {
+    return false
+  }
+  if (!options?.startup) {
+    cancelPendingBotThreadOpen()
+  }
   // Fast path: when the bot's home workspace and chat session are already known locally,
   // switch synchronously on the click frame (0ms) and reconcile with the host in the background.
   const worktreeId = folderWorkspaceKey(bot.folderWorkspaceId)
-  if (!options?.rpc && bot.chatSessionId && options?.current?.() !== false && openBotHome(bot)) {
+  if (!options?.startup && !options?.rpc && bot.chatSessionId && openBotHome(bot)) {
     const knownSessionId = bot.chatSessionId
     if (
       !revealSharedBotChat(bot, worktreeId, knownSessionId) &&
@@ -346,7 +330,11 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   await useAppStore.getState().fetchFolderWorkspaces({
     runtimeEnvironmentId: runtimeTargetEnvironmentId(botHostTarget(bot.hostId))
   })
-  if (options?.current?.() === false || !openBotHome(bot)) {
+  if (
+    (options?.startup && !chatSessionId) ||
+    options?.current?.() === false ||
+    !openBotHome(bot, options?.startup ? 'startup' : undefined)
+  ) {
     return false
   }
   if (chatSessionId) {

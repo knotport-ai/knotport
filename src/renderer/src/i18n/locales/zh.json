@@ -1351,8 +1351,8 @@
       "askRemoveAccess": "移除访问权限前询问",
       "askRemoveAccessDescription": "在与你共享 bot 的人失去访问权限之前进行确认",
       "chiefOfStaff": {
-        "title": "大总管权限",
-        "enable": "启用大总管模式",
+        "title": "协调权限",
+        "enable": "启用协调",
         "enableDetail": "仅在你的本人会话中授予跨机器人洞察与统筹委派能力。",
         "footer": "仅限本人使用。外部成员、共享群聊与 Webhook 始终拒绝访问，外部写入仍需你明确批准。",
         "scopes": {
@@ -1771,20 +1771,29 @@
       "currentDevicePendingReviewNotice": "此设备正在等待确认。可以在已信任的设备上确认，或在 knotport.com 为账户添加邮箱后在此验证。",
       "deviceConfirmed": "已确认设备",
       "pendingReviewBadge": "待确认",
+      "securityLoadFailed": "无法加载登录方式和活跃设备。",
+      "securityRetry": "重试",
       "selfConfirmAction": "确认此设备",
+      "selfConfirmChallengeChanged": "此验证码已失效，请重新获取。",
       "selfConfirmCodePlaceholder": "邮箱验证码",
-      "selfConfirmCodeSent": "验证码已发送至 {{email}}",
-      "selfConfirmDescription": "此设备正在等待确认。可使用我们发送至 {{email}} 的验证码在此确认，也可以在已信任的设备上确认。",
-      "selfConfirmDescriptionPassword": "此设备正在等待确认。可使用账户密码和我们发送至 {{email}} 的验证码在此确认，也可以在已信任的设备上确认。",
+      "selfConfirmDescription": "可在此使用邮箱验证码确认此设备，也可以在已信任的设备上确认。",
+      "selfConfirmDescriptionPassword": "可在此使用账户密码和邮箱验证码确认此设备，也可以在已信任的设备上确认。",
+      "selfConfirmEmailDestination": "邮箱地址：{{email}}",
       "selfConfirmEmailUnavailable": "暂时无法发送邮箱验证码，请稍后再试。",
+      "selfConfirmExpired": "验证码已过期，请重新获取。",
       "selfConfirmFailed": "无法确认此设备。",
-      "selfConfirmInvalidCode": "验证码错误或已过期，请重新获取。",
+      "selfConfirmInvalidCode": "验证码错误或已过期。请查看最新邮件，或重新获取验证码。",
       "selfConfirmInvalidPassword": "密码不正确。",
       "selfConfirmPasswordPlaceholder": "账户密码",
       "selfConfirmPasswordRequired": "请输入账户密码。",
+      "selfConfirmProofWait": "请在 {{seconds}} 秒后重试确认。",
       "selfConfirmRateLimited": "尝试次数过多，请稍后再试。",
+      "selfConfirmRequestAccepted": "已请求向 {{email}} 发送验证码。请稍等几分钟，如果未收到，请查看垃圾邮件文件夹。",
+      "selfConfirmRequestAcceptedNoAddress": "已请求发送验证码。请稍等几分钟，如果未收到，请查看垃圾邮件文件夹。",
+      "selfConfirmRequestFailed": "无法获取可用的邮箱验证码，请重新获取。",
       "selfConfirmResend": "重新发送验证码",
       "selfConfirmSendCode": "发送验证码到邮箱",
+      "selfConfirmSendWait": "可在 {{seconds}} 秒后重新获取验证码。",
       "selfConfirmTitle": "确认此设备",
       "selfConfirmTrustedDeviceOnly": "暂时无法在此通过邮箱验证此设备，请在已信任的设备上确认。",
       "descriptionDesktop": "通过你的 Knotport 账号分享工作并与他人聊天。"
@@ -27718,8 +27727,8 @@
         }
       },
       "chief-of-staff": {
-        "name": "Tomorrow",
-        "line": "跨所有机器人、会话、动态与已连接工具的个人大总管。",
+        "name": "Superagent",
+        "line": "跟踪你的机器人、任务、会话和已连接工具。",
         "firstChat": "汇总你所有活跃机器人、未关闭事项、近期会话与已连接工具，输出精炼摘要并向专业机器人委派任务。",
         "watches": "所有机器人、事项、会话、动态、待审批项与只读连接器",
         "does": "汇总需要你拍板的决策，通过持久化增量水位线过滤噪音，并将专业工作委派给合适的机器人。",
@@ -27729,7 +27738,7 @@
         "schedules": {
           "chief-of-staff-pulse": {
             "when": "每 30 分钟",
-            "what": "大总管例行巡检"
+            "what": "查看更新"
           }
         }
       }
@@ -30496,8 +30505,8 @@
       }
     },
     "chiefOfStaff": {
-      "roleBadge": "总管",
-      "sidebarDescription": "你的个人总管 Bot，统筹所有 Bot、任务、对话与已连接工具。",
+      "roleHint": "试试让我创建 Bot、分派任务，或汇总需要你决定的事项。",
+      "sidebarDescription": "跟踪你的机器人、任务、会话和已连接工具。",
       "emptyBadge": "个人总管 Bot",
       "emptySubtitle": "统筹你的所有 Bot、待办事项、对话与已连接工具，提炼需要你拍板的事项，并将执行任务委派给专业 Bot。"
     },

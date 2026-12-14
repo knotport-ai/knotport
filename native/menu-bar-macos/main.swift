@@ -37,6 +37,7 @@ private struct Item: Decodable {
 private struct Snapshot: Decodable {
   let images: [ImageRepresentation]
   let template: Bool
+  let title: String?
   let tooltip: String
   let menu: [Item]
 }
@@ -119,7 +120,10 @@ private final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
       menu.addItem(item)
     }
     if statusItem == nil { statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength) }
+    let title = snapshot.title ?? ""
     statusItem?.button?.image = image
+    statusItem?.button?.title = title
+    statusItem?.button?.imagePosition = title.isEmpty ? .imageOnly : .imageLeading
     statusItem?.button?.toolTip = snapshot.tooltip
     statusItem?.menu = menu
     emit(["type": "applied", "id": id])
@@ -173,6 +177,7 @@ private final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let image = statusItem?.button?.image
       emit(["type": "qa", "pid": getpid(), "bundleId": Bundle.main.bundleIdentifier ?? "",
         "bundlePath": Bundle.main.bundleURL.path, "template": image?.isTemplate ?? false,
+        "title": statusItem?.button?.title ?? "",
         "images": image?.representations.map { ["width": $0.pixelsWide, "height": $0.pixelsHigh] } ?? [],
         "menu": menu.items.map { ["id": $0.representedObject as? String ?? "", "label": $0.title,
           "tooltip": $0.toolTip ?? "", "enabled": $0.isEnabled, "separator": $0.isSeparatorItem] as [String: Any] }])

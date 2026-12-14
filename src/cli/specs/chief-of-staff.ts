@@ -4,7 +4,7 @@ import type { CommandSpec } from '../discovery/command-spec'
 const COS_COMMON_FLAGS = [...GLOBAL_FLAGS, 'cos-bot'] as const
 
 const COS_NOTES = [
-  'Chief of Staff commands are owner-only and require a Chief of Staff bot (such as Tomorrow) with the corresponding scope enabled.'
+  'Chief of Staff commands are owner-only and require a bot with coordination access (such as Superagent) with the corresponding scope enabled.'
 ]
 
 export const CHIEF_OF_STAFF_COMMAND_SPECS: CommandSpec[] = [

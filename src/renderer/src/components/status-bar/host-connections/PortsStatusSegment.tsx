@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react'
-import { Plug, ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Plug, ChevronDown, ChevronRight } from 'lucide-react'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useAppStore } from '@/store/index'
 import { useQuietPortScan } from '@/lib/workspace-ports/use-quiet-port-scan'
 import { useWorktreeRuntimeTarget } from '@/runtime/rpc/targets/use-worktree-runtime-target'
@@ -18,6 +17,7 @@ import { SelectedTextCopyMenu } from '@/components/clipboard/SelectedTextCopyMen
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { PortRow, WorkspaceGroupRows } from './ports-status-popover-rows'
 import { useTranslate } from '@/i18n/use-translate'
+import { useStatusResourceDestination } from '../composition/status-resource-destination'
 import {
   StatusPopoverEmpty,
   StatusPopoverHeader,
@@ -91,63 +91,57 @@ export function PortsStatusSegment(): React.JSX.Element {
     [recordFeatureInteraction, runtimeTarget, scanOnOpen]
   )
 
+  const title = t('auto.components.status.bar.PortsStatusSegment.c22ea609fd', 'Ports')
+  const note = [
+    externalPorts.length > 0
+      ? t('statusBar.resources.externalPortCount', '{{count}} external', {
+          count: externalPorts.length
+        })
+      : null,
+    (refreshing || openScanPending) &&
+      t(
+        'auto.components.status.bar.PortsStatusSegment.c174bbbfed',
+        'Scanning for workspace ports...'
+      )
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const destination = useStatusResourceDestination(
+    'ports',
+    {
+      title,
+      count: t('statusBar.resources.workspacePortCount', '{{count}} workspace ports', {
+        count: workspacePortCount,
+        defaultValue_one: '{{count}} workspace port'
+      }),
+      note,
+      warning:
+        unavailableNotices.length > 0
+          ? t('statusBar.resources.portScanUnavailable', 'Port scan unavailable')
+          : undefined
+    },
+    () => handleOpenChange(true)
+  )
+
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
-              aria-label={t(
-                'auto.components.status.bar.PortsStatusSegment.portsAria',
-                'Ports, {{count}} workspace ports',
-                { count: workspacePortCount, defaultValue_one: 'Ports, {{count}} workspace port' }
-              )}
-            >
-              {refreshing ? (
-                <LoaderCircle className="size-3 animate-spin text-muted-foreground" />
-              ) : (
-                <Plug className="size-3 text-muted-foreground" />
-              )}
-              <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
-                {workspacePortCount}
-              </span>
-            </button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={6}>
-          {externalPorts.length > 0
-            ? t(
-                'auto.components.status.bar.PortsStatusSegment.portsTooltipWithExternal',
-                'Ports — {{count}} workspace ports · {{externalCount}} external',
-                {
-                  count: workspacePortCount,
-                  externalCount: externalPorts.length,
-                  defaultValue_one: 'Ports — {{count}} workspace port · {{externalCount}} external'
-                }
-              )
-            : t(
-                'auto.components.status.bar.PortsStatusSegment.portsTooltip',
-                'Ports — {{count}} workspace ports',
-                { count: workspacePortCount, defaultValue_one: 'Ports — {{count}} workspace port' }
-              )}
-        </TooltipContent>
-      </Tooltip>
-
+      <PopoverAnchor virtualRef={destination.anchorRef} />
       <PopoverContent
+        aria-label={title}
         side="top"
         align="end"
         sideOffset={8}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         className="w-[24rem] max-w-[calc(100vw-2rem)] p-0"
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        onOpenAutoFocus={destination.onOpenAutoFocus}
+        onEscapeKeyDown={destination.onEscapeKeyDown}
+        onInteractOutside={destination.onInteractOutside}
+        onCloseAutoFocus={destination.onCloseAutoFocus}
       >
         <SelectedTextCopyMenu>
           <StatusPopoverHeader
             icon={<Plug />}
-            title={t('auto.components.status.bar.PortsStatusSegment.c22ea609fd', 'Ports')}
+            title={title}
             meta={t(
               'auto.components.status.bar.PortsStatusSegment.2b84c4d11f',
               '{{value0}} workspace · {{value1}} external',

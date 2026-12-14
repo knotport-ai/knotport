@@ -11,7 +11,7 @@ class Helper extends EventEmitter {
   stdin = new PassThrough()
   stdout = new PassThrough()
   stderr = new PassThrough()
-  states: { id: number; snapshot: { tooltip: string } }[] = []
+  states: { id: number; snapshot: { tooltip: string; title?: string } }[] = []
   constructor() {
     super()
     this.stdin.on('data', (data: Buffer) => {
@@ -87,7 +87,17 @@ it('encodes and sends one completed state per change, and nothing for updates he
   const count = () => ({ encodes: encodes.count, sends: helper.states.length })
   let before = count()
 
-  // Attention: image then tooltip, as system-tray applies it.
+  // Title changes should not re-encode the template image.
+  for (const title of ['1', '2', '']) {
+    tray.setTitle(title)
+    await settle()
+    expect(helper.states.at(-1)?.snapshot.title ?? '').toBe(title)
+    expect(count().encodes).toBe(before.encodes)
+    await apply()
+  }
+  before = count()
+
+  // An actual image change must still publish both representations.
   tray.setImage(attention)
   tray.setToolTip('Knotport - agent finished')
   await settle()

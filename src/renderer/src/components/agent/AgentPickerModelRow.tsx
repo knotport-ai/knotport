@@ -37,19 +37,19 @@ export function AgentPickerModelRow({
       onMouseDown={(event) => event.preventDefault()}
     >
       <span
-        className="flex min-w-0 flex-1 items-baseline gap-2"
-        title={detail ? `${label} ${detail}` : undefined}
+        className="flex min-w-0 flex-1 items-baseline gap-2 leading-normal"
+        title={detail ? `${label} · ${detail}` : label}
       >
         <span className="min-w-0 truncate">{label}</span>
-        {/* The name gives way first, so long shared names keep their providers apart. */}
+        {/* Keep a provider column visible without letting a long provider consume the name. */}
         {detail ? (
-          <span className="min-w-0 shrink-[0.2] truncate text-2xs text-muted-foreground">
+          <span className="min-w-0 max-w-[45%] shrink-0 truncate text-2xs text-muted-foreground">
             {detail}
           </span>
         ) : null}
       </span>
       {/* Reserve the check slot so selecting a model cannot rewrap its label. */}
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
+      <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">
         {current ? <Check className="size-3.5 text-muted-foreground" /> : null}
       </span>
     </CommandItem>

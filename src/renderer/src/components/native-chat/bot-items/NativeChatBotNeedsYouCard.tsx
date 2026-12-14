@@ -28,17 +28,21 @@ export function NativeChatBotNeedsYouCards({
           data-bot-needs-you=""
           data-revealed-bot-item={item.uid === revealed ? '' : undefined}
           data-owner-action-intent={item.intent ?? 'legacy'}
-          className={cn(
-            'flex items-start gap-2 py-1',
-            item.uid === revealed && 'rounded-sm ring-1 ring-ring'
-          )}
+          className="flex items-start gap-2 py-1"
         >
-          <span className="mt-0.5 shrink-0 rounded-full bg-agent-question/[0.12] px-1.5 py-px text-xs font-medium text-agent-question-text dark:text-agent-question">
+          <span
+            className={cn(
+              'mt-0.5 shrink-0 rounded-full px-1.5 py-px text-xs font-medium',
+              item.uid === revealed
+                ? 'bg-agent-question/20 text-chat-foreground-strong'
+                : 'bg-agent-question/6 text-agent-question-text'
+            )}
+          >
             {item.intent
               ? botItemOwnerActionLabel(item.intent, t)
               : t('components.native-chat.needsYou.tag', 'Needs you')}
           </span>
-          <p className="line-clamp-2 min-w-0 grow whitespace-pre-line text-sm text-chat-foreground-strong">
+          <p className="line-clamp-2 min-w-0 grow whitespace-pre-line text-sm text-chat-foreground-strong [overflow-wrap:anywhere]">
             {item.question}
           </p>
           <Button

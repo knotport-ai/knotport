@@ -1,9 +1,9 @@
-import { Menu, Tray, nativeTheme, type NativeImage } from 'electron'
+import { Menu, Tray, type NativeImage } from 'electron'
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
-import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
+import { composeTrayAttentionIcon } from './tray-attention-icon'
 import { createMacMenuBarImage } from './mac-menu-bar-image'
 import { MacMenuBarTray, waitForMacMenuBarRetirement, type TrayMenuItem } from './mac-menu-bar-tray'
 
@@ -49,12 +49,10 @@ let trayOptions: SystemTrayOptions | null = null
 let baseTrayImage: NativeImage | null = null
 
 // Remember attention before deferred tray creation so its first image is current.
-let attentionActive = false
+let attentionCount = 0
 
 // Keep dev identity across attention-triggered tooltip rebuilds.
 let devIndicator: { label: string | null } | null = null
-
-let nativeThemeUpdatedListener: (() => void) | null = null
 
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
@@ -73,44 +71,18 @@ function applyTrayImage(): void {
   }
 
   if (process.platform === 'darwin') {
-    if (attentionActive) {
-      try {
-        // Disabling template tint enables amber attention but requires theme-appropriate literal glyph pixels.
-        const useLightGlyph = nativeTheme.shouldUseDarkColors
-        const attentionImage = composeTrayAttentionIcon(
-          tintTrayTemplateForAttention(baseTrayImage, useLightGlyph)
-        )
-        if (baseTrayImage.getScaleFactors().includes(2)) {
-          // toBitmap reads 1x only; explicitly rebuild the 2x representation for Retina.
-          const retinaAttentionImage = composeTrayAttentionIcon(
-            tintTrayTemplateForAttention(baseTrayImage, useLightGlyph, 2)
-          )
-          attentionImage.addRepresentation({
-            scaleFactor: 2,
-            dataURL: retinaAttentionImage.toDataURL()
-          })
-        }
-        attentionImage.setTemplateImage(false)
-        tray.setImage(attentionImage)
-        tray.setToolTip(
-          devIndicator
-            ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
-            : translateMain('tray.activityWaiting', 'Knotport - activity waiting')
-        )
-        return
-      } catch (error) {
-        // Native theme/bell callbacks are not guarded; image failures must fall back rather than escape into main.
-        console.warn('[system-tray] macOS attention icon failed; showing plain icon', error)
-      }
-    }
-
+    // Keep the icon a template so AppKit handles contrast on every menu bar background.
     baseTrayImage.setTemplateImage(true)
     tray.setImage(baseTrayImage)
-    tray.setToolTip(baseTooltip())
+    tray.setTitle(attentionCount === 0 ? '' : attentionCount > 99 ? '99+' : String(attentionCount))
+    const waiting = devIndicator
+      ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
+      : translateMain('tray.activityWaiting', 'Knotport - activity waiting')
+    tray.setToolTip(attentionCount > 0 ? `${waiting} (${attentionCount})` : baseTooltip())
     return
   }
 
-  tray.setImage(attentionActive ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage)
+  tray.setImage(attentionCount > 0 ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage)
 }
 
 // Coalesce repaint bursts and read current state in the deferred turn so dropped schedules cannot apply stale icons.
@@ -126,27 +98,6 @@ function scheduleTrayImage(): void {
     trayImageRepaintPending = false
     applyTrayImage()
   })
-}
-
-function watchMacAppearance(): void {
-  if (nativeThemeUpdatedListener) {
-    return
-  }
-  nativeThemeUpdatedListener = () => {
-    if (attentionActive) {
-      // Appearance callbacks originate inside AppKit; defer native writes.
-      scheduleTrayImage()
-    }
-  }
-  nativeTheme.on('updated', nativeThemeUpdatedListener)
-}
-
-function stopWatchingMacAppearance(): void {
-  if (!nativeThemeUpdatedListener) {
-    return
-  }
-  nativeTheme.removeListener('updated', nativeThemeUpdatedListener)
-  nativeThemeUpdatedListener = null
 }
 
 // Tray/menu listeners lack IPC promise guards; contain action failures rather than throw fatally into main.
@@ -209,8 +160,6 @@ export function createSystemTray(opts: SystemTrayOptions): SystemTray | null {
   setTrayMenu(opts)
   if (process.platform === 'win32') {
     tray.setToolTip(baseTooltip())
-  } else {
-    watchMacAppearance()
   }
   return tray
 }
@@ -241,7 +190,7 @@ function replaceFailedHelperTray(failed: MacMenuBarTray, reason: 'fallback' | 'o
   }
   void failed.destroy()
   if (reason === 'off') {
-    // Nothing shows an icon for the rest of this launch; also stops the appearance watch that fed it.
+    // Nothing shows an icon for the rest of this launch.
     void destroySystemTray()
     return
   }
@@ -336,16 +285,16 @@ export function setMacMenuBarIconVisible(
 
 /** Bell/completion attention survives pre-creation calls; notification/visibility flow clears it on reveal. Safe without a tray. */
 export function setTrayAttention(active: boolean): void {
-  if (attentionActive === active) {
+  // Each hidden-window bell or completion adds one. Windows only needs the presence bit.
+  const next = !active ? 0 : process.platform === 'darwin' ? attentionCount + 1 : 1
+  if (next === attentionCount) {
     return
   }
-  // Set dedup state synchronously; defer only native scene writes or rapid show/hide races mis-dedupe.
-  attentionActive = active
+  attentionCount = next
   scheduleTrayImage()
 }
 
 export function destroySystemTray(): Promise<void> {
-  stopWatchingMacAppearance()
   if (tray) {
     reportMenuBarHost(null)
     markMacIconShown(false)
@@ -356,7 +305,7 @@ export function destroySystemTray(): Promise<void> {
   tray = null
   trayOptions = null
   baseTrayImage = null
-  // Notification/visibility flow owns attention; preserve its dot across menu-bar icon hide/show.
+  // Notification/visibility flow owns attention; preserve its count across menu-bar icon hide/show.
   return waitForMacMenuBarRetirement()
 }
 

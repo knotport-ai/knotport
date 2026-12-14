@@ -1771,7 +1771,7 @@
       "showMoreWorkers_other": "Show {{count}} more workers"
     },
     "chiefOfStaff": {
-      "sidebarDescription": "Your personal Chief of Staff — oversees all your bots, tasks, sessions, and connected tools."
+      "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools."
     },
     "connectors": {
       "needYou_one": "{{count}} needs you",
@@ -2134,12 +2134,12 @@
         "example1": "Needs you (2): PR #412 review approval on DevBot; Linear TRI-88 priority decision.",
         "example2": "Delegated: ReleaseBot is drafting v1.4 notes. 14 routine updates filtered out.",
         "firstChat": "Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.",
-        "line": "Your personal Chief of Staff across all bots, sessions, activity, and connected tools.",
-        "name": "Tomorrow",
+        "line": "Keeps track of your bots, tasks, sessions, and connected tools.",
+        "name": "Superagent",
         "reports": "Here, whenever something genuinely needs your attention",
         "schedules": {
           "chief-of-staff-pulse": {
-            "what": "Chief of Staff pulse",
+            "what": "Check for updates",
             "when": "Every 30 minutes"
           }
         },

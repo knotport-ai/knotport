@@ -171,7 +171,7 @@ function getFile(root, field) {
   return { file, mode: entry.mode }
 }
 
-function readInventory(file) {
+export function readInventory(file) {
   const stat = lstatSync(file)
   if (!stat.isFile() || stat.size > 4 * 1024 * 1024) {
     throw new Error('The contributor inventory must be a regular JSON file below 4 MiB.')
@@ -338,7 +338,7 @@ export async function runBuild(root, recipe, inventory, execute) {
   execute(program, args)
 }
 
-function environmentForBuild(source) {
+export function environmentForBuild(source) {
   const env = {}
   for (const key of [
     'PATH',

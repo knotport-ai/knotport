@@ -3,12 +3,10 @@ import { ExternalLink, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { WorkspaceEmojiPickerButton } from '@/components/workspace-emoji/WorkspaceEmojiPickerButton'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { isCommandInputCaretKey } from '@/lib/keyboard/command-input-caret-keys'
 import { isBlockingLinearUrlIntent } from '../../../../../shared/new-workspace/smart-workspace-linear-intent'
 import { isComposerFieldToFieldFocus } from './smart-workspace-source-popover-focus'
-import { replaceCompletedWorkspaceEmojiShortcode } from '@/lib/workspace/display/workspace-emoji-shortcodes'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -36,17 +34,9 @@ export function renderSmartWorkspaceNameInput(
     disabled,
     markSourcePopoverUserEngaged,
     setOpen,
-    setEmojiCursor,
-    applyEmojiReplacement,
     onValueChange,
     tryOpenSourcePopover,
     tabsListRef,
-    emojiMenuOpen,
-    emojiSuggestions,
-    resolvedEmojiCommandValue,
-    setEmojiCommandValue,
-    selectedEmojiSuggestion,
-    handleEmojiSelect,
     open,
     rows,
     resolvedCommandValue,
@@ -54,12 +44,8 @@ export function renderSmartWorkspaceNameInput(
     placeholder,
     linearStatusId,
     unresolvedLinearUrlIntent,
-    blockingTaskUrlResolution,
-    handleEmojiPickerOpenChange,
-    handleEmojiPickerValueChange
+    blockingTaskUrlResolution
   } = controller
-  // Emoji only make sense where the user types a name, not a search query.
-  const showEmojiPickerButton = mode === 'smart' || mode === 'text'
 
   if (selectedSource) {
     return (
@@ -187,19 +173,8 @@ export function renderSmartWorkspaceNameInput(
             setOpen(true)
           }
         }}
-        onClick={(event) => setEmojiCursor(event.currentTarget.selectionStart)}
         onChange={(event) => {
-          const nextValue = event.target.value
-          const nextCursor = event.target.selectionStart
-          const completedEmoji = replaceCompletedWorkspaceEmojiShortcode(nextValue, nextCursor)
-          if (completedEmoji) {
-            applyEmojiReplacement(completedEmoji)
-            return
-          }
-          // A pending emoji caret frame would otherwise yank the caret back mid-typing.
-          cancelLocalInputFocusFrame()
-          onValueChange(nextValue)
-          setEmojiCursor(nextCursor)
+          onValueChange(event.target.value)
           if (!disabled && mode !== 'text') {
             markSourcePopoverUserEngaged()
             setOpen(true)
@@ -221,10 +196,8 @@ export function renderSmartWorkspaceNameInput(
         onFocus={(event) => {
           // Open results only for field-to-field moves; keep dialog autofocus suppressed.
           if (!isComposerFieldToFieldFocus(event)) {
-            setEmojiCursor(event.currentTarget.selectionStart)
             return
           }
-          setEmojiCursor(event.currentTarget.selectionStart)
           markSourcePopoverUserEngaged()
           tryOpenSourcePopover()
         }}
@@ -243,27 +216,9 @@ export function renderSmartWorkspaceNameInput(
               return
             }
           }
-          if (emojiMenuOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-            event.preventDefault()
-            event.stopPropagation()
-            const selectedIndex = emojiSuggestions.findIndex(
-              (suggestion) => `emoji:${suggestion.shortcode}` === resolvedEmojiCommandValue
-            )
-            const direction = event.key === 'ArrowDown' ? 1 : -1
-            const nextIndex =
-              (selectedIndex + direction + emojiSuggestions.length) % emojiSuggestions.length
-            setEmojiCommandValue(`emoji:${emojiSuggestions[nextIndex].shortcode}`)
-            return
-          }
           if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
             // Why: committing an IME candidate must not select a row or move focus.
             if (isImeCompositionKeyDown(event)) {
-              return
-            }
-            if (emojiMenuOpen && selectedEmojiSuggestion) {
-              event.preventDefault()
-              event.stopPropagation()
-              handleEmojiSelect(selectedEmojiSuggestion)
               return
             }
             if (unresolvedLinearUrlIntent || blockingTaskUrlResolution) {
@@ -280,17 +235,6 @@ export function renderSmartWorkspaceNameInput(
             }
             onPlainEnter?.()
           }
-          if (event.key === 'Tab' && !event.shiftKey && emojiMenuOpen && selectedEmojiSuggestion) {
-            event.preventDefault()
-            event.stopPropagation()
-            handleEmojiSelect(selectedEmojiSuggestion)
-            return
-          }
-          if (event.key === 'Escape' && emojiMenuOpen) {
-            event.stopPropagation()
-            setEmojiCursor(null)
-            return
-          }
           if (event.key === 'Escape' && open) {
             event.stopPropagation()
             setOpen(false)
@@ -300,19 +244,8 @@ export function renderSmartWorkspaceNameInput(
         disabled={disabled}
         aria-busy={unresolvedLinearUrlIntent}
         aria-describedby={unresolvedLinearUrlIntent ? linearStatusId : undefined}
-        adornment={showEmojiPickerButton ? 'trailing' : 'none'}
         className="h-9 bg-background pl-8 text-sm"
       />
-      {showEmojiPickerButton ? (
-        <WorkspaceEmojiPickerButton
-          className="absolute top-1/2 right-1.5 -translate-y-1/2"
-          disabled={disabled}
-          skipTabStop
-          inputRef={localInputRef}
-          onOpenChange={handleEmojiPickerOpenChange}
-          onValueChange={handleEmojiPickerValueChange}
-        />
-      ) : null}
     </>
   )
 }

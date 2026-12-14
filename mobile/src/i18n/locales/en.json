@@ -6616,8 +6616,8 @@
         }
       },
       "chief-of-staff": {
-        "name": "Tomorrow",
-        "line": "Your personal Chief of Staff across all bots, sessions, activity, and connected tools.",
+        "name": "Superagent",
+        "line": "Keeps track of your bots, tasks, sessions, and connected tools.",
         "firstChat": "Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.",
         "watches": "All bots, items, sessions, activity, approvals, and read-only connectors",
         "does": "Surfaces decisions you owe, filters noise with durable delta sweeps, and delegates specialist work to the right bot.",
@@ -6627,7 +6627,7 @@
         "schedules": {
           "chief-of-staff-pulse": {
             "when": "Every 30 minutes",
-            "what": "Chief of Staff pulse"
+            "what": "Check for updates"
           }
         }
       }

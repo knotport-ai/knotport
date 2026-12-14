@@ -111,6 +111,7 @@ export function AgentLaunchPromptComposer({
   return (
     <NativeChatComposer
       ref={composerRef}
+      showStarterPrompts
       terminalTabId={scopeKey}
       paneKey={scopeKey}
       draftScopeKey={scopeKey}

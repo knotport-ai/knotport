@@ -26,8 +26,9 @@ export function botHomeLifecycle(
       throw new Error('bot_not_shared')
     }
     const replaced = botHome(bot, of)
-    if (replaced && host.deps.store.getConversation(replaced)) {
-      const closed = await deps.closeChat(replaced)
+    const knownHome = replaced && host.deps.store.getConversation(replaced) ? replaced : undefined
+    if (knownHome) {
+      const closed = await deps.closeChat(knownHome)
       if (!closed.stopped) {
         throw new Error(`bot_chat_close_failed: ${closed.reason ?? 'unknown'}`)
       }
@@ -35,7 +36,7 @@ export function botHomeLifecycle(
     const sessionId = randomUUID()
     await deps.createChat(bot, sessionId, of)
     // Saved before anything else can fail, so the agent never loses a Home it made.
-    const saved = await deps.bots.setHome(bot.id, of, sessionId)
+    const saved = await deps.bots.setHome(bot.id, of, sessionId, knownHome)
     await carryQueuedMessages(host, replaced, sessionId)
     await deps.dropUnreadMail(bot, replaced)
     await nameNewHome(host, saved, of, sessionId, replaced)

@@ -65,6 +65,12 @@ class TestHostUpdater extends UpdaterRemoteStatus {
     this.availableVersion = downloadedVersion
     this.currentStatus = { state: 'downloaded', version: downloadedVersion }
   }
+  protected hasWorkingPublicUpdateAgents(): boolean {
+    return false
+  }
+  protected deferPublicUpdateRestart(): void {
+    throw new Error('Remote updates must not schedule a public desktop restart')
+  }
   protected downloadUpdate(): void {}
   protected quitAndInstall(): void {
     this.restarted = true

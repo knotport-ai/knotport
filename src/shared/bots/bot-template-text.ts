@@ -4,6 +4,7 @@ import { BOT_TEMPLATES, type BotTemplate, type BotTemplateSkill } from './bot-te
 import { BOT_TEMPLATE_SKILL_LINES, botTemplateEventParts, freeBotName } from './bot-template-view'
 import {
   CHIEF_OF_STAFF_LEGACY_SOUL_DESCRIPTION,
+  CHIEF_OF_STAFF_PREVIOUS_SOUL_DESCRIPTION,
   CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION,
   CHIEF_OF_STAFF_SOUL_DESCRIPTION
 } from './chief-of-staff-template'
@@ -112,6 +113,13 @@ for (const [key, english] of BOT_TEMPLATES.flatMap(botTemplateTextKeys)) {
 const DEFAULT_SOUL_TEXT_BY_ENGLISH = new Map<string, { key: string; fallback: string }>([
   [
     CHIEF_OF_STAFF_SOUL_DESCRIPTION,
+    {
+      key: 'bots.chiefOfStaff.sidebarDescription',
+      fallback: CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION
+    }
+  ],
+  [
+    CHIEF_OF_STAFF_PREVIOUS_SOUL_DESCRIPTION,
     {
       key: 'bots.chiefOfStaff.sidebarDescription',
       fallback: CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION

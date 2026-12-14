@@ -11,7 +11,7 @@ import {
 } from '@/app-shell/updates/update-check-click-options'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
@@ -106,22 +106,7 @@ function lineCopy(line: UpdateStatusLine, t: Translate, intlLocale: string): Lin
   }
 }
 
-function releaseNotesUrl(status: UpdateStatus, version: string): string {
-  const url = 'releaseUrl' in status ? status.releaseUrl : undefined
-  return url ?? getReleaseNotesUrlForVersion(version)
-}
-
-/** Dev builds carry a long build suffix; the semver must stay whole, so only the suffix truncates. */
-function splitVersion(version: string | null): { semver: string; suffix: string } {
-  if (!version) {
-    return { semver: '…', suffix: '' }
-  }
-  const dash = version.indexOf('-')
-  return dash === -1
-    ? { semver: version, suffix: '' }
-    : { semver: version.slice(0, dash), suffix: version.slice(dash) }
-}
-
+import { releaseNotesUrl, splitVersion } from './update-version-label'
 export function UpdateStatusRow({
   model,
   status,
@@ -137,6 +122,7 @@ export function UpdateStatusRow({
   const details = detailsText(model, status, t)
   const showDetails = detailsOpen && details !== null
   const version = splitVersion(appVersion)
+  const publicRelease = status.state === 'available' ? status.publicRelease : undefined
   const hasAction =
     model.secondaryCheck || (model.action.kind !== 'none' && model.action.kind !== 'progress')
   // A Notes or Details link makes the status line too long beside the action on the 256px card,
@@ -196,7 +182,17 @@ export function UpdateStatusRow({
             </span>
             {copy || details ? (
               <>
-                {model.notesVersion ? (
+                {publicRelease ? (
+                  <button
+                    type="button"
+                    className="ms-1.5 shrink-0 hover:text-foreground hover:underline"
+                    onClick={() =>
+                      void window.api.shell.openUrl(publicRelease.installerUrl).catch(console.error)
+                    }
+                  >
+                    {t('updates.publicMac.download', 'Download DMG')}
+                  </button>
+                ) : model.notesVersion ? (
                   <span className="shrink-0">
                     <span aria-hidden className="px-1.5">
                       ·
@@ -273,7 +269,12 @@ export function UpdateStatusRow({
                 </Tooltip>
               </span>
             ) : null}
-            <UpdateStatusAction model={model} onDownload={onDownload} onRestart={onRestart} />
+            <UpdateStatusAction
+              model={model}
+              onDownload={onDownload}
+              onRestart={onRestart}
+              publicRelease={Boolean(publicRelease)}
+            />
           </div>
         ) : null}
       </div>
@@ -295,11 +296,13 @@ export function UpdateStatusRow({
 function UpdateStatusAction({
   model,
   onDownload,
-  onRestart
+  onRestart,
+  publicRelease
 }: {
   model: UpdateStatusRowModel
   onDownload: () => void
   onRestart: () => void
+  publicRelease: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { kind, busy, disabled } = model.action
@@ -369,7 +372,20 @@ function UpdateStatusAction({
     case 'download':
       return (
         <Button type="button" size="sm" onClick={onDownload}>
-          {t('settings.about.action.update', 'Update')}
+          {publicRelease
+            ? t('updates.publicMac.updateAndRestart', 'Update and restart')
+            : t('settings.about.action.update', 'Update')}
+        </Button>
+      )
+    case 'cancel-restart':
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)}
+        >
+          {t('updates.publicMac.cancelRestart', 'Cancel restart')}
         </Button>
       )
     case 'restart':

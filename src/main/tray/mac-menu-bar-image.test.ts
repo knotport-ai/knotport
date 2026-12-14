@@ -78,10 +78,12 @@ const trayState = vi.hoisted(
     createdImages: FakeNativeImage[]
     lastImage: FakeNativeImage | null
     lastTooltip: string
+    title: string
   } => ({
     createdImages: [],
     lastImage: null,
-    lastTooltip: ''
+    lastTooltip: '',
+    title: ''
   })
 )
 
@@ -94,6 +96,9 @@ vi.mock('electron', () => ({
     }
     setImage(image: FakeNativeImage): void {
       trayState.lastImage = image
+    }
+    setTitle(title: string): void {
+      trayState.title = title
     }
     setToolTip(tooltip: string): void {
       trayState.lastTooltip = tooltip
@@ -268,4 +273,38 @@ it('uses the clean sand dune template icon in macOS dev mode without stamping th
   expect(dev2x[(6 * 44 + 0) * 4 + 3]).toBe(0)
   expect(dev1x.equals(prod1x)).toBe(true)
   expect(dev2x.equals(prod2x)).toBe(true)
+})
+
+it('shows counts next to the unmodified template, then clears the title on reveal', async () => {
+  const { createSystemTray, setTrayAttention, destroySystemTray } = await import('./system-tray')
+  setTrayAttention(true)
+  createSystemTray({
+    appIcon: null,
+    isDevInstance: false,
+    devInstanceLabel: null,
+    onOpen: vi.fn(),
+    onOpenSettings: vi.fn(),
+    onCheckForUpdates: vi.fn(),
+    onQuit: vi.fn(),
+    installId: 'install-prod'
+  })
+  try {
+    const icon = trayState.lastImage
+    expect(icon?.isTemplateImage()).toBe(true)
+    expect(trayState.title).toBe('1')
+    setTrayAttention(true)
+    expect(trayState.title).toBe('2')
+    for (let i = 2; i < 100; i++) {
+      setTrayAttention(true)
+    }
+    expect(trayState.title).toBe('99+')
+    expect(trayState.lastTooltip).toContain('(100)')
+    expect(trayState.lastImage).toBe(icon)
+    setTrayAttention(false)
+    expect(trayState.title).toBe('')
+    expect(trayState.lastTooltip).toBe('Knotport')
+  } finally {
+    setTrayAttention(false)
+    await destroySystemTray()
+  }
 })

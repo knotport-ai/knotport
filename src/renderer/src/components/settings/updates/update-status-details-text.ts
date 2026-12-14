@@ -64,5 +64,10 @@ export function detailsText(
             { version: status.version }
           )
         : null
+    case 'public-manual':
+      return t(
+        'updates.publicMac.manualOnly',
+        'In-app installation is unavailable for this release.'
+      )
   }
 }

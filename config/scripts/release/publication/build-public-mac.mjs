@@ -1,0 +1,126 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createReadStream, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parse, stringify } from 'yaml'
+import {
+  buildRecipe,
+  environmentForBuild,
+  readInventory,
+  runBuild
+} from '../../desktop-distribution/macos/contributor-unsigned.mjs'
+import { createUpdateManifestReleaseInfo } from './update-manifest-release-info.cjs'
+
+const root = resolve(import.meta.dirname, '../../../..')
+
+export function publicRecipe(platform, arch) {
+  if (platform !== 'darwin' || arch !== 'arm64') {
+    throw new Error('A native Apple silicon Mac is required')
+  }
+  return {
+    ...buildRecipe(platform, arch),
+    pack: [
+      'pnpm',
+      'exec',
+      'electron-builder',
+      '--config',
+      'config/electron-builder.public-mac.config.cjs',
+      '--mac',
+      '--arm64',
+      '--publish',
+      'never'
+    ]
+  }
+}
+
+// The builder's releaseInfo schema does not accept minimumSystemVersion. Add the
+// Darwin equivalent of macOS 13.5 only to the finished, validated updater feed.
+const darwinFloor = '22.6.0'
+export async function finalizePublicRelease(directory, version) {
+  const { manifest, size } = await inspectRelease(directory, version, true)
+  const file = join(directory, 'latest-mac.yml')
+  manifest.files[0].size = size
+  if (
+    manifest.minimumSystemVersion !== undefined &&
+    manifest.minimumSystemVersion !== darwinFloor
+  ) {
+    throw new Error('Unexpected system version in public update manifest')
+  }
+  writeFileSync(
+    file,
+    stringify({ ...manifest, minimumSystemVersion: darwinFloor }, { lineWidth: 0 })
+  )
+  await verifyPublicRelease(directory, version)
+}
+
+export async function verifyPublicRelease(directory, version) {
+  await inspectRelease(directory, version, false)
+}
+
+async function inspectRelease(directory, version, allowMissingSize) {
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+    throw new Error('Expected a stable version')
+  }
+  const zip = `Knotport-${version}-arm64-mac.zip`
+  const dmg = `Knotport-${version}-arm64.dmg`
+  const manifest = parse(readFileSync(join(directory, 'latest-mac.yml'), 'utf8'))
+  const info = manifest.files?.[0]
+  const protocol = createUpdateManifestReleaseInfo().vendor.daemonProtocolVersion
+  if (
+    manifest.version !== version ||
+    manifest.vendor?.daemonProtocolVersion !== protocol ||
+    !Array.isArray(manifest.files) ||
+    manifest.files.length !== 1 ||
+    info?.url !== zip ||
+    (manifest.path !== undefined && manifest.path !== zip)
+  ) {
+    throw new Error('Unexpected update manifest version, protocol or archive')
+  }
+  const archive = statSync(join(directory, zip))
+  const installer = statSync(join(directory, dmg))
+  if (
+    !archive.isFile() ||
+    !installer.isFile() ||
+    !installer.size ||
+    !archive.size ||
+    (info.size !== archive.size && !(allowMissingSize && info.size === undefined))
+  ) {
+    throw new Error('Missing installer or incorrect archive size')
+  }
+  const hash = createHash('sha512')
+  for await (const chunk of createReadStream(join(directory, zip))) {
+    hash.update(chunk)
+  }
+  const digest = hash.digest('base64')
+  if (info.sha512 !== digest || (manifest.sha512 !== undefined && manifest.sha512 !== digest)) {
+    throw new Error('Update archive digest mismatch')
+  }
+  return { manifest, size: archive.size }
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const recipe = publicRecipe(process.platform, process.arch)
+  const [flag, file, ...extra] = process.argv.slice(2)
+  if (flag !== '--inventory' || !file || !isAbsolute(file) || extra.length) {
+    throw new Error('Supply --inventory with the absolute path to the reviewed release inventory')
+  }
+  execFileSync(
+    process.execPath,
+    ['config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs'],
+    { cwd: root, stdio: 'inherit' }
+  )
+  const env = { ...environmentForBuild(process.env), KNOTPORT_BUILD_IDENTITY: 'stable' }
+  // Only the packaging process receives the signing and notarization environment.
+  await runBuild(root, recipe, readInventory(file), (program, args) => {
+    const packaging = args.includes('electron-builder')
+    execFileSync(program, args, {
+      cwd: root,
+      stdio: 'inherit',
+      env: packaging ? { ...process.env, KNOTPORT_BUILD_IDENTITY: 'stable' } : env
+    })
+  })
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  await finalizePublicRelease(join(root, 'dist/public-mac-release'), version)
+  console.log(`Verified local macOS release artifacts for v${version}`)
+}

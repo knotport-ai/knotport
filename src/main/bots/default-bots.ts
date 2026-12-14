@@ -58,6 +58,7 @@ function wanted(runtime: KnotportRuntimeService): boolean {
 }
 
 async function makeMissingDefaultBots(runtime: KnotportRuntimeService): Promise<void> {
+  await runtime.bots.defaults.migrate()
   if (!wanted(runtime)) {
     return
   }
@@ -66,8 +67,7 @@ async function makeMissingDefaultBots(runtime: KnotportRuntimeService): Promise<
   if (pick.kind === 'not-yet' || !wanted(runtime)) {
     return
   }
-  // The sidebar lists the newest bot first, so the table is made from its end.
-  for (const bot of DEFAULT_BOTS.toReversed()) {
+  for (const bot of DEFAULT_BOTS) {
     await runtime.bots.defaults.ensure({ bot, agent: pick.agent })
   }
 }
@@ -79,10 +79,8 @@ export async function ensureDefaultBots(runtime: KnotportRuntimeService): Promis
   } catch (error) {
     console.warn('[bots] default bots could not be made', error)
   }
-  // A list that waited on them offers the first-bot card instead.
-  if (runtime.bots.defaults.status() === 'stalled') {
-    runtime.notifyBotsChanged({ kinds: ['bot'] })
-  }
+  // Publish after the attempt so listings waiting on migration or creation see its settled status.
+  runtime.notifyBotsChanged({ kinds: ['bot'] })
 }
 
 /** The desktop's triggers besides onboarding closing, which its IPC handler reports. */

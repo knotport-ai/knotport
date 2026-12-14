@@ -21,7 +21,7 @@ const ROW =
 
 /** An open question's rows: a soft borderless well inside the elevated card, under the question. */
 export const BOT_ITEM_OPEN_QUESTION_BLOCK =
-  'rounded-lg border-0 bg-muted/55 p-1.5 in-data-[item-activity-tone=verification]:bg-foreground/5 dark:bg-background/45 dark:in-data-[item-activity-tone=verification]:bg-background/35'
+  'rounded-lg border-0 bg-muted/55 p-1.5 in-data-[item-activity-tone=owner-action]:bg-foreground/5 dark:bg-background/45 dark:in-data-[item-activity-tone=owner-action]:bg-background/35'
 
 /** The open question's words, flush with the body above its rows. */
 export const BOT_ITEM_OPEN_QUESTION_TEXT = 'mb-1.5 font-semibold [&_p]:font-semibold'
@@ -32,7 +32,7 @@ function Key({ label }: { label: string }): React.JSX.Element {
       keys={[label]}
       size="compact"
       className="shrink-0"
-      keyCapClassName="min-w-4.5"
+      keyCapClassName="min-w-4.5 in-data-[item-activity-tone=owner-action]:text-foreground/75"
     />
   )
 }
@@ -273,7 +273,7 @@ export function BotItemQuickReplyRows({
           type="button"
           className={cn(
             ROW,
-            'text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=verification]:text-foreground/75'
+            'text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/75'
           )}
           onClick={() => onAnswerInBox('')}
         >
@@ -304,7 +304,7 @@ export function BotItemQuickReplyRows({
                 'Shift+Enter answers in the comment box, to attach files'
               )}
               placeholder={t('bots.items.ask.other', 'Other…')}
-              className="h-[34px] min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground in-data-[item-activity-tone=verification]:placeholder:text-foreground/75"
+              className="h-[34px] min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground in-data-[item-activity-tone=owner-action]:placeholder:text-foreground/75"
               onChange={(event) => setOther(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || isImeOwnedKeyboardEvent(event)) {
