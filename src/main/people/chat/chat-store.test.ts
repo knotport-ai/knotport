@@ -9,10 +9,11 @@ import {
   ConversationIdSchema,
   ServerMessageIdSchema
 } from '../../../shared/conversations/chat-view'
-import type {
-  ConversationSnapshot,
-  MessageSnapshot,
-  SyncEventSnapshot
+import {
+  sendMessageBody,
+  type ConversationSnapshot,
+  type MessageSnapshot,
+  type SyncEventSnapshot
 } from '../../../shared/conversations/chat-wire'
 import { ChatStore, chatStoreDatabasePath } from './chat-store'
 
@@ -161,17 +162,35 @@ describe('ChatStore persistence and invariants', () => {
     const store = new ChatStore(AVA, ':memory:')
     store.upsertConversation(makeConversation())
 
+    const metadata = {
+      attachments: [
+        {
+          id: 'shot',
+          kind: 'image',
+          name: 'shot.png',
+          mimeType: 'image/png',
+          dataUrl: 'data:image/png;base64,iVBORw0KGgo='
+        }
+      ]
+    }
     const clientHex = 'bbbbbbbbbbbb'
     const clientId = ClientMessageIdSchema.parse(`550e8400-e29b-41d4-a716-${clientHex}`)
     const initial = store.enqueueOutboxMessage({
       conversationId: CONV_ID,
       clientId,
       body: 'Idempotent hello',
+      metadata,
       createdAt: '2026-12-07T22:00:01.000000Z'
     })
     expect(initial.state).toBe('queued')
-    expect(store.listOutboxHeads()).toHaveLength(1)
+    const heads = store.listOutboxHeads()
+    expect(heads).toHaveLength(1)
 
+    const pending = heads[0]!
+    const sent = sendMessageBody(pending.clientId, pending.body, null, {
+      metadata: pending.metadata
+    })
+    expect(sent.metadata).toEqual(metadata)
     const createdEvent: SyncEventSnapshot = {
       stream_seq: 1,
       event_id: '0193a5e2-4f10-7000-8123-000000000001',
@@ -183,7 +202,7 @@ describe('ChatStore persistence and invariants', () => {
       entity_version: 1,
       occurred_at: '2026-12-07T22:00:01.000000Z',
       payload: {
-        message: makeServerMessage(1, AVA, 'Idempotent hello', clientHex),
+        message: { ...makeServerMessage(1, AVA, pending.body, clientHex), metadata: sent.metadata },
         conversation: makeConversation({ latestSeq: 1 })
       }
     }
@@ -191,8 +210,18 @@ describe('ChatStore persistence and invariants', () => {
 
     // Outbox entry is reconciled and cleared without duplicating the transcript row.
     expect(store.listOutboxHeads()).toHaveLength(0)
-    expect(store.readHistoryPage(CONV_ID)?.view.messages).toHaveLength(1)
-    expect(store.readHistoryPage(CONV_ID)?.view.messages[0]?.state).toBe('sent')
+    const synced = store.readHistoryPage(CONV_ID)?.view.messages
+    expect(synced).toHaveLength(1)
+    expect(synced?.[0]?.state).toBe('sent')
+    expect(synced?.[0]?.metadata).toEqual(metadata)
+
+    const recipient = new ChatStore(BEN, ':memory:')
+    recipient.applySyncBatch([createdEvent], 'v2.cursor.1', 1)
+    expect(recipient.readHistoryPage(CONV_ID)?.view.messages.map((m) => m.metadata)).toEqual([
+      metadata
+    ])
+    recipient.close()
+
     // Own outgoing messages never increment own unreadCount.
     expect(store.getConversationView(CONV_ID)?.unreadCount).toBe(0)
 

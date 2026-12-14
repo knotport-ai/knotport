@@ -30,28 +30,18 @@ export function extractImageFilesFromClipboard(clipboardData: DataTransfer | nul
   if (!clipboardData) {
     return []
   }
+  // The same screenshot can have different File timestamps in files and items.
+  // Read one view per paste so distinct files with matching metadata also survive.
+  const files = extractImageFilesFromList(clipboardData.files)
+  if (files.length > 0) {
+    return files
+  }
   const picked: File[] = []
-  const seen = new Set<string>()
-  const pushUnique = (file: File | null) => {
-    if (!file || !isImageFile(file)) {
-      return
+  for (const item of Array.from(clipboardData.items ?? [])) {
+    const file = item.kind === 'file' ? item.getAsFile() : null
+    if (file && isImageFile(file)) {
+      picked.push(file)
     }
-    const key = `${file.name}:${file.size}:${file.type}:${file.lastModified}`
-    if (seen.has(key)) {
-      return
-    }
-    seen.add(key)
-    picked.push(file)
-  }
-  if (clipboardData.items) {
-    for (const item of Array.from(clipboardData.items)) {
-      if (item.kind === 'file') {
-        pushUnique(item.getAsFile())
-      }
-    }
-  }
-  for (const file of Array.from(clipboardData.files ?? [])) {
-    pushUnique(file)
   }
   return picked
 }
