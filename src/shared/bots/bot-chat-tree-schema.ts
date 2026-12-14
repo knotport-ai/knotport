@@ -116,7 +116,6 @@ const taskSchema = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
     mailEvent: salvagedOptional('mailEvent', z.number()),
-    unanswered: salvagedOptional('unanswered', z.boolean()),
     number: z.number(),
     title: z.string(),
     state: z.discriminatedUnion('kind', [

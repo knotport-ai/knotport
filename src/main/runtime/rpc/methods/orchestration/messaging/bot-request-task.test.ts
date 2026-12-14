@@ -85,8 +85,8 @@ describe('tasks for incoming requests', () => {
     ).uid
   const history = (uid: string) =>
     store.events(uid, 0, 50).filter((event) => event.kind === 'commented')
-  const unanswered = (uid: string) =>
-    store.chatActivityItems('docs', Date.now()).some((row) => row.uid === uid && row.unanswered)
+  const taskStatus = (uid: string) =>
+    store.chatActivityItems('docs', Date.now()).find((row) => row.uid === uid)?.status
   const sidebar = () =>
     readBotRequests(
       mail.db,
@@ -119,7 +119,7 @@ describe('tasks for incoming requests', () => {
           `knotport_session_id:${DOCS_CHAT}`,
           type
         )
-        expect(unanswered(first)).toBe(type === 'question')
+        expect(taskStatus(first)).toBe(type === 'question' ? 'needs_you' : 'working')
         expect(
           store.chatActivityItems('docs', Date.now()).find((row) => row.uid === first)?.mailEvent
         ).toBe(history(first)[0]?.id)
@@ -152,8 +152,9 @@ describe('tasks for incoming requests', () => {
     await send('question', 'Re: CSV', 1)
     const question = history(uid)[0]!
     expect(store.byNumber(1)?.questionEvent).toBe(question.id)
+    expect(taskStatus(uid)).toBe('needs_you')
     store.ownerComment(uid, 'Yes, keep the order.', { kind: 'owner' })
-    expect(unanswered(uid)).toBe(false)
+    expect(taskStatus(uid)).toBe('working')
     expect(history(uid)[1]?.data.answers).toBe(`e${question.id}`)
     expect(store.byNumber(1)?.status).toBe('working')
   })
@@ -206,10 +207,10 @@ describe('tasks for incoming requests', () => {
     const other = add('CSV', RANGER_THREAD)
     await send('handoff', 'Re: CSV')
     const question = await send('question', 'CSV')
-    expect(unanswered(uid)).toBe(true)
+    expect(taskStatus(uid)).toBe('needs_you')
     await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Yes, include headers.' })
     expect(mail.db.getBotRequestOutcome(question.message.id)).toBe('answered')
-    expect(unanswered(uid)).toBe(false)
+    expect(taskStatus(uid)).toBe('working')
     expect(history(uid).map((e) => e.data.purpose)).toEqual(['handoff', 'question', 'reply'])
     expect(history(other)).toEqual([])
     expect(mail.runtime.notifyMessageArrived).toHaveBeenCalledTimes(3)

@@ -26,7 +26,6 @@ import {
 export type ChatTask = {
   uid: string
   mailEvent?: number
-  unanswered?: boolean
   number: number
   title: string
   state: ChatTaskState
@@ -95,7 +94,6 @@ export function chatTasksOf(input: {
       return {
         uid: item.uid,
         ...(item.mailEvent ? { mailEvent: item.mailEvent } : {}),
-        ...(item.unanswered ? { unanswered: true } : {}),
         number: item.number,
         title: item.title,
         state: taskState(item, workers, input.asks),

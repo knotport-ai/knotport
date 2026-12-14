@@ -243,8 +243,8 @@ describe('BotChatTaskRows', () => {
           chat={{
             ...CHAT,
             tasks: [
-              { ...CHAT.tasks![1]!, unanswered: true, mailEvent: event },
-              { ...CHAT.tasks![0]!, mailEvent: 15 }
+              { ...CHAT.tasks![0]!, mailEvent: event },
+              { ...CHAT.tasks![1]!, mailEvent: 15 }
             ]
           }}
           onOpenChat={() => {}}
@@ -253,9 +253,12 @@ describe('BotChatTaskRows', () => {
     )
     const { rerender } = render(view(12))
     expect(screen.getAllByTitle('New update')).toHaveLength(2)
-    act(() => markTaskMailRead(BOT, CHAT.tasks![1]!.uid, 12))
+    act(() => markTaskMailRead(BOT, CHAT.tasks![0]!.uid, 12))
     expect(screen.getAllByTitle('New update')).toHaveLength(1)
-    expect(screen.getByText('Unanswered')).toBeTruthy()
+    const row = screen.getByRole('button', { name: /^Approve deploy/ })
+    expect(row.querySelector('.lucide-hand')).not.toBeNull()
+    expect(row.textContent).toBe('Approve deploy')
+    expect(row.getAttribute('aria-label')).not.toMatch(/Unanswered/i)
     rerender(view(17))
     expect(screen.getAllByTitle('New update')).toHaveLength(2)
   })

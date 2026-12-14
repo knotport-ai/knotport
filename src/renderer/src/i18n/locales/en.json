@@ -19385,7 +19385,6 @@
       "progress": "Progress",
       "toSort": "To sort ({{count}})",
       "newUpdate": "New update",
-      "unanswered": "Unanswered",
       "routeRequest": "Choose task for {{subject}}",
       "createTask": "Create new task",
       "attachTask": "Attach to task",
