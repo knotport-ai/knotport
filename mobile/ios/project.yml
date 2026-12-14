@@ -1,0 +1,276 @@
+name: Knotport
+options:
+  minimumXcodeGenVersion: 2.46.0
+  defaultConfig: Dev
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: true
+  groupSortPosition: top
+configs:
+  Dev: debug
+  Debug: debug
+  Release: release
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    TARGETED_DEVICE_FAMILY: '1'
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: '0.1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+  configs:
+    Release:
+      ENABLE_CODE_COVERAGE: NO
+      CLANG_COVERAGE_MAPPING_LINKER_ARGS: NO
+packages:
+  KnotportHostRPC:
+    path: Packages/KnotportHostRPC
+  KnotportPrivateP2P:
+    path: Packages/KnotportPrivateP2P
+targets:
+  Knotport:
+    type: application
+    platform: iOS
+    sources:
+      - path: Knotport
+        excludes:
+          - Resources/Assets.xcassets
+          - Supporting/Info.plist
+          - Supporting/*.entitlements
+    resources:
+      - path: Knotport/Resources/Assets.xcassets
+    info:
+      path: Knotport/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: $(KNOTPORT_APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Knotport uses the microphone when you record a voice message or dictate text.
+        NSSpeechRecognitionUsageDescription: Knotport transcribes voice recordings on this iPhone into editable text or captions.
+        NSCameraUsageDescription: Knotport uses the camera when you attach a photo or scan a Mac pairing code.
+        NSPhotoLibraryUsageDescription: Knotport shows your photo library when you choose images to send in a conversation.
+        NSLocalNetworkUsageDescription: Knotport discovers your paired Mac on the local network for low-latency bot execution.
+        NSBonjourServices:
+          - _knotport._tcp
+          - _knotport-host._tcp
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER).oauth
+            CFBundleURLSchemes:
+              - $(KNOTPORT_OAUTH_CALLBACK_SCHEME)
+        KnotportCloudBaseURL: $(KNOTPORT_CLOUD_BASE_URL)
+        KnotportDistributionChannel: $(KNOTPORT_DISTRIBUTION_CHANNEL)
+        KnotportOAuthCallbackScheme: $(KNOTPORT_OAUTH_CALLBACK_SCHEME)
+        KnotportShareAppGroup: $(KNOTPORT_SHARE_APP_GROUP)
+        KnotportShareCredentialService: $(KNOTPORT_SHARE_CREDENTIAL_SERVICE)
+        KnotportShareKeychainAccessGroup: $(AppIdentifierPrefix)$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        KnotportAPNSEnvironment: $(KNOTPORT_APNS_ENVIRONMENT)
+        UIBackgroundModes:
+          - fetch
+          - remote-notification
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Knotport/Supporting/Info.plist
+        PRODUCT_NAME: Knotport
+        CODE_SIGN_ENTITLEMENTS: Knotport/Supporting/Knotport.entitlements
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.gatewaydev
+          KNOTPORT_APP_DISPLAY_NAME: Knotport Preview
+          KNOTPORT_CLOUD_BASE_URL: http://127.0.0.1:1
+          KNOTPORT_DISTRIBUTION_CHANNEL: dev
+          KNOTPORT_APNS_ENVIRONMENT: sandbox
+          APS_ENVIRONMENT: development
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport-gateway-dev
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.gatewaydev.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.gatewaydev.share-session
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDev
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG DEV
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios
+          KNOTPORT_APP_DISPLAY_NAME: Knotport
+          KNOTPORT_CLOUD_BASE_URL: https://api.knotport.com
+          KNOTPORT_DISTRIBUTION_CHANNEL: production
+          KNOTPORT_APNS_ENVIRONMENT: sandbox
+          APS_ENVIRONMENT: development
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.share-session
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios
+          KNOTPORT_APP_DISPLAY_NAME: Knotport
+          KNOTPORT_CLOUD_BASE_URL: https://api.knotport.com
+          KNOTPORT_DISTRIBUTION_CHANNEL: production
+          KNOTPORT_APNS_ENVIRONMENT: production
+          APS_ENVIRONMENT: production
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.share-session
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: KnotportShareExtension
+        embed: true
+      - package: KnotportHostRPC
+      - package: KnotportPrivateP2P
+  KnotportShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KnotportShareExtension
+        excludes:
+          - Supporting/Info.plist
+          - Supporting/*.entitlements
+      - path: Knotport/Core/Share/ShareExtensionSupport.swift
+    info:
+      path: KnotportShareExtension/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: $(KNOTPORT_SHARE_EXTENSION_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        KnotportCloudBaseURL: $(KNOTPORT_CLOUD_BASE_URL)
+        KnotportDistributionChannel: $(KNOTPORT_DISTRIBUTION_CHANNEL)
+        KnotportOAuthCallbackScheme: $(KNOTPORT_OAUTH_CALLBACK_SCHEME)
+        KnotportShareAppGroup: $(KNOTPORT_SHARE_APP_GROUP)
+        KnotportShareCredentialService: $(KNOTPORT_SHARE_CREDENTIAL_SERVICE)
+        KnotportShareKeychainAccessGroup: $(AppIdentifierPrefix)$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)
+        NSExtension:
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: KnotportShareExtension/Supporting/Info.plist
+        PRODUCT_NAME: KnotportShareExtension
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: '1'
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.gatewaydev.share
+          KNOTPORT_CLOUD_BASE_URL: http://127.0.0.1:1
+          KNOTPORT_DISTRIBUTION_CHANNEL: dev
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport-gateway-dev
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.gatewaydev.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.gatewaydev.share-session
+          KNOTPORT_SHARE_EXTENSION_DISPLAY_NAME: Knotport Preview
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG DEV
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.share
+          KNOTPORT_CLOUD_BASE_URL: https://api.knotport.com
+          KNOTPORT_DISTRIBUTION_CHANNEL: production
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.share-session
+          KNOTPORT_SHARE_EXTENSION_DISPLAY_NAME: Knotport
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.share
+          KNOTPORT_CLOUD_BASE_URL: https://api.knotport.com
+          KNOTPORT_DISTRIBUTION_CHANNEL: production
+          KNOTPORT_OAUTH_CALLBACK_SCHEME: knotport
+          KNOTPORT_SHARE_APP_GROUP: group.ai.knotport.share
+          KNOTPORT_SHARE_CREDENTIAL_SERVICE: ai.knotport.share-session
+          KNOTPORT_SHARE_EXTENSION_DISPLAY_NAME: Knotport
+  KnotportTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KnotportTests
+    dependencies:
+      - target: Knotport
+      - package: KnotportHostRPC
+      - package: KnotportPrivateP2P
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.gatewaydev.tests
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG DEV
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.tests
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.tests
+  KnotportUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: KnotportUITests
+    dependencies:
+      - target: Knotport
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ai.knotport.ios.gatewaydev.uitests
+schemes:
+  Knotport Dev:
+    build:
+      targets:
+        Knotport: all
+        KnotportShareExtension: all
+        KnotportTests: [test]
+    run:
+      config: Dev
+    test:
+      config: Dev
+      commandLineArguments:
+        '--preview-data': true
+      targets:
+        - KnotportTests
+    profile:
+      config: Dev
+    analyze:
+      config: Dev
+    archive:
+      config: Dev
+  Knotport:
+    build:
+      targets:
+        Knotport: all
+        KnotportShareExtension: all
+        KnotportTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - KnotportTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  Knotport Contracts:
+    build:
+      targets:
+        Knotport: all
+        KnotportTests: [test]
+        KnotportUITests: [test]
+    test:
+      config: Dev
+      targets:
+        - KnotportTests
+        - KnotportUITests

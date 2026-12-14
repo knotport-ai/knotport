@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>$(KNOTPORT_APP_DISPLAY_NAME)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).oauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(KNOTPORT_OAUTH_CALLBACK_SCHEME)</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>KnotportAPNSEnvironment</key>
+	<string>$(KNOTPORT_APNS_ENVIRONMENT)</string>
+	<key>KnotportCloudBaseURL</key>
+	<string>$(KNOTPORT_CLOUD_BASE_URL)</string>
+	<key>KnotportDistributionChannel</key>
+	<string>$(KNOTPORT_DISTRIBUTION_CHANNEL)</string>
+	<key>KnotportOAuthCallbackScheme</key>
+	<string>$(KNOTPORT_OAUTH_CALLBACK_SCHEME)</string>
+	<key>KnotportShareAppGroup</key>
+	<string>$(KNOTPORT_SHARE_APP_GROUP)</string>
+	<key>KnotportShareCredentialService</key>
+	<string>$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)</string>
+	<key>KnotportShareKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_knotport._tcp</string>
+		<string>_knotport-host._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Knotport uses the camera when you attach a photo or scan a Mac pairing code.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Knotport discovers your paired Mac on the local network for low-latency bot execution.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Knotport uses the microphone when you record a voice message or dictate text.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Knotport shows your photo library when you choose images to send in a conversation.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Knotport transcribes voice recordings on this iPhone into editable text or captions.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

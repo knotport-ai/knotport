@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>$(KNOTPORT_SHARE_EXTENSION_DISPLAY_NAME)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>XPC!</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>KnotportCloudBaseURL</key>
+	<string>$(KNOTPORT_CLOUD_BASE_URL)</string>
+	<key>KnotportDistributionChannel</key>
+	<string>$(KNOTPORT_DISTRIBUTION_CHANNEL)</string>
+	<key>KnotportOAuthCallbackScheme</key>
+	<string>$(KNOTPORT_OAUTH_CALLBACK_SCHEME)</string>
+	<key>KnotportShareAppGroup</key>
+	<string>$(KNOTPORT_SHARE_APP_GROUP)</string>
+	<key>KnotportShareCredentialService</key>
+	<string>$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)</string>
+	<key>KnotportShareKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(KNOTPORT_SHARE_CREDENTIAL_SERVICE)</string>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>NSExtensionActivationRule</key>
+			<dict>
+				<key>NSExtensionActivationSupportsText</key>
+				<true/>
+				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
+				<integer>1</integer>
+			</dict>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.share-services</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).ShareViewController</string>
+	</dict>
+</dict>
+</plist>
