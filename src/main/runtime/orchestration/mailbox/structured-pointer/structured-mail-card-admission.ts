@@ -1,5 +1,6 @@
 /** Hand a chat one card for a pass's mail: one operation id, a reservation per message. */
 
+import { takeOwnerMail } from '../../../../security/ordinary-owner-mail'
 import type { MessageRow } from '../../db/orchestration-records'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { SenderSnapshotResolver } from '../senders/agent-message-sender'
@@ -206,7 +207,13 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
       escalationIds.forEach((id) => ctx.deps.escalationAdmission?.(id, mailboxHandle, true))
     }
   }
+  const ordinaryOwnerCurrent =
+    // A first pointer carries the same authenticated request as a full card.
+    !again && !offered.some(Boolean) && target.dispatchId === null
+      ? takeOwnerMail(db, sessionId, mailboxHandle, current)
+      : undefined
   const outcome = await ctx.deps.host.send({
+    ...(ordinaryOwnerCurrent ? { ordinaryOwnerCurrent } : {}),
     sessionId,
     dispatchId: target.dispatchId,
     operationId,

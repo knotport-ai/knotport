@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createOrchestrationRpcHarness } from '../rpc-test-harness'
-import { DOCS_CHAT, RANGER_THREAD, setupBotMail } from './bot-recipient.test-fixture'
+import {
+  DOCS_CHAT,
+  RANGER_THREAD,
+  journals,
+  message,
+  setupBotMail
+} from './bot-recipient.test-fixture'
 import { tellSenderNotStarted } from './bot-request-sender-notice'
 import { replyFollowUp, chatReader } from './reply-follow-up'
 import { testKnotportSessionId } from '../../../../../../shared/agent-session/identity/knotport-session-address-test-fixture'
@@ -35,11 +41,13 @@ let mail: ReturnType<typeof setupBotMail>
 
 beforeEach(() => {
   mail = setupBotMail(harness)
+  journals[RANGER_THREAD] = [message('owner-turn', { typedBy: { by: 'host' } })]
   // The host's session records, so routing reads every chat as the live chat it is.
   const records = new Map(
     [RANGER_THREAD, DOCS_CHAT, WORKER].map((id) => [id, botChat('Chat', id).record])
   )
   const host = {
+    publishBackgroundTasks: () => {},
     deps: {
       store: {
         getConversation: (id: string) => records.get(id) ?? null,
@@ -137,7 +145,11 @@ it('a worker replies to the notice in its Dispatch mailbox', async () => {
   const dispatch = mail.db.createDispatchContext({
     taskId: task.id,
     assigneeHandle: `knotport_session_id:${WORKER}`,
-    creator: { kind: 'system' },
+    creator: {
+      kind: 'session',
+      knotportSessionId: testKnotportSessionId(RANGER_THREAD),
+      starter: 'owner'
+    },
     maxDepth: Number.MAX_SAFE_INTEGER
   })
   const { request, notice } = await notStartedNotice(WORKER)

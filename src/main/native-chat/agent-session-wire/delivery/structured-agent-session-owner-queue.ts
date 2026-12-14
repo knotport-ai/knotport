@@ -23,6 +23,7 @@ import { recordBotOwnerGithubSend } from '../../../security/github-bot-owner-tur
 import { permissionWithinQueuedCeiling } from '../options/structured-agent-session-queued-permission'
 import {
   type QueuedOwnerIntent,
+  ownerMailBinding,
   stillCurrent,
   ordinaryOwnerQueueBody,
   intents,
@@ -68,7 +69,9 @@ export async function rememberOrdinaryOwnerQueueCard(
         )
       })
     const expiresAt = Date.now() + LOCAL_OWNER_QUEUE_TTL_MS
+    // A delegated card is bound to live sessions. Never sign it as a human send.
     const recordFact =
+      !authority.mailSource &&
       record &&
       current() &&
       (await persistLocalOwnerQueueFact(
@@ -168,7 +171,15 @@ export async function admitOrdinaryOwnerQueueCard(
     }
     if (
       !target &&
-      ordinaryOwnerQueueBody(card) &&
+      (intent.mailSource
+        ? card.unattended === true &&
+          !card.recovers &&
+          !card.body.command &&
+          !card.body.sentAs &&
+          card.body.origin !== 'automation-run' &&
+          !!card.body.from &&
+          ownerMailBinding(sessionId, card.body) === intent.mailSource
+        : ordinaryOwnerQueueBody(card)) &&
       intent.epoch === epoch &&
       intent.fingerprint === card.fingerprint &&
       intent.ceiling === (card.body.queuedPermissionCeiling ?? null) &&
@@ -179,6 +190,9 @@ export async function admitOrdinaryOwnerQueueCard(
         recordBotOwnerGithubSend(sessionId, submissionId, intent.github)
       }
     }
+    return
+  }
+  if (card.unattended !== false) {
     return
   }
   const stored = await takeLocalOwnerQueueFact(sessionId, card.messageId)

@@ -58,7 +58,7 @@ export async function selectStructuredProjectGithubInput(
     ? card?.unattended !== false || card.body.origin === 'automation-run'
     : (submission.origin === 'host' && submission.source?.kind !== 'user') ||
       (await isAutomationInput(journal, submission))
-  if (!unattended) {
+  if (!unattended || orchestrationMailNotice(card?.body.from)) {
     await admitOrdinaryOwnerQueueCard(
       sessionId,
       journal.cursor().epoch,

@@ -1,3 +1,4 @@
+import { PublicUpdateNotes } from './PublicUpdateNotes'
 import type React from 'react'
 import { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -278,6 +279,7 @@ export function UpdateStatusRow({
           </div>
         ) : null}
       </div>
+      {status.state === 'available' && publicRelease && <PublicUpdateNotes status={status} />}
       {showDetails ? (
         <UpdateStatusDetails
           text={details}

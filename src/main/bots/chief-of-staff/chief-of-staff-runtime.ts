@@ -1,3 +1,4 @@
+import { sessionCallerOf } from '../../runtime/orchestration/addressing/orchestration-caller-identity'
 import { BOT_ITEM_STATUSES } from '../../../shared/bots/bot-items'
 import type { Bot } from '../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
@@ -164,15 +165,18 @@ export function createRuntimeChiefOfStaffService(
       if (!rpcContext) {
         throw new Error('Delegation mail requires an active runtime RPC context.')
       }
+      // An authenticated delegation belongs to the sending chat, even when the
+      // bot has opened a different Home since this turn started.
+      const caller = sessionCallerOf(rpcContext.orchestrationCaller)
       const cosSessionId =
         cosBot.chatSessionId && isKnotportSessionId(cosBot.chatSessionId)
           ? cosBot.chatSessionId
           : null
-      const fromAddress = cosSessionId
-        ? formatKnotportSessionAddress(cosSessionId)
-        : `bot:${cosBot.name}`
+      const fromAddress =
+        caller?.address ??
+        (cosSessionId ? formatKnotportSessionAddress(cosSessionId) : `bot:${cosBot.name}`)
       const routed = await routeBotMail(rpcContext, {
-        sender: {
+        sender: caller ?? {
           address: fromAddress,
           terminalHandle: null,
           paneKey: null,

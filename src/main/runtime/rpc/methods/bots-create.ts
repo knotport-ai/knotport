@@ -1,3 +1,5 @@
+import { verifiedLocalDesktopOwner } from './structured-sessions/creation/structured-agent-session-gate'
+import { pinOwnerEndpoint } from './orchestration/messaging/bot-request-owner'
 // `bots.create`: the owner's New bot, in Knotport (desktop or phone). A bot only proposes one
 // (`bots.createOffer`); creating from its card records the new bot against that card.
 import { BotCreate } from '../../../../shared/rpc-contract/bots-params'
@@ -98,11 +100,25 @@ export const BOT_CREATE_METHOD = defineMethod({
     // The bot speaks first: its first-run rules turn this into a greeting. Made for workspaces, it then
     // offers to take them over; made from another app's bot, its first turn brings that bot over; made
     // from a link, it says whose; made from a template, it says which.
+    // A local creation is an owner action, but the greeting is never a user-authored message.
+    const botId = bot.id
+    let current: (() => boolean) | undefined
+    const kickoff =
+      eligible && verifiedLocalDesktopOwner(context) && !context.plugin
+        ? {
+            verifyOrdinaryOwnerReuse: async (sessionId: string) => {
+              current = pinOwnerEndpoint(runtime, sessionId, botId, () => true)
+              return current()
+            },
+            ordinaryOwnerCurrent: () => current?.() === true
+          }
+        : undefined
     const first = runtimeBotChats(runtime).sendToChat(
       bot.id,
       'owner',
       handOff ? botMadeForWorkspacesKickoff(handOff) : botFirstKickoff(bot),
-      'bot-created'
+      'bot-created',
+      ...(kickoff ? ([kickoff] as const) : [])
     )
     first.catch((error: unknown) => console.warn('[bots] first-run kickoff failed:', error))
     return { bot }

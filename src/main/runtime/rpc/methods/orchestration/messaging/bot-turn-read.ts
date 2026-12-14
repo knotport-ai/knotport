@@ -31,7 +31,8 @@ export async function readBotTurn(
   db: OrchestrationDb,
   sessionId: string,
   opening?: AgentJournalMessageItem,
-  admittedOwnerQueueFence?: number
+  admittedOwnerQueueFence?: number,
+  admittedOwnerMailId?: string
 ): Promise<{
   turn: BotActingTurn
   conversation: BotRequestConversation | null
@@ -70,6 +71,7 @@ export async function readBotTurn(
       automationPlace(runtime, sessionId, run, conversation),
     conversationWorkspaceId: workspaceId,
     admittedOwnerQueueFence,
+    admittedOwnerMailId,
     personName,
     bot
   }

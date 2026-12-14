@@ -54,6 +54,33 @@ describe('a send read for the item it became', () => {
     ).toBe(false)
   })
 
+  it('requires the exact accepted client queue handover at the live owner fence', () => {
+    const sent = journalSubmission({
+      clientMessageId: 'followup',
+      queuedMessageId: 'card',
+      origin: 'client',
+      handoverRecorded: true,
+      handedOverAt: 3,
+      providerItemId: 'alias'
+    })
+    const key = 'knotport:followup'
+    expect(personSendsOf([sent], 1)(key)).toBe(true)
+    expect(personSendsOf([sent], 1)('alias')).toBe(false)
+    expect(personSendsOf([sent])(key)).toBe(false)
+    expect(personSendsOf([sent], 2)(key)).toBe(false)
+    for (const candidate of [
+      journalSubmission({ ...sent, source: { kind: 'agent' } }),
+      journalSubmission({ ...sent, recovered: true }),
+      journalSubmission({ ...sent, dispatchState: 'pending' }),
+      journalSubmission({ ...sent, dispatchState: 'rejected' }),
+      journalSubmission({ ...sent, handoverRecorded: undefined }),
+      journalSubmission({ ...sent, handedOverAt: undefined }),
+      journalSubmission({ ...sent, origin: undefined })
+    ]) {
+      expect(personSendsOf([candidate], 1)(key)).toBe(false)
+    }
+  })
+
   it('takes an empty provider id as an id', () => {
     const sends = personSendsOf([
       journalSubmission({ clientMessageId: 'a', providerItemId: '', ...PERSON_SEND }),

@@ -13,42 +13,11 @@ import {
   resolveRuntimeShimsDir,
   KNOTPORT_RUNTIME_SHIM_DIR_ENV
 } from './runtime-shims'
-import { requiresPackagedWorkspaceSandbox } from './workspace-sandbox-guard'
 import {
-  KNOTPORT_WORKSPACE_SANDBOX_ENV,
-  parseSandboxEnvFlag,
   passthroughAgentSpawn,
   type WrapAgentSpawnInput,
   type WrappedAgentSpawn
 } from './universal-agent-sandbox-policy'
-
-let globalWorkspaceSandboxEnabled = true
-
-export function getGlobalWorkspaceSandboxEnabled(): boolean {
-  return globalWorkspaceSandboxEnabled
-}
-
-export function setGlobalWorkspaceSandboxEnabled(enabled: boolean): void {
-  globalWorkspaceSandboxEnabled = enabled
-}
-
-export function isWorkspaceSandboxEnabled(
-  explicit?: boolean,
-  env?: Readonly<Record<string, string | undefined>>
-): boolean {
-  if (requiresPackagedWorkspaceSandbox()) {
-    return true
-  }
-  if (explicit !== undefined) {
-    return explicit
-  }
-  return (
-    parseSandboxEnvFlag(env?.[KNOTPORT_WORKSPACE_SANDBOX_ENV]) ??
-    parseSandboxEnvFlag(process.env[KNOTPORT_WORKSPACE_SANDBOX_ENV]) ??
-    globalWorkspaceSandboxEnabled
-  )
-}
-
 export const ORDINARY_OWNER_ENV_TO_DELETE = [
   KNOTPORT_RUNTIME_SHIM_DIR_ENV,
   KNOTPORT_GUARD_APPROVED_CMD_HASH_ENV,

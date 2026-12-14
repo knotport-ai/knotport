@@ -52,7 +52,7 @@ export const deliver = async (
   const body = { ...botMessageBody(text, run), ...sender }
   const operationId = run?.messageId ?? mintAgentSessionOperationId(Date.now())
   assertBotRunWanted(run)
-  const verifyReuse = !from ? run?.verifyOrdinaryOwnerReuse : undefined
+  const verifyReuse = !from || from === 'bot-created' ? run?.verifyOrdinaryOwnerReuse : undefined
   let verifiedReuse = false
   const outcome = await sendAgentTurn({
     kind: 'structured-session',

@@ -1,3 +1,4 @@
+import { ownerMailBinding } from '../native-chat/agent-session-wire/delivery/queued-owner-binding'
 import type * as ExecutionModule from './ordinary-owner-execution'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -323,3 +324,89 @@ it.each([false, true])(
     expect(fixture.admitted).toHaveBeenCalledTimes(released ? 1 : 0)
   }
 )
+
+it.each([
+  'original',
+  'different mail',
+  'different text',
+  'recovery',
+  'human',
+  'revoked',
+  'changed epoch',
+  'provider pick'
+])('binds live delegated mail only to an unchanged agent card (%s)', async (scenario) => {
+  const card = queued()
+  card.unattended = true
+  delete card.body.typedBy
+  card.body.from = {
+    kind: 'agent',
+    senders: [],
+    orchestration: {
+      message: 'mail-notice',
+      mailbox: 'home',
+      dispatchId: null,
+      messages: [{ messageId: 'original', runId: 'run', from: 'source' }]
+    }
+  }
+  let live = true
+  await rememberOrdinaryOwnerQueueCard(
+    'session',
+    card.messageId,
+    'epoch',
+    card.fingerprint,
+    { current: () => live, mailSource: ownerMailBinding('session', card.body) },
+    undefined,
+    'ask'
+  )
+  expect(await readLocalOwnerQueueFact('session', card.messageId)).toBeUndefined()
+  if (scenario === 'different mail') {
+    card.body.from = { ...card.body.from, orchestration: null }
+  }
+  if (scenario === 'different text') {
+    card.body.blocks = [{ type: 'text', text: 'other' }]
+  }
+  if (scenario === 'recovery') {
+    card.recovers = 'prior'
+  }
+  if (scenario === 'human') {
+    card.unattended = false
+  }
+  if (scenario === 'revoked') {
+    live = false
+  }
+  if (scenario === 'provider pick') {
+    card.targetSelection = { agent: 'codex', permissionMode: 'full-access' }
+  }
+  await admitOrdinaryOwnerQueueCard(
+    'session',
+    scenario === 'changed epoch' ? 'other' : 'epoch',
+    dispatch(card),
+    'submission'
+  )
+  const expected = scenario === 'original' ? 1 : 0
+  expect(fixture.admitted).toHaveBeenCalledTimes(expected)
+  await admit(card)
+  expect(fixture.admitted).toHaveBeenCalledTimes(expected)
+})
+
+it('preserves the live desktop card on Send now without relying on persistent storage', async () => {
+  _resetSecretStoreForTests()
+  const card = queued()
+  await remember(card)
+  expect(await readLocalOwnerQueueFact('session', 'card')).toBeUndefined()
+  const valid = (row: QueuedMessageRow) => canRefreshOrdinaryOwnerQueueCard('session', 'epoch', row)
+  expect(await valid(card)).toBe(true)
+  expect(await valid({ ...card, fingerprint: 'edited' })).toBe(false)
+  expect(await valid({ ...card, unattended: true })).toBe(false)
+  expect(await valid({ ...card, targetSelection: { agent: 'codex' } })).toBe(false)
+  expect(await valid({ ...card, body: { ...card.body, queuedPermissionCeiling: undefined } })).toBe(
+    false
+  )
+  expect(await canRefreshOrdinaryOwnerQueueCard('session', 'other', card)).toBe(false)
+  fixture.eligible = false
+  expect(await valid(card)).toBe(false)
+  fixture.eligible = true
+  await admit(card)
+  expect(fixture.admitted).toHaveBeenCalledTimes(1)
+  expect(await valid(card)).toBe(false)
+})

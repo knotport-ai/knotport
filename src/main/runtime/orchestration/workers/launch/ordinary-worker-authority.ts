@@ -1,7 +1,7 @@
+import { captureOrdinaryOwnerDelegation } from '../../../../security/ordinary-owner-delegation'
 import { currentPairedOwnerExecution } from '../../../../security/paired-owner-execution'
 import { isGroupTriggeredDispatch } from '../../../../bots/team-share/chat-tab-person'
 import {
-  currentOrdinaryOwnerDelegation,
   ordinaryOwnerBuild,
   reserveOrdinaryWorkerLaunch,
   takeOrdinaryStructuredWorkerReservation
@@ -36,13 +36,11 @@ export function ordinaryWorkerInitiator(caller: GithubWorkerRpcCaller | undefine
     return () => true
   }
   const principal = caller.agentPrincipal
-  if (
-    caller.caller?.kind === 'agent-session' &&
-    caller.agentBrokerChannel &&
-    principal &&
-    currentOrdinaryOwnerDelegation(principal)
-  ) {
-    return () => currentOrdinaryOwnerDelegation(principal)
+  if (caller.caller?.kind === 'agent-session' && caller.agentBrokerChannel && principal) {
+    // Only a live delegated turn can start a worker. The worker it started then follows that
+    // turn's pinned owner proof: its agent may come up after the creating turn has ended, the
+    // creating chat has taken its next input, or its provider child has been released.
+    return captureOrdinaryOwnerDelegation(principal)?.current
   }
   return undefined
 }

@@ -1,5 +1,6 @@
 /** Stores mail to a bot with Knotport's record of the request beside it, after the checks pass. */
 
+import { ownerRequestSource, bindOwnerRequest } from './bot-request-owner'
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { randomUUID } from 'node:crypto'
@@ -69,13 +70,14 @@ export async function sendToBot(
 ): Promise<{ receipt: unknown; nudge: () => void } | null> {
   const { runtime } = context
   const db = runtime.getOrchestrationDb()
+  const callerSessionId = sessionCallerOf(context.orchestrationCaller)?.sessionId
+  const ownerSource = await ownerRequestSource(context, callerSessionId)
   const reach = botAddressReach(runtime, db, mail.to, mail.sender)
   const found = await receivingBot(runtime, reach, mail.to)
   if (!found) {
     return null
   }
   const receiving = mail.newChat ? { ...found, newChat: true } : found
-  const callerSessionId = sessionCallerOf(context.orchestrationCaller)?.sessionId
   if (mail.to.includes('bot-group-member-') && !isBotGroupMemberSession(callerSessionId)) {
     throw new Error(
       'Group bot sessions accept peer requests only from current members of their own group.'
@@ -94,6 +96,7 @@ export async function sendToBot(
     runtime,
     db,
     ...mail,
+    ownerSource,
     receiving,
     acting,
     senderRunId: mail.routing.run?.id,
@@ -105,6 +108,7 @@ export async function sendToBot(
 }
 
 type SendBotRequestArgs = ActingMail & {
+  ownerSource?: Awaited<ReturnType<typeof ownerRequestSource>>
   runtime: KnotportRuntimeService
   db: OrchestrationDb
   params: SendParamsInput
@@ -267,6 +271,7 @@ async function admitBotRequestMail(
       return blockedReceipt(admission)
     }
     const { message } = admission
+    bindOwnerRequest(args, address, record, message)
     runtimeBotGroups(runtime).noteMailed(groupScope?.operationId, target.id)
     card.write({ messageId: message.id })
     const sent = recordReceiptForPostCommitNudge(

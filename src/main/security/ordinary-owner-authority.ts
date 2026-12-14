@@ -1,3 +1,5 @@
+import type { Bot } from '../../shared/bot-types'
+import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import {
   agentChatPermissionModes,
   chatAsksNoApprovals,
@@ -28,6 +30,15 @@ export type OrdinaryOwnerLaunch = {
 }
 
 export const launches = new Map<string, OrdinaryOwnerLaunch>()
+
+export function isOrdinaryOwnerHome(bot: Bot): boolean {
+  return (
+    bot.hostId === LOCAL_EXECUTION_HOST_ID &&
+    !bot.remoteBot &&
+    !bot.shareViewer &&
+    bot.projectGitHubIssueRepo === undefined
+  )
+}
 
 export function ordinaryOwnerBuild(platform: NodeJS.Platform = process.platform): boolean {
   if (platform !== 'darwin' || !isPackagedDesktop()) {
