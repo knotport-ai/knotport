@@ -74,6 +74,7 @@ export function ConversationHomeBody({
   title,
   subtitle,
   avatar,
+  botAccess,
   memberBots,
   botMembers,
   allBots = EMPTY_BOTS,
@@ -89,6 +90,7 @@ export function ConversationHomeBody({
   title: string
   subtitle: string
   avatar: React.ReactNode
+  botAccess?: React.ReactNode
   memberBots: readonly Bot[]
   botMembers?: readonly GroupBotMemberView[]
   allBots?: readonly Bot[]
@@ -241,7 +243,6 @@ export function ConversationHomeBody({
   ].join(' · ')
 
   const hasBotRows = merged.shown.length > 0
-  const hasAssociatedTabs = visibleAssociatedTabs.length > 0
   const { buckets } = fusedDelegations
   const activeWorkingRuns = useConversationHomeActiveWorkingRuns({
     scopeKind,
@@ -267,7 +268,7 @@ export function ConversationHomeBody({
     liveApprovals.visibleApprovals.length === 0 &&
     !hasActiveWorkingRuns &&
     !hasBotRows &&
-    !hasAssociatedTabs &&
+    visibleAssociatedTabs.length === 0 &&
     !hasDelegationRows &&
     !hasScopedTasks
   const showFilterButton = candidateBots.length > 0 && (merged.hasAnyScopedItems || Boolean(named))
@@ -329,6 +330,8 @@ export function ConversationHomeBody({
             />
           ) : null}
 
+          {botAccess}
+
           {candidateBots.length > 0 && merged.ready && merged.failedRetry ? (
             <BotItemsReadFailed stale onRetry={merged.failedRetry} />
           ) : null}
@@ -382,7 +385,7 @@ export function ConversationHomeBody({
             />
           ) : null}
 
-          {hasAssociatedTabs ? (
+          {visibleAssociatedTabs.length > 0 ? (
             <ConversationHomeAssociatedTabsSection
               origin={origin}
               tabs={visibleAssociatedTabs}

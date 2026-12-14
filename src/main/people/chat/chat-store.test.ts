@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
 import {
   BotIdSchema,
@@ -14,7 +14,11 @@ import type {
   MessageSnapshot,
   SyncEventSnapshot
 } from '../../../shared/conversations/chat-wire'
+import { mutateGroupBotOp } from './chat-group-invite-bot-ops'
+import { createActiveChatSession } from './chat-session-runner'
 import { ChatStore, chatStoreDatabasePath } from './chat-store'
+import { wrapChatStoreAsSession } from './chat-store.test-fixture'
+import { chatSyncClient } from './chat-sync-client'
 
 const AVA = AccountIdSchema.parse('acct_c7ac0007bc5341eb8a4fa2e4430b6aec')
 const BEN = AccountIdSchema.parse('acct_fc47112233445566778899aabbccdde0')
@@ -104,6 +108,35 @@ function makeServerMessage(
   }
 }
 
+const makeBotMember = (
+  botId: ReturnType<typeof BotIdSchema.parse>,
+  owner: AccountId,
+  name: string,
+  membershipState: 'active' | 'left'
+) => ({
+  bot_id: botId,
+  owner_account_id: owner,
+  invited_by_account_id: owner,
+  display_name: name,
+  avatar_descriptor: {
+    source: 'generated',
+    style: 'gaze-3d',
+    seed: botId,
+    renderer_version: null,
+    uploaded_asset: null,
+    version: 1
+  },
+  agent_kind: 'claude',
+  access_scope: 'participant_conversations' as const,
+  mentionable_by: 'members' as const,
+  speaking_mode: 'conversation' as const,
+  membership_state: membershipState,
+  version: membershipState === 'left' ? 2 : 1,
+  host_online: true,
+  joined_at: '2026-12-09T04:05:10.000000Z',
+  left_at: membershipState === 'left' ? '2026-12-09T04:09:00.000000Z' : null
+})
+
 describe('ChatStore persistence and invariants', () => {
   const tempDirs: string[] = []
 
@@ -111,6 +144,93 @@ describe('ChatStore persistence and invariants', () => {
     for (const dir of tempDirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('updates only the owned DM bot, persists revocation and rejects stale grants', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'knotport-chat-access-'))
+    tempDirs.push(dir)
+    const path = chatStoreDatabasePath(dir, AVA)
+    const store = wrapChatStoreAsSession(await ChatStore.open(AVA, path))
+    const botId = BotIdSchema.parse('bot_a')
+    const bot = makeBotMember(botId, AVA, 'Planner', 'active')
+    const other = makeBotMember(BotIdSchema.parse('bot_b'), AVA, 'Research', 'active')
+    const peer = makeBotMember(BotIdSchema.parse('bot_peer'), BEN, 'Peer bot', 'active')
+    const privateBot = {
+      ...bot,
+      bot_id: BotIdSchema.parse('bot_private'),
+      access_scope: 'private' as const
+    }
+    const snapshot = (version: number, mentionable_by: 'owner' | 'members') => ({
+      ...makeConversation(),
+      version,
+      bot_members: [{ ...bot, mentionable_by, version }, other, peer, privateBot]
+    })
+    const secondId = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445567')
+    const secondPeer = AccountIdSchema.parse('acct_other')
+    await store.upsertConversation({
+      ...snapshot(1, 'members'),
+      id: secondId,
+      members: makeConversation().members.map((m) =>
+        m.account_id === BEN ? { ...m, account_id: secondPeer } : m
+      )
+    })
+    await store.upsertConversation(snapshot(1, 'owner'))
+    const emit = vi.fn()
+    const cb = { isCurrent: () => true, emit, teardownIfCurrent: vi.fn() }
+    const request = vi.fn<typeof fetch>(async (_url, init) => {
+      const shared = JSON.parse(String(init?.body)).mentionable_by === 'members'
+      const conversation = shared ? snapshot(2, 'members') : snapshot(3, 'owner')
+      return Response.json({ conversation, bot_member: conversation.bot_members[0] })
+    })
+    const client = chatSyncClient(request)
+    const session = createActiveChatSession(
+      AVA,
+      {
+        client,
+        openStore: () => store,
+        withAuth: async (call) => ({
+          status: 'ok',
+          value: await call({ baseUrl: 'https://example.invalid', accessToken: AVA })
+        })
+      },
+      cb
+    )
+    const ctx = { session, client, cb, withAuth: session.withAuth, now: Date.now }
+    const update = (mentionableBy: 'owner' | 'members', id = botId) =>
+      mutateGroupBotOp(ctx, { kind: 'update', conversationId: CONV_ID, botId: id, mentionableBy })
+    for (const id of [peer.bot_id, privateBot.bot_id, BotIdSchema.parse('bot_missing')]) {
+      expect((await update('members', id)).ok).toBe(false)
+    }
+    expect(request).not.toHaveBeenCalled()
+    for (const permission of ['members', 'owner'] as const) {
+      expect((await update(permission)).ok).toBe(true)
+      const [url, init] = request.mock.calls.at(-1)!
+      expect(String(url)).toBe(
+        `https://example.invalid/v2/chat/conversations/${CONV_ID}/bots/${botId}`
+      )
+      expect(init?.method).toBe('PATCH')
+      expect(JSON.parse(String(init?.body))).toEqual({
+        mentionable_by: permission,
+        client_operation_id: expect.any(String)
+      })
+      expect(emit).toHaveBeenLastCalledWith([CONV_ID])
+      expect(store.getConversationView(CONV_ID)?.botMembers?.[0]).toMatchObject({
+        botId,
+        mentionableBy: permission
+      })
+    }
+    await store.refreshConversationSnapshots([snapshot(2, 'members')])
+    await store.close()
+    const reopened = await ChatStore.open(AVA, path)
+    expect(reopened.getConversationView(CONV_ID)?.botMembers?.slice(0, 2)).toMatchObject([
+      { botId, mentionableBy: 'owner' },
+      { botId: other.bot_id, mentionableBy: 'members' }
+    ])
+    expect(reopened.getConversationView(secondId)?.botMembers?.[0]).toMatchObject({
+      botId,
+      mentionableBy: 'members'
+    })
+    reopened.close()
   })
 
   it('persists conversations, messages, outbox, and cursor across restarts and recovers mid-send crashes', async () => {
@@ -542,35 +662,6 @@ describe('ChatStore persistence and invariants', () => {
     const GROUP_ID = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-222233334444')
     const AVA_BOT = BotIdSchema.parse('bot_ava_helper')
     const BEN_BOT = BotIdSchema.parse('bot_ben_helper')
-
-    const makeBotMember = (
-      botId: ReturnType<typeof BotIdSchema.parse>,
-      owner: AccountId,
-      name: string,
-      membershipState: 'active' | 'left'
-    ) => ({
-      bot_id: botId,
-      owner_account_id: owner,
-      invited_by_account_id: owner,
-      display_name: name,
-      avatar_descriptor: {
-        source: 'generated',
-        style: 'gaze-3d',
-        seed: botId,
-        renderer_version: null,
-        uploaded_asset: null,
-        version: 1
-      },
-      agent_kind: 'claude',
-      access_scope: 'participant_conversations' as const,
-      mentionable_by: 'members' as const,
-      speaking_mode: 'conversation' as const,
-      membership_state: membershipState,
-      version: membershipState === 'left' ? 2 : 1,
-      host_online: true,
-      joined_at: '2026-12-09T04:05:10.000000Z',
-      left_at: membershipState === 'left' ? '2026-12-09T04:09:00.000000Z' : null
-    })
 
     const initialGroup: ConversationSnapshot = {
       id: GROUP_ID,
