@@ -1,3 +1,4 @@
+import { MentionComposerColumn } from '../people/composer/MentionComposerColumn'
 import { ArrowUp, AtSign } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -128,7 +129,7 @@ export function UnifiedGroupComposer({
   }
   return (
     <NativeChatComposerColumn>
-      <div
+      <MentionComposerColumn
         data-group-composer-column=""
         className="relative mx-auto w-full max-w-(--chat-content-max-width)"
       >
@@ -247,7 +248,7 @@ export function UnifiedGroupComposer({
         </NativeChatComposerCard>
         {/* The bot composer's context row height, so group and bot composers end at the same line. */}
         <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
-      </div>
+      </MentionComposerColumn>
     </NativeChatComposerColumn>
   )
 }

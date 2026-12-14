@@ -33,17 +33,19 @@ export function useUnifiedGroupMentions(args: {
 }) {
   const { group, accountId, draft, setDraft, caret, setCaret, isClosed, initialDraft, inputRef } =
     args
-  const trackedMentionsRef = useRef<TrackedMention<MessageMentionView>[]>([])
+  const [tracked, setTracked] = useState<TrackedMention<MessageMentionView>[]>([])
   const lastDraftRef = useRef<string>(initialDraft)
   const [mentionIndex, setMentionIndex] = useState(0)
 
   useEffect(() => {
-    trackedMentionsRef.current = []
+    setTracked([])
     lastDraftRef.current = initialDraft
     setMentionIndex(0)
   }, [group.id, initialDraft])
 
-  const mentionTrigger: MentionTrigger | null = isClosed ? null : extractMentionQuery(draft, caret)
+  const mentionTrigger: MentionTrigger | null = isClosed
+    ? null
+    : extractMentionQuery(draft, caret, tracked)
   const mentionCandidates = useMemo(
     () =>
       mentionTrigger
@@ -56,11 +58,8 @@ export function useUnifiedGroupMentions(args: {
 
   const handleDraftChange = useCallback(
     (nextValue: string, nextCaret: number) => {
-      trackedMentionsRef.current = reconcileTrackedMentionsOnEdit(
-        lastDraftRef.current,
-        nextValue,
-        trackedMentionsRef.current
-      )
+      const previous = lastDraftRef.current
+      setTracked((current) => reconcileTrackedMentionsOnEdit(previous, nextValue, current))
       lastDraftRef.current = nextValue
       setDraft(nextValue)
       setCaret(nextCaret)
@@ -80,14 +79,16 @@ export function useUnifiedGroupMentions(args: {
       setCaret(next.caret)
       setMentionIndex(0)
       const added = mentionsForGroupCandidate(candidate, group, accountId)
-      trackedMentionsRef.current = recordTrackedMentionsOnPick({
-        prevText,
-        nextText: next.text,
-        triggerStart: mentionTrigger.start,
-        insertedName: candidate.name,
-        added,
-        existing: trackedMentionsRef.current
-      })
+      setTracked((current) =>
+        recordTrackedMentionsOnPick({
+          prevText,
+          nextText: next.text,
+          triggerStart: mentionTrigger.start,
+          insertedName: candidate.name,
+          added,
+          existing: current
+        })
+      )
       lastDraftRef.current = next.text
       requestAnimationFrame(() => {
         const el = inputRef.current
@@ -111,11 +112,7 @@ export function useUnifiedGroupMentions(args: {
 
   const consumeMentionsForSend = useCallback(
     (trimmed: string): MessageMentionView[] | undefined => {
-      const reconciled = reconcileTrackedMentionsOnEdit(
-        lastDraftRef.current,
-        draft,
-        trackedMentionsRef.current
-      )
+      const reconciled = reconcileTrackedMentionsOnEdit(lastDraftRef.current, draft, tracked)
       const mentions = resolveGroupMentionsForSend({
         trimmed,
         pendingMentions: reconciled.map((entry) => entry.mention),
@@ -124,11 +121,11 @@ export function useUnifiedGroupMentions(args: {
         group,
         selfAccountId: accountId
       })
-      trackedMentionsRef.current = []
+      setTracked([])
       lastDraftRef.current = ''
       return mentions
     },
-    [accountId, draft, group]
+    [accountId, draft, group, tracked]
   )
 
   return {

@@ -6,6 +6,7 @@ import {
   type NativeChatComposerInput
 } from './native-chat-composer-input'
 import { BotHomeNextActions } from '@/components/bots/home-chat/BotHomeNextActions'
+import { useVisibleComposerPicker } from '../pickers/use-visible-composer-picker'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
@@ -46,7 +47,7 @@ export function NativeChatComposerField({
   placeholderHint,
   idleHint,
   promptSuggestion,
-  autocomplete,
+  autocomplete: picker,
   mentionFiles,
   activeSuggestion,
   notices,
@@ -99,6 +100,7 @@ export function NativeChatComposerField({
   sideChat
 }: NativeChatComposerFieldProps): React.JSX.Element {
   const t = useTranslate()
+  const { autocomplete, setComposing } = useVisibleComposerPicker(picker, mentionFiles)
   // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
   const saveReasonId = useId()
   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
@@ -169,6 +171,7 @@ export function NativeChatComposerField({
   })
   const editorBlur = useLatestHandler(() => {
     const compositionWasActive = imeEnterGesture.isComposing()
+    setComposing(false)
     imeEnterGesture.reset()
     if (compositionWasActive) {
       settleImeValue(textareaRef.current!)
@@ -182,9 +185,11 @@ export function NativeChatComposerField({
       flushSync(() => settleImeValue(textareaRef.current!))
     }
     compositionBaseRef.current = textareaRef.current!.value
+    setComposing(true)
     imeEnterGesture.setComposing(true)
   })
   const editorCompositionEnd = useLatestHandler(() => {
+    setComposing(false)
     const compositionWasActive = imeEnterGesture.isComposing()
     imeEnterGesture.setComposing(false)
     if (compositionWasActive) {

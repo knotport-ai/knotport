@@ -22,10 +22,16 @@ export type MentionTrigger = {
 }
 
 /** Extract an active `@query` mention trigger immediately preceding `caret`. */
-export function extractMentionQuery(text: string, caret: number): MentionTrigger | null {
+export function extractMentionQuery(
+  text: string,
+  caret: number,
+  picked: readonly TrackedMention<unknown>[] = []
+): MentionTrigger | null {
   const before = text.slice(0, caret)
   const atIndex = before.lastIndexOf('@')
-  if (atIndex === -1) {
+  // A picked name may contain spaces. Its @ stays in the draft, but it
+  // no longer starts a search. Editing the token itself drops the tracked range.
+  if (atIndex === -1 || picked.some(({ start, end }) => start <= atIndex && atIndex < end)) {
     return null
   }
   if (atIndex > 0 && !/[\s([{]/.test(before[atIndex - 1]!)) {

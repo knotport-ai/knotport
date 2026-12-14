@@ -171,7 +171,7 @@ export function usePrivateModeBotMentions({
       trackedMentionsRef.current
     )
     lastDraftRef.current = value
-    setMentionTrigger(extractMentionQuery(value, caret))
+    setMentionTrigger(extractMentionQuery(value, caret, trackedMentionsRef.current))
     setMentionIndex(0)
   }, [])
 
@@ -227,7 +227,7 @@ export function usePrivateModeBotMentions({
 
   const handleMentionKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
-      if (!mentionTrigger || matchingBots.length === 0) {
+      if (event.nativeEvent.isComposing || !mentionTrigger || matchingBots.length === 0) {
         return false
       }
       if (event.key === 'ArrowDown') {
@@ -245,11 +245,7 @@ export function usePrivateModeBotMentions({
         setMentionTrigger(null)
         return true
       }
-      if (
-        (event.key === 'Enter' || event.key === 'Tab') &&
-        !event.shiftKey &&
-        !event.nativeEvent.isComposing
-      ) {
+      if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
         const chosen = matchingBots[Math.min(mentionIndex, matchingBots.length - 1)]
         if (chosen) {
           event.preventDefault()
