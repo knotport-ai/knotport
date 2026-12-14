@@ -42,6 +42,7 @@ import { NativeChatCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import {
+  NativeChatTranscriptTaskLinks,
   NATIVE_CHAT_READABLE_MIN,
   NATIVE_CHAT_READABLE_SHARE
 } from '../events/native-chat-inline-chip'
@@ -143,6 +144,7 @@ function SingleAgentMessageCard({
   const expandable = canCopy || merged.length > 0 || hasImages
   const heading = agentMessageHeading(from, message)
   const words = agentMessageRowLead(heading, t)
+  const inTranscript = useContext(NativeChatTranscriptTaskLinks)
   const items = message.agentStartItems ?? []
   const forItems = t('components.native-chat.agentMessage.row.forItems', 'for')
   const preview = useMemo(() => agentMessagePreviewLine(text), [text])
@@ -239,13 +241,17 @@ function SingleAgentMessageCard({
                     free room before the name grows past its floor. */}
                 <span
                   data-agent-start-items
-                  className={`${NATIVE_CHAT_READABLE_MIN} flex max-h-5 max-w-fit grow-[calc(infinity)] basis-0 flex-wrap gap-1 overflow-clip focus-within:overflow-hidden`}
+                  className={`${NATIVE_CHAT_READABLE_MIN} flex ${inTranscript ? 'max-h-lh' : 'max-h-5'} max-w-fit grow-[calc(infinity)] basis-0 flex-wrap gap-1 overflow-clip focus-within:overflow-hidden`}
                 >
                   {items.map((item) => (
                     <ItemChip
                       key={item.uid}
                       item={item}
-                      className="max-w-fit flex-1 basis-0 focus-visible:ring-inset"
+                      className={
+                        inTranscript
+                          ? `${NATIVE_CHAT_READABLE_MIN} max-w-fit flex-1 basis-0`
+                          : 'max-w-fit flex-1 basis-0 focus-visible:ring-inset'
+                      }
                     />
                   ))}
                 </span>
