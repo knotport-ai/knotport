@@ -28,6 +28,19 @@ export function botItemHeldAnswersScope(bot: BotRef, itemUid: string, askId: str
   return `bot-item-answers:${botRefKey(bot)}:${itemUid}:${askId}`
 }
 
+// Read the current store for each edit. A sibling line may have been sent or
+// recovered since the last render, including within this same browser event.
+export function saveBotItemLineDraft(
+  scope: string,
+  shape: BotItemQuestionShape,
+  index: number,
+  answer: BotItemHeldAnswer | null
+): void {
+  const held = readBotItemHeldAnswers(shape, readNativeChatDraftCache(scope))
+  held[index] = answer
+  writeNativeChatDraftCache(scope, writeBotItemHeldAnswers(shape, held))
+}
+
 /** An ask's answers held on this device, per question line. */
 export function useBotItemHeldAnswers(
   scopeKey: string,
@@ -71,27 +84,17 @@ export function returnBotItemHeldAnswer(
   )
 }
 
-/** Why an answer was kept back: the held answers with it would pass one comment's limit. */
+/** Why an answer was kept back: this answer would pass the comment limit. */
 export function botItemHeldAnswersLimitNotice(
   t: Translate,
   { kind, max }: BotItemHeldAnswersLimit
 ): string {
   if (kind === 'text') {
-    return t(
-      'bots.items.ask.heldTextLimit',
-      'Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again.',
-      { max }
-    )
+    return t('bots.items.ask.answerTextLimit', 'One answer can contain up to {{max}} characters.', {
+      max
+    })
   }
   return kind === 'images'
-    ? t(
-        'bots.items.ask.heldImagesLimit',
-        'Your answers go as one comment, which takes up to {{max}} images. Send the answers held so far first, or remove some.',
-        { max }
-      )
-    : t(
-        'bots.items.ask.heldSkillsLimit',
-        'Your answers go as one comment, which takes up to {{max}} skills. Send the answers held so far first, or remove some.',
-        { max }
-      )
+    ? t('bots.items.ask.answerImagesLimit', 'One answer can contain up to {{max}} images.', { max })
+    : t('bots.items.ask.answerSkillsLimit', 'One answer can contain up to {{max}} skills.', { max })
 }

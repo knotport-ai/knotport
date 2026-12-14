@@ -117,7 +117,8 @@ async function postOwnerComment(
     params.questionId === undefined ? undefined : (parseBotItemEventId(params.questionId) ?? -1),
     params.plain === true,
     params.skills,
-    params.skipped
+    params.skipped,
+    params.questionLine
   )
   if (authority && outcome.eventId !== null) {
     rememberOwnerReply(store, outcome.eventId, item, attached.text, started, authority)

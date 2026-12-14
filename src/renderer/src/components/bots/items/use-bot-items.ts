@@ -330,7 +330,8 @@ export function commentOnBotItem(
   questionId?: string,
   plain = false,
   skills: readonly BotItemCommentSkill[] = [],
-  skipped: readonly number[] = []
+  skipped: readonly number[] = [],
+  questionLine?: number
 ): Promise<unknown> {
   return callBotRpc(bot, 'bots.items.owner.comment', {
     botId: bot.id,
@@ -340,6 +341,7 @@ export function commentOnBotItem(
     ...(images.length > 0 ? { images } : {}),
     ...(requestId ? { requestId } : {}),
     ...(questionId ? { questionId } : {}),
+    ...(questionLine === undefined ? {} : { questionLine }),
     ...(plain ? { plain } : {}),
     ...(skills.length > 0 ? { skills } : {}),
     ...(skipped.length > 0 ? { skipped } : {})

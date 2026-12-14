@@ -93,18 +93,11 @@ export function BotItemCommentCard({
     return answer ? botItemAnswerWords(shape, index, answer.data) : (sent?.[index] ?? null)
   })
   const answeredCount = lineWords.filter(Boolean).length
-  // Answered by comments the host has: a failed send's picks still show on their lines, but aren't these.
-  const postedCount = shape.decisions.filter((_, index) => entry.answers?.[index]).length
   const steps = quickReplies?.steps?.askId === event.id ? quickReplies.steps : null
-  // Answered: one question once it has its answer; several once Send posted (or they all have one).
+  // A pending write can fail or be replaced. Keep its text visible until confirmed.
+  const postedCount = shape.decisions.filter((_, index) => entry.answers?.[index]).length
   const done =
-    total === 1
-      ? lineWords[0] !== null
-      : total > 1 &&
-        (waiting
-          ? // A send that failed keeps its lines closed but isn't sent: its Retry is in the Activity.
-            steps !== null && steps.lines.length === 0 && (steps.sending || postedCount === total)
-          : answeredCount === total || (entry.ended === 'skipped' && answeredCount > 0))
+    total > 0 && (postedCount === total || (entry.ended === 'skipped' && postedCount > 0 && !sent))
   const folded = done && !unfolded
   const body = useRef<HTMLDivElement | null>(null)
   const summary = useRef<HTMLButtonElement | null>(null)
@@ -241,11 +234,7 @@ export function BotItemCommentCard({
             attachments={besideQuestion ? attachments : null}
             shape={shape}
             askId={event.id}
-            heldScope={
-              shape.decisions.length > 1
-                ? botItemHeldAnswersScope(bot, item.uid, event.id)
-                : undefined
-            }
+            heldScope={botItemHeldAnswersScope(bot, item.uid, event.id)}
             waiting={waiting}
             answers={entry.answers}
             byOrder={entry.byOrder}

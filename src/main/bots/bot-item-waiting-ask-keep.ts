@@ -1,6 +1,8 @@
 // The ask waiting on each item's owner, kept beside the items so an open reads only the events since it.
 // Writes never touch it, so it costs them nothing; a side table, not a migration step, so older builds keep
 // writing the file, and their events are checked like any other.
+import { BotItemError } from './bot-item-error'
+import type { BotItemRecord } from './bot-items-schema'
 import { isTransientSqliteContention } from '../sqlite/sqlite-read-failure'
 import type { SqliteRow } from '../sqlite/sqlite-statement'
 import type SyncDatabase from '../sqlite/sync-database'
@@ -9,13 +11,18 @@ import {
   botItemWaitingAsk
 } from '../../shared/bots/bot-item-question-answers'
 import { botItemQuestionLine, botItemQuestionShape } from '../../shared/bots/bot-item-ask'
-import { botItemEventId, parseBotItemEventId, type BotItemActor } from '../../shared/bots/bot-items'
+import {
+  botItemEventId,
+  isOpenBotItemStatus,
+  parseBotItemEventId,
+  type BotItemActor
+} from '../../shared/bots/bot-items'
 import { eventRecordOf, eventViewOf, optionalInteger } from './bot-items-rows'
 
 /** The pairing rules a kept ask was worked out by; bump it with any change to what
  *  `botItemQuestionPairing` pairs. Kept asks are also keyed by the build (its commit, or on the server,
  *  whose bundle names none, its version), so any other build's are worked out again. */
-export const WAITING_ASK_RULES = 8
+export const WAITING_ASK_RULES = 9
 
 let keptBy: string | null = null
 
@@ -91,6 +98,80 @@ function itemEventRecords(db: SyncDatabase, uid: string) {
     .map(eventRecordOf)
 }
 
+function askEvents(db: SyncDatabase, uid: string, ask: number) {
+  // Events before the ask pair into its entry only through the lines earlier asks asked.
+  return db
+    .prepare(
+      `SELECT * FROM item_events WHERE item_uid = ?
+         AND (id >= ? OR (kind = 'commented' AND json_extract(data, '$.ask') IS NOT NULL))
+       ORDER BY id`
+    )
+    .all(uid, ask)
+    .map((row) => eventViewOf(eventRecordOf(row)))
+}
+
+/** Called inside the comment transaction. An earlier request for this line may have committed
+ *  while another device was typing, or while the host was admitting attachments. */
+function openQuestionLine(db: SyncDatabase, uid: string, ask: number, index: number): boolean {
+  const entry = botItemWaitingAsk({ status: 'working' }, askEvents(db, uid, ask))
+  return entry?.askId === botItemEventId(ask) && entry.answers[index] === null
+}
+
+/** A legacy reply may address the Needs you comment itself. An independent answer
+ *  must name a still-open line of the live ask. */
+export function assertAnswerTarget(
+  db: SyncDatabase,
+  item: BotItemRecord,
+  questionId: number | undefined,
+  waitingAsk: number | null,
+  {
+    questionEventId,
+    questionLine,
+    plain,
+    skipped
+  }: {
+    questionEventId?: number
+    questionLine?: number
+    plain: boolean
+    skipped: readonly number[]
+  }
+): void {
+  if (questionEventId !== undefined) {
+    if (!isOpenBotItemStatus(item.status)) {
+      throw new BotItemError('item_closed', `Item ${item.number} is closed.`)
+    }
+    if (questionId === undefined && waitingAsk === null) {
+      throw new BotItemError(
+        'item_changed',
+        `Item ${item.number} is no longer waiting on that question.`
+      )
+    }
+    if (questionId !== questionEventId && waitingAsk !== questionEventId) {
+      throw new BotItemError(
+        'item_changed',
+        `Item ${item.number} has a new question. Read it, then reply.`
+      )
+    }
+  }
+  if (questionLine !== undefined) {
+    if (
+      questionEventId === undefined ||
+      plain ||
+      skipped.length ||
+      !Number.isSafeInteger(questionLine) ||
+      questionLine < 0
+    ) {
+      throw new BotItemError('invalid_argument', 'Name one question and line to answer.')
+    }
+    if (
+      waitingAsk !== questionEventId ||
+      !openQuestionLine(db, item.uid, questionEventId, questionLine)
+    ) {
+      throw new BotItemError('item_changed', 'That question is no longer open.')
+    }
+  }
+}
+
 /** The ask's questions, by their first line, at the skipped indices still open once the owner's
  *  `answer` lands, as clients pair the item's events: a line any comment answered is never skipped. */
 export function skippedQuestionsOf(
@@ -100,15 +181,7 @@ export function skippedQuestionsOf(
   skipped: readonly number[],
   answer: Record<string, unknown>
 ): string[] {
-  // Events before the ask pair into its entry only through the lines earlier asks asked.
-  const events = db
-    .prepare(
-      `SELECT * FROM item_events WHERE item_uid = ?
-         AND (id >= ? OR (kind = 'commented' AND json_extract(data, '$.ask') IS NOT NULL))
-       ORDER BY id`
-    )
-    .all(uid, ask)
-    .map((row) => eventViewOf(eventRecordOf(row)))
+  const events = askEvents(db, uid, ask)
   const next = (parseBotItemEventId(events.at(-1)?.id ?? '') ?? 0) + 1
   events.push({
     id: botItemEventId(next),

@@ -350,7 +350,7 @@ it('a replaced ask leads nowhere once no ask waits, even with a Needs you move i
   expect(replacedLabel()).toHaveLength(0)
 })
 
-it('words sent from the box with picks on several questions show once, as a comment quoting none', () => {
+it('a plain comment after a quick reply quotes no question', () => {
   const asked = askOf('q1', ['Build B?', 'Also later?'], 1)
   const waiting = makeTestBotItem(1, {
     status: 'needs_you',
@@ -364,7 +364,7 @@ it('words sent from the box with picks on several questions show once, as a comm
       [asked],
       (text, _paths, questionId, plain) =>
         void posted.push({
-          id: 'r1',
+          id: posted.length ? 'r2' : 'r1',
           kind: 'commented',
           actor: { kind: 'owner' },
           data: {
@@ -378,16 +378,14 @@ it('words sent from the box with picks on several questions show once, as a comm
     )
   )
   act(() => result.current.steps!.pick(0, 'Yes'))
-  // The box's × closed, so it names no line: the pick goes with the words, in one comment.
+  // The box's × closed, so it names no line: the words form their own comment.
   act(() => void result.current.fromBox('what is the later part', [], null))
-  expect(posted).toHaveLength(1)
+  expect(posted).toHaveLength(2)
   render(<Activity item={makeTestBotItem(1, { status: 'working' })} events={[asked, ...posted]} />)
-  const own = document.querySelector<HTMLElement>('[data-bot-item-comment-id="r1"]')!
+  const own = document.querySelector<HTMLElement>('[data-bot-item-comment-id="r2"]')!
   expect(own.textContent).toContain('what is the later part')
-  // The picks read on the ask's lines alone, and the comment replies to no single question.
-  expect(own.textContent).not.toMatch(/Build B\?|Also later\?/)
-  expect(screen.queryAllByRole('button', { name: /^Replying to/ })).toHaveLength(0)
-  expect(screen.getAllByText(/Build B\?/)).toHaveLength(1)
+  expect(posted[1]!.data.plain).toBe(true)
+  expect(posted[0]!.data.answers).toBe('q1')
 })
 
 it("shows an open ask's long context whole over its reply rows", () => {
