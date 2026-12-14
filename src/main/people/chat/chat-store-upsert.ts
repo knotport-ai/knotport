@@ -184,7 +184,9 @@ export function upsertConversationSnapshotInDb(
   )
 
   replaceConversationMembersInDb(db, snapshot.id, snapshot.members)
-  if (snapshot.bot_members !== undefined) {
+  // A delayed sync response must not restore an older DM grant after the owner revokes it.
+  const staleDirect = snapshot.kind === 'direct' && snapshot.version < version
+  if (snapshot.bot_members !== undefined && !staleDirect) {
     replaceConversationBotMembersInDb(db, snapshot.id, snapshot.bot_members)
   }
 

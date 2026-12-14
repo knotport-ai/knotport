@@ -31172,12 +31172,18 @@
     },
     "sidebar": {
       "addTask": "新建任务",
+      "agentAccessOff": "此联系人的“可使用我的智能体”选项已关闭。你仍可在此撤销权限。",
+      "allowBotMentions": "允许 {{person}} 在此对话中 @ {{bot}}",
       "binaryPreview": "二进制文件无法内联预览。",
+      "botAccess": "机器人使用权限",
+      "botAccessFailed": "无法更新 {{bot}} 的使用权限，请重试。",
+      "botAccessHint": "选择允许 {{person}} 在此对话中 @ 的机器人。",
       "emptyTasksBody": "在对话中 @ 机器人或手动添加任务，即可跟踪此对话范围的工作。",
       "emptyTasksTitle": "此对话暂无任务",
       "filesUnavailable": "此对话的文件目录暂不可用。",
       "loadingFiles": "正在加载对话文件…",
       "openExternally": "使用默认应用打开",
+      "privateBot": "私有机器人",
       "removeTask": "删除任务",
       "taskPlaceholder": "为此对话添加任务…",
       "toggleTaskStatus": "切换任务状态"

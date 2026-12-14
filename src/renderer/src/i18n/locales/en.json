@@ -28810,12 +28810,18 @@
     },
     "sidebar": {
       "addTask": "New task",
+      "agentAccessOff": "“Use my agents” is off for this contact. You can still revoke access here.",
+      "allowBotMentions": "Allow {{person}} to mention {{bot}}",
       "binaryPreview": "Binary file cannot be previewed inline.",
+      "botAccess": "Bot access",
+      "botAccessFailed": "Couldn’t update access for {{bot}}. Try again.",
+      "botAccessHint": "Choose which bots {{person}} can mention in this chat.",
       "emptyTasksBody": "Mention a bot or add a task to track work scoped to this conversation.",
       "emptyTasksTitle": "No tasks in this chat yet",
       "filesUnavailable": "Files are unavailable for this conversation.",
       "loadingFiles": "Loading chat files…",
       "openExternally": "Open in default app",
+      "privateBot": "Private bot",
       "removeTask": "Remove task",
       "taskPlaceholder": "Add a task for this chat…",
       "toggleTaskStatus": "Advance task status"

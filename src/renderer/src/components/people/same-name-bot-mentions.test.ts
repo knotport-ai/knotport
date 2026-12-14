@@ -91,6 +91,33 @@ describe('same-name Bot mention disambiguation (1:1 DM, Private Mode, Unified Gr
     botMembers: [peerBotMember, ownBotMember]
   }
 
+  it('rechecks permission at send without redirecting a revoked pick to a same-name bot', () => {
+    const picked = { kind: 'bot' as const, botId: PEER_BOT_ID, label: peerBotMember.displayName }
+    for (const mentionableBy of ['owner', 'members', 'owner'] as const) {
+      const conversation = {
+        ...directConversation,
+        botMembers: [{ ...peerBotMember, mentionableBy }, ownBotMember]
+      }
+      const input = {
+        trimmed: '@Ask me anything',
+        conversation,
+        accountId: OWNER_ID
+      }
+      const expected = mentionableBy === 'members' ? [picked] : undefined
+      expect(
+        resolveDirectMentionsForSend({ ...input, pendingMentions: [picked], ownBots: [ownBot] })
+      ).toEqual(expected)
+      expect(
+        resolveDirectMentionsForSend({
+          ...input,
+          conversation: { ...conversation, botMembers: [{ ...peerBotMember, mentionableBy }] },
+          pendingMentions: [],
+          ownBots: []
+        })
+      ).toEqual(expected)
+    }
+  })
+
   it('addresses the shared peer bot even when its ID also exists in a copied catalog', () => {
     const copied = makeTestBot({ id: PEER_BOT_ID, name: 'Old local name' })
     const unrelated = makeTestBot({ id: 'bot_copied_from_third_account', name: 'Copied helper' })
