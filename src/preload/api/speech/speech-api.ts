@@ -17,7 +17,10 @@ import type {
   VoiceTranscribeAudioResult
 } from '../../../shared/speech/voice-transcription-types'
 
+import type { ListeningBridge } from '../../../shared/speech/listening'
+
 export type SpeechApi = {
+  listening?: ListeningBridge
   getCatalog: () => Promise<SpeechModelManifest[]>
   getModelStates: () => Promise<SpeechModelState[]>
   getOpenAiApiKeyStatus: () => Promise<{

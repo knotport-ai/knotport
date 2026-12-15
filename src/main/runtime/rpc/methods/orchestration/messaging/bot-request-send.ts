@@ -69,7 +69,7 @@ export async function sendToBot(
     holdNudge?: boolean
   } & Pick<
       SendBotRequestArgs,
-      'senderSnapshot' | 'pairedSender' | 'images' | 'onAdmitted' | 'chatPicked'
+      'senderSnapshot' | 'pairedSender' | 'images' | 'onAdmitted' | 'chatPicked' | 'listeningModel'
     >
 ): Promise<{ receipt: unknown; nudge: () => void } | null> {
   const { runtime } = context
@@ -120,6 +120,7 @@ export async function sendToBot(
 }
 
 type SendBotRequestArgs = ActingMail & {
+  listeningModel?: string | null
   delivery: { id?: string; nudge?: () => void }
   runtime: KnotportRuntimeService
   db: OrchestrationDb
@@ -146,8 +147,9 @@ type SendBotRequestArgs = ActingMail & {
 
 /** Every refusal, from the first check to a blocked admission, leaves the owner's card. */
 async function sendBotRequest(args: SendBotRequestArgs): Promise<unknown> {
-  const asked = askedInConversation(args.runtime, args.acting)
-  const card = ownerChatCard(args.acting, args.receiving, args.params, asked)
+  const { acting, receiving, params, listeningModel } = args
+  const asked = askedInConversation(args.runtime, acting)
+  const card = ownerChatCard(acting, receiving, params, asked, listeningModel !== undefined)
   try {
     return await admitBotRequestMail(args, card, asked)
   } catch (error) {
@@ -195,7 +197,8 @@ async function admitBotRequestMail(
     }
   }
   const groupScope =
-    inLocalBotGroup || (acting.sessionId !== null && !activePeopleOwner && isBotGroupMemberSession(acting.sessionId))
+    inLocalBotGroup ||
+    (acting.sessionId !== null && !activePeopleOwner && isBotGroupMemberSession(acting.sessionId))
       ? await runtimeBotGroups(runtime).peerScope(acting.sessionId!, target.id, acting.turn)
       : null
   const landsIn = groupRequestChat(groupScope, args, target.name)
@@ -330,6 +333,7 @@ async function admitBotRequestMail(
       return Promise.resolve(blockedReceipt(reservation).receipt)
     }
     return admitInNewChat(runtime, target, record, args.from, params.subject, {
+      listeningModel: args.listeningModel,
       admit: (address) => admit(address, true),
       release: () => db.releaseBotRequest(messageId)
     })

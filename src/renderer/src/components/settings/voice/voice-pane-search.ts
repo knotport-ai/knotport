@@ -3,6 +3,7 @@ import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 
 export const VOICE_SETTING_ANCHORS = {
+  enabled: 'voice-enabled',
   language: 'voice-dictation-language',
   shortcut: 'voice-dictation-shortcut',
   mode: 'voice-dictation-mode',
@@ -10,6 +11,11 @@ export const VOICE_SETTING_ANCHORS = {
 } as const
 
 export const getVoicePaneSearchEntries = createLocalizedCatalog(() => [
+  {
+    targetSectionId: VOICE_SETTING_ANCHORS.enabled,
+    title: translate('components.settings.voice.enable', 'Enable Voice'),
+    keywords: [translate('listeningCopilot.create', 'New Listening Copilot')]
+  },
   {
     targetSectionId: VOICE_SETTING_ANCHORS.language,
     title: translate('components.settings.voice.language.title', 'Language'),

@@ -11,7 +11,7 @@ import {
 import {
   compareNativeChatDisplayMessages as compareMessages,
   nativeChatDisplaySortRank,
-  orderNativeChatDisplayMessages as orderMessages
+  orderNativeChatDisplayMessages
 } from '../../../../../../shared/native-chat/transcript/messages/native-chat-message-order'
 import { buildNativeChatFoldUnits } from '../../../../../../shared/native-chat/transcript/folding/native-chat-fold-units'
 import {
@@ -55,6 +55,11 @@ function projectFully(
   journal: NativeChatTurnJournal | null | undefined,
   previous: NativeChatListState | null
 ): NativeChatListState {
+  // Listening has already ordered the display rows by arrival. A second journal sort
+  // would move every private suggestion below all of the admitted Bot messages.
+  const orderMessages = messages.some((message) => message.id.startsWith('listening:'))
+    ? (rows: readonly NativeChatMessage[]) => rows.slice()
+    : orderNativeChatDisplayMessages
   const ids = new Set(messages.map((message) => message.id))
   if (ids.size !== messages.length) {
     // Units are keyed by source id; duplicate ids take the plain fold and leave nothing to reuse.

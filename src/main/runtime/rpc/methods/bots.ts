@@ -307,19 +307,18 @@ export const BOT_METHODS = [
         }
         return { sessionId: await startBotShareSession(runtime, onAgent, share, params.newChatId) }
       }
-      // Like a blank page: an empty chat already open is the new chat, not one more.
-      const empty = await openEmptyBotChat(
-        runtimeBotChatTreeHost(runtime),
-        onAgent,
-        emptyChatReusableBy(runtime, null)
-      ).catch((error: unknown) => {
-        console.error('[bots] failed to look for an empty chat to reuse:', error)
-        return null
-      })
-      // The owner's own chat, as Home Chat is: recorded so a /clear never leaves it unattributed.
-      const actsFor = { actsFor: [...OWNER_ACTS_FOR] }
+      // A private input source needs a fresh chat even when its journal stays empty.
+      const host = runtimeBotChatTreeHost(runtime)
+      const reusable = emptyChatReusableBy(runtime, null)
+      const empty = params.fresh
+        ? null
+        : await openEmptyBotChat(host, onAgent, reusable).catch((error: unknown) => {
+            console.error('[bots] failed to look for an empty chat to reuse:', error)
+            return null
+          })
       if (empty === null) {
-        return { sessionId: await startBotSession(runtime, onAgent, { actsFor }) }
+        const launch = { actsFor: { actsFor: [...OWNER_ACTS_FOR] }, useBotDefaults: params.fresh }
+        return { sessionId: await startBotSession(runtime, onAgent, launch) }
       }
       await showBotSessionTab(runtime, onAgent, empty).catch((error: unknown) =>
         console.error('[bots] reused chat tab was not opened:', error)

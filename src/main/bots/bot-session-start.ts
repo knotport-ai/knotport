@@ -14,6 +14,10 @@ export type BotOpenAiDotsLaunchOptions = {
 
 export type BotSessionStart = {
   sessionId?: string
+  /** Ignore model choices remembered from unrelated chats. */
+  useBotDefaults?: boolean
+  /** Listening already checked the provider and resolved the entire session launch. */
+  listeningLaunch?: true
   message?: { text: string; clientMessageId: string; run?: BotRunFields }
   /** Background work that cancels instead of installing the host once it is shutting down. */
   refuseDuringShutdown?: true

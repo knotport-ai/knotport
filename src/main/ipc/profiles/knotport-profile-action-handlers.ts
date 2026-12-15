@@ -1,3 +1,4 @@
+import { resetListeningAccount } from '../../speech/listening/account'
 import { ipcMain, type WebContents } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import { relaunchApp, type AppRelaunchReason } from '../../startup/quit/app-relaunch'
@@ -170,6 +171,7 @@ export function registerKnotportProfileActionHandlers(
         }
       }
 
+      await resetListeningAccount()
       // Flush the source profile before switching the startup index; keep its writer alive through relaunch cleanup.
       await flushActiveProfileBeforeRelaunch(store)
       setActiveKnotportProfile(profileId)

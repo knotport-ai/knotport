@@ -1,5 +1,7 @@
 // A request sent with `--chat new` runs in a chat of its own in the receiving bot's home. It acts for
 // whom the request is for, and is closed again when the request went nowhere.
+import { botOnSetup } from '../../../../../../shared/bots/bot-agent-setup'
+import { BotItemError } from '../../../../../bots/bot-item-error'
 import type { Bot } from '../../../../../../shared/bot-types'
 import {
   formatKnotportSessionAddress,
@@ -21,9 +23,11 @@ async function requestConversation(
   bot: Bot,
   record: BotRequestRecord,
   from: string,
-  subject: string
+  subject: string,
+  listeningLaunch: boolean
 ): Promise<string> {
   const sessionId = await startBotSession(runtime, bot, {
+    ...(listeningLaunch ? { listeningLaunch: true as const } : {}),
     background: true,
     actsFor: {
       actsFor: record.askers,
@@ -50,13 +54,33 @@ export async function admitInNewChat(
   from: string,
   subject: string,
   reservation: {
+    listeningModel?: string | null
     admit: (address: string) => { sent: boolean; receipt: unknown }
     release: () => void
   }
 ): Promise<unknown> {
   let sessionId: string
+  let selected = bot
   try {
-    sessionId = await requestConversation(runtime, bot, record, from, subject)
+    if (reservation.listeningModel !== undefined) {
+      const { listeningProvider } = await import('../../../../../bots/listening-provider')
+      const setup = await listeningProvider(runtime, reservation.listeningModel, bot)
+      if (!setup) {
+        throw new BotItemError(
+          'invalid_argument',
+          'Sign in to an available provider before delegating.'
+        )
+      }
+      selected = botOnSetup(bot, setup)
+    }
+    sessionId = await requestConversation(
+      runtime,
+      selected,
+      record,
+      from,
+      subject,
+      reservation.listeningModel !== undefined
+    )
   } catch (error) {
     reservation.release()
     throw error
@@ -78,7 +102,7 @@ export async function admitInNewChat(
     await close()
     return admitted.receipt
   }
-  await showConversationTab(runtime, bot, sessionId)
+  await showConversationTab(runtime, selected, sessionId)
   return admitted.receipt
 }
 

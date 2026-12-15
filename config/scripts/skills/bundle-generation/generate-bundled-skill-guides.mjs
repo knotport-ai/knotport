@@ -22,7 +22,8 @@ const CANONICAL_GUIDE_NAMES = [
   'knotport-linear',
   'knotport-per-workspace-env',
   'knotport-plugin-authoring',
-  'knotport-orchestration'
+  'knotport-orchestration',
+  'listening-copilot'
 ]
 
 // Aliases preserve renamed discovery stubs; append ledger entries, never remove them.
@@ -35,7 +36,8 @@ const GUIDE_ALIASES = {
   'knotport-linear': [],
   'knotport-per-workspace-env': [],
   'knotport-plugin-authoring': [],
-  'knotport-orchestration': []
+  'knotport-orchestration': [],
+  'listening-copilot': []
 }
 
 // Stubbed topics install thin projections but skills get serves full version-matched guides.

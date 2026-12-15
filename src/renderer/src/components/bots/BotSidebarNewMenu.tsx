@@ -1,3 +1,4 @@
+import { ListeningMenuItem } from '../listening/ListeningMenuItem'
 import React from 'react'
 import { Cloud, Download, LayoutTemplate, Link2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -51,7 +52,8 @@ export function BotSidebarNewMenu({
           {newBotLabel}
         </TooltipContent>
       </Tooltip>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={6}>
+      <DropdownMenuContent side="top" align="end" sideOffset={6}>
+        <ListeningMenuItem />
         <DropdownMenuItem onSelect={onNewBot}>
           <span className={BOT_MENU_ROW}>
             <Plus className="size-3.5" />

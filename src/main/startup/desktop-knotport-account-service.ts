@@ -1,3 +1,4 @@
+import { resetListeningAccount } from '../speech/listening/account'
 import {
   activeBotDirectorySignedIn,
   refreshActivePeopleAccount,
@@ -35,6 +36,7 @@ export function createDesktopKnotportAccountService(
         refreshActivePeopleAccount()
       },
       onSignedIn: () => {
+        void resetListeningAccount()
         mainProcessConnectorCloud()?.signedIn()
         activeBotDirectorySignedIn()
       },
@@ -45,7 +47,10 @@ export function createDesktopKnotportAccountService(
         mainProcessConnectorCloud()?.signOutStarted()
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
-        return leaveActivePeopleServices(nextAccountId)
+        return Promise.all([
+          resetListeningAccount(),
+          leaveActivePeopleServices(nextAccountId)
+        ]).then(() => undefined)
       },
       onAfterSignOut: () => {
         mainProcessConnectorCloud()?.signOutFinished()
