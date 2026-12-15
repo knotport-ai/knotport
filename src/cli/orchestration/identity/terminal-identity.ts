@@ -1,3 +1,5 @@
+import type { RecoverableCallerMethod } from '../../../shared/orchestration/orchestration-owner-recovery'
+import { verifyOwnerCaller } from './recover-owner-caller'
 import { getOptionalStringFlag, getPresentStringFlag } from '../../arguments/flags'
 import type { RuntimeClient } from '../../runtime/client'
 import { RuntimeClientError } from '../../runtime/connection/types'
@@ -19,7 +21,7 @@ export async function resolveOrchestrationTerminalHandle(
   cwd: string,
   client: RuntimeClient,
   flagName: 'from' | 'terminal',
-  options: { validateEnvHandle?: boolean } = {}
+  options: { validateEnvHandle?: boolean; method?: RecoverableCallerMethod } = {}
 ): Promise<string | undefined> {
   // CLI entry already fences caller flags using the command spec.
   const explicit = getPresentStringFlag(flags, flagName)
@@ -29,6 +31,11 @@ export async function resolveOrchestrationTerminalHandle(
   }
   if (explicit) {
     return explicit
+  }
+  // A structured chat may inherit an unrelated terminal's handle.
+  if (options.method && hasStructuredSessionMarker()) {
+    await verifyOwnerCaller(client, options.method, flags)
+    return undefined
   }
   const envHandle = process.env.KNOTPORT_TERMINAL_HANDLE
   if (envHandle && envHandle.length > 0) {
@@ -170,10 +177,12 @@ export function runScopedSessionCaller(flags: Map<string, string | boolean>): st
 export async function resolveCoordinatorTerminalHandle(
   flags: Map<string, string | boolean>,
   cwd: string,
-  client: RuntimeClient
+  client: RuntimeClient,
+  method?: RecoverableCallerMethod
 ): Promise<string | undefined> {
   return await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from', {
-    validateEnvHandle: true
+    validateEnvHandle: true,
+    method
   })
 }
 

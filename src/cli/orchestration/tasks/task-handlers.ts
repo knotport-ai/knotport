@@ -39,7 +39,12 @@ function isTaskStatusValue(value: string): value is (typeof TASK_STATUS_VALUES)[
 
 export const ORCHESTRATION_TASK_HANDLERS: Record<string, CommandHandler> = {
   'orchestration task-create': async ({ flags, client, cwd, json }) => {
-    const callerTerminalHandle = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+    const callerTerminalHandle = await resolveCoordinatorTerminalHandle(
+      flags,
+      cwd,
+      client,
+      'orchestration.taskCreate'
+    )
     const result = await callOrchestrationMutation<TaskReceiptResult>(
       client,
       flags,
@@ -66,7 +71,7 @@ export const ORCHESTRATION_TASK_HANDLERS: Record<string, CommandHandler> = {
     const run = getOptionalStringFlag(flags, 'run')
     const callerTerminalHandle = run
       ? runScopedSessionCaller(flags)
-      : await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      : await resolveCoordinatorTerminalHandle(flags, cwd, client, 'orchestration.taskList')
     const result = await client.call<TaskListResult>('orchestration.taskList', {
       status: getOptionalStringFlag(flags, 'status'),
       ready: flags.has('ready') ? true : undefined,
@@ -150,7 +155,12 @@ export const ORCHESTRATION_TASK_HANDLERS: Record<string, CommandHandler> = {
     }
     const id = hasStatus ? getRequiredStringFlag(flags, 'id') : getOptionalStringFlag(flags, 'id')
     const note = hasNote ? await readTextOrFileFlag(flags, cwd, 'note', true) : undefined
-    const callerTerminalHandle = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+    const callerTerminalHandle = await resolveCoordinatorTerminalHandle(
+      flags,
+      cwd,
+      client,
+      'orchestration.taskUpdate'
+    )
     const senderPaneKey =
       !hasNote || callerTerminalHandle === undefined || readInjectedAgentSessionId()
         ? undefined

@@ -19,6 +19,8 @@ export type OrchestrationCallerShowResult = {
   caller: OrchestrationCallerSession | null
   /** True when this Knotport verified the calling terminal agent's launch. Absent from older Knotports. */
   terminal?: boolean
+  /** Methods that can revalidate an owner capability when the shell lost its session ID. */
+  ownerRecoveryMethods?: readonly string[]
 }
 
 /** `orchestration.sessionAddress`: a session's Knotport session ID, its `/clear` root's. */

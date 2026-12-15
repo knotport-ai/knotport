@@ -1,6 +1,7 @@
 import {
   formatAgentFieldsText,
   renderOrchestrationArgv,
+  type OrchestrationFailure,
   type OrchestrationAgentView
 } from '../agent-view'
 import { formatLinkedItem, type WorkerStartReceipt } from './worker-output'
@@ -129,29 +130,44 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
       linkedItem
         ? `${formatLinkedItem(linkedItem)}\n${formatAgentFieldsText(fields)}`
         : formatAgentFieldsText(fields),
-    failure: (value) =>
-      value.state === 'ready'
-        ? undefined
-        : isAwaitingAgent(value)
-          ? {
-              level: 'warning',
-              exitCode: 0,
-              code: 'agent_not_ready',
-              message: `worker ${value.dispatchId} is live; its agent isn't ready yet. Don't start this task again.`
-            }
-          : isUnobservedTurnStart(value)
-            ? {
-                // The worker is likely starting; a non-zero exit reads as a failure to retry.
-                level: 'warning',
-                exitCode: 0,
-                code: 'turn_start_unobserved',
-                message: "task typed in; the worker may still be starting. Don't resend."
-              }
-            : {
-                code: value.state === 'outcome_unknown' ? 'start_outcome_unknown' : 'start_failed',
-                message: `${value.failedStage ?? 'start'}: ${value.lastError ?? value.state}`
-              }
+    failure: workerStartFailure
   }
+
+export function workerStartFailure(
+  value: WorkerStartAgentReceipt
+): OrchestrationFailure | undefined {
+  if (value.state === 'ready') {
+    return undefined
+  }
+  if (value.state === 'failed') {
+    return {
+      code: 'start_failed',
+      message: `${value.failedStage ?? 'start'}: ${value.lastError ?? value.state}`
+    }
+  }
+  const inspect = renderOrchestrationArgv([
+    'orchestration',
+    'worker-show',
+    '--dispatch',
+    value.dispatchId
+  ])
+  if (isAwaitingAgent(value) || isUnobservedTurnStart(value)) {
+    const waiting = isAwaitingAgent(value)
+    const status = waiting
+      ? `worker ${value.dispatchId} is live but its agent isn't ready yet.`
+      : 'The task was submitted but the worker may still be starting.'
+    return {
+      level: 'warning',
+      exitCode: 0,
+      code: waiting ? 'agent_not_ready' : 'turn_start_unobserved',
+      message: `${status} Wait for its report or run ${inspect}. Don't start this task again.`
+    }
+  }
+  return {
+    code: value.state === 'outcome_unknown' ? 'start_outcome_unknown' : 'start_failed',
+    message: `${value.failedStage ?? 'start'}: ${value.lastError ?? value.state}. Inspect with ${inspect}.`
+  }
+}
 
 /** A send a finished worker took as its next Task: worker-start's receipt plus where it went. */
 export type WorkerFollowUpReceipt = WorkerStartAgentReceipt & {

@@ -11,7 +11,12 @@ import { injectedSessionAddress } from '../../../shared/agent-session/lifecycle/
 
 export const ORCHESTRATION_DISPATCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration dispatch': async ({ flags, client, cwd, json }) => {
-    const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+    const from = await resolveCoordinatorTerminalHandle(
+      flags,
+      cwd,
+      client,
+      'orchestration.dispatch'
+    )
     const dryRun = flags.has('dry-run') ? true : undefined
     const returnPreamble = flags.has('return-preamble') ? true : undefined
     const toFlag = dryRun ? getOptionalStringFlag(flags, 'to') : getRequiredStringFlag(flags, 'to')
