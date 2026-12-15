@@ -53,7 +53,9 @@ export const ORCHESTRATION_CHECK_HANDLER: Record<string, CommandHandler> = {
     }
     const timeoutMs = getOptionalPositiveIntegerValueFlag(flags, 'timeout-ms')
     const explicitTerminal = getOptionalStringFlag(flags, 'terminal')
-    const terminal = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'terminal')
+    const terminal = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'terminal', {
+      method: 'orchestration.check'
+    })
     // Sessions use their injected id; inherited pane keys belong to a different caller.
     const paneKey =
       explicitTerminal || terminal === undefined ? undefined : process.env.KNOTPORT_PANE_KEY

@@ -28171,6 +28171,12 @@
       "pairedServerAccess": "允许 {{server}} 上的代理向这里的机器人发送消息？"
     },
     "chats": {
+      "taskDestination": {
+        "choose": "为“{{name}}”选择目标（{{total}} 个）",
+        "openAutomation": "打开自动化 {{name}}",
+        "openWorker": "打开工作会话 {{name}}",
+        "openWorktree": "打开工作树 {{name}}"
+      },
       "untitled": "新聊天",
       "home": "主聊天",
       "replying": "正在回复…",

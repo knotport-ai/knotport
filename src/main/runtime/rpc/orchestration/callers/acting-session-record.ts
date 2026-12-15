@@ -64,7 +64,14 @@ export async function assertRecoverableOwnerBotCaller(
     isSessionTainted(sessionId) ||
     !agentSessionLeaseAdmitsWriter(record.lease) ||
     record.lastTurn?.state !== 'open' ||
-    (params && typeof params === 'object' && 'on' in params && params.on !== undefined)
+    (params &&
+      typeof params === 'object' &&
+      (('on' in params && params.on !== undefined) ||
+        ('onClient' in params && params.onClient !== undefined) ||
+        ('senderPaneKey' in params && params.senderPaneKey !== undefined) ||
+        (request.method === 'orchestration.send' &&
+          'type' in params &&
+          (params.type === 'worker_done' || params.type === 'heartbeat'))))
   ) {
     throw missingBotCaller('Knotport could not verify an active local owner turn for this bot.')
   }
@@ -88,7 +95,9 @@ export async function assertRecoverableOwnerBotCaller(
       isSessionTainted(sessionId) ||
       runtime.getSessionConfinementPolicy(sessionId)?.confined
     ) {
-      throw missingBotCaller('The verified owner turn ended while Knotport was checking this request.')
+      throw missingBotCaller(
+        'The verified owner turn ended while Knotport was checking this request.'
+      )
     }
     return
   }

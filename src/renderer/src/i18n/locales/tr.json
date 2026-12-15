@@ -28254,6 +28254,12 @@
     },
     "chats": {
       "home": "Home Chat",
+      "taskDestination": {
+        "choose": "{{name}} için hedef seç ({{total}})",
+        "openAutomation": "{{name}} otomasyonunu aç",
+        "openWorker": "{{name}} çalışanını aç",
+        "openWorktree": "{{name}} çalışma ağacını aç"
+      },
       "untitled": "Yeni sohbet",
       "loading": "Sohbetler yükleniyor…",
       "readFailed": "Bu botun sohbetleri okunamadı.",

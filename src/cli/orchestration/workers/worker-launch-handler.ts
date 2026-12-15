@@ -1,4 +1,4 @@
-import type { CommandHandler, HandlerContext } from '../../dispatch/dispatch'
+import type { CommandHandler } from '../../dispatch/dispatch'
 import { printResult } from '../../output/command-result-output'
 import { withReceiptNext } from '../receipt-next-text'
 import { getOptionalStringFlag, getPresentStringFlag } from '../../arguments/flags'
@@ -13,6 +13,8 @@ import { resolveCoordinatorTerminalHandle } from '../identity/terminal-identity'
 import { formatWorkerStart, type WorkerReleaseReceipt } from './worker-output'
 import {
   isLiveWorkerStart,
+  isUnobservedTurnStart,
+  workerStartFailure,
   WORKER_START_VIEW,
   type WorkerStartAgentReceipt
 } from './worker-start-agent-view'
@@ -27,14 +29,6 @@ import { withResolvedNextCommands } from '../recovery/orchestration-mutation-rec
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
-import { readInjectedAgentSessionId } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
-import { parseKnotportSessionAddress } from '../../../shared/agent-session/identity/knotport-session-address'
-import { hasStructuredSessionMarker } from '../../../shared/agent-launch/environment/structured-session-marker'
-import {
-  readInjectedAgentCapabilityToken,
-  readInjectedAgentRpcEndpoint
-} from '../../../shared/security/agent-capability-env'
-import type { OrchestrationCallerShowResult } from '../../../shared/orchestration/orchestration-caller-status'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
@@ -90,7 +84,7 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       retryOf: getOptionalStringFlag(flags, 'retry-of'),
       timeoutMs: getOptionalPositiveIntegerValueFlag(flags, 'timeout-ms'),
       run: getOptionalStringFlag(flags, 'run'),
-      from: await resolveWorkerStartCaller(ctx),
+      from: await resolveCoordinatorTerminalHandle(flags, cwd, client, 'orchestration.workerStart'),
       devMode: isDevCliInvocation()
     }
     // Once a start was sent, the note prints however it ends: started, recovered or thrown.
@@ -101,11 +95,12 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       params
     )
       .catch(async (error: unknown) => {
-        if (!flags.has('retry-request')) {
-          const recovered = await reconcileWorkerStartTimeout(client, error)
-          if (recovered) {
-            return recovered
-          }
+        const check = await reconcileWorkerStartTimeout(client, error, flags)
+        if (check.kind === 'recovered') {
+          return check.response
+        }
+        if (check.kind === 'unconfirmed') {
+          throw check.error
         }
         throw await explainOlderRuntimeRunRequired(client, error)
       })
@@ -114,9 +109,6 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
           process.stderr.write(`${wakeNote}\n`)
         }
       })
-    if (result.result.state !== 'ready') {
-      process.exitCode = 1
-    }
     const keepOpenState =
       (flags.has('keep-open') ||
         (result.result.keepOpenByDefault ?? startsInNewWorkspace(flags))) &&
@@ -127,6 +119,7 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       ...result,
       result: {
         ...withResolvedNextCommands(result.result),
+        ...(isUnobservedTurnStart(result.result) ? { nextCommands: undefined } : {}),
         ...(keepOpenState === 'retained' ? { keptOpen: true as const } : {})
       }
     }
@@ -137,6 +130,10 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
           value
         )
       )
+      const failure = workerStartFailure(renderedResult.result)
+      if (failure) {
+        reportOrchestrationFailure(failure)
+      }
     } else {
       printOrchestrationResult(renderedResult, json, WORKER_START_VIEW)
     }
@@ -156,34 +153,6 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       })
     }
   }
-}
-
-/** Let the local host recover a missing shell session from an already authenticated bot capability.
- * Neither the cwd nor a nearby terminal can establish a structured chat's identity. */
-export async function resolveWorkerStartCaller({
-  flags,
-  cwd,
-  client
-}: Pick<HandlerContext, 'flags' | 'cwd' | 'client'>): Promise<string | undefined> {
-  if (
-    !client.isRemote &&
-    !flags.has('on') &&
-    !flags.has('from') &&
-    hasStructuredSessionMarker() &&
-    !readInjectedAgentSessionId() &&
-    readInjectedAgentCapabilityToken() &&
-    readInjectedAgentRpcEndpoint()
-  ) {
-    const { result } = await client.call<OrchestrationCallerShowResult>('orchestration.callerShow')
-    if (result?.caller?.live && parseKnotportSessionAddress(result.caller.knotportSessionId)) {
-      return undefined
-    }
-    throw new RuntimeClientError(
-      'no_active_sender_terminal',
-      "Knotport could not confirm this bot's active owner chat. Start the worker again from that chat with its own Knotport CLI."
-    )
-  }
-  return resolveCoordinatorTerminalHandle(flags, cwd, client)
 }
 
 // Hosts that predate keepOpenByDefault keep every new-workspace worker open, its chat.

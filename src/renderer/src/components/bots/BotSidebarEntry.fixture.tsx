@@ -197,3 +197,39 @@ export const runListed = runFixture(false)
 
 /** Opened from a notification: the same row, selected in place. */
 export const runOpen = runFixture(true)
+
+/** Home tasks with no destination, one workspace and a choice between workspaces. */
+export const taskShortcuts = fixtureFor([
+  chat(
+    'home',
+    'Home Chat',
+    'home',
+    { running: HOME_WORKERS.slice(0, 3) },
+    {
+      tab: true,
+      tasks: [
+        {
+          uid: 'review',
+          number: 1,
+          title: 'Wait for design review',
+          state: { kind: 'waiting', on: 'Review' },
+          workerKeys: []
+        },
+        {
+          uid: 'relay',
+          number: 2,
+          title: 'Approve relay access',
+          state: { kind: 'needs-you', questions: 1 },
+          workerKeys: [HOME_WORKERS[0]!.key]
+        },
+        {
+          uid: 'offline',
+          number: 3,
+          title: 'Test offline edits and reconcile changes after reconnecting',
+          state: { kind: 'working', with: [] },
+          workerKeys: HOME_WORKERS.slice(1, 3).map((entry) => entry.key)
+        }
+      ]
+    }
+  )
+])

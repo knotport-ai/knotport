@@ -159,7 +159,13 @@ describe('BotSidebarChats Rename chat', () => {
       closed: true,
       tab: false,
       running: [
-        { key: 'home-worker', state: 'running' as const, title: 'Verify refresh', startedAt: 1 }
+        {
+          key: 'home-worker',
+          dispatchId: 'dispatch:old',
+          state: 'running' as const,
+          title: 'Verify refresh',
+          startedAt: 1
+        }
       ],
       runningTotal: 1
     }
@@ -186,6 +192,7 @@ describe('BotSidebarChats Rename chat', () => {
         ?.contains(screen.getByText('Preview sign-in'))
     ).toBe(true)
     expect(container.querySelectorAll('[data-bot-sidebar-worker="home-worker"]')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Open worker/ })).toBeNull()
     expect(history.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(history)
     expect(screen.queryByText('Verify refresh')).toBeNull()

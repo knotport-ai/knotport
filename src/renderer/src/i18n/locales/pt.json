@@ -29114,6 +29114,12 @@
     },
     "chats": {
       "home": "Home Chat",
+      "taskDestination": {
+        "choose": "Escolher destino para {{name}} ({{total}})",
+        "openAutomation": "Abrir automação {{name}}",
+        "openWorker": "Abrir agente {{name}}",
+        "openWorktree": "Abrir árvore de trabalho {{name}}"
+      },
       "untitled": "Novo chat",
       "loading": "Carregando chats…",
       "readFailed": "Não foi possível ler os chats deste bot.",

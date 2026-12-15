@@ -28110,6 +28110,12 @@
       "kindGithub": "GitHub 討論串",
       "kindAutomation": "自動化執行",
       "kindSide": "旁支聊天",
+      "taskDestination": {
+        "choose": "為「{{name}}」選擇目標（{{total}} 個）",
+        "openAutomation": "開啟自動化 {{name}}",
+        "openWorker": "開啟工作階段 {{name}}",
+        "openWorktree": "開啟工作樹 {{name}}"
+      },
       "waiting": "等待你處理",
       "closedOn": "{{date}} 已關閉",
       "sayHi": "向 {{name}} 打招呼",

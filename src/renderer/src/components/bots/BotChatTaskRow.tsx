@@ -23,6 +23,7 @@ import {
 import { chatTaskStateText, type ChatTask } from '../../../../shared/bots/bot-chat-tasks'
 import { ChatCounterpartFace, counterpartKey } from './BotChatActivityLine'
 import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
+import { BotTaskDestinationButton } from './BotTaskDestinationButton'
 import { BotSidebarTaskActions } from './BotSidebarTaskActions'
 import { BotChatTaskRunMark } from './BotChatTaskRunMark'
 import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
@@ -221,6 +222,15 @@ export function BotChatTaskRow({
             {tooltip}
           </Tooltip>
         )}
+        {sidebar && foldable && chat.origin === 'home' && chat.formerHomeAt === undefined ? (
+          <BotTaskDestinationButton
+            bot={bot}
+            taskTitle={task.title}
+            lines={lines}
+            workers={workers}
+            onOpen={sidebar.onOpen}
+          />
+        ) : null}
       </div>
       {!sidebar && waitLine ? (
         <span className="truncate pr-2 pl-9 text-2xs leading-4 text-muted-foreground in-data-home-chat-tasks:text-xs/4">
