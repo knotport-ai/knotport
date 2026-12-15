@@ -126,7 +126,7 @@ export function createComputerUsePermissionsApi(): NonNullable<
     openSetup: (args) =>
       callRuntimeResult<ComputerUsePermissionSetupResult>(
         'computer.permissions',
-        args ?? {},
+        { ...args, openSetup: true },
         15_000
       ).catch((error: unknown) => {
         // Only a host without this method falls back; real failures (e.g. a cancelled Open) must surface.

@@ -258,7 +258,7 @@ export const Hotkey = lazyZodSchema(() =>
 export const ComputerPermissions = lazyZodSchema(() =>
   z.object({
     id: z.enum(['accessibility', 'screenshots']).optional(),
-    // Older hosts drop it and open as before; Settings buttons leave it off so a click always opens.
+    openSetup: z.boolean().optional(),
     skipGranted: z.boolean().optional()
   })
 )

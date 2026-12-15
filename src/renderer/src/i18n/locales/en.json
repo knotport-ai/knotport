@@ -30456,6 +30456,8 @@
       }
     },
     "computerUse": {
+      "setupAlreadyOpen": "Computer Use setup is already open",
+      "setupRecentlyOpened": "Wait a few seconds before opening Computer Use setup again",
       "teamDisabled": "Computer Use is turned off by your team."
     },
     "deleteAccount": {

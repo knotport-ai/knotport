@@ -33,9 +33,9 @@ export const COMPUTER_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['computer', 'permissions'],
-    summary: 'Open computer-use permission setup',
-    usage: 'knotport computer permissions [--id <accessibility|screenshots>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'id']
+    summary: 'Check computer-use permissions or explicitly open setup',
+    usage: 'knotport computer permissions [--open] [--id <accessibility|screenshots>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'open', 'id']
   },
   {
     path: ['computer', 'launch-app'],

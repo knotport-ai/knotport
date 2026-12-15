@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { join } from 'node:path'
 import { runProcess } from '@knotport/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
 import { RuntimeClientError } from '../runtime-client-error'
@@ -11,156 +12,86 @@ import { readMacosBundleId, resetMacosTccPermission } from '../../macos-permissi
 import { resolveMacOSComputerUseAppPath } from '../macos-native/macos-native-provider-paths'
 import { resolveComputerUseHelperUnavailableReason } from './macos-computer-use-permission-status'
 import { computerUsePermissionStatusGate } from './macos-computer-use-permission-status-gate'
-import type {
-  ComputerUsePermissionId,
-  ComputerUsePermissionResetResult,
-  ComputerUsePermissionSetupResult,
-  ComputerUsePermissionStatusResult
+import {
+  computerUsePermissionNextStep,
+  type ComputerUsePermissionId,
+  type ComputerUsePermissionResetResult,
+  type ComputerUsePermissionSetupResult
 } from '../../../shared/computer/computer-use-permissions-types'
 
 const DEFAULT_COMPUTER_USE_BUNDLE_ID = 'ai.knotport.app.computer-use'
 
-// One setup-helper spawn per 5s across every permission, on the monotonic clock; claimed synchronously.
-const SETUP_HELPER_LAUNCH_WINDOW_MS = 5_000
-// Requests are numbered on arrival; a queued request loses to any later one (latest wins).
-type SetupLaunchRequest = { seq: number; helperAppPath: string; helperArgs: string[] }
-type SetupLaunchOutcome = 'launched' | 'cancelled'
-let setupLaunchInFlight: { seq: number; done: Promise<SetupLaunchOutcome> } | null = null
-let setupRequestSeq = 0
-let lastLaunch: { seq: number; coversSeq: number; argsKey: string; at: number } | null = null
-let queuedSetupLaunch: SetupLaunchRequest | null = null
-let queuedSetupTimer: ReturnType<typeof setTimeout> | null = null
-// Bumped by reset so Opens still waiting on status never launch afterwards.
+const SETUP_DISMISSAL_COOLDOWN_MS = 5_000
+let setupHelper: ChildProcess | null = null
+let setupCooldownUntil = Number.NEGATIVE_INFINITY
+let setupLaunchSequence = 0
+// Bumped by reset so opens still waiting on status cannot launch afterwards.
 let setupGeneration = 0
-// Opens that arrive mid-reset wait for it, so reset's helper cleanup can't kill what they open.
 let resetInProgress: Promise<ComputerUsePermissionResetResult> | null = null
 
-/** `locale` comes from the desktop caller; knotportd and CLI opens leave the helper on its default copy. */
+/** `locale` comes from the desktop caller; CLI opens use the helper's default copy. */
 export function openComputerUsePermissions(
   permissionId?: ComputerUsePermissionId,
   options: { locale?: string; skipGranted?: boolean } = {}
 ): Promise<ComputerUsePermissionSetupResult> {
-  return openComputerUsePermissionsAsync(permissionId, options, ++setupRequestSeq, setupGeneration)
-}
-
-function cancelPendingSetupLaunches(): void {
-  setupGeneration += 1
-  if (queuedSetupTimer) {
-    clearTimeout(queuedSetupTimer)
-    queuedSetupTimer = null
-  }
-  queuedSetupLaunch = null
-}
-
-const setupWindowOpensAt = (): number =>
-  (lastLaunch?.at ?? Number.NEGATIVE_INFINITY) + SETUP_HELPER_LAUNCH_WINDOW_MS
-
-// Launches now, or queues for when the window reopens; a later request supersedes a queued one.
-async function requestSetupHelperLaunch(
-  request: SetupLaunchRequest
-): Promise<SetupLaunchOutcome | 'queued' | 'superseded'> {
-  // A newer request already spawned; showing this older one now would replace it.
-  if (lastLaunch && request.seq <= lastLaunch.seq) {
-    return 'superseded'
-  }
-  if (setupLaunchInFlight && request.seq < setupLaunchInFlight.seq) {
-    return (await setupLaunchInFlight.done) === 'launched' ? 'superseded' : 'cancelled'
-  }
-  if (!setupLaunchInFlight && performance.now() >= setupWindowOpensAt() && !queuedSetupLaunch) {
-    return startSetupHelperLaunch(request)
-  }
-  if (!queuedSetupLaunch || request.seq > queuedSetupLaunch.seq) {
-    queuedSetupLaunch = request
-  }
-  armQueuedSetupTimer()
-  return 'queued'
-}
-
-function armQueuedSetupTimer(): void {
-  if (queuedSetupTimer || setupLaunchInFlight || !queuedSetupLaunch) {
-    return
-  }
-  queuedSetupTimer = setTimeout(
-    () => {
-      queuedSetupTimer = null
-      // Timers can fire a fraction early; never spawn inside the window.
-      if (performance.now() < setupWindowOpensAt()) {
-        armQueuedSetupTimer()
-        return
-      }
-      const queued = queuedSetupLaunch
-      queuedSetupLaunch = null
-      // Same-args requests that arrived before the last spawn were already shown by it.
-      const covered =
-        queued &&
-        lastLaunch &&
-        (queued.seq <= lastLaunch.seq ||
-          (lastLaunch.argsKey === queued.helperArgs.join(' ') &&
-            queued.seq <= lastLaunch.coversSeq))
-      if (queued && !covered) {
-        void startSetupHelperLaunch(queued).catch((error) => {
-          console.error('[computer-use] queued setup helper launch failed:', error)
-        })
-      }
-    },
-    Math.max(0, Math.ceil(setupWindowOpensAt() - performance.now()))
+  return openComputerUsePermissionsAsync(
+    permissionId,
+    options,
+    setupGeneration,
+    setupLaunchSequence
   )
-  queuedSetupTimer.unref?.()
-}
-
-function startSetupHelperLaunch(request: SetupLaunchRequest): Promise<SetupLaunchOutcome> {
-  const generation = setupGeneration
-  // Publish the owner before cleanup can yield to another Open or Reset.
-  const launch = {
-    seq: request.seq,
-    done: Promise.resolve()
-      .then(() => launchSetupHelper(request, generation))
-      .finally(() => {
-        if (setupLaunchInFlight === launch) {
-          setupLaunchInFlight = null
-          armQueuedSetupTimer()
-        }
-      })
-  }
-  setupLaunchInFlight = launch
-  return launch.done
 }
 
 async function launchSetupHelper(
-  request: SetupLaunchRequest,
-  generation: number
-): Promise<SetupLaunchOutcome> {
-  if (isHostShuttingDown()) {
-    return 'cancelled'
+  helperAppPath: string,
+  args: string[],
+  launchSequence: number
+): Promise<'launched' | 'active' | 'cooldown'> {
+  if (setupHelper) {
+    return 'active'
   }
-  assertTeamAllowsComputerUse()
-  // Kill and relaunch so a repeated click always brings the helper back to the front.
-  await closeExistingPermissionHelpers()
-  if (generation !== setupGeneration || isHostShuttingDown()) {
-    return 'cancelled'
+  if (launchSequence !== setupLaunchSequence || performance.now() < setupCooldownUntil) {
+    return 'cooldown'
   }
-  assertTeamAllowsComputerUse()
-  const helper = spawn(
-    '/usr/bin/open',
-    ['-n', request.helperAppPath, '--args', ...request.helperArgs],
-    { detached: true, stdio: 'ignore' }
-  )
-  // Measured after the spawn so a slow pkill can't pull the next spawn inside the window.
-  lastLaunch = {
-    seq: request.seq,
-    coversSeq: setupRequestSeq,
-    argsKey: request.helperArgs.join(' '),
-    at: performance.now()
+  // Own the setup process for its entire lifetime, including dismissal and reset.
+  const helper = spawn(permissionHelperExecutable(helperAppPath), args, {
+    detached: true,
+    stdio: 'ignore'
+  })
+  setupHelper = helper
+  setupLaunchSequence += 1
+  const release = (): void => {
+    if (setupHelper === helper) {
+      setupHelper = null
+      setupCooldownUntil = performance.now() + SETUP_DISMISSAL_COOLDOWN_MS
+    }
   }
+  helper.once('exit', release)
   helper.unref()
+  await new Promise<void>((resolve, reject) => {
+    helper.once('spawn', resolve)
+    helper.once('error', (error) => {
+      release()
+      reject(
+        new RuntimeClientError(
+          'accessibility_error',
+          `Could not open Computer Use setup: ${error.message}`
+        )
+      )
+    })
+  })
   return 'launched'
+}
+
+function permissionHelperExecutable(helperAppPath: string): string {
+  return join(helperAppPath, 'Contents', 'MacOS', 'knotport-computer-use-macos')
 }
 
 async function openComputerUsePermissionsAsync(
   permissionId: ComputerUsePermissionId | undefined,
   { locale, skipGranted }: { locale?: string; skipGranted?: boolean },
-  seq: number,
-  generation: number
+  generation: number,
+  launchSequence: number
 ): Promise<ComputerUsePermissionSetupResult> {
   assertTeamAllowsComputerUse()
   if (process.platform !== 'darwin') {
@@ -196,7 +127,7 @@ async function openComputerUsePermissionsAsync(
   if (status.sessionLocked) {
     throw new RuntimeClientError(COMPUTER_ERROR_CODES.screen_locked, COMPUTER_SCREEN_LOCKED_MESSAGE)
   }
-  const nextStep = nextPermissionStep(status.permissions)
+  const nextStep = computerUsePermissionNextStep(status)
   if (generation !== setupGeneration || isHostShuttingDown()) {
     // An error rather than launchedHelper: false, which clients render as "setup complete".
     throw new RuntimeClientError(
@@ -227,22 +158,14 @@ async function openComputerUsePermissionsAsync(
     // Why: the helper renders permission copy in the app's UI language.
     helperArgs.push('--locale', locale)
   }
-  const launch = await requestSetupHelperLaunch({ seq, helperAppPath, helperArgs })
-  if (launch === 'cancelled') {
-    throw new RuntimeClientError(
-      'accessibility_error',
-      'Computer Use setup was cancelled because permissions were reset or Knotport is quitting'
-    )
-  }
-
+  const launch = await launchSetupHelper(helperAppPath, helperArgs, launchSequence)
   return {
     platform: process.platform,
     helperAppPath,
     permissionId,
     openedSettings: launch === 'launched' && permissionId !== undefined,
-    // Also true when superseded: a newer request's helper is already showing.
-    launchedHelper: true,
-    launchQueued: launch === 'queued',
+    launchedHelper: launch === 'launched',
+    ...(launch === 'launched' ? {} : { launchSuppressed: launch }),
     permissions: status.permissions,
     nextStep
   }
@@ -250,7 +173,7 @@ async function openComputerUsePermissionsAsync(
 
 export function resetComputerUsePermissions(): Promise<ComputerUsePermissionResetResult> {
   // Every click cancels older Opens, including when joining an active reset.
-  cancelPendingSetupLaunches()
+  setupGeneration += 1
   if (resetInProgress) {
     return resetInProgress
   }
@@ -288,8 +211,8 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
   }
 
   const bundleId = (await readMacosBundleId(helperAppPath)) ?? DEFAULT_COMPUTER_USE_BUNDLE_ID
-  await setupLaunchInFlight?.done.catch(() => {})
-  await closeExistingPermissionHelpers()
+  setupHelper?.kill()
+  await closeExistingPermissionHelpers(helperAppPath)
   try {
     await resetTccPermission('Accessibility', bundleId)
     await resetTccPermission('ScreenCapture', bundleId)
@@ -304,21 +227,18 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
   }
 }
 
-async function closeExistingPermissionHelpers(): Promise<void> {
-  // Preserve concurrent status probes when replacing permission-setup helpers.
-  const setupHelperPatterns = [
-    'knotport-computer-use-macos[[:space:]]+--permission([[:space:]]|$)',
-    'knotport-computer-use-macos[[:space:]]+--permissions([[:space:]]|$)'
-  ]
-  for (const pattern of setupHelperPatterns) {
-    // Only actual completion permits a later launch; a timeout can settle before child exit.
-    await runProcess({
-      program: '/usr/bin/pkill',
-      args: ['-f', pattern],
-      timeoutMs: null,
-      stdio: 'ignore'
-    }).catch(() => undefined)
-  }
+async function closeExistingPermissionHelpers(helperAppPath: string): Promise<void> {
+  // Also close setup left from a prior host process, scoped to this bundle and mode.
+  const executablePattern = permissionHelperExecutable(helperAppPath).replace(
+    /[.*+?^${}()|[\]\\]/g,
+    '\\$&'
+  )
+  await runProcess({
+    program: '/usr/bin/pkill',
+    args: ['-f', `^${executablePattern}[[:space:]]+--permissions?([[:space:]]|$)`],
+    timeoutMs: null,
+    stdio: 'ignore'
+  }).catch(() => undefined)
 }
 
 async function resetTccPermission(service: string, bundleId: string): Promise<void> {
@@ -330,14 +250,4 @@ async function resetTccPermission(service: string, bundleId: string): Promise<vo
       `Could not reset ${service}: ${result.detail}`
     )
   }
-}
-
-function nextPermissionStep(
-  permissions: ComputerUsePermissionStatusResult['permissions']
-): string | null {
-  const missing = permissions.find((permission) => permission.status !== 'granted')
-  if (!missing) {
-    return null
-  }
-  return `Grant ${missing.id === 'accessibility' ? 'Accessibility' : 'Screen Recording'} to Knotport Computer Use, then retry get-app-state.`
 }
