@@ -1,3 +1,6 @@
+import { extractBotItemReferenceNumbers } from '../../../../shared/bots/bot-item-references'
+import { isTextBlock } from '../../../../shared/native-chat/native-chat-types'
+import { SharedTaskRequests } from '../bots/items/SharedTaskRequests'
 import type { NativeChatMessageListProps } from './native-chat-message-list-props'
 import { nativeChatTranscriptOuterClass } from './appearance/native-chat-appearance-style'
 import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
@@ -115,6 +118,26 @@ export function NativeChatMessageList({
     isWorking
   })
   const { agentId: subagentId, messages, turnRows, working, rowsInOrder } = scope
+  const referencedItemNumbers = useMemo(() => {
+    if (!botHome || !isVisible || subagentId !== null || runtimeContext?.target.kind !== 'local') {
+      return []
+    }
+    const found = new Set<number>()
+    for (let index = Math.max(0, messages.length - 40); index < messages.length; index++) {
+      const message = messages[index]
+      if (!message || message.role !== 'assistant') {
+        continue
+      }
+      for (const block of message.blocks) {
+        if (isTextBlock(block)) {
+          for (const number of extractBotItemReferenceNumbers(block.text)) {
+            found.add(number)
+          }
+        }
+      }
+    }
+    return [...found]
+  }, [botHome, isVisible, subagentId, runtimeContext?.target.kind, messages])
   useRereadWorkersOnNewRows(journalItems?.length ?? 0)
   // Pending/failed reads cannot page; recovery remounts the sentinel to recheck its range.
   const showOlderHistory = hasMore && session.readPhase === 'ready' && scope.pagesHistory
@@ -377,6 +400,16 @@ export function NativeChatMessageList({
                     <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
                   ) : tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
+                  ) : null}
+                  {botHome &&
+                  isVisible &&
+                  subagentId === null &&
+                  runtimeContext?.target.kind === 'local' &&
+                  session.sessionId ? (
+                    <SharedTaskRequests
+                      sessionId={session.sessionId}
+                      referencedNumbers={referencedItemNumbers}
+                    />
                   ) : null}
                   <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
                 </NativeChatBotFindUnfoldedContext>

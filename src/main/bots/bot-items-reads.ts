@@ -20,6 +20,14 @@ import {
   type BotItemsCleanupHoldsQuery,
   type BotItemsCleanupHoldsResult
 } from './bot-items-cleanup-holds-read'
+import {
+  readSharedTaskViews,
+  resolveTaskLinks,
+  type ResolvedTaskLinkRow,
+  type ResolveTaskLinksScope,
+  type SharedTaskViewsQuery
+} from './shared-task-question'
+import type { SharedTaskView } from '../../shared/bots/shared-task-approval'
 
 export type BotItemListQuery = {
   botId: string
@@ -278,5 +286,16 @@ export class BotItemsReads extends BotItemsTables {
     } finally {
       this.db.exec('ROLLBACK')
     }
+  }
+
+  resolveTaskLinks(
+    numbers: readonly number[],
+    scope: ResolveTaskLinksScope
+  ): Record<string, ResolvedTaskLinkRow | null> {
+    return resolveTaskLinks(this.db, numbers, scope)
+  }
+
+  sharedTaskViews(query: SharedTaskViewsQuery): SharedTaskView[] {
+    return readSharedTaskViews(this.db, query)
   }
 }

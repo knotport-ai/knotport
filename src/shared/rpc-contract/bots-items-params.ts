@@ -346,5 +346,45 @@ export const BotItemsOwnerMark = lazyZodSchema(() =>
   })
 )
 
+export const BotItemsOwnerResolveLinks = lazyZodSchema(() =>
+  z.object({
+    peopleScope,
+    /** The calling bot context (enforced for teammates via SHARE_BY_BOT). */
+    botId: OptionalString,
+    numbers: z.array(z.number().int().positive().max(9_999_999_999)).min(1).max(100)
+  })
+)
+
+export const BotItemsOwnerSharedRequests = lazyZodSchema(() =>
+  z.object({
+    /** Optional item numbers referenced in an open coordinator chat so their live canonical requests can be mirrored. */
+    referencedNumbers: z.array(z.number().int().positive().max(9_999_999_999)).max(50).optional(),
+    /** Optional coordinator chat session id for chat-level mirroring. */
+    sessionId: OptionalString
+  })
+)
+
+export const BotItemsOwnerAnswerSharedQuestion = lazyZodSchema(() =>
+  z
+    .strictObject({
+      /** Canonical originating specialist task uid. */
+      itemUid: requiredString('Name the originating task.'),
+      /** Canonical question event row id on the originating task. */
+      event: z.number().int().positive(),
+      /** Question line index on that ask. */
+      line: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.questions - 1),
+      /** Quick-reply option index on the canonical question line. */
+      option: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.options - 1).optional(),
+      /** Custom owner reply text (when not picking a single option by index). */
+      text: z.string().trim().min(1).max(4000).optional(),
+      /** Optional idempotency key for safe retries. */
+      requestId: z.string().min(1).max(128).optional()
+    })
+    .refine(
+      (value) => (value.option === undefined) !== (value.text === undefined),
+      'Provide either an option index or reply text.'
+    )
+)
+
 export type BotItemsAddParams = z.infer<typeof BotItemsAdd>
 export type BotItemsListParams = z.infer<typeof BotItemsList>

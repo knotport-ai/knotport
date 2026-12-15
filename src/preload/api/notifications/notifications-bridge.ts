@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { TASK_NOTICE_OPEN, type TaskNotice } from '../../../shared/bots/shared-task-approval'
 import {
   NOTIFICATION_PLAY_SOUND_REQUESTED_CHANNEL,
   type NotificationAttentionAcknowledgement,
@@ -59,6 +60,11 @@ export const notificationsApi = {
     ipcRenderer.invoke('notifications:getPermissionStatus'),
   probeDelivery: (args?: { force?: boolean }): Promise<NotificationDeliveryProbeResult> =>
     ipcRenderer.invoke('notifications:probeDelivery', args),
+  onTaskOpen: (callback: (task: TaskNotice) => void): (() => void) => {
+    const listener = (_event: unknown, task: TaskNotice): void => callback(task)
+    ipcRenderer.on(TASK_NOTICE_OPEN, listener)
+    return () => ipcRenderer.removeListener(TASK_NOTICE_OPEN, listener)
+  },
   onPlayRequested: (callback: (soundId: string, volume: number) => void): (() => void) => {
     const listener = (_event: unknown, input?: { soundId?: unknown; volume?: unknown }): void => {
       if (typeof input?.soundId === 'string' && typeof input.volume === 'number') {

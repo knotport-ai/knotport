@@ -31751,5 +31751,22 @@
       "playbackUnavailable": "无法播放",
       "transcriptionFailed": "无法将此语音转为文字。"
     }
+  },
+  "sharedTask": {
+    "unavailable": "任务不可用",
+    "originalTask": "原任务",
+    "mirroredIn": "镜像任务",
+    "answered": "已回答",
+    "answeredWith": "已回答 · {{answer}}",
+    "replaced": "已被替换",
+    "resolved": "已结束",
+    "expired": "已过期",
+    "approved": "已批准",
+    "declined": "已拒绝",
+    "decline": "拒绝",
+    "approveOnce": "批准一次",
+    "reply": "回复",
+    "replyPlaceholder": "输入回复…",
+    "checkTask": "此请求已变更，请先查看原任务。"
   }
 }

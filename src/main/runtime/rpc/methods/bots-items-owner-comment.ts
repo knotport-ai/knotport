@@ -4,6 +4,7 @@ import { botItemEventId, parseBotItemEventId } from '../../../../shared/bots/bot
 import { BotItemsOwnerComment } from '../../../../shared/rpc-contract/bots-items-params'
 import { admitBotItemCommentAttachments } from '../../../bots/bot-item-comment-attachments'
 import { rememberAdmittedCommentClaim } from '../../../bots/bot-item-comment-admitted-claims'
+import { dismissBotItemQuestionNotice } from '../../../bots/bot-item-question-notice'
 import type { BotItemOwnerActor } from '../../../bots/bot-items-input'
 import type { BotItemsRemote } from '../../../bots/bot-items-ops'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
@@ -43,6 +44,11 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
       people.changed([item])
       people.assertCurrent()
       return { eventId: eventId === null ? null : botItemEventId(eventId) }
+    }
+    if (!params.plain) {
+      dismissBotItemQuestionNotice(item.uid, params.questionId, (notificationId) =>
+        context.runtime.dismissMobileNotification?.(notificationId)
+      )
     }
     botItems.changed([item])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.

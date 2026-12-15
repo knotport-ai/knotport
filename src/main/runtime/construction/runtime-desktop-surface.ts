@@ -1,3 +1,4 @@
+import type { TaskNotice } from '../../../shared/bots/shared-task-approval'
 import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
 
 /** Optional desktop facilities for runtime hosts, addressed by window id with plain data so a host outside Electron main can supply them.
@@ -31,6 +32,8 @@ export type RuntimeDesktopSurface = {
   showNotification(input: {
     title: string
     body: string
+    task?: TaskNotice
+    signal?: AbortSignal
     sound?: DesktopNotificationSound
   }): boolean
   /** Sends to every open renderer window. Absent where there is no desktop. */
