@@ -16,7 +16,7 @@ it('keeps QR links and pasted codes unchanged unless gateway routes were request
   })
   const gatewayLinkPairing = vi.fn(async () => ({
     link: 'wss://relay.example.com',
-    cloud: 'knotport://pair?code=fixture'
+    cloud: pairingUrl
   }))
   const server: PairingOfferServer = {
     getNetworkExposureBindHost: vi.fn(),
@@ -42,6 +42,6 @@ it('keeps QR links and pasted codes unchanged unless gateway routes were request
   const extended = await requestMobilePairingOffer(server, { ...args, gatewayRoutes: true })
   expect(extended.available && parsePairingCode(extended.pairingUrl)).toMatchObject({
     link: 'wss://relay.example.com',
-    cloud: 'fixture'
+    cloud: { endpoint, deviceToken: 'fixture', publicKeyB64: 'fixture' }
   })
 })

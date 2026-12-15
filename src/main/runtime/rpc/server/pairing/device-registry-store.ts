@@ -215,7 +215,14 @@ function pairedDevicesKeyOf(devices: readonly DeviceEntry[]): string {
       .map((device) =>
         device.scope === 'runtime'
           ? device.deviceId
-          : [device.deviceId, device.name, usesLegacyE2EE(device), device.bearerRetired === true]
+          : [
+              device.deviceId,
+              device.name,
+              usesLegacyE2EE(device),
+              device.bearerRetired === true,
+              device.gatewayGrant?.grantId,
+              device.credentialRevision
+            ]
       )
   )
 }

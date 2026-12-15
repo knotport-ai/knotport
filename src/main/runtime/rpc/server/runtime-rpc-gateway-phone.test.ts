@@ -1,5 +1,9 @@
 import { gatewayLinkRuntime } from '../../gateway/gateway-link-runtime'
-import { refreshGatewayRoute } from '../../gateway/gateway-queue-binding'
+import {
+  refreshGatewayRoute,
+  readGatewayRoute,
+  onGatewayRouteChanged
+} from '../../gateway/gateway-queue-binding'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -107,8 +111,9 @@ it.each(['direct', 'relay'] as const)(
         apply: async () => ({ status: 'refused' })
       })
     )
+    const host = new KnotportRuntimeService()
     const runtime = new KnotportRuntimeRpcServer({
-      runtime: new KnotportRuntimeService(),
+      runtime: host,
       userDataPath: root,
       enableWebSocket: true,
       wsPort: 0
@@ -117,6 +122,10 @@ it.each(['direct', 'relay'] as const)(
     let ws: WebSocket | undefined
     try {
       await runtime.start()
+      await refreshGatewayRoute(host)
+      const changed = vi.fn()
+      onGatewayRouteChanged(host, changed)
+      expect(readGatewayRoute(host)).toBeUndefined()
       const metadata = readRuntimeMetadata(root)!
       const owner = (method: string, params: unknown) =>
         sendRequest(metadata.transports.find(({ kind }) => kind !== 'websocket')!.endpoint, {
@@ -179,9 +188,13 @@ it.each(['direct', 'relay'] as const)(
         ok: false,
         error: { code: 'gateway_forbidden' }
       })
+      expect(readGatewayRoute(host)).toBeUndefined()
+      expect(changed).not.toHaveBeenCalled()
       expect(
         await owner('gateway.admin.grant', { schemaVersion: 1, deviceId: phone.deviceId })
       ).toMatchObject({ ok: true, result: { policy: 'owner-phone-v1' } })
+      expect(readGatewayRoute(host)?.gatewayId).toBe(store.snapshot().cursor.sourceGatewayId)
+      expect(changed).toHaveBeenCalledTimes(1)
       expect(await call('gateway.snapshot', { schemaVersion: 2 })).toMatchObject({
         ok: false,
         error: { code: 'gateway_version_unsupported' }
@@ -201,6 +214,8 @@ it.each(['direct', 'relay'] as const)(
       expect(
         await owner('gateway.admin.revoke', { schemaVersion: 1, deviceId: phone.deviceId })
       ).toMatchObject({ ok: true, result: { revoked: true } })
+      expect(readGatewayRoute(host)).toBeUndefined()
+      expect(changed).toHaveBeenCalledTimes(2)
       expect(parse(await ended)).toMatchObject({ ok: false, error: { code: 'gateway_forbidden' } })
       expect(await call('status.get')).toMatchObject({ ok: true })
     } finally {

@@ -13,6 +13,9 @@ import { GatewayLinkStore } from './gateway-link-store'
 import { setGatewayLinkUpgradeHandler } from './gateway-link-upgrade'
 import { GatewayNetworkRefusal } from './gateway-network-error'
 
+/** How long showing a pairing code waits for the internet route before going without it. */
+const PAIRING_ROUTE_TIMEOUT_MS = 5_000
+
 type LinkHost = {
   runtime: KnotportRuntimeService
   userDataPath: string
@@ -36,6 +39,15 @@ const offerParams = lazyZodSchema(() =>
 const joinParams = lazyZodSchema(() =>
   z
     .object({ schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION), code: z.string().min(1).max(4096) })
+    .strict()
+)
+const publicParams = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
+      enabled: z.boolean(),
+      address: z.string().min(1).max(512).optional()
+    })
     .strict()
 )
 const leaveParams = lazyZodSchema(() =>
@@ -123,8 +135,8 @@ class GatewayLinkRuntime {
     if (this.upgrade) {
       setGatewayLinkUpgradeHandler(this.upgrade)
     }
-    void this.origin?.start().catch((error: unknown) => {
-      console.warn('[gateway-link] The link could not start:', error)
+    void this.origin?.start().catch(() => {
+      console.warn('[gateway-link] The link could not start.')
     })
   }
 
@@ -138,6 +150,7 @@ class GatewayLinkRuntime {
 
   /** What a pairing code minted on this computer adds so one scan covers both gateways. */
   async pairingExtras(): Promise<{ link?: string; cloud?: string }> {
+    await this.origin?.ensureRoute(PAIRING_ROUTE_TIMEOUT_MS)
     const link = this.origin?.tunnelEndpoint()
     if (!this.origin || !link) {
       return {}
@@ -186,11 +199,19 @@ class GatewayLinkRuntime {
         return this.origin.join(input.data.code)
       }
       case 'gateway.admin.linkPublic': {
-        const enabled = (params as { enabled?: unknown } | null)?.enabled
-        if (typeof enabled !== 'boolean' || !this.origin) {
+        const input = publicParams.safeParse(params)
+        if (!input.success || !this.origin) {
           throw invalid()
         }
-        return this.origin.setPublic(enabled)
+        const { enabled, address } = input.data
+        const url = address === undefined ? undefined : gatewayLinkBaseUrl(address.trim())
+        if (url === null) {
+          throw new GatewayNetworkRefusal(
+            'gateway_invalid_request',
+            'That is not a gateway address. Use one like wss://gateway.example.com.'
+          )
+        }
+        return this.origin.setPublic(enabled, url)
       }
       case 'gateway.admin.linkLeave': {
         const input = leaveParams.safeParse(params)

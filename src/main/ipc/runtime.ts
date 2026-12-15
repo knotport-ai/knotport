@@ -1,6 +1,6 @@
 import { boundTerminalFitRestore } from './runtime-client/bound-terminal-fit-restore'
 import { desktopGatewayApproval } from './gateway-approval'
-import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
+import { hasGatewayTaskAccess } from '../runtime/gateway/gateway-queue-binding'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
@@ -147,7 +147,7 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       // address as a task started by the chat's CLI. The dispatcher verifies the session.
       const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
       const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
-      if (gatewayNetworkEnabled() && args.method === 'orchestration.approvalAnswer') {
+      if (args.method === 'orchestration.approvalAnswer' && hasGatewayTaskAccess(runtime)) {
         const response = await desktopGatewayApproval(runtime, event, args.params)
         if (response) {
           return response

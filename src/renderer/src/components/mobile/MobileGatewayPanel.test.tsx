@@ -32,12 +32,13 @@ it('keeps custom linking available and separates reconnecting from offline enrol
     }
   }
   const gatewayLink = vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(linked)
-  vi.stubGlobal('api', { mobile: { gatewayLink } })
+  vi.stubGlobal('api', { mobile: { gatewayLink, onCloudGatewayInstallStep: () => () => {} } })
   const changed = vi.fn()
   render(<MobileGatewayPanel onChanged={changed} />)
   expect(await screen.findByText(/No public relay is configured/)).toBeTruthy()
   expect(screen.queryByRole('switch')).toBeNull()
   expect(screen.getByText('Offline alerts are not enrolled.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Use a link code' }))
   fireEvent.change(screen.getByLabelText('Link code'), { target: { value: 'fixture' } })
   fireEvent.click(screen.getByRole('button', { name: 'Link' }))
   expect(await screen.findByText('Not connected. Reconnecting…')).toBeTruthy()

@@ -163,7 +163,7 @@ export function renderMobileSettingsSection(
   return (
     <SettingsSection
       id="mobile"
-      title={t('auto.components.settings.MobileSettingsPane.e7a3ae8c4e', 'Mobile')}
+      title={t('settings.phoneAndGateways.title', 'Phone & Gateways')}
       description={t(
         'auto.components.settings.MobileSettingsPane.174f4a3c6d',
         'Control terminals and agents from your phone.'

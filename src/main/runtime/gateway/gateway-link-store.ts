@@ -40,7 +40,9 @@ const stateSchema = lazyZodSchema(() =>
         .strict()
         .nullable(),
       /** The owner turned on internet access for this computer. */
-      publicAccess: z.boolean().optional()
+      publicAccess: z.boolean().optional(),
+      /** The gateway address the owner entered for internet access. */
+      publicUrl: z.string().min(1).max(512).optional()
     })
     .strict()
 )

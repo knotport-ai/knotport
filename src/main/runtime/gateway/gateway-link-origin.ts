@@ -21,8 +21,7 @@ export type GatewayLinkOptions = {
   maxPayload: number
   now: () => number
   changed: () => void
-  /** The built-in public relay, or null when this build has none. */
-  publicUrl: () => string | null
+  publicUrl?: () => string | null
 }
 
 const invalid = (message: string): GatewayNetworkRefusal =>
@@ -30,20 +29,27 @@ const invalid = (message: string): GatewayNetworkRefusal =>
 
 export class GatewayLinkOrigin extends GatewayLinkConnection {
   private publicAccess = false
+  private publicUrl: string | null = null
+  private enrolling: Promise<void> | undefined
+
   async start(): Promise<void> {
     const state = await this.options.store.read()
     if (this.closed) {
       return
     }
-    const relay = this.options.publicUrl()
-    const entry = state.origin
-    this.entry =
-      entry &&
-      gatewayLinkBaseUrl(entry.url) === entry.url &&
-      (!entry.open || (state.publicAccess && entry.url === relay))
-        ? entry
-        : null
-    this.publicAccess = state.publicAccess === true && relay !== null
+    this.publicUrl = gatewayLinkBaseUrl(state.publicUrl ?? this.options.publicUrl?.() ?? '')
+    const saved = state.origin
+    this.entry = saved && gatewayLinkBaseUrl(saved.url) === saved.url ? saved : null
+    this.publicAccess = state.publicAccess === true && this.publicUrl !== null
+    if (
+      this.entry?.open &&
+      (!this.publicAccess || this.entry.url !== this.publicUrl || !state.publicUrl)
+    ) {
+      // Enrolled by an early build at an address the owner never chose.
+      await this.options.store.update((current) => ({ ...current, origin: null }))
+      this.entry = null
+      this.publicAccess = false
+    }
     if (this.entry) {
       this.dial()
     } else if (this.publicAccess) {
@@ -51,34 +57,79 @@ export class GatewayLinkOrigin extends GatewayLinkConnection {
     }
   }
 
-  /** The owner's switch: reach this computer from the internet through the built-in relay. */
-  async setPublic(enabled: boolean): Promise<GatewayLinkStatus> {
-    if (enabled && !this.options.publicUrl()) {
-      throw invalid('No public relay is configured. Link a cloud gateway instead.')
+  /** Opens the internet route for the pairing code about to be shown; quick to give up offline. */
+  async ensureRoute(timeoutMs: number): Promise<void> {
+    if (this.entry || !this.publicAccess || this.closed) {
+      return
     }
-    await this.options.store.update((state) => ({ ...state, publicAccess: enabled }))
-    this.publicAccess = enabled
+    this.enrolling ??= this.enrollPublic().finally(() => {
+      this.enrolling = undefined
+    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      this.enrolling.catch(() => {}),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+      })
+    ])
+    clearTimeout(timer)
+  }
+
+  /** The owner's switch: reach this computer from the internet through the gateway at `url`. */
+  async setPublic(enabled: boolean, url?: string): Promise<GatewayLinkStatus> {
+    if (url !== undefined && !gatewayLinkBaseUrl(url)) {
+      throw invalid('Use a secure gateway address for public hosts.')
+    }
+    const before = { publicAccess: this.publicAccess, publicUrl: this.publicUrl }
+    const next = {
+      publicAccess: enabled,
+      publicUrl: url ? gatewayLinkBaseUrl(url) : this.publicUrl
+    }
+    if (enabled && next.publicUrl === null) {
+      throw invalid('Internet access needs the address of a gateway. Enter one, or link your own.')
+    }
+    await this.savePublic(next)
     clearTimeout(this.retry)
+    const moved = next.publicUrl !== before.publicUrl
+    if (this.entry?.open && (!enabled || moved)) {
+      await this.leave()
+      clearTimeout(this.retry)
+    }
     if (enabled && !this.entry) {
       try {
         await this.enrollPublic()
       } catch (error) {
-        // A switch that could not be turned on reads as off, with the reason shown once.
-        await this.options.store.update((state) => ({ ...state, publicAccess: false }))
-        this.publicAccess = false
+        // A switch that could not be turned on goes back to what it was, with the reason shown once.
+        await this.savePublic(before)
+        if (before.publicAccess) {
+          this.enrollPublicSoon(0)
+        }
         throw error
       }
-    } else if (!enabled && this.entry?.open) {
-      await this.leave()
+    } else if (this.entry && !this.connected) {
+      this.dial()
     }
     this.options.changed()
     return this.status()
   }
 
+  private async savePublic(next: {
+    publicAccess: boolean
+    publicUrl: string | null
+  }): Promise<void> {
+    await this.options.store.update((state) => ({
+      ...state,
+      publicAccess: next.publicAccess,
+      publicUrl: next.publicUrl ?? undefined
+    }))
+    this.publicAccess = next.publicAccess
+    this.publicUrl = next.publicUrl
+  }
+
   private async enrollPublic(): Promise<void> {
-    const url = this.options.publicUrl()
+    const url = this.publicUrl
     if (!url) {
-      throw invalid('This build has no public relay. Link a cloud gateway instead.')
+      return
     }
     const { gatewayId, displayLabel } = await this.options.descriptor()
     const linkId = randomUUID()
@@ -91,7 +142,7 @@ export class GatewayLinkOrigin extends GatewayLinkConnection {
       gatewayId,
       displayLabel
     })
-    if (this.entry || !this.publicAccess || this.closed) {
+    if (this.entry || !this.publicAccess || this.publicUrl !== url || this.closed) {
       ready.socket.terminate()
       return
     }
@@ -150,7 +201,8 @@ export class GatewayLinkOrigin extends GatewayLinkConnection {
         ...(entry.open ? { open: true } : {})
       },
       publicAccess: this.publicAccess,
-      publicRelayConfigured: this.options.publicUrl() !== null
+      publicUrl: this.publicUrl,
+      publicRelayConfigured: this.publicUrl !== null
     }
   }
 
@@ -209,7 +261,7 @@ export class GatewayLinkOrigin extends GatewayLinkConnection {
     this.drop()
     this.lastError = undefined
     this.options.changed()
-    // Internet access outlives the owner's gateway: fall back to the built-in relay.
+    // Internet access outlives the owner's gateway: fall back to the address they entered.
     if (this.publicAccess) {
       this.enrollPublicSoon(0)
     }

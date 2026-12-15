@@ -44,7 +44,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       | 'gateway.admin.linkJoin'
       | 'gateway.admin.linkLeave'
       | 'gateway.admin.linkPublic',
-    params: { code?: string; enabled?: boolean }
+    params: { code?: string; enabled?: boolean; address?: string }
   ): Promise<
     | {
         ok: true
@@ -56,6 +56,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
           open: boolean
         } | null
         publicAccess: boolean
+        publicUrl: string | null
         publicRelayConfigured: boolean
         offlineAlertsEnrolled: boolean
       }
@@ -91,6 +92,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
           open: link.open === true
         },
         publicAccess: status.publicAccess === true,
+        publicUrl: status.publicUrl ?? null,
         publicRelayConfigured: status.publicRelayConfigured === true,
         offlineAlertsEnrolled: gatewayAccountRuntime(this.runtime)?.offlineAlertsEnrolled() ?? false
       }

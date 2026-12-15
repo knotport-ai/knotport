@@ -9,7 +9,11 @@ import { publishHostDescriptor } from '../../hosts/platform-probe/host-descripto
 import type { KnotportRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
-import { clearGatewayRoute, registerGatewayQueueHost } from '../../gateway/gateway-queue-binding'
+import {
+  clearGatewayRoute,
+  registerGatewayQueueHost,
+  gatewayGrantsChanged
+} from '../../gateway/gateway-queue-binding'
 import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
 import {
   KNOTPORTD_IDLE_STOP_CLOSE_CODE,
@@ -102,6 +106,11 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
         )
       }
     })
+  }
+
+  protected override announcePairedDevicesChanged(): void {
+    super.announcePairedDevicesChanged()
+    gatewayGrantsChanged(this.runtime)
   }
 
   protected override loadPairingIdentity(): ReturnType<

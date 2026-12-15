@@ -39,6 +39,21 @@ export class SshConnectionManager {
     }
   }
 
+  /** A one-shot installer connection must never enter the workspace pool or its sign-in cache. */
+  async connectForGateway(target: SshTarget, password?: string): Promise<SshConnection> {
+    const connection = new SshConnection(target, { ...this.callbacks, onStateChange: () => {} })
+    if (password) {
+      connection.offerPassword(password)
+    }
+    try {
+      await connection.connect()
+      return connection
+    } catch (error) {
+      await connection.disconnect({ quiet: true })
+      throw error
+    }
+  }
+
   /** `probe`: a user's connection test, which a Disconnect does not refuse. */
   async connect(target: SshTarget, options?: { probe?: boolean }): Promise<SshConnection> {
     try {

@@ -29,6 +29,8 @@ Where to install (one of):
 The server needs Linux on x86_64, systemd, and 2 GB of memory or more.
 
 How phones and computers reach it (one of):
+  --private-host <ip>           A Tailscale or private IPv4 address of the server to listen on;
+                                phones reach it while they are on that network
   --https-host <name>           A host name that resolves to the server: installs Caddy, which
                                 gets its certificate (ports 80 and 443 must be open)
   --tailscale-funnel <port>     Publish through Tailscale Funnel on 443, 8443 or 10000
@@ -39,7 +41,7 @@ Options:
   --package <file>              Install this ${PACKAGE_NAME} instead of building one
   --build-only                  Build the package and stop
   --force                       Install even when the server has too little free memory
-  --public-relay                Also carry any computer that turns on internet access (no code needed)
+  --public-relay                Also carry any computer whose owner enters this address for internet access (no code needed)
   --no-public-relay             Stop doing that
   --link                        Also link this computer to the gateway when the install finishes
   --grant-task-access           Skip the install: let every phone paired with the gateway that has
@@ -52,13 +54,19 @@ function fail(message) {
   process.exit(1)
 }
 
-function run(command, args, { capture = false, env } = {}) {
+function run(command, args, { capture = false, env, input } = {}) {
   const result = spawnSync(command, args, {
     cwd: ROOT,
     env: env ? { ...process.env, ...env } : process.env,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
-    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit'
+    input,
+    stdio:
+      input !== undefined
+        ? ['pipe', 'inherit', 'inherit']
+        : capture
+          ? ['ignore', 'pipe', 'inherit']
+          : 'inherit'
   })
   if (result.error) {
     fail(`${command} could not run: ${result.error.message}`)
@@ -86,6 +94,7 @@ function parse() {
         'tailscale-funnel': { type: 'string' },
         address: { type: 'string' },
         'https-host': { type: 'string' },
+        'private-host': { type: 'string' },
         port: { type: 'string', default: '8787' },
         package: { type: 'string' },
         'build-only': { type: 'boolean', default: false },
@@ -111,12 +120,41 @@ function parse() {
   if (!parsed['gcloud-instance'] === !parsed.ssh) {
     fail(`Pass exactly one of --gcloud-instance and --ssh.\n\n${USAGE}`)
   }
+  if (parsed.ssh && !/^(?:[a-z0-9_][a-z0-9_.-]*@)?[a-z0-9][a-z0-9_.-]*$/i.test(parsed.ssh)) {
+    fail('Use a plain SSH host or user@host.')
+  }
+  if (parsed['gcloud-instance'] && !/^[a-z][a-z0-9-]*$/.test(parsed['gcloud-instance'])) {
+    fail('Use a Compute Engine instance name.')
+  }
+  if (parsed['private-host']) {
+    const parts = parsed['private-host'].split('.')
+    const [a, b] = parts.map(Number)
+    if (
+      parts.length !== 4 ||
+      parts.some((part) => !/^(0|[1-9]\d{0,2})$/.test(part) || Number(part) > 255) ||
+      !(
+        a === 10 ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127)
+      )
+    ) {
+      fail('Use a private or Tailscale IPv4 address.')
+    }
+  }
   if (parsed['grant-task-access']) {
     return parsed
   }
-  const ways = [parsed['tailscale-funnel'], parsed.address, parsed['https-host']].filter(Boolean)
+  const ways = [
+    parsed['tailscale-funnel'],
+    parsed.address,
+    parsed['https-host'],
+    parsed['private-host']
+  ].filter(Boolean)
   if (ways.length !== 1) {
-    fail(`Pass exactly one of --https-host, --tailscale-funnel and --address.\n\n${USAGE}`)
+    fail(
+      `Pass exactly one of --https-host, --private-host, --tailscale-funnel and --address.\n\n${USAGE}`
+    )
   }
   if (parsed['https-host'] && !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(parsed['https-host'])) {
     fail('--https-host must be a host name, like gateway.example.com.')
@@ -127,7 +165,11 @@ function parse() {
   ) {
     fail('Tailscale Funnel only publishes ports 443, 8443 and 10000.')
   }
-  if (parsed.address && !/^wss:\/\/[^\s/]+$/.test(parsed.address)) {
+  if (
+    parsed.address &&
+    (!/^wss:\/\/[a-z0-9][a-z0-9.-]*(?::\d{1,5})?$/i.test(parsed.address) ||
+      !URL.canParse(parsed.address))
+  ) {
     fail('--address must look like wss://host or wss://host:port.')
   }
   const port = Number(parsed.port)
@@ -228,6 +270,7 @@ function install(options, packagePath) {
     `KNOTPORT_CLOUD_GATEWAY_PORT=${quote(options.port)}`,
     `KNOTPORT_CLOUD_GATEWAY_ADDRESS=${quote(options.address ?? '')}`,
     `KNOTPORT_CLOUD_GATEWAY_FUNNEL=${quote(options['tailscale-funnel'] ?? '')}`,
+    `KNOTPORT_CLOUD_GATEWAY_PRIVATE_HOST=${quote(options['private-host'] ?? '')}`,
     `KNOTPORT_CLOUD_GATEWAY_HTTPS_HOST=${quote(options['https-host'] ?? '')}`,
     `KNOTPORT_CLOUD_GATEWAY_FORCE=${options.force ? '1' : ''}`,
     `KNOTPORT_CLOUD_GATEWAY_PUBLIC=${options['no-public-relay'] ? '0' : options['public-relay'] ? '1' : ''}`
@@ -289,12 +332,10 @@ if (phone?.available && phone.pairingUrl) {
   console.log(`  ${phone.pairingUrl}\n`)
 }
 if (options.link) {
-  run(options.knotport, ['pair', 'gateway', link.code])
-  console.log(
-    '\nThis computer is linked: paired phones reach it through the gateway from any network.'
-  )
+  run(options.knotport, ['pair', 'gateway', '--code', '-'], { input: link.code })
+  console.log('\nThis computer is linked to the gateway.')
 } else {
-  console.log('Link this computer to it, so paired phones reach the computer from any network:')
-  console.log(`  knotport pair gateway '${link.code}'`)
+  console.log('Use this one-time code in Phone & Gateways to link this computer:')
+  console.log(link.code)
   console.log(`The code works once and expires ${new Date(link.expiresAt).toLocaleString()}.`)
 }

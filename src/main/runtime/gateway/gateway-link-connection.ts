@@ -18,7 +18,7 @@ import {
 } from '../../../shared/gateway/gateway-link-v1'
 import type { GatewayLinkOriginEntry } from './gateway-link-store'
 import type { GatewayLinkOptions } from './gateway-link-origin'
-import { GatewayNetworkRefusal } from './gateway-network-error'
+import { GatewayNetworkRefusal, gatewayLinkRefusalMessage } from './gateway-network-error'
 import { gatewayLinkLocalHeaders, gatewayLinkBuffer } from './gateway-link-upgrade'
 
 type Stream = { local: WebSocket; pending: { data: Buffer; text: boolean }[] | null }
@@ -35,16 +35,13 @@ export abstract class GatewayLinkConnection {
   protected lastError: string | undefined
   private retryMs = RETRY_MIN_MS
   protected retry: ReturnType<typeof setTimeout> | undefined
-  private readonly keepalive: ReturnType<typeof setInterval>
+  private keepalive?: ReturnType<typeof setInterval>
   protected readonly streams = new Map<number, Stream>()
   protected closed = false
   private nextAsk = 1
   private readonly asks = new Map<number, (code: string | null) => void>()
 
-  constructor(protected readonly options: GatewayLinkOptions) {
-    this.keepalive = setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS)
-    this.keepalive.unref()
-  }
+  constructor(protected readonly options: GatewayLinkOptions) {}
 
   close(): void {
     this.closed = true
@@ -52,7 +49,6 @@ export abstract class GatewayLinkConnection {
       socket.terminate()
     }
     this.pending.clear()
-    clearInterval(this.keepalive)
     clearTimeout(this.retry)
     this.drop()
   }
@@ -101,13 +97,7 @@ export abstract class GatewayLinkConnection {
           socket.once('close', () => this.pending.delete(socket))
           resolve({ socket, control: control.data })
         } else if (control?.success && control.data.type === 'refused') {
-          fail(
-            control.data.reason === 'expired'
-              ? 'That code has expired or was already used. Ask the cloud gateway for a new one.'
-              : control.data.reason === 'closed' || control.data.reason === 'full'
-                ? 'The public relay is not taking new computers right now.'
-                : 'The cloud gateway no longer recognizes this link. Link the two again.'
-          )
+          fail(gatewayLinkRefusalMessage(control.data.reason))
         } else {
           fail('The cloud gateway sent an unexpected answer.')
         }
@@ -162,6 +152,7 @@ export abstract class GatewayLinkConnection {
       return
     }
     this.socket = socket
+    this.keepalive ??= setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS).unref()
     this.connected = true
     this.alive = true
     this.lastError = undefined
@@ -289,6 +280,8 @@ export abstract class GatewayLinkConnection {
   }
 
   protected drop(): void {
+    clearInterval(this.keepalive)
+    this.keepalive = undefined
     for (const finish of this.asks.values()) {
       finish(null)
     }

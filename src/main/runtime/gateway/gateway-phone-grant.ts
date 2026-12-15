@@ -41,10 +41,19 @@ export function currentGatewayPhone(
   if (lookup.kind !== 'found') {
     return undefined
   }
-  const row = lookup.device
+  return grantedGatewayPhone(lookup.device, gatewayKey, gatewayId, ownerPrincipal)
+}
+
+export function grantedGatewayPhone(
+  row: DeviceEntry,
+  gatewayKey: string,
+  gatewayId: string,
+  ownerPrincipal: string
+): (DeviceEntry & { gatewayGrant: GatewayGrant }) | undefined {
   const grant = row.gatewayGrant
-  return ownerPhone(row) &&
-    grant?.phoneKey === row.devicePublicKeyB64 &&
+  return grant !== undefined &&
+    ownerPhone(row) &&
+    grant.phoneKey === row.devicePublicKeyB64 &&
     grant.credentialRevision === (row.credentialRevision ?? 0) &&
     grant.gatewayId === gatewayId &&
     grant.gatewayKey === gatewayKey &&

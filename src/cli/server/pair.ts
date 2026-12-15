@@ -1,3 +1,4 @@
+import { readApiKeyFromStdin } from '../arguments/stdin-api-key'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { getOptionalStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -91,13 +92,13 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
   const link = status.link
   if (!link) {
     return status.publicAccess
-      ? 'Internet access is on. Connecting to the public relay…'
+      ? `Internet access is on. Connecting to ${clean(status.publicUrl ?? 'the gateway')}…`
       : 'This computer is not linked to a cloud gateway, and internet access is off.'
   }
   const state = link.connected
     ? `Connected, ${link.phones} phone${link.phones === 1 ? '' : 's'} through it`
     : `Not connected${link.lastError ? `: ${clean(link.lastError)}` : ''}`
-  return `${link.open ? 'Internet access is on through the public relay' : `Linked to ${clean(link.relayLabel)}`} at ${clean(link.url)}\n${state}`
+  return `${link.open ? 'Internet access is on through the gateway' : `Linked to ${clean(link.relayLabel)}`} at ${clean(link.url)}\n${state}`
 }
 
 function requirePairingOwner(client: RuntimeClient): void {
@@ -146,7 +147,15 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
   'pair gateway': async ({ client, flags, json }) => {
     requirePairingOwner(client)
     const base = { schemaVersion: GATEWAY_SCHEMA_VERSION }
-    const code = getOptionalStringFlag(flags, 'code')
+    const supplied = getOptionalStringFlag(flags, 'code')
+    const code =
+      supplied === '-'
+        ? await readApiKeyFromStdin({
+            name: 'a gateway link code',
+            pipeExample: 'cat code.txt | knotport pair gateway --code -',
+            maxLength: 4096
+          })
+        : supplied
     const address = getOptionalStringFlag(flags, 'address')
     if (flags.get('offer') === true) {
       if (!address) {
@@ -176,12 +185,13 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
       if (internet !== 'on' && internet !== 'off') {
         throw new RuntimeClientError(
           'invalid_argument',
-          'Usage: knotport pair gateway --internet <on|off>'
+          'Usage: knotport pair gateway --internet <on|off> [--address <wss://host[:port]>]'
         )
       }
       const changed = await client.call<GatewayLinkStatus>('gateway.admin.linkPublic', {
         ...base,
-        enabled: internet === 'on'
+        enabled: internet === 'on',
+        ...(address ? { address } : {})
       })
       printResult(changed, json, formatGatewayLink)
       return

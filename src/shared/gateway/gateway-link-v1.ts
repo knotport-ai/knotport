@@ -1,6 +1,7 @@
 // The gateway link: a computer keeps one outbound connection to a cloud gateway, and a paired phone
 // that cannot reach the computer directly opens its usual end-to-end encrypted session through it.
 // The cloud gateway only carries opaque frames; it holds no key that opens them.
+import { cloudGatewayPrivateHost } from './cloud-gateway-install'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
@@ -82,7 +83,8 @@ export function gatewayLinkBaseUrl(value: string): string | null {
   }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (
-    (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) ||
+    (url.protocol !== 'wss:' &&
+      !((local || cloudGatewayPrivateHost(url.hostname)) && url.protocol === 'ws:')) ||
     url.username ||
     url.password ||
     url.pathname !== '/' ||
@@ -196,14 +198,16 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
             phones: z.number().int().min(0),
             linkedAt: z.number().int().positive().safe(),
             lastError: z.string().max(200).optional(),
-            /** True when the link is the built-in public relay rather than the owner's gateway. */
+            /** True when the gateway only carries this computer, at the address the owner entered. */
             open: z.boolean().optional()
           })
           .strict()
           .nullable(),
         /** The owner's switch for reaching this computer from the internet. */
         publicAccess: z.boolean().optional(),
-        publicRelayConfigured: z.boolean().optional()
+        publicRelayConfigured: z.boolean().optional(),
+        /** The gateway address the owner entered for it; no build has one of its own. */
+        publicUrl: z.string().nullable().optional()
       })
       .strict()
   ])

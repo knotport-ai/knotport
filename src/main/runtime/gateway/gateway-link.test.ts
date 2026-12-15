@@ -5,8 +5,9 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket, { WebSocketServer } from 'ws'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  GATEWAY_LINK_KEEPALIVE_MS,
   GATEWAY_LINK_LOCAL_HEADER,
   gatewayLinkBaseUrl
 } from '../../../shared/gateway/gateway-link-v1'
@@ -76,15 +77,15 @@ async function setup() {
     local.close()
   })
 
-  const newOrigin = (configured = true): GatewayLinkOrigin => {
+  const newOrigin = (publicUrl?: () => string | null): GatewayLinkOrigin => {
     const origin = new GatewayLinkOrigin({
       store: new GatewayLinkStore(join(dir, 'origin.json')),
+      publicUrl,
       descriptor: async () => ({ gatewayId: originGatewayId, displayLabel: 'Computer' }),
       localEndpoint: () => `ws://127.0.0.1:${(local.address() as AddressInfo).port}`,
       maxPayload: 1024 * 1024,
       now: Date.now,
-      changed: () => {},
-      publicUrl: () => (!configured ? null : `ws://127.0.0.1:${cloudPort}`)
+      changed: () => {}
     })
     cleanups.push(() => origin.close())
     return origin
@@ -98,11 +99,17 @@ async function setup() {
       relay.close()
       relay = newRelay()
     },
+    closeToPublic: () => {
+      publicRelay.open = false
+      relay.close()
+      relay = newRelay()
+    },
     restartRelay: () => {
       relay.close()
       relay = newRelay()
     },
     newOrigin,
+    originStore: () => new GatewayLinkStore(join(dir, 'origin.json')),
     marks
   }
 }
@@ -121,13 +128,59 @@ const reply = (socket: WebSocket): Promise<{ data: Buffer; binary: boolean }> =>
   )
 
 describe('gateway link', () => {
-  it('carries a computer with internet access on, but gives it no way into the gateway', async () => {
-    const { relay, openToPublic, newOrigin, marks } = await setup()
-    const origin = newOrigin()
-    // A gateway that is not a public relay turns the computer away.
-    await expect(origin.setPublic(true)).rejects.toThrow(/public relay/)
+  it('dials no gateway until the owner enters one, then remembers it', async () => {
+    const { address, openToPublic, newOrigin } = await setup()
     openToPublic()
-    const status = await origin.setPublic(true)
+    const origin = newOrigin()
+    await origin.start()
+    await origin.ensureRoute(2_000)
+    expect(origin.status()).toMatchObject({ publicAccess: false, publicUrl: null, link: null })
+    await expect(origin.setPublic(true)).rejects.toThrow(/address of a gateway/)
+
+    await origin.setPublic(true, address)
+    expect(origin.status()).toMatchObject({
+      publicUrl: address,
+      link: { url: address, open: true, connected: true }
+    })
+    await origin.setPublic(false)
+    await origin.ensureRoute(2_000)
+    expect(origin.status()).toMatchObject({ publicAccess: false, publicUrl: address, link: null })
+    await origin.setPublic(true)
+    expect(origin.status()).toMatchObject({ link: { url: address, connected: true } })
+  })
+
+  it('keeps the working address when a new one cannot be used', async () => {
+    const { address, openToPublic, newOrigin } = await setup()
+    openToPublic()
+    const origin = newOrigin()
+    await origin.setPublic(true, address)
+    await expect(origin.setPublic(true, 'ws://127.0.0.1:9')).rejects.toThrow()
+    expect(origin.status()).toMatchObject({ publicAccess: true, publicUrl: address })
+    await until(() => {
+      const status = origin.status()
+      return status.role === 'origin' && status.link?.connected === true
+    })
+  })
+
+  it('drops an enrollment at an address the owner never chose', async () => {
+    const { address, openToPublic, newOrigin, originStore } = await setup()
+    openToPublic()
+    const first = newOrigin()
+    await first.setPublic(true, address)
+    first.close()
+    await originStore().update((state) => ({ ...state, publicUrl: undefined }))
+    const origin = newOrigin()
+    await origin.start()
+    expect(origin.status()).toMatchObject({ publicAccess: false, link: null })
+  })
+
+  it('carries a computer with internet access on, but gives it no way into the gateway', async () => {
+    const { address, relay, openToPublic, newOrigin, marks } = await setup()
+    const origin = newOrigin()
+    // A gateway that takes only linked computers turns this one away.
+    await expect(origin.setPublic(true, address)).rejects.toThrow(/link code/)
+    openToPublic()
+    const status = await origin.setPublic(true, address)
     expect(status).toMatchObject({ role: 'origin', publicAccess: true, link: { open: true } })
 
     const socket = await phone(origin.tunnelEndpoint()!)
@@ -142,6 +195,19 @@ describe('gateway link', () => {
     const off = await origin.setPublic(false)
     expect(off).toMatchObject({ role: 'origin', publicAccess: false, link: null })
     expect(origin.tunnelEndpoint()).toBeUndefined()
+  })
+
+  it('turns away computers that came without a code once the gateway stops taking them', async () => {
+    const { address, openToPublic, closeToPublic, newOrigin } = await setup()
+    openToPublic()
+    const origin = newOrigin()
+    await origin.setPublic(true, address)
+    closeToPublic()
+    await until(() => {
+      const status = origin.status()
+      return status.role === 'origin' && /link code/.test(status.link?.lastError ?? '')
+    })
+    expect(origin.status()).toMatchObject({ link: { connected: false } })
   })
 
   it('hands the linked computer a phone pairing code for the gateway itself', async () => {
@@ -240,10 +306,54 @@ it('requires secure remote gateway addresses and accepts loopback development se
 
 it('keeps custom linking available without a configured public relay', async () => {
   const { relay, address, newOrigin } = await setup()
-  const origin = newOrigin(false)
-  await expect(origin.setPublic(true)).rejects.toThrow(/No public relay/)
+  const origin = newOrigin()
+  await expect(origin.setPublic(true)).rejects.toThrow(/address of a gateway/)
   expect(origin.status()).toMatchObject({ publicAccess: false, link: null })
   await expect(origin.join((await relay().offer(address)).code)).resolves.toMatchObject({
     link: { connected: true }
   })
+})
+
+it('reserves remote plain WebSockets for private networks and Tailscale', () => {
+  for (const host of [
+    '10.0.0.1',
+    '172.16.0.1',
+    '172.31.255.254',
+    '192.168.0.2',
+    '100.64.1.2',
+    '100.127.255.254',
+    'node.example.ts.net'
+  ]) {
+    expect(gatewayLinkBaseUrl(`ws://${host}:8787`)).toBe(`ws://${host}:8787`)
+  }
+  for (const host of [
+    '172.15.0.1',
+    '172.32.0.1',
+    '100.63.0.1',
+    '100.128.0.1',
+    'ts.net',
+    'node.ts.net.example.com',
+    '169.254.0.1',
+    'example.com'
+  ]) {
+    expect(gatewayLinkBaseUrl(`ws://${host}`)).toBeNull()
+    expect(gatewayLinkBaseUrl(`wss://${host}`)).toBe(`wss://${host}`)
+  }
+})
+
+it('starts no desktop probe until an owner enables the configured gateway', async () => {
+  const { address, openToPublic, newOrigin } = await setup()
+  openToPublic()
+  const intervals = vi.spyOn(globalThis, 'setInterval')
+  try {
+    const origin = newOrigin(() => address)
+    await origin.start()
+    expect(origin.status()).toMatchObject({ publicUrl: address, publicAccess: false, link: null })
+    expect(intervals).not.toHaveBeenCalledWith(expect.any(Function), GATEWAY_LINK_KEEPALIVE_MS)
+    await origin.setPublic(true)
+    expect(intervals).toHaveBeenCalledWith(expect.any(Function), GATEWAY_LINK_KEEPALIVE_MS)
+    origin.close()
+  } finally {
+    intervals.mockRestore()
+  }
 })
