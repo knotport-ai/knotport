@@ -98,6 +98,7 @@ export const BOT_CREATE_METHOD = defineMethod({
     // The bot speaks first: its first-run rules turn this into a greeting. Made for workspaces, it then
     // offers to take them over; made from another app's bot, its first turn brings that bot over; made
     // from a link, it says whose; made from a template, it says which.
+    // A local creation is an owner action, but the greeting is never a user-authored message.
     const first = runtimeBotChats(runtime).sendToChat(
       bot.id,
       'owner',

@@ -21,9 +21,9 @@ export type ComputerUsePermissionSetupResult = {
   helperAppPath: string | null
   permissionId?: ComputerUsePermissionId
   openedSettings: boolean
-  // True when a helper launched, is showing for a newer request, or is queued; older clients only read this.
   launchedHelper: boolean
-  // Queued for when the 5s setup window reopens; a newer request or a reset may replace it.
+  launchSuppressed?: 'active' | 'cooldown'
+  // Older hosts can still queue a setup launch.
   launchQueued?: boolean
   permissions?: ComputerUsePermissionState[]
   nextStep?: string | null
@@ -31,4 +31,36 @@ export type ComputerUsePermissionSetupResult = {
 
 export type ComputerUsePermissionResetResult = ComputerUsePermissionStatusResult & {
   bundleId: string | null
+}
+
+export function computerUsePermissionStatusAsSetupResult(
+  status: ComputerUsePermissionStatusResult,
+  permissionId?: ComputerUsePermissionId
+): ComputerUsePermissionStatusResult & ComputerUsePermissionSetupResult {
+  return {
+    ...status,
+    permissionId,
+    openedSettings: false,
+    launchedHelper: false,
+    nextStep: computerUsePermissionNextStep(status, permissionId)
+  }
+}
+
+export function computerUsePermissionNextStep(
+  status: ComputerUsePermissionStatusResult,
+  permissionId?: ComputerUsePermissionId
+): string | null {
+  if (status.sessionLocked) {
+    return 'Unlock the Mac to check Computer Use permissions.'
+  }
+  if (status.helperUnavailableReason) {
+    return status.helperUnavailableReason
+  }
+  const missing = status.permissions.find(
+    (permission) =>
+      permission.status === 'not-granted' && (!permissionId || permission.id === permissionId)
+  )
+  return missing
+    ? `Open Settings > Computer Use and grant ${missing.id === 'accessibility' ? 'Accessibility' : 'Screen Recording'}, then retry.`
+    : null
 }

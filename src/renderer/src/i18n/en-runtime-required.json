@@ -713,7 +713,7 @@
         "ComputerUsePane": {
           "07bbe4c4cb": "Screenshots",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
-          "4d03dec2d0": "Read app interface trees and perform requested actions.",
+          "4d03dec2d0": "Let agents read and control apps on this computer.",
           "6b5a2cd3a5": "Accessibility"
         },
         "McpConfigSection": {
@@ -1259,11 +1259,15 @@
             "updatedCount_one": "{{count}} server updated",
             "updatedCount_other": "{{count}} servers updated"
           },
+          "ResourceUsageStatusSegment": {
+            "59f178fe11": "{{value0}}, daemon unreachable"
+          },
           "SkillUpdateStatusSegment": {
             "runningSkills_one": "Updating {{count}} skill…",
             "runningSkills_other": "Updating {{count}} skills…"
           },
           "SshStatusSegment": {
+            "fdc57e9970": "Remote host connection status",
             "moreSshHostMatches_one": "{{count}} more match. Keep typing to narrow it down.",
             "moreSshHostMatches_other": "{{count}} more matches. Keep typing to narrow them down.",
             "moreSshHosts_one": "Find {{count}} more SSH host…",
@@ -1290,6 +1294,7 @@
             "manager": {
               "terminal": {
                 "copy": {
+                  "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}",
                   "terminalSessionCount_one": "{{count}} terminal session",
                   "terminalSessionCount_other": "{{count}} terminal sessions"
                 }
@@ -1710,6 +1715,7 @@
       "reviewButton": "Review…"
     },
     "activity": {
+      "requestFrom": "From {{name}}: {{subject}}",
       "taskNeedsYou_one": "Needs you: {{count}} question",
       "taskNeedsYou_other": "Needs you: {{count}} questions",
       "taskWorkers_one": "{{count}} worker",
@@ -1767,10 +1773,12 @@
     "chats": {
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
+      "personMainChat": "{{name}}’s chat",
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers"
     },
     "chiefOfStaff": {
+      "emptyBadge": "Personal Chief of Staff",
       "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools."
     },
     "connectors": {
@@ -1900,6 +1908,9 @@
       "remoteStopped": "Stopped here",
       "remoteUnknown": "Delivery unknown"
     },
+    "home": {
+      "nextActions": "Suggested next actions"
+    },
     "hover": {
       "itemsNeedYou_one": "{{count}} item it flagged for you",
       "itemsNeedYou_other": "{{count}} items it flagged for you",
@@ -1918,6 +1929,13 @@
         "waitWoke": "Wait {{name}} woke",
         "waitWokeAtDeadline": "Wait {{name}} woke at its deadline",
         "waitWokeOn": "Wait {{name}} woke when {{event}}"
+      },
+      "ask": {
+        "change": "Change",
+        "changeAnswer": "{{question}}: {{answer}}. Change answer",
+        "heldImagesLimit": "Your answers go as one comment, which takes up to {{max}} images. Send the answers held so far first, or remove some.",
+        "heldSkillsLimit": "Your answers go as one comment, which takes up to {{max}} skills. Send the answers held so far first, or remove some.",
+        "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again."
       },
       "link": {
         "automation": "Automation",
@@ -3151,6 +3169,11 @@
       "providerFrame": {
         "byteCount_one": "{{count}} byte",
         "byteCount_other": "{{count}} bytes"
+      },
+      "question": {
+        "answerImagesLimit": "One answer can contain up to {{max}} images.",
+        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
+        "answerTextLimit": "One answer can contain up to {{max}} characters."
       },
       "queuedMessages": {
         "editChanged": "This message changed while you were editing. Your edit is in the chat box.",
@@ -4423,6 +4446,10 @@
       "updatesNeedAttention_other": "{{count}} updates need attention",
       "wslUpdatesDeferred_one": "{{count}} update deferred",
       "wslUpdatesDeferred_other": "{{count}} updates deferred"
+    },
+    "resources": {
+      "workspacePortCount_one": "{{count}} workspace port",
+      "workspacePortCount_other": "{{count}} workspace ports"
     }
   },
   "tabHoverCard": {

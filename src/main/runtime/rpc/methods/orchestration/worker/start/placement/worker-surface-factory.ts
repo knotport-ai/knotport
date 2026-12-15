@@ -1,4 +1,3 @@
-import { hasOrdinaryWorkerReservation } from '../../../../../../../security/ordinary-owner-execution'
 import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/worktree/id'
 import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
 import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
@@ -99,9 +98,6 @@ export function workerSurfaceFactory(
       const terminal = await createExistingWorktreeWorkerTerminal({
         sandbox: {
           sessionId: args.dispatchId,
-          ...(hasOrdinaryWorkerReservation(args.dispatchId)
-            ? { ordinaryWorkerRequested: true }
-            : {}),
           principalKind: 'worker',
           githubWorkerDispatch: true,
           githubWorkerAuthority: githubWorkerAuthority(

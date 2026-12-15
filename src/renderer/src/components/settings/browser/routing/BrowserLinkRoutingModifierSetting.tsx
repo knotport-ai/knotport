@@ -38,7 +38,7 @@ export function BrowserLinkRoutingModifierSetting({
         isMac ? 'cmd' : 'ctrl'
       ]}
     >
-      <div className="ml-4 border-l border-border pl-4">
+      <div className="pl-5">
         <SettingsSwitchRow
           label={title}
           description={description}

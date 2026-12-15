@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-import { recordBotOwnerGithubSend, reserveBotOwnerGithubTurn } from './github-bot-owner-turn'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -73,14 +71,6 @@ const gh = (process.env.PATH ?? '')
   .filter((entry) => entry.startsWith('/'))
   .map((entry) => join(entry, 'gh'))
   .find(existsSync)
-
-function deferredRead() {
-  let arrived = () => {}
-  let unblock = () => {}
-  const reached = new Promise<void>((resolve) => (arrived = resolve))
-  const release = new Promise<void>((resolve) => (unblock = resolve))
-  return { arrived, reached, unblock, release }
-}
 
 afterEach(() => {
   clearActiveAgentBrokerEndpoint()
@@ -222,6 +212,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       const env = { HOME: home, ZDOTDIR: home, PATH: `${customBin}:/usr/bin:/bin` }
       const settings: AgentSandboxLaunchOptions = {
         actsFor: 'owner',
+        workspaceSandboxEnabled: true,
         sessionId: `owner-${root.split('/').at(-1)}`,
         shimDir,
         binaryPath: guard
@@ -379,7 +370,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
           grantId
         }
       }
-      const start = async (method = 'thread/start', botTurnSpawnToken?: string) => {
+      const start = async (method = 'thread/start') => {
         const scope = githubBrokerScopeForBotHome(bot, store)
 
         const fixtureKeys = new Set([
@@ -402,10 +393,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
             ...settings,
             principalKind: 'bot',
             botId: bot?.id,
-            githubBrokerScope:
-              checkHostBroker && !botTurnSpawnToken
-                ? undefined
-                : scope && { ...scope, botTurnSpawnToken }
+            githubBrokerScope: checkHostBroker ? undefined : scope
           }
         })
         providers.push(provider)
@@ -462,7 +450,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       for (const script of ['gh issue list', create, create]) {
         await expect(run(restarted, script)).resolves.toMatchObject({
           code: 1,
-          stderr: expect.stringContaining('Open the repository in Knotport')
+          stderr: expect.stringContaining('GitHub issue access for this bot changed')
         })
       }
       expect(calls).toHaveLength(callsBeforeRefusals)
@@ -473,121 +461,6 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       await expect(run(switched, `gh issue list -R ${repo}`)).resolves.toMatchObject({ code: 1 })
       await expect(run(switched, 'gh issue list')).resolves.toMatchObject({ code: 0 })
       expect(calls.at(-1)?.path).toBe('/repos/fixture/other/issues')
-
-      checkHostBroker = true
-      choose('repo', randomUUID())
-      loadFixtureCredential.mockImplementation(async () => ({
-        value: 'synthetic-owner-turn-credential',
-        isCurrent: async () => true,
-        invalidate: () => {}
-      }))
-      const upstream = deferredRead()
-      let holdRead = false
-      fetchFixtureGithub.mockImplementation(async (url, init) => {
-        const path = new URL(url).pathname
-        const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-        calls.push({ path, method: init.method, body })
-        if (init.method === 'POST') {
-          return Response.json({
-            html_url: issueUrl,
-            labels: body.labels.map((name: string) => ({ name }))
-          })
-        }
-        if (holdRead) {
-          upstream.arrived()
-          await upstream.release
-        }
-        return Response.json(path.endsWith('/issues') ? [{ number: 81 }] : { name: 'repo' })
-      })
-      let fence = 0
-      const directOwner = async (messageId: string) => {
-        const scope = githubBrokerScopeForBotHome(bot, store)
-        if (!scope || !bot || !settings.sessionId) {
-          throw new Error('Missing owner-turn fixture scope')
-        }
-        const spawnToken = randomUUID()
-        recordBotOwnerGithubSend(settings.sessionId, messageId, {
-          botId: bot.id,
-          scope,
-          currentScope: () => githubBrokerScopeForBotHome(bot, store)
-        })
-        expect(
-          reserveBotOwnerGithubTurn(settings.sessionId, messageId, spawnToken, ++fence, true)
-        ).toBeTruthy()
-        const provider = await start('thread/resume', spawnToken)
-        return {
-          provider,
-          begin: () =>
-            provider.request('turn/start', {
-              threadId: 'fixture-thread',
-              clientUserMessageId: messageId,
-              sandboxPolicy: { type: 'dangerFullAccess' }
-            }),
-          finish: () => provider.request('fixture/end-turn', { threadId: 'fixture-thread' })
-        }
-      }
-      const ownerTurn = await directOwner('direct-owner')
-      const beforeOwnerTurn = calls.length
-      await expect(run(ownerTurn.provider, 'gh issue list')).resolves.toMatchObject({ code: 1 })
-      expect(calls).toHaveLength(beforeOwnerTurn)
-      await ownerTurn.begin()
-      loadFixtureCredential.mockRejectedValueOnce(
-        new GitHubBrokerCredentialError('sign-in-required')
-      )
-      await expect(run(ownerTurn.provider, 'gh issue list')).resolves.toMatchObject({
-        code: 1,
-        stderr: expect.stringContaining('gh auth login --hostname github.com in your own terminal')
-      })
-      expect(calls).toHaveLength(beforeOwnerTurn)
-      await expect(run(ownerTurn.provider, 'gh issue list')).resolves.toMatchObject({
-        code: 0,
-        stdout: expect.stringContaining('"number": 81')
-      })
-      await expect(run(ownerTurn.provider, 'gh repo view')).resolves.toMatchObject({
-        code: 0,
-        stdout: expect.stringContaining('repo')
-      })
-      await expect(run(ownerTurn.provider, create)).resolves.toMatchObject({
-        code: 0,
-        stdout: `${issueUrl}\n`
-      })
-      expect(calls.slice(beforeOwnerTurn).filter(({ method }) => method === 'POST')).toEqual([
-        {
-          path: '/repos/fixture/repo/issues',
-          method: 'POST',
-          body: {
-            title: 'Fixture issue',
-            body: 'fixture body\n',
-            labels: ['bug', 'high priority', 'triage']
-          }
-        }
-      ])
-
-      holdRead = true
-      const late = run(ownerTurn.provider, 'gh issue list')
-      await upstream.reached
-      await ownerTurn.finish()
-      upstream.unblock()
-      holdRead = false
-      await expect(late).resolves.toMatchObject({ code: 1 })
-      const afterFinish = calls.length
-      for (const source of ['teammate', 'scheduled']) {
-        await expect(
-          ownerTurn.provider.request('turn/start', {
-            threadId: 'fixture-thread',
-            clientUserMessageId: source
-          })
-        ).rejects.toThrow('reserved for one direct Bot Home turn')
-        await expect(run(ownerTurn.provider, create)).resolves.toMatchObject({ code: 1 })
-      }
-      expect(calls).toHaveLength(afterFinish)
-      await ownerTurn.provider.close()
-      const anotherOwner = await directOwner('next-direct-owner')
-      await anotherOwner.begin()
-      await expect(run(anotherOwner.provider, 'gh issue list')).resolves.toMatchObject({ code: 0 })
-      choose('other', randomUUID())
-      await expect(run(anotherOwner.provider, create)).resolves.toMatchObject({ code: 1 })
-      expect(calls).toHaveLength(afterFinish + 1)
 
       // Worker scopes are separate from the Bot Home token, including terminal sessions.
       vi.stubEnv('KNOTPORT_GITHUB_BROKER', '0')
@@ -637,7 +510,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
             env: retainedWorker.env
           })
         ).stdout
-      ).toContain('"number": 81')
+      ).toContain('"number": 1')
       workerAuthorized = false
       await expect(
         exec('/bin/zsh', ['-lc', retainedWorker.launchCommand], {
@@ -648,6 +521,12 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       expect(calls).toHaveLength(beforeDeniedWorkers + 1)
 
       // Guarded commands below use the real host credential loader and an isolated host PATH.
+      checkHostBroker = true
+      fetchFixtureGithub.mockImplementation(async (url, init) => {
+        const { pathname } = new URL(url)
+        calls.push({ path: pathname, method: init.method })
+        return Response.json(pathname.endsWith('/issues') ? [{ number: 1 }] : { name: 'repo' })
+      })
       const hostBin = join(root, 'host-bin')
       const hostHome = join(root, 'host-home')
       const hostGh = join(hostBin, 'gh')
@@ -713,7 +592,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       const beforeSignedIn = calls.length
       for (const shell of firstUse) {
         const read = await shell('gh issue list')
-        expect(read.stdout).toContain('"number": 81')
+        expect(read.stdout).toContain('"number": 1')
         expect(read.stdout).not.toContain('synthetic-host-credential')
       }
       expect(calls.slice(beforeSignedIn)).toEqual([

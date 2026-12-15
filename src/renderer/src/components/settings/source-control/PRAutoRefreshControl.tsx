@@ -56,7 +56,7 @@ export function PRAutoRefreshControl({
       className="@container max-w-none"
     >
       <SettingsRow
-        className="@max-sm:flex-col @max-sm:items-start"
+        className="@max-sm:flex-col @max-sm:items-start @max-sm:[&>.grow]:basis-auto"
         label={
           <>
             {title}

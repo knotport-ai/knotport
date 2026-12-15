@@ -1,4 +1,3 @@
-import type { OrdinaryOwnerInspection } from '../security/ordinary-owner-execution'
 // A bot's tools on the host that runs it: kept in its home folder, checked and signed in through its
 // agent's own CLI, under the account its next turn uses.
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
@@ -137,7 +136,6 @@ type ProblemsScope = {
   remote?: boolean
   only?: ReadonlySet<string>
   signal?: AbortSignal
-  nativeInspection?: OrdinaryOwnerInspection
 }
 
 /**
@@ -146,7 +144,7 @@ type ProblemsScope = {
  */
 export async function botToolProblems(
   cli: BotToolsHome,
-  { remote = false, only, signal, nativeInspection }: ProblemsScope = {}
+  { remote = false, only, signal }: ProblemsScope = {}
 ): Promise<Record<string, BotToolProblem>> {
   const own = (await readBotToolServers(cli.folder)).filter((tool) => only?.has(tool.name) ?? true)
   // Its chats start without them, so each row says why instead of looking ready.
@@ -178,12 +176,7 @@ export async function botToolProblems(
   const names = servers.map((server) => server.name)
   const launch = await cliWithLaunchTools(cli, servers)
   if (cli.agent === 'claude') {
-    const checked = await claudeBotToolProblems(
-      launch.cli,
-      launch.tools,
-      signal,
-      remote ? undefined : nativeInspection
-    )
+    const checked = await claudeBotToolProblems(launch.cli, launch.tools, signal)
     return { ...withRelayProblems(cli, servers, redactBotToolProblems(checked, servers)), ...taken }
   }
   return codexSession(

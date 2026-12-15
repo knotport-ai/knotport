@@ -3,8 +3,6 @@ import {
   AGENT_SESSION_PENDING_SEND_RESULT_RUNTIME_CAPABILITY
 } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../../../../../shared/agent-session/requests/agent-session-current-requests-capability'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import { agentSessionAccountHomesEqual } from '../../../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { agentSessionSendSubmission } from '../../../../../../shared/agent-session/agent-session-wire'
 import type { StructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { STRUCTURED_AGENT_SESSION_START_WAIT_MS } from '../../../../../native-chat/agent-session-wire/delivery/structured-agent-session-send-settlement'
@@ -19,13 +17,6 @@ import { isAgentSessionProviderSwitchReleased } from '../../../../../../shared/a
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 import { recordMobileChatSend } from '../../../../../telemetry/mobile-client-telemetry'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
-import { structuredAgentSessionImmediatePermission } from '../../../../../native-chat/agent-session-wire/options/structured-agent-session-launch-permission'
-import { botOfSession } from '../../../../../bots/bot-session-tabs'
-import { githubBrokerScopeForBotHome } from '../../../../../security/github-broker-scope'
-import {
-  ordinaryOwnerBuild,
-  ordinaryOwnerToolMode
-} from '../../../../../security/ordinary-owner-execution'
 import { preflightBotSessionSend } from '../../../../../bots/bot-session-provider-failover'
 
 /** Older clients wait past acceptance until handoff/rejection because they cannot show later failure.
@@ -61,94 +52,11 @@ export async function sendStructuredAgentSessionForClient(
     currentOwner && context.pairedOwnerExecution
       ? { by: 'device' as const, deviceId: context.pairedOwnerExecution.deviceId, own: true }
       : typedByOf(context)
-  const record = host.deps.store.getRecord(params.envelope.sessionId)
-  const expectedProvider = params.targetSelection?.agent ?? record?.provider
-  const directLocalOwner =
-    record &&
-    currentOwner &&
-    currentOwner() &&
-    !params.body.command &&
-    !params.body.sentAs &&
-    !params.body.itemOwner &&
-    !params.body.from &&
-    params.body.origin !== 'automation-run' &&
-    !params.usageLimitContinuationOfTurnItemId &&
-    !params.failedTurnContinuationOfTurnItemId &&
-    (!params.targetSelection ||
-      expectedProvider === record.provider ||
-      (host.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased())) &&
-    record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-    record.location.wslDistro === null &&
-    ordinaryOwnerToolMode(
-      record.provider,
-      record.permissionMode,
-      structuredAgentSessionImmediatePermission(host.deps, record)
-    )
-  const bot =
-    record &&
-    process.platform === 'darwin' &&
-    context.caller?.kind === 'desktop' &&
-    (context.callerScope === undefined || context.callerScope.kind === 'owner') &&
-    !params.usageLimitContinuationOfTurnItemId &&
-    !params.failedTurnContinuationOfTurnItemId &&
-    !params.targetSelection &&
-    record.provider === 'codex' &&
-    record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-    record.location.wslDistro === null &&
-    structuredAgentSessionImmediatePermission(host.deps, record) === 'full-access'
-      ? botOfSession(context.runtime.bots, params.envelope.sessionId, host)
-      : null
-  const scope =
-    bot?.hostId === LOCAL_EXECUTION_HOST_ID
-      ? githubBrokerScopeForBotHome(bot, context.runtime.requireStore())
-      : undefined
   const result = await host.send(structuredCallerFor(context), {
     ...params,
     envelope,
     body: { ...params.body, ...(typedBy ? { typedBy } : {}) },
     userSend: true,
-    ordinaryOwnerCurrent:
-      directLocalOwner && ordinaryOwnerBuild()
-        ? (phase) => {
-            const active = host.deps.store.getRecord(envelope.sessionId)
-            return Boolean(
-              currentOwner() &&
-              active &&
-              active.provider === (phase === 'queue' ? record.provider : expectedProvider) &&
-              (phase !== 'queue' ||
-                (active.providerSwitchedAtFence === record.providerSwitchedAtFence &&
-                  agentSessionAccountHomesEqual(active.accountHome, record.accountHome))) &&
-              active.location.workspaceId === record.location.workspaceId &&
-              active.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-              active.location.wslDistro === null &&
-              ordinaryOwnerToolMode(
-                active.provider,
-                active.permissionMode,
-                structuredAgentSessionImmediatePermission(host.deps, active)
-              )
-            )
-          }
-        : undefined,
-    ordinaryPairedOwner: directLocalOwner ? context.pairedOwnerExecution : undefined,
-    botOwnerGithub:
-      scope &&
-      bot &&
-      !(directLocalOwner && ordinaryOwnerBuild() && bot.projectGitHubIssueRepo === undefined)
-        ? {
-            botId: bot.id,
-            scope,
-            currentScope: () => {
-              const current = botOfSession(context.runtime.bots, envelope.sessionId, host)
-              const active = host.deps.store.getRecord(envelope.sessionId)
-              return current?.id === bot.id &&
-                current.hostId === LOCAL_EXECUTION_HOST_ID &&
-                active &&
-                structuredAgentSessionImmediatePermission(host.deps, active) === 'full-access'
-                ? githubBrokerScopeForBotHome(current, context.runtime.requireStore())
-                : undefined
-            }
-          }
-        : undefined,
     queuedImageCards: readsQueuedImageCards(context)
   })
   recordMobileChatSend(context.clientKind, host.sessionAgent(params.envelope.sessionId), result)

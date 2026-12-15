@@ -78,7 +78,7 @@ export function KnotportSavedAccountsCard({
       title={t('settings.knotportAccount.accountsOnMac', 'Accounts on this Mac')}
       description={t(
         'settings.knotportAccount.accountsOnMacDescription',
-        'Switch between personal and team Knotport accounts instantly without restarting.'
+        'Switch accounts or sign out on this computer.'
       )}
       action={
         connected || savedAccounts.length > 0 ? (

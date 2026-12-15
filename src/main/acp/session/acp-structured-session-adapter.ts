@@ -35,7 +35,6 @@ import { supportsAcpStructuredLocation } from './acp-structured-location-support
 import { acpAcquireFailure } from './start/acp-startup-outcome'
 import { openAcpStart } from './start/acp-structured-start-open'
 import { orchestrationMailNotice } from '../../../shared/agent-session/journal/agent-session-message-source'
-import { dispatchAcpPrompt, authorizedModelCommand } from './acp-owner-dispatch'
 
 export class AcpStructuredSessionAdapter implements SessionAdapter {
   readonly atRestCommands: adapterDeps.AcpStructuredSessionAdapterDeps['atRestCommands']
@@ -151,7 +150,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
         () => isCurrent() && !session.closeRequested,
         signal,
         mailModelCommand(
-          authorizedModelCommand(input, fallback.command),
+          fallback.command,
           mail && session.turns.steersMail,
           session.turns
         ),
@@ -170,9 +169,16 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
       input.signal?.throwIfAborted()
       await Promise.all([input.beforeDispatch?.(), session.ensureSharedToolsPublished?.()])
       input.signal?.throwIfAborted()
-      const commit = fallback.admitting(() => {
-        return dispatchAcpPrompt(session, input, prompt, mail, () => this.now())
-      })
+      const commit = fallback.admitting(() =>
+        session.turns.dispatch(
+          {
+            clientMessageId: input.clientMessageId,
+            prompt,
+            requestedAt: input.requestedAt ?? this.now()
+          },
+          mail ? 'mail' : input.body.from === undefined ? 'steer' : 'cancel'
+        )
+      )
       return admitAcpDispatch(session, input.admitFreshInput, isCurrent, commit, signal)
     })
   }

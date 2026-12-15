@@ -17,13 +17,6 @@ import {
   journalRowReceiptResult,
   type MutationPlan
 } from '../operations/structured-agent-session-mutation-plans'
-import {
-  canRefreshOrdinaryOwnerQueueCard,
-  forgetOrdinaryOwnerQueueCard,
-  ordinaryOwnerQueueBody,
-  rememberOrdinaryOwnerQueueCard,
-  type QueuedOwnerIntent
-} from './structured-agent-session-owner-queue'
 import { structuredQueueHold } from './structured-agent-session-queued-gate'
 import * as queuedPick from './structured-agent-session-queued-send-pick'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
@@ -49,7 +42,6 @@ export function sendQueuedStructuredAgentMessage(
   params: {
     envelope: AgentSessionMutationEnvelope
     messageId: string
-    ordinaryOwnerSendNow?: QueuedOwnerIntent
   }
 ): Promise<AgentSessionMutationResult<AgentSessionSendResult>> {
   const { messageId } = params
@@ -90,25 +82,6 @@ export function sendQueuedStructuredAgentMessage(
         return submission
           ? { ok: true, value: { clientMessageId: submission.clientMessageId, submission } }
           : invalid('This queued message was already sent.')
-      }
-      if (
-        params.ordinaryOwnerSendNow &&
-        row.state === 'waiting' &&
-        ordinaryOwnerQueueBody(row, params.ordinaryOwnerSendNow.pairedOwner) &&
-        (await canRefreshOrdinaryOwnerQueueCard(ctx.sessionId, ctx.journal.cursor().epoch, row))
-      ) {
-        // This desktop Send authorizes the selected untouched body even if an earlier host exited.
-        await rememberOrdinaryOwnerQueueCard(
-          ctx.sessionId,
-          messageId,
-          ctx.journal.cursor().epoch,
-          row.fingerprint,
-          params.ordinaryOwnerSendNow,
-          row.targetSelection,
-          row.body.queuedPermissionCeiling
-        )
-      } else {
-        forgetOrdinaryOwnerQueueCard(ctx.sessionId, messageId)
       }
       // Commands cannot steer; enforce idle-only Send even for older clients.
       if (row.body.command && work.working()) {

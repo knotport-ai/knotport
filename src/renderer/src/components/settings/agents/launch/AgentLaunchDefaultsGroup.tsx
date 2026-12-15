@@ -18,7 +18,7 @@ export function AgentLaunchDefaultsGroup({
       title={t('settings.agents.newAgentsTitle', 'New agents')}
       description={
         description ??
-        t('settings.agents.hostDefaults', 'Defaults for new agents on the selected host.')
+        t('settings.agents.hostDefaults', 'Choose how agents start on the selected computer.')
       }
     >
       <div id={AGENT_DEFAULT_SECTION_ID} data-settings-row="" className="py-3">

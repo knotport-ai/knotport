@@ -11,9 +11,11 @@ import {
   BotItemsOwnerMark,
   BotItemsOwnerOpened,
   BotItemsOwnerRename,
+  BotItemsOwnerRouteRequest,
   BotItemsOwnerSnooze,
   BotItemsOwnerStatus
 } from '../../../../shared/rpc-contract/bots-items-params'
+import { chooseBotRequestTask } from './orchestration/messaging/bot-request-task'
 import { BotItemError } from '../../../bots/bot-item-error'
 import {
   mergeBotItemActivityMarks,
@@ -27,6 +29,7 @@ import {
   withBotItemMarkWrites
 } from './bots-items-owner-mark-prune'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
+import { SHARED_TASK_APPROVAL_METHODS } from './shared-task-approvals'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
   assertItemsOfBot,
@@ -118,6 +121,17 @@ const LIST = defineMethod({
         ? { nextClosedCursor: `${lastClosed.lastActivityAt}:${lastClosed.number}` }
         : {})
     }
+  }
+})
+
+const ROUTE_REQUEST = defineMethod({
+  name: 'bots.items.owner.routeRequest',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: BotItemsOwnerRouteRequest,
+  handler: async ({ messageId, botId, uid }, context) => {
+    ownerActor(context)
+    return chooseBotRequestTask(context.runtime, messageId, { botId, uid })
   }
 })
 
@@ -298,7 +312,9 @@ export const BOT_ITEMS_OWNER_METHODS = [
   LIST,
   BOT_ITEMS_OWNER_SHOW,
   RENAME,
+  ROUTE_REQUEST,
   BOT_ITEM_OWNER_COMMENT_METHOD,
+  ...SHARED_TASK_APPROVAL_METHODS,
   STATUS,
   SNOOZE,
   OPENED,

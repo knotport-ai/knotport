@@ -33,7 +33,7 @@ const PERMISSIONS: PermissionDefinition[] = [
     labelKey: 'auto.components.settings.ComputerUsePane.6b5a2cd3a5',
     labelDefault: 'Accessibility',
     descriptionKey: 'auto.components.settings.ComputerUsePane.4d03dec2d0',
-    descriptionDefault: 'Read app interface trees and perform requested actions.',
+    descriptionDefault: 'Let agents read and control apps on this computer.',
     icon: <Accessibility className="size-4" />
   },
   {
@@ -216,7 +216,18 @@ function ComputerUseSetup(): React.JSX.Element {
       if (!mountedRef.current) {
         return
       }
-      if (result.launchQueued) {
+      if (result.launchSuppressed === 'active') {
+        toast.message(
+          t('settings.computerUse.setupAlreadyOpen', 'Computer Use setup is already open')
+        )
+      } else if (result.launchSuppressed === 'cooldown') {
+        toast.message(
+          t(
+            'settings.computerUse.setupRecentlyOpened',
+            'Wait a few seconds before opening Computer Use setup again'
+          )
+        )
+      } else if (result.launchQueued) {
         toast.message(
           t(
             'auto.components.settings.ComputerUsePane.794807aa21',
@@ -225,10 +236,15 @@ function ComputerUseSetup(): React.JSX.Element {
         )
       } else if (result.launchedHelper) {
         toast.message(
-          t(
-            'auto.components.settings.ComputerUsePane.697005758f',
-            'Opened macOS Privacy & Security'
-          )
+          result.openedSettings
+            ? t(
+                'auto.components.settings.ComputerUsePane.697005758f',
+                'Opened macOS Privacy & Security'
+              )
+            : t(
+                'auto.components.feature.wall.AgentCapabilitiesSetupAction.e9eb197e12',
+                'Opened Computer Use permissions'
+              )
         )
       } else {
         toast.message(

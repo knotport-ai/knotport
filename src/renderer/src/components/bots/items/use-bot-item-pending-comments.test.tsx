@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { botItemAskText } from '../../../../../shared/bots/bot-item-ask'
+import { botItemHeldAnswersScope } from './bot-item-held-answers'
+import {
+  botItemHeldAnswer,
+  readBotItemHeldAnswers,
+  writeBotItemHeldAnswers
+} from '../../../../../shared/bots/bot-item-held-answers'
+import { sendBotItemLineAnswer } from '../../../../../shared/bots/bot-item-line-answer'
+import { botItemAskText, botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import type { BotItem, BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { readNativeChatComposerDraft } from '../../native-chat/drafts/native-chat-composer-draft-store'
 import { writeNativeChatDraftCache } from '../../native-chat/drafts/native-chat-draft-views'
@@ -191,4 +198,92 @@ it('reads the later ask in the same view, and leaves other failures to Retry', a
   hostAsks(uid, askEvent('e3', 'Merge PR #22 and #23?'))
   await act(async () => settle!.refuse('item_changed'))
   await shown(view, (read) => read.item?.waitingAsk === 'e3')
+})
+
+it('recovers an independent send under the original ask across reopen, leaving the new draft untouched', async () => {
+  const uid = 'line-replaced'
+  const ask = {
+    questions: ['Which day?', 'Which group?'].map((prompt) => ({ prompt, options: [] }))
+  }
+  const data = { text: botItemAskText(ask), ask }
+  const shape = botItemQuestionShape(data)
+  const event = { ...askEvent('e2', 'Which day?'), data }
+  hostAsks(uid, event)
+  const first = openItem(uid)
+  await shown(first, (view) => view.eventsRead)
+  const original = botItemHeldAnswersScope(bot, uid, 'e2')
+  const draft = botItemHeldAnswer('Friday')
+  const submitted = botItemHeldAnswer(
+    'Release team [Image #1]',
+    ['team.png'],
+    [{ name: 'release', path: 'release.md' }]
+  )
+  writeNativeChatDraftCache(original, writeBotItemHeldAnswers(shape, [draft, null]))
+  act(() => {
+    sendBotItemLineAnswer({ askId: 'e2', shape }, 1, submitted, (words, paths, ...rest) =>
+      first.result.current.pending.send(words, paths ?? [], 'e2', ...rest)
+    )
+  })
+  await waitFor(() => expect(host.commentOnBotItem).toHaveBeenCalledTimes(1))
+  expect(host.commentOnBotItem.mock.calls[0]?.slice(5)).toEqual([
+    'e2',
+    false,
+    submitted.skills,
+    undefined,
+    1
+  ])
+  first.unmount()
+  hostAsks(uid, { ...event, id: 'e3' })
+  const reopened = openItem(uid)
+  await shown(reopened, (view) => view.item?.waitingAsk === 'e3')
+  const newer = botItemHeldAnswersScope(bot, uid, 'e3')
+  const newDraft = writeBotItemHeldAnswers(shape, [null, botItemHeldAnswer('Operations')])
+  writeNativeChatDraftCache(newer, newDraft)
+  const box = botItemCommentDraftScope(bot, uid)
+  writeNativeChatDraftCache(box, 'Another idea')
+  await act(async () => settle!.refuse('item_changed'))
+  await waitFor(() => expect(reopened.result.current.pending.shown).toEqual([]))
+  expect(readBotItemHeldAnswers(shape, readNativeChatComposerDraft(original).text)).toEqual([
+    draft,
+    submitted
+  ])
+  expect(readNativeChatComposerDraft(newer).text).toBe(newDraft)
+  expect(readNativeChatComposerDraft(box).text).toBe('Another idea')
+  expect(host.commentOnBotItem).toHaveBeenCalledTimes(1)
+})
+
+it('posts another line during a slow send and deduplicates repeated submits', async () => {
+  const uid = 'slow-pair'
+  const ask = { questions: ['Date?', 'Team?'].map((prompt) => ({ prompt, options: [] })) }
+  const data = { text: botItemAskText(ask), ask }
+  const shape = botItemQuestionShape(data)
+  hostAsks(uid, { ...askEvent('e2', 'Date?'), data })
+  const first = Promise.withResolvers<{ eventId: string }>()
+  host.commentOnBotItem
+    .mockImplementationOnce(() => first.promise)
+    .mockResolvedValueOnce({ eventId: 'e3' })
+  const hook = openItem(uid)
+  await shown(hook, (view) => view.eventsRead)
+  const submit = (index: number, words: string) =>
+    sendBotItemLineAnswer(
+      { askId: 'e2', shape },
+      index,
+      botItemHeldAnswer(words),
+      (text, paths, ...rest) => hook.result.current.pending.send(text, paths ?? [], 'e2', ...rest)
+    )
+  act(() => {
+    submit(1, 'Design')
+    submit(1, 'Design')
+    submit(0, 'Tuesday')
+  })
+  await waitFor(() => expect(host.commentOnBotItem).toHaveBeenCalledTimes(2))
+  expect(host.commentOnBotItem.mock.calls.map((call) => call[9])).toEqual([1, 0])
+  expect(new Set(host.commentOnBotItem.mock.calls.map((call) => call[4])).size).toBe(2)
+  await waitFor(() =>
+    expect(hook.result.current.pending.shown.map((e) => e.eventId)).toEqual([null, 'e3'])
+  )
+  await act(async () => first.resolve({ eventId: 'e4' }))
+  await waitFor(() =>
+    expect(hook.result.current.pending.shown.map((e) => e.eventId)).toEqual(['e4', 'e3'])
+  )
 })

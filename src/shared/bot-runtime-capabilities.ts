@@ -48,6 +48,10 @@ export const BOTS_ITEM_COMMENT_REQUEST_ID_RUNTIME_CAPABILITY =
 export const BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY =
   'bots.item-comment-question-id.v1' as const
 
+// A comment can name one zero-based questionLine on its questionId. The host rejects stale
+// or already answered lines in the same transaction that writes the reply.
+export const BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY = 'bots.item-comment-line.v1' as const
+
 // Host takes `plain` on the owner's item comments (bots.items.owner.comment): a comment that answers no
 // question, even while the agent waits on one. An older host refuses the field.
 export const BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY = 'bots.item-comment-plain.v1' as const
@@ -156,6 +160,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_ATTACHMENT_STAGING_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_REQUEST_ID_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY,
+  BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_SKILLS_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY,

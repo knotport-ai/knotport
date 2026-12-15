@@ -132,7 +132,7 @@ export function MobileEmulatorSettingsPane({
           )}
           description={t(
             'auto.components.settings.MobileEmulatorSettingsPane.bc39d0f115',
-            'Configure mobile emulator support for Knotport and coding agents.'
+            'Choose a device and set agent access.'
           )}
           keywords={getMobileEmulatorSearchEntries().flatMap((entry) => entry.keywords ?? [])}
           className="divide-y divide-settings-divider"

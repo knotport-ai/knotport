@@ -27,7 +27,7 @@ export function getRuntimeFeatureInteractionId(
     return null
   }
   if (method === 'computer.permissions') {
-    return 'computer-use-setup'
+    return hasBooleanResult(result, 'launchedHelper') ? 'computer-use-setup' : null
   }
   if (
     method.startsWith('computer.') &&

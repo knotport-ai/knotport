@@ -1,5 +1,3 @@
-import { admitOrdinaryOwnerQueueCard } from './structured-agent-session-owner-queue'
-import { selectProjectGithubInput } from '../../../security/github-project-provider'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type { StructuredAgentSessionObservedWork } from '../observations/structured-agent-session-observed-work'
@@ -44,35 +42,4 @@ export async function selectableStructuredSubmission(
     return undefined
   }
   return submission
-}
-
-/** The queue's host-written provenance survives a human pressing Send now or editing its text. */
-export async function selectStructuredProjectGithubInput(
-  sessionId: string,
-  journal: AgentSessionJournal,
-  submission: AgentJournalSubmission
-): Promise<void> {
-  const queuedId = submission.queuedMessageId
-  const card = queuedId ? await journal.queuedMessages.get(queuedId) : undefined
-  const unattended = queuedId
-    ? card?.unattended !== false || card.body.origin === 'automation-run'
-    : (submission.origin === 'host' && submission.source?.kind !== 'user') ||
-      (await isAutomationInput(journal, submission))
-  if (!unattended) {
-    await admitOrdinaryOwnerQueueCard(
-      sessionId,
-      journal.cursor().epoch,
-      card,
-      submission.clientMessageId
-    )
-  }
-  selectProjectGithubInput(sessionId, submission.clientMessageId, unattended)
-}
-
-async function isAutomationInput(
-  journal: AgentSessionJournal,
-  submission: AgentJournalSubmission
-): Promise<boolean> {
-  const body = await journal.reads.itemBody(agentJournalSubmissionKey(submission.clientMessageId))
-  return body?.kind === 'message' && body.origin === 'automation-run'
 }

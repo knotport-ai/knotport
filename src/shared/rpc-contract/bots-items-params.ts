@@ -6,7 +6,7 @@ import {
   BOT_ITEM_STATUSES
 } from '../bots/bot-items'
 import { BOT_ITEM_ACTIVITY_MARKS_PER_CALL } from '../bots/bot-item-activity-marks'
-import { BotItemAskSchema } from '../bots/bot-item-ask'
+import { BOT_ITEM_ASK_LIMITS, BotItemAskSchema } from '../bots/bot-item-ask'
 import { BOT_ITEM_OWNER_ACTION_KINDS } from '../bots/bot-item-owner-action'
 import { AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT } from '../agent-session/agent-session-attachments'
 import {
@@ -228,6 +228,13 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       /** The question this comment answers (a quick reply): refused with `item_changed` if the agent has
        *  since asked another. Only to a host advertising BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY. */
       questionId: z.string().min(1).max(128).optional(),
+      /** One independent answer. Other lines remain open. */
+      questionLine: z
+        .number()
+        .int()
+        .min(0)
+        .max(BOT_ITEM_ASK_LIMITS.questions - 1)
+        .optional(),
       /** A comment of its own: it answers no question the agent waits on. Only to a host advertising
        *  BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY. */
       plain: z.literal(true).optional(),
@@ -239,10 +246,23 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional()
     })
     .refine((value) => value.text.trim() || value.images?.length, 'Missing text')
+    .refine(
+      (value) =>
+        value.questionLine === undefined || (value.questionId && !value.plain && !value.skipped),
+      'A line answer needs its question and cannot skip other lines.'
+    )
 )
 
 /** One status for one or many items; Cancel may carry a reason, Waiting needs a note, Needs you may
  *  carry a comment. Waiting and `note` only to a host advertising BOTS_ITEM_WAITING_CAPABILITY. */
+export const BotItemsOwnerRouteRequest = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Name the bot that received the request.'),
+    messageId: requiredString('Name the request.'),
+    uid: requiredString('Choose a task.').nullable()
+  })
+)
+
 export const BotItemsOwnerRename = lazyZodSchema(() =>
   z.object({
     botId: requiredString('Name the bot that owns the item.'),
@@ -324,6 +344,46 @@ export const BotItemsOwnerMark = lazyZodSchema(() =>
       .max(BOT_ITEM_ACTIVITY_MARKS_PER_CALL, 'too_many_marks')
       .optional()
   })
+)
+
+export const BotItemsOwnerResolveLinks = lazyZodSchema(() =>
+  z.object({
+    peopleScope,
+    /** The calling bot context (enforced for teammates via SHARE_BY_BOT). */
+    botId: OptionalString,
+    numbers: z.array(z.number().int().positive().max(9_999_999_999)).min(1).max(100)
+  })
+)
+
+export const BotItemsOwnerSharedRequests = lazyZodSchema(() =>
+  z.object({
+    /** Optional item numbers referenced in an open coordinator chat so their live canonical requests can be mirrored. */
+    referencedNumbers: z.array(z.number().int().positive().max(9_999_999_999)).max(50).optional(),
+    /** Optional coordinator chat session id for chat-level mirroring. */
+    sessionId: OptionalString
+  })
+)
+
+export const BotItemsOwnerAnswerSharedQuestion = lazyZodSchema(() =>
+  z
+    .strictObject({
+      /** Canonical originating specialist task uid. */
+      itemUid: requiredString('Name the originating task.'),
+      /** Canonical question event row id on the originating task. */
+      event: z.number().int().positive(),
+      /** Question line index on that ask. */
+      line: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.questions - 1),
+      /** Quick-reply option index on the canonical question line. */
+      option: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.options - 1).optional(),
+      /** Custom owner reply text (when not picking a single option by index). */
+      text: z.string().trim().min(1).max(4000).optional(),
+      /** Optional idempotency key for safe retries. */
+      requestId: z.string().min(1).max(128).optional()
+    })
+    .refine(
+      (value) => (value.option === undefined) !== (value.text === undefined),
+      'Provide either an option index or reply text.'
+    )
 )
 
 export type BotItemsAddParams = z.infer<typeof BotItemsAdd>

@@ -1,3 +1,4 @@
+import { mutationQueryCommand } from './mutation-query-command'
 import { describe, expect, it } from 'vitest'
 import { orchestrationMutationRecoveryError } from './orchestration-mutation-recovery'
 import { RuntimeClientError } from '../../runtime/connection/types'
@@ -72,4 +73,32 @@ describe('recovery guidance inspects the Knotport the command chose', () => {
     expect(error.message).toContain('request-show --request request_1')
     expect(JSON.stringify(error)).not.toContain('private-code')
   })
+})
+
+it('keeps the original worker lookup on the selected environment or forwarding server', () => {
+  const input = { requestId: 'key', environment: 'build host', executable: 'knotport' }
+  expect(mutationQueryCommand({ ...input, dispatchId: 'dispatch:1' })).toEqual([
+    'knotport',
+    'orchestration',
+    'worker-show',
+    '--dispatch',
+    'dispatch:1',
+    '--environment',
+    'build host',
+    '--json'
+  ])
+  expect(
+    mutationQueryCommand({ ...input, flags: new Map([['on', 'server']]), server: 'server' })
+  ).toEqual([
+    'knotport',
+    'orchestration',
+    'request-show',
+    '--request',
+    'key',
+    '--environment',
+    'local',
+    '--on',
+    'server',
+    '--json'
+  ])
 })

@@ -30,7 +30,7 @@ export function buildBotsPageSettingsSections(
       title: translate('settings.bots.title', 'Bots'),
       description: translate(
         'settings.bots.description',
-        'Your AI teammate with a name, memory and automations.'
+        'Manage your bots, their tools and connected apps.'
       ),
       icon: BotIcon,
       searchEntries: [
@@ -45,7 +45,7 @@ export function buildBotsPageSettingsSections(
           ),
           description: translate(
             'settings.bots.autoSwitchProviderOnLimitDescription',
-            'Automatically switch to another installed, signed-in provider when the current provider reaches its usage limit.'
+            'Switch to another installed, signed-in provider at the usage limit.'
           ),
           keywords: [
             ...translateSearchKeyword('settings.search.keywordUsageLimit', 'usage limit'),

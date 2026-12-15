@@ -1,8 +1,3 @@
-import {
-  AGENT_CAPABILITY_TOKEN_ENV,
-  AGENT_RPC_ENDPOINT_ENV
-} from '../../shared/security/agent-capability-env'
-import { KNOTPORT_AGENT_SESSION_CALLER_ENV_KEYS } from '../ipc/pty/host-env/spawn-env-keys'
 import type { ProviderProcessLaunch } from '../provider-process/provider-process-launch'
 import type { AgentSandboxLaunchOptions } from './universal-agent-sandbox-policy'
 import {
@@ -18,7 +13,6 @@ export function wrapProviderProcessLaunchWithWorkspaceSandbox<T extends Provider
     platform?: NodeJS.Platform
   }
 ): T & { sandboxed: boolean; shimDir: string | null; nativeOwnerExecution?: true } {
-  const inspection = launch.sandbox?.ordinaryOwnerInspection ?? defaults?.ordinaryOwnerInspection
   const effectiveEnv: Record<string, string | undefined> = {
     ...(defaults?.inheritedEnv?.PATH ? { PATH: defaults.inheritedEnv.PATH } : {}),
     ...(defaults?.inheritedEnv?.HOME ? { HOME: defaults.inheritedEnv.HOME } : {}),
@@ -43,17 +37,7 @@ export function wrapProviderProcessLaunchWithWorkspaceSandbox<T extends Provider
     nativeOwnerExecution: wrapped.nativeOwnerExecution,
     ...(wrapped.nativeOwnerExecution
       ? {
-          envToDelete: [
-            ...(launch.envToDelete ?? []),
-            ...ORDINARY_OWNER_ENV_TO_DELETE,
-            ...(inspection
-              ? [
-                  AGENT_CAPABILITY_TOKEN_ENV,
-                  AGENT_RPC_ENDPOINT_ENV,
-                  ...KNOTPORT_AGENT_SESSION_CALLER_ENV_KEYS
-                ]
-              : [])
-          ]
+          envToDelete: [...(launch.envToDelete ?? []), ...ORDINARY_OWNER_ENV_TO_DELETE]
         }
       : {})
   }

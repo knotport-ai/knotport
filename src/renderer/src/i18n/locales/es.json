@@ -29010,6 +29010,12 @@
       "kindGithub": "Hilo de GitHub",
       "kindAutomation": "Ejecución de automatización",
       "kindSide": "Chat lateral",
+      "taskDestination": {
+        "choose": "Elegir destino para {{name}} ({{total}})",
+        "openAutomation": "Abrir automatización {{name}}",
+        "openWorker": "Abrir agente {{name}}",
+        "openWorktree": "Abrir árbol de trabajo {{name}}"
+      },
       "waiting": "Esperándote",
       "closedOn": "cerrado el {{date}}",
       "sayHi": "Saluda a {{name}}",

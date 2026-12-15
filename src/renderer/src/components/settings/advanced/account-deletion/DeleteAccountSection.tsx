@@ -12,22 +12,23 @@ export function DeleteAccountSection(): React.JSX.Element {
     <>
       <div data-settings-row="" className="flex items-center justify-between gap-4 py-3">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm">{t('settings.deleteAccount.title', 'Delete Knotport account')}</p>
+          <p className="text-sm">{t('settings.deleteAccount.title', 'Delete account')}</p>
           <p className="text-xs text-muted-foreground">
             {t(
               'settings.deleteAccount.description',
-              'Permanently deletes your Knotport account and its cloud data.'
+              'Permanently delete your account and its cloud data.'
             )}
           </p>
         </div>
         <Button
           type="button"
           variant="outline"
+          data-settings-danger=""
           size="sm"
           className="shrink-0"
           onClick={() => setDialogOpen(true)}
         >
-          {t('settings.deleteAccount.triggerButton', 'Delete account…')}
+          {t('settings.deleteAccount.triggerButton', 'Delete')}
         </Button>
       </div>
       <DeleteAccountDialog open={dialogOpen} onOpenChange={setDialogOpen} />

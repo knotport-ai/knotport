@@ -8,7 +8,8 @@ import {
 } from '../../shared/bots/bot-items'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
-import { assertBotItemVersion, BotItemsEdits } from './bot-items-edits'
+import { BotItemsRequests } from './bot-items-requests'
+import { assertBotItemVersion } from './bot-items-edits'
 import { assertBotItemAttach } from './bot-items-tables'
 import {
   assertBotItemText,
@@ -34,14 +35,15 @@ import type {
 /** Knotport's own wait: every worker on the item stopped on its agent's usage limit. */
 export const BOT_ITEM_USAGE_LIMIT_WAIT = 'usage-limit'
 
-export class BotItemsWrites extends BotItemsEdits {
+export class BotItemsWrites extends BotItemsRequests {
   /** `images` were admitted and claimed on the host first; attachments alone make a comment. */
   comment(
     uid: string,
     commentText: string,
     actor: BotItemBotActor,
     images: readonly BotItemCommentImage[] = [],
-    now = Date.now()
+    now = Date.now(),
+    admittedFiles?: readonly string[]
   ): BotItemWriteOutcome {
     assertBotItemText('text', commentText)
     if (!commentText.trim() && images.length === 0) {
@@ -59,7 +61,11 @@ export class BotItemsWrites extends BotItemsEdits {
         )
       }
       const mail = !maker && mailsItemChat(item, actor)
-      const data = { text: commentText, ...(images.length > 0 ? { images } : {}) }
+      const data = {
+        text: commentText,
+        ...(admittedFiles?.length ? { admittedFiles } : {}),
+        ...(images.length > 0 ? { images } : {})
+      }
       const eventId = this.appendEvent(uid, 'commented', actor, data, mail, now)
       return { uid, eventId }
     })

@@ -15,7 +15,12 @@ import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
+import { markTaskMailRead } from './bot-task-mail-read'
+import {
+  parseBotItemEventId,
+  type BotItem,
+  type BotItemStatus
+} from '../../../../../shared/bots/bot-items'
 import { useBotItemQuestionSteps } from './use-bot-item-question-steps'
 import type { BotItemHeldAnswer } from '../../../../../shared/bots/bot-item-held-answers'
 import { NativeChatJumpToLatest } from '../../native-chat/viewport/scroll/NativeChatJumpToLatest'
@@ -33,7 +38,9 @@ import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/acti
 import { NativeChatLinkClickContext } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
+import { BotItemLinkHomeContext } from './bot-item-link-resolution'
 import { BotItemActivityList } from './BotItemActivityList'
+import { SharedTaskRequests } from './SharedTaskRequests'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemCommentBox, type BotItemCommentBoxHandle } from './BotItemCommentBox'
@@ -192,6 +199,15 @@ export function BotItemBody({
   const notes = useBotItemStatusNotes((_items, to, note) => setStatus(to, note))
   const pending = useBotItemPendingComments(viewBot, item.uid, view.events)
   const [activityMounted, setActivityMounted] = useState(false)
+  useEffect(() => {
+    if (!activityMounted || !view.eventsRead) {
+      return
+    }
+    const latest = view.events.findLast((event) => typeof event.data.botMailId === 'string')
+    if (latest) {
+      markTaskMailRead(bot, item.uid, parseBotItemEventId(latest.id) ?? 0)
+    }
+  }, [activityMounted, view.eventsRead, view.events, bot, item.uid])
   // Queue one interruptible mount so store updates cannot keep Activity waiting in a new lane.
   useEffect(() => {
     startTransition(() => setActivityMounted(true))
@@ -239,7 +255,7 @@ export function BotItemBody({
     [fileContext?.fileLinkContext, runtimeContext]
   )
   // `waitingLine`: the question the comment box names, until a reply is on its way.
-  const { steps, sent, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
+  const { steps, sent, failed, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
     useBotItemQuestionSteps(viewBot, item, view.events, sendLatest, pending.shown, view.eventsRead)
   const quickReplies = useMemo(
     () =>
@@ -262,9 +278,10 @@ export function BotItemBody({
               comment.current?.answer(words)
             },
             steps,
+            failed,
             sent
           },
-    [deleted, comment, quick, answerNone, answerWaiting, steps, sent]
+    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed]
   )
   const questionId = item.waitingAsk ?? item.question?.eventId
   useScrollToInitialBotItemQuestion(
@@ -278,7 +295,9 @@ export function BotItemBody({
     sessionId: null,
     isVisible: true
   })
+  const linkHome = useMemo(() => ({ bot, group: false }), [bot])
   return (
+    <BotItemLinkHomeContext value={linkHome}>
     <div
       ref={pane}
       // Clicking the item's text focuses the pane, so typing after it still reaches the box.
@@ -369,6 +388,11 @@ export function BotItemBody({
                                 pending={pending}
                                 quickReplies={quickReplies}
                               />
+                              {bot.hostId === 'local' &&
+                              !item.people?.length &&
+                              !item.chat.startedIn ? (
+                                <SharedTaskRequests bot={bot} itemUid={item.uid} />
+                              ) : null}
                             </BotItemBotNamesContext>
                           ) : null}
                         </section>
@@ -406,5 +430,6 @@ export function BotItemBody({
       {notes.dialog}
       {snoozing.dialog}
     </div>
+    </BotItemLinkHomeContext>
   )
 }

@@ -1,3 +1,4 @@
+import { useMentionComposition } from '../people/composer/MentionComposerColumn'
 import { Users } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -27,7 +28,7 @@ export function UnifiedGroupMentionPicker({
   onPick: (candidate: UnifiedGroupMentionCandidate) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (candidates.length === 0) {
+  if (useMentionComposition() || candidates.length === 0) {
     return null
   }
   return (

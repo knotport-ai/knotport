@@ -17,16 +17,20 @@ export function RecentTabOrderControl({
   const t = useTranslate()
   return (
     <SearchableSetting
-      title={t('auto.components.settings.RecentTabOrderControl.b5cfdc0198', 'Tab order')}
+      title={t('auto.components.settings.RecentTabOrderControl.b5cfdc0198', 'Tab switching')}
       description={t(
         'auto.components.settings.RecentTabOrderControl.a867a0889f',
-        'Recent or tab strip.'
+        'Choose which tab opens with Control-Tab.'
       )}
       keywords={keywords}
       className="max-w-none"
     >
       <SettingsRow
-        label={t('auto.components.settings.RecentTabOrderControl.b5cfdc0198', 'Tab order')}
+        label={t('auto.components.settings.RecentTabOrderControl.b5cfdc0198', 'Tab switching')}
+        description={t(
+          'auto.components.settings.RecentTabOrderControl.a867a0889f',
+          'Choose which tab opens with Control-Tab.'
+        )}
         control={
           <Select
             value={ctrlTabOrderMode}

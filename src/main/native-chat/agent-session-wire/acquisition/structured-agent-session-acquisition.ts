@@ -1,12 +1,3 @@
-import {
-  ordinaryOwnerToolMode,
-  reserveOrdinaryOwnerLaunch
-} from '../../../security/ordinary-owner-execution'
-import { reserveProjectGithubLaunch } from '../../../security/github-project-provider'
-import {
-  reserveBotOwnerGithubTurn,
-  type BotOwnerGithubTurn
-} from '../../../security/github-bot-owner-turn'
 import { recordStructuredChatAgentStart } from '../../../telemetry/structured-chat-dispatch'
 import { takeProviderRelayRunPlacement } from '../../../provider-relay/app-provider-relays'
 import { takeProviderRelayFrontPin } from '../../../provider-relay/provider-relay-front-pins'
@@ -57,7 +48,6 @@ export async function acquireOwner(
   if (!spawnToken) {
     throw new Error('agent_session_ownership_unknown')
   }
-  let ownerGithubTurn: BotOwnerGithubTurn | undefined
   try {
     try {
       await input.onAcquiring?.()
@@ -77,32 +67,6 @@ export async function acquireOwner(
     // Right before the spawn: a close, Stop or quit that landed during any wait above launches nothing.
     if (input.acquireSignal?.aborted) {
       throw new AgentSessionPreSpawnError(abortSignalReason(input.acquireSignal))
-    }
-    reserveProjectGithubLaunch(record.sessionId, input.startedFor, spawnToken, fence)
-    reserveOrdinaryOwnerLaunch(
-      record.sessionId,
-      input.startedFor,
-      spawnToken,
-      fence,
-      ordinaryOwnerToolMode(record.provider, record.permissionMode, permissionMode) &&
-        record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-        record.location.wslDistro === null,
-      input.acquireSignal,
-      permissionMode
-    )
-    ownerGithubTurn = reserveBotOwnerGithubTurn(
-      record.sessionId,
-      input.startedFor,
-      spawnToken,
-      fence,
-      record.provider === 'codex' &&
-        permissionMode === 'full-access' &&
-        record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-        record.location.wslDistro === null
-    )
-    if (ownerGithubTurn && input.acquireSignal) {
-      const turn = ownerGithubTurn
-      input.acquireSignal.addEventListener('abort', () => turn.end(), { once: true })
     }
     const attempt = mintStructuredAgentSessionStartupAttempt({
       record,
@@ -152,9 +116,6 @@ export async function acquireOwner(
     ) {
       noteAgentProcessChat(acquired.process.pid, record.sessionId)
     }
-    if (ownerGithubTurn && !ownerGithubTurn.isolated) {
-      ownerGithubTurn.forget()
-    }
     const launchedAccountId = acquired.launchedAccountId ?? acquired.accountKey
     const proved = await input.store.proveOwner({
       sessionId: record.sessionId,
@@ -190,7 +151,6 @@ export async function acquireOwner(
       ...(acquired.accountKey !== undefined ? { accountKey: acquired.accountKey } : {})
     }
   } catch (error) {
-    ownerGithubTurn?.forget()
     if (isAgentSessionPreSpawnError(error)) {
       throw error
     }

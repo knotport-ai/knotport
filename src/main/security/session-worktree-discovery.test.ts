@@ -50,6 +50,7 @@ it('resolves the current checkout through an owner worker broker capability', as
       shimDir: join(cwd, 'shims'),
       sessionId: 'fixture-session',
       actsFor: 'owner',
+      workspaceSandboxEnabled: true,
       env: {}
     })
     for (const name of [AGENT_CAPABILITY_TOKEN_ENV, AGENT_RPC_ENDPOINT_ENV]) {

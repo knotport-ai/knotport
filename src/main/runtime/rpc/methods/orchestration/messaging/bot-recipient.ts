@@ -17,7 +17,8 @@ import {
   botNotFound,
   type BotRequestRefusal
 } from '../../../../../bots/bot-request-policy'
-import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
+import { botGroupRoomOfSession, isPeopleBotSession } from '../../../../../bots/bot-group-runtime'
+import { getActivePeopleOwnerTurn } from '../../../../../bots/shared-groups/people-owner-turn-context'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { currentRunCoordinatorKnotportSessionId } from '../../../../orchestration/db/runs/run-coordinator-knotport-session'
@@ -233,7 +234,7 @@ async function readOwnActingSender(
       return null
     }
     if (creatorBot && creator.sessionId) {
-      if (receiving && isBotGroupMemberSession(creator.sessionId)) {
+      if (receiving && botGroupRoomOfSession(runtime, creator.sessionId) !== null) {
         return refuse(BOT_REQUEST_GROUP_WORKER_REFUSAL)
       }
       const read = await readBotTurn(runtime, db, creator.sessionId)
@@ -262,6 +263,22 @@ async function readOwnActingSender(
   }
   const bot = botOfSession(runtime.bots, callerSessionId)
   const { turn, conversation, triggeredBy } = await readBotTurn(runtime, db, callerSessionId)
+  if (bot && isPeopleBotSession(runtime, callerSessionId)) {
+    const peopleTurn = getActivePeopleOwnerTurn(callerSessionId)
+    if (peopleTurn && peopleTurn.botId === bot.id) {
+      return {
+        sessionId: callerSessionId,
+        bot,
+        turn: {
+          ...turn,
+          askers: [{ kind: 'owner' }],
+          askedBy: [{ kind: 'owner' }]
+        },
+        conversation,
+        triggeredBy
+      }
+    }
+  }
   // The owner's own chat is the owner's; its turn still names the request, for dedupe and its chain.
   return bot
     ? { sessionId: callerSessionId, bot, turn, conversation, triggeredBy }

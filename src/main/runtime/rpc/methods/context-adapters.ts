@@ -152,6 +152,7 @@ export const CONTEXT_ADAPTER_METHODS = [
       const runtime = getContextAdapterRuntime()
       return await runtime.approvalQueue.approveWriteRequest({
         requestId: params.requestId,
+        version: params.version,
         caller: { isOwner: true }
       })
     }
@@ -166,6 +167,7 @@ export const CONTEXT_ADAPTER_METHODS = [
       const runtime = getContextAdapterRuntime()
       return runtime.approvalQueue.rejectWriteRequest({
         requestId: params.requestId,
+        version: params.version,
         caller: { isOwner: true },
         reason: params.reason
       })

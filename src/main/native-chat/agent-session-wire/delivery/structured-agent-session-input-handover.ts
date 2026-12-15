@@ -19,8 +19,6 @@ const neverReachedAgent = () => ({
   failure: agentSessionFailureFact('restartFailed', { neverReachedAgent: true })
 })
 
-import { bindOrdinaryOwnerInput } from '../../../security/ordinary-owner-execution'
-
 type StartFailure = NonNullable<
   Awaited<ReturnType<typeof StartFailureRow.startThatFailedWhileQueued>>
 >
@@ -68,16 +66,7 @@ export async function beginStructuredAgentSessionInputHandover(
     return null
   }
   const failureTextContext = await deps.failureTextContext(sessionId)
-  // Some native adapters use their own asynchronous writer instead of admitFreshInput.
-  if (
-    !isCurrent() ||
-    !bindOrdinaryOwnerInput(
-      sessionId,
-      binding.fence,
-      next.clientMessageId,
-      deps.immediatePermission?.(sessionId)
-    )
-  ) {
+  if (!isCurrent()) {
     return null
   }
   return Handover.beginSubmissionHandover(

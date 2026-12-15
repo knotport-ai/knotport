@@ -29600,6 +29600,12 @@
       "kindGithub": "Ветка GitHub",
       "kindAutomation": "Запуск автоматизации",
       "kindSide": "Побочный чат",
+      "taskDestination": {
+        "choose": "Выбрать цель для {{name}} ({{total}})",
+        "openAutomation": "Открыть автоматизацию {{name}}",
+        "openWorker": "Открыть исполнителя {{name}}",
+        "openWorktree": "Открыть рабочее дерево {{name}}"
+      },
       "waiting": "Ждёт вас",
       "closedOn": "закрыто {{date}}",
       "sayHi": "Поздоровайтесь с {{name}}",

@@ -245,6 +245,9 @@ export function UnifiedGroupChatView({
   )
 
   const handleComposerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return
+    }
     if (mentionTrigger && mentionCandidates.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault()
@@ -265,7 +268,6 @@ export function UnifiedGroupChatView({
       if (
         (event.key === 'Enter' || event.key === 'Tab') &&
         !event.shiftKey &&
-        !event.nativeEvent.isComposing &&
         chosen &&
         !chosen.disabled
       ) {
@@ -274,12 +276,7 @@ export function UnifiedGroupChatView({
         return
       }
     }
-    if (
-      event.key === 'Enter' &&
-      !event.shiftKey &&
-      !event.altKey &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
       event.preventDefault()
       submitDraft()
     }

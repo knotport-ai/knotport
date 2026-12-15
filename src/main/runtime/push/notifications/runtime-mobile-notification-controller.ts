@@ -1,3 +1,4 @@
+import type { TaskNotice } from '../../../../shared/bots/shared-task-approval'
 import { agentSessionExecutionLocationsEqual } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import {
   NotificationAttentionReadFrontiers,
@@ -76,6 +77,8 @@ export type MobilePushRegistrar = {
 
 /** Host news for its owner with no agent turn behind it; `id` keys its cooldown and its phone notice. */
 export type OwnerNotice = {
+  task?: TaskNotice
+  signal?: AbortSignal
   id: string
   title: string
   body: string
@@ -317,14 +320,14 @@ export class RuntimeMobileNotificationController {
     ) {
       return
     }
-    const { id, title, body, worktreeId, paneKey } = notice
+    const { id, title, body, worktreeId, paneKey, task, signal } = notice
     if (notice.desktop !== false) {
       const sound = settings && {
         id: getEffectiveNotificationSoundId(settings),
         volume: settings.customSoundVolume
       }
       try {
-        getRuntimeDesktopSurface().showNotification({ title, body, sound })
+        getRuntimeDesktopSurface().showNotification({ title, body, sound, task, signal })
       } catch {
         // Headless runtimes still relay the notice to phones.
       }

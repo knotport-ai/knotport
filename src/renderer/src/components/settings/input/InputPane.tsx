@@ -20,13 +20,10 @@ export function InputPane({ settings, updateSettings }: InputPaneProps): React.J
   return (
     <SettingsGroup>
       <SearchableSetting
-        title={t(
-          'auto.components.settings.InputPane.dc26974909',
-          'Middle-click paste from selection'
-        )}
+        title={t('auto.components.settings.InputPane.dc26974909', 'Middle-click paste')}
         description={t(
           'auto.components.settings.InputPane.db15068196',
-          'Enabled by default on Linux and macOS. Linux uses the system selection clipboard; other platforms use a private buffer.'
+          'Paste the last selection from Linux’s selection clipboard or Knotport’s private buffer.'
         )}
         keywords={[
           'input',
@@ -44,24 +41,16 @@ export function InputPane({ settings, updateSettings }: InputPaneProps): React.J
         className="flex items-center justify-between gap-4 py-2"
       >
         <div className="space-y-0.5">
-          <Label>
-            {t(
-              'auto.components.settings.InputPane.dc26974909',
-              'Middle-click paste from selection'
-            )}
-          </Label>
+          <Label>{t('auto.components.settings.InputPane.dc26974909', 'Middle-click paste')}</Label>
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.settings.InputPane.db15068196',
-              'Enabled by default on Linux and macOS. Linux uses the system selection clipboard; other platforms use a private buffer.'
+              'Paste the last selection from Linux’s selection clipboard or Knotport’s private buffer.'
             )}
           </p>
         </div>
         <Switch
-          aria-label={t(
-            'auto.components.settings.InputPane.dc26974909',
-            'Middle-click paste from selection'
-          )}
+          aria-label={t('auto.components.settings.InputPane.dc26974909', 'Middle-click paste')}
           checked={enabled}
           onCheckedChange={(checked) =>
             updateSettings({

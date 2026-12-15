@@ -159,6 +159,11 @@ export function BotItemQuickReplyRows({
     const node = rows.current
     if (
       !node ||
+      // Only the focused question should handle a number key. Outside the
+      // groups the first open question retains the pane shortcut.
+      (event.target instanceof Element &&
+        event.target.closest(`[${BOT_ITEM_CHOICES_ATTRIBUTE}]`) &&
+        !node.contains(event.target)) ||
       event.defaultPrevented ||
       event.repeat ||
       event.metaKey ||

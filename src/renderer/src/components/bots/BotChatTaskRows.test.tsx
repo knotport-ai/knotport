@@ -1,42 +1,22 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import * as catalog from '@/lib/bot-catalog'
+import * as itemOpen from './items/bot-item-open'
+import * as hosts from '@/lib/bot-hosts'
+import { chatTreeRead } from './use-bot-chat-tree'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { Bot } from '../../../../shared/bot-types'
-import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
+import { BOT, HEADLESS_WORKER } from './bot-task-destinations.test-fixture'
+import * as workers from '@/lib/open-orchestration-worker'
+import * as actions from './bot-sidebar-task-actions'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import type { BotSidebarTaskView } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { BotChatTaskRows } from './BotChatTaskRows'
 
-const BOT: Bot = {
-  id: 'bot-1',
-  name: 'Builder',
-  hostId: 'local',
-  folder: 'builder',
-  folderWorkspaceId: 'fw-builder',
-  agent: 'claude',
-  avatar: null,
-  paused: false,
-  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-  members: [],
-  slack: null,
-  linear: null,
-  github: null,
-  chatSessionId: 'builder-home',
-  sidebarOrder: 0,
-  createdAt: 1,
-  updatedAt: 1
-}
-
-const HEADLESS_WORKER: BotChatTreeWorker = {
-  key: 'worker-headless',
-  title: 'Run server health check',
-  branch: 'main',
-  state: 'running',
-  startedAt: 100,
-  agent: 'codex',
-  dispatchId: 'disp-1'
-}
+import { markTaskMailRead } from './items/bot-task-mail-read'
+afterEach(cleanup)
+const sidebar = { lineageChildrenByParentIdentity: new Map(), notes: new Map(), onOpen: () => {} }
 
 const CHAT: BotChatTreeChat = {
   chatId: 'builder-home',
@@ -89,6 +69,63 @@ const TASK_VIEWS: BotSidebarTaskView<Worktree>[] = [
 ]
 
 describe('BotChatTaskRows', () => {
+  it('keeps shortcuts independent from the title, disclosure and unread state', async () => {
+    const open = vi.spyOn(workers, 'openOrchestrationWorker').mockImplementation(() => {})
+    const jump = vi.spyOn(actions, 'openBotSidebarTask').mockResolvedValue(undefined)
+    const onOpen = vi.fn()
+    const task = { ...TASK_VIEWS[0]!.task, uid: 'shortcut', workerKeys: [HEADLESS_WORKER.key] }
+    const view = (mailEvent?: number) => (
+      <TooltipProvider>
+        <BotChatTaskRows
+          sidebar={{ ...sidebar, onOpen }}
+          bot={BOT}
+          chat={CHAT}
+          tasks={[
+            { task: { ...task, mailEvent }, workers: [HEADLESS_WORKER], lines: [], attention: true }
+          ]}
+          onOpenChat={() => {}}
+        />
+      </TooltipProvider>
+    )
+    try {
+      const { rerender } = render(view())
+      fireEvent.click(screen.getByRole('button', { name: /^Approve deploy/ }))
+      expect(jump).toHaveBeenCalledOnce()
+      rerender(view(900))
+      fireEvent.click(screen.getByRole('button', { name: /^Open worker/ }))
+      expect(open).toHaveBeenCalledOnce()
+      expect(onOpen).toHaveBeenCalledOnce()
+      expect(jump).toHaveBeenCalledOnce()
+      expect(screen.getByTitle('New update')).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: /^Fold Approve/ }).getAttribute('aria-expanded')
+      ).toBe('true')
+      fireEvent.contextMenu(screen.getByRole('button', { name: /New update/ }))
+      expect(await screen.findByText('Open item details')).toBeTruthy()
+    } finally {
+      open.mockRestore()
+      jump.mockRestore()
+    }
+  })
+  it('omits the shortcut outside the current Home sidebar', () => {
+    const view = (chat: BotChatTreeChat, showSidebar = true) => (
+      <TooltipProvider>
+        <BotChatTaskRows
+          bot={BOT}
+          chat={chat}
+          tasks={TASK_VIEWS}
+          sidebar={showSidebar ? sidebar : undefined}
+          onOpenChat={() => {}}
+        />
+      </TooltipProvider>
+    )
+    const { rerender } = render(view({ ...CHAT, origin: 'side' }))
+    expect(screen.queryByRole('button', { name: /^Open worker/ })).toBeNull()
+    rerender(view({ ...CHAT, formerHomeAt: 33 }))
+    expect(screen.queryByRole('button', { name: /^Open worker/ })).toBeNull()
+    rerender(view(CHAT, false))
+    expect(screen.queryByRole('button', { name: /^Open worker/ })).toBeNull()
+  })
   it('renders canonical item status glyphs and an always-visible live generating spinner', () => {
     const { container } = render(
       <TooltipProvider>
@@ -134,5 +171,124 @@ describe('BotChatTaskRows', () => {
     expect(
       workerRow?.querySelector('[data-live-generating="true"] [data-agent-spinner]')
     ).not.toBeNull()
+  })
+
+  it.each([
+    ['Create new task', null],
+    ['#2 Fix server webhook', 'item-working']
+  ])('resolves an ambiguous message with %s', async (label, uid) => {
+    const rpc = vi.spyOn(hosts, 'callBotRpc').mockResolvedValue({ uid: uid ?? 'new' })
+    const refresh = vi.spyOn(chatTreeRead, 'request').mockImplementation(() => {})
+    try {
+      const chat: BotChatTreeChat = {
+        ...CHAT,
+        requests: [
+          {
+            messageId: 'mail',
+            subject: 'Changes',
+            purpose: 'handoff',
+            from: { kind: 'bot', botId: 'review', name: 'Review' },
+            canRoute: true
+          }
+        ]
+      }
+      render(
+        <TooltipProvider>
+          <BotChatTaskRows sidebar={sidebar} bot={BOT} chat={chat} onOpenChat={() => {}} />
+        </TooltipProvider>
+      )
+      expect(screen.queryByText(/From Review/)).toBeNull()
+      expect(screen.queryByText('Changes')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'To sort (1)' }))
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Choose task for Changes' }), {
+        key: 'Enter'
+      })
+      fireEvent.click(await screen.findByText(label!))
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith({ hostId: 'local', id: BOT.id }))
+      expect(rpc).toHaveBeenCalledWith(BOT, 'bots.items.owner.routeRequest', {
+        botId: BOT.id,
+        messageId: 'mail',
+        uid
+      })
+    } finally {
+      rpc.mockRestore()
+      refresh.mockRestore()
+    }
+  })
+  it('groups several messages under a single entry outside task paging', () => {
+    const requests = ['Layout', 'Cover'].map((subject) => ({
+      subject,
+      messageId: subject,
+      from: { kind: 'bot' as const, botId: 'review', name: 'Review' },
+      purpose: 'handoff' as const,
+      canRoute: true
+    }))
+    render(
+      <TooltipProvider>
+        <BotChatTaskRows
+          sidebar={sidebar}
+          bot={BOT}
+          chat={{ ...CHAT, requests, tasks: [] }}
+          onOpenChat={() => {}}
+        />
+      </TooltipProvider>
+    )
+    const toggle = screen.getByRole('button', { name: 'To sort (2)' })
+    expect(screen.queryByText('Layout')).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByText('Cover')).toBeTruthy()
+    expect(screen.getByText('Layout')).toBeTruthy()
+    fireEvent.click(toggle)
+    expect(screen.queryByText('Cover')).toBeNull()
+  })
+  it('opens the history of a task with a new message', async () => {
+    const home = vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
+    const open = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+    try {
+      const task = { ...CHAT.tasks![1]!, mailEvent: 80 }
+      render(
+        <TooltipProvider>
+          <BotChatTaskRows
+            sidebar={sidebar}
+            bot={BOT}
+            chat={{ ...CHAT, tasks: [task] }}
+            onOpenChat={() => {}}
+          />
+        </TooltipProvider>
+      )
+      fireEvent.click(screen.getByRole('button', { name: /New update/ }))
+      await vi.waitFor(() => expect(open).toHaveBeenCalledWith(BOT, task.uid))
+    } finally {
+      home.mockRestore()
+      open.mockRestore()
+    }
+  })
+  it('only clears the opened task and restores its dot on a later update', () => {
+    const view = (event: number) => (
+      <TooltipProvider>
+        <BotChatTaskRows
+          sidebar={sidebar}
+          bot={{ ...BOT, itemsSeen: 100 }}
+          chat={{
+            ...CHAT,
+            tasks: [
+              { ...CHAT.tasks![0]!, mailEvent: event },
+              { ...CHAT.tasks![1]!, mailEvent: 15 }
+            ]
+          }}
+          onOpenChat={() => {}}
+        />
+      </TooltipProvider>
+    )
+    const { rerender } = render(view(12))
+    expect(screen.getAllByTitle('New update')).toHaveLength(2)
+    act(() => markTaskMailRead(BOT, CHAT.tasks![0]!.uid, 12))
+    expect(screen.getAllByTitle('New update')).toHaveLength(1)
+    const row = screen.getByRole('button', { name: /^Approve deploy/ })
+    expect(row.querySelector('.lucide-hand')).not.toBeNull()
+    expect(row.textContent).toBe('Approve deploy')
+    expect(row.getAttribute('aria-label')).not.toMatch(/Unanswered/i)
+    rerender(view(17))
+    expect(screen.getAllByTitle('New update')).toHaveLength(2)
   })
 })

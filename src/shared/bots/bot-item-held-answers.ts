@@ -128,16 +128,48 @@ export function botItemHeldAnswerWas(answer: BotItemHeldAnswer | null, sent: str
   return answer !== null && plain(answer.words) === plain(sent)
 }
 
+function sameAnswer(a: BotItemHeldAnswer, b: BotItemHeldAnswer): boolean {
+  return (
+    a.words === b.words &&
+    a.images.length === b.images.length &&
+    a.images.every((path, i) => path === b.images[i]) &&
+    a.skills.length === b.skills.length &&
+    a.skills.every(({ name, path }, i) => name === b.skills[i]?.name && path === b.skills[i]?.path)
+  )
+}
+
+/** Recover under the original ask only. Null means a different draft already owns this line. */
+export function recoverBotItemLineAnswer(
+  stored: string,
+  { shape, line }: BotItemPendingIntent
+): string | null {
+  if (!line || !shape.decisions[line.index]) {
+    return null
+  }
+  const held = readBotItemHeldAnswers(shape, stored)
+  const current = held[line.index]
+  if (current) {
+    return sameAnswer(current, line.answer) ? stored : null
+  }
+  return writeLines([
+    ...linesFor(shape, stored),
+    { question: shape.decisions[line.index]!.question, ...line.answer }
+  ])
+}
+
 /** The host has `intent`'s comment: each line it sent leaves the held answers, only where that
  *  question still holds what was sent. Lines picked since, or of questions added to the ask after the
  *  send, stay. */
 export function botItemHeldAnswersAfterDelivery(
   stored: string,
-  { shape, answers }: BotItemPendingIntent
+  { shape, answers, line: submitted }: BotItemPendingIntent
 ): string {
   const lines = linesFor(shape, stored)
   const kept = lines.filter((line) => {
     const index = shape.decisions.findIndex(({ question }) => question === line.question)
+    if (submitted) {
+      return index !== submitted.index || !sameAnswer(line, submitted.answer)
+    }
     const sent = answers[index]
     return !(sent && botItemHeldAnswerWas(line, sent))
   })

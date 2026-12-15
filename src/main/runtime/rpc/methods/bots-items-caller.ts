@@ -7,6 +7,11 @@ import { botOfCaller } from '../../../bots/bot-of-caller'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { BotItemError } from '../../../bots/bot-item-error'
 import { isPeopleBotSession } from '../../../bots/bot-group-runtime'
+import {
+  getActivePeopleOwnerTurn,
+  type ActivePeopleOwnerTurn
+} from '../../../bots/shared-groups/people-owner-turn-context'
+import { isSessionTainted } from '../../../security/taint-policy'
 import type { BotItemBotActor } from '../../../bots/bot-items-input'
 import type { BotItemSource } from '../../../bots/bot-items-schema'
 import { createCanonicalKnotportSessionResolver } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
@@ -30,6 +35,8 @@ export type BotItemWriter = {
   source: BotItemSource
   /** Whom an item this chat adds acts for: its teammates' accounts, or null for the owner. */
   actsForAccounts: readonly string[] | null
+  /** Set when a verified owner `@mention` in a People 1:1 DM or unified group creates a task in Home Chat. */
+  peopleOrigin?: ActivePeopleOwnerTurn
 }
 
 type CallerRuntime = Pick<
@@ -63,6 +70,8 @@ export function itemsAccess(
 
 const ONLY_BOT_CHATS =
   "Only a bot writes items, from one of its own chats. Run this from the bot's chat; your owner changes items in Knotport."
+const PEOPLE_OWNER_ONLY =
+  "Only the bot's verified owner can create a task from a People chat or group via a direct @mention. Ask the owner to @mention the bot directly or open its Home Chat."
 const BACKGROUND_READ_ONLY =
   'Look around and Tidy-up runs read items but never change them. Suggest the change instead.'
 
@@ -101,8 +110,19 @@ export function itemsWriter(
 ): BotItemWriter {
   const runtime: CallerRuntime = context.runtime
   const sessionId = claimedSession(callerSessionId, context)
-  if (!sessionId || !runtime.bots.enabled() || isPeopleBotSession(context.runtime, sessionId)) {
+  if (!sessionId || !runtime.bots.enabled()) {
     throw new BotItemError('invalid_argument', ONLY_BOT_CHATS)
+  }
+  const isPeopleSession = isPeopleBotSession(context.runtime, sessionId)
+  const peopleOrigin = isPeopleSession ? getActivePeopleOwnerTurn(sessionId) : null
+  if (isPeopleSession) {
+    const confined =
+      sessionId.includes('-confined-') ||
+      Boolean(context.runtime.getSessionConfinementPolicy?.(sessionId)?.confined) ||
+      isSessionTainted(sessionId)
+    if (confined || !peopleOrigin) {
+      throw new BotItemError('invalid_argument', PEOPLE_OWNER_ONLY)
+    }
   }
   const store = readAgentSessionRecordStore()
   const record = store?.getRecord(sessionId) ?? null
@@ -117,6 +137,9 @@ export function itemsWriter(
   if (!bot || !store || !record || !isKnotportSessionId(sessionId)) {
     throw new BotItemError('invalid_argument', ONLY_BOT_CHATS)
   }
+  if (peopleOrigin && (bot.id !== peopleOrigin.botId || bot.remoteBot || bot.shareViewer)) {
+    throw new BotItemError('invalid_argument', PEOPLE_OWNER_ONLY)
+  }
   const rootOf = createCanonicalKnotportSessionResolver(store)
   const root = (id: string) => (isKnotportSessionId(id) ? rootOf(id) : id)
   if (!isBotOwnChat(record, runtime.getOrchestrationDb(), store)) {
@@ -127,7 +150,8 @@ export function itemsWriter(
     bot,
     actor: { kind: 'bot', botId: bot.id, chatId },
     sessionId,
-    actsForAccounts: botItemPeopleOfChat(runtime, chatId),
+    actsForAccounts: peopleOrigin ? null : botItemPeopleOfChat(runtime, chatId),
+    ...(peopleOrigin ? { peopleOrigin } : {}),
     // Read only by writes that make an item or ask on one: it lists the bot's thread chats and runs.
     get source() {
       return runtime.botItems.chatSource(bot, chatId, root, record?.conversationName ?? null)

@@ -34,15 +34,16 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
     ]
   },
   {
-    title: translate(
-      'auto.components.settings.notifications.search.db32fed5aa',
-      'Agent task complete'
-    ),
+    title: translate('auto.components.settings.NotificationsPane.0acae1066d', 'Task complete'),
     description: translate(
       'auto.components.settings.notifications.search.10d83ef8dc',
       'Notify when a coding agent transitions from working to idle.'
     ),
     keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.notifications.search.db32fed5aa',
+        'Agent task complete'
+      ),
       ...translateSearchKeyword(
         'auto.components.settings.notifications.search.ca8faa40d7',
         'notifications'
@@ -128,15 +129,16 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
     ]
   },
   {
-    title: translate(
-      'auto.components.settings.notifications.search.8eeee85a4f',
-      'Suppress while focused'
-    ),
+    title: translate('auto.components.settings.NotificationsPane.badd7ed4cf', 'Mute while focused'),
     description: translate(
       'auto.components.settings.notifications.search.7247b97a31',
       'Avoid notifying when Knotport is focused on the active worktree.'
     ),
     keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.notifications.search.8eeee85a4f',
+        'Suppress while focused'
+      ),
       ...translateSearchKeyword(
         'auto.components.settings.notifications.search.ca8faa40d7',
         'notifications'
@@ -219,7 +221,7 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
     title: translate('settings.notifications.perfNotices.disk.label', 'Disk almost full'),
     description: translate(
       'settings.notifications.perfNotices.disk.description',
-      'Suggest cleaning up workspaces when your disk is almost full.'
+      'Suggest workspace cleanup when disk space runs low.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.notifications.perfNotices.search.disk', 'disk'),
@@ -230,7 +232,7 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
     title: translate('settings.notifications.perfNotices.hiddenTabs.label', 'Hidden browser tabs'),
     description: translate(
       'settings.notifications.perfNotices.hiddenTabs.description',
-      'Suggest Memory Saver when many hidden browser tabs stay loaded.'
+      'Suggest Memory Saver when many hidden tabs stay loaded.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.notifications.perfNotices.search.tabs', 'tabs'),
@@ -258,13 +260,15 @@ const getNotificationsCatalog = createLocalizedCatalog(() => [
 
 const getDockBadgeCatalog = createLocalizedCatalog(() => [
   {
-    title: translate('settings.notifications.dockUnreadBadge.label', 'Unread count on Dock icon'),
+    title: translate('settings.notifications.dockUnreadBadge.label', 'Dock badge'),
     description: translate(
       'settings.notifications.dockUnreadBadge.description',
-      'Show how many workspaces have unread activity on the Dock icon. Off by default.'
+      'Show the number of workspaces with unread activity.'
     ),
     keywords: [
-      ...translateSearchKeyword('settings.notifications.dockUnreadBadge.search.dock', 'dock'),
+      ...translateSearchKeyword('settings.notifications.dockUnreadBadge.search.dock', 'dock', {
+        aliases: ['Unread count on Dock icon']
+      }),
       ...translateSearchKeyword('settings.notifications.dockUnreadBadge.search.badge', 'badge'),
       ...translateSearchKeyword('settings.notifications.dockUnreadBadge.search.unread', 'unread')
     ]

@@ -9,7 +9,7 @@ export function getDefaultAgentSearchEntry() {
     title: translate('settings.agents.defaultAgentTitle', 'Default agent'),
     description: translate(
       'settings.agents.hostDefaults',
-      'Defaults for new agents on the selected host.'
+      'Choose how agents start on the selected computer.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.agents.search.d8f3a8b8a0', 'default'),

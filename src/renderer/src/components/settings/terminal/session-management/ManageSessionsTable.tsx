@@ -4,8 +4,6 @@ import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { formatState, formatWorkspace } from './manage-sessions-format'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
-import { SETTINGS_GROUP_BLEED_CLASS } from '../../section-layout/SettingsGroup'
 
 type ManageSessionsTableProps = {
   sessions: PtyManagementSession[]
@@ -38,14 +36,8 @@ export function ManageSessionsTable({
 }: ManageSessionsTableProps): React.JSX.Element {
   const t = useTranslate()
   return (
-    // Spans its group card edge to edge so the table's columns keep the card's 12px inset.
-    <div
-      className={cn(
-        SETTINGS_GROUP_BLEED_CLASS,
-        'flex flex-col overflow-hidden border-t border-settings-divider'
-      )}
-    >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-settings-divider px-3 py-2">
+    <div className="flex flex-col overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-settings-divider pb-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             {t('auto.components.settings.ManageSessionsSection.a795a9552a', 'Sessions')}
@@ -133,7 +125,7 @@ export function ManageSessionsTable({
                 return (
                   <tr
                     key={session.sessionId}
-                    className={`border-t border-border/50 first:border-t-0 ${
+                    className={`border-t border-settings-divider first:border-t-0 ${
                       rowClickable ? 'cursor-pointer hover:bg-accent/60' : ''
                     }`}
                     onClick={rowClickable ? () => onNavigate(tabId) : undefined}

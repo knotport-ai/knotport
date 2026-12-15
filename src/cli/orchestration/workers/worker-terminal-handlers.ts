@@ -55,7 +55,9 @@ const keepWorkerOpen: CommandHandler = async ({ flags, client, json }) => {
 
 function approvalAnswerHandler(decision: 'allow' | 'deny'): CommandHandler {
   return async ({ flags, client, cwd, json }) => {
-    const from = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from')
+    const from = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from', {
+      method: 'orchestration.approvalAnswer'
+    })
     const reason = getRequiredStringFlag(flags, 'reason')
     const result = await callOrchestrationMutation<WorkerApprovalAnswerView>(
       client,

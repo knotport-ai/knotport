@@ -98,6 +98,14 @@ function answeredLines(
     return none
   }
   const { shape, answers, byOrder } = open.entry
+  // An explicitly targeted answer never falls through to text matching or the next open line,
+  // even for identical labels or words that look like a different question.
+  const index = reply.data.questionLine
+  if (index !== undefined) {
+    return names === open.id && typeof index === 'number' && answers[index] === null
+      ? { lines: [index], byOrder: false }
+      : none
+  }
   const recorded = names === open.id && recordedLines(reply.data, shape.decisions.length)
   if (recorded) {
     return { lines: recorded, byOrder: false }

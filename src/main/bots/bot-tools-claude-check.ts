@@ -5,10 +5,7 @@ import { claudeLaunchServers } from './bot-tools-claude'
 import type { BotToolsCli } from './bot-tools-host'
 import { noteClaudeMcpConfigRefused } from '../mcp-servers/mcp-agent-problems'
 import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
-import {
-  mayUseOrdinaryOwnerInspection,
-  type OrdinaryOwnerInspection
-} from '../security/ordinary-owner-execution'
+import { isVerifiedLocalOwnerExecution } from '../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../security/workspace-sandbox-guard'
 import {
   CLAUDE_MCP_CONFIG_FLAG,
@@ -22,13 +19,11 @@ const REFUSED_BY_MANAGED_SETTINGS =
 export async function claudeBotToolProblems(
   cli: BotToolsCli,
   tools: SessionMcpTools,
-  signal?: AbortSignal,
-  nativeInspection?: OrdinaryOwnerInspection
+  signal?: AbortSignal
 ): Promise<Map<string, BotToolProblem>> {
   const servers = tools.servers
-  const sandbox = { actsFor: 'owner' as const, ordinaryOwnerInspection: nativeInspection }
-  const native = mayUseOrdinaryOwnerInspection(sandbox, process.platform, cli.folder)
-  if (!native) {
+  const sandbox = { actsFor: 'owner' as const }
+  if (!isVerifiedLocalOwnerExecution(sandbox)) {
     await prepareWorkspaceSandbox()
   }
   // A check let go of while its launch was prepared starts no CLI.
@@ -38,7 +33,7 @@ export async function claudeBotToolProblems(
     prefixArgs: cli.prefixArgs,
     cwd: cli.folder,
     env: cli.env,
-    ...(native ? { sandbox } : {}),
+    sandbox,
     options: {
       settingSources: ['user', 'project', 'local'],
       settings: { disableAllHooks: true },

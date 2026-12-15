@@ -181,7 +181,16 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       state: 'available',
       version: release.version,
       releaseUrl: release.releaseUrl,
-      changelog: null,
+      changelog: release.summary
+        ? {
+            release: {
+              title: `Knotport v${release.version}`,
+              description: release.summary,
+              releaseNotesUrl: release.releaseUrl
+            },
+            releasesBehind: null
+          }
+        : null,
       publicRelease: { installerUrl: release.installerUrl, canInstall }
     })
   }

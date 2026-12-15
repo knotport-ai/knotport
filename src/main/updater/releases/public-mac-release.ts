@@ -14,6 +14,7 @@ export type PublicMacRelease = {
   installerUrl: string
   feedUrl: string
   releasedAt: number
+  summary?: string
   zip: { name: string; size: number } | null
 }
 
@@ -28,6 +29,40 @@ export function supportsPublicMacRelease(platform: string, arch: string): boolea
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+}
+
+// Render a short plain-text excerpt only. Release notes cannot supply links or media
+// to the updater. The full notes are always opened at the verified release URL.
+function releaseSummary(body: unknown): string | undefined {
+  if (typeof body !== 'string') {
+    return undefined
+  }
+  const lines = body.slice(0, 16_384).split(/\r?\n/)
+  const heading = lines.findIndex((line) => /^#{1,6}\s+what['’]s new\s*$/i.test(line.trim()))
+  const excerpt: string[] = []
+  for (const line of lines.slice(heading + 1)) {
+    if (/^#{1,6}\s/.test(line) && (heading !== -1 || excerpt.length)) {
+      break
+    }
+    const text = line.trim()
+    if (!text || /^(?:#|!\[|<|\[download\b|https?:\/\/)/i.test(text)) {
+      continue
+    }
+    const plain = text
+      .replace(/^[-*+]\s+/, '')
+      .replace(/\[([^\]\n]{1,256})\]\([^)\n]{1,2048}\)/g, '$1')
+      .replace(/\*\*|`/g, '')
+      .trim()
+    if (plain) {
+      excerpt.push(plain)
+    }
+    if (excerpt.length === 2) {
+      break
+    }
+  }
+  const summary = excerpt.join(' ')
+  const chars = Array.from(summary)
+  return chars.length > 320 ? `${chars.slice(0, 319).join('').trimEnd()}…` : summary || undefined
 }
 
 export async function checkPublicMacRelease(
@@ -69,7 +104,8 @@ export async function checkPublicMacRelease(
       draft,
       prerelease,
       assets,
-      published_at
+      published_at,
+      body
     } = record(await response.json())
     if (draft === true || prerelease === true || (typeof tag === 'string' && tag.includes('-'))) {
       return { kind: 'no-stable' }
@@ -112,6 +148,7 @@ export async function checkPublicMacRelease(
         version,
         releaseUrl,
         installerUrl: `${feedUrl}/${installerName}`,
+        summary: releaseSummary(body),
         feedUrl,
         releasedAt: typeof published_at === 'string' ? Date.parse(published_at) : Number.NaN,
         zip:

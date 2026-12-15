@@ -1,4 +1,3 @@
-import { revokeBotOwnerGithubTurns } from '../security/github-bot-owner-turn'
 import { BotShareNameChanges } from './bot-share-name-changes'
 import {
   type BotAllocationCheckpoint,
@@ -202,13 +201,6 @@ export class BotController {
       }
       store.saveBot(next)
       if (
-        next.paused !== bot.paused ||
-        next.projectId !== bot.projectId ||
-        next.projectGitHubIssueRepo !== bot.projectGitHubIssueRepo
-      ) {
-        revokeBotOwnerGithubTurns(bot.id)
-      }
-      if (
         updates.projectGitHubIssueRepo !== undefined ||
         bot.projectGitHubIssueRepo !== next.projectGitHubIssueRepo
       ) {
@@ -332,7 +324,6 @@ export class BotController {
       // Before the record goes, so a failed removal can be retried.
       await this.deps.filesystem.removeTree(folderPath)
     }
-    revokeBotOwnerGithubTurns(bot.id)
     store.removeBot(bot)
     await persistBotStore(store)
     await this.deps.forgetBot?.(bot.id)

@@ -245,6 +245,7 @@ export async function runClaimedBotTurn(args: {
         runId: claimed.run_id,
         prompt: buildSharedConversationTurnPrompt({ ...promptInput, ownerIntroduction }),
         policy,
+        joinedIn: Boolean(claimed.frozen_identity.joined_in),
         memoryScope,
         signal: active.controller.signal,
         callbacks: args.makeTurnCallbacks(claimed.bot_id, sessionId, itemState, heartbeat)

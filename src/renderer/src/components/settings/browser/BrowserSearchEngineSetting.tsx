@@ -20,10 +20,10 @@ export function BrowserSearchEngineSetting({
   const t = useTranslate()
   return (
     <SearchableSetting
-      title={t('auto.components.settings.BrowserPane.e25fd16b91', 'Default search engine')}
+      title={t('auto.components.settings.BrowserPane.e25fd16b91', 'Search engine')}
       description={t(
         'auto.components.settings.BrowserPane.7b225c78f5',
-        'Search engine used when typing non-URL text in the address bar.'
+        'Search from the browser’s address bar.'
       )}
       keywords={[
         'browser',
@@ -41,13 +41,11 @@ export function BrowserSearchEngineSetting({
       className="flex items-start justify-between gap-4 py-3"
     >
       <div className="space-y-0.5">
-        <Label>
-          {t('auto.components.settings.BrowserPane.e25fd16b91', 'Default search engine')}
-        </Label>
+        <Label>{t('auto.components.settings.BrowserPane.e25fd16b91', 'Search engine')}</Label>
         <p className="text-xs text-muted-foreground">
           {t(
             'auto.components.settings.BrowserPane.3e46903ad4',
-            'Used when typing non-URL text in the address bar.'
+            'Search from the browser’s address bar.'
           )}
         </p>
       </div>

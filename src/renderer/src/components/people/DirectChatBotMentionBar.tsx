@@ -1,4 +1,5 @@
 // Anchored `@` Bot picker (own + peer-shared bots with owner tags) and first-bring permission prompt for 1:1 People DMs.
+import { useMentionComposition } from './composer/MentionComposerColumn'
 import { Bot as BotIcon, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -55,7 +56,7 @@ export function DirectChatBotMentionPopover({
   return (
     <div
       data-testid="direct-chat-bot-mention-picker"
-      className="knotport-popover-glass scrollbar-sleek mb-1.5 max-h-52 overflow-y-auto rounded-xl p-1 text-popover-foreground"
+      className="empty:hidden knotport-popover-glass scrollbar-sleek mb-1.5 max-h-52 overflow-y-auto rounded-xl p-1 text-popover-foreground"
     >
       {candidates.length > 0 ? (
         <div
@@ -119,7 +120,7 @@ export function DirectChatBotMentionPopover({
       <PreviewBotAvailabilityRows
         query={query}
         excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
-        showEmpty={candidates.length === 0}
+        showEmpty={candidates.length === 0 && !query?.trim()}
         retainFocus
       />
     </div>
@@ -247,6 +248,7 @@ export function DirectChatBotMentionOverlays({
   onChoosePermission: (choice: BotMentionableByView) => void
   onDismissPermission: () => void
 }): React.JSX.Element {
+  const composing = useMentionComposition()
   return (
     <>
       {firstBringBot ? (
@@ -266,7 +268,7 @@ export function DirectChatBotMentionOverlays({
           className="px-2 pb-1.5 text-2xs text-muted-foreground"
         />
       ) : null}
-      {mentionOpen && (query !== undefined || matchingBots.length > 0) ? (
+      {mentionOpen && !composing && (query !== undefined || matchingBots.length > 0) ? (
         <DirectChatBotMentionPopover
           candidates={matchingBots}
           query={query}

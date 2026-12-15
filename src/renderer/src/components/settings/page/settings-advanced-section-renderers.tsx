@@ -26,7 +26,7 @@ export function renderAdvancedSettingsSection(
         serverName === null
           ? t(
               'auto.components.settings.Settings.499c1cd7f9',
-              'Low-level compatibility settings for troubleshooting.'
+              'Troubleshoot connection and compatibility issues.'
             )
           : t(
               'components.settings.advanced.localOnlyNotice',
@@ -54,7 +54,7 @@ export function renderDevSettingsSection(
       title={t('auto.components.settings.Settings.3eac6fb97f', 'Dev tools')}
       description={t(
         'auto.components.settings.Settings.devDescription',
-        'Dev-only tools for exercising UI states.'
+        'Test how the app displays different states.'
       )}
       searchEntries={navigation.getSectionSearchEntries('dev')}
     >
@@ -78,7 +78,7 @@ export function renderExperimentalSettingsSection(
       title={t('auto.components.settings.Settings.8b017f2506', 'Experimental')}
       description={t(
         'auto.components.settings.Settings.075341c763',
-        'New features that are still taking shape. Give them a try.'
+        'Try features that are still in development.'
       )}
       searchEntries={navigation.getSectionSearchEntries('experimental')}
       // Option-click unlocks hidden staff controls for this session, matching Updates.

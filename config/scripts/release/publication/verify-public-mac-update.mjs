@@ -66,6 +66,28 @@ test('a higher multi-digit version links to the matching official installer', as
   assert.equal(release.zip.name, zip)
 })
 
+test('shows a bounded text summary without trusting download or notes links in the body', async () => {
+  const body = [
+    '[Download for Mac](https://example.org/download)',
+    "### What's new",
+    '- **Chat** resumes after a restart.',
+    '- Read [the guide](https://example.org/guide).',
+    '### Installation',
+    'Open the disk image.'
+  ].join('\r\n')
+  const { release } = await check(installed, fixture(version, { body }))
+  assert.equal(release.summary, 'Chat resumes after a restart. Read the guide.')
+  assert.equal(release.releaseUrl, `${stem}/tag/v${version}`)
+  const long = await check(installed, fixture(version, { body: 'x'.repeat(400) }))
+  assert.equal(long.release.summary, `${'x'.repeat(319)}…`)
+  for (const empty of [null, '', 123, '![image](https://example.org/image)']) {
+    assert.equal(
+      (await check(installed, fixture(version, { body: empty }))).release.summary,
+      undefined
+    )
+  }
+})
+
 test('stable excludes draft and prerelease responses, including mislabeled RC tags', async () => {
   for (const release of [
     fixture(version, { draft: true }),

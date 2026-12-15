@@ -157,7 +157,7 @@ export function useDirectChatBotMentions({
     )
     lastDraftRef.current = input.value
     const caret = input.selectionStart ?? input.value.length
-    setMentionTrigger(extractMentionQuery(input.value, caret))
+    setMentionTrigger(extractMentionQuery(input.value, caret, trackedMentionsRef.current))
     setMentionIndex(0)
   }, [])
 
@@ -212,7 +212,7 @@ export function useDirectChatBotMentions({
       trackedMentionsRef.current
     )
     lastDraftRef.current = text
-    setMentionTrigger(extractMentionQuery(text, text.length))
+    setMentionTrigger(extractMentionQuery(text, text.length, trackedMentionsRef.current))
     setMentionIndex(0)
   }, [])
 
@@ -260,7 +260,7 @@ export function useDirectChatBotMentions({
 
   const handleMentionKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>): boolean => {
-      if (!mentionTrigger) {
+      if (event.nativeEvent.isComposing || !mentionTrigger) {
         return false
       }
       if (event.key === 'Escape') {
@@ -281,11 +281,7 @@ export function useDirectChatBotMentions({
         setMentionIndex((i) => (i - 1 + matchingBots.length) % matchingBots.length)
         return true
       }
-      if (
-        (event.key === 'Enter' || event.key === 'Tab') &&
-        !event.shiftKey &&
-        !event.nativeEvent.isComposing
-      ) {
+      if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
         const chosen = matchingBots[Math.min(mentionIndex, matchingBots.length - 1)]
         if (chosen) {
           event.preventDefault()

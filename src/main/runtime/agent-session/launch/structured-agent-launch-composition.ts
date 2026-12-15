@@ -1,9 +1,6 @@
 import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
-import {
-  mayUseOrdinaryOwnerLaunch,
-  ordinaryOwnerToolMode
-} from '../../../security/ordinary-owner-execution'
+import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
@@ -62,7 +59,13 @@ async function composedPart<L>(
    *  conversation copy): no front, and the chat's own launch's pin stays. */
   spawnToken: string | undefined,
   preferLocalToolFront: () => Promise<boolean> = async () => false
-): Promise<StructuredAgentLaunchPart<L> & { cwd: string; readOnly: ReadOnlySessionMode | null }> {
+): Promise<
+  StructuredAgentLaunchPart<L> & {
+    cwd: string
+    readOnly: ReadOnlySessionMode | null
+    scratchDir?: string
+  }
+> {
   const read = spawnToken === undefined
   const record = admittedRecord(definition, sources.store, identity.sessionId)
   const confinedPolicy = resolveLaunchConfinementPolicy(
@@ -88,6 +91,7 @@ async function composedPart<L>(
     ? 'reply-only'
     : (sources.readOnlySession?.(record.sessionId) ?? null)
   const toolFree = confinedPolicy !== null || toolFreeSession(readOnly)
+  let scratchDir: string | undefined
   const basis: StructuredAgentLaunchBasis = {
     record,
     launchDirectory,
@@ -95,9 +99,11 @@ async function composedPart<L>(
     launchEnv,
     environment: () => environments.agent(),
     // A read-only session gets no visuals folder, which is a place it could write.
-    visuals: once(async () =>
-      readOnly ? null : ((await sources.prepareVisuals?.(record.sessionId)) ?? null)
-    ),
+    visuals: once(async () => {
+      const visuals = readOnly ? null : await sources.prepareVisuals?.(record.sessionId)
+      scratchDir = visuals?.folder
+      return visuals ?? null
+    }),
     // A launch asks once; the section is the first call's.
     instructions: (() => {
       let read: Promise<string | null> | null = null
@@ -159,6 +165,7 @@ async function composedPart<L>(
   const composed = await part(basis, identity)
   return {
     ...composed,
+    scratchDir,
     readOnly,
     // Why: applied once here so no agent can opt out of stripping the launching pane's identity.
     inheritedEnvToDelete: [...STRUCTURED_CHILD_ENV_TO_DELETE, ...composed.inheritedEnvToDelete],
@@ -173,29 +180,34 @@ export function composeStructuredLaunch<L>(
 ): StructuredAgentLaunchResolver<L> {
   return async ({ identity, spawnToken, permissionMode }) => {
     const record = admittedRecord(definition, sources.store, identity.sessionId)
-    const ownerMode = ordinaryOwnerToolMode(record.provider, record.permissionMode, permissionMode)
     const resolveSandbox = once(() => sources.resolveSessionSandbox?.(record))
+    const composed = await composedPart(
+      definition,
+      sources,
+      part,
+      identity,
+      permissionMode,
+      spawnToken
+    )
     const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv, readOnly } =
-      await composedPart(
-        definition,
-        sources,
-        part,
-        identity,
-        permissionMode,
-        spawnToken,
-        async () => {
-          const sandbox = ownerMode ? await resolveSandbox() : undefined
-          return Boolean(sandbox && mayUseOrdinaryOwnerLaunch(sandbox, process.platform))
-        }
-      )
+      composed
+    const { scratchDir } = composed
     admittedRecord(definition, sources.store, identity.sessionId)
     const sessionEnv = isConfinedTurnPolicy(sources.confinedSessionPolicy?.(record.sessionId))
       ? null
       : await sources.resolveSessionEnv?.(record)
-    const sandbox = restrictGithubBroker(await resolveSandbox(), readOnly)
-    if (sandbox?.ordinaryOwnerLaunch && (readOnly || !ownerMode)) {
-      delete sandbox.ordinaryOwnerLaunch
-    }
+    const policy = restrictGithubBroker(await resolveSandbox(), readOnly)
+    // Only the host's prepared directory for this launch, never an environment override.
+    const sandbox =
+      policy &&
+      scratchDir &&
+      policy.actsFor === 'owner' &&
+      !policy.tainted &&
+      policy.profile !== 'confined-chat' &&
+      policy.profile !== 'read-only' &&
+      !policy.blockOwnerHostWrites
+        ? { ...policy, botScratchDir: scratchDir }
+        : policy
     const child = await sealStructuredSessionChildAsync({
       sandbox,
       sessionId: identity.sessionId,
@@ -207,7 +219,7 @@ export function composeStructuredLaunch<L>(
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
     const [roots, hostWrites] =
-      sandbox && process.platform !== 'win32'
+      sandbox && process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites(sandbox, child.env)

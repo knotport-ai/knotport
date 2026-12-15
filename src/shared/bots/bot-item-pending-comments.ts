@@ -9,6 +9,8 @@ import {
   type BotItemCommentSkill,
   type BotItemEvent
 } from './bot-items'
+import { botItemLinePending } from './bot-item-line-answer'
+import type { BotItemHeldAnswer } from './bot-item-held-answers'
 import type { BotItemQuestionShape } from './bot-item-ask'
 
 export type BotItemPendingComment = {
@@ -80,6 +82,10 @@ function botItemPendingCommentsShownByRead(
               event.kind === 'commented' &&
               event.actor.kind === 'owner' &&
               (parseBotItemEventId(event.id) ?? 0) > after &&
+              // A later ask can have the same prompt and answer. Its echo is not this send.
+              (!entry.origin ||
+                event.data.answers === undefined ||
+                event.data.answers === entry.origin) &&
               event.data.text === botItemPendingCommentText(entry) &&
               botItemCommentImages(event.data).length === entry.paths.length
           )
@@ -104,6 +110,8 @@ export function botItemPendingCommentText(entry: BotItemPendingComment): string 
 /** The ask a comment answers and its answer per question line (null: a line it leaves alone). */
 export type BotItemPendingIntent = {
   askId: string
+  /** Only for an independent line submission. A batch or a plain comment has no line. */
+  line?: { index: number; answer: BotItemHeldAnswer }
   shape: BotItemQuestionShape
   answers: readonly (string | null)[]
   /** The comment box's original words when the post quotes them to avoid answering another line. */
@@ -124,6 +132,9 @@ export type BotItemPendingCommentDelivery = {
   /** A replaced question's reply, dropped: what `botItemRefusedReplyText` gives back of it goes to
    *  the comment box. */
   returnText: (text: string, entry: BotItemPendingComment) => void
+  /** Restore a refused independent answer in its original ask. A conflicting draft leaves
+   *  the send visible as failed instead of silently overwriting either version. */
+  recoverLine?: (intent: BotItemPendingIntent) => boolean
   /** Re-reads the item after a replaced question's refusal, so the box names the ask the host waits
    *  on (its read's `waitingAsk`) even when the loaded events missed the change. */
   refresh: () => void
@@ -168,11 +179,6 @@ const listeners = new Map<string, Set<() => void>>()
 const queues = new Map<string, Promise<void>>()
 let sent = 0
 
-function nextPendingId(): string {
-  sent += 1
-  return `pending:${sent}`
-}
-
 function read(key: string): readonly BotItemPendingComment[] {
   return pendingByItem.get(key) ?? NONE
 }
@@ -212,21 +218,37 @@ function deliver(
   delivery: BotItemPendingCommentDelivery
 ): void {
   const { id } = entry.event
-  const queued = (queues.get(key) ?? Promise.resolve())
+  // Independently addressed answers can arrive out of order. Legacy comments
+  // still rely on ordering to match the host echo when there is no request id.
+  const independent = !!(entry.intent?.line && entry.questionId && entry.requestId)
+  const queued = ((!independent && queues.get(key)) || Promise.resolve())
     .then(() => delivery.post(entry))
     .then(
       (result) => {
+        if (!read(key).some((candidate) => candidate.event.id === id)) {
+          return
+        }
         const eventId = hostEventId(result)
         delivery.delivered?.(entry)
         // No event: the host had nothing to add, so nothing waits to show.
         update(key, id, eventId ? { eventId, failed: false } : null)
       },
       (error: unknown) => {
+        // A read can confirm this exact request while its RPC is still in flight. A late
+        // failure cannot put a confirmed answer back in a newer draft.
+        if (!read(key).some((candidate) => candidate.event.id === id)) {
+          return
+        }
         const replaced = entry.questionId !== null && hostCode(error) === 'item_changed'
         delivery.failed(error, replaced)
         if (replaced) {
-          update(key, id, null)
-          delivery.returnText(botItemPendingCommentText(entry), entry)
+          if (entry.intent?.line && delivery.recoverLine) {
+            const restored = delivery.recoverLine(entry.intent)
+            update(key, id, restored ? null : { failed: true })
+          } else {
+            update(key, id, null)
+            delivery.returnText(botItemPendingCommentText(entry), entry)
+          }
           delivery.refresh()
           return
         }
@@ -238,7 +260,9 @@ function deliver(
         })
       }
     )
-  queues.set(key, queued)
+  if (!independent) {
+    queues.set(key, queued)
+  }
 }
 
 /** The hook takes each app's own React, as the phone's bundle resolves `react` apart from this file's. */
@@ -292,9 +316,14 @@ export function createBotItemPendingCommentsHook({
     return {
       shown: done.size > 0 ? entries.filter((entry) => !done.has(entry.event.id)) : entries,
       send: (text, paths, after, questionId, plain = false, skills = [], skipped = [], intent) => {
+        // Two submits can reach the same render before React sees the first pending write.
+        // Retries reuse the entry and request id. A replacement has a different ask id.
+        if (intent?.line && botItemLinePending(read(key), intent.askId, intent.line.index)) {
+          return
+        }
         const entry: BotItemPendingComment = {
           event: {
-            id: nextPendingId(),
+            id: `pending:${++sent}`,
             kind: 'commented',
             actor: { kind: 'owner' },
             data: {

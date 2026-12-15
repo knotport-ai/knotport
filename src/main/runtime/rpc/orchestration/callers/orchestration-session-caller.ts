@@ -1,3 +1,4 @@
+import { OWNER_RECOVERY_METHODS } from '../../../../../shared/orchestration/orchestration-owner-recovery'
 import {
   isKnotportSessionId,
   parseKnotportSessionAddress
@@ -59,8 +60,10 @@ const SESSION_CALLER_METHODS: ReadonlySet<string> = new Set([
   ...CONNECTOR_POST_METHOD_NAMES
 ])
 
+const ownerRecoveryMethods: ReadonlySet<string> = new Set(OWNER_RECOVERY_METHODS)
+
 function authenticatedBotTool(
-  method: string,
+  { method, orchestrationCompatibilityEvidence }: RpcRequest,
   route: OrchestrationRequestRoute | undefined
 ): SessionCapabilityTokenPayload | undefined {
   const principal = route?.agentPrincipal
@@ -69,7 +72,11 @@ function authenticatedBotTool(
     principal?.principalKind === 'bot' &&
     !principal.sessionToolsOnly &&
     !principal.github &&
-    (method === 'orchestration.callerShow' || method === 'orchestration.workerStart')
+    (method === 'orchestration.callerShow' ||
+      method === 'orchestration.workerStart' ||
+      method === 'cos.delegate' ||
+      (orchestrationCompatibilityEvidence?.agentSessionId === undefined &&
+        ownerRecoveryMethods.has(method)))
   ) {
     return principal
   }
@@ -82,7 +89,7 @@ export function needsOrchestrationCallerResolution(
   callerField: OrchestrationCallerField | undefined,
   route?: OrchestrationRequestRoute
 ): boolean {
-  if (authenticatedBotTool(request.method, route)) {
+  if (authenticatedBotTool(request, route)) {
     return true
   }
   if (SESSION_CALLER_METHODS.has(request.method)) {
@@ -121,7 +128,7 @@ export async function resolveOrchestrationSessionCaller(
   callerField: OrchestrationCallerField | undefined
 ): Promise<ResolvedOrchestrationRequest> {
   const evidence = request.orchestrationCompatibilityEvidence
-  const principal = authenticatedBotTool(request.method, route)
+  const principal = authenticatedBotTool(request, route)
   const claimed = evidence?.agentSessionId ?? principal?.sessionId
   if (claimed === undefined) {
     return {

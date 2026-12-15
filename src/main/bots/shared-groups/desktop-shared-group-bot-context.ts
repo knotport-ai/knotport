@@ -20,6 +20,7 @@ import type {
 } from './shared-group-bot-item-projector'
 import type { SharedConversationContextSnapshot } from './shared-group-bot-runner-types'
 import type { PermittedPeerBotSummary } from './shared-group-bot-turn-prompt'
+import { rememberPeopleBotSession } from './people-owner-turn-context'
 
 export function createDesktopBotSessionBindings(
   chat: ChatService,
@@ -44,7 +45,9 @@ export function createDesktopBotSessionBindings(
     const stored = await chat.agentRuns
       .getBotSessionBinding(conversationId, botId)
       .catch(() => null)
-    return isCurrent() ? (stored ?? fallback.get(`${conversationId}:${botId}`) ?? null) : null
+    const resolved = isCurrent() ? (stored ?? fallback.get(`${conversationId}:${botId}`) ?? null) : null
+    rememberPeopleBotSession(resolved)
+    return resolved
   }
   const setSessionBinding = async (
     conversationId: ConversationId,
@@ -54,6 +57,7 @@ export function createDesktopBotSessionBindings(
     if (!isCurrent()) {
       throw new Error('The People account changed before binding the Bot session')
     }
+    rememberPeopleBotSession(sessionId)
     fallback.set(`${conversationId}:${botId}`, sessionId)
     await chat.agentRuns
       .setBotSessionBinding(conversationId, botId, sessionId)

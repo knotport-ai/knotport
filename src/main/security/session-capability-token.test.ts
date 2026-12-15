@@ -290,6 +290,7 @@ describe('Agent Broker RPC socket enforcement', () => {
         args: [],
         sessionId: 'fixture-owner-worker',
         actsFor: 'owner',
+        workspaceSandboxEnabled: true,
         cwd: userDataPath,
         homeDir: userDataPath,
         binaryPath: process.execPath,

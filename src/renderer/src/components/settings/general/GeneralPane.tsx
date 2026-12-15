@@ -168,7 +168,7 @@ function GeneralRootSettings({
             title={t('settings.general.previewTabs.title', 'Preview tabs')}
             description={t(
               'settings.general.previewTabs.description',
-              'Single-clicking a file reuses one preview tab until you edit or pin it.'
+              'Reuse a tab on single-click until you edit or pin the file.'
             )}
             keywords={[
               'preview',
@@ -188,7 +188,7 @@ function GeneralRootSettings({
               label={t('settings.general.previewTabs.title', 'Preview tabs')}
               description={t(
                 'settings.general.previewTabs.description',
-                'Single-clicking a file reuses one preview tab until you edit or pin it.'
+                'Reuse a tab on single-click until you edit or pin the file.'
               )}
               checked={settings.editorPreviewTabsEnabled ?? true}
               onChange={() =>
@@ -220,7 +220,7 @@ function GeneralRootSettings({
                 title={getGeneralSubPageTitle('worktrees', t)}
                 description={t(
                   'settings.general.worktrees.description',
-                  'Claude Code, GSD and other locations'
+                  'Choose which external worktrees appear here.'
                 )}
                 value={visibilitySummary}
                 onClick={() => onSelectSubPage('worktrees')}
@@ -229,7 +229,7 @@ function GeneralRootSettings({
                 title={getGeneralSubPageTitle('open-in', t)}
                 description={t(
                   'settings.general.openIn.description',
-                  'Apps in a workspace’s Open in menu'
+                  'Choose apps for the Open in menu.'
                 )}
                 value={
                   settings.openInApplications?.map((application) => application.label).join(', ') ||
@@ -263,7 +263,7 @@ function GeneralRootSettings({
               title={getGeneralSubPageTitle('editor', t)}
               description={t(
                 'settings.general.editor.description',
-                'Saving, editor, diff and Markdown options'
+                'Customize editing, file comparisons and Markdown previews.'
               )}
               value={
                 settings.diffDefaultView === 'side-by-side'

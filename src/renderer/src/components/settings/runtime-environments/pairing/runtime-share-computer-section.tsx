@@ -92,7 +92,7 @@ export function RuntimeShareComputerSection(): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <div data-settings-section="share-computer" className="scroll-mt-8 space-y-2">
-        <h3 className="border-x border-transparent px-3 text-xs font-medium text-muted-foreground">
+        <h3 className="text-settings-heading font-semibold">
           {t('auto.components.settings.serverList.thisComputer', 'This computer')}
         </h3>
         <div className="flex min-h-12 items-center gap-2 rounded-settings-group border border-border bg-settings-surface px-3 py-2">

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { ChevronLeft, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { BreadcrumbButton } from '../../ui/breadcrumb-button'
 import { Button } from '../../ui/button'
@@ -27,47 +27,31 @@ export function SettingsHeader({
 }: SettingsHeaderProps): React.JSX.Element {
   const t = useTranslate()
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-settings-divider px-5 text-settings-subtitle text-muted-foreground">
-      <nav
-        aria-label={t('settings.breadcrumb.label', 'Settings breadcrumb')}
-        className="flex min-w-0 items-center gap-2"
-      >
-        {onRoot ? (
-          <BreadcrumbButton onClick={onRoot}>
-            {t('settings.breadcrumb.settings', 'Settings')}
-          </BreadcrumbButton>
-        ) : (
-          <span className="text-muted-foreground">
-            {t('settings.breadcrumb.settings', 'Settings')}
-          </span>
-        )}
-        <span aria-hidden="true" className="text-muted-foreground">
-          /
-        </span>
-        {groupTitle ? (
-          <>
-            <span className="shrink-0 text-muted-foreground">{groupTitle}</span>
-            <span aria-hidden="true" className="text-muted-foreground">
-              /
-            </span>
-          </>
-        ) : null}
-        {subPageTitle ? (
-          <>
-            <BreadcrumbButton onClick={onParent}>{title}</BreadcrumbButton>
-            <span aria-hidden="true" className="text-muted-foreground">
-              /
-            </span>
-            <span aria-current="page" className="truncate font-semibold text-foreground">
-              {subPageTitle}
-            </span>
-          </>
-        ) : (
-          <span aria-current="page" className="truncate font-semibold text-foreground">
-            {title}
-          </span>
-        )}
-      </nav>
+    <header className="flex h-12 shrink-0 items-center gap-3 px-5 text-settings-detail text-muted-foreground">
+      {onRoot || subPageTitle ? (
+        <nav
+          aria-label={t('settings.breadcrumb.label', 'Settings breadcrumb')}
+          className="flex min-w-0 items-center gap-2"
+        >
+          {onRoot ? (
+            <BreadcrumbButton onClick={onRoot}>
+              <ChevronLeft className="mr-1 inline size-4" />
+              {t('settings.breadcrumb.settings', 'Settings')}
+            </BreadcrumbButton>
+          ) : null}
+          {groupTitle ? <span>{groupTitle}</span> : null}
+          {subPageTitle ? (
+            <>
+              <span aria-hidden="true">/</span>
+              <BreadcrumbButton onClick={onParent}>{title}</BreadcrumbButton>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="truncate text-foreground">
+                {subPageTitle}
+              </span>
+            </>
+          ) : null}
+        </nav>
+      ) : null}
       <div className="ml-auto min-w-0">{hostPicker}</div>
       <Button
         variant="ghost"

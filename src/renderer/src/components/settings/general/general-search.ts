@@ -98,12 +98,13 @@ export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() =>
 
 export const getGeneralNavigationSearchEntries = createLocalizedCatalog(() => [
   {
-    title: translate('auto.components.settings.general.search.b180c1041b', 'Tab order'),
+    title: translate('auto.components.settings.RecentTabOrderControl.b5cfdc0198', 'Tab switching'),
     description: translate(
       'auto.components.settings.general.search.e53d585ed6',
       'Recent or tab strip.'
     ),
     keywords: [
+      ...translateSearchKeyword('auto.components.settings.general.search.b180c1041b', 'Tab order'),
       ...translateSearchKeyword('settings.general.search.keywords.tabs', 'tabs'),
       ...translateSearchKeyword(
         'auto.components.settings.general.search.ca812803ea',
@@ -122,7 +123,7 @@ export const getGeneralNavigationSearchEntries = createLocalizedCatalog(() => [
     title: translate('settings.general.previewTabs.title', 'Preview tabs'),
     description: translate(
       'settings.general.previewTabs.description',
-      'Single-clicking a file reuses one preview tab until you edit or pin it.'
+      'Reuse a tab on single-click until you edit or pin the file.'
     ),
     keywords: [
       translate(
@@ -144,13 +145,15 @@ export const getGeneralTrackpadSearchEntries = createLocalizedCatalog(() =>
   historySwipeSupported
     ? [
         {
-          title: translate('settings.general.historySwipe.title', 'Swipe between pages'),
+          title: translate('settings.general.historySwipe.title', 'Swipe navigation'),
           description: translate(
             'settings.general.historySwipe.description',
-            'Swipe left or right with two fingers to go back or forward.'
+            'Swipe with two fingers to go back or forward.'
           ),
           keywords: [
-            ...translateSearchKeyword('settings.general.historySwipe.keywordSwipe', 'swipe'),
+            ...translateSearchKeyword('settings.general.historySwipe.keywordSwipe', 'swipe', {
+              aliases: ['Swipe between pages']
+            }),
             ...translateSearchKeyword('settings.general.historySwipe.keywordGesture', 'gesture'),
             ...translateSearchKeyword('settings.general.historySwipe.keywordTrackpad', 'trackpad'),
             ...translateSearchKeyword('settings.general.historySwipe.keywordBack', 'back'),

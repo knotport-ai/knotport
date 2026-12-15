@@ -1,8 +1,23 @@
 // An agent's `[words](item:<n>)` in a chat whose home is a bot's or a group's: the words open that
 // item (botItemPanel picks the panel). In any other chat they stay plain words: no item opens there.
-import type { ComponentPropsWithoutRef, ElementType, KeyboardEvent } from 'react'
+import {
+  useContext,
+  type ComponentPropsWithoutRef,
+  type ElementType,
+  type KeyboardEvent
+} from 'react'
 import type { Components, ExtraProps } from 'react-markdown'
 import type { CommentMarkdownExtension } from '@/components/comment-markdown/CommentMarkdown'
+import {
+  NativeChatTranscriptTaskLinks,
+  NATIVE_CHAT_TASK_LINK
+} from '../messages/events/native-chat-inline-chip'
+import {
+  BotItemLinkHomeContext,
+  markBotItemLinkMissing,
+  useResolvedBotItemLink,
+  type BotItemLinkHome
+} from '@/components/bots/items/bot-item-link-resolution'
 import { openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotHome, useBots, useBotsEnabled } from '@/lib/bot-catalog'
@@ -55,12 +70,15 @@ function chatHome(
   return group ? { bot: group, group: true } : null
 }
 
-function openChatItem(home: { bot: BotRef; group: boolean }, number: number): void {
+function openChatItem(home: BotItemLinkHome, number: number): void {
   // A newer click or navigation cancels it, so a slower read can't replace the item shown.
   void runBotThreadOpen(JSON.stringify([home.bot.hostId, home.bot.id, 'item', number]), (signal) =>
-    openBotItemNumber(home, number, openBotHome, { signal }).then((outcome) =>
+    openBotItemNumber(home, number, openBotHome, { signal }).then((outcome) => {
+      if (outcome === 'missing') {
+        markBotItemLinkMissing(home.bot, number)
+      }
       sayBotItemNotOpened(outcome, home.bot.hostId)
-    )
+    })
   )
 }
 
@@ -72,21 +90,33 @@ export function createNativeChatItemLinkExtension(
 ): Pick<CommentMarkdownExtension, 'remarkPlugins' | 'sanitizeAttributes' | 'components'> {
   const Span: ElementType = span ?? 'span'
   function ItemLink({ number, children }: { number: number; children: React.ReactNode }) {
+    const inTranscript = useContext(NativeChatTranscriptTaskLinks)
+    const contextHome = useContext(BotItemLinkHomeContext)
     const workspaceId = useAppStore((state) => state.activeWorktreeId)
     const hostId = useAppStore((state) => state.activeWorkspaceExecutionHostId ?? null)
+    const botsEnabled = useBotsEnabled()
     // Only a folder workspace can be an agent's home, so no other chat reads the lists; subscribed,
     // so a link drawn before they load becomes one when they do.
-    const homes = useBotsEnabled() && parseWorkspaceKey(workspaceId ?? '')?.type === 'folder'
-    const home = chatHome(useBots(homes), useBotGroups(homes), workspaceId, hostId)
-    if (!home) {
+    const homes =
+      !contextHome && botsEnabled && parseWorkspaceKey(workspaceId ?? '')?.type === 'folder'
+    const bots = useBots(homes)
+    const groups = useBotGroups(homes)
+    const home = contextHome ?? chatHome(bots, groups, workspaceId, hostId)
+    const resolved = useResolvedBotItemLink(home, number)
+    if (!home || !resolved) {
       return <>{children}</>
     }
+    const crossBot = !home.group && resolved.ownerBotId !== home.bot.id
     const open = (): void => openChatItem(home, number)
     return (
       <a
         role="link"
         tabIndex={0}
-        className="cursor-pointer underline"
+        data-cross-bot-task-link={crossBot ? resolved.ownerBotId : undefined}
+        title={crossBot ? `${resolved.ownerBotName} #${resolved.number}` : undefined}
+        className={
+          inTranscript ? `${NATIVE_CHAT_TASK_LINK} cursor-pointer` : 'cursor-pointer underline'
+        }
         onClick={open}
         onKeyDown={(event: KeyboardEvent) => {
           if (event.key === 'Enter') {
@@ -94,7 +124,7 @@ export function createNativeChatItemLinkExtension(
           }
         }}
       >
-        {children}
+        {inTranscript ? <span className="min-w-0 truncate">{children}</span> : children}
       </a>
     )
   }

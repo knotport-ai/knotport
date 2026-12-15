@@ -2,6 +2,7 @@ import { useAppStore } from '@/store'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
 import { AutomationsSettingsPane } from '../automations/AutomationsSettingsPane'
+import { getGeneralSubPageTitle, getGeneralSubPageDescription } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsPane } from '../integrations/IntegrationsPane'
 import { KnotportAccountSettingsPane } from '../accounts/knotport/KnotportAccountSettingsPane'
@@ -30,7 +31,7 @@ export function renderKnotportAccountSettingsSection(
         serverName === null
           ? t(
               'settings.knotportAccount.descriptionDesktop',
-              'Share work and chat with people through your Knotport account.'
+              'Manage your profile, sign-in options and devices.'
             )
           : t(
               'components.settings.knotportAccount.server.sectionDescription',
@@ -63,8 +64,8 @@ export function renderSetupGuideSettingsSection(
       id="setup-guide"
       title={t('quickTips.settingsNav.label', 'Quick tips')}
       description={t(
-        'quickTips.modal.subtitle',
-        'Step-by-step guide to getting the most out of Knotport.'
+        'settings.quickTipsDescription',
+        'Learn the essentials of Knotport step by step.'
       )}
       searchEntries={navigation.getSectionSearchEntries('setup-guide')}
       bodyClassName="overflow-hidden"
@@ -79,15 +80,23 @@ export function renderGeneralSettingsSection(
   t: Translate = translate
 ): React.JSX.Element {
   const { model, interactions, navigation, terminal, view } = context
+  const page = model.settingsSearchQuery.trim() ? null : model.generalSubPage
   return (
     <SettingsSection
       id="general"
-      hideHeader
-      title={t('auto.components.settings.Settings.7807c11c4d', 'General')}
-      description={t(
-        'auto.components.settings.Settings.f9b77539fd',
-        'Workspace defaults, app setup, and maintenance.'
-      )}
+      title={
+        page
+          ? getGeneralSubPageTitle(page, t)
+          : t('auto.components.settings.Settings.7807c11c4d', 'General')
+      }
+      description={
+        page
+          ? getGeneralSubPageDescription(page, t)
+          : t(
+              'auto.components.settings.Settings.f9b77539fd',
+              'Set preferences for tabs, workspaces and editing.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('general')}
     >
       {view.isSectionMounted('general') ? (
@@ -131,7 +140,7 @@ export function renderIntegrationsSettingsSection(
       title={t('auto.components.settings.Settings.c9ca101a3b', 'Integrations')}
       description={t(
         'auto.components.settings.Settings.b07041697f',
-        'Connect apps, Git hosts, and bridges for your profile and bots.'
+        'Manage the services you and your bots use.'
       )}
       searchEntries={navigation.getSectionSearchEntries('integrations')}
     >
@@ -160,7 +169,7 @@ export function renderAutomationsSettingsSection(
       title={t('auto.components.settings.automations.title', 'Automations')}
       description={t(
         'auto.components.settings.automations.description',
-        'Schedule agent work and choose whether Automations appears in the sidebar.'
+        'Schedule agent tasks and choose whether to show Automations.'
       )}
       searchEntries={navigation.getSectionSearchEntries('automations')}
     >
@@ -183,7 +192,7 @@ export function renderArtifactsSettingsSection(
       badge="Beta"
       description={t(
         'auto.components.settings.artifacts.description',
-        'Publish to Knotport Network, share links, and manage Network visibility in the sidebar.'
+        'Publish to Knotport Network and manage shared links.'
       )}
       searchEntries={navigation.getSectionSearchEntries('artifacts')}
     >
@@ -209,7 +218,7 @@ export function renderSessionHistorySettingsSection(
       title={t('sessionHistory.settings.title', 'Agent Session Search')}
       description={t(
         'sessionHistory.settings.description',
-        'Search everything your agents have said and done, on this computer and on any paired Knotport server.'
+        'Search agent activity on this computer and paired Knotport servers.'
       )}
       searchEntries={navigation.getSectionSearchEntries('session-history')}
     >
@@ -235,7 +244,7 @@ export function renderWorkspaceCleanupSettingsSection(
       title={t('components.settings.workspaceCleanup.title', 'Workspace Cleanup')}
       description={t(
         'components.settings.workspaceCleanup.description',
-        "Remove workspaces you're done with. Before removing anything, Knotport checks again for unsaved work."
+        'Knotport checks for unsaved work before removing workspaces.'
       )}
       searchEntries={navigation.getSectionSearchEntries('workspace-cleanup')}
     >

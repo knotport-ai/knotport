@@ -56,6 +56,10 @@ export class BotItemsStore extends BotItemsOwner {
           WHERE kind = 'commented' AND json_extract(data, '$.requestId') IS NOT NULL;
           CREATE INDEX IF NOT EXISTS idx_item_events_owed_attachment_comments
           ON item_events(id) WHERE ${OWED_ATTACHMENT_COMMENTS};
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_item_events_bot_mail
+          ON item_events(json_extract(data, '$.botMailId')) WHERE json_extract(data, '$.botMailId') IS NOT NULL;
+          CREATE INDEX IF NOT EXISTS idx_item_events_received
+          ON item_events(item_uid, id) WHERE json_extract(data, '$.botMailId') IS NOT NULL;
           CREATE INDEX IF NOT EXISTS idx_item_events_status_at
           ON item_events(item_uid, created_at) WHERE kind = 'status'`)
       }

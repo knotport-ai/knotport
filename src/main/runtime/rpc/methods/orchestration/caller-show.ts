@@ -1,3 +1,4 @@
+import { OWNER_RECOVERY_METHODS } from '../../../../../shared/orchestration/orchestration-owner-recovery'
 import type {
   OrchestrationCallerShowResult,
   OrchestrationPartyLocationResult,
@@ -77,6 +78,9 @@ export const ORCHESTRATION_CALLER_METHODS = [
       _params,
       { orchestrationCaller, orchestrationCompatibilityEvidence, runtime }
     ): OrchestrationCallerShowResult => ({
+      ...(orchestrationCaller && orchestrationCaller.kind !== 'peer'
+        ? { ownerRecoveryMethods: OWNER_RECOVERY_METHODS }
+        : {}),
       caller:
         orchestrationCaller && orchestrationCaller.kind !== 'peer'
           ? {

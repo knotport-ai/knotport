@@ -36,7 +36,7 @@ export function AllAgentsPermissionSetting({
   )
   return (
     <section className="space-y-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 in-[.settings-view-shell]:justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={choice === null}>
@@ -74,7 +74,7 @@ export function AllAgentsPermissionSetting({
       <p className="text-xs text-muted-foreground">
         {t(
           'settings.agents.permissionsChoiceExplanation',
-          'What every agent may do without asking. You can set one agent differently below.'
+          'Choose what agents can do without asking, with individual exceptions below.'
         )}
       </p>
       {choice === 'auto' ? (

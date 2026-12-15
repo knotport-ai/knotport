@@ -19,3 +19,23 @@ export function botItemReferenceNumber(target: string | null | undefined): numbe
   const match = ITEM_TARGET.exec(target ?? '')
   return match ? Number(match[1]) : null
 }
+
+const FENCED_CODE_BLOCK = /(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\2[ \t]*(?=\n|$)|$)/g
+const INLINE_CODE_SPAN = /(`+)[^`]*?\1/g
+const INLINE_ITEM_LINK = /(?:^|[^!\\])\[[^\]\n]+\]\(<?item:([1-9]\d{0,9})>?\)/g
+
+/** Deduplicated `item:<number>` targets referenced as Markdown links in `text` (outside code). */
+export function extractBotItemReferenceNumbers(text: string): number[] {
+  if (!text.includes('item:')) {
+    return []
+  }
+  const stripped = text.replace(FENCED_CODE_BLOCK, '$1').replace(INLINE_CODE_SPAN, '')
+  const found = new Set<number>()
+  for (const match of stripped.matchAll(INLINE_ITEM_LINK)) {
+    const num = Number(match[1])
+    if (Number.isSafeInteger(num) && num > 0) {
+      found.add(num)
+    }
+  }
+  return [...found]
+}

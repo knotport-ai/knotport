@@ -1,4 +1,3 @@
-import { bindProjectGithubGrant } from './github-project-provider'
 import type { Project } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Bot } from '../../shared/bot-types'
@@ -20,7 +19,6 @@ import {
   AGENT_RPC_ENDPOINT_ENV
 } from '../../shared/security/agent-capability-env'
 import { bindGithubWorkerGrant, type GithubWorkerAuthority } from './github-worker-grant'
-import { botOwnerGithubLaunch } from './github-bot-owner-turn'
 import { isSessionTainted } from './taint-policy'
 import {
   issueSessionCapabilityToken,
@@ -32,9 +30,7 @@ export type GitHubBrokerRepositoryScope = GitHubCapabilityRepository & {
   remoteRepository?: string
   botProjectId?: string
   botGrantId?: string
-  botTurnSpawnToken?: string
   workerDispatchId?: string
-  projectGithubSpawnToken?: string
 }
 
 export type GitHubBrokerScope =
@@ -192,28 +188,11 @@ function injectGithubBrokerScope(
       parentTokenId: parent.payload.tokenId
     }
   })
-  if ('repository' in scope && scope.botTurnSpawnToken) {
-    const turn = botOwnerGithubLaunch(parent.payload.sessionId, scope.botTurnSpawnToken)
-    if (!turn?.issueToken(token.payload.tokenId, parent.payload.tokenId)) {
-      return
-    }
-  }
   if (
     'repository' in scope &&
     scope.workerDispatchId &&
     (!workerAuthority ||
       !bindGithubWorkerGrant(workerAuthority, scope, parent.payload, token.payload.tokenId))
-  ) {
-    return
-  }
-  if (
-    'repository' in scope &&
-    scope.projectGithubSpawnToken &&
-    !bindProjectGithubGrant(
-      parent.payload.sessionId,
-      scope.projectGithubSpawnToken,
-      token.payload.tokenId
-    )
   ) {
     return
   }

@@ -7,8 +7,13 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Bot } from '../../../../shared/bot-types'
 import { pickChatActivity } from '../../../../shared/bots/bot-chat-activity'
 import { botChatTreeDispatchWorker } from '../../../../shared/bots/bot-chat-tree-model'
-import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import {
+  botOwnChatTree,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
+} from '../../../../shared/bots/bot-chat-tree'
+import {
+  chatLiveNeedsYouCount,
   chatTasksOf,
   type ChatTask,
   type ChatTaskItem
@@ -146,10 +151,13 @@ function worker(
   )
 }
 
-function mount(chats: BotChatTreeChat[], landed = true) {
+function mount(
+  chats: BotChatTreeChat[],
+  { landed = true, actionableOnly = false }: { landed?: boolean; actionableOnly?: boolean } = {}
+) {
   const view = () => (
     <TooltipProvider>
-      <BotChatActivityStatus bot={BOT} sessionId={sessionId} />
+      <BotChatActivityStatus bot={BOT} sessionId={sessionId} actionableOnly={actionableOnly} />
     </TooltipProvider>
   )
   let sessionId = 'chat-a'
@@ -176,6 +184,38 @@ function mount(chats: BotChatTreeChat[], landed = true) {
 afterEach(cleanup)
 
 describe('BotChatActivityStatus', () => {
+  it('counts a room worker before the first unrelated task makes the header chip visible', () => {
+    const room = chat({
+      chatId: 'bot-group-member-dm-1',
+      running: [worker('room', 'working', { activity: 'waiting' })],
+      runningTotal: 1
+    })
+    const home = (tasks?: ChatTask[]) =>
+      botOwnChatTree({
+        chats: [chat({ origin: 'home', live: 'needs-you', tasks }), room],
+        workspaceChats: {}
+      }).chats
+
+    const initial = home()
+    expect(chatLiveNeedsYouCount(initial[0]!)).toBe(2)
+    const view = mount(initial, { actionableOnly: true })
+    expect(view.pill()).toBeNull()
+
+    view.update(home([WORKING]))
+    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')
+    expect(view.arrived()).toBeNull()
+    const steady = view.dot()
+    expect(steady).not.toBeNull()
+
+    view.update(home([WORKING, PROMPT]))
+    expect(view.pill()?.getAttribute('aria-label')).toBe('3 needs you · 1 working')
+    const arrived = view.arrived()
+    expect(arrived).not.toBeNull()
+    expect(arrived).not.toBe(steady)
+    view.update(home([PROMPT]))
+    expect(view.dot()).toBe(arrived)
+  })
+
   it('does not pulse for an unrelated task when the chat is already asking', () => {
     const view = mount([chat({ live: 'needs-you' })])
     expect(view.pill()?.textContent).toBe('Waiting on you: 1 question')
@@ -270,7 +310,7 @@ describe('BotChatActivityStatus', () => {
   it('uses the first fresh count after remount as a baseline', () => {
     const pending = chat({ live: 'needs-you', tasks: [WORKING] })
     mount([pending]).unmount()
-    const view = mount([pending], false)
+    const view = mount([pending], { landed: false })
     expect(view.arrived()).toBeNull()
     view.update([chat({ ...pending, tasks: [WORKING, PROMPT] })])
     expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')

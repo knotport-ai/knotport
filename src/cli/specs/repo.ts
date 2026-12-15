@@ -27,16 +27,24 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['repo', 'set'],
-    summary: "Set a repo's non-Knotport worktree visibility or browser profile",
+    summary: "Set a project's display name, worktree visibility, or browser profile",
     usage:
-      'knotport repo set --repo <selector> [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'repo', 'external-worktree-visibility', 'browser-profile'],
+      'knotport repo set --repo <selector> [--display-name <text>] [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'repo',
+      'display-name',
+      'external-worktree-visibility',
+      'browser-profile'
+    ],
     notes: [
+      '--display-name changes the project label without moving the repository or its worktrees. Use name:<new name> for later commands.',
       'show and hide override the global non-Knotport worktree visibility default for this repo; inherit clears the override.',
       'Per-worktree visibility rules still apply.',
       "--browser-profile picks the profile new browser tabs in this repo use, overriding the Browser setting's profile for new tabs; inherit clears it. Ids come from `knotport tab profile list`; `default` is the Default profile."
     ],
     examples: [
+      'knotport repo set --repo path:/path/to/repo --display-name "Acme Web"',
       'knotport repo set --repo path:/path/to/repo --external-worktree-visibility show --json',
       'knotport repo set --repo name:acme-web --browser-profile <profileId> --json'
     ]

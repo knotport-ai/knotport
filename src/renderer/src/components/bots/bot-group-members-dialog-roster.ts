@@ -156,19 +156,18 @@ export function reconcileLiveSelection<T>(
 export function useLiveGroupDialogSelection(args: {
   unifiedGroup?: GroupConversationView
   group?: BotGroup
-  initialPersonIds?: readonly AccountId[]
   selfAccountId: AccountId | null
   allBots: readonly Bot[]
 }) {
-  const { unifiedGroup, group, initialPersonIds, selfAccountId, allBots } = args
+  const { unifiedGroup, group, selfAccountId, allBots } = args
   const initialPeople = useMemo<AccountId[]>(
     () =>
       unifiedGroup
         ? unifiedGroup.members
             .filter((m) => m.membershipState === 'active' && m.accountId !== selfAccountId)
             .map((m) => m.accountId)
-        : [...(initialPersonIds ?? [])],
-    [unifiedGroup, initialPersonIds, selfAccountId]
+        : [],
+    [unifiedGroup, selfAccountId]
   )
   const savedKeys = useMemo(() => {
     if (!unifiedGroup) {

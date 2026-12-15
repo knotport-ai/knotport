@@ -1,15 +1,7 @@
-// A Needs you comment's question footer: under the body, each question line (`--ask`) with its quick
-// replies. While the item waits on it, the open line reads bold over its reply rows (BotItemQuickReplyRows).
-// One question: a quick reply posts its words as the owner's comment, and Alt- or Shift-click puts them
-// in the comment box to add to first; Other… sends typed words. Several: every line at once
-// (BotItemQuestionStep), picks held until Send. Answered, a line reads "Question → answer", muted,
-// and the answer's own card is not drawn again.
+// All open lines are actionable. Keep unacknowledged sends on their original ask.
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import {
-  botItemQuickReplyText,
-  type BotItemQuestionShape
-} from '../../../../../shared/bots/bot-item-ask'
+import type { BotItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
   botItemAnswer,
   botItemUnsentAnswers
@@ -22,13 +14,9 @@ import {
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemAnswerLine, BotItemQuestionStep } from './BotItemQuestionStep'
-import {
-  BOT_ITEM_OPEN_QUESTION_BLOCK,
-  BOT_ITEM_OPEN_QUESTION_TEXT,
-  BotItemQuickReplyRows
-} from './BotItemQuickReplyRows'
+import { BOT_ITEM_OPEN_QUESTION_BLOCK, BOT_ITEM_OPEN_QUESTION_TEXT } from './BotItemQuickReplyRows'
 import { BotItemHeldAnswerAttachments, botItemShownAnswer } from './BotItemFoldedAnswer'
-import { useBotItemHeldAnswers } from './bot-item-held-answers'
+import { saveBotItemLineDraft, useBotItemHeldAnswers } from './bot-item-held-answers'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
 const NO_ANSWERS: readonly (BotItemEvent | null)[] = []
@@ -36,6 +24,7 @@ const NO_HELD_SCOPE = 'bot-item-answers:none'
 
 export function BotItemQuestionLines({
   shape,
+  attachments,
   askId,
   heldScope,
   waiting,
@@ -45,6 +34,7 @@ export function BotItemQuestionLines({
   onShowLive,
   actions
 }: {
+  attachments?: React.ReactNode
   shape: BotItemQuestionShape
   /** The ask's event id. */
   askId: string
@@ -69,10 +59,10 @@ export function BotItemQuestionLines({
   // Answers held for an ask the agent no longer waits on (it asked again): its draft, until sent.
   const stored = useBotItemHeldAnswers(heldScope ?? NO_HELD_SCOPE, shape)
   // Its sends on their way: shown on their lines until the host's read has them.
+  const failed = actions?.failed?.get(askId)
   const sent = actions?.sent?.get(askId) ?? null
   const lines = shape.decisions.map((_, index) => {
-    // A line being stepped shows its held answer; with several questions, a comment that named no
-    // line shows as itself, not as the line's answer.
+    // A comment that named no line shows as itself.
     const answer =
       steps?.lines.includes(index) || (several && byOrder?.[index]) ? null : answers[index]
     if (answer) {
@@ -84,19 +74,6 @@ export function BotItemQuestionLines({
   })
   const answered = lines.map((line) => line?.words ?? null)
   const spacing = shape.body.trim() ? 'mt-2.5' : undefined
-  if (waiting && several && steps && actions) {
-    return (
-      <div data-bot-item-question="waiting" className={spacing}>
-        <BotItemQuestionStep
-          key={steps.askId}
-          shape={shape}
-          answered={answered}
-          steps={steps}
-          actions={actions}
-        />
-      </div>
-    )
-  }
   // A line answered meanwhile shows its answer; its held one is not put back in the box.
   const unsentHeld = botItemUnsentAnswers(stored.held, answered)
   const unsent = !waiting && heldScope && unsentHeld.some(Boolean) ? unsentHeld : null
@@ -108,18 +85,29 @@ export function BotItemQuestionLines({
           const words = answered[index]
           // Each line waits until its own reply; the agent stops waiting when it asks again or the item closes.
           const open = waiting && !answers[index] && !words
-          const held = unsent?.[index]
+          // Older drafts with files or skills need the full composer. Don't
+          // overwrite those attachments with the inline text-only field.
+          const draft = stored.held[index]
+          const needsBox =
+            draft && (draft.images.length || draft.skills.length || !decision.replies.length)
+          const held = open && needsBox ? draft : unsent?.[index]
           if (words) {
             return (
               <BotItemAnswerLine
                 key={decision.question}
                 question={decision.question}
-                words={words}
+                words={
+                  sent?.[index] && !answers[index]
+                    ? failed?.[index]
+                      ? `${words} · ${t('bots.items.ask.notSentYet', 'not sent yet')}`
+                      : `${t('bots.items.ask.sending', 'Sending…')} ${words}`
+                    : words
+                }
                 markdown={lines[index]?.markdown}
               />
             )
           }
-          if (held && actions && unsent) {
+          if (held && actions && heldScope) {
             const shown = botItemShownAnswer(held)
             return (
               <div key={decision.question}>
@@ -128,6 +116,13 @@ export function BotItemQuestionLines({
                   words={shown.words}
                   // Not sent: into the box, its files and skills too, to send as a comment.
                   onClick={() => {
+                    if (!unsent) {
+                      steps?.bind(index)
+                      if (actions.restore(held)) {
+                        saveBotItemLineDraft(heldScope, shape, index, null)
+                      }
+                      return
+                    }
                     const { text, paths, skills } = botItemHeldAnswersComment(shape, unsent)
                     // Held until the box's draft is saved, so a reload can't lose them.
                     if (actions.restore({ words: text, images: paths, skills }, true)) {
@@ -153,23 +148,22 @@ export function BotItemQuestionLines({
               >
                 <BotItemMarkdown text={decision.question} />
               </div>
+              {index === 0 ? attachments : null}
               {open && actions ? (
                 <div className={BOT_ITEM_OPEN_QUESTION_BLOCK}>
-                  <BotItemQuickReplyRows
+                  <BotItemQuestionStep
                     key={askId}
-                    question={decision.question}
-                    quickReplies={decision.replies}
-                    multi={decision.multi === true}
-                    onPick={(reply, edit) => {
-                      const text = botItemQuickReplyText(shape, decision, reply)
-                      if (edit) {
-                        actions.edit(text)
+                    index={index}
+                    decision={decision}
+                    actions={{ ...actions, steps }}
+                    draft={stored.held[index]}
+                    save={(draft) => {
+                      if (heldScope) {
+                        saveBotItemLineDraft(heldScope, shape, index, draft)
                       } else {
-                        actions.send(text)
+                        stored.hold(stored.held.map((held, at) => (at === index ? draft : held)))
                       }
                     }}
-                    onOther={actions.send}
-                    onAnswerInBox={(words) => actions.type(words)}
                   />
                 </div>
               ) : null}

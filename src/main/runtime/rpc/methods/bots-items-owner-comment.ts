@@ -4,6 +4,7 @@ import { botItemEventId, parseBotItemEventId } from '../../../../shared/bots/bot
 import { BotItemsOwnerComment } from '../../../../shared/rpc-contract/bots-items-params'
 import { admitBotItemCommentAttachments } from '../../../bots/bot-item-comment-attachments'
 import { rememberAdmittedCommentClaim } from '../../../bots/bot-item-comment-admitted-claims'
+import { dismissBotItemQuestionNotice } from '../../../bots/bot-item-question-notice'
 import type { BotItemOwnerActor } from '../../../bots/bot-items-input'
 import type { BotItemsRemote } from '../../../bots/bot-items-ops'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
@@ -44,6 +45,11 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
       people.assertCurrent()
       return { eventId: eventId === null ? null : botItemEventId(eventId) }
     }
+    if (!params.plain) {
+      dismissBotItemQuestionNotice(item.uid, params.questionId, (notificationId) =>
+        context.runtime.dismissMobileNotification?.(notificationId)
+      )
+    }
     botItems.changed([item])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.
     void botItems
@@ -57,10 +63,11 @@ async function postOwnerComment(
   store: BotItemsRemote,
   item: BotItemRecord,
   params: z.output<typeof BotItemsOwnerComment>,
-  { runtime, caller, gatewayCommand }: RpcContext,
+  context: RpcContext,
   actor: BotItemOwnerActor,
   assertCurrent?: () => void
 ): Promise<number | null> {
+  const { runtime, caller, gatewayCommand } = context
   const hasAttachments =
     params.images?.length || params.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)
   const requestId = params.requestId
@@ -110,7 +117,8 @@ async function postOwnerComment(
     params.questionId === undefined ? undefined : (parseBotItemEventId(params.questionId) ?? -1),
     params.plain === true,
     params.skills,
-    params.skipped
+    params.skipped,
+    params.questionLine
   )
   if (attached.claimed && outcome.eventId !== null) {
     rememberAdmittedCommentClaim(store, outcome.eventId, attached.claimed)

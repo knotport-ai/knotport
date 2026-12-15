@@ -300,6 +300,28 @@ describe('strict invited-Bot group @ picker and live working status', () => {
     expect(picker.textContent).toContain('Remember anything')
     expect(queryByText('Uninvited secret bot')).toBeNull()
 
+    const input = container.querySelector<HTMLTextAreaElement>(
+      '[data-group-composer-column] textarea'
+    )!
+    const menu = () => screen.queryByTestId('unified-group-mention-picker')
+    fireEvent.compositionStart(input)
+    expect(menu()).toBeNull()
+    fireEvent.compositionEnd(input)
+    const member = Array.from(menu()!.querySelectorAll('button')).find((node) =>
+      node.textContent?.includes('Remember anything')
+    )!
+    fireEvent.click(member)
+    expect(menu()).toBeNull()
+    expect(input.value).toBe('@Remember anything ')
+    const type = (value: string) =>
+      fireEvent.change(input, { target: { value, selectionStart: value.length } })
+    type('@Remember anything hi')
+    expect(menu()).toBeNull()
+    type('@Remember anything hi @')
+    expect(menu()).toBeTruthy()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(menu()).toBeNull()
+
     // Live step label & offline notice rendered (owned by viewer -> "your Knotport").
     expect(getByText('Searching web')).toBeTruthy()
     expect(

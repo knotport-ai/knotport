@@ -64,6 +64,8 @@ export type ExecuteBotTurnInput = {
   approvalConversationId?: string
   prompt: string
   policy: ResolvedTurnToolPolicy
+  /** True when the bot joined in passively without a direct owner `@mention` or direct DM trigger. */
+  joinedIn?: boolean
   memoryScope?: ConversationMemoryScopeContext | null
   signal: AbortSignal
   callbacks: BotTurnCallbacks

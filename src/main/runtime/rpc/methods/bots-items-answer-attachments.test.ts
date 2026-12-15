@@ -448,6 +448,9 @@ it('admits bot --file attachments to Home Chat when the item chat is closed or d
     const closedResult = await admitBotItemFiles(context, item, 'Packet attached', [packetPath])
     expect(closedResult.text).toContain('Packet attached')
     expect(closedResult.text).toContain('packet.txt')
+    expect(closedResult.admittedFiles).toHaveLength(1)
+    expect(closedResult.text).toContain(closedResult.admittedFiles![0])
+    expect(closedResult.admittedFiles![0]).not.toBe(packetPath)
     expect(claimedFor).toEqual([HOME])
 
     // Deleted original chat (record removed): files still claim on Home Chat.

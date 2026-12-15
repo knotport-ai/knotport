@@ -20474,6 +20474,9 @@
         "openTerminal": "在终端中回答",
         "recommended": "推荐",
         "stepOf": "第 {{value0}} 个，共 {{value1}} 个",
+        "answerImagesLimit": "每条回答最多可包含 {{max}} 张图片。",
+        "answerSkillsLimit": "每条回答最多可包含 {{max}} 个技能。",
+        "answerTextLimit": "每条回答最多可包含 {{max}} 个字符。",
         "answered": "已回答",
         "previous": "上一个问题",
         "nextQuestion": "下一个问题",
@@ -28202,6 +28205,12 @@
       "pairedServerAccess": "允许 {{server}} 上的代理向这里的机器人发送消息？"
     },
     "chats": {
+      "taskDestination": {
+        "choose": "为“{{name}}”选择目标（{{total}} 个）",
+        "openAutomation": "打开自动化 {{name}}",
+        "openWorker": "打开工作会话 {{name}}",
+        "openWorktree": "打开工作树 {{name}}"
+      },
       "untitled": "新聊天",
       "home": "主聊天",
       "replying": "正在回复…",
@@ -31206,12 +31215,18 @@
     },
     "sidebar": {
       "addTask": "新建任务",
+      "agentAccessOff": "此联系人的“可使用我的智能体”选项已关闭。你仍可在此撤销权限。",
+      "allowBotMentions": "允许 {{person}} 在此对话中 @ {{bot}}",
       "binaryPreview": "二进制文件无法内联预览。",
+      "botAccess": "机器人使用权限",
+      "botAccessFailed": "无法更新 {{bot}} 的使用权限，请重试。",
+      "botAccessHint": "选择允许 {{person}} 在此对话中 @ 的机器人。",
       "emptyTasksBody": "在对话中 @ 机器人或手动添加任务，即可跟踪此对话范围的工作。",
       "emptyTasksTitle": "此对话暂无任务",
       "filesUnavailable": "此对话的文件目录暂不可用。",
       "loadingFiles": "正在加载对话文件…",
       "openExternally": "使用默认应用打开",
+      "privateBot": "私有机器人",
       "removeTask": "删除任务",
       "taskPlaceholder": "为此对话添加任务…",
       "toggleTaskStatus": "切换任务状态"
@@ -31774,5 +31789,22 @@
       "playbackUnavailable": "无法播放",
       "transcriptionFailed": "无法将此语音转为文字。"
     }
+  },
+  "sharedTask": {
+    "unavailable": "任务不可用",
+    "originalTask": "原任务",
+    "mirroredIn": "镜像任务",
+    "answered": "已回答",
+    "answeredWith": "已回答 · {{answer}}",
+    "replaced": "已被替换",
+    "resolved": "已结束",
+    "expired": "已过期",
+    "approved": "已批准",
+    "declined": "已拒绝",
+    "decline": "拒绝",
+    "approveOnce": "批准一次",
+    "reply": "回复",
+    "replyPlaceholder": "输入回复…",
+    "checkTask": "此请求已变更，请先查看原任务。"
   }
 }

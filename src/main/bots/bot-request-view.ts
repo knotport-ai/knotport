@@ -8,10 +8,7 @@ import type { AutomationTriggeredBy, BotRequestAsker } from '../../shared/bots/b
 import type { BotRequestPurpose, CallerPrivilegeCeiling } from './bot-request-policy'
 import type { BotGroupPeerScope } from '../../shared/bots/bot-group-schema'
 import { clipAtWord } from '../../shared/text/surrogate-safe-text-slice'
-import {
-  pairedSenderName,
-  savedPairedSender
-} from '../../shared/orchestration/mailbox/paired-sender-name'
+import * as pairedMail from '../../shared/orchestration/mailbox/paired-sender-name'
 import { selfNamedSenderName } from '../../shared/orchestration/mailbox/sender-address-name'
 import { AUTOMATION_EVENT_SOURCE_NAMES } from '../automations/automation-event-prompt'
 import { BOT_REQUEST_UNREAD_NOTE } from './bot-request-pending-view'
@@ -21,6 +18,9 @@ export type BotRequestRecord = {
   group?: BotGroupPeerScope
   /** The uid of the item `send --item` named: an ask about it stops waiting once it is closed or gone. */
   item?: string
+  /** Projection into the recipient's history. The original item, payload and reply id stay intact. */
+  routedItem?: string
+  taskRouting?: 'queued' | 'choose' | 'info'
   fromBotId: string | null
   fromBotName: string | null
   /** Sent by an agent on a computer paired with this one, either side of the pairing ('' when
@@ -105,9 +105,9 @@ export function botRequestSenderName(
   >,
   from: string
 ): string {
-  const paired = savedPairedSender(record)
+  const paired = pairedMail.savedPairedSender(record)
   if (paired) {
-    return pairedSenderName(paired, from)
+    return pairedMail.pairedSenderName(paired, from)
   }
   if (!record.fromBotName) {
     return selfNamedSenderName(from) ?? "your owner's agent"

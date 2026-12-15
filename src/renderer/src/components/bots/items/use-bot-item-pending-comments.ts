@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { botRefKey, type BotRef } from '@/lib/bot-hosts'
 import {
+  BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_REQUEST_ID_RUNTIME_CAPABILITY,
@@ -21,7 +22,11 @@ import { botErrorMessage } from '../bot-presentation'
 import { botHostTakes } from '../bot-host-capability'
 import { commentOnBotItem } from './use-bot-items'
 import { returnBotItemCommentDraft } from './bot-item-comment-draft'
-import { readNativeChatDraftCache } from '../../native-chat/drafts/native-chat-draft-views'
+import { recoverBotItemLineAnswer } from '../../../../../shared/bots/bot-item-held-answers'
+import {
+  readNativeChatDraftCache,
+  writeNativeChatDraftCache
+} from '../../native-chat/drafts/native-chat-draft-views'
 import { botItemClearDeliveredAnswers, botItemHeldAnswersScope } from './bot-item-held-answers'
 import { rereadBotItemView } from './use-bot-item-view'
 
@@ -34,8 +39,14 @@ export function useBotItemPendingComments(
 ): BotItemPendingComments {
   const t = useTranslate()
   return usePendingComments(`${botRefKey(bot)}\0${uid}`, events, {
-    post: (entry) =>
-      commentOnBotItem(
+    post: async (entry) => {
+      const index = entry.intent?.line?.index
+      // An older host that accepts questionId can still read the canonical question → words.
+      // Without even that guard, keep the answer for recovery rather than answer a newer ask.
+      if (index !== undefined && (!entry.questionId || entry.questionId !== entry.intent?.askId)) {
+        throw Object.assign(new Error('Missing question identity'), { code: 'item_changed' })
+      }
+      return commentOnBotItem(
         bot,
         uid,
         botItemPendingCommentText(entry),
@@ -44,14 +55,27 @@ export function useBotItemPendingComments(
         entry.questionId ?? undefined,
         entry.plain,
         entry.skills,
-        entry.skipped
-      ),
+        entry.skipped,
+        index !== undefined && botHostTakes(bot, BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY)
+          ? index
+          : undefined
+      )
+    },
     failed: (error, replaced) =>
       toast.error(
         replaced
           ? t('bots.items.ask.replaced', 'The agent asked a new question. Read it, then reply.')
           : botErrorMessage(error)
       ),
+    recoverLine: (intent) => {
+      const scope = botItemHeldAnswersScope(bot, uid, intent.askId)
+      const next = recoverBotItemLineAnswer(readNativeChatDraftCache(scope), intent)
+      if (next === null) {
+        return false
+      }
+      writeNativeChatDraftCache(scope, next)
+      return true
+    },
     // An ask of several keeps its picks held for its card's recovery row; only the words they don't
     // keep go back to the box.
     returnText: (text, { intent }) => {
@@ -65,7 +89,7 @@ export function useBotItemPendingComments(
     refresh: () => rereadBotItemView(bot, uid),
     // Its answers leave the ask's held picks: the host has them.
     delivered: ({ intent }) => {
-      if (intent && intent.shape.decisions.length > 1) {
+      if (intent && (intent.line || intent.shape.decisions.length > 1)) {
         botItemClearDeliveredAnswers(botItemHeldAnswersScope(bot, uid, intent.askId), intent)
       }
     },

@@ -282,12 +282,13 @@ export function SecurityAuditLogSection({
       )
     : t(
         'settings.privacy.auditLog.emptyDescription',
-        'Connector reads, write approval prompts, and policy denials appear here automatically.'
+        'Connector requests and decisions appear here automatically.'
       )
 
   return (
     <SettingsGroup
       id="privacy-security-audit-log"
+      wrapAction
       title={
         <span className="text-sm font-semibold">
           {t('settings.privacy.auditLog.title', 'Security audit log')}
@@ -295,10 +296,10 @@ export function SecurityAuditLogSection({
       }
       description={t(
         'settings.privacy.auditLog.description',
-        'Local record of bot connector reads, write approvals, and blocked actions.'
+        'Review connector activity and blocked actions on this computer.'
       )}
       action={
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
@@ -327,7 +328,7 @@ export function SecurityAuditLogSection({
         </div>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 py-2.5">
         <SettingsSegmentedControl
           size="sm"
           ariaLabel={t(
@@ -338,7 +339,7 @@ export function SecurityAuditLogSection({
           onChange={setVerdictFilter}
           options={verdictOptions}
         />
-        <div className="relative min-w-[200px] flex-1 sm:max-w-[260px]">
+        <div className="relative min-w-[min(200px,100%)] flex-1 sm:max-w-[260px]">
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -366,7 +367,7 @@ export function SecurityAuditLogSection({
         </div>
       ) : errorMessage ? (
         <div role="alert" className="border-t border-settings-divider py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-settings-surface-subtle px-3 py-2.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>{errorMessage}</span>
             <Button
               type="button"

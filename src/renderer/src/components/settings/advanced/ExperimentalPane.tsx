@@ -151,7 +151,7 @@ export function ExperimentalPane({
             )}
             description={t(
               'auto.components.settings.ExperimentalPane.agentHibernation.description',
-              'Stops idle background agent terminals after the configured idle window and resumes supported sessions when you open them again.'
+              'Stop idle background terminals and resume supported sessions when reopened.'
             )}
             keywords={getExperimentalSearchEntry().agentHibernation.keywords}
             className="space-y-3 py-3"
@@ -195,7 +195,7 @@ export function ExperimentalPane({
                   )}
                   description={t(
                     'auto.components.settings.ExperimentalPane.agentHibernation.idleMinutesDescription',
-                    'How many idle minutes a completed background agent must wait before Knotport can sleep it.'
+                    'Choose how long idle agents stay awake.'
                   )}
                   value={agentHibernationIdleMinutes}
                   min={MIN_AGENT_HIBERNATION_IDLE_MS / MS_PER_MINUTE}

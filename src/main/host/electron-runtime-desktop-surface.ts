@@ -1,7 +1,12 @@
 import { BrowserWindow, Notification, powerMonitor, webContents } from 'electron'
 import { isResourceWindowVisible } from '../window/visibility/resource-view-admission'
 import { readDesktopAwayState } from '../notifications/desktop-away-state'
-import { showDesktopNotification } from '../notifications/desktop-notification'
+import { TASK_NOTICE_OPEN } from '../../shared/bots/shared-task-approval'
+import { getTrustedUIRendererWebContents } from '../ipc/ui'
+import {
+  closeDesktopNotification,
+  showDesktopNotification
+} from '../notifications/desktop-notification'
 import type { RuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import { electronRendererWindows } from './electron-renderer-windows'
 import { translateMain } from '../i18n/main-i18n'
@@ -18,14 +23,36 @@ import {
 export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   translateNotification: translateMain,
   isAwayForMobileNotifications: () => readDesktopAwayState(powerMonitor),
-  showNotification: ({ title, body, sound }) => {
+  showNotification: ({ title, body, sound, task, signal }) => {
     if (!Notification.isSupported()) {
       return false
     }
     const cleanTitle = formatPlainTextPreview(title) || title
     const cleanBody = formatPlainTextPreview(body)
     const show = ({ silent, play }: ChosenNotificationSound): void => {
-      showDesktopNotification(new Notification({ title: cleanTitle, body: cleanBody, silent }))
+      if (signal?.aborted) {
+        return
+      }
+      const notification = new Notification({ title: cleanTitle, body: cleanBody, silent })
+      if (task) {
+        notification.once('click', () => {
+          if (signal?.aborted) {
+            return
+          }
+          const target = getTrustedUIRendererWebContents()
+          if (!target || target.isDestroyed()) {
+            return
+          }
+          const window = BrowserWindow.fromWebContents(target)
+          window?.show()
+          window?.focus()
+          target.send(TASK_NOTICE_OPEN, task)
+        })
+        signal?.addEventListener('abort', () => closeDesktopNotification(notification), {
+          once: true
+        })
+      }
+      showDesktopNotification(notification)
       play?.()
     }
     const chosen = resolveChosenNotificationSound(sound)

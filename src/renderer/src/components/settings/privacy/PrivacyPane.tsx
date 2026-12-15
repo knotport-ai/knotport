@@ -18,7 +18,7 @@ export function PrivacyPane({
   onToggleRequireSignedOwnerRuns
 }: PrivacyPaneProps): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-7">
       <SecurityTrustControlsSection
         hostScope={hostScope}
         requireSignedOwnerRuns={requireSignedOwnerRuns}

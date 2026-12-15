@@ -1,3 +1,4 @@
+import { mutationQueryCommand } from './mutation-query-command'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../../runtime/connection/types'
 import {
@@ -41,21 +42,13 @@ export function orchestrationMutationRecoveryError(
     ? [...originalCommand, '--retry-request', requestId]
     : undefined
   const executable = originalCommand?.[0] ?? resolveOrchestrationCliExecutable()
-  // A command forwarded to a paired server keeps its receipt there; else ask the Knotport it chose.
-  const target = recoveryTargetArgs(flags)
-  const receiptTarget = typeof data?.server === 'string' ? [...target, '--on', data.server] : target
-  // Without a dispatch id, query by request id to inspect the outcome before retrying a mutation.
-  const query = dispatchId
-    ? [executable, 'orchestration', 'worker-show', '--dispatch', dispatchId, ...target, '--json']
-    : [
-        executable,
-        'orchestration',
-        'request-show',
-        '--request',
-        requestId,
-        ...receiptTarget,
-        '--json'
-      ]
+  const query = mutationQueryCommand({
+    executable,
+    requestId,
+    dispatchId,
+    flags,
+    server: typeof data?.server === 'string' ? data.server : undefined
+  })
   // Without the pairing code it would ask a different Knotport, whose answer would mislead.
   const queryCommand = typeof flags?.get('pairing-code') === 'string' ? undefined : query
   const recovery = {
@@ -124,15 +117,6 @@ export function orchestrationMutationRecoveryError(
     })
   }
   return new RuntimeClientError(error.code, message.join('\n'), recoveredData)
-}
-
-function recoveryTargetArgs(flags?: ReadonlyMap<string, string | boolean>): string[] {
-  // An outer --on send goes through the caller's Knotport, suppressing any ambient pairing.
-  if (flags?.has('on')) {
-    return ['--environment', 'local']
-  }
-  const environment = flags?.get('environment')
-  return typeof environment === 'string' ? ['--environment', environment] : []
 }
 
 function isUnknownMutationOutcomeCode(code: string): boolean {

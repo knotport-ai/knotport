@@ -20,6 +20,7 @@ import type {
   NotificationSoundResult,
   StructuredNotificationRead
 } from '../../../shared/notifications/notification-settings-types'
+import type { TaskNotice } from '../../../shared/bots/shared-task-approval'
 import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
 
 export type NotificationsApi = {
@@ -47,6 +48,8 @@ export type NotificationsApi = {
   playSound: (options?: { force?: boolean; volume?: number }) => Promise<NotificationSoundResult>
   /** Main showed a banner silent for a sound chosen in Settings; play it here. */
   onPlayRequested: (callback: (soundId: string, volume: number) => void) => () => void
+  /** Desktop notification click requested opening a bot task. */
+  onTaskOpen?: (callback: (task: TaskNotice) => void) => () => void
 }
 
 export type MacosTccPromptsApi = {

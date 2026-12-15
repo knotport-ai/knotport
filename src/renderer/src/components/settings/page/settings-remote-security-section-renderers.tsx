@@ -27,7 +27,7 @@ export function renderServersSettingsSection(
               )
             : t(
                 'auto.components.settings.Settings.remoteServersDescription',
-                'Work on another machine from here.'
+                'Connect to Knotport on another computer.'
               )
         }
         searchEntries={navigation.getSectionSearchEntries('servers')}
@@ -60,7 +60,7 @@ export function renderSshSettingsSection(
         title={t('auto.components.settings.Settings.045db77e21', 'SSH hosts')}
         description={t(
           'auto.components.settings.Settings.c2ee313198',
-          'Use existing machines over SSH for files, terminals, Git, and workspaces.'
+          'Use SSH to work with files, terminals and Git remotely.'
         )}
         searchEntries={navigation.getSectionSearchEntries('ssh')}
         headerAction={mounted ? <SshHostsHeaderSlot /> : undefined}
@@ -82,7 +82,7 @@ export function renderDeveloperPermissionsSettingsSection(
       title={t('auto.components.settings.Settings.65660d4548', 'macOS Permissions')}
       description={t(
         'auto.components.settings.Settings.9b83cc62c2',
-        'macOS privacy access for terminal-launched developer tools.'
+        'Manage macOS access for tools launched from the terminal.'
       )}
       searchEntries={navigation.getSectionSearchEntries('developer-permissions')}
     >

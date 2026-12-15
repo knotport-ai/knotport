@@ -1,3 +1,4 @@
+import { PublicUpdateNotes } from './PublicUpdateNotes'
 import type React from 'react'
 import { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -164,7 +165,10 @@ export function UpdateStatusRow({
           <div className="flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground">
             <span
               role="status"
-              className={cn('min-w-0 truncate', copy?.tone === 'destructive' && 'text-destructive')}
+              className={cn(
+                'min-w-0',
+                copy?.tone === 'destructive' ? 'whitespace-normal text-destructive' : 'truncate'
+              )}
             >
               {copy ? (
                 <>
@@ -278,6 +282,7 @@ export function UpdateStatusRow({
           </div>
         ) : null}
       </div>
+      {status.state === 'available' && publicRelease && <PublicUpdateNotes status={status} />}
       {showDetails ? (
         <UpdateStatusDetails
           text={details}

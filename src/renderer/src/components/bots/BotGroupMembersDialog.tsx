@@ -61,12 +61,10 @@ const NO_CONTACTS: readonly ContactView[] = []
 export function BotGroupMembersDialog({
   group,
   unifiedGroup,
-  initialPersonIds,
   onClose
 }: {
   group?: BotGroup
   unifiedGroup?: GroupConversationView
-  initialPersonIds?: readonly AccountId[]
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -101,7 +99,6 @@ export function BotGroupMembersDialog({
   } = useLiveGroupDialogSelection({
     unifiedGroup,
     group,
-    initialPersonIds,
     selfAccountId,
     allBots
   })

@@ -449,3 +449,41 @@ describe('a shared agent’s chat, by who typed the turn’s message', () => {
     expect(turnActsForOwner(ownerChatTyped(typedBy('acct-stranger', false)))).toBe(false)
   })
 })
+
+describe('owner mail at the active input', () => {
+  const sent = journalSubmission({ clientMessageId: 'notice', origin: 'host', fence: 3 })
+  const read = (send = sent, extra = false) =>
+    readBotActingTurn(
+      [
+        journalRow('knotport:notice', workerMail),
+        journalRow('turn', {
+          kind: 'turn',
+          turnId: 'p1',
+          state: 'running',
+          userItemId: 'knotport:notice'
+        }),
+        ...(extra
+          ? [journalRow('other', fromDana, { turnScope: { kind: 'turn', turnItemId: 'turn' } })]
+          : [])
+      ],
+      {
+        ...lookups,
+        conversationActsFor: OWNER_ACTS_FOR,
+        admittedOwnerQueueFence: 3,
+        admittedOwnerMailId: 'notice'
+      },
+      [send]
+    )
+  it('recognizes the host submission without representing it as a typed message', () => {
+    const turn = read()
+    expect(turn.verifiedOwnerMail).toBe(true)
+    expect(turn.typedByOwner).toBeUndefined()
+    expect(turn.readBack).toBeUndefined()
+  })
+  it('does not borrow a proof across a mixed turn, lease or replay', () => {
+    expect(read(sent, true).verifiedOwnerMail).toBeUndefined()
+    expect(read({ ...sent, fence: 4 }).verifiedOwnerMail).toBeUndefined()
+    expect(read({ ...sent, clientMessageId: 'other' }).verifiedOwnerMail).toBeUndefined()
+    expect(read({ ...sent, origin: 'client' }).verifiedOwnerMail).toBeUndefined()
+  })
+})

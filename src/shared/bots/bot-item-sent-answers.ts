@@ -6,14 +6,14 @@ import { botItemPendingCommentText, type BotItemPendingComment } from './bot-ite
 const NO_SENT: ReadonlyMap<string, readonly (string | null)[]> = new Map()
 
 /** Per ask, the answers of its sends still on their way, by line. An ask of several questions counts a
- *  failed one too (its Retry or Discard is in the Activity), so its lines can't be sent twice; one of
- *  one question shows a failed send as itself, as it always has. */
+ *  failed one too, as does an independently addressed single answer. Retry and Discard
+ *  are in Activity so the same line cannot also be sent again from its card. */
 export function botItemSentAnswers(
   pending: readonly BotItemPendingComment[]
 ): ReadonlyMap<string, readonly (string | null)[]> {
   const sent = new Map<string, (string | null)[]>()
   for (const { intent, failed } of pending) {
-    if (!intent || (failed && intent.shape.decisions.length < 2)) {
+    if (!intent || (failed && !intent.line && intent.shape.decisions.length < 2)) {
       continue
     }
     const lines = sent.get(intent.askId) ?? intent.shape.decisions.map(() => null)

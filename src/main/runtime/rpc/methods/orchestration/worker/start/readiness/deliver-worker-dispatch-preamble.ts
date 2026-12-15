@@ -1,4 +1,3 @@
-import { bindOrdinaryStructuredWorkerBrief } from '../../../../../../orchestration/workers/launch/ordinary-worker-authority'
 import type { RuntimeTerminalSend } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
@@ -109,19 +108,11 @@ export async function deliverWorkerDispatchPreamble(args: {
       throw new Error('request_aborted')
     }
     const sessionId = structuredSession.identity.sessionId
-    let ordinaryCurrent = bindOrdinaryStructuredWorkerBrief(
-      args.db,
-      args.dispatchId,
-      structuredSession.identity
-    )
     const tried = new Set<string>()
     // An agent that refuses the brief with a usage limit hands the worker to the next agent.
     const delivery = await sendBriefMovingOffLimits(
       () => {
         args.assertCheckout?.()
-        const current = ordinaryCurrent
-        // Provider failover is a separate acquisition and cannot replay this authority.
-        ordinaryCurrent = undefined
         return sendStructuredWorkerPreamble({
           host: structuredSession.host,
           sessionId,
@@ -129,8 +120,7 @@ export async function deliverWorkerDispatchPreamble(args: {
           preamble,
           from: workerTaskSource(args),
           ...(args.readinessTimeoutMs === undefined ? {} : { budgetMs: args.readinessTimeoutMs }),
-          assertCheckout: args.assertCheckout,
-          ordinaryCurrent: current
+          assertCheckout: args.assertCheckout
         })
       },
       (limit) => {

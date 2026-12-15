@@ -22,6 +22,7 @@ const discovery = new Set([
 const chatCommands = new Set([
   ...BOT_ITEM_READ_METHOD_NAMES,
   ...BOT_ITEM_WRITE_METHOD_NAMES,
+  'bots.suggest',
   'orchestration.ask',
   'orchestration.callerShow',
   'orchestration.check',

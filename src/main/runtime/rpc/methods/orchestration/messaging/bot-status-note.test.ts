@@ -9,6 +9,8 @@ import {
   caller,
   DOCS_CHAT,
   memoryBotItemsRemote,
+  journals,
+  message,
   RANGER_CHAT,
   RANGER_THREAD,
   sessionsOf,
@@ -51,6 +53,9 @@ describe('a bot status to another bot is recorded on its item, not delivered', (
   beforeEach(() => {
     mail = setupBotMail(harness)
     sessionsOf.ranger!.push(RANGER_THIRD_CHAT)
+    for (const id of [RANGER_THREAD, RANGER_CHAT, RANGER_THIRD_CHAT, DOCS_CHAT]) {
+      journals[id] = [message('owner-turn', { typedBy: { by: 'host' } })]
+    }
     mail.bots[0]!.chatSessionId = RANGER_THREAD
     withChat.mockImplementation((botId, _of, work) =>
       work(botId === 'ranger' ? RANGER_THREAD : DOCS_CHAT)

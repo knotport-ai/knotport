@@ -9,6 +9,7 @@ import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace
 import type { DispatchContextRow } from '../../runtime/orchestration/db/orchestration-records'
 import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
+import { BotGroupStore } from '../bot-group-store'
 import { createChatKnotportSessionIdResolver } from '../../runtime/orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import {
   botHomeOfChat,
@@ -134,6 +135,30 @@ export function runStarter(dispatch: DispatchContextRow | undefined): string {
   return dispatch ? (dispatch.starter_person ?? 'owner') : 'no-one'
 }
 
+function isLocalBotGroupOrConfinedSession(
+  db: OrchestrationDb,
+  sessionId: string | null | undefined,
+  starterPerson: string | null | undefined
+): boolean {
+  if (!sessionId) {
+    return false
+  }
+  if (sessionId.includes('-confined-')) {
+    return true
+  }
+  if (!isBotGroupMemberSession(sessionId)) {
+    return false
+  }
+  if (starterPerson && starterPerson !== 'owner') {
+    return true
+  }
+  try {
+    return new BotGroupStore(db).memberOf(sessionId) !== null
+  } catch {
+    return true
+  }
+}
+
 export function isGroupTriggeredDispatch(
   db: OrchestrationDb,
   dispatch: DispatchContextRow | undefined
@@ -147,8 +172,12 @@ export function isGroupTriggeredDispatch(
     }
     visited.add(row.id)
     if (
-      isBotGroupMemberSession(row.creator_knotport_session_id) ||
-      isBotGroupMemberSession(db.getRun(row.run_id)?.coordinator_knotport_session_id)
+      isLocalBotGroupOrConfinedSession(db, row.creator_knotport_session_id, row.starter_person) ||
+      isLocalBotGroupOrConfinedSession(
+        db,
+        db.getRun(row.run_id)?.coordinator_knotport_session_id,
+        row.starter_person
+      )
     ) {
       return true
     }

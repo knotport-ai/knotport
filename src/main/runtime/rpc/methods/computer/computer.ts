@@ -7,6 +7,7 @@ import {
   callComputerSidecarSnapshot
 } from '../../../../computer/sidecar-transport/sidecar-client'
 import { assertTeamAllowsComputerUse } from '../../../../computer/computer-team-policy'
+import { computerUsePermissionStatusAsSetupResult } from '../../../../../shared/computer/computer-use-permissions-types'
 import { defineMethod } from '../../core'
 import {
   Click,
@@ -55,6 +56,15 @@ export const COMPUTER_METHODS = [
     params: ComputerPermissions,
     handler: async (params) => {
       assertTeamAllowsComputerUse()
+      if (params.openSetup !== true) {
+        // Older CLI builds use this method for checks and permission-error recovery.
+        const { computerUsePermissionStatusGate } =
+          await import('../../../../computer/macos-permissions/macos-computer-use-permission-status-gate')
+        return computerUsePermissionStatusAsSetupResult(
+          await computerUsePermissionStatusGate.read(),
+          params.id
+        )
+      }
       const { openComputerUsePermissions } =
         await import('../../../../computer/macos-permissions/macos-computer-use-permissions')
       return openComputerUsePermissions(params.id, { skipGranted: params.skipGranted === true })

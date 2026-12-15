@@ -20,7 +20,7 @@ export const ORCHESTRATION_GATE_HANDLERS: Record<string, CommandHandler> = {
       task: getRequiredStringFlag(flags, 'task'),
       question: getRequiredStringFlag(flags, 'question'),
       options: getOptionalJsonFlag(flags, 'options'),
-      from: await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      from: await resolveCoordinatorTerminalHandle(flags, cwd, client, 'orchestration.gateCreate')
     })
     // The row echoes the question and options the caller just sent.
     if (!flags.has('full')) {
@@ -41,7 +41,7 @@ export const ORCHESTRATION_GATE_HANDLERS: Record<string, CommandHandler> = {
     }>(client, flags, 'orchestration.gateResolve', {
       id: getRequiredStringFlag(flags, 'id'),
       resolution: getRequiredStringFlag(flags, 'resolution'),
-      from: await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      from: await resolveCoordinatorTerminalHandle(flags, cwd, client, 'orchestration.gateResolve')
     })
     if (!flags.has('full')) {
       printOrchestrationResult(result, json, { fields: (value) => gateReceipt(value.gate) })
@@ -55,7 +55,7 @@ export const ORCHESTRATION_GATE_HANDLERS: Record<string, CommandHandler> = {
     // Named runs can be inspected without resolving a pane identity.
     const from = run
       ? runScopedSessionCaller(flags)
-      : await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      : await resolveCoordinatorTerminalHandle(flags, cwd, client, 'orchestration.gateList')
     const result = await client.call<{
       gates: { id: string; task_id: string; question: string; options?: string; status: string }[]
       count: number

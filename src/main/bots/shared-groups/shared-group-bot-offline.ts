@@ -119,6 +119,7 @@ export async function executeOfflineOwnBotTurn(args: {
           conversationTitle: input.conversationTitle,
           prompt,
           policy,
+          joinedIn: false,
           memoryScope,
           signal: new AbortController().signal,
           callbacks: args.makeTurnCallbacks(input.botId, sessionId, itemState)

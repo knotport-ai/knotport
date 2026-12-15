@@ -19,7 +19,7 @@ export function PerfNoticeToggles({ settings }: { settings: GlobalSettings }): R
         label={t('settings.notifications.perfNotices.disk.label', 'Disk almost full')}
         description={t(
           'settings.notifications.perfNotices.disk.description',
-          'Suggest cleaning up workspaces when your disk is almost full.'
+          'Suggest workspace cleanup when disk space runs low.'
         )}
         checked={!isPerfNoticeOff(settings, 'disk-almost-full')}
         onToggle={() => toggle('disk-almost-full')}
@@ -29,7 +29,7 @@ export function PerfNoticeToggles({ settings }: { settings: GlobalSettings }): R
         label={t('settings.notifications.perfNotices.hiddenTabs.label', 'Hidden browser tabs')}
         description={t(
           'settings.notifications.perfNotices.hiddenTabs.description',
-          'Suggest Memory Saver when many hidden browser tabs stay loaded.'
+          'Suggest Memory Saver when many hidden tabs stay loaded.'
         )}
         checked={!isPerfNoticeOff(settings, 'hidden-browser-tabs')}
         onToggle={() => toggle('hidden-browser-tabs')}

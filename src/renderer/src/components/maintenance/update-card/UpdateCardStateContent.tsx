@@ -190,6 +190,7 @@ export function UpdateCardStateContent({
       onClose={onDismiss}
       externallyManaged={status.externallyManaged}
       publicRelease={status.publicRelease}
+      summary={status.publicRelease ? status.changelog?.release.description : undefined}
     />
   )
 }

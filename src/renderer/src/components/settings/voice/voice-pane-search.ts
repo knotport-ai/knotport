@@ -15,7 +15,7 @@ export const getVoicePaneSearchEntries = createLocalizedCatalog(() => [
     title: translate('components.settings.voice.language.title', 'Language'),
     description: translate(
       'components.settings.voice.language.description',
-      'Used when transcribing voice input and voice messages.'
+      'Choose the language for dictation and voice messages.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.7640ed9848', 'voice'),

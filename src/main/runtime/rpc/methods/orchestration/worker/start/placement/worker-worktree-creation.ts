@@ -1,7 +1,11 @@
-import { hasOrdinaryWorkerReservation } from '../../../../../../../security/ordinary-owner-execution'
 import { workerSessionSandbox } from '../../../../../../terminal/launch/terminal-create-options'
 import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
 import { workerRepositoryScope } from '../../../../../../../security/github-broker-scope'
+import { isSessionTainted } from '../../../../../../../security/taint-policy'
+import {
+  isGroupTriggeredDispatch,
+  runStarter
+} from '../../../../../../../bots/team-share/chat-tab-person'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 /** Create PTY worktrees agent-first; structured workers create sessions afterwards without startup agents. Setup/default tabs/lineage stay identical. */
 
@@ -155,6 +159,12 @@ export async function createWorkerWorktree(args: {
   const repo = await runtime.showRepo(target.repoSelector)
   const setupDecision = resolveUnattendedSetupDecision(repo, params.setup)
   const dispatch = db.getDispatchContextById(dispatchId)
+  const ownerWorker =
+    runStarter(dispatch) === 'owner' &&
+    !(
+      dispatch?.creator_knotport_session_id &&
+      isSessionTainted(dispatch.creator_knotport_session_id)
+    )
   const authority = args.withAgentTerminal
     ? githubWorkerAuthority(runtime, db, dispatch, repo.id)
     : undefined
@@ -181,24 +191,18 @@ export async function createWorkerWorktree(args: {
     ...(args.withAgentTerminal
       ? {
           startupAgent: args.agent,
-          ...(authority || hasOrdinaryWorkerReservation(dispatchId)
-            ? {
-                [workerSessionSandbox]: {
-                  sessionId: dispatchId,
-                  ...(hasOrdinaryWorkerReservation(dispatchId)
-                    ? { ordinaryWorkerRequested: true }
-                    : {}),
-                  principalKind: 'worker' as const,
-                  actsFor: authority ? ('owner' as const) : undefined,
-                  githubWorkerDispatch: true as const,
-                  githubWorkerAuthority: authority,
-                  githubBrokerScope: workerRepositoryScope(
-                    runtime.requireStore().getRepoForHost?.(repo.id, 'local'),
-                    { githubWorkerAuthority: authority }
-                  )
-                }
-              }
-            : {}),
+          [workerSessionSandbox]: {
+            sessionId: dispatchId,
+            principalKind: 'worker' as const,
+            actsFor: ownerWorker ? ('owner' as const) : ('non_owner' as const),
+            blockOwnerHostWrites: ownerWorker && isGroupTriggeredDispatch(db, dispatch),
+            githubWorkerDispatch: true as const,
+            githubWorkerAuthority: authority,
+            githubBrokerScope: workerRepositoryScope(
+              runtime.requireStore().getRepoForHost?.(repo.id, 'local'),
+              { githubWorkerAuthority: authority }
+            )
+          },
           startupLaunchSource: 'orchestration',
           startupSuppressUpdatePrompt: true,
           ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),

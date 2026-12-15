@@ -1,12 +1,3 @@
-import {
-  claimedOrdinaryOwnerChild,
-  ordinaryOwnerInputCurrent
-} from '../../security/ordinary-owner-execution'
-import {
-  authorizeOrdinaryProviderInput,
-  reflectOrdinaryProviderWire,
-  rearmUnwrittenOrdinaryProviderInput
-} from '../../security/ordinary-provider-input'
 import type { PiRpcConnection, PiRpcSessionDeps } from './rpc-session-contracts'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { withStructuredHistoryInvocation } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-history-invocation'
@@ -98,16 +89,6 @@ export class PiRpcSession {
       lane: this.lane,
       generation,
       send: (frame) => this.connection.send(frame),
-      preparePromptWrite: (original, wire) => {
-        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
-        if (ordinary) {
-          reflectOrdinaryProviderWire(ordinary, original, wire)
-        }
-      },
-      authorizeSignInRetry: (original) => {
-        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
-        return !ordinary || rearmUnwrittenOrdinaryProviderInput(ordinary, original)
-      },
       request: (command, params, options) => this.connection.request(command, params, options),
       prepareStateObservation: () =>
         this.optionObservations.prepareState((current) =>
@@ -117,10 +98,6 @@ export class PiRpcSession {
       accepting: (id, opener) => this.joinedTurns.accepting(id, opener),
       idle: () => this.dialogs.cancelAll(),
       turnEnded: () => {
-        const ordinary = claimedOrdinaryOwnerChild(input.identity.sessionId, input.fence)
-        if (ordinary) {
-          delete ordinary.delegatedBy
-        }
         this.history.turnEnded()
       },
       failed: (error) => this.fail(error),
@@ -183,20 +160,10 @@ export class PiRpcSession {
 
   async submit(...args: Parameters<PiRpcTurns['submit']>): ReturnType<PiRpcTurns['submit']> {
     const [clientMessageId, requestedAt, frame, before] = args
-    const ordinary = claimedOrdinaryOwnerChild(this.input.identity.sessionId, this.input.fence)
-    if (ordinary && (!ordinaryOwnerInputCurrent(ordinary, clientMessageId) || ordinary.started)) {
-      throw new Error('The provider input no longer matches the current local owner submission')
-    }
-    const authorize = ordinary
-      ? async () => {
-          await before?.()
-          authorizeOrdinaryProviderInput(ordinary, clientMessageId, frame)
-        }
-      : before
     this.heldSends.add(clientMessageId)
     let outcome: AgentSessionDispatchOutcome | undefined
     try {
-      return (outcome = await this.turns.submit(clientMessageId, requestedAt, frame, authorize))
+      return (outcome = await this.turns.submit(clientMessageId, requestedAt, frame, before))
     } finally {
       if (outcome?.state !== 'admitted') {
         this.heldSends.delete(clientMessageId)

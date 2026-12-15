@@ -22,7 +22,7 @@ export function renderAppearanceSettingsSection(
       title={t('auto.components.settings.Settings.2b4474780a', 'Appearance')}
       description={t(
         'auto.components.settings.Settings.6d1a27e193',
-        'Theme, zoom, app and terminal appearance, sidebars, and status bar.'
+        'Choose your theme, app size and sidebar layout.'
       )}
       searchEntries={navigation.getSectionSearchEntries('appearance')}
     >
@@ -95,7 +95,7 @@ export function renderInputSettingsSection(
       title={t('auto.components.settings.Settings.f1fddf7764', 'Input & editing')}
       description={t(
         'auto.components.settings.Settings.d0b7021d64',
-        'Selection and editing behavior.'
+        'Choose how to select and paste text.'
       )}
       searchEntries={navigation.getSectionSearchEntries('input')}
     >
@@ -118,7 +118,7 @@ export function renderNotificationsSettingsSection(
         serverName === null
           ? t(
               'auto.components.settings.Settings.7210ac09c4',
-              'Native desktop notifications for agent activity and terminal events.'
+              'Choose when agents and terminals send desktop alerts.'
             )
           : t(
               'components.settings.notifications.server.sectionDescription',
@@ -150,12 +150,10 @@ export function renderShortcutsSettingsSection(
       title={t('auto.components.settings.Settings.23bf7a1ad4', 'Shortcuts')}
       description={t(
         'auto.components.settings.Settings.a737a4bb22',
-        'Keyboard shortcuts for common actions.'
+        'Find and customize keyboard shortcuts.'
       )}
       searchEntries={navigation.getSectionSearchEntries('shortcuts')}
-      className={
-        view.isFocusedShortcutsPane ? 'flex min-h-0 flex-1 flex-col space-y-0 gap-6' : undefined
-      }
+      className={view.isFocusedShortcutsPane ? 'flex min-h-0 flex-1 flex-col space-y-0' : undefined}
       bodyClassName={view.isFocusedShortcutsPane ? 'min-h-0 flex-1 overflow-hidden' : undefined}
     >
       {view.isSectionMounted('shortcuts') ? <ShortcutsPane /> : null}
@@ -181,7 +179,7 @@ export function renderStatsSettingsSection(
       title={t('auto.components.settings.Settings.084f34826d', 'Stats & usage')}
       description={t(
         'auto.components.settings.Settings.8acf3f22e0',
-        'Knotport stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+        'Review your activity and usage by provider.'
       )}
       searchEntries={navigation.getSectionSearchEntries('stats')}
     >

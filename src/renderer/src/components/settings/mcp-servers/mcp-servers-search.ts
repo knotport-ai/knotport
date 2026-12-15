@@ -10,7 +10,7 @@ export function getMcpServersPaneSearchEntries(t: Translate = translate): Settin
       title: t('settings.mcpServers.title', 'MCP servers'),
       description: t(
         'settings.mcpServers.description',
-        'Servers your agents can use. Changes apply to new sessions.'
+        'Choose which servers agents can use in new sessions.'
       ),
       keywords: [
         ...keyword('settings.mcpServers.search.mcp', 'mcp'),

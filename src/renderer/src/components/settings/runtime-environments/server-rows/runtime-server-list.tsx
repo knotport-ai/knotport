@@ -85,7 +85,7 @@ export function RuntimeServerList({
   if (environments.length === 0 && pending.length === 0) {
     // The Servers caption above already holds Add server, so the empty list is one quiet line.
     return (
-      <p className="border-x border-transparent px-3 text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {t('auto.components.settings.serverList.noServers', 'No servers')}
       </p>
     )

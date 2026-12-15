@@ -115,9 +115,10 @@ export function botMailOwner(runtime: KnotportRuntimeService): StructuredMailOwn
   return {
     mailHeld: (sessionId) => pausedBotChatHoldsMail(runtime, sessionId),
     beforeSend: (input) =>
-      isBotGroupMemberSession(input.sessionId) && runtimeBotGroups(runtime).reserveMailTurn(input),
+      botGroupRoomOfSession(runtime, input.sessionId) !== null &&
+      runtimeBotGroups(runtime).reserveMailTurn(input),
     narrowBatch: (sessionId, messages) =>
-      isBotGroupMemberSession(sessionId)
+      botGroupRoomOfSession(runtime, sessionId) !== null
         ? runtimeBotGroups(runtime).narrowMailBatch(sessionId, messages)
         : { messages, ended: [] }
   }
@@ -128,7 +129,7 @@ export function assertBotGroupQueuedMessageAllowed(
   sessionId: string,
   messageId: string
 ): void {
-  if (isBotGroupMemberSession(sessionId)) {
+  if (botGroupRoomOfSession(runtime, sessionId) !== null) {
     runtimeBotGroups(runtime).assertQueuedMessageAllowed(sessionId, messageId)
   }
 }

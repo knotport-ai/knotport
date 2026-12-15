@@ -222,7 +222,7 @@ export function createAcpModelCatalogProbe(
                       gate.onSession(started),
                       auth
                     ),
-                  { ...run, nativeInspection: sandbox?.ordinaryOwnerInspection }
+                  run
                 )
               } finally {
                 await cleanupAcpListingSession({
@@ -271,7 +271,7 @@ export function createAcpModelCatalogProbe(
                 gate.sessionStarted()
                 return listing.read(initialized, connection)
               },
-              { ...run, nativeInspection: sandbox?.ordinaryOwnerInspection }
+              run
             )
           }
         } catch (error) {

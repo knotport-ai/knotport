@@ -1,9 +1,16 @@
-// What sits under a bot chat's title: a row per open task (its workers under it when unfolded) and per
-// question another of the owner's bots sent it, at most five before "Show N more"; else the chat's
-// one line, or nothing while it is idle. While a task needs you, the tasks sit under Decide, Verify,
-// Other, In progress and Waiting, each with its own "Show N more". The sidebar keeps these groups
-// without displaying their headings. A negotiation says who is on the other side and where it stands.
+// A chat lists its tasks and keeps unassigned messages behind a single sidebar disclosure.
 import { Fragment, useState } from 'react'
+import { ChevronRight, Ellipsis, Inbox } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel
+} from '@/components/ui/dropdown-menu'
+import { callBotRpc } from '@/lib/bot-hosts'
+import { chatTreeRead } from './use-bot-chat-tree'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -12,7 +19,6 @@ import { botItemWaitGroupName } from '../../../../shared/bots/bot-item-wait-reas
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import {
-  chatRequestText,
   chatTaskCountsText,
   chatTaskSectionName,
   chatTaskSections,
@@ -36,23 +42,78 @@ const ROWS_SHOWN = 5
 function RequestRow({
   bot,
   request,
+  chat,
   onOpenChat
 }: {
   bot: Bot
   request: ChatRequest
+  chat: BotChatTreeChat
   onOpenChat: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  return (
+  const [saving, setSaving] = useState(false)
+  const route = async (uid: string | null) => {
+    setSaving(true)
+    try {
+      await callBotRpc(bot, 'bots.items.owner.routeRequest', {
+        botId: bot.id,
+        messageId: request.messageId,
+        uid
+      })
+      chatTreeRead.request({ hostId: bot.hostId, id: bot.id })
+    } catch {
+      toast.error(t('bots.activity.routeFailed', 'Could not save this request. Try again.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+  const row = (
     <button
       type="button"
       data-sidebar-interactive-row=""
-      className={cn(CHAT_TASK_ROW_CLASS, 'cursor-pointer pl-4 text-left outline-none')}
+      className={cn(CHAT_TASK_ROW_CLASS, 'flex-1 cursor-pointer pl-4 text-left outline-none')}
       onClick={onOpenChat}
     >
       <ChatCounterpartFace counterpart={request.from} hostId={bot.hostId} />
-      <span className="min-w-0 flex-1 truncate">{chatRequestText(t, request)}</span>
+      <span className="min-w-0 flex-1 truncate">{request.subject}</span>
     </button>
+  )
+  if (!request.canRoute) {
+    return row
+  }
+  return (
+    <div className="flex min-w-0 items-center">
+      {row}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={saving}
+            aria-label={t('bots.activity.routeRequest', 'Choose task for {{subject}}', {
+              subject: request.subject
+            })}
+            className="mr-1 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <Ellipsis className="size-3.5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-w-72">
+          <DropdownMenuItem onSelect={() => void route(null)}>
+            {t('bots.activity.createTask', 'Create new task')}
+          </DropdownMenuItem>
+          {chat.tasks?.length ? (
+            <DropdownMenuLabel>{t('bots.activity.attachTask', 'Attach to task')}</DropdownMenuLabel>
+          ) : null}
+          {chat.tasks?.map((task) => (
+            <DropdownMenuItem key={task.uid} onSelect={() => void route(task.uid)}>
+              <span className="truncate">
+                #{task.number} {task.title}
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }
 
@@ -75,47 +136,35 @@ export function BotChatTaskRows({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [all, setAll] = useState(false)
+  const [sorting, setSorting] = useState(false)
+  const pending = sidebar ? (chat.requests ?? []) : []
   const runs = useChatTaskRuns(bot, chat)
   const taskViews =
     tasks ?? (chat.tasks ?? []).map((task) => ({ task, lines: [], workers: [], attention: false }))
   const { headed, sections } = chatTaskSections(taskViews, (view) => view.task)
-  const blocks = [
-    ...sections.map((section) => ({
-      key: section.waitGroup ? `waiting-${section.waitGroup}` : section.id,
-      name: section.waitGroup
-        ? botItemWaitGroupName(section.waitGroup, t)
-        : headed
-          ? chatTaskSectionName(t, section.id)
-          : null,
-      rows: section.views.map((view) => (
-        <BotChatTaskRow
-          key={`task:${view.task.uid}`}
-          bot={bot}
-          chat={chat}
-          task={view.task}
-          run={runs.runOf(view.task)}
-          lines={view.lines}
-          workers={view.workers}
-          attention={view.attention}
-          {...(sidebar ? { sidebar } : {})}
-        />
-      ))
-    })),
-    {
-      key: 'requests',
-      name: null,
-      rows: (chat.requests ?? []).map((request) => (
-        <RequestRow
-          key={`request:${request.messageId}`}
-          bot={bot}
-          request={request}
-          onOpenChat={onOpenChat}
-        />
-      ))
-    }
-  ]
+  const blocks = sections.map((section) => ({
+    key: section.waitGroup ? `waiting-${section.waitGroup}` : section.id,
+    name: section.waitGroup
+      ? botItemWaitGroupName(section.waitGroup, t)
+      : headed
+        ? chatTaskSectionName(t, section.id)
+        : null,
+    rows: section.views.map((view) => (
+      <BotChatTaskRow
+        key={`task:${view.task.uid}`}
+        bot={bot}
+        chat={chat}
+        task={view.task}
+        run={runs.runOf(view.task)}
+        lines={view.lines}
+        workers={view.workers}
+        attention={view.attention}
+        {...(sidebar ? { sidebar } : {})}
+      />
+    ))
+  }))
   const total = blocks.reduce((sum, block) => sum + block.rows.length, 0)
-  if (total === 0) {
+  if (total === 0 && !pending.length) {
     return null
   }
   // Chats with only working tasks share a cap. Otherwise each task section pages independently.
@@ -126,6 +175,32 @@ export function BotChatTaskRows({
       data-home-chat-tasks={sidebar && chat.origin === 'home' ? '' : undefined}
       className={cn('@container/tasks flex flex-col', className)}
     >
+      {pending.length > 0 ? (
+        <>
+          <button
+            type="button"
+            data-sidebar-interactive-row=""
+            className={cn(CHAT_TASK_ROW_CLASS, 'pl-1 text-left')}
+            aria-expanded={sorting}
+            onClick={() => setSorting((value) => !value)}
+          >
+            <ChevronRight className={cn('size-3', sorting && 'rotate-90')} />
+            <Inbox className="size-3.5" />
+            {t('bots.activity.toSort', 'To sort ({{count}})', { count: pending.length })}
+          </button>
+          {sorting
+            ? pending.map((request) => (
+                <RequestRow
+                  key={request.messageId}
+                  bot={bot}
+                  chat={chat}
+                  request={request}
+                  onOpenChat={onOpenChat}
+                />
+              ))
+            : null}
+        </>
+      ) : null}
       {blocks.map((block) => {
         if (headed) {
           return (

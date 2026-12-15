@@ -1,4 +1,3 @@
-import { projectGithubGrantIsCurrent } from './github-project-provider'
 import { githubWorkerGrantIsCurrent } from './github-worker-grant'
 import { isSessionTainted } from './taint-policy'
 import {
@@ -33,11 +32,7 @@ export function githubBrokerGrant(token: string | undefined): GitHubBrokerGrant 
       (payload.principalKind !== 'worker' || payload.botId !== payload.sessionId)) ||
     payload.tainted ||
     isSessionTainted(payload.sessionId) ||
-    !githubWorkerGrantIsCurrent(payload) ||
-    ('repository' in payload.github &&
-      !payload.github.botProjectId &&
-      !payload.github.workerDispatchId &&
-      !projectGithubGrantIsCurrent(payload.sessionId, payload.tokenId))
+    !githubWorkerGrantIsCurrent(payload)
   ) {
     return null
   }
