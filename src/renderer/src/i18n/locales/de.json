@@ -28272,6 +28272,12 @@
       "kindGithub": "GitHub-Thread",
       "kindAutomation": "Automatisierungslauf",
       "kindSide": "Nebenchat",
+      "taskDestination": {
+        "choose": "Ziel für {{name}} wählen ({{total}})",
+        "openAutomation": "Automatisierung öffnen {{name}}",
+        "openWorker": "Worker öffnen {{name}}",
+        "openWorktree": "Worktree öffnen {{name}}"
+      },
       "waiting": "Wartet auf dich",
       "closedOn": "geschlossen {{date}}",
       "sayHi": "{{name}} Hallo sagen",

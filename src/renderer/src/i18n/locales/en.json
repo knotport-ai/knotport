@@ -19744,6 +19744,12 @@
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers",
       "statusUnknown": "Status unknown",
+      "taskDestination": {
+        "choose": "Choose a destination for {{name}} ({{total}})",
+        "openAutomation": "Open automation {{name}}",
+        "openWorker": "Open worker {{name}}",
+        "openWorktree": "Open worktree {{name}}"
+      },
       "title": "Chats",
       "unfold": "Unfold {{name}}",
       "unread": "Unread",

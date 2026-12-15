@@ -28166,6 +28166,12 @@
       "kindGithub": "GitHub スレッド",
       "kindAutomation": "オートメーションの実行",
       "kindSide": "サイドチャット",
+      "taskDestination": {
+        "choose": "{{name}} の移動先を選択（{{total}} 件）",
+        "openAutomation": "自動化 {{name}} を開く",
+        "openWorker": "ワーカー {{name}} を開く",
+        "openWorktree": "作業ツリー {{name}} を開く"
+      },
       "waiting": "あなたの操作待ち",
       "closedOn": "{{date}} にクローズ",
       "sayHi": "{{name}} に挨拶する",

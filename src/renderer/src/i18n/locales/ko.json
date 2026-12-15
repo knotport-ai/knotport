@@ -28853,6 +28853,12 @@
       "kindGithub": "GitHub 스레드",
       "kindAutomation": "자동화 실행",
       "kindSide": "사이드 채팅",
+      "taskDestination": {
+        "choose": "{{name}}의 대상 선택({{total}}개)",
+        "openAutomation": "자동화 {{name}} 열기",
+        "openWorker": "워커 {{name}} 열기",
+        "openWorktree": "작업 트리 {{name}} 열기"
+      },
       "waiting": "내 응답 대기 중",
       "closedOn": "{{date}}에 닫힘",
       "sayHi": "{{name}}에게 인사하세요",

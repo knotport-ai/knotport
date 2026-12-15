@@ -28786,6 +28786,12 @@
       "kindGithub": "Fil GitHub",
       "kindAutomation": "Exécution d’automatisation",
       "kindSide": "Chat annexe",
+      "taskDestination": {
+        "choose": "Choisir une destination pour {{name}} ({{total}})",
+        "openAutomation": "Ouvrir l’automatisation {{name}}",
+        "openWorker": "Ouvrir l’agent {{name}}",
+        "openWorktree": "Ouvrir l’arbre de travail {{name}}"
+      },
       "waiting": "En attente de votre réponse",
       "closedOn": "fermé le {{date}}",
       "sayHi": "Dire bonjour à {{name}}",
