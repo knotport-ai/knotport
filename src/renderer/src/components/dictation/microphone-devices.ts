@@ -145,6 +145,7 @@ async function enumerateMicrophonesOrNull(
 }
 
 export async function openMicrophoneCaptureStream(args: {
+  requirePreferredInput?: boolean
   preferredDeviceId: string | null | undefined
   preferredDeviceLabel?: string | null
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>
@@ -167,6 +168,9 @@ export async function openMicrophoneCaptureStream(args: {
 
   // Skip known-missing devices before getUserMedia so its failure round-trip cannot clip speech.
   if (resolution.kind === 'missing') {
+    if (args.requirePreferredInput) {
+      throw new Error('Selected microphone unavailable')
+    }
     return {
       stream: await args.getUserMedia(buildAudioCaptureConstraints(null)),
       fellBackToDefaultMicrophone: true,
@@ -180,7 +184,7 @@ export async function openMicrophoneCaptureStream(args: {
     return { stream, fellBackToDefaultMicrophone: false, usedDeviceId: targetDeviceId }
   } catch (error) {
     // Why: still needed — the device can vanish between enumeration and capture.
-    if (!isMicrophoneDeviceConstraintError(error)) {
+    if (args.requirePreferredInput || !isMicrophoneDeviceConstraintError(error)) {
       throw error
     }
     return {

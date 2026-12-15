@@ -16,7 +16,8 @@ export function ownerChatCard(
   acting: ActingSender,
   receiving: ReceivingBot,
   params: { type?: string; subject: string },
-  asked: Pick<BotRequestRecord, 'askedInConversation'>
+  asked: Pick<BotRequestRecord, 'askedInConversation'>,
+  listening = false
 ): {
   write: (fields: Pick<BotRequestCard, 'messageId' | 'refusal'>) => void
   refused: (error: unknown) => void
@@ -39,7 +40,11 @@ export function ownerChatCard(
       toBotId: target.id,
       toBotName: target.name,
       purpose: params.type,
-      subject: sliceAtCodeUnitLimit(params.subject, 300),
+      subject: listening
+        ? fields.messageId
+          ? 'I’ll bring the key points back here for your review.'
+          : 'I couldn’t start this follow-up. You can try again.'
+        : sliceAtCodeUnitLimit(params.subject, 300),
       ...fields
     }
     writeInChat(sessionId, botRequestCardBody(card), 'bot-request')

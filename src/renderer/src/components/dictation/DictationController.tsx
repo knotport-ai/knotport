@@ -1,5 +1,6 @@
 import { useRef, useCallback, useState } from 'react'
 import { useAppStore } from '@/store'
+import { useListening } from '../listening/listening-store'
 import { useAudioCapture } from '@/components/dictation/use-audio-capture'
 import { DictationIndicator } from './DictationIndicator'
 import { captureInsertionTarget } from './dictation-insertion-target'
@@ -17,6 +18,7 @@ import { createDictationTranscriptDelivery } from './dictation-transcript-delive
 import { createDictationStoppedSessions } from './dictation-stopped-sessions'
 import {
   showDictationDisabledToast,
+  showDictationListeningToast,
   showDictationNoModelToast,
   showCloudLimitToast,
   dictationStartFailureKind,
@@ -207,6 +209,11 @@ export function DictationController() {
       return
     }
 
+    const listening = useListening.getState().active
+    if (listening && listening.phase !== 'paused') {
+      showDictationListeningToast()
+      return
+    }
     const modelId = settings?.voice?.sttModel
     if (!modelId) {
       showDictationNoModelToast()

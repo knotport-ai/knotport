@@ -69,7 +69,7 @@ export function getDefaultSettings(homedir: string): GlobalSettings {
 
 export function getDefaultVoiceSettings(): VoiceSettings {
   return {
-    enabled: false,
+    enabled: true,
     sttModel: '',
     modelsDir: '',
     dictationLanguage: DICTATION_LANGUAGE_AUTO,

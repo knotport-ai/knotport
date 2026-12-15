@@ -1,5 +1,9 @@
 import { readBotRequests } from '../../../../../bots/bot-chat-activity-reads'
 import { botRequestRecord } from './bot-request-record'
+import { listeningProvider } from '../../../../../bots/listening-provider'
+import { addItem } from '../../bots-items-add'
+import * as itemCallers from '../../bots-items-caller'
+import { BOT_REQUEST_OUTCOME_METHOD } from '../../bots-request-outcome'
 import {
   chooseBotRequestTask,
   recoverBotRequestTasks,
@@ -12,6 +16,11 @@ import { createOrchestrationRpcHarness } from '../rpc-test-harness'
 import type * as RecipientRouting from './recipient-routing'
 import {
   DOCS_CHAT,
+  DOCS_REQUEST,
+  RANGER_CHAT,
+  startBotSession,
+  caller,
+  cards,
   memoryBotItemsRemote,
   journals,
   message,
@@ -20,6 +29,7 @@ import {
   withChat
 } from './bot-recipient.test-fixture'
 
+vi.mock('../../../../../bots/listening-provider', () => ({ listeningProvider: vi.fn() }))
 vi.mock(
   '../../../../../bots/bot-session-tabs',
   async () => (await import('./bot-recipient.test-fixture')).botSessionTabsMock
@@ -98,6 +108,86 @@ describe('tasks for incoming requests', () => {
       ])
     )
   const recover = () => recoverBotRequestTasks(mail.runtime, mail.db, () => true)
+
+  it.each(['ranger', 'docs'])(
+    'starts a desktop task on %s and returns its reply to the original empty chat',
+    async (targetId) => {
+      const { runtime, db, bots } = mail
+      const source = bots[0]!
+      const target = bots.find((bot) => bot.id === targetId)!
+      const destination = target === source ? RANGER_CHAT : DOCS_REQUEST
+      target.agent = target === source ? 'codex' : 'antigravity'
+      target.launch = { model: target === source ? 'gpt-5.6-sol' : 'gemini-4-neon' }
+      journals[RANGER_THREAD] = []
+      db.recordBotConversationActsFor(RANGER_THREAD, { actsFor: [{ kind: 'owner' }] })
+      vi.mocked(runtime.getExternalConversationSeam).mockReturnValue(null)
+      vi.spyOn(runtime.bots, 'assertEnabled').mockImplementation(() => {})
+      vi.spyOn(runtime.botItems, 'sendOwedMail').mockResolvedValue()
+      vi.spyOn(itemCallers, 'itemsWriter').mockReturnValue({
+        bot: source,
+        sessionId: RANGER_THREAD,
+        actor: { kind: 'bot', botId: source.id, chatId: RANGER_THREAD },
+        source: { kind: 'chat', title: 'Listening' },
+        actsForAccounts: null
+      })
+      const context = {
+        runtime,
+        caller: { kind: 'desktop' } as const,
+        orchestrationCaller: caller(RANGER_THREAD)
+      }
+      const input = {
+        callerSessionId: RANGER_THREAD,
+        forBot: targetId,
+        chat: 'new',
+        listeningModel: 'Gemini 4 Neon',
+        title: 'Review notes',
+        description: 'Draft for my review only',
+        status: 'working' as const
+      }
+      await expect(addItem(input, { ...context, orchestrationCaller: undefined })).rejects.toThrow(
+        /Only a bot/
+      )
+      await expect(addItem({ ...input, chat: undefined }, context)).rejects.toThrow(
+        /Start the task from your own Bot chat/
+      )
+      expect(startBotSession).not.toHaveBeenCalled()
+      const selected = { agent: target.agent, launch: target.launch }
+      target.agent = 'claude'
+      target.launch = { model: 'sonnet' }
+      vi.mocked(listeningProvider).mockResolvedValueOnce(null).mockResolvedValueOnce(selected)
+      await expect(addItem(input, context)).rejects.toThrow(/Sign in/)
+      expect(startBotSession).not.toHaveBeenCalled()
+      expect(store.newestNumber()).toBe(0)
+      startBotSession.mockResolvedValueOnce(destination)
+      const { item } = await addItem(input, context)
+      expect(listeningProvider).toHaveBeenLastCalledWith(runtime, 'Gemini 4 Neon', target)
+      expect(startBotSession).toHaveBeenCalledExactlyOnceWith({ ...target, ...selected })
+      expect(target.agent).toBe('claude')
+      expect(item).toMatchObject({
+        status: 'working',
+        owner: { botId: targetId },
+        chat: { id: destination }
+      })
+      expect(store.chatActivityItems(targetId, Date.now())).toContainEqual(
+        expect.objectContaining({ chatId: destination, uid: item.uid, status: 'working' })
+      )
+      expect(withChat).not.toHaveBeenCalled()
+      const request = db.getUnreadMessages(caller(destination).address)[0]!
+      expect(request).toMatchObject({ from_handle: caller(RANGER_THREAD).address, type: 'handoff' })
+      expect(cards[0]?.sessionId).toBe(RANGER_THREAD)
+      expect(cards[0]?.body).toMatchObject({
+        botRequest: { subject: 'I’ll bring the key points back here for your review.' }
+      })
+      expect(JSON.stringify(cards[0]?.body)).not.toContain('New item:')
+      expect(request.body).toContain('Review notes')
+      await mail.reply(destination, { id: request.id, body: 'Review ready' })
+      expect(BOT_REQUEST_OUTCOME_METHOD.handler({ messageId: request.id }, context)).toMatchObject({
+        chatId: destination,
+        outcome: 'answered',
+        answer: 'Review ready'
+      })
+    }
+  )
 
   it.each(['handoff', 'question', 'status'])(
     'explicit %s beats a title match and writes only to its recipient item',

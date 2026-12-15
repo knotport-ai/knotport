@@ -19,6 +19,7 @@ import {
   NATIVE_OWNER_EXECUTION_CAPABILITY
 } from '../../shared/security/github-broker-contract'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
+import { BotItemsAdd } from '../../shared/rpc-contract/bots-items-params'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
 import {
   DEFAULT_LAZY_RPC_METHOD_GROUPS,
@@ -169,6 +170,10 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
           throw new Error('Runtime RPC sender changed before approval admission')
         }
       }
+      // A task started by the owner in a chat needs the same verified sender and reply
+      // address as a task started by the chat's CLI. The dispatcher verifies the session.
+      const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
+      const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
       return dispatcher.dispatch(
         {
           id: 'desktop-ipc',
@@ -177,6 +182,7 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
           orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
           method: args.method,
           params: args.params,
+          ...(source ? { orchestrationCompatibilityEvidence: { agentSessionId: source } } : {}),
           ...(args.orchestration
             ? {
                 orchestrationContractVersion: args.orchestration.contractVersion,

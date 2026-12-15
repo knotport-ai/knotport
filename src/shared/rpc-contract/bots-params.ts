@@ -134,6 +134,8 @@ export const BotRoster = lazyZodSchema(() =>
  *  the host was away open the same one; the owner's starts ignore it. */
 export const BotSessionStart = lazyZodSchema(() =>
   BotChat.extend({
+    /** Start on the bot's current launch even if a blank chat is already open. */
+    fresh: z.boolean().optional(),
     agent: z.enum(BOT_AGENTS).optional(),
     newChatId: z.string().min(1).max(128).optional()
   })

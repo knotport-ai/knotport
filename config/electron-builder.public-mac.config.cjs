@@ -35,7 +35,7 @@ module.exports = {
     signIgnore: macTerminalHostSignIgnore,
     extendInfo: {
       ...MACOS_FOLDER_USAGE_DESCRIPTIONS,
-      NSMicrophoneUsageDescription: 'Knotport uses the microphone when you record a voice message.',
+      ...staged.mac.extendInfo,
       NSAppleEventsUsageDescription: 'Knotport can interact with other apps when you request it.'
     },
     hardenedRuntime: true,

@@ -23,6 +23,8 @@ import {
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
+import { ListeningStatus } from '../listening/ListeningStatus'
+import { useListening } from '../listening/listening-store'
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import {
@@ -87,6 +89,12 @@ export const BotSidebarChat = memo(function BotSidebarChat({
   const intlLocale = useIntlLocale()
   const t = useTranslate()
   const { chat, foldable, open, lines, paging, steps } = view
+  const listening = useListening((s) =>
+    s.active?.id === chat.chatId && s.active.bot.hostId === bot.hostId && s.active.bot.id === bot.id
+      ? s.active
+      : null
+  )
+  const unheard = useListening((s) => (bot.hostId === 'local' ? s.threads[chat.chatId]?.unread : 0))
   const showBody = useSidebarFoldPresence(open)
   const pinned = useAppStore((s) => isBotChatPinned(s.pinnedBotChatIds, chat))
   const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId)
@@ -184,11 +192,15 @@ export const BotSidebarChat = memo(function BotSidebarChat({
             }
           }}
         >
-          <BotChatStatusSlot chat={chat} active={active} stop={stop} failure={failureText} />
+          {listening ? (
+            <ListeningStatus session={listening} />
+          ) : (
+            <BotChatStatusSlot chat={chat} active={active} stop={stop} failure={failureText} />
+          )}
           <WorktreeTitleInlineRename
             displayName={title}
             disabled={!canRename}
-            showUnreadEmphasis={chat.unread || active}
+            showUnreadEmphasis={chat.unread || !!unheard || active}
             className={cn('text-xs leading-6', active && 'text-sidebar-foreground')}
             editingClassName="flex-1"
             titleWrapper={(titleEl) => <span className="min-w-0 flex-1 truncate">{titleEl}</span>}
@@ -198,6 +210,9 @@ export const BotSidebarChat = memo(function BotSidebarChat({
             beginEditing={beginRename}
             onBeginEditingConsumed={consumeBeginRename}
           />
+          {unheard ? (
+            <span className="size-1.5 shrink-0 rounded-full bg-current" title={String(unheard)} />
+          ) : null}
           {pinned ? <SidebarPinnedIndicator /> : null}
           <BotChatRowEnd
             text={

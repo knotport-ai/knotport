@@ -24,6 +24,41 @@ import type { PreloadApi } from '../../api-types'
 const audioPorts = new Map<string, MessagePort>()
 
 export const speechApi = {
+  listening:
+    process.platform !== 'darwin'
+      ? undefined
+      : {
+          sources: () => ipcRenderer.invoke('listening:sources'),
+          start: (input) => ipcRenderer.invoke('listening:start', input),
+          control: (id, command, run) => ipcRenderer.invoke('listening:command', id, command, run),
+          onSpeech: (callback) => {
+            const listener = (
+              _event: Electron.IpcRendererEvent,
+              ...args: Parameters<typeof callback>
+            ): void => callback(...args)
+            ipcRenderer.on('listening:speech', listener)
+            return () => ipcRenderer.removeListener('listening:speech', listener)
+          },
+          onReset: (callback) => {
+            const listener = (): void => callback()
+            ipcRenderer.on('listening:reset', listener)
+            return () => ipcRenderer.removeListener('listening:reset', listener)
+          },
+          models: (botId) => ipcRenderer.invoke('listening:models', botId),
+          suggest: (id, model, context) =>
+            ipcRenderer.invoke('listening:suggest', id, model, context),
+          cancel: (id) => ipcRenderer.invoke('listening:cancel', id),
+          transcript: (id, mode) => ipcRenderer.invoke('listening:transcript', id, mode),
+          widget: (state) => ipcRenderer.invoke('listening:widget', state),
+          onAction: (callback) => {
+            const listener = (
+              _event: Electron.IpcRendererEvent,
+              ...args: Parameters<typeof callback>
+            ): void => callback(...args)
+            ipcRenderer.on('listening:control', listener)
+            return () => ipcRenderer.removeListener('listening:control', listener)
+          }
+        },
   getCatalog: (): Promise<SpeechModelManifest[]> => ipcRenderer.invoke('speech:getCatalog'),
   getModelStates: (): Promise<SpeechModelState[]> => ipcRenderer.invoke('speech:getModelStates'),
   getOpenAiApiKeyStatus: (): Promise<{

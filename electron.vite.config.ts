@@ -1,3 +1,4 @@
+import { listeningRuntimePlugin } from './config/build-plugins/listening-runtime'
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { resolve } from 'node:path'
 import { defineConfig, type UserConfig } from 'electron-vite'
@@ -196,9 +197,7 @@ export const electronViteConfig: UserConfig = {
         ? { sourcemap: false }
         : {}),
       // Forked daemon-entry.js must be unpacked; its Node resolver cannot reach app.asar, and startup-critical JS must survive partial Windows resource copies.
-      externalizeDeps: {
-        exclude: [...BUNDLED_MAIN_DEPENDENCIES]
-      },
+      externalizeDeps: { exclude: [...BUNDLED_MAIN_DEPENDENCIES] },
       rollupOptions: {
         input: MAIN_BUILD_ENTRY_POINTS,
         watch: { exclude: [...DEV_WATCH_IGNORED_GLOBS] },
@@ -223,6 +222,7 @@ export const electronViteConfig: UserConfig = {
           createLayoutOwnerBannerGuardPlugin(),
           createMainCjsEntryShimPlugin(),
           createProcessHostDevRebuildPlugin(),
+          listeningRuntimePlugin(),
           createDarkBuildMarkerPlugin(),
           createSandboxedScriptBundlesPlugin(),
           createMainLocaleSubsetPlugin(),

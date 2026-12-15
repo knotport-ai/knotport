@@ -106,6 +106,10 @@ export function useNativeChatComposerHandle(
       insertPastedText: insertPastedTextOrFile,
       acceptsText,
       appendText,
+      appendReversible: (text: string) =>
+        isComposing()
+          ? undefined
+          : appendPlainText(stripNativeChatAddedText(attachmentScopeKey, text)),
       handlePasteEvent,
       pasteFromClipboard,
       attachGeneratedImage,
@@ -120,6 +124,8 @@ export function useNativeChatComposerHandle(
       insertPastedTextOrFile,
       acceptsText,
       appendText,
+      appendPlainText,
+      attachmentScopeKey,
       handlePasteEvent,
       pasteFromClipboard,
       attachGeneratedImage,

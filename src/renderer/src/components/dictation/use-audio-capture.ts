@@ -18,6 +18,7 @@ type BufferedAudioChunk = {
 }
 
 type StartAudioCaptureOptions = {
+  requirePreferredInput?: boolean
   bufferAudio?: boolean
   sessionId?: string
   /** null/undefined = system default input device */
@@ -146,6 +147,7 @@ export function useAudioCapture(publishMeter?: DictationMeterPublisher) {
       resetMeter()
 
       const { stream, fellBackToDefaultMicrophone } = await openMicrophoneCaptureStream({
+        requirePreferredInput: options.requirePreferredInput,
         preferredDeviceId: options.microphoneDeviceId,
         preferredDeviceLabel: options.microphoneDeviceLabel,
         getUserMedia: (constraints) => navigator.mediaDevices.getUserMedia(constraints),

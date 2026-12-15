@@ -49,6 +49,7 @@ import {
   type BotChatPersonPick
 } from '../../../../shared/bots/bot-chat-people'
 import { useBotPeoplePick } from './BotPersonPickItems'
+import { ListeningReview } from '../listening/ListeningChat'
 import { BotItemsSection } from './items/BotItemsSection'
 import { BotItemsReadFailed } from './items/BotItemsReadFailed'
 import { BotItemPane } from './items/BotItemPane'
@@ -294,6 +295,7 @@ function BotActivityTab({
           }
         />
       </BotPanelStickyHeader>
+      {!readOnly && <ListeningReview bot={bot} />}
       {/* Items act for a teammate as for the owner; only the agent's settings stay the owner's. */}
       <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
         {list.read ? (
