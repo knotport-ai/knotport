@@ -1,5 +1,10 @@
-import { botItemEventId } from '../../../shared/bots/bot-items'
-import { itemRecordOf } from '../../bots/bot-items-rows'
+import {
+  botItemEventId,
+  isOpenBotItemStatus,
+  parseBotItemEventId
+} from '../../../shared/bots/bot-items'
+import { botItemWaitingAsk, botItemAskLine } from '../../../shared/bots/bot-item-question-answers'
+import { itemRecordOf, eventRecordOf, eventViewOf } from '../../bots/bot-items-rows'
 import { compactGatewayText } from './gateway-compact-text'
 import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
 import type { GatewayFact } from './gateway-shadow-store'
@@ -44,7 +49,47 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
               }
             }
           ]
-          if (item.status === 'needs_you') {
+          // The first answer moves the item to working. The event history still owns the
+          // remaining lines, including targeted answers, skips and replacement questions.
+          const events = isOpenBotItemStatus(item.status)
+            ? db
+                .prepare(
+                  "SELECT * FROM item_events WHERE item_uid = ? AND kind IN ('status', 'commented') ORDER BY id"
+                )
+                .all(item.uid)
+                .map((row) => eventViewOf(eventRecordOf(row)))
+            : []
+          const ask = botItemWaitingAsk(item, events)
+          if (ask) {
+            const at = events.find((event) => event.id === ask.askId)?.at ?? item.createdAt
+            for (const [index, answer] of ask.answers.entries()) {
+              if (answer !== null) {
+                continue
+              }
+              const line = botItemAskLine(ask.askId, ask.shape, index)
+              facts.push({
+                kind: 'attention',
+                attention: {
+                  kind: 'decision',
+                  id: `bot-item-attention:${item.uid}:${parseBotItemEventId(ask.askId)}:line:${index}`,
+                  taskId: id,
+                  decisionType: 'needsYou',
+                  status:
+                    item.snoozedUntil !== null && item.snoozedUntil > now ? 'snoozed' : 'open',
+                  summary: compactGatewayText(line.line, 240) || title,
+                  occurredAt: at,
+                  sourceRevision: line.id,
+                  target: {
+                    kind: 'botItem',
+                    botId: item.ownerBotId,
+                    itemUid: item.uid,
+                    questionId: ask.askId,
+                    questionLine: index
+                  }
+                }
+              })
+            }
+          } else if (item.status === 'needs_you') {
             facts.push({
               kind: 'attention',
               attention: {

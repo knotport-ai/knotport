@@ -6,12 +6,14 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { RuntimeAccessGrant } from '../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 
 export type MobileApi = {
+  canPair?: boolean
   listNetworkInterfaces: () => Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }>
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
     rotate?: boolean
   }) => Promise<
     | {
@@ -108,6 +110,8 @@ export type MobileApi = {
           open: boolean
         } | null
         publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
       }
     | { ok: false; message?: string }
   >

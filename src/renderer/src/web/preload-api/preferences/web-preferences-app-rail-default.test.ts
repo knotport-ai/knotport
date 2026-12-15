@@ -34,13 +34,13 @@ describe('web app rail default cohort', () => {
     const fresh = getStoredSettings()
     expect(fresh.experimentalAppRail).toBe(true)
     expect(fresh.experimentalActivityCenter).toBe(true)
-    expect(fresh.showMobileButton).toBe(true)
+    expect(fresh.showMobileButton).toBe(false)
 
     writeStoredSettings({ ...fresh, theme: 'dark' })
     const reloaded = getStoredSettings()
     expect(reloaded.experimentalAppRail).toBe(true)
     expect(reloaded.experimentalActivityCenter).toBe(true)
-    expect(reloaded.showMobileButton).toBe(true)
+    expect(reloaded.showMobileButton).toBe(false)
 
     writeStoredSettings({
       ...reloaded,
@@ -52,16 +52,16 @@ describe('web app rail default cohort', () => {
     expect(turnedOff.experimentalActivityCenter).toBe(false)
   })
 
-  it('keeps the sidebar Mobile item shown for an existing browser without a saved choice', () => {
+  it('keeps the sidebar Mobile item hidden for an existing browser without a saved choice', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'dark' }))
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
     expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
-      showMobileButton: true
+      showMobileButton: false
     })
 
     window.localStorage.setItem(
       SETTINGS_STORAGE_KEY,
-      JSON.stringify({ theme: 'dark', showMobileButton: false })
+      JSON.stringify({ theme: 'dark', showMobileButton: true })
     )
     expect(getStoredSettings().showMobileButton).toBe(false)
   })
@@ -96,7 +96,7 @@ describe('web app rail default cohort', () => {
   it('treats earlier Knotport state without saved settings as an existing browser', () => {
     window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ sidebarWidth: 280 }))
     const settings = getStoredSettings()
-    expect(settings.showMobileButton).toBe(true)
+    expect(settings.showMobileButton).toBe(false)
     expect(settings.experimentalAppRail).toBe(false)
     expect(settings.experimentalActivityCenter).toBe(false)
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('existing')
@@ -104,14 +104,14 @@ describe('web app rail default cohort', () => {
 
   it('treats malformed saved settings as an existing browser', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, 'not json')
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
   })
 
   it('keeps a fresh browser new after first-run writes to other Knotport state', () => {
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('new')
     window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ sidebarWidth: 280 }))
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
   })
 
   const railAndActivity = () => {
@@ -140,7 +140,7 @@ describe('web app rail default cohort', () => {
       }
       expect(railAndActivity()).toEqual([false, false])
       // Its other new-cohort defaults stay as they were.
-      expect(getStoredSettings().showMobileButton).toBe(true)
+      expect(getStoredSettings().showMobileButton).toBe(false)
       expect(window.localStorage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)).toBe('existing')
       expect(railAndActivity()).toEqual([false, false])
     }
@@ -171,12 +171,12 @@ describe('web app rail default cohort', () => {
     (_, denied) => {
       denyStorageWrites(denied)
       expect(railAndActivity()).toEqual([true, true])
-      expect(getStoredSettings().showMobileButton).toBe(true)
+      expect(getStoredSettings().showMobileButton).toBe(false)
       setItemSpy?.mockRestore()
       setItemSpy = null
       writeJson(UI_STORAGE_KEY, { sidebarWidth: 280 })
       expect(railAndActivity()).toEqual([true, true])
-      expect(getStoredSettings().showMobileButton).toBe(true)
+      expect(getStoredSettings().showMobileButton).toBe(false)
       expect(window.localStorage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)).toBe('new')
       expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('new')
     }
@@ -184,15 +184,15 @@ describe('web app rail default cohort', () => {
 
   it('still reads a fresh browser as new when the cohort write is denied', () => {
     denyStorageWrites(() => true)
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
     expect(railAndActivity()).toEqual([true, true])
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBeNull()
   })
 
-  it('keeps an existing browser shown when every write is denied', () => {
+  it('keeps Mobile hidden in an existing browser when every write is denied', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'dark' }))
     denyStorageWrites(() => true)
-    expect(getStoredSettings().showMobileButton).toBe(true)
+    expect(getStoredSettings().showMobileButton).toBe(false)
     expect(railAndActivity()).toEqual([false, false])
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBeNull()
   })

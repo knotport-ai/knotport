@@ -7,6 +7,7 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { PreloadApi } from '../../api-types'
 
 export const mobileApi = {
+  canPair: true,
   listNetworkInterfaces: (): Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }> => ipcRenderer.invoke('mobile:listNetworkInterfaces'),
@@ -14,6 +15,7 @@ export const mobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
     rotate?: boolean
   }): Promise<
     | {
@@ -95,6 +97,8 @@ export const mobileApi = {
           open: boolean
         } | null
         publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
       }
     | { ok: false; message?: string }
   > => ipcRenderer.invoke('mobile:gatewayLink', args),

@@ -30,6 +30,7 @@ const identities = new WeakMap<
   GatewayShadowRuntime,
   () => (PairingIdentity & HostRouting & { runtime: KnotportRuntimeService }) | null
 >()
+const disposers = new WeakMap<GatewayShadowRuntime, () => void>()
 const routes = new WeakMap<GatewayShadowRuntime, GatewayRouteAdvertisement>()
 const listeners = new WeakMap<GatewayShadowRuntime, () => void>()
 
@@ -38,6 +39,10 @@ export function registerGatewayQueueHost(
   identity: () => PairingIdentity | null,
   routing: HostRouting
 ): void {
+  disposers.set(runtime, () => {
+    stopGatewayAccountRuntime(runtime)
+    stopGatewayLinkRuntime(runtime)
+  })
   identities.set(runtime, () => {
     const current = identity()
     return current ? { ...current, ...routing, runtime } : null
@@ -61,11 +66,9 @@ export function onGatewayRouteChanged(runtime: KnotportRuntimeService, listener:
 
 export function clearGatewayRoute(runtime: GatewayShadowRuntime): void {
   routes.delete(runtime)
-  const identity = identities.get(runtime)?.()
-  if (identity) {
-    stopGatewayAccountRuntime(identity.runtime)
-    stopGatewayLinkRuntime(identity.runtime)
-  }
+  disposers.get(runtime)?.()
+  identities.delete(runtime)
+  disposers.delete(runtime)
   listeners.get(runtime)?.()
 }
 
@@ -77,6 +80,9 @@ export async function refreshGatewayRoute(runtime: GatewayShadowRuntime): Promis
   const { gatewayNetworkFor } = await import('./gateway-network-binding')
   const host = gatewayNetworkFor(identity)
   const route = await host.advertisement()
+  if (identities.get(runtime)?.()?.registry !== identity.registry) {
+    return
+  }
   startGatewayLinkRuntime({
     runtime: identity.runtime,
     userDataPath: identity.userDataPath,

@@ -21,7 +21,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   worktreeCardStyleInSettings: false,
   experimentalAppRail: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalAppRail,
   experimentalActivityCenter: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalActivityCenter,
-  showMobileButton: true,
+  showMobileButton: false,
   deleteKnotportChatsWithWorkspace: true,
   deleteAgentTranscriptsWithWorkspace: false
 } as const satisfies Partial<GlobalSettings>

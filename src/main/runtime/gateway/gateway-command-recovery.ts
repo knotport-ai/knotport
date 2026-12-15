@@ -55,7 +55,7 @@ export async function recoverGatewayCommand(
         return { receipt: { ...settled, workerApproval: approval } }
       }
     }
-    const needsYou = /^bot-item-attention:(.+):\d+$/.exec(command.attentionId)
+    const needsYou = /^bot-item-attention:(.+?):\d+(?::line:\d+)?$/.exec(command.attentionId)
     if (
       needsYou &&
       (await runtime.botItems.store().ownerCommentByRequest(needsYou[1], operationId)) !== null
@@ -91,7 +91,7 @@ export async function recoverGatewayCommand(
     const chat = /^bot-chat-question:(.+):\d+$/.exec(command.attentionId)
     if (chat && command.answer.kind === 'text' && receipt.admittedAt !== undefined) {
       const reads = await getStructuredAgentSessionHost()
-        ?.journalReads(chat[1])
+        ?.journalReads(receipt.deliverySessionId ?? chat[1])
         .catch(() => undefined)
       const sent = await reads?.submission(gatewayChatMessageId(operationId, receipt.admittedAt))
       if (sent?.dispatchState === 'accepted') {

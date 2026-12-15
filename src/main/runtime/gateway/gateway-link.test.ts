@@ -6,14 +6,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket, { WebSocketServer } from 'ws'
 import { afterEach, describe, expect, it } from 'vitest'
-import { GATEWAY_LINK_LOCAL_HEADER } from '../../../shared/gateway/gateway-link-v1'
+import {
+  GATEWAY_LINK_LOCAL_HEADER,
+  gatewayLinkBaseUrl
+} from '../../../shared/gateway/gateway-link-v1'
 import { GatewayLinkOrigin } from './gateway-link-origin'
 import { GatewayLinkRelay } from './gateway-link-relay'
 import { GatewayLinkStore } from './gateway-link-store'
 
 const cleanups: (() => Promise<void> | void)[] = []
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) {
+  for (const cleanup of cleanups.splice(0).toReversed()) {
     await cleanup()
   }
 })
@@ -73,7 +76,7 @@ async function setup() {
     local.close()
   })
 
-  const newOrigin = (): GatewayLinkOrigin => {
+  const newOrigin = (configured = true): GatewayLinkOrigin => {
     const origin = new GatewayLinkOrigin({
       store: new GatewayLinkStore(join(dir, 'origin.json')),
       descriptor: async () => ({ gatewayId: originGatewayId, displayLabel: 'Computer' }),
@@ -81,7 +84,7 @@ async function setup() {
       maxPayload: 1024 * 1024,
       now: Date.now,
       changed: () => {},
-      publicUrl: () => `ws://127.0.0.1:${cloudPort}`
+      publicUrl: () => (!configured ? null : `ws://127.0.0.1:${cloudPort}`)
     })
     cleanups.push(() => origin.close())
     return origin
@@ -224,5 +227,23 @@ describe('gateway link', () => {
     await expect(phone(endpoint)).rejects.toThrow()
     expect(await relay().remove(undefined)).toEqual({ removed: 1 })
     await expect(phone(endpoint)).rejects.toThrow()
+  })
+})
+
+it('requires secure remote gateway addresses and accepts loopback development servers', () => {
+  expect(gatewayLinkBaseUrl('ws://gateway.example.com')).toBeNull()
+  expect(gatewayLinkBaseUrl('gateway.example.com')).toBe('wss://gateway.example.com')
+  for (const address of ['ws://localhost', 'ws://127.0.0.1', 'ws://[::1]']) {
+    expect(gatewayLinkBaseUrl(address)).toBe(address)
+  }
+})
+
+it('keeps custom linking available without a configured public relay', async () => {
+  const { relay, address, newOrigin } = await setup()
+  const origin = newOrigin(false)
+  await expect(origin.setPublic(true)).rejects.toThrow(/No public relay/)
+  expect(origin.status()).toMatchObject({ publicAccess: false, link: null })
+  await expect(origin.join((await relay().offer(address)).code)).resolves.toMatchObject({
+    link: { connected: true }
   })
 })

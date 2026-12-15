@@ -1,4 +1,3 @@
-import { setLanPairingCode } from './lan-pairing-code-store'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -81,7 +80,6 @@ export function useMobilePairingGeneration(params: {
             setPairQrDataUrl(result.qrDataUrl)
             setPairQrSize(result.qrSize)
             setPairingUrl(result.pairingUrl)
-            setLanPairingCode(result.pairingUrl, result.lanCode)
             setPairExpiresAt(result.expiresAt ?? null)
             setPairingQrError(result.qrDataUrl === null)
             setRelayMintFailure(null)

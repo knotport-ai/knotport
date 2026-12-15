@@ -1,13 +1,10 @@
 // Starts the gateway link for one runtime. A served (headless) gateway carries computers; the
 // desktop app dials a cloud gateway. Both keep their state beside the gateway's other files.
 import { join } from 'node:path'
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { GATEWAY_SCHEMA_VERSION } from '../../../shared/gateway/gateway-v1'
-import {
-  gatewayLinkBaseUrl,
-  type GatewayLinkStatus
-} from '../../../shared/gateway/gateway-link-v1'
+import { gatewayLinkBaseUrl, type GatewayLinkStatus } from '../../../shared/gateway/gateway-link-v1'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { GatewayLinkOrigin } from './gateway-link-origin'
@@ -65,8 +62,9 @@ export function gatewayLinkRuntime(
 }
 
 export function stopGatewayLinkRuntime(runtime: KnotportRuntimeService): void {
-  links.get(runtime)?.close()
+  const current = links.get(runtime)
   links.delete(runtime)
+  current?.close()
 }
 
 const invalid = (): GatewayNetworkRefusal =>
@@ -116,10 +114,7 @@ class GatewayLinkRuntime {
         maxPayload: host.maxPayload,
         now: Date.now,
         changed: host.changed,
-        publicUrl: () =>
-          gatewayLinkBaseUrl(
-            process.env.KNOTPORT_GATEWAY_PUBLIC_RELAY_URL ?? ''
-          )
+        publicUrl: () => gatewayLinkBaseUrl(process.env.KNOTPORT_GATEWAY_PUBLIC_RELAY_URL ?? '')
       })
     }
   }

@@ -7,10 +7,9 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const ROOT = resolve(HERE, '../../../..')
 const PACKAGE_NAME = 'knotport-server-linux-x64.tar.gz'
 const BUILD_IMAGE = 'debian:bookworm'
@@ -192,11 +191,9 @@ function remote(options) {
     }
   }
   const instance = options['gcloud-instance']
-  const scope = [
-    ...(options['gcloud-configuration']
-      ? [`--configuration=${options['gcloud-configuration']}`]
-      : [])
-  ]
+  const scope = options['gcloud-configuration']
+    ? [`--configuration=${options['gcloud-configuration']}`]
+    : []
   const target = [
     ...(options['gcloud-project'] ? [`--project=${options['gcloud-project']}`] : []),
     ...(options['gcloud-zone'] ? [`--zone=${options['gcloud-zone']}`] : []),

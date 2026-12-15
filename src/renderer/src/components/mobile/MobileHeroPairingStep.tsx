@@ -1,5 +1,3 @@
-import { MobileGatewayPanel } from './MobileGatewayPanel'
-import { useLanPairingCode } from './lan-pairing-code-store'
 import { useEffect, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ChevronDown, CircleAlert, Copy, RefreshCw } from 'lucide-react'
@@ -122,7 +120,6 @@ export function MobileHeroPairingStep({
           '--mp-pairing-qr-image-size': `${pairQrSize}px`,
           '--mp-pairing-qr-frame-size': `${pairQrSize + 20}px`
         } as React.CSSProperties)
-  const lanCode = useLanPairingCode(pairingUrl)
   const copyPairingCodeRef = useRef<HTMLButtonElement | null>(null)
   const pairingWasReadyRef = useRef(pairingUrl != null && !pairLoading)
   const usingRelay = connectionMode === 'automatic'
@@ -283,7 +280,6 @@ export function MobileHeroPairingStep({
         ) : null}
       </div>
       <div className="mp-pairing-controls">
-        <MobileGatewayPanel onChanged={onRegeneratePairing} className="mb-[18px]" />
         {usingRelay && !networkDisclosurePinned ? (
           // Relay stays primary; this disclosure configures its optional nearby LAN/Tailscale endpoint.
           <Collapsible
@@ -334,22 +330,6 @@ export function MobileHeroPairingStep({
             {t('auto.components.mobile.MobileHero.010dddcf27', 'Copy pairing code')}
           </button>
         </div>
-        {lanCode && !pairLoading ? (
-          <div className="mt-3 text-xs text-muted-foreground">
-            <div>
-              {t(
-                'components.mobile.lanCode.intro',
-                'On the same network? In Knotport Mobile choose “Enter a code” and type:'
-              )}
-            </div>
-            <div
-              className="mt-1 select-text font-mono text-lg tracking-widest text-foreground"
-              data-mobile-lan-pairing-code
-            >
-              {lanCode}
-            </div>
-          </div>
-        ) : null}
         <WindowsFirewallNotice
           pairingReady={pairQrDataUrl != null}
           address={selectedAddress}

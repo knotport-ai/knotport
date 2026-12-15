@@ -23565,13 +23565,9 @@
         "openNetwork": "open network",
         "pauseWorkspace": "pause workspace",
         "sleepWorkspace": "sleep workspace",
-        "sleepWorktree": "sleep worktree",
-        "pairPhone": "pair phone",
-        "mobile": "mobile"
+        "sleepWorktree": "sleep worktree"
       },
-      "viewChangedFilesDescription": "Open a unified diff of uncommitted or branch changes.",
-      "pairPhone": "Pair a phone",
-      "pairPhoneDescription": "Scan a QR code or type a short code in Knotport Mobile to reach this computer."
+      "viewChangedFilesDescription": "Open a unified diff of uncommitted or branch changes."
     }
   },
   "codeHost": {
@@ -27271,9 +27267,6 @@
       "runsOn": "Runs on WSL: {{distro}} (Linux)"
     },
     "mobile": {
-      "lanCode": {
-        "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
-      },
       "taskAccess": {
         "hint": "Lets this phone see this computer’s tasks, answer their decisions and start new ones.",
         "label": "Task access",
@@ -27281,16 +27274,16 @@
       },
       "gateways": {
         "title": "Gateways",
-        "subtitle": "How your phone reaches your tasks. One pairing code covers every gateway that is on.",
+        "subtitle": "Manage gateway connections separately from phone pairing.",
         "computer": "This computer",
-        "computerViaCloud": "Reachable from any network through your cloud gateway.",
-        "computerLocal": "Reachable on the same network only. Turn on internet access to reach it from anywhere.",
-        "computerPublic": "Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.",
+        "computerViaCloud": "Connected to your cloud gateway.",
+        "computerLocal": "Public relay is off.",
+        "computerPublic": "Connected to the public relay.",
         "connecting": "Connecting…",
         "internet": "Internet access",
         "internetFailed": "Could not change internet access. Check this computer’s connection and try again.",
         "cloudLinked": "Cloud gateway: {{value0}}",
-        "cloudConnected": "Connected. It keeps running cloud tasks and notifying your phone while this computer is offline.",
+        "cloudConnected": "Connected.",
         "cloudReconnecting": "Not connected. Reconnecting…",
         "leaveFailed": "Could not unlink the cloud gateway.",
         "leave": "Unlink",
@@ -27298,7 +27291,10 @@
         "cloudHint": "A second gateway on a server of yours. It stays available when this computer is offline. Paste the link code it printed.",
         "code": "Link code",
         "joinFailed": "Could not link to the cloud gateway. Check the code and try again.",
-        "join": "Link"
+        "join": "Link",
+        "unconfigured": "No public relay is configured. You can link your own cloud gateway below.",
+        "alertsOn": "Offline alerts are enrolled.",
+        "alertsOff": "Offline alerts are not enrolled."
       }
     }
   },

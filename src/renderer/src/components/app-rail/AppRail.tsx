@@ -1,3 +1,4 @@
+import { canPairMobile } from '../mobile/mobile-availability'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarClock, MessagesSquare, PanelLeftDashed, Smartphone } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
@@ -133,10 +134,7 @@ export function AppRail({
     'account'
   ]
   const shownCurrentDestination =
-    currentDestination &&
-    shownDestinations.includes(currentDestination)
-      ? currentDestination
-      : null
+    currentDestination && shownDestinations.includes(currentDestination) ? currentDestination : null
   const activeItem: AppRailItemId | null = workspacesActive
     ? 'workspaces'
     : activityActive
@@ -254,7 +252,9 @@ export function AppRail({
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.map((id) => ({
+  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
+    (id) => id !== 'mobile' || canPairMobile()
+  ).map((id) => ({
     id,
     label: destinationLabel(id),
     icon: destinationIcon(id, 14, undefined, 'size-3.5'),

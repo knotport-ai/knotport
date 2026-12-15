@@ -99,10 +99,10 @@ describe('project transfer into a profile keeps its floating workspace choice', 
     ])
   })
 
-  it('leaves an existing target without a Mobile item choice to the loader, which keeps it shown', async () => {
+  it('leaves an existing target without a Mobile item choice to the loader, which keeps it hidden', async () => {
     const { persisted, loaded } = await transferThenLoad(existingTarget({}))
     expect(Object.hasOwn(persisted, 'showMobileButton')).toBe(false)
-    expect(loaded.showMobileButton).toBe(true)
+    expect(loaded.showMobileButton).toBe(false)
   })
 
   it('leaves an existing target without App rail or Activity Center choices to the loader, which keeps them off', async () => {
@@ -147,7 +147,7 @@ describe('project transfer into a profile keeps its floating workspace choice', 
       worktreeCardStyleInSettings: false,
       experimentalAppRail: true,
       experimentalActivityCenter: true,
-      showMobileButton: true,
+      showMobileButton: false,
       nativeChatMarkNewMessages: false,
       floatingWorkspaceInSettings: false,
       floatingTerminalEnabled: false

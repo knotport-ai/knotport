@@ -1,3 +1,4 @@
+import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -9,8 +10,6 @@ import {
 import { useMobilePairingDevicePolling } from '../../mobile/pairing/mobile-pairing-device-polling'
 import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-device-revocation'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
-import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
-import { useCloudGatewayLinked } from '../../mobile/use-cloud-gateway-linked'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
@@ -50,12 +49,7 @@ export function MobilePane(): React.JSX.Element {
   const [refreshingNetworkInterfaces, setRefreshingNetworkInterfaces] = useState(false)
   const [codeCopied, setCodeCopied] = useState(false)
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
-  const accountSignedIn = useAppStore(
-    (state) => state.knotportProfileAuthStatus?.state === 'connected'
-  )
-  // An internet gateway that is on reaches phones anywhere without the account's Relay.
-  const gatewayOn = useCloudGatewayLinked()
-  const signedIn = accountSignedIn || gatewayOn
+  const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
   const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
   const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
   const [rotateNextQr, setRotateNextQr] = useState(false)
@@ -124,15 +118,10 @@ export function MobilePane(): React.JSX.Element {
   useEffect(() => {
     const wasSignedIn = wasSignedInRef.current
     wasSignedInRef.current = signedIn
-    if (connectionMode !== 'automatic' || wasSignedIn === signedIn) {
-      return
-    }
-    if (!signedIn) {
+    if (wasSignedIn !== signedIn) {
       invalidatePairing()
-    } else {
-      setRelayMintFailure(null)
     }
-  }, [signedIn, connectionMode, invalidatePairing])
+  }, [signedIn, invalidatePairing])
 
   const clearCodeCopiedResetTimer = useCallback((): void => {
     if (codeCopiedResetTimerRef.current !== null) {
@@ -184,8 +173,7 @@ export function MobilePane(): React.JSX.Element {
       if (
         !canMintMobilePairingOffer({
           connectionMode: preferredMode,
-          signedIn:
-            gatewayOn || useAppStore.getState().knotportProfileAuthStatus?.state === 'connected'
+          signedIn: useAppStore.getState().knotportProfileAuthStatus?.state === 'connected'
         })
       ) {
         return
@@ -259,7 +247,6 @@ export function MobilePane(): React.JSX.Element {
       clearCodeCopiedResetTimer,
       clearQrOffer,
       connectionMode,
-      gatewayOn,
       loadDevices,
       mountedRef,
       rotateNextQr,
@@ -419,7 +406,7 @@ export function MobilePane(): React.JSX.Element {
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.gateways} data-settings-row="" className="py-4">
-        <MobileGatewayPanel onChanged={() => setRotateNextQr(true)} />
+        <MobileGatewayPanel onChanged={invalidatePairingAddress} />
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">

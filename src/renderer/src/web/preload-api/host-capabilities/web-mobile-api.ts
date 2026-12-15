@@ -4,6 +4,7 @@ import { noopUnsubscribe } from '../web-storage'
 export function createWebMobileApi(): Partial<PreloadApi> {
   return {
     mobile: {
+      canPair: false,
       listNetworkInterfaces: () => Promise.resolve({ interfaces: [] }),
       getPairingQR: () => Promise.resolve({ available: false }),
       getWindowsFirewallStatus: () => Promise.resolve({ supported: false }),

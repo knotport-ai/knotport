@@ -1,6 +1,6 @@
 import { createHash, hkdfSync } from 'node:crypto'
 import nacl from 'tweetnacl'
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { NODE_PAIRED_E2EE_PRIMITIVES as crypto } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import {

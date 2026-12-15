@@ -1,3 +1,5 @@
+import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
+import { canPairMobile } from '../../mobile/mobile-availability'
 import { useAppStore } from '@/store'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
@@ -152,10 +154,25 @@ export function renderIntegrationsSettingsSection(
 }
 
 export function renderMobileSettingsSection(
-  _context: SettingsRenderContext,
-  _t: Translate = translate
+  { model, navigation, view }: SettingsRenderContext,
+  t: Translate = translate
 ): React.JSX.Element | null {
-  return null
+  if (!model.settings?.showMobileButton || !canPairMobile()) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="mobile"
+      title={t('auto.components.settings.MobileSettingsPane.e7a3ae8c4e', 'Mobile')}
+      description={t(
+        'auto.components.settings.MobileSettingsPane.174f4a3c6d',
+        'Control terminals and agents from your phone.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('mobile')}
+    >
+      {view.isSectionMounted('mobile') ? <MobileSettingsPane /> : null}
+    </SettingsSection>
+  )
 }
 
 export function renderAutomationsSettingsSection(

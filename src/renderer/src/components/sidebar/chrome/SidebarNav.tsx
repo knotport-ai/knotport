@@ -1,4 +1,5 @@
 import React from 'react'
+import { canPairMobile } from '../../mobile/mobile-availability'
 import { Bell, CalendarClock, Search, Smartphone } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
@@ -20,9 +21,8 @@ import { useActivityPopoverOpen } from '@/components/activity/activity-popover-s
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
-  // Default-off: existing profiles without a choice were migrated to an explicit true on load.
-  // Pairing a phone is found from the sidebar unless the owner hid it there.
-  return settings?.showMobileButton !== false
+  // Both an explicit choice and a host with pairing support are required.
+  return settings?.showMobileButton === true && canPairMobile()
 }
 
 export function shouldShowAutomationsButton(

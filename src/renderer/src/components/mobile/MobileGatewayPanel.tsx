@@ -1,5 +1,5 @@
 import { Cloud, Monitor } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -14,7 +14,7 @@ export function MobileGatewayPanel({
   onChanged,
   className
 }: {
-  /** A pairing code carries the routes chosen here, so a change needs a new code. */
+  /** Invalidate any offer minted under a previous routing policy. */
   onChanged?: () => void
   className?: string
 }): React.JSX.Element | null {
@@ -22,14 +22,37 @@ export function MobileGatewayPanel({
   const [state, setState] = useState<Extract<Result, { ok: true }> | undefined>(undefined)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  const revision = useRef(0)
+
+  const previousRoute = useRef<string | undefined>(undefined)
+  const route =
+    state && JSON.stringify([state.publicAccess, state.link?.url, state.link?.connected])
+  useEffect(() => {
+    if (previousRoute.current !== undefined && route !== previousRoute.current) {
+      onChanged?.()
+    }
+    previousRoute.current = route
+  }, [route, onChanged])
 
   useEffect(() => {
+    if (busy) {
+      return
+    }
     let live = true
     const refresh = (): void => {
+      const request = ++revision.current
       void window.api.mobile
         .gatewayLink({ action: 'status' })
-        .then((result) => live && result.ok && setState(result))
-        .catch(() => undefined)
+        .then((result) => {
+          if (live && request === revision.current) {
+            setState(result.ok ? result : undefined)
+          }
+        })
+        .catch(() => {
+          if (live && request === revision.current) {
+            setState(undefined)
+          }
+        })
     }
     refresh()
     const timer = window.setInterval(refresh, 15_000)
@@ -37,27 +60,24 @@ export function MobileGatewayPanel({
       live = false
       window.clearInterval(timer)
     }
-  }, [])
+  }, [busy])
 
-  const run = useCallback(
-    (action: Action, failure: string, done?: () => void): void => {
-      setBusy(true)
-      void window.api.mobile
-        .gatewayLink(action)
-        .then((result) => {
-          if (result.ok) {
-            setState(result)
-            done?.()
-            onChanged?.()
-          } else {
-            toast.error(result.message ?? failure)
-          }
-        })
-        .catch(() => toast.error(failure))
-        .finally(() => setBusy(false))
-    },
-    [onChanged]
-  )
+  const run = useCallback((action: Action, failure: string, done?: () => void): void => {
+    revision.current += 1
+    setBusy(true)
+    void window.api.mobile
+      .gatewayLink(action)
+      .then((result) => {
+        if (result.ok) {
+          setState(result)
+          done?.()
+        } else {
+          toast.error(result.message ?? failure)
+        }
+      })
+      .catch(() => toast.error(failure))
+      .finally(() => setBusy(false))
+  }, [])
 
   if (state === undefined) {
     return null
@@ -66,22 +86,18 @@ export function MobileGatewayPanel({
   // counts as a cloud gateway.
   const cloud = state.link !== null && !state.link.open ? state.link : null
   const internetOn = cloud !== null || state.publicAccess
-  const computerMeta = cloud
-    ? t(
-        'components.mobile.gateways.computerViaCloud',
-        'Reachable from any network through your cloud gateway.'
-      )
-    : !state.publicAccess
-      ? t(
-          'components.mobile.gateways.computerLocal',
-          'Reachable on the same network only. Turn on internet access to reach it from anywhere.'
-        )
-      : state.link?.connected
-        ? t(
-            'components.mobile.gateways.computerPublic',
-            'Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.'
+  const computerMeta = state.link?.connected
+    ? cloud
+      ? t('components.mobile.gateways.computerViaCloud', 'Connected to your cloud gateway.')
+      : t('components.mobile.gateways.computerPublic', 'Connected to the public relay.')
+    : internetOn
+      ? t('components.mobile.gateways.connecting', 'Connecting…')
+      : state.publicRelayConfigured
+        ? t('components.mobile.gateways.computerLocal', 'Public relay is off.')
+        : t(
+            'components.mobile.gateways.unconfigured',
+            'No public relay is configured. You can link your own cloud gateway below.'
           )
-        : t('components.mobile.gateways.connecting', 'Connecting…')
   const row = 'flex items-start gap-3 px-3 py-2.5'
   const icon = 'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted'
   const dot = (on: boolean): React.JSX.Element => (
@@ -100,8 +116,13 @@ export function MobileGatewayPanel({
       <p className="mt-0.5 text-xs text-muted-foreground">
         {t(
           'components.mobile.gateways.subtitle',
-          'How your phone reaches your tasks. One pairing code covers every gateway that is on.'
+          'Manage gateway connections separately from phone pairing.'
         )}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {state.offlineAlertsEnrolled
+          ? t('components.mobile.gateways.alertsOn', 'Offline alerts are enrolled.')
+          : t('components.mobile.gateways.alertsOff', 'Offline alerts are not enrolled.')}
       </p>
       <div className="mt-2 divide-y divide-border rounded-lg border border-border">
         <div className={row}>
@@ -117,23 +138,25 @@ export function MobileGatewayPanel({
               {computerMeta}
             </p>
           </div>
-          <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-            {t('components.mobile.gateways.internet', 'Internet access')}
-            <Switch
-              checked={internetOn}
-              disabled={busy || cloud !== null}
-              aria-label={t('components.mobile.gateways.internet', 'Internet access')}
-              onCheckedChange={(enabled) =>
-                run(
-                  { action: 'public', enabled },
-                  t(
-                    'components.mobile.gateways.internetFailed',
-                    'Could not change internet access. Check this computer’s connection and try again.'
+          {state.publicRelayConfigured && !cloud && (
+            <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+              {t('components.mobile.gateways.internet', 'Internet access')}
+              <Switch
+                checked={internetOn}
+                disabled={busy}
+                aria-label={t('components.mobile.gateways.internet', 'Internet access')}
+                onCheckedChange={(enabled) =>
+                  run(
+                    { action: 'public', enabled },
+                    t(
+                      'components.mobile.gateways.internetFailed',
+                      'Could not change internet access. Check this computer’s connection and try again.'
+                    )
                   )
-                )
-              }
-            />
-          </label>
+                }
+              />
+            </label>
+          )}
         </div>
         <div className={row}>
           <div className={icon}>
@@ -150,10 +173,7 @@ export function MobileGatewayPanel({
                 <p className="text-xs text-muted-foreground">
                   {dot(cloud.connected)}
                   {cloud.connected
-                    ? t(
-                        'components.mobile.gateways.cloudConnected',
-                        'Connected. It keeps running cloud tasks and notifying your phone while this computer is offline.'
-                      )
+                    ? t('components.mobile.gateways.cloudConnected', 'Connected.')
                     : t(
                         'components.mobile.gateways.cloudReconnecting',
                         'Not connected. Reconnecting…'

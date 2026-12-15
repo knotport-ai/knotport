@@ -1,3 +1,7 @@
+import {
+  getMobileSettingsPaneSearchEntries,
+  getMobileOverviewSearchEntry
+} from '../mobile/mobile-settings-search'
 import { getArtifactsSettingsSearchEntries } from '@/components/settings/artifacts/artifacts-settings-search'
 import { getAutomationsSettingsSearchEntries } from '@/components/settings/automations/automations-settings-search'
 import { getBrowserPaneCombinedSearchEntries } from '@/components/settings/browser/browser-pane-search'
@@ -36,6 +40,18 @@ export function buildWorkflowSettingsSections(
   const { floatingWorkspaceInSettings } = options
   const showDesktopOnlySettings = showsDesktopOnlySettings(options)
   return [
+    ...(options.mobilePairingEnabled && showDesktopOnlySettings && !options.isWebClient
+      ? [
+          {
+            id: 'mobile' as const,
+            title: getMobileOverviewSearchEntry().title,
+            description: getMobileOverviewSearchEntry().description ?? '',
+            icon: TabletSmartphone,
+            searchEntries: getMobileSettingsPaneSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     {
       id: 'automations',
       title: t('auto.hooks.useSettingsNavigationMetadata.automationsTitle', 'Automations'),

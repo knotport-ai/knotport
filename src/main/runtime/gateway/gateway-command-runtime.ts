@@ -130,7 +130,8 @@ async function answerDecision(
   if (
     !item ||
     item.actsForAccounts !== null ||
-    String(item.version) !== context.decision?.sourceRevision
+    item.ownerBotId !== target.botId ||
+    (target.questionLine === undefined && String(item.version) !== context.decision?.sourceRevision)
   ) {
     return { status: 'conflict' }
   }
@@ -138,6 +139,7 @@ async function answerDecision(
     botId: target.botId,
     item: target.itemUid,
     questionId: target.questionId,
+    questionLine: target.questionLine,
     requestId: context.operationId,
     text: answer.text
   })

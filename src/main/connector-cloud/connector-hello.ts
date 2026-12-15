@@ -1,7 +1,7 @@
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 // What a hello says about this machine, always within the cloud's request cap.
 import { randomUUID } from 'node:crypto'
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   CONNECTOR_ANSWER_TEXT_FEATURE,
   CONNECTOR_CLIENT_LIMITS,

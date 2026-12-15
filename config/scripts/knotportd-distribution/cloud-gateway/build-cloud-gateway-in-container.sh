@@ -40,26 +40,7 @@ pnpm install --frozen-lockfile
 pnpm -C mobile install --frozen-lockfile
 
 step 'Building the phone web page'
-# Two things keep a plain checkout from bundling the page, so they are patched in this build copy
-# only and the source is copied afresh before the server itself is built:
-# - the page lists every agent icon by literal path, and a checkout may lack some of them;
-# - its size guard refuses `import { z } from 'zod'`, which pulls in every zod locale table.
-node -e '
-const { existsSync, readFileSync, writeFileSync } = require("node:fs")
-const blank = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64")
-const source = readFileSync("mobile/src/components/icons/mobile-agent-icon-assets.ts", "utf8")
-for (const [, name] of source.matchAll(/agent-icons\/([a-z0-9-]+\.png)/g)) {
-  const path = `src/shared/agent-icons/${name}`
-  if (!existsSync(path)) {
-    writeFileSync(path, blank)
-    console.warn(`[cloud-gateway] ${path} is missing from this checkout; the page gets a blank image.`)
-  }
-}'
-grep -rlE "^import \{ z \} from 'zod'" src mobile/src packages --include='*.ts' --include='*.tsx' |
-  grep -v node_modules |
-  xargs -r sed -i "s/^import { z } from 'zod'/import * as z from 'zod'/"
 pnpm build:mobile-web
-copy_source
 
 step 'Building native modules'
 pnpm build:knotportd-prebuilds

@@ -98,6 +98,8 @@ export async function requestMobilePairingOffer(
   args: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    /** Only clients that implement gateway routes may request an extended offer. */
+    gatewayRoutes?: boolean
     rotate?: boolean
     // Unset leaves the offer without an expiry, as headless serve/knotportd mint today.
     offerTtlMs?: number
@@ -108,6 +110,9 @@ export async function requestMobilePairingOffer(
   | PairingOfferUnavailable
   | (Omit<MobilePairingOfferAvailable, 'endpoint'> & { endpoint: string | null })
 > {
+  if (!args.gatewayRoutes) {
+    return mintMobilePairingOffer(server, args, lookup, false)
+  }
   const extras: { link?: string; cloud?: string } =
     (await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {}
   const offer = await mintMobilePairingOffer(server, args, lookup, extras.link !== undefined)

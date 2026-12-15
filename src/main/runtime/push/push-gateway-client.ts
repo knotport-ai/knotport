@@ -1,5 +1,5 @@
 // Return best-effort gateway outcomes instead of throwing through notification fan-out.
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'

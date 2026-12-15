@@ -1,3 +1,5 @@
+import { gatewayLinkRuntime } from '../../gateway/gateway-link-runtime'
+import { refreshGatewayRoute } from '../../gateway/gateway-queue-binding'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -211,3 +213,33 @@ it.each(['direct', 'relay'] as const)(
     }
   }
 )
+
+it('disposes the link on RPC stop and starts a new one for the same runtime', async () => {
+  vi.stubEnv('KNOTPORT_GATEWAY_SHADOW', '1')
+  const root = mkdtempSync(join(tmpdir(), 'gateway-restart-'))
+  const store = new GatewayShadowStore(join(root, 'gateway.sqlite'))
+  const runtime = new KnotportRuntimeService()
+  gateway.reader.mockReturnValue({ snapshot: async () => store.snapshot() })
+  gateway.authority.mockReturnValue({})
+  const create = () =>
+    new KnotportRuntimeRpcServer({ runtime, userDataPath: root, enableWebSocket: true, wsPort: 0 })
+  let server = create()
+  try {
+    await server.start()
+    await refreshGatewayRoute(runtime)
+    const first = gatewayLinkRuntime(runtime)
+    expect(first).toBeDefined()
+    await server.stop()
+    expect(gatewayLinkRuntime(runtime)).toBeUndefined()
+    server = create()
+    await server.start()
+    await refreshGatewayRoute(runtime)
+    expect(gatewayLinkRuntime(runtime)).toBeDefined()
+    expect(gatewayLinkRuntime(runtime)).not.toBe(first)
+  } finally {
+    await server.stop()
+    store.close()
+    rmSync(root, { recursive: true, force: true })
+    vi.unstubAllEnvs()
+  }
+})

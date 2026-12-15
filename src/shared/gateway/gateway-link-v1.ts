@@ -1,7 +1,7 @@
 // The gateway link: a computer keeps one outbound connection to a cloud gateway, and a paired phone
 // that cannot reach the computer directly opens its usual end-to-end encrypted session through it.
 // The cloud gateway only carries opaque frames; it holds no key that opens them.
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const GATEWAY_LINK_SCHEMA_VERSION = 1
@@ -81,8 +81,14 @@ export function gatewayLinkBaseUrl(value: string): string | null {
     return null
   }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  if ((url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) ||
-      url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+  if (
+    (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
     return null
   }
   return `${url.protocol}//${url.host}`
@@ -196,7 +202,8 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
           .strict()
           .nullable(),
         /** The owner's switch for reaching this computer from the internet. */
-        publicAccess: z.boolean().optional()
+        publicAccess: z.boolean().optional(),
+        publicRelayConfigured: z.boolean().optional()
       })
       .strict()
   ])

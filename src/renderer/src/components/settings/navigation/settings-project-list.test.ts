@@ -143,3 +143,16 @@ describe('Settings project grouping', () => {
     expect(sections.some((section) => section.group === 'repositories')).toBe(false)
   })
 })
+
+it('shows mobile pairing in Settings only on an opted-in desktop', () => {
+  const mobile = (isWebClient: boolean, mobilePairingEnabled?: boolean) =>
+    buildSettingsNavigationMetadata(
+      { isMac: true, isWindows: false, isWebClient, repos: [], mobilePairingEnabled },
+      translate
+    ).find((section) => section.id === 'mobile')
+  expect(mobile(false)).toBeUndefined()
+  expect(mobile(true, true)).toBeUndefined()
+  expect(
+    mobile(false, true)?.searchEntries.some((entry) => entry.targetSectionId === 'mobile-gateways')
+  ).toBe(true)
+})
