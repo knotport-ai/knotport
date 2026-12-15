@@ -14,6 +14,8 @@ import {
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
 import type { GuardExecPolicy } from '../../../security/knotport-guard-bridge'
+import { isNightlyOwnerHardeningEnabled } from '../../../security/ordinary-owner-authority'
+import { isSessionTainted } from '../../../security/taint-policy'
 import { createClaudeShellGuardPreToolUseHook } from '../../../security/shell-command-guard'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
@@ -45,29 +47,36 @@ export async function claudeBotSessionOptions(
         .filter(Boolean)
         .join('\n\n')
     : own
+  const enforceShellGuard = Boolean(
+    basis.shellGuardPolicy ||
+      isNightlyOwnerHardeningEnabled() ||
+      (shellContext?.sessionId && isSessionTainted(shellContext.sessionId))
+  )
   const restrictionOptions: ClaudeReadOnlyOptions = basis.confinedPolicy
     ? claudeConfinedNonOwnerOptions(basis.confinedPolicy)
     : basis.readOnly
       ? claudeReadOnlyOptions(basis.readOnly)
-      : {
-          hooks: {
-            PreToolUse: [
-              {
-                hooks: [
-                  createClaudeShellGuardPreToolUseHook({
-                    profile: 'workspace-yolo',
-                    ...(tools.botId ? { botId: tools.botId } : {}),
-                    ...(shellContext?.sessionId ? { sessionId: shellContext.sessionId } : {}),
-                    ...(shellContext?.cwd
-                      ? { writableRoots: [shellContext.cwd], readableRoots: [shellContext.cwd] }
-                      : {}),
-                    ...basis.shellGuardPolicy
-                  })
-                ]
-              }
-            ]
+      : enforceShellGuard
+        ? {
+            hooks: {
+              PreToolUse: [
+                {
+                  hooks: [
+                    createClaudeShellGuardPreToolUseHook({
+                      profile: 'workspace-yolo',
+                      ...(tools.botId ? { botId: tools.botId } : {}),
+                      ...(shellContext?.sessionId ? { sessionId: shellContext.sessionId } : {}),
+                      ...(shellContext?.cwd
+                        ? { writableRoots: [shellContext.cwd], readableRoots: [shellContext.cwd] }
+                        : {}),
+                      ...basis.shellGuardPolicy
+                    })
+                  ]
+                }
+              ]
+            }
           }
-        }
+        : {}
   return {
     ...(instructions
       ? { systemPrompt: { type: 'preset', preset: 'claude_code', append: instructions } }

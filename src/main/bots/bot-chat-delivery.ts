@@ -52,8 +52,6 @@ export const deliver = async (
   const body = { ...botMessageBody(text, run), ...sender }
   const operationId = run?.messageId ?? mintAgentSessionOperationId(Date.now())
   assertBotRunWanted(run)
-  const verifyReuse = !from || from === 'bot-created' ? run?.verifyOrdinaryOwnerReuse : undefined
-  let verifiedReuse = false
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host: turnHost,
@@ -66,18 +64,7 @@ export const deliver = async (
       expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
       delivery: 'queue',
       // Asked again once a mutation queued ahead of it lets the send run.
-      ...(run?.beforeDelivery || verifyReuse
-        ? {
-            beforeRun: async () => {
-              assertBotRunWanted(run)
-              verifiedReuse = (await verifyReuse?.(sessionId).catch(() => false)) ?? false
-              assertBotRunWanted(run)
-            }
-          }
-        : {}),
-      ...(verifyReuse
-        ? { ordinaryOwnerCurrent: () => verifiedReuse && run?.ordinaryOwnerCurrent?.() === true }
-        : {}),
+      ...(run?.beforeDelivery ? { beforeRun: () => assertBotRunWanted(run) } : {}),
       ...botRunAdmission(run, () => assertBotRunWanted(run), sessionId, operationId, body)
     }
   })

@@ -1,4 +1,3 @@
-import type { NativeWorkerTerminalMode } from './ordinary-worker-terminal-permissions'
 // Pure profile and env-allowlist policy builders for universal agent workspace sandboxing.
 import { basename, isAbsolute, join } from 'node:path'
 import type { GuardSandboxProfile } from './knotport-guard-bridge'
@@ -43,16 +42,7 @@ export const KNOTPORT_WORKSPACE_SANDBOX_ENV = 'KNOTPORT_WORKSPACE_SANDBOX'
 
 import type { GithubWorkerAuthority } from './github-worker-grant'
 
-import type { OrdinaryOwnerInspection, OrdinaryOwnerLaunch } from './ordinary-owner-execution'
-
 export type AgentSandboxLaunchOptions = {
-  ordinaryOwnerLaunch?: OrdinaryOwnerLaunch
-  ordinaryOwnerInspection?: OrdinaryOwnerInspection
-  ordinaryWorkerRequested?: true
-  nativeWorkerTerminal?: {
-    mode: NativeWorkerTerminalMode
-    cwd: string
-  }
   profile?: GuardSandboxProfile
   agentCommand?: string
   stdioCommands?: readonly string[]

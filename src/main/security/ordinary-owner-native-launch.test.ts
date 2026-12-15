@@ -2,33 +2,33 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
-  ordinaryOwnerLaunch,
-  ordinaryOwnerToolMode,
-  recordOrdinaryOwnerSend,
-  reserveOrdinaryOwnerLaunch
+  isNightlyOwnerHardeningEnabled,
+  isVerifiedLocalOwnerExecution,
+  ordinaryOwnerToolMode
 } from './ordinary-owner-execution'
 import { wrapAgentSpawnWithWorkspaceSandbox } from './workspace-sandbox-spawn'
 
-const desktop = vi.hoisted(() => ({ version: '0.1.0-preview.6', resources: '' }))
+const desktop = vi.hoisted(() => ({ version: '0.1.2', resources: '' }))
 vi.mock('../../shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({
     getVersion: () => desktop.version,
     getAppPath: () => desktop.resources
-  })
+  }),
+  hasAppEnvironment: () => true
 }))
 vi.mock('../host/desktop-resource-directory', () => ({
   desktopResourcesPath: () => desktop.resources,
   isPackagedDesktop: () => true
 }))
-vi.mock('../startup/profile-startup/packaged-preview-identity', () => ({
-  readPackagedPreviewMetadata: () => ({
-    macFixedAcceptance: 'preview'
-  })
-}))
 
-it('launches verified native Ask and Full without bundled Guard and resolves ordinary gh from PATH', async () => {
+afterEach(() => {
+  desktop.version = '0.1.2'
+  vi.unstubAllEnvs()
+})
+
+it('launches verified local owner sessions natively without Guard or shims and isolates non-owner/confined/tainted sessions', async () => {
   const home = (desktop.resources = await mkdtemp(join(tmpdir(), 'native-owner-launch-')))
   const installed = join(home, 'installed')
   const inheritedShim = join(home, 'old-shims')
@@ -40,13 +40,9 @@ it('launches verified native Ask and Full without bundled Guard and resolves ord
     await writeFile(join(installed, 'knotport'), '#!/bin/sh\nprintf "%s\n" "$@"\n', { mode: 0o700 })
     for (const mode of ['ask', 'full-access'] as const) {
       const sessionId = `native-fixture-${mode}`
-      const messageId = 'submitted-input'
       expect(ordinaryOwnerToolMode('codex', mode, mode)).toBe(true)
-      recordOrdinaryOwnerSend(sessionId, messageId, () => true)
-      reserveOrdinaryOwnerLaunch(sessionId, messageId, 'spawn', 1, true)
       const input = {
         sessionId,
-        ordinaryOwnerLaunch: ordinaryOwnerLaunch(sessionId, 'spawn'),
         actsFor: 'owner' as const,
         platform: 'darwin' as const,
         command: 'codex',
@@ -60,6 +56,7 @@ it('launches verified native Ask and Full without bundled Guard and resolves ord
           KNOTPORT_GUARD_BIN: '/fixture/forbidden'
         }
       }
+      expect(isVerifiedLocalOwnerExecution(input)).toBe(true)
       const wrapped = wrapAgentSpawnWithWorkspaceSandbox(input)
       expect(wrapped.command).toBe('codex')
       expect(wrapped.sandboxed).toBe(false)
@@ -84,11 +81,15 @@ it('launches verified native Ask and Full without bundled Guard and resolves ord
         expect(gh.status).toBe(0)
         expect(gh.stdout.trimEnd().split('\n')).toEqual(argv)
       }
+      // Non-owner, confined, tainted, and blocked-host-write sessions stay restricted.
+      expect(isVerifiedLocalOwnerExecution({ ...input, actsFor: 'non_owner' })).toBe(false)
+      expect(isVerifiedLocalOwnerExecution({ ...input, tainted: true })).toBe(false)
+      expect(isVerifiedLocalOwnerExecution({ ...input, profile: 'confined-chat' })).toBe(false)
+      expect(isVerifiedLocalOwnerExecution({ ...input, blockOwnerHostWrites: true })).toBe(false)
       expect(() =>
         wrapAgentSpawnWithWorkspaceSandbox({
           ...input,
-          ordinaryOwnerLaunch: undefined,
-          actsFor: 'owner'
+          actsFor: 'non_owner'
         })
       ).toThrow()
     }
@@ -97,4 +98,24 @@ it('launches verified native Ask and Full without bundled Guard and resolves ord
   } finally {
     await rm(home, { recursive: true, force: true })
   }
+})
+
+it('keeps OS owner hardening strictly behind Nightly opt-in', () => {
+  desktop.version = '0.1.2'
+  vi.stubEnv('KNOTPORT_NIGHTLY_OWNER_HARDENING', '1')
+  expect(isNightlyOwnerHardeningEnabled()).toBe(false)
+  expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner' })).toBe(true)
+
+  desktop.version = '0.1.2-preview.3'
+  expect(isNightlyOwnerHardeningEnabled()).toBe(false)
+  expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner' })).toBe(true)
+
+  desktop.version = '0.1.2-nightly.20261214'
+  vi.stubEnv('KNOTPORT_NIGHTLY_OWNER_HARDENING', '0')
+  expect(isNightlyOwnerHardeningEnabled()).toBe(false)
+  expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner' })).toBe(true)
+
+  vi.stubEnv('KNOTPORT_NIGHTLY_OWNER_HARDENING', '1')
+  expect(isNightlyOwnerHardeningEnabled()).toBe(true)
+  expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner' })).toBe(false)
 })

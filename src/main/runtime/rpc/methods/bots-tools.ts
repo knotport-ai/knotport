@@ -45,15 +45,6 @@ import { readBotToolDetails, resolveBotToolInput } from '../../../bots/bot-tool-
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 import { appendKnotportChatCard } from '../../knotport-chat-card'
 import { defineMethod, sharedByBot } from '../core'
-import { verifiedOwnerChatAuthority } from './structured-sessions/creation/structured-agent-session-gate'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import { structuredAgentSessionImmediatePermission } from '../../../native-chat/agent-session-wire/options/structured-agent-session-launch-permission'
-import {
-  claimedOrdinaryOwnerChild,
-  ordinaryOwnerInspection
-} from '../../../security/ordinary-owner-execution'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { refuseFromLook, targetBot } from './bots-tools-target'
 import { botToolServerOf } from './bot-tool-server-source'
 import { botToolSignInFolder, botToolsHome } from './bot-tools-home'
@@ -124,49 +115,13 @@ export const BOT_TOOLS_METHODS = [
     handler: async (params, context) => {
       const bot = targetBot(params, context)
       const remote = params.scope === 'remote'
-      const sessionId = bot.chatSessionId
-      const host = getStructuredAgentSessionHost()
-      const record = sessionId ? host?.deps.store.getRecord(sessionId) : null
-      const ownerAuthority = verifiedOwnerChatAuthority(context)
-      const grant =
-        sessionId && record && !remote && ownerAuthority?.()
-          ? claimedOrdinaryOwnerChild(sessionId, record.lease.runtimeFence)
-          : undefined
-      const current = () => {
-        const active = sessionId ? host?.deps.store.getRecord(sessionId) : null
-        const owner = context.runtime.bots.list().find((entry) => entry.id === bot.id)
-        return Boolean(
-          ownerAuthority?.() &&
-          host &&
-          active &&
-          record &&
-          owner &&
-          owner.chatSessionId === sessionId &&
-          owner.hostId === LOCAL_EXECUTION_HOST_ID &&
-          !owner.remoteBot &&
-          !owner.paused &&
-          !owner.shareViewer &&
-          owner.projectGitHubIssueRepo === undefined &&
-          owner.folder === bot.folder &&
-          owner.folderWorkspaceId === bot.folderWorkspaceId &&
-          active.location.workspaceId === folderWorkspaceKey(owner.folderWorkspaceId) &&
-          active.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-          active.location.wslDistro === null &&
-          active.provider === owner.agent &&
-          active.lease.runtimeFence === record.lease.runtimeFence &&
-          structuredAgentSessionImmediatePermission(host.deps, active) === 'full-access'
-        )
-      }
       const problems = await sharedBotToolHealthCheck(
         bot.id,
-        `${bot.agent}\0${remote ? 'remote' : 'all'}\0${grant?.spawnToken ?? 'protected'}`,
+        `${bot.agent}\0${remote ? 'remote' : 'all'}`,
         async (signal) => {
           await scrubBotToolSecrets(context.runtime, bot)
           const home = await botToolsHome(context.runtime, bot)
-          const nativeInspection = grant
-            ? ordinaryOwnerInspection(grant, home.folder, () => !signal.aborted && current())
-            : undefined
-          return botToolProblems(home, { remote, signal, nativeInspection })
+          return botToolProblems(home, { remote, signal })
         }
       )
       return {

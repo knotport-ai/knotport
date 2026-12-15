@@ -219,8 +219,7 @@ export function createPiModelCatalogProbe(deps: PiModelCatalogProbeDeps): AgentM
           {
             label: 'pi',
             signal: options?.signal,
-            timeoutMs: null,
-            nativeInspection: sandbox?.ordinaryOwnerInspection
+            timeoutMs: null
           }
         )
         if (success.models.length === 0) {

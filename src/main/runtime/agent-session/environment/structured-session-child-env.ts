@@ -21,7 +21,6 @@ import {
 } from '../../../../shared/security/agent-capability-env'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
-import { botOwnerGithubLaunch } from '../../../security/github-bot-owner-turn'
 import { issueSessionCapabilityToken } from '../../../security/session-capability-token'
 import { getActiveAgentBrokerEndpoint } from '../../rpc/server/runtime-rpc-agent-broker'
 import {
@@ -175,7 +174,7 @@ export async function sealStructuredSessionChildAsync(input: {
 
 function childIdentity(
   sessionId: string,
-  spawnToken: string,
+  _spawnToken: string,
   childEnv: Record<string, string>,
   extraCommandEnv?: Readonly<Record<string, string>>,
   sandbox?: AgentSandboxLaunchOptions
@@ -200,7 +199,7 @@ function childIdentity(
     (!sandbox ||
       (sandbox.actsFor === 'owner' && !sandbox.tainted && sandbox.profile !== 'confined-chat'))
   ) {
-    const { token, payload } = issueSessionCapabilityToken({
+    const { token } = issueSessionCapabilityToken({
       principalKind: 'bot',
       botId,
       sessionId,
@@ -208,16 +207,6 @@ function childIdentity(
       tainted: false
     })
     capabilityEnv[AGENT_CAPABILITY_TOKEN_ENV] = token
-    const githubScope = sandbox?.githubBrokerScope
-    if (
-      commandOnlyBotToken &&
-      githubScope &&
-      'repository' in githubScope &&
-      githubScope.botTurnSpawnToken === spawnToken
-    ) {
-      // The shell's command-only identity is minted separately from the guard's GitHub parent.
-      botOwnerGithubLaunch(sessionId, spawnToken)?.bindCommandParent(payload)
-    }
     if (brokerEndpoint && !existingBrokerEndpoint) {
       capabilityEnv[AGENT_RPC_ENDPOINT_ENV] = brokerEndpoint
     }

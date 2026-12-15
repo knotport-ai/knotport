@@ -54,6 +54,7 @@ it('adds only canonical existing tool and config paths to private owner launch p
         hostWrites,
         platform: 'darwin',
         binaryPath: process.execPath,
+        workspaceSandboxEnabled: true,
         enableRuntimeShims: false,
         ownerControlSocketPath: null,
         ...options

@@ -111,6 +111,7 @@ describe('universal-agent-sandbox', () => {
             env: { PATH: '/opt/homebrew/bin:/usr/bin:/bin', HOME: homeDir },
             sandbox: {
               actsFor,
+              workspaceSandboxEnabled: true,
               sessionId: `fixture-${actsFor}`,
               githubBrokerScope: { repository: 'fixture/repo' },
               shimDir,
@@ -711,6 +712,7 @@ describe('universal-agent-sandbox', () => {
         pathToClaudeCodeExecutable: '/opt/homebrew/bin/claude',
         sandbox: {
           actsFor: 'owner',
+          workspaceSandboxEnabled: true,
           shimDir,
           homeDir: fakeHome,
           ownerControlSocketPath: ownerSocket
@@ -757,7 +759,12 @@ describe('universal-agent-sandbox', () => {
       'darwin',
       {
         pathToClaudeCodeExecutable: '/opt/homebrew/bin/claude',
-        sandbox: { actsFor: 'owner', shimDir, homeDir: fakeHome }
+        sandbox: {
+          actsFor: 'owner',
+          workspaceSandboxEnabled: true,
+          shimDir,
+          homeDir: fakeHome
+        }
       }
     )
     managedSpawner.spawn({

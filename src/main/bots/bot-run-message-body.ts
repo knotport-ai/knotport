@@ -16,10 +16,6 @@ export type BotRunFields = {
   messageId?: string
   /** Asked synchronously right before the prompt is sent; false withdraws it. */
   beforeDelivery?: () => boolean
-  /** The scheduler's live approval for this exact fresh owner turn. Never serialized to a message. */
-  ordinaryOwnerCurrent?: () => boolean
-  /** Proves the exact reused chat's history inside its send lane. */
-  verifyOrdinaryOwnerReuse?: (sessionId: string) => Promise<boolean>
   /** The chat's journal took the prompt, so it runs even if the run's launch limit ends now. */
   admitted?: (send: BotRunSend) => void
 }

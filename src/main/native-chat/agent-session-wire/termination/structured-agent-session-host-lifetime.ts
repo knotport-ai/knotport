@@ -1,4 +1,3 @@
-import { botOwnerGithubChild } from '../../../security/github-bot-owner-turn'
 // Stop releases the provider child/lease while keeping conversation state; close drops its cached fold.
 // Call under existing serialization because session queues are nonreentrant.
 
@@ -93,7 +92,6 @@ export async function stopStructuredAgentSessionAgentUnderSerialize(
     const recorded = endedWork
       ? recordStopEvent(context, sessionId, session, ending, endedWork.turnId)
       : Promise.resolve(null)
-    botOwnerGithubChild(sessionId, child.fence)?.end()
     child.close = {
       cause,
       ...('quit' in ending && ending.quit ? { quit: true as const } : {}),

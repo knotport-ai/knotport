@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { realpath } from 'node:fs/promises'
 import type { AgentSessionAccountHome } from '../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { ordinaryOwnerBuild, registerOrdinaryOwnerInspection } from './ordinary-owner-execution'
+import { ordinaryOwnerBuild } from './ordinary-owner-authority'
 
 export type ForegroundOwnerDiscoveryPurpose = 'models' | 'commands'
 
@@ -85,7 +85,7 @@ export async function foregroundDiscoverySandbox(
   purpose: ForegroundOwnerDiscoveryPurpose,
   provider: string,
   accountHome: AgentSessionAccountHome,
-  actualCwd: string
+  _actualCwd: string
 ) {
   if (!scope) {
     return undefined
@@ -100,7 +100,6 @@ export async function foregroundDiscoverySandbox(
   }
   await scope.assertCurrent()
   return {
-    actsFor: 'owner' as const,
-    ordinaryOwnerInspection: registerOrdinaryOwnerInspection(actualCwd, scope.current)
+    actsFor: 'owner' as const
   }
 }

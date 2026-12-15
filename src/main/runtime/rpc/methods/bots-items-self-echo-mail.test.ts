@@ -1,4 +1,3 @@
-import { rememberOwnerReply, takeOwnerReply } from './bots-items-owner-reply'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -326,67 +325,6 @@ describe('sendBotItemMail same-bot sibling-chat self-echoes', () => {
         ]
       }
     ])
-  })
-
-  it('binds a panel decision once to its store, event, chat and text, including its status change', async () => {
-    const rig = await createRig()
-    const { uid } = rig.items.add(
-      {
-        ownerBotId: BOT_ID,
-        chatId: HOME,
-        source: { kind: 'home', title: 'Home Chat' },
-        title: 'Review',
-        status: 'working',
-        links: []
-      },
-      HOME_ACTOR
-    )
-    rig.items.set(
-      uid,
-      {
-        status: 'needs_you',
-        ask: { questions: [{ prompt: 'Delegate?', options: [{ label: 'Yes' }, { label: 'No' }] }] }
-      },
-      HOME_ACTOR
-    )
-    const item = rig.items.get(uid)!
-    const time = Date.now()
-    const answer = rig.items.ownerComment(uid, 'Yes', OWNER_ACTOR)
-    const owed = rig.items.owedMail(0).mails[0]!
-    expect(owed.changes.map((c) => c.event.kind)).toEqual(['commented', 'status'])
-    const remember = (current = () => true) =>
-      rememberOwnerReply(rig.items, answer.eventId!, item, 'Yes', time, current)
-    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
-    remember()
-    expect(takeOwnerReply({}, owed)).toBeUndefined()
-    expect(takeOwnerReply(rig.items, owed)?.()).toBe(true)
-    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
-    remember()
-    expect(takeOwnerReply(rig.items, { ...owed, chatId: SIBLING })).toBeUndefined()
-    remember()
-    expect(
-      takeOwnerReply(rig.items, {
-        ...owed,
-        changes: owed.changes.map(({ item, event }) => ({
-          item,
-          event: { ...event, data: { text: 'No' } }
-        }))
-      })
-    ).toBeUndefined()
-    remember()
-    expect(
-      takeOwnerReply(rig.items, {
-        ...owed,
-        changes: [
-          ...owed.changes,
-          { item, event: { ...owed.changes[1]!.event, actor: OTHER_BOT_ACTOR } }
-        ]
-      })
-    ).toBeUndefined()
-    let allowed = true
-    remember(() => allowed)
-    allowed = false
-    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
   })
 
   it('wakes the owning chat separately for each line, including the second reply after the status move', async () => {

@@ -1,5 +1,4 @@
 import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import { automationRunMemoryLabel } from '../bots/bot-turn-source'
 import { automationRunOperationId } from './launch/automation-run-operation'
 import type { Bot } from '../../shared/bot-types'
@@ -102,12 +101,7 @@ function notStartedError(error: unknown): string {
 export function createBotAutomationDispatcher(
   sessions: BotAutomationSessions,
   results: BotRunResults,
-  threads?: BotRunThreads,
-  ownerScheduleCurrent?: (
-    automation: Automation,
-    run: AutomationRun,
-    bot: Bot
-  ) => (() => boolean) | undefined
+  threads?: BotRunThreads
 ): AutomationBotLauncher {
   return async ({ automation, run, target, gate }) => {
     const turns = await results.watch()
@@ -208,9 +202,6 @@ export function createBotAutomationDispatcher(
       ...(automationRun ? { automationRun } : {}),
       messageId: automationRunOperationId(run, 'run-message'),
       beforeDelivery: gate.open,
-      ...(route.kind === 'take'
-        ? { ordinaryOwnerCurrent: ownerScheduleCurrent?.(automation, run, target.bot) }
-        : {}),
       admitted: (send) => gate.accept(launchFor(send))
     }
     // A new conversation that never opened has no chat to show why: the bot's Chat does.

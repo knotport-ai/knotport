@@ -1,5 +1,3 @@
-import { verifiedOwnerChatAuthority } from './structured-sessions/creation/structured-agent-session-gate'
-import { rememberOwnerReply } from './bots-items-owner-reply'
 import type { z } from 'zod'
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../../../shared/agent-session/agent-session-attachments'
 import { botItemEventId, parseBotItemEventId } from '../../../../shared/bots/bot-items'
@@ -102,11 +100,6 @@ async function postOwnerComment(
     return attached
   }
   assertCurrent?.()
-  const authority =
-    !params.peopleScope && !actor.person && !context.plugin
-      ? verifiedOwnerChatAuthority(context)
-      : undefined
-  const started = Date.now()
   const outcome = await store.ownerComment(
     item.uid,
     attached.text,
@@ -120,9 +113,6 @@ async function postOwnerComment(
     params.skipped,
     params.questionLine
   )
-  if (authority && outcome.eventId !== null) {
-    rememberOwnerReply(store, outcome.eventId, item, attached.text, started, authority)
-  }
   if (attached.claimed && outcome.eventId !== null) {
     rememberAdmittedCommentClaim(store, outcome.eventId, attached.claimed)
   }

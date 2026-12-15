@@ -1,5 +1,3 @@
-import { claimOrdinaryProviderProcess } from '../../security/ordinary-provider-input'
-import { mayUseOrdinaryOwnerLaunch } from '../../security/ordinary-owner-execution'
 import { nodeScriptEntrypoint } from '../../security/universal-agent-sandbox-roots'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -137,12 +135,6 @@ export function createClaudeCodeProcessSpawn(
       args.splice(script ? 1 : 0, 0, ...(launch?.prefixArgs ?? []))
       const rawEnv = withKnotportClaudeChatEntrypoint(definedEnv(options.env), platform)
       const sandbox = claudeSandboxLaunchOptions(launch?.sandbox, rawEnv, platform)
-      const ordinary = mayUseOrdinaryOwnerLaunch(sandbox, platform)
-        ? sandbox.ordinaryOwnerLaunch
-        : undefined
-      if (ordinary && relayChatKey) {
-        throw new Error('Ordinary owner execution requires a dedicated local provider')
-      }
       const wrapped = wrapAgentSpawnWithWorkspaceSandbox({
         ...(relayChatKey ? { sessionId: relayChatKey } : {}),
         stdioCommands: Object.values(launch?.options?.mcpServers ?? {}).flatMap((server) => {
@@ -159,7 +151,6 @@ export function createClaudeCodeProcessSpawn(
         env: rawEnv,
         platform
       })
-      claimOrdinaryProviderProcess(sandbox, wrapped, platform)
       const processLaunch = {
         command: wrapped.command,
         args: wrapped.args,

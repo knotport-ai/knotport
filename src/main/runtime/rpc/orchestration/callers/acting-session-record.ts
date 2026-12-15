@@ -1,4 +1,3 @@
-import { captureOrdinaryOwnerDelegation } from '../../../../security/ordinary-owner-delegation'
 import { turnActsForOwner } from '../../../../bots/bot-request-asker'
 import {
   agentSessionLeaseAdmitsWriter,
@@ -25,7 +24,8 @@ import {
   type SessionCapabilityTokenPayload
 } from '../../../../security/session-capability-token'
 import { isSessionTainted } from '../../../../security/taint-policy'
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+import { botGroupRoomOfSession, isPeopleBotSession } from '../../../../bots/bot-group-runtime'
+import { isActivePeopleOwnerTurn } from '../../../../bots/shared-groups/people-owner-turn-context'
 import { readBotTurn } from '../../methods/orchestration/messaging/bot-turn-read'
 
 export const NO_EFFECTS = { effectsApplied: false } as const
@@ -47,8 +47,8 @@ export function missingBotCaller(reason: string): OrchestrationError {
   )
 }
 
-/** Recover missing shell identity for the same live owner input. A token alone cannot
- * authenticate a delivery. Its host submission must match the current grant and lease. */
+/** Recover missing shell identity for the same live owner turn. A token alone cannot
+ * authenticate a delivery. Its host lease and owner turn context must still be active. */
 export async function assertRecoverableOwnerBotCaller(
   runtime: KnotportRuntimeService,
   request: RpcRequest,
@@ -59,44 +59,56 @@ export async function assertRecoverableOwnerBotCaller(
   const params = request.params
   if (
     sessionId.includes('-confined-') ||
-    isBotGroupMemberSession(sessionId) ||
+    botGroupRoomOfSession(runtime, sessionId) !== null ||
     runtime.getSessionConfinementPolicy(sessionId)?.confined ||
+    isSessionTainted(sessionId) ||
     !agentSessionLeaseAdmitsWriter(record.lease) ||
     record.lastTurn?.state !== 'open' ||
     (params && typeof params === 'object' && 'on' in params && params.on !== undefined)
   ) {
     throw missingBotCaller('Knotport could not verify an active local owner turn for this bot.')
   }
-  const input = captureOrdinaryOwnerDelegation(principal)
-  const { turn, conversation, actsFor, triggeredBy } = await readBotTurn(
-    runtime,
-    runtime.getOrchestrationDb(),
-    sessionId,
-    undefined,
-    record.lease.runtimeFence,
-    input?.grant.fence === record.lease.runtimeFence ? input.grant.messageId : undefined
-  ).catch(() => {
-    throw missingBotCaller('Knotport could not read who opened this bot turn.')
-  })
   const verified = verifySessionCapabilityToken(request.agentCapabilityToken ?? request.authToken)
   if (!verified.ok || verified.payload.tokenId !== principal.tokenId) {
     throw missingBotCaller('The bot capability ended while Knotport was checking this turn.')
   }
+  if (isPeopleBotSession(runtime, sessionId)) {
+    if (!isActivePeopleOwnerTurn(sessionId, principal.botId)) {
+      throw missingBotCaller(
+        "Only the bot's verified owner can run this from a People chat or group via a direct @mention."
+      )
+    }
+    const current = getStructuredAgentSessionHost()?.deps.store.getRecord(sessionId)
+    if (
+      !current ||
+      !agentSessionLeaseAdmitsWriter(current.lease) ||
+      current.lease.runtimeFence !== record.lease.runtimeFence ||
+      current.lastTurn?.state !== 'open' ||
+      current.lastTurn.at !== record.lastTurn.at ||
+      isSessionTainted(sessionId) ||
+      runtime.getSessionConfinementPolicy(sessionId)?.confined
+    ) {
+      throw missingBotCaller('The verified owner turn ended while Knotport was checking this request.')
+    }
+    return
+  }
+  const { turn, actsFor } = await readBotTurn(
+    runtime,
+    runtime.getOrchestrationDb(),
+    sessionId
+  ).catch(() => {
+    throw missingBotCaller('Knotport could not read who opened this bot turn.')
+  })
+  const reVerified = verifySessionCapabilityToken(request.agentCapabilityToken ?? request.authToken)
+  if (!reVerified.ok || reVerified.payload.tokenId !== principal.tokenId) {
+    throw missingBotCaller('The bot capability ended while Knotport was checking this turn.')
+  }
   const current = getStructuredAgentSessionHost()?.deps.store.getRecord(sessionId)
   if (
-    !turn.rootItemId ||
-    !(
-      turn.typedByOwner ||
-      (turn.verifiedOwnerMail && turnActsForOwner(turn) && input?.admitting())
-    ) ||
     turn.typedByAnother ||
-    turn.automationRun ||
-    turn.readBack ||
-    (turn.requestIds.length > 0 && !turn.verifiedOwnerMail) ||
-    conversation ||
-    triggeredBy ||
     actsFor.length === 0 ||
     actsFor.some((asker) => asker.kind !== 'owner') ||
+    !turnActsForOwner(turn) ||
     !current ||
     !agentSessionLeaseAdmitsWriter(current.lease) ||
     current.lease.runtimeFence !== record.lease.runtimeFence ||

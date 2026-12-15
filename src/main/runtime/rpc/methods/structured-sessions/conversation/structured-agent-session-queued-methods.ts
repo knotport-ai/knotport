@@ -23,8 +23,8 @@ import {
   QueuedMessageUpdateParams,
   QueuedMessageEditHoldParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
-import { currentQueuedOwnerIntent } from './queued-owner-intent'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
+import { verifiedOwnerChatAuthority } from '../creation/structured-agent-session-gate'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 
 export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
@@ -37,15 +37,14 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
       // A changed card is the editor's words now: it posts as whoever typed the edit.
       const sessionId = params.envelope.sessionId
       const host = requireSessionHost(ctx, sessionId)
-      const ordinaryOwner = currentQueuedOwnerIntent(ctx, host, sessionId)
-      const device = ordinaryOwner?.pairedOwner
+      const currentOwner = verifiedOwnerChatAuthority(ctx)
+      const device = currentOwner && ctx.pairedOwnerExecution ? ctx.pairedOwnerExecution : undefined
       const typedBy = device
         ? { by: 'device' as const, deviceId: device.deviceId, own: true }
         : typedByOf(ctx)
       return host.queuedMessageUpdate(callerFor(ctx), {
         ...params,
         ...(typedBy ? { typedBy } : {}),
-        ordinaryOwner,
         queuedImageCards: readsQueuedImageCards(ctx)
       })
     }
@@ -75,7 +74,7 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
       return host.queuedMessageSend(
         // A card picked for another agent switches the chat to it, so this client must use it too.
         { ...callerFor(ctx), readsAgent: (agent) => clientReadsStructuredSessionAgent(ctx, agent) },
-        { ...params, ordinaryOwnerSendNow: currentQueuedOwnerIntent(ctx, host, sessionId) }
+        params
       )
     }
   }),

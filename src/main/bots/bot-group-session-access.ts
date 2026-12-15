@@ -2,6 +2,10 @@ import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { InvalidArgumentError } from '../runtime/rpc/core'
 import { runtimeBotGroups } from './bot-group-runtime'
+import {
+  isActivePeopleOwnerTurn,
+  isKnownPeopleBotSession
+} from './shared-groups/people-owner-turn-context'
 
 const sharedGroupSessionChecks = new Set<(sessionId: string) => boolean>()
 
@@ -24,6 +28,9 @@ export function botGroupSessionMembershipCurrent(
     return true
   }
   if (runtimeBotGroups(runtime).store.memberOf(sessionId) !== null) {
+    return true
+  }
+  if (isKnownPeopleBotSession(sessionId) || isActivePeopleOwnerTurn(sessionId)) {
     return true
   }
   for (const check of sharedGroupSessionChecks) {

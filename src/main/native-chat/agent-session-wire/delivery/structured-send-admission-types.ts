@@ -1,5 +1,3 @@
-import type { PairedOwnerExecutionProof } from '../../../security/paired-owner-execution'
-import type { BotOwnerGithubIntent } from '../../../security/github-bot-owner-turn'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { StructuredAgentSessionTargetSelection } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
@@ -16,10 +14,6 @@ export type StructuredSendAdmissionParams = {
   optionsAgent?: StructuredAgentId
   targetSelection?: StructuredAgentSessionTargetSelection
   userSend?: true
-  botOwnerGithub?: BotOwnerGithubIntent
-  ordinaryOwnerCurrent?: (phase?: 'queue') => boolean
-  ordinaryPairedOwner?: PairedOwnerExecutionProof
-  ordinaryWorkerDispatchId?: string
   personsMessage?: true
   usageLimitContinuationOfTurnItemId?: string
   failedTurnContinuationOfTurnItemId?: string
@@ -35,10 +29,6 @@ export type StructuredSendHostParams = Pick<
   | 'expectedContinuationLaunch'
   | 'expectedEpoch'
   | 'admitting'
-  | 'botOwnerGithub'
-  | 'ordinaryOwnerCurrent'
-  | 'ordinaryPairedOwner'
-  | 'ordinaryWorkerDispatchId'
   | 'failedTurnContinuationOfTurnItemId'
 >
 

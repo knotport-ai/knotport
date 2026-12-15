@@ -143,8 +143,7 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
               {
                 label: 'pi-commands',
                 signal,
-                timeoutMs: PROBE_TIMEOUT_MS,
-                nativeInspection: sandbox?.ordinaryOwnerInspection
+                timeoutMs: PROBE_TIMEOUT_MS
               }
             )
             return { commands: result.commands, fromAgent: true }
