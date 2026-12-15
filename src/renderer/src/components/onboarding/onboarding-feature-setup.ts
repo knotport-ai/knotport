@@ -1,6 +1,6 @@
-import type {
-  ComputerUsePermissionSetupResult,
-  ComputerUsePermissionStatusResult
+import {
+  computerUsePermissionNextStep,
+  type ComputerUsePermissionStatusResult
 } from '../../../../shared/computer/computer-use-permissions-types'
 import {
   COMPUTER_USE_SKILL_NAME,
@@ -66,13 +66,11 @@ export type OnboardingFeatureSetupResult = {
   selectedIds: OnboardingFeatureSetupId[]
   // The caller installs these with the bundled installer.
   skillNames: string[]
-  computerUsePermissionsOpened: boolean
   warnings: OnboardingFeatureSetupWarning[]
 }
 
 export type OnboardingFeatureSetupDeps = {
   getComputerUsePermissionStatus: () => Promise<ComputerUsePermissionStatusResult>
-  openComputerUsePermissionSetup: () => Promise<ComputerUsePermissionSetupResult>
   setStorageItem: (key: string, value: string) => void
   removeStorageItem: (key: string) => void
   notifyOrchestrationStateChanged: () => void
@@ -151,7 +149,7 @@ export function onboardingFeatureSetupRunTelemetry(
     ...onboardingFeatureSetupTelemetrySelection(selection),
     cli_touched: false,
     skill_install_result: installResult,
-    computer_use_permissions_opened: result.computerUsePermissionsOpened,
+    computer_use_permissions_opened: false,
     warning_count: result.warnings.length
   }
 }
@@ -164,7 +162,6 @@ export function createOnboardingFeatureSetupDeps(): OnboardingFeatureSetupDeps {
 
   return {
     getComputerUsePermissionStatus: () => window.api.computerUsePermissions.getStatus(),
-    openComputerUsePermissionSetup: () => window.api.computerUsePermissions.openSetup(),
     setStorageItem: (key, value) => localStorage.setItem(key, value),
     removeStorageItem: (key) => localStorage.removeItem(key),
     notifyOrchestrationStateChanged: notifyOrchestrationSetupStateChanged
@@ -189,7 +186,6 @@ export async function runOnboardingFeatureSetup(
   const selectedIds = selectedOnboardingFeatureSetupIds(selection)
   const warnings: OnboardingFeatureSetupWarning[] = []
   const skillNames = onboardingFeatureSetupSkillNames(selection)
-  let computerUsePermissionsOpened = false
 
   deps.setStorageItem(BROWSER_USE_ENABLED_STORAGE_KEY, selection.browserUse ? '1' : '0')
   deps.setStorageItem(ORCHESTRATION_ENABLED_STORAGE_KEY, selection.orchestration ? '1' : '0')
@@ -198,27 +194,15 @@ export async function runOnboardingFeatureSetup(
   }
   deps.notifyOrchestrationStateChanged()
 
-  if (selectedIds.length === 0) {
-    return { selectedIds, skillNames, computerUsePermissionsOpened, warnings }
-  }
-
   if (selection.computerUse) {
     try {
       const status = await deps.getComputerUsePermissionStatus()
-      // A missing macOS helper reports ungranted permissions too; guard before openSetup to avoid an IPC error.
-      if (status.helperUnavailableReason) {
+      const nextStep = computerUsePermissionNextStep(status)
+      if (nextStep) {
         warnings.push({
           featureId: 'computerUse',
-          message: status.helperUnavailableReason
+          message: nextStep
         })
-      } else {
-        const needsMacPermissions =
-          status.platform === 'darwin' &&
-          status.permissions.some((permission) => permission.status !== 'granted')
-        if (needsMacPermissions) {
-          await deps.openComputerUsePermissionSetup()
-          computerUsePermissionsOpened = true
-        }
       }
     } catch (error) {
       warnings.push({
@@ -228,7 +212,7 @@ export async function runOnboardingFeatureSetup(
     }
   }
 
-  return { selectedIds, skillNames, computerUsePermissionsOpened, warnings }
+  return { selectedIds, skillNames, warnings }
 }
 
 function formatFeatureSetupError(error: unknown): string {

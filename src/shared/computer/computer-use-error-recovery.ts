@@ -82,7 +82,7 @@ export function computerUseErrorRecoveryData(
         )
       }
       return recoverWith(
-        'Run `knotport computer permissions --json`, or `knotport computer permissions --id accessibility --json` / `--id screenshots --json` when the message names one missing permission.',
+        'Ask the user to grant the required permission in Knotport Settings > Computer Use, then retry once they confirm.',
         'For remote or SSH targets, verify the command is running inside an active graphical desktop session.'
       )
     case 'screen_locked':
@@ -152,7 +152,7 @@ export function computerUseErrorRecoveryData(
     case 'screenshot_failed':
       return recoverWith(
         'If the accessibility tree is sufficient, rerun the command with `--no-screenshot` instead of retrying the same screenshot capture.',
-        'If the message mentions Screen Recording or screenshots permission, run `knotport computer permissions --id screenshots --json` and grant access before retrying.',
+        'If the message mentions Screen Recording or screenshots permission, ask the user to grant Screen Recording in Knotport Settings > Computer Use before retrying.',
         'If the message mentions the payload cap, target a smaller/current window or use `--no-screenshot`.'
       )
     case 'accessibility_error':
@@ -165,7 +165,7 @@ export function computerUseErrorRecoveryData(
       }
       return recoverWith(
         'Run `knotport computer capabilities --json` to confirm the provider is available before retrying.',
-        'If the message mentions permissions, run `knotport computer permissions --id accessibility --json` and grant access.',
+        'If the message mentions permissions, ask the user to grant the required permission in Knotport Settings > Computer Use.',
         'Do not loop on the same action if provider availability or permissions remain unchanged.'
       )
     default:

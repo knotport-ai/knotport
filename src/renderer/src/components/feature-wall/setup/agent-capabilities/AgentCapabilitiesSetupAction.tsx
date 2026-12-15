@@ -188,14 +188,6 @@ function AgentCapabilitiesSetupForRuntime(
           )
         )
       }
-      if (result.computerUsePermissionsOpened) {
-        toast.message(
-          translate(
-            'auto.components.feature.wall.AgentCapabilitiesSetupAction.e9eb197e12',
-            'Opened Computer Use permissions'
-          )
-        )
-      }
     } finally {
       setSetupBusyLabel(null)
     }

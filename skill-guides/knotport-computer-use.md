@@ -108,6 +108,8 @@ KNOTPORT computer drag --app <app> --from-element-index <index> --to-element-ind
 KNOTPORT computer drag --app <app> --from-x 100 --from-y 100 --to-x 300 --to-y 300 --json
 ```
 
+`computer permissions` reads the current grants. Ask the user to grant missing permissions in Knotport Settings > Computer Use. Use `computer permissions --open` only when the user explicitly asks to open permission setup. An optional `--id accessibility` or `--id screenshots` opens the corresponding macOS pane with `--open`.
+
 Use `--no-screenshot` only when pixels are not needed. Use `--text-stdin` or `--value-stdin` for sensitive text so payloads do not land in shell history. On Linux and Windows, action payloads still pass through a short-lived local operation file, so avoid sending secrets unless the user explicitly asked for them:
 
 POSIX-shell example (use the equivalent stdin mechanism without command-history exposure in
@@ -220,7 +222,7 @@ Slack: the accessibility tree may be shallow while the screenshot contains usefu
 - `action_timeout`: inspect current state before retrying, then use a simpler semantic action or `--no-screenshot` if observation is slow.
 - `wait_timeout`: the condition did not hold in time. Run `get-app-state` to see what the app shows; wait again with a longer `--timeout` only if it is still working, otherwise match text the tree actually shows.
 - `verification_failed`: the write was read back and the element holds a different value, so the action failed. Run `get-app-state` to see which field changed. For editable text, click the intended field and confirm focus, select all (`cmd+a` on macOS, `ctrl+a` on Windows/Linux), then use `type-text` and inspect the resulting value instead of repeating `set-value`.
-- `screenshot_failed`: use `--no-screenshot` if tree state is enough; if the message names Screen Recording or screenshots permission, run `KNOTPORT computer permissions --id screenshots --json`.
-- `accessibility_error`: run `KNOTPORT computer capabilities --json`; if the message names Accessibility permission, run `KNOTPORT computer permissions --id accessibility --json`.
+- `screenshot_failed`: use `--no-screenshot` if tree state is enough. If the message names Screen Recording permission, ask the user to grant it in Knotport Settings > Computer Use.
+- `accessibility_error`: run `KNOTPORT computer capabilities --json`. If the message names Accessibility permission, ask the user to grant it in Knotport Settings > Computer Use.
 - Empty tree or no screenshot: app may have no visible window, be minimized, or need permissions.
-- Permission errors: run `KNOTPORT computer permissions --json`, or `KNOTPORT computer permissions --id accessibility --json` / `--id screenshots --json` when the message names one permission, use the setup UI, then retry.
+- Permission errors: ask the user to grant the required permission in Knotport Settings > Computer Use, then retry once they confirm.

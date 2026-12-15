@@ -216,7 +216,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Computer Use:',
   '  computer capabilities     Show computer-use provider capabilities',
-  '  computer permissions      Show or open computer-use permission setup',
+  '  computer permissions      Check permissions (use --open to open setup)',
   '  computer list-apps        List running apps available to computer-use',
   '  computer launch-app       Start a closed app without taking the foreground',
   '  computer list-windows     List visible windows for a target app',

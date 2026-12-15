@@ -993,7 +993,7 @@ final class Provider {
             // should open macOS privacy prompts/settings; runtime calls stay quiet.
             throw ProviderError.coded(
                 "permission_denied",
-                "Accessibility permission is required for Knotport Computer Use. Run `knotport computer permissions` or open Settings > Computer Use, grant Accessibility to Knotport Computer Use, then retry."
+                "Accessibility permission is required for Knotport Computer Use. Open Settings > Computer Use, grant Accessibility to Knotport Computer Use, then retry."
             )
         }
         let appElement = AXUIElementCreateApplication(app.pid)
@@ -4003,7 +4003,7 @@ private final class PermissionRuntime: NSObject, NSApplicationDelegate {
     }
 }
 
-private final class PermissionWindowController: NSWindowController {
+private final class PermissionWindowController: NSWindowController, NSWindowDelegate {
     private var dragAssistant: PermissionDragAssistantController?
     private var dragAssistantPermission: PermissionKind?
     private let initialPermission: PermissionKind?
@@ -4025,7 +4025,7 @@ private final class PermissionWindowController: NSWindowController {
         window.title = copy.windowTitle
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = PermissionPalette.background
+        window.backgroundColor = .windowBackgroundColor
         window.center()
         window.isReleasedWhenClosed = false
         self.init(
@@ -4056,6 +4056,7 @@ private final class PermissionWindowController: NSWindowController {
         self.copy = copy
         self.terminateWhenDragAssistantCloses = terminateWhenDragAssistantCloses
         super.init(window: window)
+        window?.delegate = self
         permissionStatusRefresh = PermissionStatusRefreshCoordinator(
             probe: permissionStatusSnapshotSettled,
             handler: { [weak self] snapshot in
@@ -4109,10 +4110,13 @@ private final class PermissionWindowController: NSWindowController {
     }
 
     private func closePermissionWindow() {
+        window?.close()
+    }
+
+    func windowWillClose(_ notification: Notification) {
         // Why: the floating assistant is a separate retained window controller and
         // can keep the helper app alive after the main permission window closes.
         closeDragAssistant()
-        window?.close()
     }
 
     func openPermission(_ permission: PermissionKind) {
@@ -4237,8 +4241,6 @@ private final class PermissionView: NSView {
         self.showDragAssistant = showDragAssistant
         self.close = close
         super.init(frame: frameRect)
-        wantsLayer = true
-        layer?.backgroundColor = PermissionPalette.background.cgColor
         build()
     }
 
@@ -4287,7 +4289,7 @@ private final class PermissionView: NSView {
             size: 12,
             weight: .regular
         )
-        subtitle.textColor = PermissionPalette.secondaryText
+        subtitle.textColor = .secondaryLabelColor
         subtitle.alignment = .center
         subtitle.maximumNumberOfLines = 3
 
@@ -4336,12 +4338,7 @@ private final class PermissionView: NSView {
     }
 
     private func permissionRow(permission: PermissionKind, action: @escaping () -> Void) -> NSView {
-        let row = NSView()
-        row.wantsLayer = true
-        row.layer?.cornerRadius = 14
-        row.layer?.borderWidth = 1
-        row.layer?.borderColor = PermissionPalette.border.cgColor
-        row.layer?.backgroundColor = PermissionPalette.card.cgColor
+        let row = PermissionSurfaceView(fillColor: .controlBackgroundColor, cornerRadius: 14)
         row.translatesAutoresizingMaskIntoConstraints = false
 
         let iconView = NSImageView(image: permission.icon(copy: copy))
@@ -4351,7 +4348,7 @@ private final class PermissionView: NSView {
 
         let titleLabel = label(permission.title(copy: copy), size: 13, weight: .bold)
         let detailLabel = label(permission.detail(copy: copy), size: 11, weight: .regular)
-        detailLabel.textColor = PermissionPalette.secondaryText
+        detailLabel.textColor = .secondaryLabelColor
         let textStack = NSStackView(views: [titleLabel, detailLabel])
         textStack.orientation = .vertical
         textStack.alignment = .leading
@@ -4362,14 +4359,6 @@ private final class PermissionView: NSView {
         button.bezelStyle = .rounded
         button.controlSize = .regular
         button.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        button.contentTintColor = .white
-        button.bezelColor = .controlAccentColor
-        let buttonTitleAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: NSColor.white,
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold)
-        ]
-        button.attributedTitle = NSAttributedString(string: copy.allowButton, attributes: buttonTitleAttributes)
-        button.attributedAlternateTitle = NSAttributedString(string: copy.allowButton, attributes: buttonTitleAttributes)
         let target = ButtonTarget(action)
         button.target = target
         button.action = #selector(ButtonTarget.run)
@@ -4401,14 +4390,6 @@ private final class PermissionView: NSView {
         button.bezelStyle = .rounded
         button.controlSize = .regular
         button.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        button.contentTintColor = .white
-        button.bezelColor = .controlAccentColor
-        let buttonTitleAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: NSColor.white,
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold)
-        ]
-        button.attributedTitle = NSAttributedString(string: copy.doneButton, attributes: buttonTitleAttributes)
-        button.attributedAlternateTitle = NSAttributedString(string: copy.doneButton, attributes: buttonTitleAttributes)
         let target = ButtonTarget(close)
         button.target = target
         button.action = #selector(ButtonTarget.run)
@@ -4423,7 +4404,7 @@ private final class PermissionView: NSView {
         let label = NSTextField(labelWithString: text)
         label.font = NSFont.systemFont(ofSize: size, weight: weight)
         label.lineBreakMode = .byWordWrapping
-        label.textColor = PermissionPalette.primaryText
+        label.textColor = .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }
@@ -4752,7 +4733,7 @@ private final class PermissionDragAssistantController: NSWindowController {
     }
 }
 
-private final class PermissionDragAssistantView: NSView {
+private final class PermissionDragAssistantView: PermissionSurfaceView {
     private let permission: PermissionKind
     private let copy: PermissionWindowCopy
     private let appURL: URL
@@ -4768,13 +4749,7 @@ private final class PermissionDragAssistantView: NSView {
         self.copy = copy
         self.appURL = appURL
         self.close = close
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.backgroundColor = PermissionPalette.background.cgColor
-        layer?.cornerRadius = 14
-        layer?.borderWidth = 1
-        layer?.borderColor = PermissionPalette.border.cgColor
-        layer?.masksToBounds = true
+        super.init(fillColor: .windowBackgroundColor, cornerRadius: 14)
         build()
     }
 
@@ -4791,7 +4766,7 @@ private final class PermissionDragAssistantView: NSView {
             accessibilityDescription: copy.closeButtonDescription
         )
         closeButton.imagePosition = .imageOnly
-        closeButton.contentTintColor = PermissionPalette.secondaryText
+        closeButton.contentTintColor = .secondaryLabelColor
         closeButton.controlSize = .small
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         let target = ButtonTarget(close)
@@ -4800,7 +4775,6 @@ private final class PermissionDragAssistantView: NSView {
         objc_setAssociatedObject(closeButton, "knotport-action", target, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
 
         let instruction = label(permission.dragInstruction(copy: copy), size: 12, weight: .semibold)
-        instruction.textColor = PermissionPalette.primaryText
         instruction.maximumNumberOfLines = 2
 
         let dragTile = DraggableAppTile(appURL: appURL)
@@ -4829,25 +4803,20 @@ private final class PermissionDragAssistantView: NSView {
         let label = NSTextField(labelWithString: text)
         label.font = NSFont.systemFont(ofSize: size, weight: weight)
         label.lineBreakMode = .byWordWrapping
-        label.textColor = PermissionPalette.primaryText
+        label.textColor = .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }
 }
 
-private final class DraggableAppTile: NSView, NSDraggingSource {
+private final class DraggableAppTile: PermissionSurfaceView, NSDraggingSource {
     private let appURL: URL
 
     override var mouseDownCanMoveWindow: Bool { false }
 
     init(appURL: URL) {
         self.appURL = appURL
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = 12
-        layer?.borderWidth = 1
-        layer?.borderColor = PermissionPalette.border.cgColor
-        layer?.backgroundColor = PermissionPalette.card.cgColor
+        super.init(fillColor: .controlBackgroundColor, cornerRadius: 12)
         build()
     }
 
@@ -4884,7 +4853,7 @@ private final class DraggableAppTile: NSView, NSDraggingSource {
 
         let title = NSTextField(labelWithString: "Knotport Computer Use")
         title.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
-        title.textColor = PermissionPalette.primaryText
+        title.textColor = .labelColor
         title.translatesAutoresizingMaskIntoConstraints = false
 
         addSubview(icon)
@@ -4907,32 +4876,29 @@ private final class DraggableAppTile: NSView, NSDraggingSource {
     }
 }
 
-private enum PermissionPalette {
-    static let background = adaptiveColor(
-        light: NSColor(calibratedWhite: 0.94, alpha: 0.98),
-        dark: NSColor(calibratedWhite: 0.20, alpha: 0.98)
-    )
-    static let card = adaptiveColor(
-        light: NSColor(calibratedWhite: 0.99, alpha: 0.98),
-        dark: NSColor(calibratedWhite: 0.25, alpha: 0.98)
-    )
-    static let border = adaptiveColor(
-        light: NSColor(calibratedWhite: 0.0, alpha: 0.14),
-        dark: NSColor(calibratedWhite: 1.0, alpha: 0.22)
-    )
-    static let primaryText = NSColor.labelColor
-    static let secondaryText = NSColor.secondaryLabelColor
+private class PermissionSurfaceView: NSView {
+    private let fillColor: NSColor
+    private let cornerRadius: CGFloat
 
-    private static func adaptiveColor(light: NSColor, dark: NSColor) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let bestMatch = appearance.bestMatch(from: [
-                .aqua,
-                .darkAqua,
-                .accessibilityHighContrastAqua,
-                .accessibilityHighContrastDarkAqua
-            ])
-            return bestMatch == .darkAqua || bestMatch == .accessibilityHighContrastDarkAqua ? dark : light
-        }
+    init(fillColor: NSColor, cornerRadius: CGFloat) {
+        self.fillColor = fillColor
+        self.cornerRadius = cornerRadius
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        // Resolve the semantic fill in the view's drawing appearance along with its labels.
+        fillColor.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius).fill()
     }
 }
 
@@ -5497,12 +5463,15 @@ if arguments.first == "--agent" {
     }
     runAgent(socketPath: arguments[1], token: token)
 } else if arguments.first == "--permissions" {
+    becomeSelfResponsible(required: true)
     runPermissionCheck(copy: permissionCopy)
 } else if arguments.first == "--permission" {
-    runPermissionCheck(
-        initialPermission: PermissionKind.parse(arguments.dropFirst().first),
-        copy: permissionCopy
-    )
+    guard let permission = PermissionKind.parse(arguments.dropFirst().first) else {
+        fputs("--permission requires accessibility or screenshots\n", stderr)
+        exit(2)
+    }
+    becomeSelfResponsible(required: true)
+    runPermissionCheck(initialPermission: permission, copy: permissionCopy)
 } else if arguments.first == "--permission-status" {
     becomeSelfResponsible(required: true)
     printPermissionStatus()
