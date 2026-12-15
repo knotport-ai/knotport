@@ -10,6 +10,7 @@ import {
   type GatewayHeldEnvelope
 } from '../../../shared/gateway/gateway-network-v1'
 import { isGatewayCloudAdminMethod } from '../../../shared/gateway/gateway-cloud-v1'
+import { isGatewayLinkAdminMethod } from '../../../shared/gateway/gateway-link-v1'
 import type { GatewayCommandPrincipal } from './gateway-command-authority'
 import type { GatewayNetworkHostOptions } from './gateway-network-host'
 import {
@@ -49,6 +50,13 @@ export async function gatewayOwnerAdmin(
     assertServing()
     if (options.accountAdmin) {
       return options.accountAdmin(method, params)
+    }
+    throw refused()
+  }
+  if (isGatewayLinkAdminMethod(method)) {
+    assertServing()
+    if (options.linkAdmin) {
+      return options.linkAdmin(method, params)
     }
     throw refused()
   }

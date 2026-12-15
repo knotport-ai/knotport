@@ -27,7 +27,9 @@ const task = () =>
     status: z.enum(['pending', 'ready', 'running', 'blocked', 'completed', 'failed', 'cancelled']),
     createdAt: time(),
     completedAt: time().optional(),
-    botId: id().optional()
+    botId: id().optional(),
+    // The bot chat this task is; a follow-up message names it to stay in that chat.
+    conversationId: id().optional()
   })
 
 export const GatewayTaskSchema = lazyZodSchema(task)
@@ -81,7 +83,8 @@ const attention = () =>
           z.object({ kind: z.literal('structured'), sessionId: id(), itemId: id() }),
           z.object({ kind: z.literal('botItem'), botId: id(), itemUid: id(), questionId: id() }),
           z.object({ kind: z.literal('gate'), gateId: id() }),
-          z.object({ kind: z.literal('mail'), messageId: id() })
+          z.object({ kind: z.literal('mail'), messageId: id() }),
+          z.object({ kind: z.literal('chat'), botId: id(), sessionId: id() })
         ])
         .optional(),
       expiresAt: time().optional()

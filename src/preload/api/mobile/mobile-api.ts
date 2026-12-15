@@ -33,6 +33,7 @@ export type MobileApi = {
         connectionMode: MobilePairingConnectionMode
         /** Null when the code stays valid until scanned. */
         expiresAt: number | null
+        lanCode?: string
       }
   >
   getWindowsFirewallStatus: (args?: { address?: string }) => Promise<
@@ -80,12 +81,36 @@ export type MobileApi = {
       olderPairingMethod?: true
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
+      taskAccess?: boolean
     }[]
   }>
   revokeDevice: (args: {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
+  setTaskAccess: (args: { deviceId: string; enabled: boolean }) => Promise<{ saved: boolean }>
+  /** Reads or changes this computer's link to a cloud gateway. */
+  gatewayLink: (
+    args:
+      | { action: 'status' }
+      | { action: 'join'; code: string }
+      | { action: 'leave' }
+      | { action: 'public'; enabled: boolean }
+  ) => Promise<
+    | {
+        ok: true
+        link: {
+          relayLabel: string
+          url: string
+          connected: boolean
+          phones: number
+          /** True when the link is the built-in public relay. */
+          open: boolean
+        } | null
+        publicAccess: boolean
+      }
+    | { ok: false; message?: string }
+  >
   setOwnerBotExecution: (args: {
     deviceId: string
     enabled: boolean

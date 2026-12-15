@@ -3,7 +3,11 @@ import { createServer as createHttpServer, type Server as HttpServer } from 'nod
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
-import { answerWithoutWebClient, createStaticWebClientHandler } from './static-web-client-handler'
+import {
+  answerWithoutWebClient,
+  createStaticWebClientHandler,
+  withLanPairingClaims
+} from './static-web-client-handler'
 import {
   attachNodeWebSocketLifecycle,
   clearNodeWebSocketPreAuthTimer,
@@ -22,6 +26,10 @@ import {
 } from './source-admission/network-source-class'
 import { UnauthenticatedSourceCap } from './source-admission/ws-unauthenticated-source-cap'
 import type { WebSocketSourceGuard } from './source-admission/ws-network-source-guard'
+import {
+  claimGatewayLinkUpgrade,
+  isGatewayLinkLocalConnection
+} from '../../../gateway/gateway-link-upgrade'
 import { reserveBrowserTunnelKnotportListenerPort } from '../../../../browser/network/tunnels/browser-network-tunnel-destination-policy'
 
 export const WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES = REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES
@@ -230,7 +238,9 @@ export class WebSocketTransport implements RpcTransport {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
     const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
+      withLanPairingClaims(
+        this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
+      )
     )
 
     await new Promise<void>((resolve, reject) => {
@@ -256,13 +266,21 @@ export class WebSocketTransport implements RpcTransport {
     })
 
     const wss = new WebSocketServer({
-      server: httpServer,
+      noServer: true,
       maxPayload: WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES
+    })
+    // Gateway link connections share this port and are taken before the ordinary handshake.
+    httpServer.on('upgrade', (request, socket, head) => {
+      if (!claimGatewayLinkUpgrade(request, socket, head)) {
+        wss.handleUpgrade(request, socket, head, (ws) => wss.emit('connection', ws, request))
+      }
     })
 
     wss.on('connection', (ws, request) => {
       const { localAddress, remoteAddress } = request.socket
-      const sourceClass = classifyNetworkSource(remoteAddress)
+      // A phone arriving over the gateway link reaches this listener from loopback; it is not local.
+      const linked = isGatewayLinkLocalConnection(request)
+      const sourceClass = linked ? 'public' : classifyNetworkSource(remoteAddress)
       this.peers.set(ws, {
         socket: request.socket,
         source: {
@@ -270,9 +288,10 @@ export class WebSocketTransport implements RpcTransport {
           sourceClass: sourceClass ?? undefined,
           // A local browser can also open its own serve URL via the computer's LAN address.
           offComputer:
-            sourceClass !== null &&
-            sourceClass !== 'loopback' &&
-            normalizeSourceAddress(remoteAddress) !== normalizeSourceAddress(localAddress),
+            linked ||
+            (sourceClass !== null &&
+              sourceClass !== 'loopback' &&
+              normalizeSourceAddress(remoteAddress) !== normalizeSourceAddress(localAddress)),
           hasUpgradeOrigin: request.headers.origin !== undefined
         }
       })

@@ -1,3 +1,4 @@
+import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
 import type { GatewayShadowRuntime } from '../../gateway/gateway-shadow-runtime'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 import { isHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
@@ -30,8 +31,8 @@ export function agentSessionRecordStoreHostServing(runtime: ServingRuntime): voi
   startOldChatHistoryCleanup(runtime)
   runtime.startPullRequestWatches({ admit: true })
   listenForPairedServerAsksIfWanted(runtime)
-  // Both serving modes start the opt-in gateway independently of journal startup.
-  if (process.env.KNOTPORT_GATEWAY_SHADOW === '1') {
+  // Both serving modes start the gateway independently of journal startup.
+  if (gatewayNetworkEnabled()) {
     void import('../../gateway/gateway-shadow-runtime')
       .then(({ startGatewayShadow }) => startGatewayShadow(runtime))
       .catch(() => console.warn('[gateway] Shadow projection could not start'))

@@ -12,6 +12,8 @@ import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-w
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { GatewayStartedTask } from './gateway-command-ledger'
 import { compactGatewayText } from './gateway-compact-text'
+import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
+import { gatewayChatMessageId } from './gateway-operation-id'
 import { commandReceiptScope } from '../../native-chat/agent-session-journal/writing/command-receipt-schema'
 
 type Recovered = { receipt: GatewayCommandReceipt; startedTask?: GatewayStartedTask }
@@ -86,6 +88,16 @@ export async function recoverGatewayCommand(
         return { receipt: settled }
       }
     }
+    const chat = /^bot-chat-question:(.+):\d+$/.exec(command.attentionId)
+    if (chat && command.answer.kind === 'text' && receipt.admittedAt !== undefined) {
+      const reads = await getStructuredAgentSessionHost()
+        ?.journalReads(chat[1])
+        .catch(() => undefined)
+      const sent = await reads?.submission(gatewayChatMessageId(operationId, receipt.admittedAt))
+      if (sent?.dispatchState === 'accepted') {
+        return { receipt: settled }
+      }
+    }
     return undefined
   }
 
@@ -107,7 +119,13 @@ export async function recoverGatewayCommand(
     return undefined
   }
   const reads = await host.journalReads(sessionId)
-  const submission = await reads.submission(operationId)
+  // A message into an existing chat went under the chat's own id shape; a new task's first message
+  // went under the operation id, which is also its session.
+  const submission = await reads.submission(
+    command.type === 'messageBot' && receipt.admittedAt !== undefined
+      ? gatewayChatMessageId(operationId, receipt.admittedAt)
+      : operationId
+  )
   const fingerprint = agentSessionSendBodyFingerprint(
     sessionId,
     botMessageBody(command.type === 'startTask' ? command.instruction : command.text)
@@ -127,7 +145,11 @@ export async function recoverGatewayCommand(
       fingerprint,
       task: {
         id: taskId,
-        title: compactGatewayText(bot.name, 160),
+        // What was asked, like any other chat's title; the bot is named by `botId`.
+        title:
+          compactGatewayText(formatPlainTextPreview(command.instruction), 160) ||
+          compactGatewayText(bot.name, 160),
+        conversationId: operationId,
         status: 'running',
         botId: bot.id,
         createdAt: submission.submittedAt

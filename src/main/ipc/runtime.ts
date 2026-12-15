@@ -1,3 +1,4 @@
+import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
@@ -155,7 +156,7 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
       const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
       if (
-        process.env.KNOTPORT_GATEWAY_SHADOW === '1' &&
+        gatewayNetworkEnabled() &&
         args.method === 'orchestration.approvalAnswer'
       ) {
         const frame = event.senderFrame

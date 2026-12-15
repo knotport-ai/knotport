@@ -11,6 +11,8 @@ import type { GatewayPhoneRegistry } from './gateway-phone-grant'
 import { gatewayAccountDeliveryEnabled, gatewayNetworkEnabled } from './gateway-switches'
 import type { GatewayShadowRuntime } from './gateway-shadow-runtime'
 import { startGatewayAccountRuntime, stopGatewayAccountRuntime } from './gateway-account-runtime'
+import { startGatewayLinkRuntime, stopGatewayLinkRuntime } from './gateway-link-runtime'
+import { REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES } from '../../../shared/remote-runtime/remote-runtime-memory-limits'
 
 type PairingIdentity = {
   keypair: E2EEKeypair | null
@@ -20,6 +22,9 @@ type HostRouting = {
   userDataPath: string
   standalone: boolean
   route: () => string | null
+  /** This host's own listener on loopback, for phones arriving over the gateway link. */
+  localEndpoint: () => string | null
+  mintPhoneOffer: (address: string) => Promise<{ code: string; deviceId: string } | null>
 }
 const identities = new WeakMap<
   GatewayShadowRuntime,
@@ -59,6 +64,7 @@ export function clearGatewayRoute(runtime: GatewayShadowRuntime): void {
   const identity = identities.get(runtime)?.()
   if (identity) {
     stopGatewayAccountRuntime(identity.runtime)
+    stopGatewayLinkRuntime(identity.runtime)
   }
   listeners.get(runtime)?.()
 }
@@ -71,6 +77,16 @@ export async function refreshGatewayRoute(runtime: GatewayShadowRuntime): Promis
   const { gatewayNetworkFor } = await import('./gateway-network-binding')
   const host = gatewayNetworkFor(identity)
   const route = await host.advertisement()
+  startGatewayLinkRuntime({
+    runtime: identity.runtime,
+    userDataPath: identity.userDataPath,
+    standalone: identity.standalone,
+    gatewayId: async () => (await host.advertisement()).gatewayId,
+    localEndpoint: identity.localEndpoint,
+    mintPhoneOffer: identity.mintPhoneOffer,
+    maxPayload: REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES,
+    changed: () => listeners.get(runtime)?.()
+  })
   startGatewayAccountRuntime({
     ...identity,
     key: identity.keypair,

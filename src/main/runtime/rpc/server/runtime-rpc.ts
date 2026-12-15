@@ -1,5 +1,6 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
+import { WebSocketTransport } from '../transports/websocket/ws-transport'
 import {
   clearActiveAgentBrokerEndpoint,
   clearActiveOwnerControlSocketPath
@@ -24,6 +25,8 @@ export type RuntimeRpcClientActivity = {
 
 export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
   private readonly stopFollowingSharing: () => void
+  private readonly linkedPhoneOffers = new Set<string>()
+  gatewayLinkPairing: () => Promise<{ link?: string; cloud?: string }> = async () => ({})
 
   constructor(options: KnotportRuntimeRpcServerOptions) {
     super(options)
@@ -41,9 +44,47 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
           standalone: this.serveNetworkSources !== null,
           route: () =>
             this.mobileRelayPairingProvider?.gatewayRouteId?.() ??
-            (this.wsBoundHost ? (process.env.KNOTPORT_GATEWAY_DIRECT_ROUTE_ID ?? null) : null)
+            (this.wsBoundHost ? (process.env.KNOTPORT_GATEWAY_DIRECT_ROUTE_ID ?? null) : null),
+          localEndpoint: () => {
+            const transport = this.activeTransports.find(
+              (candidate): candidate is WebSocketTransport =>
+                candidate instanceof WebSocketTransport
+            )
+            const bound = this.wsBoundHost
+            if (!transport || !bound) {
+              return null
+            }
+            // A listener on every interface answers on loopback; a pinned one only on its address.
+            const host = bound === '0.0.0.0' || bound === '::' ? '127.0.0.1' : bound
+            return `ws://${host.includes(':') ? `[${host}]` : host}:${transport.resolvedPort}`
+          },
+          mintPhoneOffer: async (address) => {
+            const { requestMobilePairingOffer } = await import('./pairing/pairing-offer-requests')
+            const offer = await requestMobilePairingOffer(this, {
+              address,
+              connectionMode: 'local-only',
+              offerTtlMs: 10 * 60_000
+            })
+            if (!offer.available) {
+              return null
+            }
+            // Asked for by the owner's own linked computer: the phone that pairs with this code
+            // gets task access here without a second step.
+            this.linkedPhoneOffers.add(offer.deviceId)
+            return { code: offer.pairingUrl, deviceId: offer.deviceId }
+          }
         }
       )
+    }
+    this.onDeviceKeyRegistered = (offerDeviceId, deviceId) => {
+      if (this.linkedPhoneOffers.delete(offerDeviceId)) {
+        void this.setGatewayTaskAccess(deviceId, true)
+      }
+    }
+    // A pairing code minted here also carries the linked cloud gateway, so one scan covers both.
+    this.gatewayLinkPairing = async () => {
+      const { gatewayLinkRuntime } = await import('../../gateway/gateway-link-runtime')
+      return (await gatewayLinkRuntime(this.runtime)?.pairingExtras()) ?? {}
     }
     // A teammate's view of another's workspace ends with that share, as the owner's view does.
     this.runtime.onBotsWritten(() => {

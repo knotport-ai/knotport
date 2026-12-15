@@ -86,7 +86,12 @@ it.each(['direct', 'relay'] as const)(
     const store = new GatewayShadowStore(join(root, 'gateway.sqlite'))
     const shadow = new GatewayShadow(
       store,
-      { orchestration: () => [], botItems: () => [], structuredPrompts: () => [] },
+      {
+        orchestration: () => [],
+        botItems: () => [],
+        structuredPrompts: () => [],
+        botChats: () => []
+      },
       () => {}
     )
     gateway.reader.mockReturnValue(shadow)

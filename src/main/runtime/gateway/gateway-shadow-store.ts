@@ -29,7 +29,7 @@ export type GatewayFact =
   | { kind: 'task'; task: GatewayTask }
   | { kind: 'attention'; attention: GatewayAttention }
 
-export type GatewayShadowScope = 'orchestration' | 'botItems' | 'structuredPrompts'
+export type GatewayShadowScope = 'orchestration' | 'botItems' | 'structuredPrompts' | 'botChats'
 
 function factKey(fact: GatewayFact): string {
   return JSON.stringify([fact.kind, fact.kind === 'task' ? fact.task.id : fact.attention.id])

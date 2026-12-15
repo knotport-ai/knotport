@@ -52,12 +52,12 @@ describe('existing-profile default cohorts', () => {
     workspaceSession: {}
   })
 
-  it('starts App rail and Activity Center on and the sidebar Mobile item off for a new profile, and keeps turning them off across restart', async () => {
+  it('starts App rail and Activity Center on and the sidebar Mobile item on for a new profile, and keeps turning them off across restart', async () => {
     const store = createStore()
     expect(store.getSettings()).toMatchObject({
       experimentalAppRail: true,
       experimentalActivityCenter: true,
-      showMobileButton: false
+      showMobileButton: true
     })
     await store.flushAsync()
     await closeTestStores()
@@ -66,7 +66,7 @@ describe('existing-profile default cohorts', () => {
     expect(reopened.getSettings()).toMatchObject({
       experimentalAppRail: true,
       experimentalActivityCenter: true,
-      showMobileButton: false
+      showMobileButton: true
     })
     reopened.updateSettings({ experimentalActivityCenter: false })
     await reopened.flushAsync()
@@ -209,7 +209,7 @@ describe('existing-profile default cohorts', () => {
         }
       }
     })
-    expect(createStore().getSettings().showMobileButton).toBe(false)
+    expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 
   it('marks the Agent Dashboard as enabled before only for profiles that turned it on', async () => {
@@ -763,7 +763,7 @@ describe('existing-profile default cohorts', () => {
     })
   })
 
-  it('keeps the sidebar Mobile item hidden for a telemetry-only profile written offline before its first load', () => {
+  it('shows the sidebar Mobile item for a telemetry-only profile written offline before its first load', () => {
     writeDataFile({
       settings: {
         telemetry: { optedIn: true, existedBeforeTelemetryRelease: true, installId: 'install-1' }
@@ -777,7 +777,7 @@ describe('existing-profile default cohorts', () => {
       },
       true
     )
-    expect(readPersistedState().settings.showMobileButton).toBe(false)
-    expect(createStore().getSettings().showMobileButton).toBe(false)
+    expect(readPersistedState().settings.showMobileButton).toBe(true)
+    expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 })

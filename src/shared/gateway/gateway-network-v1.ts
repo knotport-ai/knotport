@@ -24,7 +24,9 @@ export const GATEWAY_PHONE_METHODS = [
   'gateway.snapshot',
   'gateway.events',
   'gateway.submit',
-  'gateway.forward'
+  'gateway.forward',
+  'gateway.thread',
+  'gateway.threads'
 ] as const
 
 export type GatewayPhoneMethod = (typeof GATEWAY_PHONE_METHODS)[number]
@@ -106,6 +108,8 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
     displayName: z.string().min(1).max(160),
     gatewayKind: z.enum(['mac', 'cloud']).optional(),
     forwardingGatewayId: uuid().optional(),
+    /** Where this gateway can also be reached through the cloud gateway it is linked to. */
+    linkEndpoint: z.string().min(1).max(1024).optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),
@@ -128,6 +132,33 @@ export const GatewayReadRequestSchema = lazyZodSchema(() =>
   z
     .object({
       schemaVersion: version()
+    })
+    .strict()
+)
+/** One message of a thread carries at most this much text; the rest stays on the computer. */
+export const GATEWAY_THREAD_TEXT_LIMIT = 12_000
+export const GATEWAY_THREAD_MAX_ITEMS = 80
+export const GatewayThreadRequestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      conversationId: z.string().min(1).max(512),
+      limit: z.number().int().positive().max(GATEWAY_THREAD_MAX_ITEMS).optional()
+    })
+    .strict()
+)
+export const GATEWAY_THREADS_MAX_PAGE = 30
+export const GatewayThreadsRequestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      botId: z.string().min(1).max(512).optional(),
+      since: z.number().int().nonnegative().optional(),
+      before: z
+        .object({ at: z.number().int().nonnegative(), id: z.string().min(1).max(1024) })
+        .strict()
+        .optional(),
+      limit: z.number().int().positive().max(GATEWAY_THREADS_MAX_PAGE).optional()
     })
     .strict()
 )

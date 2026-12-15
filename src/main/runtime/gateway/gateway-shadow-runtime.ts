@@ -26,8 +26,14 @@ import { gatewayAlertsEnabled } from './gateway-switches'
 import { recoverGatewayCommand } from './gateway-command-recovery'
 import { clearGatewayRoute, refreshGatewayRoute } from './gateway-queue-binding'
 import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
+import {
+  gatewayBotChatCovers,
+  readGatewayBotChats,
+  type GatewayBotChatRuntime
+} from './gateway-bot-chat-source'
 
 export type GatewayShadowRuntime = GatewaySessionAudience &
+  GatewayBotChatRuntime &
   Pick<KnotportRuntimeService, 'onNotificationDispatched'> & {
     getCrewReadModelHost: () => Pick<
       RuntimeCrewReadModelHost,
@@ -116,7 +122,9 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     {
       orchestration: () => worker.call('orchestration', taskFile, botWorkStoreFile(profile)),
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
-      structuredPrompts: () => readGatewayOwnerPrompts(runtime)
+      structuredPrompts: () => readGatewayOwnerPrompts(runtime),
+      botChats: () =>
+        readGatewayBotChats(runtime, Date.now(), (root) => worker.call('tracksSession', root))
     },
     reportFailure
   )
@@ -198,7 +206,9 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
             !awaitingUser &&
             !quiet &&
             (outcome === 'success' || outcome === 'failure') &&
-            gatewayOwnerSession(runtime, sessionId)
+            gatewayOwnerSession(runtime, sessionId) &&
+            // A bot chat tells its own turns, with what the bot said.
+            !gatewayBotChatCovers(runtime, sessionId)
           ) {
             shadow.recordInformation({
               kind: 'information',

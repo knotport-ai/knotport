@@ -199,7 +199,7 @@ export function buildDefaultSettings(args: {
     showSkillsButton: false,
     showPluginsButton: false,
     // New profiles only; saved profiles without a choice keep it shown (keepMobileButtonForExistingProfiles).
-    showMobileButton: false,
+    showMobileButton: true,
     showPinnedWorktreesInGroups: false,
     ctrlTabOrderMode: 'mru',
     // Why: Knotport-first keeps core shortcuts working from a focused terminal; TUI-ownership users opt in.

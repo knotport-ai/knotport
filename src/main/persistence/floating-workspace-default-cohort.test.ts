@@ -177,7 +177,7 @@ describe('floating workspace default cohort', () => {
       worktreeCardStyleInSettings: false,
       experimentalAppRail: true,
       experimentalActivityCenter: true,
-      showMobileButton: false,
+      showMobileButton: true,
       worktreeCardsIntroNoticeSeen: true,
       worktreeCardsUpdateNoticeSeen: true,
       worktreeCardsV2IntroNoticeSeen: true,

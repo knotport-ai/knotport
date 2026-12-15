@@ -45,6 +45,9 @@ import { isEndResult } from '../../../../shared/remote-runtime/control/remote-ru
 import { openRequestBinaryChannel } from './runtime-request-binary-channel'
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
+  /** Told which pairing code a newly keyed device came from, and the device it became. */
+  protected onDeviceKeyRegistered?: (offerDeviceId: string, deviceId: string) => void
+
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
   private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
     () => this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ?? null
@@ -73,10 +76,16 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {
-              registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
-                  this.announcePairedDevicesChanged()
-                ),
+              registerDeviceKey: (params) => {
+                const registered = registerSocketDeviceKey(
+                  this.deviceRegistry!,
+                  authenticatedSocket,
+                  params,
+                  () => this.announcePairedDevicesChanged()
+                )
+                this.onDeviceKeyRegistered?.(device.deviceId, registered.deviceId)
+                return registered
+              },
               exchangePairingTicket: (params) =>
                 exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)

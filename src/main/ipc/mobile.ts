@@ -29,6 +29,8 @@ import {
   encodeMobilePairingQr,
   type MobilePairingQrResult
 } from '../runtime/rpc/server/pairing/mobile-pairing-qr'
+import { publishLanPairingCode } from '../runtime/rpc/server/pairing/lan-pairing-code-host'
+import { formatLanPairingCode } from '../../shared/remote-runtime/pairing/lan-pairing-code'
 import { usesOlderPairingMethod } from '../runtime/rpc/server/pairing/pairing-ticket-exchange'
 import {
   MOBILE_PAIRING_OFFER_TTL_MS,
@@ -132,7 +134,11 @@ export function registerMobileHandlers(
         endpoint: offer.endpoint,
         deviceId: offer.deviceId,
         connectionMode: offer.connectionMode,
-        expiresAt: offer.offerExpiresAt
+        expiresAt: offer.offerExpiresAt,
+        // The same offer, reachable by typing a short code on a phone on this network.
+        lanCode: formatLanPairingCode(
+          await publishLanPairingCode(offer.pairingUrl, offer.offerExpiresAt)
+        )
       }
     }
   )
@@ -186,10 +192,48 @@ export function registerMobileHandlers(
           canApproveOwnerBotExecution: canApprovePairedOwnerExecution(d),
           ownerBotExecution: Boolean(pairedOwnerExecutionProof(d, d.credentialRevision ?? 0)),
           usesLegacyEncryption: usesLegacyE2EE(d),
+          taskAccess: d.gatewayGrant !== undefined,
           ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
         }))
     }
   })
+
+  ipc.handle(
+    'mobile:setTaskAccess',
+    async (event, args?: { deviceId?: unknown; enabled?: unknown }) => {
+      if (
+        event.senderFrame !== event.sender.mainFrame ||
+        typeof args?.deviceId !== 'string' ||
+        typeof args.enabled !== 'boolean'
+      ) {
+        return { saved: false }
+      }
+      return { saved: await rpcServer.setGatewayTaskAccess(args.deviceId, args.enabled) }
+    }
+  )
+
+  ipc.handle(
+    'mobile:gatewayLink',
+    async (event, args?: { action?: unknown; code?: unknown; enabled?: unknown }) => {
+      if (event.senderFrame !== event.sender.mainFrame) {
+        return { ok: false }
+      }
+      if (args?.action === 'join') {
+        return typeof args.code === 'string' && args.code.length <= 4096
+          ? rpcServer.gatewayLink('gateway.admin.linkJoin', { code: args.code })
+          : { ok: false }
+      }
+      if (args?.action === 'public') {
+        return typeof args.enabled === 'boolean'
+          ? rpcServer.gatewayLink('gateway.admin.linkPublic', { enabled: args.enabled })
+          : { ok: false }
+      }
+      return rpcServer.gatewayLink(
+        args?.action === 'leave' ? 'gateway.admin.linkLeave' : 'gateway.admin.linkStatus',
+        {}
+      )
+    }
+  )
 
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()

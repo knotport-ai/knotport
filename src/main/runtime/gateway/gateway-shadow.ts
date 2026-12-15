@@ -68,7 +68,7 @@ export class GatewayShadow implements GatewayShadowReader {
   }
 
   private async reconcile(): Promise<void> {
-    for (const scope of ['orchestration', 'botItems', 'structuredPrompts'] as const) {
+    for (const scope of ['orchestration', 'botItems', 'structuredPrompts', 'botChats'] as const) {
       if (this.stopped) {
         return
       }

@@ -56,6 +56,7 @@ it('reaches old-history retirement at serving on empty profiles through both hos
       KnotportRuntimeWithGetWorktreePs.prototype.openAgentSessionRecordStore,
     startPullRequestWatches: () => {},
     bots: { enabled: () => false, list: () => [] },
+    lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
     listOrchestrationWorkerServers: async () => [],
     ensureOrchestrationPeerMailRelay: () => {},
     getCrewReadModelHost: () => ({

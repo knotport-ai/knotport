@@ -1,3 +1,4 @@
+import { useCloudGatewayLinked } from './use-cloud-gateway-linked'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -37,7 +38,12 @@ export default function MobilePage(): React.JSX.Element {
   const [pairingQrError, setPairingQrError] = useState(false)
   const [relayMintFailure, setRelayMintFailure] = useState<MobileRelayMintFailure | null>(null)
   const [pairLoading, setPairLoading] = useState(false)
-  const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
+  const accountSignedIn = useAppStore(
+    (state) => state.knotportProfileAuthStatus?.state === 'connected'
+  )
+  // A linked cloud gateway reaches phones on any network without the account's Relay.
+  const cloudLinked = useCloudGatewayLinked()
+  const signedIn = accountSignedIn || cloudLinked
   const refreshAuthStatus = useAppStore((state) => state.fetchKnotportProfileAuthStatus)
   const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
   const [networkInterfaces, setNetworkInterfaces] = useState<PairingNetworkInterface[]>([])
@@ -68,7 +74,7 @@ export default function MobilePage(): React.JSX.Element {
   const networkInterfacesRequestIdRef = useRef(0)
   const mountedRef = useMountedRef()
   const closeMobilePage = useAppStore((s) => s.closeMobilePage)
-  const showMobileButton = useAppStore((s) => s.settings?.showMobileButton === true)
+  const showMobileButton = useAppStore((s) => s.settings?.showMobileButton !== false)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const {
     devices,
