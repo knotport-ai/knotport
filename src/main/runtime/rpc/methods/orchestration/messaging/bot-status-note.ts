@@ -7,6 +7,7 @@ import {
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import type { OrchestrationPartyIdentity } from '../../../../../../shared/orchestration/mailbox/orchestration-party-identity'
 import { botRequestRefusal, botNotFound } from '../../../../../bots/bot-request-policy'
+import { botItemPeopleOfChat } from '../../../../../bots/bot-item-access'
 import { botOfSession } from '../../../../../bots/bot-session-tabs'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotItemRecord } from '../../../../../bots/bot-items-schema'
@@ -127,7 +128,8 @@ export async function statusNoteInstead(
   }
   const receipt = await recordBotStatusNote(runtime, { ...acting, bot, sessionId }, target, {
     ...mail.params,
-    images: mail.images
+    images: mail.images,
+    recipientChat: receiving.chat ?? target.chatSessionId
   })
   context.recordMutationReceipt?.(receipt)
   return { receipt, nudge: () => {} }
@@ -137,15 +139,24 @@ async function recordBotStatusNote(
   runtime: KnotportRuntimeService,
   acting: ActingSender & { bot: Bot; sessionId: string },
   target: Bot,
-  mail: StatusMail
+  mail: StatusMail & { recipientChat: string | null }
 ): Promise<BotStatusNoteReceipt> {
   if (mail.images?.length) {
     throw new OrchestrationError('invalid_argument', STATUS_FILES_REFUSAL)
   }
   const store = runtime.botItems.store()
-  const item = await statusItem(runtime, store, acting, mail.item)
+  const item = await statusItem(
+    runtime,
+    store,
+    acting,
+    mail.item,
+    target.id,
+    mail.recipientChat,
+    mail.subject
+  )
   const text = `Status from ${acting.bot.name} for ${target.name}: ${mail.subject}${mail.body?.trim() ? `\n\n${mail.body}` : ''}`
   await store.knotportComment(item.uid, text, 'bot-status')
+  runtime.botItems.changed([item])
   const owner = runtime.bots.list().find((bot) => bot.id === item.ownerBotId)?.name ?? 'its bot'
   const n = item.number
   // The bot's own other chat is the reader there, not the bot by name.
@@ -164,7 +175,10 @@ async function statusItem(
   runtime: KnotportRuntimeService,
   store: BotItemsRemote,
   acting: ActingSender & { bot: Bot; sessionId: string },
-  named: string | undefined
+  named: string | undefined,
+  targetId: string,
+  recipientChat: string | null,
+  subject: string
 ): Promise<BotItemRecord> {
   const chatOpen = (limit = CANDIDATES_SHOWN) =>
     store.list({
@@ -176,7 +190,7 @@ async function statusItem(
   if (named !== undefined) {
     const trimmed = named.trim()
     const item = /^\d+$/.test(trimmed) ? await store.byNumber(Number(trimmed)) : undefined
-    if (!item) {
+    if (!item || (item.ownerBotId !== targetId && item.ownerBotId !== acting.bot.id)) {
       throw new OrchestrationError(
         'not_found',
         `No item ${trimmed} on this computer, so nothing was recorded. \`knotport bot item list\` lists yours.`
@@ -208,7 +222,31 @@ async function statusItem(
   if (wokenItem?.ownerBotId === acting.bot.id && isOpenBotItemStatus(wokenItem.status)) {
     return wokenItem
   }
-  return pickOne(await chatOpen())
+  const sender = await chatOpen()
+  if (recipientChat && acting.bot.id !== targetId) {
+    const chatId = runtime.botItems.chatRootOf(recipientChat)
+    const recipient = await store.list({
+      botId: targetId,
+      chatIds: [chatId],
+      actsForAccounts: botItemPeopleOfChat(runtime, chatId),
+      statuses: BOT_ITEM_OPEN_STATUSES,
+      limit: CANDIDATES_SHOWN + 1
+    })
+    if (recipient.items.length <= CANDIDATES_SHOWN) {
+      const topic = subject
+        .trim()
+        .replace(/^status:\s*/i, '')
+        .toLowerCase()
+      const matches = recipient.items.filter((item) => item.title.trim().toLowerCase() === topic)
+      if (matches.length === 1) {
+        return matches[0]!
+      }
+      if (!sender.items.length && recipient.items.length === 1) {
+        return recipient.items[0]!
+      }
+    }
+  }
+  return pickOne(sender)
 }
 
 type OpenItems = Awaited<ReturnType<BotItemsRemote['list']>>

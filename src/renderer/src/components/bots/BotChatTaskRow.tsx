@@ -1,3 +1,4 @@
+import { useUnreadTaskMail } from './items/bot-task-mail-read'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
@@ -103,7 +104,10 @@ export function BotChatTaskRow({
   )
   const status = sidebar ? botItemStatusName(TASK_ITEM_STATUS[task.state.kind], t) : null
   const detail = ended ? chatTaskRunText(t, ended.reason) : state
+  const unseen = useUnreadTaskMail(bot, task.uid, sidebar ? task.mailEvent : undefined)
+  const update = unseen ? t('bots.activity.newUpdate', 'New update') : null
   const label = [
+    update,
     task.title,
     status,
     detail === status ? null : detail,
@@ -154,6 +158,13 @@ export function BotChatTaskRow({
           ) : null}
         </span>
       ) : null}
+      {update ? (
+        <span
+          title={update}
+          aria-label={update}
+          className="size-1.5 shrink-0 rounded-full ml-auto bg-blue-500"
+        />
+      ) : null}
     </>
   )
   return (
@@ -188,6 +199,9 @@ export function BotChatTaskRow({
             label={label}
             className={buttonClassName}
             tooltip={tooltip}
+            openHistoryFirst={
+              unseen || (task.mailEvent !== undefined && task.state.kind === 'needs-you')
+            }
             onOpenDetails={() => openTask(bot, task)}
           >
             {content}

@@ -38,6 +38,7 @@ export function BotSidebarTaskActions({
   className,
   children,
   tooltip,
+  openHistoryFirst,
   onOpenDetails
 }: {
   bot: Bot
@@ -47,6 +48,7 @@ export function BotSidebarTaskActions({
   className: string
   children: ReactNode
   tooltip: ReactElement
+  openHistoryFirst?: boolean
   onOpenDetails: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -109,7 +111,7 @@ export function BotSidebarTaskActions({
                 aria-keyshortcuts="Shift+F10"
                 data-sidebar-task={uid}
                 className={className}
-                onClick={open}
+                onClick={openHistoryFirst ? onOpenDetails : open}
                 onKeyDown={openBotRowMenuFromKeyboard}
               >
                 {children}

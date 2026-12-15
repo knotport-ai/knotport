@@ -9,6 +9,9 @@ export function startRestoredWorkerMailLazy(
   db: OrchestrationDb,
   isCurrent: () => boolean
 ): void {
+  void import('../rpc/methods/orchestration/messaging/bot-request-task')
+    .then(({ recoverBotRequestTasks }) => recoverBotRequestTasks(runtime, db, isCurrent))
+    .catch(() => console.warn('[bots] Could not recover request tasks.'))
   void import('../rpc/methods/orchestration/messaging/settled-worker-follow-through')
     .then(({ continueRestoredWorkerMailSoon }) => {
       if (isCurrent()) {

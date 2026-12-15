@@ -15,7 +15,12 @@ import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
+import { markTaskMailRead } from './bot-task-mail-read'
+import {
+  parseBotItemEventId,
+  type BotItem,
+  type BotItemStatus
+} from '../../../../../shared/bots/bot-items'
 import { useBotItemQuestionSteps } from './use-bot-item-question-steps'
 import type { BotItemHeldAnswer } from '../../../../../shared/bots/bot-item-held-answers'
 import { NativeChatJumpToLatest } from '../../native-chat/viewport/scroll/NativeChatJumpToLatest'
@@ -192,6 +197,15 @@ export function BotItemBody({
   const notes = useBotItemStatusNotes((_items, to, note) => setStatus(to, note))
   const pending = useBotItemPendingComments(viewBot, item.uid, view.events)
   const [activityMounted, setActivityMounted] = useState(false)
+  useEffect(() => {
+    if (!activityMounted || !view.eventsRead) {
+      return
+    }
+    const latest = view.events.findLast((event) => typeof event.data.botMailId === 'string')
+    if (latest) {
+      markTaskMailRead(bot, item.uid, parseBotItemEventId(latest.id) ?? 0)
+    }
+  }, [activityMounted, view.eventsRead, view.events, bot, item.uid])
   // Queue one interruptible mount so store updates cannot keep Activity waiting in a new lane.
   useEffect(() => {
     startTransition(() => setActivityMounted(true))

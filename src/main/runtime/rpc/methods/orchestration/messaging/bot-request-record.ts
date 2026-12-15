@@ -1,4 +1,5 @@
 // The record this host wrote beside a bot request when it admitted it.
+import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import type { BotRequestRecord } from '../../../../../bots/bot-request-view'
 import type { Bot } from '../../../../../../shared/bot-types'
@@ -80,12 +81,19 @@ export function answersRequest(
  *  pairing). That bot is no bot of this Knotport's, so only its name is kept, beside its computer. */
 export function botRequestSender(
   bot: Pick<Bot, 'id' | 'name'> | null,
-  paired: PairedSender | undefined
-): Pick<BotRequestRecord, 'fromBotId' | 'fromBotName' | 'fromPairedComputer'> {
+  paired: PairedSender | undefined,
+  targetId: string,
+  route: boolean,
+  namedOwner?: string
+): Pick<BotRequestRecord, 'fromBotId' | 'fromBotName' | 'fromPairedComputer' | 'taskRouting'> {
+  if (route && bot && bot.id !== targetId && namedOwner && namedOwner !== targetId) {
+    throw new OrchestrationError('not_found', 'That task does not belong to the recipient.')
+  }
   if (paired) {
     return { fromBotId: null, fromBotName: paired.botName, fromPairedComputer: paired.computer }
   }
   return {
+    ...(route && bot && bot.id !== targetId ? { taskRouting: 'queued' as const } : {}),
     fromBotId: bot?.id ?? null,
     fromBotName: bot?.name ?? null
   }

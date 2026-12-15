@@ -8,7 +8,8 @@ import {
 } from '../../shared/bots/bot-items'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
-import { assertBotItemVersion, BotItemsEdits } from './bot-items-edits'
+import { BotItemsRequests } from './bot-items-requests'
+import { assertBotItemVersion } from './bot-items-edits'
 import { assertBotItemAttach } from './bot-items-tables'
 import {
   assertBotItemText,
@@ -34,7 +35,7 @@ import type {
 /** Knotport's own wait: every worker on the item stopped on its agent's usage limit. */
 export const BOT_ITEM_USAGE_LIMIT_WAIT = 'usage-limit'
 
-export class BotItemsWrites extends BotItemsEdits {
+export class BotItemsWrites extends BotItemsRequests {
   /** `images` were admitted and claimed on the host first; attachments alone make a comment. */
   comment(
     uid: string,

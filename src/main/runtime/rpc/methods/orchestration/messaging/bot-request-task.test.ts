@@ -1,0 +1,301 @@
+import { readBotRequests } from '../../../../../bots/bot-chat-activity-reads'
+import { botRequestRecord } from './bot-request-record'
+import {
+  chooseBotRequestTask,
+  recoverBotRequestTasks,
+  routeBotRequestTask
+} from './bot-request-task'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BotItemsStore } from '../../../../../bots/bot-items-store'
+import { createOrchestrationRpcHarness } from '../rpc-test-harness'
+import type * as RecipientRouting from './recipient-routing'
+import {
+  DOCS_CHAT,
+  memoryBotItemsRemote,
+  journals,
+  message,
+  RANGER_THREAD,
+  setupBotMail,
+  withChat
+} from './bot-recipient.test-fixture'
+
+vi.mock(
+  '../../../../../bots/bot-session-tabs',
+  async () => (await import('./bot-recipient.test-fixture')).botSessionTabsMock
+)
+vi.mock(
+  '../../../../../bots/bot-chat-session',
+  async () => (await import('./bot-recipient.test-fixture')).botChatSessionMock
+)
+vi.mock(
+  '../../../../../bots/bot-chat-mail-hold',
+  async () => (await import('./bot-recipient.test-fixture')).botChatMailHoldMock
+)
+vi.mock(
+  '../../../../../bots/bot-chat-status-line',
+  async () => (await import('./bot-recipient.test-fixture')).botChatStatusLineMock
+)
+vi.mock('./recipient-routing', async (original) =>
+  (await import('./bot-recipient.test-fixture')).recipientRoutingMock(
+    await original<typeof RecipientRouting>()
+  )
+)
+
+describe('tasks for incoming requests', () => {
+  const h = createOrchestrationRpcHarness()
+  let mail: ReturnType<typeof setupBotMail>
+  let store: BotItemsStore
+  const actor = { kind: 'bot', botId: 'docs', chatId: DOCS_CHAT } as const
+  beforeEach(() => {
+    mail = setupBotMail(h)
+    store = BotItemsStore.open(':memory:')
+    mail.bots[1]!.chatSessionId = DOCS_CHAT
+    journals[RANGER_THREAD] = [message('turn', { typedBy: { by: 'host' } })]
+    journals[DOCS_CHAT] = [message('docs-turn', { typedBy: { by: 'host' } })]
+    withChat.mockImplementation((_id, _of, work) => work(DOCS_CHAT))
+    vi.spyOn(mail.runtime.botItems, 'store').mockReturnValue(memoryBotItemsRemote(store))
+    vi.spyOn(mail.runtime.botItems, 'chatRootOf').mockImplementation((id) => id)
+    vi.spyOn(mail.runtime.botItems, 'changed').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    store.dispose()
+    vi.restoreAllMocks()
+    h.cleanup()
+  })
+  const send = (type: string, subject: string, item?: number) =>
+    mail.sent(RANGER_THREAD, {
+      type,
+      subject,
+      body: 'Keep column order',
+      to: 'bot:Docs',
+      ...(item ? { item: String(item) } : {})
+    })
+  const add = (title: string, chatId = DOCS_CHAT) =>
+    store.add(
+      {
+        ownerBotId: 'docs',
+        chatId,
+        title,
+        status: 'working',
+        links: [],
+        source: { kind: 'home', title: null }
+      },
+      { ...actor, chatId }
+    ).uid
+  const history = (uid: string) =>
+    store.events(uid, 0, 50).filter((event) => event.kind === 'commented')
+  const taskStatus = (uid: string) =>
+    store.chatActivityItems('docs', Date.now()).find((row) => row.uid === uid)?.status
+  const sidebar = () =>
+    readBotRequests(
+      mail.db,
+      'docs',
+      (id) => id,
+      new Map([
+        ['ranger', 'Ranger'],
+        ['docs', 'Docs']
+      ])
+    )
+  const recover = () => recoverBotRequestTasks(mail.runtime, mail.db, () => true)
+
+  it.each(['handoff', 'question', 'status'])(
+    'explicit %s beats a title match and writes only to its recipient item',
+    async (type) => {
+      const first = add('CSV')
+      const second = add('Headers')
+      const sent = await send(type, 'Headers', 1)
+      expect(history(first)).toHaveLength(1)
+      expect(history(first)[0]?.data.text).toContain('Keep column order')
+      expect(history(second)).toHaveLength(0)
+      expect(sidebar().requests.size).toBe(0)
+      expect(store.newestNumber()).toBe(2)
+      if (type === 'status') {
+        expect(sent.recorded.item).toBe(1)
+        expect(mail.runtime.notifyMessageArrived).not.toHaveBeenCalled()
+      } else {
+        expect(botRequestRecord(mail.db, sent.message.id)?.routedItem).toBe(first)
+        expect(mail.runtime.notifyMessageArrived).toHaveBeenCalledWith(
+          `knotport_session_id:${DOCS_CHAT}`,
+          type
+        )
+        expect(taskStatus(first)).toBe(type === 'question' ? 'needs_you' : 'working')
+        expect(
+          store.chatActivityItems('docs', Date.now()).find((row) => row.uid === first)?.mailEvent
+        ).toBe(history(first)[0]?.id)
+      }
+    }
+  )
+  it.each(['handoff', 'question'])(
+    'creates one item for a new %s across replay and normal status changes',
+    async (type) => {
+      const first = await send(type, 'Draft release notes')
+      const retry = await send(type, 'Draft release notes')
+      expect(retry.message.id).toBe(first.message.id)
+      const item = store.byNumber(1)!
+      expect(item).toMatchObject({
+        title: 'Draft release notes',
+        status: type === 'question' ? 'needs_you' : 'working',
+        chatId: DOCS_CHAT
+      })
+      expect(history(item.uid)).toHaveLength(1)
+      expect(store.newestNumber()).toBe(1)
+      expect(sidebar().requests.size).toBe(0)
+      store.close(item.uid, 'done', undefined, actor)
+      await recover()
+      expect(store.chatActivityItems('docs', Date.now())).toEqual([])
+      expect(store.newestNumber()).toBe(1)
+    }
+  )
+  it('lets the owner answer the waiting question in its task', async () => {
+    const uid = add('CSV')
+    await send('question', 'Re: CSV', 1)
+    const question = history(uid)[0]!
+    expect(store.byNumber(1)?.questionEvent).toBe(question.id)
+    expect(taskStatus(uid)).toBe('needs_you')
+    store.ownerComment(uid, 'Yes, keep the order.', { kind: 'owner' })
+    expect(taskStatus(uid)).toBe('working')
+    expect(history(uid)[1]?.data.answers).toBe(`e${question.id}`)
+    expect(store.byNumber(1)?.status).toBe('working')
+  })
+  it('does not deliver a handoff naming a different recipient’s task', async () => {
+    const uid = store.add(
+      {
+        ownerBotId: 'other',
+        chatId: RANGER_THREAD,
+        title: 'Private draft',
+        status: 'working',
+        links: [],
+        source: { kind: 'home', title: null }
+      },
+      { ...actor, botId: 'other', chatId: RANGER_THREAD }
+    ).uid
+    await expect(send('handoff', 'New scope', 1)).rejects.toThrow()
+    expect(history(uid)).toEqual([])
+    expect(store.newestNumber()).toBe(1)
+  })
+  it('rejects foreign explicit destinations and mismatched people scopes', () => {
+    const uid = add('CSV')
+    for (const scope of [
+      { ownerBotId: 'other' },
+      { ownerBotId: 'docs', actsForAccounts: ['elsewhere'] }
+    ]) {
+      expect(() =>
+        store.routeRequest({
+          ...scope,
+          chatId: DOCS_CHAT,
+          source: { kind: 'home', title: null },
+          purpose: 'handoff',
+          messageId: 'test',
+          sender: 'Sender',
+          subject: 'CSV',
+          body: 'Draft',
+          receivedAt: new Date().toISOString(),
+          explicit: uid
+        })
+      ).toThrow()
+    }
+    expect(history(uid)).toEqual([])
+  })
+  it('keeps a follow-up without a known task available for sorting', async () => {
+    await send('handoff', 'Re: unrelated')
+    expect(sidebar().requests.get(DOCS_CHAT)?.[0]?.canRoute).toBe(true)
+    expect(store.newestNumber()).toBe(0)
+  })
+  it('matches an unaddressed follow-up only in its own chat and clears a question on reply', async () => {
+    const uid = add('CSV')
+    const other = add('CSV', RANGER_THREAD)
+    await send('handoff', 'Re: CSV')
+    const question = await send('question', 'CSV')
+    expect(taskStatus(uid)).toBe('needs_you')
+    await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Yes, include headers.' })
+    expect(mail.db.getBotRequestOutcome(question.message.id)).toBe('answered')
+    expect(taskStatus(uid)).toBe('working')
+    expect(history(uid).map((e) => e.data.purpose)).toEqual(['handoff', 'question', 'reply'])
+    expect(history(other)).toEqual([])
+    expect(mail.runtime.notifyMessageArrived).toHaveBeenCalledTimes(3)
+  })
+  it.each(['attach', 'create'])(
+    'lets the recipient %s when several items could match',
+    async (action) => {
+      const uid = add('CSV')
+      add('CSV')
+      const wrong = add('CSV', RANGER_THREAD)
+      const {
+        message: { id }
+      } = await send('handoff', 'CSV')
+      expect(sidebar().requests.get(DOCS_CHAT)).toMatchObject([{ messageId: id, canRoute: true }])
+      const pick = (picked: string | null, botId = 'docs') =>
+        chooseBotRequestTask(mail.runtime, id, { uid: picked, botId })
+      await expect(pick(wrong)).rejects.toThrow()
+      await expect(pick(uid, 'ranger')).rejects.toThrow()
+      const result = await pick(action === 'attach' ? uid : null)
+      expect(await pick(null)).toEqual(result)
+      expect(store.newestNumber()).toBe(action === 'attach' ? 3 : 4)
+      expect(history(result.uid)).toHaveLength(1)
+      expect(sidebar().requests.size).toBe(0)
+    }
+  )
+  it('records a passive unaddressed status on the matching recipient task and never wakes it', async () => {
+    const uid = add('CSV')
+    const other = add('Release')
+    await send('status', 'Status: CSV')
+    expect(history(uid)).toHaveLength(1)
+    expect(history(other)).toHaveLength(0)
+    expect(sidebar().requests.size).toBe(0)
+    expect(mail.runtime.notifyMessageArrived).not.toHaveBeenCalled()
+  })
+  it('keeps separate explicit targets in one chat distinct even with identical text', async () => {
+    const first = add('First')
+    const second = add('Second')
+    await send('handoff', 'Additional checks', 1)
+    await send('handoff', 'Additional checks', 2)
+    expect(history(first)).toHaveLength(1)
+    expect(history(second)).toHaveLength(1)
+  })
+  it('routes a follow-up in the same thread even if its subject changes', async () => {
+    const {
+      message: { id }
+    } = await send('handoff', 'CSV')
+    await mail.send(RANGER_THREAD, {
+      type: 'handoff',
+      subject: 'Adjust the export',
+      body: 'Include headers',
+      to: 'bot:Docs',
+      threadId: id
+    })
+    expect(store.newestNumber()).toBe(1)
+    expect(history(store.byNumber(1)!.uid)).toHaveLength(2)
+  })
+  it('migrates legacy rows and repairs a crash between databases without new wakes or duplicate history', async () => {
+    const uid = add('CSV')
+    const remote = memoryBotItemsRemote(store)
+    vi.spyOn(mail.runtime.botItems, 'store').mockReturnValue({
+      ...remote,
+      routeRequest: async () => {
+        throw new Error('unavailable')
+      }
+    })
+    const handoff = await send('handoff', 'New scope', 1)
+    const job = await send('handoff', 'Write docs')
+    const question = await send('question', 'CSV')
+    // Before this upgrade there was no routing state at all.
+    mail.db.db.prepare("UPDATE bot_requests SET record=json_remove(record,'$.taskRouting')").run()
+    expect(sidebar().requests.get(DOCS_CHAT)).toHaveLength(3)
+    vi.spyOn(mail.runtime.botItems, 'store').mockReturnValue(remote)
+    await recover()
+    mail.db.db
+      .prepare(
+        "UPDATE bot_requests SET record=json_remove(record,'$.routedItem') WHERE message_id IN (?,?)"
+      )
+      .run(job.message.id, handoff.message.id)
+    await Promise.all([recover(), recover()])
+    expect(store.newestNumber()).toBe(2)
+    expect(history(uid)).toHaveLength(2)
+    expect(history(store.byNumber(2)!.uid)).toHaveLength(1)
+    expect(sidebar().requests.size).toBe(0)
+    expect(mail.db.getMessageById(question.message.id)?.body).toBe('Keep column order')
+    expect(mail.runtime.notifyMessageArrived).toHaveBeenCalledTimes(3)
+    expect(await routeBotRequestTask(mail.runtime, mail.db, 'msg_item_already_created')).toBeNull()
+  })
+})

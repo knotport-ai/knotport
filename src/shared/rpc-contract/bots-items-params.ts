@@ -255,6 +255,14 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
 
 /** One status for one or many items; Cancel may carry a reason, Waiting needs a note, Needs you may
  *  carry a comment. Waiting and `note` only to a host advertising BOTS_ITEM_WAITING_CAPABILITY. */
+export const BotItemsOwnerRouteRequest = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Name the bot that received the request.'),
+    messageId: requiredString('Name the request.'),
+    uid: requiredString('Choose a task.').nullable()
+  })
+)
+
 export const BotItemsOwnerRename = lazyZodSchema(() =>
   z.object({
     botId: requiredString('Name the bot that owns the item.'),
