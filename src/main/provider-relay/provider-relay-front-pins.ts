@@ -1,4 +1,3 @@
-import { botOwnerGithubLaunch } from '../security/github-bot-owner-turn'
 import { providerDiagnostic } from '../../shared/agent-session/failures/agent-session-failure'
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import { KNOTPORT_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
@@ -208,11 +207,7 @@ export function canPinStructuredProviderRelayFront(
   sessionId: string,
   spawnToken: string | undefined
 ): boolean {
-  return (
-    spawnToken !== undefined &&
-    !botOwnerGithubLaunch(sessionId, spawnToken) &&
-    !takeProviderRelayFrontRefused(sessionId)
-  )
+  return spawnToken !== undefined && !takeProviderRelayFrontRefused(sessionId)
 }
 
 export function takeProviderRelayFrontRefused(chatKey: string): boolean {

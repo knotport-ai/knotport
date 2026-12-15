@@ -7,13 +7,6 @@ import type {
   AgentSessionQueuedMessageEditHoldResult,
   AgentSessionQueuedMessageUpdateResult
 } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
-import {
-  canRefreshOrdinaryOwnerQueueCard,
-  forgetOrdinaryOwnerQueueCard,
-  ordinaryOwnerQueueBody,
-  rememberOrdinaryOwnerQueueCard,
-  type QueuedOwnerIntent
-} from './structured-agent-session-owner-queue'
 import { queuedMessageEditableText } from '../../../../shared/native-chat/input/queued-messages/queued-message-edit'
 import {
   queuedMessageUpdateDecision,
@@ -36,11 +29,10 @@ export function updateQueuedStructuredAgentMessage(
     envelope: AgentSessionMutationEnvelope
     /** Host-local queued-image capability. */
     queuedImageCards?: boolean
-    ordinaryOwner?: QueuedOwnerIntent
   }
 ): Promise<AgentSessionMutationResult<AgentSessionQueuedMessageUpdateResult>> {
   // The host's typist stamp is not the client's edit: kept out of the operation's fingerprint.
-  const { envelope, queuedImageCards, typedBy, ordinaryOwner, ...fields } = params
+  const { envelope, queuedImageCards, typedBy, ...fields } = params
   const update = { ...fields, ...(typedBy ? { typedBy } : {}) }
   const plan: MutationPlan<AgentSessionQueuedMessageUpdateResult> = {
     method: 'agentSession.queuedMessageUpdate',
@@ -71,33 +63,8 @@ export function updateQueuedStructuredAgentMessage(
       if (refusal) {
         return { ok: false, refusal }
       }
-      const epoch = ctx.journal.cursor().epoch
-      const refreshOwner =
-        ordinaryOwner &&
-        original?.state === 'waiting' &&
-        (await canRefreshOrdinaryOwnerQueueCard(ctx.sessionId, epoch, original))
       try {
-        forgetOrdinaryOwnerQueueCard(ctx.sessionId, fields.messageId)
-        const value = await queued.update(update)
-        const next = await Promise.resolve(queued.get(fields.messageId))
-        if (
-          ordinaryOwner &&
-          refreshOwner &&
-          next?.state === 'waiting' &&
-          next.fingerprint === decision.fingerprint &&
-          ordinaryOwnerQueueBody(next, ordinaryOwner.pairedOwner)
-        ) {
-          await rememberOrdinaryOwnerQueueCard(
-            ctx.sessionId,
-            next.messageId,
-            epoch,
-            next.fingerprint,
-            ordinaryOwner,
-            next.targetSelection,
-            next.body.queuedPermissionCeiling
-          )
-        }
-        return { ok: true, value }
+        return { ok: true, value: await queued.update(update) }
       } catch (error) {
         if (isAgentSessionAttachmentExpiredError(error)) {
           return agentSessionAttachmentExpiredRefusal(error)

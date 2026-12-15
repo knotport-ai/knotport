@@ -1,4 +1,3 @@
-import { bindOrdinaryOwnerDelegation } from '../../../security/ordinary-owner-execution'
 import { DEFAULT_CODEX_REQUEST_TIMEOUT_MS } from '../../app-server/codex-app-server-connection'
 import { restateKeptCodexBackgroundWork } from '../threads/codex-kept-turn-ordinals'
 import type { KeptCodexSnapshot } from '../threads/codex-kept-snapshot'
@@ -129,11 +128,6 @@ export async function openCodexStructuredSession(
     openInput.signal
   )
   current()
-  const ordinary = launch.sandbox?.ordinaryOwnerLaunch
-  if (ordinary?.claimed && ordinary.current()) {
-    // Codex gives a Bot's sealed credential to the thread's commands, never the app-server process.
-    bindOrdinaryOwnerDelegation(ordinary, commandEnv)
-  }
   start.setPrimaryThreadId(opened.threadId)
   attempt.window.appliedSettings.observe(opened)
   const returnedTurns = Array.isArray(opened.thread?.turns) ? opened.thread.turns : []

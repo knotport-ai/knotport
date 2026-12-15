@@ -11,7 +11,6 @@ import {
   type GithubWorkerAuthority,
   type GithubWorkerRepository
 } from '../../../../security/github-worker-grant'
-import { botOwnerGithubDelegation } from '../../../../security/github-bot-owner-turn'
 import { sessionCapabilityTokens } from '../../../../security/session-capability-token'
 import { isSessionTainted } from '../../../../security/taint-policy'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
@@ -73,10 +72,6 @@ export function githubWorkerInitiator(
     !sessionCapabilityTokens.expiredOrRevoked(parent) &&
     !isSessionTainted(parent.sessionId) &&
     check()
-  const bot = parent.principalKind === 'bot' ? botOwnerGithubDelegation(parent) : undefined
-  if (bot) {
-    return { source: 'delegated', scope: bot.scope, isCurrent: current(bot.isCurrent) }
-  }
   const worker =
     parent.principalKind === 'worker' ? delegatedGithubWorkerAuthority(parent) : undefined
   if (worker) {

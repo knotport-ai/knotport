@@ -24,6 +24,10 @@ import {
   recordSharedBotPendingApproval,
   sharedBotPendingApprovals
 } from './shared-bot-pending-approvals'
+import {
+  registerActivePeopleOwnerTurn,
+  rememberPeopleBotSession
+} from './people-owner-turn-context'
 import type { ExecuteBotTurnInput } from './shared-group-bot-runner-types'
 
 export {
@@ -67,217 +71,238 @@ export function createKnotportRuntimeBotAdapter(
       )
       const effectiveSessionId = dotLaunch.sessionId
       trackSession(input.sessionId, effectiveSessionId)
-      await ensureSharedBotTurnSession({
-        runtime,
-        chat,
-        input,
-        effectiveSessionId,
-        dotLaunch
-      })
-      input.signal.throwIfAborted()
-      const conversation = chat.deps.store.getConversation(effectiveSessionId)
-      if (!conversation) {
-        throw new Error(`Bot session unavailable: ${effectiveSessionId}`)
-      }
-      const paneKey = chatPaneKey(effectiveSessionId)
-      let settled = false
-      let resolveTurn!: (value: { replyText: string }) => void
-      let rejectTurn!: (error: Error) => void
-      const completionPromise = new Promise<{ replyText: string }>((resolve, reject) => {
-        resolveTurn = resolve
-        rejectTurn = reject
-      })
+      rememberPeopleBotSession(input.sessionId)
+      rememberPeopleBotSession(effectiveSessionId)
+      const unregisterPeopleOwnerTurn =
+        input.policy.isOwnerRequest &&
+        !input.policy.confined &&
+        input.joinedIn !== true &&
+        !effectiveSessionId.includes('-confined-')
+          ? registerActivePeopleOwnerTurn({
+              sessionId: effectiveSessionId,
+              botId: input.bot.id,
+              conversationId: input.conversationId,
+              conversationKind: input.conversationKind,
+              conversationTitle: input.conversationTitle ?? '',
+              ownerAccountId: input.policy.ownerAccountId,
+              runId: input.runId ?? ''
+            })
+          : () => {}
+      try {
+        await ensureSharedBotTurnSession({
+          runtime,
+          chat,
+          input,
+          effectiveSessionId,
+          dotLaunch
+        })
+        input.signal.throwIfAborted()
+        const conversation = chat.deps.store.getConversation(effectiveSessionId)
+        if (!conversation) {
+          throw new Error(`Bot session unavailable: ${effectiveSessionId}`)
+        }
+        const paneKey = chatPaneKey(effectiveSessionId)
+        let settled = false
+        let resolveTurn!: (value: { replyText: string }) => void
+        let rejectTurn!: (error: Error) => void
+        const completionPromise = new Promise<{ replyText: string }>((resolve, reject) => {
+          resolveTurn = resolve
+          rejectTurn = reject
+        })
 
-      const finish = (outcome: { ok: true; replyText: string } | { ok: false; error: Error }) => {
-        if (settled) {
-          return
+        const finish = (outcome: { ok: true; replyText: string } | { ok: false; error: Error }) => {
+          if (settled) {
+            return
+          }
+          settled = true
+          sharedBotPendingApprovals.clearSession(effectiveSessionId)
+          if (outcome.ok) {
+            resolveTurn({ replyText: outcome.replyText })
+          } else {
+            rejectTurn(outcome.error)
+          }
         }
-        settled = true
-        sharedBotPendingApprovals.clearSession(effectiveSessionId)
-        if (outcome.ok) {
-          resolveTurn({ replyText: outcome.replyText })
-        } else {
-          rejectTurn(outcome.error)
-        }
-      }
 
-      const approvalConversationId = input.approvalConversationId ?? input.conversationId
-      let activeApprovalPromptId: string | null = null
-      const notifyApprovalCleared = (): void => {
-        if (settled || activeApprovalPromptId === null) {
-          return
+        const approvalConversationId = input.approvalConversationId ?? input.conversationId
+        let activeApprovalPromptId: string | null = null
+        const notifyApprovalCleared = (): void => {
+          if (settled || activeApprovalPromptId === null) {
+            return
+          }
+          const clearedPromptId = activeApprovalPromptId
+          activeApprovalPromptId = null
+          sharedBotPendingApprovals.remove(effectiveSessionId, clearedPromptId)
+          void input.callbacks.onResumedWorking().catch(() => undefined)
         }
-        const clearedPromptId = activeApprovalPromptId
-        activeApprovalPromptId = null
-        sharedBotPendingApprovals.remove(effectiveSessionId, clearedPromptId)
-        void input.callbacks.onResumedWorking().catch(() => undefined)
-      }
 
-      const stopTransitions = runtime.agentTransitions.subscribe((change) => {
-        if (settled || change.paneKey !== paneKey) {
-          return
-        }
-        const row = runtime.agentTransitions.latestRow(paneKey)
-        if (!row) {
-          return
-        }
-        const leadState = (row.mainAgent ?? row).state
-        if (
-          activeApprovalPromptId !== null &&
-          leadState === 'working' &&
-          !chat
-            .publishedWork(effectiveSessionId)
-            ?.actionablePrompts.some((item) => item.itemId === activeApprovalPromptId)
-        ) {
-          notifyApprovalCleared()
-        }
-        if (row.toolName) {
-          input.callbacks.onStepEvent({ kind: 'tool', toolName: row.toolName })
-          return
-        }
-        if (leadState === 'working') {
-          input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
-        }
-      })
-
-      const stopCompletions = chat.subscribeTurnCompletions({
-        id: `shared-group-bot:${effectiveSessionId}:${randomUUID()}`,
-        sessionId: effectiveSessionId,
-        includePrompts: true,
-        includeHeld: true,
-        onState: (state) => {
+        const stopTransitions = runtime.agentTransitions.subscribe((change) => {
+          if (settled || change.paneKey !== paneKey) {
+            return
+          }
+          const row = runtime.agentTransitions.latestRow(paneKey)
+          if (!row) {
+            return
+          }
+          const leadState = (row.mainAgent ?? row).state
           if (
-            state.sessionId === effectiveSessionId &&
             activeApprovalPromptId !== null &&
-            !state.pendingPromptIds.includes(activeApprovalPromptId)
+            leadState === 'working' &&
+            !chat
+              .publishedWork(effectiveSessionId)
+              ?.actionablePrompts.some((item) => item.itemId === activeApprovalPromptId)
           ) {
             notifyApprovalCleared()
           }
-        },
-        onClosed: (closedSessionId) => {
-          if (closedSessionId === effectiveSessionId) {
-            finish({ ok: false, error: new Error('Bot session closed before replying') })
-          }
-        },
-        emit: (event) => {
-          if (event.type === 'prompt' && event.prompt.sessionId === effectiveSessionId) {
-            if (settled || activeApprovalPromptId === event.prompt.promptId) {
-              return
-            }
-            const promptId = event.prompt.promptId
-            activeApprovalPromptId = promptId
-            const publishedItem = chat
-              .publishedWork(effectiveSessionId)
-              ?.actionablePrompts.find((item) => item.itemId === promptId)
-            const promptMeta = {
-              sessionId: effectiveSessionId,
-              promptId,
-              botId: input.bot.id,
-              botName: input.bot.name,
-              conversationId: approvalConversationId,
-              ownerAccountId: input.policy.ownerAccountId,
-              ownerRequest: input.policy.isOwnerRequest,
-              runId: input.runId
-            }
-            const reportApproval = (item: AgentJournalRenderItem | undefined): void => {
-              if (settled || activeApprovalPromptId !== promptId) {
-                return
-              }
-              recordSharedBotPendingApproval({ ...promptMeta, item })
-              void input.callbacks
-                .onNeedsOwnerApproval(approvalPromptDetails(item))
-                .catch(() => undefined)
-            }
-            if (publishedItem) {
-              reportApproval(publishedItem)
-            } else {
-              recordSharedBotPendingApproval(promptMeta)
-              void chat
-                .currentWork(effectiveSessionId)
-                .then((work) =>
-                  reportApproval(work?.actionablePrompts().find((item) => item.itemId === promptId))
-                )
-                .catch(() => reportApproval(undefined))
-            }
+          if (row.toolName) {
+            input.callbacks.onStepEvent({ kind: 'tool', toolName: row.toolName })
             return
           }
-          if (event.type !== 'completion' || event.completion.sessionId !== effectiveSessionId) {
-            return
-          }
-          activeApprovalPromptId = null
-          const { outcome, turnId, journalCursor } = event.completion
-          void endedTurn(chat, effectiveSessionId, turnId, journalCursor)
-            .then((ended) => {
-              const replyText = (
-                ended.turnBotProse ??
-                ended.turnProse ??
-                ended.lastAssistantMessage ??
-                ''
-              ).trim()
-              if (outcome === 'failure' && !replyText) {
-                finish({
-                  ok: false,
-                  error: new Error(
-                    ended.failure?.kind
-                      ? `Bot turn failed: ${ended.failure.kind}`
-                      : 'Bot turn failed'
-                  )
-                })
-                return
-              }
-              finish({ ok: true, replyText })
-            })
-            .catch((error: unknown) => {
-              finish({
-                ok: false,
-                error: error instanceof Error ? error : new Error(String(error))
-              })
-            })
-        }
-      })
-
-      const onAbort = (): void => {
-        void stopChat(chat, { sessionId: effectiveSessionId }).catch(() => undefined)
-        finish({ ok: false, error: new Error('Bot turn aborted') })
-      }
-      if (input.signal.aborted) {
-        onAbort()
-      } else {
-        input.signal.addEventListener('abort', onAbort, { once: true })
-      }
-
-      try {
-        if (input.signal.aborted) {
-          return await completionPromise
-        }
-        input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
-        const delivery = await sendAgentTurn({
-          kind: 'structured-session',
-          host: chat,
-          sessionId: effectiveSessionId,
-          callerKey: `shared-bot:${input.bot.id}`,
-          turn: {
-            body: botMessageBody(input.prompt),
-            personsMessage: true,
-            operationId: mintAgentSessionOperationId(Date.now()),
-            expectedRuntimeFence: conversation.currentFence,
-            beforeRun: () => input.signal.throwIfAborted(),
-            admitting: () => input.signal.throwIfAborted(),
-            delivery: 'queue'
+          if (leadState === 'working') {
+            input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
           }
         })
-        if (delivery.kind === 'refused') {
-          finish({
-            ok: false,
-            error: new Error(`Bot turn refused: ${delivery.refusal.code}`)
-          })
+
+        const stopCompletions = chat.subscribeTurnCompletions({
+          id: `shared-group-bot:${effectiveSessionId}:${randomUUID()}`,
+          sessionId: effectiveSessionId,
+          includePrompts: true,
+          includeHeld: true,
+          onState: (state) => {
+            if (
+              state.sessionId === effectiveSessionId &&
+              activeApprovalPromptId !== null &&
+              !state.pendingPromptIds.includes(activeApprovalPromptId)
+            ) {
+              notifyApprovalCleared()
+            }
+          },
+          onClosed: (closedSessionId) => {
+            if (closedSessionId === effectiveSessionId) {
+              finish({ ok: false, error: new Error('Bot session closed before replying') })
+            }
+          },
+          emit: (event) => {
+            if (event.type === 'prompt' && event.prompt.sessionId === effectiveSessionId) {
+              if (settled || activeApprovalPromptId === event.prompt.promptId) {
+                return
+              }
+              const promptId = event.prompt.promptId
+              activeApprovalPromptId = promptId
+              const publishedItem = chat
+                .publishedWork(effectiveSessionId)
+                ?.actionablePrompts.find((item) => item.itemId === promptId)
+              const promptMeta = {
+                sessionId: effectiveSessionId,
+                promptId,
+                botId: input.bot.id,
+                botName: input.bot.name,
+                conversationId: approvalConversationId,
+                ownerAccountId: input.policy.ownerAccountId,
+                ownerRequest: input.policy.isOwnerRequest,
+                runId: input.runId
+              }
+              const reportApproval = (item: AgentJournalRenderItem | undefined): void => {
+                if (settled || activeApprovalPromptId !== promptId) {
+                  return
+                }
+                recordSharedBotPendingApproval({ ...promptMeta, item })
+                void input.callbacks
+                  .onNeedsOwnerApproval(approvalPromptDetails(item))
+                  .catch(() => undefined)
+              }
+              if (publishedItem) {
+                reportApproval(publishedItem)
+              } else {
+                recordSharedBotPendingApproval(promptMeta)
+                void chat
+                  .currentWork(effectiveSessionId)
+                  .then((work) =>
+                    reportApproval(work?.actionablePrompts().find((item) => item.itemId === promptId))
+                  )
+                  .catch(() => reportApproval(undefined))
+              }
+              return
+            }
+            if (event.type !== 'completion' || event.completion.sessionId !== effectiveSessionId) {
+              return
+            }
+            activeApprovalPromptId = null
+            const { outcome, turnId, journalCursor } = event.completion
+            void endedTurn(chat, effectiveSessionId, turnId, journalCursor)
+              .then((ended) => {
+                const replyText = (
+                  ended.turnBotProse ??
+                  ended.turnProse ??
+                  ended.lastAssistantMessage ??
+                  ''
+                ).trim()
+                if (outcome === 'failure' && !replyText) {
+                  finish({
+                    ok: false,
+                    error: new Error(
+                      ended.failure?.kind
+                        ? `Bot turn failed: ${ended.failure.kind}`
+                        : 'Bot turn failed'
+                    )
+                  })
+                  return
+                }
+                finish({ ok: true, replyText })
+              })
+              .catch((error: unknown) => {
+                finish({
+                  ok: false,
+                  error: error instanceof Error ? error : new Error(String(error))
+                })
+              })
+          }
+        })
+
+        const onAbort = (): void => {
+          void stopChat(chat, { sessionId: effectiveSessionId }).catch(() => undefined)
+          finish({ ok: false, error: new Error('Bot turn aborted') })
         }
-        return await completionPromise
+        if (input.signal.aborted) {
+          onAbort()
+        } else {
+          input.signal.addEventListener('abort', onAbort, { once: true })
+        }
+
+        try {
+          if (input.signal.aborted) {
+            return await completionPromise
+          }
+          input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
+          const delivery = await sendAgentTurn({
+            kind: 'structured-session',
+            host: chat,
+            sessionId: effectiveSessionId,
+            callerKey: `shared-bot:${input.bot.id}`,
+            turn: {
+              body: botMessageBody(input.prompt),
+              personsMessage: true,
+              operationId: mintAgentSessionOperationId(Date.now()),
+              expectedRuntimeFence: conversation.currentFence,
+              beforeRun: () => input.signal.throwIfAborted(),
+              admitting: () => input.signal.throwIfAborted(),
+              delivery: 'queue'
+            }
+          })
+          if (delivery.kind === 'refused') {
+            finish({
+              ok: false,
+              error: new Error(`Bot turn refused: ${delivery.refusal.code}`)
+            })
+          }
+          return await completionPromise
+        } finally {
+          sharedBotPendingApprovals.clearSession(effectiveSessionId)
+          input.signal.removeEventListener('abort', onAbort)
+          stopTransitions()
+          stopCompletions()
+        }
       } finally {
-        sharedBotPendingApprovals.clearSession(effectiveSessionId)
-        input.signal.removeEventListener('abort', onAbort)
-        stopTransitions()
-        stopCompletions()
+        unregisterPeopleOwnerTurn()
       }
     },
     stopSession: async (sessionId) => {

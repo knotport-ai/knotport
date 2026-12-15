@@ -10,7 +10,6 @@ import { runtimeBotRunRefusals, runtimeBotRunsNotLaunched } from '../bots/bot-co
 import { runtimeBotWaits } from '../bots/bot-waits'
 import { runtimeChatHost } from '../external-conversations/external-conversation-chat'
 import { OWNER_RPC_CALLER_SCOPE } from '../runtime/rpc/callers/rpc-caller-scope'
-import { currentOwnerBotSchedule } from './owner-scheduled-bot-authority'
 
 /** The scheduler's bot side: runs that open in a bot's chat, and the alert when one cannot. */
 export function botAutomationServiceOptions(runtime: KnotportRuntimeService) {
@@ -48,24 +47,7 @@ export function botAutomationServiceOptions(runtime: KnotportRuntimeService) {
               },
               release: (conversation) =>
                 runtime.getExternalConversationSeam()?.goneChats.release(conversation)
-            },
-            (automation, run, bot) =>
-              currentOwnerBotSchedule(
-                automation,
-                run,
-                bot,
-                () =>
-                  runtime
-                    .requireStore()
-                    .listAutomations?.()
-                    .find((entry) => entry.id === automation.id),
-                () =>
-                  runtime
-                    .requireStore()
-                    .listAutomationRuns?.(automation.id)
-                    .find((entry) => entry.id === run.id),
-                () => runtime.bots.list().find((entry) => entry.id === bot.id)
-              )
+            }
           )
           return loadedDispatcher
         })

@@ -6,10 +6,7 @@ import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { SleepingAgentLaunchConfig } from '../../shared/agent-session/lifecycle/agent-session-resume'
 import type { AgentPermissionChoice } from '../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { ordinaryWorkerTerminalPermission } from './ordinary-worker-terminal-permissions'
-import {
-  hasOrdinaryWorkerReservation,
-  mayUseOrdinaryWorkerLaunch
-} from './ordinary-owner-execution'
+import { isVerifiedLocalOwnerExecution } from './ordinary-owner-authority'
 import { parseAgentCommand } from '../../shared/agent-launch/startup/agent-command-plan'
 import { KNOTPORT_GUARDED_PATH_RESTORE } from '../../shared/shell/launch/knotport-cli-shell-path'
 import { isSensitiveInheritedEnvVar } from '../../shared/native-chat/settings/native-chat-shell-environment'
@@ -109,43 +106,30 @@ export async function withOrchestrationWorkerTerminalSandbox<
   if (!launch.command || launch.launchSource !== 'orchestration' || isRemote) {
     return launch
   }
-  const reserved = sandbox?.sessionId && hasOrdinaryWorkerReservation(sandbox.sessionId)
-  if (sandbox?.ordinaryWorkerRequested && !reserved) {
-    throw new Error('The worker’s native execution reservation expired before launch')
-  }
-  if (sandbox && reserved) {
-    const mode = ordinaryWorkerTerminalPermission(
-      agent,
-      launch.launchConfig,
-      launch.command,
-      launch.env,
-      platform,
-      choice
-    )
-    if (mode) {
-      const candidate = {
-        ...sandbox,
-        actsFor: 'owner',
-        githubWorkerDispatch: true,
-        nativeWorkerTerminal: { mode, cwd }
-      } as const
-      if (!mayUseOrdinaryWorkerLaunch(candidate, platform, cwd)) {
-        throw new Error('The worker’s native execution authority changed before launch')
-      }
-      const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
-        launchCommand: launch.command,
-        sandbox: candidate,
-        cwd,
-        env: launch.env,
-        platform
-      })
-      return { ...launch, command: wrapped.launchCommand, env: wrapped.env }
-    }
+  if (isVerifiedLocalOwnerExecution(sandbox)) {
     if (choice === 'ask') {
-      throw new Error(
-        'This terminal launch cannot enforce native Ask. Use a chat or a stock terminal preset that supports Ask.'
+      const mode = ordinaryWorkerTerminalPermission(
+        agent,
+        launch.launchConfig,
+        launch.command,
+        launch.env,
+        platform,
+        choice
       )
+      if (mode !== 'ask') {
+        throw new Error(
+          'This terminal launch cannot enforce native Ask. Use a chat or a stock terminal preset that supports Ask.'
+        )
+      }
     }
+    const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
+      launchCommand: launch.command,
+      sandbox: { ...sandbox, principalKind: 'worker', actsFor: 'owner' },
+      cwd,
+      env: launch.env,
+      platform
+    })
+    return { ...launch, command: wrapped.launchCommand, env: wrapped.env }
   }
   await prepareWorkspaceSandbox(platform)
   const program =

@@ -276,7 +276,7 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
     )) as { hookSpecificOutput?: { permissionDecision?: string } }
     expect(askHookOut.hookSpecificOutput?.permissionDecision).toBe('ask')
 
-    // Verify HTTP Claude PreToolUse hook relay also intercepts destructive commands with zero plugin config.
+    // Verify HTTP Claude PreToolUse hook relay also intercepts destructive commands on restricted/confined sessions.
     const relayAsk = await answerAgentToolPluginHooks(
       'claude',
       {
@@ -287,7 +287,7 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
         }
       },
       { [AGENT_TOOL_DECISION_HEADER]: CLAUDE_PRE_TOOL_USE_DECISION },
-      { paneKey: 'pane-1', worktreeId: 'wt-1', hookEventName: 'PreToolUse' }
+      { paneKey: 'chat:pane-1-confined-smoke', worktreeId: 'wt-1', hookEventName: 'PreToolUse' }
     )
     expect(relayAsk).toBeTruthy()
     expect(JSON.parse(relayAsk!).hookSpecificOutput.permissionDecision).toBe('ask')
@@ -302,7 +302,7 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
         }
       },
       { [AGENT_TOOL_DECISION_HEADER]: CLAUDE_PRE_TOOL_USE_DECISION },
-      { paneKey: 'pane-1', worktreeId: 'wt-1', hookEventName: 'PreToolUse' }
+      { paneKey: 'chat:pane-1-confined-smoke', worktreeId: 'wt-1', hookEventName: 'PreToolUse' }
     )
     expect(relayAllow).toBeNull()
   })

@@ -15,15 +15,6 @@ import type {
   CodexAppServerConnectionHandlers
 } from './codex-app-server-connection-types'
 import type { CodexAppServerRelayAs } from './codex-app-server-relay'
-import {
-  codexBotOwnerTurnReply,
-  endCodexBotOwnerInputOnFailure
-} from './codex-app-server-owner-turn'
-import {
-  ordinaryOwnerInputCurrent,
-  releaseOrdinaryOwnerChild
-} from '../../security/ordinary-owner-execution'
-import { isCodexAppServerRequestError } from './codex-app-server-request-error'
 import { codexShellRequestParams } from './codex-app-server-shell-config'
 import { incomingFrames } from './codex-app-server-incoming'
 import { startCodexAppServerProcess } from './codex-app-server-process'
@@ -41,19 +32,8 @@ async function connectCodexAppServer(
   initialize: boolean,
   relayAs?: CodexAppServerRelayAs
 ): Promise<CodexAppServerConnection> {
-  const {
-    ordinary,
-    botTurn,
-    shellPath,
-    relayed,
-    managed,
-    child,
-    tree,
-    keptInitialize,
-    requestFloor,
-    validateInput,
-    ordinaryThreadModes
-  } = await startCodexAppServerProcess(launch, spawnImpl, relayAs)
+  const { shellPath, relayed, managed, child, tree, keptInitialize, requestFloor } =
+    await startCodexAppServerProcess(launch, spawnImpl, relayAs)
 
   // A reattached agent already saw the last app's requests; new ids start above them.
   let nextRequestId = requestFloor + 1
@@ -81,7 +61,6 @@ async function connectCodexAppServer(
   // Pending calls fail once output drained, so an answer written just before exit still settles
   // its call; the owner is notified only once root exit is proven.
   function handleUnexpectedEnd(cause?: Error, protocolFailure = false): void {
-    botTurn?.forget()
     if (!terminalError) {
       const error = buildExitError(cause, protocolFailure)
       terminalError = error
@@ -93,9 +72,6 @@ async function connectCodexAppServer(
       }
     }
     withLostProviderOutcome(terminalError, child)
-    if (ordinary && managed.rootVerdict === 'exited') {
-      releaseOrdinaryOwnerChild(ordinary.sessionId, ordinary.fence)
-    }
     if (managed.rootVerdict === 'exited' && closesInFlight === 0 && !exitReported) {
       exitReported = true
       handlers.onExit?.(terminalError, { expected: closing })
@@ -116,7 +92,7 @@ async function connectCodexAppServer(
 
   const recordReader = createCodexRecordReader({
     stdout: child.stdout,
-    ...incomingFrames(handlers, dispatcher, ordinary, botTurn),
+    ...incomingFrames(handlers, dispatcher),
     onFatal: (error) => {
       handleUnexpectedEnd(error, true)
       void managed.close()
@@ -160,35 +136,18 @@ async function connectCodexAppServer(
       return Promise.resolve(keptInitialize)
     }
     params = codexShellRequestParams(method, params, shellPath)
-    const submittedMessageId = params?.clientUserMessageId
-    const rejection = validateInput(method, params)
-    if (rejection) {
-      return Promise.reject(rejection)
-    }
     const id = nextRequestId++
     const timeoutMs =
       options.timeoutMs === undefined ? DEFAULT_CODEX_REQUEST_TIMEOUT_MS : options.timeoutMs
     return new Promise<unknown>((resolve, reject) => {
-      const onReply = codexBotOwnerTurnReply(botTurn, method, params, (reply) => {
-        if (
-          ordinary &&
-          method === 'turn/start' &&
-          typeof params?.threadId === 'string' &&
-          ordinary.inputPermissionMode &&
-          typeof submittedMessageId === 'string' &&
-          ordinaryOwnerInputCurrent(ordinary, submittedMessageId)
-        ) {
-          ordinaryThreadModes.set(params.threadId, ordinary.inputPermissionMode)
-        }
-        options.onReply?.(reply)
-      })
+      const onReply = options.onReply
       // Null requests are bounded by their caller; timed requests belong to this call.
       const timer =
         timeoutMs === null
           ? undefined
           : setTimeout(() => {
               dispatcher.timeOutPending(id)
-              fail(
+              reject(
                 withProviderRequestTimeout(
                   new CodexAppServerTimeoutError(
                     `codex app-server ${method} exceeded ${timeoutMs}ms`
@@ -197,28 +156,13 @@ async function connectCodexAppServer(
                 )
               )
             }, timeoutMs)
-      const fail = endCodexBotOwnerInputOnFailure(botTurn, method, (error) => {
-        // The normal steer fallback applies only to an explicit provider rejection.
-        // An unknown write outcome or lost response cannot rearm the submission.
-        if (
-          ordinary &&
-          method === 'turn/steer' &&
-          typeof submittedMessageId === 'string' &&
-          isCodexAppServerRequestError(error) &&
-          ordinaryOwnerInputCurrent(ordinary, submittedMessageId)
-        ) {
-          ordinary.started = false
-          delete ordinary.delegatedBy
-        }
-        reject(error)
-      })
-      dispatcher.addPending(id, { method, resolve, reject: fail, timer, onReply })
+      dispatcher.addPending(id, { method, resolve, reject, timer, onReply })
       try {
         sendLine(params === undefined ? { method, id } : { method, id, params })
       } catch (error) {
         dispatcher.deletePending(id)
         clearTimeout(timer)
-        fail(error instanceof Error ? error : new Error(String(error)))
+        reject(error instanceof Error ? error : new Error(String(error)))
       }
     })
   }
@@ -240,7 +184,6 @@ async function connectCodexAppServer(
   }
 
   function close(): Promise<boolean> {
-    botTurn?.end()
     if (!closing) {
       handlers.onClose?.(terminalError ?? new Error('codex app-server connection closed'))
     }

@@ -2,7 +2,6 @@ import {
   spawnCodexAppServerConnection,
   spawnRelayedCodexAppServerConnection
 } from '../../app-server/codex-app-server-connection'
-import { KeptProviderRelayUnreachableError } from '../../../provider-relay/provider-relay-kept-rebind'
 import { codexLaunchToolsKey } from '../../app-server/codex-app-server-relay'
 import { reportCodexServerLaunch } from '../../app-server/codex-server-launch-telemetry'
 import { sharedCodexServerPool } from '../../app-server/shared-servers/codex-shared-server-pool'
@@ -64,22 +63,6 @@ export function codexConnectionOpener(
   pool: () => Pick<ReturnType<typeof sharedCodexServerPool>, 'open'> = sharedCodexServerPool
 ): CodexConnectionOpen {
   const scope = launch.sandbox?.githubBrokerScope
-  if (
-    launch.sandbox?.ordinaryOwnerLaunch ||
-    launch.sandbox?.githubProjectUnattended ||
-    (scope && 'repository' in scope && scope.botTurnSpawnToken)
-  ) {
-    return async (connectionLaunch, handlers) => {
-      if (
-        (codexPooledRunOf(sessionId) || providerRelayPlacedRunOf(sessionId)) &&
-        (await providerRelayRunGate(sessionId, 'unknown')) !== 'gone'
-      ) {
-        throw new KeptProviderRelayUnreachableError(sessionId, 'unrouted')
-      }
-      refuseFrontOutsideRelay(sessionId)
-      return spawnCodexAppServerConnection(connectionLaunch, handlers)
-    }
-  }
   if (deps.openConnection) {
     return deps.openConnection
   }

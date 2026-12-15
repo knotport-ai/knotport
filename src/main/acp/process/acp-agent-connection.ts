@@ -1,12 +1,3 @@
-import {
-  releaseOrdinaryOwnerChild,
-  takeOrdinaryOwnerControl,
-  type OrdinaryOwnerLaunch
-} from '../../security/ordinary-owner-execution'
-import {
-  claimOrdinaryProviderProcess,
-  takeOrdinaryProviderInput
-} from '../../security/ordinary-provider-input'
 import { z } from 'zod'
 import type { ProviderProcessSpawner } from '../../provider-process/provider-process-spawn'
 import { spawnProcess } from '@knotport/process-host'
@@ -46,20 +37,6 @@ export function createAcpAgentConnection(
 }
 
 export class AcpAgentConnection extends AcpSessionRuntime {
-  private readonly ordinary: OrdinaryOwnerLaunch | undefined
-
-  override async prompt(...args: Parameters<AcpSessionRuntime['prompt']>) {
-    if (this.ordinary && !takeOrdinaryOwnerControl(this.ordinary, 'compact', 'model-selection')) {
-      takeOrdinaryProviderInput(this.ordinary, args[0])
-    }
-    try {
-      return await super.prompt(...args)
-    } finally {
-      if (this.ordinary) {
-        delete this.ordinary.delegatedBy
-      }
-    }
-  }
   private readonly managed: Managed.ManagedProviderProcess
   /** The agent kept running under the terminal daemon from before this app started. */
   readonly kept: AcpKeptSession | null
@@ -89,11 +66,7 @@ export class AcpAgentConnection extends AcpSessionRuntime {
       () => signedOut(),
       () => unreadable()
     )
-    if (options.relayed && launch.sandbox?.ordinaryOwnerLaunch) {
-      throw new Error('Ordinary owner execution cannot use an ACP relay')
-    }
     const wrapped = options.relayed ? null : wrapProviderProcessLaunchWithWorkspaceSandbox(launch)
-    const ordinary = wrapped ? claimOrdinaryProviderProcess(launch.sandbox, wrapped) : undefined
     const managed =
       options.relayed?.managed ??
       Managed.spawnManagedProviderProcess(wrapped ?? launch, {
@@ -186,11 +159,7 @@ export class AcpAgentConnection extends AcpSessionRuntime {
         new Errors.AcpConnectionClosedError('The agent printed a sign-in link Knotport cannot read')
       )
     child.stderr.on('error', (error) => super.close(error))
-    this.ordinary = ordinary
     managed.onExit((exit) => {
-      if (ordinary) {
-        releaseOrdinaryOwnerChild(ordinary.sessionId, ordinary.fence)
-      }
       const expected = lifecycle.closing
       const finish = (): void => {
         clearTimeout(lifecycle.outputEndTimer)

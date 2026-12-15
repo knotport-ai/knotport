@@ -8,11 +8,7 @@ import {
 import { structuredAgentSessionImmediatePermission } from '../../../../../native-chat/agent-session-wire/options/structured-agent-session-launch-permission'
 import { botOfSession } from '../../../../../bots/bot-session-tabs'
 import { isConfinedTurnPolicy } from '../../../../../bots/shared-groups/non-owner-confinement-enforcement'
-import {
-  claimedOrdinaryOwnerChild,
-  ordinaryOwnerInputCurrent,
-  ordinaryOwnerToolMode
-} from '../../../../../security/ordinary-owner-execution'
+import { ordinaryOwnerToolMode } from '../../../../../security/ordinary-owner-authority'
 import { isSessionTainted } from '../../../../../security/taint-policy'
 import {
   captureForegroundOwnerDiscovery,
@@ -50,8 +46,6 @@ export async function foregroundOwnerDiscoveryFor(
   const launchDirectory = agentSessionPinnedLaunchDirectory(record)
   const fence = record.lease.runtimeFence
   const accountHome = structuredClone(record.accountHome)
-  const worker = claimedOrdinaryOwnerChild(sessionId, fence)
-  const workerMessage = worker?.messageId
   const settings = atRestCommandContextRevision()
   const initialBot = botOfSession(ctx.runtime.bots, sessionId, host)
   const current = () => {
@@ -77,10 +71,7 @@ export async function foregroundOwnerDiscoveryFor(
         active.permissionMode,
         structuredAgentSessionImmediatePermission(host.deps, active)
       ) &&
-      (idleSwitchPersonalChat(ctx.runtime, active) ||
-        (worker?.workerDispatchId &&
-          workerMessage !== undefined &&
-          ordinaryOwnerInputCurrent(worker, workerMessage))) &&
+      idleSwitchPersonalChat(ctx.runtime, active) &&
       !isSessionTainted(sessionId) &&
       !isConfinedTurnPolicy(policy) &&
       (asks === undefined || (asks.length > 0 && asks.every((asker) => asker.kind === 'owner'))) &&
@@ -89,8 +80,7 @@ export async function foregroundOwnerDiscoveryFor(
         (bot.hostId === LOCAL_EXECUTION_HOST_ID &&
           !bot.remoteBot &&
           !bot.shareViewer &&
-          !bot.paused &&
-          bot.projectGitHubIssueRepo === undefined))
+          !bot.paused))
     )
   }
   const scope = await captureForegroundOwnerDiscovery({

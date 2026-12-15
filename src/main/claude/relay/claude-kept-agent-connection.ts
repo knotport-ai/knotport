@@ -6,9 +6,6 @@ import {
   type ClaudeStreamJsonLaunch
 } from '../claude-stream-json-connection'
 import { launchRelayedProviderProcess } from '../../provider-relay/app-provider-relays'
-import { providerRelayRunGate } from '../../provider-relay/provider-relay-run-liveness'
-import { providerRelayPlacedRunOf } from '../../provider-relay/provider-relay-placed-records'
-import { refuseFrontOutsideRelay } from '../../provider-relay/provider-relay-front-pins'
 import { traceRelayFallback } from '../../provider-relay/provider-relay-route'
 import { CLAUDE_RELAY_WORK_MARKERS, claudeRelayAttachTaskIds } from './claude-relay-markers'
 import { ClaudeKeptAgentResponder } from './claude-kept-agent-responder'
@@ -83,17 +80,6 @@ export function claudeChatConnectionOpener(
     const scopedLaunch: ClaudeStreamJsonLaunch = {
       ...launch,
       sandbox: { ...sandbox, ...launch.sandbox, sessionId: chatKey }
-    }
-    if (scopedLaunch.sandbox?.ordinaryOwnerLaunch) {
-      // An ordinary process never lives in the daemon or adopts a kept process.
-      if (
-        providerRelayPlacedRunOf(chatKey) &&
-        (await providerRelayRunGate(chatKey, 'unknown')) !== 'gone'
-      ) {
-        throw new Error('Close the kept Claude process before starting a dedicated owner turn')
-      }
-      refuseFrontOutsideRelay(chatKey)
-      return open(scopedLaunch, handlers)
     }
     // A kept agent is reattached whatever this launch's grants: it carries the ones it started with.
     return (

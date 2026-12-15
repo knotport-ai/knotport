@@ -270,9 +270,6 @@ export function createStructuredMailboxPointerHost(
             : structuredSessionPointerCallerKey(input.sessionId),
           turn: {
             body: input.body,
-            ...(input.ordinaryOwnerCurrent
-              ? { ordinaryOwnerCurrent: input.ordinaryOwnerCurrent }
-              : {}),
             // A person's message: queued behind running work or a question, one handed over per turn.
             delivery: 'queue',
             operationId: input.operationId,

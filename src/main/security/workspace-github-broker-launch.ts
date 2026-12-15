@@ -1,4 +1,5 @@
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
+import { isActivePeopleOwnerTurn } from '../bots/shared-groups/people-owner-turn-context'
 import { AGENT_CAPABILITY_TOKEN_ENV } from '../../shared/security/agent-capability-env'
 import {
   GITHUB_BROKER_GIT_PROXY_ENV,
@@ -42,7 +43,7 @@ export function configureWorkspaceGithubBroker(
     input.principalKind !== 'automation' &&
     !input.blockOwnerHostWrites &&
     (!input.sessionId || !isSessionTainted(input.sessionId)) &&
-    !isBotGroupMemberSession(input.sessionId)
+    (!isBotGroupMemberSession(input.sessionId) || isActivePeopleOwnerTurn(input.sessionId))
   const botIssueScope =
     input.githubBrokerScope &&
     'repository' in input.githubBrokerScope &&

@@ -1,7 +1,3 @@
-import { recordBotOwnerGithubSend } from '../../../security/github-bot-owner-turn'
-import { ownerMailBinding } from './queued-owner-binding'
-import { rememberOrdinaryOwnerQueueCard } from './structured-agent-session-owner-queue'
-import { recordOrdinaryOwnerSend } from '../../../security/ordinary-owner-execution'
 import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import {
   captureCodexSubmissionEffort,
@@ -9,7 +5,6 @@ import {
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { AgentSessionSendResult } from '../../../../shared/agent-session/agent-session-wire'
 import {
-  orchestrationMailNotice,
   USER_MESSAGE_SOURCE,
   AGENT_MESSAGE_SOURCE
 } from '../../../../shared/agent-session/journal/agent-session-message-source'
@@ -223,38 +218,6 @@ export async function admitStructuredAgentSessionSend(
     }
     if (result.kind !== 'admitted') {
       throw new Error('send admission left mail custody unanswered')
-    }
-    if (params.ordinaryOwnerCurrent) {
-      if ('queued' in result.value) {
-        if (!params.ordinaryWorkerDispatchId) {
-          await rememberOrdinaryOwnerQueueCard(
-            ctx.sessionId,
-            result.value.queued.messageId,
-            ctx.journal.cursor().epoch,
-            agentSessionSendBodyFingerprint(ctx.sessionId, params.body),
-            {
-              current: () => params.ordinaryOwnerCurrent?.('queue') === true,
-              ...(orchestrationMailNotice(params.body.from)
-                ? { mailSource: ownerMailBinding(ctx.sessionId, params.body) }
-                : {}),
-              github: params.botOwnerGithub,
-              pairedOwner: params.ordinaryPairedOwner
-            },
-            targetSelection,
-            ceiling
-          )
-        }
-      } else {
-        recordOrdinaryOwnerSend(
-          ctx.sessionId,
-          result.value.clientMessageId,
-          params.ordinaryOwnerCurrent,
-          params.ordinaryWorkerDispatchId
-        )
-      }
-    }
-    if (params.botOwnerGithub && !('queued' in result.value)) {
-      recordBotOwnerGithubSend(ctx.sessionId, result.value.clientMessageId, params.botOwnerGithub)
     }
     return { ok: true as const, value: result.value }
   } catch (error) {

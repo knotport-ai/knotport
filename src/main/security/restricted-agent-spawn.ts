@@ -1,4 +1,3 @@
-import { localOwnerQueueDeniedPath } from './local-owner-queue-facts'
 import { runtimeLaunchPrograms } from './universal-agent-sandbox-roots'
 import { homedir, userInfo } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -51,8 +50,7 @@ export function restrictedAgentSpawn(
     ...(input.deniedReadPaths ?? []),
     ...githubCredentialFiles(process.env),
     ...githubCredentialFiles(baseEnv),
-    ownerControlSocketPath,
-    localOwnerQueueDeniedPath()
+    ownerControlSocketPath
   ])
   const agent = input.agentId ?? basename(input.agentCommand ?? input.command)
   if (platform === 'darwin' && !baseEnv.USER) {

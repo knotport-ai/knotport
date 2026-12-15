@@ -13,7 +13,9 @@ import {
   type BotItemLinkInput
 } from '../../../bots/bot-items-input'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
-import type { BotRequestAsker } from '../../../../shared/bots/bot-acts-for'
+import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../../shared/bots/bot-acts-for'
+import { runtimeBotChats } from '../../../bots/bot-chat-session'
+import { peopleOwnerTurnOriginRef } from '../../../bots/shared-groups/people-owner-turn-context'
 import type { RpcContext } from '../core'
 import type { BotItemWriter } from './bots-items-caller'
 import { readBotTurnStart } from './orchestration/messaging/bot-turn-origin'
@@ -38,8 +40,20 @@ export async function addItem(
   const writer = writerOf(params, context)
   const store = runtime.botItems.store()
   const typed = (params.links ?? []).map((ref) => parseWritableItemLink(ref, '<n>'))
-  const { startedIn, actsFor } = await turnStart(context, writer)
-  const links = uniqueBotItemLinks(startedIn ? withOrigin(typed, startedIn) : typed)
+  const peopleOriginLink: BotItemLinkInput | null = writer.peopleOrigin
+    ? {
+        kind: 'url',
+        ref: `knotport://people/${peopleOwnerTurnOriginRef(writer.peopleOrigin).replace(':', '/')}`
+      }
+    : null
+  const { startedIn, actsFor } = writer.peopleOrigin
+    ? { startedIn: null, actsFor: [...OWNER_ACTS_FOR] }
+    : await turnStart(context, writer)
+  const withPeopleLink =
+    peopleOriginLink && typed.length < BOT_ITEM_LIMITS.links
+      ? [...typed, peopleOriginLink]
+      : typed
+  const links = uniqueBotItemLinks(startedIn ? withOrigin(withPeopleLink, startedIn) : withPeopleLink)
   const target = params.forBot
     ? botNamed(params.forBot, writer.bot, runtime.bots.list())
     : writer.bot
@@ -53,6 +67,27 @@ export async function addItem(
     ...(actsFor ? { actsFor } : {})
   }
   if (target.id === writer.bot.id && params.chat === undefined) {
+    if (writer.peopleOrigin) {
+      const homeSessionId = await runtimeBotChats(runtime).ensure(writer.bot.id, 'owner')
+      const homeChatId = runtime.botItems.chatRootOf(homeSessionId)
+      const homeTitle = runtime.botItems.chatTitleOf(homeChatId)
+      const outcome = await store.add(
+        {
+          ...fields,
+          ownerBotId: writer.bot.id,
+          chatId: homeChatId,
+          source: runtime.botItems.chatSource(
+            writer.bot,
+            homeChatId,
+            (id) => runtime.botItems.chatRootOf(id),
+            homeTitle
+          ),
+          actsForAccounts: null
+        },
+        writer.actor
+      )
+      return writeResult(context, outcome, writer)
+    }
     const outcome = await store.add(
       {
         ...fields,

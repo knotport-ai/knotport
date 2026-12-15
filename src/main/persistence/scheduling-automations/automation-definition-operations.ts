@@ -1,5 +1,4 @@
 import { automationCreateIdentity } from './automation-create-identity'
-import { signOwnerBotSchedule } from '../../automations/owner-scheduled-bot-authority'
 import { getRepoSshConnectionId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { findAutomationRepoForWrite } from '../../../shared/automations/ownership/automation-repo-target'
@@ -153,11 +152,8 @@ export function createAutomation(
   applyAutomationSetupTrust(automation, input)
   assertAutomationExtraAgentArgs(automation)
   settleAutomationTriggers(automation)
-  if (input.approveOwnerSchedule) {
-    if (input.approveOwnerSchedule !== true) {
-      automation.ownerScheduleDevice = input.approveOwnerSchedule
-    }
-    automation.ownerScheduleSignature = signOwnerBotSchedule(automation)
+  if (input.approveOwnerSchedule && input.approveOwnerSchedule !== true) {
+    automation.ownerScheduleDevice = input.approveOwnerSchedule
   }
   operations.state.automations = [...(operations.state.automations ?? []), automation]
   operations.recordCreated()

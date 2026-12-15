@@ -1,9 +1,6 @@
 import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
-import {
-  mayUseOrdinaryOwnerLaunch,
-  ordinaryOwnerToolMode
-} from '../../../security/ordinary-owner-execution'
+import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
@@ -183,7 +180,6 @@ export function composeStructuredLaunch<L>(
 ): StructuredAgentLaunchResolver<L> {
   return async ({ identity, spawnToken, permissionMode }) => {
     const record = admittedRecord(definition, sources.store, identity.sessionId)
-    const ownerMode = ordinaryOwnerToolMode(record.provider, record.permissionMode, permissionMode)
     const resolveSandbox = once(() => sources.resolveSessionSandbox?.(record))
     const composed = await composedPart(
       definition,
@@ -191,11 +187,7 @@ export function composeStructuredLaunch<L>(
       part,
       identity,
       permissionMode,
-      spawnToken,
-      async () => {
-        const sandbox = ownerMode ? await resolveSandbox() : undefined
-        return Boolean(sandbox && mayUseOrdinaryOwnerLaunch(sandbox, process.platform))
-      }
+      spawnToken
     )
     const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv, readOnly } =
       composed
@@ -216,9 +208,6 @@ export function composeStructuredLaunch<L>(
       !policy.blockOwnerHostWrites
         ? { ...policy, botScratchDir: scratchDir }
         : policy
-    if (sandbox?.ordinaryOwnerLaunch && (readOnly || !ownerMode)) {
-      delete sandbox.ordinaryOwnerLaunch
-    }
     const child = await sealStructuredSessionChildAsync({
       sandbox,
       sessionId: identity.sessionId,
@@ -230,9 +219,7 @@ export function composeStructuredLaunch<L>(
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
     const [roots, hostWrites] =
-      sandbox &&
-      process.platform !== 'win32' &&
-      !mayUseOrdinaryOwnerLaunch(sandbox, process.platform)
+      sandbox && process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites(sandbox, child.env)

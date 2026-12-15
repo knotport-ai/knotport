@@ -1,5 +1,4 @@
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
-import { runtimeBotGroups } from '../../../../bots/bot-group-runtime'
+import { botGroupRoomOfSession, runtimeBotGroups } from '../../../../bots/bot-group-runtime'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type {
   AgentJournalAgentHandoffItem,
@@ -94,7 +93,7 @@ export function prepareWorkerStartCard(
   const callerSession = sessionCallerOf(caller)
   const publish = prepareAgentCreationCard(callerSession?.sessionId)
   const groupWork =
-    callerSession && isBotGroupMemberSession(callerSession.sessionId)
+    callerSession && botGroupRoomOfSession(runtime, callerSession.sessionId) !== null
       ? {
           groups: runtimeBotGroups(runtime),
           operation: runtimeBotGroups(runtime).captureLiveOperation(callerSession.sessionId)

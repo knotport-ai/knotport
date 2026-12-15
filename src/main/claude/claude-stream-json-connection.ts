@@ -1,6 +1,3 @@
-import { authorizeClaudeOrdinaryOwnerMessage } from './claude-ordinary-owner-message'
-import { releaseOrdinaryOwnerChild } from '../security/ordinary-owner-execution'
-import { claudeLaunchMatchesOwnerPermission } from './structured/launch/claude-structured-spawn-options'
 import { withKnotportClaudeChatEntrypoint } from '../../shared/agent-launch/startup/claude-chat-entrypoint'
 import { claudeStartupAnswerObservation } from './child-process/claude-startup-answer-observation'
 import type { ProviderProcessSpawner } from '../provider-process/provider-process-spawn'
@@ -56,13 +53,6 @@ export async function openClaudeStreamJsonConnection(
   spawnImpl: ProviderProcessSpawner = spawnProcess,
   queryImpl?: typeof ClaudeAgentSdk.query
 ): Promise<ClaudeStreamJsonConnection> {
-  const ordinary = launch.sandbox?.ordinaryOwnerLaunch
-  if (
-    ordinary &&
-    !claudeLaunchMatchesOwnerPermission(launch.options, ordinary.launchPermissionMode)
-  ) {
-    throw new Error('Claude did not resolve the current native owner permission mode')
-  }
   const { query } = await loadClaudeAgentSdk()
   const startup = claudeStartupAnswerObservation(handlers.onStdout)
   const spawner = createClaudeCodeProcessSpawn(spawnImpl, process.platform, launch, startup.feed)
@@ -153,9 +143,6 @@ export async function openClaudeStreamJsonConnection(
       faultReported = true
       handlers.onFault?.(terminalError)
     }
-    if (ordinary?.claimed && managed.rootVerdict === 'exited') {
-      releaseOrdinaryOwnerChild(ordinary.sessionId, ordinary.fence)
-    }
     if (managed.rootVerdict === 'exited' && !managed.processless && !exitReported) {
       exitReported = true
       handlers.onExit?.(terminalError, { expected: closing })
@@ -187,9 +174,6 @@ export async function openClaudeStreamJsonConnection(
           await waitUntilReadable()
           if (!isRecord(next.value)) {
             throw new Error('claude stream-json yielded a non-object message')
-          }
-          if (ordinary?.claimed && next.value.type === 'result') {
-            delete ordinary.delegatedBy
           }
           handlers.onMessage?.(next.value)
           spawner.handled(next.value)
@@ -234,12 +218,7 @@ export async function openClaudeStreamJsonConnection(
     }
     startup.finish()
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: dispatch constructs the SDK user envelope after mapping every content block.
-    return inbox.push(
-      message as unknown as SDKUserMessage,
-      ordinary?.claimed
-        ? () => authorizeClaudeOrdinaryOwnerMessage(ordinary, message, beforeDispatch)
-        : beforeDispatch
-    )
+    return inbox.push(message as unknown as SDKUserMessage, beforeDispatch)
   }
 
   const close = (options?: ProviderProcessCloseOptions): Promise<boolean> => {

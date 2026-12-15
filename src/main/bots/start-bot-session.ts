@@ -2,12 +2,6 @@ import { opensHostTab } from '../../shared/bots/bot-acts-for'
 import { actsForTabPerson } from './team-share/teammate-rules'
 import type { BotSessionStart } from './bot-session-start'
 import { randomUUID } from 'node:crypto'
-import {
-  ordinaryOwnerToolMode,
-  recordOrdinaryOwnerSend
-} from '../security/ordinary-owner-execution'
-import { structuredAgentSessionImmediatePermission } from '../native-chat/agent-session-wire/options/structured-agent-session-launch-permission'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { resolveBotSessionPermissionMode } from './bot-session-permission-mode'
@@ -74,37 +68,7 @@ export async function startBotSession(
     ...(permissionMode ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode } : {})
   }
   const host = botStructuredHost(runtime, input.refuseDuringShutdown)
-  const ordinaryOwner = input.message?.run?.ordinaryOwnerCurrent
-  const firstOwnerMessageId = input.message?.clientMessageId
-  const beforeFirstMessage =
-    ordinaryOwner &&
-    firstOwnerMessageId &&
-    !isConfined &&
-    !input.permissionCeiling &&
-    !input.tainted
-      ? async () => {
-          await input.beforeFirstMessage?.()
-          const sessionHost = await host()
-          const provider = effectiveBot.agent
-          const current = () => {
-            const record = sessionHost.deps.store.getRecord(sessionId)
-            return Boolean(
-              ordinaryOwner() &&
-              record &&
-              record.provider === provider &&
-              record.location.workspaceId === folderWorkspaceKey(effectiveBot.folderWorkspaceId) &&
-              record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-              record.location.wslDistro === null &&
-              ordinaryOwnerToolMode(
-                provider,
-                record.permissionMode,
-                structuredAgentSessionImmediatePermission(sessionHost.deps, record)
-              )
-            )
-          }
-          recordOrdinaryOwnerSend(sessionId, firstOwnerMessageId, current)
-        }
-      : input.beforeFirstMessage
+  const beforeFirstMessage = input.beforeFirstMessage
   // A chat the owner made in a teammate's workspace is listed there, as theirs are: no host tab.
   const create =
     input.background ||

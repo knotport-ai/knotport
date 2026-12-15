@@ -1,5 +1,5 @@
+import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
-import { decideAcpOwnerLaunch, proveAcpOrdinarySpawnIsPrivate } from './acp-ordinary-owner-launch'
 import { directProviderSpawnAdmission } from '../../../provider-relay/provider-relay-route'
 import { asReattachHistory } from '../../history/acp-reattach-history'
 import { acpClientInfo } from '../../launch/acp-client-info'
@@ -40,36 +40,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       closedBeforeSpawn()
     },
     async (releaseWindow, handoff) => {
-      const decision = decideAcpOwnerLaunch(launch, run.permissionMode)
-      const ordinary = decision.kind === 'native' ? decision.grant : undefined
-      // Capture selection before any async gate. An unchanged provider label is not an account proof.
-      const initialAccountKey = ordinary ? sharedLaunchAccountKey(launch) : undefined
-      const initialLoginRevision = ordinary
-        ? spec.launchAccount?.directLoginRevision?.()
-        : undefined
-      if (ordinary) {
-        if (
-          ordinary.sessionId !== sessionId ||
-          ordinary.fence !== run.fence ||
-          ordinary.spawnToken !== run.spawnToken ||
-          run.identity.agent !== spec.agent
-        ) {
-          throw new Error(
-            'The ACP launch no longer matches the host-authorized session and provider'
-          )
-        }
-        await proveAcpOrdinarySpawnIsPrivate(sessionId)
-      } else {
-        if (decision.reason === 'native-mode-unavailable') {
-          throw new Error('The selected provider cannot enforce this chat’s native permission mode')
-        }
-        if (decision.reason !== 'owner-authority-unavailable') {
-          deps.logger?.warn('ACP launch requires protected execution', {
-            scope: 'acp-process-custody',
-            sessionId,
-            reason: decision.reason
-          })
-        }
+      if (!isVerifiedLocalOwnerExecution(launch.sandbox)) {
         await prepareWorkspaceSandbox()
       }
       const admit = directProviderSpawnAdmission()
@@ -96,7 +67,6 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       const rawProcessLaunch = {
         sandbox: {
           ...launch.sandbox,
-          ordinaryOwnerLaunch: ordinary,
           sessionId,
           writableRoots: [...(launch.sandbox?.writableRoots ?? []), launch.cwd]
         },
@@ -107,14 +77,11 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       }
       // Shared servers (e.g. pooled `agy acp`) finalize args/provider env inside `sharedServers.open()`
       // and serve multiple workspaces, so only dedicated single-session spawns wrap here.
-      const processLaunch =
-        useSharedServer || ordinary
-          ? rawProcessLaunch
-          : wrapProviderProcessLaunchWithWorkspaceSandbox(rawProcessLaunch, { sessionId })
+      const processLaunch = useSharedServer
+        ? rawProcessLaunch
+        : wrapProviderProcessLaunchWithWorkspaceSandbox(rawProcessLaunch, { sessionId })
       const shared = acpSharedToolLaunch(toolLaunch, { sessionId })
-      const relayed = ordinary
-        ? null
-        : await shared.relay((kept) => launchRelayedAcpAgent(input, kept, processLaunch))
+      const relayed = await shared.relay((kept) => launchRelayedAcpAgent(input, kept, processLaunch))
       if (relayed?.reattached) {
         releaseWindow()
       }
@@ -172,21 +139,6 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
             const cwd = processCwd ?? (await resolveProcessCwd())
             // The last wait before the spawn.
             let spawning = await currentAcpLaunchAccount(launch, closedBeforeSpawn)
-            if (ordinary) {
-              const verified = decideAcpOwnerLaunch(spawning, run.permissionMode)
-              if (
-                verified.kind !== 'native' ||
-                verified.grant !== ordinary ||
-                sharedLaunchAccountKey(spawning) !== initialAccountKey ||
-                spawning.spec.launchAccount?.directLoginRevision?.() !== initialLoginRevision ||
-                spawning.accountHome !== launch.accountHome ||
-                spawning.cwd !== launch.cwd ||
-                spawning.command !== launch.command ||
-                spawning.spec !== spec
-              ) {
-                throw new Error('The ACP account or process custody changed before launch')
-              }
-            }
             let opened: AcpStructuredConnection
             if (useSharedServer && input.sharedServers && !relayed) {
               let accountKey = sharedLaunchAccountKey(spawning)

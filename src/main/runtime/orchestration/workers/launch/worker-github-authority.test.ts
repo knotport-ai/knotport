@@ -5,11 +5,6 @@ import { OrchestrationDb } from '../../db/orchestration-db'
 import '../../db/contract-constants'
 import '../../db/dispatch-row-writer'
 import {
-  botOwnerGithubDelegation,
-  recordBotOwnerGithubSend,
-  reserveBotOwnerGithubTurn
-} from '../../../../security/github-bot-owner-turn'
-import {
   injectSandboxAgentCapabilities,
   workerRepositoryScope
 } from '../../../../security/github-broker-scope'
@@ -208,121 +203,39 @@ describe('repository worker GitHub provenance', () => {
     expect(githubBrokerGrant(fresh)).toBeNull()
   })
 
-  it('ties delegation and nested delegation to the actual direct owner turn', async () => {
-    const parent = issueSessionCapabilityToken({
-      principalKind: 'bot',
-      sessionId: 'direct-fixture',
-      botId: 'fixture-bot',
-      actsFor: 'owner'
-    }).payload
-    const scope = {
-      repository: 'fixture/repo',
-      botProjectId: 'fixture-project',
-      botGrantId: 'fixture-grant'
-    }
-    recordBotOwnerGithubSend(parent.sessionId, 'direct', {
-      scope,
-      botId: parent.botId,
-      currentScope: () => scope
-    })
-    const turn = reserveBotOwnerGithubTurn(parent.sessionId, 'direct', 'fixture-spawn', 1, true)!
-    try {
-      expect(turn.issueToken('fixture-github', parent.tokenId)).toBe(true)
-      expect(turn.claimConnection()).toBe(true)
-      expect(botOwnerGithubDelegation(parent)).toBeUndefined()
-      expect(turn.beginInput('direct', 'fixture-thread')).toBe(true)
-      turn.observe('turn/started', 'fixture-thread', 'fixture-turn')
-      turn.acknowledgeInput('fixture-turn')
-      const fakeBotCaller = {
-        kind: 'agent-session' as const,
-        principalKind: 'bot' as const,
-        sessionId: parent.sessionId,
-        botId: parent.botId,
-        actsFor: 'owner' as const,
-        tainted: false
-      }
-      const initiating = githubWorkerInitiator({
-        caller: fakeBotCaller,
-        agentBrokerChannel: true,
-        agentPrincipal: parent
-      })
-      const dispatched = await start(initiating)
-      const env = capability(dispatched.id, githubWorkerAuthority(runtime, db, dispatched, repo.id))
-      const worker = githubBrokerGrant(env[GITHUB_BROKER_TOKEN_ENV])
-      expect(worker).toBeTruthy()
-      const workerParent = verifySessionCapabilityToken(env[AGENT_CAPABILITY_TOKEN_ENV])
-      if (!workerParent.ok) {
-        throw new Error('Missing fixture worker parent')
-      }
-      const nestedOrigin = githubWorkerInitiator({
-        caller: {
-          ...fakeBotCaller,
-          principalKind: 'worker',
-          sessionId: dispatched.id,
-          botId: dispatched.id
-        },
-        agentBrokerChannel: true,
-        agentPrincipal: workerParent.payload
-      })
-      const nested = await start(nestedOrigin)
-      const childToken = capability(nested.id, githubWorkerAuthority(runtime, db, nested, repo.id))[
-        GITHUB_BROKER_TOKEN_ENV
-      ]
-      expect(githubBrokerGrant(childToken)).toBeTruthy()
+  it('revokes desktop worker GitHub capability immediately when the dispatch completes', async () => {
+    const standalone = await start(
+      githubWorkerInitiator({ caller: { kind: 'desktop' }, callerScope: { kind: 'owner' } })
+    )
+    const standaloneEnv = capability(
+      standalone.id,
+      githubWorkerAuthority(runtime, db, standalone, repo.id)
+    )
+    const standaloneToken = standaloneEnv[GITHUB_BROKER_TOKEN_ENV]
+    const workerParent = verifySessionCapabilityToken(standaloneEnv[AGENT_CAPABILITY_TOKEN_ENV])
+    expect(workerParent.ok).toBe(true)
 
-      const standalone = await start(
-        githubWorkerInitiator({ caller: { kind: 'desktop' }, callerScope: { kind: 'owner' } })
-      )
-      const standaloneToken = capability(
-        standalone.id,
-        githubWorkerAuthority(runtime, db, standalone, repo.id)
-      )[GITHUB_BROKER_TOKEN_ENV]
-      turn.observe('turn/completed', 'fixture-thread', 'fixture-turn')
-      expect(githubBrokerGrant(env[GITHUB_BROKER_TOKEN_ENV])).toBeNull()
-      expect(githubBrokerGrant(childToken)).toBeNull()
-      expect(
-        githubWorkerInitiator({
-          caller: fakeBotCaller,
-          agentBrokerChannel: true,
-          agentPrincipal: parent
-        })
-      ).toBeUndefined()
-
-      const fetch = vi.fn(async () => Response.json([{ number: 17, title: 'Open fixture issue' }]))
-      const loadCredential = vi.fn(async () => ({
-        value: 'synthetic-fixture-credential',
-        isCurrent: async () => true,
-        invalidate: () => {}
-      }))
-      const result = await runGithubBrokerCommand(
-        standaloneToken,
-        { command: 'issue list', args: [] },
-        undefined,
-        { fetch, loadCredential }
-      )
-      expect(result.data).toMatchObject([{ number: 17, title: 'Open fixture issue' }])
-      expect(fetch).toHaveBeenCalledTimes(1)
-      db.completeDispatch(standalone.id)
-      await expect(
-        runGithubBrokerCommand(standaloneToken, { command: 'issue list', args: [] }, undefined, {
-          fetch,
-          loadCredential
-        })
-      ).rejects.toThrow('requires a valid owner workspace capability')
-      expect(fetch).toHaveBeenCalledTimes(1)
-      expect(
-        await scopeGithubWorkerStart(
-          runtime,
-          db,
-          { source: 'desktop' },
-          {
-            repoId: repo.id,
-            retryOf: dispatched.id
-          }
-        )
-      ).toBeUndefined()
-    } finally {
-      turn.forget()
-    }
+    const fetch = vi.fn(async () => Response.json([{ number: 17, title: 'Open fixture issue' }]))
+    const loadCredential = vi.fn(async () => ({
+      value: 'synthetic-fixture-credential',
+      isCurrent: async () => true,
+      invalidate: () => {}
+    }))
+    const result = await runGithubBrokerCommand(
+      standaloneToken,
+      { command: 'issue list', args: [] },
+      undefined,
+      { fetch, loadCredential }
+    )
+    expect(result.data).toMatchObject([{ number: 17, title: 'Open fixture issue' }])
+    expect(fetch).toHaveBeenCalledTimes(1)
+    db.completeDispatch(standalone.id)
+    await expect(
+      runGithubBrokerCommand(standaloneToken, { command: 'issue list', args: [] }, undefined, {
+        fetch,
+        loadCredential
+      })
+    ).rejects.toThrow('requires a valid owner workspace capability')
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })

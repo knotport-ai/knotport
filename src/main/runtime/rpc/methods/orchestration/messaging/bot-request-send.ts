@@ -1,8 +1,11 @@
 /** Stores mail to a bot with Knotport's record of the request beside it, after the checks pass. */
 
-import { ownerRequestSource, bindOwnerRequest } from './bot-request-owner'
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
-import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
+import { botGroupRoomOfSession, runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
+import {
+  getActivePeopleOwnerTurn,
+  isKnownPeopleBotSession
+} from '../../../../../bots/shared-groups/people-owner-turn-context'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { runtimeBotChats } from '../../../../../bots/bot-chat-session'
@@ -72,7 +75,6 @@ export async function sendToBot(
   const { runtime } = context
   const db = runtime.getOrchestrationDb()
   const callerSessionId = sessionCallerOf(context.orchestrationCaller)?.sessionId
-  const ownerSource = await ownerRequestSource(context, callerSessionId)
   const reach = botAddressReach(runtime, db, mail.to, mail.sender)
   const found = await receivingBot(runtime, reach, mail.to)
   if (!found) {
@@ -98,7 +100,6 @@ export async function sendToBot(
     runtime,
     db,
     ...mail,
-    ownerSource,
     receiving,
     acting,
     senderRunId: mail.routing.run?.id,
@@ -120,7 +121,6 @@ export async function sendToBot(
 
 type SendBotRequestArgs = ActingMail & {
   delivery: { id?: string; nudge?: () => void }
-  ownerSource?: Awaited<ReturnType<typeof ownerRequestSource>>
   runtime: KnotportRuntimeService
   db: OrchestrationDb
   params: SendParamsInput
@@ -168,9 +168,36 @@ async function admitBotRequestMail(
   const check = () =>
     checkBotRequestAdmission({ runtime, receiving, acting, type: params.type, callerCeiling })
   const { bot: target, purpose, effectiveCeiling } = check()
-  const groupScope = isBotGroupMemberSession(acting.sessionId)
-    ? await runtimeBotGroups(runtime).peerScope(acting.sessionId, target.id, acting.turn)
-    : null
+  const inLocalBotGroup =
+    acting.sessionId !== null && botGroupRoomOfSession(runtime, acting.sessionId) !== null
+  const activePeopleOwner =
+    !inLocalBotGroup && acting.sessionId !== null
+      ? getActivePeopleOwnerTurn(acting.sessionId)
+      : null
+  if (
+    !inLocalBotGroup &&
+    acting.sessionId !== null &&
+    (activePeopleOwner !== null ||
+      isKnownPeopleBotSession(acting.sessionId) ||
+      acting.sessionId.includes('-confined-'))
+  ) {
+    if (
+      !activePeopleOwner ||
+      !acting.bot ||
+      acting.bot.id !== activePeopleOwner.botId ||
+      target.remoteBot ||
+      target.shareViewer
+    ) {
+      throw new OrchestrationError(
+        'permission_denied',
+        "Only the bot's verified owner can hand off work or continue in Home Chat from a People chat or group via a direct @mention. Ask the owner to @mention the bot directly or open its Home Chat."
+      )
+    }
+  }
+  const groupScope =
+    inLocalBotGroup || (acting.sessionId !== null && !activePeopleOwner && isBotGroupMemberSession(acting.sessionId))
+      ? await runtimeBotGroups(runtime).peerScope(acting.sessionId!, target.id, acting.turn)
+      : null
   const landsIn = groupRequestChat(groupScope, args, target.name)
   // Kept by uid: an item's number reads as a different item on a paired computer.
   const item = params.item ? await resolveItem(runtime.botItems.store(), params.item) : null
@@ -285,7 +312,6 @@ async function admitBotRequestMail(
     }
     const { message } = admission
     args.delivery.id = message.id
-    bindOwnerRequest(args, address, record, message)
     runtimeBotGroups(runtime).noteMailed(groupScope?.operationId, target.id)
     card.write({ messageId: message.id })
     const sent = recordReceiptForPostCommitNudge(

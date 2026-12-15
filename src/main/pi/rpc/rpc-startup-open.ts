@@ -36,16 +36,7 @@ export async function resolvePiStartLaunch(
   const spec = buildPiRpcLaunch(launch)
   if (launch.sandbox) {
     // Pi's CLI compiler knows flags and tools, while the host owns the sealed workspace policy.
-    spec.sandbox = {
-      ...launch.sandbox,
-      ordinaryOwnerLaunch:
-        (permissionMode === undefined ||
-          permissionMode === 'own' ||
-          permissionMode === 'full-access') &&
-        !launch.tools
-          ? launch.sandbox.ordinaryOwnerLaunch
-          : undefined
-    }
+    spec.sandbox = { ...launch.sandbox }
   }
   return { launch, spec, fresh: !launch.sessionFile && !launch.forkFile }
 }

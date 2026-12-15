@@ -1,4 +1,3 @@
-import { supportsOrdinaryOwnerPermission } from '../../../../../security/ordinary-owner-execution'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import {
   closeStructuredAgentSessionChild,
@@ -244,7 +243,6 @@ export async function sendStructuredWorkerPreamble(args: {
   /** The worker start's readiness budget, which the agent's start counts against. */
   budgetMs?: number
   assertCheckout?: () => void
-  ordinaryCurrent?: () => boolean
 }): Promise<'accepted' | 'pending' | 'starting'> {
   const body: AgentJournalMessageItem = {
     kind: 'message',
@@ -257,18 +255,6 @@ export async function sendStructuredWorkerPreamble(args: {
   }
   const record = args.host.deps.store.requireWritableRecord(args.sessionId)
   const fence = record.lease.runtimeFence
-  const ordinaryCurrent = args.ordinaryCurrent
-  const originallyPlaced = structuredWorkerHostScope(record.location)
-  const current = () => {
-    const active = args.host.deps.store.requireWritableRecord(args.sessionId)
-    return (
-      ordinaryCurrent?.() === true &&
-      originallyPlaced?.kind === 'local' &&
-      structuredWorkerHostScope(active.location)?.kind === 'local' &&
-      active.location.workspaceId === record.location.workspaceId &&
-      active.provider === record.provider
-    )
-  }
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host: args.host,
@@ -278,9 +264,6 @@ export async function sendStructuredWorkerPreamble(args: {
     turn: {
       body,
       delivery: 'now',
-      ...(ordinaryCurrent && supportsOrdinaryOwnerPermission(record.provider)
-        ? { ordinaryWorker: { dispatchId: args.dispatchId, current } }
-        : {}),
       ...(args.assertCheckout
         ? { beforeRun: args.assertCheckout, admitting: args.assertCheckout }
         : {}),
