@@ -38,7 +38,9 @@ import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/acti
 import { NativeChatLinkClickContext } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
+import { BotItemLinkHomeContext } from './bot-item-link-resolution'
 import { BotItemActivityList } from './BotItemActivityList'
+import { SharedTaskRequests } from './SharedTaskRequests'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemCommentBox, type BotItemCommentBoxHandle } from './BotItemCommentBox'
@@ -293,7 +295,9 @@ export function BotItemBody({
     sessionId: null,
     isVisible: true
   })
+  const linkHome = useMemo(() => ({ bot, group: false }), [bot])
   return (
+    <BotItemLinkHomeContext value={linkHome}>
     <div
       ref={pane}
       // Clicking the item's text focuses the pane, so typing after it still reaches the box.
@@ -384,6 +388,11 @@ export function BotItemBody({
                                 pending={pending}
                                 quickReplies={quickReplies}
                               />
+                              {bot.hostId === 'local' &&
+                              !item.people?.length &&
+                              !item.chat.startedIn ? (
+                                <SharedTaskRequests bot={bot} itemUid={item.uid} />
+                              ) : null}
                             </BotItemBotNamesContext>
                           ) : null}
                         </section>
@@ -421,5 +430,6 @@ export function BotItemBody({
       {notes.dialog}
       {snoozing.dialog}
     </div>
+    </BotItemLinkHomeContext>
   )
 }

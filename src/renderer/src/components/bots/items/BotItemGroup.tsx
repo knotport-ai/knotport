@@ -22,6 +22,7 @@ import { botErrorMessage } from '../bot-presentation'
 import { BotPanelSectionHeader } from '../BotPanelSection'
 import { useBotPanelFold, type BotPanelFoldId } from '../use-bot-panel-fold'
 import { BotNeedsYouSection, type BotNeedsYouAsks } from '../BotNeedsYouSection'
+import { SharedTaskRequests, usePendingConnectorApprovals } from './SharedTaskRequests'
 import { BotItemRow, type BotItemRowAction } from './BotItemRow'
 import type { BotItemSnoozing } from './BotItemSnooze'
 import { BotItemRowsWindow } from './BotItemRowsWindow'
@@ -128,9 +129,14 @@ export function BotItemGroup({
   const [confirming, setConfirming] = useState(false)
   const [reading, setReading] = useState(false)
   const needsYou = id === 'needs_you'
+  const approvalBot =
+    needsYou && !offline && typeof owner.needBot !== 'function' ? owner.needBot : null
+  const connectorApprovals = usePendingConnectorApprovals(approvalBot)
   const compact = (needsYou || waiting) && compactNeedsYou
   // Needs you counts the rows it lists, asks first; runs a sign-in stopped are context, not counted.
-  const count = needsYou ? botNeedsYouCount(asks.needs.length, items.length) : total
+  const count = needsYou
+    ? botNeedsYouCount(asks.needs.length + connectorApprovals.length, items.length)
+    : total
   // A group's Needs you also says what its bots need elsewhere, which its count leaves out.
   const row = (item: BotItem, tabbable?: boolean): React.JSX.Element => (
     <BotItemRow
@@ -245,6 +251,9 @@ export function BotItemGroup({
         <div className="flex min-h-0 flex-col overflow-hidden">
           {bodyMounted && needsYou ? (
             <div className="flex flex-col gap-0.5">
+              {approvalBot && connectorApprovals.length > 0 ? (
+                <SharedTaskRequests pendingFor={approvalBot.id} />
+              ) : null}
               <BotNeedsYouSection
                 compact={compact}
                 backRow={backItem ? { uid: backItem.uid, ref: backRowRef } : null}

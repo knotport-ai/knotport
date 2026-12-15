@@ -1,7 +1,10 @@
 // Which panel shows an item an agent linked by its number: the chat's own home when the item is its
 // bot's, or the home is a group's (its panel lists its members' items); else the owning bot's page,
 // opened first. Null when no bot listed on that computer owns it.
-export function botItemPanel<H extends { id: string }, B extends { id: string }>(
+export function botItemPanel<
+  H extends { id: string },
+  B extends { id: string; remoteBot?: unknown; shareViewer?: unknown }
+>(
   home: { bot: H; group: boolean },
   ownerId: string,
   hostBots: readonly B[]
@@ -9,6 +12,8 @@ export function botItemPanel<H extends { id: string }, B extends { id: string }>
   if (home.group || home.bot.id === ownerId) {
     return { panel: home.bot, opensFirst: null }
   }
-  const owner = hostBots.find((bot) => bot.id === ownerId)
+  const owner = hostBots.find(
+    (bot) => bot.id === ownerId && !bot.remoteBot && !bot.shareViewer
+  )
   return owner ? { panel: owner, opensFirst: owner } : null
 }

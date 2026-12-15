@@ -107,6 +107,7 @@ export class ContextApprovalQueue {
   async approveWriteRequest(params: {
     requestId: string
     caller: ContextCallerContext
+    version?: number
     now?: number
   }): Promise<ApproveWriteResult> {
     const now = params.now ?? Date.now()
@@ -134,6 +135,10 @@ export class ContextApprovalQueue {
 
     if (!existing) {
       return { status: 'not_found' }
+    }
+
+    if (params.version !== undefined && existing.createdAt !== params.version) {
+      return { status: 'already_resolved', request: existing }
     }
 
     if (this.inFlight.has(existing.id) || existing.status !== 'pending') {
@@ -242,6 +247,7 @@ export class ContextApprovalQueue {
   rejectWriteRequest(params: {
     requestId: string
     caller: ContextCallerContext
+    version?: number
     reason?: string
     now?: number
   }): RejectWriteResult {
@@ -270,6 +276,10 @@ export class ContextApprovalQueue {
 
     if (!existing) {
       return { status: 'not_found' }
+    }
+
+    if (params.version !== undefined && existing.createdAt !== params.version) {
+      return { status: 'already_resolved', request: existing }
     }
 
     if (this.inFlight.has(existing.id) || existing.status !== 'pending') {

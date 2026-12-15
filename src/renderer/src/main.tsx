@@ -49,6 +49,11 @@ installTypingLatencyDiagnostic()
 installFocusedHostGestureWake()
 installAppKeyboardRouter()
 installOwnerNoticeSound()
+window.api.notifications.onTaskOpen?.((task) => {
+  void import('./components/bots/items/SharedTaskLink')
+    .then((module) => module.openTaskNotice(task))
+    .catch(() => {})
+})
 installAutomationHostDiagnostic()
 // Track from startup: a browser page can take focus before the lazy terminal chunk mounts.
 trackPageFocusLossForTerminalIme()

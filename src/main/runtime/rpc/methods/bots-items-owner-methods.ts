@@ -29,6 +29,7 @@ import {
   withBotItemMarkWrites
 } from './bots-items-owner-mark-prune'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
+import { SHARED_TASK_APPROVAL_METHODS } from './shared-task-approvals'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
   assertItemsOfBot,
@@ -313,6 +314,7 @@ export const BOT_ITEMS_OWNER_METHODS = [
   RENAME,
   ROUTE_REQUEST,
   BOT_ITEM_OWNER_COMMENT_METHOD,
+  ...SHARED_TASK_APPROVAL_METHODS,
   STATUS,
   SNOOZE,
   OPENED,

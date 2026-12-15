@@ -83,13 +83,15 @@ export const ContextAdaptersListPendingApprovalsParams = lazyZodSchema(() =>
 
 export const ContextAdaptersApproveWriteRequestParams = lazyZodSchema(() =>
   z.object({
-    requestId: BoundedId(128)
+    requestId: BoundedId(128),
+    version: z.number().int().positive().optional()
   })
 )
 
 export const ContextAdaptersRejectWriteRequestParams = lazyZodSchema(() =>
   z.object({
     requestId: BoundedId(128),
+    version: z.number().int().positive().optional(),
     reason: z.string().trim().max(512).optional()
   })
 )

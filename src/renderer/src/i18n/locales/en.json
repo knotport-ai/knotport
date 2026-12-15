@@ -34596,5 +34596,22 @@
     "bridgeUnavailable": "Tauri runtime bridge is unavailable.",
     "bridgeTimeout": "Tauri IPC bridge (__TAURI__.core) did not initialize in time.",
     "invalidLoopback": "Local Knotport runtime reported ready without valid loopback credentials."
+  },
+  "sharedTask": {
+    "unavailable": "Task unavailable",
+    "originalTask": "Original task",
+    "mirroredIn": "Mirrored in",
+    "answered": "Answered",
+    "answeredWith": "Answered · {{answer}}",
+    "replaced": "Replaced",
+    "resolved": "No longer pending",
+    "expired": "Expired",
+    "approved": "Approved",
+    "declined": "Declined",
+    "decline": "Decline",
+    "approveOnce": "Approve once",
+    "reply": "Reply",
+    "replyPlaceholder": "Reply…",
+    "checkTask": "This request changed. Check the original task."
   }
 }

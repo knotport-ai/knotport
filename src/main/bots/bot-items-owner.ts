@@ -2,6 +2,7 @@
 // progress (one written while the bot asks is the answer; a plain one while an ask is open leaves it
 // waiting), and any status on any number of items, each
 // owing the item's chat a mail; and snoozes, which mail nobody. A comment or status move brings a snoozed item back.
+import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../shared/agent-session/agent-session-attachments'
 import {
   BOT_ITEM_LIMITS,
   botItemEventId,
@@ -10,6 +11,7 @@ import {
   type BotItemCommentSkill,
   type BotItemStatus
 } from '../../shared/bots/bot-items'
+import { validateSharedQuestionAnswer } from './shared-task-question'
 import { BOT_ITEM_SNOOZE_MAX_MS } from '../../shared/bots/bot-item-snooze'
 import { BotItemError } from './bot-item-error'
 import {
@@ -72,70 +74,169 @@ export class BotItemsOwner extends BotItemsWrites {
     if (!commentText.trim() && images.length === 0) {
       throw new BotItemError('invalid_argument', 'A comment needs its text.')
     }
-    return this.transaction(() => {
-      const item = this.requireItem(uid)
-      const made = requestId === undefined ? null : this.ownerCommentByRequest(uid, requestId)
-      if (made !== null) {
-        return { uid, eventId: made }
-      }
-      const question =
-        item.status === 'needs_you' && item.questionEvent !== null
-          ? this.botQuestion(item.questionEvent)
-          : null
-      // The latest ask waits even when a later Needs you comment asks nothing, or an answer moved the
-      // item on with a line still open: replies go to it.
-      const waitingAsk = isOpenBotItemStatus(item.status) ? this.waitingAsk(item) : null
-      const asking = question !== null || waitingAsk !== null
-      assertAnswerTarget(this.db, item, question?.id, waitingAsk, {
-        questionEventId,
-        questionLine,
-        plain,
-        skipped
-      })
-      // While the bot asks, a comment not sent as plain is the answer: it names the question (a quick
-      // reply's own, else the ask waiting), and the move it makes says so. A plain one answers nothing,
-      // and leaves the item waiting while an ask is open.
-      const answeringId =
-        asking && !plain ? (questionEventId ?? waitingAsk ?? question?.id ?? null) : null
-      const answering =
-        answeringId === null
-          ? null
-          : answeringId === question?.id
-            ? question
-            : this.botQuestion(answeringId)
-      const answers = answering ? botItemEventId(answering.id) : undefined
-      // A question a conversation's turn asked is answered there too (bots-items-mail.ts reads it).
-      const askedIn = answering?.data.askedInConversation
-      const eventId = this.writeOwnerComment(
-        item,
+    return this.transaction(() =>
+      this.commitOwnerComment(
+        uid,
         commentText,
         actor,
-        now,
         images,
+        now,
         requestId,
-        answers,
+        questionEventId,
         plain,
         skills,
-        typeof askedIn === 'string' ? askedIn : undefined,
-        // Only an answer naming its ask skips: a delayed one never closes a newer ask.
-        answering && answers && questionEventId !== undefined && skipped.length > 0
-          ? skippedQuestionsOf(this.db, uid, answering.id, skipped, {
-              text: commentText,
-              answers
-            })
-          : [],
+        skipped,
         questionLine
       )
-      this.endSnooze(uid, actor, now)
-      // A reply hands the item back to the bot. A plain one leaves an open ask waiting; with none open
-      // (a Needs you comment in prose, or an ask already answered) there is no answer to wait on.
-      if (item.status === 'needs_you' && !(waitingAsk !== null && plain)) {
-        this.writeStatus(uid, 'working', null, actor, now)
-        const moved = { from: item.status, to: 'working', ...(answers ? { cause: 'answer' } : {}) }
-        this.appendEvent(uid, 'status', actor, moved, true, now)
+    )
+  }
+
+  /**
+   * Atomically answers one canonical question line on a local owner-only task from any surface.
+   * Concurrent or duplicate answers to the same already-answered line succeed idempotently without
+   * writing a second comment or triggering a second wake.
+   */
+  answerSharedQuestion(
+    uid: string,
+    input: {
+      expectedBotId: string
+      event: number
+      line: number
+      option?: number
+      text?: string
+      requestId?: string
+    },
+    actor: BotItemOwnerActor,
+    now = Date.now()
+  ): {
+    status: 'answered' | 'already_answered'
+    uid: string
+    ownerBotId: string
+    eventId: number | null
+  } {
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      if (input.requestId !== undefined) {
+        const made = this.ownerCommentByRequest(uid, input.requestId)
+        if (made !== null) {
+          return {
+            status: 'already_answered' as const,
+            uid: item.uid,
+            ownerBotId: item.ownerBotId,
+            eventId: made
+          }
+        }
       }
-      return { uid, eventId }
+      const checked = validateSharedQuestionAnswer(this.db, item, input)
+      if (checked.kind === 'already_answered') {
+        return {
+          status: 'already_answered' as const,
+          uid: item.uid,
+          ownerBotId: item.ownerBotId,
+          eventId: null
+        }
+      }
+      if (checked.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)) {
+        throw new BotItemError('invalid_argument', 'Attach files in the original task.')
+      }
+      assertBotItemText('text', checked.text)
+      const outcome = this.commitOwnerComment(
+        item.uid,
+        checked.text,
+        actor,
+        [],
+        now,
+        input.requestId,
+        input.event,
+        false,
+        [],
+        [],
+        checked.plainQuestion ? undefined : input.line
+      )
+      return {
+        status: 'answered' as const,
+        uid: item.uid,
+        ownerBotId: item.ownerBotId,
+        eventId: outcome.eventId
+      }
     })
+  }
+
+  private commitOwnerComment(
+    uid: string,
+    commentText: string,
+    actor: BotItemOwnerActor,
+    images: readonly BotItemCommentImage[] = [],
+    now = Date.now(),
+    requestId?: string,
+    questionEventId?: number,
+    plain = false,
+    skills: readonly BotItemCommentSkill[] = [],
+    skipped: readonly number[] = [],
+    questionLine?: number
+  ): BotItemWriteOutcome {
+    const item = this.requireItem(uid)
+    const made = requestId === undefined ? null : this.ownerCommentByRequest(uid, requestId)
+    if (made !== null) {
+      return { uid, eventId: made }
+    }
+    const question =
+      item.status === 'needs_you' && item.questionEvent !== null
+        ? this.botQuestion(item.questionEvent)
+        : null
+    // The latest ask waits even when a later Needs you comment asks nothing, or an answer moved the
+    // item on with a line still open: replies go to it.
+    const waitingAsk = isOpenBotItemStatus(item.status) ? this.waitingAsk(item) : null
+    const asking = question !== null || waitingAsk !== null
+    assertAnswerTarget(this.db, item, question?.id, waitingAsk, {
+      questionEventId,
+      questionLine,
+      plain,
+      skipped
+    })
+    // While the bot asks, a comment not sent as plain is the answer: it names the question (a quick
+    // reply's own, else the ask waiting), and the move it makes says so. A plain one answers nothing,
+    // and leaves the item waiting while an ask is open.
+    const answeringId =
+      asking && !plain ? (questionEventId ?? waitingAsk ?? question?.id ?? null) : null
+    const answering =
+      answeringId === null
+        ? null
+        : answeringId === question?.id
+          ? question
+          : this.botQuestion(answeringId)
+    const answers = answering ? botItemEventId(answering.id) : undefined
+    // A question a conversation's turn asked is answered there too (bots-items-mail.ts reads it).
+    const askedIn = answering?.data.askedInConversation
+    const eventId = this.writeOwnerComment(
+      item,
+      commentText,
+      actor,
+      now,
+      images,
+      requestId,
+      answers,
+      plain,
+      skills,
+      typeof askedIn === 'string' ? askedIn : undefined,
+      // Only an answer naming its ask skips: a delayed one never closes a newer ask.
+      answering && answers && questionEventId !== undefined && skipped.length > 0
+        ? skippedQuestionsOf(this.db, uid, answering.id, skipped, {
+            text: commentText,
+            answers
+          })
+        : [],
+      questionLine
+    )
+    this.endSnooze(uid, actor, now)
+    // A reply hands the item back to the bot. A plain one leaves an open ask waiting; with none open
+    // (a Needs you comment in prose, or an ask already answered) there is no answer to wait on.
+    if (item.status === 'needs_you' && !(waitingAsk !== null && plain)) {
+      this.writeStatus(uid, 'working', null, actor, now)
+      const moved = { from: item.status, to: 'working', ...(answers ? { cause: 'answer' } : {}) }
+      this.appendEvent(uid, 'status', actor, moved, true, now)
+    }
+    return { uid, eventId }
   }
 
   /** The bot's question event; the owner's own Needs you note is no question to answer. */

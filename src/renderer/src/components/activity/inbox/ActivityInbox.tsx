@@ -39,6 +39,10 @@ import {
   assembleActivityInboxEntries,
   summarizePickedActivityEntries
 } from './activity-inbox-assemble'
+import {
+  SharedTaskRequests,
+  usePendingConnectorApprovals
+} from '../../bots/items/SharedTaskRequests'
 import { ActivityInboxEmpty } from './ActivityInboxEmpty'
 import { ActivityInboxHeaderCount } from './ActivityInboxHeaderCount'
 import { ActivityInboxMarkAllRead } from './ActivityInboxMarkAllRead'
@@ -310,7 +314,10 @@ export default function ActivityInbox({
 
   // A bot whose items are still being read may hold the only rows: say nothing rather than "all caught up".
   const itemsPending = sources.bots.some(({ bot }) => !itemsByBot.get(botRefKey(bot))?.items)
-  const hasRows = entries.length > 0
+  const connectorApprovals = usePendingConnectorApprovals()
+  const showApprovals =
+    connectorApprovals.length > 0 && statusFilter === 'all' && !searchQuery.trim()
+  const hasRows = entries.length > 0 || showApprovals
   const headerActions = actionsTarget
     ? createPortal(
         <ActivityInboxMarkAllRead disabled={!hasUnread} onMarkAllRead={actions.markAllRead} />,
@@ -373,7 +380,12 @@ export default function ActivityInbox({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {headerActions}
-      <ActivityInboxHeaderCount rows={shownEntries} target={countTarget} pending={itemsPending} />
+      <ActivityInboxHeaderCount
+        approvals={showApprovals ? connectorApprovals.length : 0}
+        rows={shownEntries}
+        target={countTarget}
+        pending={itemsPending}
+      />
       {sources.bots.map(({ bot }) => (
         <ActivityInboxBotItemsReader key={botRefKey(bot)} bot={bot} onItems={onItems} />
       ))}
@@ -401,6 +413,7 @@ export default function ActivityInbox({
         tabIndex={-1}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pt-1.5 pb-2 outline-none scrollbar-sleek"
       >
+        {showApprovals ? <SharedTaskRequests pendingFor={null} /> : null}
         {shownEntries.length > 0 ? (
           <ActivityInboxRowHandlersContext.Provider value={actions.rowHandlers}>
             <div
@@ -423,7 +436,7 @@ export default function ActivityInbox({
               />
             </div>
           </ActivityInboxRowHandlersContext.Provider>
-        ) : itemsPending ? null : (
+        ) : itemsPending || showApprovals ? null : (
           <ActivityInboxEmpty
             onClearFilters={
               statusFilter !== 'all' || searchQuery.trim().length > 0 ? clearFilters : undefined

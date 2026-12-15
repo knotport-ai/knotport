@@ -9,17 +9,21 @@ const MAX_VISIBLE_COUNT = 99
 export function ActivityInboxHeaderCount({
   rows,
   target,
+  approvals = 0,
   pending = false
 }: {
   /** The rows the list shows. */
   rows: readonly Pick<ActivityInboxEntry, 'gone' | 'openedOnly'>[]
   target: HTMLElement | null | undefined
+  approvals?: number
   pending?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const count = useMemo(
-    () => rows.reduce((total, entry) => (entry.gone || entry.openedOnly ? total : total + 1), 0),
-    [rows]
+    () =>
+      approvals +
+      rows.reduce((total, entry) => (entry.gone || entry.openedOnly ? total : total + 1), 0),
+    [approvals, rows]
   )
   if (!target) {
     return null
