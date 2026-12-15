@@ -47,14 +47,14 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
     path: ['pair', 'gateway'],
     summary: 'Link this computer to a cloud gateway so phones reach it from any network',
     usage:
-      'knotport pair gateway [<code>] [--offer --address <wss://host[:port]>] [--off [--link <id>]] [--internet <on|off>] [--json]',
+      'knotport pair gateway [<code>] [--offer --address <wss://host[:port]>] [--off [--link <id>]] [--internet <on|off> [--address <wss://host[:port]>]] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'code', 'offer', 'address', 'off', 'link', 'internet'],
     positionalArgs: ['code'],
     notes: [
       'Run as the user running Knotport. With no arguments it shows the current link.',
       'On the cloud gateway, --offer prints a one-time code for the address phones and computers reach it at. On your computer, pass that code to link the two.',
       'The computer keeps one outbound connection to the cloud gateway. A paired phone that cannot reach the computer directly connects through it. Sessions stay end-to-end encrypted between phone and computer; the cloud gateway only carries them.',
-      '--internet on lets phones reach this computer from any network through the built-in public relay, with no cloud gateway of your own; --internet off ends that. A cloud gateway you link takes its place while linked.',
+      '--internet on --address <wss://host> lets phones reach this computer from any network through a gateway that takes computers without a code. The address is remembered; --internet off stops using it. There is no default gateway. A cloud gateway you link takes its place while linked.',
       '--off ends the link. On the cloud gateway it removes every linked computer, or the one named by --link.'
     ],
     examples: [

@@ -1,3 +1,8 @@
+import type {
+  CloudGatewayInstallArgs,
+  CloudGatewayInstallResult,
+  CloudGatewayInstallStep
+} from '../../../shared/gateway/cloud-gateway-install'
 import { ipcRenderer } from 'electron'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
@@ -77,12 +82,21 @@ export const mobileApi = {
   setTaskAccess: (args: { deviceId: string; enabled: boolean }): Promise<{ saved: boolean }> =>
     ipcRenderer.invoke('mobile:setTaskAccess', args),
 
+  installCloudGateway: (args: CloudGatewayInstallArgs): Promise<CloudGatewayInstallResult> =>
+    ipcRenderer.invoke('mobile:installCloudGateway', args),
+
+  onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void): (() => void) => {
+    const listener = (_event: unknown, step: CloudGatewayInstallStep): void => callback(step)
+    ipcRenderer.on('mobile:cloudGatewayInstallStep', listener)
+    return () => ipcRenderer.removeListener('mobile:cloudGatewayInstallStep', listener)
+  },
+
   gatewayLink: (
     args:
       | { action: 'status' }
       | { action: 'join'; code: string }
       | { action: 'leave' }
-      | { action: 'public'; enabled: boolean }
+      | { action: 'public'; enabled: boolean; address?: string }
   ): Promise<
     | {
         ok: true
@@ -91,10 +105,12 @@ export const mobileApi = {
           url: string
           connected: boolean
           phones: number
-          /** True when the link is the built-in public relay. */
+          /** True when the gateway only carries this computer, at the address the owner entered. */
           open: boolean
         } | null
         publicAccess: boolean
+        /** The gateway address the owner entered for internet access. */
+        publicUrl: string | null
       }
     | { ok: false; message?: string }
   > => ipcRenderer.invoke('mobile:gatewayLink', args),

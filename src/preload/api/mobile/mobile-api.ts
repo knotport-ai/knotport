@@ -1,3 +1,8 @@
+import type {
+  CloudGatewayInstallArgs,
+  CloudGatewayInstallResult,
+  CloudGatewayInstallStep
+} from '../../../shared/gateway/cloud-gateway-install'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
@@ -89,13 +94,16 @@ export type MobileApi = {
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
   setTaskAccess: (args: { deviceId: string; enabled: boolean }) => Promise<{ saved: boolean }>
+  /** Installs a cloud gateway on a saved SSH server and links this computer to it. */
+  installCloudGateway: (args: CloudGatewayInstallArgs) => Promise<CloudGatewayInstallResult>
+  onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void) => () => void
   /** Reads or changes this computer's link to a cloud gateway. */
   gatewayLink: (
     args:
       | { action: 'status' }
       | { action: 'join'; code: string }
       | { action: 'leave' }
-      | { action: 'public'; enabled: boolean }
+      | { action: 'public'; enabled: boolean; address?: string }
   ) => Promise<
     | {
         ok: true
@@ -104,10 +112,12 @@ export type MobileApi = {
           url: string
           connected: boolean
           phones: number
-          /** True when the link is the built-in public relay. */
+          /** True when the gateway only carries this computer, at the address the owner entered. */
           open: boolean
         } | null
         publicAccess: boolean
+        /** The gateway address the owner entered for internet access. */
+        publicUrl: string | null
       }
     | { ok: false; message?: string }
   >

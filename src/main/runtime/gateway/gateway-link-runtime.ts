@@ -4,11 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { GATEWAY_SCHEMA_VERSION } from '../../../shared/gateway/gateway-v1'
-import {
-  GATEWAY_LINK_DEFAULT_PUBLIC_URL,
-  gatewayLinkBaseUrl,
-  type GatewayLinkStatus
-} from '../../../shared/gateway/gateway-link-v1'
+import { gatewayLinkBaseUrl, type GatewayLinkStatus } from '../../../shared/gateway/gateway-link-v1'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { GatewayLinkOrigin } from './gateway-link-origin'
@@ -16,6 +12,9 @@ import { GatewayLinkRelay } from './gateway-link-relay'
 import { GatewayLinkStore } from './gateway-link-store'
 import { setGatewayLinkUpgradeHandler } from './gateway-link-upgrade'
 import { GatewayNetworkRefusal } from './gateway-network-error'
+
+/** How long showing a pairing code waits for the internet route before going without it. */
+const PAIRING_ROUTE_TIMEOUT_MS = 5_000
 
 type LinkHost = {
   runtime: KnotportRuntimeService
@@ -40,6 +39,15 @@ const offerParams = lazyZodSchema(() =>
 const joinParams = lazyZodSchema(() =>
   z
     .object({ schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION), code: z.string().min(1).max(4096) })
+    .strict()
+)
+const publicParams = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
+      enabled: z.boolean(),
+      address: z.string().min(1).max(512).optional()
+    })
     .strict()
 )
 const leaveParams = lazyZodSchema(() =>
@@ -116,11 +124,7 @@ class GatewayLinkRuntime {
         localEndpoint: host.localEndpoint,
         maxPayload: host.maxPayload,
         now: Date.now,
-        changed: host.changed,
-        publicUrl: () =>
-          gatewayLinkBaseUrl(
-            process.env.KNOTPORT_GATEWAY_PUBLIC_RELAY_URL ?? GATEWAY_LINK_DEFAULT_PUBLIC_URL
-          )
+        changed: host.changed
       })
     }
   }
@@ -144,6 +148,7 @@ class GatewayLinkRuntime {
 
   /** What a pairing code minted on this computer adds so one scan covers both gateways. */
   async pairingExtras(): Promise<{ link?: string; cloud?: string }> {
+    await this.origin?.ensureRoute(PAIRING_ROUTE_TIMEOUT_MS)
     const link = this.origin?.tunnelEndpoint()
     if (!this.origin || !link) {
       return {}
@@ -192,11 +197,19 @@ class GatewayLinkRuntime {
         return this.origin.join(input.data.code)
       }
       case 'gateway.admin.linkPublic': {
-        const enabled = (params as { enabled?: unknown } | null)?.enabled
-        if (typeof enabled !== 'boolean' || !this.origin) {
+        const input = publicParams.safeParse(params)
+        if (!input.success || !this.origin) {
           throw invalid()
         }
-        return this.origin.setPublic(enabled)
+        const { enabled, address } = input.data
+        const url = address === undefined ? undefined : gatewayLinkBaseUrl(address.trim())
+        if (url === null) {
+          throw new GatewayNetworkRefusal(
+            'gateway_invalid_request',
+            'That is not a gateway address. Use one like wss://gateway.example.com.'
+          )
+        }
+        return this.origin.setPublic(enabled, url)
       }
       case 'gateway.admin.linkLeave': {
         const input = leaveParams.safeParse(params)

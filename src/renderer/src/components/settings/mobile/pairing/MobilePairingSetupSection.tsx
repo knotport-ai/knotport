@@ -18,6 +18,8 @@ type MobilePairingSetupSectionProps = {
   /** Reveals the Relay address disclosure when a settings search matches it. */
   addressDisclosureForcedOpen?: boolean
   connectionPathControl: ReactNode
+  /** The gateway reaches the phone from any network, so the address is only a faster local path. */
+  gatewayManaged?: boolean
   networkInterfaces: PairingNetworkInterface[]
   customAddresses: readonly string[]
   selectedAddress: string | undefined
@@ -38,6 +40,7 @@ export function MobilePairingSetupSection({
   canGenerate = true,
   addressDisclosureForcedOpen = false,
   connectionPathControl,
+  gatewayManaged = false,
   networkInterfaces,
   customAddresses,
   selectedAddress,
@@ -112,10 +115,15 @@ export function MobilePairingSetupSection({
               'auto.components.settings.MobilePairingSetupSection.step2RelayDescription',
               'Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Relay. Relay still works when you’re away.'
             )
-          : t(
-              'auto.components.settings.MobilePairingSetupSection.step2LocalDescription',
-              'The phone must be able to reach this address on Tailscale or Wi‑Fi.'
-            )}
+          : gatewayManaged
+            ? t(
+                'components.mobile.gateways.addressHint',
+                'Your phone uses this address when it is on the same network.'
+              )
+            : t(
+                'auto.components.settings.MobilePairingSetupSection.step2LocalDescription',
+                'The phone must be able to reach this address on Tailscale or Wi‑Fi.'
+              )}
       </p>
     </div>
   )
@@ -135,9 +143,11 @@ export function MobilePairingSetupSection({
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-medium text-foreground">
-          {t('auto.components.settings.MobilePairingSetupSection.step1Title', 'Connection')}
-        </p>
+        {gatewayManaged ? null : (
+          <p className="text-xs font-medium text-foreground">
+            {t('auto.components.settings.MobilePairingSetupSection.step1Title', 'Connection')}
+          </p>
+        )}
         {connectionPathControl}
       </div>
 

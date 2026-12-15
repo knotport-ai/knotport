@@ -1,3 +1,4 @@
+import { useGatewayManagesPairing } from './use-gateway-manages-pairing'
 import { MobileGatewayPanel } from './MobileGatewayPanel'
 import { useLanPairingCode } from './lan-pairing-code-store'
 import { useEffect, useRef, useState } from 'react'
@@ -125,6 +126,7 @@ export function MobileHeroPairingStep({
   const lanCode = useLanPairingCode(pairingUrl)
   const copyPairingCodeRef = useRef<HTMLButtonElement | null>(null)
   const pairingWasReadyRef = useRef(pairingUrl != null && !pairLoading)
+  const gatewayManaged = useGatewayManagesPairing()
   const usingRelay = connectionMode === 'automatic'
   const [networkDisclosureOpen, setNetworkDisclosureOpen] = useState(false)
   // Show custom addresses directly; their pinned row cannot be collapsed by a disclosure trigger.
@@ -208,14 +210,22 @@ export function MobileHeroPairingStep({
         <MachineNameField id="mobile-hero-machine-name" className="mp-pairing-machine" />
       </div>
       <div className="mp-pairing-relay">
-        <MobilePairingConnectionOptions
-          value={connectionMode}
-          onChange={onConnectionModeChange}
-          compact
-          relayMintFailed={relayMintFailure != null}
-          relayMintRetrying={relayMintFailure != null && pairLoading}
+        {gatewayManaged ? null : (
+          <>
+            <MobilePairingConnectionOptions
+              value={connectionMode}
+              onChange={onConnectionModeChange}
+              compact
+              relayMintFailed={relayMintFailure != null}
+              relayMintRetrying={relayMintFailure != null && pairLoading}
+            />
+            <MobileRelayBetaNotice className="mt-1.5" />
+          </>
+        )}
+        <MobileGatewayPanel
+          onChanged={onRegeneratePairing}
+          className={gatewayManaged ? undefined : 'mt-4'}
         />
-        <MobileRelayBetaNotice className="mt-1.5" />
       </div>
       {relayMintFailure != null ? (
         <MobileRelayMintFailureNotice
@@ -283,7 +293,6 @@ export function MobileHeroPairingStep({
         ) : null}
       </div>
       <div className="mp-pairing-controls">
-        <MobileGatewayPanel onChanged={onRegeneratePairing} className="mb-[18px]" />
         {usingRelay && !networkDisclosurePinned ? (
           // Relay stays primary; this disclosure configures its optional nearby LAN/Tailscale endpoint.
           <Collapsible

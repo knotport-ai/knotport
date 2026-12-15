@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto')
 const { createReadStream, lstatSync, readFileSync, readdirSync } = require('node:fs')
-const { join, resolve } = require('node:path')
+const { basename, join, resolve } = require('node:path')
 const {
   assertPackagedWebClient
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-serve-payload.cjs')
@@ -291,6 +291,24 @@ function resourceFileSets() {
   ]
 }
 
+// The server package the app installs on a cloud server over SSH. It is built separately, with
+// `pnpm install:cloud-gateway -- --build-only`; a build without it offers link codes only.
+function cloudGatewayFileSets() {
+  const script =
+    'config/scripts/knotportd-distribution/cloud-gateway/cloud-gateway-remote-install.sh'
+  const files = [
+    'out/cloud-gateway/knotport-server-linux-x64.tar.gz',
+    'out/cloud-gateway/knotport-guard-linux-x64',
+    script
+  ].map((path) => join(__dirname, '..', path))
+  const missing = files.filter((path) => !lstatSync(path, { throwIfNoEntry: false })?.isFile())
+  if (missing.length > 0) {
+    console.warn(`Packaging without the cloud gateway installer; missing ${missing.join(', ')}`)
+    return []
+  }
+  return files.map((from) => ({ from, to: `cloud-gateway/${basename(from)}` }))
+}
+
 module.exports = {
   appId: 'ai.knotport.app',
   productName: 'Knotport',
@@ -299,7 +317,7 @@ module.exports = {
   asar: true,
   asarUnpack: unpackedRuntime,
   files: [...app.keys()],
-  extraResources: resourceFileSets(),
+  extraResources: [...resourceFileSets(), ...cloudGatewayFileSets()],
   extraFiles: [{ from: join(input, 'macos'), to: 'MacOS', filter: [...extraFiles.keys()] }],
   npmRebuild: false,
   forceCodeSigning: false,

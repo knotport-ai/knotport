@@ -214,7 +214,10 @@ export function registerMobileHandlers(
 
   ipc.handle(
     'mobile:gatewayLink',
-    async (event, args?: { action?: unknown; code?: unknown; enabled?: unknown }) => {
+    async (
+      event,
+      args?: { action?: unknown; code?: unknown; enabled?: unknown; address?: unknown }
+    ) => {
       if (event.senderFrame !== event.sender.mainFrame) {
         return { ok: false }
       }
@@ -225,13 +228,47 @@ export function registerMobileHandlers(
       }
       if (args?.action === 'public') {
         return typeof args.enabled === 'boolean'
-          ? rpcServer.gatewayLink('gateway.admin.linkPublic', { enabled: args.enabled })
+          ? rpcServer.gatewayLink('gateway.admin.linkPublic', {
+              enabled: args.enabled,
+              ...(typeof args.address === 'string' ? { address: args.address } : {})
+            })
           : { ok: false }
       }
       return rpcServer.gatewayLink(
         args?.action === 'leave' ? 'gateway.admin.linkLeave' : 'gateway.admin.linkStatus',
         {}
       )
+    }
+  )
+
+  ipc.handle(
+    'mobile:installCloudGateway',
+    async (
+      event,
+      args?: {
+        targetId?: unknown
+        publicHost?: unknown
+        password?: unknown
+        sudoPassword?: unknown
+      }
+    ) => {
+      if (event.senderFrame !== event.sender.mainFrame || typeof args?.targetId !== 'string') {
+        return { ok: false, reason: 'failed' }
+      }
+      const { installCloudGatewayOnSshHost } =
+        await import('../cloud-gateway/cloud-gateway-ssh-host')
+      return installCloudGatewayOnSshHost({
+        targetId: args.targetId,
+        ...(typeof args.publicHost === 'string' ? { publicHost: args.publicHost } : {}),
+        ...(typeof args.password === 'string' ? { password: args.password } : {}),
+        ...(typeof args.sudoPassword === 'string' ? { sudoPassword: args.sudoPassword } : {}),
+        progress: (step) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('mobile:cloudGatewayInstallStep', step)
+          }
+        },
+        link: (code) => rpcServer.gatewayLink('gateway.admin.linkJoin', { code })
+      })
     }
   )
 

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs or upgrades the Knotport cloud gateway for the current user on a Linux x64 server.
-# install-cloud-gateway.mjs uploads this beside the server package and runs it; it is safe to rerun.
+# install-cloud-gateway.mjs, or the desktop app, uploads this beside the server package and runs it;
+# it is safe to rerun. A run that stops prints failure=<reason>, which the app explains.
 #
 #   KNOTPORT_CLOUD_GATEWAY_PACKAGE   path of the uploaded knotport-server-linux-x64.tar.gz
 #   KNOTPORT_CLOUD_GATEWAY_GUARD     path of the uploaded knotport-guard-linux-x64, or empty
@@ -8,6 +9,8 @@
 #   KNOTPORT_CLOUD_GATEWAY_ADDRESS   wss:// address phones and computers reach it at, or empty
 #   KNOTPORT_CLOUD_GATEWAY_FUNNEL    Tailscale Funnel port to publish it on, or empty
 #   KNOTPORT_CLOUD_GATEWAY_HTTPS_HOST  public host name to serve with Caddy and its own certificate, or empty
+#   KNOTPORT_CLOUD_GATEWAY_PRIVATE_HOST  Tailscale or private IPv4 address of this server to listen on, or empty
+#   KNOTPORT_CLOUD_GATEWAY_SUDO_STDIN  1 when the first line of standard input is the sudo password
 #   KNOTPORT_CLOUD_GATEWAY_FORCE     1 to install on a server with less free memory than it needs
 set -eu
 PACKAGE="${KNOTPORT_CLOUD_GATEWAY_PACKAGE:?}"
@@ -16,12 +19,44 @@ GUARD="${KNOTPORT_CLOUD_GATEWAY_GUARD:-}"
 ADDRESS="${KNOTPORT_CLOUD_GATEWAY_ADDRESS:-}"
 FUNNEL="${KNOTPORT_CLOUD_GATEWAY_FUNNEL:-}"
 HTTPS_HOST="${KNOTPORT_CLOUD_GATEWAY_HTTPS_HOST:-}"
+PRIVATE_HOST="${KNOTPORT_CLOUD_GATEWAY_PRIVATE_HOST:-}"
+BIND=127.0.0.1
 ROOT="$HOME/.local/share/knotport-cloud-gateway"
 SERVICE=knotport-serve.service
 
 say() { printf '[cloud-gateway] %s\n' "$1" >&2; }
+fail() { printf 'failure=%s\n' "$1"; say "$2"; exit 1; }
+# Servers that are signed in to as root often have no sudo at all.
+as_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"
+  elif [ -n "$SUDO_ASKPASS_FILE" ]; then sudo -A -p '' "$@"
+  else sudo -n "$@"; fi
+}
+need_root() {
+  as_root true </dev/null 2>/dev/null ||
+    fail sudo "$1 needs administrator rights (sudo), and this account has to give its password for that."
+}
+# The password stays in this process's environment; the helper sudo calls only prints it.
+SUDO_ASKPASS_FILE=
+if [ "${KNOTPORT_CLOUD_GATEWAY_SUDO_STDIN:-}" = 1 ]; then
+  IFS= read -r KNOTPORT_SUDO_PASSWORD || true
+  SUDO_ASKPASS_FILE="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/knotport-askpass.XXXXXX")"
+  trap 'rm -f "$SUDO_ASKPASS_FILE"' EXIT
+  printf '#!/bin/sh\nprintf "%%s\\n" "$KNOTPORT_SUDO_PASSWORD"\n' >"$SUDO_ASKPASS_FILE"
+  chmod 700 "$SUDO_ASKPASS_FILE"
+  SUDO_ASKPASS="$SUDO_ASKPASS_FILE"
+  export KNOTPORT_SUDO_PASSWORD SUDO_ASKPASS
+fi
+install_package() {
+  command -v apt-get >/dev/null ||
+    fail packages "This server has no apt-get. Install $1 yourself, then try again."
+  as_root env DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2 || true
+  as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$1" >&2
+}
 
-[ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] || { say 'This package needs Linux on x86_64.'; exit 1; }
+[ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] ||
+  fail platform 'This package needs Linux on x86_64.'
+command -v systemctl >/dev/null || fail platform 'This server does not use systemd.'
 
 # The server needs about 700 MB while it starts. On a host without that much to spare it never
 # becomes ready, and its retries starve everything else running there.
@@ -31,17 +66,43 @@ FREE_MB="$(awk '/^MemAvailable:|^SwapFree:/ { kb += $2 } END { print int(kb / 10
 RUNNING="$(XDG_RUNTIME_DIR="/run/user/$(id -u)" systemctl --user is-active "$SERVICE" 2>/dev/null || true)"
 if [ "$RUNNING" != active ] && [ "$FREE_MB" -lt "$NEEDED_MB" ] &&
   [ "${KNOTPORT_CLOUD_GATEWAY_FORCE:-}" != 1 ]; then
-  say "This server has $FREE_MB MB of memory to spare; the gateway needs $NEEDED_MB MB."
-  say 'Use a server with 2 GB of memory or more, or pass --force to install anyway.'
   rm -f "$PACKAGE"
-  exit 1
+  say 'Use a server with 2 GB of memory or more, or pass --force to install anyway.'
+  fail memory "This server has $FREE_MB MB of memory to spare; the gateway needs $NEEDED_MB MB."
+fi
+
+FREE_DISK_MB="$(df -Pk "$HOME" | awk 'NR == 2 { print int($4 / 1024) }')"
+if [ "$RUNNING" != active ] && [ "$FREE_DISK_MB" -lt 500 ]; then
+  rm -f "$PACKAGE"
+  fail disk "This server has $FREE_DISK_MB MB of disk space to spare; the gateway needs 500 MB."
+fi
+
+# Never take over a Knotport service, or a port, that something else here already uses.
+UNIT="$HOME/.config/systemd/user/$SERVICE"
+if [ -f "$UNIT" ] && ! grep -qF "$ROOT" "$UNIT"; then
+  fail busy 'This server already runs a Knotport service of its own for this account.'
+fi
+# A gateway that is already here keeps its port; a new one takes the next free port.
+if [ -f "$UNIT" ]; then
+  KEPT="$(grep -oE -- '--port"? "?[0-9]+' "$UNIT" | grep -oE '[0-9]+$' | head -n 1)" || true
+  PORT="${KEPT:-$PORT}"
+elif command -v ss >/dev/null; then
+  LAST=$((PORT + 20))
+  while [ -n "$(ss -Hltn "sport = :$PORT" 2>/dev/null)" ]; do
+    PORT=$((PORT + 1))
+    [ "$PORT" -lt "$LAST" ] || fail busy 'No free port was found on this server.'
+  done
 fi
 
 # A user service only outlives the SSH session when the account may linger.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ "$(loginctl show-user "$(id -un)" --property=Linger --value 2>/dev/null)" != yes ]; then
   say 'Letting the service run without a login session'
-  sudo -n loginctl enable-linger "$(id -un)"
+  # Many systems let an account do this for itself.
+  if ! loginctl --no-ask-password enable-linger "$(id -un)" </dev/null >/dev/null 2>&1; then
+    need_root 'Keeping the gateway running after you sign out'
+    as_root loginctl enable-linger "$(id -un)"
+  fi
   sleep 2
 fi
 
@@ -51,25 +112,36 @@ if [ -n "$FUNNEL" ]; then
   [ -n "$NAME" ] || { say 'Could not read this server'"'"'s Tailscale name.'; exit 1; }
   if [ "$FUNNEL" = 443 ]; then ADDRESS="wss://$NAME"; else ADDRESS="wss://$NAME:$FUNNEL"; fi
 fi
+if [ -n "$PRIVATE_HOST" ]; then
+  if command -v ip >/dev/null && ! ip -o addr show | grep -qF " $PRIVATE_HOST/"; then
+    fail address "$PRIVATE_HOST is not an address of this server."
+  fi
+  ADDRESS="ws://$PRIVATE_HOST:$PORT"
+  BIND="$PRIVATE_HOST"
+fi
+# Agents start only inside this sandbox, so say so now and not after the first task fails.
+command -v bwrap >/dev/null || need_root 'Installing Bubblewrap, the sandbox agents run in,'
 if [ -n "$HTTPS_HOST" ]; then
+  need_root 'Setting up HTTPS'
   ADDRESS="wss://$HTTPS_HOST"
   CADDYFILE=/etc/caddy/Caddyfile
   MARK='# Managed by the Knotport cloud gateway installer.'
   if ! command -v caddy >/dev/null; then
     say 'Installing Caddy for HTTPS'
-    sudo -n env DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq caddy >/dev/null
-  elif ! sudo -n grep -qxF "$MARK" "$CADDYFILE" 2>/dev/null; then
-    say "Caddy already serves other sites here. Add this to $CADDYFILE and pass --address $ADDRESS:"
-    say "  $HTTPS_HOST { reverse_proxy 127.0.0.1:$PORT }"
-    exit 1
+    if [ -n "$(ss -Hltn '( sport = :80 or sport = :443 )' 2>/dev/null)" ]; then
+      fail web-server 'Another web server already uses port 80 or 443 here.'
+    fi
+    install_package caddy || fail packages 'Could not install Caddy on this server.'
+  elif ! as_root grep -qxF "$MARK" "$CADDYFILE" 2>/dev/null; then
+    say "Add this to $CADDYFILE and pass --address $ADDRESS: $HTTPS_HOST { reverse_proxy 127.0.0.1:$PORT }"
+    fail web-server 'Caddy already serves other sites here.'
   fi
   printf '%s\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$MARK" "$HTTPS_HOST" "$PORT" |
-    sudo -n tee "$CADDYFILE" >/dev/null
-  sudo -n systemctl enable caddy >/dev/null 2>&1 || true
-  sudo -n systemctl reload-or-restart caddy
+    as_root tee "$CADDYFILE" >/dev/null
+  as_root systemctl enable caddy >/dev/null 2>&1 || true
+  as_root systemctl reload-or-restart caddy
 fi
-[ -n "$ADDRESS" ] || { say 'No public address: pass --address, --https-host or --tailscale-funnel.'; exit 1; }
+[ -n "$ADDRESS" ] || { say 'No address: pass --address, --https-host, --private-host or --tailscale-funnel.'; exit 1; }
 
 RELEASE="$ROOT/releases/$(sha256sum "$PACKAGE" | cut -c1-16)"
 if [ ! -x "$RELEASE/bin/knotport-ide" ]; then
@@ -88,13 +160,13 @@ ls -1dt "$ROOT"/releases/*/ 2>/dev/null | tail -n +3 | xargs -r rm -rf
 BIN="$ROOT/current/bin/knotport-ide"
 
 say "Installing the service for $ADDRESS"
-"$BIN" serve service install --port "$PORT" --bind 127.0.0.1 --pairing-address "$ADDRESS" \
+env -u KNOTPORT_SUDO_PASSWORD "$BIN" serve service install --port "$PORT" --bind "$BIND" --pairing-address "$ADDRESS" \
   --command "$BIN" >/dev/null
 # The sandbox itself is Bubblewrap; without it no agent starts.
 if ! command -v bwrap >/dev/null; then
   say 'Installing Bubblewrap for the agent sandbox'
-  sudo -n env DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
-  sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq bubblewrap >/dev/null ||
+  # In a subshell: the gateway works without it, so a failure here is a note and not the end.
+  (install_package bubblewrap) >/dev/null ||
     say 'Could not install bubblewrap; install it yourself before starting agents here.'
 fi
 
@@ -113,6 +185,11 @@ if [ -z "$PUBLIC" ] && grep -q '^Environment=KNOTPORT_GATEWAY_PUBLIC_LINKS=1$' "
 fi
 {
   printf '[Service]\n'
+  if [ -n "$PRIVATE_HOST" ]; then
+    # After a restart the address, Tailscale's above all, appears later than this service starts.
+    printf 'TimeoutStartSec=infinity\n'
+    printf "ExecStartPre=/bin/sh -c 'until ip -o addr show | grep -qF \" %s/\"; do sleep 2; done'\n" "$PRIVATE_HOST"
+  fi
   if [ "$PUBLIC" = 1 ]; then
     printf 'Environment=KNOTPORT_GATEWAY_PUBLIC_LINKS=1\n'
   fi
@@ -127,9 +204,10 @@ systemctl --user restart "$SERVICE"
 
 if [ -n "$FUNNEL" ]; then
   say "Publishing on Tailscale Funnel port $FUNNEL"
-  sudo -n tailscale funnel --bg --https="$FUNNEL" "http://127.0.0.1:$PORT" >/dev/null
+  as_root tailscale funnel --bg --https="$FUNNEL" "http://127.0.0.1:$PORT" >/dev/null
 fi
 
+unset KNOTPORT_SUDO_PASSWORD
 say 'Waiting for the gateway to answer'
 TRIES=0
 until timeout 10 "$BIN" pair devices >/dev/null 2>&1; do
@@ -138,11 +216,10 @@ until timeout 10 "$BIN" pair devices >/dev/null 2>&1; do
     # Never leave a service behind that keeps failing and restarting.
     systemctl --user disable --now "$SERVICE" >/dev/null 2>&1 || true
     if [ -n "$FUNNEL" ]; then
-      sudo -n tailscale funnel --https="$FUNNEL" off >/dev/null 2>&1 || true
+      as_root tailscale funnel --https="$FUNNEL" off >/dev/null 2>&1 || true
     fi
-    say 'The gateway did not start, so its service was turned off again. Recent service log:'
     journalctl --user -u "$SERVICE" -n 30 --no-pager >&2 || true
-    exit 1
+    fail start 'The gateway did not start, so its service was turned off again.'
   fi
   sleep 2
 done

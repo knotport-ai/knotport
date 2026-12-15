@@ -262,6 +262,10 @@ export class GatewayLinkRelay {
       if (!entry || !gatewayLinkSecretMatches(secret, entry.secretHash)) {
         return refuse('unknown')
       }
+      // Turning this off also turns away the computers that came in without a code before.
+      if (entry.open && !this.options.publicLinks) {
+        return refuse('closed')
+      }
     }
     if (this.closed || socket.readyState !== socket.OPEN) {
       socket.terminate()

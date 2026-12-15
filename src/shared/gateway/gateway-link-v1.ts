@@ -16,8 +16,6 @@ export const GATEWAY_LINK_MAX_STREAMS = 16
 export const GATEWAY_LINK_MAX_LINKS = 8
 /** Computers a gateway carries for anyone when it is run as a public relay. */
 export const GATEWAY_LINK_MAX_PUBLIC_LINKS = 200
-/** The relay a computer uses for internet access when its owner runs no cloud gateway. */
-export const GATEWAY_LINK_DEFAULT_PUBLIC_URL = 'wss://136-70-60-106.sslip.io'
 /** A stream that buffers more than this toward a slow reader is closed instead of growing. */
 export const GATEWAY_LINK_MAX_BUFFERED_BYTES = 8 * 1024 * 1024
 /** Marks the computer's own loopback connection that stands in for a phone arriving over the link. */
@@ -189,13 +187,15 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
             phones: z.number().int().min(0),
             linkedAt: z.number().int().positive().safe(),
             lastError: z.string().max(200).optional(),
-            /** True when the link is the built-in public relay rather than the owner's gateway. */
+            /** True when the gateway only carries this computer, at the address the owner entered. */
             open: z.boolean().optional()
           })
           .strict()
           .nullable(),
         /** The owner's switch for reaching this computer from the internet. */
-        publicAccess: z.boolean().optional()
+        publicAccess: z.boolean().optional(),
+        /** The gateway address the owner entered for it; no build has one of its own. */
+        publicUrl: z.string().nullable().optional()
       })
       .strict()
   ])
