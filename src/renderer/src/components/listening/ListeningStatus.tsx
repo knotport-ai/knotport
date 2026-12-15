@@ -1,5 +1,4 @@
-import { Button } from '@/components/ui/button'
-import { useEffect, useState } from 'react'
+import { useNow } from '@/lib/window-activity/use-now'
 import { LoaderCircle, Pause, Play, Square } from 'lucide-react'
 import {
   DropdownMenu,
@@ -7,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   changeListening,
   listeningElapsed,
@@ -15,36 +15,35 @@ import {
 } from './listening-store'
 import './listening.css'
 
-function ListeningTime({ session }: { session: ActiveListening }): React.JSX.Element {
-  const { startedAt, elapsedMs } = session
-  const [elapsed, setElapsed] = useState(() => listeningElapsed(session))
-  useEffect(() => {
-    if (startedAt === undefined) {
-      return
-    }
-    const tick = (): void => setElapsed(listeningElapsed({ startedAt, elapsedMs }))
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [startedAt, elapsedMs])
-  const seconds = Math.floor((startedAt === undefined ? elapsedMs : elapsed) / 1000)
+function ListeningTime({
+  startedAt,
+  elapsedMs
+}: Pick<ActiveListening, 'startedAt' | 'elapsedMs'>): React.JSX.Element {
+  const now = useNow(1000, startedAt !== undefined)
+  const seconds = Math.floor(listeningElapsed({ startedAt, elapsedMs }, now) / 1000)
   return (
-    <span className="tabular-nums">
+    <span data-listening-clock="" className="tabular-nums text-xs text-muted-foreground">
       {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}
     </span>
   )
 }
 
-function Waveform({ run, detailed }: { run: string; detailed: boolean }): React.JSX.Element {
+function Waveform({
+  run,
+  detailed = false
+}: {
+  run?: string
+  detailed?: boolean
+}): React.JSX.Element {
   const level = useListeningLevel((meter) => (meter.run === run ? meter.level : 0))
   const style: React.CSSProperties & { '--amplitude': number } = {
     '--amplitude': detailed ? 0.4 + 0.6 * Math.sqrt(level) : 0.74 + 0.26 * level
   }
-  const bars = detailed ? [12, 18, 25, 20, 27, 23, 18, 26, 21, 14] : [9, 14, 12, 7]
-  const height = detailed ? 28 : 14
+  const bars = detailed ? [7, 13, 19, 10, 16, 21, 13, 8] : [9, 14, 12, 7]
+  const height = detailed ? 22 : 14
   return (
     <svg
-      width={detailed ? 49 : 14}
+      width={detailed ? 31 : 14}
       height={height}
       fill="currentColor"
       aria-hidden="true"
@@ -53,10 +52,10 @@ function Waveform({ run, detailed }: { run: string; detailed: boolean }): React.
       {bars.map((bar, i) => (
         <rect
           key={i}
-          x={detailed ? 5 * i : 3.5 * i + 0.5}
-          y={(height - bar) / 2}
-          width={detailed ? 3 : 2.5}
-          height={bar}
+          x={detailed ? 4 * i : 3.5 * i + 0.5}
+          y={(height - (run ? bar : 3)) / 2}
+          width={2.5}
+          height={run ? bar : 3}
           rx="1.5"
           style={{ animationDelay: `${-((i * 0.29) % 0.72)}s` }}
         />
@@ -65,27 +64,63 @@ function Waveform({ run, detailed }: { run: string; detailed: boolean }): React.
   )
 }
 
-function Activity({ run }: { run: string }): React.JSX.Element {
-  const hearing = useListeningLevel((meter) => meter.run === run && meter.hearing)
+function useStatusLabel(phase?: ActiveListening['phase']): string {
+  const t = useTranslate()
+  if (!phase) {
+    return t('listeningCopilot.stopped', 'Stopped')
+  }
+  return phase === 'paused'
+    ? t('listeningCopilot.paused', 'Paused')
+    : phase === 'starting'
+      ? t('listeningCopilot.starting', 'Starting')
+      : t('listeningCopilot.listening', 'Listening')
+}
+
+export function ListeningMeter({
+  session,
+  stoppedElapsedMs = 0
+}: {
+  session: ActiveListening | null
+  stoppedElapsedMs?: number
+}): React.JSX.Element {
+  const phase = session?.phase
+  const label = useStatusLabel(phase)
   return (
-    <span className="text-muted-foreground">
-      {hearing ? 'Hearing audio…' : 'Waiting for speech'}
-    </span>
+    <>
+      <span data-hearing={phase ?? 'stopped'} data-listening-meter="">
+        <Waveform
+          detailed
+          run={phase === 'live' || phase === 'waiting' ? session?.run : undefined}
+        />
+        <span data-listening-label="" className="truncate font-medium">
+          {label}
+        </span>
+      </span>
+      <ListeningTime
+        startedAt={session?.startedAt}
+        elapsedMs={session?.elapsedMs ?? stoppedElapsedMs}
+      />
+    </>
   )
 }
 
-export function ListeningStatus({
-  session,
-  detailed = false
-}: {
-  session: ActiveListening
-  detailed?: boolean
-}): React.JSX.Element {
+export function ListeningActivity({ run }: { run: string }): React.JSX.Element {
+  const t = useTranslate()
+  const hearing = useListeningLevel((meter) => meter.run === run && meter.hearing)
+  return (
+    <>
+      {hearing
+        ? t('listeningCopilot.hearing', 'Hearing audio…')
+        : t('listeningCopilot.waitingSpeech', 'Waiting for speech')}
+    </>
+  )
+}
+
+export function ListeningStatus({ session }: { session: ActiveListening }): React.JSX.Element {
+  const t = useTranslate()
   const { id, phase } = session
   const paused = phase === 'paused'
-  const pause = paused ? 'Resume listening' : 'Pause listening'
-  const stop = 'Stop listening'
-  const label = paused ? 'Paused' : phase === 'starting' ? 'Starting' : 'Listening'
+  const label = useStatusLabel(phase)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -94,11 +129,7 @@ export function ListeningStatus({
           aria-label={label}
           title={label}
           data-hearing={phase}
-          className={
-            detailed && phase !== 'starting'
-              ? 'flex max-w-full flex-wrap items-center gap-x-2 rounded-full bg-current/5 px-2.5 py-0.5 text-xs'
-              : 'flex size-3.5 shrink-0 items-center justify-center'
-          }
+          className="flex size-3.5 shrink-0 items-center justify-center"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
@@ -107,14 +138,7 @@ export function ListeningStatus({
           ) : phase === 'starting' ? (
             <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
           ) : (
-            <Waveform run={session.run} detailed={detailed} />
-          )}
-          {detailed && phase !== 'starting' && (
-            <>
-              <span className="font-medium">{label}</span>
-              <ListeningTime session={session} />
-              {!paused && <Activity run={session.run} />}
-            </>
+            <Waveform run={session.run} />
           )}
         </button>
       </DropdownMenuTrigger>
@@ -126,42 +150,16 @@ export function ListeningStatus({
         {phase !== 'starting' && (
           <DropdownMenuItem onSelect={() => changeListening(id, paused ? 'resume' : 'pause')}>
             {paused ? <Play /> : <Pause />}
-            {pause}
+            {paused
+              ? t('listeningCopilot.resume', 'Resume listening')
+              : t('listeningCopilot.pause', 'Pause listening')}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => changeListening(id, 'stop')}>
           <Square />
-          {stop}
+          {t('listeningCopilot.stop', 'Stop listening')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-export function ListeningActions({ session }: { session: ActiveListening }): React.JSX.Element {
-  const paused = session.phase === 'paused'
-  return (
-    <>
-      {session.phase !== 'starting' && (
-        <Button
-          size="xs"
-          variant="ghost"
-          type="button"
-          aria-label={paused ? 'Resume listening' : 'Pause listening'}
-          onClick={() => changeListening(session.id, paused ? 'resume' : 'pause')}
-        >
-          {paused ? <Play /> : <Pause />}
-        </Button>
-      )}
-      <Button
-        size="xs"
-        variant="ghost"
-        type="button"
-        aria-label="Stop listening"
-        onClick={() => changeListening(session.id, 'stop')}
-      >
-        <Square />
-      </Button>
-    </>
   )
 }

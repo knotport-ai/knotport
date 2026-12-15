@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ListeningButton } from './ListeningButton'
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
+
+const transcriptFilename = 'listening-transcript.txt'
 
 export function ListeningTranscript({
   id,
@@ -17,6 +20,8 @@ export function ListeningTranscript({
   id: string
   file?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
+  const label = t('listeningCopilot.transcript', 'Transcript')
   const [open, setOpen] = useState(false)
   const [text, setText] = useState<string>()
   const bridge = window.api?.speech?.listening
@@ -34,12 +39,12 @@ export function ListeningTranscript({
     void bridge.transcript(id, 'read').then(
       (content) => {
         if (current) {
-          setText(content || 'No finalized speech yet.')
+          setText(content || t('listeningCopilot.emptyTranscript', 'No finalized speech yet.'))
         }
       },
       () => {
         if (current) {
-          setText('Could not open the private transcript.')
+          setText(t('listeningCopilot.transcriptError', 'Could not open the private transcript.'))
         }
       }
     )
@@ -47,22 +52,29 @@ export function ListeningTranscript({
       current = false
       off()
     }
-  }, [bridge, id, open])
+  }, [bridge, id, open, t])
+  const show = (): void => {
+    setText(undefined)
+    setOpen(true)
+  }
   return (
     <>
-      <Button
-        type="button"
-        size="xs"
-        variant="ghost"
-        className={file ? 'w-full justify-start' : undefined}
-        onClick={() => {
-          setText(undefined)
-          setOpen(true)
-        }}
-      >
-        <FileText />
-        {file ? 'listening-transcript.txt' : translate('listeningCopilot.transcript', 'Transcript')}
-      </Button>
+      {file ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="w-full justify-start"
+          onClick={show}
+        >
+          <FileText />
+          {transcriptFilename}
+        </Button>
+      ) : (
+        <ListeningButton label={label} onClick={show}>
+          <FileText />
+        </ListeningButton>
+      )}
       {open && (
         <Dialog
           open
@@ -75,11 +87,17 @@ export function ListeningTranscript({
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Transcript</DialogTitle>
-              <DialogDescription>Private to this chat on this Mac · Times in UTC</DialogDescription>
+              <DialogTitle>{label}</DialogTitle>
+              <DialogDescription>
+                {t(
+                  'listeningCopilot.transcriptPrivacy',
+                  'Private to this chat on this Mac · Times in {{timeZone}}',
+                  { timeZone: 'UTC' }
+                )}
+              </DialogDescription>
             </DialogHeader>
             <div className="scrollbar-sleek max-h-[60vh] select-text overflow-auto whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
-              {text ?? 'Loading transcript…'}
+              {text ?? t('listeningCopilot.loadingTranscript', 'Loading transcript…')}
             </div>
           </DialogContent>
         </Dialog>
