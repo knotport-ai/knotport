@@ -67,14 +67,15 @@ describe('replacing a chat carries its unsent queued messages', () => {
   async function setup(
     createChat?: (sessionId: string) => Promise<void>,
     newChatAgent: 'codex' | 'claude' = 'codex',
-    agents?: StructuredAgentRegistry
+    agents?: StructuredAgentRegistry,
+    initialAgent: 'claude' | 'codex' = 'codex'
   ) {
-    rig = await createQueuedMessageTestRig()
+    rig = await createQueuedMessageTestRig(initialAgent === 'claude' ? { agent: initialAgent } : {})
     const current = rig
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: replace reads only these fields.
     let bot = {
       id: 'bot-1',
-      agent: 'codex',
+      agent: initialAgent,
       chatSessionId: HOST_TEST_SESSION,
       folderWorkspaceId: 'home'
     } as Bot
@@ -221,8 +222,12 @@ describe('replacing a chat carries its unsent queued messages', () => {
   })
 
   /** Replaces the chat with only the Plan card left to move, and resolves to what it sent there. */
-  async function sendsPlanCard(newChatAgent: 'codex' | 'claude', agents?: StructuredAgentRegistry) {
-    const { chats } = await setup(undefined, newChatAgent, agents)
+  async function sendsPlanCard(
+    newChatAgent: 'codex' | 'claude',
+    agents?: StructuredAgentRegistry,
+    initialAgent: 'codex' | 'claude' = 'codex'
+  ) {
+    const { chats } = await setup(undefined, newChatAgent, agents, initialAgent)
     const { queuedMessages } = (await rig!.host.conversation(HOST_TEST_SESSION)).journal
     const others = (await queuedMessages.list()).filter(
       (card) => card.messageId !== 'plan' && card.messageId !== 'editing'
@@ -241,11 +246,17 @@ describe('replacing a chat carries its unsent queued messages', () => {
   }
 
   it('sends a moved card with the mode, model and effort it was queued with', async () => {
-    expect(await sendsPlanCard('codex')).toMatchObject({
+    expect(await sendsPlanCard('claude', undefined, 'claude')).toMatchObject({
       interactionMode: 'plan',
       model: 'gpt-fixture',
       effort: 'high'
     })
+  })
+
+  it('keeps the model and mode but cannot authorize raw Codex effort in a replacement chat', async () => {
+    const options = await sendsPlanCard('codex')
+    expect(options).toMatchObject({ model: 'gpt-fixture', interactionMode: 'plan' })
+    expect(options?.effort).toBeUndefined()
   })
 
   it('keeps only Plan or Build when the new chat runs another agent', async () => {
