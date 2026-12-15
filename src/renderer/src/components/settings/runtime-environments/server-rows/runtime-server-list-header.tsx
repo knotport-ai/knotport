@@ -26,13 +26,13 @@ export function RuntimeServerListHeader(): React.JSX.Element {
   return (
     <div
       data-settings-section="remote-server-updates"
-      className="flex min-h-6 scroll-mt-8 items-center justify-between gap-2 border-x border-transparent px-3"
+      className="flex min-h-6 scroll-mt-8 items-center justify-between gap-2"
     >
       <div
         aria-live="polite"
         className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
       >
-        <span className="shrink-0 font-medium">
+        <span className="shrink-0 text-settings-heading font-semibold text-foreground">
           {t('auto.components.settings.serverList.serversCaption', 'Servers')}
         </span>
         {running ? (

@@ -65,7 +65,6 @@ export function SettingsSection({
     }
   }
 
-  // The breadcrumb names the page, so the title is for assistive tech only and the description leads.
   const showsVisibleHeader =
     !hideHeader && Boolean(description || badge || badgeAccessory || headerAction)
   return (
@@ -78,7 +77,7 @@ export function SettingsSection({
         className
       )}
     >
-      <h2 className="sr-only">{title}</h2>
+      <h2 className={hideHeader ? 'sr-only' : 'settings-page-title'}>{title}</h2>
       {showsVisibleHeader ? (
         <div
           data-settings-section-header=""
@@ -104,10 +103,7 @@ export function SettingsSection({
             {description ? (
               <p
                 data-settings-section-subtitle=""
-                className={cn(
-                  'max-w-3xl text-settings-subtitle text-muted-foreground',
-                  fullWidthDescriptionOnNarrow && '@max-xs/settings-section:truncate'
-                )}
+                className="max-w-3xl text-settings-subtitle wrap-anywhere text-muted-foreground"
               >
                 {description}
               </p>
@@ -119,7 +115,7 @@ export function SettingsSection({
         </div>
       ) : null}
       {/* Panes are built from SettingsGroup cards; the body draws no card of its own. */}
-      <div className={cn('flex flex-col gap-3', bodyClassName)}>{children}</div>
+      <div className={cn('flex flex-col gap-7', bodyClassName)}>{children}</div>
     </section>
   )
 }

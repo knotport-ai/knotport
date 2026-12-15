@@ -138,7 +138,7 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
       <div className="mx-auto max-w-[720px]">
         <SettingsSection
           id="accounts"
-          title="AI provider accounts"
+          title="AI Provider"
           description="Optional. Knotport works with your existing provider logins; add accounts only if you want Knotport to help switch between them."
           forceVisible
         >

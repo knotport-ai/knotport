@@ -77,7 +77,7 @@ function getLinkRoutingBackgroundTitle(t: Translate = translate): string {
 function getLinkRoutingBackgroundDescription(t: Translate = translate): string {
   return t(
     'auto.components.settings.BrowserLinkRoutingBackgroundSetting.description',
-    'Links from the terminal, chat, and markdown join the browser without taking focus from where you clicked.'
+    'Open links you click in terminals, chats and Markdown without switching tabs.'
   )
 }
 

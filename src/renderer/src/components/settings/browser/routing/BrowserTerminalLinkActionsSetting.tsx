@@ -33,7 +33,7 @@ export function BrowserTerminalLinkActionsSetting({
   )
   const description = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.descriptionV2',
-    'Control clicks on detected URLs printed in terminal panes and chat transcripts.'
+    'Choose how links open from terminals and chats.'
   )
   const behavior = terminalLinkClickBehaviorFor(settings)
   const plainClickLabel = t(

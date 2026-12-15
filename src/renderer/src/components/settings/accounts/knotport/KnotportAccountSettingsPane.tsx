@@ -53,7 +53,7 @@ export function accountStatusCopy(
   if (state === 'local') {
     return t(
       'auto.components.settings.knotportAccount.signedOut',
-      'Sign in to extend Knotport with cloud features, including Artifacts and Knotport Relay.'
+      'Sign in to use cloud features like Artifacts and Knotport Relay.'
     )
   }
   return t('auto.components.settings.knotportAccount.checking', 'Checking account status…')
@@ -293,10 +293,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
         {/* Mobile relay and skill sharing wait for later releases, so only artifacts are listed. */}
         {benefits.artifacts ? (
           <SettingsGroup
-            title={t(
-              'auto.components.settings.knotportAccount.benefitsTitle',
-              'Included with your account'
-            )}
+            title={t('auto.components.settings.knotportAccount.benefitsTitle', 'Account benefits')}
             bodyClassName="py-4"
           >
             <AccountBenefit
@@ -307,7 +304,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
               )}
               description={t(
                 'auto.components.settings.knotportAccount.artifactsDescription',
-                'Publish HTML and Markdown files, then manage every shared link from Knotport.'
+                'Share HTML and Markdown files and manage their links.'
               )}
             />
           </SettingsGroup>

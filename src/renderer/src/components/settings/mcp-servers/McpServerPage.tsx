@@ -301,11 +301,11 @@ export function McpServerPage({
       <div className="flex items-center gap-4 border-b border-border/60 pb-5">
         <BotToolLogo name={server.name} detail={server.detail} size="lg" />
         <div className="min-w-0 space-y-1">
-          <h2 className="truncate text-2xl leading-tight font-semibold" title={title ?? undefined}>
+          <h2 className="settings-page-title wrap-anywhere" title={title ?? undefined}>
             {title}
           </h2>
           <p
-            className="truncate font-mono text-xs text-muted-foreground"
+            className="font-mono text-settings-detail wrap-anywhere text-muted-foreground"
             title={plugin ? subtitle : server.detail}
           >
             {subtitle}

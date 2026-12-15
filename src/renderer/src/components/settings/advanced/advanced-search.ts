@@ -8,15 +8,16 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
   () =>
     ({
       http1Compatibility: {
-        title: translate(
-          'auto.components.settings.advanced.search.11eea3da72',
-          'HTTP/1.1 Compatibility'
-        ),
+        title: translate('auto.components.settings.AdvancedPane.e9506d3377', 'Use HTTP/1.1'),
         description: translate(
           'auto.components.settings.advanced.search.585f56fae0',
           'Use HTTP/1.1 for Electron networking when HTTP/2 fails behind a proxy.'
         ),
         keywords: [
+          ...translateSearchKeyword(
+            'auto.components.settings.advanced.search.11eea3da72',
+            'HTTP/1.1 Compatibility'
+          ),
           ...translateSearchKeyword(
             'auto.components.settings.advanced.search.e04e9db503',
             'advanced'
@@ -79,10 +80,10 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
         ]
       },
       deleteAccount: {
-        title: translate('settings.deleteAccount.title', 'Delete Knotport account'),
+        title: translate('settings.deleteAccount.title', 'Delete account'),
         description: translate(
           'settings.deleteAccount.description',
-          'Permanently deletes your Knotport account and its cloud data.'
+          'Permanently delete your account and its cloud data.'
         ),
         keywords: [
           ...translateSearchKeyword(

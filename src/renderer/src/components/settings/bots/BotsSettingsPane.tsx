@@ -51,7 +51,7 @@ export function BotsSettingsPane({
           )}
           description={t(
             'settings.bots.autoSwitchProviderOnLimitDescription',
-            'Automatically switch to another installed, signed-in provider when the current provider reaches its usage limit.'
+            'Switch to another installed, signed-in provider at the usage limit.'
           )}
           checked={isAutoSwitchProviderOnLimitEnabled(settings)}
           onChange={() =>

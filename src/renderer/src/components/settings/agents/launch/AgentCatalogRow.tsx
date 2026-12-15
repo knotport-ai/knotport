@@ -110,7 +110,10 @@ export function AgentCatalogRow({
     useAgentCatalogRowExpansion(cmdOpen, setCmdOpen)
   const panelId = useId()
   return (
-    <div ref={rowRef} className={cn('py-3', !isInstalled && 'opacity-70')}>
+    <div
+      ref={rowRef}
+      className={cn('py-3', !isInstalled && 'opacity-70 in-[.settings-view-shell]:opacity-100')}
+    >
       {/* Clicking the row's empty space expands it; its controls and the name button handle their own clicks. */}
       <div
         className="-mx-2 flex cursor-pointer flex-wrap items-center gap-3 rounded-md px-2 py-1 transition-colors hover:bg-accent"
@@ -174,7 +177,7 @@ export function AgentCatalogRow({
           </div>
           <div
             className={cn(
-              'mt-1 truncate font-mono text-[11px] text-muted-foreground',
+              'mt-1 truncate font-mono text-[11px] text-muted-foreground in-[.settings-view-shell]:text-settings-caption',
               !isEnabled && 'opacity-45'
             )}
           >

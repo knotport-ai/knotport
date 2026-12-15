@@ -29,10 +29,10 @@ export function KnotportProfileCardSection(): React.JSX.Element {
   return (
     <SettingsGroup
       id="knotport-account-profile-card"
-      title={t('settings.profileCard.topicsSectionTitle', 'Profile topics & local .md')}
+      title={t('settings.profileCard.topicsSectionTitle', 'Profile card')}
       description={t(
         'settings.profileCard.topicsSectionDescription',
-        'Synthesize high-level topic tags from your local agent files. Only topic tags are shared with contacts; source notes stay private on this device.'
+        'Scan local agent files for topics. Contacts see only topic tags. Source notes stay on this device.'
       )}
       wrapAction
       action={
@@ -156,19 +156,16 @@ export function KnotportProfileCardSection(): React.JSX.Element {
         htmlFor={fieldId('headline')}
         description={t(
           'settings.profileCard.headlineDescription',
-          'Your role or short one-line focus shown under your name.'
+          'Show your role or focus under your name.'
         )}
         control={
           <Input
             id={fieldId('headline')}
             value={editor.draft.headline}
             maxLength={LOCAL_PROFILE_CARD_MAX_HEADLINE}
-            placeholder={t(
-              'settings.profileCard.headlinePlaceholder',
-              'AI Systems Researcher · Multi-Agent Tools'
-            )}
+            placeholder={t('settings.profileCard.headlinePlaceholder', 'Product designer')}
             onChange={(event) => editor.updateDraftField('headline', event.currentTarget.value)}
-            className="w-72 max-w-full"
+            className="w-64 max-w-full"
           />
         }
       />
@@ -179,7 +176,7 @@ export function KnotportProfileCardSection(): React.JSX.Element {
         alignTop
         description={t(
           'settings.profileCard.bioDescription',
-          'Concise overview synced with your Knotport profile.'
+          'Sync this summary with your Knotport profile.'
         )}
         control={
           <Textarea
@@ -187,12 +184,9 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             rows={2}
             value={editor.draft.bio}
             maxLength={LOCAL_PROFILE_CARD_MAX_BIO}
-            placeholder={t(
-              'settings.profileCard.bioPlaceholder',
-              'What you are building and how teammates can work with you.'
-            )}
+            placeholder={t('settings.profileCard.bioPlaceholder', 'What are you working on?')}
             onChange={(event) => editor.updateDraftField('bio', event.currentTarget.value)}
-            className="min-h-16 w-72 max-w-full resize-y"
+            className="min-h-16 w-64 max-w-full resize-y"
           />
         }
       />
@@ -202,7 +196,7 @@ export function KnotportProfileCardSection(): React.JSX.Element {
         htmlFor={fieldId('focus-areas')}
         description={t(
           'settings.profileCard.focusAreasDescription',
-          'Comma-separated topics, domains, or interests shown on your public card.'
+          'Separate public topics and interests with commas.'
         )}
         control={
           <Input
@@ -210,12 +204,12 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             value={editor.draft.focusAreasText}
             placeholder={t(
               'settings.profileCard.focusAreasPlaceholder',
-              'AI agent memory, Product interface design'
+              'Design, accessibility, writing'
             )}
             onChange={(event) =>
               editor.updateDraftField('focusAreasText', event.currentTarget.value)
             }
-            className="w-72 max-w-full"
+            className="w-64 max-w-full"
           />
         }
       />
@@ -235,12 +229,12 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             value={editor.draft.workingStyleText}
             placeholder={t(
               'settings.profileCard.workingStylePlaceholder',
-              'Prefers concise, direct communication\nCares deeply about desktop UI craft'
+              'Share drafts early\nKeep feedback specific'
             )}
             onChange={(event) =>
               editor.updateDraftField('workingStyleText', event.currentTarget.value)
             }
-            className="min-h-20 w-72 max-w-full resize-y"
+            className="min-h-20 w-64 max-w-full resize-y"
           />
         }
       />

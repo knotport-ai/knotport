@@ -74,12 +74,12 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
     : accountNumber
       ? t(
           'settings.knotportAccount.handleWithNumberHint',
-          'Account number: {{number}} · Handles can be changed once a year.',
+          'Account number: {{number}} · One ID change per year.',
           { number: accountNumber }
         )
       : t(
           'settings.knotportAccount.handleCooldownHint',
-          'Choose a public handle for People chat. Handles can be changed once a year.'
+          'You can change your public ID once a year.'
         )
 
   return (
@@ -87,8 +87,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       id="knotport-account-profile"
       title={t('settings.knotportAccount.profileTitle', 'Profile')}
       description={t(
-        'settings.knotportAccount.profileDescription',
-        'How you appear to contacts and teammates on Knotport.'
+        'settings.knotportAccount.profileHint',
+        'Choose how contacts and teammates see you.'
       )}
     >
       <div data-settings-row="" className="space-y-2 py-4">
@@ -356,7 +356,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
           ) : (
             t(
               'settings.knotportAccount.saveChangesHint',
-              'Updates your public profile across Knotport devices.'
+              'Update your public profile on all Knotport devices.'
             )
           )
         }

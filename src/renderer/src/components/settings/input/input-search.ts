@@ -4,15 +4,16 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 
 export const getInputPaneSearchEntries = createLocalizedCatalog(() => [
   {
-    title: translate(
-      'auto.components.settings.input.search.0e98af0293',
-      'Middle-click paste from selection'
-    ),
+    title: translate('auto.components.settings.InputPane.dc26974909', 'Middle-click paste'),
     description: translate(
       'auto.components.settings.input.search.874d88f4a6',
       'Enabled by default on Linux and macOS. Linux uses the system selection clipboard; other platforms use a private buffer.'
     ),
     keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.input.search.0e98af0293',
+        'Middle-click paste from selection'
+      ),
       ...translateSearchKeyword('auto.components.settings.input.search.b51d47ceb7', 'input'),
       ...translateSearchKeyword('auto.components.settings.input.search.e25165320e', 'editing'),
       ...translateSearchKeyword('auto.components.settings.input.search.e5cd0e7a46', 'selection'),

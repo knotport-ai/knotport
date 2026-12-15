@@ -62,7 +62,7 @@ export function buildCapabilitySettingsSections(
             title: t('settings.mcpServers.title', 'MCP servers'),
             description: t(
               'settings.mcpServers.description',
-              'Servers your agents can use. Changes apply to new sessions.'
+              'Choose which servers agents can use in new sessions.'
             ),
             icon: Plug,
             searchEntries: getMcpServersPaneSearchEntries(t),
@@ -72,12 +72,13 @@ export function buildCapabilitySettingsSections(
       : []),
     {
       id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
+      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider'),
       description: t(
         'settings.navigation.accounts.description',
         'Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
       ),
       icon: UserCog,
+      keywords: ['AI Provider Accounts', 'accounts'],
       searchEntries: getAccountsPaneSearchEntries(),
       group: 'capabilities',
       badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')
@@ -129,7 +130,7 @@ export function buildCapabilitySettingsSections(
             title: t('auto.hooks.useSettingsNavigationMetadata.6a50cdcd7c', 'Voice'),
             description: t(
               'components.settings.voice.pageDescription',
-              'Talk instead of typing in any pane.'
+              'Set up dictation and choose your microphone.'
             ),
             icon: Mic,
             searchEntries: getVoicePaneSearchEntries(),
@@ -154,7 +155,7 @@ export function buildSetupSettingsSections(
             title: t('auto.components.settings.knotportAccount.title', 'Knotport Account'),
             description: t(
               'settings.knotportAccount.descriptionDesktop',
-              'Share work and chat with people through your Knotport account.'
+              'Manage your profile, sign-in options and devices.'
             ),
             icon: CircleUserRound,
             searchEntries: getKnotportAccountSettingsSearchEntries(),
@@ -204,7 +205,7 @@ export function buildSetupSettingsSections(
             title: t('components.settings.workspaceCleanup.title', 'Workspace Cleanup'),
             description: t(
               'components.settings.workspaceCleanup.description',
-              "Remove workspaces you're done with. Before removing anything, Knotport checks again for unsaved work."
+              'Knotport checks for unsaved work before removing workspaces.'
             ),
             icon: BrushCleaning,
             searchEntries: getWorkspaceCleanupSettingsSearchEntries(),

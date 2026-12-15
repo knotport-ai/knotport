@@ -98,7 +98,7 @@ export function NotificationSoundSection({
   const soundOptions = getNotificationSoundOptions(notificationSettings.customSoundPath)
 
   return (
-    <div data-settings-row="" className="space-y-2 py-2">
+    <div data-settings-row="" className="flex flex-wrap items-center justify-between gap-3 py-2">
       <div className="space-y-0.5">
         <div className="flex items-center gap-2">
           <FileAudio className="size-4" />
@@ -109,7 +109,7 @@ export function NotificationSoundSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'auto.components.settings.NotificationsPane.2a2033c388',
-            'Choose the alert Knotport plays when a desktop notification is delivered.'
+            'Choose a sound for desktop alerts.'
           )}
         </p>
       </div>
@@ -118,7 +118,7 @@ export function NotificationSoundSection({
         disabled={!notificationsEnabled || isPickingSound}
         onValueChange={(value) => void handleSoundSelect(value as NotificationSoundSelectValue)}
       >
-        <SelectTrigger className="w-full max-w-[360px]" size="sm">
+        <SelectTrigger className="w-56 max-w-full" size="sm">
           <SelectValue
             placeholder={t(
               'auto.components.settings.NotificationsPane.c258cb96dc',
@@ -149,7 +149,7 @@ export function NotificationSoundSection({
       </Select>
       {notificationSettings.customSoundPath ? (
         <p
-          className="truncate font-mono text-[11px] text-muted-foreground"
+          className="basis-full font-mono text-xs wrap-anywhere text-muted-foreground select-text"
           title={notificationSettings.customSoundPath}
         >
           {t('auto.components.settings.NotificationsPane.4aa5085cd7', 'Custom:')}{' '}
@@ -157,7 +157,7 @@ export function NotificationSoundSection({
         </p>
       ) : null}
       {usesCustomNotificationSound(selectedSoundId) ? (
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex basis-full items-center gap-3 pt-1">
           <Volume2 className="size-4 text-muted-foreground" />
           <Slider
             value={[volumeDraft]}

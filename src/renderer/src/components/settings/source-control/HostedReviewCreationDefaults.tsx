@@ -89,7 +89,7 @@ export function HostedReviewCreationDefaults({
         'Defaults used when the hosted-review composer opens.'
       )}
       keywords={KEYWORDS}
-      className="space-y-3 py-3"
+      className="space-y-3 pt-3"
     >
       <div className="space-y-0.5">
         <Label>
@@ -105,15 +105,19 @@ export function HostedReviewCreationDefaults({
           )}
         </p>
       </div>
-      <div className="space-y-2">
+      <div>
         {getHostedReviewDefaultRows(t).map((row) => (
           <label
             key={row.key}
-            className="flex items-start justify-between gap-4 rounded-md border border-border px-3 py-2"
+            className="flex items-start justify-between gap-4 border-t border-settings-divider py-2.5"
           >
             <span className="space-y-0.5">
-              <span className="block text-xs font-medium text-foreground">{row.label}</span>
-              <span className="block text-[11px] text-muted-foreground">{row.description}</span>
+              <span className="block text-settings-body font-medium text-foreground">
+                {row.label}
+              </span>
+              <span className="block text-settings-detail text-muted-foreground">
+                {row.description}
+              </span>
             </span>
             <input
               type="checkbox"

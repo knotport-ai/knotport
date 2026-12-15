@@ -33,7 +33,7 @@ const PERMISSIONS: PermissionDefinition[] = [
     labelKey: 'auto.components.settings.ComputerUsePane.6b5a2cd3a5',
     labelDefault: 'Accessibility',
     descriptionKey: 'auto.components.settings.ComputerUsePane.4d03dec2d0',
-    descriptionDefault: 'Read app interface trees and perform requested actions.',
+    descriptionDefault: 'Let agents read and control apps on this computer.',
     icon: <Accessibility className="size-4" />
   },
   {

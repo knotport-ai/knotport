@@ -44,7 +44,7 @@ export function RuntimeDefaultHostFallback({
     { name }
   )
   return (
-    <p className="flex min-w-0 items-center gap-1 border-x border-transparent px-3 text-xs text-muted-foreground">
+    <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
       <span className="min-w-0 truncate" title={label}>
         {label}
       </span>

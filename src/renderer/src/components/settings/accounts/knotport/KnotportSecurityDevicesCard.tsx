@@ -148,10 +148,10 @@ function SecurityDevices({
   return (
     <SettingsGroup
       id="knotport-account-security"
-      title={t('settings.knotportAccount.securityTitle', 'Sign-in methods and active devices')}
+      title={t('settings.knotportAccount.securityTitle', 'Account security')}
       description={t(
         'settings.knotportAccount.securityDescription',
-        'Connected login providers and devices signed in to this Knotport account.'
+        'Review sign-in methods and active devices.'
       )}
       action={
         <Button
