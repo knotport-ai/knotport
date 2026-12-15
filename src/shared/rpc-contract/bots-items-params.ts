@@ -47,7 +47,9 @@ export const BotItemsAdd = lazyZodSchema(() =>
     /** `--for bot:<name>`: the item is made for that bot, through its request mail. */
     forBot: OptionalString,
     /** With `--for`, that bot's chat; alone, another chat of the caller's bot. */
-    chat: OptionalString
+    chat: OptionalString,
+    /** The desktop Listening picker label. Only the host can resolve it to a launch. */
+    listeningModel: z.string().min(1).max(600).nullable().optional()
   })
 )
 
@@ -372,9 +374,18 @@ export const BotItemsOwnerAnswerSharedQuestion = lazyZodSchema(() =>
       /** Canonical question event row id on the originating task. */
       event: z.number().int().positive(),
       /** Question line index on that ask. */
-      line: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.questions - 1),
+      line: z
+        .number()
+        .int()
+        .min(0)
+        .max(BOT_ITEM_ASK_LIMITS.questions - 1),
       /** Quick-reply option index on the canonical question line. */
-      option: z.number().int().min(0).max(BOT_ITEM_ASK_LIMITS.options - 1).optional(),
+      option: z
+        .number()
+        .int()
+        .min(0)
+        .max(BOT_ITEM_ASK_LIMITS.options - 1)
+        .optional(),
       /** Custom owner reply text (when not picking a single option by index). */
       text: z.string().trim().min(1).max(4000).optional(),
       /** Optional idempotency key for safe retries. */

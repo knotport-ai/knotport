@@ -1,0 +1,286 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { create } from 'zustand'
+import type { Bot } from '../../../../shared/bot-types'
+import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
+import {
+  listeningLimits,
+  type ListeningContext,
+  type ListeningTip,
+  type ListeningWidget
+} from '../../../../shared/speech/listening'
+
+export type ListeningSession = {
+  id: string
+  bot: Bot
+  bundle: string
+  mic: boolean
+  generation: number
+  ai: string | null
+  source: string
+}
+export type ActiveListening = ListeningSession & {
+  contextSince: number
+  userMessages: ListeningContext['userMessages']
+  floating?: boolean
+  phase: 'starting' | 'waiting' | 'live' | 'paused'
+  settings?: 'screen' | 'microphone'
+  run: string
+  status?: string
+  preview?: string
+  modelFailed?: boolean
+  startup?: ListeningWidget['startup']
+  elapsedMs: number
+  startedAt?: number
+}
+export type ListeningRow = {
+  message: NativeChatMessage
+  tip: ListeningTip
+  text: string
+  saved?: boolean
+  dismissed?: boolean
+  answer?: {
+    scope: string
+    drafted: boolean
+    delegation?: 'pending' | { bot: Bot; sessionId: string }
+  }
+}
+type Thread = {
+  failure?: string
+  settings?: 'screen' | 'microphone'
+  pendingDraft?: string
+  session: ListeningSession
+  rows: ListeningRow[]
+  timeline: { id: string; timestamp: number }[]
+  recentTipIds: string[]
+  unread: number
+}
+type State = { active: ActiveListening | null; threads: Record<string, Thread>; sequence: number }
+
+// Renderer-only. Neither microphone transcripts nor suggestions belong in the agent journal.
+export const useListening = create<State>(() => ({ active: null, threads: {}, sequence: 0 }))
+// Meter updates should never rebuild chat rows or resync the floating panel.
+export const useListeningLevel = create(() => ({ run: '', level: 0, hearing: false }))
+
+export function listeningElapsed({
+  startedAt,
+  elapsedMs
+}: Pick<ActiveListening, 'startedAt' | 'elapsedMs'>): number {
+  return elapsedMs + (startedAt === undefined ? 0 : Math.max(0, Date.now() - startedAt))
+}
+const runId = (): string => `listening-${createNonSecureContextUuid()}`
+
+export function beginListening(session: ListeningSession): void {
+  useListening.setState((state) => {
+    if (state.active) {
+      return state
+    }
+    const previous = state.threads[session.id]
+    const threads = Object.fromEntries(
+      Object.entries(state.threads)
+        .filter(([id]) => id !== session.id)
+        .slice(-7)
+    )
+    const tips = previous?.rows.slice() ?? []
+    // Keep prior suggestions in chat without resurfacing one in the new widget.
+    const last = tips.at(-1)
+    if (last) {
+      tips[tips.length - 1] = { ...last, dismissed: true }
+    }
+    threads[session.id] = {
+      session,
+      rows: tips,
+      timeline: previous?.timeline ?? [],
+      recentTipIds: [],
+      unread: 0
+    }
+    return {
+      active: {
+        ...session,
+        contextSince: Date.now(),
+        userMessages: [],
+        phase: 'starting',
+        run: runId(),
+        elapsedMs: 0
+      },
+      threads,
+      sequence: previous ? state.sequence : state.sequence + 1
+    }
+  })
+}
+
+export function changeListening(
+  id: string,
+  command: 'float' | 'pause' | 'resume' | 'stop' | 'read'
+): void {
+  useListening.setState((state) => {
+    const thread = state.threads[id]
+    if (command === 'read' && thread?.unread) {
+      return { threads: { ...state.threads, [id]: { ...thread, unread: 0 } } }
+    }
+    const active = state.active
+    if (!active || active.id !== id) {
+      return state
+    }
+    if (command === 'float') {
+      return { active: { ...active, floating: !active.floating } }
+    }
+    if (command === 'stop') {
+      return { active: null }
+    }
+    if (command === 'pause' && (active.phase === 'live' || active.phase === 'waiting')) {
+      return {
+        active: {
+          ...active,
+          phase: 'paused',
+          elapsedMs: listeningElapsed(active),
+          startedAt: undefined,
+          preview: undefined,
+          status: undefined,
+          settings: undefined
+        }
+      }
+    }
+    if (command === 'resume' && active.phase === 'paused') {
+      return { active: { ...active, phase: 'starting', run: runId(), modelFailed: false } }
+    }
+    return state
+  })
+}
+
+function editable(thread: Thread, row: ListeningRow): boolean {
+  return (
+    row === thread.rows.at(-1) &&
+    !row.saved &&
+    !row.dismissed &&
+    !row.answer &&
+    thread.pendingDraft !== row.message.id
+  )
+}
+
+export function listeningHistory(
+  run: string
+): Pick<ListeningContext, 'suggestions' | 'userMessages'> {
+  const { active, threads } = useListening.getState()
+  if (!active || active.run !== run) {
+    return { suggestions: [], userMessages: [] }
+  }
+  const thread = threads[active.id]!
+  const suggestions = thread.rows.slice(-listeningLimits.suggestions).flatMap((row) =>
+    row.tip && thread.recentTipIds.includes(row.message.id)
+      ? [
+          {
+            id: row.message.id,
+            reason: row.tip.reason,
+            draft: row.tip.draft,
+            editable: editable(thread, row)
+          }
+        ]
+      : []
+  )
+  return {
+    suggestions,
+    userMessages: active.userMessages.filter(
+      (message) => Date.now() - message.timestamp <= listeningLimits.windowMs
+    )
+  }
+}
+
+export function appendListening(run: string, tip?: ListeningTip, targetId?: string): void {
+  useListening.setState((state) => {
+    const { active } = state
+    if (
+      !active ||
+      active.run !== run ||
+      (tip ? active.phase !== 'live' : active.phase !== 'starting' && active.phase !== 'waiting')
+    ) {
+      return state
+    }
+    const { id } = active
+    const thread = state.threads[id]!
+    const live: ActiveListening = { ...active, phase: 'live' }
+    if (!tip) {
+      return {
+        active: {
+          ...live,
+          status: undefined,
+          settings: undefined,
+          startup: undefined,
+          startedAt: active.startedAt ?? Date.now()
+        }
+      }
+    }
+    const text = tip.reason
+    if (targetId !== undefined) {
+      const last = thread.rows.at(-1)
+      if (
+        !last?.tip ||
+        last.message.id !== targetId ||
+        thread.recentTipIds.at(-1) !== targetId ||
+        !editable(thread, last)
+      ) {
+        return state
+      }
+      const message: NativeChatMessage = { ...last.message, blocks: [{ type: 'text', text }] }
+      const rows = [...thread.rows.slice(0, -1), { ...last, message, text, tip }]
+      return { threads: { ...state.threads, [id]: { ...thread, rows } } }
+    }
+    if (
+      thread.rows
+        .slice(-4)
+        .some(
+          (r) =>
+            r.tip?.draft === tip.draft &&
+            !!r.tip.task === !!tip.task &&
+            Date.now() - (r.message.timestamp ?? 0) < 60000
+        )
+    ) {
+      return state
+    }
+    const message: NativeChatMessage = {
+      id: `listening:${createNonSecureContextUuid()}`,
+      role: 'assistant',
+      source: 'transcript',
+      timestamp: Math.max(Date.now(), thread.timeline.at(-1)?.timestamp ?? 0),
+      blocks: [{ type: 'text', text }]
+    }
+    const rows = [...thread.rows, { message, text, tip }]
+    const timeline = [...thread.timeline, { id: message.id, timestamp: message.timestamp! }]
+    const recentTipIds = [...thread.recentTipIds, message.id].slice(-listeningLimits.suggestions)
+    return {
+      active,
+      threads: {
+        ...state.threads,
+        [id]: { ...thread, rows, timeline, recentTipIds, unread: thread.unread + 1 }
+      }
+    }
+  })
+}
+
+export function updateListeningThread(id: string, update: (thread: Thread) => Thread): void {
+  useListening.setState((state) => {
+    const thread = state.threads[id]
+    return thread ? { threads: { ...state.threads, [id]: update(thread) } } : state
+  })
+}
+
+export function handleTipAction(
+  id: string,
+  rowId: string,
+  action: 'draft' | 'save' | 'dismiss'
+): void {
+  updateListeningThread(id, (thread) => {
+    const last = thread.rows.at(-1)
+    if (!last?.tip || last.message.id !== rowId || last.dismissed) {
+      return thread
+    }
+    if (action === 'draft') {
+      return { ...thread, pendingDraft: rowId }
+    }
+    const row = action === 'save' ? { ...last, saved: true } : { ...last, dismissed: true }
+    return { ...thread, rows: [...thread.rows.slice(0, -1), row] }
+  })
+}
+
+export function clearListening(): void {
+  useListening.setState({ active: null, threads: {}, sequence: 0 })
+}

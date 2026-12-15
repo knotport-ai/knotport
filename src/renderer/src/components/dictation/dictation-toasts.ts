@@ -174,3 +174,9 @@ export function showDictationStartErrorToast(message: string): void {
     )
   }
 }
+
+export function showDictationListeningToast(): void {
+  toast.info(
+    translate('listeningCopilot.pauseBeforeDictation', 'Pause Listening before starting dictation.')
+  )
+}

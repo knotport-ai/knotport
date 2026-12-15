@@ -4,6 +4,7 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
+import { ListeningFiles } from '../listening/ListeningFiles'
 import FileExplorer from './file-explorer/panel/FileExplorer'
 import SourceControl from './source-control/panel/SourceControl'
 import BotActivityPanel from '../bots/BotActivityPanel'
@@ -55,7 +56,14 @@ export function RightSidebarPanelContent({
     >
       <Suspense fallback={effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : null}>
         {effectiveTab === 'explorer' &&
-          (isConversationChat ? <ConversationFilesSidebarPanel /> : <FileExplorer />)}
+          (isConversationChat ? (
+            <ConversationFilesSidebarPanel />
+          ) : (
+            <>
+              <ListeningFiles />
+              <FileExplorer />
+            </>
+          ))}
         {effectiveTab === 'source-control' &&
           (isFolderWorkspace ? (
             rightSidebarOpen && <FolderWorkspaceSourceControl />

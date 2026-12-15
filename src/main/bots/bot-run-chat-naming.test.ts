@@ -16,6 +16,9 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { runtimeBotAutomationSessions } from './bot-automation-sessions'
 import { startBotSession } from './bot-chat-session'
+import { BOT_METHODS } from '../runtime/rpc/methods/bots'
+import { eraseRpcMethods } from '../runtime/rpc/core'
+import { BotSessionStart } from '../../shared/rpc-contract/bots-params'
 
 let rig: RestTestRig | undefined
 
@@ -57,6 +60,9 @@ async function bots() {
   setStructuredAgentSessionHost(running.host)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a bot conversation's start reads only these
   const runtime = {
+    bots: { assertEnabled: () => {}, list: () => [{ ...bot, launch: { model: 'gpt-5.6-sol' } }] },
+    publishStructuredAgentSessionTab: async () => {},
+    teammateChatList: () => false,
     ensureStructuredAgentSessionHost: async () => {},
     requireStore: () => ({ getSettings: () => ({}) }),
     getOrchestrationDb: () => ({ recordBotConversationActsFor: () => {} }),
@@ -75,6 +81,26 @@ async function bots() {
   } as unknown as KnotportRuntimeService
   return { generated, running, runtime }
 }
+
+it('starts fresh owner chats on the configured Bot launch without reusing an empty chat', async () => {
+  const { runtime, running } = await bots()
+  const start = eraseRpcMethods(BOT_METHODS).find((method) => method.name === 'bots.session.start')!
+  const params = BotSessionStart.parse({ botId: bot.id, fresh: true })
+  const sessions = new Set<string>()
+  for (let index = 0; index < 2; index++) {
+    const result = await start.handler(params, { runtime, caller: { kind: 'desktop' } })
+    if (!result || typeof result !== 'object' || !('sessionId' in result)) {
+      throw new Error('No session returned')
+    }
+    const sessionId = String(result.sessionId)
+    sessions.add(sessionId)
+    expect(running.store.getRecord(sessionId)).toMatchObject({
+      provider: 'codex',
+      options: { model: 'gpt-5.6-sol' }
+    })
+  }
+  expect(sessions.size).toBe(2)
+})
 
 it('spends no title call on a run that is given its name, and still names a chat that is not', async () => {
   const { generated, running, runtime } = await bots()

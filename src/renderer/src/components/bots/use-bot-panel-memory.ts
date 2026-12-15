@@ -2,6 +2,9 @@
 // Leaving bots puts back how the panel was before, so other workspaces keep their own choice.
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
+import { selectFocusedChatTab } from '@/lib/focused-chat-workers'
+import { useListening } from '../listening/listening-store'
+import { usePublishedBotsNeedsYou } from './bot-needs-you-published'
 import { useBotForWorkspace } from './bot-workspace'
 
 import { useResetOtherBotConnectorPage } from './bot-connector-page'
@@ -84,6 +87,12 @@ export function useBotPanelMemory(): void {
   const botId = bot?.id ?? null
   const open = useAppStore((s) => s.rightSidebarOpen)
   const routeRequestId = useAppStore((s) => s.rightSidebarRouteRequestId)
+  const chatId = useAppStore((s) => selectFocusedChatTab(s, s.activeWorktreeId)?.entityId)
+  const listeningId = useListening((s) =>
+    bot?.hostId === 'local' && chatId && s.threads[chatId]?.session.bot.id === botId ? chatId : null
+  )
+  const needsYou = usePublishedBotsNeedsYou(listeningId && bot ? [bot] : [])
+  const listeningPanel = useRef<{ id: string; previous: boolean } | null>(null)
   const last = useRef<BotPanelFrame>({ botId: null, open, routeRequestId })
   const beforeBots = useRef<boolean | null>(null)
 
@@ -91,13 +100,33 @@ export function useBotPanelMemory(): void {
   useEffect(() => {
     const current = { botId, open, routeRequestId }
     const step = botPanelStep(last.current, current, beforeBots.current, readClosed())
-    last.current = current
+    // Listening starts quiet without changing the owner's Home Chat preference.
+    const prior = listeningPanel.current
+    const sameBot = last.current.botId === botId
+    const routed = last.current.routeRequestId !== routeRequestId
+    if (listeningId) {
+      if (prior?.id !== listeningId) {
+        listeningPanel.current = {
+          id: listeningId,
+          previous: sameBot && prior ? prior.previous : (step.open ?? open)
+        }
+        if (!routed && !needsYou) {
+          step.open = false
+        }
+      }
+    } else if (prior) {
+      listeningPanel.current = null
+      if (sameBot && !routed) {
+        step.open = prior.previous
+      }
+    }
+    last.current = { ...current, open: step.open ?? open }
     beforeBots.current = step.beforeBots
-    if (step.remember) {
+    if (step.remember && !listeningId && !prior) {
       rememberClosed(step.remember.botId, step.remember.closed)
     }
-    if (step.open !== undefined) {
+    if (step.open !== undefined && step.open !== open) {
       useAppStore.getState().setRightSidebarOpen(step.open)
     }
-  }, [botId, open, routeRequestId])
+  }, [botId, open, routeRequestId, listeningId, needsYou])
 }

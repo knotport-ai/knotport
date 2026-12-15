@@ -30,6 +30,7 @@ const unpackedRuntime = [
   'out/cli/**',
   'out/shared/**',
   'out/main/worker-threads/{worker-thread-entry-path,worker-thread-spawn,worker-send-ledger}.js',
+  'out/main/listening-runtime/**',
   'out/main/agent-hooks/**',
   'out/main/antigravity/**',
   'out/main/claude/**',
@@ -323,6 +324,12 @@ module.exports = {
   forceCodeSigning: false,
   mac: {
     identity: null,
+    extendInfo: {
+      NSMicrophoneUsageDescription:
+        'Knotport uses the microphone for voice input or when included in Listening Copilot.',
+      NSAudioCaptureUsageDescription:
+        'Listening Copilot transcribes the selected app, or all system audio when you choose Record all.'
+    },
     notarize: false,
     hardenedRuntime: false,
     icon: join(input, 'app', 'resources', 'build', 'icon.icns'),

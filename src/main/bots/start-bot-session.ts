@@ -34,10 +34,12 @@ export async function startBotSession(
   bot: Bot,
   input: BotSessionStart
 ): Promise<string> {
-  const failover = await resolveAndApplyBotProviderFailover(runtime, {
-    bot,
-    currentAgent: bot.agent
-  }).catch(() => null)
+  const failover = input.listeningLaunch
+    ? null
+    : await resolveAndApplyBotProviderFailover(runtime, {
+        bot,
+        currentAgent: bot.agent
+      }).catch(() => null)
   const effectiveBot = failover ? failover.bot : bot
   const sessionId = input.sessionId ?? randomUUID()
   const isConfined = prepareBotSessionGuardrails(runtime, effectiveBot, sessionId, input)
@@ -55,7 +57,8 @@ export async function startBotSession(
       permissionCeiling: input.permissionCeiling
     }
   )
-  const saved = botStartOptions(settings, effectiveBot, input.background === true)
+  const useBotDefaults = input.background || input.useBotDefaults === true
+  const saved = botStartOptions(settings, effectiveBot, useBotDefaults && !input.listeningLaunch)
   const launch = supportedStructuredSeedOptions(effectiveBot.agent, saved)
   const dropped = Object.keys(saved).filter((key) => !(key in launch))
   if (dropped.length) {
@@ -92,10 +95,8 @@ export async function startBotSession(
     person: input.background ? 'no-one' : actsForTabPerson(effectiveBot, input.actsFor.actsFor),
     // A picked model replaces the default selection, so a default effort for another model never rides along.
     // Background work always replaces it: the chat defaults hold the owner's last pick in any chat.
-    ...(launch.model || input.background
-      ? { optionsMode: 'replace-model-selection' as const }
-      : {}),
-    ...(Object.keys(options).length || input.background ? { options } : {}),
+    ...(launch.model || useBotDefaults ? { optionsMode: 'replace-model-selection' as const } : {}),
+    ...(Object.keys(options).length || useBotDefaults ? { options } : {}),
     ...(input.message
       ? {
           firstMessage: {

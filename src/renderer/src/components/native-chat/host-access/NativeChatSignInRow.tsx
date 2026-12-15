@@ -28,7 +28,6 @@ export function NativeChatSignInRow({
 }: {
   view: NativeChatSignInNoticeView
   sentence: string
-  /** The composer's notice is a card; a transcript row is a plain line in the chat's colors. */
   surface: 'composer' | 'transcript'
   className?: string
 }): React.JSX.Element {
@@ -46,7 +45,7 @@ export function NativeChatSignInRow({
       <p
         className={cn(
           TEXT,
-          surface === 'composer' ? 'text-foreground' : 'text-chat-foreground-faint'
+          surface === 'composer' ? 'text-muted-foreground' : 'text-chat-foreground-faint'
         )}
       >
         {view.signedIn

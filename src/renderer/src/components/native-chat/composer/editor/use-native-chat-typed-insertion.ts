@@ -16,7 +16,7 @@ export function useNativeChatTypedInsertion(args: {
   setActiveSuggestion: Dispatch<SetStateAction<number>>
 }): {
   insertTypedText: (text: string, options?: { dictated?: boolean }) => boolean
-  appendText: (text: string) => void
+  appendText: (text: string) => (() => boolean) | undefined
   acceptsText: () => boolean
   insertPastedText: (text: string) => boolean
   focus: (options?: { caretAtEnd?: boolean }) => boolean
@@ -68,15 +68,24 @@ export function useNativeChatTypedInsertion(args: {
   )
 
   const appendText = useCallback(
-    (text: string): void => {
+    (text: string): (() => boolean) | undefined => {
       const textarea = usableInput()
       if (textarea) {
         // A quote the user adds lands after what they typed, as typing it would.
-        const next = withQuoteAppended({ text: textarea.value }, text).text
+        const before = textarea.value
+        const next = withQuoteAppended({ text: before }, text).text
         showDraft(textarea, next, next.length)
+        return () => {
+          if (usableInput() !== textarea || textarea.value !== next || isComposing()) {
+            return false
+          }
+          showDraft(textarea, before, before.length)
+          return true
+        }
       }
+      return undefined
     },
-    [showDraft, usableInput]
+    [isComposing, showDraft, usableInput]
   )
 
   const insertPastedText = useCallback(

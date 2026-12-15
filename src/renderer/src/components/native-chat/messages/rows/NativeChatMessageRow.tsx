@@ -9,6 +9,7 @@ import type {
   NativeChatMessage,
   NativeChatToolCallBlock
 } from '../../../../../../shared/native-chat/native-chat-types'
+import { ListeningMessage } from '../../../listening/ListeningChat'
 import { isNativeChatKnotportCard } from '../../../../../../shared/native-chat/native-chat-knotport-card'
 import { nativeChatBotMessageCardOf } from '../../../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import { nativeChatMessageBotCard } from '../../native-chat-bot-cards'
@@ -157,6 +158,14 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
   const streamedMembers = useNativeChatWorkRunStreamed(workRun)
 
   const { scrollToTop, returnToView } = useNativeChatRowNavigation(rowRef, onScrollMessageToTop)
+
+  if (message.id.startsWith('listening:')) {
+    return (
+      <div ref={rowRef} data-native-chat-message-id={message.id}>
+        <ListeningMessage id={message.id} scrollToTop={scrollToTop} />
+      </div>
+    )
+  }
 
   // Return after all hooks to preserve hook order when content disappears.
   if (run === undefined && !rowHasContent(content) && !isNativeChatKnotportCard(message)) {

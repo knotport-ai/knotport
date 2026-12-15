@@ -249,18 +249,8 @@ export function NativeChatComposerField({
         onHoverMention={onHoverMentionOption}
       />
       <NativeChatComposerNotices
-        notices={notices.map((notice) =>
-          // A dismissed row takes its focused × with it; the message box gets focus back.
-          notice.onDismiss
-            ? {
-                ...notice,
-                onDismiss: () => {
-                  notice.onDismiss?.()
-                  textareaRef.current?.focus()
-                }
-              }
-            : notice
-        )}
+        notices={notices.filter((notice) => !notice.signIn)}
+        onDismissed={focusComposer}
         className="mb-1.5"
       />
       {joinedCard}
@@ -290,6 +280,10 @@ export function NativeChatComposerField({
         joined={joinedCard !== null}
         glowing={glowing}
       >
+        <NativeChatComposerNotices
+          notices={notices.filter((notice) => notice.signIn)}
+          className="mb-2"
+        />
         <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
         {imageAttachments.length > 0 ? (
           <div className="mb-2 flex flex-wrap gap-2 px-1 pt-1.5">
