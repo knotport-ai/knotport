@@ -13,14 +13,20 @@ import {
   type BotItemLinkInput
 } from '../../../bots/bot-items-input'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
-import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../../shared/bots/bot-acts-for'
+import {
+  actsForOwner,
+  OWNER_ACTS_FOR,
+  type BotRequestAsker
+} from '../../../../shared/bots/bot-acts-for'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
 import { peopleOwnerTurnOriginRef } from '../../../bots/shared-groups/people-owner-turn-context'
 import type { RpcContext } from '../core'
 import type { BotItemWriter } from './bots-items-caller'
 import { readBotTurnStart } from './orchestration/messaging/bot-turn-origin'
 import { keptAskers } from './bots-items-close-acts-for'
-import { botChatAddress } from './orchestration/messaging/bot-chat-address'
+import { BOT_NEW_CHAT, botChatAddress } from './orchestration/messaging/bot-chat-address'
+import { assertBotAllowsMultiChat } from '../../../bots/chief-of-staff/single-session-guard'
+import { readBotConversationActsFor } from '../../../bots/bot-conversation-acts-for'
 import { sendToBot } from './orchestration/messaging/bot-request-send'
 import {
   botNamed,
@@ -38,6 +44,18 @@ export async function addItem(
 ): Promise<BotItemWriteResult> {
   const { runtime } = context
   const writer = writerOf(params, context)
+  const listening = context.caller?.kind === 'desktop' && params.listeningModel !== undefined
+  if (listening) {
+    const origin = readBotConversationActsFor(runtime, writer.actor.chatId)
+    if (
+      params.chat !== BOT_NEW_CHAT ||
+      !origin ||
+      !actsForOwner(origin.actsFor) ||
+      writer.actsForAccounts
+    ) {
+      throw new BotItemError('invalid_argument', 'Start the task from your own Bot chat.')
+    }
+  }
   const store = runtime.botItems.store()
   const typed = (params.links ?? []).map((ref) => parseWritableItemLink(ref, '<n>'))
   const peopleOriginLink: BotItemLinkInput | null = writer.peopleOrigin
@@ -50,10 +68,10 @@ export async function addItem(
     ? { startedIn: null, actsFor: [...OWNER_ACTS_FOR] }
     : await turnStart(context, writer)
   const withPeopleLink =
-    peopleOriginLink && typed.length < BOT_ITEM_LIMITS.links
-      ? [...typed, peopleOriginLink]
-      : typed
-  const links = uniqueBotItemLinks(startedIn ? withOrigin(withPeopleLink, startedIn) : withPeopleLink)
+    peopleOriginLink && typed.length < BOT_ITEM_LIMITS.links ? [...typed, peopleOriginLink] : typed
+  const links = uniqueBotItemLinks(
+    startedIn ? withOrigin(withPeopleLink, startedIn) : withPeopleLink
+  )
   const target = params.forBot
     ? botNamed(params.forBot, writer.bot, runtime.bots.list())
     : writer.bot
@@ -102,11 +120,17 @@ export async function addItem(
   }
   assertBotItemAddable(fields)
   const uid = randomUUID()
-  const to = params.chat
-    ? await botChatAddress(runtime, `bot:${target.name}`, params.chat)
-    : `bot:${target.name}`
+  if (listening) {
+    assertBotAllowsMultiChat(target, 'extra')
+  }
+  const to =
+    params.chat && !listening
+      ? await botChatAddress(runtime, `bot:${target.name}`, params.chat)
+      : `bot:${listening ? target.id : target.name}`
   const sent = await sendItemRequest(context, {
     type: 'handoff',
+    newChat: listening,
+    listeningModel: listening ? params.listeningModel : undefined,
     to,
     messageId: `msg_item_${uid.replaceAll('-', '')}`,
     ...botItemRequestMail({ uid, ...fields, doneMeans: params.doneMeans ?? null })
@@ -185,6 +209,8 @@ export async function sendItemRequest(
     subject: string
     body: string
     chatPicked?: boolean
+    newChat?: boolean
+    listeningModel?: string | null
   }
 ): Promise<{ landed: string; nudge: () => void }> {
   const { runtime } = context
@@ -203,6 +229,8 @@ export async function sendItemRequest(
       routing: { run: undefined },
       messageId: mail.messageId,
       holdNudge: true,
+      newChat: mail.newChat,
+      listeningModel: mail.listeningModel,
       chatPicked: mail.chatPicked
     }
   )

@@ -47,7 +47,7 @@ async function hostAgyInput(runtime: KnotportRuntimeService) {
 }
 
 /** Where new chats on this host run, and agy's own sign-in for those on its home. */
-async function hostChatRoute(
+export async function hostChatRoute(
   runtime: KnotportRuntimeService,
   input?: Awaited<ReturnType<typeof hostAgyInput>>
 ) {

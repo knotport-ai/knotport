@@ -12,9 +12,11 @@ import { FLOATING_GLASS_SURFACE } from '@/components/ui/floating-glass'
 /** Keep the live region mounted so screen readers announce the first notice; show errors first. */
 export function NativeChatComposerNotices({
   notices,
+  onDismissed,
   className
 }: {
   notices: readonly NativeChatComposerNotice[]
+  onDismissed?: () => void
   className?: string
 }): React.JSX.Element {
   if (notices.length === 0) {
@@ -23,18 +25,22 @@ export function NativeChatComposerNotices({
   const ordered = [...notices].sort(
     (a, b) => Number(b.kind === 'error') - Number(a.kind === 'error')
   )
+  const inline = ordered.every((notice) => notice.signIn)
   return (
     <ul
       aria-live="polite"
       className={cn(
-        'divide-y divide-black/[0.06] overflow-hidden rounded-2xl text-xs text-card-foreground dark:divide-white/[0.07]',
-        FLOATING_GLASS_SURFACE,
+        'text-xs text-card-foreground',
+        !inline && [
+          'divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.07]',
+          FLOATING_GLASS_SURFACE
+        ],
         ordered[0]?.kind === 'error' && !ordered[0].signIn && 'border-destructive/25',
         className
       )}
     >
       {ordered.map((notice) => (
-        <NoticeRow key={notice.key} notice={notice} />
+        <NoticeRow key={notice.key} notice={notice} inline={inline} onDismissed={onDismissed} />
       ))}
     </ul>
   )
@@ -70,19 +76,22 @@ function NoticeAction({
   )
 }
 
-function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.Element {
+function NoticeRow({
+  notice,
+  inline,
+  onDismissed
+}: {
+  notice: NativeChatComposerNotice
+  inline: boolean
+  onDismissed?: () => void
+}): React.JSX.Element {
   const t = useTranslate()
   if (notice.signIn) {
     return (
-      <li data-notice-kind={notice.kind}>
-        <NativeChatSignInRow
-          view={notice.signIn}
-          sentence={notice.text}
-          surface="composer"
-          className="px-2.5 py-1.5"
-        />
+      <li data-notice-kind={notice.kind} className={cn(!inline && 'px-2.5 py-1.5')}>
+        <NativeChatSignInRow view={notice.signIn} sentence={notice.text} surface="composer" />
         {notice.signInDetails ? (
-          <div className="px-2.5 pb-1.5">
+          <div className="pt-1">
             <NativeChatDetailsDisclosure
               summary={t('components.native-chat.notices.details', 'Details')}
             >
@@ -136,7 +145,11 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
             size="icon-xs"
             aria-label={dismissLabel}
             title={dismissLabel}
-            onClick={notice.onDismiss}
+            onClick={() => {
+              notice.onDismiss?.()
+              // A dismissed row takes its focused × with it. Return focus to the editor.
+              onDismissed?.()
+            }}
           >
             <X />
           </Button>

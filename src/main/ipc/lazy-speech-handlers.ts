@@ -1,10 +1,19 @@
 import { ipcMain, type IpcMainEvent } from 'electron'
+import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/execution/commit-message-agent-environment'
 import { ensureSpeechServiceFactories } from '../speech/speech-runtime-service'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 
 export const SPEECH_IPC_CHANNELS = [
+  'listening:sources',
+  'listening:start',
+  'listening:command',
+  'listening:models',
+  'listening:widget',
+  'listening:transcript',
+  'listening:suggest',
+  'listening:cancel',
   'speech:cleanUpDictation',
   'speech:cancelDictationCleanup',
   'speech:getCatalog',
@@ -28,6 +37,7 @@ export const SPEECH_IPC_CHANNELS = [
 
 export function registerLazySpeechHandlers(
   store: Store,
+  runtime: KnotportRuntimeService,
   agentEnvResolvers?: CommitMessageAgentEnvironmentResolvers
 ): void {
   let audioPortHandler: ((event: IpcMainEvent, sessionId: string) => void) | null = null
@@ -48,6 +58,8 @@ export function registerLazySpeechHandlers(
         import('./speech'),
         import('../speech/voice-message-transcription')
       ])
+    const { registerListeningHandlers } = await import('./listening')
+    registerListeningHandlers(ipc, store, runtime, agentEnvResolvers)
     ipc.handle('voice:getCapabilities', () => getVoiceCapabilities(store))
     ipc.handle('voice:transcribeAudio', (_event, input) => transcribeRecordedAudio(store, input))
     audioPortHandler = registerSpeechHandlers(store, agentEnvResolvers, ipc, {

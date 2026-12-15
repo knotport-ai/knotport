@@ -1,0 +1,71 @@
+// The sandboxed panel has no network, page scripts or application bridge.
+const { ipcRenderer } = require('electron')
+const byId = (id) => document.getElementById(id)
+let visibleRow
+let timer
+let hearing = false
+ipcRenderer.on('listening:level', (_event, level, active) => {
+  byId('wave').style.setProperty('--amplitude', String(0.4 + 0.6 * Math.sqrt(level)))
+  if (active !== hearing) {
+    hearing = active
+    byId('activity').textContent = hearing ? 'Hearing audio…' : 'Waiting for speech'
+  }
+})
+
+function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source }) {
+  clearInterval(timer)
+  byId('wave').hidden = paused || !!startup
+  byId('paused').toggleAttribute('hidden', !paused)
+  byId('progress').hidden = !startup
+  byId('pause').disabled = !!startup
+  byId('toggle').hidden = !!startup
+  if (paused || startup) {
+    hearing = false
+    byId('wave').style.removeProperty('--amplitude')
+  }
+  byId('activity').textContent =
+    paused || startup ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
+  byId('source').textContent = startup ? startup.detail : source
+  if (startup) {
+    byId('status').textContent = startup.label
+    byId('progress').value = startup.percent
+    byId('progress').setAttribute('aria-label', startup.label)
+    return
+  }
+  const tick = () => {
+    const millis = elapsedMs + (startedAt === undefined ? 0 : Math.max(0, Date.now() - startedAt))
+    const seconds = Math.floor(millis / 1000)
+    const clock = [Math.floor(seconds / 60), seconds % 60]
+      .map((n) => String(n).padStart(2, '0'))
+      .join(':')
+    byId('status').textContent = `${paused ? 'Paused' : 'Listening'} · ${clock}`
+  }
+  tick()
+  if (!paused) {
+    timer = setInterval(tick, 1000)
+  }
+}
+ipcRenderer.on('listening:render', (_event, state) => {
+  const { paused, unread, expanded, latest, dark, saved } = state
+  visibleRow = expanded && latest ? state.rowId : undefined
+  document.documentElement.classList.toggle('dark', dark)
+  renderStatus(state)
+  byId('count').textContent = unread ? `${unread} unread` : ''
+  byId('toggle').setAttribute('aria-expanded', String(expanded))
+  byId('toggle').setAttribute('aria-label', expanded ? 'Collapse' : 'Show suggestion')
+  byId('toggle').title = expanded
+    ? 'Collapse'
+    : 'Show suggestion. It may be visible if you share this screen.'
+  byId('body').hidden = !expanded
+  byId('tip').textContent = expanded ? latest || 'No new suggestions' : ''
+  byId('actions').hidden = !visibleRow
+  byId('save').disabled = !!saved
+  byId('save-label').textContent = saved ? 'Saved' : 'Save'
+  byId('pause-icon').setAttribute('d', paused ? 'M6 4l13 8-13 8z' : 'M8 5v14M16 5v14')
+  byId('pause-label').textContent = paused ? 'Resume' : 'Pause'
+})
+window.addEventListener('DOMContentLoaded', () => {
+  for (const id of ['toggle', 'pause', 'stop', 'return', 'draft', 'save', 'dismiss']) {
+    byId(id).onclick = () => ipcRenderer.send('listening:click', id, visibleRow)
+  }
+})

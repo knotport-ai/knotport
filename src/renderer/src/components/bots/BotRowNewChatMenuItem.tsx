@@ -1,3 +1,4 @@
+import { ListeningMenuItem } from '../listening/ListeningMenuItem'
 import React from 'react'
 import { Home, MessageSquarePlus } from 'lucide-react'
 import {
@@ -109,6 +110,7 @@ function BotRowNewChatItems({
           <MessageSquarePlus className="size-3.5" />
           {label}
         </ContextMenuItem>
+        {onNewHomeChat && !disabled ? <ListeningMenuItem bot={bot} /> : null}
         {onNewHomeChat ? (
           <NewHomeChatMenuItem disabled={disabled} onSelect={onNewHomeChat} />
         ) : null}
@@ -116,30 +118,37 @@ function BotRowNewChatItems({
     )
   }
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger disabled={disabled}>
-        <MessageSquarePlus className="size-3.5" />
-        {label}
-      </ContextMenuSubTrigger>
-      <ContextMenuSubContent className="max-w-64">
-        {agents.map((agent) => (
-          <ContextMenuItem key={agent} disabled={disabled} onSelect={() => onStartSideChat(agent)}>
-            <BotAgentAvatar bot={bot} agent={agent} />
-            {agent === bot.agent
-              ? label
-              : t('bots.newAgentChatSentence', 'New {{agent}} chat', {
-                  agent: botAgentLabel(agent)
-                })}
-          </ContextMenuItem>
-        ))}
-        {onNewHomeChat ? (
-          <>
-            <ContextMenuSeparator />
-            <NewHomeChatMenuItem disabled={disabled} onSelect={onNewHomeChat} />
-          </>
-        ) : null}
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+    <>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger disabled={disabled}>
+          <MessageSquarePlus className="size-3.5" />
+          {label}
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="max-w-64">
+          {agents.map((agent) => (
+            <ContextMenuItem
+              key={agent}
+              disabled={disabled}
+              onSelect={() => onStartSideChat(agent)}
+            >
+              <BotAgentAvatar bot={bot} agent={agent} />
+              {agent === bot.agent
+                ? label
+                : t('bots.newAgentChatSentence', 'New {{agent}} chat', {
+                    agent: botAgentLabel(agent)
+                  })}
+            </ContextMenuItem>
+          ))}
+          {onNewHomeChat ? (
+            <>
+              <ContextMenuSeparator />
+              <NewHomeChatMenuItem disabled={disabled} onSelect={onNewHomeChat} />
+            </>
+          ) : null}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      {onNewHomeChat && !disabled ? <ListeningMenuItem bot={bot} /> : null}
+    </>
   )
 }
 

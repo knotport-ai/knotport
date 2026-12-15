@@ -1,0 +1,231 @@
+import { translate } from '@/i18n/i18n'
+import type { RefObject } from 'react'
+import { create } from 'zustand'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import type { Bot } from '../../../../shared/bot-types'
+import { ChevronDown } from 'lucide-react'
+import { useBots } from '@/lib/bot-catalog'
+import { callBotRpc } from '@/lib/bot-hosts'
+import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
+import type { BotItem } from '../../../../shared/bots/bot-items'
+import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
+import { BotAvatar } from '../bots/BotAvatar'
+import { botAgentLabel } from '../bots/bot-presentation'
+import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
+import { useListening, updateListeningThread, type ListeningRow } from './listening-store'
+
+export type Chat = {
+  id: string
+  composer: RefObject<NativeChatComposerHandle | null>
+}
+type Review = Chat & { rowId: string; scope: string; targetId?: string }
+export const useReview = create<{ open: Review | null }>(() => ({ open: null }))
+useListening.subscribe(({ threads }) => {
+  const review = useReview.getState().open
+  if (review && !threads[review.id]) {
+    useReview.setState({ open: null })
+  }
+})
+export function insert(chat: Chat, text: string): (() => boolean) | undefined {
+  const input = chat.composer.current
+  const undo = input?.appendReversible?.(text)
+  if (!undo) {
+    toast.info(translate('listeningCopilot.retry', 'Try again when the composer is ready.'))
+  } else {
+    input?.focus({ caretAtEnd: true, glow: true })
+  }
+  return undo
+}
+
+export function offerUndo(undo: () => boolean, onUndo?: () => void): void {
+  toast.success(translate('listeningCopilot.added', 'Added to draft'), {
+    action: {
+      label: translate('listeningCopilot.undo', 'Undo'),
+      onClick: () => {
+        if (undo()) {
+          onUndo?.()
+        } else {
+          toast.info(translate('listeningCopilot.kept', 'The draft changed. Your edits were kept.'))
+        }
+      }
+    }
+  })
+}
+
+function answer(id: string, rowId: string, answer: ListeningRow['answer']): void {
+  updateListeningThread(id, (thread) => ({
+    ...thread,
+    rows: thread.rows.map((row) => (row.message.id === rowId ? { ...row, answer } : row))
+  }))
+}
+
+function taskMessage(scope: string): string {
+  return `Prepare this follow-up for my review. Do not send anything externally.\n${scope.trim()}`
+}
+
+async function delegate(review: Review, target: Bot): Promise<void> {
+  const { id, rowId, scope } = review
+  const thread = useListening.getState().threads[id]
+  const row = thread?.rows.find((item) => item.message.id === rowId)
+  if (
+    !row?.tip?.task ||
+    row.answer?.delegation ||
+    !scope.trim() ||
+    useReview.getState().open !== review
+  ) {
+    return
+  }
+  const previous = row.answer
+  answer(id, rowId, { scope, drafted: false, delegation: 'pending' })
+  try {
+    const { item } = await callBotRpc<{ item: BotItem }>(target, 'bots.items.add', {
+      callerSessionId: id,
+      forBot: target.id,
+      chat: 'new',
+      listeningModel: thread.session.ai,
+      status: 'working',
+      title: sliceAtCodeUnitLimit(scope.trim().replace(/\s+/g, ' '), 120),
+      description: taskMessage(scope),
+      doneMeans:
+        'Reply to the requesting chat with a brief, conversational takeaway and any decision I need to review. Keep execution steps in this thread and Items. Do not send anything externally.'
+    })
+    answer(id, rowId, {
+      scope,
+      drafted: false,
+      delegation: { bot: target, sessionId: item.chat.id }
+    })
+    if (useReview.getState().open === review) {
+      useReview.setState({ open: null })
+    }
+  } catch {
+    answer(id, rowId, previous)
+    toast.error(
+      translate(
+        'listeningCopilot.delegateFailed',
+        'Could not start the follow-up. Check that a provider is signed in and available, then try again.'
+      )
+    )
+  }
+}
+
+export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null {
+  const review = useReview((s) => s.open)
+  const bots = useBots(!!review)
+  const thread = useListening((s) => (review ? s.threads[review.id] : undefined))
+  const row = thread?.rows.find((item) => item.message.id === review?.rowId)
+  if (
+    !review ||
+    !thread ||
+    thread.session.bot.id !== bot.id ||
+    bot.hostId !== 'local' ||
+    !row?.tip?.task
+  ) {
+    return null
+  }
+  const { scope } = review
+  const targets = [bot, ...bots.filter((b) => b.id !== bot.id)].filter(
+    (b) => b.hostId === 'local' && !b.shareViewer && !b.paused && !isBotSingleSession(b)
+  )
+  const target = targets.find((b) => b.id === (review.targetId ?? bot.id))
+  const sending = !!row.answer?.delegation
+  const finish = (drafted: boolean): void => {
+    if (drafted) {
+      const undo = insert(review, taskMessage(scope))
+      if (!undo) {
+        return
+      }
+      const previous = row.answer
+      offerUndo(undo, () => {
+        const row = useListening
+          .getState()
+          .threads[review.id]?.rows.find((item) => item.message.id === review.rowId)
+        if (row?.answer?.drafted && row.answer.scope === scope) {
+          answer(review.id, review.rowId, previous)
+        }
+      })
+    }
+    answer(review.id, review.rowId, { scope, drafted })
+    useReview.setState({ open: null })
+  }
+  return (
+    <section className="mx-1 flex flex-col gap-2.5 text-sm">
+      <label className="flex min-w-0 items-center gap-2 text-xs font-medium">
+        {translate('listeningCopilot.taskLabel', 'Task')}
+        <span className="relative inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border/60 px-2 py-1 hover:bg-muted focus-within:ring-1 focus-within:ring-ring">
+          {target && <BotAvatar bot={target} className="size-4" />}
+          <span className="truncate">
+            {target?.name ?? translate('listeningCopilot.pickBot', 'Choose a Bot')}
+          </span>
+          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+          <select
+            aria-label={translate('listeningCopilot.taskBot', 'Task Bot')}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            disabled={sending}
+            value={target?.id ?? ''}
+            onChange={(e) => useReview.setState({ open: { ...review, targetId: e.target.value } })}
+          >
+            {!target && (
+              <option disabled value="">
+                {translate('listeningCopilot.pickBot', 'Choose a Bot')}
+              </option>
+            )}
+            {targets.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name} · {botAgentLabel(b.agent)}
+              </option>
+            ))}
+          </select>
+        </span>
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {translate('listeningCopilot.scope', 'Follow-up scope')}
+        </span>
+        <textarea
+          className="min-h-28 rounded-lg border border-border/60 bg-background p-2.5 text-sm leading-relaxed focus-visible:outline-ring"
+          value={scope}
+          maxLength={1200}
+          disabled={sending}
+          onChange={(e) => useReview.setState({ open: { ...review, scope: e.target.value } })}
+        />
+      </label>
+      <p className="text-xs text-muted-foreground">
+        {translate(
+          'listeningCopilot.private',
+          'Delegate starts a new Bot chat and returns the result here. Draft task adds the scope to this chat’s draft.'
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="xs"
+          disabled={sending || !target || !scope.trim()}
+          onClick={() => target && void delegate(review, target)}
+        >
+          {sending
+            ? translate('listeningCopilot.sending', 'Delegating…')
+            : translate('listeningCopilot.delegate', 'Delegate')}
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={sending || !scope.trim()}
+          onClick={() => finish(true)}
+        >
+          {translate('listeningCopilot.task', 'Draft task')}
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          disabled={sending}
+          onClick={() => finish(false)}
+        >
+          {translate('listeningCopilot.skip', 'Skip')}
+        </Button>
+      </div>
+    </section>
+  )
+}

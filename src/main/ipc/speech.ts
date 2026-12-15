@@ -1,3 +1,4 @@
+import { checkListeningInput } from '../speech/listening-input'
 import {
   ipcMain,
   BrowserWindow,
@@ -176,6 +177,7 @@ export function registerSpeechHandlers(
       const owner = getDesktopOwner(senderId, sessionId)
       const audioPort = pendingAudioPorts.get(owner)
       pendingAudioPorts.delete(owner)
+      checkListeningInput(sessionId, modelId, dictationListeners.get(senderId)?.owner, audioPort)
       let directAudio = false
       const window = BrowserWindow.fromWebContents(event.sender)
       if (!window) {
