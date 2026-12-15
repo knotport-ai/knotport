@@ -1,4 +1,7 @@
 import type { Bot } from './bot-record-schemas'
+import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
+import type { Repo } from '../repository/repo-types'
+import { githubBrokerRepository } from '../security/github-broker-contract'
 import type {
   Project,
   ProjectAgentDefaults,
@@ -18,6 +21,22 @@ export type ResolvedBotProjectContext = {
   mcpServers?: Record<string, ProjectMcpServerEntry>
   agentDefaults?: ProjectAgentDefaults
   instructionsPath?: string
+}
+
+/** Only a registered local GitHub repository belonging to this Project can be selected. */
+export function botProjectGitHubIssueRepository(project: Project, repo: Repo): string | null {
+  const key = repo.gitRemoteIdentity?.canonicalKey
+  if (
+    repo.kind === 'folder' ||
+    getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
+    !key?.startsWith('github.com/') ||
+    (repo.ghAccount && repo.ghAccount.host !== 'github.com') ||
+    (!project.sourceRepoIds.includes(repo.id) &&
+      !project.members?.some((member) => member.kind === 'git' && member.repoId === repo.id))
+  ) {
+    return null
+  }
+  return githubBrokerRepository(key.slice('github.com/'.length))
 }
 
 export function resolveBotProjectContext(args: {

@@ -250,6 +250,23 @@ const askOf = (id: string, prompts: string[], at: number): BotItemEvent => ({
   },
   at
 })
+it('puts the gallery below the waiting question and keeps other file links', () => {
+  const asked = askOf('q1', ['Which picture?'], 1)
+  const base = '/demo/agent-session-attachments/10000000-0000-4000-9000-000000000000/'
+  asked.data.text = `@"${base}cover.png"\n@"${base}notes.txt"`
+  asked.data.images = [{ path: `${base}cover.png`, name: 'cover.png', bytes: 18 }]
+  const { container } = render(<Activity item={asking('q1')} events={[asked]} />)
+  const block = container.querySelector('[data-bot-item-question]')
+  const gallery = block?.querySelector('[data-bot-item-comment-images]')
+  expect(gallery).toBeTruthy()
+  expect(
+    screen.getByText('Which picture?').compareDocumentPosition(gallery!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  expect(container.querySelectorAll('[data-bot-item-comment-images] > div')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'notes.txt' })).toBeTruthy()
+})
+
 const NO_ACTIONS = {
   send: () => {},
   edit: () => {},
@@ -333,7 +350,7 @@ it('a replaced ask leads nowhere once no ask waits, even with a Needs you move i
   expect(replacedLabel()).toHaveLength(0)
 })
 
-it('words sent from the box with picks on several questions show once, as a comment quoting none', () => {
+it('a plain comment after a quick reply quotes no question', () => {
   const asked = askOf('q1', ['Build B?', 'Also later?'], 1)
   const waiting = makeTestBotItem(1, {
     status: 'needs_you',
@@ -347,7 +364,7 @@ it('words sent from the box with picks on several questions show once, as a comm
       [asked],
       (text, _paths, questionId, plain) =>
         void posted.push({
-          id: 'r1',
+          id: posted.length ? 'r2' : 'r1',
           kind: 'commented',
           actor: { kind: 'owner' },
           data: {
@@ -361,16 +378,14 @@ it('words sent from the box with picks on several questions show once, as a comm
     )
   )
   act(() => result.current.steps!.pick(0, 'Yes'))
-  // The box's × closed, so it names no line: the pick goes with the words, in one comment.
+  // The box's × closed, so it names no line: the words form their own comment.
   act(() => void result.current.fromBox('what is the later part', [], null))
-  expect(posted).toHaveLength(1)
+  expect(posted).toHaveLength(2)
   render(<Activity item={makeTestBotItem(1, { status: 'working' })} events={[asked, ...posted]} />)
-  const own = document.querySelector<HTMLElement>('[data-bot-item-comment-id="r1"]')!
+  const own = document.querySelector<HTMLElement>('[data-bot-item-comment-id="r2"]')!
   expect(own.textContent).toContain('what is the later part')
-  // The picks read on the ask's lines alone, and the comment replies to no single question.
-  expect(own.textContent).not.toMatch(/Build B\?|Also later\?/)
-  expect(screen.queryAllByRole('button', { name: /^Replying to/ })).toHaveLength(0)
-  expect(screen.getAllByText(/Build B\?/)).toHaveLength(1)
+  expect(posted[1]!.data.plain).toBe(true)
+  expect(posted[0]!.data.answers).toBe('q1')
 })
 
 it("shows an open ask's long context whole over its reply rows", () => {

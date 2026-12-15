@@ -288,7 +288,9 @@ export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceI
     return
   }
   const resolved = resolveWorkspaceAction(bot, workspaceId)
-  if (chat.closed) {
+  if (chat.formerHomeAt !== undefined) {
+    openBotSession(resolved.agent, chat.liveSessionId ?? chat.chatId, resolved.workspaceId)
+  } else if (chat.closed) {
     openAgentSessionHistoryModal({
       workspace: { worktreeId: resolved.workspaceId },
       chatTabId: structuredAgentSessionTabId(chat.chatId),

@@ -148,12 +148,12 @@ export async function actAsBot(
     if (cloudStatus === 'ok' && cloud?.isIdle()) {
       throw new ConnectorActError(
         'connector_not_connected',
-        'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `knotport bot connectors --offer <slack|linear|github>` to link one.'
+        'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `knotport bot connectors --offer <slack|linear>` to link one.'
       )
     }
     throw new ConnectorActError(
       'connector_not_connected',
-      "Knotport isn't connected to Knotport Cloud: sign in to Knotport Cloud and connect a bot to Slack, Linear or GitHub, then try again."
+      "Knotport isn't connected to Knotport Cloud: sign in to Knotport Cloud and connect a bot to Slack or Linear, then try again."
     )
   }
   if (!features.has('actions' satisfies ConnectorCloudFeature)) {

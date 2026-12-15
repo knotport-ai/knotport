@@ -25,6 +25,7 @@ export function agySessionModelDiscovery(pinnedHome?: string): AcpSessionModelDi
     kind: 'session',
     listingNamesConfiguredModel: false,
     inPrivateFolder: true,
+    isolatedRecoveryStore: true,
     listsOnDemand: true,
     createSessionFolder: agyDiscoveryFolder,
     argsInSessionFolder: async (folder, args, env, options) => {

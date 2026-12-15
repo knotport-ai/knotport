@@ -37,13 +37,17 @@ export type StructuredSessionTurn = {
   expectedEpoch?: string
   delivery: AgentTurnDelivery
   /** Host-local admission for an automated send. */
-  beforeRun?: () => void
+  beforeRun?: () => void | Promise<void>
   /** A pure check asked again inside the admission write, right before it commits; throws to refuse. */
   admitting?: () => void
   /** Called once the host admitted it, queued or sent, before waiting for the agent to take it. */
   admitted?: () => void
   /** A person's text relayed by the host, so recovery keeps it as theirs. */
   personsMessage?: true
+  /** Host proof for the exact first structured worker brief. */
+  ordinaryWorker?: { dispatchId: string; current: () => boolean }
+  /** Host proof for an approved schedule or an authenticated local owner handoff. */
+  ordinaryOwnerCurrent?: () => boolean
 }
 
 export type StructuredSessionTurnSend = {
@@ -165,7 +169,15 @@ async function sendStructuredSessionTurn(
       ...(turn.admitting ? { admitting: turn.admitting } : {}),
       ...(turn.admitted ? { admitted: turn.admitted } : {}),
       ...(turn.expectedEpoch !== undefined ? { expectedEpoch: turn.expectedEpoch } : {}),
-      ...(turn.personsMessage ? { personsMessage: turn.personsMessage } : {})
+      ...(turn.personsMessage ? { personsMessage: turn.personsMessage } : {}),
+      ...(turn.ordinaryWorker
+        ? {
+            ordinaryOwnerCurrent: turn.ordinaryWorker.current,
+            ordinaryWorkerDispatchId: turn.ordinaryWorker.dispatchId
+          }
+        : turn.ordinaryOwnerCurrent
+          ? { ordinaryOwnerCurrent: turn.ordinaryOwnerCurrent }
+          : {})
     }
   )
   if (!result.ok) {

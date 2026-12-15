@@ -74,7 +74,8 @@ export async function codexSharedServerSpec(
       : launch.args
   const scoped =
     process.platform !== 'win32' &&
-    isWorkspaceSandboxEnabled(launch.sandbox?.workspaceSandboxEnabled, launch.env)
+    (launch.sandbox?.githubWorkerDispatch ||
+      isWorkspaceSandboxEnabled(launch.sandbox?.workspaceSandboxEnabled, launch.env))
   // A --config value may be a path Codex resolves from its folder, so such a launch keeps its own.
   const cwd =
     scoped || configs.some((value) => !isKnotportHooksState(value))

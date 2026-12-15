@@ -89,6 +89,28 @@ export function claudeLaunchSkipsPermissions(
   return Object.hasOwn(options.extraArgs ?? {}, 'dangerously-skip-permissions')
 }
 
+export function claudeLaunchMatchesOwnerPermission(
+  options: Pick<ClaudeStructuredSdkOptions, 'extraArgs' | 'permissionMode'>,
+  mode: string | undefined
+): boolean {
+  const bypass = claudeLaunchSkipsPermissions(options)
+  if (Object.hasOwn(options.extraArgs ?? {}, 'permission-mode')) {
+    return false
+  }
+  switch (mode) {
+    case 'full-access':
+      return bypass
+    case 'ask':
+      return !bypass && options.permissionMode === 'default'
+    case 'auto':
+      return !bypass && options.permissionMode === 'auto'
+    case 'accept-edits':
+      return !bypass && options.permissionMode === 'acceptEdits'
+    default:
+      return false
+  }
+}
+
 export function adoptClaudeStructuredSpawnOptions(
   session: Pick<
     ClaudeSession,

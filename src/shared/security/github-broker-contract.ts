@@ -1,4 +1,13 @@
+// Informational for the local settings and chat surfaces. The host checks each launch separately.
+export const FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY =
+  'workspace.foreground-owner-discovery.v1'
+
+export const NATIVE_OWNER_EXECUTION_CAPABILITY = 'workspace.local-owner-execution.v1'
+
 export const GITHUB_BROKER_TOKEN_ENV = 'KNOTPORT_GITHUB_BROKER_CAPABILITY'
+export const GITHUB_BROKER_STATUS_ENV = 'KNOTPORT_GITHUB_BROKER_STATUS'
+export const GITHUB_BROKER_BOT_TURN_UNAVAILABLE =
+  'Open the repository in Knotport and use gh in its project chat.'
 export const GITHUB_BROKER_REPOSITORY_ENV = 'KNOTPORT_GITHUB_BROKER_REPOSITORY'
 export const GITHUB_BROKER_GIT_PROXY_ENV = 'KNOTPORT_GITHUB_BROKER_GIT_PROXY'
 export const GITHUB_BROKER_METHOD = 'security.github.command'

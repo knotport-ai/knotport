@@ -8,6 +8,7 @@ import {
   caller,
   DOCS_CHAT,
   journals,
+  message,
   memoryBotItemsRemote,
   sessionsOf,
   setupBotMail
@@ -66,6 +67,7 @@ describe("a group member's request names a chat", () => {
 
   beforeEach(() => {
     mail = setupBotMail(harness)
+    journals[RANGER_A1] = [message('owner-room-turn', { typedBy: { by: 'host' } })]
     sessionsOf.ranger = [...fixtureSessions.ranger, RANGER_A1, RANGER_A2]
     sessionsOf.docs = [...fixtureSessions.docs, DOCS_A1]
     peerScope.mockImplementation(async (_source: string, targetBotId: string) => ({

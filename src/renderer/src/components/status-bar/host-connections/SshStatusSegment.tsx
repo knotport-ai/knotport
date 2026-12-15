@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { Server } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -10,6 +10,8 @@ import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/v
 import { useAppStore } from '../../../store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { useStatusResourceDestination } from '../composition/status-resource-destination'
+import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
 import {
   isOwnedSshTargetId,
@@ -63,7 +65,6 @@ export function SshStatusSegment(): React.JSX.Element | null {
   const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
   const [menuOpen, setMenuOpen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
   const [repairTarget, setRepairTarget] = useState<{ id: string; label: string } | null>(null)
 
   const projectHostIds = useMemo(
@@ -167,15 +168,47 @@ export function SshStatusSegment(): React.JSX.Element | null {
     [recordFeatureInteraction, readRuntimeHostStatusSnapshots]
   )
 
-  if (targets.length === 0 && runtimeHosts.length === 0) {
-    return null
-  }
-
   const statuses = [
     ...targets.map((target) => sshStatusForOverall(target.status)),
     ...runtimeHostRows.map((host) => runtimeHostStatusForOverall(host.state, host.blockedReason))
   ]
   const connectedHostCount = statuses.filter((status) => status === 'connected').length
+  const handleOpenChange = (open: boolean): void => {
+    setMenuOpen(open)
+    if (open) {
+      void hydrateRuntimeEnvironmentStatuses()
+      void syncSshConfigTargetsPassively()
+      recordFeatureInteraction('ssh')
+    }
+  }
+  const hasHosts = targets.length > 0 || runtimeHosts.length > 0
+  const hasFailure =
+    statuses.includes('blocked') ||
+    targets.some(
+      ({ status }) =>
+        status === 'auth-failed' || status === 'reconnection-failed' || status === 'error'
+    )
+  const title = t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote hosts')
+  const destination = useStatusResourceDestination(
+    'hosts',
+    hasHosts
+      ? {
+          title,
+          count: t('statusBar.resources.connectedHostCount', '{{count}} connected', {
+            count: connectedHostCount
+          }),
+          warning: hasFailure
+            ? t('statusBar.resources.remoteHostWarning', 'Remote host connection needs attention')
+            : undefined
+        }
+      : null,
+    () => handleOpenChange(true)
+  )
+
+  if (!hasHosts || !destination.anchorRef) {
+    return null
+  }
+
   const openRecovery = (host: {
     id: string
     label: string
@@ -192,48 +225,32 @@ export function SshStatusSegment(): React.JSX.Element | null {
     setRepairTarget({ id: host.id, label: host.label })
   }
   return (
-    <DropdownMenu
-      open={menuOpen}
-      onOpenChange={(open) => {
-        setMenuOpen(open)
-        if (open) {
-          void hydrateRuntimeEnvironmentStatuses()
-          void syncSshConfigTargetsPassively()
-          recordFeatureInteraction('ssh')
-        }
-      }}
-    >
+    <DropdownMenu open={menuOpen} onOpenChange={handleOpenChange}>
+      {/* The menu primitive needs a stable position anchor even though the pulse owns focus. */}
       <DropdownMenuTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          className="inline-flex shrink-0 items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70"
-          aria-label={t(
-            'auto.components.status.bar.SshStatusSegment.fdc57e9970',
-            'Remote host connection status'
-          )}
-        >
-          <Server className="size-3" />
-          <span className="text-2xs tabular-nums">{connectedHostCount}</span>
-        </button>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        aria-label={title}
         side="top"
-        align="start"
+        align="end"
         sideOffset={8}
         variant="picker"
+        {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+        onOpenAutoFocus={destination.onOpenAutoFocus}
+        onEscapeKeyDown={destination.onEscapeKeyDown}
+        onInteractOutside={destination.onInteractOutside}
         className="w-[min(20rem,calc(100vw-1rem))]"
         onCloseAutoFocus={(event) => {
           // Why: the host search takes focus as the menu closes; the trigger must not take it back.
-          if (findOpen) {
+          if (findOpen || repairTarget) {
             event.preventDefault()
+          } else {
+            destination.onCloseAutoFocus(event)
           }
         }}
       >
-        <StatusPopoverHeader
-          icon={<Server />}
-          title={t('auto.components.status.bar.SshStatusSegment.6e8a9a4242', 'Remote hosts')}
-        />
+        <StatusPopoverHeader icon={<Server />} title={title} />
         <StatusPopoverSection className="pt-0">
           {connectedRuntimeHosts.map((host) => (
             <RuntimeHostStatusRow
@@ -301,7 +318,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
         open={findOpen}
         onOpenChange={setFindOpen}
         targets={targets}
-        anchorRef={triggerRef}
+        anchorRef={destination.anchorRef}
       />
       {repairTarget && (
         <RuntimeRepairDialog

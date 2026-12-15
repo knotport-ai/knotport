@@ -167,7 +167,7 @@ function createHarness(options: {
   return { store, service, runs, resolve, base, fingerprint }
 }
 
-it('fresh persisted entry with matching inputStamp skips dueEntries and prewarm discovery probes', async () => {
+it('revalidates a stale scoped Codex listing once while keeping its verification', async () => {
   const dir = await createTempStateDir()
   const clock = { now: 1_000_000 }
 
@@ -191,20 +191,20 @@ it('fresh persisted entry with matching inputStamp skips dueEntries and prewarm 
   const loaded = second.store.get(second.fingerprint)
   expect(loaded).not.toBeNull()
   expect(loaded?.inputStamp).toBe('stamp-v1')
-  expect(second.store.shouldRefresh(second.fingerprint)).toBe(false)
-  expect(second.store.probeDue(second.fingerprint)).toBe(false)
+  expect(second.store.probeDue(second.fingerprint)).toBe(true)
   expect(second.store.verified(loaded!)).toBe(true)
 
-  await second.service.prewarm()
-  expect(second.runs).toHaveLength(0)
-
-  const read = await second.service.read({ agent: 'codex', waitForListing: true })
+  const request = { agent: 'codex', waitForListing: true }
+  const [read] = await Promise.all([second.service.read(request), second.service.read(request)])
   expect(read.origin).toBe('probe')
   expect(read.origin !== 'unknown' ? read.models.map((m) => m.id) : []).toEqual([
     'model-a',
     'model-b'
   ])
-  expect(second.runs).toHaveLength(0)
+  expect(second.runs).toHaveLength(1)
+  expect(second.store.probeDue(second.fingerprint)).toBe(false)
+  await second.service.read(request)
+  expect(second.runs).toHaveLength(1)
 
   const unobserved = createHarness({ agent: 'codex', now: () => clock.now })
   await unobserved.store.attachPersistence(createAgentModelCatalogFilePersistence(dir))
@@ -490,10 +490,11 @@ it('renews persisted verification after half the TTL despite frequent unchanged 
     inputStamp: () => 'stamp-v1'
   })
   await third.store.attachPersistence(createAgentModelCatalogFilePersistence(dir))
-  expect(third.store.get(third.fingerprint)?.verifiedAt).toBe(renewedAt)
-  expect(third.store.shouldRefresh(third.fingerprint)).toBe(false)
+  const restored = third.store.get(third.fingerprint)!
+  expect(restored.verifiedAt).toBe(renewedAt)
+  expect(third.store.verified(restored)).toBe(true)
   await third.service.prewarm()
-  expect(third.runs).toHaveLength(0)
+  expect(third.runs).toHaveLength(1)
 })
 
 it('signed-out catalogs with complete model lists are not treated as verified after restart and recheck sign-in state', async () => {

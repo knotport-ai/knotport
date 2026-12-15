@@ -1,3 +1,7 @@
+import { hasOrdinaryWorkerReservation } from '../../../../../../../security/ordinary-owner-execution'
+import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/worktree/id'
+import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
+import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
 import { sandboxBotHome } from '../../../../../../../bots/bot-home'
 import { isSessionTainted } from '../../../../../../../security/taint-policy'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
@@ -30,6 +34,8 @@ type WorkerSurfaceFactoryArgs = {
   parentPermission?: CoordinatorChatPermission
   launch: { preferences?: AgentLaunchPreferences }
   effects: WorkerEffect[]
+  checkout?: WorkerRetryCheckout
+  assertCheckout?: () => void
 }
 
 /** Create worker-specific background chat/redrive/mailbox or worker-task terminal without moving the sidebar. */
@@ -51,6 +57,7 @@ export function workerSurfaceFactory(
   }
   return {
     createStructuredSession: async ({ worktreeId }) => {
+      args.assertCheckout?.()
       recordSurfaceStage(worktreeId)
       const dispatch = args.db.getDispatchContextById(args.dispatchId)
       const session = await createStructuredWorkerSessionForWorktree({
@@ -61,6 +68,7 @@ export function workerSurfaceFactory(
         parentPermission: args.parentPermission,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
         effects: args.effects,
+        assertCheckout: args.assertCheckout,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })
       onStructuredSession(session)
@@ -79,24 +87,37 @@ export function workerSurfaceFactory(
           dispatch?.creator_knotport_session_id &&
           isSessionTainted(dispatch.creator_knotport_session_id)
         )
+      const botHomes = (
+        await Promise.all(
+          args.runtime.bots
+            .list()
+            .filter((bot) => !bot.hostId || bot.hostId === 'local')
+            .map((bot) => sandboxBotHome(bot))
+        )
+      ).filter((home): home is string => home !== null)
+      args.assertCheckout?.()
       const terminal = await createExistingWorktreeWorkerTerminal({
         sandbox: {
           sessionId: args.dispatchId,
+          ...(hasOrdinaryWorkerReservation(args.dispatchId)
+            ? { ordinaryWorkerRequested: true }
+            : {}),
           principalKind: 'worker',
+          githubWorkerDispatch: true,
+          githubWorkerAuthority: githubWorkerAuthority(
+            args.runtime,
+            args.db,
+            dispatch,
+            splitWorktreeIdForFilesystem(worktreeId)?.repoId
+          ),
           actsFor: ownerWorker ? 'owner' : 'non_owner',
           blockOwnerHostWrites: ownerWorker && isGroupTriggeredDispatch(args.db, dispatch),
           botHomeDir: null,
-          botHomes: (
-            await Promise.all(
-              args.runtime.bots
-                .list()
-                .filter((bot) => !bot.hostId || bot.hostId === 'local')
-                .map((bot) => sandboxBotHome(bot))
-            )
-          ).filter((home): home is string => home !== null)
+          botHomes
         },
         runtime: args.runtime,
         worktreeId,
+        workerRetryCheckout: args.checkout,
         agent,
         parentPermission: args.parentPermission,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),

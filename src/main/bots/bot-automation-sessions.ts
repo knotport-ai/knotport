@@ -1,3 +1,4 @@
+import { canReuseOwnerScheduledChat } from './owner-scheduled-chat-history'
 // Where an agent's automation run's prompt goes: a new conversation in the agent's home, a Home Chat, or a chat it names.
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../shared/bot-types'
@@ -141,8 +142,24 @@ export function runtimeBotAutomationSessions(
   runtime: KnotportRuntimeService,
   options: { refuseDuringShutdown?: true } = {}
 ): BotAutomationSessions {
+  const chats = runtimeBotChats(runtime)
+  const reuse = (botId: string, text: string, run?: BotRunFields): BotRunFields | undefined => {
+    const automation = run?.automationRun
+    return run?.ordinaryOwnerCurrent && automation
+      ? {
+          ...run,
+          verifyOrdinaryOwnerReuse: (sessionId) =>
+            canReuseOwnerScheduledChat(runtime, botId, sessionId, automation, text)
+        }
+      : run
+  }
   const sessions = botAutomationSessions({
-    chats: runtimeBotChats(runtime),
+    chats: {
+      sendToChat: (botId, home, text, from, run) =>
+        chats.sendToChat(botId, home, text, from, reuse(botId, text, run)),
+      sendToSession: (botId, sessionId, text, run) =>
+        chats.sendToSession(botId, sessionId, text, reuse(botId, text, run))
+    },
     chatTakingMail: (bot, chatId) => botChatTakingMail(runtime, bot, chatId),
     startSession: (bot, title, message, actsFor, sessionId, gates) =>
       startBotSession(runtime, bot, {

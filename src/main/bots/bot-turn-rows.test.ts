@@ -30,4 +30,5 @@ it('counts the owner’s words, at the host or on their own device, and never a 
   expect(turnOpenedBy({ by: 'host' })).toBe(true)
   expect(turnOpenedBy({ ...device, own: true })).toBe(true)
   expect(turnOpenedBy({ ...device, own: false })).toBe(false)
+  expect(turnOpenedBy({ by: 'agent' })).toBe(false)
 })

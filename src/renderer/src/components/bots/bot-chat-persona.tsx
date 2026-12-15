@@ -35,12 +35,11 @@ export function useBotChatPersona(workspaceId: string | null): NativeChatPersona
       icon,
       name: bot.name,
       title: bot.name,
-      badge: t('bots.chiefOfStaff.emptyBadge', 'Personal Chief of Staff'),
       subtitle:
         customDescription ??
         t(
           'bots.chiefOfStaff.emptySubtitle',
-          'Oversees all your bots, open items, sessions, and connected tools — surfaces what needs your decision and delegates execution to specialist bots.'
+          'Shows what needs your decision and delegates work across your bots, chats, and connected tools.'
         )
     }
   }

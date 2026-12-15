@@ -1,9 +1,7 @@
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { forgetBotToolsEpoch } from '../../../bots/bot-tools-revision'
-import { join } from 'node:path'
-import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { BotOwnTool } from '../../../../shared/bot-tools'
-import type { Bot, BotAgent } from '../../../../shared/bot-types'
+import type { Bot } from '../../../../shared/bot-types'
 import {
   BotToolAdd,
   BotToolUpdate,
@@ -26,14 +24,11 @@ import {
 import { ClaudeMirrorScrubs } from '../../../bots/bot-tool-secret-scrub'
 import { existsSync } from 'node:fs'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
-import { getProfileUserDataPath } from '../../../knotport-profiles/profile-storage-paths'
 import {
   botToolProblems,
   hasBotToolsCli,
   listBotTools,
-  updateBotTool,
-  type BotToolsFolder,
-  type BotToolsHome
+  updateBotTool
 } from '../../../bots/bot-tools-host'
 import { forgetBotTools, removeBotTool } from '../../../bots/bot-tools-removal'
 import {
@@ -46,73 +41,23 @@ import {
   cancelBotToolHealthChecks,
   sharedBotToolHealthCheck
 } from '../../../bots/bot-tool-health-checks'
-
 import { readBotToolDetails, resolveBotToolInput } from '../../../bots/bot-tool-details'
-import { claudeConfigDirEnvPatch } from '../../../claude/structured/launch/claude-config-dir-pin'
-import { structuredAgentHostLaunchSources } from '../../agent-session/launch/structured-agent-launch-support'
-import { structuredAgentRuntimeMetadata } from '../../agent-session/installation/structured-agent-runtime-metadata'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 import { appendKnotportChatCard } from '../../knotport-chat-card'
-import { defineMethod, sharedByBot, InvalidArgumentError } from '../core'
+import { defineMethod, sharedByBot } from '../core'
+import { verifiedOwnerChatAuthority } from './structured-sessions/creation/structured-agent-session-gate'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { structuredAgentSessionImmediatePermission } from '../../../native-chat/agent-session-wire/options/structured-agent-session-launch-permission'
+import {
+  claimedOrdinaryOwnerChild,
+  ordinaryOwnerInspection
+} from '../../../security/ordinary-owner-execution'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { refuseFromLook, targetBot } from './bots-tools-target'
 import { botToolServerOf } from './bot-tool-server-source'
-
-const botToolSignInFolder = (botId: string): string =>
-  join(getProfileUserDataPath(), 'bot-tool-sign-in', botId)
-
-/** The bot's tools on this host, with the agent CLI and account its next turn runs for Claude Code and Codex. */
-export async function botToolsHome(
-  runtime: KnotportRuntimeService,
-  bot: Bot
-): Promise<BotToolsHome> {
-  const bots = runtime.bots.list()
-  const current = bots.find((entry) => entry.id === bot.id)
-  const agent = bot.agent
-  return toolsHomeFor(runtime, agent, {
-    botId: bot.id,
-    folder: botHomeFolder(bot),
-    signInFolder: botToolSignInFolder(bot.id),
-    // Sample live opt-in alongside hostRevocationGeneration so a stale Bot snapshot can't restore a revoked grant.
-    hostMcpServers: current?.hostMcpServers === true,
-    hostRevocationGeneration: botToolRelay.hostRevocationGeneration(bot.id),
-    otherBotFolders: bots
-      .filter((other) => other.id !== bot.id && other.agent === agent)
-      .map((other) => botHomeFolder(other))
-  })
-}
-
-/** A tools folder with the agent CLI and account a new chat runs for Claude Code and Codex. */
-export async function toolsHomeFor(
-  runtime: KnotportRuntimeService,
-  agent: BotAgent,
-  folder: BotToolsFolder
-): Promise<BotToolsHome> {
-  if (agent !== 'claude' && agent !== 'codex') {
-    return { ...folder, agent }
-  }
-  const release = new AbortController()
-  try {
-    const sources = await structuredAgentHostLaunchSources(agent, runtime, release.signal)
-    const program = structuredAgentRuntimeMetadata(agent)?.chatProgram
-    if (!program) {
-      throw new InvalidArgumentError(`${agent} isn't available on this computer.`)
-    }
-    const { command, prefixArgs, env } = await program.resolve(sources.env, sources.commandSettings)
-    const home = requireLegacyAgentSessionAccountHome(sources.accountHome).path
-    // As a chat's launch pins it: only a non-default home; the CLI then reads the config dir its env names.
-    const cliEnv = agent === 'claude' ? { ...env, ...claudeConfigDirEnvPatch(home, { env }) } : env
-    return {
-      ...folder,
-      agent,
-      command,
-      prefixArgs: [...prefixArgs],
-      env: cliEnv,
-      accountHome: agent === 'claude' ? cliEnv.CLAUDE_CONFIG_DIR?.trim() || null : home
-    }
-  } finally {
-    release.abort()
-  }
-}
+import { botToolSignInFolder, botToolsHome } from './bot-tools-home'
+export { botToolsHome, toolsHomeFor } from './bot-tools-home'
 
 const scrubs = new WeakMap<KnotportRuntimeService, ClaudeMirrorScrubs>()
 
@@ -179,12 +124,49 @@ export const BOT_TOOLS_METHODS = [
     handler: async (params, context) => {
       const bot = targetBot(params, context)
       const remote = params.scope === 'remote'
+      const sessionId = bot.chatSessionId
+      const host = getStructuredAgentSessionHost()
+      const record = sessionId ? host?.deps.store.getRecord(sessionId) : null
+      const ownerAuthority = verifiedOwnerChatAuthority(context)
+      const grant =
+        sessionId && record && !remote && ownerAuthority?.()
+          ? claimedOrdinaryOwnerChild(sessionId, record.lease.runtimeFence)
+          : undefined
+      const current = () => {
+        const active = sessionId ? host?.deps.store.getRecord(sessionId) : null
+        const owner = context.runtime.bots.list().find((entry) => entry.id === bot.id)
+        return Boolean(
+          ownerAuthority?.() &&
+          host &&
+          active &&
+          record &&
+          owner &&
+          owner.chatSessionId === sessionId &&
+          owner.hostId === LOCAL_EXECUTION_HOST_ID &&
+          !owner.remoteBot &&
+          !owner.paused &&
+          !owner.shareViewer &&
+          owner.projectGitHubIssueRepo === undefined &&
+          owner.folder === bot.folder &&
+          owner.folderWorkspaceId === bot.folderWorkspaceId &&
+          active.location.workspaceId === folderWorkspaceKey(owner.folderWorkspaceId) &&
+          active.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
+          active.location.wslDistro === null &&
+          active.provider === owner.agent &&
+          active.lease.runtimeFence === record.lease.runtimeFence &&
+          structuredAgentSessionImmediatePermission(host.deps, active) === 'full-access'
+        )
+      }
       const problems = await sharedBotToolHealthCheck(
         bot.id,
-        `${bot.agent}\0${remote ? 'remote' : 'all'}`,
+        `${bot.agent}\0${remote ? 'remote' : 'all'}\0${grant?.spawnToken ?? 'protected'}`,
         async (signal) => {
           await scrubBotToolSecrets(context.runtime, bot)
-          return botToolProblems(await botToolsHome(context.runtime, bot), { remote, signal })
+          const home = await botToolsHome(context.runtime, bot)
+          const nativeInspection = grant
+            ? ordinaryOwnerInspection(grant, home.folder, () => !signal.aborted && current())
+            : undefined
+          return botToolProblems(home, { remote, signal, nativeInspection })
         }
       )
       return {

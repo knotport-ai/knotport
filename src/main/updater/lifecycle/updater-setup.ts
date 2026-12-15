@@ -1,13 +1,12 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
-import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
   requiredMinimumVersion,
-  sameTeamUpdatePolicy,
-  type TeamUpdatePolicy
+  sameTeamUpdatePolicy
 } from '../releases/updater-release-policy'
 import type {
   LinuxPackageInstallInstructions,
@@ -26,39 +25,18 @@ import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { UpdaterDownloadInstall } from './updater-download-install'
-import type { TeamRestartOptions } from './updater-required-restart'
+
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
-import type {
-  PreQuitCleanupFailureMode,
-  UpdateInstallMode,
-  UpdateInstallTrigger
-} from './updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
+import { supportsPublicMacRelease } from '../releases/public-mac-release'
 
-export type UpdaterSetupOptions = {
-  getMainWindow?: () => BrowserWindow | null
-  getLastUpdateCheckAt?: () => number | null
-  onBeforeQuit?: () => void | Promise<void>
-  setLastUpdateCheckAt?: (timestamp: number) => void
-  getPendingUpdateNudgeId?: () => string | null
-  getDismissedUpdateNudgeId?: () => string | null
-  setPendingUpdateNudgeId?: (id: string | null) => void
-  setDismissedUpdateNudgeId?: (id: string | null) => void
-  getReleaseChannelOverride?: () => ReleaseChannel | null
-  getTeamUpdatePolicy?: () => TeamUpdatePolicy | undefined
-  onTeamUpdatePolicyChanged?: (listener: () => void) => void
-  teamRestart?: TeamRestartOptions
-  getUpdateDelayDays?: () => number
-  getAutomaticUpdateMode?: () => AutomaticUpdateMode
-  getAutomaticUpdates?: () => boolean
-  installMode?: UpdateInstallMode
-  onBeforeQuitFailure?: PreQuitCleanupFailureMode
-}
-
+import type { UpdaterSetupOptions } from './updater-setup-options'
+export type { UpdaterSetupOptions } from './updater-setup-options'
 export class UpdaterSetup extends UpdaterDownloadInstall {
   checkForUpdates(): void {
     this.checkForUpdatesInBackground()
@@ -80,7 +58,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     if (this.autoUpdaterInitialized) {
       this.armAutomaticUpdateSchedules()
     }
-    if (!this.isAutomaticDownloadAndInstallEnabled()) {
+    if (!UPSTREAM_SERVICES_ENABLED || !this.isAutomaticDownloadAndInstallEnabled()) {
       return
     }
     if (this.currentStatus.state === 'downloaded' && !this.currentStatus.installing) {
@@ -147,7 +125,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
-    return this.updatesDisabledForAcceptance()
+    return !UPSTREAM_SERVICES_ENABLED || this.updatesDisabledForAcceptance()
       ? []
       : super.listAvailableReleaseBuilds(channel, options)
   }
@@ -196,8 +174,15 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    // Knotport has no update feed yet; the upstream one is switched off.
-    if (!app.isPackaged || !UPSTREAM_SERVICES_ENABLED || this.updatesDisabledForAcceptance()) {
+    const publicDesktop =
+      !UPSTREAM_SERVICES_ENABLED &&
+      this.updateInstallMode === 'interactive' &&
+      supportsPublicMacRelease(process.platform, process.arch)
+    if (
+      !app.isPackaged ||
+      (!UPSTREAM_SERVICES_ENABLED && !publicDesktop) ||
+      this.updatesDisabledForAcceptance()
+    ) {
       return
     }
 
@@ -207,7 +192,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     autoUpdater.autoDownload = false
     if (this.activeUpdateSource === 'release') {
       autoUpdater.allowDowngrade = false
-      autoUpdater.disableDifferentialDownload = false
+      autoUpdater.disableDifferentialDownload = publicDesktop
     }
     // Implicit quit install requires interactive mode and an explicit non-root/AppImage marker; serve requires handoff.
     this.implicitInstallOnQuit =
@@ -228,7 +213,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     }
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
-    if (this.activeUpdateSource === 'release') {
+    if (!publicDesktop && this.activeUpdateSource === 'release') {
       autoUpdater.setFeedURL(
         getGenericUpdateFeedOptions(
           'https://github.com/knotport-ai/knotport/releases/latest/download'
@@ -243,7 +228,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
     let previousPolicy = this.getTeamUpdatePolicy?.()
     let previousScope = this.teamRestartOptions?.scope()
-    opts?.onTeamUpdatePolicyChanged?.(() => {
+    const onTeamUpdatePolicyChanged = publicDesktop ? undefined : opts?.onTeamUpdatePolicyChanged
+    onTeamUpdatePolicyChanged?.(() => {
       const next = this.getTeamUpdatePolicy?.()
       const nextScope = this.teamRestartOptions?.scope()
       const checkNeeded =

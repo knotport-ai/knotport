@@ -33,7 +33,7 @@ import {
 } from './BotChatRowMenu'
 import { BotChatTaskSummary, BotSidebarChatBody } from './BotChatTaskRows'
 import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
-import { openBotSession } from './bot-session-open'
+import { openBotSession, openWorkspaceChatRow } from './bot-session-open'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useChatTaskRuns } from './use-chat-task-runs'
 
@@ -126,6 +126,8 @@ export const BotSidebarChat = memo(function BotSidebarChat({
     }
     if (chat.origin === 'home') {
       void openBotHomeTab(bot)
+    } else if (chat.formerHomeAt !== undefined) {
+      openWorkspaceChatRow(bot, chat)
     } else {
       openBotSession(bot, chat.chatId)
     }

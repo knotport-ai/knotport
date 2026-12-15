@@ -54,6 +54,7 @@ export function botStructuredSessionWiring(deps: {
   /** The host's bots, and its projects, which bots link for skills. */
   store: () => {
     getBots?: () => readonly Bot[]
+    getFolderWorkspace?: (id: string) => { folderPath: string } | undefined
     getRepos: () => readonly Repo[]
   } & BotProjectRuntimeEnvStore
   /** First-run setup's end, and each bot's MEMORY.md as Knotport last recorded it. */
@@ -119,7 +120,7 @@ export function botStructuredSessionWiring(deps: {
       rules: (botId, sessionId) => (inFirstRun(botId, sessionId) ? BOT_FIRST_RUN_RULES : null),
       ownerTurnEnded: (botId, sessionId) => {
         if (inFirstRun(botId, sessionId)) {
-          void deps.bots.endFirstRun(botId).catch(() => {})
+          void deps.bots.endFirstRun(botId, sessionId).catch(() => {})
         }
       }
     },

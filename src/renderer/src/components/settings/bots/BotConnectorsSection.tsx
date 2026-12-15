@@ -7,7 +7,7 @@ import {
   type BotConnectorEntry,
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
-import { ACCOUNT_CONNECTORS } from '@/components/bots/bot-connectors'
+import { ACCOUNT_CONNECTORS, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
 import {
   BotComposioAppRow,
   BotComposioProblemRow
@@ -93,19 +93,30 @@ export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
 
 function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }): React.JSX.Element {
   const t = useTranslate()
+  const available = useBotConnectorAvailable(bot.hostId)
+  const connectors = ACCOUNT_CONNECTORS.filter((connector) =>
+    connector.id === 'github' ? available(connector) : connector.available
+  )
+  const github = connectors.some((connector) => connector.id === 'github')
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div className="flex gap-2">
-        {ACCOUNT_CONNECTORS.filter((connector) => connector.available).map((connector) => (
+        {connectors.map((connector) => (
           <BotAppBrandLogo key={connector.id} app={connector} />
         ))}
       </div>
       <p className="max-w-64 text-xs leading-5 text-muted-foreground">
-        {t(
-          'bots.connectors.emptyNote',
-          'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
-          { name: bot.name }
-        )}
+        {github
+          ? t(
+              'bots.connectors.emptyNote',
+              'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
+              { name: bot.name }
+            )
+          : t(
+              'bots.connectors.emptyNoteWithoutGitHub',
+              'Let people reach {{name}} in Slack and Linear, and let it work in your Google and other apps.',
+              { name: bot.name }
+            )}
       </p>
       {onAdd ? (
         <Button size="sm" onClick={onAdd}>

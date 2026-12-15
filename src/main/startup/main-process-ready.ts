@@ -1,3 +1,4 @@
+import { ordinaryOwnerBuild } from '../security/ordinary-owner-execution'
 import { initializeMainProcessI18nAndMenu } from './main-window/main-process-i18n-menu'
 import { mainProcessState as state } from './main-process-state'
 import { markHostShuttingDown } from './quit/host-shutdown-state'
@@ -13,7 +14,9 @@ import {
 export async function initializeMainProcessReady(
   launchOptions: MainProcessRuntimeLaunchOptions
 ): Promise<void> {
-  void prepareWorkspaceSandbox()
+  if (!ordinaryOwnerBuild()) {
+    void prepareWorkspaceSandbox()
+  }
   const options: MainProcessRuntimeLaunchOptions = {
     ...launchOptions,
     openMainWindow: releaseDesktopActivationAfter(

@@ -63,7 +63,7 @@ export function readBotRequests(
   const rows = db.db
     .prepare(
       `SELECT 'asked' AS side, m.from_handle AS chat, r.to_bot_id AS other, r.purpose AS purpose,
-          json_extract(r.record, '$.item') AS item, r.message_id AS message_id, m.subject AS subject
+          coalesce(json_extract(r.record, '$.item'),json_extract(r.record, '$.routedItem')) AS item, r.message_id AS message_id, m.subject AS subject, 0 AS pending
          FROM bot_requests r JOIN messages m ON m.id = r.message_id ${open}
           AND r.from_bot_id = ?1 AND r.to_bot_id IN (SELECT value FROM json_each(?2))
        UNION ALL
@@ -71,7 +71,8 @@ export function readBotRequests(
             THEN (SELECT h.terminal_handle FROM run_coordinator_handles h
                    WHERE h.run_id = m.run_id LIMIT 1)
             ELSE m.to_handle END,
-          r.from_bot_id, r.purpose, NULL, r.message_id, m.subject
+          r.from_bot_id, r.purpose, json_extract(r.record, '$.routedItem'), r.message_id, m.subject,
+          json_extract(r.record, '$.taskRouting')='choose'
          FROM bot_requests r JOIN messages m ON m.id = r.message_id ${open}
           AND r.to_bot_id = ?1 AND r.from_bot_id IN (SELECT value FROM json_each(?2))
           AND substr(r.message_id, 1, ${BOT_ITEM_MAIL_ID_PREFIX.length}) <> '${BOT_ITEM_MAIL_ID_PREFIX}'`
@@ -96,9 +97,10 @@ export function readBotRequests(
         ...(typeof row.item === 'string' ? { item: row.item } : {})
       }
       asks.set(chatId, [...(asks.get(chatId) ?? []), ask])
-    } else {
+    } else if (typeof row.item !== 'string') {
       const request: ChatRequest = {
         messageId: String(row.message_id),
+        ...(row.pending ? { canRoute: true } : {}),
         from: bot,
         purpose,
         subject: String(row.subject ?? '')

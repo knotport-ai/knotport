@@ -220,7 +220,7 @@ function holdUnsent(
           consumedAs: null,
           queuedAt: { epoch: target.epoch, sequence: submission.submittedSequence ?? 0 },
           deliveryMode: 'queue' as const,
-          unattended: !attempt.admittedPersonal,
+          unattended: body.origin === 'automation-run' || !attempt.admittedPersonal,
           ...(attempt.admission.options ? { options: attempt.admission.options } : {})
         }
         insertJournalDomainQueueRow(db, target, card)

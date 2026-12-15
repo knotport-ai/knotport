@@ -10,7 +10,7 @@ import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
 import { isBotHome } from '../../../../shared/bots/bot-homes'
-import { DEFAULT_BOTS } from '../../../../shared/bots/default-bots'
+import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { resolveBotProjectContext } from '../../../../shared/bots/bot-project-context'
 import { resolveWorkspaceAgent } from '../../../../shared/bots/workspace-agent-resolution'
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
@@ -30,7 +30,6 @@ export { selectFolderAncestorsByIdentity }
 type BotWorkerRow = Pick<Worktree, 'id' | 'hostId'>
 
 const NO_FOLDERS: readonly FolderWorkspace[] = []
-const ASK_ANYTHING_NAME = DEFAULT_BOTS.find((bot) => bot.id === 'ask-anything')?.name
 
 /** The bot whose home this workspace sits under, while Hide bot workspaces is off and it shows in its project too. */
 export function useWorktreeBot(worktree: BotWorkerRow, botsEnabled: boolean): Bot | null {
@@ -76,8 +75,8 @@ export function pickDefaultBot(bots: readonly Bot[]): Bot | null {
     return null
   }
   return (
-    bots.find((bot) => bot.name === ASK_ANYTHING_NAME && !bot.paused) ??
-    bots.find((bot) => bot.name === ASK_ANYTHING_NAME) ??
+    bots.find((bot) => isDefaultSuperagent(bot) && !bot.paused) ??
+    bots.find(isDefaultSuperagent) ??
     bots.find((bot) => !bot.paused) ??
     bots[0] ??
     null

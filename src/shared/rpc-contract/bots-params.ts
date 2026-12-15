@@ -203,6 +203,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     remoteBot,
     chiefOfStaff,
     projectId,
+    projectGitHubIssueRepo,
     removeMember,
     removeMembers,
     addMembers,
@@ -223,6 +224,14 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     delete next.projectId
   } else if (projectId !== undefined) {
     next.projectId = projectId
+  }
+  if (projectGitHubIssueRepo?.projectId === next.projectId && projectGitHubIssueRepo) {
+    next.projectGitHubIssueRepo = projectGitHubIssueRepo
+  } else if (
+    projectGitHubIssueRepo !== undefined ||
+    (next.projectId !== bot.projectId && bot.projectGitHubIssueRepo)
+  ) {
+    next.projectGitHubIssueRepo = null
   }
   if (offerAnswer) {
     next.offerAnswers = withBotOfferAnswer(bot.offerAnswers, offerAnswer)

@@ -1,3 +1,4 @@
+import { MentionComposerColumn } from './composer/MentionComposerColumn'
 // Lightweight conversation header and composer chrome for 1:1 People direct chat.
 import { ArrowUp, AtSign, CloudOff, Lock, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -29,7 +30,6 @@ import { useVoiceRecorder } from '../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../voice/VoiceRecordingRail'
 import { appendVoiceTranscript } from '../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from './composer/ChatImageAttachmentStrip'
-import { ContactChatGroupAction } from './ContactChatGroupAction'
 import { ConversationQuotePreviewBar } from '../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from './message-mention-segments'
@@ -193,8 +193,7 @@ export function ContactChatComposer({
   onRemoveImage,
   onSubmit,
   onSendVoice,
-  onMention,
-  onCreateGroup
+  onMention
 }: {
   inputRef: React.RefObject<NativeChatComposerInput | null>
   fileInputRef?: React.RefObject<HTMLInputElement | null>
@@ -227,12 +226,10 @@ export function ContactChatComposer({
   onSubmit: () => void
   onSendVoice?: (voice: ChatVoiceAttachment) => void
   onMention: () => void
-  onCreateGroup?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const personName = contactDisplayName(person)
   const voiceRecorder = useVoiceRecorder({ disabled: peerUnavailable })
-  const groupAction = { name: personName, disabled: peerUnavailable, onCreate: onCreateGroup }
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
 
@@ -261,7 +258,7 @@ export function ContactChatComposer({
   }
   return (
     <NativeChatComposerColumn>
-      <div
+      <MentionComposerColumn
         data-contact-composer-column=""
         className="mx-auto w-full max-w-(--chat-content-max-width)"
       >
@@ -369,7 +366,6 @@ export function ContactChatComposer({
                     {t('people.chat.mention', 'Mention')}
                   </TooltipContent>
                 </Tooltip>
-                <ContactChatGroupAction {...groupAction} />
                 {statusHint ? (
                   <span id={hintId} className="ml-1.5 truncate text-2xs text-chat-foreground-faint">
                     {statusHint}
@@ -401,7 +397,7 @@ export function ContactChatComposer({
         </NativeChatComposerCard>
         {/* The bot composer's context row height, so People and Bots composers end at the same line. */}
         <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
-      </div>
+      </MentionComposerColumn>
     </NativeChatComposerColumn>
   )
 }

@@ -1,3 +1,4 @@
+import { redriveRetiredChatWorkerResults } from '../../workers/reports/retired-chat-worker-result'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import type { TerminalIdentityReadContext } from '../../../terminal/query/terminal-identity-read-context'
 import { ptyRecordForPaneKey } from '../../../terminal/query/pty-pane-record'
@@ -226,6 +227,14 @@ export abstract class KnotportRuntimeWithGetPtyRecordForPaneKey extends RuntimeS
     const openDb = () => this.getExistingOrchestrationDb()
     const deliver = (mailbox: string) => this.deliverPendingMessagesForHandle(mailbox)
     structuredSessionIdleEdgeMailboxes(sessionId, openDb).forEach(deliver)
+    void Promise.resolve()
+      .then(() => {
+        const db = openDb()
+        return db && redriveRetiredChatWorkerResults(this, db, sessionId)
+      })
+      .catch((error: unknown) => {
+        console.warn('[orchestration] recovering an original chat worker report failed', error)
+      })
   }
 
   /** A closed chat ends its workers' Dispatches as a closed terminal does; /clear successors retain their work. */

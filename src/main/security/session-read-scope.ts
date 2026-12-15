@@ -80,9 +80,11 @@ export function recordLaunchReadScope<
     cwd?: string
     conversationScopeDir?: string | null
     botHomeDir?: string | null
+    actsFor?: 'owner' | 'non_owner'
   },
   wrapped: W
 ): W {
+  const restrictedBotHome = input.actsFor === 'non_owner' ? input.botHomeDir : null
   recordSessionReadScope(
     input.sessionId,
     wrapped.sandboxed
@@ -90,7 +92,10 @@ export function recordLaunchReadScope<
           ...wrapped,
           platform: input.platform ?? process.platform,
           confinedDir: input.conversationScopeDir ?? input.cwd ?? null,
-          botHomeDir: input.botHomeDir ?? null
+          botHomeDir: restrictedBotHome ? null : (input.botHomeDir ?? null),
+          deniedReadPaths: restrictedBotHome
+            ? [...wrapped.deniedReadPaths, restrictedBotHome]
+            : wrapped.deniedReadPaths
         })
       : { kind: 'unrestricted' }
   )

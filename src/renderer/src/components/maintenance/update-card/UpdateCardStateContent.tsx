@@ -63,6 +63,7 @@ export function UpdateCardStateContent({
   }
   if (status.state === 'not-available') {
     const unsupported = status.unsupportedSystemUpdate
+    const delayed = status.delayedUpdate
     return (
       <UpdateCheckFeedback
         icon="check"
@@ -73,7 +74,12 @@ export function UpdateCardStateContent({
                 'Knotport {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac.',
                 { version: unsupported.version, macos: unsupported.minimumMacosVersion }
               )
-            : t('auto.components.UpdateCard.ea2a41adbe', "You're on the latest version.")
+            : delayed
+              ? t(
+                  'updates.publicMac.delayed',
+                  'An update is available after your configured delay.'
+                )
+              : t('auto.components.UpdateCard.ea2a41adbe', "You're on the latest version.")
         }
       />
     )
@@ -135,6 +141,7 @@ export function UpdateCardStateContent({
         requiredByTeam={status.requiredByTeam}
         requiredByKnotport={status.requiredByKnotport}
         automaticInstallHeld={status.automaticInstallHeld}
+        restartWhenIdle={status.restartWhenIdle}
         onRestart={onInstallRetry}
         onClose={onCollapse}
       />
@@ -162,7 +169,7 @@ export function UpdateCardStateContent({
   const releaseUrl = isLocalBuild
     ? undefined
     : (status.releaseUrl ?? getReleaseNotesUrlForVersion(status.version))
-  return changelog?.release ? (
+  return changelog?.release && !status.publicRelease ? (
     <UpdateAvailableRichContent
       release={changelog.release}
       releasesBehind={changelog.releasesBehind}
@@ -182,6 +189,8 @@ export function UpdateCardStateContent({
       onUpdate={onUpdate}
       onClose={onDismiss}
       externallyManaged={status.externallyManaged}
+      publicRelease={status.publicRelease}
+      summary={status.publicRelease ? status.changelog?.release.description : undefined}
     />
   )
 }

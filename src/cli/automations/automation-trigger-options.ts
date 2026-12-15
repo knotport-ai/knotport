@@ -64,7 +64,11 @@ export function formatAutomationTriggerOptions(
     const words: Record<string, string> = EVENT_WORDS[source]
     if (bot && !heard?.includes(source)) {
       const name = CONNECTOR_SOURCE_NAMES[source]
-      return `${source}: none of these start ${bot.name}, which has no ${name} connector (\`knotport bot connectors --offer ${source}\` shows its owner a Connect card): ${AUTOMATION_EVENT_KINDS[source].map((event) => `${source}.${event}`).join(', ')}`
+      const offer =
+        source === 'github'
+          ? ''
+          : ` (\`knotport bot connectors --offer ${source}\` shows its owner a Connect card)`
+      return `${source}: none of these start ${bot.name}, which has no ${name} connector${offer}: ${AUTOMATION_EVENT_KINDS[source].map((event) => `${source}.${event}`).join(', ')}`
     }
     // GitHub's newer events and label=, and finished workflow runs, only where this bot's Knotport Cloud
     // sends them.

@@ -23,7 +23,7 @@ import {
   typedOnAnotherDevice
 } from './bot-typed-in-knotport'
 import type { Bot } from '../../shared/bot-types'
-import { isRootTurnRecord, isRootUserMessage, turnMessages } from './bot-turn-messages'
+import { turnWindows, matchesOwnerMail } from './bot-turn-messages'
 import { requestTextOf } from './bot-request-text'
 import { requestTurnAskedBy } from './bot-request-askers-of'
 import { runActsFor } from '../../shared/bots/bot-home-of'
@@ -65,6 +65,8 @@ export type BotActingTurn = {
   /** The owner typed every message this turn took at the host's own window: it acts for the owner,
    *  whomever its conversation acts for. */
   typedByOwner?: true
+  /** A sole host delivery matching the live authorized input. Never a human typing stamp. */
+  verifiedOwnerMail?: true
   /** A paired device Knotport can't place as the owner typed a message this turn took: it never acts
    *  for the owner, though its conversation does (Home Chat, a chat the owner started). */
   typedByAnother?: true
@@ -94,6 +96,10 @@ export type BotActingTurnLookups = {
   automationPlace?: (run?: AutomationRunMessage) => BotWakingPlace | null
   /** The workspace of the conversation this session answers, from its link. */
   conversationWorkspaceId: string | null
+  /** Only local worker identity recovery checks an accepted queue handover at this live fence.
+   * Its projected message must still carry the desktop owner's stamp. */
+  admittedOwnerQueueFence?: number
+  admittedOwnerMailId?: string
   /** A teammate's name by account id, for a run made for them; trust reads only the id. */
   personName?: (accountId: string) => string | null
   /** The shared agent whose chat this is, for who typed a message (`botMessageTypist`). */
@@ -191,30 +197,6 @@ function stampedAsker(
   }
 }
 
-/** Each turn's messages, newest turn first: the one that opened it and those steered into it. A
- *  message still queued belongs to no turn yet. A host that keeps no turn rows gives each its own.
- *  The opener is the chat's own anchor: a turn names a sent message by the provider's id for it. */
-function turnWindows(
-  items: readonly AgentJournalRenderItem[],
-  submissions: readonly AgentJournalSubmission[],
-  newestTurns: number | null
-): AgentJournalRenderItem[][] {
-  // Of a bounded read, only the turns from its newest `newestTurns` root turn records on.
-  const records = items.flatMap((item, index) => (isRootTurnRecord(item) ? [index] : []))
-  const floor = newestTurns === null ? 0 : (records.at(-newestTurns) ?? 0)
-  const turns = records.filter((index) => index >= floor).map((index) => items[index]!)
-  if (turns.length === 0) {
-    return newestTurns === null
-      ? items
-          .filter(isRootUserMessage)
-          .map((message) => [message])
-          .toReversed()
-      : []
-  }
-  // A turn with no message stays as an empty window, so the first window is always the newest turn.
-  return turnMessages(items, submissions, turns.toReversed())
-}
-
 /**
  * The latest turn's askers: whom the conversation acts for, and every person stamped on the messages it
  * took, so a mixed turn is held to the least trusted. A turn woken only by agent mail (a worker's report)
@@ -237,10 +219,28 @@ export function readBotActingTurnWithin(
   newestTurns: number | null
 ): BotActingTurn | null {
   // One index of the read's sends, built only when a message needs it.
-  const sends = personSendsOf(submissions)
+  const sends = personSendsOf(submissions, lookups.admittedOwnerQueueFence)
   // A turn only worker mail woke reads an older turn's askers, never its place: its work is no thread's.
   for (const [index, window] of turnWindows(items, submissions, newestTurns).entries()) {
-    const readings = window.map((item) => ({ item, reading: readItem(item.body, lookups) }))
+    const verifiedOwnerMail =
+      index === 0 &&
+      matchesOwnerMail(
+        window,
+        submissions,
+        lookups.admittedOwnerMailId,
+        lookups.admittedOwnerQueueFence
+      )
+    const readings = window.map((item) => {
+      const reading = readItem(item.body, lookups)
+      // A verified item answer opens its own turn. Do not borrow an earlier user's request.
+      return {
+        item,
+        reading:
+          verifiedOwnerMail && reading.kind === 'agent'
+            ? { kind: 'conversation' as const, wokenAt: null }
+            : reading
+      }
+    })
     const carried = window.flatMap((item) =>
       carriedAskersOf(item.body, lookups.conversationWorkspaceId)
     )
@@ -280,6 +280,7 @@ export function readBotActingTurnWithin(
         actingOnRequestId: requestIds[0] ?? null,
         requestIds,
         wokenAt: null,
+        ...(verifiedOwnerMail ? { verifiedOwnerMail: true as const } : {}),
         ...(typedByAnother ? { typedByAnother: true as const } : {}),
         ...(index > 0 ? { readBack: true as const } : {}),
         ...(origin ? { origin } : {}),
@@ -348,6 +349,7 @@ export function readBotActingTurnWithin(
           ? originOf(openers.map((entry) => entry.reading.wokenAt ?? undefined))
           : {}),
         ...(typedByOwner ? { typedByOwner: true as const } : {}),
+        ...(verifiedOwnerMail ? { verifiedOwnerMail: true as const } : {}),
         ...(typedByAnother ? { typedByAnother: true as const } : {}),
         ...(ran ? { automationRun: true as const } : {}),
         ...(index > 0 ? { readBack: true as const } : {}),

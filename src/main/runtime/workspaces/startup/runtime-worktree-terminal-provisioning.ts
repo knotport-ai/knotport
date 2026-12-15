@@ -23,6 +23,7 @@ export type WorktreeProvisionTerminalOptions = TerminalSurfacing & {
   env?: Record<string, string>
   activate?: boolean
   keepPaneOnStartFailure?: true
+  workerRetryCheckout?: TerminalCreateOptions['workerRetryCheckout']
 }
 
 export type WorktreeTerminalProvisioningHost = {
@@ -62,6 +63,7 @@ export type WorktreeTerminalProvisioningArgs = TerminalSurfacing & {
   observeSetupCompletion?: boolean
   // Why: setup and startup must use the same wrapper when startup waits for setup.
   wrappedSetup?: { command: string; completionToken?: string }
+  workerRetryCheckout?: TerminalCreateOptions['workerRetryCheckout']
 }
 
 export async function createWorktreeDefaultTabTerminals(
@@ -267,7 +269,10 @@ export async function provisionWorktreeTerminals(
         command,
         env,
         // Keep failed setup in its pane to show the failure.
-        ...(KNOTPORT_LAYOUT_OWNER_IS_MAIN ? { keepPaneOnStartFailure: true as const } : {}),
+        ...(KNOTPORT_LAYOUT_OWNER_IS_MAIN && !args.workerRetryCheckout
+          ? { keepPaneOnStartFailure: true as const }
+          : {}),
+        ...(args.workerRetryCheckout ? { workerRetryCheckout: args.workerRetryCheckout } : {}),
         ...surfacing
       })
       setupTerminalHandle = setupTerminal.handle

@@ -24,6 +24,7 @@ import {
 } from './structured-agent-session-send-preparation'
 import { runAfterRewindStart } from './structured-agent-session-ready-operation'
 
+import { recordOrdinaryOwnerSend } from '../../../security/ordinary-owner-execution'
 import type { ReadyOperationSelection } from './structured-agent-session-operation-child'
 import { STRUCTURED_AGENT_SESSION_START_WAIT_MS } from '../delivery/structured-agent-session-send-settlement'
 import {
@@ -170,7 +171,11 @@ function acceptUnderSerialize(
           ? null
           : await maybeQueueStructuredAgentSessionSend(context, ctx, {
               envelope: params.envelope,
-              body: structuredAgentSessionCompactBody(params.instructions),
+              body: {
+                ...structuredAgentSessionCompactBody(params.instructions),
+                ...(params.ordinaryOwnerCurrent ? { typedBy: { by: 'host' as const } } : {})
+              },
+              ordinaryOwnerCurrent: params.ordinaryOwnerCurrent,
               ...(params.userSend ? { userSend: params.userSend } : {}),
               ...(params.delivery ? { delivery: params.delivery } : {})
             })
@@ -205,7 +210,20 @@ function acceptUnderSerialize(
         if (blocked) {
           return blocked
         }
-        return plan.run(ctx)
+        const result = await plan.run(ctx)
+        if (
+          result.ok &&
+          'clientMessageId' in result.value &&
+          params.ordinaryOwnerCurrent &&
+          !params.idle
+        ) {
+          recordOrdinaryOwnerSend(
+            ctx.sessionId,
+            result.value.clientMessageId,
+            params.ordinaryOwnerCurrent
+          )
+        }
+        return result
       }
     },
     sendPreparation(context, params.envelope, arrival, selection)

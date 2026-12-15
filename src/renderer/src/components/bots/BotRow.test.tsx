@@ -127,11 +127,11 @@ describe('BotRow context menu', () => {
     )
   })
 
-  it('renders a Chief of Staff role badge for Tomorrow and not for regular bots', () => {
-    const tomorrowBot: Bot = {
+  it('shows the Super tag and role hint only for the coordinator', () => {
+    const superagent: Bot = {
       ...bot,
       id: 'tomorrow',
-      name: 'Tomorrow',
+      name: 'Superagent',
       folder: 'tomorrow',
       folderWorkspaceId: 'fw-tomorrow',
       chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
@@ -155,7 +155,7 @@ describe('BotRow context menu', () => {
       <ConfirmationDialogProvider>
         <TooltipProvider>
           <BotRow
-            bot={tomorrowBot}
+            bot={superagent}
             home={makeFolderWorkspace({ id: 'fw-tomorrow', folderPath: '/bots/tomorrow' })}
             isActive={false}
             onOpen={() => {}}
@@ -163,16 +163,17 @@ describe('BotRow context menu', () => {
         </TooltipProvider>
       </ConfirmationDialogProvider>
     )
+    expect(screen.getAllByText('Superagent')).toHaveLength(1)
     const badge = cos.container.querySelector('[data-slot="bot-chief-of-staff-badge"]')
-    expect(badge).not.toBeNull()
-    expect(badge?.textContent).toBe('Chief of Staff')
+    expect(badge?.textContent).toContain('Super')
+    expect(badge?.textContent).toContain('delegate a task')
   })
 
-  it('shows Chief of Staff without stacking the redundant Cloud badge for cloud-backed Chief of Staff bots', () => {
+  it('keeps the Cloud badge for a cloud-backed coordinator', () => {
     const cloudTomorrowBot: Bot = {
       ...bot,
       id: 'tomorrow-cloud',
-      name: 'Tomorrow',
+      name: 'Superagent',
       agent: 'openai-dots',
       folder: 'tomorrow',
       folderWorkspaceId: 'fw-tomorrow',
@@ -191,9 +192,8 @@ describe('BotRow context menu', () => {
       </ConfirmationDialogProvider>
     )
     const cosBadge = container.querySelector('[data-slot="bot-chief-of-staff-badge"]')
-    expect(cosBadge).not.toBeNull()
-    expect(cosBadge?.textContent).toBe('Chief of Staff')
-    expect(container.querySelector('[data-slot="bot-cloud-badge"]')).toBeNull()
+    expect(cosBadge?.textContent).toContain('Super')
+    expect(container.querySelector('[data-slot="bot-cloud-badge"]')).not.toBeNull()
   })
 
   it('offers fold chevron and New chat context menu for Tomorrow including legacy singleSession records', async () => {

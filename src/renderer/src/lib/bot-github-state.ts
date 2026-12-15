@@ -16,7 +16,7 @@ import {
   createConnectorHostState
 } from './connector-host-state'
 
-/** `off`: the cloud has no GitHub yet, so every GitHub surface reads "Coming soon". */
+/** `off`: this host cannot offer GitHub connector setup. */
 export type BotGitHubView =
   | { status: 'loading' }
   | { status: 'off' }

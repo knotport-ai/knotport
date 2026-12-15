@@ -32,6 +32,7 @@ export type FolderWorkspaceActivationOptions = Omit<
   WorkspaceRevealOptions,
   'clearSidebarFilters'
 > & {
+  activationSource?: 'startup'
   setup?: WorktreeSetupLaunch
   backendStartupTerminalSpawned?: boolean
   startup?: WorktreeStartupPayload

@@ -1,13 +1,5 @@
 import { escapeWindowsDeviceName } from '../../../../shared/browser/downloads/browser-download-filename'
 import { wslDistroForCommand } from '../../../../shared/file-access/wsl-paths'
-import {
-  containsEmoji,
-  replaceKnownEmojiWithShortcodes,
-  setEmojiShortcodeDatasetLoader
-} from '../../../../shared/text/emoji-shortcode-catalog'
-import { requireEmojiShortcodeDataset } from './deferred-emoji-shortcode-dataset'
-
-setEmojiShortcodeDatasetLoader(requireEmojiShortcodeDataset)
 
 // Why: NFC reorders a mark run in quadratic time; real text stays within Unicode's 30-mark stream-safe limit.
 const MAX_COMPOSED_MARK_RUN_LENGTH = 64
@@ -15,14 +7,18 @@ const MAX_COMPOSED_MARK_RUN_LENGTH = 64
 function sanitizeNameSegment(input: string): string {
   // Why: vowel signs, viramas and accents are combining marks that belong to their letter; NFC makes a
   // decomposed run match the bytes macOS Git (precomposeunicode) and Linux Git both store.
-  return input
-    .replace(/(\P{M})\p{M}+/gu, (run, base) =>
-      run.length > MAX_COMPOSED_MARK_RUN_LENGTH ? `${base}-` : run.normalize('NFC')
-    )
-    .trim()
-    .replace(/[^\p{L}\p{M}\p{N}._-]+|(?=\p{M})\p{Default_Ignorable_Code_Point}/gu, '-')
-    .replace(/(^|[._-])\p{M}+/gu, '$1')
-    .replace(/-+/g, '-')
+  return (
+    input
+      // A keycap is a symbol even when its first code point is an ordinary digit.
+      .replace(/[#*0-9]\ufe0f?\u20e3/gu, '-')
+      .replace(/(\P{M})\p{M}+/gu, (run, base) =>
+        run.length > MAX_COMPOSED_MARK_RUN_LENGTH ? `${base}-` : run.normalize('NFC')
+      )
+      .trim()
+      .replace(/[^\p{L}\p{M}\p{N}._-]+|(?=\p{M})\p{Default_Ignorable_Code_Point}/gu, '-')
+      .replace(/(^|[._-])\p{M}+/gu, '$1')
+      .replace(/-+/g, '-')
+  )
 }
 
 /** Makes one already-sanitized folder or ref segment acceptable to Git and, on Windows, to the filesystem. */
@@ -50,7 +46,7 @@ export function sanitizeWorktreeBranchName(
   input: string,
   gitPlatform: NodeJS.Platform = process.platform
 ): string {
-  const sanitized = replaceKnownEmojiWithShortcodes(input)
+  const sanitized = input
     .split('/')
     .map((segment) => finishWorktreeNameSegment(sanitizeNameSegment(segment), gitPlatform))
     .filter(Boolean)
@@ -63,18 +59,6 @@ export function sanitizeWorktreeName(
   gitPlatform: NodeJS.Platform = process.platform
 ): string {
   // Preserve Unicode letters/numbers: Git permits them and workspace names must support users' languages.
-  const sanitized = finishWorktreeNameSegment(
-    sanitizeNameSegment(replaceKnownEmojiWithShortcodes(input)),
-    gitPlatform
-  )
-
-  if (!sanitized && containsEmoji(input)) {
-    return 'workspace'
-  }
-
-  if (!sanitized || sanitized === '.' || sanitized === '..') {
-    throw new Error('Invalid worktree name')
-  }
-
-  return sanitized
+  // The create candidate loop adds a numeric suffix when the plain default is taken.
+  return finishWorktreeNameSegment(sanitizeNameSegment(input), gitPlatform) || 'workspace'
 }

@@ -32,7 +32,7 @@ export function AgentPermissionMenu({
   disabled?: boolean
   size?: 'xs' | 'sm'
   /** Row: muted label left and the menu right, like the chat composer's option rows. */
-  layout?: 'inline' | 'stacked' | 'row'
+  layout?: 'inline' | 'stacked' | 'row' | 'picker'
   showInherited?: boolean
   rawValue?: string
 }): React.JSX.Element {
@@ -47,10 +47,12 @@ export function AgentPermissionMenu({
           ? 'flex-col items-stretch gap-2'
           : layout === 'row'
             ? 'min-h-7 items-center justify-between gap-3'
-            : 'flex-wrap items-center gap-x-3 gap-y-1'
+            : layout === 'picker'
+              ? 'min-h-7 items-center gap-2'
+              : 'flex-wrap items-center gap-x-3 gap-y-1'
       )}
     >
-      {layout === 'row' ? (
+      {layout === 'row' || layout === 'picker' ? (
         <span className="text-xs text-muted-foreground">
           {t('settings.agents.rowPermissions', 'Permissions')}
         </span>
@@ -65,15 +67,23 @@ export function AgentPermissionMenu({
         <DropdownMenuTrigger asChild disabled={disabled}>
           <Button
             type="button"
-            variant="outline"
-            size={size}
+            variant={layout === 'picker' ? 'ghost' : 'outline'}
+            size={layout === 'picker' ? 'toolbar' : size}
             aria-label={t('settings.agents.rowPermissionsLabel', '{{agent}} permissions', {
               agent: label
             })}
             className={cn('min-w-0 max-w-full', layout === 'stacked' && 'w-full justify-between')}
           >
             <span className="flex min-w-0 items-center gap-1.5 text-xs">
-              {permission.source === 'all' ? <span className="shrink-0">{followAll} ·</span> : null}
+              {permission.source === 'all' ? (
+                <span
+                  className={
+                    layout === 'picker' ? 'truncate font-normal text-muted-foreground' : 'shrink-0'
+                  }
+                >
+                  {followAll} ·
+                </span>
+              ) : null}
               <AgentPermissionChoiceName
                 choice={rawValue ? 'own' : permission.choice}
                 ownLabel={rawValue ?? ownLabel}

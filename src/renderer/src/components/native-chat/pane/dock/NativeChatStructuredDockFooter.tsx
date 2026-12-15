@@ -3,6 +3,9 @@ import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
 import CloseTerminalDialog from '@/components/terminal-pane/layout/close/CloseTerminalDialog'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
+import { NativeChatBotGithubSetup } from '../../NativeChatBotGithubSetup'
+import { useNativeChatTabOwnerWorktreeId } from '../ownership/use-native-chat-tab-owner'
+import { useBotChatIdentity } from '@/components/bots/use-bot-chat-identity'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
@@ -17,6 +20,7 @@ export function NativeChatStructuredDockFooter({
   paneKey,
   composerRef,
   composerShown,
+  showStarterPrompts,
   botServerDown,
   hostOutage,
   install,
@@ -33,6 +37,7 @@ export function NativeChatStructuredDockFooter({
   paneKey: string
   composerRef: RefObject<NativeChatComposerHandle | null>
   composerShown: boolean
+  showStarterPrompts?: boolean
   botServerDown: boolean
   hostOutage: Parameters<typeof BotServerOutageCard>[0]['outage'] | null
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
@@ -51,11 +56,13 @@ export function NativeChatStructuredDockFooter({
     sessionId: string
     turnId: string | null
   } | null>(null)
+  const workspaceId = useNativeChatTabOwnerWorktreeId(pane.tabId)
+  const bot = useBotChatIdentity(workspaceId, pane.sessionId, pane.target)
   const { onStop } = composerStopControls
   const confirmStop =
     composerShown &&
     pane.isVisible &&
-    onStop &&
+    onStop !== undefined &&
     stopRequest?.sessionId === pane.sessionId &&
     stopRequest.turnId === turnId
   if (stopRequest && !confirmStop) {
@@ -74,9 +81,19 @@ export function NativeChatStructuredDockFooter({
           inCard={setupFailedInCard}
         />
       )}
+      {composerShown && transport && !transport.sendBlockedReason && !setupFailedInCard ? (
+        <NativeChatBotGithubSetup
+          bot={bot}
+          sessionId={pane.sessionId}
+          agent={pane.agent}
+          target={pane.target}
+          options={transport.optionSnapshot}
+        />
+      ) : null}
       {composerShown ? (
         <NativeChatComposer
           ref={composerRef}
+          showStarterPrompts={showStarterPrompts}
           terminalTabId={pane.tabId}
           paneKey={paneKey}
           draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
@@ -91,17 +108,18 @@ export function NativeChatStructuredDockFooter({
           recallSource={{ messages, withoutImageMarkers: true }}
         />
       ) : null}
-      {confirmStop && (
-        <CloseTerminalDialog
-          open
-          copyKind="chat-agent"
-          onCancel={() => setStopRequest(null)}
-          onConfirm={() => {
-            setStopRequest(null)
+      {/* Keep the dialog mounted through dismissal so it can restore focus to the opener. */}
+      <CloseTerminalDialog
+        open={confirmStop}
+        copyKind="chat-agent"
+        onCancel={() => setStopRequest(null)}
+        onConfirm={() => {
+          setStopRequest(null)
+          if (confirmStop) {
             onStop()
-          }}
-        />
-      )}
+          }
+        }}
+      />
     </>
   )
 }

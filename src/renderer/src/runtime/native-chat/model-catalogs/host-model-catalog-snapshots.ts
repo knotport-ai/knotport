@@ -2,17 +2,23 @@ import type { AgentSessionModelCatalogResult } from '../../../../../shared/agent
 import {
   selectHostModelCatalogSnapshot,
   withHostModelCatalogAnswer,
+  HOST_MODEL_CATALOG_ACCOUNT_SETTINGS,
   type HostModelCatalogLaunch,
   type HostModelCatalogSnapshot
 } from '../../../../../shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callStructuredAgentSession } from '../requests/structured-agent-session-call'
 import { structuredAgentSessionHostKey } from '../host-capabilities/structured-agent-session-host-capability'
+import { useAppStore } from '@/store/index'
+import { readRuntimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
+import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
+import { runtimeEnvironmentContinuityStamp } from '../../rpc/environment-revisions/runtime-environment-revision'
 
 // Per host and agent; absence or an account-setting change drops them.
-const snapshots = new Map<string, HostModelCatalogSnapshot>()
+const snapshots = new Map<string, { context: string; answer: HostModelCatalogSnapshot }>()
 // Bumped when a host's answers are dropped, so a preload sent before then records nothing.
 const generations = new Map<string, number>()
+const accountGenerations = new Map<string, number>()
 const forgottenListeners = new Set<() => void>()
 // Bumped per host and agent by each chat's answer, so an older preload never replaces it.
 const chatAnswers = new Map<string, number>()
@@ -25,14 +31,69 @@ function snapshotKey(hostKey: string, agent: string): string {
   return `${hostKey}\u0000${agent}`
 }
 
+export function modelMenuCatalogOwnershipContext(target: RuntimeClientTarget) {
+  const host = structuredAgentSessionHostKey(target)
+  if (target.kind === 'local') {
+    const { settings } = useAppStore.getState()
+    const selectedId =
+      settings?.activeCodexManagedAccountIdsByRuntime?.host ?? settings?.activeCodexManagedAccountId
+    const account = settings?.codexManagedAccounts?.find((row) => row.id === selectedId)
+    return {
+      runtime: host,
+      account: JSON.stringify([
+        selectedId,
+        account?.managedHomePath,
+        account?.providerAccountId,
+        account?.workspaceAccountId,
+        settings?.agentCmdOverrides?.codex,
+        settings?.agentDefaultArgs?.codex,
+        settings?.agentDefaultEnv?.codex,
+        settings?.nativeChatInheritShellEnvironment,
+        settings?.nativeChatShellEnvironmentVariables
+      ])
+    }
+  }
+  const status = readRuntimeHostStatusEntry(target.environmentId)
+  return {
+    runtime: JSON.stringify([
+      host,
+      runtimeEnvironmentContinuityStamp(target.environmentId),
+      status?.connectionGeneration,
+      lastVerifiedRuntimeStatus(status)?.runtimeId
+    ]),
+    account: String(accountGenerations.get(host) ?? 0)
+  }
+}
+
+function modelCatalogRuntimeContext(target: RuntimeClientTarget): string {
+  const state = useAppStore.getState()
+  const status =
+    target.kind === 'environment' ? readRuntimeHostStatusEntry(target.environmentId) : undefined
+  return JSON.stringify(
+    target.kind === 'local'
+      ? HOST_MODEL_CATALOG_ACCOUNT_SETTINGS.map((key) => state.settings?.[key])
+      : [
+          runtimeEnvironmentContinuityStamp(target.environmentId),
+          status?.hostContactEpoch,
+          status?.connectionGeneration,
+          lastVerifiedRuntimeStatus(status)?.runtimeId,
+          accountGenerations.get(structuredAgentSessionHostKey(target))
+        ]
+  )
+}
+
+export function modelMenuRequestContext(target: RuntimeClientTarget): string {
+  return `${hostModelCatalogGeneration(target)}\u0000${modelCatalogRuntimeContext(target)}`
+}
+
 function readPreloadCatalog(
   target: RuntimeClientTarget,
   key: string,
-  generation: number,
+  context: string,
   agent: string,
   options: { savedOnly?: true }
 ): Promise<AgentSessionModelCatalogResult> {
-  const flightKey = `${key}\u0000${generation}\u0000${options.savedOnly === true}`
+  const flightKey = `${key}\u0000${context}\u0000${options.savedOnly === true}`
   const inFlight = preloadsInFlight.get(flightKey)
   if (inFlight) {
     return inFlight
@@ -56,10 +117,10 @@ export function readHostModelCatalogSnapshot(
   agent: string,
   launch: HostModelCatalogLaunch
 ): AgentSessionModelCatalogResult | undefined {
-  return selectHostModelCatalogSnapshot(
-    snapshots.get(snapshotKey(structuredAgentSessionHostKey(target), agent)),
-    launch
-  )
+  const held = snapshots.get(snapshotKey(structuredAgentSessionHostKey(target), agent))
+  return held?.context === modelCatalogRuntimeContext(target)
+    ? selectHostModelCatalogSnapshot(held.answer, launch)
+    : undefined
 }
 
 /** Keeps a host answer for the account a new chat pins; `worktree` null for a session-less read. */
@@ -69,13 +130,19 @@ export function recordHostModelCatalogSnapshot(
   worktree: string | null,
   catalog: AgentSessionModelCatalogResult
 ): void {
+  if (catalog.foregroundOnly) {
+    return
+  }
   const key = snapshotKey(structuredAgentSessionHostKey(target), agent)
-  const next = withHostModelCatalogAnswer(snapshots.get(key), worktree, catalog)
-  if (worktree !== null && next !== snapshots.get(key) && next?.byWorktree.has(worktree)) {
+  const context = modelCatalogRuntimeContext(target)
+  const held = snapshots.get(key)
+  const previous = held?.context === context ? held.answer : undefined
+  const next = withHostModelCatalogAnswer(previous, worktree, catalog)
+  if (worktree !== null && next !== previous && next?.byWorktree.has(worktree)) {
     chatAnswers.set(key, (chatAnswers.get(key) ?? 0) + 1)
   }
   if (next) {
-    snapshots.set(key, next)
+    snapshots.set(key, { context, answer: next })
   } else {
     snapshots.delete(key)
   }
@@ -95,6 +162,13 @@ export function forgetHostModelCatalogSnapshots(
     }
   }
   forgottenListeners.forEach((listener) => listener())
+}
+
+export function notePairedHostModelCatalogAccountChange(environmentId: string): void {
+  const target = { kind: 'environment', environmentId } as const
+  const host = structuredAgentSessionHostKey(target)
+  accountGenerations.set(host, (accountGenerations.get(host) ?? 0) + 1)
+  forgetHostModelCatalogSnapshots(target)
 }
 
 /** Changes whenever this host's answers are dropped, so a held answer can tell it is out of date. */
@@ -122,15 +196,15 @@ export async function preloadHostModelCatalogSnapshots(
   options: { savedOnly?: true } = {}
 ): Promise<void> {
   const hostKey = structuredAgentSessionHostKey(target)
-  const generation = generations.get(hostKey) ?? 0
+  const context = modelMenuRequestContext(target)
   await Promise.all(
     agents.map((agent) => {
       const key = snapshotKey(hostKey, agent)
       const answersAtSend = chatAnswers.get(key) ?? 0
-      return readPreloadCatalog(target, key, generation, agent, options)
+      return readPreloadCatalog(target, key, context, agent, options)
         .then((catalog) => {
           if (
-            (generations.get(hostKey) ?? 0) === generation &&
+            modelMenuRequestContext(target) === context &&
             (chatAnswers.get(key) ?? 0) === answersAtSend
           ) {
             recordHostModelCatalogSnapshot(target, agent, null, catalog)

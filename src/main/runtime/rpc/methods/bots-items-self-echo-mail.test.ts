@@ -1,3 +1,4 @@
+import { rememberOwnerReply, takeOwnerReply } from './bots-items-owner-reply'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -325,6 +326,123 @@ describe('sendBotItemMail same-bot sibling-chat self-echoes', () => {
         ]
       }
     ])
+  })
+
+  it('binds a panel decision once to its store, event, chat and text, including its status change', async () => {
+    const rig = await createRig()
+    const { uid } = rig.items.add(
+      {
+        ownerBotId: BOT_ID,
+        chatId: HOME,
+        source: { kind: 'home', title: 'Home Chat' },
+        title: 'Review',
+        status: 'working',
+        links: []
+      },
+      HOME_ACTOR
+    )
+    rig.items.set(
+      uid,
+      {
+        status: 'needs_you',
+        ask: { questions: [{ prompt: 'Delegate?', options: [{ label: 'Yes' }, { label: 'No' }] }] }
+      },
+      HOME_ACTOR
+    )
+    const item = rig.items.get(uid)!
+    const time = Date.now()
+    const answer = rig.items.ownerComment(uid, 'Yes', OWNER_ACTOR)
+    const owed = rig.items.owedMail(0).mails[0]!
+    expect(owed.changes.map((c) => c.event.kind)).toEqual(['commented', 'status'])
+    const remember = (current = () => true) =>
+      rememberOwnerReply(rig.items, answer.eventId!, item, 'Yes', time, current)
+    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
+    remember()
+    expect(takeOwnerReply({}, owed)).toBeUndefined()
+    expect(takeOwnerReply(rig.items, owed)?.()).toBe(true)
+    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
+    remember()
+    expect(takeOwnerReply(rig.items, { ...owed, chatId: SIBLING })).toBeUndefined()
+    remember()
+    expect(
+      takeOwnerReply(rig.items, {
+        ...owed,
+        changes: owed.changes.map(({ item, event }) => ({
+          item,
+          event: { ...event, data: { text: 'No' } }
+        }))
+      })
+    ).toBeUndefined()
+    remember()
+    expect(
+      takeOwnerReply(rig.items, {
+        ...owed,
+        changes: [
+          ...owed.changes,
+          { item, event: { ...owed.changes[1]!.event, actor: OTHER_BOT_ACTOR } }
+        ]
+      })
+    ).toBeUndefined()
+    let allowed = true
+    remember(() => allowed)
+    allowed = false
+    expect(takeOwnerReply(rig.items, owed)).toBeUndefined()
+  })
+
+  it('wakes the owning chat separately for each line, including the second reply after the status move', async () => {
+    const rig = await createRig()
+    const { uid } = rig.items.add(
+      {
+        ownerBotId: BOT_ID,
+        chatId: HOME,
+        source: { kind: 'home', title: 'Home Chat' },
+        title: 'Schedule rollout',
+        status: 'working',
+        links: []
+      },
+      HOME_ACTOR
+    )
+    const questions = ['When?', 'Which group?'].map((prompt) => ({ prompt, options: [] }))
+    rig.items.set(uid, { status: 'needs_you', ask: { questions } }, HOME_ACTOR)
+    const ask = rig.items.get(uid)!.questionEvent!
+    for (const [index, words] of [
+      [1, 'Beta'],
+      [0, 'Tuesday']
+    ] as const) {
+      const text = `${questions[index]!.prompt} → ${words}`
+      const submit = () =>
+        rig.items.ownerComment(
+          uid,
+          text,
+          OWNER_ACTOR,
+          [],
+          undefined,
+          `line-${index}`,
+          ask,
+          false,
+          [],
+          [],
+          index
+        )
+      const { eventId } = submit()
+      expect(submit().eventId).toBe(eventId)
+      const owed = rig.items.owedMail(0).mails
+      expect(owed).toHaveLength(1)
+      expect(await sendBotItemMail(rig.runtime, owed[0]!)).toBe(true)
+      rig.items.markMailSent(owed[0]!.changes.map(({ event }) => event.id))
+      const sent = rig.mail.getMessageById(botItemMailId(eventId!))
+      expect(sent?.body).toContain(text)
+      expect(sent?.body).toContain(`${botItemEventId(ask)}, line ${index + 1}`)
+      expect(JSON.parse(sent!.payload!).botItems[0]).toMatchObject({
+        questionId: botItemEventId(ask),
+        questionLine: index,
+        eventId: botItemEventId(eventId!)
+      })
+      expect(rig.wakes).toHaveLength(2 - index)
+      expect(rig.wakes.at(-1)).toEqual({ to: `knotport_session_id:${HOME}`, type: 'status' })
+      expect(submit().eventId).toBe(eventId)
+      expect(rig.items.owedMail(0).mails).toEqual([])
+    }
   })
 
   it('inserts knotport:items mail and wakes immediately for owner answers including askedInConversation', async () => {

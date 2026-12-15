@@ -98,6 +98,29 @@ const homes = (tree: BotChatTreeRead) => tree.chats.filter((entry) => entry.orig
 const workerKeys = (tree: BotChatTreeRead, chatId: string) =>
   tree.chats.find((entry) => entry.chatId === chatId)?.running.map((worker) => worker.key) ?? []
 
+it('projects former Home provenance only to the person whose Home was replaced', () => {
+  const entries = [
+    chat('old-owner', { closed: true, formerHomeAt: 100, whoseFormerHome: 'owner' }),
+    chat('old-alice', { closed: true, formerHomeAt: 101, whoseFormerHome: { accountId: ALICE } }),
+    chat('closed-side', { closed: true })
+  ]
+  const tree = buildBotChatTree({
+    chats: entries,
+    placed: placeBotChatDispatches(entries, [dispatch('original', 'old-owner', 'work')]),
+    workers: new Map()
+  })
+  const historyOf = (viewer: Parameters<typeof botChatTreeForViewer>[1]) =>
+    botChatTreeForViewer(tree, viewer, { page: false }).chats.flatMap(({ chatId, formerHomeAt }) =>
+      formerHomeAt === undefined ? [] : [chatId]
+    )
+  expect(historyOf(owner)).toEqual(['old-owner'])
+  expect(historyOf(viewerAlice)).toEqual(['old-alice'])
+  expect(historyOf({ ...owner, teammateReads: true })).toEqual([])
+  expect(tree.chats.find((row) => row.chatId === 'old-owner')?.running[0]?.dispatchId).toBe(
+    'original'
+  )
+})
+
 describe.each([true, false])('chats tree per viewer (Alice’s Home made: %s)', (made) => {
   it('never puts the owner’s work in a teammate’s Home', () => {
     const { host } = trees(made)

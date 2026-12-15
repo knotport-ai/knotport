@@ -81,6 +81,10 @@ export function quitAndInstall(): void {
   updater.quitAndInstall('manual')
 }
 
+export function cancelPublicUpdateRestart(): void {
+  updater.cancelPublicUpdateRestart()
+}
+
 export function snoozeRequiredUpdate(): Promise<void> {
   return updater.snoozeRequiredUpdate()
 }

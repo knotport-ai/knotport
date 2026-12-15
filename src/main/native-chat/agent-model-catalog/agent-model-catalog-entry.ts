@@ -89,6 +89,7 @@ export type AgentModelCatalogEntry = {
   /** Launch/config stamp observed when this entry's discovery ran. */
   inputStamp?: string
   verifiedAt?: number
+  revalidatedAt?: number
   /** True when the last discovery reported the account/CLI unavailable despite listing models. */
   unavailable?: true
   /** In memory only: rows listed in this process that the listings may lack. */

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import {
@@ -10,6 +11,7 @@ import {
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
+import { SidebarGroupsSection } from './SidebarGroupsSection'
 import { canCreateGroupSelection, suggestGroupName } from './BotGroupMembersDialogUnified'
 
 const LIN = AccountIdSchema.parse('acct_11111111111111111111111111111111')
@@ -44,7 +46,12 @@ const TEST_BOTS: readonly Bot[] = [
 ]
 
 vi.mock('@/lib/bot-catalog', () => ({
-  useBots: () => TEST_BOTS
+  useBots: () => TEST_BOTS,
+  useBotHomeWorkspaces: () => []
+}))
+
+vi.mock('@/lib/bot-group-list', () => ({
+  useBotGroups: () => []
 }))
 
 vi.mock('./use-bot-purposes', () => ({
@@ -155,15 +162,18 @@ describe('BotGroupMembersDialog eligibility and auto-suggested name', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('allows creating a group with just 1 bot and auto-suggested name', async () => {
-    const onClose = vi.fn()
-    const { getByText, getByRole } = render(
+  it('creates a group from the Groups sidebar with just one bot and no preselected people', async () => {
+    const { getByRole, findByRole } = render(
       <ConfirmationDialogProvider>
-        <BotGroupMembersDialog onClose={onClose} />
+        <TooltipProvider>
+          <SidebarGroupsSection onOpenGroup={vi.fn()} />
+        </TooltipProvider>
       </ConfirmationDialogProvider>
     )
 
-    fireEvent.click(getByText('Remember anything'))
+    fireEvent.click(getByRole('button', { name: 'New group' }))
+    const dialog = await findByRole('dialog', { name: 'New group' })
+    fireEvent.click(within(dialog).getByText('Remember anything'))
     const createBtn = getByRole('button', { name: 'Create' })
     expect(createBtn.hasAttribute('disabled')).toBe(false)
 

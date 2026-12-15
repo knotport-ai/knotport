@@ -170,6 +170,7 @@ Ports: `KNOTPORT ports --json` lists the listening ports Knotport tied to the cu
 
 Workspace cleanup: `KNOTPORT workspace cleanup preview --json` shows what the user's cleanup rules would remove now and why each other workspace stays (`rows[].evaluation`). `KNOTPORT workspace cleanup run --json` runs the rules now, on the same path as the scheduled runner (every workspace is re-checked right before removal, nothing is forced), and prints the finished run's rows. `KNOTPORT workspace cleanup report --json` lists recent runs; `nextRunAt` is null when no rule is on. Rules live in Knotport settings; these commands never change them. Run `run` only when the user asks for cleanup.
 
+Use `repo set --repo id:<repoId> --display-name "Acme Web"` to rename a project without moving its files or worktrees. The new label works with `--repo "name:Acme Web"`.
 Use `repo set --external-worktree-visibility show` to show a repo's non-Knotport worktrees.
 `hide` hides them; `inherit` clears the repo override and follows the global default.
 Per-worktree visibility rules still apply.

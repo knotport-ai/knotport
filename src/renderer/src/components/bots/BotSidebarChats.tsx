@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useTranslate } from '@/i18n/use-translate'
@@ -21,6 +29,7 @@ import type { BotChatTree } from './use-bot-chat-tree'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
+import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
 import { VirtualBotChatRows } from './VirtualBotChatRows'
 import {
   useBotHomeFrontTab,
@@ -65,6 +74,11 @@ export function BotSidebarChats({
 }): React.JSX.Element {
   const t = useTranslate()
   const { chats, workspaceChats } = tree
+  const [showHistory, setShowHistory] = useState(false)
+  const regularChats = useMemo(
+    () => chats.filter((chat) => chat.formerHomeAt === undefined),
+    [chats]
+  )
   const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
   const pinnedChatSet = useMemo(
     () => (pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined),
@@ -72,7 +86,10 @@ export function BotSidebarChats({
   )
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
-  const listed = useMemo(() => botSidebarListedChats(chats, pinnedChatSet), [chats, pinnedChatSet])
+  const listed = useMemo(
+    () => botSidebarListedChats(chats, pinnedChatSet, true),
+    [chats, pinnedChatSet]
+  )
   const foldKeys = useMemo(
     () => listed.map((chat) => botChatFoldKey(bot.hostId, bot.id, chat.chatId)),
     [listed, bot.hostId, bot.id]
@@ -87,9 +104,21 @@ export function BotSidebarChats({
       foldOf: (chatId) => foldById.get(chatId),
       stepsOf: (chatId) => steps[chatId] ?? 0,
       activeLineId: activeLine?.id ?? null,
-      pinnedChatIds: pinnedBotChatIds
+      pinnedChatIds: pinnedBotChatIds,
+      includeFormerHomes: true
     })
   }, [chats, listed, workspaceChats, workspaces, folds, steps, activeLine, pinnedBotChatIds])
+  const regularViews = useMemo(
+    () => view.chats.filter(({ chat }) => chat.formerHomeAt === undefined),
+    [view.chats]
+  )
+  const history = useMemo(
+    () =>
+      view.chats
+        .filter(({ chat }) => chat.formerHomeAt !== undefined)
+        .sort((a, b) => (b.chat.formerHomeAt ?? 0) - (a.chat.formerHomeAt ?? 0)),
+    [view.chats]
+  )
   // A reveal of a worker line under a folded chat opens that chat, once per request.
   const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
   const revealWorker = reveal?.target.hostDown ? undefined : reveal?.target.worker
@@ -105,6 +134,9 @@ export function BotSidebarChats({
   useEffect(() => {
     if (revealNonce !== null && holder && handledRevealNonce.current !== revealNonce) {
       handledRevealNonce.current = revealNonce
+      if (holder.chat.formerHomeAt !== undefined) {
+        setShowHistory(true)
+      }
       if (!holder.open) {
         setBotChatFold(bot.hostId, bot.id, holder.chat.chatId, 'open')
       }
@@ -135,8 +167,8 @@ export function BotSidebarChats({
   const { recent, older } = useBotSidebarOlderChats({
     bot,
     entryKey: botSidebarEntryKey(bot),
-    views: view.chats,
-    readChats: chats,
+    views: regularViews,
+    readChats: regularChats,
     workspaces: allWorkspaces,
     workspaceChats,
     lineageChildrenByParentIdentity,
@@ -217,24 +249,41 @@ export function BotSidebarChats({
   // open menu) instead of mounting again under another parent.
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
   // negotiations under their header, so neither the toggle nor a group reads as a negotiation.
-  const rows = botSidebarRowsBySide(recent, (chatView) => chatRow(chatView, false), [
-    ...(older.length > 0
-      ? [
-          <BotSidebarOlderToggle
-            key={OLDER_TOGGLE_KEY}
-            count={older.length}
-            open={showOlder}
-            onToggle={onToggleOlder}
-            onRemovedWithFocus={markToggleLeftWithFocus}
-            olderFocused={olderFocused}
-          />
-        ]
-      : []),
-    ...(older.length > 0 && showOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
-    ...(tree.groups.length > 0
-      ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
-      : [])
-  ])
+  const rows = botSidebarRowsBySide(
+    recent,
+    (chatView) =>
+      chatView.chat.origin === 'home' && history.length > 0 ? (
+        <Fragment key={chatView.chat.chatId}>
+          {chatRow(chatView, false)}
+          <BotSidebarHomeHistory
+            open={showHistory}
+            onToggle={() => setShowHistory((open) => !open)}
+          >
+            {showHistory ? history.map((archive) => chatRow(archive, false)) : null}
+          </BotSidebarHomeHistory>
+        </Fragment>
+      ) : (
+        chatRow(chatView, false)
+      ),
+    [
+      ...(older.length > 0
+        ? [
+            <BotSidebarOlderToggle
+              key={OLDER_TOGGLE_KEY}
+              count={older.length}
+              open={showOlder}
+              onToggle={onToggleOlder}
+              onRemovedWithFocus={markToggleLeftWithFocus}
+              olderFocused={olderFocused}
+            />
+          ]
+        : []),
+      ...(older.length > 0 && showOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
+      ...(tree.groups.length > 0
+        ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
+        : [])
+    ]
+  )
   const [virtualized, setVirtualized] = useState(rows.length > 40)
   if (!virtualized && rows.length > 40) {
     setVirtualized(true)
@@ -247,7 +296,11 @@ export function BotSidebarChats({
         <VirtualBotChatRows
           rows={rows}
           activeId={front?.entityId}
-          revealId={reveal?.target.chatId}
+          revealId={
+            history.some(({ chat }) => chat.chatId === reveal?.target.chatId)
+              ? recent.find(({ chat }) => chat.origin === 'home')?.chat.chatId
+              : reveal?.target.chatId
+          }
         />
       ) : (
         rows

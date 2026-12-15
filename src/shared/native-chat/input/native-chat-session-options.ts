@@ -142,7 +142,7 @@ export type SessionOptionsCliUpdate = {
 }
 
 export type SessionOptionsSurface = {
-  demandModelCatalog?: () => void
+  demandModelCatalog?: (ifStale?: true) => void
   /** Absent for Knotport's own CLI copy and a Command override, and while no listed model needs an update. */
   cliUpdate?: SessionOptionsCliUpdate
   /** Live local admission for a structured action, before consuming its composer trigger. */

@@ -1,4 +1,4 @@
-import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
+import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { useAppStore } from '../../../store/index'
@@ -117,13 +117,17 @@ export function UpdateAvailableSimpleContent({
   releaseUrl,
   onUpdate,
   onClose,
-  externallyManaged = false
+  externallyManaged = false,
+  publicRelease,
+  summary
 }: {
+  summary?: string
   version: string
   releaseUrl?: string
   onUpdate: () => void
   onClose: () => void
   externallyManaged?: boolean
+  publicRelease?: Extract<UpdateStatus, { state: 'available' }>['publicRelease']
 }): React.JSX.Element {
   const t = useTranslate()
   // The one-time tip carries the continuity note until seen; don't repeat it here.
@@ -145,6 +149,7 @@ export function UpdateAvailableSimpleContent({
       {externallyManaged ? (
         <ExternallyManagedNote />
       ) : (
+        !publicRelease &&
         reassuranceSeen && (
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t(
@@ -153,6 +158,11 @@ export function UpdateAvailableSimpleContent({
             )}
           </p>
         )
+      )}
+      {summary && (
+        <p className="scrollbar-sleek max-h-28 overflow-y-auto break-words text-sm text-muted-foreground">
+          {summary}
+        </p>
       )}
       {releaseUrl && (
         <button
@@ -163,14 +173,35 @@ export function UpdateAvailableSimpleContent({
           {t('auto.components.UpdateCard.44324ef542', 'Release notes')}
         </button>
       )}
-      {!externallyManaged && (
+      {publicRelease && (
+        <button
+          type="button"
+          className="self-start text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          onClick={() =>
+            void window.api.shell.openUrl(publicRelease.installerUrl).catch(console.error)
+          }
+        >
+          {t('updates.publicMac.download', 'Download DMG')}
+        </button>
+      )}
+      {publicRelease && !publicRelease.canInstall && (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'updates.publicMac.manualOnly',
+            'In-app installation is unavailable for this release.'
+          )}
+        </p>
+      )}
+      {!externallyManaged && (!publicRelease || publicRelease.canInstall) && (
         <Button
           variant="default"
           size="sm"
           onClick={onUpdate}
           className="mt-0.5 w-full cursor-pointer"
         >
-          {t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
+          {publicRelease
+            ? t('updates.publicMac.updateAndRestart', 'Update and restart')
+            : t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
         </Button>
       )}
     </div>

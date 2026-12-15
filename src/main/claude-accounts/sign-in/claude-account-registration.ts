@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { agentModelCatalogStore } from '../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import type {
   ClaudeAccountSignIn,
   ClaudeRateLimitAccountsState,
@@ -114,6 +115,10 @@ export class ClaudeAccountRegistration {
       throw new Error(
         `You signed in as ${describeLogin(login)}, which another Claude account already uses. Sign in again as ${describeLogin(saved)}.`
       )
+    }
+    if (target.runtime !== 'wsl') {
+      // Fence old probes before publishing the settings that cause clients to read again.
+      agentModelCatalogStore.claudeAccountAuthChanged(folder.configDir)
     }
     const now = Date.now()
     selection.saveSettings({

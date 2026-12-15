@@ -1,3 +1,4 @@
+import type { StructuredSessionSelectionController } from '../selection/structured-agent-session-selection-operations'
 import { structuredLaunchRequestedOptions } from '../../../native-chat/input/session-options/native-chat-session-option-defaults'
 import {
   commitStructuredAgentSessionOptionValues,
@@ -7,6 +8,7 @@ import {
   structuredAgentSessionOptionSnapshot,
   structuredAgentSessionDescribedModel
 } from './structured-agent-session-option-snapshot'
+import { structuredAgentSessionListedCodexEfforts } from '../model-catalog/codex-model-effort'
 import type { SessionOptionDescriptor } from '../../../native-chat/input/native-chat-session-options'
 import {
   cloneStructuredAgentSessionOptionRecord,
@@ -109,6 +111,24 @@ export function structuredAgentSessionShownSnapshot(
   )
 }
 
+export function structuredAgentSessionHeldOptionValues(
+  controller: StructuredSessionSelectionController,
+  state: StructuredAgentSessionOptionState,
+  currentModel: string | null | undefined,
+  preview: Readonly<Record<string, string>> | undefined
+): Record<string, string> {
+  const model = structuredAgentSessionModelId(state.record, 'any')
+  const scope =
+    state.record.agent === 'codex'
+      ? {
+          current: state.optionsAnswerPresent ? model : (currentModel ?? model),
+          ...(preview?.model ? { preview: preview.model } : {})
+        }
+      : undefined
+  const held = controller.overlay(scope)
+  return preview ? { ...held, ...preview } : held
+}
+
 function modelOptionView(
   state: StructuredAgentSessionOptionState,
   seed: Readonly<Record<string, string>> | undefined,
@@ -195,6 +215,17 @@ export function structuredAgentSessionMessageSelection(
         : (raw ??
           descriptor?.kind.currentValue ??
           (view.acceptedInputSources !== undefined ? view.record.values[id]?.value : undefined))
+    if (id === 'effort' && typeof value === 'string') {
+      const model =
+        selection.model ?? snapshot.find((entry) => entry.id === 'model')?.kind.currentValue
+      const levels = structuredAgentSessionListedCodexEfforts(
+        view,
+        typeof model === 'string' ? model : null
+      )
+      if (levels?.length && !levels.includes(value)) {
+        continue
+      }
+    }
     if (value !== undefined) {
       selection[id] = String(value)
     }

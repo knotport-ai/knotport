@@ -115,6 +115,7 @@ const activitySchema = lazyZodSchema(() =>
 const taskSchema = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
+    mailEvent: salvagedOptional('mailEvent', z.number()),
     number: z.number(),
     title: z.string(),
     state: z.discriminatedUnion('kind', [
@@ -151,6 +152,7 @@ const taskSchema = lazyZodSchema(() =>
 const requestSchema = lazyZodSchema(() =>
   z.looseObject({
     messageId: z.string(),
+    canRoute: salvagedOptional('canRoute', z.boolean()),
     from: botCounterpartSchema(),
     purpose: z.enum(['question', 'handoff']),
     subject: z.string()
@@ -198,6 +200,7 @@ const chatSchema = lazyZodSchema(() =>
     turnDone: salvagedOptional('turnDone', z.looseObject({ paneKey: z.string(), at: z.number() })),
     closed: z.boolean(),
     closedAt: salvagedOptional('closedAt', z.number()),
+    formerHomeAt: salvagedOptional('formerHomeAt', z.number().int().nonnegative()),
     tab: salvagedOptional('tab', z.boolean()),
     unseen: salvagedOptional('unseen', z.boolean()),
     run: salvagedOptional(

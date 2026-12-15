@@ -1,6 +1,7 @@
 const {
   closeSync,
   existsSync,
+  fstatSync,
   openSync,
   readdirSync,
   readFileSync,
@@ -51,13 +52,22 @@ function readAsarMainChunksEntries(resourcesDir) {
   const fd = openSync(asarPath, 'r')
   try {
     const headerLead = Buffer.alloc(16)
-    readSync(fd, headerLead, 0, 16, 0)
+    const archiveSize = fstatSync(fd).size
+    if (readSync(fd, headerLead, 0, 16, 0) !== 16) {
+      throw new Error('Incomplete packaged ASAR header')
+    }
     const headerSize = headerLead.readUInt32LE(12)
+    const dataOffset = 8 + headerLead.readUInt32LE(4)
+    if (16 + headerSize > dataOffset || dataOffset > archiveSize) {
+      throw new Error('Invalid packaged ASAR header size')
+    }
     const headerBuf = Buffer.alloc(headerSize)
-    readSync(fd, headerBuf, 0, headerSize, 16)
+    if (readSync(fd, headerBuf, 0, headerSize, 16) !== headerSize) {
+      throw new Error('Incomplete packaged ASAR header')
+    }
     const header = JSON.parse(headerBuf.toString('utf8'))
-    const chunksNode = header?.files?.out?.files?.main?.files?.chunks?.files
-    return chunksNode && typeof chunksNode === 'object' ? chunksNode : null
+    const chunks = header?.files?.out?.files?.main?.files?.chunks?.files
+    return chunks && typeof chunks === 'object' ? chunks : null
   } finally {
     closeSync(fd)
   }

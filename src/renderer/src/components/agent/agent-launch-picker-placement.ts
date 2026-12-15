@@ -1,5 +1,5 @@
-/** Below this much room under the field, the picker opens above it instead. */
-const AGENT_LAUNCH_PICKER_MIN_HEIGHT = 240
+/** Prefer the roomier side until search, six model rows and the expanded setup footer fit. */
+const AGENT_LAUNCH_PICKER_MIN_HEIGHT = 408
 /** A leading choice row, which sits over the tabs and takes its room from the model list. */
 const AGENT_LAUNCH_PICKER_LEADING_ROW_HEIGHT = 40
 

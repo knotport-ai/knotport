@@ -60,7 +60,6 @@ import { recordStructuredAgentSessionOptionIntent } from '../options/structured-
 import { confirmIdleStructuredAgentSessionOption } from '../options/structured-agent-session-idle-option'
 import { applyStructuredAgentSessionPermissionPick } from '../options/structured-agent-session-live-permission'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
-import { markExplicitSessionPermissionModePick } from '../../../bots/bot-session-permission-mode'
 
 export function sendStructuredAgentSessionTurn(
   context: StructuredAgentSessionMutationContext,
@@ -258,7 +257,6 @@ export async function setStructuredAgentSessionOption(
           context.deps.adapter.noteModelPick?.({ sessionId: ctx.sessionId, fence: ctx.fence })
         }
         if (picked.ok && params.key === AGENT_CHAT_PERMISSION_MODE_OPTION_ID) {
-          markExplicitSessionPermissionModePick(ctx.sessionId)
           applyStructuredAgentSessionPermissionPick(context, ctx)
         } else if (picked.ok) {
           const confirming = confirmIdleStructuredAgentSessionOption(context, ctx, params)

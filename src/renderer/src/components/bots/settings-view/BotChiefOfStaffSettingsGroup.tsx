@@ -96,11 +96,11 @@ export function BotChiefOfStaffSettingsGroup({
     }
   ]
 
-  const enableLabel = t('settings.bots.chiefOfStaff.enable', 'Enable Chief of Staff')
+  const enableLabel = t('settings.bots.chiefOfStaff.enable', 'Enable coordination')
 
   return (
     <SettingsInsetGroup
-      title={t('settings.bots.chiefOfStaff.title', 'Chief of Staff access')}
+      title={t('settings.bots.chiefOfStaff.title', 'Coordination access')}
       foot={t(
         'settings.bots.chiefOfStaff.footer',
         'Owner-only access. External peers, shared groups, and webhooks are always denied, and external writes require approval.'

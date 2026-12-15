@@ -3,10 +3,11 @@ import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { BotItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
   botItemHeldAnswer,
-  botItemHeldAnswerIsReply,
   type BotItemHeldAnswer
 } from '../../../../../shared/bots/bot-item-held-answers'
-import { BotItemQuestionStep } from './BotItemQuestionStep'
+import { BotItemQuestionStep, BotItemAnswerLine } from './BotItemQuestionStep'
+import { BOT_ITEM_OPEN_QUESTION_BLOCK, BOT_ITEM_OPEN_QUESTION_TEXT } from './BotItemQuickReplyRows'
+import { BotItemHeldAnswerAttachments, botItemShownAnswer } from './BotItemFoldedAnswer'
 import type { BotItemQuestionSteps, BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
 const two: BotItemQuestionShape = {
@@ -93,8 +94,7 @@ const actions: BotItemQuickReplyActions = {
   type: () => {}
 }
 
-/** The card with its picks kept here, so a fixture's clicks pick, swap and reopen as in the app.
- *  `answered`: lines a posted comment, or a send on its way, answered. */
+// Simulate individual acknowledgements in the component gallery.
 function Card({
   shape,
   picked,
@@ -103,50 +103,50 @@ function Card({
   shape: BotItemQuestionShape
   picked: readonly (string | BotItemHeldAnswer | null)[]
   answered?: readonly (string | null)[]
-}): React.JSX.Element {
-  const [picks, setPicks] = useState(() =>
-    picked.map((pick) => (typeof pick === 'string' ? botItemHeldAnswer(pick) : pick))
-  )
-  const [reopened, setReopened] = useState<number | null>(null)
-  const lines = shape.decisions.flatMap((_, index) => (answered[index] ? [] : [index]))
+}) {
+  const [shown, setShown] = useState(() => picked.map((pick, i) => answered[i] ?? pick))
+  const [drafts, setDrafts] = useState<(BotItemHeldAnswer | null)[]>([])
   const steps: BotItemQuestionSteps = {
     askId: 'q1',
-    shape,
-    picks: picks.map((pick, index) => (lines.includes(index) ? pick : null)),
-    lines,
-    pick: (index, words) => {
-      setReopened((at) => (at === index ? null : at))
-      setPicks((previous) =>
-        previous.map((held, at) => {
-          if (at !== index) {
-            return held
-          }
-          if (!words) {
-            return null
-          }
-          return botItemHeldAnswerIsReply(held, words) ? held : botItemHeldAnswer(words)
-        })
-      )
+    lines: shape.decisions.flatMap((_, i) => (shown[i] ? [] : [i])),
+    pick: (i, words) => {
+      setShown((old) => old.map((v, j) => (j === i ? words : v)))
       return null
     },
-    bind: () => {},
-    reopened,
-    reopen: setReopened,
-    send: (override) => {
-      const posting = picks.map((pick, at) =>
-        override && at === override.index
-          ? override.words
-            ? botItemHeldAnswer(override.words)
-            : null
-          : pick
-      )
-      return posting.some(Boolean) ? 'sent' : lines.length > 0 ? 'empty' : 'none'
-    },
-    sending: false
+    bind: () => {}
   }
   return (
-    <div className="bg-card px-3.5 py-3">
-      <BotItemQuestionStep shape={shape} answered={answered} steps={steps} actions={actions} />
+    <div className="space-y-1.5 bg-card px-3.5 py-3">
+      {shape.decisions.map((decision, index) => {
+        const answer = shown[index]
+        if (answer) {
+          const { words, images, files } = botItemShownAnswer(answer)
+          return (
+            <div key={decision.question}>
+              <BotItemAnswerLine question={decision.question} words={words} />
+              <BotItemHeldAnswerAttachments images={images} files={files} />
+            </div>
+          )
+        }
+        return (
+          <div key={decision.question}>
+            <div className={BOT_ITEM_OPEN_QUESTION_TEXT}>{decision.question}</div>
+            <div className={BOT_ITEM_OPEN_QUESTION_BLOCK}>
+              <BotItemQuestionStep
+                decision={decision}
+                index={index}
+                actions={{ ...actions, steps }}
+                draft={drafts[index]}
+                save={(draft) =>
+                  setDrafts((old) =>
+                    shape.decisions.map((_, j) => (j === index ? draft : (old[j] ?? null)))
+                  )
+                }
+              />
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -193,7 +193,7 @@ export const fourAllWide = defineFixture({
   width: 600,
   render: () => <Card shape={four} picked={['Ship it', 'No', 'Design', 'After the beta']} />
 })
-// A long question folds to a short label before its answer.
+// A long answered question next to an open question.
 export const longFolded = defineFixture({
   width: 300,
   render: () => <Card shape={long} picked={['Beta first', null]} />
@@ -202,15 +202,6 @@ export const longFoldedWide = defineFixture({
   width: 600,
   render: () => <Card shape={long} picked={['Beta first', null]} />
 })
-// A folded pick reopened by Change: its line shows its rows again.
-export const reopened = defineFixture({
-  width: 300,
-  render: () => <Card shape={two} picked={['Beta first', null]} />,
-  interact: (frame) => {
-    frame.querySelector<HTMLButtonElement>('button[aria-label$="Change answer"]')?.click()
-  }
-})
-// A ~200-character typed answer at the narrowest pane: 2 lines then an ellipsis; Change (focused) stays.
 export const longTypedAnswer = defineFixture({
   width: 300,
   render: () => (
@@ -221,12 +212,7 @@ export const longTypedAnswer = defineFixture({
         null
       ]}
     />
-  ),
-  interact: (frame) => {
-    frame
-      .querySelector<HTMLButtonElement>('button[aria-label$="Change answer"]')
-      ?.focus({ focusVisible: true })
-  }
+  )
 })
 // A line answered, or sent and on its way, folds and stays; the count is of all lines.
 export const oneSent = defineFixture({
@@ -239,7 +225,7 @@ export const typeYourAnswer = defineFixture({
   width: 300,
   render: () => <Card shape={ownWords} picked={['Ship it', null]} />
 })
-// The keyboard ring on Send.
+// Focus on a remaining open question.
 export const sendFocused = defineFixture({
   width: 300,
   render: () => <Card shape={four} picked={['Ship it', null, 'Me', null]} />,

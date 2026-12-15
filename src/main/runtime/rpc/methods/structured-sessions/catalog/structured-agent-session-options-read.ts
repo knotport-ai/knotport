@@ -10,8 +10,11 @@ import {
 // options reads at-rest records/catalogs or the live provider; modelCatalog reads stored/start-published facts without waiting on attach.
 // Older hosts return method_not_found (mobile may see forbidden); clients retain static seeds.
 
+import { foregroundOwnerDiscoveryFor } from './foreground-owner-discovery-admission'
 import { defineMethod } from '../../../core'
 import { SHARE_BY_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
+import { AGENT_MODEL_CATALOG_COMPLETION_WAIT_MS } from '../../../../../../shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout'
+import { waitForPromiseWithSignal } from '../../../../../../shared/concurrency/abort-signal-reason'
 import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 import { isFloatingWorkspaceSelector } from '../../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { AGENT_MODEL_CATALOG_PICKER_WAIT_MS } from '../../../../../native-chat/agent-model-catalog/agent-model-catalog-listing-waiters'
@@ -20,6 +23,7 @@ import {
   requireStructuredAgentAudience
 } from '../creation/structured-agent-session-gate'
 import {
+  ForegroundCommandsParams,
   HandoffStatusParams,
   ModelCatalogParams,
   OptionsParams
@@ -58,12 +62,38 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
     name: 'agentSession.commands',
     permission: 'workspace',
     share: 'not-shared',
-    params: OptionsParams,
-    handler: async (params, ctx) =>
-      (await requireInstalledStructuredHost(ctx, params.sessionId)).readCommands(
-        params.sessionId,
-        clientRequestsCommands(ctx)
-      )
+    params: ForegroundCommandsParams,
+    handler: async (params, ctx) => {
+      const host = await requireInstalledStructuredHost(ctx, params.sessionId)
+      const explicit = clientRequestsCommands(ctx)
+      const foreground =
+        explicit && params.foregroundDiscovery
+          ? await foregroundOwnerDiscoveryFor(ctx, host, params.sessionId, undefined, 'commands')
+          : undefined
+      if (foreground) {
+        try {
+          const { adapter, store } = host.deps
+          const record = store.getRecord(params.sessionId)
+          if (record && foreground.current()) {
+            const live = adapter.readCommands?.(params.sessionId)
+            if (live !== undefined) {
+              return { commands: live, commandsPending: false }
+            }
+            const commands = await adapter.atRestCommands?.foreground?.(record, foreground)
+            if (foreground.current() && commands !== undefined) {
+              return { commands, commandsPending: false, foregroundOnly: true as const }
+            }
+          }
+          if (!foreground.current()) {
+            return { commandsPending: false }
+          }
+        } finally {
+          foreground.close()
+        }
+      }
+      ctx.signal?.throwIfAborted()
+      return host.readCommands(params.sessionId, explicit)
+    }
   }),
   defineMethod({
     name: 'agentSession.options',
@@ -111,8 +141,13 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
     share: SHARE_BY_SESSION,
     params: ModelCatalogParams,
     // Session reads may build the host; session-less terminal reads must not open unused structured journals.
-    handler: async ({ worktree, ...params }, ctx) => {
+    handler: async ({ worktree, waitForCompletion, foregroundDiscovery, ...params }, ctx) => {
       requireStructuredAgentAudience(ctx, params.agent)
+      const transportSignal =
+        waitForCompletion && params.agent === 'codex' && params.waitForListing && !params.savedOnly
+          ? ctx.signal
+          : undefined
+      transportSignal?.throwIfAborted()
       const host =
         params.sessionId === undefined
           ? null
@@ -133,7 +168,11 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
         // A floating chat runs in the folder it was created in, not the floating setting's current one.
         const launchDirectory = record ? agentSessionPinnedLaunchDirectory(record) : undefined
         const waits = !params.savedOnly && params.waitForListing === true
-        const deadline = Date.now() + AGENT_MODEL_CATALOG_PICKER_WAIT_MS
+        const deadline =
+          Date.now() +
+          (transportSignal
+            ? AGENT_MODEL_CATALOG_COMPLETION_WAIT_MS
+            : AGENT_MODEL_CATALOG_PICKER_WAIT_MS)
         // Only a floating folder touches the filesystem; a read that doesn't wait never waits on it.
         const resolving =
           launchDirectory || worktree === undefined
@@ -144,9 +183,13 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
           ...params,
           ...scope,
           progress:
-            ctx.clientKind === undefined ||
-            ctx.clientCapabilities?.includes(AGENT_SESSION_MODEL_CATALOG_PROGRESS_CAPABILITY) ===
-              true,
+            !transportSignal &&
+            (ctx.clientKind === undefined ||
+              ctx.clientCapabilities?.includes(AGENT_SESSION_MODEL_CATALOG_PROGRESS_CAPABILITY) ===
+                true),
+          ...(transportSignal
+            ? { waitForCompletion: true as const, transportSignal, deadline }
+            : {}),
           ...(waits && resolving ? { deadline } : {}),
           ...(launchDirectory
             ? { workspacePath: launchDirectory }
@@ -157,9 +200,13 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
                   // can't inspect: no default and no exact listing.
                   workspacePath: later
                     ? null
-                    : await withTimeout(resolving, Math.max(0, deadline - Date.now()), null)
+                    : await waitForPromiseWithSignal(
+                        withTimeout(resolving, Math.max(0, deadline - Date.now()), null),
+                        transportSignal
+                      )
                 })
         }
+        transportSignal?.throwIfAborted()
         const follows = later && resolving && !params.savedOnly
         if (follows) {
           // The listing for the folder it resolves to starts once it does, inside this read's own
@@ -177,6 +224,23 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
         if (!waits && !host && !params.savedOnly && !follows) {
           void catalog.demand(request)
         }
+        const foreground =
+          foregroundDiscovery &&
+          host &&
+          params.sessionId &&
+          waits &&
+          params.relist &&
+          worktree === undefined
+            ? await foregroundOwnerDiscoveryFor(ctx, host, params.sessionId, params.agent, 'models')
+            : undefined
+        if (foreground && host) {
+          try {
+            return await host.readModelCatalog({ ...request, foregroundDiscovery: foreground })
+          } finally {
+            foreground.close()
+          }
+        }
+        ctx.signal?.throwIfAborted()
         const result = host ? await host.readModelCatalog(request) : await catalog.read(request)
         return follows ? { ...result, listingInProgress: true } : result
       }

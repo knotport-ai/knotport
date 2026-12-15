@@ -1,14 +1,10 @@
+import { installFailureMessage } from './updater-install-failure'
 import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-work'
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { app } from 'electron'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
-import {
-  isWindowsSignatureCheckUnavailableFailure,
-  isWindowsSignatureMismatchFailure
-} from '../../../shared/updater/updater-windows-signature-check'
-import { redactLinuxPackageInstallText } from '../linux-package/linux-package-install-diagnostic'
-import { getTrackedLinuxPackageArtifact } from '../linux-package/linux-package-update-recovery'
+
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { disarmUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
 import { resetMacInstallState } from '../mac-install/updater-mac-install'
@@ -157,19 +153,32 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
       return false
     }
     const automatic = trigger === 'automatic'
+    const publicUpdate = trigger === 'public-update'
+    if (
+      publicUpdate &&
+      (this.publicMacRelease?.version !== version || !this.hasInstallableDownloadedVersion())
+    ) {
+      this.resetQuitForUpdateState()
+      this.sendToMainWindow('updater:quitAndInstallAborted')
+      return false
+    }
     if (automatic && !this.isAutomaticDownloadAndInstallEnabled()) {
       this.cancelAutomaticInstall(version)
       return false
     }
 
     const wslHold = wslMoveInstallHold()
-    if (!wslHold && !(automatic && hasAutomaticInstallBlockingWork())) {
+    if (!wslHold && !((automatic || publicUpdate) && this.hasRestartBlockingWork(publicUpdate))) {
       return true
     }
 
     this.resetQuitForUpdateState()
     this.sendToMainWindow('updater:quitAndInstallAborted')
     if (!wslHold) {
+      if (publicUpdate) {
+        this.deferPublicUpdateRestart(version)
+        return false
+      }
       // Live sessions deliberately hold the restart; the update stays ready and a later check retries.
       this.sendStatus({ state: 'downloaded', version, automaticInstallHeld: true }, { force: true })
       return false
@@ -183,6 +192,15 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     })
     return false
   }
+
+  protected hasRestartBlockingWork(publicUpdate: boolean): boolean {
+    return (
+      hasAutomaticInstallBlockingWork() || (publicUpdate && this.hasWorkingPublicUpdateAgents())
+    )
+  }
+
+  protected abstract hasWorkingPublicUpdateAgents(): boolean
+  protected abstract deferPublicUpdateRestart(version: string): void
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
 
@@ -244,26 +262,9 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     })
   }
 
-  /** Preserve the native failure cause, including Linux manual-install instructions, for local and remote clients. */
   protected withInstallFailureCause(baseMessage: string, error: unknown): string {
-    const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
-    // Sanitize even without a tracked artifact so home paths, usernames and terminal escapes cannot leak into recovery cards.
-    const redacted =
-      redactLinuxPackageInstallText(raw, getTrackedLinuxPackageArtifact()?.path ?? null) ?? ''
-    const cause = redacted.slice(0, this.installFailureCauseMaxLength)
-    if (!cause || cause === 'Unknown error') {
-      return baseMessage
-    }
-    // UpdateCard routes on this text; signature verdicts must not carry contradictory restart advice.
-    if (
-      isWindowsSignatureCheckUnavailableFailure(cause) ||
-      isWindowsSignatureMismatchFailure(cause)
-    ) {
-      return cause
-    }
-    return `${baseMessage} (${cause})`
+    return installFailureMessage(baseMessage, error, this.installFailureCauseMaxLength)
   }
-
   protected isQuitAndInstallHandoffActive(): boolean {
     return this.quitAndInstallInProgress
   }

@@ -1,6 +1,6 @@
+import { foregroundDiscoverySandbox } from '../../security/foreground-owner-discovery'
 import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import { join } from 'node:path'
-import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
 import {
   AtRestCommandCatalog,
   type AtRestCommandScan
@@ -31,12 +31,8 @@ import { checkAcpLaunchVersion } from '../launch/acp-launch-version'
 import { acpChatHomeNow } from '../launch/acp-launch-home-before-first-turn'
 import { acpProcessCwd, type AcpLaunchInvocationDeps } from '../launch/acp-launch-invocation'
 import { resolveAcpLaunchInvocation } from '../launch/acp-structured-launch-resolution'
-import {
-  awaitAcpDiscovery,
-  readAcpSessionCommands,
-  runAcpSessionDiscovery,
-  type AcpDiscoveryConnection
-} from './acp-session-discovery'
+import * as Discovery from './acp-session-discovery'
+import { AcpCommandAdmission } from './acp-command-admission'
 
 export type AcpAtRestCommandDeps = AcpLaunchInvocationDeps & {
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
@@ -44,7 +40,7 @@ export type AcpAtRestCommandDeps = AcpLaunchInvocationDeps & {
   connect?: (
     launch: ProviderProcessLaunch,
     options: AcpAgentConnectionOptions
-  ) => AcpDiscoveryConnection
+  ) => Discovery.AcpDiscoveryConnection
   resolveVisualsSkill?: typeof resolveNativeChatVisualsSkillLocation
   logger?: StructuredAgentSessionLogger
   isWindowsProcessStartTimeAvailable?: () => boolean
@@ -54,13 +50,14 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
   private readonly drain: () => Promise<void>
 
   constructor(spec: AcpLaunchSpec, deps: AcpAtRestCommandDeps) {
-    const admission = new PrioritySemaphore(2)
+    const admission = new AcpCommandAdmission()
     const lifetime = new AbortController()
     const completions = new Set<Promise<void>>()
-    const unclosed = new Set<AcpDiscoveryConnection>()
-    let admitted = 0
+    const unclosed = new Set<Discovery.AcpDiscoveryConnection>()
+
     super({
       label: `${spec.agent}-commands`,
+      foregroundProbe: true,
       scanTimeoutMs: 9_000,
       maxFailedScans: null,
       evictUnreadMs: null,
@@ -73,13 +70,10 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
           record.location,
           deps.isWindowsProcessStartTimeAvailable
         ),
-      scan: (record, cwd, isCurrent, _generation, contextSignal, _admitted, demand) => {
+      scan: (record, cwd, isCurrent, _generation, contextSignal, _admitted, demand, foreground) => {
         const signal = AbortSignal.any([lifetime.signal, contextSignal])
-        const {
-          promise: result,
-          resolve: answer,
-          reject: fail
-        } = Promise.withResolvers<AtRestCommandScan>()
+        const scan = Promise.withResolvers<AtRestCommandScan>()
+        const { promise: result, resolve: answer, reject: fail } = scan
         const check = () => {
           signal.throwIfAborted()
           if (!isCurrent()) {
@@ -88,35 +82,9 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
         }
         const run = async () => {
           check()
-          if (!demand.independent && admitted >= 34) {
-            throw new Error('ACP command discovery busy')
-          }
-          let countedLegacy = !demand.independent
-          if (countedLegacy) {
-            admitted++
-          }
-          let release: () => void
-          try {
-            release = await demand.acquire(admission, signal)
-            if (countedLegacy && demand.independent) {
-              admitted--
-              countedLegacy = false
-            }
-          } catch (error) {
-            if (countedLegacy) {
-              admitted--
-            }
-            throw error
-          }
-          const releasePermit = release
-          release = () => {
-            if (countedLegacy) {
-              admitted--
-            }
-            releasePermit()
-          }
+          let release = await admission.acquire(demand, signal)
           let folder: Awaited<ReturnType<typeof acpRunFolder>> | undefined
-          let owned: AcpDiscoveryConnection | undefined
+          let owned: Discovery.AcpDiscoveryConnection | undefined
           let gate: Awaited<ReturnType<typeof enterAcpListingAccount>> | undefined
           // Sessions an agent without ACP delete keeps; removed once its process has exited.
           const started: string[] = []
@@ -128,8 +96,11 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
           try {
             check()
             // A chat before its first message starts on the sign-in method picked since.
-            const accountHome = await awaitAcpDiscovery(acpChatHomeNow(spec, record, deps), signal)
-            const invocation = await awaitAcpDiscovery(
+            const accountHome = await Discovery.awaitAcpDiscovery(
+              acpChatHomeNow(spec, record, deps),
+              signal
+            )
+            const invocation = await Discovery.awaitAcpDiscovery(
               resolveAcpLaunchInvocation(spec, accountHome, {
                 ...deps,
                 resolveWorkingDirectory: () => cwd
@@ -170,7 +141,7 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
               return
             }
             const location = launchSpec.skillRoots
-              ? await awaitAcpDiscovery(
+              ? await Discovery.awaitAcpDiscovery(
                   (deps.resolveVisualsSkill ?? resolveNativeChatVisualsSkillLocation)(),
                   signal
                 )
@@ -178,7 +149,7 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
             check()
             const skill =
               location && launchSpec.skillRoots
-                ? await awaitAcpDiscovery(
+                ? await Discovery.awaitAcpDiscovery(
                     launchSpec.skillRoots({
                       roots: [location],
                       version: version.version,
@@ -191,7 +162,23 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
             // Like a model listing: no scan while the sign-in method changes, and the files a
             // start writes for the method saved now.
             const auth = invocation.antigravityChatAuth
-            gate = await enterAcpListingAccount(launch, signal, check, accountHome)
+            const wantsIsolated =
+              foreground &&
+              listing.isolatedRecoveryStore === true &&
+              listing.createSessionFolder &&
+              listing.argsInSessionFolder &&
+              !invocation.configuredProgram &&
+              invocation.prefixArgs.length === 0
+            const canInspect =
+              wantsIsolated ||
+              (!launchSpec.sharedServer && !launchSpec.sharedToolProcess && !launchSpec.hostBackend)
+            gate = await enterAcpListingAccount(
+              launch,
+              signal,
+              check,
+              accountHome,
+              canInspect ? foreground : undefined
+            )
             const gated = gate.signal
             discardSessions = acpListingSessionDiscard(
               spec.agent,
@@ -216,10 +203,23 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
               gated.throwIfAborted()
               check()
             }
+            const sandbox =
+              canInspect && (!wantsIsolated || folder)
+                ? await foregroundDiscoverySandbox(
+                    foreground,
+                    'commands',
+                    launchSpec.agent,
+                    accountHome,
+                    launch.cwd
+                  )
+                : undefined
+            gated.throwIfAborted()
+            check()
             const connection = gate.retain(
               (deps.connect ?? createAcpAgentConnection)(
                 {
                   ...launch,
+                  sandbox,
                   env: { ...launch.env, ...skill?.env },
                   args: [...invocation.prefixArgs, ...args]
                 },
@@ -228,8 +228,8 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
             )
             owned = connection
             unclosed.add(connection)
-            const discovery = runAcpSessionDiscovery(connection, gated, (checkSession) =>
-              readAcpSessionCommands({
+            const discovery = Discovery.runAcpSessionDiscovery(connection, gated, (checkSession) =>
+              Discovery.readAcpSessionCommands({
                 connection,
                 dialect: launchSpec.dialect,
                 onInitialize: (initialized) => observeAcpForkSupport(spec.agent, initialized),

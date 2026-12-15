@@ -61,10 +61,12 @@ export async function createSetupRunnerScript(
   projectRuntime?: ProjectExecutionRuntimeResolution | HookRuntimeTarget,
   setupShell?: SetupRunnerShell,
   projectStartupPolicy?: SetupAgentStartupPolicy,
-  identity?: HookWorkspaceIdentity
+  identity?: HookWorkspaceIdentity,
+  beforeWrite?: () => void
 ): Promise<WorktreeSetupLaunch> {
   return createWorktreeRunnerScript({
     identity,
+    beforeWrite,
     repo,
     worktreePath,
     script,
@@ -87,6 +89,7 @@ async function createWorktreeRunnerScript(args: {
   waitForAgentStartup?: boolean
   setupShell?: SetupRunnerShell
   identity?: HookWorkspaceIdentity
+  beforeWrite?: () => void
 }): Promise<WorktreeSetupLaunch> {
   const {
     repo,
@@ -124,16 +127,19 @@ async function createWorktreeRunnerScript(args: {
 
   // Write through the drive path when WSL refuses its drive mounts over UNC; launch keeps the UNC spelling.
   const runnerFsPath = windowsFsPath(runnerScriptPath)
+  args.beforeWrite?.()
   await mkdir(dirname(runnerFsPath), { recursive: true })
   if (isFolderRepo(repo)) {
     await ignoreFolderSetupRunners(dirname(dirname(runnerFsPath)))
   }
 
+  args.beforeWrite?.()
   if (runnerShell.family === 'cmd') {
     await writeFile(runnerFsPath, buildWindowsRunnerScript(script), 'utf-8')
   } else {
     await writeFile(runnerFsPath, buildPosixRunnerScript(script), 'utf-8')
     if (!nativeWindowsWorktree) {
+      args.beforeWrite?.()
       await chmod(runnerFsPath, 0o755)
     }
   }

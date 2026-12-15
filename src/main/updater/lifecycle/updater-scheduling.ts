@@ -168,6 +168,9 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
   }
 
   protected checkForUpdatesInBackground(): void {
+    if (!UPSTREAM_SERVICES_ENABLED) {
+      return
+    }
     // This span measures launch, not check outcome; dashboards must filter updater.outcome=launched.
     void withUpdaterSpan({ stage: 'check' }, async (span) => {
       span.setAttribute('updater.outcome', 'launched')

@@ -1,3 +1,5 @@
+import type { workerSessionSandbox } from '../../terminal/launch/terminal-create-options'
+import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import type { RuntimeTerminalCreate } from '../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 import type { AgentLaunchPreferences } from '../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
@@ -77,6 +79,7 @@ export type RuntimeManagedWorktreeCreateArgs = {
   /** Main-internal launch registration before catalog notification or activation. */
   onWorkspaceCreated?: (worktreeId: string) => void
   startupAgent?: TuiAgent
+  [workerSessionSandbox]?: AgentSandboxLaunchOptions
   terminalImageViewerSupported?: boolean
   startupSessionOptions?: Readonly<Record<string, SessionOptionValue>>
   startupLaunchPreferences?: AgentLaunchPreferences

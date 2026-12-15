@@ -35,8 +35,7 @@ vi.mock('../window/desktop-integration/app-icon', () => ({ createAppIconImage: v
 vi.mock('../i18n/main-i18n', () => ({ translateMain: (_key: string, text: string) => text }))
 vi.mock('../menu/app-menu-quit-item', () => ({ quitAndStopAllSessionsMenuText: () => 'Quit' }))
 vi.mock('./tray-attention-icon', () => ({
-  composeTrayAttentionIcon: () => image,
-  tintTrayTemplateForAttention: () => image
+  composeTrayAttentionIcon: () => image
 }))
 vi.mock('./mac-menu-bar-image', () => ({
   createMacMenuBarImage: () => image
@@ -51,6 +50,7 @@ vi.mock('./mac-menu-bar-tray', () => ({
       mocks.helper = callbacks
     }
     setImage = vi.fn()
+    setTitle = vi.fn()
     setToolTip = vi.fn()
     setMenu = vi.fn()
     isDestroyed = () => false
@@ -76,7 +76,7 @@ const runDeferred = (): void => {
   }
 }
 
-it('stops repainting on appearance changes once the helper gives up for the launch', async () => {
+it('lets AppKit tint the icon without a theme observer even before the helper gives up', async () => {
   const { createSystemTray, setTrayAttention } = await import('./system-tray')
   const appearance = theme
   createSystemTray({
@@ -92,7 +92,7 @@ it('stops repainting on appearance changes once the helper gives up for the laun
   setTrayAttention(true)
   runDeferred()
   appearance.emit()
-  expect(mocks.deferred).toHaveLength(1)
+  expect(mocks.deferred).toHaveLength(0)
   runDeferred()
 
   mocks.helper?.onUnavailable?.('off')

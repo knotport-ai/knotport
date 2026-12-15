@@ -28,11 +28,21 @@ import {
 import { detectAgentsOnHost } from '../../../preflight/workspace-agent-detection'
 import { agentCommandOverrideDetectionOptions } from '../../../preflight/installed-agent-detection'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import type { RuntimeManagedWorktreeCreateArgs } from '../creation/runtime-managed-worktree-create-types'
+import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
 import { withOrchestrationWorkerTerminalSandbox } from '../../../security/universal-agent-sandbox'
 
 export type WorktreeStartupDraftPaste = { agent: TuiAgent; content: string }
 export type WorktreeStartupFollowup = { agent: TuiAgent; prompt: string }
+
+import type { BindWorkerStartupToWorktree } from './worker-finalized-checkout'
+
+export type BuiltWorktreeAgentStartup<T = WorktreeStartupLaunch> = {
+  agent: TuiAgent
+  startup: T
+  followup?: WorktreeStartupFollowup
+  launchRuntime: AgentLaunchRuntime | Error
+  bindWorkerStartupToWorktree?: BindWorkerStartupToWorktree
+}
 
 /** Require agent_started attribution on every host-built fresh launch. */
 type AttributedWorktreeStartupLaunch = WorktreeStartupLaunch & {
@@ -177,6 +187,7 @@ export async function buildWorktreeStartupForAgent(
     agent: TuiAgent
     prompt?: string
     launchPreferences?: AgentLaunchPreferences
+    workerSandbox?: AgentSandboxLaunchOptions
     toSessionOptions: (
       preferences?: AgentLaunchPreferences
     ) => Parameters<typeof buildAgentStartupPlan>[0]['sessionOptions'] | undefined
@@ -184,13 +195,9 @@ export async function buildWorktreeStartupForAgent(
     onPromptCarry?: (carried: boolean) => void
     /** Plan the full line at any size; onPromptCarry still reports a prompt the plan moved after startup. */
     forceLine?: true
+    bindWorkerSandboxAfterCreate?: boolean
   }
-): Promise<{
-  agent: TuiAgent
-  startup: AttributedWorktreeStartupLaunch
-  followup?: WorktreeStartupFollowup
-  launchRuntime: AgentLaunchRuntime | Error
-}> {
+): Promise<BuiltWorktreeAgentStartup<AttributedWorktreeStartupLaunch>> {
   const { agent, repo, settings } = environment
   if (!isTuiAgentEnabled(agent, settings.disabledTuiAgents)) {
     throw new Error('Selected agent is disabled. Choose an enabled agent before creating.')
@@ -243,28 +250,36 @@ export async function buildWorktreeStartupForAgent(
     throw new Error(`Could not build launch command for ${agent}.`)
   }
 
-  const startup = await withOrchestrationWorkerTerminalSandbox(
-    {
-      launchSource: environment.launchSource,
-      command: startupPlan.launchCommand,
-      ...(startupPlan.env ? { env: startupPlan.env } : {})
-    },
-    repo.path,
-    platform,
-    repoIsRemote(repo),
-    { id: agent, override: resolvedInputs.cmdOverrides[agent] }
-  )
+  const bindWorkerStartupToWorktree: BindWorkerStartupToWorktree = async (startup, path) => {
+    const wrapped = await withOrchestrationWorkerTerminalSandbox(
+      { ...startup, launchSource: environment.launchSource },
+      path,
+      platform,
+      repoIsRemote(repo),
+      { id: agent, override: resolvedInputs.cmdOverrides[agent] },
+      environment.workerSandbox,
+      planInputs.nativePermissionChoice
+    )
+    return { ...startup, command: wrapped.command, env: wrapped.env }
+  }
+  const rawStartup: AttributedWorktreeStartupLaunch = {
+    command: startupPlan.launchCommand,
+    launchConfig: prepared.launchConfig ?? startupPlan.launchConfig,
+    ...(startupPlan.startupCommandDelivery
+      ? { startupCommandDelivery: startupPlan.startupCommandDelivery }
+      : {}),
+    ...(startupPlan.env ? { env: startupPlan.env } : {}),
+    telemetry: agentStartedTelemetry(agent, environment.launchSource)
+  }
+  const deferSandbox =
+    environment.bindWorkerSandboxAfterCreate && environment.launchSource === 'orchestration'
+  const startup = deferSandbox
+    ? rawStartup
+    : await bindWorkerStartupToWorktree(rawStartup, repo.path)
   return {
     agent,
-    startup: {
-      command: startup.command,
-      launchConfig: prepared.launchConfig ?? startupPlan.launchConfig,
-      ...(startupPlan.startupCommandDelivery
-        ? { startupCommandDelivery: startupPlan.startupCommandDelivery }
-        : {}),
-      ...(startup.env ? { env: startup.env } : {}),
-      telemetry: agentStartedTelemetry(agent, environment.launchSource)
-    },
+    startup,
+    ...(deferSandbox ? { bindWorkerStartupToWorktree } : {}),
     launchRuntime,
     ...(startupPlan.followupPrompt && !environment.onPromptCarry
       ? { followup: { agent, prompt: startupPlan.followupPrompt } }
@@ -272,51 +287,4 @@ export async function buildWorktreeStartupForAgent(
   }
 }
 
-export async function resolveWorktreeCreateAgentStartup(
-  args: Omit<RuntimeManagedWorktreeCreateArgs, 'repoSelector' | 'name'>,
-  build: (
-    agent: TuiAgent,
-    prompt: string | undefined,
-    preferences: AgentLaunchPreferences | undefined,
-    inputs: {
-      agentArgs?: string | null
-      sessionOptions?: Readonly<Record<string, SessionOptionValue>>
-      extraAgentArgs?: string
-      suppressStartupUpdatePrompt?: boolean
-      launchSource?: string
-      onPromptCarry?: (carried: boolean) => void
-      forceLine?: true
-    }
-  ) =>
-    | Promise<{
-        agent: TuiAgent
-        startup: WorktreeStartupLaunch
-        followup?: WorktreeStartupFollowup
-        launchRuntime: AgentLaunchRuntime | Error
-      }>
-    | {
-        agent: TuiAgent
-        startup: WorktreeStartupLaunch
-        followup?: WorktreeStartupFollowup
-        launchRuntime: AgentLaunchRuntime | Error
-      }
-) {
-  if (args.startup || !args.startupAgent) {
-    return null
-  }
-  const built = await build(args.startupAgent, args.startupPrompt, args.startupLaunchPreferences, {
-    ...(args.startupAgentArgs !== undefined ? { agentArgs: args.startupAgentArgs } : {}),
-    ...(args.startupSessionOptions ? { sessionOptions: args.startupSessionOptions } : {}),
-    ...(args.startupExtraAgentArgs ? { extraAgentArgs: args.startupExtraAgentArgs } : {}),
-    ...(args.startupSuppressUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),
-    ...(args.startupLaunchSource ? { launchSource: args.startupLaunchSource } : {}),
-    ...(args.onStartupPromptCarry ? { onPromptCarry: args.onStartupPromptCarry } : {}),
-    ...(args.startupPromptCarry === 'force-line' ? { forceLine: true as const } : {})
-  })
-  return args.startupAccountEnv
-    ? {
-        ...built,
-        startup: { ...built.startup, env: { ...built.startup.env, ...args.startupAccountEnv } }
-      }
-    : built
-}
+export { resolveWorktreeCreateAgentStartup } from './worktree-create-agent-launch'

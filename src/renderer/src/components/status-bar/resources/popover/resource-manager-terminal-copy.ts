@@ -69,27 +69,3 @@ export function getResourceManagerTooltipLines(
 
   return lines
 }
-
-export function getResourceManagerAriaLabel(
-  args: {
-    sessionCount: number | null
-    spaceScanReady: boolean
-  },
-  t: Translate = translate
-): string {
-  const sessions = formatTerminalSessionCount(args.sessionCount, t)
-
-  if (args.spaceScanReady) {
-    return t(
-      'auto.components.status.bar.resource.manager.terminal.copy.ariaLabelWithSpaceScan',
-      'Resource Manager, {{sessions}}, {{spaceScan}}',
-      { sessions, spaceScan: spaceScanReadyLabel(t) }
-    )
-  }
-
-  return t(
-    'auto.components.status.bar.resource.manager.terminal.copy.ariaLabel',
-    'Resource Manager, {{sessions}}',
-    { sessions }
-  )
-}

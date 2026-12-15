@@ -30,6 +30,7 @@ import {
   readDesktopConversationContext,
   resolveDesktopBotDisplayName
 } from './desktop-shared-group-bot-context'
+import { createDesktopDirectOwnerIntroductionReader } from './desktop-direct-owner-introduction'
 import { desktopNonOwnerTrustStore, type NonOwnerTrustStore } from './non-owner-trust-store'
 import {
   sharedBotPendingApprovals,
@@ -99,6 +100,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
   getDeviceId?: () => string | null
   listBots: () => readonly Bot[]
   resolveAccountName?: (accountId: AccountId) => string | null
+  readSharedOwnerAbout?: (owner: AccountId, recipient: AccountId) => string | null
   getRuntime?: () => KnotportRuntimeService | null
   runtimeAdapter?: DesktopBotRuntimeAdapter
   getSettings?: () => Parameters<typeof resolveCommitMessageSettings>[0] &
@@ -206,6 +208,11 @@ export function createDesktopSharedGroupBotRunner(deps: {
         selfBotId,
         resolveAccountName: deps.resolveAccountName
       }),
+    resolveDirectOwnerIntroduction: createDesktopDirectOwnerIntroductionReader(
+      deps.chat,
+      isCurrent,
+      deps.readSharedOwnerAbout
+    ),
     resolveConversationScope: async ({ conversationId, conversationKind, scopeId, title }) => {
       const snapshot = deps.chat.snapshot()
       if (snapshot.status !== 'ready' || !isCurrent()) {

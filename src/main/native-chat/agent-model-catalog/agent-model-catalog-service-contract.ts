@@ -62,7 +62,10 @@ export type AgentModelCatalogService = {
   providerStarted: (record: AgentSessionRecord, source?: () => boolean) => void
 }
 
+import type { ForegroundOwnerDiscovery } from '../../security/foreground-owner-discovery'
+
 export type AgentModelCatalogReadParams = {
+  foregroundDiscovery?: ForegroundOwnerDiscovery
   agent: string
   /** Older readers follow only actual wait expiry, so retain their terminal wait. */
   progress?: boolean
@@ -80,6 +83,8 @@ export type AgentModelCatalogReadParams = {
   /** With no entry yet, answer from the listing this read starts or joins instead of `unknown`;
    *  with a held reason past its TTL, from the probe re-checking it. */
   waitForListing?: boolean
+  waitForCompletion?: true
+  transportSignal?: AbortSignal
   /** Answer only from the saved entry and held reason; start, join or re-check no listing. */
   savedOnly?: boolean
   /** A user's Refresh: the catalog this read resolves to lists again first. */

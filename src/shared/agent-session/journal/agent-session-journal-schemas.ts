@@ -156,6 +156,7 @@ const MessageBody = z.object({
   skills: z.array(z.object({ name: z.string().min(1), path: z.string().min(1) })).optional(),
   // Open like `sentAs`: a state a newer host writes reads as completed, never malformed.
   state: z.string().min(1).optional(),
+  queuedPermissionCeiling: z.enum(['ask', 'accept-edits', 'auto']).optional(),
   completedAt: z.number().finite().optional()
 })
 const MessageMetadata = MessageBody.omit({ blocks: true })

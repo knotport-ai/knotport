@@ -20,14 +20,6 @@ import {
   type AgentModelCatalogSource
 } from './agent-model-catalog-entry'
 
-export function agentModelCatalogEntryIsStale(
-  entry: AgentModelCatalogEntry,
-  due: boolean,
-  now: number
-): boolean {
-  return due || !entry.discovered || now >= (entry.seen?.relistAfter ?? Infinity)
-}
-
 export function recordAgentModelCatalogPartialAttempt(
   attempts: Map<string, { agent: string; at: number }>,
   key: string,
@@ -203,6 +195,17 @@ function writeAgentModelCatalogSuccess(
       entry = withAgentModelCatalogVerification(observed, stamp, previous?.verifiedAt)
     } else {
       entry = withAgentModelCatalogVerification(observed)
+    }
+  }
+  if (agent === 'codex') {
+    const revalidatedAt =
+      source === 'discovery' && settled && accountKnown && success.complete && !success.unavailable
+        ? now
+        : factsChanged
+          ? undefined
+          : previous?.revalidatedAt
+    if (revalidatedAt !== undefined) {
+      entry = { ...entry, revalidatedAt }
     }
   }
   state.retiredObservations.delete(fingerprint)

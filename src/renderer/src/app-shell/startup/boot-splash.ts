@@ -78,10 +78,10 @@ export function dismissBootSplash(options: DismissBootSplashOptions = {}): void 
     }
     splash.addEventListener('transitionend', onTransitionEnd)
     splash.classList.add(BOOT_SPLASH_FADE_CLASS)
-    // Guarantee removal in background/headless tabs or when theme-transition-disabled suppresses transitions.
-    fallbackTimer = scheduleTimeout(cleanup, BOOT_SPLASH_FALLBACK_CLEANUP_MS)
   }
 
+  // Hidden renderers can withhold animation frames as well as transition events.
+  fallbackTimer = scheduleTimeout(cleanup, BOOT_SPLASH_FALLBACK_CLEANUP_MS)
   const scheduleFrame =
     options.requestAnimationFrame ??
     (typeof globalThis.requestAnimationFrame === 'function'

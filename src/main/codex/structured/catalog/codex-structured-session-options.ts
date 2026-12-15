@@ -1,20 +1,37 @@
+import type { StructuredAgentSessionAcquireInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import { withoutCodexEffort } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { StructuredAgentSessionLiveOptions } from '../../../native-chat/agent-session-wire/options/structured-agent-session-option-models'
 import type { AgentSessionOptionsResult } from '../../../../shared/agent-session/options/protocol/agent-session-options-result'
 import type { CodexSession } from '../session-lifecycle/codex-structured-session-state'
 import { isCodexTurnOptionKey } from '../turns/codex-turn-option-keys'
 import { AgentSessionOptionRejectedError } from '../../../native-chat/agent-session-wire/options/structured-agent-session-option-error'
-import { codexFastServiceTier } from './codex-structured-service-tier'
-import { codexServiceTierForFastMode } from '../../../../shared/agent-session/options/codex-message-compiler'
+import { CODEX_DEFAULT_SERVICE_TIER, codexFastServiceTier } from './codex-structured-service-tier'
+import {
+  codexMessageInputOptions,
+  codexServiceTierForFastMode
+} from '../../../../shared/agent-session/options/codex-message-compiler'
 import {
   composeCodexSessionOptionCatalog,
   type CodexSessionOptionCatalog
 } from './codex-structured-model-catalog'
 import { codexSessionCapabilities } from './codex-structured-catalog-entry'
 
-export function restoredCodexSessionOptions(
-  options: Readonly<Record<string, string>> | undefined
-): Map<string, string> {
-  return new Map(Object.entries(options ?? {}).filter(([key]) => isCodexTurnOptionKey(key)))
+export function seedCodexSessionOptions(
+  input: Pick<StructuredAgentSessionAcquireInput, 'launch' | 'options'>,
+  codexHome: string | null | undefined
+): Pick<CodexSession, 'options' | 'appliedTurnInputOptions'> {
+  const home = input.launch?.accountHome
+  const saved =
+    home && 'path' in home && home.variable === 'CODEX_HOME' && home.path === codexHome
+      ? (input.options ?? {})
+      : withoutCodexEffort(input.options ?? {})
+  return {
+    options: new Map(Object.entries(saved).filter(([key]) => isCodexTurnOptionKey(key))),
+    appliedTurnInputOptions: codexMessageInputOptions(saved, {
+      serviceTier: CODEX_DEFAULT_SERVICE_TIER,
+      interactionMode: 'default'
+    })
+  }
 }
 
 /** Report current child evidence together with the saved next-turn intent. */

@@ -1,3 +1,4 @@
+import { bindOrdinaryOwnerInput } from '../../../security/ordinary-owner-execution'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
@@ -50,6 +51,9 @@ export function createFreshInputAdmission(
       await validate(signal)
       const body = kind === 'fresh' ? await prepare(getBinding().fence) : undefined
       await validate(signal)
+      if ((await deps.enforceQueuedPermission?.(sessionId, next)) === false) {
+        return { kind: 'acquire' as const, reason: 'permission' as const }
+      }
       const mode = deps.immediatePermission?.(sessionId)
       if (
         mode &&
@@ -69,6 +73,9 @@ export function createFreshInputAdmission(
         return { kind: 'acquire' as const, reason: 'account' as const }
       }
       await validate(signal)
+      if (!bindOrdinaryOwnerInput(sessionId, getBinding().fence, next.clientMessageId, mode)) {
+        return { kind: 'acquire' as const, reason: 'replaced' as const }
+      }
       admission = enqueue(mode ?? 'own', retained === true, body)
       return admission
     })

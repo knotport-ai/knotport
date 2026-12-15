@@ -26,6 +26,7 @@ import {
   agentModelCatalogMemoryBinding,
   type AgentModelCatalogBinding
 } from './agent-model-catalog-snapshot'
+import { readForegroundOwnerModelCatalog } from './agent-model-catalog-foreground'
 import { AgentModelCatalogAdmission } from './agent-model-catalog-admission'
 import {
   AGENT_MODEL_CATALOG_PICKER_WAIT_MS,
@@ -98,7 +99,7 @@ export function createAgentModelCatalogService(
       return snapshot(params)
     },
     demand: async (params) => {
-      if (!params.savedOnly) {
+      if (!params.savedOnly && !params.foregroundDiscovery) {
         await demand(params)
       }
     },
@@ -116,10 +117,15 @@ export function createAgentModelCatalogService(
       live.providerStarted(record, source)
     },
     async read(params) {
+      if (params.foregroundDiscovery) {
+        return readForegroundOwnerModelCatalog(deps, admission, lifetime.signal, params)
+      }
       const waits = !params.savedOnly && params.waitForListing
       const deadline = params.deadline ?? Date.now() + AGENT_MODEL_CATALOG_PICKER_WAIT_MS
-      if (waits) {
-        const operation = params.operation ?? captureRead({ ...params, deadline })
+      const operation = waits
+        ? (params.operation ?? captureRead({ ...params, deadline }))
+        : undefined
+      if (operation) {
         await waitForAgentModelCatalogRead({
           params,
           reader: { deadline, signal: operation.signal },
@@ -127,6 +133,9 @@ export function createAgentModelCatalogService(
           refresh: () => lookup.request(params, operation),
           binding: () => bindings.get(requestKey(params))
         })
+      }
+      if (params.waitForCompletion && !operation?.current({ ignoreDeadline: true })) {
+        return { origin: 'unknown' }
       }
       const expired = waits && Date.now() >= deadline
       // Expiry ends the wait, but a still-current scope can describe the listing left behind.
@@ -144,11 +153,14 @@ export function createAgentModelCatalogService(
             result,
             () => memoryBinding({ agent: params.agent })?.base
           )
-      if (!expired || !answer.listingInProgress) {
+      if (!answer.listingInProgress) {
         return answer
       }
-      // Expiring a reader cannot settle the listing, including for clients predating waitExpired.
-      return { ...answer, waitExpired: true }
+      return {
+        ...answer,
+        ...(expired ? { waitExpired: true } : {}),
+        ...(params.waitForCompletion ? { completionWaitEnded: true } : {})
+      }
     },
     recordLiveListing: live.recordLiveListing,
     async prewarm() {

@@ -66,7 +66,7 @@ export const BOT_TEMPLATES_PERSONAL: readonly BotTemplate[] = [
     id: CHIEF_OF_STAFF_TEMPLATE_ID,
     category: 'personal',
     name: CHIEF_OF_STAFF_DEFAULT_NAME,
-    line: 'Your personal Chief of Staff across all bots, sessions, activity, and connected tools.',
+    line: 'Keeps track of your bots, tasks, sessions, and connected tools.',
     firstChat:
       'Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.',
     watches: 'All bots, items, sessions, activity, approvals, and read-only connectors',
@@ -77,7 +77,7 @@ export const BOT_TEMPLATES_PERSONAL: readonly BotTemplate[] = [
       {
         id: 'chief-of-staff-pulse',
         when: 'Every 30 minutes',
-        what: 'Chief of Staff pulse',
+        what: 'Check for updates',
         rrule: '*/30 * * * *',
         prompt:
           'Follow HEARTBEAT.md: run `knotport cos overview`, surface only genuine deltas that need your owner (Needs you decisions, failed/stalled runs, pending write approvals, urgent connector updates, settled delegations), run `knotport cos watermark --advance`, or reply NO_REPLY if nothing requires attention.'

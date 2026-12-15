@@ -1,3 +1,4 @@
+import { deliverRetiredChatWorkerResult } from '../../../../orchestration/workers/reports/retired-chat-worker-result'
 import { parseKnotportSessionAddress } from '../../../../../../shared/agent-session/identity/knotport-session-address'
 import type {
   MessagePriority,
@@ -5,10 +6,7 @@ import type {
 } from '../../../../orchestration/db/orchestration-records'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import type { KnotportRuntimeService } from '../../../../knotport-runtime'
-import {
-  isFederatedRelaySender,
-  reconcileLifecycleMessage
-} from '../../../../orchestration/workers/lifecycle/lifecycle-reconciliation'
+import { reconcileLifecycleMessage } from '../../../../orchestration/workers/lifecycle/lifecycle-reconciliation'
 import { bindCoordinatorMutationPayload } from '../../../../orchestration/workers/reports/dispatch-message-binding'
 import { isDispatchMutationMessageType } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
 import { parseMessageTaskId, withMessageTaskId } from './message-payload'
@@ -20,10 +18,6 @@ import { exposeMessage } from './mailbox-message-receipt'
 import { WORKER_DONE_RECORDED_NEXT } from '../receipt-next'
 import { recordReceiptForPostCommitNudge } from './mutation-replay-nudge'
 import type { SendRecipientWarning } from './recipient-routing'
-import {
-  workerReportRefusal,
-  type WorkerReportRefusal
-} from '../../../../orchestration/workers/reports/worker-report-admission'
 import { interruptWorkerTurnAndNudge } from './worker-turn-interrupt'
 import {
   prepareSentSessionRequest,
@@ -32,8 +26,10 @@ import {
 import { stageSentSessionRequest } from './sent-session-request-recovery'
 import type { SentSessionRequestReceiptKey } from '../../../../orchestration/db/mutation-receipts/mutation-receipt-store'
 import type { z } from 'zod'
+import { lifecycleRefusal } from './message-lifecycle-refusal'
 
 type SendParamsInput = z.infer<typeof SendParams>
+
 type SendReceipt = <T extends object>(receipt: T) => T & { warnings?: SendRecipientWarning[] }
 
 export function sendPointToPointMessage(args: {
@@ -197,9 +193,20 @@ export function sendPointToPointMessage(args: {
             }
           : { message: exposeMessage(msg) }
       )
-      return recordReceiptForPostCommitNudge(recordMutationReceipt, receipt, () =>
+      return recordReceiptForPostCommitNudge(recordMutationReceipt, receipt, () => {
         runtime.notifyMessageArrived(msg.to_handle, msg.type)
-      )
+        if (
+          (reconciled.action === 'completed' || reconciled.action === 'failed') &&
+          dispatch?.creator_knotport_session_id
+        ) {
+          const origin = dispatch.creator_knotport_session_id
+          void deliverRetiredChatWorkerResult(runtime, db, origin, msg.id).catch(
+            (error: unknown) => {
+              console.warn('[orchestration] writing a retired chat worker report failed', error)
+            }
+          )
+        }
+      })
     }
     const receipt = withReportWarnings({ message: exposeMessage(msg) })
     const publication = prepareSentSessionRequest(runtime, msg.to_handle, sentSessionRequest, msg)
@@ -238,74 +245,4 @@ export function sendPointToPointMessage(args: {
   }
   committed.nudge()
   return committed
-}
-
-type LifecycleRefusal = {
-  code: 'sender_not_assignee' | 'task_dispatch_mismatch' | WorkerReportRefusal['code']
-  reason: string
-}
-
-function lifecycleRefusal(args: {
-  db: OrchestrationDb
-  dispatch: ReturnType<OrchestrationDb['getDispatchContextById']>
-  from: string
-  paneKey: string | undefined
-  processIncarnation: string | undefined
-  taskId: string | undefined
-  coordinatorMutation: boolean
-  workerReport: boolean
-}): LifecycleRefusal | null {
-  const {
-    db,
-    dispatch,
-    from,
-    paneKey,
-    processIncarnation,
-    taskId,
-    coordinatorMutation,
-    workerReport
-  } = args
-  if (!dispatch) {
-    return coordinatorMutation
-      ? {
-          code: 'sender_not_assignee',
-          reason:
-            'No active Dispatch belongs to this message sender. Send --type status instead; `knotport orchestration gate-create` only blocks a Task in a Run you coordinate.'
-        }
-      : null
-  }
-  if (workerReport && isFederatedRelaySender(db, dispatch.id, from, paneKey)) {
-    return {
-      code: 'sender_not_assignee',
-      reason: `Only the paired server's relay can report as ${from}.`
-    }
-  }
-  if (coordinatorMutation && taskId && taskId !== dispatch.task_id) {
-    return {
-      code: 'task_dispatch_mismatch',
-      reason: `Task ${taskId} does not belong to Dispatch ${dispatch.id}.`
-    }
-  }
-  const refusal = workerReportRefusal({
-    dispatchId: dispatch.id,
-    from,
-    workerState: db.getWorkerDispatch(dispatch.id)?.state,
-    processCurrent:
-      !dispatch.process_incarnation ||
-      db.isDispatchProcessCurrent({
-        dispatchId: dispatch.id,
-        paneKey: paneKey ?? null,
-        processIncarnation: processIncarnation ?? null
-      })
-  })
-  if (refusal || dispatch.process_incarnation) {
-    return refusal
-  }
-  return !coordinatorMutation ||
-    db.isDispatchMessageSender({ dispatchId: dispatch.id, handle: from, paneKey })
-    ? null
-    : {
-        code: 'sender_not_assignee',
-        reason: `Terminal ${from} does not own Dispatch ${dispatch.id}.`
-      }
 }

@@ -1,7 +1,6 @@
-import { constants } from 'node:fs'
-import { access, open, realpath, stat } from 'node:fs/promises'
+import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, delimiter, dirname, isAbsolute, join, parse, resolve } from 'node:path'
+import { delimiter, dirname, join, parse, relative, resolve } from 'node:path'
 import { isPathInsideOrEqual } from '../../shared/file-access/cross-platform-path'
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import {
@@ -13,9 +12,17 @@ import {
   AGENT_RUNTIME_DIR_ENV_KEYS,
   type AgentSandboxLaunchOptions
 } from './universal-agent-sandbox-policy'
+import {
+  existingPath,
+  programPrefix,
+  npmUserPrefix,
+  absolute,
+  freshHomeNpmPrefix
+} from './npm-prefix-paths'
 
 type OwnerHostWrites = {
   roots: string[]
+  freshNpmPrefix?: string
   extraDeniedPaths: string[]
   immutablePaths: string[]
   env: Record<string, string>
@@ -60,64 +67,6 @@ const dotfiles = [
   '.bash_login',
   '.gitconfig'
 ]
-
-async function existingPath(path: string, file: boolean): Promise<string | undefined> {
-  try {
-    const real = await realpath(path)
-    const info = await stat(real)
-    return (file ? info.isFile() : info.isDirectory()) ? real : undefined
-  } catch {
-    return undefined
-  }
-}
-
-async function programPrefix(program: string, searchPath: string): Promise<string | undefined> {
-  for (const entry of searchPath.split(delimiter)) {
-    if (!isAbsolute(entry) || basename(entry) !== 'bin') {
-      continue
-    }
-    const bin = resolve(entry)
-    const executable = join(bin, program)
-    try {
-      await access(executable, constants.X_OK)
-      if ((await stat(executable)).isFile()) {
-        return dirname(bin)
-      }
-    } catch {
-      continue
-    }
-  }
-  return undefined
-}
-
-async function npmUserPrefix(config: string, home: string): Promise<string | undefined> {
-  try {
-    const file = await open(config, constants.O_RDONLY | constants.O_NONBLOCK)
-    try {
-      const info = await file.stat()
-      if (!info.isFile() || info.size > 64 * 1024) {
-        return undefined
-      }
-      const buffer = Buffer.alloc(info.size)
-      const { bytesRead } = await file.read(buffer)
-      const contents = buffer.toString('utf8', 0, bytesRead)
-      const prefix = [
-        ...contents.matchAll(/^[ \t]*prefix[ \t]*=[ \t]*(?:"([^"]+)"|'([^']+)'|([^#;\r\n]+))/gmu)
-      ].at(-1)
-      const value = (prefix?.[1] ?? prefix?.[2] ?? prefix?.[3])?.trim()
-      return value?.replace(/^(?:~|\$\{HOME\})(?=\/)/u, () => home)
-    } finally {
-      await file.close()
-    }
-  } catch {
-    return undefined
-  }
-}
-
-function absolute(value: string | undefined): string | undefined {
-  const candidate = value?.trim()
-  return candidate && isAbsolute(candidate) ? candidate : undefined
-}
 
 export function allowsOwnerHostWrites(session: AgentSandboxLaunchOptions): boolean {
   return (
@@ -281,14 +230,31 @@ async function resolveOwnerHostWrites(
       ).flat()
     )
   ]
-  if (!roots.length) {
+  const freshNpmPrefix =
+    platform === 'darwin'
+      ? await freshHomeNpmPrefix(
+          envNpmPrefix ?? userPrefix,
+          homeDir,
+          home,
+          (path) =>
+            isAllowed(path) &&
+            isAllowed(join(home, relative(home, path).toLowerCase())) &&
+            !protectedPaths.some(
+              (denied) =>
+                isPathInsideOrEqual(path.toLowerCase(), denied.toLowerCase()) ||
+                isPathInsideOrEqual(denied.toLowerCase(), path.toLowerCase())
+            )
+        )
+      : undefined
+  if (!roots.length && !freshNpmPrefix) {
     return null
   }
   // Forward the resolved prefix while npm's credential-bearing config stays sealed.
-  const prefix = await admissiblePath(userPrefix, false)
+  const prefix = freshNpmPrefix ?? (await admissiblePath(userPrefix, false))
   const envPatch: Record<string, string> = prefix ? { npm_config_prefix: prefix } : {}
   return {
     roots,
+    ...(freshNpmPrefix ? { freshNpmPrefix } : {}),
     extraDeniedPaths: dedupeResolvedPaths(alternateGhDirs),
     immutablePaths: [
       join(home, '.knotport'),

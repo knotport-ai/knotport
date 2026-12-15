@@ -12,6 +12,7 @@ export type UpdaterApi = {
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
   quitAndInstall: () => Promise<void>
+  cancelPublicUpdateRestart?: () => Promise<void>
   dismissNudge: () => Promise<void>
   dismissAvailableUpdate: () => Promise<void>
   snoozeRequiredUpdate: () => Promise<void>

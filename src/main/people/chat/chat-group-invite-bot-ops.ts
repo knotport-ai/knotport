@@ -130,6 +130,23 @@ export async function mutateGroupBotOp(
     | { kind: 'remove'; conversationId: ConversationId; botId: BotId }
 ): Promise<ChatResult<GroupConversationView>> {
   const { session: s, client, withAuth, cb } = ctx
+  if (action.kind === 'update' && action.mentionableBy !== undefined) {
+    const direct = s.store.getConversationView(action.conversationId)
+    if (direct) {
+      const bot = direct.botMembers?.find((member) => member.botId === action.botId)
+      if (!bot || bot.membershipState !== 'active' || bot.ownerAccountId !== s.accountId) {
+        return { ok: false, error: { kind: 'refused', reason: 'bot-ownership-forbidden' } }
+      }
+      if (
+        action.mentionableBy === 'members' &&
+        (!direct.peerActive || bot.accessScope !== 'participant_conversations')
+      ) {
+        return { ok: false, error: { kind: 'refused', reason: 'forbidden' } }
+      }
+    } else if (!s.store.getGroupView(action.conversationId)) {
+      return { ok: false, error: { kind: 'not-found' } }
+    }
+  }
   const res = await callChatApi(s, withAuth, cb, (auth) =>
     action.kind === 'invite'
       ? client.inviteGroupBot(auth, {

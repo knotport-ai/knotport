@@ -55,7 +55,7 @@ export function BotItemChipButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{chip}</TooltipTrigger>
-      <TooltipContent side="bottom" align="start" className="max-w-80">
+      <TooltipContent side="bottom" align="start" className="[overflow-wrap:anywhere]">
         {tip ? `${label} · ${tip}` : label}
       </TooltipContent>
     </Tooltip>

@@ -117,7 +117,13 @@ export function agentLaunchSurfaceFactory(
         ...(seeded ? { options: seeded } : {}),
         ...(tabId ? { tabId } : {}),
         ...(atRest ? { atRest: true as const } : {}),
-        ...(firstMessage ? { firstMessage } : {}),
+        ...(firstMessage
+          ? {
+              firstMessage: context.agentLaunchPolicy?.unattended
+                ? { ...firstMessage, body: { ...firstMessage.body, origin: 'automation-run' } }
+                : firstMessage
+            }
+          : {}),
         ...(signal ? { signal } : {}),
         activate:
           !callerPresentsSurface &&

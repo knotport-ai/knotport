@@ -206,6 +206,14 @@ export async function readDesktopConversationContext(args: {
   const trigger = triggerMessageId
     ? messages.find((m) => m.serverId === triggerMessageId)
     : messages.at(-1)
+  const triggerSenderAccountId =
+    triggerMessageId &&
+    trigger?.conversationId === conversationId &&
+    trigger.senderKind === 'person' &&
+    trigger.kind === 'text' &&
+    !trigger.deletedAt
+      ? trigger.senderId
+      : undefined
   const triggerThread = extractMessageThread(trigger?.metadata)
   if (triggerThread && triggerMessageId) {
     chat.agentRuns.setLocalActiveRunThreadForTrigger?.(
@@ -234,6 +242,7 @@ export async function readDesktopConversationContext(args: {
     title: group ? group.title : 'Direct message',
     scopeId: group ? group.id : (direct?.peerAccountId ?? conversationId),
     triggerText: trigger?.body ?? '',
+    ...(triggerSenderAccountId ? { triggerSenderAccountId } : {}),
     triggerThread,
     recentMessages: scopedMessages.slice(-12).map((m) => ({
       sequence: m.serverSeq,

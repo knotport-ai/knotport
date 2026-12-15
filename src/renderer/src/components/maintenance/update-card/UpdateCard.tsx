@@ -102,7 +102,12 @@ export function UpdateCard(): React.JSX.Element | null {
       return
     }
     hasStartedDownload.current = false
-    if (!status.installing && !status.automaticDownload && !status.requiredByTeam) {
+    if (
+      !status.installing &&
+      !status.automaticDownload &&
+      !status.requiredByTeam &&
+      !status.restartWhenIdle
+    ) {
       requestInstall(installTarget)
     }
   }, [status, installTarget, requestInstall])
@@ -141,7 +146,8 @@ export function UpdateCard(): React.JSX.Element | null {
   }
 
   const handleUpdate = (): void => {
-    hasStartedDownload.current = true
+    // Public macOS updates own restart coordination in main, including Settings-initiated downloads.
+    hasStartedDownload.current = !(status.state === 'available' && status.publicRelease)
     if (!reassuranceSeen) {
       markReassuranceSeen()
     }

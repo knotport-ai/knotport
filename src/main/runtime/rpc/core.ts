@@ -1,3 +1,4 @@
+import type { PairedOwnerExecutionProof } from '../../security/paired-owner-execution'
 import type {
   DelegatedPhoneServerOfferParams,
   DelegatedPhoneServerOfferResult
@@ -162,6 +163,8 @@ export type RpcContext = {
   pairedDeviceId?: string
   // Delegated phones use their parent desktop's workspaces.
   pairedDeviceParentId?: string
+  /** Host-verified key, credential revision and explicit owner grant. Not a wire field. */
+  pairedOwnerExecution?: PairedOwnerExecutionProof
   // Host-assigned transport identity; absent means the caller could not be established.
   caller?: RpcCallerIdentity
   /** Transport-verified session capability principal for Bot/worker/automation RPC calls. */

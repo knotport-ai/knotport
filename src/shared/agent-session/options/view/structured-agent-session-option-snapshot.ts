@@ -24,6 +24,7 @@ import {
   type StructuredAgentSessionOptionRecord
 } from '../reconciliation/structured-agent-session-option-state'
 import { withUnlistedEffort } from '../model-catalog/structured-agent-session-unlisted-effort'
+import { structuredAgentSessionListedCodexEfforts } from '../model-catalog/codex-model-effort'
 import { unlistedModelLabel } from '../model-catalog/model-id-label'
 import { listedModelDescribing } from '../model-catalog/structured-agent-session-listed-model'
 import { structuredAgentSessionPermissionDescriptor } from '../permissions/structured-agent-session-permission-option'
@@ -215,6 +216,13 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
     return [modelPlaceholder(state)]
   }
   const { catalog, models, shown, controlsModelId, isCliDefault, controls, values } = drawn
+  const listedEfforts = structuredAgentSessionListedCodexEfforts(state, controlsModelId)
+  const effortChoicesVerified = Boolean(listedEfforts?.length)
+  const savedEffort = values.effort?.value
+  const visibleValues =
+    listedEfforts?.length && typeof savedEffort === 'string' && !listedEfforts.includes(savedEffort)
+      ? { ...values, effort: undefined }
+      : values
   const snapshot =
     models.length === 0
       ? []
@@ -228,8 +236,9 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
           liveTransport: 'agent-session',
           model: shown,
           controls,
-          values,
-          modelIsCliDefault: isCliDefault
+          values: visibleValues,
+          modelIsCliDefault: isCliDefault,
+          effortChoicesVerified
         })
   if (snapshot.length === 0 && state.catalogSource !== 'live') {
     return [modelPlaceholder(state)]
@@ -237,7 +246,9 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
   const shownSnapshot = withUnlistedEffort(
     catalog,
     controlsModelId,
-    values.effort,
+    effortChoicesVerified && snapshot.some((option) => option.id === 'effort')
+      ? undefined
+      : visibleValues.effort,
     state.verifiedModelIds,
     snapshot,
     state.record.agent

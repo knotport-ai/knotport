@@ -151,7 +151,7 @@ export function createCodexModelCatalogProbe(
             ...(unavailable ? { unavailable } : {})
           }
         }
-        const { listing, unavailable } = await run(
+        const { listing, unavailable, accountKnown } = await run(
           {
             command,
             args,
@@ -211,7 +211,7 @@ export function createCodexModelCatalogProbe(
             })
             observe(listing)
             await account
-            return { listing, unavailable }
+            return { listing, unavailable, accountKnown }
           }
         ).catch((error: unknown) => {
           if (isMissingProviderExecutable(error, command)) {
@@ -226,7 +226,7 @@ export function createCodexModelCatalogProbe(
           }
           throw new Error('codex app-server listed no models')
         }
-        return successFromListing(listing, unavailable)
+        return { ...successFromListing(listing, unavailable), accountKnown }
       }
     }
   }

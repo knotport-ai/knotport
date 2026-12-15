@@ -1,3 +1,12 @@
+import { createContext } from 'react'
+
+/** Shared Markdown and item rows also appear outside conversations, e.g. in item details and tips. */
+export const NativeChatTranscriptTaskLinks = createContext(false)
+
+/** An inset focus ring stays visible even in one-line rows that clip overflow. */
+export const NATIVE_CHAT_TASK_LINK =
+  'inline-flex min-w-0 max-w-full items-center gap-1 rounded-sm border-0 bg-black/5 px-1.75 align-baseline leading-[inherit] dark:bg-white/[0.075] hover:bg-black/[0.09] dark:hover:bg-white/[0.13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+
 /** A shrinkable part of a one-line row: its full width while it fits, then an even share of what is left.
  *  Every shrinkable part beside a chip needs it, so the chip keeps its width while this gives way. */
 export const NATIVE_CHAT_ROW_SHARE = 'min-w-0 max-w-fit flex-1 basis-0 truncate'

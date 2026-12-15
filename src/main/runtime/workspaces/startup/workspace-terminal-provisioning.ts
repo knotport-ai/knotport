@@ -8,12 +8,85 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import type { LayoutApplyReply } from '../../../../shared/workspace-layout/workspace-layout-command-types'
 import type { WindowLayoutCommand } from '../../terminal/layout/runtime-layout-apply'
+import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { isFolderRepo } from '../../../../shared/repository/repo-kind'
+import { verifyFinalizedWorkerCheckout } from './worker-finalized-checkout'
+import { assertWorkerRetryCheckout } from './worker-retry-checkout-instance'
 import {
   navigationTargetsHost,
   type RuntimeNavigationTarget
 } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
 
 export abstract class KnotportRuntimeWithGetWorktreeTerminalProvisioningHost extends KnotportRuntimeWithActivateManagedWorktree {
+  async startRetriedWorkerSetup(
+    worktreeId: string,
+    instanceId: string,
+    signal: AbortSignal
+  ): Promise<{ handle: string; verifyCheckout: () => Promise<string> }> {
+    const checkout = { worktreeId, instanceId }
+    const assertCurrent = () => assertWorkerRetryCheckout(this.requireStore(), checkout)
+    assertCurrent()
+    const worktree = await this.showManagedWorktree(`id:${worktreeId}`, 'local')
+    const repo = await this.resolveRepoSelector(`id:${worktree.repoId}`)
+    if (
+      worktree.instanceId !== instanceId ||
+      worktree.removing ||
+      getRepoExecutionHostId(repo) !== 'local' ||
+      isFolderRepo(repo) ||
+      repo.hookSettings?.commandSourcePolicy !== 'local-only'
+    ) {
+      throw new Error('The original local checkout or its app-configured Setup is unavailable.')
+    }
+    const [{ prepareRuntimeLocalWorktreeSetup }, { provisionWorktreeTerminals }] =
+      await Promise.all([
+        import('../creation/runtime-local-worktree-setup'),
+        import('./runtime-worktree-terminal-provisioning')
+      ])
+    const verifyCheckout = async () => {
+      assertCurrent()
+      const cwd = await verifyFinalizedWorkerCheckout(repo.path, worktree.path, worktree.path)
+      assertCurrent()
+      return cwd
+    }
+    const cwd = await verifyCheckout()
+    assertCurrent()
+    const result = await prepareRuntimeLocalWorktreeSetup({
+      request: { runHooks: false, setupDecision: 'run' },
+      repo,
+      worktreePath: cwd,
+      settings: this.requireStore().getSettings(),
+      runtimeTarget: this.getLocalGitExecutionOptionArgs(repo)[0],
+      shouldUseSetupRunner: true,
+      beforeRunnerWrite: assertCurrent
+    })
+    signal.throwIfAborted()
+    assertCurrent()
+    if (!result.setup) {
+      throw new Error('Could not prepare the approved Setup in the original worker checkout.')
+    }
+    const { setupTerminalHandle } = await provisionWorktreeTerminals(
+      this.getWorktreeTerminalProvisioningHost(worktree),
+      {
+        worktreeSelector: `id:${worktreeId}`,
+        worktreeId,
+        worktreePath: cwd,
+        setup: { ...result.setup, cwd },
+        hasStartupTerminal: false,
+        setupOnly: true,
+        callerProvidesSurface: true,
+        workerRetryCheckout: checkout,
+        setupCommandPlatform: process.platform === 'win32' ? 'windows' : 'posix',
+        observeSetupCompletion: true,
+        surfaceOwner: false,
+        signal
+      }
+    )
+    if (!setupTerminalHandle) {
+      throw new Error('Could not start Setup in the original worker checkout.')
+    }
+    return { handle: setupTerminalHandle, verifyCheckout }
+  }
+
   abstract applyLayoutCommand(command: WindowLayoutCommand): Promise<LayoutApplyReply>
 
   abstract splitTerminal(

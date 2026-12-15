@@ -359,6 +359,7 @@ export function BotGroupChat({
           {group ? <BotGroupApprovalDock group={group} sessions={sessions} /> : null}
           <NativeChatComposer
             ref={composerRef}
+            showStarterPrompts={isVisible && Boolean(data) && messages.length === 0}
             terminalTabId={tabId}
             paneKey={`bot-group:${roomId}`}
             draftScopeKey={`bot-group:${roomId}`}

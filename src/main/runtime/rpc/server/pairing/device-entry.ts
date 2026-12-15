@@ -1,3 +1,4 @@
+import type { PairedOwnerExecutionGrant } from '../../../../security/paired-owner-execution'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
@@ -47,6 +48,7 @@ export type DeviceEntry = {
   grants?: RuntimeDeviceGrant[]
   // Credential changes invalidate bound sockets; absent revision is 0.
   credentialRevision?: number
+  ownerBotExecution?: PairedOwnerExecutionGrant
   // Preserve orchestration ownership across credential change; absent defaults to sha256(token).
   callerFingerprint?: string
   // Absent means bearer row; device-key rows require this public key's proof.

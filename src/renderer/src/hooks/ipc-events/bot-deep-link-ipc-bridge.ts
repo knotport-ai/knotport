@@ -19,7 +19,16 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { readTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { dispatchUcpDeepLink } from '@/lib/ucp-deep-link'
 
+let receivedExplicitBotLink = false
+
+export function hasReceivedExplicitBotLink(): boolean {
+  return receivedExplicitBotLink
+}
+
 function openBotLink(outcome: BotDeepLinkOutcome): void {
+  if (outcome.kind !== 'missing') {
+    receivedExplicitBotLink = true
+  }
   if (outcome.kind === 'chat') {
     // The chat path every session list uses: it reveals a closed tab and explains its own failures.
     // Main found the link in this app's own store, so the chat is this app's, whatever is selected.

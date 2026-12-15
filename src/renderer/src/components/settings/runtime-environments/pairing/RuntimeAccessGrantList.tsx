@@ -104,6 +104,7 @@ type RuntimeAccessGrantListProps = {
   isLoading: boolean
   revokingGrantId: string | null
   onRevoke: (grant: RuntimeAccessGrant) => void
+  onOwnerBotAccess?: (grant: RuntimeAccessGrant, enabled: boolean) => void
 }
 
 export function RuntimeAccessGrantList({
@@ -112,6 +113,7 @@ export function RuntimeAccessGrantList({
   currentGrantId,
   isLoading,
   revokingGrantId,
+  onOwnerBotAccess,
   onRevoke
 }: RuntimeAccessGrantListProps): React.JSX.Element {
   const t = useTranslate()
@@ -172,6 +174,19 @@ export function RuntimeAccessGrantList({
                           'Not used yet'
                         )}
                   </div>
+                  {onOwnerBotAccess &&
+                  (grant.canApproveOwnerBotExecution || grant.ownerBotExecution) ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => onOwnerBotAccess(grant, !grant.ownerBotExecution)}
+                    >
+                      {grant.ownerBotExecution
+                        ? t('settings.pairing.revokeOwnerBotExecution', 'Remove owner Bot access')
+                        : t('settings.pairing.approveOwnerBotExecution', 'Allow owner Bot access')}
+                    </Button>
+                  ) : null}
                   {grant.usesLegacyEncryption ? (
                     <LegacyEncryptionNotice
                       message={t(

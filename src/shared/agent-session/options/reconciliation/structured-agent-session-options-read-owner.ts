@@ -11,6 +11,11 @@ import {
   type StructuredAgentSessionOptionState
 } from '../structured-agent-session-options'
 import type { StructuredSessionSelectionController } from '../selection/structured-agent-session-selection-operations'
+import {
+  createStructuredAgentSessionCatalogScope,
+  retireStructuredAgentSessionCatalog,
+  type StructuredAgentModelCatalogScope
+} from './structured-agent-session-catalog-scope'
 
 type ReadContext = {
   owner: readonly unknown[]
@@ -57,6 +62,7 @@ export function createStructuredAgentSessionOptionsReadOwner(
   let snapshot: ReadSnapshot = { optionState: seed, support: null }
   let previous: ReadContext | undefined
   let lease: (ReadContext & { key: string }) | undefined
+  const catalogScope = createStructuredAgentSessionCatalogScope()
   let leases = 0
   let version = 0
   let dirty = true
@@ -250,12 +256,24 @@ export function createStructuredAgentSessionOptionsReadOwner(
         }
       }
     },
+    setModelCatalogScope(
+      next: StructuredAgentModelCatalogScope,
+      seedCatalog: AgentSessionOptionCatalog | null
+    ): boolean {
+      const retire = catalogScope.advance(next)
+      if (retire) {
+        updateOptionState((state) => retireStructuredAgentSessionCatalog(state, seedCatalog))
+        invalidate()
+      }
+      return retire
+    },
     receiveCatalog(
       catalog: AgentSessionModelCatalogResult | null,
-      _event: 'demand' | 'progress' | 'settled'
+      _event: 'demand' | 'progress' | 'settled',
+      scope?: StructuredAgentModelCatalogScope
     ) {
       const context = lease
-      if (!context) {
+      if (!context || !catalogScope.accepts(scope)) {
         return
       }
       updateOptionState((state) =>

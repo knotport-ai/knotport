@@ -36,6 +36,37 @@ const body = {
   blocks: [{ type: 'text', text: 'go' }]
 } satisfies Parameters<typeof dispatchCodexTurn>[1]['body']
 
+it('drops an unproved effort from delivery evidence before it can be saved again', async () => {
+  running.turnId = null
+  const request = vi.fn(async () => ({ turn: { id: 'fresh-turn' } }))
+  const host = {
+    threadId: 'thread',
+    options: new Map([['effort', 'persistent']]),
+    appliedTurnOptions: { model: 'old-model', effort: 'persistent' },
+    appliedTurnInputOptions: { model: 'old-model', effort: 'persistent' },
+    dispatchEchoes: createCodexDispatchEchoes(),
+    connection: { request }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only provider writes are simulated.
+  const codexHost = host as unknown as Parameters<typeof dispatchCodexTurn>[0]
+  const result = await dispatchCodexTurn(
+    codexHost,
+    {
+      body,
+      clientMessageId: 'scope-change',
+      sessionId: 'chat',
+      turnOptions: { model: 'new-model', effort: 'persistent' }
+    },
+    1000
+  )
+
+  expect(result).toEqual({
+    state: 'admitted',
+    ranOptions: { model: 'new-model', interactionMode: 'default' }
+  })
+  expect(host.appliedTurnInputOptions).not.toHaveProperty('effort')
+})
+
 it('attributes identical sends to their own replies when untagged echoes arrive out of order', async () => {
   const receipts: [string, string][] = []
   const dispatchEchoes = createCodexDispatchEchoes(undefined, (id, identity) => {

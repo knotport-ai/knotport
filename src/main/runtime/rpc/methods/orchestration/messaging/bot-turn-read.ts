@@ -30,7 +30,9 @@ export async function readBotTurn(
   runtime: KnotportRuntimeService,
   db: OrchestrationDb,
   sessionId: string,
-  opening?: AgentJournalMessageItem
+  opening?: AgentJournalMessageItem,
+  admittedOwnerQueueFence?: number,
+  admittedOwnerMailId?: string
 ): Promise<{
   turn: BotActingTurn
   conversation: BotRequestConversation | null
@@ -68,6 +70,8 @@ export async function readBotTurn(
     automationPlace: (run?: AutomationRunMessage) =>
       automationPlace(runtime, sessionId, run, conversation),
     conversationWorkspaceId: workspaceId,
+    admittedOwnerQueueFence,
+    admittedOwnerMailId,
     personName,
     bot
   }

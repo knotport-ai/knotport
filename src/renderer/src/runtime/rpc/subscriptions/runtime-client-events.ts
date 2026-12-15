@@ -13,6 +13,8 @@ import { readHostPRAutoRefreshCadence } from '@/store/github/refresh/remote-host
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { hostWindowEvent } from '@/lib/host-window-event'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { CODEX_MODEL_CATALOG_ACCOUNT_SETTINGS } from '../../../../../shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
+import { notePairedHostModelCatalogAccountChange } from '../../native-chat/model-catalogs/host-model-catalog-snapshots'
 
 const automaticAccountSwitchChanged = hostWindowEvent('knotport:automatic-account-switch-changed')
 export const onAutomaticAccountSwitchChanged = automaticAccountSwitchChanged.on
@@ -91,6 +93,14 @@ function handleRuntimeClientEventResponse(
   }
   // The host's own PR auto-refresh setting governs this client's timers for that host's workspaces.
   if (message.type === 'settingsChanged') {
+    if (
+      Array.isArray(message.keys) &&
+      message.keys.some((key) =>
+        CODEX_MODEL_CATALOG_ACCOUNT_SETTINGS.some((setting) => setting === key)
+      )
+    ) {
+      notePairedHostModelCatalogAccountChange(environmentId)
+    }
     if (Array.isArray(message.keys) && message.keys.includes('prAutoRefresh')) {
       void readHostPRAutoRefreshCadence(environmentId)
     }

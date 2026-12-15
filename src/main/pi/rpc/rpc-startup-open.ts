@@ -20,17 +20,34 @@ import { buildPiRpcLaunch } from './launch/rpc-launch'
 
 export async function resolvePiStartLaunch(
   deps: Pick<PiRpcSessionAdapterDeps, 'resolveLaunch'>,
-  { identity, spawnToken }: StructuredAgentSessionAcquireInput,
+  { identity, spawnToken, permissionMode }: StructuredAgentSessionAcquireInput,
   signal: AbortSignal
 ) {
   let launch: Awaited<ReturnType<PiRpcSessionAdapterDeps['resolveLaunch']>>
   try {
-    launch = await waitForPromiseWithSignal(deps.resolveLaunch({ identity, spawnToken }), signal)
+    launch = await waitForPromiseWithSignal(
+      deps.resolveLaunch({ identity, spawnToken, ...(permissionMode ? { permissionMode } : {}) }),
+      signal
+    )
   } catch (error) {
     // A start withdrawn while resolving is a close, not a failed preparation.
     throw signal.aborted ? new AgentSessionPreSpawnError(error) : launchPreparationFailure(error)
   }
-  return { launch, spec: buildPiRpcLaunch(launch), fresh: !launch.sessionFile && !launch.forkFile }
+  const spec = buildPiRpcLaunch(launch)
+  if (launch.sandbox) {
+    // Pi's CLI compiler knows flags and tools, while the host owns the sealed workspace policy.
+    spec.sandbox = {
+      ...launch.sandbox,
+      ordinaryOwnerLaunch:
+        (permissionMode === undefined ||
+          permissionMode === 'own' ||
+          permissionMode === 'full-access') &&
+        !launch.tools
+          ? launch.sandbox.ordinaryOwnerLaunch
+          : undefined
+    }
+  }
+  return { launch, spec, fresh: !launch.sessionFile && !launch.forkFile }
 }
 
 /** Takes this child's own exit when first seen, so a start settling meanwhile cannot miss it; the

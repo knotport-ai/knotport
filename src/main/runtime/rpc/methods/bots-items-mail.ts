@@ -1,6 +1,7 @@
 // What one write changed on a chat's items, when that chat didn't make it: owner and other-agent changes
 // send one orchestration mail to that chat (or Home Chat when it takes no mail) and show a passive chat
 // note; same-bot sibling-chat changes only show the passive chat note without waking the bot.
+import { bindOwnerReply } from './bots-items-owner-reply'
 import type { Bot } from '../../../../shared/bot-types'
 import { botItemEventId, type BotItemActor } from '../../../../shared/bots/bot-items'
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../shared/bots/bot-item-note-runs'
@@ -201,7 +202,13 @@ export async function sendBotItemMail(
         uid: item.uid,
         number: item.number,
         eventId: botItemEventId(event.id),
-        kind: event.kind
+        kind: event.kind,
+        ...(event.kind === 'commented' &&
+        event.actor.kind === 'owner' &&
+        typeof event.data.answers === 'string' &&
+        typeof event.data.questionLine === 'number'
+          ? { questionId: event.data.answers, questionLine: event.data.questionLine }
+          : {})
       })),
       ...(itemOwner ? { itemOwner } : {}),
       // Delivered as the chat's image blocks, as chat sends a pasted image.
@@ -223,6 +230,9 @@ export async function sendBotItemMail(
       payload,
       knotportAuthored: 'item-mail'
     })
+    if (!asker) {
+      bindOwnerReply(runtime, owed, sessionId, id)
+    }
     runtime.notifyMessageArrived(to, 'status')
   }
   // The chat shows the change itself, naming who made it; the mail row stays hidden there. A change

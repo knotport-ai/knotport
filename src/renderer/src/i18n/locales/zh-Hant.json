@@ -1803,8 +1803,8 @@
       "memoryAlreadySaved": "這條已經在記憶裡了",
       "memoryNoFact": "請先輸入一些文字",
       "chiefOfStaff": {
-        "title": "大總管權限",
-        "enable": "啟用大總管模式",
+        "title": "協調權限",
+        "enable": "啟用協調",
         "enableDetail": "僅在你的本人工作階段中授予跨機器人洞察與統籌委派能力。",
         "footer": "僅限本人使用。外部成員、共享群聊與 Webhook 始終拒絕存取，外部寫入仍需你明確核准。",
         "scopes": {
@@ -2544,20 +2544,29 @@
       "currentDevicePendingReviewNotice": "此裝置正在等待確認。可以在已信任的裝置上確認，或在 knotport.com 為帳號新增電子郵件後在此驗證。",
       "deviceConfirmed": "已確認裝置",
       "pendingReviewBadge": "待確認",
+      "securityLoadFailed": "無法載入登入方式和使用中的裝置。",
+      "securityRetry": "重試",
       "selfConfirmAction": "確認此裝置",
+      "selfConfirmChallengeChanged": "此驗證碼已失效，請重新取得。",
       "selfConfirmCodePlaceholder": "電子郵件驗證碼",
-      "selfConfirmCodeSent": "驗證碼已傳送至 {{email}}",
-      "selfConfirmDescription": "此裝置正在等待確認。可使用我們傳送至 {{email}} 的驗證碼在此確認，也可以在已信任的裝置上確認。",
-      "selfConfirmDescriptionPassword": "此裝置正在等待確認。可使用帳號密碼和我們傳送至 {{email}} 的驗證碼在此確認，也可以在已信任的裝置上確認。",
+      "selfConfirmDescription": "可在此使用電子郵件驗證碼確認此裝置，也可以在已信任的裝置上確認。",
+      "selfConfirmDescriptionPassword": "可在此使用帳號密碼和電子郵件驗證碼確認此裝置，也可以在已信任的裝置上確認。",
+      "selfConfirmEmailDestination": "電子郵件地址：{{email}}",
       "selfConfirmEmailUnavailable": "暫時無法傳送電子郵件驗證碼，請稍後再試。",
+      "selfConfirmExpired": "驗證碼已過期，請重新取得。",
       "selfConfirmFailed": "無法確認此裝置。",
-      "selfConfirmInvalidCode": "驗證碼錯誤或已過期，請重新取得。",
+      "selfConfirmInvalidCode": "驗證碼錯誤或已過期。請查看最新郵件，或重新取得驗證碼。",
       "selfConfirmInvalidPassword": "密碼不正確。",
       "selfConfirmPasswordPlaceholder": "帳號密碼",
       "selfConfirmPasswordRequired": "請輸入帳號密碼。",
+      "selfConfirmProofWait": "請在 {{seconds}} 秒後重試確認。",
       "selfConfirmRateLimited": "嘗試次數過多，請稍後再試。",
+      "selfConfirmRequestAccepted": "已要求將驗證碼寄至 {{email}}。請稍等幾分鐘，如果沒有收到，請查看垃圾郵件資料夾。",
+      "selfConfirmRequestAcceptedNoAddress": "已要求寄送驗證碼。請稍等幾分鐘，如果沒有收到，請查看垃圾郵件資料夾。",
+      "selfConfirmRequestFailed": "無法取得可用的電子郵件驗證碼，請重新取得。",
       "selfConfirmResend": "重新傳送驗證碼",
       "selfConfirmSendCode": "傳送驗證碼至電子郵件",
+      "selfConfirmSendWait": "可在 {{seconds}} 秒後重新取得驗證碼。",
       "selfConfirmTitle": "確認此裝置",
       "selfConfirmTrustedDeviceOnly": "暫時無法在此透過電子郵件驗證此裝置，請在已信任的裝置上確認。",
       "descriptionDesktop": "透過您的 Knotport 帳號分享工作並與他人聊天。"
@@ -21347,6 +21356,9 @@
         "openTerminal": "在終端機中回答",
         "recommended": "推薦",
         "stepOf": "第 {{value0}} 個，共 {{value1}} 個",
+        "answerImagesLimit": "每則回答最多可包含 {{max}} 張圖片。",
+        "answerSkillsLimit": "每則回答最多可包含 {{max}} 個技能。",
+        "answerTextLimit": "每則回答最多可包含 {{max}} 個字元。",
         "answered": "已回答",
         "previous": "上一個問題",
         "nextQuestion": "下一個問題",
@@ -27497,7 +27509,7 @@
       },
       "paletteLine": "機器人範本",
       "chief-of-staff": {
-        "name": "Tomorrow",
+        "name": "Superagent",
         "line": "跨所有機器人、工作階段、動態與已連線工具的個人大總管。",
         "firstChat": "彙整你所有活躍機器人、未關閉事項、近期工作階段與已連線工具，輸出精煉摘要並向專業機器人委派任務。",
         "watches": "所有機器人、事項、工作階段、動態、待核准項與唯讀連接器",
@@ -27508,7 +27520,7 @@
         "schedules": {
           "chief-of-staff-pulse": {
             "when": "每 30 分鐘",
-            "what": "大總管例行巡檢"
+            "what": "查看更新"
           }
         }
       }
@@ -29867,7 +29879,7 @@
       }
     },
     "chiefOfStaff": {
-      "roleBadge": "總管",
+      "roleHint": "試試讓我建立 Bot、分派任務，或彙整需要你決定的事項。",
       "sidebarDescription": "你的個人總管 Bot，統籌所有 Bot、任務、對話與已連線工具。",
       "emptyBadge": "個人總管 Bot",
       "emptySubtitle": "統籌你的所有 Bot、待辦事項、對話與已連線工具，提煉需要你拍板的事項，並將執行任務委派給專業 Bot。"
@@ -30629,12 +30641,18 @@
     },
     "sidebar": {
       "addTask": "新增任務",
+      "agentAccessOff": "這位聯絡人的「可使用我的代理程式」選項已關閉。你仍可在這裡撤銷權限。",
+      "allowBotMentions": "允許 {{person}} 在此對話中 @ {{bot}}",
       "binaryPreview": "二進位檔案無法內嵌預覽。",
+      "botAccess": "機器人使用權限",
+      "botAccessFailed": "無法更新 {{bot}} 的使用權限，請再試一次。",
+      "botAccessHint": "選擇允許 {{person}} 在此對話中 @ 的機器人。",
       "emptyTasksBody": "在對話中 @ 機器人或手動新增任務，即可追蹤此對話範圍的工作。",
       "emptyTasksTitle": "此對話尚無任務",
       "filesUnavailable": "此對話的檔案目錄暫時無法使用。",
       "loadingFiles": "正在載入對話檔案…",
       "openExternally": "使用預設應用程式開啟",
+      "privateBot": "私人機器人",
       "removeTask": "刪除任務",
       "taskPlaceholder": "為此對話新增任務…",
       "toggleTaskStatus": "切換任務狀態"

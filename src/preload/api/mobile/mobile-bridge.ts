@@ -67,6 +67,8 @@ export const mobileApi = {
       lastSeenAt: number
       usesLegacyEncryption?: boolean
       olderPairingMethod?: true
+      canApproveOwnerBotExecution?: boolean
+      ownerBotExecution?: boolean
     }[]
   }> => ipcRenderer.invoke('mobile:listDevices'),
 
@@ -74,6 +76,8 @@ export const mobileApi = {
     ipcRenderer.invoke('mobile:revokeDevice', args),
 
   listRuntimeAccessGrants: () => ipcRenderer.invoke('mobile:listRuntimeAccessGrants'),
+  setOwnerBotExecution: (args: { deviceId: string; enabled: boolean }) =>
+    ipcRenderer.invoke('mobile:setOwnerBotExecution', args),
 
   revokeRuntimeAccess: (args: { deviceId: string }): Promise<{ revoked: boolean }> =>
     ipcRenderer.invoke('mobile:revokeRuntimeAccess', args),

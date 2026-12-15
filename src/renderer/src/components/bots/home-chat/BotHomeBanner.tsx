@@ -30,20 +30,26 @@ export function BotHomeBanner({
       <BotAvatar bot={bot} className="text-3xs" />
       <span data-bot-home-banner-name="">{bot.name}</span>
       {note ? (
-        <span data-bot-home-banner-note="" className="shrink-0 font-normal text-muted-foreground">
+        <span data-bot-home-banner-note="" className="font-normal text-muted-foreground">
           {note}
         </span>
       ) : null}
     </>
   )
   if (!opensPage) {
-    return <div data-bot-home-banner="">{content}</div>
+    return (
+      <div data-bot-home-banner="" title={note ? `${bot.name} · ${note}` : bot.name}>
+        {content}
+      </div>
+    )
   }
   return (
     <button
       type="button"
       data-bot-home-banner=""
       aria-label={t('bots.tabs.homeBanner', "Open {{name}}'s page", { name: bot.name })}
+      aria-description={note}
+      title={note ? `${bot.name} · ${note}` : bot.name}
       onClick={(event) => {
         event.stopPropagation()
         openBotActivityPanel()

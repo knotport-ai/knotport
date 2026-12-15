@@ -200,14 +200,21 @@ export async function withBotChatActivity(
           : []
       }
       byHostChat.set(hostId, { chat, facts })
-      const received = requests.get(hostId)
+      const received = requests
+        .get(hostId)
+        ?.map((request) => (owner ? request : { ...request, canRoute: false }))
       const negotiation = negotiationOf(chat, viewerAccount)
       return {
         ...chat,
         activity: pickChatActivity(facts),
         ...(own.length > 0
           ? {
-              tasks: chatTasksOf({ items: own, workers: workersOf(chat), lineage, asks: chatAsks })
+              tasks: chatTasksOf({
+                items: own,
+                workers: workersOf(chat),
+                lineage,
+                asks: chatAsks
+              })
             }
           : {}),
         ...(received ? { requests: received } : {}),

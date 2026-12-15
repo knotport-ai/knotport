@@ -3,13 +3,11 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { DEFAULT_BOTS } from '../../../../shared/bots/default-bots'
+import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { isBotPinnedAtTop } from '../../../../shared/bots/chief-of-staff-policy'
 import { isBotPinned } from '../sidebar/sidebar-pin-sorting'
 
 export type StartConversation = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
-
-const ASK_ANYTHING_NAME = DEFAULT_BOTS.find((bot) => bot.id === 'ask-anything')?.name
 
 /** When someone last talked in it; null when nobody has yet. A Home's activity starts at its
  *  creation, so a bot counts once its chat has opened. */
@@ -35,7 +33,7 @@ function recentConversations<T extends StartConversation>(
     .map(({ entry }) => entry)
 }
 
-/** Top pinned bot (e.g. Tomorrow), user-pinned bot, most recently active bot, Ask me anything, then first bot; null with no bot. */
+/** The local Superagent takes precedence over pinned and recent bots on startup. */
 export function defaultLandingBot(
   entries: readonly StartConversation[],
   pinnedBotIds: readonly string[] = []
@@ -44,28 +42,24 @@ export function defaultLandingBot(
     return entry.kind === 'bot'
   })
   return (
+    bots.find((entry) => isDefaultSuperagent(entry.bot))?.bot ??
     bots.find((entry) => isBotPinnedAtTop(entry.bot))?.bot ??
     (pinnedBotIds.length > 0
       ? bots.find((entry) => isBotPinned(pinnedBotIds, entry.bot))?.bot
       : undefined) ??
     recentConversations(bots, 1)[0]?.bot ??
-    bots.find((entry) => entry.bot.name === ASK_ANYTHING_NAME)?.bot ??
     bots[0]?.bot ??
     null
   )
 }
 
-/** Ask me anything; renamed or deleted, the bot last talked to, else the first bot; null with no bot. */
+/** The composer and the startup Home use the same default. */
 export function defaultStartRecipient(
-  entries: readonly StartConversation[]
+  entries: readonly StartConversation[],
+  pinnedBotIds: readonly string[] = []
 ): StartConversation | null {
-  const bots = entries.filter((entry) => entry.kind === 'bot')
-  return (
-    bots.find((entry) => entry.bot.name === ASK_ANYTHING_NAME) ??
-    recentConversations(bots, 1)[0] ??
-    bots[0] ??
-    null
-  )
+  const bot = defaultLandingBot(entries, pinnedBotIds)
+  return entries.find((entry) => entry.kind === 'bot' && entry.bot === bot) ?? null
 }
 
 export function conversationName(entry: StartConversation): string {

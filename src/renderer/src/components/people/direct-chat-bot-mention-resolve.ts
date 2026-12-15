@@ -90,16 +90,14 @@ export function resolveDirectMentionsForSend({
 
   for (const m of boundedPending) {
     if (m.kind === 'bot') {
-      if (!addressableIds.has(m.botId)) {
-        continue
-      }
-      if (seenBotIds.has(m.botId)) {
-        continue
-      }
-      seenBotIds.add(m.botId)
+      // A revoked pick must not fall through to a different bot with the same name.
       if (m.label) {
         coveredLabels.add(m.label.trim().toLowerCase())
       }
+      if (!addressableIds.has(m.botId) || seenBotIds.has(m.botId)) {
+        continue
+      }
+      seenBotIds.add(m.botId)
     }
     matched.push(m)
   }

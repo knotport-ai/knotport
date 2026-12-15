@@ -1,8 +1,17 @@
 // An agent's `[words](item:<n>)` in a chat whose home is a bot's or a group's: the words open that
 // item (botItemPanel picks the panel). In any other chat they stay plain words: no item opens there.
-import type { ComponentPropsWithoutRef, ElementType, KeyboardEvent } from 'react'
+import {
+  useContext,
+  type ComponentPropsWithoutRef,
+  type ElementType,
+  type KeyboardEvent
+} from 'react'
 import type { Components, ExtraProps } from 'react-markdown'
 import type { CommentMarkdownExtension } from '@/components/comment-markdown/CommentMarkdown'
+import {
+  NativeChatTranscriptTaskLinks,
+  NATIVE_CHAT_TASK_LINK
+} from '../messages/events/native-chat-inline-chip'
 import { openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotHome, useBots, useBotsEnabled } from '@/lib/bot-catalog'
@@ -72,6 +81,7 @@ export function createNativeChatItemLinkExtension(
 ): Pick<CommentMarkdownExtension, 'remarkPlugins' | 'sanitizeAttributes' | 'components'> {
   const Span: ElementType = span ?? 'span'
   function ItemLink({ number, children }: { number: number; children: React.ReactNode }) {
+    const inTranscript = useContext(NativeChatTranscriptTaskLinks)
     const workspaceId = useAppStore((state) => state.activeWorktreeId)
     const hostId = useAppStore((state) => state.activeWorkspaceExecutionHostId ?? null)
     // Only a folder workspace can be an agent's home, so no other chat reads the lists; subscribed,
@@ -86,7 +96,9 @@ export function createNativeChatItemLinkExtension(
       <a
         role="link"
         tabIndex={0}
-        className="cursor-pointer underline"
+        className={
+          inTranscript ? `${NATIVE_CHAT_TASK_LINK} cursor-pointer` : 'cursor-pointer underline'
+        }
         onClick={open}
         onKeyDown={(event: KeyboardEvent) => {
           if (event.key === 'Enter') {
@@ -94,7 +106,7 @@ export function createNativeChatItemLinkExtension(
           }
         }}
       >
-        {children}
+        {inTranscript ? <span className="min-w-0 truncate">{children}</span> : children}
       </a>
     )
   }

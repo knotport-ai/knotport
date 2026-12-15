@@ -19383,7 +19383,12 @@
       "inGroup": "In {{name}}",
       "needsYou": "Needs you",
       "progress": "Progress",
-      "requestFrom": "From {{name}}: {{subject}}",
+      "toSort": "To sort ({{count}})",
+      "newUpdate": "New update",
+      "routeRequest": "Choose task for {{subject}}",
+      "createTask": "Create new task",
+      "attachTask": "Attach to task",
+      "routeFailed": "Could not save this request. Try again.",
       "result": "Result",
       "running": "{{value0}} running",
       "showMoreTasks": "Show {{count}} more",
@@ -19944,6 +19949,7 @@
       "clearSearch": "Clear search",
       "discord": "Chat with the bot from Discord channels, threads, and direct messages.",
       "emptyNote": "Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.",
+      "emptyNoteWithoutGitHub": "Let people reach {{name}} in Slack and Linear, and let it work in your Google and other apps.",
       "finishInBrowser": "Finish in your browser",
       "github": "Hand the bot work by @mentioning it, and start automations on GitHub events.",
       "google": "Let the bot work in your Gmail, Calendar and Drive, and start automations on new mail.",
@@ -20811,6 +20817,9 @@
         "changed": "changed {{field}}",
         "closed": "marked this done",
         "commentLabel": "{{name}}, {{time}}",
+        "pageLarge": "This file is too large to preview.",
+        "pageFailed": "Preview unavailable",
+        "pageLoading": "Loading preview…",
         "discard": "Discard",
         "linked": "linked {{links}}",
         "made": "added this item",
@@ -20843,6 +20852,9 @@
         "you": "You"
       },
       "ask": {
+        "answerImagesLimit": "One answer can contain up to {{max}} images.",
+        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
+        "answerTextLimit": "One answer can contain up to {{max}} characters.",
         "answered": "Answered",
         "answeredCount": "{{count}} of {{total}} answered",
         "change": "Change",
@@ -21499,6 +21511,14 @@
       "backToSettings": "Back to Settings",
       "boundProject": "Bound project",
       "boundProjectDetail": "Optional. Leave unset to keep this bot as a standalone folder bot.",
+      "projectGitHubIssues": "GitHub issues",
+      "projectGitHubIssuesDetail": "To use GitHub CLI, open a chat in the repository’s project.",
+      "projectGitHubIssuesChatSetup": "For brokered GitHub access, choose a repository under Project → GitHub issues in Bot settings. You can also use the repository’s project chat.",
+      "projectGitHubIssuesOwnerDetail": "Allow your direct requests in local Codex chats with Full Access to read and create issues in this repository.",
+      "projectGitHubIssuesOff": "Off",
+      "projectGitHubIssuesUnset": "Choose a repository",
+      "projectGitHubIssuesSaved": "Saved repository: {{repository}}",
+      "projectGitHubIssuesClear": "Clear saved repository",
       "computer": "Computer",
       "computerFoot": "Its connectors, tools and files live on this computer.",
       "computerOnHostFoot": "Its connectors, tools and files live on {{host}}. Settings for all of {{host}}’s bots are in Settings › Bots.",
@@ -22464,8 +22484,8 @@
         "watches": "Your Knotport workspaces and their pull requests"
       },
       "chief-of-staff": {
-        "name": "Tomorrow",
-        "line": "Your personal Chief of Staff across all bots, sessions, activity, and connected tools.",
+        "name": "Superagent",
+        "line": "Keeps track of your bots, tasks, sessions, and connected tools.",
         "firstChat": "Reviews your active bots, open items, recent sessions, and connected tools to deliver a concise executive digest and coordinate specialist bots.",
         "watches": "All bots, items, sessions, activity, approvals, and read-only connectors",
         "does": "Surfaces decisions you owe, filters noise with durable delta sweeps, and delegates specialist work to the right bot.",
@@ -22475,7 +22495,7 @@
         "schedules": {
           "chief-of-staff-pulse": {
             "when": "Every 30 minutes",
-            "what": "Chief of Staff pulse"
+            "what": "Check for updates"
           }
         }
       }
@@ -22837,10 +22857,9 @@
       }
     },
     "chiefOfStaff": {
-      "roleBadge": "Chief of Staff",
-      "sidebarDescription": "Your personal Chief of Staff — oversees all your bots, tasks, sessions, and connected tools.",
-      "emptyBadge": "Personal Chief of Staff",
-      "emptySubtitle": "Oversees all your bots, open items, sessions, and connected tools — surfaces what needs your decision and delegates execution to specialist bots."
+      "roleHint": "Ask me to create a bot, delegate a task, or summarize what needs your decision.",
+      "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools.",
+      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools."
     },
     "cloudBadge": "Cloud",
     "openaiDots": {
@@ -28581,8 +28600,6 @@
       "accountSettings": "Account Settings",
       "connectedOnKnotport": "Connected on Knotport",
       "copy": "Copy",
-      "createGroup": "Create group",
-      "createGroupWith": "Create group with {{name}}",
       "dateToday": "Today",
       "dateYesterday": "Yesterday",
       "devicePendingReviewBanner": "This device is pending review — confirm it from a trusted device before sending messages.",
@@ -28802,12 +28819,18 @@
     },
     "sidebar": {
       "addTask": "New task",
+      "agentAccessOff": "“Use my agents” is off for this contact. You can still revoke access here.",
+      "allowBotMentions": "Allow {{person}} to mention {{bot}}",
       "binaryPreview": "Binary file cannot be previewed inline.",
+      "botAccess": "Bot access",
+      "botAccessFailed": "Couldn’t update access for {{bot}}. Try again.",
+      "botAccessHint": "Choose which bots {{person}} can mention in this chat.",
       "emptyTasksBody": "Mention a bot or add a task to track work scoped to this conversation.",
       "emptyTasksTitle": "No tasks in this chat yet",
       "filesUnavailable": "Files are unavailable for this conversation.",
       "loadingFiles": "Loading chat files…",
       "openExternally": "Open in default app",
+      "privateBot": "Private bot",
       "removeTask": "Remove task",
       "taskPlaceholder": "Add a task for this chat…",
       "toggleTaskStatus": "Advance task status"
@@ -30132,8 +30155,8 @@
       "useTheirs": "Use theirs",
       "whoCanAsk": "Who can ask {{bot}}",
       "chiefOfStaff": {
-        "title": "Chief of Staff access",
-        "enable": "Enable Chief of Staff",
+        "title": "Coordination access",
+        "enable": "Enable coordination",
         "enableDetail": "Grant cross-bot visibility and executive coordination for owner turns.",
         "footer": "Owner-only access. External peers, shared groups, and webhooks are always denied, and external writes require approval.",
         "scopes": {
@@ -30804,6 +30827,8 @@
       "savingAvatar": "Saving avatar…",
       "savingChanges": "Saving…",
       "securityDescription": "Connected login providers and devices signed in to this Knotport account.",
+      "securityLoadFailed": "Could not load sign-in methods and active devices.",
+      "securityRetry": "Retry",
       "securityTitle": "Sign-in methods and active devices",
       "sessionRevoked": "Signed out device",
       "signInRequiredError": "Sign in to Knotport to update your profile.",
@@ -30832,19 +30857,26 @@
       "deviceConfirmed": "Device confirmed",
       "pendingReviewBadge": "Pending review",
       "selfConfirmAction": "Confirm this device",
+      "selfConfirmChallengeChanged": "This code is no longer valid. Request a new one.",
       "selfConfirmCodePlaceholder": "Email code",
-      "selfConfirmCodeSent": "Code sent to {{email}}",
-      "selfConfirmDescription": "This device is waiting for confirmation. Confirm it here with a code we email to {{email}}, or confirm it from an already trusted device.",
-      "selfConfirmDescriptionPassword": "This device is waiting for confirmation. Confirm it here with your account password and a code we email to {{email}}, or confirm it from an already trusted device.",
+      "selfConfirmDescription": "Confirm this device here with an email code, or confirm it from an already trusted device.",
+      "selfConfirmDescriptionPassword": "Confirm this device here with your account password and an email code, or confirm it from an already trusted device.",
+      "selfConfirmEmailDestination": "Email address: {{email}}",
       "selfConfirmEmailUnavailable": "Email codes are unavailable right now. Try again later.",
+      "selfConfirmExpired": "That code has expired. Request a new one.",
       "selfConfirmFailed": "Could not confirm this device.",
-      "selfConfirmInvalidCode": "That code is wrong or expired. Request a new one.",
+      "selfConfirmInvalidCode": "That code is wrong or expired. Check the newest email or request a new code.",
       "selfConfirmInvalidPassword": "The password is incorrect.",
       "selfConfirmPasswordPlaceholder": "Account password",
       "selfConfirmPasswordRequired": "Enter your account password.",
+      "selfConfirmProofWait": "Try confirming again in {{seconds}} s.",
       "selfConfirmRateLimited": "Too many attempts. Try again later.",
+      "selfConfirmRequestAccepted": "Code requested for {{email}}. Allow a few minutes and check your spam or junk folder if it doesn’t arrive.",
+      "selfConfirmRequestAcceptedNoAddress": "Code requested. Allow a few minutes and check your spam or junk folder if it doesn’t arrive.",
+      "selfConfirmRequestFailed": "Could not get a usable email code. Try requesting a new one.",
       "selfConfirmResend": "Send a new code",
       "selfConfirmSendCode": "Email me a code",
+      "selfConfirmSendWait": "Next code request in {{seconds}} s.",
       "selfConfirmTitle": "Confirm this device",
       "selfConfirmTrustedDeviceOnly": "This device cannot be verified by email here yet. Confirm it from an already trusted device.",
       "descriptionDesktop": "Share work and chat with people through your Knotport account.",
@@ -33266,6 +33298,14 @@
       "quit": "Quit Knotport",
       "summary": "Quit Knotport. Reopen after installation.",
       "title": "Update ready to install"
+    },
+    "publicMac": {
+      "cancelRestart": "Cancel restart",
+      "delayed": "An update is available after your configured delay.",
+      "download": "Download DMG",
+      "manualOnly": "In-app installation is unavailable for this release.",
+      "restartWhenIdle": "Knotport will restart after active work finishes.",
+      "updateAndRestart": "Update and restart"
     },
     "releaseNotReady": {
       "title": "No update yet"

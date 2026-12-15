@@ -34,6 +34,7 @@ import {
   parseServiceErrorMessage
 } from '../../shared/conversations/people-wire'
 import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profile-cloud-client'
+import { parseRetryAfterHeaderMs } from '../../shared/network/retry-after-header'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { deviceConfirmationRoutes } from './people-device-confirmation-client'
 import { nearbyCloudRoutes } from './nearby/nearby-cloud'
@@ -55,8 +56,11 @@ export class PeopleRequestError extends KnotportCloudRequestError {
 const REQUEST_TIMEOUT_MS = 15_000
 
 function retryAfterHeader(response: Response): number | null {
-  const seconds = Number(response.headers.get('retry-after'))
-  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
+  const delayMs = parseRetryAfterHeaderMs(
+    response.headers.get('retry-after'),
+    Number.MAX_SAFE_INTEGER
+  )
+  return delayMs === null ? null : Math.ceil(delayMs / 1_000)
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -92,10 +96,14 @@ export function peopleSyncClient(fetch: typeof globalThis.fetch) {
     if (!response.ok) {
       const rawBody = await readJson(response)
       const { code, retryAfterSeconds } = parseServiceError(rawBody)
+      const headerSeconds = retryAfterHeader(response)
       throw new PeopleRequestError(
         response.status,
         code ?? undefined,
-        retryAfterSeconds ?? retryAfterHeader(response),
+        // Respect both server pacing hints when they differ.
+        headerSeconds === null
+          ? retryAfterSeconds
+          : Math.max(headerSeconds, retryAfterSeconds ?? 0),
         parseServiceErrorMessage(rawBody)
       )
     }

@@ -1,4 +1,5 @@
 import {
+  agentMenuChatCandidates,
   createAgentMenuTerminalPendingSelector,
   useAgentMenuLaunchFacts
 } from './agent-menu-launch-facts'
@@ -9,7 +10,6 @@ import {
   useAppStateViewActive,
   useAppStateValue
 } from '@/store/retained-views/app-state-view'
-import { nativeChatPreferenceFor } from '../../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import type { AgentMenuRowsTarget, NewTabAgentMenuModel } from './new-tab-agent-menu-model'
 
 import { useMemo } from 'react'
@@ -18,7 +18,6 @@ import { readRuntimeStatusesForView } from '@/store/slices/runtime-status/views/
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { STRUCTURED_AGENT_SESSION_AVAILABILITY_RUNTIME_CAPABILITY as AVAILABILITY } from '../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import * as ExecutionHost from '../../../../../shared/execution-host/execution-host'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { useAgentPickerRefusedWake } from './use-agent-picker-refused-wake'
 import { workspaceKindForWorktreeId } from '../../../../../shared/agent-launch/contracts/workspace-launch-kind'
 import { useHostStructuredAgentsVersion } from '@/runtime/native-chat/agent-catalogs/chat-provider-agents'
@@ -32,6 +31,7 @@ import {
   buildNewTabAgentMenuRows,
   type HostChatAnswer
 } from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import { cachedAgentMenuChatRows } from './cached-agent-menu-chat-rows'
 import { hostChatAnswer } from '@/lib/agent-session/launch/routing/new-tab-agent-menu-rows'
 import {
   readLocalRuntimeCapabilityObservation,
@@ -165,17 +165,7 @@ export function useAgentMenuObservation(
   const hostCatalog =
     roster ??
     readHostStructuredAgents(facts.executionHostId, hostStatuses)?.map(({ agent }) => agent)
-  const chatAgents = [
-    ...new Set([
-      'claude',
-      'codex',
-      ...(localCatalog ?? []),
-      ...(hostCatalog ?? []),
-      ...Object.keys(settings?.nativeChatProviders ?? {})
-        .filter(isTuiAgent)
-        .filter((agent) => nativeChatPreferenceFor(settings, agent))
-    ])
-  ].filter(isTuiAgent)
+  const chatAgents = agentMenuChatCandidates(localCatalog, hostCatalog, settings)
   const inventoryFailed =
     detection.detectedIds === null && (detection.detectionFailed || detection.needsServerUpdate)
   const localAcquiring = ['unlearned', 'pending'].includes(localCapabilities.state)
@@ -233,37 +223,43 @@ export function useAgentMenuObservation(
     ? undefined
     : ExecutionHost.parseExecutionHostId(facts.executionHostId)?.id
   const { detectedIds } = detection
-  const rows = buildNewTabAgentMenuRows({
+  const rowInputs = {
     settings,
     detectedOnHost: detectedIds,
     chatAgents,
-    chatProgram: (agent) =>
+    chatProgram: (agent: TuiAgent) =>
       unresolvedTarget ? 'unlearned' : readChatProgram(hostStatuses, agent, input, detectedIds),
     hostChatAnswer: answerFor,
     offerAgentSetup: options?.offerAgentSetup,
     hostPlatform: facts.hostPlatform
-  }).map((row) => ({ ...row, executionHostId }))
-  const model: NewTabAgentMenuModel = loading
-    ? {
-        state: 'loading',
-        placeholderCount: Math.max(chatAgents.length, detection.detectedIds?.length ?? 0, 2)
-      }
-    : {
-        state: 'settled',
-        rows,
-        detection,
-        defaultTuiAgent: settings?.defaultTuiAgent,
-        terminalPending,
-        pickerContext: {
-          workspace,
-          launchCwd,
-          executionHostId: facts.executionHostId,
-          pairingRevision: facts.pairingRevision,
-          runtimeId: facts.runtimeId,
-          settings,
-          key: JSON.stringify([workspace, launchCwd, facts])
+  } as const
+  const rows = buildNewTabAgentMenuRows(rowInputs).map((row) => ({ ...row, executionHostId }))
+  const cachedRows =
+    loading && !preferencesPending && options?.cacheFirstChatRows
+      ? cachedAgentMenuChatRows(rowInputs, facts.executionHostId, worktreeId)
+      : []
+  const model: NewTabAgentMenuModel =
+    loading && !cachedRows.length
+      ? {
+          state: 'loading',
+          placeholderCount: Math.max(chatAgents.length, detection.detectedIds?.length ?? 0, 2)
         }
-      }
+      : {
+          state: 'settled',
+          rows: loading ? cachedRows.map((row) => ({ ...row, executionHostId })) : rows,
+          detection,
+          defaultTuiAgent: settings?.defaultTuiAgent,
+          terminalPending,
+          pickerContext: {
+            workspace,
+            launchCwd,
+            executionHostId: facts.executionHostId,
+            pairingRevision: facts.pairingRevision,
+            runtimeId: facts.runtimeId,
+            settings,
+            key: JSON.stringify([workspace, launchCwd, facts])
+          }
+        }
   const { defaultTuiAgent, disabledTuiAgents, agentLaunchChoices } = settings ?? {}
   return {
     model,

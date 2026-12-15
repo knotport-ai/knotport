@@ -157,7 +157,7 @@ function HarnessSwitcherBody({
           className={
             showRail
               ? 'scrollbar-sleek flex min-h-0 min-w-0 flex-col overflow-y-auto'
-              : 'flex min-h-0 flex-col [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28'
+              : 'flex min-h-0 flex-col'
           }
         >
           {showingLiveActive ? (
@@ -302,7 +302,7 @@ function useHarnessSwitcherObservedEntries(
     harnessSwitch.worktreeId ?? null,
     true,
     detectionTarget,
-    wakeOnOpen ? { wakeOnOpen: true } : undefined
+    { wakeOnOpen, cacheFirstChatRows: true }
   )
   // Filter out terminal-only rows and the active agent (whose options come from the live session)
   // before inventory acquisition so neither starts unused model-catalog jobs.

@@ -70,7 +70,8 @@ export function applyJournalSqlAutomaticSubmissionCommand(
   const { card, steer } = selected
   const effectiveCardOptions = card
     ? queuedCardTurnOptions(card, selection.cardPicksApply === true, {
-        providerSwitchedAt: selection.ignoreCardOptionsBefore
+        providerSwitchedAt: selection.ignoreCardOptionsBefore,
+        provider: selection.cardPicksApply ? undefined : selection.currentProvider
       })
     : undefined
   if (

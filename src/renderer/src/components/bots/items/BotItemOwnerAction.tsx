@@ -45,11 +45,11 @@ export function BotItemQuestionCard({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-medium text-foreground">{title}</p>
+        <p className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
         {intentLabel ? (
           <span
             data-bot-item-question-intent={ownerAction.intent ?? undefined}
-            className="mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/12 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text dark:text-agent-question"
+            className="mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/6 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text"
           >
             <BotItemStatusGlyph status="needs_you" />
             {intentLabel}
@@ -59,7 +59,9 @@ export function BotItemQuestionCard({
       {gist ? <p className="mt-1 truncate text-muted-foreground">{gist}</p> : null}
       {question.decisions?.map((decision) => (
         <div key={decision.question} className="mt-2">
-          <p className="text-foreground">{botItemQuestionLine(decision.question)}</p>
+          <p className="text-foreground [overflow-wrap:anywhere]">
+            {botItemQuestionLine(decision.question)}
+          </p>
           {decision.replies.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {decision.replies.map((reply) => (

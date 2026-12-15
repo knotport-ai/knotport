@@ -1,5 +1,3 @@
-// Open conversations with queued sends always need delivery; opening also wakes leftover recovery.
-
 import { pickStillResolving } from './structured-agent-session-queued-pause'
 import { isQueuedAgentJournalSubmission } from '../../../../shared/agent-session/requests/agent-session-queued-submission'
 import { hostStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-host-current-work'
@@ -16,18 +14,13 @@ import {
 import type { StructuredAgentSessionClientDelivery } from '../publication/subscribers/structured-agent-session-client-delivery'
 import type { StructuredAgentSessionDeliveryOrder } from './structured-agent-session-delivery-order'
 import { StructuredAgentSessionDeliveryLoop } from './structured-agent-session-delivery-loop'
-
 import {
   launchToolsRefreshDue,
   type StructuredAgentSessionDeliveryLoopDeps
 } from './structured-agent-session-delivery-loop-deps'
 import type { StructuredAgentSessionStartClaim } from '../startup/structured-agent-session-agent-start'
 import type { StructuredAgentSessionStartReadiness } from '../startup/structured-agent-session-start-readiness'
-import type {
-  StructuredAgentSessionHostDeps,
-  StructuredAgentSessionHostSession,
-  StructuredAgentSessionProviderChildIdentity
-} from '../host/structured-agent-session-host-types'
+import type * as Host from '../host/structured-agent-session-host-types'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
 import { readStructuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
 import { settleInterruptedStructuredAgentSessionCommands } from '../rewind/structured-rewind-recovery'
@@ -48,6 +41,7 @@ import { settleStructuredAgentSessionLeftovers } from '../termination/structured
 import { createStructuredAgentSessionRanRecorder } from '../options/structured-agent-session-ran-options'
 import { createHostProviderSwitchHooks } from '../operations/structured-agent-session-provider-switch'
 import { createHostDeliveryAfterCommit } from './structured-agent-session-delivery-after-commit'
+import { queuedPermissionCheck } from './structured-agent-session-queued-admission'
 
 export type StructuredAgentSessionConversationDelivery = {
   loop: StructuredAgentSessionDeliveryLoop
@@ -56,7 +50,7 @@ export type StructuredAgentSessionConversationDelivery = {
   open: (
     sessionId: string,
     options?: StructuredAgentSessionConversationOpenOptions
-  ) => Promise<StructuredAgentSessionHostSession | null>
+  ) => Promise<Host.StructuredAgentSessionHostSession | null>
   /** Queue commit wakes under serialization so they cannot race a loop’s stopping decision. */
   afterCommit: (sessionId: string, journal: AgentSessionJournal) => void
   /** Settle edges affect status/steer holds without rows or renewed idle activity. */
@@ -71,14 +65,14 @@ export type StructuredAgentSessionConversationDelivery = {
 }
 
 export function createStructuredAgentSessionConversationDelivery(input: {
-  deps: StructuredAgentSessionHostDeps
+  deps: Host.StructuredAgentSessionHostDeps
   runtimeState: {
     acquireAborts: Pick<StructuredAgentSessionAcquireAborts, 'begin'>
     deliveryOrder: StructuredAgentSessionDeliveryOrder
     startFlights?: StructuredAgentSessionDeliveryLoopDeps['startFlights']
     reconcileLeases?: (sessionId?: string) => Promise<unknown>
   }
-  sessions: Map<string, StructuredAgentSessionHostSession>
+  sessions: Map<string, Host.StructuredAgentSessionHostSession>
   serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
   trackStart: <T>(start: Promise<T>) => Promise<T>
   startProviderChild: (
@@ -87,7 +81,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
   ) => Promise<StructuredAgentSessionStartClaim>
   readiness: (
     sessionId: string,
-    child: StructuredAgentSessionProviderChildIdentity
+    child: Host.StructuredAgentSessionProviderChildIdentity
   ) => StructuredAgentSessionStartReadiness | null
   /** Stops a chat's child as its lifetime does, for one the chat outgrew (a new login, account or
    *  permission mode) or one a permission change replaces. */
@@ -161,6 +155,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
       )
     },
     clearProviderHandoff,
+    enforceQueuedPermission: queuedPermissionCheck(deps, sessions),
     immediatePermission: (sessionId) => {
       const record = deps.store.getRecord(sessionId)
       return record ? structuredAgentSessionImmediatePermission(deps, record) : null

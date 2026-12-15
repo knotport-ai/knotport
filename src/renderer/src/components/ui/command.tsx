@@ -41,7 +41,7 @@ const commandVariants = cva('flex h-full w-full flex-col overflow-hidden rounded
       // Why: the agent picker's compact list: inset pill search over rounded 32px model rows.
       model: [
         '[&_[cmdk-group]]:p-1',
-        '[&_[cmdk-item]]:h-8 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-0 [&_[cmdk-item]]:text-xs'
+        '[&_[cmdk-item]]:min-h-8 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-1 [&_[cmdk-item]]:text-xs'
       ],
       // Why: a flat launcher card (split-pane landing): field on a divider over a fixed-height list of 36px rows.
       card: [

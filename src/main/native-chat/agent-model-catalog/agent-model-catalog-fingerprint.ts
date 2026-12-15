@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto'
+import { agentSessionAccountFingerprint } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-fingerprint'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type {
   AgentModelCatalogSessionAccess,
   AgentModelCatalogStore
 } from './agent-model-catalog-store'
-import {
-  isLegacyAgentSessionAccountHome,
-  type AgentSessionAccountHome
-} from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 
 /** Key by agent, account, host and optional project scope; later probes repair login/version drift. */
 export type AgentModelCatalogIdentity = {
@@ -22,22 +20,15 @@ export type AgentModelCatalogIdentity = {
 )
 
 export function agentModelCatalogFingerprint(identity: AgentModelCatalogIdentity): string {
-  const account = identity.accountHome
-  const parts = account
-    ? isLegacyAgentSessionAccountHome(account)
-      ? [account.variable, account.path]
-      : [account.kind, account.locator]
-    : [identity.accountHomeVariable, identity.accountHomePath]
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        identity.agent,
-        ...parts,
-        identity.wslDistro ?? '',
-        ...(identity.folder ? [identity.folder] : [])
-      ])
-    )
-    .digest('hex')
+  return agentSessionAccountFingerprint(
+    identity.agent,
+    identity.accountHome ?? {
+      variable: identity.accountHomeVariable,
+      path: identity.accountHomePath
+    },
+    identity.wslDistro,
+    identity.folder
+  )
 }
 
 /** The catalog of the account in `record.accountHome`; a session's reads and saves pass the account

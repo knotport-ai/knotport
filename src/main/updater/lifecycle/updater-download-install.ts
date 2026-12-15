@@ -14,13 +14,15 @@ import {
   MAC_DEFERRED_STAGING_TIMEOUT_MS,
   QUIT_AND_INSTALL_DELAY_MS
 } from './updater-state'
-import { UpdaterRequiredRestart } from './updater-required-restart'
+import { PublicRestartController } from './public-restart-controller'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
 
-export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
-  private macStagingTimer: ReturnType<typeof setTimeout> | null = null
+import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
+export abstract class UpdaterDownloadInstall extends PublicRestartController {
+  private macStagingTimer: ReturnType<typeof setTimeout> | null = null
+  private publicMacDownloadVerifiedVersion: string | null = null
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
@@ -37,6 +39,25 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     }
 
     const version = this.getPendingInstallVersion()
+    if (!UPSTREAM_SERVICES_ENABLED) {
+      if (trigger === 'manual') {
+        // Main owns the public flow's checkpoint, after all live work has finished.
+        this.sendToMainWindow('updater:quitAndInstallAborted')
+      }
+      if (
+        !this.publicMacRelease ||
+        this.publicMacNativeInstallFailed ||
+        this.publicMacDownloadVerifiedVersion !== version ||
+        !this.hasInstallableDownloadedVersion()
+      ) {
+        return
+      }
+      trigger = 'public-update'
+      if (this.hasRestartBlockingWork(true)) {
+        this.deferPublicUpdateRestart(version)
+        return
+      }
+    }
     if (this.holdUpdateForTeamPolicy(version)) {
       this.sendToMainWindow('updater:quitAndInstallAborted')
       return
@@ -138,7 +159,18 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     }
     if (status.state === 'downloaded') {
       this.finishMacStaging()
+      if (this.publicMacRelease?.version === status.version && this.quitAndInstallInProgress) {
+        // Squirrel emits its own completion after Electron's ZIP download. The first event already
+        // scheduled the restart, which now belongs to the native installer.
+        this.sendStatus({ ...status, installing: true })
+        return
+      }
       if (this.holdUpdateForTeamPolicy(status.version)) {
+        return
+      }
+      if (this.publicMacRelease?.version === status.version) {
+        this.publicMacDownloadVerifiedVersion = status.version
+        this.deferPublicUpdateRestart(status.version)
         return
       }
       if (this.isRequiredTeamUpdate(status.version)) {
@@ -201,6 +233,15 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     if (!canStart) {
       return
     }
+    if (
+      !UPSTREAM_SERVICES_ENABLED &&
+      (automatic ||
+        !this.publicMacRelease ||
+        !this.availableVersion ||
+        this.publicMacNativeInstallFailed)
+    ) {
+      return
+    }
     const version =
       this.currentStatus.state === 'available' ? this.currentStatus.version : this.availableVersion
     if (!version || this.holdUpdateForTeamPolicy(version)) {
@@ -226,6 +267,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
       return
     }
     this.finishMacStaging()
+    this.publicMacDownloadVerifiedVersion = null
     this.automaticDownloadVersion = automatic ? version : null
     this.downloadInFlight = true
     const localBuildDownload = this.activeUpdateSource === 'local'

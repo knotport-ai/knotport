@@ -151,7 +151,7 @@ export function BotItemActorAvatar({
   )
 }
 
-export type BotItemActivityCardTone = 'bot' | 'owner' | 'needs-you' | 'verification'
+export type BotItemActivityCardTone = 'bot' | 'owner' | 'needs-you' | 'owner-action'
 
 type CardProps = {
   /** The 20 px slot: an actor's avatar, or a tile for a row no one is known to have written. */
@@ -172,8 +172,8 @@ const CARD_TONE_CLASSES: Record<BotItemActivityCardTone, string> = {
   owner:
     'bg-bot-item-owner-surface shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]',
   'needs-you':
-    'relative overflow-hidden bg-background shadow-[0_1px_2px_rgba(15,23,42,0.06)] before:pointer-events-none before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-agent-question/85 dark:bg-muted/65 dark:shadow-[0_1px_3px_rgba(0,0,0,0.35)]',
-  verification: 'bg-status-warning-background'
+    'relative overflow-hidden bg-background shadow-[0_1px_2px_rgba(15,23,42,0.06)] before:pointer-events-none before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-agent-question/50 dark:bg-muted/65 dark:shadow-[0_1px_3px_rgba(0,0,0,0.35)]',
+  'owner-action': 'bg-status-warning-background'
 }
 
 export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
@@ -191,7 +191,7 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
           data-item-activity-tone={tone}
           className={cn(
             'rounded-xl border-0 px-3 py-2.5 outline-none transition-colors',
-            tone === 'verification'
+            tone === 'owner-action'
               ? 'focus-visible:ring-2 focus-visible:ring-ring/50'
               : 'focus:ring-2 focus:ring-ring/50',
             CARD_TONE_CLASSES[tone],

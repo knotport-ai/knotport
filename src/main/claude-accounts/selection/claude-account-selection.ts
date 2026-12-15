@@ -8,6 +8,7 @@ import {
   normalizeManagedAccountDisplayName,
   withManagedAccountDisplayName
 } from '../../../shared/agent-accounts/managed-account-display-names'
+import { agentModelCatalogStore } from '../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
 import { claudeStateFile, readClaudeFolderLogin } from '../sign-in/claude-account-folder'
 import { savedWslClaudeAccountHome } from '../profiles/wsl/claude-profile-wsl-paths'
@@ -183,6 +184,11 @@ export class ClaudeAccountSelection {
     } catch (error) {
       console.warn('[claude-accounts] Could not delete the account folder:', error)
       throw new Error(CLAUDE_ACCOUNT_FOLDER_IN_USE_MESSAGE)
+    }
+    if (target.runtime !== 'wsl') {
+      agentModelCatalogStore.claudeAccountAuthChanged(
+        this.runtimeAuth.router.accountHome(accountId)
+      )
     }
     const remaining = this.store.getSettings()
     const names = withManagedAccountDisplayName(

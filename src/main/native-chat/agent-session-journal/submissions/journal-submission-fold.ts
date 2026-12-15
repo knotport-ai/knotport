@@ -5,7 +5,7 @@ import {
   type AgentJournalSubmission
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
-import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import { readStoredAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import { journalRenderItem } from '../projection/journal-render-item'
 import { statedOrDerivedTurnScope, upsertJournalItem } from '../projection/journal-item-fold'
 import type { JournalReducerState } from '../projection/journal-reducer'
@@ -41,7 +41,7 @@ export function applyJournalSubmission(
 export function journalSubmissionFromRow(
   row: Extract<JournalRow, { kind: 'submission' }>
 ): AgentJournalSubmission {
-  const options = readAgentSessionExecutionOptions(row.options)
+  const options = readStoredAgentSessionExecutionOptions(row.options)
   return {
     clientMessageId: row.clientMessageId,
     fence: row.fence,

@@ -22,10 +22,12 @@ import {
 } from './automatic-updates-copy'
 
 export function AutomaticUpdatesSetting({
-  appVersion = null
-}: { appVersion?: string | null } = {}): React.JSX.Element {
+  appVersion = null,
+  checkOnly = false
+}: { appVersion?: string | null; checkOnly?: boolean } = {}): React.JSX.Element {
   const t = useTranslate()
-  const mode = useAppStore((state) => resolveAutomaticUpdateMode(state.settings))
+  const savedMode = useAppStore((state) => resolveAutomaticUpdateMode(state.settings))
+  const mode = checkOnly && savedMode === 'auto' ? 'notify' : savedMode
   const teamPolicy = useAppStore(
     (state) => getKnotportCloudTeamCapabilities(state.knotportProfileAuthStatus)?.teamPolicy
   )
@@ -57,7 +59,7 @@ export function AutomaticUpdatesSetting({
   return (
     <SearchableSetting
       title={title}
-      description={description}
+      description={checkOnly ? getAutomaticUpdateModeDescription('notify', t) : description}
       keywords={['update', 'automatic', 'behavior', 'disable', 'off', 'manual', 'check', 'install']}
     >
       {/* What the chosen mode does is a tooltip, so the row stays one line: hovering the label or
@@ -99,7 +101,9 @@ export function AutomaticUpdatesSetting({
                     ariaLabelledBy={labelId}
                     ariaDescribedBy={descriptionId}
                     size="sm"
-                    options={AUTOMATIC_UPDATE_MODES.map((option) => ({
+                    options={AUTOMATIC_UPDATE_MODES.filter(
+                      (option) => !checkOnly || option !== 'auto'
+                    ).map((option) => ({
                       value: option,
                       label: getAutomaticUpdateModeLabel(option, t),
                       disabled: !settingsLoaded || saving

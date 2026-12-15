@@ -2,7 +2,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
+import {
+  closeTestStores,
+  createStore,
+  readPersistedState,
+  testState
+} from '../persistence/persistence-test-harness'
 import type { Store } from '../persistence/loading-store/store'
 import { RuntimeProjectGroupController } from '../runtime/repositories/runtime-project-group-controller'
 import { BotController } from './bot-controller'
@@ -68,6 +73,38 @@ describe('BotController', () => {
     await closeTestStores()
     rmSync(testState.dir, { recursive: true, force: true })
     rmSync(osHome.dir, { recursive: true, force: true })
+  })
+
+  it('persists a fresh GitHub issue grant when the same repository is selected again', async () => {
+    const bot = await bots.create({ name: 'Reviewer' })
+    await closeTestStores()
+    store = createStore()
+    expect(store.getBots().find(({ id }) => id === bot.id)?.projectGitHubIssueRepo).toBeUndefined()
+    const projectGitHubIssueRepo = {
+      projectId: 'project',
+      repoId: 'repo',
+      repository: 'fixture/repo'
+    }
+    const first = await bots.update(bot.id, { projectId: 'project', projectGitHubIssueRepo })
+    const renamed = await bots.update(bot.id, { name: 'Scout' })
+    expect(renamed.projectGitHubIssueRepo).toEqual(first.projectGitHubIssueRepo)
+    expect(first.projectGitHubIssueRepo?.grantId).toEqual(expect.any(String))
+
+    const cleared = await bots.update(bot.id, { projectGitHubIssueRepo: null })
+    expect(cleared.projectGitHubIssueRepo).toBeNull()
+    expect(
+      readPersistedState().bots?.find(({ id }) => id === bot.id)?.projectGitHubIssueRepo
+    ).toBeNull()
+    await closeTestStores()
+    store = createStore()
+    expect(store.getBots().find(({ id }) => id === bot.id)?.projectGitHubIssueRepo).toBeNull()
+    const restored = await bots.update(bot.id, { projectGitHubIssueRepo })
+    expect(restored.projectGitHubIssueRepo).toMatchObject(projectGitHubIssueRepo)
+    expect(restored.projectGitHubIssueRepo?.grantId).toEqual(expect.any(String))
+    expect(restored.projectGitHubIssueRepo?.grantId).not.toBe(first.projectGitHubIssueRepo?.grantId)
+    expect(
+      readPersistedState().bots?.find(({ id }) => id === bot.id)?.projectGitHubIssueRepo
+    ).toEqual(restored.projectGitHubIssueRepo)
   })
 
   describe('avatar revision', () => {

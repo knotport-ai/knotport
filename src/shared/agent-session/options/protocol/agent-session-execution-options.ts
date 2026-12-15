@@ -38,3 +38,56 @@ export const AgentSessionSelectionSchema = lazyZodSchema(() =>
     personality: true
   }).strict()
 )
+
+/** Host-owned journal metadata. Older readers ignore it and have no queued effort to replay. */
+export type StoredAgentSessionExecutionOptions = AgentSessionExecutionOptions & {
+  codexEffortChoice?: string
+}
+
+export function readCodexSubmissionChoice(value: unknown):
+  | {
+      scope: string
+      model: string
+      effort: string
+    }
+  | undefined {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('codexEffortChoice' in value) ||
+    typeof value.codexEffortChoice !== 'string' ||
+    value.codexEffortChoice.length > 2500 ||
+    !('model' in value) ||
+    ('effort' in value && value.effort !== undefined)
+  ) {
+    return undefined
+  }
+  try {
+    const saved: unknown = JSON.parse(value.codexEffortChoice)
+    if (!Array.isArray(saved) || saved.length !== 3) {
+      return undefined
+    }
+    const [scope, model, effort] = saved
+    return typeof scope === 'string' &&
+      /^[a-f0-9]{64}$/.test(scope) &&
+      typeof model === 'string' &&
+      model === value.model &&
+      typeof effort === 'string' &&
+      effort.length > 0 &&
+      effort.length <= 64
+      ? { scope, model, effort }
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function readStoredAgentSessionExecutionOptions(
+  value: unknown
+): StoredAgentSessionExecutionOptions | null {
+  const options = readAgentSessionExecutionOptions(value)
+  const saved = readCodexSubmissionChoice(value)
+  return options && saved
+    ? { ...options, codexEffortChoice: JSON.stringify([saved.scope, saved.model, saved.effort]) }
+    : options
+}

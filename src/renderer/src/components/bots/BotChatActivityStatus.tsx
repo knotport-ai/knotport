@@ -110,12 +110,15 @@ function StatusCountSegment({
 export function BotChatActivityStatus({
   bot,
   sessionId,
-  hasHomeBanner = false
+  hasHomeBanner = false,
+  actionableOnly = false
 }: {
   bot: Bot
   sessionId: string
   /** True when BotHomeBanner occupies the centered title slot (Home Chat). */
   hasHomeBanner?: boolean
+  /** The tab strip exposes task actions and leaves passive status to the tab and transcript. */
+  actionableOnly?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
@@ -149,11 +152,6 @@ export function BotChatActivityStatus({
     return null
   }
   const placement = hasHomeBanner ? 'leading' : 'centered'
-  // When Home Chat renders BotHomeBanner centered (>264px wide), clamp the leading pill clear of it.
-  const containerClass = hasHomeBanner
-    ? '@min-[265px]/bot-chat-pane:max-w-[calc(50%-8.5rem)]'
-    : undefined
-
   const segments = counts ? chatTaskCountSegments(t, counts) : []
   if (counts && segments.length > 0) {
     const [primary, ...secondary] = segments
@@ -161,7 +159,7 @@ export function BotChatActivityStatus({
     const fullLabel = chatTaskCountsText(t, counts)
     const live = (chat.tasks ?? []).some((task) => runs.runOf(task).kind === 'running')
     return (
-      <div data-bot-chat-activity="" data-placement={placement} className={containerClass}>
+      <div data-bot-chat-activity="" data-placement={placement}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverAnchor asChild>
             <div data-bot-chat-activity-chip="" className={CHAT_STATUS_CHIP_CLASS}>
@@ -217,21 +215,27 @@ export function BotChatActivityStatus({
             sideOffset={6}
             collisionPadding={8}
             // No fade or zoom: the glass fading over the transcript showed its text through the rows.
-            className="w-80 max-w-[calc(100vw-1rem)] data-[state=closed]:animate-none data-[state=open]:animate-none"
+            className="scrollbar-sleek max-h-(--radix-popover-content-available-height) w-80 max-w-[min(calc(100vw-1rem),var(--radix-popover-content-available-width))] overflow-y-auto data-[state=closed]:animate-none data-[state=open]:animate-none"
           >
-            <BotChatTaskRows bot={bot} chat={chat} onOpenChat={() => {}} className="p-1.5" />
+            <BotChatTaskRows
+              bot={bot}
+              chat={chat}
+              onOpenChat={() => setOpen(false)}
+              className="p-1.5"
+            />
           </PopoverContent>
         </Popover>
       </div>
     )
   }
-  if (!activity || activity.kind === 'idle') {
+  if (actionableOnly || !activity || activity.kind === 'idle') {
     return null
   }
   const counterparts = chatActivityCounterparts(activity)
+  const label = chatActivityText(t, activity)
   const waitingOnYou = activity.kind === 'waiting-on-you'
   return (
-    <div data-bot-chat-activity="" data-placement={placement} className={containerClass}>
+    <div data-bot-chat-activity="" data-placement={placement}>
       <div data-bot-chat-activity-chip="" className={CHAT_STATUS_CHIP_CLASS}>
         <div
           data-bot-chat-activity-pill=""
@@ -247,7 +251,9 @@ export function BotChatActivityStatus({
           >
             <ChatActivityDot kind={activity.kind} className="size-2" />
           </span>
-          <span className="min-w-0 truncate">{chatActivityText(t, activity)}</span>
+          <span className="min-w-0 truncate" title={label}>
+            {label}
+          </span>
           {counterparts.length > 0 ? (
             <span className="flex shrink-0 items-center gap-0.5">
               {counterparts.map((counterpart) => (
@@ -298,7 +304,13 @@ function CounterpartFace({
           <ChatCounterpartFace counterpart={counterpart} hostId={bot.hostId} />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4} collisionPadding={8} wrap="normal">
+      <TooltipContent
+        side="bottom"
+        sideOffset={4}
+        collisionPadding={8}
+        wrap="normal"
+        className="[overflow-wrap:anywhere]"
+      >
         <span className="line-clamp-4">{name}</span>
       </TooltipContent>
     </Tooltip>

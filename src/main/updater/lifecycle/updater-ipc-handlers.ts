@@ -5,11 +5,12 @@ import type {
   UpdateCheckOptions
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
-import { isTrustedUIRenderer } from '../../ipc/ui'
+import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from '../../ipc/ui'
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
+import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
 const UPDATER_IPC_CHANNELS = [
   'updater:getStatus',
@@ -17,6 +18,7 @@ const UPDATER_IPC_CHANNELS = [
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
+  'updater:cancelPublicUpdateRestart',
   'updater:dismissNudge',
   'updater:dismissAvailableUpdate',
   'updater:snoozeRequiredUpdate',
@@ -32,14 +34,26 @@ export function registerUpdaterHandlers(): void {
 
   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
-  ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
+  ipcMain.handle('updater:check', async (event, options?: UpdateCheckOptions) => {
+    assertPublicUpdateSender(event)
     await ensureAutoUpdaterConfigured()
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
-  ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
-  )
+  ipcMain.handle('updater:download', async (event) => {
+    assertPublicUpdateSender(event)
+    const updater = await loadUpdaterService()
+    updater.downloadUpdate()
+  })
+  ipcMain.handle('updater:quitAndInstall', async (event) => {
+    assertPublicUpdateSender(event)
+    const updater = await loadUpdaterService()
+    updater.quitAndInstall()
+  })
+  ipcMain.handle('updater:cancelPublicUpdateRestart', async (event) => {
+    assertPublicUpdateSender(event)
+    const updater = await loadUpdaterService()
+    updater.cancelPublicUpdateRestart()
+  })
   ipcMain.handle('updater:dismissNudge', async () => (await loadUpdaterService()).dismissNudge())
   ipcMain.handle('updater:dismissAvailableUpdate', async () =>
     (await loadUpdaterService()).dismissAvailableUpdate()
@@ -81,6 +95,12 @@ export function registerUpdaterHandlers(): void {
       }
     }
   )
+}
+
+function assertPublicUpdateSender(event: IpcMainInvokeEvent): void {
+  if (!UPSTREAM_SERVICES_ENABLED && !isTrustedUIRendererMainFrame(event)) {
+    throw new Error('Unauthorized public updater sender')
+  }
 }
 
 function assertTrustedUpdaterRecoverySender(event: IpcMainInvokeEvent): void {

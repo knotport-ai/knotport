@@ -18,8 +18,8 @@ import type {
 import { settleWithinMs } from '../startup/quit/quit-teardown-deadline'
 import {
   applyRunContactNoteWrite,
+  applyRunSelfProfile,
   loadRunContactNotes,
-  personFromAccountProfile,
   readAndApplyRunLists,
   runAccountProfileUpdate,
   runPeopleAttempt,
@@ -159,12 +159,14 @@ export class PeopleService {
   }
 
   private applySelfProfile(run: Run, profile: PeopleAccountProfile): void {
-    if (run.lists) {
-      run.lists = { ...run.lists, me: personFromAccountProfile(profile) }
+    if (applyRunSelfProfile(run, profile)) {
       this.emit()
     }
     this.ports.onSelfProfileUpdated?.(profile)
   }
+
+  sharedAboutForContact = (owner: AccountId, recipient: AccountId): string | null =>
+    this.run?.sharedAboutForContact(owner, recipient) ?? null
 
   sendRequest(to: AccountId, note: string | null): Promise<PeopleResult<SentContactRequest>> {
     return this.withRun((run) =>

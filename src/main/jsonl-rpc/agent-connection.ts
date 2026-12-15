@@ -1,3 +1,12 @@
+import {
+  releaseOrdinaryOwnerChild,
+  takeOrdinaryOwnerControl,
+  type OrdinaryOwnerLaunch
+} from '../security/ordinary-owner-execution'
+import {
+  claimOrdinaryProviderProcess,
+  takeOrdinaryProviderInput
+} from '../security/ordinary-provider-input'
 import type { ProviderProcessSpawner } from '../provider-process/provider-process-spawn'
 import { spawnProcess } from '@knotport/process-host'
 import {
@@ -48,6 +57,7 @@ export class JsonlRpcAgentExitError extends Error {
 export class JsonlRpcAgentConnection {
   private readonly managed: ManagedProviderProcess
   private readonly peer: JsonlRpcPeer
+  private readonly ordinary: OrdinaryOwnerLaunch | undefined
   private closing = false
   private finishObservedExit?: () => void
   private streamExitTimer?: ReturnType<typeof setTimeout>
@@ -60,13 +70,12 @@ export class JsonlRpcAgentConnection {
     spawnImpl: ProviderProcessSpawner = spawnProcess
   ) {
     const peerOptions = resolveJsonlRpcPeerOptions(options.peer)
-    this.managed = spawnManagedProviderProcess(
-      wrapProviderProcessLaunchWithWorkspaceSandbox(launch),
-      {
-        spawnImpl,
-        site: 'jsonl-rpc-agent-teardown'
-      }
-    )
+    const wrapped = wrapProviderProcessLaunchWithWorkspaceSandbox(launch)
+    this.ordinary = claimOrdinaryProviderProcess(launch.sandbox, wrapped)
+    this.managed = spawnManagedProviderProcess(wrapped, {
+      spawnImpl,
+      site: 'jsonl-rpc-agent-teardown'
+    })
     const managed = this.managed
     this.peer = new JsonlRpcPeer(
       managed.child.stdout,
@@ -120,6 +129,9 @@ export class JsonlRpcAgentConnection {
     managed.child.on('error', this.onError)
     managed.child.stderr.on('error', this.onError)
     managed.onExit((exit) => {
+      if (this.ordinary) {
+        releaseOrdinaryOwnerChild(this.ordinary.sessionId, this.ordinary.fence)
+      }
       clearTimeout(this.streamExitTimer)
       clearTimeout(this.inputEndTimer)
       const error = withProviderSpawnAbsence(
@@ -195,10 +207,27 @@ export class JsonlRpcAgentConnection {
     params: Record<string, unknown> = {},
     options: JsonlRpcRequestOptions = {}
   ): Promise<unknown> {
+    if (
+      this.ordinary &&
+      (!this.ordinary.current() ||
+        ['prompt', 'steer', 'follow_up', 'bash'].includes(command) ||
+        (command === 'compact' && !takeOrdinaryOwnerControl(this.ordinary, 'compact')))
+    ) {
+      return Promise.reject(
+        new Error('This operation requires current local owner input authority')
+      )
+    }
     return this.peer.request(command, params, options)
   }
 
-  send(record: JsonlRpcRecord): Promise<void> {
+  async send(record: JsonlRpcRecord): Promise<void> {
+    if (
+      this.ordinary &&
+      typeof record.type === 'string' &&
+      ['prompt', 'steer', 'follow_up'].includes(record.type)
+    ) {
+      takeOrdinaryProviderInput(this.ordinary, record)
+    }
     return this.peer.send(record)
   }
 

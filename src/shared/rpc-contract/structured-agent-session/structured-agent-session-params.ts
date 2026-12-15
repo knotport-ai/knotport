@@ -134,16 +134,23 @@ export const AvailabilityParams = lazyZodSchema(() => z.strictObject({}))
 
 /** Session pins the account; otherwise use the account/config a launch in worktree would select.
  * Send waitForListing only after the host reports one in progress; old hosts refuse the key. */
+export const ForegroundCommandsParams = lazyZodSchema(() =>
+  z.strictObject({ sessionId: SessionId, foregroundDiscovery: z.literal(true).optional() })
+)
+
 export const ModelCatalogParams = lazyZodSchema(() =>
   z.strictObject({
     agent: StructuredAgent,
     sessionId: SessionId.optional(),
     worktree: Identifier('Invalid worktree selector').optional(),
     waitForListing: z.boolean().optional(),
+    waitForCompletion: z.literal(true).optional(),
     // Read saved data without starting a listing; gate on saved-only capability because older hosts refuse unknown keys.
     savedOnly: z.boolean().optional(),
     // Lists the agent's catalog again first; gate on the relist capability for the same reason.
     relist: z.literal(true).optional(),
+    // Additive and negotiated. The host still requires an authenticated interactive local owner.
+    foregroundDiscovery: z.literal(true).optional(),
     selectedModel: Identifier('Invalid selected model').optional()
   })
 )

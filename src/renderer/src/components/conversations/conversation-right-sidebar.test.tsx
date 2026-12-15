@@ -315,6 +315,8 @@ beforeEach(() => {
     ...(window as unknown as { api?: Record<string, unknown> }).api,
     chat: {
       snapshot: vi.fn(async () => mockChatSnapshot),
+      history: vi.fn(async () => ({ ok: false, error: { kind: 'off' } })),
+      groupHistory: vi.fn(async () => ({ ok: false, error: { kind: 'off' } })),
       onChanged: vi.fn(() => () => {}),
       listDelegations: vi.fn(async () => ({ ok: true as const, value: mockDelegations })),
       ensureScope: ensureScopeMock
@@ -533,6 +535,9 @@ describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () =
       expect(mockBotRpc).toHaveBeenCalled()
     })
 
+    expect(
+      screen.getByRole('switch', { name: /mention nextknotport/ }).getAttribute('aria-checked')
+    ).toBe('true')
     expect(screen.queryByText('Unrelated dev workflow item')).toBeNull()
     expect(screen.queryByText('Unrelated Home Chat item')).toBeNull()
     expect(screen.queryByText('Unrelated closed dev item')).toBeNull()

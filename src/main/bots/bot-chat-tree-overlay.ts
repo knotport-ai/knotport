@@ -28,11 +28,14 @@ export function overlayBotChats(
       return {
         chatId: chat.chatId,
         ...(chat.whoseHome ? { whoseHome: chat.whoseHome } : {}),
-        title: chat.whoseHome
-          ? chat.title
-          : formatPlainTextPreview(live.tabTitles.get(chat.chatId) ?? '') ||
-            formatPlainTextPreview(chat.title) ||
-            chat.title,
+        ...(chat.whoseFormerHome ? { whoseFormerHome: chat.whoseFormerHome } : {}),
+        ...(chat.formerHomeAt === undefined ? {} : { formerHomeAt: chat.formerHomeAt }),
+        title:
+          chat.whoseHome || chat.formerHomeAt !== undefined
+            ? chat.title
+            : formatPlainTextPreview(live.tabTitles.get(chat.chatId) ?? '') ||
+              formatPlainTextPreview(chat.title) ||
+              chat.title,
         origin: chat.origin,
         ...(chat.originLabel ? { originLabel: chat.originLabel } : {}),
         live: chatLive(status),

@@ -7,12 +7,12 @@ import {
   GITHUB_GIT_TRANSPORT_HOST,
   githubBrokerRepository
 } from '../../shared/security/github-broker-contract'
-import { auditGithubBrokerUse, githubBrokerPrincipal } from './github-broker-auth'
+import { auditGithubBrokerUse, githubGitTransportPrincipal } from './github-broker-auth'
 import { createGithubLfsHandler } from './github-broker-lfs'
 import {
   GITHUB_BROKER_CREDENTIAL_UNAVAILABLE,
   githubBrokerCredential,
-  invalidateGithubBrokerCredential
+  currentGithubReadChunks
 } from './github-broker-credentials'
 
 const GIT_SERVICE = '(git-upload-pack|git-receive-pack)'
@@ -62,7 +62,7 @@ export function createGithubGitHttpHandler(
       return
     }
     const token = /^Bearer ([\w.-]+)$/.exec(req.headers.authorization ?? '')?.[1]
-    const principal = githubBrokerPrincipal(token)
+    const principal = githubGitTransportPrincipal(token)
     const action = gitRequest(req)
     let outcome = 'denied'
     try {
@@ -76,12 +76,20 @@ export function createGithubGitHttpHandler(
         return
       }
       const credential = await services.loadCredential(principal, true)
-      if (!githubBrokerPrincipal(token) || res.destroyed) {
+      const isCurrent = async () => {
+        const current = !res.destroyed && (await credential.isCurrent())
+        if (!githubGitTransportPrincipal(token)) {
+          credential.invalidate()
+          return false
+        }
+        return current && !res.destroyed
+      }
+      if (!(await isCurrent())) {
         respond(res, 403, 'GitHub repository scope expired or was revoked\n')
         return
       }
       const headers: Record<string, string> = {
-        Authorization: `Basic ${Buffer.from(`x-access-token:${credential}`).toString('base64')}`,
+        Authorization: `Basic ${Buffer.from(`x-access-token:${credential.value}`).toString('base64')}`,
         Accept: action.responseType,
         'User-Agent': 'Knotport Git broker'
       }
@@ -110,15 +118,24 @@ export function createGithubGitHttpHandler(
       const status = remote.statusCode ?? 502
       outcome = `http-${status}`
       if (status === 401) {
-        invalidateGithubBrokerCredential(principal)
+        credential.invalidate()
       }
       if (status !== 200 || remote.headers['content-type']?.split(';')[0] !== action.responseType) {
         remote.destroy()
         respond(res, 502, `GitHub smart HTTP returned ${status}\n`)
         return
       }
+      if (!(await isCurrent())) {
+        remote.destroy()
+        respond(
+          res,
+          403,
+          'GitHub authorization changed during the exchange. Check a write’s outcome before retrying.\n'
+        )
+        return
+      }
       res.writeHead(200, { 'Content-Type': action.responseType, 'Cache-Control': 'no-store' })
-      await pipeline(remote, res)
+      await pipeline(currentGithubReadChunks(remote, isCurrent), res)
     } catch (error) {
       outcome = 'failed'
       const message =

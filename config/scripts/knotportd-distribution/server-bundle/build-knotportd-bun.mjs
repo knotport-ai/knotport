@@ -14,7 +14,6 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
@@ -33,7 +32,6 @@ import {
   KNOTPORTD_CLI_ENTRY_FILENAME,
   KNOTPORTD_CLI_PACKAGE_FILENAME,
   KNOTPORTD_COMPUTER_USE_RUNTIME_ARTIFACTS,
-  KNOTPORTD_EMOJI_SHORTCODE_DATASET,
   KNOTPORTD_MOBILE_WEB_MANIFEST,
   KNOTPORTD_SERVER_TARGET_FILENAME,
   KNOTPORTD_VERSION,
@@ -304,13 +302,7 @@ if (isWindowsTarget) {
   }
 }
 
-// 4. Stage static runtime assets (emoji shortcodes, ripgrep + licenses, computer-use runtimes, mobile-web, native-chat visuals).
-const emojiDest = join(outDir, KNOTPORTD_EMOJI_SHORTCODE_DATASET)
-mkdirSync(dirname(emojiDest), { recursive: true })
-copyFileSync(
-  createRequire(import.meta.url).resolve('emojibase-data/en/shortcodes/emojibase.json'),
-  emojiDest
-)
+// 4. Stage static runtime assets (ripgrep + licenses, computer-use runtimes, mobile-web, native-chat visuals).
 const [, ripgrepPlatform, ripgrepName] = knotportdRipgrepArtifact(buildTargetKey).split('/')
 const ripgrepSrc = join(
   ROOT,

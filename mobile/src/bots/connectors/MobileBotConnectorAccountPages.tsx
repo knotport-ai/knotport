@@ -2,6 +2,7 @@
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { botLinearWorkspaces, type BotMember } from '../../../../src/shared/bot-types'
 import { composioAppName } from '../../../../src/shared/composio/composio-curated-apps'
+import { BOT_GITHUB_OFF } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { answerMobileGoogleSetup } from '../../session/native-chat/transcript/bot-cards/mobile-google-setup-store'
@@ -68,8 +69,13 @@ export function MobileBotConnectorAccountPage(
           (entry) => entry.app === page.app && entry.label === page.label
         )
       : undefined
+  const githubOff =
+    (page.kind === 'github' || page.kind === 'github-setup') &&
+    props.github.view.status === 'failed' &&
+    props.github.view.error === BOT_GITHUB_OFF
   // A page whose connector went (removed here or elsewhere) goes back to the list.
   const gone =
+    githubOff ||
     (page.kind === 'linear' && !workspace) ||
     // An org that left (removed, unlinked or unreadable) never turns into GitHub as a whole.
     (page.kind === 'github' &&
@@ -82,6 +88,9 @@ export function MobileBotConnectorAccountPage(
       setPage({ kind: 'list' })
     }
   }, [gone, setPage])
+  if (githubOff) {
+    return null
+  }
   const scope = {
     client: props.client,
     bot,

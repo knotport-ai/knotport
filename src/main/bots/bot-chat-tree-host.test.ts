@@ -21,13 +21,130 @@ import '../runtime/orchestration/db/messages/mailbox-routing-page'
 import '../runtime/orchestration/db/dispatch-row-writer'
 import '../runtime/orchestration/db/attempt-outcome-projection'
 import { makeTestBot } from './bot.test-fixture'
+import { normalizePersistedBots } from '../../shared/bot-types'
+import { botSidebarListedChats } from '../../shared/bots/bot-sidebar-chat-groups'
+import { BotController } from './bot-controller'
 import { searchBotChats } from './bot-chat-search-host'
 import { readBotChatTree, readBotChatTreeParts, type BotChatTreeHost } from './bot-chat-tree-host'
 import { createBotChatTreeIndex } from './bot-chat-tree-index'
+import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 
 const CHAT = testKnotportSessionId('parent-chat')
 const KEPT = testKnotportSessionId('kept-worker')
 const DELETED = testKnotportSessionId('deleted-worker')
+
+it('keeps a running dispatch under its former Home after two replacements and a restart', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'knotport-home-history-'))
+  const path = join(dir, 'orchestration.db')
+  db = new OrchestrationDb(path)
+  const home2 = testKnotportSessionId('second-home')
+  const home3 = testKnotportSessionId('third-home')
+  const side = testKnotportSessionId('ordinary-side-chat')
+  let bot = makeTestBot({ chatSessionId: CHAT })
+  const other = makeTestBot({ id: 'other-bot', folderWorkspaceId: 'other-folder' })
+  const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
+  let persisted = ''
+  const controller = new BotController({
+    // The Home-pointer write uses only the bot storage surface.
+    getStore: () =>
+      ({
+        getBots: () => [bot],
+        saveBot: (next: typeof bot) => {
+          bot = next
+        },
+        flushPendingOrThrowAsync: async () => {
+          persisted = JSON.stringify([bot])
+        },
+        removeBot: vi.fn(),
+        getProjectGroups: () => [],
+        createProjectGroup: vi.fn(),
+        getFolderWorkspaces: () => [],
+        updateFolderWorkspace: vi.fn()
+      }) as unknown as RuntimeStore,
+    notifyBotsWritten: vi.fn(),
+    createFolderWorkspace: vi.fn(),
+    deleteFolderWorkspace: vi.fn(),
+    deleteBotAutomations: vi.fn(),
+    botsRoot: () => dir!,
+    slackIconsRoot: () => dir!,
+    filesystem: {} as never
+  })
+  const worker = db.createDispatchContext({
+    taskId: db.createTask({ runId: 'run_legacy_local', spec: 'Verify login refresh' }).id,
+    assigneeHandle: formatKnotportSessionAddress(KEPT),
+    creator: { kind: 'session', knotportSessionId: CHAT },
+    maxDepth: Number.MAX_SAFE_INTEGER
+  })
+  const record = (sessionId: typeof CHAT, name?: string) => {
+    const base = agentSessionRecordFixture(agentSessionLeaseFixture({ sessionId }))
+    return agentSessionConversationView({
+      ...base,
+      location: { ...base.location, workspaceId },
+      ...(name ? { conversationName: name, conversationNameSource: 'user' as const } : {})
+    })
+  }
+  let records = [record(CHAT, 'Preview sign-in investigation'), record(side, 'Unrelated chat')]
+  const treeHost: BotChatTreeHost = {
+    bots: () => [bot, other],
+    externalConversations: () => [],
+    chatTabs: async () => [],
+    statusRows: () => [],
+    automations: () => [],
+    automationRuns: () => new Map(),
+    recordedWorkers: async () => [],
+    sessionRecords: async () => ({
+      getRecord: (id) => records.find((entry) => entry.sessionId === id) ?? null,
+      listRecords: () => records
+    }),
+    db: () => db!,
+    dispatchWorkers: async () => [],
+    backgroundRuns: { botOfLook: () => null, botOfTidyUp: () => null }
+  }
+  const read = () => readBotChatTree(treeHost, { botId: bot.id })
+  expect((await read()).chats.find((chat) => chat.chatId === CHAT)?.running).toEqual([
+    expect.objectContaining({ dispatchId: worker.id })
+  ])
+  await controller.setHome(bot.id, 'owner', home2, CHAT)
+  records = [...records, record(home2)]
+  await controller.setHome(bot.id, 'owner', home3, home2)
+  records = [...records, record(home3)]
+  expect(persisted).not.toBe('')
+  bot = normalizePersistedBots(JSON.parse(persisted))[0]!
+  db.close()
+  db = new OrchestrationDb(path)
+  const rolled = (await read()).chats
+  expect(
+    rolled
+      .filter((chat) => chat.formerHomeAt !== undefined)
+      .map((chat) => chat.chatId)
+      .sort()
+  ).toEqual([CHAT, home2].sort())
+  expect(rolled.find((chat) => chat.chatId === CHAT)).toMatchObject({
+    title: 'Preview sign-in investigation',
+    running: [expect.objectContaining({ dispatchId: worker.id })]
+  })
+  expect(rolled.find((chat) => chat.chatId === home3)).toMatchObject({
+    origin: 'home',
+    running: []
+  })
+  expect(botSidebarListedChats(rolled).map((chat) => chat.chatId)).not.toContain(CHAT)
+  expect(
+    (await readBotChatTree(treeHost, { botId: other.id })).chats.every(
+      (chat) => chat.formerHomeAt === undefined
+    )
+  ).toBe(true)
+  db.completeDispatch(worker.id)
+  const completed = (await read()).chats
+  expect(completed.find((chat) => chat.chatId === CHAT)).toMatchObject({
+    running: [],
+    finished: [expect.objectContaining({ dispatchId: worker.id, state: 'done' })]
+  })
+  expect(
+    completed
+      .flatMap((chat) => [...chat.running, ...chat.finished])
+      .filter((row) => row.dispatchId === worker.id)
+  ).toHaveLength(1)
+})
 
 let dir: string | undefined
 let db: OrchestrationDb | undefined

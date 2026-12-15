@@ -150,6 +150,47 @@ function renderSidebarChats(chats: BotChatTreeChat[]) {
 }
 
 describe('BotSidebarChats Rename chat', () => {
+  it('lists only former Homes under the History peer and keeps worker folds independent', async () => {
+    const archived = {
+      ...TOPIC_CHAT,
+      chatId: 'former-home',
+      formerHomeAt: 350,
+      title: 'Preview sign-in',
+      closed: true,
+      tab: false,
+      running: [
+        { key: 'home-worker', state: 'running' as const, title: 'Verify refresh', startedAt: 1 }
+      ],
+      runningTotal: 1
+    }
+    const { container } = renderSidebarChats([
+      HOME_CHAT,
+      archived,
+      { ...TOPIC_CHAT, title: 'Ordinary closed topic', closed: true },
+      { ...TOPIC_CHAT, chatId: 'other-topic', title: 'Open side chat' }
+    ])
+    const home = container.querySelector('[data-bot-sidebar-chat="chat-home"]')
+    const history = screen.getByRole('button', { name: 'History' })
+    expect(home?.parentElement?.nextElementSibling).toBe(history)
+    expect(history.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Preview sign-in')).toBeNull()
+    fireEvent.click(history)
+    expect(screen.getByText('Preview sign-in')).toBeTruthy()
+    expect(screen.queryByText('Ordinary closed topic')).toBeNull()
+    expect(screen.getByText('Open side chat').closest('[role="group"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unfold Preview sign-in' }))
+    const worker = await screen.findByText('Verify refresh')
+    expect(
+      worker
+        .closest('[data-bot-sidebar-ordinary-chat]')
+        ?.contains(screen.getByText('Preview sign-in'))
+    ).toBe(true)
+    expect(container.querySelectorAll('[data-bot-sidebar-worker="home-worker"]')).toHaveLength(1)
+    expect(history.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(history)
+    expect(screen.queryByText('Verify refresh')).toBeNull()
+  })
+
   it('offers Rename chat only for topic chats, not Home Chat or terminal runs', () => {
     expect(botChatOffersRename(TOPIC_CHAT)).toBe(true)
     expect(botChatOffersRename(HOME_CHAT)).toBe(false)
@@ -181,14 +222,12 @@ describe('BotSidebarChats Rename chat', () => {
     // Right-click menu on a topic chat lists Open, Rename chat, then Delete chat.
     fireEvent.contextMenu(topicRow!)
     const menuItems = await screen.findAllByRole('menuitem')
-    expect(menuItems.map((item) => item.textContent?.trim())).toEqual([
-      'Open',
-      'Rename chat',
-      'Delete chat'
-    ])
+    expect(
+      menuItems.map((item) => item.textContent?.trim()).filter((label) => label !== 'Pin')
+    ).toEqual(['Open', 'Rename chat', 'Delete chat'])
 
     // Escape cancels inline editing without calling agentSession.rename.
-    fireEvent.click(menuItems[1]!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename chat' }))
     const inputAfterContext = await screen.findByDisplayValue('test')
     fireEvent.keyDown(inputAfterContext, { key: 'Escape' })
     await waitFor(() => {

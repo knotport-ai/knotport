@@ -24,10 +24,11 @@ it('leaves a pick unclaimed while its chat owes work, then switches once the wor
   rig = await createQueuedMessageTestRig({
     agent: 'claude',
     restartable: true,
+    // The provider still owes work. An orchestration Dispatch in the host outlives a switch.
+    wrapAdapter: (scripted) => ({ ...scripted, holdsDispatch: () => dispatchOpen }),
     hostDeps: {
       isProviderSwitchReleased: () => true,
-      resolveSwitchAccountHome: async () => codexHome,
-      hasOpenDispatch: () => dispatchOpen
+      resolveSwitchAccountHome: async () => codexHome
     }
   })
   const current = rig
@@ -86,10 +87,11 @@ it("lets another agent's message past a waiting pick and a person's later card",
   rig = await createQueuedMessageTestRig({
     agent: 'claude',
     restartable: true,
+    // The provider still owes work. An orchestration Dispatch in the host outlives a switch.
+    wrapAdapter: (scripted) => ({ ...scripted, holdsDispatch: () => dispatchOpen }),
     hostDeps: {
       isProviderSwitchReleased: () => true,
-      resolveSwitchAccountHome: async () => codexHome,
-      hasOpenDispatch: () => dispatchOpen
+      resolveSwitchAccountHome: async () => codexHome
     }
   })
   const current = rig

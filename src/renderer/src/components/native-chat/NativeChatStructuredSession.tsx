@@ -1,3 +1,5 @@
+import { useStructuredSessionDelivery } from './use-structured-session-delivery'
+import { useChatStarterActions } from './use-chat-starter-actions'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
@@ -53,15 +55,16 @@ import { useNativeChatStructuredComposerTransport } from '@/components/native-ch
 import { NativeChatStructuredComposerTabStrips } from '@/components/native-chat/pane/actions/NativeChatStructuredComposerTabStrips'
 import { nativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
 import { NativeChatWorkerAutoCloseBanner } from '@/components/native-chat/worker-lifetime/NativeChatWorkerAutoCloseBanner'
-import { structuredAgentSessionReadFailureNotice } from '@/components/native-chat/messages/notices/structured-agent-session-read-failure-notice'
-import { useStructuredAgentSessionDeliveryNotices } from '@/components/native-chat/session/structured/delivery/use-structured-agent-session-delivery-notices'
-import { dispatchWasWithdrawn } from '../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
+
 import { useNativeChatHostOutage } from '@/components/native-chat/host-access/use-native-chat-host-outage'
 import { useNativeChatHostOutageNotice } from '@/components/native-chat/host-access/use-native-chat-host-outage-notice'
 import { botFaceSeed } from '../../../../shared/bot-avatar'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+
+import { BotHomeNextActionsContext } from '@/components/bots/home-chat/BotHomeNextActions'
+
 import { useNativeChatHostSendGate } from '@/components/native-chat/host-access/use-native-chat-host-send-gate'
-import { useStructuredAgentSessionStartFailureFacts } from '@/components/native-chat/messages/notices/use-structured-agent-session-start-failure-facts'
+
 import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { NativeChatHostSetupContext } from '@/components/native-chat/host-access/native-chat-host-setup'
 import {
@@ -104,26 +107,12 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const hostHeld = hostSendGate.sendBlockedReason !== null
   const submits = useSubmitReveal(controller, provisionalLaunch.retry, hostHeld, focusComposer)
   const promptResponse = useStructuredPromptResponseHold(submits.respond)
-  const needsFailureFacts =
-    submits.queuedMessages.cards.some((card) => card.state === 'returned') ||
-    controller.submissions.some(
-      (submission) => submission.dispatchState === 'rejected' && !dispatchWasWithdrawn(submission)
-    )
-  const startFailures = useStructuredAgentSessionStartFailureFacts(
-    controller.journalItems,
-    needsFailureFacts || activeAgent === 'claude' || activeAgent === 'antigravity',
-    controller.submissions
+  const { startFailures, deliveryNotices, readFailure } = useStructuredSessionDelivery(
+    controller,
+    submits,
+    activeAgent,
+    hostOutage
   )
-  const deliveryNotices = useStructuredAgentSessionDeliveryNotices({
-    ...controller,
-    startFailures,
-    agentName: agentLabel
-  })
-  // A lost contact is the host notice's to say; the read adds only a refusal the host sent.
-  const readFailure =
-    controller.status === 'error' && !(hostOutage && !controller.readRefusal)
-      ? structuredAgentSessionReadFailureNotice(controller.readRefusal)
-      : null
   // Final read refusal replaces the pane because no existing action can succeed.
   const viewState = selectNativeChatViewState(session, { readRetries: readFailure?.final !== true })
   const imageRuntimeContext = useNativeChatImageRuntimeContext(props.tabId)
@@ -159,6 +148,15 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const promptHoldsComposer = prompt !== null && prompt.body.kind !== 'approval'
   const composerShown =
     (!promptHoldsComposer || promptsUnanswerable) && readFailure?.final !== true && !botServerDown
+  const showStarterPrompts =
+    props.isVisible &&
+    viewState.kind === 'empty' &&
+    historyPhase === 'known' &&
+    composerShown &&
+    prompt === null &&
+    submits.queuedMessages.cards.length === 0 &&
+    controller.submissions.length === 0
+  const nextActions = useChatStarterActions(showStarterPrompts, chatBot, props.sessionId)
   // An owned prompt keeps its card; otherwise a missing program leaves the composer disabled.
   const sessionActive = hostExecution.phase === 'ready' || controller.turnId !== null
   const installLayout = viewState.kind === 'empty' ? 'hero' : 'strip'
@@ -268,7 +266,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     </NativeChatHostFindContext>
                   }
                 >
-                  {viewState.kind !== 'ready' ? (
+                  {viewState.kind === 'empty' && nextActions.length > 0 ? null : viewState.kind !==
+                    'ready' ? (
                     <NativeChatHistoryPlaceholder
                       kind={viewState.kind}
                       readFailure={readFailure}
@@ -378,27 +377,30 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 focusComposer={focusComposer}
                 editAttachTo={{ terminalTabId: props.tabId, agent: activeAgent, transport }}
               />
-              <NativeChatStructuredDockFooter
-                pane={activeProps}
-                paneKey={paneKey}
-                composerRef={composerRef}
-                composerShown={composerShown}
-                botServerDown={botServerDown}
-                hostOutage={hostOutage}
-                install={install}
-                agentLabel={agentLabel}
-                setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
-                composerStopControls={bot.stopControls.composer}
-                turnId={controller.turnId}
-                steerHead={
-                  bot.stopControls.stopping || hostExecution.pendingSwitch !== null
-                    ? undefined
-                    : submits.queuedMessages.steerHead
-                }
-                transport={transport}
-                notices={notices}
-                messages={session.messages}
-              />
+              <BotHomeNextActionsContext.Provider value={nextActions}>
+                <NativeChatStructuredDockFooter
+                  pane={activeProps}
+                  paneKey={paneKey}
+                  composerRef={composerRef}
+                  composerShown={composerShown}
+                  showStarterPrompts={showStarterPrompts}
+                  botServerDown={botServerDown}
+                  hostOutage={hostOutage}
+                  install={install}
+                  agentLabel={agentLabel}
+                  setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
+                  composerStopControls={bot.stopControls.composer}
+                  turnId={controller.turnId}
+                  steerHead={
+                    bot.stopControls.stopping || hostExecution.pendingSwitch !== null
+                      ? undefined
+                      : submits.queuedMessages.steerHead
+                  }
+                  transport={transport}
+                  notices={notices}
+                  messages={session.messages}
+                />
+              </BotHomeNextActionsContext.Provider>
             </NativeChatUsageLimitActionsProvider>
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}

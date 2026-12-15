@@ -3,6 +3,7 @@
 import { noWindowAnswersGoogleCards } from '../../../google/google-card-reach'
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../../shared/bot-types'
+import { withBotsCloudClient } from '../../../connector-cloud/bots-cloud-client'
 import {
   connectorOfferBody,
   connectorOfferReply,
@@ -137,12 +138,8 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   handler: async ({ callerSessionId, source, workspace }, { runtime, pairedDeviceId }) => {
     runtime.bots.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
-    const signIn = signInOfferReply(
-      bot,
-      source,
-      runtime.getConnectorCloud()?.status(),
-      knotportSignInServer(runtime)
-    )
+    const cloud = runtime.getConnectorCloud()
+    const signIn = signInOfferReply(bot, source, cloud?.status(), knotportSignInServer(runtime))
     if (signIn) {
       if (signIn.offered) {
         const card = await offerConnectorCard(
@@ -158,6 +155,16 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
     }
     if (source === 'webhook') {
       throw new InvalidArgumentError('Webhooks are offered only as Sign in.')
+    }
+    if (source === 'github') {
+      // A setup card needs a cloud that actually serves the GitHub connector.
+      const state = await withBotsCloudClient(cloud, (client) => client.githubState())
+      if (!state.ok) {
+        return {
+          offered: false,
+          message: 'GitHub connector setup is unavailable on this host.'
+        }
+      }
     }
     let answer: ReturnType<typeof connectorOfferReply>
     let kind: ConnectorOfferCardKind = {}

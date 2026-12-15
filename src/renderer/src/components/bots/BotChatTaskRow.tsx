@@ -1,9 +1,9 @@
+import { useUnreadTaskMail } from './items/bot-task-mail-read'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
-import { TooltipContent } from '@/components/ui/tooltip'
-import { LazyTooltip } from '@/components/ui/lazy-tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
@@ -104,7 +104,10 @@ export function BotChatTaskRow({
   )
   const status = sidebar ? botItemStatusName(TASK_ITEM_STATUS[task.state.kind], t) : null
   const detail = ended ? chatTaskRunText(t, ended.reason) : state
+  const unseen = useUnreadTaskMail(bot, task.uid, sidebar ? task.mailEvent : undefined)
+  const update = unseen ? t('bots.activity.newUpdate', 'New update') : null
   const label = [
+    update,
     task.title,
     status,
     detail === status ? null : detail,
@@ -124,7 +127,7 @@ export function BotChatTaskRow({
       sideOffset={6}
       collisionPadding={8}
       wrap="normal"
-      className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))]"
+      className="max-w-[min(18rem,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] [overflow-wrap:anywhere]"
     >
       <span className="line-clamp-4">{label}</span>
     </TooltipContent>
@@ -154,6 +157,13 @@ export function BotChatTaskRow({
             </span>
           ) : null}
         </span>
+      ) : null}
+      {update ? (
+        <span
+          title={update}
+          aria-label={update}
+          className="size-1.5 shrink-0 rounded-full ml-auto bg-blue-500"
+        />
       ) : null}
     </>
   )
@@ -189,21 +199,27 @@ export function BotChatTaskRow({
             label={label}
             className={buttonClassName}
             tooltip={tooltip}
+            openHistoryFirst={
+              unseen || (task.mailEvent !== undefined && task.state.kind === 'needs-you')
+            }
             onOpenDetails={() => openTask(bot, task)}
           >
             {content}
           </BotSidebarTaskActions>
         ) : (
-          <LazyTooltip content={tooltip}>
-            <button
-              type="button"
-              aria-label={label}
-              className={buttonClassName}
-              onClick={() => openTask(bot, task)}
-            >
-              {content}
-            </button>
-          </LazyTooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={label}
+                className={buttonClassName}
+                onClick={() => openTask(bot, task)}
+              >
+                {content}
+              </button>
+            </TooltipTrigger>
+            {tooltip}
+          </Tooltip>
         )}
       </div>
       {!sidebar && waitLine ? (

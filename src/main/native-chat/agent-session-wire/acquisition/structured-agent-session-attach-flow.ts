@@ -76,6 +76,7 @@ export type AttachFlowInput = {
   /** Transient catalog used to validate new-chat choices. */
   models?: Parameters<typeof reserveRequestFor>[0]['models']
   startupAttemptId?: string
+  startedFor?: string
   /** Mint before acquisition so spawn callbacks identify the same registered attempt. */
   onStartupAttempt?: (
     attempt: StructuredAgentSessionStartupAttempt

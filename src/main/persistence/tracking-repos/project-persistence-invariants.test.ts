@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { RepoUpdatePersistenceOperations } from './repo-update-operations'
+import { describe, expect, it, vi } from 'vitest'
 import type { Project } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { mergeProjectHostSetupCompatibilityState } from './project-host-compatibility'
@@ -18,6 +19,45 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
 }
 
 describe('Project persistence invariants', () => {
+  it.each(['git', 'folder'] as const)(
+    'renames a %s project without moving its checkout or workspaces',
+    (kind) => {
+      const repo = makeRepo({ kind, worktreeBasePath: '/tmp/trees' })
+      const original = { ...repo }
+      const state = {
+        repos: [repo],
+        projectGroups: [],
+        worktreeMeta: {
+          'repo-1::/tmp/trees/demo': {
+            displayName: 'demo',
+            lastActivityAt: 1,
+            comment: '',
+            linkedIssue: null,
+            linkedPR: null,
+            linkedLinearIssue: null,
+            isArchived: false,
+            isUnread: false,
+            isPinned: false,
+            sortOrder: 0
+          }
+        }
+      }
+      const before = structuredClone(state)
+      const scheduleSave = vi.fn()
+      const store = new RepoUpdatePersistenceOperations({
+        state,
+        scheduleSave,
+        bumpLocalWorktreeScanGeneration: vi.fn(),
+        syncProjectHostSetupCompatibilityState: vi.fn(),
+        hydrateRepo: (row) => row
+      })
+      const renamed = store.updateRepo(repo, { displayName: 'New label' })
+      expect(renamed).toEqual({ ...original, displayName: 'New label' })
+      expect(state).toEqual({ ...before, repos: [renamed] })
+      expect(scheduleSave).toHaveBeenCalledOnce()
+    }
+  )
+
   it('preserves standalone repoless projects across repo projection sync', () => {
     const standalone: Project = {
       id: 'proj_repoless',

@@ -25,6 +25,15 @@ import {
   type BotChiefOfStaffScopes
 } from './chief-of-staff-policy'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { githubBrokerRepository } from '../security/github-broker-contract'
+
+export const BotProjectGitHubIssueRepoSchema = lazyZodSchema(() =>
+  z.object({
+    projectId: z.string().min(1).max(256),
+    repoId: z.string().min(1).max(256),
+    repository: z.string().refine((value) => githubBrokerRepository(value) === value)
+  })
+)
 
 /** Native-chat agents a bot cannot run on yet; each waits on a live check of its preamble delivery. */
 export const BOT_HELD_BACK_AGENTS = [] as const
@@ -241,6 +250,13 @@ export const BotSchema = lazyZodSchema(() =>
     skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
     /** Optional bound Project id; absent keeps the bot as a standalone folder bot. Older hosts drop it. */
     projectId: z.string().min(1).max(256).optional().catch(undefined),
+    /** Owner-selected repository scope. Null is explicit Off; absent is an unset or legacy setting. */
+    projectGitHubIssueRepo: BotProjectGitHubIssueRepoSchema.extend({
+      grantId: z.uuid().optional()
+    })
+      .nullable()
+      .optional()
+      .catch(undefined),
     /** Explicit owner-approved subset of the bound Project's declared secret names this bot may use.
      *  Absent or malformed reads as none — never ambient inheritance. */
     projectSecretGrants: z.array(z.string().min(1).max(128)).max(100).optional().catch([]),
@@ -248,6 +264,17 @@ export const BotSchema = lazyZodSchema(() =>
     sidebarOrder: z.number().int().nonnegative().optional(),
     /** The bot's Chat, its one ongoing conversation; null until first opened. */
     chatSessionId: z.string().min(1).nullable().default(null),
+    /** Stamped only when New Home replaces a known session. No inference from older closed chats. */
+    formerHomes: z
+      .array(
+        z.object({
+          sessionId: z.string().min(1),
+          replacedAt: z.number().int().nonnegative(),
+          accountId: z.string().min(1).optional()
+        })
+      )
+      .optional()
+      .catch(undefined),
     /** Its owner moved the default with Switch Home Chat and future chats: the owner's Home still owes
      *  that move, saved with the default so a restart before the Home commits still makes it. */
     homeSwitchOwed: z.literal(true).optional().catch(undefined),
@@ -299,6 +326,11 @@ export const BotSchema = lazyZodSchema(() =>
     sharedFrom: BotSharedFromSchema.optional().catch(undefined),
     /** The built-in template it was made from. */
     templateId: z.string().max(64).optional().catch(undefined),
+    /** Seed provenance. The two retired IDs remain readable for the upgrade cleanup. */
+    defaultPresetId: z
+      .enum(['tomorrow', 'ask-anything', 'remember-anything'])
+      .optional()
+      .catch(undefined),
     createdAt: z.number(),
     updatedAt: z.number()
   })

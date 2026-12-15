@@ -1,7 +1,7 @@
 // Making the default bots (`DEFAULT_BOTS`): each at most once per profile, inside the bots queue, its id
 // saved in the same flush as its record so a deleted one stays gone.
 import { join } from 'node:path'
-import { BOT_DEFAULT_PERMISSION_MODE, type BotAgent } from '../../shared/bot-types'
+import { BOT_DEFAULT_PERMISSION_MODE, type Bot, type BotAgent } from '../../shared/bot-types'
 import { LOOK_AROUND_DEFAULTS } from '../../shared/bots/bot-look-around'
 import { isBotsEnabled } from '../../shared/bots-switch'
 import { isChiefOfStaffBot } from '../../shared/bots/chief-of-staff-policy'
@@ -15,6 +15,7 @@ import { botNameTaken } from './bot-free-name'
 import { botHomeFolder } from './bot-home'
 import { allocateBotHome } from './bot-home-workspace'
 import { newBotRecord } from './bot-new-record'
+import { migrateDefaultBotRecords } from './default-bot-migration'
 
 export type DefaultBotPlan = { bot: DefaultBot; agent: BotAgent }
 
@@ -42,7 +43,8 @@ export function defaultBotCreation(
     | 'setDefaultConnectorReadPermissions'
   >,
   /** Runs `work` in the bots queue. */
-  serialize: <T>(work: () => Promise<T>) => Promise<T>
+  serialize: <T>(work: () => Promise<T>) => Promise<T>,
+  deleteDemoBot: (store: BotStore, bot: Bot, ownedHome: string | null) => Promise<unknown>
 ) {
   /** `seen` once this profile has had it; `name-taken` when a matching bot was already here. */
   const ensure = (plan: DefaultBotPlan) =>
@@ -71,6 +73,7 @@ export function defaultBotCreation(
       // Ready as made: no first-run interview to rewrite its SOUL.md, and no Look around unasked.
       const { firstRun: _none, ...draft } = {
         ...newBotRecord(input, Date.now()),
+        defaultPresetId: plan.bot.id,
         ...(plan.bot.originTemplateId ? { templateId: plan.bot.originTemplateId } : {}),
         lookAround: { ...LOOK_AROUND_DEFAULTS, on: false }
       }
@@ -102,7 +105,11 @@ export function defaultBotCreation(
   const status = (): DefaultBotsStatus => {
     const store = deps.getStore()
     const seen = store?.getDefaultBotsSeeded?.() ?? []
-    if (tries === null || !store || DEFAULT_BOTS.every((bot) => seen.includes(bot.id))) {
+    if (
+      tries === null ||
+      !store ||
+      (tries === 0 && DEFAULT_BOTS.every((bot) => seen.includes(bot.id)))
+    ) {
       return 'none'
     }
     const triggerAhead =
@@ -119,5 +126,11 @@ export function defaultBotCreation(
       tries -= 1
     }
   }
-  return { ensure, status, attempt }
+  const migrate = () =>
+    serialize(async () => {
+      const store = requireBotStore(deps.getStore())
+      requireSeededStore(store)
+      await migrateDefaultBotRecords(deps, store, store.getDefaultBotsSeeded(), deleteDemoBot)
+    })
+  return { ensure, migrate, status, attempt }
 }

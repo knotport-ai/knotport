@@ -14,8 +14,6 @@ export function useSmartWorkspaceFieldFocusControls({
   const { disabled, selectedSource, inputRef } = props
   const { mode, crossRepoPrompt } = state
   const [open, setOpen] = useState(false)
-  const [emojiCommandValue, setEmojiCommandValue] = useState('')
-  const [emojiCursor, setEmojiCursor] = useState<number | null>(null)
   const localInputRef = useRef<HTMLInputElement | null>(null)
   const focusedSelectedSourceKeyRef = useRef<string | null>(null)
   const tabsListRef = useRef<HTMLDivElement | null>(null)
@@ -76,14 +74,6 @@ export function useSmartWorkspaceFieldFocusControls({
     },
     [deferSourcePopoverUntilInteractionRef, disabled, selectedSource, setOpen]
   )
-  // Stable so the memoized emoji picker button skips re-rendering on every keystroke.
-  const handleEmojiPickerOpenChange = useCallback((pickerOpen: boolean): void => {
-    if (pickerOpen) {
-      // Why: the source results list and `:` suggestions would otherwise sit under the picker.
-      setOpen(false)
-      setEmojiCursor(null)
-    }
-  }, [])
   const setInputNode = useCallback(
     (node: HTMLInputElement | null) => {
       if (node === null) {
@@ -100,10 +90,6 @@ export function useSmartWorkspaceFieldFocusControls({
   return {
     open,
     setOpen,
-    emojiCommandValue,
-    setEmojiCommandValue,
-    emojiCursor,
-    setEmojiCursor,
     localInputRef,
     tabsListRef,
     localInputFocusFrameRef,
@@ -112,7 +98,6 @@ export function useSmartWorkspaceFieldFocusControls({
     markSourcePopoverUserEngaged,
     tryOpenSourcePopover,
     handleSourcePopoverOpenChange,
-    handleEmojiPickerOpenChange,
     setInputNode
   }
 }

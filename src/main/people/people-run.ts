@@ -25,6 +25,7 @@ type Lists = {
 /** One signed-in account's session with the service; a sign-out or account change starts another. */
 export class Run {
   lists: Lists | null = null
+  profileAbout: string | null = null
   contactNotes: Partial<Record<AccountId, ContactLocalNote>> = {}
   /** Who sent each request this run has seen, kept after it leaves the pending list. */
   readonly requesters = new Map<ContactRequestId, AccountId>()
@@ -44,6 +45,24 @@ export class Run {
   readonly permissionWrites = new Map<AccountId, Promise<PeopleResult<ContactPermissions>>>()
 
   constructor(readonly account: string) {}
+
+  /** Only the owner's already-shared About for this contact, from the current People run. */
+  sharedAboutForContact(owner: AccountId, recipient: AccountId): string | null {
+    const lists = this.lists
+    if (
+      this.account !== owner ||
+      !this.reachable ||
+      this.devicePendingReview ||
+      this.permissionWrites.has(recipient) ||
+      this.changes.has(`remove:${recipient}`) ||
+      lists?.me.id !== owner ||
+      lists.cardAccess?.[recipient] === false ||
+      !lists.contacts.some(({ person }) => person.id === recipient)
+    ) {
+      return null
+    }
+    return this.profileAbout
+  }
 }
 
 export type Attempt<T> =
@@ -153,9 +172,17 @@ export function runPermissionWrite(args: {
     .then(() => args.attempt())
     .then(async (written) => {
       if (written.ok && args.isCurrent()) {
+        if (written.value.cardAccess === false && args.run.lists) {
+          args.run.lists.cardAccess = { ...args.run.lists.cardAccess, [args.person]: false }
+        }
         await args.refreshLists()
       }
       return args.isCurrent() ? resultOf(written) : OFF
+    })
+    .finally(() => {
+      if (args.run.permissionWrites.get(args.person) === write) {
+        args.run.permissionWrites.delete(args.person)
+      }
     })
   args.run.permissionWrites.set(args.person, write)
   return write

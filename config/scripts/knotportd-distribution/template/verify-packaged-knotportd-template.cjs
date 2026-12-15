@@ -7,6 +7,7 @@ const {
   KNOTPORTD_SERVER_TARGET_FILENAME,
   KNOTPORTD_TEMPLATE_MANIFEST_FILENAME,
   KNOTPORTD_TEMPLATE_TARGETS_DIR,
+  LEGACY_KNOTPORTD_NAMING_DATA,
   knotportdMobileWebAssetFilenames,
   knotportdTemplateCommonFilenames,
   knotportdTemplatePackagedRipgrep,
@@ -260,9 +261,10 @@ function verifyPackagedKnotportdTemplate(resourcesDir, targets = KNOTPORTD_TEMPL
     KNOTPORTD_MOBILE_WEB_MANIFEST
   )
   const mobileWebAssets = knotportdMobileWebAssetFilenames(readFileSync(pageManifest, 'utf8'))
+  const includeLegacyNamingData = Object.hasOwn(commonSha256, LEGACY_KNOTPORTD_NAMING_DATA)
   const commonFilenames = standalone
-    ? knotportdStandaloneTemplateCommonFilenames(mobileWebAssets)
-    : knotportdTemplateCommonFilenames(mobileWebAssets)
+    ? knotportdStandaloneTemplateCommonFilenames(mobileWebAssets, includeLegacyNamingData)
+    : knotportdTemplateCommonFilenames(mobileWebAssets, includeLegacyNamingData)
   requireExactNames(Object.keys(commonSha256), commonFilenames, 'common manifest inventory')
   const commonSet = new Set(commonFilenames)
   for (const filename of Object.keys(packagedCommonPaths)) {

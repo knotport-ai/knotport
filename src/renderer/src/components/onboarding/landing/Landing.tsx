@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { AlertTriangle, ExternalLink, X } from 'lucide-react'
 import { useAppStore } from '../../../store/index'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -11,15 +11,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { PreflightIssue } from './landing-preflight-issues'
 import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import {
-  openBotHomeTab,
-  useBotHomeWorkspaces,
-  useBots,
-  useLocalDefaultsPending
-} from '@/lib/bot-catalog'
-import { useBotGroups } from '@/lib/bot-group-list'
-import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
-import { defaultLandingBot } from '../../start-page/start-page-conversations'
 import { StartPageChat } from '../../start-page/StartPageChat'
 
 function dismissedPreflightIssueIds(issues: PreflightIssue[], repos: readonly Repo[]): Set<string> {
@@ -100,71 +91,15 @@ function PreflightBanner({
 export default function Landing(): React.JSX.Element {
   const repos = useAppStore((s) => s.repos)
   const workspaceSessionReady = useAppStore((s) => s.workspaceSessionReady)
-  const pinnedBotIds = useAppStore((s) => s.pinnedBotIds)
   const hasProjects = repos.length > 0
   const { preflightIssues } = useLandingPreflightRuntime()
-  const bots = useBots()
-  const groups = useBotGroups()
-  const homes = useBotHomeWorkspaces(bots, groups)
-  const entries = useMemo(
-    () => getHostKeyedBotSidebarEntries(bots, groups, homes),
-    [bots, groups, homes]
-  )
-  // Defaults arrive in reverse order. Do not open a partial list before Tomorrow arrives.
-  const pending = useLocalDefaultsPending()
-  const landingBot = useMemo(
-    () => (pending ? null : defaultLandingBot(entries, pinnedBotIds)),
-    [entries, pinnedBotIds, pending]
-  )
-  const landingBotKey = landingBot ? `${landingBot.hostId ?? 'local'}:${landingBot.id}` : null
-  const landingBotRef = useRef(landingBot)
-  landingBotRef.current = landingBot
-  const [retryCount, setRetryCount] = useState(0)
   const preflight =
     hasProjects && preflightIssues.length > 0 ? (
       <PreflightBanner issues={preflightIssues} repos={repos} />
     ) : null
 
-  useEffect(() => {
-    setRetryCount(0)
-  }, [landingBotKey])
-
-  // Key by host+id so background bot refreshes during openBotChat never cancel the in-flight open.
-  useEffect(() => {
-    if (!workspaceSessionReady || !landingBotKey) {
-      return
-    }
-    const targetBot = landingBotRef.current
-    if (!targetBot) {
-      return
-    }
-    let cancelled = false
-    let retryTimer: number | null = null
-    const scheduleRetry = (): void => {
-      if (!cancelled && retryCount < 4) {
-        retryTimer = window.setTimeout(() => {
-          setRetryCount((count) => count + 1)
-        }, 300)
-      }
-    }
-    void openBotHomeTab(targetBot, { current: () => !cancelled })
-      .then((opened) => {
-        if (opened === false) {
-          scheduleRetry()
-        }
-      })
-      .catch(scheduleRetry)
-    return () => {
-      cancelled = true
-      if (retryTimer !== null) {
-        window.clearTimeout(retryTimer)
-      }
-    }
-  }, [workspaceSessionReady, landingBotKey, retryCount])
-
-  if (!workspaceSessionReady || landingBot) {
+  if (!workspaceSessionReady) {
     return <div className="h-full w-full" />
   }
-
   return <StartPageChat preflight={preflight} />
 }

@@ -65,7 +65,7 @@ export class BotItemsEdits extends BotItemsReads {
     })
   }
 
-  private insertItem(
+  protected insertItem(
     input: BotItemAddInput,
     actor: BotItemBotActor,
     now: number
@@ -168,6 +168,7 @@ export class BotItemsEdits extends BotItemsReads {
         ? {
             ...botItemCommentData(commentText, changes.ask, changes.intent),
             ...images,
+            ...(changes.admittedFiles?.length ? { admittedFiles: changes.admittedFiles } : {}),
             ...(changes.ask && changes.askedInConversation
               ? { askedInConversation: changes.askedInConversation }
               : {})

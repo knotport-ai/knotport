@@ -21,6 +21,7 @@ export class MacMenuBarTray {
   private started = false
   private destroyed = false
   private image: NativeImage
+  private title = ''
   private tooltip = ''
   private menu: TrayMenuItem[] = []
   private publishQueued = false
@@ -62,6 +63,10 @@ export class MacMenuBarTray {
 
   setImage(image: NativeImage): void {
     this.image = image
+    this.publish()
+  }
+  setTitle(title: string): void {
+    this.title = title
     this.publish()
   }
   setToolTip(tooltip: string): void {
@@ -120,6 +125,7 @@ export class MacMenuBarTray {
     return {
       images: this.encoded.images,
       template: image.isTemplateImage(),
+      ...(this.title ? { title: this.title } : {}),
       tooltip: this.tooltip,
       menu: this.menu.map(({ click: _click, ...item }) => item)
     }

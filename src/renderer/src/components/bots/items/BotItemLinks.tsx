@@ -65,13 +65,22 @@ const noFolders: never[] = []
 /** One line per link; what a second line would say (domain, folder, repo, state) is on hover. */
 function LinkRow({
   tip,
+  title,
   ...row
 }: React.ComponentProps<typeof ActivityRowButton> & {
   tip?: string
 }): React.JSX.Element {
   const line = (
     <div className={cn('flex w-full min-w-0 rounded-sm', !row.disabled && 'hover:bg-accent')}>
-      <ActivityRowButton nested={{ settled: false }} {...row} />
+      <ActivityRowButton
+        nested={{ settled: false }}
+        title={
+          <span className={row.disabled ? 'text-muted-foreground' : 'text-(--chat-link)'}>
+            {title}
+          </span>
+        }
+        {...row}
+      />
     </div>
   )
   if (!tip) {

@@ -1,3 +1,4 @@
+import { bindOrdinaryOwnerDelegation } from '../../../security/ordinary-owner-execution'
 import { DEFAULT_CODEX_REQUEST_TIMEOUT_MS } from '../../app-server/codex-app-server-connection'
 import { restateKeptCodexBackgroundWork } from '../threads/codex-kept-turn-ordinals'
 import type { KeptCodexSnapshot } from '../threads/codex-kept-snapshot'
@@ -28,14 +29,12 @@ import { withCodexSkillRootsThreadConfig } from '../launch/codex-structured-skil
 import { codexReadOnlyMcpOff } from '../prompts/codex-structured-read-only'
 import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import {
-  restoredCodexSessionOptions,
+  seedCodexSessionOptions,
   reportedCodexSessionOptions
 } from '../catalog/codex-structured-session-options'
 import { CodexSkillReport } from '../catalog/codex-structured-skill-report'
-import { codexMessageInputOptions } from '../../../../shared/agent-session/options/codex-message-compiler'
 import { codexAcquireCatalogAccess } from '../catalog/codex-structured-acquire-catalog'
 import {
-  CODEX_DEFAULT_SERVICE_TIER,
   openedCodexServiceTier,
   reportedCodexThreadOptions
 } from '../catalog/codex-structured-service-tier'
@@ -130,6 +129,11 @@ export async function openCodexStructuredSession(
     openInput.signal
   )
   current()
+  const ordinary = launch.sandbox?.ordinaryOwnerLaunch
+  if (ordinary?.claimed && ordinary.current()) {
+    // Codex gives a Bot's sealed credential to the thread's commands, never the app-server process.
+    bindOrdinaryOwnerDelegation(ordinary, commandEnv)
+  }
   start.setPrimaryThreadId(opened.threadId)
   attempt.window.appliedSettings.observe(opened)
   const returnedTurns = Array.isArray(opened.thread?.turns) ? opened.thread.turns : []
@@ -244,7 +248,7 @@ export async function openCodexStructuredSession(
     ),
     abortedTurnIds: new Set(),
     prompts: attempt.window.prompts,
-    options: restoredCodexSessionOptions(input.options),
+    ...seedCodexSessionOptions(input, launch.codexHome),
     reportedOptions: reportedCodexThreadOptions(opened),
     nativeDefaults: serviceTier ? { serviceTier } : {},
     appliedTurnOptions: {
@@ -252,10 +256,6 @@ export async function openCodexStructuredSession(
       ...(opened.effort ? { effort: opened.effort } : {}),
       ...(serviceTier ? { serviceTier } : {})
     },
-    appliedTurnInputOptions: codexMessageInputOptions(input.options ?? {}, {
-      serviceTier: CODEX_DEFAULT_SERVICE_TIER,
-      interactionMode: 'default'
-    }),
     appliedSettings: attempt.window.appliedSettings,
     ...(catalogAccess ? { catalogAccess } : {}),
     dispatchEchoes: start.dispatchEchoes,

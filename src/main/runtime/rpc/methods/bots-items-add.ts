@@ -159,7 +159,7 @@ export async function sendItemRequest(
     throw new BotItemError('invalid_argument', "Run this from the bot's chat.")
   }
   const sent = await sendToBot(
-    { runtime, orchestrationCaller: caller, recordMutationReceipt: undefined },
+    { ...context, orchestrationCaller: caller, recordMutationReceipt: undefined },
     {
       params: { subject: mail.subject, body: mail.body, type: mail.type },
       from: caller.address,

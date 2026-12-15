@@ -2,7 +2,7 @@ import type Database from '../../sqlite/sync-database'
 import { recordSystemMailWithdrawal } from './writing/mail-withdrawal-receipts'
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalMessageItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { readAgentSessionExecutionOptions } from '../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import { readStoredAgentSessionExecutionOptions } from '../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import type {
   AgentSessionQueuedMessageMoveResult,
   AgentSessionQueuedMessageUpdateResult
@@ -122,7 +122,7 @@ export function applyJournalDomainQueueCommand(
         .prepare(`SELECT MAX(position) AS position FROM journal_queue_cards
           WHERE session_id=? AND epoch=?`)
         .get(target.sessionId, target.epoch)
-      const options = readAgentSessionExecutionOptions(input.options)
+      const options = readStoredAgentSessionExecutionOptions(input.options)
       const card: QueuedMessageRow = {
         messageId: input.messageId,
         position: Math.max(0, Number(last?.position ?? 0)) + 1,
