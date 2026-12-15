@@ -104,28 +104,25 @@ export function SecurityTrustControlsSection({
         })
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-7">
       <SettingsGroup
         id="privacy-trust-controls"
         title={
           <span className="text-sm font-semibold">
-            {t('settings.privacy.trustControls.title', 'Trust and isolation controls')}
+            {t('settings.privacy.trustControls.title', 'Trust and isolation')}
           </span>
         }
         description={t(
           'settings.privacy.trustControls.description',
-          'Kernel-enforced sandboxing, local signature verification, and tool schema integrity.'
+          'Review sandboxing, signature checks and tool schema integrity.'
         )}
       >
         <SettingsSwitchRow
           setting="requireSignedOwnerRuns"
           label={
-            <span className="inline-flex flex-wrap items-center gap-2 text-[13px] font-medium">
+            <span className="flex flex-wrap items-center gap-2 text-settings-body font-medium">
               <KeyRound className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              {t(
-                'settings.privacy.trustControls.tailnetLockTitle',
-                'Device-signed remote commands (Tailnet-Lock)'
-              )}
+              {t('settings.privacy.trustControls.tailnetLockTitle', 'Signed remote commands')}
               {pinnedDeviceCount > 0 ? (
                 <StatusBadge variant="tag">{pinnedDeviceLabel}</StatusBadge>
               ) : null}
@@ -133,12 +130,9 @@ export function SecurityTrustControlsSection({
           }
           description={t(
             'settings.privacy.trustControls.tailnetLockDescription',
-            'Desktop independently verifies Ed25519 owner device signatures before executing remote owner commands.'
+            'Check the owner’s Ed25519 device signature locally before running remote owner commands.'
           )}
-          ariaLabel={t(
-            'settings.privacy.trustControls.tailnetLockTitle',
-            'Device-signed remote commands (Tailnet-Lock)'
-          )}
+          ariaLabel={t('settings.privacy.trustControls.tailnetLockTitle', 'Signed remote commands')}
           checked={requireSignedOwnerRuns}
           onChange={handleToggleRequireSigned}
         />
@@ -148,30 +142,27 @@ export function SecurityTrustControlsSection({
         id="privacy-encryption-boundary"
         title={
           <span className="text-sm font-semibold">
-            {t('settings.privacy.encryptionBoundary.title', 'Encryption boundary summary')}
+            {t('settings.privacy.encryptionBoundary.title', 'Message encryption')}
           </span>
         }
         description={t(
           'settings.privacy.encryptionBoundary.description',
-          'Exact transport and end-to-end encryption scope for each messaging channel.'
+          'See how each type of message is protected.'
         )}
       >
         <div
-          className="py-2"
+          className="pt-1"
           role="table"
-          aria-label={t(
-            'settings.privacy.encryptionBoundary.tableLabel',
-            'Encryption boundary summary'
-          )}
+          aria-label={t('settings.privacy.encryptionBoundary.tableLabel', 'Message encryption')}
         >
           <div
             role="row"
-            className="grid grid-cols-1 gap-1 border-b border-settings-divider pb-2 text-xs font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4"
+            className="grid grid-cols-2 gap-4 pb-2 text-settings-caption text-muted-foreground"
           >
-            <span role="columnheader">
+            <span role="columnheader" className="pl-5.5">
               {t('settings.privacy.encryptionBoundary.channelHeader', 'Channel')}
             </span>
-            <span role="columnheader" className="sm:text-right">
+            <span role="columnheader" className="text-right">
               {t('settings.privacy.encryptionBoundary.protectionHeader', 'Protection')}
             </span>
           </div>
@@ -179,13 +170,13 @@ export function SecurityTrustControlsSection({
           <div
             role="row"
             data-settings-row=""
-            className="grid grid-cols-1 items-center gap-1.5 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4"
+            className="grid grid-cols-2 items-center gap-4 py-2.5"
           >
             <div
               role="cell"
-              className="flex items-center gap-2 text-[13px] font-medium text-foreground"
+              className="flex items-center gap-2 text-settings-body font-medium text-foreground"
             >
-              <Lock className="size-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+              <Lock className="size-3.5 shrink-0 text-status-success" aria-hidden="true" />
               <span>
                 {t(
                   'settings.privacy.encryptionBoundary.privateModeLabel',
@@ -193,8 +184,8 @@ export function SecurityTrustControlsSection({
                 )}
               </span>
             </div>
-            <div role="cell" className="flex sm:justify-end">
-              <StatusBadge tone="success">
+            <div role="cell" className="flex justify-end">
+              <StatusBadge tone="success" className="text-right whitespace-normal">
                 {t('settings.privacy.encryptionBoundary.privateModeValue', 'End-to-End Encrypted')}
               </StatusBadge>
             </div>
@@ -203,11 +194,11 @@ export function SecurityTrustControlsSection({
           <div
             role="row"
             data-settings-row=""
-            className="grid grid-cols-1 items-center gap-1.5 border-t border-settings-divider py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4"
+            className="grid grid-cols-2 items-center gap-4 py-2.5"
           >
             <div
               role="cell"
-              className="flex items-center gap-2 text-[13px] font-medium text-foreground"
+              className="flex items-center gap-2 text-settings-body font-medium text-foreground"
             >
               <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span>
@@ -217,7 +208,7 @@ export function SecurityTrustControlsSection({
                 )}
               </span>
             </div>
-            <div role="cell" className="text-xs text-muted-foreground sm:text-right">
+            <div role="cell" className="text-xs text-muted-foreground text-right">
               {t(
                 'settings.privacy.encryptionBoundary.standardChannelsValue',
                 'TLS in transit · Synced on server (MLS e2e-v1 ready)'

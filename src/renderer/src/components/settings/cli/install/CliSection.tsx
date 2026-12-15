@@ -301,7 +301,7 @@ export function CliSection({
               title={t('settings.general.cli.skillTitle', 'Knotport skill for agents')}
               description={t(
                 'auto.components.settings.CliSection.e8012c03a1',
-                'Enables agents to use Knotport workspace, terminal, and progress commands.'
+                'Let agents use Knotport workspace, terminal and progress commands.'
               )}
               skillNames={[KNOTPORT_CLI_SKILL_NAME]}
               target={skillRuntime.bundledSkillTarget}

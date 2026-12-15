@@ -49,12 +49,16 @@ export function getBrowserPaneSearchEntries(
       ]
     },
     {
-      title: t('auto.components.settings.browser.search.5a70844e54', 'Default search engine'),
+      title: t('auto.components.settings.BrowserPane.e25fd16b91', 'Search engine'),
       description: t(
         'auto.components.settings.browser.search.0628d5943b',
         'Search engine used when typing non-URL text in the address bar.'
       ),
       keywords: [
+        ...translateSearchKeyword(
+          'auto.components.settings.browser.search.5a70844e54',
+          'Default search engine'
+        ),
         ...translateSearchKeyword('auto.components.settings.browser.search.2d2d995c58', 'browser'),
         ...translateSearchKeyword('auto.components.settings.browser.search.16bd69cd82', 'search'),
         ...translateSearchKeyword('auto.components.settings.browser.search.72b4b89970', 'engine'),
@@ -154,7 +158,7 @@ export function getBrowserPaneSearchEntries(
       ),
       description: t(
         'auto.components.settings.BrowserTerminalLinkActionsSetting.descriptionV2',
-        'Control clicks on detected URLs printed in terminal panes and chat transcripts.'
+        'Choose how links open from terminals and chats.'
       ),
       keywords: getTerminalLinkActionSearchKeywords(platform, t)
     },

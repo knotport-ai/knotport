@@ -47,13 +47,22 @@ export const getLanguageEntries = createLocalizedCatalog((): SettingsSearchEntry
       ),
       ...translateSearchKeyword('settings.appearance.language.system', 'System'),
       ...translateSearchKeyword('settings.appearance.language.english', 'English'),
-      ...translateSearchKeyword('settings.appearance.language.chinese', uiLanguageLabels.nativeNames.zh),
+      ...translateSearchKeyword(
+        'settings.appearance.language.chinese',
+        uiLanguageLabels.nativeNames.zh
+      ),
       ...translateSearchKeyword(
         'settings.appearance.language.chineseTraditional',
         uiLanguageLabels.nativeNames['zh-Hant']
       ),
-      ...translateSearchKeyword('settings.appearance.language.korean', uiLanguageLabels.nativeNames.ko),
-      ...translateSearchKeyword('settings.appearance.language.japanese', uiLanguageLabels.nativeNames.ja),
+      ...translateSearchKeyword(
+        'settings.appearance.language.korean',
+        uiLanguageLabels.nativeNames.ko
+      ),
+      ...translateSearchKeyword(
+        'settings.appearance.language.japanese',
+        uiLanguageLabels.nativeNames.ja
+      ),
       ...translateSearchKeyword('settings.appearance.language.spanish', 'Español'),
       ...translateSearchKeyword('settings.appearance.language.french', 'Français'),
       ...translateSearchKeyword('settings.appearance.language.portuguese', 'Português (Brasil)'),
@@ -77,12 +86,13 @@ export const getLanguageEntries = createLocalizedCatalog((): SettingsSearchEntry
 
 const getZoomEntryCatalog = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
-    title: translate('auto.components.settings.appearance.search.37e6b58b0e', 'UI zoom'),
+    title: translate('auto.components.settings.AppearancePane.173edfb768', 'App size'),
     description: translate(
       'auto.components.settings.appearance.search.adddb91a3d',
       'Scale the entire application interface.'
     ),
     keywords: [
+      ...translateSearchKeyword('auto.components.settings.appearance.search.37e6b58b0e', 'UI zoom'),
       ...translateSearchKeyword('auto.components.settings.appearance.search.3ae5de6101', 'zoom'),
       ...translateSearchKeyword('auto.components.settings.appearance.search.0952091186', 'scale'),
       ...translateSearchKeyword('auto.components.settings.appearance.search.0c83659f48', 'shortcut')

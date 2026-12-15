@@ -69,7 +69,7 @@ export function TerminalInteractionSection({
         title={t('auto.components.settings.TerminalPane.scrollSpeed.f7b030e015', 'Scroll speed')}
         description={t(
           'auto.components.settings.TerminalPane.scrollSpeed.description',
-          'Tune normal terminal scrollback, fast modifier scrolling, and full-screen TUI wheel speed.'
+          'Adjust scrolling speed for text, shortcuts and full-screen terminal apps.'
         )}
         keywords={[
           'terminal',
@@ -215,7 +215,7 @@ export function TerminalInteractionSection({
         title={t('auto.components.settings.TerminalPane.8c07bc4d7a', 'Focus follows mouse')}
         description={t(
           'auto.components.settings.TerminalPane.9129b7e805',
-          'Hovering a terminal pane activates it without needing to click.'
+          'Focus a terminal when you hover over it.'
         )}
         keywords={['focus', 'follows', 'mouse', 'hover', 'pane', 'ghostty', 'active']}
       >
@@ -223,7 +223,7 @@ export function TerminalInteractionSection({
           label={t('auto.components.settings.TerminalPane.8c07bc4d7a', 'Focus follows mouse')}
           description={t(
             'auto.components.settings.TerminalPane.9129b7e805',
-            'Hovering a terminal pane activates it without needing to click.'
+            'Focus a terminal when you hover over it.'
           )}
           checked={settings.terminalFocusFollowsMouse}
           onChange={() =>

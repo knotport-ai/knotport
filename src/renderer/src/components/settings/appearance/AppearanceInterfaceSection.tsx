@@ -97,13 +97,13 @@ export function AppearanceInterfaceSection({
       {/* getZoomEntries is empty in paired browsers, where UI zoom is desktop-only. */}
       {zoomEntry ? (
         <SearchableSetting
-          title={t('auto.components.settings.AppearancePane.173edfb768', 'UI zoom')}
+          title={t('auto.components.settings.AppearancePane.173edfb768', 'App size')}
           description={zoomEntry.description}
           keywords={zoomEntry.keywords}
           forceVisible={forceVisiblePrimary}
         >
           <SettingsRow
-            label={t('auto.components.settings.AppearancePane.173edfb768', 'UI zoom')}
+            label={t('auto.components.settings.AppearancePane.173edfb768', 'App size')}
             // Explain the shortcut and terminal exception; the zoom buttons already explain scaling.
             description={
               <>
@@ -178,7 +178,7 @@ export function AppearanceInterfaceSection({
                 // Explain the non-obvious platform restriction and keep-running consequence.
                 description={t(
                   'auto.components.settings.AppearancePane.b707773a0d',
-                  'When enabled, closing the window keeps Knotport running in the system tray instead of quitting.'
+                  'Keep Knotport in the system tray when you close the window.'
                 )}
                 checked={settings.minimizeToTrayOnClose === true}
                 onChange={() =>

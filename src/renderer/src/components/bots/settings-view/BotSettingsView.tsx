@@ -251,6 +251,16 @@ export function BotSettingsView({
         )}
       >
         <Crumb bot={bot} page={page} host={host} go={(to) => void go(to)} />
+        {host === 'page' ? (
+          <div className="mb-6 space-y-1">
+            <h2 className="settings-page-title">{page ? botSettingsPageTitle(page) : bot.name}</h2>
+            <p className="text-settings-subtitle text-muted-foreground">
+              {t('settings.bots.botPreferences', 'Manage settings for {{name}}.', {
+                name: bot.name
+              })}
+            </p>
+          </div>
+        ) : null}
         <div
           data-settings-screen=""
           role="region"

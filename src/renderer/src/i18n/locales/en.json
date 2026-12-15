@@ -163,7 +163,7 @@
         "body_other": "{{count}} Claude sessions are still running on {{previous}}. Restarting continues each conversation on {{next}}. Busy sessions stop their current work and restart now.",
         "busy": "Working",
         "dontAskAgain": "Don't ask again (restart automatically)",
-        "dontAskAgainHint": "You can turn this off in Settings → AI Provider Accounts.",
+        "dontAskAgainHint": "You can turn this off in Settings → AI Provider.",
         "groupCantMove": "Can't move",
         "groupElsewhere": "Not on {{account}}",
         "groupOnAccount": "Running on {{account}}",
@@ -7856,10 +7856,10 @@
           "6627e75c92": "Explain HTTP/1.1 compatibility",
           "87a2cb2ac8": "Knotport applies this networking mode at startup.",
           "89958d7edf": "Restart required",
-          "8b7a8df299": "Low-level workarounds for support troubleshooting.",
+          "8b7a8df299": "Try these options if you have connection problems.",
           "8d8d8ac599": "Compatibility",
           "b3ad629640": "Use only when a corporate VPN or proxy breaks update downloads with HTTP/2 protocol errors. It affects all Electron networking after restart.",
-          "e9506d3377": "HTTP/1.1 Compatibility",
+          "e9506d3377": "Use HTTP/1.1",
           "network": "Proxy & Mirrors",
           "networkDescription": "App-level network routing for proxies and corporate environments."
         },
@@ -7953,8 +7953,8 @@
           "languageUnavailable": "{{value0}} (unavailable)"
         },
         "AppearancePane": {
-          "0cd9b8228f": "Choose the app icon shown in the Dock and window switcher.",
-          "173edfb768": "UI zoom",
+          "0cd9b8228f": "Choose the icon for the Dock and window switcher.",
+          "173edfb768": "App size",
           "3a5d06686d": "Status bar",
           "657a7230a2": "IDE font",
           "7be0027489": "Show automations button",
@@ -7965,7 +7965,7 @@
           "907888cd09": "App icon",
           "932ff1fbff": "Theme",
           "95a5581f66": "Minimize to tray on close",
-          "b707773a0d": "When enabled, closing the window keeps Knotport running in the system tray instead of quitting.",
+          "b707773a0d": "Keep Knotport in the system tray when you close the window.",
           "dc29f3cc0d": "Sidebar",
           "e0f9902e18": "Show tasks button",
           "e90c5d745a": "Window & sidebar",
@@ -7980,7 +7980,7 @@
             "df205a675e": "Tint strength",
             "fcc653abee": "Left sidebar appearance",
             "tintColorDescription": "The color mixed into the left sidebar surface.",
-            "tintDescription": "Keep the left sidebar default or tint it.",
+            "tintDescription": "Use the default color or add a tint.",
             "tintOpacityDescription": "Controls how strongly the tint is mixed into the sidebar.",
             "tinted": "Tinted"
           },
@@ -8045,7 +8045,7 @@
           "d4ddcd0056": "Save"
         },
         "BrowserLinkRoutingBackgroundSetting": {
-          "description": "Links from the terminal, chat, and markdown join the browser without taking focus from where you clicked.",
+          "description": "Open links you click in terminals, chats and Markdown without switching tabs.",
           "title": "Open links in the background"
         },
         "BrowserLinkRoutingModifierSetting": {
@@ -8060,10 +8060,10 @@
         },
         "BrowserLocalhostWorktreeLabelsSetting": {
           "1af20fbf51": "Localhost worktree labels",
-          "1db3c8b983": "Open workspace ports as worktree-specific Knotport localhost URLs so browser tabs are easier to tell apart."
+          "1db3c8b983": "Give each worktree a distinct localhost URL for its ports."
         },
         "BrowserPane": {
-          "3e46903ad4": "Used when typing non-URL text in the address bar.",
+          "3e46903ad4": "Search from the browser’s address bar.",
           "4399c77caa": "Default",
           "549f28cf10": "Add profile",
           "5e19a692f7": "Host",
@@ -8071,7 +8071,7 @@
           "6480776a03": "Browser profiles for the selected host.",
           "64898ecdab": "Create",
           "7a366a05e1": "Link routing",
-          "7b225c78f5": "Search engine used when typing non-URL text in the address bar.",
+          "7b225c78f5": "Search from the browser’s address bar.",
           "7b649a578a": "Creating…",
           "7d4c0a2aa4": "Profile name",
           "81ff774667": "Cancel",
@@ -8082,7 +8082,7 @@
           "c0f85056d9": "Browser profiles on this Knotport server.",
           "cd47bc9622": "Select a default profile for new browser tabs. Import cookies and switch profiles per-tab via the",
           "ddd634b250": "Session & cookies",
-          "e25fd16b91": "Default search engine",
+          "e25fd16b91": "Search engine",
           "e4aaf8051b": "toolbar menu.",
           "f36182ff2f": "New browser profile"
         },
@@ -8101,7 +8101,7 @@
         },
         "BrowserTerminalLinkActionsSetting": {
           "actionsLabel": "Actions",
-          "descriptionV2": "Control clicks on detected URLs printed in terminal panes and chat transcripts.",
+          "descriptionV2": "Choose how links open from terminals and chats.",
           "leaveToTerminalLabel": "Leave to terminal",
           "middleClickAriaLabel": "Middle click",
           "middleClickDescription": "Choose what a mouse-wheel click does on a detected terminal URL.",
@@ -8180,7 +8180,7 @@
           "d00df2e397": "Register",
           "d363e5929b": "Checking CLI registration…",
           "d77352f2df": "Failed to remove `{{value0}}` from PATH.",
-          "e8012c03a1": "Enables agents to use Knotport workspace, terminal, and progress commands.",
+          "e8012c03a1": "Let agents use Knotport workspace, terminal and progress commands.",
           "fa87db3d6e": "Register `{{value0}}` in PATH?",
           "installFailureConflictRemedy": "Remove {{value0}} and register again if it is no longer needed.",
           "installFailureUnknownReason": "Knotport could not finish CLI registration and reported no reason."
@@ -8243,7 +8243,7 @@
           "2168fa5ab0": "Could not load Computer Use permissions",
           "3383ea1aab": "Could not reset Computer Use permissions",
           "45f8e22c2e": "Open",
-          "4d03dec2d0": "Read app interface trees and perform requested actions.",
+          "4d03dec2d0": "Let agents read and control apps on this computer.",
           "506f2acf7a": "Resetting access...",
           "5c45349665": "Could not open Computer Use permissions",
           "697005758f": "Opened macOS Privacy & Security",
@@ -8545,8 +8545,8 @@
           },
           "agentHibernation": {
             "copy": "Stops idle background agent terminals after the configured idle window and resumes supported sessions when you open them again. Agent sleep preserves launch options for agents started by Knotport. Manually started agents may resume with your current Knotport defaults. Experimental while we tune the safety model.",
-            "description": "Stops idle background agent terminals after the configured idle window and resumes supported sessions when you open them again.",
-            "idleMinutesDescription": "How many idle minutes a completed background agent must wait before Knotport can sleep it.",
+            "description": "Stop idle background terminals and resume supported sessions when reopened.",
+            "idleMinutesDescription": "Choose how long idle agents stay awake.",
             "idleMinutesLabel": "Sleep after",
             "idleMinutesSuffix": "minutes",
             "title": "Agent sleep",
@@ -8588,8 +8588,8 @@
         "FloatingWorkspacePane": {
           "172d1d75c3": "Enable floating workspace",
           "2374e81dd8": "Floating workspace",
-          "37df688d6f": "Enable the floating workspace and choose where new tabs start.",
-          "3c900e26e5": "The keyboard shortcut works regardless of where the toggle is shown.",
+          "37df688d6f": "Turn on the floating workspace and set tab defaults.",
+          "3c900e26e5": "The shortcut works wherever you put the switch.",
           "41eb95f7f0": "Shows the floating workspace button and panel.",
           "505001823e": "Choose floating workspace directory",
           "73ac917638": "Floating button",
@@ -8767,8 +8767,8 @@
           "f2c81d904a": "Hidden experimental settings"
         },
         "InputPane": {
-          "db15068196": "Enabled by default on Linux and macOS. Linux uses the system selection clipboard; other platforms use a private buffer.",
-          "dc26974909": "Middle-click paste from selection"
+          "db15068196": "Paste the last selection from Linux’s selection clipboard or Knotport’s private buffer.",
+          "dc26974909": "Middle-click paste"
         },
         "KagiSessionLinkForm": {
           "0911d5fa4c": "Enter a Kagi private session link from https://kagi.com/search?token=...",
@@ -8917,7 +8917,7 @@
           "ae1612c58c": "Availability",
           "b1e5af97e9": "Enable mobile emulator",
           "b5e2d93e01": "Checking...",
-          "bc39d0f115": "Configure mobile emulator support for Knotport and coding agents.",
+          "bc39d0f115": "Choose a device and set agent access.",
           "c6f3ea4f12": "Ready",
           "d2d8632e0d": "Mobile emulator",
           "d704fb5023": "Needs setup",
@@ -9004,40 +9004,40 @@
         },
         "NotificationHostToggles": {
           "machines": "Machines",
-          "machinesDescription": "Choose which machines can show notifications on this computer. A paired server’s switch also covers work reached through it.",
+          "machinesDescription": "Choose which computers send alerts, including work through paired servers.",
           "offCount": "{{count}} off"
         },
         "NotificationsPane": {
           "05f5c5ab50": "Agent needs input",
-          "0acae1066d": "Agent task complete",
+          "0acae1066d": "Task complete",
           "0b8141ed49": "Change custom file",
           "0cb93240b8": "System did not show the notification",
           "0fadad17ce": "Notification sound could not be played",
           "115437bc35": "If no macOS banner appeared, enable Allow notifications for Knotport.",
           "145227ca2b": "Open Settings",
-          "2772d2f257": "Skip notifications when the triggering worktree is already visible.",
-          "2a2033c388": "Choose the alert Knotport plays when a desktop notification is delivered.",
+          "2772d2f257": "Skip alerts for the workspace you’re viewing.",
+          "2a2033c388": "Choose a sound for desktop alerts.",
           "2a42dd8d6f": "Notification sound volume",
           "38e3bbeb25": "Choose custom file",
-          "3b77513cd0": "Notify about hidden workspaces",
+          "3b77513cd0": "Hidden workspaces",
           "406feb0aa6": "Test notification was not delivered",
           "4676a95bc3": "Check your desktop notification settings for Knotport.",
           "4aa5085cd7": "Custom:",
-          "55f901a59b": "A coding agent finishes and becomes idle.",
+          "55f901a59b": "Notify me when an agent finishes work.",
           "6bc7bd7b6e": "Terminal bell",
           "6fc3781729": "Notifications are disabled",
           "7f45542625": "Test notification requested",
           "98d70fb261": "Custom notification sound could not be played",
           "9c41a0d367": "Enable notifications",
           "b3c7207c8f": "Notification sound",
-          "b6fc369244": "A background terminal emits a bell character.",
-          "badd7ed4cf": "Suppress while focused",
+          "b6fc369244": "Notify me when a background terminal rings.",
+          "badd7ed4cf": "Mute while focused",
           "c258cb96dc": "Choose notification sound",
           "c83b05a055": "Notifications are not supported on this system",
           "d3d54e0915": "Test notification sent",
-          "deff6d30da": "Native system notifications for background events.",
-          "e1b1724793": "A coding agent asks for permission or has a question.",
-          "e4b5e909ff": "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer or your phone.",
+          "deff6d30da": "Show alerts for background activity.",
+          "e1b1724793": "Notify me when agents ask questions or request permission.",
+          "e4b5e909ff": "Show unread dots and send alerts to this computer and your phone.",
           "f5b0498e1f": "Send test notification"
         },
         "OpenInMenuSetting": {
@@ -9076,10 +9076,10 @@
           "workerAutoReleaseKeywordClose": "close",
           "workerAutoReleaseKeywordRelease": "release",
           "workerAutoReleaseTitle": "Auto-close finished workers",
-          "workersPerAgentDescription": "How many workers one agent's account runs at the same time. More starts wait in line and begin as running workers finish, so a burst of workers can't use up the account's quota or hit its rate limit.",
+          "workersPerAgentDescription": "Set how many workers can run before others have to wait.",
           "workersPerAgentKeywordLimit": "limit",
           "workersPerAgentKeywordQuota": "quota",
-          "workersPerAgentTitle": "Workers per agent at once"
+          "workersPerAgentTitle": "Workers per account"
         },
         "OrchestrationSetupCard": {
           "2777ff0fdc": "Orchestration skill",
@@ -9748,8 +9748,8 @@
         "RecentTabOrderControl": {
           "3b17c81ede": "Tab strip order",
           "6e6a3fcc61": "Most recent",
-          "a867a0889f": "Recent or tab strip.",
-          "b5cfdc0198": "Tab order"
+          "a867a0889f": "Choose which tab opens with Control-Tab.",
+          "b5cfdc0198": "Tab switching"
         },
         "ReleaseBuildPicker": {
           "build": "Build",
@@ -10246,71 +10246,71 @@
         },
         "Settings": {
           "00c3a7950d": "Orchestration",
-          "01f9d36292": "Configure mobile emulator support for Knotport and coding agents.",
+          "01f9d36292": "Choose a device and set agent access.",
           "022effa46f": "Remote Knotport servers",
           "045db77e21": "SSH hosts",
-          "075341c763": "New features that are still taking shape. Give them a try.",
+          "075341c763": "Try features that are still in development.",
           "084d8fac5b": "Privacy & security",
           "084f34826d": "Stats & usage",
           "129ae9859c": "Mobile emulator",
           "17bdee4ff1": "Discard unsaved AI settings?",
           "1c87f8d024": "Advanced",
-          "21f09426ea": "Optional. Knotport works with your existing provider logins; add accounts only if you want Knotport to help switch between them.",
+          "21f09426ea": "Keep your existing logins or add accounts for quick switching.",
           "23931df7e8": "Remote hosts",
           "23bf7a1ad4": "Shortcuts",
           "23c6874fdf": "AI capabilities",
           "2b4474780a": "Appearance",
-          "3d9adfe6a5": "Global terminal, browser, and markdown tabs.",
+          "3d9adfe6a5": "Manage terminal, browser and Markdown tabs across projects.",
           "3de4bbb841": "Terminal",
           "3eac6fb97f": "Dev tools",
           "3f3e11cb5d": "Computer use",
-          "4198aae333": "AI provider accounts",
+          "4198aae333": "AI Provider",
           "43b68e10f0": "You have unsaved AI settings. Leaving will discard them.",
-          "475980f53d": "Coordinate multiple coding agents through Knotport.",
-          "499c1cd7f9": "Low-level compatibility settings for troubleshooting.",
+          "475980f53d": "Choose how agents divide work and run tasks together.",
+          "499c1cd7f9": "Troubleshoot connection and compatibility issues.",
           "5063bb47a5": "Voice",
           "65358016ea": "Discard",
           "65660d4548": "macOS Permissions",
-          "6742c7932c": "Saved terminal commands, scoped globally or per project.",
-          "6d1a27e193": "Theme, zoom, app and terminal appearance, sidebars, and status bar.",
-          "7118953f14": "Enable agents to control any app on your computer.",
-          "7210ac09c4": "Native desktop notifications for agent activity and terminal events.",
-          "privacyDescription": "Local sandboxing, device-signed command verification, encryption boundaries, and connector audit history.",
+          "6742c7932c": "Save terminal commands for one project or all projects.",
+          "6d1a27e193": "Choose your theme, app size and sidebar layout.",
+          "7118953f14": "Let agents control any app on this computer.",
+          "7210ac09c4": "Choose when agents and terminals send desktop alerts.",
+          "privacyDescription": "Review sandboxing, remote commands, encryption and connector activity.",
           "privacyTitle": "Privacy and security",
           "7686cb5c36": "Connect to a saved Knotport server.",
           "7807c11c4d": "General",
-          "8acf3f22e0": "Knotport stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+          "8acf3f22e0": "Review your activity and usage by provider.",
           "8afa676615": "Agents",
           "8b017f2506": "Experimental",
           "8bd117d669": "Interface",
           "9907545fa3": "Notifications",
           "9abb9be3bc": "Set up",
-          "9b83cc62c2": "macOS privacy access for terminal-launched developer tools.",
-          "a737a4bb22": "Keyboard shortcuts for common actions.",
+          "9b83cc62c2": "Manage macOS access for tools launched from the terminal.",
+          "a737a4bb22": "Find and customize keyboard shortcuts.",
           "acc7bbdefd": "Press Esc again to exit settings",
-          "ad9788036f": "Home page, link routing, and session cookies.",
-          "b07041697f": "Connect apps, Git hosts, and bridges for your profile and bots.",
-          "b79b5b31e9": "Shells, renderer, sessions, and terminal behavior.",
+          "ad9788036f": "Choose how links open and manage browser data.",
+          "b07041697f": "Manage the services you and your bots use.",
+          "b79b5b31e9": "Choose your shell and how terminal sessions behave.",
           "c0900fa64a": "Task sources",
           "c2bb9fc528": "Floating workspace",
-          "c2ee313198": "Use existing machines over SSH for files, terminals, Git, and workspaces.",
+          "c2ee313198": "Use SSH to work with files, terminals and Git remotely.",
           "c46215ea03": "Browser",
           "c7ad095d96": "Loading settings...",
           "c9ca101a3b": "Integrations",
-          "cfa34f4465": "Branch naming, base refs, and Git AI Author.",
+          "cfa34f4465": "Set branch names, base refs and Git AI Author preferences.",
           "d09b9d8f00": "Git & source control",
-          "d0b7021d64": "Selection and editing behavior.",
+          "d0b7021d64": "Choose how to select and paste text.",
           "d60b7f0e58": "Quick commands",
-          "devDescription": "Dev-only tools for exercising UI states.",
+          "devDescription": "Test how the app displays different states.",
           "e1578cd4bc": "Workflows",
-          "ec1ba547f7": "Manage AI agents, set a default, and customize commands.",
+          "ec1ba547f7": "Choose a default agent and customize launch commands.",
           "f1fddf7764": "Input & editing",
-          "f9b77539fd": "Workspace defaults, app setup, and maintenance.",
-          "linearDescription": "How Linear works in Knotport, setup checklist, agent skill, and example prompts.",
+          "f9b77539fd": "Set preferences for tabs, workspaces and editing.",
+          "linearDescription": "Set up Linear and learn how agents can work on issues.",
           "linearTitle": "Linear",
           "noSettingsFoundForQuery": "No settings found for \"{{value0}}\"",
-          "remoteServersDescription": "Work on another machine from here.",
-          "tasksDescription": "Connect providers, install the Linear skill, and choose what appears in Tasks."
+          "remoteServersDescription": "Connect to Knotport on another computer.",
+          "tasksDescription": "Choose task providers and set up the Linear skill."
         },
         "SettingsFormControls": {
           "42a4d15a30": "No matching fonts.",
@@ -10766,7 +10766,7 @@
           "5aab473c7e": "Windows shell",
           "5e06e87730": "Custom shell executable",
           "5e5f06c82c": "Advanced",
-          "5ed5c95344": "Choose between Windows PowerShell and PowerShell 7+ for new terminal panes.",
+          "5ed5c95344": "Choose Windows PowerShell or PowerShell 7+ for new terminals.",
           "5ffc4777b6": "Shell argument mode",
           "69724e8f0c": "Choose what Knotport opens for new local terminal panes.",
           "69c64a479c": "Let Zellij, tmux, Neovim, fzf, and Grok copy to the system clipboard over the PTY (including over SSH).",
@@ -10785,7 +10785,7 @@
           "8dbe0bc942": "Shell arguments, one per line",
           "8f3e7bc91f": "Copy on select",
           "907b0b9d3e": "Custom",
-          "9129b7e805": "Hovering a terminal pane activates it without needing to click.",
+          "9129b7e805": "Focus a terminal when you hover over it.",
           "9589abc009": "Default shell",
           "96be03b8eb": "PowerShell 7+",
           "96fe15def8": "Scrolling, mouse, and clipboard behavior for terminal panes.",
@@ -10825,7 +10825,7 @@
           "fd05fb109c": "Terminal shell",
           "fe4acf36c6": "WebGL disabled; DOM renderer for max compatibility.",
           "scrollSpeed": {
-            "description": "Tune normal terminal scrollback, fast modifier scrolling, and full-screen TUI wheel speed.",
+            "description": "Adjust scrolling speed for text, shortcuts and full-screen terminal apps.",
             "f7b030e015": "Scroll speed",
             "fast": "Fast",
             "fastDescription": "Extra multiplier while scrolling with a modifier key.",
@@ -11530,7 +11530,7 @@
           "allowPublishingDescription": "Publish HTML and Markdown files as links anyone with the URL can open. Existing links remain until you delete them from Network.",
           "allowPublishingSearchDescription": "Allow Knotport to publish HTML and Markdown files as public links.",
           "allowPublishingWebDescription": "Desktop only. Open Settings → Network on the host device to change this setting.",
-          "description": "Publish to Knotport Network, share links, and manage Network visibility in the sidebar.",
+          "description": "Publish to Knotport Network and manage shared links.",
           "enableStepDescription": "Turn on “Allow publishing public artifact links” above.",
           "enableStepTitle": "Enable artifact sharing",
           "enableStepWebDescription": "Open Settings → Network in the Knotport desktop app on the host device and enable publishing.",
@@ -11591,7 +11591,7 @@
           "d92f253d2d": "Show automations button",
           "defineStepDescription": "Choose a project, agent, prompt, and schedule.",
           "defineStepTitle": "Describe the work",
-          "description": "Schedule agent work and choose whether Automations appears in the sidebar.",
+          "description": "Schedule agent tasks and choose whether to show Automations.",
           "howItWorksDescription": "Schedule agent work once, then let Knotport create each run and keep its results together.",
           "howItWorksTitle": "How Automations work",
           "keywordAgent": "agent",
@@ -12426,9 +12426,9 @@
         },
         "knotportAccount": {
           "account": "Knotport account",
-          "artifactsDescription": "Publish HTML and Markdown files, then manage every shared link from Knotport.",
+          "artifactsDescription": "Share HTML and Markdown files and manage their links.",
           "artifactsTitle": "Artifact sharing",
-          "benefitsTitle": "Included with your account",
+          "benefitsTitle": "Account benefits",
           "checking": "Checking account status…",
           "connected": "Connected",
           "deviceReportNamedViewers": "Owners and admins at {{teams}} can view reports from this device.",
@@ -12449,7 +12449,7 @@
           "signIn": "Sign in to Knotport",
           "signInAgain": "Sign in again",
           "signOut": "Sign out",
-          "signedOut": "Sign in to extend Knotport with cloud features, including Artifacts and Knotport Relay.",
+          "signedOut": "Sign in to use cloud features like Artifacts and Knotport Relay.",
           "title": "Knotport Account",
           "unavailable": "Knotport sign-in is unavailable in this build."
         },
@@ -17881,7 +17881,7 @@
         "e338c507c1": "Low-level compatibility settings for troubleshooting.",
         "e815fd01bd": "Home page, link routing, and session cookies.",
         "ea0b1bc7b8": "setup guide",
-        "f70ac54d38": "AI Provider Accounts",
+        "f70ac54d38": "AI Provider",
         "linearDescription": "How Linear works in Knotport, setup checklist, agent skill, and example prompts.",
         "linearTitle": "Linear",
         "projectHostsSummary": "{{value0}} hosts",
@@ -19416,7 +19416,8 @@
       "workers": "Workers",
       "workingCount": "{{count}} working",
       "workingOn": "Working on {{work}}",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "requestFrom": "From {{name}}: {{subject}}"
     },
     "apps": {
       "accessNotAllowed": "Access wasn’t allowed.",
@@ -19755,7 +19756,8 @@
       "unread": "Unread",
       "untitled": "New chat",
       "waiting": "Waiting for you",
-      "workers": "Workers"
+      "workers": "Workers",
+      "history": "History"
     },
     "chooseBotSubmenu": "Choose bot…",
     "cloudSignIn": {
@@ -22865,7 +22867,8 @@
     "chiefOfStaff": {
       "roleHint": "Ask me to create a bot, delegate a task, or summarize what needs your decision.",
       "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools.",
-      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools."
+      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools.",
+      "emptyBadge": "Personal Chief of Staff"
     },
     "cloudBadge": "Cloud",
     "openaiDots": {
@@ -22918,6 +22921,9 @@
       "settingsSaved": "OpenAI Dot settings saved",
       "settingsSaveFailed": "Could not save OpenAI Dot settings.",
       "saveChanges": "Save changes"
+    },
+    "home": {
+      "nextActions": "Suggested next actions"
     }
   },
   "browser": {
@@ -23282,7 +23288,7 @@
       "failed": "Couldn't clear cookies in {{profile}} on {{host}}. Try again.",
       "failedLocal": "Couldn't clear cookies in {{profile}} on this computer. Try again.",
       "label": "Cookies",
-      "rowLocal": "Signs you out of every site in {{profile}} on this computer.",
+      "rowLocal": "Sign out of all sites in “{{profile}}” on this computer.",
       "rowServer": "Signs you out of every site in {{profile}} on {{host}}, both in pages on this computer and in streamed pages.",
       "rowSsh": "Signs you out of every site in {{profile}} for {{host}}.",
       "sshHostOption": "{{host}} (SSH)",
@@ -25136,7 +25142,10 @@
         "skipAndSubmit": "Skip and submit",
         "stepOf": "{{value0}} of {{value1}}",
         "terminalRequired": "Answer this OMP question in the terminal.",
-        "tooManyAttachments": "An answer takes up to {{count}} files."
+        "tooManyAttachments": "An answer takes up to {{count}} files.",
+        "answerImagesLimit": "One answer can contain up to {{max}} images.",
+        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
+        "answerTextLimit": "One answer can contain up to {{max}} characters."
       },
       "queuedMessages": {
         "alreadySent": "This message was already sent.",
@@ -26433,7 +26442,7 @@
         },
         "language": {
           "auto": "Auto",
-          "description": "Used when transcribing voice input and voice messages.",
+          "description": "Choose the language for dictation and voice messages.",
           "en": "English",
           "title": "Language",
           "zh": "中文"
@@ -26456,12 +26465,12 @@
           "testAgain": "Test again"
         },
         "mode": {
-          "auto": "Tap {{shortcut}} to start and stop, or hold it while you talk.",
+          "auto": "Tap {{shortcut}} to start or stop, or hold to talk.",
           "hold": "Talk while you hold {{shortcut}}.",
-          "label": "Mode",
+          "label": "Dictation mode",
           "toggle": "Press {{shortcut}} to start, and again to stop."
         },
-        "pageDescription": "Talk instead of typing in any pane.",
+        "pageDescription": "Set up dictation and choose your microphone.",
         "setup": {
           "savedMicrophone": "Your microphone"
         }
@@ -26511,7 +26520,7 @@
         "chatHistory": {
           "title": "Chat history"
         },
-        "description": "Remove workspaces you're done with. Before removing anything, Knotport checks again for unsaved work.",
+        "description": "Knotport checks for unsaved work before removing workspaces.",
         "disableIgnoredFiles": {
           "description": "For projects using these cleanup rules, ignored files will no longer prevent automatic cleanup. Files such as .env and local config may be deleted and cannot be recovered.",
           "matches_one": "Without pinning, {{count}} additional workspace will be deleted a few seconds after you turn off protection.",
@@ -29450,7 +29459,7 @@
       "deleteEnabled": "Turns off search and removes the searchable copy from this computer. Your agent sessions are not affected.",
       "deleteIndexCopy": "Clear search data",
       "deleteTitle": "Clear search data on this computer?",
-      "description": "Search everything your agents have said and done, on this computer and on any paired Knotport server.",
+      "description": "Search agent activity on this computer and paired Knotport servers.",
       "enableOnAll": "Enable everywhere",
       "indexComputers": "Search inside sessions",
       "open": "Open",
@@ -29658,7 +29667,7 @@
       "environmentUnclosedQuote": "Close the quote to save the environment.",
       "environmentValue": "Value for {{name}}",
       "hideAgentDetails": "Hide {{agent}} details",
-      "hostDefaults": "Defaults for new agents on the selected host.",
+      "hostDefaults": "Choose how agents start on the selected computer.",
       "installCliForTerminal": "Install the {{value0}} CLI to open it in a terminal.",
       "localSaveFailed": "Agent settings could not be saved. Try again.",
       "localSaveFailedAgent": "{{agent}} settings could not be saved. Try again.",
@@ -29693,7 +29702,7 @@
       "permissionSurfaceDifference": "Terminals use the agent’s own settings; new chats use {{mode}}.",
       "permissionWithoutAuto": "Agents without Approve for me",
       "permissionsAutoDescription": "<agents>Supported agents</agents> approve safe actions on their own.",
-      "permissionsChoiceExplanation": "What every agent may do without asking. You can set one agent differently below.",
+      "permissionsChoiceExplanation": "Choose what agents can do without asking, with individual exceptions below.",
       "permissionsDescription": "How much agents can do without asking you. Agents with custom launch arguments keep them.",
       "permissionsMixed": "Most agents use {{mode}}. Choosing a mode resets the marked exceptions, except custom arguments.",
       "permissionsMixedNoMajority": "Agents use different settings. Choosing a mode applies to all.",
@@ -29869,7 +29878,7 @@
       "askNewHomeChat": "Ask before a new Home Chat",
       "askNewHomeChatDescription": "Confirm before New Home Chat replaces the conversation a bot carries.",
       "autoSwitchProviderOnLimit": "Auto-switch provider on usage limit",
-      "autoSwitchProviderOnLimitDescription": "Automatically switch to another installed, signed-in provider when the current provider reaches its usage limit.",
+      "autoSwitchProviderOnLimitDescription": "Switch to another installed, signed-in provider at the usage limit.",
       "askRemoveAccess": "Ask before removing access",
       "askRemoveAccessDescription": "Confirm before someone you shared a bot with loses access.",
       "cancel": "Cancel",
@@ -29883,7 +29892,7 @@
       "connectorRequests_one": "{{count}} request",
       "connectorRequests_other": "{{count}} requests",
       "connectors": "Connectors",
-      "description": "Your AI teammate with a name, memory and automations.",
+      "description": "Manage your bots, their tools and connected apps.",
       "edit": "Edit",
       "editMemory": "Edit",
       "editPicture": "Edit bot picture",
@@ -30184,7 +30193,8 @@
         "description": "Connect Google, GitHub, Linear, Slack, and Timneh once in Integrations, then set each bot's access in its panel.",
         "openIntegrations": "Open Integrations"
       },
-      "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}})."
+      "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}}).",
+      "botPreferences": "Manage settings for {{name}}."
     },
     "breadcrumb": {
       "close": "Close settings",
@@ -30337,7 +30347,7 @@
         "unavailableTitle": "Saved passwords are off on this computer"
       },
       "profileScope": {
-        "description": "Share one Default profile everywhere, or give each repo or workspace its own cookies and storage, so local dev servers stop sharing logins.",
+        "description": "Share cookies and storage, or separate them by project or workspace.",
         "keywordIsolate": "isolate",
         "keywordRepo": "repo",
         "optionRepo": "Per repo",
@@ -30486,7 +30496,7 @@
       "close": "Close",
       "confirmButton": "Delete account",
       "confirmEmailLabel": "Type <email>{{email}}</email> to confirm",
-      "description": "Permanently deletes your Knotport account and its cloud data.",
+      "description": "Permanently delete your account and its cloud data.",
       "dialogDescription": "This permanently deletes your Knotport account (<email>{{email}}</email>) and its cloud data. You can’t undo it.",
       "dialogDescriptionNoEmail": "This permanently deletes your Knotport account and its cloud data. You can’t undo it.",
       "dialogTitle": "Delete your Knotport account?",
@@ -30519,13 +30529,13 @@
       "localDataStays": "Projects and files on this computer stay.",
       "readyAnnouncement": "Account check finished. Type your email to confirm.",
       "teamBlockedDescription": "Self-serve deletion is for accounts that aren’t in a team.",
-      "title": "Delete Knotport account",
+      "title": "Delete account",
       "toast": {
         "description": "You’re signed out.",
         "descriptionSignOutFailed": "Sign out manually to clear this device.",
         "title": "Deleting your Knotport account"
       },
-      "triggerButton": "Delete account…",
+      "triggerButton": "Delete",
       "tryAgain": "Try again"
     },
     "diagnostics": {
@@ -30597,7 +30607,7 @@
         "chat": "Deleting a chat",
         "pinned": "Closing a pinned tab",
         "running": "Closing a running chat or terminal",
-        "runningHelp": "Ask before stopping an agent or command that’s still running.",
+        "runningHelp": "Ask before stopping an active agent or command.",
         "title": "Confirmations",
         "workspace": "Deleting a workspace"
       },
@@ -30611,7 +30621,7 @@
       "diffGuessFileEncoding": "Guess file encoding",
       "diffGuessFileEncodingDescription": "Try to detect the encoding of non-UTF-8 files when opening Git diffs.",
       "editor": {
-        "description": "Saving, editor, diff and Markdown options",
+        "description": "Customize editing, file comparisons and Markdown previews.",
         "inline": "Inline diffs",
         "sideBySide": "Side-by-side diffs"
       },
@@ -30627,8 +30637,8 @@
       },
       "historySwipe": {
         "group": "Trackpad",
-        "title": "Swipe between pages",
-        "description": "Swipe left or right with two fingers to go back or forward.",
+        "title": "Swipe navigation",
+        "description": "Swipe with two fingers to go back or forward.",
         "keywordSwipe": "swipe",
         "keywordGesture": "gesture",
         "keywordTrackpad": "trackpad",
@@ -30643,7 +30653,7 @@
       "inlineBlameKeywordGit": "git",
       "inlineBlameTitle": "Inline git blame",
       "openIn": {
-        "description": "Apps in a workspace’s Open in menu",
+        "description": "Choose apps for the Open in menu.",
         "none": "No apps added"
       },
       "openInMenu": {
@@ -30658,10 +30668,14 @@
         "editor": "Editor and diffs",
         "folder": "Workspace folder",
         "openIn": "Open in",
-        "worktrees": "Worktrees from other tools"
+        "worktrees": "Worktrees from other tools",
+        "folderHint": "Choose where to save new workspaces.",
+        "openInHint": "Choose which apps can open your workspaces.",
+        "worktreesHint": "Choose which external worktrees appear in the sidebar.",
+        "editorHint": "Customize editing, file comparisons and Markdown previews."
       },
       "previewTabs": {
-        "description": "Single-clicking a file reuses one preview tab until you edit or pin it.",
+        "description": "Reuse a tab on single-click until you edit or pin the file.",
         "title": "Preview tabs"
       },
       "search": {
@@ -30708,7 +30722,7 @@
         "addFolder": "Add folder…",
         "cancelAdd": "Cancel",
         "customRules": "Custom rules",
-        "description": "Claude Code, GSD and other locations",
+        "description": "Choose which external worktrees appear here.",
         "hidden": "All hidden",
         "shown": "Shown by default"
       }
@@ -30732,7 +30746,7 @@
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Knotport only sends your token to your Gitea host."
       },
       "moreGitHostsTitle": "More Git hosts",
-      "moreGitHostsDescription": "Connect additional Git hosts for pull requests, merge requests, checks, and review status.",
+      "moreGitHostsDescription": "Connect Git hosts to track reviews, checks and merge requests.",
       "githubCliSubrowTitle": "PR reviews and checks (gh CLI)",
       "linearTaskSubrowTitle": "Issue tracker",
       "advancedBridges": {
@@ -30774,7 +30788,7 @@
       "aboutPlaceholder": "Add a short bio",
       "accountRemovalTitle": "Account removal",
       "accountsOnMac": "Accounts on this Mac",
-      "accountsOnMacDescription": "Switch between personal and team Knotport accounts instantly without restarting.",
+      "accountsOnMacDescription": "Switch accounts or sign out on this computer.",
       "activeBadge": "Active",
       "activeDevicesDescription": "Sessions currently signed in to your account.",
       "activeDevicesTitle": "Active devices",
@@ -30790,12 +30804,12 @@
       "displayNameRequired": "Enter a display name.",
       "emailCodeOnly": "Email verification code",
       "handleCooldownError": "Your Knotport ID cannot be changed yet.",
-      "handleCooldownHint": "Choose a public handle for People chat. Handles can be changed once a year.",
+      "handleCooldownHint": "You can change your public ID once a year.",
       "handleLabel": "Knotport ID",
       "handleLockedUntil": "Available to change again on {{date}}{{numberPart}}.",
       "handlePlaceholder": "Choose a handle",
       "handleTakenError": "That Knotport ID is already taken.",
-      "handleWithNumberHint": "Account number: {{number}} · Handles can be changed once a year.",
+      "handleWithNumberHint": "Account number: {{number}} · One ID change per year.",
       "invalidAvatarFile": "Choose a PNG, JPEG, or WebP image.",
       "invalidHandle": "Use 3 to 30 letters or numbers, including at least one letter.",
       "invalidWebsite": "Enter a full URL starting with https://.",
@@ -30829,15 +30843,15 @@
       "revokeSessionFailed": "Could not sign out device.",
       "revokeSessionWebOnly": "Manage active devices on knotport.com.",
       "saveChanges": "Save changes",
-      "saveChangesHint": "Updates your public profile across Knotport devices.",
+      "saveChangesHint": "Update your public profile on all Knotport devices.",
       "saveChangesRowTitle": "Profile changes",
       "savedSessionLabel": "Saved on this Mac",
       "savingAvatar": "Saving avatar…",
       "savingChanges": "Saving…",
-      "securityDescription": "Connected login providers and devices signed in to this Knotport account.",
+      "securityDescription": "Review sign-in methods and active devices.",
       "securityLoadFailed": "Could not load sign-in methods and active devices.",
       "securityRetry": "Retry",
-      "securityTitle": "Sign-in methods and active devices",
+      "securityTitle": "Account security",
       "sessionRevoked": "Signed out device",
       "signInRequiredError": "Sign in to Knotport to update your profile.",
       "switchAction": "Switch",
@@ -30887,9 +30901,10 @@
       "selfConfirmSendWait": "Next code request in {{seconds}} s.",
       "selfConfirmTitle": "Confirm this device",
       "selfConfirmTrustedDeviceOnly": "This device cannot be verified by email here yet. Confirm it from an already trusted device.",
-      "descriptionDesktop": "Share work and chat with people through your Knotport account.",
+      "descriptionDesktop": "Manage your profile, sign-in options and devices.",
       "removeFromDevice": "Remove from this device",
-      "removeFromDeviceNamed": "Remove {{name}} from this device"
+      "removeFromDeviceNamed": "Remove {{name}} from this device",
+      "profileHint": "Choose how contacts and teammates see you."
     },
     "linkedAccounts": {
       "anotherAccount": "Another account",
@@ -30980,7 +30995,7 @@
         "sourceLabel": "Server URL, start command or config",
         "title": "Custom server"
       },
-      "description": "Servers your agents can use. Changes apply to new sessions.",
+      "description": "Choose which servers agents can use in new sessions.",
       "empty": {
         "copied": "Copied {{count}} servers from {{host}}",
         "copiedPartial": "Copied {{copied}} of {{total}} servers before an error: {{reason}}",
@@ -31168,8 +31183,8 @@
     },
     "notifications": {
       "dockUnreadBadge": {
-        "description": "Show how many workspaces have unread activity on the Dock icon. Off by default.",
-        "label": "Unread count on Dock icon",
+        "description": "Show the number of workspaces with unread activity.",
+        "label": "Dock badge",
         "search": {
           "badge": "badge",
           "dock": "dock",
@@ -31178,11 +31193,11 @@
       },
       "perfNotices": {
         "disk": {
-          "description": "Suggest cleaning up workspaces when your disk is almost full.",
+          "description": "Suggest workspace cleanup when disk space runs low.",
           "label": "Disk almost full"
         },
         "hiddenTabs": {
-          "description": "Suggest Memory Saver when many hidden browser tabs stay loaded.",
+          "description": "Suggest Memory Saver when many hidden tabs stay loaded.",
           "label": "Hidden browser tabs"
         },
         "search": {
@@ -31211,9 +31226,9 @@
       "aboutHeading": "About",
       "actionsRowDescription": "Stored locally in your Knotport profile.",
       "actionsRowTitle": "Profile content",
-      "bioDescription": "Concise overview synced with your Knotport profile.",
+      "bioDescription": "Sync this summary with your Knotport profile.",
       "bioLabel": "About",
-      "bioPlaceholder": "What you are building and how teammates can work with you.",
+      "bioPlaceholder": "What are you working on?",
       "buildFailed": "Could not build profile details.",
       "builtWithAgentBadge": "Built with agent",
       "builtWithAgentToast": "Profile details built with agent",
@@ -31224,11 +31239,11 @@
       "clearSelection": "Clear selection",
       "collaborationStyleHeading": "Collaboration style",
       "discoveredSourcesCount": "{{selected}} of {{total}} local files selected",
-      "focusAreasDescription": "Comma-separated topics, domains, or interests shown on your public card.",
-      "focusAreasPlaceholder": "AI agent memory, Product interface design",
-      "headlineDescription": "Your role or short one-line focus shown under your name.",
+      "focusAreasDescription": "Separate public topics and interests with commas.",
+      "focusAreasPlaceholder": "Design, accessibility, writing",
+      "headlineDescription": "Show your role or focus under your name.",
       "headlineLabel": "Headline",
-      "headlinePlaceholder": "AI Systems Researcher · Multi-Agent Tools",
+      "headlinePlaceholder": "Product designer",
       "keywordAgentFiles": "agent files",
       "keywordAgentsMd": "AGENTS.md",
       "keywordClaudeMd": "CLAUDE.md",
@@ -31256,7 +31271,7 @@
       "selectAll": "Select all",
       "topicsHeading": "Topics",
       "workingStyleDescription": "One preference or collaboration note per line.",
-      "workingStylePlaceholder": "Prefers concise, direct communication\nCares deeply about desktop UI craft",
+      "workingStylePlaceholder": "Share drafts early\nKeep feedback specific",
       "workingOnHeading": "Working on",
       "nowHeading": "Now",
       "builtWithProviderBadge": "Built with {{provider}}",
@@ -31282,8 +31297,8 @@
       "showFewerNotes": "Show fewer notes",
       "showOneMoreNote": "Show 1 more note",
       "showMoreNotes": "Show {{count}} more notes",
-      "topicsSectionTitle": "Profile topics & local .md",
-      "topicsSectionDescription": "Synthesize high-level topic tags from your local agent files. Only topic tags are shared with contacts; source notes stay private on this device.",
+      "topicsSectionTitle": "Profile card",
+      "topicsSectionDescription": "Scan local agent files for topics. Contacts see only topic tags. Source notes stay on this device.",
       "syncingFromMdShort": "Syncing…",
       "syncSelectedMdButton": "Sync selected .md",
       "syncFromMdButton": "Sync from .md",
@@ -31687,7 +31702,7 @@
         "unknownAdministrator": "Unable to determine"
       },
       "wordSeparators": {
-        "description": "Characters treated as word boundaries for double-click selection, including space.",
+        "description": "Choose which characters, including spaces, end a double-click selection.",
         "noSpaceHint": "No space included — double-click will select across spaces."
       }
     },
@@ -31770,7 +31785,7 @@
     },
     "updateDelay": {
       "1b4d825e0e": "Update delay",
-      "description": "Wait this many days after a release is published before Knotport offers it.",
+      "description": "Choose how long to wait before getting new releases.",
       "keywordCooldown": "cooldown",
       "keywordDelay": "delay",
       "keywordSecurity": "security",
@@ -31925,12 +31940,12 @@
     },
     "privacy": {
       "trustControls": {
-        "title": "Trust and isolation controls",
-        "description": "Kernel-enforced sandboxing, local signature verification, and tool schema integrity.",
+        "title": "Trust and isolation",
+        "description": "Review sandboxing, signature checks and tool schema integrity.",
         "pinnedDeviceSingular": "1 pinned device",
         "pinnedDevicePlural": "{{count}} pinned devices",
-        "tailnetLockTitle": "Device-signed remote commands (Tailnet-Lock)",
-        "tailnetLockDescription": "Desktop independently verifies Ed25519 owner device signatures before executing remote owner commands."
+        "tailnetLockTitle": "Signed remote commands",
+        "tailnetLockDescription": "Check the owner’s Ed25519 device signature locally before running remote owner commands."
       },
       "auditLog": {
         "title": "Security audit log",
@@ -31952,8 +31967,8 @@
         "noMatchingEvents": "No audit events match your current filters.",
         "emptyTitle": "No security audit events recorded yet.",
         "noMatchingHint": "Try switching the verdict filter or clearing the search query.",
-        "emptyDescription": "Connector reads, write approval prompts, and policy denials appear here automatically.",
-        "description": "Local record of bot connector reads, write approvals, and blocked actions.",
+        "emptyDescription": "Connector requests and decisions appear here automatically.",
+        "description": "Review connector activity and blocked actions on this computer.",
         "refresh": "Refresh",
         "exportJson": "Export JSON",
         "verdictFilterLabel": "Filter audit events by verdict",
@@ -31965,9 +31980,9 @@
         "listLabel": "Security audit events"
       },
       "encryptionBoundary": {
-        "title": "Encryption boundary summary",
-        "description": "Exact transport and end-to-end encryption scope for each messaging channel.",
-        "tableLabel": "Encryption boundary summary",
+        "title": "Message encryption",
+        "description": "See how each type of message is protected.",
+        "tableLabel": "Message encryption",
         "channelHeader": "Channel",
         "protectionHeader": "Protection",
         "privateModeLabel": "1:1 Private Mode & Paired Device Relay",
@@ -31975,7 +31990,14 @@
         "standardChannelsLabel": "Standard DMs & Groups",
         "standardChannelsValue": "TLS in transit · Synced on server (MLS e2e-v1 ready)"
       }
-    }
+    },
+    "pairing": {
+      "confirmOwnerBotExecution": "Allow this device to run your Bots with your permissions on this computer?",
+      "ownerBotExecutionUnavailable": "Could not change owner Bot access.",
+      "revokeOwnerBotExecution": "Remove owner Bot access",
+      "approveOwnerBotExecution": "Allow owner Bot access"
+    },
+    "quickTipsDescription": "Learn the essentials of Knotport step by step."
   },
   "setupScriptPrompt": {
     "candidateLabels": {
@@ -32722,6 +32744,17 @@
       "wslUpdatesDeferredTooltip": "Open WSL hosts to see why and update",
       "wslUpdatesDeferred_one": "{{count}} update deferred",
       "wslUpdatesDeferred_other": "{{count}} updates deferred"
+    },
+    "resources": {
+      "label": "Terminals, ports, and remote hosts",
+      "externalPortCount": "{{count}} external",
+      "workspacePortCount_one": "{{count}} workspace port",
+      "workspacePortCount_other": "{{count}} workspace ports",
+      "portScanUnavailable": "Port scan unavailable",
+      "connectedHostCount": "{{count}} connected",
+      "remoteHostWarning": "Remote host connection needs attention",
+      "resourceManager": "Resource Manager",
+      "highTrackedCommit": "High tracked memory commit"
     }
   },
   "tabBar": {

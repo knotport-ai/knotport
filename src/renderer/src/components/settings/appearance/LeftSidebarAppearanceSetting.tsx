@@ -34,7 +34,7 @@ export function LeftSidebarAppearanceSetting({
         )}
         description={t(
           'auto.components.settings.AppearancePane.leftSidebarAppearance.tintDescription',
-          'Keep the left sidebar default or tint it.'
+          'Use the default color or add a tint.'
         )}
         control={
           <SettingsSegmentedControl<LeftSidebarAppearanceMode>

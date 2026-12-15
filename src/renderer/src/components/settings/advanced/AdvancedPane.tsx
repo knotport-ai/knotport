@@ -58,7 +58,7 @@ export function AdvancedPane({ settings, updateSettings }: AdvancedPaneProps): R
         title={t('auto.components.settings.AdvancedPane.8d8d8ac599', 'Compatibility')}
         description={t(
           'auto.components.settings.AdvancedPane.8b7a8df299',
-          'Low-level workarounds for support troubleshooting.'
+          'Try these options if you have connection problems.'
         )}
       >
         <SearchableSetting
@@ -72,7 +72,7 @@ export function AdvancedPane({ settings, updateSettings }: AdvancedPaneProps): R
             <div className="min-w-0 shrink">
               <div className="flex items-center gap-1.5">
                 <Label id="advanced-http1-compatibility-label">
-                  {t('auto.components.settings.AdvancedPane.e9506d3377', 'HTTP/1.1 Compatibility')}
+                  {t('auto.components.settings.AdvancedPane.e9506d3377', 'Use HTTP/1.1')}
                 </Label>
                 <TooltipProvider>
                   <Tooltip>

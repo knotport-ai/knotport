@@ -182,10 +182,10 @@ export function SettingsSidebar({
   }, [activeSectionId, revealRequestTick, isSearching, showSetupGuideTopRow])
   const navItemClassName = (isActive: boolean): string =>
     cn(
-      'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50',
+      'flex min-h-7 w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-sm outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50',
       isActive
-        ? 'bg-worktree-sidebar-accent font-medium text-worktree-sidebar-accent-foreground'
-        : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-accent/60 hover:text-worktree-sidebar-foreground'
+        ? 'bg-worktree-sidebar-accent font-semibold text-worktree-sidebar-accent-foreground'
+        : 'text-worktree-sidebar-foreground/90 hover:bg-worktree-sidebar-accent/60 hover:text-worktree-sidebar-foreground'
     )
   const installStatusLabel = (status: VisibleInstallStatus): string => {
     switch (status) {
@@ -204,7 +204,7 @@ export function SettingsSidebar({
       data-settings-sidebar=""
       // Like the workspace list: a tint paints its own fill; otherwise the nav sits on the sidebar glass.
       data-sidebar-tinted={leftSidebarStyle ? '' : undefined}
-      className="flex shrink-0 flex-col border-r border-worktree-sidebar-border bg-worktree-sidebar"
+      className="flex shrink-0 flex-col bg-worktree-sidebar"
       style={sidebarStyle}
     >
       {/* Match SettingsHeader's 48px height so Back to app aligns across the sidebar edge. */}
@@ -213,7 +213,7 @@ export function SettingsSidebar({
         <button
           type="button"
           onClick={onBack}
-          className="flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-worktree-sidebar-accent/60 hover:text-worktree-sidebar-foreground focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50"
+          className="flex h-7 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-worktree-sidebar-accent/60 hover:text-worktree-sidebar-foreground focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50"
         >
           <ArrowLeft className="size-4 shrink-0" />
           <span className="truncate">
@@ -272,11 +272,13 @@ export function SettingsSidebar({
           onScroll={handleListScroll}
           className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-3 pt-1 pb-4"
         >
-          <div className="space-y-5">
+          <div className="space-y-2">
             {generalGroups.map((group) => (
-              <div key={group.id} className="space-y-2">
-                <p className="px-3 text-2xs font-semibold text-muted-foreground">{group.title}</p>
-                <div className="space-y-1">
+              <div key={group.id}>
+                <p className="flex h-8 items-center px-3 text-xs font-semibold text-muted-foreground">
+                  {group.title}
+                </p>
+                <div>
                   {group.sections
                     .filter((section) => section.id !== 'setup-guide')
                     .map((section) => {
@@ -297,9 +299,9 @@ export function SettingsSidebar({
                               className="size-4 rounded-[4px] text-3xs"
                             />
                           ) : (
-                            <Icon className="size-4 shrink-0" />
+                            <Icon strokeWidth={1.65} className="size-4 shrink-0" />
                           )}
-                          <span className="truncate">{section.title}</span>
+                          <span className="min-w-0 wrap-anywhere">{section.title}</span>
                           {section.id === 'workspace-cleanup' ? (
                             <WorkspaceCleanupNavProgress />
                           ) : null}

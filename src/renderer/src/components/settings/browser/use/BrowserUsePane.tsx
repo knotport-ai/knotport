@@ -143,7 +143,10 @@ function BrowserUseSetupContent({
   }
 
   return (
-    <div id={BROWSER_USE_SETTINGS_TARGET_ID} className="divide-y divide-settings-divider">
+    <div
+      id={BROWSER_USE_SETTINGS_TARGET_ID}
+      className="[&>:not(:first-child)]:border-t [&>:not(:first-child)]:border-settings-divider"
+    >
       <div className="flex items-center justify-between gap-3 py-3">
         <div className="space-y-0.5">
           <p className="text-sm font-semibold">

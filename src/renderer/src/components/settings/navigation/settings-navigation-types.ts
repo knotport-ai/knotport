@@ -160,6 +160,7 @@ export type SettingsNavSection = {
   title: string
   description: string
   icon: SettingsNavIcon
+  keywords?: string[]
   searchEntries: SettingsSearchEntry[]
   group: string
   badge?: string

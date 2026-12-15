@@ -133,7 +133,7 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
 
   return (
     <div id={sectionId} data-settings-section={sectionId} className="scroll-mt-8 py-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 @lg/settings-page:flex-row @lg/settings-page:items-start @lg/settings-page:justify-between">
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs font-medium text-foreground">{getActionLabel(actionId, t)}</p>
           <p className="text-[11px] text-muted-foreground">{getActionDescriptions()[actionId]}</p>
@@ -147,7 +147,7 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
             </p>
           ) : null}
         </div>
-        <div className="w-full shrink-0 space-y-1 sm:w-[220px]">
+        <div className="w-full shrink-0 space-y-1 @lg/settings-page:w-[220px]">
           {isLaunchAction ? (
             <SourceControlActionAgentPicker
               draftScope={draftScope}

@@ -32,14 +32,14 @@ export function SettingsNavigationRow({
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-foreground">{title}</span>
         {description ? (
-          <span className="mt-0.5 block text-settings-detail text-muted-foreground">
+          <span className="mt-0.5 block text-settings-detail text-muted-foreground select-text">
             {description}
           </span>
         ) : null}
       </span>
       <span className="flex min-w-0 max-w-[45%] items-center gap-1.5 text-settings-detail text-muted-foreground">
         {value ? (
-          <span className="truncate" title={value}>
+          <span className="wrap-anywhere" title={value}>
             {value}
           </span>
         ) : null}

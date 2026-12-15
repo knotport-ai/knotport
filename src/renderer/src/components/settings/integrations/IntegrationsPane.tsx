@@ -41,7 +41,7 @@ export function IntegrationsPane({
 
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
-      <div className="space-y-3">
+      <div className="space-y-7">
         <UnifiedContextConnectorsSection
           hostScope={hostScope}
           connectorDetails={{
@@ -54,7 +54,7 @@ export function IntegrationsPane({
           title={t('settings.integrations.moreGitHostsTitle', 'More Git hosts')}
           description={t(
             'settings.integrations.moreGitHostsDescription',
-            'Connect additional Git hosts for pull requests, merge requests, checks, and review status.'
+            'Connect Git hosts to track reviews, checks and merge requests.'
           )}
         >
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>

@@ -203,7 +203,7 @@ export function TerminalAdvancedSection({
         title={wordSeparatorsLabel}
         description={t(
           'settings.terminal.wordSeparators.description',
-          'Characters treated as word boundaries for double-click selection, including space.'
+          'Choose which characters, including spaces, end a double-click selection.'
         )}
         keywords={['word', 'separator', 'boundary', 'double-click', 'selection']}
       >
@@ -211,7 +211,7 @@ export function TerminalAdvancedSection({
           label={wordSeparatorsLabel}
           description={t(
             'settings.terminal.wordSeparators.description',
-            'Characters treated as word boundaries for double-click selection, including space.'
+            'Choose which characters, including spaces, end a double-click selection.'
           )}
           control={
             <div className="flex w-56 flex-col items-end gap-1">
@@ -277,7 +277,7 @@ export function TerminalAdvancedSection({
               pwshAvailable ? (
                 t(
                   'auto.components.settings.TerminalPane.5ed5c95344',
-                  'Choose between Windows PowerShell and PowerShell 7+ for new terminal panes.'
+                  'Choose Windows PowerShell or PowerShell 7+ for new terminals.'
                 )
               ) : (
                 <>

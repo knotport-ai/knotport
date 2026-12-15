@@ -66,7 +66,7 @@ export function buildWorkflowSettingsSections(
       title: t('sessionHistory.settings.title', 'Agent Session Search'),
       description: t(
         'sessionHistory.settings.description',
-        'Search everything your agents have said and done, on this computer and on any paired Knotport server.'
+        'Search agent activity on this computer and paired Knotport servers.'
       ),
       icon: History,
       searchEntries: [

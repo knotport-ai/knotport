@@ -90,7 +90,7 @@ export function FloatingWorkspacePane({
         title={t('auto.components.settings.FloatingWorkspacePane.2374e81dd8', 'Floating workspace')}
         description={t(
           'auto.components.settings.FloatingWorkspacePane.37df688d6f',
-          'Enable the floating workspace and choose where new tabs start.'
+          'Turn on the floating workspace and set tab defaults.'
         )}
         keywords={[
           'floating workspace',
@@ -172,7 +172,7 @@ export function FloatingWorkspacePane({
           )}
           description={t(
             'auto.components.settings.FloatingWorkspacePane.3c900e26e5',
-            'The keyboard shortcut works regardless of where the toggle is shown.'
+            'The shortcut works wherever you put the switch.'
           )}
           control={
             <ToggleGroup

@@ -134,8 +134,8 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
       )}
     >
       {stalledVisible.length > 0 ? (
-        <div className="my-4 rounded-xl border border-status-warning-border bg-status-warning-background px-3.5 py-3 text-xs text-muted-foreground">
-          <p className="font-medium text-amber-800 dark:text-amber-200">
+        <div className="border-t border-settings-divider py-3 text-xs text-muted-foreground">
+          <p className="font-medium text-status-warning">
             {t(
               'auto.components.settings.TasksPane.incompleteBannerTitle',
               'Some visible providers still need setup'

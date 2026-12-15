@@ -59,7 +59,7 @@ export function NotificationHostToggles({
             <span className="block text-xs font-normal text-muted-foreground">
               {t(
                 'auto.components.settings.NotificationHostToggles.machinesDescription',
-                'Choose which machines can show notifications on this computer. A paired server’s switch also covers work reached through it.'
+                'Choose which computers send alerts, including work through paired servers.'
               )}
             </span>
           </span>

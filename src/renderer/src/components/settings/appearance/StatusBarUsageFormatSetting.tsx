@@ -150,14 +150,16 @@ export function StatusBarUsageFormatSetting({
         className="h-8"
         onChange={(event) => onChange({ ...format, template: event.target.value })}
       />
-      <div className="space-y-1 text-[11px] text-muted-foreground">
+      <div className="space-y-1.5 pb-3 text-settings-detail text-muted-foreground">
         <div>
           <span className="text-foreground/80">
             {t('auto.components.settings.StatusBarUsageFormatSetting.previewLabel', 'Preview')}
             {': '}
           </span>
           {preview !== null ? (
-            <span className="whitespace-pre font-mono tabular-nums text-foreground">{preview}</span>
+            <span className="whitespace-pre-wrap font-mono tabular-nums text-foreground">
+              {preview}
+            </span>
           ) : (
             t(
               'auto.components.settings.StatusBarUsageFormatSetting.previewBuiltin',
@@ -165,7 +167,7 @@ export function StatusBarUsageFormatSetting({
             )
           )}
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
           {placeholders.map(([token, label]) => (
             <div key={token} className="contents">
               <dt className="font-mono">{token}</dt>

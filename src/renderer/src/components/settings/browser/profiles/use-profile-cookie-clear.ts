@@ -63,7 +63,7 @@ export function useProfileCookieClear(
           )
         : t(
             'browser.profileCookieClear.rowLocal',
-            'Signs you out of every site in {{profile}} on this computer.',
+            'Sign out of all sites in “{{profile}}” on this computer.',
             values
           )
 

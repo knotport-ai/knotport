@@ -40,11 +40,11 @@ export function VoiceDictationSettings({
   const language = normalizeVoiceQuickLanguage(voiceSettings.dictationLanguage)
   const mode = dictationShortcutMode(voiceSettings)
   const languageLabel = t('components.settings.voice.language.title', 'Language')
-  const modeLabel = t('components.settings.voice.mode.label', 'Mode')
+  const modeLabel = t('components.settings.voice.mode.label', 'Dictation mode')
   const modeDescription = {
     auto: t(
       'components.settings.voice.mode.auto',
-      'Tap {{shortcut}} to start and stop, or hold it while you talk.',
+      'Tap {{shortcut}} to start or stop, or hold to talk.',
       { shortcut }
     ),
     hold: t('components.settings.voice.mode.hold', 'Talk while you hold {{shortcut}}.', {
@@ -64,7 +64,7 @@ export function VoiceDictationSettings({
         label={languageLabel}
         description={t(
           'components.settings.voice.language.description',
-          'Used when transcribing voice input and voice messages.'
+          'Choose the language for dictation and voice messages.'
         )}
         control={
           <SettingsSegmentedControl<VoiceQuickLanguage>
@@ -79,7 +79,10 @@ export function VoiceDictationSettings({
               },
               {
                 value: 'zh',
-                label: t('components.settings.voice.language.zh', uiLanguageLabels.voiceDefaults.chineseLanguageLabel)
+                label: t(
+                  'components.settings.voice.language.zh',
+                  uiLanguageLabels.voiceDefaults.chineseLanguageLabel
+                )
               },
               {
                 value: 'en',

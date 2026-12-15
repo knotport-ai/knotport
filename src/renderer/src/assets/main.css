@@ -4372,9 +4372,9 @@ html.native-shell .app-layout {
   height: 28px;
 }
 
-/* Rail pages and the right-hand panel keep every stock control at the S1 28px height; popovers portal out.
+/* Rail pages, Settings and the right-hand panel keep stock controls at 28px; popovers portal out.
    Buttons match on variant and size, not data-slot: a tooltip or popover trigger replaces the slot name. */
-.compact-type-scale
+:is(.compact-type-scale, :where(.settings-view-shell) > [data-settings-card])
   :is(
     :is(button, a)[data-variant]:not([data-slot='toggle-group-item'], [data-slot='toggle']):is(
         [data-size='default'],
@@ -4388,7 +4388,7 @@ html.native-shell .app-layout {
   height: 28px;
 }
 
-.compact-type-scale
+:is(.compact-type-scale, :where(.settings-view-shell) > [data-settings-card])
   :is(button, a)[data-variant]:not([data-slot='toggle-group-item'], [data-slot='toggle']):is(
     [data-size='icon'],
     [data-size='icon-sm']
@@ -4402,7 +4402,7 @@ html.native-shell .app-layout {
   :is(
     [data-slot='select-trigger'],
     button[role='combobox'][data-variant='outline'],
-    button[data-variant='outline']
+    button[data-variant='outline']:not(:where([data-settings-danger]))
   ) {
   border-color: transparent;
   background-color: var(--settings-control);
@@ -4419,7 +4419,7 @@ html.native-shell .app-layout {
   :is(
     [data-slot='select-trigger'],
     button[role='combobox'][data-variant='outline'],
-    button[data-variant='outline']
+    button[data-variant='outline']:not(:where([data-settings-danger]))
   ):hover:not(:disabled):not([aria-disabled='true']) {
   border-color: transparent;
   background-color: var(--settings-control-hover);
@@ -4430,7 +4430,7 @@ html.native-shell .app-layout {
   :is(
     [data-slot='select-trigger'],
     button[role='combobox'][data-variant='outline'],
-    button[data-variant='outline']
+    button[data-variant='outline']:not(:where([data-settings-danger]))
   ):focus-visible {
   border-color: transparent;
   box-shadow:
@@ -4514,7 +4514,7 @@ html.native-shell .app-layout {
 }
 
 .settings-view-shell > :not(aside) [data-settings-row]:not(:has([data-settings-row])) {
-  padding-block: 9px;
+  padding-block: 0.625rem;
 }
 
 .settings-view-shell > :not(aside) [data-settings-group-heading] {
@@ -4522,13 +4522,6 @@ html.native-shell .app-layout {
   font-weight: 600;
   line-height: var(--text-settings-heading--line-height);
   color: var(--foreground);
-}
-
-/* Bot settings' inset cards take the flat Settings card here; the bot panel keeps its tint. */
-.settings-view-shell [data-settings-inset-card] {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-settings-group);
-  background-color: var(--settings-surface);
 }
 
 .settings-view-shell > :not(aside) [data-settings-group-description] {
@@ -6434,4 +6427,233 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 /* Holding Alt fades the browser annotate palette so the page under it can be picked; its own tooltips go too. */
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
+}
+
+/* Use the shared rail type scale and the document's IDE font. Only the
+   standalone page header and workspace-style sidebar use different steps. */
+.settings-view-shell {
+  --text-settings-subtitle: var(--text-settings-body);
+  --text-settings-subtitle--line-height: var(--text-settings-body--line-height);
+  --settings-divider: #e6e7e9;
+  --muted-foreground: #65676c;
+  --settings-nav-bg: #f7f8f9;
+  --settings-nav-active: #e9eaec;
+  --settings-danger-bg: #fce7e6;
+  --settings-danger-fg: #b42324;
+  --settings-canvas: #fff;
+  --settings-off: #85888e;
+}
+.dark .settings-view-shell {
+  --settings-divider: #36373b;
+  --muted-foreground: #b1b3b8;
+  --settings-nav-bg: #17181a;
+  --settings-nav-active: #303135;
+  --settings-danger-bg: #492a2b;
+  --settings-danger-fg: #ffaaa5;
+  --settings-canvas: #1d1e20;
+  --settings-off: #74777e;
+}
+
+.settings-view-shell [data-settings-sidebar]:not([data-sidebar-tinted]) {
+  --worktree-sidebar: var(--settings-nav-bg);
+  --worktree-sidebar-accent: var(--settings-nav-active);
+  --worktree-sidebar-foreground: var(--foreground);
+  --worktree-sidebar-accent-foreground: var(--foreground);
+  background-color: var(--worktree-sidebar);
+}
+.settings-view-shell [data-settings-sidebar] {
+  --text-sm: 13px;
+  --text-sm--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+}
+.settings-view-shell [data-settings-sidebar] input[role='combobox'] {
+  height: 28px;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--settings-divider);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
+:root:not([data-theme-background], [data-window-material])
+  .settings-view-shell
+  [data-settings-card] {
+  --background: var(--settings-canvas);
+  background-color: var(--background);
+}
+.settings-view-shell [data-settings-card] {
+  container: settings-page / inline-size;
+  overflow-wrap: anywhere;
+}
+.settings-view-shell [data-settings-group-card],
+.settings-view-shell [data-settings-inset-card] {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+/* Standalone lists and embedded Stats panels also use the shared card surface.
+   Keep that surface intact outside Settings and on interactive controls. */
+.settings-view-shell
+  [data-settings-card]
+  :is(div, section).rounded-settings-group.border:is(
+    .bg-settings-surface,
+    .bg-settings-surface-subtle
+  ):not(
+    [data-settings-group-card],
+    [data-settings-inset-card],
+    [data-settings-preview],
+    [role],
+    [tabindex]
+  ) {
+  padding-inline: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--settings-divider);
+  border-radius: 0;
+}
+.settings-view-shell
+  [data-settings-card]
+  :is(span, p):is([class~='text-muted-foreground/70'], [class~='text-muted-foreground/80']) {
+  color: var(--muted-foreground);
+}
+.settings-view-shell [data-settings-group] {
+  margin-inline: -0.75rem;
+}
+.settings-view-shell [data-settings-group] > :first-child:not([data-settings-group-card]) {
+  padding: 0 0.75rem 0.5rem;
+}
+.settings-view-shell [data-settings-group-body] {
+  margin-top: 0;
+}
+.settings-view-shell [data-settings-group-card] {
+  overflow: visible;
+}
+.settings-view-shell
+  [data-settings-group]:not(:has([data-settings-group-heading]))
+  > [data-settings-group-card]
+  > [data-settings-group-body]
+  > [data-settings-row]:first-child {
+  border-top: none;
+}
+.settings-view-shell .space-y-3 > [data-settings-group]:not(:last-child) {
+  margin-bottom: 1.75rem;
+}
+.settings-view-shell > [data-settings-card] [data-settings-group-body] > [data-settings-row] {
+  min-height: 48px;
+}
+.settings-view-shell > [data-settings-card] [data-slot='switch'][data-state='unchecked'] {
+  background: var(--settings-off);
+}
+.settings-view-shell [data-slot='switch'][data-state='unchecked'] [data-slot='switch-thumb'] {
+  background: white;
+}
+.settings-view-shell
+  > [data-settings-card]
+  button:is([data-settings-danger], [data-variant='destructive']) {
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--settings-danger-fg);
+  background: var(--settings-danger-bg);
+  padding-inline: 0.75rem;
+  min-height: 28px;
+}
+.settings-view-shell button:is([data-settings-danger], [data-variant='destructive']):hover {
+  filter: brightness(0.94);
+}
+.settings-view-shell [data-settings-card] :is(button, input, textarea, select, a):focus-visible {
+  outline: 2px solid var(--muted-foreground);
+  outline-offset: 2px;
+}
+@container settings-page (max-width: 440px) {
+  [data-settings-row].flex:has(> .shrink-0 [data-slot='select-trigger']) > .grow {
+    flex-basis: 100%;
+  }
+}
+@container settings-page (max-width: 520px) {
+  [data-settings-row].flex {
+    flex-wrap: wrap;
+    row-gap: 0.625rem;
+  }
+  [data-settings-group] > :has([data-settings-group-heading]) {
+    flex-wrap: wrap;
+  }
+  [data-settings-group] > :has([data-settings-group-heading]) > .shrink-0,
+  [data-settings-row] > .shrink-0 {
+    max-width: 100%;
+  }
+  [data-settings-row] :is(input, textarea, button, [role='radiogroup']) {
+    max-width: 100%;
+  }
+  .settings-view-shell
+    [data-settings-card]
+    [data-settings-row]
+    button:not([role='switch'], [data-size^='icon'], [data-slot='switch'], [role='radio']) {
+    white-space: normal;
+    height: auto;
+    min-height: 28px;
+  }
+}
+
+.settings-view-shell
+  [data-settings-group-body]
+  > [data-settings-search-title]
+  > [data-settings-row]:only-child {
+  min-height: 48px;
+}
+.settings-view-shell [data-settings-sidebar] [data-slot='status-badge']:not([data-tone]) {
+  padding-inline: 0;
+  background: transparent;
+}
+.settings-view-shell [data-settings-card] .text-status-warning {
+  color: var(--status-warning-text);
+}
+.settings-view-shell [data-settings-sidebar] [data-current] {
+  color: var(--worktree-sidebar-accent-foreground);
+}
+.settings-view-shell [data-settings-sidebar] button > [data-slot='status-badge'] {
+  white-space: normal;
+  height: auto;
+}
+.settings-view-shell [data-settings-card] [data-settings-row-hover]::after {
+  border-radius: 0.75rem;
+}
+
+.settings-view-shell .settings-page-title {
+  margin-bottom: 0.25rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.settings-view-shell [data-settings-section-header] {
+  margin-bottom: 1.5rem;
+}
+.settings-view-shell [data-settings-sidebar] button:focus-visible {
+  outline: 2px solid var(--muted-foreground);
+  outline-offset: -2px;
+}
+.settings-view-shell
+  [data-settings-card]
+  [data-slot='input'][data-variant='code'][data-surface='default'] {
+  height: 28px;
+}
+.settings-view-shell [data-settings-card] [data-slot='select-trigger'] {
+  border-radius: 0.5rem;
+  padding-block: 0.25rem;
+}
+.settings-view-shell
+  [data-settings-card]
+  :is(
+    [data-slot='select-trigger'],
+    button[role='combobox'],
+    button[data-variant]:is([data-size='default'], [data-size='sm'], [data-size='responsive-sm'])
+  ) {
+  font-size: var(--text-settings-body);
+  line-height: var(--text-settings-body--line-height);
+}
+.settings-view-shell
+  [data-settings-card]
+  [role='radiogroup']:has([data-settings-segment-active])
+  button[role='radio'] {
+  min-height: 24px;
 }

@@ -69,7 +69,7 @@ export function buildRemoteSettingsSections(
         ? t('auto.components.settings.Settings.7686cb5c36', 'Connect to a saved Knotport server.')
         : t(
             'auto.components.settings.Settings.remoteServersDescription',
-            'Work on another machine from here.'
+            'Connect to Knotport on another computer.'
           ),
       icon: Server,
       searchEntries: [runtimeEnvironmentsSearchEntry, ...getWslHostsSearchEntries()],
@@ -95,15 +95,15 @@ export function buildRemoteSettingsSections(
       title: t('auto.components.settings.Settings.privacyTitle', 'Privacy and security'),
       description: t(
         'auto.components.settings.Settings.privacyDescription',
-        'Local sandboxing, device-signed command verification, encryption boundaries, and connector audit history.'
+        'Review sandboxing, remote commands, encryption and connector activity.'
       ),
       icon: Lock,
       searchEntries: [
         {
-          title: t('settings.privacy.trustControls.title', 'Trust and isolation controls'),
+          title: t('settings.privacy.trustControls.title', 'Trust and isolation'),
           description: t(
             'settings.privacy.trustControls.description',
-            'Kernel-enforced sandboxing, local signature verification, and tool schema integrity.'
+            'Review sandboxing, signature checks and tool schema integrity.'
           ),
           keywords: [
             ...translateSearchKeyword('settings.search.keywordPrivacy', 'privacy'),

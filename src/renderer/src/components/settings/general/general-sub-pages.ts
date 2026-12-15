@@ -19,3 +19,22 @@ export function getGeneralSubPageTitle(page: GeneralSubPage, t: Translate): stri
 export function resolveGeneralSubPage(sectionId?: string): GeneralSubPage | null {
   return sectionId ? (GENERAL_SETTING_OWNERS[sectionId] ?? null) : null
 }
+
+export function getGeneralSubPageDescription(page: GeneralSubPage, t: Translate): string {
+  switch (page) {
+    case 'folder':
+      return t('settings.general.pages.folderHint', 'Choose where to save new workspaces.')
+    case 'worktrees':
+      return t(
+        'settings.general.pages.worktreesHint',
+        'Choose which external worktrees appear in the sidebar.'
+      )
+    case 'open-in':
+      return t('settings.general.pages.openInHint', 'Choose which apps can open your workspaces.')
+    case 'editor':
+      return t(
+        'settings.general.pages.editorHint',
+        'Customize editing, file comparisons and Markdown previews.'
+      )
+  }
+}

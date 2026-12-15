@@ -119,6 +119,7 @@ function keywordParts(section: SettingsNavSection, t?: Translate): string[] {
     idWords,
     section.title,
     ...suffixed,
+    ...(section.keywords ?? []),
     ...(SETTINGS_ALIASES[baseId] ?? []),
     ...paneLevelEntries.map((entry) => entry.title)
   ]
