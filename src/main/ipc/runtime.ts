@@ -1,3 +1,4 @@
+import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
@@ -150,7 +151,7 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
         throw new Error('Runtime RPC call must originate from the current main frame')
       }
       if (
-        process.env.KNOTPORT_GATEWAY_SHADOW === '1' &&
+        gatewayNetworkEnabled() &&
         args.method === 'orchestration.approvalAnswer'
       ) {
         const frame = event.senderFrame

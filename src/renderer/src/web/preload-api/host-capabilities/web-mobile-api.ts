@@ -14,6 +14,8 @@ export function createWebMobileApi(): Partial<PreloadApi> {
       revokeDevice: () => Promise.resolve({ revoked: false }),
       listRuntimeAccessGrants: () => Promise.resolve({ grants: [] }),
       setOwnerBotExecution: () => Promise.resolve({ saved: false }),
+      setTaskAccess: () => Promise.resolve({ saved: false }),
+      gatewayLink: () => Promise.resolve({ ok: false as const }),
       revokeRuntimeAccess: () => Promise.resolve({ revoked: false }),
       getRelayStatus: () => Promise.resolve({ status: 'offline' as const }),
       onRelayStatusChanged: () => noopUnsubscribe,

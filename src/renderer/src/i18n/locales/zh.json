@@ -23168,6 +23168,9 @@
         "disconnectedHostLine": "{{host}} 未连接。文件会保留在主机上",
         "filesStayLine": "文件会保留在 {{host}} 上",
         "removing": "正在移除…"
+      },
+      "SidebarNav": {
+        "phone": "手机"
       }
     },
     "bots": {
@@ -23191,6 +23194,37 @@
         "sendNotesToAgent_other": "将 {{count}} 条备注发送给智能体",
         "sentNotesStillListed": "备注已发送，但仍在列表中。",
         "removeSentNotes": "移除"
+      }
+    },
+    "mobile": {
+      "lanCode": {
+        "intro": "在同一网络下？在 Knotport 手机端选择“输入授权码”，然后输入："
+      },
+      "taskAccess": {
+        "hint": "允许这台手机查看本机的任务、回复任务的决策请求并发起新任务。",
+        "label": "任务访问",
+        "failed": "无法更改任务访问权限。请先在那台手机上打开一次 Knotport 手机端，然后重试。"
+      },
+      "gateways": {
+        "title": "网关",
+        "subtitle": "手机通过网关连到你的任务。一个配对码会带上所有已开启的网关。",
+        "computer": "这台电脑",
+        "computerViaCloud": "已通过你的云端网关，在任何网络下都能连到。",
+        "computerLocal": "只能在同一网络下连到。打开公网访问后，在任何网络下都能连到。",
+        "computerPublic": "只要这台电脑在线，在任何网络下都能连到，会话全程端到端加密。",
+        "connecting": "正在连接…",
+        "internet": "公网访问",
+        "internetFailed": "无法更改公网访问，请检查这台电脑的网络后重试。",
+        "cloudLinked": "云端网关：{{value0}}",
+        "cloudConnected": "已连接。这台电脑离线时，它仍会运行云端任务并通知手机。",
+        "cloudReconnecting": "未连接，正在重连…",
+        "leaveFailed": "无法断开云端网关。",
+        "leave": "断开",
+        "cloud": "云端网关（可选）",
+        "cloudHint": "装在你自己服务器上的第二个网关，电脑离线时依然可用。粘贴它给出的连接码即可连接。",
+        "code": "连接码",
+        "joinFailed": "无法连接到云端网关，请检查连接码后重试。",
+        "join": "连接"
       }
     }
   },
@@ -31705,8 +31739,12 @@
         "openNetwork": "打开网络",
         "network": "网络",
         "knotportNetwork": "knotport network",
-        "discoverNetwork": "发现"
-      }
+        "discoverNetwork": "发现",
+        "pairPhone": "配对手机",
+        "mobile": "手机"
+      },
+      "pairPhone": "配对手机",
+      "pairPhoneDescription": "在 Knotport 手机端扫码或输入授权码，连接这台电脑。"
     }
   },
   "voice": {

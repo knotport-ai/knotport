@@ -5,6 +5,7 @@ import type { WebSocket } from 'ws'
 import type { RpcRequest, RpcResponse } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import { isGatewayCloudAdminMethod } from '../../../../shared/gateway/gateway-cloud-v1'
+import { isGatewayLinkAdminMethod } from '../../../../shared/gateway/gateway-link-v1'
 import { errorResponse } from '../responses/rpc-response'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { DeviceRegistry } from './pairing/device-registry'
@@ -33,6 +34,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
       !owner ||
       request.executionHost !== undefined ||
       (!isGatewayCloudAdminMethod(request.method) &&
+        !isGatewayLinkAdminMethod(request.method) &&
         ![
           'gateway.admin.grant',
           'gateway.admin.revoke',
@@ -56,6 +58,86 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
         keypair: this.e2eeKeypair
       }).admin(request.method, request.params)
     )
+  }
+
+  /** The desktop's own control for this computer's link to a cloud gateway; the CLI reaches the same. */
+  async gatewayLink(
+    method:
+      | 'gateway.admin.linkStatus'
+      | 'gateway.admin.linkJoin'
+      | 'gateway.admin.linkLeave'
+      | 'gateway.admin.linkPublic',
+    params: { code?: string; enabled?: boolean }
+  ): Promise<
+    | {
+        ok: true
+        link: {
+          relayLabel: string
+          url: string
+          connected: boolean
+          phones: number
+          open: boolean
+        } | null
+        publicAccess: boolean
+      }
+    | { ok: false; message?: string }
+  > {
+    const { gatewayNetworkFor } = await import('../../gateway/gateway-network-binding')
+    const { GATEWAY_SCHEMA_VERSION } = await import('../../../../shared/gateway/gateway-v1')
+    const { GatewayLinkStatusSchema } = await import('../../../../shared/gateway/gateway-link-v1')
+    try {
+      const host = gatewayNetworkFor({
+        runtime: this.runtime,
+        registry: this.deviceRegistry,
+        keypair: this.e2eeKeypair
+      })
+      const call = (name: string, extra: object): Promise<unknown> =>
+        host.admin(name, { schemaVersion: GATEWAY_SCHEMA_VERSION, ...extra })
+      if (method !== 'gateway.admin.linkStatus') {
+        await call(method, params)
+      }
+      const status = GatewayLinkStatusSchema.parse(await call('gateway.admin.linkStatus', {}))
+      if (status.role !== 'origin') {
+        return { ok: false }
+      }
+      const link = status.link
+      return {
+        ok: true,
+        link: link && {
+          relayLabel: link.relayLabel,
+          url: link.url,
+          connected: link.connected,
+          phones: link.phones,
+          open: link.open === true
+        },
+        publicAccess: status.publicAccess === true
+      }
+    } catch (error) {
+      // A gateway that is off has no link to show; a refused code carries its own reason.
+      return method === 'gateway.admin.linkStatus'
+        ? { ok: false }
+        : { ok: false, message: error instanceof Error ? error.message : undefined }
+    }
+  }
+
+  /** The desktop's own control for a paired phone's task access; the CLI reaches the same grant. */
+  async setGatewayTaskAccess(deviceId: string, enabled: boolean): Promise<boolean> {
+    const { gatewayNetworkFor } = await import('../../gateway/gateway-network-binding')
+    const { GATEWAY_SCHEMA_VERSION } = await import('../../../../shared/gateway/gateway-v1')
+    try {
+      await gatewayNetworkFor({
+        runtime: this.runtime,
+        registry: this.deviceRegistry,
+        keypair: this.e2eeKeypair
+      }).admin(enabled ? 'gateway.admin.grant' : 'gateway.admin.revoke', {
+        schemaVersion: GATEWAY_SCHEMA_VERSION,
+        deviceId
+      })
+      return true
+    } catch {
+      // A phone that has not connected yet, or a gateway that is off, cannot be granted.
+      return false
+    }
   }
 
   protected async dispatchGatewayDevice(

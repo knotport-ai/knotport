@@ -105,7 +105,8 @@ it('rebuilds from canonical items, work links, tasks and gates after a restart a
       {
         orchestration: () => readGatewayOrchestration(taskPath, workPath),
         botItems: () => readGatewayBotItems(itemPath, 20),
-        structuredPrompts: () => []
+        structuredPrompts: () => [],
+        botChats: () => []
       },
       errors
     )
@@ -314,7 +315,8 @@ it('does not clear a source when reading it fails and preserves stream cancellat
         return [work('a', 'ready')]
       },
       botItems: () => [],
-      structuredPrompts: () => []
+      structuredPrompts: () => [],
+      botChats: () => []
     },
     onError
   )

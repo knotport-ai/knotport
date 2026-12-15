@@ -113,10 +113,7 @@ export function AppRail({
     []
   )
   // Hidden destinations are left out before partitioning; hidden is never folded.
-  // Knotport Mobile is deferred to Item 42 until local features stabilize.
-  const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey).filter(
-    (id) => id !== 'mobile'
-  )
+  const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
   const workspaceBoardShown = workspacesActive && listVisible && workspaceBoardAvailable
   const fixedExtraSlots = (activityInbox ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
   const partition = partitionAppRail(
@@ -137,7 +134,6 @@ export function AppRail({
   ]
   const shownCurrentDestination =
     currentDestination &&
-    currentDestination !== 'mobile' &&
     shownDestinations.includes(currentDestination)
       ? currentDestination
       : null
@@ -258,9 +254,7 @@ export function AppRail({
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'mobile'
-  ).map((id) => ({
+  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.map((id) => ({
     id,
     label: destinationLabel(id),
     icon: destinationIcon(id, 14, undefined, 'size-3.5'),
@@ -361,8 +355,8 @@ export function AppRail({
                 label={destinationLabel(id)}
                 active={destinationActive(id)}
                 tabStop={tabStopItem === id}
-                onPointerEnter={() => preloadAppPage(id)}
-                onFocus={() => preloadAppPage(id)}
+                onPointerEnter={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
+                onFocus={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
                 onClick={() => activateRailDestination(id)}
               />
             </RailItem>

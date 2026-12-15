@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { basename, extname, isAbsolute, posix, relative, resolve } from 'node:path'
+import { answerLanPairingClaim } from '../../server/pairing/lan-pairing-code-host'
 import { readBundledWebClientFiles } from '../../../../../shared/web-client/bundled-web-client-manifest'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { LAYOUT_OWNER_META_NAME } from '../../../../../shared/workspace-layout/layout-owner-startup'
@@ -24,6 +25,29 @@ const STATIC_WEB_CONTENT_TYPES = new Map([
 /** A server without a web client still answers plain HTTP, so callers fail fast instead of hanging. */
 export const answerWithoutWebClient: RequestListener = (_request, response) => {
   writeHttpStatus(response, 404)
+}
+
+/** Lets a phone on the network trade the code shown on this computer for its pairing offer. */
+export function withLanPairingClaims(next: RequestListener): RequestListener {
+  return (request, response) => {
+    const pathname = request.method === 'GET' ? parseStaticPathname(request.url) : null
+    const answer = pathname ? answerLanPairingClaim(pathname) : null
+    if (!answer) {
+      next(request, response)
+      return
+    }
+    if (answer.status !== 200) {
+      writeHttpStatus(response, answer.status)
+      return
+    }
+    const body = JSON.stringify(answer.body)
+    response.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store'
+    })
+    response.end(body)
+  }
 }
 
 export function createStaticWebClientHandler(staticRoot: string): RequestListener {

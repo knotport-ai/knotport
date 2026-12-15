@@ -23,7 +23,10 @@ import {
 } from './gateway-command-dispatch'
 import { answerGatewayStructuredPrompt } from './gateway-command-structured'
 import { compactGatewayText } from './gateway-compact-text'
+import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
+import { gatewayChatMessageId } from './gateway-operation-id'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
+import { readAgentSessionRecordStore } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 
 type DecisionCommand = Extract<Parameters<GatewayCommandEffect>[0], { type: 'answerDecision' }>
 
@@ -68,6 +71,54 @@ async function answerDecision(
   }
   if (answer.kind !== 'text' || !answer.text.trim()) {
     return { status: 'refused' }
+  }
+  if (target?.kind === 'chat') {
+    // The answer is the owner's next message in that chat, so the desktop shows it like any other.
+    const bot = runtime.bots.enabled() && runtime.bots.list().find(({ id }) => id === target.botId)
+    if (!bot || bot.paused || answer.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)) {
+      return { status: 'refused' }
+    }
+    const turn = readAgentSessionRecordStore()?.getRecord(target.sessionId)?.lastTurn
+    // Someone already carried the chat on, here or on the desktop: this question is not the open one.
+    if (turn?.state !== 'settled' || String(turn.at) !== context.decision?.sourceRevision) {
+      return { status: 'conflict' }
+    }
+    try {
+      requireCurrentAdmission(context)
+      if (!gatewayMayMessageBotChat(runtime, bot, target.sessionId)) {
+        return { status: 'refused' }
+      }
+      const { outcome } = await runtimeBotChats(runtime).sendToSession(
+        bot.id,
+        target.sessionId,
+        answer.text,
+        {
+          messageId: gatewayChatMessageId(context.operationId, context.admittedAt),
+          beforeDelivery: () => context.admit() === undefined
+        }
+      )
+      // The chat did not take the message, so the question is still open and nothing is recorded.
+      const declined =
+        outcome.kind === 'refused'
+          ? `${outcome.refusal.code}: ${outcome.refusal.message}`
+          : outcome.kind === 'sent' && outcome.submission?.dispatchState === 'rejected'
+            ? (outcome.submission.reason ?? 'rejected')
+            : undefined
+      if (declined !== undefined) {
+        console.warn(`[gateway] A bot chat did not take a phone answer (${declined})`)
+        return { status: 'refused' }
+      }
+      return { status: 'applied', resourceId: attentionId }
+    } catch (error) {
+      if (error instanceof GatewayAdmissionError) {
+        return { status: error.status }
+      }
+      const blocked = context.admit()
+      if (blocked && error instanceof Error && error.name === 'AbortError') {
+        return { status: blocked }
+      }
+      throw error
+    }
   }
   if (target?.kind === 'mail' || target?.kind === 'gate') {
     return answerGatewayOrchestration(runtime, target, answer.text, attentionId, context.admit)
@@ -149,7 +200,11 @@ export function createGatewayCommandEffect(
             fingerprint: agentSessionSendBodyFingerprint(sessionId, botMessageBody(text)),
             task: {
               id: `gateway-task:${sessionId}`,
-              title: compactGatewayText(bot.name, 160),
+              // What was asked, like any other chat's title; the bot is named by `botId`.
+              title:
+                compactGatewayText(formatPlainTextPreview(text), 160) ||
+                compactGatewayText(bot.name, 160),
+              conversationId: sessionId,
               status: 'running',
               botId: bot.id,
               createdAt
@@ -166,7 +221,10 @@ export function createGatewayCommandEffect(
     }
     const chats = runtimeBotChats(runtime)
     const sessionId = command.conversationId
-    const run = { messageId: context.operationId, beforeDelivery }
+    const run = {
+      messageId: gatewayChatMessageId(context.operationId, context.admittedAt),
+      beforeDelivery
+    }
     const checkChat = (id: string | undefined) => {
       requireCurrentAdmission(context)
       if (id && !gatewayMayMessageBotChat(runtime, bot, id)) {

@@ -10,6 +10,8 @@ import {
   GatewayNetworkReceiptSchema,
   GatewayReadRequestSchema,
   GatewaySubmitRequestSchema,
+  GatewayThreadRequestSchema,
+  GatewayThreadsRequestSchema,
   isGatewayPhoneMethod,
   type GatewayHeldEnvelope,
   type GatewayProbe,
@@ -27,6 +29,7 @@ import {
   verifyGatewayVersion
 } from './gateway-network-error'
 import { GatewayPhoneStreams } from './gateway-phone-streams'
+import type { GatewayThreadQuery } from './gateway-thread-list'
 import { gatewayOwnerAdmin } from './gateway-network-admin'
 import {
   currentGatewayPhone,
@@ -46,11 +49,15 @@ export type GatewayNetworkHostOptions = {
   currentAccount: () => string | null
   gatewayKind?: () => 'mac' | 'cloud' | undefined
   forwardingGatewayId?: () => string | undefined
+  linkEndpoint?: () => string | undefined
+  linkAdmin?: (method: string, params: unknown) => Promise<unknown>
   displayName: () => string
   isServing: () => boolean
   selectSnapshot?: (snapshot: GatewaySnapshot) => GatewaySnapshot
   accountAdmin?: (method: string, params: unknown) => Promise<unknown>
   forward?: (envelope: GatewayHeldEnvelope, admit: () => boolean) => Promise<unknown>
+  thread?: (conversationId: string, limit: number) => Promise<unknown>
+  threads?: (snapshot: GatewaySnapshot, query: GatewayThreadQuery) => unknown
   now?: () => number
 }
 
@@ -141,6 +148,33 @@ export class GatewayNetworkHost {
           () => this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId),
           emit
         )
+      }
+      case 'gateway.thread': {
+        const input = GatewayThreadRequestSchema.safeParse(params)
+        if (!input.success || !this.options.thread) {
+          throw invalid()
+        }
+        this.assertServing()
+        try {
+          return await this.options.thread(input.data.conversationId, input.data.limit ?? 40)
+        } catch (error) {
+          if (!(error instanceof GatewayNetworkRefusal)) {
+            console.warn('[gateway] Reading a chat for a phone failed:', error)
+          }
+          throw error
+        }
+      }
+      case 'gateway.threads': {
+        const input = GatewayThreadsRequestSchema.safeParse(params)
+        if (!input.success || !this.options.threads) {
+          throw invalid()
+        }
+        this.assertServing()
+        const { schemaVersion: _, limit, ...query } = input.data
+        return this.options.threads(this.options.selectSnapshot?.(snapshot) ?? snapshot, {
+          ...query,
+          limit: limit ?? 10
+        })
       }
       case 'gateway.forward': {
         const input = GatewayForwardRequestSchema.safeParse(params)
@@ -269,6 +303,7 @@ export class GatewayNetworkHost {
       displayName: sanitizeDeviceLabel(this.options.displayName(), 'This computer'),
       gatewayKind: this.options.gatewayKind?.(),
       forwardingGatewayId: this.options.forwardingGatewayId?.(),
+      linkEndpoint: this.options.linkEndpoint?.(),
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

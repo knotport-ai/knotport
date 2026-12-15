@@ -11,6 +11,9 @@ import { GatewayNetworkRefusal } from './gateway-network-error'
 import { gatewayNetworkEnabled } from './gateway-switches'
 import { gatewayOwnerSession } from './gateway-bot-chat-access'
 import { gatewayAccountRuntime } from './gateway-account-runtime'
+import { gatewayLinkRuntime } from './gateway-link-runtime'
+import { readGatewayThread } from './gateway-thread-reader'
+import { listGatewayThreads } from './gateway-thread-list'
 
 type Binding = {
   runtime: KnotportRuntimeService
@@ -47,7 +50,18 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
       gatewayAccountRuntime(runtime)?.account() ??
       runtime.getConnectorCloud()?.signedInAccount() ??
       null,
-    gatewayKind: () => gatewayAccountRuntime(runtime)?.kind(),
+    // A served gateway is the cloud one; the desktop app is the computer, enrolled or not.
+    gatewayKind: () =>
+      gatewayAccountRuntime(runtime)?.kind() ??
+      (gatewayLinkRuntime(runtime)?.served ? 'cloud' : 'mac'),
+    linkEndpoint: () => gatewayLinkRuntime(runtime)?.tunnelEndpoint(),
+    linkAdmin: (method, params) => {
+      const link = gatewayLinkRuntime(runtime)
+      if (!link) {
+        throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway link is unavailable.')
+      }
+      return link.admin(method, params)
+    },
     forwardingGatewayId: () => gatewayAccountRuntime(runtime)?.forwardingGatewayId(),
     accountAdmin: (method, params) => {
       const account = gatewayAccountRuntime(runtime)
@@ -70,6 +84,8 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
       return account.forward(envelope, admit)
     },
     displayName: () => runtime.readMachineName(),
+    thread: (conversationId, limit) => readGatewayThread(runtime, conversationId, limit),
+    threads: (snapshot, query) => listGatewayThreads(runtime, snapshot, query),
     selectSnapshot: (snapshot) => ({
       ...snapshot,
       records: snapshot.records.filter((record) => {

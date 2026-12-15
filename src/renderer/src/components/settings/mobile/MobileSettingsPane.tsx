@@ -16,7 +16,7 @@ const KNOTPORT_ANDROID_APK_URL = 'https://knotport.invalid/download/android'
 
 export function MobileSettingsPane(): React.JSX.Element {
   const t = useTranslate()
-  const showMobileButton = useAppStore((s) => s.settings?.showMobileButton === true)
+  const showMobileButton = useAppStore((s) => s.settings?.showMobileButton !== false)
   const updateSettings = useAppStore((s) => s.updateSettings)
 
   return (

@@ -7,7 +7,8 @@ import { getMachineNameSearchEntries } from '../machine-identity/machine-name-se
 export const MOBILE_SETTING_ANCHORS = {
   networkInterface: 'mobile-network-interface',
   pairing: 'mobile-pairing',
-  devices: 'mobile-paired-devices'
+  devices: 'mobile-paired-devices',
+  gateways: 'mobile-gateways'
 } as const
 
 const getNetworkInterfaceSearchEntries = createLocalizedCatalog(() => [

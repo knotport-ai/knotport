@@ -44,6 +44,39 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['pair', 'gateway'],
+    summary: 'Link this computer to a cloud gateway so phones reach it from any network',
+    usage:
+      'knotport pair gateway [<code>] [--offer --address <wss://host[:port]>] [--off [--link <id>]] [--internet <on|off>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'code', 'offer', 'address', 'off', 'link', 'internet'],
+    positionalArgs: ['code'],
+    notes: [
+      'Run as the user running Knotport. With no arguments it shows the current link.',
+      'On the cloud gateway, --offer prints a one-time code for the address phones and computers reach it at. On your computer, pass that code to link the two.',
+      'The computer keeps one outbound connection to the cloud gateway. A paired phone that cannot reach the computer directly connects through it. Sessions stay end-to-end encrypted between phone and computer; the cloud gateway only carries them.',
+      '--internet on lets phones reach this computer from any network through the built-in public relay, with no cloud gateway of your own; --internet off ends that. A cloud gateway you link takes its place while linked.',
+      '--off ends the link. On the cloud gateway it removes every linked computer, or the one named by --link.'
+    ],
+    examples: [
+      'knotport pair gateway --offer --address wss://gateway.example.com',
+      "knotport pair gateway 'knotport-gateway-link:eyJ2Ijox…'",
+      'knotport pair gateway'
+    ]
+  },
+  {
+    path: ['pair', 'tasks'],
+    summary: 'Let a paired phone see and act on this Knotport’s tasks, or stop it with --off',
+    usage: 'knotport pair tasks <id> [--off] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'device-id', 'off'],
+    positionalArgs: ['device-id'],
+    notes: [
+      'Run as the user running Knotport on the server. Use a Mobile ID from `knotport pair devices`.',
+      'Pairing alone lets a phone connect. This also lets it list tasks, answer decisions, start tasks and message bots. The phone must have connected at least once.',
+      '--off withdraws task access and keeps the pairing. `knotport pair revoke <id>` removes the phone entirely.'
+    ],
+    examples: ['knotport pair tasks 72d2a869-1078-43b0-97a6-6761577807d2']
+  },
+  {
     path: ['pair', 'revoke'],
     summary: 'Revoke access for a device or access link by ID',
     usage: 'knotport pair revoke <id> [--json]',

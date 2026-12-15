@@ -34,13 +34,13 @@ describe('web app rail default cohort', () => {
     const fresh = getStoredSettings()
     expect(fresh.experimentalAppRail).toBe(true)
     expect(fresh.experimentalActivityCenter).toBe(true)
-    expect(fresh.showMobileButton).toBe(false)
+    expect(fresh.showMobileButton).toBe(true)
 
     writeStoredSettings({ ...fresh, theme: 'dark' })
     const reloaded = getStoredSettings()
     expect(reloaded.experimentalAppRail).toBe(true)
     expect(reloaded.experimentalActivityCenter).toBe(true)
-    expect(reloaded.showMobileButton).toBe(false)
+    expect(reloaded.showMobileButton).toBe(true)
 
     writeStoredSettings({
       ...reloaded,
@@ -108,10 +108,10 @@ describe('web app rail default cohort', () => {
   })
 
   it('keeps a fresh browser new after first-run writes to other Knotport state', () => {
-    expect(getStoredSettings().showMobileButton).toBe(false)
+    expect(getStoredSettings().showMobileButton).toBe(true)
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('new')
     window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ sidebarWidth: 280 }))
-    expect(getStoredSettings().showMobileButton).toBe(false)
+    expect(getStoredSettings().showMobileButton).toBe(true)
   })
 
   const railAndActivity = () => {
@@ -140,7 +140,7 @@ describe('web app rail default cohort', () => {
       }
       expect(railAndActivity()).toEqual([false, false])
       // Its other new-cohort defaults stay as they were.
-      expect(getStoredSettings().showMobileButton).toBe(false)
+      expect(getStoredSettings().showMobileButton).toBe(true)
       expect(window.localStorage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)).toBe('existing')
       expect(railAndActivity()).toEqual([false, false])
     }
@@ -171,12 +171,12 @@ describe('web app rail default cohort', () => {
     (_, denied) => {
       denyStorageWrites(denied)
       expect(railAndActivity()).toEqual([true, true])
-      expect(getStoredSettings().showMobileButton).toBe(false)
+      expect(getStoredSettings().showMobileButton).toBe(true)
       setItemSpy?.mockRestore()
       setItemSpy = null
       writeJson(UI_STORAGE_KEY, { sidebarWidth: 280 })
       expect(railAndActivity()).toEqual([true, true])
-      expect(getStoredSettings().showMobileButton).toBe(false)
+      expect(getStoredSettings().showMobileButton).toBe(true)
       expect(window.localStorage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)).toBe('new')
       expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('new')
     }
@@ -184,7 +184,7 @@ describe('web app rail default cohort', () => {
 
   it('still reads a fresh browser as new when the cohort write is denied', () => {
     denyStorageWrites(() => true)
-    expect(getStoredSettings().showMobileButton).toBe(false)
+    expect(getStoredSettings().showMobileButton).toBe(true)
     expect(railAndActivity()).toEqual([true, true])
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBeNull()
   })

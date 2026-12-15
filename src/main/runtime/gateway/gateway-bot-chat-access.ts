@@ -4,7 +4,7 @@ import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
 import { botHome } from '../../../shared/bots/bot-home-of'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
-import { isBotBackgroundRun } from '../../bots/bot-background-run-records'
+import { isBotBackgroundRun, type BotBackgroundRuns } from '../../bots/bot-background-run-records'
 import { botHomeRootOf } from '../../bots/bot-home-chat-name'
 import { findLinkForSession } from '../../external-conversations/external-conversation-links'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -12,7 +12,12 @@ import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { RpcContext } from '../rpc/core'
 import { gatewayNetworkEnabled } from './gateway-switches'
 
-function localBotChat(runtime: KnotportRuntimeService, sessionId: string) {
+export type BotChatRuntime = Pick<KnotportRuntimeService, 'getOrchestrationDb'> & {
+  bots: Pick<KnotportRuntimeService['bots'], 'enabled' | 'list'>
+  lookAround: BotBackgroundRuns
+}
+
+function localBotChat(runtime: BotChatRuntime, sessionId: string) {
   const host = getStructuredAgentSessionHost()
   const record = host?.deps.store.getConversation(sessionId)
   if (!host || record?.location.executionHostId !== LOCAL_EXECUTION_HOST_ID) {
@@ -34,7 +39,7 @@ function localBotChat(runtime: KnotportRuntimeService, sessionId: string) {
 }
 
 export function gatewayMayMessageBotChat(
-  runtime: KnotportRuntimeService,
+  runtime: BotChatRuntime,
   bot: Bot,
   sessionId: string
 ): boolean {

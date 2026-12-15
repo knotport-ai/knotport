@@ -32,6 +32,7 @@ export const mobileApi = {
         deviceId: string
         connectionMode: MobilePairingConnectionMode
         expiresAt: number | null
+        lanCode?: string
       }
   > => ipcRenderer.invoke('mobile:getPairingQR', args),
 
@@ -69,8 +70,34 @@ export const mobileApi = {
       olderPairingMethod?: true
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
+      taskAccess?: boolean
     }[]
   }> => ipcRenderer.invoke('mobile:listDevices'),
+
+  setTaskAccess: (args: { deviceId: string; enabled: boolean }): Promise<{ saved: boolean }> =>
+    ipcRenderer.invoke('mobile:setTaskAccess', args),
+
+  gatewayLink: (
+    args:
+      | { action: 'status' }
+      | { action: 'join'; code: string }
+      | { action: 'leave' }
+      | { action: 'public'; enabled: boolean }
+  ): Promise<
+    | {
+        ok: true
+        link: {
+          relayLabel: string
+          url: string
+          connected: boolean
+          phones: number
+          /** True when the link is the built-in public relay. */
+          open: boolean
+        } | null
+        publicAccess: boolean
+      }
+    | { ok: false; message?: string }
+  > => ipcRenderer.invoke('mobile:gatewayLink', args),
 
   revokeDevice: (args: { deviceId: string }): Promise<{ revoked: boolean }> =>
     ipcRenderer.invoke('mobile:revokeDevice', args),
