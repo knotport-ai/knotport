@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { expect, it, vi } from 'vitest'
-import type { BrowserWindow } from 'electron'
+import { screen, type BrowserWindow } from 'electron'
 import { createListeningWidget } from './listening-widget'
 
 const windows = vi.hoisted(() => ({ created: vi.fn() }))
@@ -18,8 +18,11 @@ vi.mock('electron', async () => {
     setContentProtection = vi.fn()
     setAlwaysOnTop = vi.fn()
     setVisibleOnAllWorkspaces = vi.fn()
-    getBounds = () => ({ x: 82, y: 125 })
-    setBounds = vi.fn()
+    bounds = { x: 0, y: 0, width: 376, height: 110 }
+    getBounds = () => this.bounds
+    setBounds = vi.fn((bounds: Electron.Rectangle) => {
+      this.bounds = bounds
+    })
     isVisible = () => false
     showInactive = vi.fn()
     isDestroyed = () => false
@@ -32,7 +35,10 @@ vi.mock('electron', async () => {
   }
   return {
     BrowserWindow: Panel,
-    screen: { getDisplayMatching: display, getDisplayNearestPoint: display }
+    screen: Object.assign(new Emitter(), {
+      getDisplayMatching: display,
+      getDisplayNearestPoint: display
+    })
   }
 })
 it('shows on minimize, hides the tip until expansion and keeps the drag position on restore', async () => {
@@ -104,6 +110,7 @@ it('shows on minimize, hides the tip until expansion and keeps the drag position
     expect.objectContaining({ latest: '', expanded: false })
   )
   vi.useRealTimers()
+  panel.bounds = { ...panel.bounds, x: 82, y: 125 }
   panel.emit('moved')
   panel.webContents.ipc.emit('listening:click', {}, 'return')
   expect(owner.restore).toHaveBeenCalled()
@@ -127,7 +134,7 @@ it('toggles Float while focused and handles hide, blur, restore and a late page 
     isFocused: () => true,
     isMinimized: () => false,
     getBounds: () => ({}),
-    webContents: { send: vi.fn() }
+    webContents: { send: vi.fn(), isBeingCaptured: () => false }
   })
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The test provides the owner methods used by the widget.
   const widget = createListeningWidget(owner as unknown as BrowserWindow)
@@ -136,6 +143,24 @@ it('toggles Float while focused and handles hide, blur, restore and a late page 
   await Promise.resolve()
   const manual = windows.created.mock.calls[0]![0]
   expect(manual.showInactive).toHaveBeenCalledOnce()
+  expect(manual.setBounds).toHaveBeenCalledOnce()
+  screen.emit('display-metrics-changed')
+  expect(manual.setBounds).toHaveBeenCalledOnce()
+  // A native drag has changed the actual bounds but has not emitted moved yet.
+  manual.bounds = { ...manual.bounds, x: 320, y: 675 }
+  widget.update({ ...state, floating: true, latest: 'New speech', elapsedMs: 3000 })
+  widget.update({ ...state, floating: true, paused: true, dark: true })
+  expect(manual.setBounds).toHaveBeenCalledOnce()
+  expect(manual.webContents.send).toHaveBeenLastCalledWith(
+    'listening:render',
+    expect.objectContaining({ paused: true, latest: '' })
+  )
+  manual.emit('moved')
+  manual.webContents.ipc.emit('listening:click', {}, 'toggle')
+  expect(manual.bounds).toEqual({ x: 320, y: 536, width: 376, height: 264 })
+  manual.emit('blur')
+  expect(manual.setBounds).toHaveBeenCalledTimes(3)
+  expect(manual.bounds.height).toBe(110)
   owner.emit('focus')
   expect(manual.destroy).not.toHaveBeenCalled()
   widget.update({ ...state, floating: false })
@@ -152,4 +177,6 @@ it('toggles Float while focused and handles hide, blur, restore and a late page 
   expect(automatic.destroy).toHaveBeenCalledOnce()
   widget.dispose()
   expect(owner.listenerCount('blur')).toBe(0)
+  expect(screen.listenerCount('display-metrics-changed')).toBe(0)
+  expect(screen.listenerCount('display-removed')).toBe(0)
 })

@@ -11,6 +11,7 @@ import {
   updateListeningThread,
   changeListening
 } from './listening-store'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { ListeningStrip } from './ListeningStrip'
 import { ListeningChatContext, ListeningMessage, ListeningReview } from './ListeningChat'
 const task = vi.hoisted(() => ({ add: vi.fn(), open: vi.fn(), catalog: vi.fn() }))
@@ -118,7 +119,12 @@ it.each(['screen', 'microphone'] as const)(
     })
     changeListening(id, 'stop')
     updateListeningThread(id, (thread) => ({ ...thread, failure: 'Check permission', settings }))
-    const page = render(<ListeningStrip id={id} />)
+    const page = render(
+      <TooltipProvider>
+        <ListeningStrip id={id} />
+      </TooltipProvider>
+    )
+    fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
     fireEvent.click(page.getByRole('button', { name: 'Open System Settings' }))
     expect(openSettings).toHaveBeenCalledWith({ id: settings })
     expect(page.getByRole('button', { name: 'Restart listening' })).toBeTruthy()
@@ -162,7 +168,9 @@ it.each(['manual', 'error'])(
     const context = Object.freeze({ id, composer: { current: null } })
     const page = render(
       <ListeningChatContext.Provider value={context}>
-        <ListeningStrip id={id} />
+        <TooltipProvider>
+          <ListeningStrip id={id} />
+        </TooltipProvider>
         <ListeningMessage id={tip!.message.id} scrollToTop={vi.fn()} />
       </ListeningChatContext.Provider>
     )
@@ -199,7 +207,7 @@ it.each(['manual', 'error'])(
     expect(threads[id]!.rows[0]?.message).toEqual(tip!.message)
     expect(page.queryByText('Check permission')).toBeNull()
     expect(page.queryByText('Open System Settings')).toBeNull()
-    expect(page.queryByText('Restart listening')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Restart listening' })).toBeNull()
     const startup = {
       label: 'Downloading local speech models',
       detail: '42% · 105 / 250 MB',
@@ -210,13 +218,9 @@ it.each(['manual', 'error'])(
     expect(page.getByText(startup.detail)).toBeTruthy()
     act(() => appendListening(active!.run))
     expect(page.queryByRole('progressbar')).toBeNull()
-    expect(page.getByRole('button', { name: 'Listening' })).toHaveProperty(
-      'dataset.hearing',
-      'live'
-    )
     expect(page.getByText('Waiting for speech')).toBeTruthy()
-    const wave = page.getByRole('button', { name: 'Listening' }).querySelector('svg')!
-    expect(wave.querySelectorAll('rect')).toHaveLength(10)
+    const wave = page.getByText('Listening').parentElement!.querySelector('svg')!
+    expect(wave.querySelectorAll('rect')).toHaveLength(8)
     act(() => useListeningLevel.setState({ run: active!.run, level: 1, hearing: true }))
     expect(wave.style.getPropertyValue('--amplitude')).toBe('1')
     expect(page.getByText('Hearing audio…')).toBeTruthy()
@@ -225,11 +229,11 @@ it.each(['manual', 'error'])(
         active: { ...useListening.getState().active!, preview: 'Hello there' }
       })
     )
-    expect(page.getByText('Heard: “Hello there”')).toBeTruthy()
+    expect(page.getByText('Hello there')).toBeTruthy()
     act(() => changeListening(id, 'pause'))
-    expect(page.queryByText(/Heard/)).toBeNull()
+    expect(page.queryByText('Hello there')).toBeNull()
     expect(page.queryByText('Hearing audio…')).toBeNull()
-    expect(page.queryByText('Restart listening')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Restart listening' })).toBeNull()
   }
 )
 
@@ -251,7 +255,11 @@ it('keeps healthy room capture free of permission actions, toggles Float and ope
   useListening.setState({
     active: { ...active, status: 'Room microphone on. Waiting for system audio…' }
   })
-  const page = render(<ListeningStrip id={id} />)
+  const page = render(
+    <TooltipProvider>
+      <ListeningStrip id={id} />
+    </TooltipProvider>
+  )
   expect(page.getByText(/Room microphone on/)).toBeTruthy()
   expect(page.queryByText('Open System Settings')).toBeNull()
   const toggle = page.getByRole('button', { name: 'Float' })
@@ -264,9 +272,10 @@ it('keeps healthy room capture free of permission actions, toggles Float and ope
       active: { ...active, status: 'System audio access denied.', settings: 'screen' }
     })
   )
+  fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
   expect(page.getByText('Open System Settings')).toBeTruthy()
   act(() => changeListening(id, 'stop'))
-  expect(page.queryByText('Float')).toBeNull()
+  expect(page.getByRole('button', { name: 'Float' })).toHaveProperty('disabled', true)
   fireEvent.click(page.getByRole('button', { name: 'Transcript' }))
   expect(transcript).toHaveBeenCalledWith(id, 'read')
   expect(await page.findByText(/Nice weather/)).toBeTruthy()
@@ -277,7 +286,7 @@ it.each([
   { source: 'Record all', bundle: ':record-all:', ai: null },
   { source: 'Safari', bundle: 'com.apple.Safari', ai: 'Gemini 4 Neon' }
 ])(
-  'places muted metadata for $source and $ai between the waveform and live speech',
+  'switches between speech and $source metadata for $ai in one slot without a native tooltip',
   ({ source, bundle, ai }) => {
     const id = 'room'
     beginListening({
@@ -292,29 +301,31 @@ it.each([
     appendListening(useListening.getState().active!.run)
     const active = useListening.getState().active!
     useListening.setState({ active: { ...active, preview: 'Hello there' } })
-    const page = render(<ListeningStrip id={id} />)
-    const header = page.getByRole('region', { name: 'Listening controls' }).firstElementChild!
-    expect(header.contains(page.getByRole('button', { name: 'Listening' }))).toBe(true)
-    const caption = page.getByText(`${source} · ${ai ?? 'On device'}`)
-    expect(header.nextElementSibling).toBe(caption)
-    expect(caption.classList.contains('text-xs')).toBe(true)
-    expect(caption.classList.contains('text-muted-foreground')).toBe(true)
-    const heard = page.getByText('Heard: “Hello there”')
-    expect(caption.nextElementSibling).toBe(heard)
-    expect(heard.classList.contains('text-muted-foreground')).toBe(false)
-    expect(useListening.getState().threads[id]!.rows).toEqual([])
+    const page = render(
+      <TooltipProvider>
+        <ListeningStrip id={id} />
+      </TooltipProvider>
+    )
+    const capsule = page.getByRole('region', { name: 'Listening controls' })
+    const caption = page.getByText('Hello there')
+    expect(caption.classList.contains('truncate')).toBe(true)
+    fireEvent.click(page.getByRole('button', { name: 'Show source and model' }))
+    expect(page.getByText(`${source} · ${ai ?? 'On device'}`)).toBe(caption)
+    expect(capsule.querySelector('[title]')).toBeNull()
+    fireEvent.click(page.getByRole('button', { name: 'Show live caption' }))
+    expect(page.getByText('Hello there')).toBe(caption)
     fireEvent.click(page.getByRole('button', { name: 'Pause listening' }))
-    expect(page.queryByText(/Heard:/)).toBeNull()
+    expect(page.getByText(`${source} · ${ai ?? 'On device'}`)).toBe(caption)
     fireEvent.click(page.getByRole('button', { name: 'Resume listening' }))
-    act(() => useListening.setState({ active: { ...active, preview: 'Hello there' } }))
+    act(() =>
+      useListening.setState({ active: { ...active, preview: 'Hello there', modelFailed: !!ai } })
+    )
     if (ai) {
-      act(() =>
-        useListening.setState({ active: { ...useListening.getState().active!, modelFailed: true } })
-      )
-      expect(page.getByText(`${source} · ${ai} · Retrying on next speech`).nextElementSibling).toBe(
-        page.getByText('Heard: “Hello there”')
-      )
+      fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
+      expect(page.getByText('Retrying on next speech')).toBeTruthy()
     }
+    expect(page.getByText('Hello there')).toBe(caption)
+    expect(useListening.getState().threads[id]!.rows).toEqual([])
   }
 )
 
@@ -408,56 +419,3 @@ it.each([false, true])(
     expect(appendReversible).not.toHaveBeenCalled()
   }
 )
-
-it('reserves the floating capsule height as controls wrap, collapse and restart', () => {
-  const id = 'capsule'
-  beginListening({
-    id,
-    bot: makeTestBot({ id }),
-    ai: 'Gemini 4 Neon',
-    mic: true,
-    bundle: ':record-all:',
-    source: 'Record all',
-    generation: 0
-  })
-  appendListening(useListening.getState().active!.run)
-  useListening.setState({
-    active: { ...useListening.getState().active!, preview: 'A talking point' }
-  })
-  let measure = () => {}
-  const disconnect = vi.fn()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(callback: () => void) {
-        measure = callback
-      }
-      observe() {}
-      disconnect = disconnect
-    }
-  )
-  const page = render(<ListeningStrip id={id} />)
-  const capsule = page.getByRole('region', { name: 'Listening controls' })
-  expect(capsule.classList.contains('absolute')).toBe(true)
-  const height = vi.spyOn(capsule, 'getBoundingClientRect')
-  height.mockReturnValue(new DOMRect(0, 0, 310, 118.6))
-  measure()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('119px')
-  fireEvent.click(page.getByRole('button', { name: 'Hide Listening details' }))
-  expect(page.queryByText(/Heard:/)).toBeNull()
-  for (const name of ['Transcript', 'Float', 'Stop listening', 'Pause listening']) {
-    expect(page.getByRole('button', { name })).toBeTruthy()
-  }
-  fireEvent.click(page.getByRole('button', { name: 'Stop listening' }))
-  height.mockReturnValue(new DOMRect(0, 0, 310, 64))
-  measure()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('64px')
-  const bar = page.getByRole('button', { name: 'Transcript' }).parentElement!
-  expect(bar.classList.contains('flex-wrap')).toBe(true)
-  expect(bar.contains(page.getByRole('button', { name: 'Restart listening' }))).toBe(true)
-  fireEvent.click(page.getByRole('button', { name: 'Show Listening details' }))
-  expect(page.getByText('Record all · Gemini 4 Neon')).toBeTruthy()
-  page.unmount()
-  expect(disconnect).toHaveBeenCalled()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('')
-})

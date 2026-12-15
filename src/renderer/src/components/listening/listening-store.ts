@@ -44,7 +44,11 @@ export type ListeningRow = {
     delegation?: 'pending' | { bot: Bot; sessionId: string }
   }
 }
+export type ListeningPosition = { x: number; y: number }
+
 type Thread = {
+  position?: ListeningPosition
+  stoppedElapsedMs?: number
   failure?: string
   settings?: 'screen' | 'microphone'
   pendingDraft?: string
@@ -61,11 +65,11 @@ export const useListening = create<State>(() => ({ active: null, threads: {}, se
 // Meter updates should never rebuild chat rows or resync the floating panel.
 export const useListeningLevel = create(() => ({ run: '', level: 0, hearing: false }))
 
-export function listeningElapsed({
-  startedAt,
-  elapsedMs
-}: Pick<ActiveListening, 'startedAt' | 'elapsedMs'>): number {
-  return elapsedMs + (startedAt === undefined ? 0 : Math.max(0, Date.now() - startedAt))
+export function listeningElapsed(
+  { startedAt, elapsedMs }: Pick<ActiveListening, 'startedAt' | 'elapsedMs'>,
+  now = Date.now()
+): number {
+  return elapsedMs + (startedAt === undefined ? 0 : Math.max(0, now - startedAt))
 }
 const runId = (): string => `listening-${createNonSecureContextUuid()}`
 
@@ -88,6 +92,7 @@ export function beginListening(session: ListeningSession): void {
     }
     threads[session.id] = {
       session,
+      position: previous?.position,
       rows: tips,
       timeline: previous?.timeline ?? [],
       recentTipIds: [],
@@ -125,7 +130,13 @@ export function changeListening(
       return { active: { ...active, floating: !active.floating } }
     }
     if (command === 'stop') {
-      return { active: null }
+      return {
+        active: null,
+        threads: {
+          ...state.threads,
+          [id]: { ...thread, stoppedElapsedMs: listeningElapsed(active) }
+        }
+      }
     }
     if (command === 'pause' && (active.phase === 'live' || active.phase === 'waiting')) {
       return {
