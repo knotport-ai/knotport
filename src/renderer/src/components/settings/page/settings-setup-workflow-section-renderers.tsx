@@ -1,3 +1,4 @@
+import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
 import { useAppStore } from '@/store'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
@@ -152,10 +153,23 @@ export function renderIntegrationsSettingsSection(
 }
 
 export function renderMobileSettingsSection(
-  _context: SettingsRenderContext,
-  _t: Translate = translate
+  context: SettingsRenderContext,
+  t: Translate = translate
 ): React.JSX.Element | null {
-  return null
+  const { model, navigation, view } = context
+  return model.showDesktopOnlySettings ? (
+    <SettingsSection
+      id="mobile"
+      title={t('settings.phoneAndGateways.title', 'Phone & Gateways')}
+      description={t(
+        'settings.phoneAndGateways.description',
+        'Pair your phone, and choose how it reaches this computer and your cloud gateway.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('mobile')}
+    >
+      {view.isSectionMounted('mobile') ? <MobileSettingsPane /> : null}
+    </SettingsSection>
+  ) : null
 }
 
 export function renderAutomationsSettingsSection(

@@ -67,7 +67,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
       | 'gateway.admin.linkJoin'
       | 'gateway.admin.linkLeave'
       | 'gateway.admin.linkPublic',
-    params: { code?: string; enabled?: boolean }
+    params: { code?: string; enabled?: boolean; address?: string }
   ): Promise<
     | {
         ok: true
@@ -79,6 +79,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
           open: boolean
         } | null
         publicAccess: boolean
+        publicUrl: string | null
       }
     | { ok: false; message?: string }
   > {
@@ -110,7 +111,8 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
           phones: link.phones,
           open: link.open === true
         },
-        publicAccess: status.publicAccess === true
+        publicAccess: status.publicAccess === true,
+        publicUrl: status.publicUrl ?? null
       }
     } catch (error) {
       // A gateway that is off has no link to show; a refused code carries its own reason.

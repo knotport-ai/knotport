@@ -62,6 +62,19 @@ export function shouldOpenMobilePairingAddress(searchQuery: string): boolean {
 
 export const getMobilePaneSearchEntries = createLocalizedCatalog(() => [
   {
+    targetSectionId: MOBILE_SETTING_ANCHORS.gateways,
+    title: translate('components.mobile.gateways.title', 'Gateways'),
+    description: translate(
+      'components.mobile.gateways.subtitle',
+      'How your phone reaches your tasks. One pairing code covers every gateway that is on.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.phoneAndGateways.keywordGateway', 'gateway'),
+      ...translateSearchKeyword('settings.phoneAndGateways.keywordCloud', 'cloud'),
+      ...translateSearchKeyword('settings.phoneAndGateways.keywordInternet', 'internet')
+    ]
+  },
+  {
     targetSectionId: MOBILE_SETTING_ANCHORS.pairing,
     title: translate('auto.components.settings.mobile.pane.search.1dcb1d1a11', 'Mobile pairing'),
     description: translate(

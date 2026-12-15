@@ -39,8 +39,11 @@ export class SshConnectionManager {
     }
   }
 
-  /** `probe`: a user's connection test, which a Disconnect does not refuse. */
-  async connect(target: SshTarget, options?: { probe?: boolean }): Promise<SshConnection> {
+  /** `probe`: a user's connection test, which a Disconnect does not refuse. `password`: typed beforehand. */
+  async connect(
+    target: SshTarget,
+    options?: { probe?: boolean; password?: string }
+  ): Promise<SshConnection> {
     try {
       return await this.openSession(target, options)
     } catch (error) {
@@ -50,7 +53,7 @@ export class SshConnectionManager {
 
   private async openSession(
     target: SshTarget,
-    options?: { probe?: boolean }
+    options?: { probe?: boolean; password?: string }
   ): Promise<SshConnection> {
     // Refuse user-disconnected hosts before pool reuse, including transports opened by connection tests (#30086).
     if (!options?.probe && isSshUserDisconnected(target.id)) {
@@ -90,6 +93,9 @@ export class SshConnectionManager {
       }
 
       const conn = new SshConnection(target, this.callbacks, this.takeRetainedSignIn(target))
+      if (options?.password) {
+        conn.offerPassword(options.password)
+      }
       recordSshConnectionOpened(conn)
       this.connections.set(target.id, conn)
 

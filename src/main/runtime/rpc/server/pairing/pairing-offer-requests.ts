@@ -1,7 +1,8 @@
 /** Pairing offers requested by this host's owner: the desktop's Settings and `knotport pair` mint the same offers. */
 import {
   decodePairingOffer,
-  encodePairingOffer
+  encodePairingOffer,
+  parsePairingCode
 } from '../../../../../shared/remote-runtime/pairing/pairing'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
@@ -118,7 +119,13 @@ export async function requestMobilePairingOffer(
   // gateway, and the cloud gateway itself.
   try {
     const decoded = decodePairingOffer(offer.pairingUrl)
-    const cloud = extras.cloud?.replace(/^knotport:\/\/pair\?code=/, '')
+    // Only what the phone needs: the code is drawn as a QR, and every byte makes it harder to scan.
+    const own = extras.cloud ? parsePairingCode(extras.cloud) : null
+    const cloud = own && {
+      endpoint: own.endpoint,
+      deviceToken: own.deviceToken,
+      publicKeyB64: own.publicKeyB64
+    }
     return {
       ...offer,
       pairingUrl: encodePairingOffer({ ...decoded, link: extras.link, ...(cloud ? { cloud } : {}) })

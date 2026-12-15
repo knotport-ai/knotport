@@ -32,8 +32,6 @@ type Options = {
   maxPayload: number
   now: () => number
   changed: () => void
-  /** The built-in public relay, or null when this build has none. */
-  publicUrl: () => string | null
 }
 
 type Stream = { local: WebSocket; pending: { data: Buffer; text: boolean }[] | null }
@@ -57,7 +55,10 @@ export class GatewayLinkOrigin {
   private readonly keepalive: ReturnType<typeof setInterval>
   private readonly streams = new Map<number, Stream>()
   private closed = false
+  /** Internet access needs a gateway address from the owner; without one nothing is dialed. */
   private publicAccess = false
+  private publicUrl: string | null = null
+  private enrolling: Promise<void> | undefined
   private nextAsk = 1
   private readonly asks = new Map<number, (code: string | null) => void>()
 
@@ -69,7 +70,13 @@ export class GatewayLinkOrigin {
   async start(): Promise<void> {
     const state = await this.options.store.read()
     this.entry = state.origin
-    this.publicAccess = state.publicAccess === true
+    this.publicUrl = state.publicUrl ?? null
+    this.publicAccess = state.publicAccess === true && this.publicUrl !== null
+    if (this.entry?.open && !this.publicAccess) {
+      // Enrolled by an early build at an address the owner never chose.
+      await this.options.store.update((current) => ({ ...current, origin: null }))
+      this.entry = null
+    }
     if (this.entry) {
       this.dial()
     } else if (this.publicAccess) {
@@ -77,31 +84,73 @@ export class GatewayLinkOrigin {
     }
   }
 
-  /** The owner's switch: reach this computer from the internet through the built-in relay. */
-  async setPublic(enabled: boolean): Promise<GatewayLinkStatus> {
-    await this.options.store.update((state) => ({ ...state, publicAccess: enabled }))
-    this.publicAccess = enabled
+  /** Opens the internet route for the pairing code about to be shown; quick to give up offline. */
+  async ensureRoute(timeoutMs: number): Promise<void> {
+    if (this.entry || !this.publicAccess || this.closed) {
+      return
+    }
+    this.enrolling ??= this.enrollPublic().finally(() => {
+      this.enrolling = undefined
+    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      this.enrolling.catch(() => {}),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+      })
+    ])
+    clearTimeout(timer)
+  }
+
+  /** The owner's switch: reach this computer from the internet through the gateway at `url`. */
+  async setPublic(enabled: boolean, url?: string): Promise<GatewayLinkStatus> {
+    const before = { publicAccess: this.publicAccess, publicUrl: this.publicUrl }
+    const next = { publicAccess: enabled, publicUrl: url ?? this.publicUrl }
+    if (enabled && next.publicUrl === null) {
+      throw invalid('Internet access needs the address of a gateway. Enter one, or link your own.')
+    }
+    await this.savePublic(next)
     clearTimeout(this.retry)
+    const moved = next.publicUrl !== before.publicUrl
+    if (this.entry?.open && (!enabled || moved)) {
+      await this.leave()
+      clearTimeout(this.retry)
+    }
     if (enabled && !this.entry) {
       try {
         await this.enrollPublic()
       } catch (error) {
-        // A switch that could not be turned on reads as off, with the reason shown once.
-        await this.options.store.update((state) => ({ ...state, publicAccess: false }))
-        this.publicAccess = false
+        // A switch that could not be turned on goes back to what it was, with the reason shown once.
+        await this.savePublic(before)
+        if (before.publicAccess) {
+          this.enrollPublicSoon(0)
+        }
         throw error
       }
-    } else if (!enabled && this.entry?.open) {
-      await this.leave()
+    } else if (this.entry && !this.socket) {
+      this.dial()
     }
     this.options.changed()
     return this.status()
   }
 
+  private async savePublic(next: {
+    publicAccess: boolean
+    publicUrl: string | null
+  }): Promise<void> {
+    await this.options.store.update((state) => ({
+      ...state,
+      publicAccess: next.publicAccess,
+      publicUrl: next.publicUrl ?? undefined
+    }))
+    this.publicAccess = next.publicAccess
+    this.publicUrl = next.publicUrl
+  }
+
   private async enrollPublic(): Promise<void> {
-    const url = this.options.publicUrl()
+    const url = this.publicUrl
     if (!url) {
-      throw invalid('This build has no public relay. Link a cloud gateway instead.')
+      return
     }
     const { gatewayId, displayLabel } = await this.options.descriptor()
     const linkId = randomUUID()
@@ -114,7 +163,7 @@ export class GatewayLinkOrigin {
       gatewayId,
       displayLabel
     })
-    if (this.entry || !this.publicAccess || this.closed) {
+    if (this.entry || !this.publicAccess || this.publicUrl !== url || this.closed) {
       ready.socket.terminate()
       return
     }
@@ -179,7 +228,8 @@ export class GatewayLinkOrigin {
         ...(this.lastError && !this.connected ? { lastError: this.lastError } : {}),
         ...(entry.open ? { open: true } : {})
       },
-      publicAccess: this.publicAccess
+      publicAccess: this.publicAccess,
+      publicUrl: this.publicUrl
     }
   }
 
@@ -238,7 +288,7 @@ export class GatewayLinkOrigin {
     this.drop()
     this.lastError = undefined
     this.options.changed()
-    // Internet access outlives the owner's gateway: fall back to the built-in relay.
+    // Internet access outlives the owner's gateway: fall back to the address they entered.
     if (this.publicAccess) {
       this.enrollPublicSoon(0)
     }
@@ -284,9 +334,11 @@ export class GatewayLinkOrigin {
           fail(
             control.data.reason === 'expired'
               ? 'That code has expired or was already used. Ask the cloud gateway for a new one.'
-              : control.data.reason === 'closed' || control.data.reason === 'full'
-                ? 'The public relay is not taking new computers right now.'
-                : 'The cloud gateway no longer recognizes this link. Link the two again.'
+              : control.data.reason === 'closed'
+                ? 'That gateway only takes computers with a link code. Use its link code instead.'
+                : control.data.reason === 'full'
+                  ? 'That gateway is carrying as many computers as it can.'
+                  : 'The cloud gateway no longer recognizes this link. Link the two again.'
           )
         } else {
           fail('The cloud gateway sent an unexpected answer.')

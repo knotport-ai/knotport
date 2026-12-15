@@ -86,7 +86,14 @@ export function createPairingOfferSchema(now: () => number = () => Date.now()) {
       /** Where the same host is also reached through the cloud gateway it is linked to. */
       link: z.string().min(1).max(1024).optional().catch(undefined),
       /** The linked cloud gateway's own pairing code, so one scan pairs the phone with both. */
-      cloud: z.string().min(1).max(8192).optional().catch(undefined),
+      cloud: z
+        .object({
+          endpoint: z.string().min(1).max(1024),
+          deviceToken: z.string().min(1).max(4096),
+          publicKeyB64: z.string().min(1).max(256)
+        })
+        .optional()
+        .catch(undefined),
       // Why catch: a descriptor this build cannot read is dropped, never a reason to refuse pairing.
       hostDescriptor: RuntimeHostDescriptorSchema.optional().catch(undefined)
     })

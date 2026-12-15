@@ -91,13 +91,13 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
   const link = status.link
   if (!link) {
     return status.publicAccess
-      ? 'Internet access is on. Connecting to the public relay…'
+      ? `Internet access is on. Connecting to ${clean(status.publicUrl ?? 'the gateway')}…`
       : 'This computer is not linked to a cloud gateway, and internet access is off.'
   }
   const state = link.connected
     ? `Connected, ${link.phones} phone${link.phones === 1 ? '' : 's'} through it`
     : `Not connected${link.lastError ? `: ${clean(link.lastError)}` : ''}`
-  return `${link.open ? 'Internet access is on through the public relay' : `Linked to ${clean(link.relayLabel)}`} at ${clean(link.url)}\n${state}`
+  return `${link.open ? 'Internet access is on through the gateway' : `Linked to ${clean(link.relayLabel)}`} at ${clean(link.url)}\n${state}`
 }
 
 function requirePairingOwner(client: RuntimeClient): void {
@@ -176,12 +176,13 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
       if (internet !== 'on' && internet !== 'off') {
         throw new RuntimeClientError(
           'invalid_argument',
-          'Usage: knotport pair gateway --internet <on|off>'
+          'Usage: knotport pair gateway --internet <on|off> [--address <wss://host[:port]>]'
         )
       }
       const changed = await client.call<GatewayLinkStatus>('gateway.admin.linkPublic', {
         ...base,
-        enabled: internet === 'on'
+        enabled: internet === 'on',
+        ...(address ? { address } : {})
       })
       printResult(changed, json, formatGatewayLink)
       return

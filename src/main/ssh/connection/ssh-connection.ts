@@ -202,6 +202,12 @@ export class SshConnection {
     return this.cachedPassphrase != null || this.cachedPassword != null
   }
 
+  /** A password the user typed before connecting; unproven until the host accepts it. */
+  offerPassword(password: string): void {
+    this.cachedPassword = password
+    this.signInVerified = false
+  }
+
   /** The user is answering a prompt, or answered one this connection's own retry has yet to use. */
   isAwaitingCredential(): boolean {
     if (this.openCredentialPrompts > 0) {
