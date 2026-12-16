@@ -8663,7 +8663,6 @@
           "e90c5d745a": "Ventana y barra lateral"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Descartar",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Plantilla de comando para nombre de rama",
@@ -10758,7 +10757,6 @@
                 "f41833025e": "generar",
                 "ed677944cc": "worktree",
                 "3ef3cbe98c": "agent",
-                "f0acf64301": "nombre de la criatura",
                 "7803423877": "auto",
                 "55a1860e47": "renombrar",
                 "9319bd9827": "rama",

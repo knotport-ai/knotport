@@ -47,7 +47,10 @@ import {
 } from '../../../../../src/shared/execution-host/execution-host'
 import { isRpcDeliveryUnknown } from '../../../transport/rpc/rpc-delivery-ambiguity'
 import type { NewWorktreeDrawerView } from '../modal/use-new-worktree-drawer-navigation'
-import { suggestCreatureNameForPaths as getSuggestedCreatureName } from '../../../../../src/shared/worktree/naming/worktree-name-suggestion'
+import {
+  suggestWorktreeName,
+  type WorktreeNameSource
+} from '../../../../../src/shared/worktree/naming/worktree-name-suggestion'
 
 type Composer = ReturnType<typeof useMobileComposerSource>
 
@@ -66,6 +69,7 @@ export function useNewWorkspaceCreateSubmit(args: {
   composer: Composer
   note: string
   existingWorktreePaths?: readonly string[]
+  existingWorktrees?: readonly WorktreeNameSource[]
   retiredWorktreeNames: RetiredNameRegistry
   setupCommand: string | null
   setupRunPolicy: SetupRunPolicy
@@ -160,10 +164,9 @@ export function useNewWorkspaceCreateSubmit(args: {
       const trimmedName = args.composer.name.trim()
       const baseName =
         trimmedName ||
-        getSuggestedCreatureName(
-          args.existingWorktreePaths ?? [],
-          undefined,
-          args.retiredWorktreeNames
+        suggestWorktreeName(
+          [...(args.existingWorktrees ?? []), ...(args.existingWorktreePaths ?? [])],
+          args.retiredWorktreeNames.names
         )
       const composed = args.composer.createSelection
       // Resolve a PR/MR start point once, so the create checks out the source whose setup was shown.

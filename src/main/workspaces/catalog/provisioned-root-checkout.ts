@@ -12,6 +12,7 @@ import type { AutomationWorkspaceProvenance, GitWorktreeInfo } from '../../../sh
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { getProjectHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
+import { worktreeBranchChoiceMeta } from '../../ipc/worktrees/creation/worktree-branch-name'
 import { getWorktreeCreationLayout } from '../../ipc/worktrees/paths/worktree-logic'
 import {
   resolveWorktreeCreateDisplayNameMeta,
@@ -139,6 +140,7 @@ export function buildProvisionedRootMeta(
     ephemeralVmCheckoutMode: 'provisioned-root',
     displayName: displayNameMeta.displayName ?? args.name,
     ...displayNameMeta,
+    ...worktreeBranchChoiceMeta(args, branchName),
     lastActivityAt: now,
     createdAt: now,
     knotportCreatedAt: now,

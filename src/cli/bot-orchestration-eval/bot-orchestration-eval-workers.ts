@@ -1,6 +1,7 @@
 // The stand-in's workers: starting one, a report settling it, and its terminal closing on its own
 // once the runtime's grace passes, in the runtime's receipt shapes.
 import { RuntimeClientError } from '../runtime/connection/types'
+import { suggestWorktreeName } from '../../shared/worktree/naming/worktree-name-suggestion'
 import { composeWorktreeId } from '../../shared/worktree/id'
 import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 
@@ -56,14 +57,13 @@ export function resolveRepo(
   return matches[0]
 }
 
-// With no --name, the runtime picks an unused sea-creature name and the receipt names the workspace.
-const GENERATED_NAMES = ['otter', 'narwhal', 'manatee', 'octopus', 'seahorse', 'walrus', 'knotport']
-
 function generatedName(state: EvalHostState): string {
-  const used = new Set((state.worktrees ?? []).map((row) => row.displayName))
-  return (
-    GENERATED_NAMES.find((name) => !used.has(name)) ??
-    `sea-creature-${(state.worktrees ?? []).length}`
+  return suggestWorktreeName(
+    (state.worktrees ?? []).flatMap((row) =>
+      [row.displayName, row.path, row.branch, row.slug, row.name].filter(
+        (value): value is string => typeof value === 'string'
+      )
+    )
   )
 }
 

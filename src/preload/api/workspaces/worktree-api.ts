@@ -62,7 +62,7 @@ import type {
 } from '../../../shared/worktree/types'
 
 export type WorktreeApi = {
-  /** Retired names prevent path reuse; fully spent tiers are compacted into a watermark. */
+  /** Preserve legacy watermarks alongside retired names for older hosts. */
   listRetiredNames: (args: { repoId: string }) => Promise<RetiredNameRegistry>
   listDetected: {
     (

@@ -40,7 +40,7 @@ export type CreateWorktreeCallOptions = {
   /** Hash of the confirmed setup content; see CreateWorktreeArgs. */
   approvedSetupHash?: string
   approvedSetupHashes?: string[]
-  /** True only when `name` came from the creature-name generator; gates host-side retirement. */
+  /** True only when `name` came from the worktree name generator; gates host-side retirement. */
   nameWasGenerated?: boolean
   displayNameKind?: CreateWorktreeArgs['displayNameKind']
   /** Parent picked in the composer. Sets sidebar nesting only; ignored if it no longer exists. */

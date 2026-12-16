@@ -1,3 +1,4 @@
+import { suggestWorktreeName } from '../../../../src/shared/worktree/naming/worktree-name-suggestion'
 import { describe, expect, it } from 'vitest'
 import { createFakeRpcClient } from '../../mobile-web-shell/test-support/bridge-host-test-fakes'
 import { LogicalClientCutoverError } from '../../transport/connection/logical-client-cutover-error'
@@ -6,6 +7,41 @@ import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
 import { createWorktreeWithNameRetry } from './worktree-create-retry'
 
 describe('createWorktreeWithNameRetry', () => {
+  it('carries a date ID through a legacy host collision and preserves the generated flag', async () => {
+    const sent: unknown[] = []
+    const client: RpcClient = {
+      ...createFakeRpcClient(),
+      sendRequest: async (_method, params) => {
+        sent.push(params)
+        if (sent.length === 1) {
+          return {
+            id: '1',
+            ok: false,
+            error: { code: 'conflict', message: 'Branch already exists locally.' }
+          }
+        }
+        return { id: '2', ok: true, result: { worktree: { id: 'created' } } }
+      }
+    }
+    const baseName = suggestWorktreeName(
+      [{ displayName: '0105-01', branch: 'refs/heads/Team/0105-02' }, '/repo/0105-03'],
+      ['0105-04'],
+      new Date(2026, 0, 5)
+    )
+    const result = await createWorktreeWithNameRetry({
+      client,
+      baseName,
+      nameWasGenerated: true,
+      buildParams: (name) => ({ repo: 'project', name, nameWasGenerated: true }),
+      worktreeCreateIdempotency: false
+    })
+    expect(sent).toEqual([
+      { repo: 'project', name: '0105-05', nameWasGenerated: true },
+      { repo: 'project', name: '0105-06', nameWasGenerated: true }
+    ])
+    expect(result).toEqual({ worktreeId: 'created', name: '0105-06' })
+  })
+
   it('localizes a full host ledger on a replayed resend without trying another name', async () => {
     const replies: (RpcResponse | Error)[] = [
       new LogicalClientCutoverError(),

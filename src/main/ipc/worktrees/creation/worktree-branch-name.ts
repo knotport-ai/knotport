@@ -1,3 +1,5 @@
+import { isGeneratedWorktreeName } from '../../../../shared/worktree/naming/generated-worktree-name'
+import type { CreateWorktreeArgs } from '../../../../shared/worktree/create-types'
 import {
   assertBranchPrefixValid,
   getBranchPrefixIssue,
@@ -47,4 +49,16 @@ export function computeValidatedBranchName(
     assertBranchPrefixValid(prefix)
   }
   return `${prefix}/${sanitizedName}`
+}
+
+// A user can explicitly choose a date ID, including through a branch override.
+export function worktreeBranchChoiceMeta(
+  request: Pick<CreateWorktreeArgs, 'nameWasGenerated' | 'branchNameOverride'>,
+  branchName: string
+): { branchNameIsUserChosen?: true } {
+  if (request.nameWasGenerated && !request.branchNameOverride) {
+    return {}
+  }
+  const leaf = branchName.slice(branchName.lastIndexOf('/') + 1)
+  return isGeneratedWorktreeName(leaf) ? { branchNameIsUserChosen: true } : {}
 }

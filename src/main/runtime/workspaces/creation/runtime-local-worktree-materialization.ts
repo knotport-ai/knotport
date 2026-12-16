@@ -1,3 +1,4 @@
+import { worktreeBranchChoiceMeta } from '../../../ipc/worktrees/creation/worktree-branch-name'
 import fs from 'node:fs/promises'
 import type { LocalGitExecOptions } from '../../../git/refs/resolution/repo-default-base-ref'
 import { randomUUID } from 'node:crypto'
@@ -125,6 +126,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
         knotportCreationWorkspaceLayout: getWorktreeCreationLayout(repo, settings),
         ...displayNameMeta,
         baseRef: metadataBaseRef,
+        ...worktreeBranchChoiceMeta(request, branchName),
         ...(checkoutExistingBranch || request.branchIntent === 'open-existing-v2'
           ? { preserveBranchOnDelete: true }
           : {}),
