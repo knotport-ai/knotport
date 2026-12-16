@@ -10,7 +10,7 @@ import type { BotNeedsYouItem, BotTurnNote } from './bot-active-work'
 // From transcripts: 91% of the owner's replies come within 2 other turns of a question.
 export const UNANSWERED_QUESTION_NOTE_EVERY_TURNS = 5
 
-export const BOT_UNANSWERED_QUESTION_NOTE = `[Knotport: if you asked your owner a question in this chat that's clearly still unanswered and still matters, put it on an item as Needs you. Skip questions already on an item and items your owner snoozed. Read the item with ${BOT_KNOTPORT_CLI} bot item show <n>, then use ${BOT_KNOTPORT_CLI} bot item set <n> --expected-version <Version from show> --status needs-you --comment '<context>' --ask '<question>', adding --option '...' per choice when it has choices. Add an item if you need one.]`
+export const BOT_UNANSWERED_QUESTION_NOTE = `[Knotport: if you asked your owner a question in this chat that's clearly still unanswered and still matters, put it on an item as Needs you. Skip questions already on an item and items your owner snoozed. Read the item with ${BOT_KNOTPORT_CLI} bot item show <n>, then use ${BOT_KNOTPORT_CLI} bot item set <n> --expected-version <Version from show> --status needs-you --intent <kind> --comment '<context>' --ask '<question>', adding --option '...' per choice when it has choices. Use verify for a delivered result to check, even without choices, or decision for a choice or authorization. Omit --intent when neither applies. Add an item if you need one.]`
 
 /** The id items name a chat by: its /clear root. */
 function chatRoot(sessionId: string): string {

@@ -15,6 +15,7 @@ export function BotItemOwnerActionLine({
   question: NonNullable<BotItem['question']>
 }): React.JSX.Element | null {
   const ownerAction = resolveBotItemOwnerActionFromQuestion(question)
+  const line = question.decisions?.[0]?.line
   if (!ownerAction.detail) {
     return null
   }
@@ -23,6 +24,7 @@ export function BotItemOwnerActionLine({
       data-bot-item-owner-action={ownerAction.intent ?? 'legacy'}
       className="block truncate text-xs leading-4 text-muted-foreground"
     >
+      {line !== undefined ? `${line + 1}. ` : null}
       {ownerAction.detail}
     </span>
   )
@@ -60,6 +62,7 @@ export function BotItemQuestionCard({
       {question.decisions?.map((decision) => (
         <div key={decision.question} className="mt-2">
           <p className="text-foreground [overflow-wrap:anywhere]">
+            {decision.line !== undefined ? `${decision.line + 1}. ` : null}
             {botItemQuestionLine(decision.question)}
           </p>
           {decision.replies.length > 0 ? (

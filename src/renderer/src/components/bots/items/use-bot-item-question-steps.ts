@@ -171,11 +171,26 @@ export function useBotItemQuestionSteps(
           return over
         }
       } else if (oneLine && !asked && replyingTo === oneLine.id) {
-        send(text, paths, oneLine.eventId, false, skills, undefined, {
-          askId: oneLine.eventId,
-          shape: NO_ASK,
-          answers: []
-        })
+        const line = item.question?.decisions?.[0]?.line
+        const prompts = item.question?.originalPrompts
+        if (line !== undefined && prompts?.[line]) {
+          const decisions = prompts.map((question) => ({ question, replies: [] }))
+          const over = sendBotItemLineAnswer(
+            { askId: oneLine.eventId, shape: { body: '', decisions } },
+            line,
+            botItemHeldAnswer(text, paths, skills),
+            (item.question?.decisions?.length ?? 0) > 1 ? sendComment : send
+          )
+          if (over) {
+            return over
+          }
+        } else {
+          send(text, paths, oneLine.eventId, false, skills, undefined, {
+            askId: oneLine.eventId,
+            shape: NO_ASK,
+            answers: []
+          })
+        }
       } else {
         send(text, paths, undefined, true, skills)
       }

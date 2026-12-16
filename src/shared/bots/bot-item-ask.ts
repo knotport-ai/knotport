@@ -306,21 +306,37 @@ function multiPicks(
   return picks ? decision.replies.filter((option) => picks.includes(option)) : []
 }
 
-export type BotItemQuestionView = BotItemQuestionViewBase & { decisions?: BotItemDecision[] }
+export type BotItemQuestionView = BotItemQuestionViewBase & {
+  /** The original prompt order for replies sent before the activity page arrives. */
+  originalPrompts?: string[]
+  /** After a partial answer, keep the original zero-based line for each remaining decision. */
+  decisions?: (BotItemDecision & { line?: number })[]
+}
 
 /** The open question as views get it with the item: its words, gist, decisions, and intent, resolved
  *  from the whole event as its chat card reads it, so the row, which sees only the gist, agrees. */
 export function botItemQuestionView(
   eventId: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  openLines?: readonly number[]
 ): BotItemQuestionView {
   const shape = botItemQuestionShape(data)
   const { intent } = resolveBotItemOwnerActionFromEventData(data)
+  const decisions = openLines
+    ? shape.decisions.flatMap((decision, line) =>
+        openLines.includes(line) ? [{ ...decision, line }] : []
+      )
+    : shape.decisions
   return {
     eventId,
-    text: typeof data.text === 'string' ? data.text : '',
+    text: openLines
+      ? openLines.map((line) => `${line + 1}. ${shape.decisions[line]!.question}`).join('\n')
+      : typeof data.text === 'string'
+        ? data.text
+        : '',
     gist: botItemQuestionLine(shape.body),
-    ...(shape.decisions.length > 0 ? { decisions: shape.decisions } : {}),
+    ...(openLines ? { originalPrompts: shape.decisions.map((d) => d.question) } : {}),
+    ...(decisions.length > 0 ? { decisions } : {}),
     ...(intent ? { intent } : {})
   }
 }

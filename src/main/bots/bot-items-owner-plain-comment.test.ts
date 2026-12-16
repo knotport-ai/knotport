@@ -120,13 +120,13 @@ it.each([
       store.ownerStatus({ uids: [uid], to: 'needs_you' }, OWNER, NOW)
   }
 ])(
-  'keeps an ask still open after a partial answer when the $by moves it to Needs you with no question',
+  'keeps an ask still open after a partial answer when the $by repeats Needs you without a new question',
   ({ toNeedsYou }) => {
     const { store, uid, ask, answerFirstLine, view, plain, last, mailed } = item()
     const asked = ask([HOSTS, GO])
     answerFirstLine(asked)
     toNeedsYou(store, uid)
-    expect(store.get(uid)).toMatchObject({ status: 'needs_you', questionEvent: null })
+    expect(store.get(uid)).toMatchObject({ status: 'needs_you', questionEvent: asked })
     plain('Which hosts did you mean?')
     expect(store.get(uid)?.status).toBe('needs_you')
     expect(last(1)[0]).toMatchObject({

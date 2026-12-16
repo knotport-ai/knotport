@@ -84,7 +84,7 @@ function QuestionLineControls({
   return (
     <div className="space-y-1.5">
       <div className="text-[13px] font-medium text-foreground [overflow-wrap:anywhere]">
-        {line.question}
+        {ask.lines.length > 1 ? `${lineIndex + 1}. ${line.question}` : line.question}
       </div>
       {line.answered ? (
         <div role="status" className="text-xs text-muted-foreground">
@@ -357,9 +357,7 @@ export function usePendingConnectorApprovals(bot?: Bot | null): WriteApprovalReq
   if (bot && !isLocalOwnerUiBot(bot)) {
     return []
   }
-  return approvals.filter(
-    (entry) => entry.status === 'pending' && (!bot || entry.botId === bot.id)
-  )
+  return approvals.filter((entry) => entry.status === 'pending' && (!bot || entry.botId === bot.id))
 }
 
 export function SharedTaskRequests(place: Place): React.JSX.Element | null {

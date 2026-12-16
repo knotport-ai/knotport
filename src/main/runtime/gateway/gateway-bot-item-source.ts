@@ -49,7 +49,7 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
               }
             }
           ]
-          // The first answer moves the item to working. The event history still owns the
+          // Older hosts moved items to working on the first answer. The event history still owns the
           // remaining lines, including targeted answers, skips and replacement questions.
           const events = isOpenBotItemStatus(item.status)
             ? db

@@ -10,6 +10,11 @@ import {
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { BotItemOwnerActionLine } from '@/components/bots/items/BotItemOwnerAction'
+import {
+  botItemOwnerActionLabel,
+  resolveBotItemOwnerActionFromQuestion
+} from '../../../../../shared/bots/bot-item-owner-action'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { getChecksLabel, getChecksPillTone } from '../task-page-checks-pill'
@@ -105,17 +110,16 @@ export function KnotportCardMeta({ card }: { card: TaskBoardCard }): React.JSX.E
   const liveWorker = item.links.find((link) => link.kind === 'dispatch' && link.state === 'working')
   switch (item.status) {
     case 'needs_you': {
-      const intent = item.question?.intent
+      const intent = item.question
+        ? resolveBotItemOwnerActionFromQuestion(item.question).intent
+        : null
       return (
         <>
           <span className={NEEDS_PILL}>{t('bots.items.status.needsYou', 'Needs you')}</span>
           {intent ? (
-            <StatusBadge variant="tag">
-              {intent === 'verify'
-                ? t('taskBoard.knotport.intentVerify', 'Verify')
-                : t('taskBoard.knotport.intentDecision', 'Decision')}
-            </StatusBadge>
+            <StatusBadge variant="tag">{botItemOwnerActionLabel(intent, t)}</StatusBadge>
           ) : null}
+          {item.question ? <BotItemOwnerActionLine question={item.question} /> : null}
         </>
       )
     }

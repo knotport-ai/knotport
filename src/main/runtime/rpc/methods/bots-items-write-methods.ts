@@ -83,8 +83,8 @@ const SET = defineMethod({
     const images = attached.images.length > 0 ? attached.images : undefined
     // Stored explicitly so every view and older peers show the same label as this host infers.
     const intent =
-      params.intent ??
       ask?.intent ??
+      params.intent ??
       (status === 'needs_you' && (ask || comment?.trim())
         ? (inferBotItemWriteIntent({ ask, comment }) ?? undefined)
         : undefined)

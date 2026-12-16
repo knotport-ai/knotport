@@ -1,7 +1,7 @@
 // Which owner comment answered each question line of an agent's ask. A quick reply names its line by
 // its words, and one comment can name several lines ("Question → answer" each); a typed reply answers the line the comment box was "Replying to", the first one still open;
-// an answer a v1.4.265 host recorded answers every line it holds. The host links only the first reply
-// to its question (that reply moves the item to In progress), so the pairing is read from the order of
+// an answer a v1.4.265 host recorded answers every line it holds. Older hosts linked only the first
+// reply to its question, so the pairing is read from the order of
 // events: the owner's comments after each ask, until its lines are answered, the item closes, or the
 // item leaves Needs you without an answer. A later ask replaces an earlier one's open lines, and an
 // answer sent with the rest skipped ("send anyway") closes its ask's.
@@ -329,7 +329,7 @@ export function botItemWaitingLine(
   // Its first line, named as it is once the event is read, so a draft bound to it keeps it then.
   return decision
     ? {
-        id: `${question.eventId}:0`,
+        id: `${question.eventId}:${decision.line ?? 0}`,
         eventId: question.eventId,
         line: botItemQuestionLine(decision.question),
         replies: decision.replies.length > 0

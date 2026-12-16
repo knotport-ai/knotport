@@ -9,6 +9,7 @@ import {
 } from '../sqlite/incremental-auto-vacuum'
 import { BotItemError } from './bot-item-error'
 import { ensureKeptWaitingAsks } from './bot-item-waiting-ask-keep'
+import { restorePartialAnswers } from './bot-item-partial-answers'
 import { migrateBotItems } from './bot-items-schema'
 import { isPrivateBotItemsFile } from './bot-items-storage-compatibility'
 import { BotItemsOwner } from './bot-items-owner'
@@ -66,7 +67,11 @@ export class BotItemsStore extends BotItemsOwner {
       if (access !== 'read-only' && path !== ':memory:') {
         hardenSqliteDatabaseFiles(path)
       }
-      return new BotItemsStore(db, access === 'read-only')
+      const store = new BotItemsStore(db, access === 'read-only')
+      if (access === 'current' && path !== ':memory:') {
+        restorePartialAnswers(db, (apply) => store.transaction(apply))
+      }
+      return store
     } catch (error) {
       db.close()
       throw error

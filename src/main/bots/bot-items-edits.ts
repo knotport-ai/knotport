@@ -2,6 +2,7 @@
 // must: it is the question); any other status clears that question. A closed item reopens here.
 import { randomUUID } from 'node:crypto'
 import { BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
+import { inferBotItemWriteIntent } from '../../shared/bots/bot-item-owner-action'
 import { BotItemError } from './bot-item-error'
 import {
   assertBotItemAddable,
@@ -163,10 +164,14 @@ export class BotItemsEdits extends BotItemsReads {
     const edited = Object.keys(fields).length > 0
     const commentText = changes.comment?.trim() ? changes.comment : undefined
     const images = changes.images?.length ? { images: changes.images } : {}
+    const intent =
+      changes.ask?.intent ??
+      changes.intent ??
+      (changes.status === 'needs_you' ? (inferBotItemWriteIntent(changes) ?? undefined) : undefined)
     const commentData =
       commentText !== undefined || changes.ask
         ? {
-            ...botItemCommentData(commentText, changes.ask, changes.intent),
+            ...botItemCommentData(commentText, changes.ask, intent),
             ...images,
             ...(changes.admittedFiles?.length ? { admittedFiles: changes.admittedFiles } : {}),
             ...(changes.ask && changes.askedInConversation

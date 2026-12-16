@@ -7,7 +7,7 @@ import {
   botItemHeldAnswersComment
 } from '../../../../../shared/bots/bot-item-held-answers'
 import { imageReferenceToken } from '../../../../../shared/native-chat/attachments/native-chat-image-reference'
-import { botItemAskText } from '../../../../../shared/bots/bot-item-ask'
+import { botItemAskText, botItemQuestionView } from '../../../../../shared/bots/bot-item-ask'
 import {
   BOT_ITEM_LIMITS,
   type BotItem,
@@ -127,6 +127,22 @@ function steps(uid: string, own = asking, shown = item) {
   )
   return { hook, posted }
 }
+
+it('addresses a partial reply by its original line before activity loads', () => {
+  const question = botItemQuestionView(asking.id, asking.data, [2])
+  const { hook, posted } = steps('before-read', asking, { ...item, question })
+  hook.rerender({ pending: NO_PENDING, events: [] })
+  act(() => {
+    hook.result.current.fromBox('Yes', [], 'e2:2')
+  })
+  expect(posted).toMatchObject([
+    {
+      questionId: 'e2',
+      text: `${PLAN} → Yes`,
+      intent: { line: { index: 2 }, answers: [null, null, 'Yes'] }
+    }
+  ])
+})
 
 it.each([
   [0, 1, 2],
