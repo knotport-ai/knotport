@@ -1,3 +1,8 @@
+import type {
+  CloudGatewayInstallArgs,
+  CloudGatewayInstallResult,
+  CloudGatewayInstallStep
+} from '../../../shared/gateway/cloud-gateway-install'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
@@ -6,12 +11,14 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { RuntimeAccessGrant } from '../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 
 export type MobileApi = {
+  canPair?: boolean
   listNetworkInterfaces: () => Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }>
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
     rotate?: boolean
   }) => Promise<
     | {
@@ -33,6 +40,7 @@ export type MobileApi = {
         connectionMode: MobilePairingConnectionMode
         /** Null when the code stays valid until scanned. */
         expiresAt: number | null
+        lanCode?: string
       }
   >
   getWindowsFirewallStatus: (args?: { address?: string }) => Promise<
@@ -80,12 +88,43 @@ export type MobileApi = {
       olderPairingMethod?: true
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
+      taskAccess?: boolean
     }[]
   }>
   revokeDevice: (args: {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
+  setTaskAccess: (args: { deviceId: string; enabled: boolean }) => Promise<{ saved: boolean }>
+  /** Installs a cloud gateway on a saved SSH server and links this computer to it. */
+  installCloudGateway: (args: CloudGatewayInstallArgs) => Promise<CloudGatewayInstallResult>
+  onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void) => () => void
+  /** Reads or changes this computer's link to a cloud gateway. */
+  gatewayLink: (
+    args:
+      | { action: 'status' }
+      | { action: 'join'; code: string }
+      | { action: 'leave' }
+      | { action: 'public'; enabled: boolean; address?: string }
+  ) => Promise<
+    | {
+        ok: true
+        link: {
+          relayLabel: string
+          url: string
+          connected: boolean
+          phones: number
+          /** True when the gateway only carries this computer, at the address the owner entered. */
+          open: boolean
+        } | null
+        publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
+        /** The gateway address the owner entered for internet access. */
+        publicUrl: string | null
+      }
+    | { ok: false; message?: string }
+  >
   setOwnerBotExecution: (args: {
     deviceId: string
     enabled: boolean

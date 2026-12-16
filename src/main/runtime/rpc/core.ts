@@ -1,3 +1,4 @@
+import type { MobileRelayHostsContext } from './mobile/mobile-relay-hosts-context'
 import type { PairedOwnerExecutionProof } from '../../security/paired-owner-execution'
 import type {
   DelegatedPhoneServerOfferParams,
@@ -7,9 +8,9 @@ import type { DeclareKnotportAccountParams } from '../../../shared/remote-runtim
 import type { RuntimeClientCapabilities } from './callers/runtime-client-capabilities'
 import type { ZodType } from 'zod'
 import type { AgentLaunchResult } from '../../../shared/agent-launch/contracts/agent-launch-intent'
+import type { GatewayActor } from '../../../shared/gateway/gateway-v1'
 import type { TerminalStreamFrame } from '../../../shared/terminal/stream/terminal-stream-protocol'
 import type { KnotportRuntimeService } from '../knotport-runtime'
-import type { RelayPhoneReader } from '../mobile-desktop-relay/mobile-relay-host-rows-announcer'
 import type { OrchestrationCompatibilityCallerAuthority } from '../orchestration/terminal-authority/orchestration-compatibility-authority'
 import type { StructuredAgentCliSourceEvidence } from '../../native-chat/conversation-adoption/structured-agent-cli-source'
 import type {
@@ -19,10 +20,6 @@ import type {
   PairingProvisionRelayParams
 } from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { RuntimeCapability } from '../../../shared/remote-runtime/protocol/protocol-version'
-import type {
-  MobileRelayHostsListResult,
-  MobileRelayHostWorktreesResult
-} from '../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import type {
   DelegatedPhone,
   DelegatedMobileDeviceSyncResult
@@ -217,23 +214,15 @@ export type RpcContext = {
   orchestrationCompatibilityCallerAuthority?: OrchestrationCompatibilityCallerAuthority
   // Pin authenticated federation identity without exposing its token to handlers or storage.
   authenticatedCallerFingerprint?: string
+  /** Stamped by the in-process gateway after validating the owner and device grant. */
+  gatewayCommand?: { actor: GatewayActor; beforeEffect: () => void }
   pairing?: PairingRpcContext
   // Authenticated phones only: this host's current direct endpoints, so a moved address can be followed.
   pairingDirectEndpoints?: () => Promise<string[]>
   pairingAdmin?: PairingAdminRpcContext
   deviceSelf?: DeviceSelfRpcContext
   // Available only on a desktop relay for its configured servers.
-  mobileRelayHosts?: {
-    list(
-      reader?: RelayPhoneReader
-    ): MobileRelayHostsListResult | Promise<MobileRelayHostsListResult>
-    worktrees(
-      hostId: string,
-      reader?: RelayPhoneReader,
-      options?: { coarseActivity: true }
-    ): Promise<MobileRelayHostWorktreesResult>
-    releaseRowHolds?(connectionId: string): void
-  }
+  mobileRelayHosts?: MobileRelayHostsContext
   // Authenticated runtime devices see which other desktops share this server.
   peerDesktops?: {
     list(callerClientInstanceId?: string): KnotportdPeerDesktopsResult

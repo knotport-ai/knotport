@@ -1,3 +1,4 @@
+import { registerMobileGatewayHandlers } from './mobile-gateway'
 import {
   canApprovePairedOwnerExecution,
   pairedOwnerExecutionProof
@@ -29,6 +30,8 @@ import {
   encodeMobilePairingQr,
   type MobilePairingQrResult
 } from '../runtime/rpc/server/pairing/mobile-pairing-qr'
+import { publishLanPairingCode } from '../runtime/rpc/server/pairing/lan-pairing-code-host'
+import { formatLanPairingCode } from '../../shared/remote-runtime/pairing/lan-pairing-code'
 import { usesOlderPairingMethod } from '../runtime/rpc/server/pairing/pairing-ticket-exchange'
 import {
   MOBILE_PAIRING_OFFER_TTL_MS,
@@ -98,6 +101,7 @@ export function registerMobileHandlers(
       args?: {
         address?: string
         connectionMode?: MobilePairingConnectionMode
+        lanCode?: boolean
         rotate?: boolean
       }
     ) => {
@@ -132,7 +136,15 @@ export function registerMobileHandlers(
         endpoint: offer.endpoint,
         deviceId: offer.deviceId,
         connectionMode: offer.connectionMode,
-        expiresAt: offer.offerExpiresAt
+        expiresAt: offer.offerExpiresAt,
+        // The same offer, reachable by typing a short code on a phone on this network.
+        ...(args?.lanCode
+          ? {
+              lanCode: formatLanPairingCode(
+                await publishLanPairingCode(offer.pairingUrl, offer.offerExpiresAt)
+              )
+            }
+          : {})
       }
     }
   )
@@ -186,11 +198,13 @@ export function registerMobileHandlers(
           canApproveOwnerBotExecution: canApprovePairedOwnerExecution(d),
           ownerBotExecution: Boolean(pairedOwnerExecutionProof(d, d.credentialRevision ?? 0)),
           usesLegacyEncryption: usesLegacyE2EE(d),
+          taskAccess: d.gatewayGrant !== undefined,
           ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
         }))
     }
   })
 
+  registerMobileGatewayHandlers(rpcServer, ipc)
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {

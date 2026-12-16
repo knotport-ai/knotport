@@ -95,6 +95,7 @@
     "build:knotportd": "pnpm run build:packages && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/knotportd-distribution/prebuilds/build-knotportd-node.mjs",
     "build:knotportd:bun": "pnpm run build:packages && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/knotportd-distribution/server-bundle/build-knotportd-bun.mjs",
     "build:knotportd-template": "pnpm run build:packages && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/knotportd-distribution/template/build-knotportd-template.mjs",
+    "install:cloud-gateway": "node config/scripts/knotportd-distribution/cloud-gateway/install-cloud-gateway.mjs",
     "build:knotportd-prebuilds": "pnpm run build:packages && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/knotportd-distribution/prebuilds/build-knotportd-prebuilds.mjs",
     "smoke:knotportd-terminal": "node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && pnpm run build:knotportd && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/runtime-verification/daemon-lifecycle/runtime-serve-terminal-smoke.mjs --target knotportd",
     "smoke:serve-terminal": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/runtime-verification/daemon-lifecycle/runtime-serve-terminal-smoke.mjs",

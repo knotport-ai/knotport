@@ -7,7 +7,8 @@ import { getMachineNameSearchEntries } from '../machine-identity/machine-name-se
 export const MOBILE_SETTING_ANCHORS = {
   networkInterface: 'mobile-network-interface',
   pairing: 'mobile-pairing',
-  devices: 'mobile-paired-devices'
+  devices: 'mobile-paired-devices',
+  gateways: 'mobile-gateways'
 } as const
 
 const getNetworkInterfaceSearchEntries = createLocalizedCatalog(() => [
@@ -95,6 +96,18 @@ export const getMobilePaneSearchEntries = createLocalizedCatalog(() => [
         'auto.components.settings.mobile.pane.search.7d01f93ec0',
         'connected'
       )
+    ]
+  },
+  {
+    targetSectionId: MOBILE_SETTING_ANCHORS.gateways,
+    title: translate('components.mobile.gateways.title', 'Gateways'),
+    description: translate(
+      'components.mobile.gateways.subtitle',
+      'Manage gateway connections separately from phone pairing.'
+    ),
+    keywords: [
+      translate('components.mobile.gateways.cloud', 'Cloud gateway (optional)'),
+      translate('components.mobile.gateways.internet', 'Internet access')
     ]
   },
   ...getNetworkInterfaceSearchEntries(),

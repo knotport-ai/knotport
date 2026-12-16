@@ -38,8 +38,8 @@ export function deferred<T>(): {
 }
 
 /** A runtime with one coordinator and a worker terminal `term_worker`, its pane and process stubbed. */
-export function createWorkerReleaseFixture() {
-  const db = new OrchestrationDb(':memory:')
+export function createWorkerReleaseFixture(databasePath = ':memory:') {
+  const db = new OrchestrationDb(databasePath)
   const runtime = new KnotportRuntimeService()
   runtime.setOrchestrationDb(db)
   vi.spyOn(runtime, 'getTerminalPaneKey').mockImplementation((handle) =>

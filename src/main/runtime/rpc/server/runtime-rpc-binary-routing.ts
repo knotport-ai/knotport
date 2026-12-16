@@ -8,7 +8,7 @@ import { BotShareDeviceStore } from './pairing/bot-share-device-store'
 import { botSharedWithAccount } from '../../../bots/team-share/bot-share-access'
 import { loadOrCreateE2EEKeypair, type E2EEKeypair } from './pairing/e2ee-keypair'
 import { ensureHostInstanceIdentity, type HostIdentityOutcome } from '../../host-instance-identity'
-import { RuntimeRpcState } from './runtime-rpc-state'
+import { RuntimeRpcGatewayRouting } from './runtime-rpc-gateway-routing'
 import { RuntimeBinaryChannels } from './runtime-binary-channels'
 import {
   DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE,
@@ -17,7 +17,7 @@ import {
   type PairingIdentityInitialization
 } from './runtime-rpc-pairing-types'
 
-export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
+export class RuntimeRpcBinaryRouting extends RuntimeRpcGatewayRouting {
   /** A channel closes like its stream's own socket would: its stream cleanups, then its handlers. */
   protected readonly binaryChannels = new RuntimeBinaryChannels((connectionId) => {
     this.runtime.cleanupSubscriptionsForConnection(connectionId)

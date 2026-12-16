@@ -4,6 +4,7 @@ import { noopUnsubscribe } from '../web-storage'
 export function createWebMobileApi(): Partial<PreloadApi> {
   return {
     mobile: {
+      canPair: false,
       listNetworkInterfaces: () => Promise.resolve({ interfaces: [] }),
       getPairingQR: () => Promise.resolve({ available: false }),
       getWindowsFirewallStatus: () => Promise.resolve({ supported: false }),
@@ -14,6 +15,10 @@ export function createWebMobileApi(): Partial<PreloadApi> {
       revokeDevice: () => Promise.resolve({ revoked: false }),
       listRuntimeAccessGrants: () => Promise.resolve({ grants: [] }),
       setOwnerBotExecution: () => Promise.resolve({ saved: false }),
+      setTaskAccess: () => Promise.resolve({ saved: false }),
+      installCloudGateway: () => Promise.resolve({ ok: false as const, reason: 'failed' as const }),
+      onCloudGatewayInstallStep: () => noopUnsubscribe,
+      gatewayLink: () => Promise.resolve({ ok: false as const }),
       revokeRuntimeAccess: () => Promise.resolve({ revoked: false }),
       getRelayStatus: () => Promise.resolve({ status: 'offline' as const }),
       onRelayStatusChanged: () => noopUnsubscribe,

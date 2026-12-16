@@ -1,3 +1,8 @@
+import type {
+  CloudGatewayInstallArgs,
+  CloudGatewayInstallResult,
+  CloudGatewayInstallStep
+} from '../../../shared/gateway/cloud-gateway-install'
 import { ipcRenderer } from 'electron'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
@@ -7,6 +12,7 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { PreloadApi } from '../../api-types'
 
 export const mobileApi = {
+  canPair: true,
   listNetworkInterfaces: (): Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }> => ipcRenderer.invoke('mobile:listNetworkInterfaces'),
@@ -14,6 +20,7 @@ export const mobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
     rotate?: boolean
   }): Promise<
     | {
@@ -32,6 +39,7 @@ export const mobileApi = {
         deviceId: string
         connectionMode: MobilePairingConnectionMode
         expiresAt: number | null
+        lanCode?: string
       }
   > => ipcRenderer.invoke('mobile:getPairingQR', args),
 
@@ -69,8 +77,47 @@ export const mobileApi = {
       olderPairingMethod?: true
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
+      taskAccess?: boolean
     }[]
   }> => ipcRenderer.invoke('mobile:listDevices'),
+
+  setTaskAccess: (args: { deviceId: string; enabled: boolean }): Promise<{ saved: boolean }> =>
+    ipcRenderer.invoke('mobile:setTaskAccess', args),
+
+  installCloudGateway: (args: CloudGatewayInstallArgs): Promise<CloudGatewayInstallResult> =>
+    ipcRenderer.invoke('mobile:installCloudGateway', args),
+
+  onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void): (() => void) => {
+    const listener = (_event: unknown, step: CloudGatewayInstallStep): void => callback(step)
+    ipcRenderer.on('mobile:cloudGatewayInstallStep', listener)
+    return () => ipcRenderer.removeListener('mobile:cloudGatewayInstallStep', listener)
+  },
+
+  gatewayLink: (
+    args:
+      | { action: 'status' }
+      | { action: 'join'; code: string }
+      | { action: 'leave' }
+      | { action: 'public'; enabled: boolean; address?: string }
+  ): Promise<
+    | {
+        ok: true
+        link: {
+          relayLabel: string
+          url: string
+          connected: boolean
+          phones: number
+          /** True when the gateway only carries this computer, at the address the owner entered. */
+          open: boolean
+        } | null
+        publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
+        /** The gateway address the owner entered for internet access. */
+        publicUrl: string | null
+      }
+    | { ok: false; message?: string }
+  > => ipcRenderer.invoke('mobile:gatewayLink', args),
 
   revokeDevice: (args: { deviceId: string }): Promise<{ revoked: boolean }> =>
     ipcRenderer.invoke('mobile:revokeDevice', args),

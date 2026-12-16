@@ -150,11 +150,15 @@ export function caller(sessionId: string): OrchestrationSessionCaller {
   }
 }
 
+// Exercise the normal permission resolver with default settings on a host without a profile.
+export function installBotMailSettings(runtime: KnotportRuntimeService): void {
+  Object.assign(runtime, { requireStore: () => ({ getSettings: () => ({}) }) })
+}
+
 /** Ranger and Docs on one host; Dana may ask Docs. Call in beforeEach. */
 export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>) {
   const { db, runtime } = h.setup(false)
-  // The permission resolver reads the host's default chat settings for every request.
-  Object.assign(runtime, { requireStore: () => ({ getSettings: () => ({}) }) })
+  installBotMailSettings(runtime)
   const bots = [
     makeTestBot({ id: 'ranger', name: 'Ranger', slack: { appId: 'A1', teamId: 'T1' } }),
     makeTestBot({

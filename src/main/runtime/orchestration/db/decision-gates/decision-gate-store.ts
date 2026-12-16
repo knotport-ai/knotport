@@ -105,7 +105,8 @@ export function createGate(
 export function resolveGate(
   this: OrchestrationDb,
   gateId: string,
-  resolution: string
+  resolution: string,
+  options?: { requirePending: true }
 ): DecisionGateRow | undefined {
   this.db.exec('SAVEPOINT resolve_gate')
   try {
@@ -127,7 +128,10 @@ export function resolveGate(
         const hasUnmetDeps = unmetTaskDependencies(this, task).length > 0
         this.updateTaskStatus(task.id, hasUnmetDeps ? 'pending' : 'ready')
       }
-    } else if (gate && !(gate.status === 'resolved' && gate.resolution === resolution)) {
+    } else if (
+      gate &&
+      (options?.requirePending || gate.status !== 'resolved' || gate.resolution !== resolution)
+    ) {
       throw new OrchestrationError(
         'answer_conflict',
         `Gate ${gateId} is already ${gate.status}${gate.resolution ? ` with resolution: ${gate.resolution}` : ''}`,

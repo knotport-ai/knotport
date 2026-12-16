@@ -56,8 +56,17 @@ it('reaches old-history retirement at serving on empty profiles through both hos
       KnotportRuntimeWithGetWorktreePs.prototype.openAgentSessionRecordStore,
     startPullRequestWatches: () => {},
     bots: { enabled: () => false, list: () => [] },
+    lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
     listOrchestrationWorkerServers: async () => [],
-    ensureOrchestrationPeerMailRelay: () => {}
+    ensureOrchestrationPeerMailRelay: () => {},
+    getCrewReadModelHost: () => ({
+      orchestrationDbChanges: { subscribe: () => () => {} },
+      onClientEvent: () => () => {}
+    }),
+    chatTabPersonOf: () => 'owner' as const,
+    chatTabPeople: () => [],
+    getOrchestrationDb: KnotportRuntimeWithGetWorktreePs.prototype.getOrchestrationDb,
+    onNotificationDispatched: () => () => {}
   }
 
   Object.assign(mainProcessState.core, { runtime })

@@ -1,7 +1,7 @@
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 // What a hello says about this machine, always within the cloud's request cap.
 import { randomUUID } from 'node:crypto'
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   CONNECTOR_ANSWER_TEXT_FEATURE,
   CONNECTOR_CLIENT_LIMITS,
@@ -26,6 +26,10 @@ import type { ConnectorResult } from './connector-cloud-request'
 import { ITEM_LINKS_FEATURE } from '../../shared/connectors/contract/item-links'
 import type { ConnectorMachine, ConnectorTransport } from './connector-machine'
 import { jsonBytes } from './connector-snapshot'
+import {
+  GATEWAY_QUEUE_FEATURE,
+  type GatewayRouteAdvertisement
+} from '../../shared/gateway/gateway-network-v1'
 
 // turnCancel: a cancel naming a turn is refused once that turn is no longer current. trigger: trigger
 // deliveries start bot automations. webhook: so do hooks' calls, which this machine fetches and runs.
@@ -80,6 +84,8 @@ export type ConnectorHelloSaid = {
   triggers: ConnectorTrigger[]
   /** The key teammates seal held messages to; null from a machine without one (it holds nothing). */
   hostKey: string | null
+  gateway?: GatewayRouteAdvertisement
+  supportsGatewayQueue?: true
 }
 
 /**
@@ -92,20 +98,30 @@ export function connectorHelloSaid(
   machine: ConnectorMachine,
   cloudFeatures: ReadonlySet<string> | null
 ): ConnectorHelloSaid {
+  const route = machine.gatewayRoute?.()
+  const gateway = route
+    ? {
+        supportsGatewayQueue: true as const,
+        ...(cloudFeatures?.has(GATEWAY_QUEUE_FEATURE) ? { gateway: route } : {})
+      }
+    : {}
+  if (machine.gatewayOnly?.()) {
+    return { bots: null, paged: false, cut: false, triggers: [], hostKey: null, ...gateway }
+  }
   const bots = machine.bots()
   const triggers = machine.triggers()
   // Only from a machine that takes share_send: without it, the cloud holds nothing for this machine.
   const hostKey = machine.shareSend?.hostKey() ?? null
   const { maxHelloBots } = CONNECTOR_CLIENT_LIMITS
   if (bots.length <= maxHelloBots) {
-    return { bots, paged: false, cut: false, triggers, hostKey }
+    return { bots, paged: false, cut: false, triggers, hostKey, ...gateway }
   }
   if (cloudFeatures === null) {
-    return { bots: null, paged: false, cut: false, triggers, hostKey }
+    return { bots: null, paged: false, cut: false, triggers, hostKey, ...gateway }
   }
   return cloudFeatures.has('bots.pages' satisfies ConnectorCloudFeature)
-    ? { bots, paged: true, cut: false, triggers, hostKey }
-    : { bots: bots.slice(0, maxHelloBots), paged: false, cut: true, triggers, hostKey }
+    ? { bots, paged: true, cut: false, triggers, hostKey, ...gateway }
+    : { bots: bots.slice(0, maxHelloBots), paged: false, cut: true, triggers, hostKey, ...gateway }
 }
 
 /** Says `said`, after staging a paged hello's bots: the cloud's answer, and whether it left any out. */
@@ -166,12 +182,17 @@ export function connectorHello(
     hostName: machine.hostName(),
     ...ownerName(machine),
     ...(said.hostKey ? { hostKey: said.hostKey } : {}),
+    ...(said.gateway ? { gateway: said.gateway } : {}),
     // Older clouds require both lists; they stay empty now that only bots start conversations.
     // TODO: drop both once every connector cloud ships the contract without them.
     agents: [],
     projects: [],
     promptKinds: PROMPT_KINDS,
-    features: machine.prEvent ? [...FEATURES, 'prEvents'] : FEATURES,
+    features: [
+      ...FEATURES,
+      ...(machine.prEvent ? ['prEvents'] : []),
+      ...(said.supportsGatewayQueue ? [GATEWAY_QUEUE_FEATURE] : [])
+    ],
     sources: SOURCES,
     ...(botPages ? { botPages } : said.bots ? { bots: said.bots } : {})
   }

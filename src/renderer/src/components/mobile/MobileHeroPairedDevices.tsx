@@ -1,6 +1,12 @@
 import { Smartphone, Trash2 } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import type { PairedMobileDevice } from './paired-mobile-devices'
+import { toast } from 'sonner'
+import { MobileGatewayPanel } from './MobileGatewayPanel'
+import {
+  refreshPairedMobileDevices,
+  rememberTaskAccessDecision,
+  type PairedMobileDevice
+} from './paired-mobile-devices'
 
 type HeroPairedProps = {
   devices: readonly PairedMobileDevice[]
@@ -17,6 +23,24 @@ export function HeroPaired({
 }: HeroPairedProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
+  const setTaskAccess = (deviceId: string, enabled: boolean): void => {
+    // The owner has now chosen for this phone, so the page stops choosing for them.
+    rememberTaskAccessDecision(deviceId)
+    void window.api.mobile
+      .setTaskAccess({ deviceId, enabled })
+      .then(({ saved }) => {
+        if (!saved) {
+          toast.error(
+            t(
+              'components.mobile.taskAccess.failed',
+              'Could not change task access. Open Knotport Mobile on that phone once, then try again.'
+            )
+          )
+        }
+        return refreshPairedMobileDevices({ force: true })
+      })
+      .catch(() => undefined)
+  }
   return (
     <div>
       <div className="mp-eyebrow-row">
@@ -50,6 +74,21 @@ export function HeroPaired({
                   {new Date(device.pairedAt).toLocaleDateString(intlLocale)}
                 </div>
               </div>
+              <label
+                className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"
+                title={t(
+                  'components.mobile.taskAccess.hint',
+                  'Lets this phone see this computer’s tasks, answer their decisions and start new ones.'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={device.taskAccess === true}
+                  disabled={revoking || device.lastSeenAt <= 0}
+                  onChange={(event) => setTaskAccess(device.deviceId, event.target.checked)}
+                />
+                {t('components.mobile.taskAccess.label', 'Task access')}
+              </label>
               <button
                 type="button"
                 className="mp-paired-revoke"
@@ -73,6 +112,7 @@ export function HeroPaired({
         </button>
         <span />
       </div>
+      <MobileGatewayPanel className="mt-5" />
     </div>
   )
 }

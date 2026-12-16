@@ -53,12 +53,23 @@ export function NativeChatWorkerApprovalReceipt({
 }): React.JSX.Element {
   const t = useTranslate()
   const { approval } = entry
+  const actor = approval.outcome?.actor
   return (
     <div data-native-chat-worker-approval-receipt={approval.approvalId}>
       <NativeChatApprovalRecord
         line={workerApprovalRecordLine(approval, entry.worker.label, entry.at, t)}
         onOpenWorker={() => void openOrchestrationCrewAgent(entry.worker, target)}
       />
+      {actor ? (
+        <p className="break-words pl-5 text-xs text-chat-foreground-faint" title={actor.deviceId}>
+          {t('components.native-chat.receipt.resolver', 'Answered on {{device}}', {
+            device: actor.deviceId.startsWith('desktop:')
+              ? t('components.native-chat.receipt.thisComputer', 'this computer')
+              : (actor.deviceLabel ??
+                t('components.native-chat.receipt.otherDevice', 'another device'))
+          })}
+        </p>
+      ) : null}
     </div>
   )
 }

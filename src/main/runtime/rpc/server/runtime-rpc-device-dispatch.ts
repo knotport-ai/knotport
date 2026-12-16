@@ -31,7 +31,10 @@ import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 import { RuntimeRpcBotShareDevices } from './runtime-rpc-bot-share-devices'
 import { exchangeSocketPairingTicket } from './runtime-rpc-pairing-ticket-exchange'
 import { createPairingDirectEndpointsReader } from './pairing/network/pairing-direct-endpoints'
-import { socketPairingRpcContext } from './runtime-rpc-socket-pairing-context'
+import {
+  socketPairingRpcContext,
+  type PairedDeviceContext
+} from './runtime-rpc-socket-pairing-context'
 import { limitRuntimeRpcReplySize } from './runtime-rpc-reply-size-limit'
 import {
   effectiveStagedReplyCapabilities,
@@ -41,18 +44,10 @@ import {
 import { isEndResult } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
 import { openRequestBinaryChannel } from './runtime-request-binary-channel'
 
-type PairedDeviceContext = Pick<
-  RpcDispatchStreamingOptions,
-  | 'updateClientCapabilities'
-  | 'deviceSelf'
-  | 'mobileRelayHosts'
-  | 'peerDesktops'
-  | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairingDirectEndpoints'
->
-
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
+  /** Told which pairing code a newly keyed device came from, and the device it became. */
+  protected onDeviceKeyRegistered?: (offerDeviceId: string, deviceId: string) => void
+
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
   private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
     () => this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ?? null
@@ -81,10 +76,16 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {
-              registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
-                  this.announcePairedDevicesChanged()
-                ),
+              registerDeviceKey: (params) => {
+                const registered = registerSocketDeviceKey(
+                  this.deviceRegistry!,
+                  authenticatedSocket,
+                  params,
+                  () => this.announcePairedDevicesChanged()
+                )
+                this.onDeviceKeyRegistered?.(device.deviceId, registered.deviceId)
+                return registered
+              },
               exchangePairingTicket: (params) =>
                 exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
@@ -228,6 +229,11 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         ? AbortSignal.any([abortRegistration.signal, channel.signal])
         : (channel?.signal ?? abortRegistration?.signal)
     try {
+      if (request.method.startsWith('gateway.')) {
+        const phone =
+          callerScope.kind === 'mobile' && !device.view ? authenticatedSocket : undefined
+        return await this.dispatchGatewayDevice(request, phone, signal, sendReply)
+      }
       await this.dispatcher.dispatchStreamingObjects(request, sendReply, {
         // Validated credentials preserve federation ownership without trusting request fields.
         authenticatedCallerFingerprint: principal.callerFingerprint,

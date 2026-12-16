@@ -114,3 +114,12 @@ export function receiveBotHomeMail(
   vi.spyOn(runtime, 'notifyMessageArrived').mockImplementation(() => {})
   return notes
 }
+
+export function ownerTurnItems(text: string) {
+  return runningTurnItems({
+    kind: 'message',
+    role: 'user',
+    blocks: [{ type: 'text', text }],
+    typedBy: { by: 'host' }
+  })
+}

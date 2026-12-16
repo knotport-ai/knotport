@@ -469,19 +469,16 @@ describe('agents on a paired server messaging an agent on this computer', () => 
     expect(awaiting(sent.message.id)).toBeNull()
     expect(awaiting(waiting.message.id)).toBeNull()
   })
-  it("holds a teammate's turn on the server to the teammate on this computer", async () => {
+  it("carries a teammate's identity and declines their question to an unconfined chat", async () => {
     journals[RANGER_THREAD] = runningTurnItems(DANA_OPENER)
-    try {
-      await allowed()
-      const sent = await ask()
-
-      await vi.waitFor(() => expect(rig.computer.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1))
-      const record = JSON.parse(rig.computer.db.getBotRequest(sent.message.id)!.record)
-      expect(record.askers).toEqual([{ kind: 'owner' }, DANA_ASKER])
-      expect(turnActsForOwner({ askers: record.askers })).toBe(false)
-    } finally {
-      delete journals[RANGER_THREAD]
-    }
+    await allowed()
+    const sent = await ask()
+    const { askers } = JSON.parse(queued(sent.message.id).payload)
+    expect(askers).toEqual([DANA_ASKER])
+    expect(turnActsForOwner({ askers })).toBe(false)
+    await vi.waitFor(() => expect(askerMail()).toEqual(["Declined on Alice's Mac."]))
+    expect(rig.computer.db.getUnreadMessages(DOCS_HOME)).toEqual([])
+    expect(rig.computer.db.getBotRequest(sent.message.id)).toBeFalsy()
   })
 
   it("names the sender by this computer's name for the server", async () => {

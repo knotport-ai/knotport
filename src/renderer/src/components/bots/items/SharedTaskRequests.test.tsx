@@ -64,10 +64,7 @@ function makeSharedView(overrides?: {
       lines: [
         {
           question: 'Approve pushing cover-fix?',
-          options: [
-            { label: 'Approve push', recommended: true },
-            { label: 'Decline' }
-          ],
+          options: [{ label: 'Approve push', recommended: true }, { label: 'Decline' }],
           answered: overrides?.answered ?? false,
           ...(overrides?.answerText ? { answerText: overrides.answerText } : {})
         }
@@ -179,8 +176,8 @@ describe('SharedTaskRequests cross-surface sync', () => {
       answerText: 'Decline'
     })
     emitBotsChangedWindowEvent('local', {
-      kind: 'items',
-      byBot: { [specialistBot.id]: ['uid-origin'] }
+      kinds: ['items'],
+      itemUids: { [specialistBot.id]: ['uid-origin'] }
     })
 
     expect(await findByText('Answered · Decline')).toBeTruthy()

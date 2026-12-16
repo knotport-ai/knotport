@@ -5,7 +5,7 @@ import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 
 export const getMobileOverviewSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('auto.components.settings.mobile.settings.search.ffd52a96e4', 'Mobile'),
+  title: translate('settings.phoneAndGateways.title', 'Phone & Gateways'),
   description: translate(
     'auto.components.settings.mobile.settings.search.671eb4173c',
     'Control terminals and agents from your phone.'

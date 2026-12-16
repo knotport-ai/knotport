@@ -56,9 +56,15 @@ export function botHomeLifecycle(
 
   /** The current Home, or a new one when it is gone. Its agent is the chat's own fact, apart from
    *  the bot's default for new chats. */
-  const open = async (host: BotChatHost, bot: Bot, of: BotHomeOf): Promise<string> => {
+  const open = async (
+    host: BotChatHost,
+    bot: Bot,
+    of: BotHomeOf,
+    beforeOpen?: (sessionId: string | undefined) => void
+  ): Promise<string> => {
     const home = botHome(bot, of)
     const record = home ? host.deps.store.getConversation(home) : null
+    beforeOpen?.(record?.sessionId)
     if (!record) {
       return replace(host, bot, of)
     }

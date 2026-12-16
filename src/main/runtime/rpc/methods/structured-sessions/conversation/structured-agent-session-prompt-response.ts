@@ -34,6 +34,7 @@ export const STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS = [
     handler: async (params, ctx) =>
       requireSessionHost(ctx, params.envelope.sessionId).respondToPrompt(callerFor(ctx), {
         ...params,
+        beforeCommit: ctx.gatewayCommand?.beforeEffect,
         kind: 'approval'
       })
   }),
@@ -45,6 +46,7 @@ export const STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS = [
     handler: async (params, ctx) =>
       requireSessionHost(ctx, params.envelope.sessionId).respondToPrompt(callerFor(ctx), {
         ...params,
+        beforeCommit: ctx.gatewayCommand?.beforeEffect,
         kind: 'question'
       })
   }),

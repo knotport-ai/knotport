@@ -93,15 +93,15 @@ export class DesktopRelayService {
     })
   }
 
-  start(): void {
-    this.refreshDemand()
-  }
+  readonly start = (): void => this.refreshDemand()
 
   ensureLive(): void {
     if (!this.stopped) {
       this.coordinator.ensureLive()
     }
   }
+
+  readonly gatewayRouteId = (): string | null => this.coordinator.getLiveBroker()?.hostId ?? null
 
   authMutated(): void {
     this.refreshDemand()

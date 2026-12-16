@@ -1,3 +1,4 @@
+import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -117,15 +118,10 @@ export function MobilePane(): React.JSX.Element {
   useEffect(() => {
     const wasSignedIn = wasSignedInRef.current
     wasSignedInRef.current = signedIn
-    if (connectionMode !== 'automatic' || wasSignedIn === signedIn) {
-      return
-    }
-    if (!signedIn) {
+    if (wasSignedIn !== signedIn) {
       invalidatePairing()
-    } else {
-      setRelayMintFailure(null)
     }
-  }, [signedIn, connectionMode, invalidatePairing])
+  }, [signedIn, invalidatePairing])
 
   const clearCodeCopiedResetTimer = useCallback((): void => {
     if (codeCopiedResetTimerRef.current !== null) {
@@ -407,6 +403,10 @@ export function MobilePane(): React.JSX.Element {
           address={selectedAddress}
           usingRelay={connectionMode === 'automatic'}
         />
+      </div>
+
+      <div id={MOBILE_SETTING_ANCHORS.gateways} data-settings-row="" className="py-4">
+        <MobileGatewayPanel onChanged={invalidatePairingAddress} />
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">

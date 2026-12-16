@@ -1,4 +1,9 @@
 /** Pairing offers requested by this host's owner: the desktop's Settings and `knotport pair` mint the same offers. */
+import {
+  decodePairingOffer,
+  encodePairingOffer,
+  parsePairingCode
+} from '../../../../../shared/remote-runtime/pairing/pairing'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { PairingAdminRpcContext } from '../../core'
@@ -42,6 +47,8 @@ export type PairingOfferServer = Pick<
     exposure?: 'widen' | 'as-bound'
   }): Promise<MobilePairingOffer>
   getBoundWebSocketHost(): string | null
+  /** The linked cloud gateway's part of a phone pairing code; empty when this host has no link. */
+  gatewayLinkPairing?(): Promise<{ link?: string; cloud?: string }>
 }
 
 const NO_PAIRING_ADDRESS_GUIDANCE =
@@ -92,6 +99,8 @@ export async function requestMobilePairingOffer(
   args: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    /** Only clients that implement gateway routes may request an extended offer. */
+    gatewayRoutes?: boolean
     rotate?: boolean
     // Unset leaves the offer without an expiry, as headless serve/knotportd mint today.
     offerTtlMs?: number
@@ -102,9 +111,55 @@ export async function requestMobilePairingOffer(
   | PairingOfferUnavailable
   | (Omit<MobilePairingOfferAvailable, 'endpoint'> & { endpoint: string | null })
 > {
+  if (!args.gatewayRoutes) {
+    return mintMobilePairingOffer(server, args, lookup, false)
+  }
+  const extras: { link?: string; cloud?: string } =
+    (await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {}
+  const offer = await mintMobilePairingOffer(server, args, lookup, extras.link !== undefined)
+  if (!offer.available || !extras.link) {
+    return offer
+  }
+  // One scan then covers this computer on its own address, the same computer through the cloud
+  // gateway, and the cloud gateway itself.
+  try {
+    const decoded = decodePairingOffer(offer.pairingUrl)
+    // Only what the phone needs: the code is drawn as a QR, and every byte makes it harder to scan.
+    const own = extras.cloud ? parsePairingCode(extras.cloud) : null
+    const cloud = own && {
+      endpoint: own.endpoint,
+      deviceToken: own.deviceToken,
+      publicKeyB64: own.publicKeyB64
+    }
+    return {
+      ...offer,
+      pairingUrl: encodePairingOffer({ ...decoded, link: extras.link, ...(cloud ? { cloud } : {}) })
+    }
+  } catch {
+    return offer
+  }
+}
+
+type MobileOfferArgs = Parameters<typeof requestMobilePairingOffer>[1]
+type MobileOfferResult = Awaited<ReturnType<typeof requestMobilePairingOffer>>
+
+async function mintMobilePairingOffer(
+  server: PairingOfferServer,
+  args: MobileOfferArgs,
+  lookup: DefaultRouteInterfaceLookup,
+  linked: boolean
+): Promise<MobileOfferResult> {
+  if (linked && args.connectionMode !== 'local-only') {
+    // Relay stays the first choice; when it cannot mint, the cloud gateway still carries the phone.
+    const relayed = await mintMobilePairingOffer(server, args, lookup, false)
+    return relayed.available
+      ? relayed
+      : mintMobilePairingOffer(server, { ...args, connectionMode: 'local-only' }, lookup, true)
+  }
   const ip = await pairingAddress(server, args.address, lookup)
   // Relay works without a direct candidate; LAN-only must refuse when none is usable.
-  if (!ip && args.connectionMode === 'local-only') {
+  // A linked computer is reachable through its cloud gateway even with no address of its own.
+  if (!ip && args.connectionMode === 'local-only' && !linked) {
     return noPairingAddress(server, 'mobile')
   }
   // Reuse never-scanned tokens until explicit rotation; authenticated entries remain independent.

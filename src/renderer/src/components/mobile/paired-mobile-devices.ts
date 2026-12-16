@@ -11,6 +11,8 @@ export type PairedMobileDevice = {
   olderPairingMethod?: true
   canApproveOwnerBotExecution?: boolean
   ownerBotExecution?: boolean
+  // The phone may list this computer's tasks, answer their decisions and start new ones.
+  taskAccess?: boolean
 }
 
 type PairedMobileDevicesSnapshot = {
@@ -82,6 +84,49 @@ export function replacePairedMobileDevices(devices: readonly PairedMobileDevice[
   })
 }
 
+const TASK_ACCESS_DECIDED_KEY = 'knotport.mobile.taskAccessDecided'
+const NEW_PHONE_WINDOW_MS = 30 * 60_000
+
+function taskAccessDecided(): Set<string> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(TASK_ACCESS_DECIDED_KEY) ?? '[]')
+    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export function rememberTaskAccessDecision(deviceId: string): void {
+  const decided = taskAccessDecided()
+  decided.add(deviceId)
+  try {
+    localStorage.setItem(TASK_ACCESS_DECIDED_KEY, JSON.stringify([...decided].slice(-200)))
+  } catch {
+    // Without storage the phone may be offered access again; the switch still turns it off.
+  }
+}
+
+// A phone the owner just paired from this page gets task access once, the purpose of pairing it.
+// Later changes are the owner's: a phone switched off here is never switched back on.
+function grantTaskAccessToNewPhones(devices: readonly PairedMobileDevice[]): void {
+  const decided = taskAccessDecided()
+  const now = Date.now()
+  for (const device of devices) {
+    if (
+      device.taskAccess === false &&
+      device.lastSeenAt > 0 &&
+      now - device.pairedAt < NEW_PHONE_WINDOW_MS &&
+      !decided.has(device.deviceId)
+    ) {
+      rememberTaskAccessDecision(device.deviceId)
+      void window.api.mobile
+        .setTaskAccess({ deviceId: device.deviceId, enabled: true })
+        .then(({ saved }) => (saved ? refreshPairedMobileDevices({ force: true }) : undefined))
+        .catch(() => undefined)
+    }
+  }
+}
+
 export function refreshPairedMobileDevices({
   force = false
 }: RefreshPairedMobileDevicesOptions = {}): Promise<readonly PairedMobileDevice[]> {
@@ -100,6 +145,7 @@ export function refreshPairedMobileDevices({
       if (requestId !== latestRequestId) {
         return supersededResult()
       }
+      grantTaskAccessToNewPhones(devices)
       publish({
         devices,
         loaded: true,

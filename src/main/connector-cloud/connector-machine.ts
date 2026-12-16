@@ -1,4 +1,5 @@
 import type { ConnectorTurnEvents } from './connector-turn-events'
+import type { GatewayRouteAdvertisement } from '../../shared/gateway/gateway-network-v1'
 import type {
   ConnectorBot,
   ConnectorDelivery,
@@ -18,6 +19,10 @@ export type ConnectorRuntimeKind = 'desktop' | 'serve'
 
 /** What the connector needs from this Knotport. */
 export type ConnectorMachine = {
+  gatewayCommand?: (
+    envelope: Extract<ConnectorDelivery, { kind: 'gateway_command' }>['envelope']
+  ) => Promise<ConnectorDeliveryResult>
+  gatewayRoute?: () => GatewayRouteAdvertisement | undefined
   /** The desktop app, or a server: Electron `knotport serve` or knotportd. */
   runtime: ConnectorRuntimeKind
   knotportVersion: string
@@ -72,8 +77,24 @@ export type ConnectorMachine = {
   resetConversations?: () => void
   /** Whether the cloud can bring this machine work, so the connection is held: see hostNeedsConnector. */
   wantsConnection: () => boolean
+  /** A gateway-only hello advertises routing without the legacy bot and automation payload. */
+  gatewayOnly?: () => boolean
   // Something a hello lists, or wantsConnection, may have changed: bots, automations or settings.
   onHelloInputsChanged: (listener: () => void) => void
+}
+
+export function connectorMachineForPoll(
+  machine: ConnectorMachine,
+  holds: { required: number; provisional: number }
+): ConnectorMachine {
+  if (!machine.gatewayOnly) {
+    return machine
+  }
+  return {
+    ...machine,
+    gatewayOnly: () =>
+      holds.required === 0 && holds.provisional === 0 && machine.gatewayOnly?.() === true
+  }
 }
 
 /** How the client reaches the cloud as this machine; the credential behind it can change. */

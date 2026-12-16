@@ -169,10 +169,11 @@ export function botChatSessions(deps: BotChatDependencies) {
     of: BotHomeOf,
     text: string,
     from?: BotChatSender,
-    run?: BotRunFields
+    run?: BotRunFields,
+    beforeOpen?: (sessionId: string | undefined) => void
   ): Promise<Delivered> =>
     deliverUnderLock(homeLockKey(botId, of), botId, async (host, bot, admitting) => {
-      const sessionId = await open(host, bot, of)
+      const sessionId = await open(host, bot, of, beforeOpen)
       await deps.preflightSession?.(sessionId).catch(() => undefined)
       return deliver(host, admitting, botId, sessionId, text, from, run)
     })

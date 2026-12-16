@@ -1,4 +1,10 @@
 import { ConnectorBotPurposes } from './connector-bot-purposes'
+import {
+  onGatewayRouteChanged,
+  readGatewayRoute,
+  releaseQueuedGatewayCommand
+} from '../runtime/gateway/gateway-queue-binding'
+import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
 import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sharing-switch'
 import type { ConnectorBotGoogle } from './connector-bot-google'
 import {
@@ -129,6 +135,12 @@ export function createConnectorCloud({
   // Batches held when Knotport last quit go out when due.
   prWaker.resume()
   const muteDeps = threadMuteDeps(runtime, store)
+  const wantsConnector = () =>
+    hostNeedsConnector(
+      store.getBots?.() ?? [],
+      connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
+    )
+  const gatewayOnly = () => gatewayNetworkEnabled() && !wantsConnector()
   return new ConnectorCloud({
     userDataPath,
     origin: resolveConnectorOrigin(process.env, environment.isPackaged()),
@@ -231,15 +243,15 @@ export function createConnectorCloud({
           )
         }
       },
-      wantsConnection: () =>
-        hostNeedsConnector(
-          store.getBots?.() ?? [],
-          connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
-        ),
+      wantsConnection: () => !!readGatewayRoute(runtime) || wantsConnector(),
+      ...(gatewayNetworkEnabled() ? { gatewayOnly } : {}),
+      gatewayCommand: (envelope) => releaseQueuedGatewayCommand(runtime, envelope),
+      gatewayRoute: () => readGatewayRoute(runtime),
       onHelloInputsChanged: (listener) => {
         // One hello per write, once Google's read has what it changed.
         runtime.onBotsWritten(() => void google.botsWritten(listener))
         runtime.onBotShareHostKeyReady(listener)
+        onGatewayRouteChanged(runtime, listener)
         // Shares, purposes, cards, the host key and whether to hold the connection all follow
         // sharing on or off: the purposes and cards are read again (or dropped) first.
         onTeamSharingSwitched(

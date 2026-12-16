@@ -1,5 +1,5 @@
 // Return best-effort gateway outcomes instead of throwing through notification fan-out.
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
@@ -17,6 +17,7 @@ import {
   type PushGatewayResult
 } from './push-gateway-response'
 import { PushGatewaySession } from './push-gateway-session'
+import type { GatewaySignedAlert } from '../../../shared/gateway/gateway-network-v1'
 
 const RegisterResponseSchema = lazyZodSchema(() =>
   z.object({ registrationId: z.string().min(1).max(512) })
@@ -44,6 +45,8 @@ export type PushSendNotification = {
   expiresAt?: number
   sound?: boolean
   notificationId?: string
+  collapseId?: string
+  gatewayAlert?: GatewaySignedAlert
   notificationSeq: number
   notificationEpoch: string
   source: MobilePushSource

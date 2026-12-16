@@ -1,7 +1,7 @@
 import { isHostKeyVerificationError } from '../host-keys/ssh-host-key-decision'
 import { isAuthError, isPassphraseError } from './reconnect/ssh-reconnect-error-classification'
 
-type FailureKind =
+export type SshConnectFailureKind =
   | 'host-key'
   | 'auth'
   | 'passphrase'
@@ -10,7 +10,7 @@ type FailureKind =
   | 'unreachable'
   | 'timeout'
 
-const NEXT_STEPS: Record<FailureKind, string> = {
+const NEXT_STEPS: Record<SshConnectFailureKind, string> = {
   'host-key':
     'SSH couldn’t confirm this host’s identity. Run ssh to this host in a terminal to see why and trust or update its key, then connect again.',
   auth: 'The host didn’t accept any sign-in Knotport offered. Check the user name and the key, ssh-agent or password for this host, then connect again.',
@@ -25,7 +25,7 @@ const NEXT_STEPS: Record<FailureKind, string> = {
 }
 
 // SSH's own wording, raw or through system ssh, names the failure; match it, not exact codes alone.
-function classify(error: Error): FailureKind | null {
+export function classifySshConnectFailure(error: Error): SshConnectFailureKind | null {
   // Knotport's own host-key refusals already name their exact fix.
   if (isHostKeyVerificationError(error) || /cancel/i.test(error.message)) {
     return null
@@ -61,6 +61,6 @@ function classify(error: Error): FailureKind | null {
 
 /** SSH's reason, led by what to do about it when the failure is one users can act on. */
 export function describeSshConnectFailure(error: Error): string {
-  const kind = classify(error)
+  const kind = classifySshConnectFailure(error)
   return kind ? `${NEXT_STEPS[kind]} (${error.message})` : error.message
 }

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import type { OrchestrationCoordinatorKey } from '../addressing/orchestration-caller-identity'
@@ -153,12 +153,22 @@ const WORKER_ENDED = {
 
 // Why a bound: one coordinator's approvals, the still-open ones first, then the newest receipts.
 const CREW_APPROVAL_ROWS = 100
+const HOST_APPROVAL_ROWS = 1000
 
 /** Each worker approval's newest report to this party, oldest first: receipts are the chat's
  *  history, so they stay. Only Knotport's own stop reports count, never a payload a worker sent itself. */
-export function readCrewApprovals(
-  db: OrchestrationDb,
-  aliases: string[]
+export function readCrewApprovals(db: OrchestrationDb, aliases: string[]) {
+  return readWorkerApprovalReports(db, aliases)
+}
+
+/** The local shadow reads original reports across mailboxes through its read-only connection. */
+export function readHostWorkerApprovals(db: OrchestrationDb['db']) {
+  return readWorkerApprovalReports({ db }, null)
+}
+
+function readWorkerApprovalReports(
+  db: Pick<OrchestrationDb, 'db'>,
+  aliases: string[] | null
 ): { approval: WorkerApprovalPayload; at: string; askedAt: string }[] {
   const rows = z
     .object({
@@ -175,23 +185,23 @@ export function readCrewApprovals(
       db.db
         .prepare(`WITH reports AS (
           SELECT id, payload, created_at, sequence, json_extract(payload, '$.approval.approvalId') AS approval_id
-          FROM messages WHERE to_handle IN (SELECT value FROM json_each(?))
+          FROM messages WHERE ${aliases === null ? '1' : 'to_handle IN (SELECT value FROM json_each(?))'}
             AND id LIKE 'msg\\_stop\\_%' ESCAPE '\\' AND payload LIKE '%"approval":%' AND json_valid(payload)
             AND json_type(payload, '$.approval') = 'object'
         ), newest AS (SELECT approval_id, MAX(sequence) AS sequence, MIN(created_at) AS asked_at,
             MIN(sequence) AS asked_sequence
-          FROM reports GROUP BY approval_id)
+          FROM reports GROUP BY approval_id${aliases === null ? ", json_extract(payload, '$.approval.worker.dispatchId')" : ''})
         SELECT reports.id, reports.payload, reports.created_at, newest.asked_at, newest.asked_sequence,
           d.status IS NOT NULL AND d.status NOT IN ('pending', 'dispatched') AS ended,
           COALESCE(d.completed_at, reports.created_at) AS ended_at
         FROM reports JOIN newest ON newest.sequence = reports.sequence
         LEFT JOIN dispatch_contexts d ON d.id = json_extract(reports.payload, '$.approval.worker.dispatchId')
-        -- The bound never hides one still waiting on an answer.
+        -- Prioritize unanswered approvals within the bounded result.
         ORDER BY (json_extract(reports.payload, '$.approval.state') = 'open'
             AND (d.status IS NULL OR d.status IN ('pending', 'dispatched'))) DESC,
           reports.sequence DESC
-        LIMIT ${CREW_APPROVAL_ROWS}`)
-        .all(JSON.stringify(aliases))
+        LIMIT ${aliases === null ? HOST_APPROVAL_ROWS : CREW_APPROVAL_ROWS}`)
+        .all(...(aliases === null ? [] : [JSON.stringify(aliases)]))
     )
     .toSorted((a, b) => a.asked_sequence - b.asked_sequence)
   const shown: { approval: WorkerApprovalPayload; at: string; askedAt: string }[] = []

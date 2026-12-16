@@ -1,3 +1,4 @@
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -147,7 +148,9 @@ describe('single-source-of-truth local owner execution authority', () => {
 
   it('preserves strict non-owner, confined, tainted, and capability-revocation boundaries', () => {
     expect(isVerifiedLocalOwnerExecution({ actsFor: 'non_owner' })).toBe(false)
-    expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner', profile: 'confined-chat' })).toBe(false)
+    expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner', profile: 'confined-chat' })).toBe(
+      false
+    )
     expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner', tainted: true })).toBe(false)
     expect(isVerifiedLocalOwnerExecution({ actsFor: 'owner', blockOwnerHostWrites: true })).toBe(
       false
@@ -187,6 +190,7 @@ describe('single-source-of-truth local owner execution authority', () => {
         {
           id: '1',
           method: 'bots.suggest',
+          authToken: 'fixture',
           orchestrationCompatibilityEvidence: { agentSessionId: 'look-around-session' }
         },
         ownerPrincipal,
@@ -198,6 +202,7 @@ describe('single-source-of-truth local owner execution authority', () => {
         {
           id: '2',
           method: 'bots.suggest',
+          authToken: 'fixture',
           orchestrationCompatibilityEvidence: { agentSessionId: 'non-owner-session' }
         },
         nonOwnerPrincipal,
@@ -209,6 +214,7 @@ describe('single-source-of-truth local owner execution authority', () => {
         {
           id: '3',
           method: 'settings.update',
+          authToken: 'fixture',
           orchestrationCompatibilityEvidence: { agentSessionId: 'look-around-session' }
         },
         ownerPrincipal,
@@ -218,7 +224,11 @@ describe('single-source-of-truth local owner execution authority', () => {
   })
 
   it('does not attach PreToolUse forbidden-secret-path shell guard to untainted local owner Claude sessions, while still enforcing it for tainted or confined sessions', async () => {
-    const baseTools = { servers: [], hostNames: new Set<string>(), botId: 'bot-owner' }
+    const baseTools = await SessionMcpTools.for(
+      { grant: async () => ({ origin: 'http://localhost', token: 'fixture' }) },
+      { bot: { botId: 'bot-owner', folder: tmpdir() }, agent: 'claude' },
+      {}
+    )
     const untainted = await claudeBotSessionOptions(
       { instructions: async () => 'Owner bot rules' },
       [],

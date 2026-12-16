@@ -182,14 +182,14 @@ describe('existing-profile default cohorts', () => {
     expect(railAndActivity(createStore())).toEqual([true, true])
   })
 
-  it('keeps the sidebar Mobile item shown for an existing profile without a choice and keeps a saved choice', async () => {
+  it('keeps the sidebar Mobile item hidden for an existing profile without a choice and keeps a saved choice', async () => {
     writeDataFile(legacyProfile({ theme: 'dark' }))
     const existing = createStore()
-    expect(existing.getSettings().showMobileButton).toBe(true)
+    expect(existing.getSettings().showMobileButton).toBe(false)
     await existing.flushAsync()
     await closeTestStores()
-    expect(readPersistedState().settings.showMobileButton).toBe(true)
-    expect(createStore().getSettings().showMobileButton).toBe(true)
+    expect(readPersistedState().settings.showMobileButton).toBe(false)
+    expect(createStore().getSettings().showMobileButton).toBe(false)
     await closeTestStores()
 
     writeDataFile(legacyProfile({ showMobileButton: false }))
@@ -718,7 +718,7 @@ describe('existing-profile default cohorts', () => {
     expect(nativeChatMarksNewMessages(createStore().getSettings())).toBe(false)
   })
 
-  it('keeps the sidebar Mobile item shown for an existing profile after an offline write that spreads defaults', () => {
+  it('keeps the sidebar Mobile item hidden for an existing profile after an offline write that spreads defaults', () => {
     writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
     updateAgentHookSettingsInProfileState(
       {
@@ -729,7 +729,7 @@ describe('existing-profile default cohorts', () => {
       true
     )
     expect(Object.hasOwn(readPersistedState().settings, 'showMobileButton')).toBe(false)
-    expect(createStore().getSettings().showMobileButton).toBe(true)
+    expect(createStore().getSettings().showMobileButton).toBe(false)
   })
 
   it('keeps App rail and Activity Center off for an existing profile after an offline write that spreads defaults', () => {

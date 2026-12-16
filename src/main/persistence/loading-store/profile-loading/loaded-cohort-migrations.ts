@@ -189,7 +189,7 @@ export class LoadedCohortMigrationOperations {
     return { ...state, settings: { ...state.settings, ...off } }
   }
 
-  /** The sidebar Mobile item starts hidden for new profiles; profiles saved before without a choice keep it shown. */
+  /** Mobile stays hidden until the owner explicitly opts in, including on legacy profiles. */
   keepMobileButtonForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
@@ -202,7 +202,7 @@ export class LoadedCohortMigrationOperations {
       return state
     }
     this.runtime.loadNeedsSave = true
-    return { ...state, settings: { ...state.settings, showMobileButton: true } }
+    return { ...state, settings: { ...state.settings, showMobileButton: false } }
   }
 
   /** Knotport chats follow a deleted workspace on new profiles; saved ones keep the older combined switch's choice. */
