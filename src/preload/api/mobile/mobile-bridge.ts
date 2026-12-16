@@ -1,3 +1,4 @@
+import type { FormerCloudGateway } from '../../../shared/gateway/gateway-link-v1'
 import type {
   CloudGatewayInstallArgs,
   CloudGatewayInstallResult,
@@ -96,13 +97,18 @@ export const mobileApi = {
   gatewayLink: (
     args:
       | { action: 'status' }
-      | { action: 'join'; code: string }
+      | { action: 'join'; code: string; activate?: boolean }
       | { action: 'leave' }
+      /** Removes or keeps a saved gateway, or disconnects the active one. */
+      | { action: 'settle'; gatewayId: string; choice: 'remove' | 'keep' }
+      /** Goes back to a saved gateway. */
+      | { action: 'use'; gatewayId: string }
       | { action: 'public'; enabled: boolean; address?: string }
   ): Promise<
     | {
         ok: true
         link: {
+          relayGatewayId: string
           relayLabel: string
           url: string
           connected: boolean
@@ -115,6 +121,8 @@ export const mobileApi = {
         offlineAlertsEnrolled: boolean
         /** The gateway address the owner entered for internet access. */
         publicUrl: string | null
+        /** Cloud gateways this computer left and still has saved. */
+        former: FormerCloudGateway[]
       }
     | { ok: false; message?: string }
   > => ipcRenderer.invoke('mobile:gatewayLink', args),

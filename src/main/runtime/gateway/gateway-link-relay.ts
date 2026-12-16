@@ -88,21 +88,22 @@ export class GatewayLinkRelay extends GatewayRelaySessions {
 
   /** Forgets one computer, or all of them, and drops its connection. */
   async remove(linkId: string | undefined): Promise<{ removed: number }> {
-    const before = (await this.options.store.read()).relay
-    const gone = before.filter((entry) =>
-      linkId === undefined ? !entry.open : entry.linkId === linkId
-    )
-    await this.options.store.update((state) => ({
-      ...state,
-      relay: state.relay.filter((entry) => !gone.includes(entry))
-    }))
-    for (const entry of gone) {
-      const session = this.sessions.get(entry.linkId)
+    const gone = new Set<string>()
+    await this.options.store.update((state) => {
+      for (const entry of state.relay) {
+        if (linkId === undefined ? !entry.open : entry.linkId === linkId) {
+          gone.add(entry.linkId)
+        }
+      }
+      return { ...state, relay: state.relay.filter((entry) => !gone.has(entry.linkId)) }
+    })
+    for (const id of gone) {
+      const session = this.sessions.get(id)
       if (session) {
         this.end(session)
       }
     }
-    return { removed: gone.length }
+    return { removed: gone.size }
   }
 
   handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
@@ -230,7 +231,8 @@ export class GatewayLinkRelay extends GatewayRelaySessions {
       entry,
       phones: new Map(),
       nextStream: 1,
-      alive: true
+      alive: true,
+      carrying: !entry.released
     }
     this.sessions.set(entry.linkId, session)
     socket.on('pong', () => {

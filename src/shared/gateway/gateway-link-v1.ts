@@ -27,6 +27,8 @@ export const GATEWAY_LINK_ADMIN_METHODS = [
   'gateway.admin.linkJoin',
   'gateway.admin.linkStatus',
   'gateway.admin.linkLeave',
+  'gateway.admin.linkSettle',
+  'gateway.admin.linkUse',
   'gateway.admin.linkPublic'
 ] as const
 export function isGatewayLinkAdminMethod(method: string): boolean {
@@ -159,7 +161,21 @@ export const GatewayLinkControlSchema = lazyZodSchema(() =>
         id: z.number().int().positive().safe(),
         code: z.string().min(1).max(8192).nullable()
       })
-      .strict()
+      .strict(),
+    /** The computer asks how many other devices rely on the gateway. */
+    z.object({ type: z.literal('usageAsked'), id: z.number().int().positive().safe() }).strict(),
+    z
+      .object({
+        type: z.literal('usage'),
+        id: z.number().int().positive().safe(),
+        computers: z.number().int().min(0).safe(),
+        phones: z.number().int().min(0).safe().optional()
+      })
+      .strict(),
+    /** The computer moved to another gateway but keeps this link, came back, or ends it for good. */
+    z.object({ type: z.literal('release'), carry: z.boolean().optional() }).strict(),
+    z.object({ type: z.literal('claim') }).strict(),
+    z.object({ type: z.literal('leave') }).strict()
   ])
 )
 /** How long the computer waits for the gateway's phone pairing code before pairing without it. */
@@ -182,7 +198,10 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
               linkedAt: z.number().int().positive().safe()
             })
             .strict()
-        )
+        ),
+        upstream: z
+          .object({ gatewayId: z.uuid(), label: label(), connected: z.boolean().optional() })
+          .optional()
       })
       .strict(),
     z
@@ -207,12 +226,32 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
         publicAccess: z.boolean().optional(),
         publicRelayConfigured: z.boolean().optional(),
         /** The gateway address the owner entered for it; no build has one of its own. */
-        publicUrl: z.string().nullable().optional()
+        publicUrl: z.string().nullable().optional(),
+        /** Cloud gateways this computer left and still has saved. */
+        former: z
+          .array(
+            z
+              .object({
+                gatewayId: z.uuid(),
+                label: label(),
+                url: z.string(),
+                /** `asking` until the owner has chosen to remove it or only disconnect. */
+                state: z.enum(['asking', 'kept']),
+                otherComputers: z.number().int().min(0).nullable(),
+                otherPhones: z.number().int().min(0).optional()
+              })
+              .strict()
+          )
+          .optional()
       })
       .strict()
   ])
 )
 export type GatewayLinkStatus = z.infer<typeof GatewayLinkStatusSchema>
+/** A cloud gateway this computer left and still has saved. */
+export type FormerCloudGateway = NonNullable<
+  Extract<GatewayLinkStatus, { role: 'origin' }>['former']
+>[number]
 
 const TEXT = 1
 const BINARY = 2

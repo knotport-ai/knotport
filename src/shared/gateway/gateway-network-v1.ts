@@ -26,7 +26,8 @@ export const GATEWAY_PHONE_METHODS = [
   'gateway.submit',
   'gateway.forward',
   'gateway.thread',
-  'gateway.threads'
+  'gateway.threads',
+  'gateway.settleGateway'
 ] as const
 
 export type GatewayPhoneMethod = (typeof GATEWAY_PHONE_METHODS)[number]
@@ -108,8 +109,29 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
     displayName: z.string().min(1).max(160),
     gatewayKind: z.enum(['mac', 'cloud']).optional(),
     forwardingGatewayId: uuid().optional(),
+    /** This gateway's addresses on its own networks; absent while they are not known. */
+    directEndpoints: z.array(z.string().min(1).max(256)).max(8).optional(),
     /** Where this gateway can also be reached through the cloud gateway it is linked to. */
     linkEndpoint: z.string().min(1).max(1024).optional(),
+    /** The owner's cloud gateway this computer uses now; null when it uses none. */
+    cloudGateway: z
+      .object({
+        gatewayId: uuid(),
+        label: z.string().min(1).max(160),
+        connected: z.boolean().optional()
+      })
+      .nullable()
+      .optional(),
+    /** Cloud gateways it left, and what the owner decided about each. */
+    formerGateways: z
+      .array(
+        z.object({
+          gatewayId: uuid(),
+          label: z.string().min(1).max(160).optional(),
+          state: z.enum(['asking', 'kept', 'removed'])
+        })
+      )
+      .optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),
@@ -136,6 +158,15 @@ export const GatewayReadRequestSchema = lazyZodSchema(() =>
   z
     .object({
       schemaVersion: version()
+    })
+    .strict()
+)
+export const GatewaySettleRequestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: version(),
+      gatewayId: uuid(),
+      choice: z.enum(['remove', 'keep'])
     })
     .strict()
 )

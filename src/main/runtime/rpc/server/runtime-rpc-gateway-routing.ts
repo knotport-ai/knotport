@@ -1,7 +1,10 @@
 import type { RpcRequest, RpcResponse } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import { isGatewayCloudAdminMethod } from '../../../../shared/gateway/gateway-cloud-v1'
-import { isGatewayLinkAdminMethod } from '../../../../shared/gateway/gateway-link-v1'
+import {
+  isGatewayLinkAdminMethod,
+  type FormerCloudGateway
+} from '../../../../shared/gateway/gateway-link-v1'
 import { errorResponse } from '../responses/rpc-response'
 import { RuntimeRpcState } from './runtime-rpc-state'
 
@@ -43,12 +46,22 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       | 'gateway.admin.linkStatus'
       | 'gateway.admin.linkJoin'
       | 'gateway.admin.linkLeave'
-      | 'gateway.admin.linkPublic',
-    params: { code?: string; enabled?: boolean; address?: string }
+      | 'gateway.admin.linkPublic'
+      | 'gateway.admin.linkSettle'
+      | 'gateway.admin.linkUse',
+    params: {
+      code?: string
+      activate?: boolean
+      enabled?: boolean
+      address?: string
+      gatewayId?: string
+      choice?: 'remove' | 'keep'
+    }
   ): Promise<
     | {
         ok: true
         link: {
+          relayGatewayId: string
           relayLabel: string
           url: string
           connected: boolean
@@ -59,6 +72,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
         publicUrl: string | null
         publicRelayConfigured: boolean
         offlineAlertsEnrolled: boolean
+        former: FormerCloudGateway[]
       }
     | { ok: false; message?: string }
   > {
@@ -85,6 +99,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       return {
         ok: true,
         link: link && {
+          relayGatewayId: link.relayGatewayId,
           relayLabel: link.relayLabel,
           url: link.url,
           connected: link.connected,
@@ -94,7 +109,9 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
         publicAccess: status.publicAccess === true,
         publicUrl: status.publicUrl ?? null,
         publicRelayConfigured: status.publicRelayConfigured === true,
-        offlineAlertsEnrolled: gatewayAccountRuntime(this.runtime)?.offlineAlertsEnrolled() ?? false
+        offlineAlertsEnrolled:
+          gatewayAccountRuntime(this.runtime)?.offlineAlertsEnrolled() ?? false,
+        former: status.former ?? []
       }
     } catch (error) {
       // A gateway that is off has no link to show; a refused code carries its own reason.

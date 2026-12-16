@@ -1,5 +1,5 @@
 import type { GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
-import type { GatewayHeldEnvelope } from '../../../shared/gateway/gateway-network-v1'
+import type { GatewayHeldEnvelope, GatewayProbe } from '../../../shared/gateway/gateway-network-v1'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
 import type { GatewayCommandAuthority } from './gateway-command-authority'
 import type { GatewayShadowReader } from './gateway-shadow'
@@ -14,7 +14,14 @@ export type GatewayNetworkHostOptions = {
   currentAccount: () => string | null
   gatewayKind?: () => 'mac' | 'cloud' | undefined
   forwardingGatewayId?: () => string | undefined
+  directEndpoints?: () => string[] | undefined
   linkEndpoint?: () => string | undefined
+  cloudGateways?: () => Pick<GatewayProbe, 'cloudGateway' | 'formerGateways'>
+  settleGateway?: (
+    gatewayId: string,
+    choice: 'remove' | 'keep',
+    admit: () => boolean
+  ) => Promise<unknown>
   linkAdmin?: (method: string, params: unknown) => Promise<unknown>
   displayName: () => string
   isServing: () => boolean
