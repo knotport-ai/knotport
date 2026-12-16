@@ -54,7 +54,8 @@ export function ContactChatHeader({
   privateModeActive = false,
   peerPrivateActive = false,
   onSwitchToPrivate,
-  privateModeControl
+  privateModeControl,
+  privateCopilotControl
 }: {
   person: ContactView
   light: boolean
@@ -63,6 +64,7 @@ export function ContactChatHeader({
   peerPrivateActive?: boolean
   onSwitchToPrivate?: () => void
   privateModeControl?: React.ReactNode
+  privateCopilotControl?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const personName = contactDisplayName(person)
@@ -115,6 +117,7 @@ export function ContactChatHeader({
             data-floating-chat-actions=""
             className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-chat-canvas/85 px-1.5 py-0.5 backdrop-blur-sm"
           >
+            {privateCopilotControl}
             {privateModeControl}
             <NativeChatSettingsButton variant="ghost-muted" />
           </div>

@@ -51,6 +51,8 @@ export async function addItem(
       params.chat !== BOT_NEW_CHAT ||
       !origin ||
       !actsForOwner(origin.actsFor) ||
+      writer.peopleOrigin ||
+      params.links?.length ||
       writer.actsForAccounts
     ) {
       throw new BotItemError('invalid_argument', 'Start the task from your own Bot chat.')
@@ -64,9 +66,11 @@ export async function addItem(
         ref: `knotport://people/${peopleOwnerTurnOriginRef(writer.peopleOrigin).replace(':', '/')}`
       }
     : null
-  const { startedIn, actsFor } = writer.peopleOrigin
+  const { startedIn: turnOrigin, actsFor } = writer.peopleOrigin
     ? { startedIn: null, actsFor: [...OWNER_ACTS_FOR] }
     : await turnStart(context, writer)
+  // A reviewed task is independent of the last turn in the owner chat.
+  const startedIn = listening ? null : turnOrigin
   const withPeopleLink =
     peopleOriginLink && typed.length < BOT_ITEM_LIMITS.links ? [...typed, peopleOriginLink] : typed
   const links = uniqueBotItemLinks(

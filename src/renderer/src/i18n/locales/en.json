@@ -34713,5 +34713,59 @@
     "reply": "Reply",
     "replyPlaceholder": "Reply…",
     "checkTask": "This request changed. Check the original task."
+  },
+  "privateCopilot": {
+    "header": {
+      "paused": "Your Copilot paused",
+      "active": "Your Copilot active (only visible to you)",
+      "off": "Your Copilot (off)",
+      "short": "Copilot"
+    },
+    "delegateFailed": "Could not delegate task. Check that a signed-in provider is available.",
+    "dismiss": "Dismiss suggestion",
+    "sourceLink": "From {{sender}}: \"{{excerpt}}\"",
+    "delegateTo": "Delegate to",
+    "noEligibleBot": "No local Bot available",
+    "delegateBotPicker": "Target Bot",
+    "delegateNote": "Starts a private sub-thread. Never posts here.",
+    "delegateScope": "Confirmed task scope",
+    "delegating": "Delegating…",
+    "confirmDelegate": "Confirm delegate",
+    "delegate": "Delegate",
+    "saving": "Saving…",
+    "saveTask": "Save task",
+    "draftReply": "Draft reply",
+    "savedBadge": "Private",
+    "jumpToSource": "Jump to source message",
+    "openThread": "Open delegated thread",
+    "cancelTask": "Cancel private task",
+    "savedToast": "Saved privately to your tasks",
+    "limit": {
+      "cost": "Daily budget cap reached",
+      "rate": "Cooling down"
+    },
+    "regionLabel": "Your Copilot",
+    "title": "Your Copilot",
+    "onlyYou": "Only visible to you · Never posts to chat",
+    "status": {
+      "paused": "Paused",
+      "checking": "Checking…",
+      "watching": "Watching"
+    },
+    "resume": "Resume",
+    "pause": "Pause",
+    "turnOff": "Turn off",
+    "optInCopy": "Opt in to surface private follow-ups from this chat without @mentioning a Bot. Nothing is shared with other members.",
+    "enable": "Enable for this chat",
+    "emptyPaused": "Private watching is paused. Resume anytime to check new messages.",
+    "emptyWatching": "Watching new messages privately. Actionable follow-ups will appear here.",
+    "showingAllCount": "Showing all {{count}} suggestions",
+    "previousSuggestion": "Previous suggestion",
+    "nextSuggestion": "Next suggestion",
+    "showOne": "Show one",
+    "showAll": "Show all {{count}}",
+    "dismissingAll": "Dismissing…",
+    "dismissAll": "Dismiss all",
+    "collapse": "Collapse Your Copilot"
   }
 }

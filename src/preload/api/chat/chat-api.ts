@@ -26,6 +26,12 @@ import type {
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
 import type {
+  PrivateCopilotChangedEvent,
+  PrivateCopilotConversationConfig,
+  PrivateCopilotSnapshot,
+  PrivateCopilotTask
+} from '../../../shared/conversations/private-copilot'
+import type {
   DelegationEventView,
   DelegationPurpose,
   DelegationSenderInput,
@@ -222,4 +228,50 @@ export type ChatApi = {
     scopeId: string
     title?: string
   }) => Promise<ConversationScopeInfo>
+  privateCopilotSnapshot: () => Promise<PrivateCopilotSnapshot>
+  onPrivateCopilotChanged: (callback: (event: PrivateCopilotChangedEvent) => void) => () => void
+  privateCopilotSetConfig: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    enabled?: boolean
+    paused?: boolean
+    preferredBotId?: BotId | null
+  }) => Promise<
+    { ok: true; config: PrivateCopilotConversationConfig } | { ok: false; error: string }
+  >
+  privateCopilotDismissSuggestion: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    suggestionId: string
+  }) => Promise<{ ok: true; dismissed: boolean } | { ok: false; error: string }>
+  privateCopilotDismissAllSuggestions: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+  }) => Promise<{ ok: true; dismissedCount: number } | { ok: false; error: string }>
+  privateCopilotSaveTask: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    suggestionId: string
+    title?: string
+    scope?: string
+    botId?: BotId
+  }) => Promise<{ ok: true; task: PrivateCopilotTask } | { ok: false; error: string }>
+  privateCopilotDelegateTask: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    suggestionId: string
+    targetBotId: BotId
+    scope: string
+    activeModel?: string | null
+  }) => Promise<{ ok: true; task: PrivateCopilotTask } | { ok: false; error: string }>
+  privateCopilotCancelTask: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    taskId: string
+    reason?: string
+  }) => Promise<{ ok: true; canceled: boolean } | { ok: false; error: string }>
+  privateCopilotMarkNotificationsRead: (args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+  }) => Promise<{ ok: true; updated: boolean } | { ok: false; error: string }>
 }

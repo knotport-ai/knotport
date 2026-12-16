@@ -1,3 +1,6 @@
+import { ConversationIdSchema } from '../../../../../../shared/conversations/chat-view'
+import { AccountIdSchema } from '../../../../../../shared/conversations/people'
+import * as turnOrigin from './bot-turn-origin'
 import { readBotRequests } from '../../../../../bots/bot-chat-activity-reads'
 import { botRequestRecord } from './bot-request-record'
 import { listeningProvider } from '../../../../../bots/listening-provider'
@@ -109,6 +112,53 @@ describe('tasks for incoming requests', () => {
     )
   const recover = () => recoverBotRequestTasks(mail.runtime, mail.db, () => true)
 
+  it('refuses a group caller, a shared writer or source links before reviewed task dispatch', async () => {
+    const { runtime, db, bots } = mail
+    db.recordBotConversationActsFor(RANGER_THREAD, { actsFor: [{ kind: 'owner' }] })
+    const writer: itemCallers.BotItemWriter = {
+      bot: bots[0]!,
+      sessionId: RANGER_THREAD,
+      actor: { kind: 'bot', botId: bots[0]!.id, chatId: RANGER_THREAD },
+      source: { kind: 'chat', title: 'Private' },
+      actsForAccounts: null
+    }
+    const group = {
+      sessionId: RANGER_THREAD,
+      botId: writer.bot.id,
+      conversationId: ConversationIdSchema.parse('8971ec5c-f831-483d-91ae-cb889286211e'),
+      conversationKind: 'group' as const,
+      conversationTitle: 'Example group',
+      ownerAccountId: AccountIdSchema.parse('example-owner'),
+      runId: 'example-run'
+    }
+    vi.spyOn(itemCallers, 'itemsWriter')
+      .mockReturnValueOnce({ ...writer, peopleOrigin: group })
+      .mockReturnValueOnce({ ...writer, actsForAccounts: ['member'] })
+      .mockReturnValueOnce(writer)
+    const context = {
+      runtime,
+      caller: { kind: 'desktop' } as const,
+      orchestrationCaller: caller(RANGER_THREAD)
+    }
+    for (const links of [undefined, undefined, ['https://example.org/group']]) {
+      await expect(
+        addItem(
+          {
+            callerSessionId: RANGER_THREAD,
+            forBot: 'docs',
+            chat: 'new',
+            listeningModel: null,
+            title: 'Private review',
+            links
+          },
+          context
+        )
+      ).rejects.toThrow(/Start the task from your own Bot chat/)
+    }
+    expect(startBotSession).not.toHaveBeenCalled()
+    expect(store.newestNumber()).toBe(0)
+  })
+
   it.each(['ranger', 'docs'])(
     'starts a desktop task on %s and returns its reply to the original empty chat',
     async (targetId) => {
@@ -158,8 +208,13 @@ describe('tasks for incoming requests', () => {
       await expect(addItem(input, context)).rejects.toThrow(/Sign in/)
       expect(startBotSession).not.toHaveBeenCalled()
       expect(store.newestNumber()).toBe(0)
+      vi.spyOn(turnOrigin, 'readBotTurnStart').mockResolvedValueOnce({
+        place: { source: 'slack', placeId: 'C1', url: 'https://example.org/unrelated' },
+        actsFor: [{ kind: 'owner' }]
+      })
       startBotSession.mockResolvedValueOnce(destination)
       const { item } = await addItem(input, context)
+      expect(JSON.stringify(item)).not.toContain('example.org/unrelated')
       expect(listeningProvider).toHaveBeenLastCalledWith(runtime, 'Gemini 4 Neon', target)
       expect(startBotSession).toHaveBeenCalledExactlyOnceWith({ ...target, ...selected })
       expect(target.agent).toBe('claude')

@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
@@ -16,7 +17,15 @@ import {
   useContactChatComposerHandlers,
   useContactChatMessageFlow
 } from './use-contact-chat-message-flow'
-import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
+import {
+  writeNativeChatComposerText,
+  type NativeChatComposerInput
+} from '../native-chat/composer/editor/native-chat-composer-input'
+import { openBotSession } from '../bots/bot-session-open'
+import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/PrivateCopilotHeaderToggle'
+import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
+import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
+import { usePrivateCopilotTrayState } from '../conversations/private-copilot/use-private-copilot-tray-state'
 import {
   useConversationTranscriptRef,
   useDirectChatSurfaceMenu
@@ -138,6 +147,8 @@ function ContactChat({
   const privateMode = usePrivateModeChat(person.id)
   const chat = useDirectChat(accountId, person.id)
   const ownBots = useBots()
+  const privateCopilot = usePrivateCopilotConversation(accountId, chat.conversation?.id)
+  const copilotTray = usePrivateCopilotTrayState(privateCopilot)
   const delegations = useConversationDelegations(chat.conversation?.id)
   const personName = contactDisplayName(person)
   const {
@@ -253,6 +264,42 @@ function ContactChat({
   })
 
   const handleLoadEarlier = useAnchoredLoadEarlier(scrollRef, prependAnchorRef, chat.loadEarlier)
+  const insertPrivateDraftReply = useCallback(
+    (replyText: string) => {
+      const trimmed = replyText.trim()
+      const input = inputRef.current
+      if (!trimmed || !input) {
+        return
+      }
+      const previous = input.value
+      const next = previous.trim() ? `${previous.trimEnd()}\n${trimmed}` : trimmed
+      writeNativeChatComposerText(input, next, next.length)
+      handleEditorChange(input)
+      input.focus()
+      toast.success('Added draft reply to composer', {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            const current = inputRef.current
+            if (current) {
+              writeNativeChatComposerText(current, previous, previous.length)
+              handleEditorChange(current)
+            }
+          }
+        }
+      })
+    },
+    [handleEditorChange]
+  )
+  const openDelegatedThread = useCallback(
+    (botId: string, sessionId: string) => {
+      const bot = ownBots.find((entry) => entry.id === botId)
+      if (bot) {
+        openBotSession(bot, sessionId)
+      }
+    },
+    [ownBots]
+  )
   const statusHint = contactChatStatusHint(t, peerUnavailable, chat.reachable)
   const floatingHeader = (
     <ContactChatHeader
@@ -262,6 +309,17 @@ function ContactChat({
       privateModeActive={privateMode.enabled}
       peerPrivateActive={privateMode.peerPrivateActive}
       onSwitchToPrivate={privateMode.switchToPrivate}
+      privateCopilotControl={
+        !privateMode.enabled && !peerUnavailable && chat.conversation ? (
+          <PrivateCopilotHeaderToggle
+            enabled={privateCopilot?.config.enabled ?? false}
+            paused={privateCopilot?.config.paused ?? false}
+            pendingCount={copilotTray.pendingCount}
+            open={copilotTray.isOpen}
+            onToggle={copilotTray.toggleFromHeader}
+          />
+        ) : null
+      }
       privateModeControl={<PrivateModeHeaderControl {...privateMode.headerProps} />}
     />
   )
@@ -390,6 +448,21 @@ function ContactChat({
               />
             )}
           </NativeChatDock>
+          {chat.conversation && !peerUnavailable ? (
+            <PrivateCopilotTray
+              accountId={accountId}
+              conversationId={chat.conversation.id}
+              snapshot={privateCopilot}
+              localBots={ownBots}
+              open={copilotTray.isOpen}
+              onCollapse={copilotTray.collapse}
+              onEnabled={copilotTray.open}
+              onClose={copilotTray.resetAfterDisable}
+              onJumpToMessage={interactions.jumpToMessage}
+              onDraftReply={insertPrivateDraftReply}
+              onOpenDelegatedThread={openDelegatedThread}
+            />
+          ) : null}
           {interactions.dialogs}
         </>
       )}
