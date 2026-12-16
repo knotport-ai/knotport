@@ -17,6 +17,7 @@ import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type { ChatService } from '../chat/chat-service'
 import type { PeopleService } from '../people-service'
 import { createDefaultPrivateCopilotEvaluator } from './private-copilot-evaluator'
+import { readSuperagentOwnerMemory } from './private-copilot-superagent'
 import {
   GroupPrivateCopilotService,
   type PrivateCopilotDelegatePort,
@@ -93,13 +94,15 @@ export function createDesktopPrivateCopilot(deps: {
     chatSnapshot: (): ChatSnapshot => deps.getChat()?.snapshot() ?? { status: 'off' },
     listLocalBots: deps.listBots,
     evaluator: createDefaultPrivateCopilotEvaluator({
+      getRuntime: deps.getRuntime,
       getSettings: () => {
         try {
           return deps.getRuntime()?.requireStore().getSettings() ?? null
         } catch {
           return null
         }
-      }
+      },
+      listLocalBots: deps.listBots
     }),
     privateItems: createRuntimePrivateItemsPort(deps.getRuntime),
     delegatePort: createRuntimeDelegatePort(deps.getRuntime),
@@ -128,6 +131,8 @@ export function createDesktopPrivateCopilot(deps: {
       })
       return readConversationScopeMemory(scope.memoryFilePath, 2_000)
     },
+    readOwnerMemory: () =>
+      readSuperagentOwnerMemory({ runtime: deps.getRuntime(), bots: deps.listBots() }),
     resolveContactName,
     onChanged: deps.onChanged
   })

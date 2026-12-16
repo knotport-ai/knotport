@@ -448,7 +448,7 @@ function ContactChat({
               />
             )}
           </NativeChatDock>
-          {chat.conversation && !peerUnavailable ? (
+          {!privateMode.enabled && chat.conversation && !peerUnavailable ? (
             <PrivateCopilotTray
               accountId={accountId}
               conversationId={chat.conversation.id}

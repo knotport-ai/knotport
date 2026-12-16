@@ -19,7 +19,7 @@ export type PrivateCopilotLimitState =
   | 'ok'
   | 'rate_limited'
   | 'concurrency_limited'
-  | 'cost_capped'
+  | 'daily_limited'
 
 export type PrivateCopilotConversationConfig = {
   conversationId: ConversationId
@@ -97,8 +97,8 @@ export type PrivateCopilotConversationSnapshot = {
   notifications: readonly PrivateCopilotNotification[]
   activeEvaluations: number
   limitState: PrivateCopilotLimitState
-  dailySpentMicroUsd: number
-  dailyCostCapMicroUsd: number
+  dailyEvaluationCount: number
+  dailyEvaluationLimit: number
 }
 
 export type PrivateCopilotSnapshot =

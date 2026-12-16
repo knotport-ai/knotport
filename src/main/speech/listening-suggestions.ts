@@ -29,7 +29,7 @@ export function listeningModels(store: Store) {
 }
 
 export function listeningModelPicker(
-  store: Store,
+  store: { getSettings(): Parameters<typeof listeningCatalog>[0] },
   bot: Pick<Bot, 'agent' | 'launch'>
 ): ListeningModelPicker {
   const settings = store.getSettings()

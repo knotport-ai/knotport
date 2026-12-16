@@ -1,4 +1,4 @@
-// Background evaluation execution with hard write-fence re-checking for Private Copilot.
+// Background evaluation execution with hard write-fence re-checking for Your Copilot.
 import { randomUUID } from 'node:crypto'
 import type { ConversationId, MessageView } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
@@ -7,7 +7,10 @@ import {
   type PrivateCopilotSuggestion
 } from '../../../shared/conversations/private-copilot'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
-import type { PrivateCopilotEvaluator } from './private-copilot-evaluator'
+import type {
+  PrivateCopilotEvaluator,
+  PrivateCopilotTriggerKind
+} from './private-copilot-evaluator'
 import type { ActiveConversationMembership } from './private-copilot-guards'
 import { utcDayKey, type PrivateCopilotStore } from './private-copilot-store'
 
@@ -16,6 +19,9 @@ export type EvaluationRunInput = {
   store: PrivateCopilotStore
   membership: ActiveConversationMembership
   message: MessageView
+  burstMessages: readonly MessageView[]
+  triggerKind: PrivateCopilotTriggerKind
+  preferredBotId: string | null
   sourceMessageKey: string
   signal: AbortSignal
   evaluator: PrivateCopilotEvaluator
@@ -27,6 +33,7 @@ export type EvaluationRunInput = {
     conversationId: ConversationId,
     kind: 'group' | 'direct'
   ) => Promise<string | null>
+  readOwnerMemory?: () => Promise<string | null>
   isStillValid: () => boolean
   now: () => number
 }
@@ -39,32 +46,43 @@ export type EvaluationRunInput = {
 export async function executePrivateCopilotEvaluation(input: EvaluationRunInput): Promise<void> {
   const { message, membership, sourceMessageKey, store } = input
   try {
-    const [recentMessages, memoryExcerpt] = await Promise.all([
+    const [recentMessages, memoryExcerpt, ownerMemoryExcerpt] = await Promise.all([
       input.readRecentMessages?.(message.conversationId).catch(() => []) ?? [],
       input
         .readConversationMemory?.(input.accountId, message.conversationId, membership.kind)
-        .catch(() => null) ?? null
+        .catch(() => null) ?? null,
+      input.readOwnerMemory?.().catch(() => null) ?? null
     ])
     if (!input.isStillValid()) {
       return
     }
     const senderName = membership.resolveSenderName(message.senderId)
+    const formattedBurst = input.burstMessages.map((entry) => ({
+      senderName: membership.resolveSenderName(entry.senderId),
+      body: entry.body,
+      createdAt: entry.createdAt,
+      isOwner: entry.senderId === input.accountId
+    }))
     const decision = await input.evaluator({
       accountId: input.accountId,
       conversationId: message.conversationId,
       conversationKind: membership.kind,
       conversationTitle: membership.title,
+      triggerKind: input.triggerKind,
+      preferredBotId: input.preferredBotId,
       message,
+      burstMessages: formattedBurst.length > 1 ? formattedBurst : undefined,
       senderName,
       recentMessages,
       memoryExcerpt,
+      ownerMemoryExcerpt,
       signal: input.signal
     })
     if (!input.isStillValid()) {
       return
     }
     const nowMs = input.now()
-    store.recordSpend(utcDayKey(nowMs), message.conversationId, decision.estimatedCostMicroUsd)
+    store.recordSpend(utcDayKey(nowMs), message.conversationId, 0)
     if (decision.action !== 'suggest') {
       store.markMessageOutcome(message.conversationId, sourceMessageKey, 'skipped')
       return
@@ -90,9 +108,9 @@ export async function executePrivateCopilotEvaluation(input: EvaluationRunInput)
       summary: decision.summary,
       evidence: decision.evidence,
       suggestedScope: decision.suggestedScope,
-      draftReply: decision.draftReply,
+      draftReply: input.triggerKind === 'owner_commitment' ? null : decision.draftReply,
       status: 'pending',
-      estimatedCostMicroUsd: decision.estimatedCostMicroUsd,
+      estimatedCostMicroUsd: 0,
       createdAtMs: nowMs,
       updatedAtMs: nowMs
     }

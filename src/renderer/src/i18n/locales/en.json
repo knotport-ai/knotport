@@ -34741,7 +34741,7 @@
     "cancelTask": "Cancel private task",
     "savedToast": "Saved privately to your tasks",
     "limit": {
-      "cost": "Daily budget cap reached",
+      "daily": "Daily limit reached",
       "rate": "Cooling down"
     },
     "regionLabel": "Your Copilot",

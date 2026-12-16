@@ -85,8 +85,8 @@ export class PrivateCopilotFenceController {
       args.store.getConfig(args.conversationId) ?? defaultPrivateCopilotConfig(args.conversationId)
     const spend = args.store.getDailySpend(args.dayKey, args.conversationId)
     const limitState: PrivateCopilotLimitState =
-      spend.spentMicroUsd >= args.limits.dailyCostCapMicroUsdPerConversation
-        ? 'cost_capped'
+      spend.evalCount >= args.limits.dailyMaxEvaluationsPerConversation
+        ? 'daily_limited'
         : (this.limitStates.get(args.conversationId) ?? 'ok')
     return {
       accountId: args.accountId,
@@ -97,8 +97,8 @@ export class PrivateCopilotFenceController {
       notifications: args.store.listNotifications(args.conversationId),
       activeEvaluations: this.inFlightForConversation(args.conversationId),
       limitState,
-      dailySpentMicroUsd: spend.spentMicroUsd,
-      dailyCostCapMicroUsd: args.limits.dailyCostCapMicroUsdPerConversation
+      dailyEvaluationCount: spend.evalCount,
+      dailyEvaluationLimit: args.limits.dailyMaxEvaluationsPerConversation
     }
   }
 }

@@ -158,13 +158,28 @@ describe('GroupPrivateCopilotService — core behavior, account isolation & dedu
     expect(snapARestored.conversations[SHARED_GROUP_ID]?.tasks).toHaveLength(1)
   })
 
-  it('enforces strict dedupe across reconnects, history replay, duplicate deliveries, and ignores self/bot outputs', async () => {
-    const h = makeHarness()
+  it('enforces strict dedupe across reconnects, history replay, duplicate deliveries, and prevents self-loops', async () => {
+    const h = makeHarness({
+      limits: { maxConcurrentPerConversation: 2, maxConcurrentGlobal: 2 },
+      evaluator: async (input) => {
+        if (input.triggerKind === 'owner_commitment') {
+          return { action: 'skip' }
+        }
+        return {
+          action: 'suggest',
+          title: `Follow up: ${input.senderName}`,
+          summary: 'Actionable follow-up detected without @mention.',
+          evidence: `${input.senderName}: "${input.message.body.slice(0, 80)}"`,
+          suggestedScope: `Review ${input.senderName}'s request privately.`,
+          draftReply: `Thanks ${input.senderName}, I will check and follow up.`
+        }
+      }
+    })
     h.service.setConfig({ conversationId: SHARED_GROUP_ID, enabled: true })
 
-    // 1. Old history replay (serverSeq <= enabledAtSequence 5) -> ignored
-    // 2. Owner's own message -> ignored (no self-loop)
-    // 3. Bot reply & system event -> ignored
+    // 1. Old history replay (serverSeq <= enabledAtSequence 5) -> structurally ignored
+    // 2. Owner's casual reply -> agent autonomously returns skip (zero self-loop suggestion)
+    // 3. Bot reply, deleted message & emoji-only message -> structurally ignored
     // 4. Duplicate deliveries of same message (same serverId, same clientId, or same serverSeq) -> evaluated ONCE!
     const validMsg = makeIncomingMessage({
       clientId: '0193a600-0001-7000-8000-000000000501',
@@ -184,7 +199,8 @@ describe('GroupPrivateCopilotService — core behavior, account isolation & dedu
           clientId: '0193a600-0001-7000-8000-000000000500',
           serverId: '0193a600-1001-7000-8000-000000000500',
           serverSeq: 7,
-          senderId: ACCOUNT_A
+          senderId: ACCOUNT_A,
+          body: 'Sounds good, see you then'
         }),
         makeIncomingMessage({
           clientId: '0193a600-0001-7000-8000-000000000502',
@@ -193,6 +209,12 @@ describe('GroupPrivateCopilotService — core behavior, account isolation & dedu
           senderKind: 'bot',
           senderBotId: BOT_LOCAL_ID,
           kind: 'bot_reply'
+        }),
+        makeIncomingMessage({
+          clientId: '0193a600-0001-7000-8000-000000000503',
+          serverId: '0193a600-1001-7000-8000-000000000503',
+          serverSeq: 9,
+          body: '👍😂'
         }),
         validMsg,
         { ...validMsg },
@@ -205,13 +227,15 @@ describe('GroupPrivateCopilotService — core behavior, account isolation & dedu
     })
     await flushMicrotasks()
 
-    expect(h.evaluatorSpy).toHaveBeenCalledTimes(1)
+    // Evaluated only the casual owner message (skipped by agent) + validMsg ONCE (duplicates deduped)
+    expect(h.evaluatorSpy).toHaveBeenCalledTimes(2)
     const snap = h.service.snapshot()
     if (snap.status !== 'ready') {
       throw new Error('Expected ready snapshot')
     }
     const suggestions = snap.conversations[SHARED_GROUP_ID]!.suggestions
     expect(suggestions).toHaveLength(1)
+    expect(suggestions[0]!.sourceServerId).toBe(validMsg.serverId)
 
     // Saving twice for the same suggestion is strictly idempotent (at most 1 task)
     const firstSave = await h.service.savePrivateTask({

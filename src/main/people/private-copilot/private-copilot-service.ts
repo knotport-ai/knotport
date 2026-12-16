@@ -1,5 +1,5 @@
 // Account-isolated Group/People Private Copilot service.
-// Watches opted-in chats without `@mention`, enforces strict dedupe, rate/concurrency/cost caps,
+// Watches opted-in chats without `@mention`, enforces strict dedupe, rate/concurrency/daily guardrails,
 // immediate hard fences on leave/revoke/account-switch/pause/disable, and zero auto-posting.
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../shared/bot-types'
@@ -21,10 +21,15 @@ import {
   type PrivateCopilotSnapshot,
   type PrivateCopilotTask
 } from '../../../shared/conversations/private-copilot'
+import {
+  DEFAULT_BURST_DEBOUNCE_MS,
+  PrivateCopilotBurstBuffer
+} from './private-copilot-burst-buffer'
 import { executePrivateCopilotEvaluation } from './private-copilot-evaluation-runner'
 import {
   shouldEvaluateIncomingMessage,
-  type PrivateCopilotEvaluator
+  type PrivateCopilotEvaluator,
+  type PrivateCopilotTriggerKind
 } from './private-copilot-evaluator'
 import { PrivateCopilotFenceController } from './private-copilot-fences'
 import {
@@ -67,9 +72,11 @@ export type PrivateCopilotServicePorts = {
     conversationId: ConversationId,
     kind: 'group' | 'direct'
   ) => Promise<string | null>
+  readOwnerMemory?: () => Promise<string | null>
   resolveContactName?: (accountId: AccountId) => string | null
   onChanged?: (event: PrivateCopilotChangedEvent) => void
   limits?: Partial<PrivateCopilotLimits>
+  burstDebounceMs?: number
   now?: () => number
 }
 
@@ -83,6 +90,7 @@ export class GroupPrivateCopilotService {
   private readonly limits: PrivateCopilotLimits
   private readonly now: () => number
   private readonly fences = new PrivateCopilotFenceController()
+  private readonly bursts: PrivateCopilotBurstBuffer
   private state: ActiveAccountState | null = null
   private revision = 0
   private closed = false
@@ -90,6 +98,10 @@ export class GroupPrivateCopilotService {
   constructor(private readonly ports: PrivateCopilotServicePorts) {
     this.limits = { ...DEFAULT_PRIVATE_COPILOT_LIMITS, ...ports.limits }
     this.now = ports.now ?? Date.now
+    this.bursts = new PrivateCopilotBurstBuffer(
+      ports.burstDebounceMs ?? DEFAULT_BURST_DEBOUNCE_MS,
+      (conversationId, messages) => this.flushBurst(conversationId, messages)
+    )
     this.accountChanged()
   }
 
@@ -204,6 +216,7 @@ export class GroupPrivateCopilotService {
       updatedAtMs: nowMs
     }
     if ((existing.enabled && !nextEnabled) || (!existing.paused && nextPaused)) {
+      this.bursts.clearConversation(args.conversationId)
       this.fences.fenceConversation(args.conversationId)
     }
     if (turningOn || (existing.paused && !nextPaused)) {
@@ -357,68 +370,108 @@ export class GroupPrivateCopilotService {
     }
     if (
       !isMessageAfterOptInWatermark(message, config.enabledAtSequence, config.enabledAtMs) ||
-      !shouldEvaluateIncomingMessage(message, current.accountId)
+      !shouldEvaluateIncomingMessage(message)
     ) {
       return
     }
+    this.bursts.enqueue(message.conversationId, message)
+  }
+
+  private flushBurst(conversationId: ConversationId, burst: readonly MessageView[]): void {
+    const current = this.state
+    if (!current || this.closed || burst.length === 0) {
+      return
+    }
+    const config = current.store.getConfig(conversationId)
+    if (!config || !config.enabled || config.paused) {
+      return
+    }
+    const membership = this.isActiveMember(this.ports.chatSnapshot(), current.accountId, conversationId)
+    if (!membership) {
+      this.revokeConversationAccess(current, conversationId)
+      return
+    }
+    const primary = burst.at(-1)!
+    const triggerKind: PrivateCopilotTriggerKind =
+      primary.senderId === current.accountId ? 'owner_commitment' : 'incoming'
     const nowMs = this.now()
     const dayKey = utcDayKey(nowMs)
     if (
-      current.store.getDailySpend(dayKey, message.conversationId).spentMicroUsd >=
-        this.limits.dailyCostCapMicroUsdPerConversation ||
-      current.store.getDailySpend(dayKey).spentMicroUsd >= this.limits.dailyCostCapMicroUsdGlobal
+      current.store.getDailySpend(dayKey, conversationId).evalCount >=
+        this.limits.dailyMaxEvaluationsPerConversation ||
+      current.store.getDailySpend(dayKey).evalCount >= this.limits.dailyMaxEvaluationsGlobal
     ) {
-      this.setLimitState(message.conversationId, 'cost_capped')
+      this.setLimitState(conversationId, 'daily_limited')
       return
     }
     if (
       this.fences.totalInFlight() >= this.limits.maxConcurrentGlobal ||
-      this.fences.inFlightForConversation(message.conversationId) >=
+      this.fences.inFlightForConversation(conversationId) >=
         this.limits.maxConcurrentPerConversation
     ) {
-      this.setLimitState(message.conversationId, 'concurrency_limited')
+      this.setLimitState(conversationId, 'concurrency_limited')
       return
     }
-    if (!this.fences.rateWindow.canAdmit(message.conversationId, nowMs, this.limits)) {
-      this.setLimitState(message.conversationId, 'rate_limited')
+    if (!this.fences.rateWindow.canAdmit(conversationId, nowMs, this.limits)) {
+      this.setLimitState(conversationId, 'rate_limited')
       return
     }
-    const sourceMessageKey = canonicalSourceMessageKey(message)
-    if (
-      !current.store.claimMessage({
-        conversationId: message.conversationId,
-        sourceMessageKey,
-        serverId: message.serverId,
-        clientId: message.clientId,
-        serverSeq: message.serverSeq,
-        nowMs
-      })
-    ) {
+    const sourceMessageKey = canonicalSourceMessageKey(primary)
+    const primaryClaimed = current.store.claimMessage({
+      conversationId,
+      sourceMessageKey,
+      serverId: primary.serverId,
+      clientId: primary.clientId,
+      serverSeq: primary.serverSeq,
+      nowMs
+    })
+    if (!primaryClaimed) {
       return
     }
-    this.fences.rateWindow.record(message.conversationId, nowMs)
-    this.fences.limitStates.set(message.conversationId, 'ok')
+    for (const extra of burst) {
+      if (extra !== primary) {
+        const extraKey = canonicalSourceMessageKey(extra)
+        if (
+          current.store.claimMessage({
+            conversationId,
+            sourceMessageKey: extraKey,
+            serverId: extra.serverId,
+            clientId: extra.clientId,
+            serverSeq: extra.serverSeq,
+            nowMs
+          })
+        ) {
+          current.store.markMessageOutcome(conversationId, extraKey, 'skipped')
+        }
+      }
+    }
+    this.fences.rateWindow.record(conversationId, nowMs)
+    this.fences.limitStates.set(conversationId, 'ok')
     const abort = new AbortController()
     const evalId = randomUUID()
     const expectedAccountEpoch = current.accountEpoch
-    const expectedConvEpoch = this.fences.conversationEpochOf(message.conversationId)
-    this.fences.track({ id: evalId, conversationId: message.conversationId, abort })
-    this.emit([message.conversationId])
+    const expectedConvEpoch = this.fences.conversationEpochOf(conversationId)
+    this.fences.track({ id: evalId, conversationId, abort })
+    this.emit([conversationId])
     void executePrivateCopilotEvaluation({
       accountId: current.accountId,
       store: current.store,
       membership,
-      message,
+      message: primary,
+      burstMessages: burst,
+      triggerKind,
+      preferredBotId: config.preferredBotId,
       sourceMessageKey,
       signal: abort.signal,
       evaluator: this.ports.evaluator,
       readRecentMessages: this.ports.readRecentMessages,
       readConversationMemory: this.ports.readConversationMemory,
+      readOwnerMemory: this.ports.readOwnerMemory,
       isStillValid: () =>
         !abort.signal.aborted &&
         this.isWriteFenceValid(
           current.accountId,
-          message.conversationId,
+          conversationId,
           expectedAccountEpoch,
           expectedConvEpoch,
           true
@@ -427,12 +480,13 @@ export class GroupPrivateCopilotService {
     }).finally(() => {
       this.fences.release(evalId)
       if (this.state === current && this.fences.accountEpoch === expectedAccountEpoch) {
-        this.emit([message.conversationId])
+        this.emit([conversationId])
       }
     })
   }
 
   private revokeConversationAccess(current: ActiveAccountState, conversationId: ConversationId): void {
+    this.bursts.clearConversation(conversationId)
     this.fences.fenceConversation(conversationId)
     const existing = current.store.getConfig(conversationId)
     if (existing?.enabled) {
@@ -441,6 +495,7 @@ export class GroupPrivateCopilotService {
   }
 
   private teardownActiveAccount(): void {
+    this.bursts.clearAll()
     this.fences.resetForAccountSwitch()
     this.state?.store.dispose()
     this.state = null

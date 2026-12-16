@@ -101,8 +101,7 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
         summary: 'Must be discarded',
         evidence: 'Late evidence',
         suggestedScope: 'Must not persist',
-        draftReply: null,
-        estimatedCostMicroUsd: 250
+        draftReply: null
       })
       await flushMicrotasks()
 
@@ -115,18 +114,18 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
     }
   )
 
-  it('enforces concurrency cap, sliding-window rate limit, and daily cost cap', async () => {
+  it('enforces concurrency cap, sliding-window rate limit, and non-monetary daily evaluation guardrail', async () => {
     const firstPending = deferred<PrivateCopilotEvaluationResult>()
     let callCount = 0
     const h = makeHarness({
       limits: {
         maxConcurrentPerConversation: 1,
         maxConcurrentGlobal: 1,
-        maxEvaluationsPerWindowPerConversation: 2,
-        maxEvaluationsPerWindowGlobal: 2,
+        maxEvaluationsPerWindowPerConversation: 5,
+        maxEvaluationsPerWindowGlobal: 5,
         rateWindowMs: 60_000,
-        dailyCostCapMicroUsdPerConversation: 500,
-        dailyCostCapMicroUsdGlobal: 500
+        dailyMaxEvaluationsPerConversation: 2,
+        dailyMaxEvaluationsGlobal: 2
       },
       evaluator: async (input) => {
         callCount += 1
@@ -139,8 +138,7 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
           summary: 'Bounded evaluation',
           evidence: 'Evidence',
           suggestedScope: 'Scope',
-          draftReply: null,
-          estimatedCostMicroUsd: 300
+          draftReply: null
         }
       }
     })
@@ -166,19 +164,18 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
     await flushMicrotasks()
     expect(h.evaluatorSpy).toHaveBeenCalledTimes(1)
 
-    // Finish Message 1 (spend = 300 / 500 micro-USD)
+    // Finish Message 1 (evalCount = 1 / 2)
     firstPending.resolve({
       action: 'suggest',
       title: 'First suggestion',
       summary: 'Summary 1',
       evidence: 'Evidence 1',
       suggestedScope: 'Scope 1',
-      draftReply: null,
-      estimatedCostMicroUsd: 300
+      draftReply: null
     })
     await flushMicrotasks()
 
-    // Message 3 runs (2nd in rate window, pushes spend to 600 >= 500 cap)
+    // Message 3 runs (evalCount = 2 / 2, hits non-monetary daily evaluation guardrail)
     h.service.handleChatEvent({
       snapshot: h.getSnapshot(),
       touchedConversationIds: [SHARED_GROUP_ID],
@@ -193,7 +190,7 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
     await flushMicrotasks()
     expect(h.evaluatorSpy).toHaveBeenCalledTimes(2)
 
-    // Message 4 hits cost cap (600 >= 500) -> blocked cleanly
+    // Message 4 hits daily evaluation limit (2 / 2) -> blocked cleanly as daily_limited
     h.service.handleChatEvent({
       snapshot: h.getSnapshot(),
       touchedConversationIds: [SHARED_GROUP_ID],
@@ -209,11 +206,13 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
     expect(h.evaluatorSpy).toHaveBeenCalledTimes(2)
     const snap = h.service.snapshot()
     if (snap.status === 'ready') {
-      expect(snap.conversations[SHARED_GROUP_ID]?.limitState).toBe('cost_capped')
+      expect(snap.conversations[SHARED_GROUP_ID]?.limitState).toBe('daily_limited')
+      expect(snap.conversations[SHARED_GROUP_ID]?.dailyEvaluationCount).toBe(2)
+      expect(snap.conversations[SHARED_GROUP_ID]?.dailyEvaluationLimit).toBe(2)
     }
   })
 
-  it('enforces rate limit independently of cost cap', async () => {
+  it('enforces rate limit independently of daily evaluation guardrail', async () => {
     const h = makeHarness({
       limits: {
         maxConcurrentPerConversation: 2,
@@ -221,8 +220,8 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
         maxEvaluationsPerWindowPerConversation: 1,
         maxEvaluationsPerWindowGlobal: 1,
         rateWindowMs: 60_000,
-        dailyCostCapMicroUsdPerConversation: 100_000,
-        dailyCostCapMicroUsdGlobal: 100_000
+        dailyMaxEvaluationsPerConversation: 300,
+        dailyMaxEvaluationsGlobal: 1_200
       }
     })
     h.service.setConfig({ conversationId: SHARED_GROUP_ID, enabled: true })

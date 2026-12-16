@@ -107,8 +107,8 @@ function makeSnapshot(
     notifications: [],
     activeEvaluations: 0,
     limitState: 'ok',
-    dailySpentMicroUsd: 250,
-    dailyCostCapMicroUsd: 50_000
+    dailyEvaluationCount: 1,
+    dailyEvaluationLimit: 300
   }
 }
 

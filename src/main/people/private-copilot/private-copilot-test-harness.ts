@@ -150,6 +150,8 @@ export function createPrivateCopilotHarness(options?: {
   evaluator?: PrivateCopilotEvaluator
   delegatePort?: PrivateCopilotDelegatePort
   limits?: Partial<PrivateCopilotLimits>
+  burstDebounceMs?: number
+  readOwnerMemory?: () => Promise<string | null>
   now?: () => number
 }) {
   const dir = mkdtempSync(join(tmpdir(), 'private-copilot-test-'))
@@ -190,8 +192,10 @@ export function createPrivateCopilotHarness(options?: {
         summary: 'Actionable follow-up detected without @mention.',
         evidence: `${input.senderName}: "${input.message.body.slice(0, 80)}"`,
         suggestedScope: `Review ${input.senderName}'s request privately.`,
-        draftReply: `Thanks ${input.senderName}, I will check and follow up.`,
-        estimatedCostMicroUsd: 250
+        draftReply:
+          input.triggerKind === 'owner_commitment'
+            ? null
+            : `Thanks ${input.senderName}, I will check and follow up.`
       }))
   )
   const delegateSpy = vi.fn(
@@ -231,8 +235,10 @@ export function createPrivateCopilotHarness(options?: {
     },
     resolveContactName: (id) =>
       id === ACCOUNT_A ? 'Alice' : id === ACCOUNT_B ? 'Bob' : id === PEER_C ? 'Gamma' : null,
+    readOwnerMemory: options?.readOwnerMemory,
     onChanged: (event) => emittedEvents.push(event),
     limits: options?.limits,
+    burstDebounceMs: options?.burstDebounceMs ?? 0,
     now: options?.now ?? (() => clockMs)
   })
 

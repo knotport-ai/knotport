@@ -195,8 +195,8 @@ export function PrivateCopilotTray({
   }
 
   const limitLabel =
-    snapshot?.limitState === 'cost_capped'
-      ? t('privateCopilot.limit.cost', 'Daily budget cap reached')
+    snapshot?.limitState === 'daily_limited'
+      ? t('privateCopilot.limit.daily', 'Daily limit reached')
       : snapshot?.limitState === 'rate_limited'
         ? t('privateCopilot.limit.rate', 'Cooling down')
         : null

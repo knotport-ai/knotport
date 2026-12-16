@@ -17,10 +17,10 @@ export type PrivateCopilotLimits = {
   maxConcurrentPerConversation: number
   /** Max simultaneous in-flight evaluations across the account. */
   maxConcurrentGlobal: number
-  /** Daily cost cap per conversation in micro-USD (1_000_000 = $1). */
-  dailyCostCapMicroUsdPerConversation: number
-  /** Daily cost cap across the whole account in micro-USD. */
-  dailyCostCapMicroUsdGlobal: number
+  /** Non-monetary anti-runaway daily evaluation cap per conversation. */
+  dailyMaxEvaluationsPerConversation: number
+  /** Non-monetary anti-runaway daily evaluation cap across the account. */
+  dailyMaxEvaluationsGlobal: number
 }
 
 export const DEFAULT_PRIVATE_COPILOT_LIMITS: PrivateCopilotLimits = {
@@ -29,8 +29,8 @@ export const DEFAULT_PRIVATE_COPILOT_LIMITS: PrivateCopilotLimits = {
   rateWindowMs: 60_000,
   maxConcurrentPerConversation: 1,
   maxConcurrentGlobal: 2,
-  dailyCostCapMicroUsdPerConversation: 50_000,
-  dailyCostCapMicroUsdGlobal: 200_000
+  dailyMaxEvaluationsPerConversation: 300,
+  dailyMaxEvaluationsGlobal: 1_200
 }
 
 export type ActiveConversationMembership = {

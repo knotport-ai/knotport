@@ -320,8 +320,8 @@ const FIXTURE_COPILOT: PrivateCopilotConversationSnapshot = {
   notifications: [],
   activeEvaluations: 0,
   limitState: 'ok',
-  dailySpentMicroUsd: 750,
-  dailyCostCapMicroUsd: 50_000
+  dailyEvaluationCount: 3,
+  dailyEvaluationLimit: 300
 }
 
 const noop = () => {}
