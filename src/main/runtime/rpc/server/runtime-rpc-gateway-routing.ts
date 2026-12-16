@@ -3,7 +3,8 @@ import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import { isGatewayCloudAdminMethod } from '../../../../shared/gateway/gateway-cloud-v1'
 import {
   isGatewayLinkAdminMethod,
-  type FormerCloudGateway
+  type FormerCloudGateway,
+  type GatewayLinkFailureReason
 } from '../../../../shared/gateway/gateway-link-v1'
 import { errorResponse } from '../responses/rpc-response'
 import { RuntimeRpcState } from './runtime-rpc-state'
@@ -74,9 +75,10 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
         offlineAlertsEnrolled: boolean
         former: FormerCloudGateway[]
       }
-    | { ok: false; message?: string }
+    | { ok: false; message?: string; reason?: GatewayLinkFailureReason }
   > {
     const { gatewayNetworkFor } = await import('../../gateway/gateway-network-binding')
+    const { gatewayLinkFailureReason } = await import('../../gateway/gateway-network-error')
     const { GATEWAY_SCHEMA_VERSION } = await import('../../../../shared/gateway/gateway-v1')
     const { gatewayAccountRuntime } = await import('../../gateway/gateway-account-runtime')
     const { GatewayLinkStatusSchema } = await import('../../../../shared/gateway/gateway-link-v1')
@@ -115,9 +117,14 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       }
     } catch (error) {
       // A gateway that is off has no link to show; a refused code carries its own reason.
+      const reason = gatewayLinkFailureReason(error)
       return method === 'gateway.admin.linkStatus'
         ? { ok: false }
-        : { ok: false, message: error instanceof Error ? error.message : undefined }
+        : {
+            ok: false,
+            message: error instanceof Error ? error.message : undefined,
+            ...(reason ? { reason } : {})
+          }
     }
   }
 

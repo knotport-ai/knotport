@@ -38,7 +38,10 @@ export class GatewayLinkRelay extends GatewayRelaySessions {
       )
     }
     const state = await this.options.store.read()
-    if (state.relay.filter((entry) => !entry.open).length >= GATEWAY_LINK_MAX_LINKS) {
+    const activeLinks = state.relay.filter(
+      (entry) => !entry.open && (!entry.released || this.sessions.has(entry.linkId))
+    )
+    if (activeLinks.length >= GATEWAY_LINK_MAX_LINKS) {
       throw new GatewayNetworkRefusal(
         'gateway_invalid_request',
         'This gateway already carries as many computers as it allows. Remove one first.'
@@ -163,10 +166,29 @@ export class GatewayLinkRelay extends GatewayRelaySessions {
         linkedAt: this.options.now()
       }
       // A computer that links again replaces its earlier link, so old tunnel addresses stop working.
-      const state = await this.options.store.update((current) => ({
-        ...current,
-        relay: [...current.relay.filter((other) => other.gatewayId !== gatewayId), fresh]
-      }))
+      // If at the link cap, reclaim the oldest disconnected released slot before refusing.
+      let full = false
+      const state = await this.options.store.update((current) => {
+        const remaining = current.relay.filter((other) => other.gatewayId !== gatewayId)
+        const managed = remaining.filter((other) => !other.open)
+        if (managed.length < GATEWAY_LINK_MAX_LINKS) {
+          return { ...current, relay: [...remaining, fresh] }
+        }
+        const stale = managed
+          .filter((other) => other.released && !this.sessions.has(other.linkId))
+          .toSorted((a, b) => a.linkedAt - b.linkedAt)[0]
+        if (!stale) {
+          full = true
+          return current
+        }
+        return {
+          ...current,
+          relay: [...remaining.filter((other) => other.linkId !== stale.linkId), fresh]
+        }
+      })
+      if (full) {
+        return refuse('full')
+      }
       for (const session of this.sessions.values()) {
         if (!state.relay.some((other) => other.linkId === session.entry.linkId)) {
           this.end(session)

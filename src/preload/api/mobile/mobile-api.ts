@@ -1,4 +1,7 @@
-import type { FormerCloudGateway } from '../../../shared/gateway/gateway-link-v1'
+import type {
+  FormerCloudGateway,
+  GatewayLinkFailureReason
+} from '../../../shared/gateway/gateway-link-v1'
 import type {
   CloudGatewayInstallArgs,
   CloudGatewayInstallResult,
@@ -131,7 +134,7 @@ export type MobileApi = {
         /** Cloud gateways this computer left and still has saved. */
         former: FormerCloudGateway[]
       }
-    | { ok: false; message?: string }
+    | { ok: false; message?: string; reason?: GatewayLinkFailureReason }
   >
   setOwnerBotExecution: (args: {
     deviceId: string

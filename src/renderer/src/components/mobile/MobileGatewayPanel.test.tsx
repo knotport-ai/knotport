@@ -3,14 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, setRendererUiLanguage } from '@/i18n/i18n'
 import zh from '@/i18n/locales/zh.json'
+import type { GatewayLinkFailureReason } from '../../../../shared/gateway/gateway-link-v1'
 import type { MobileGatewayStatus } from './MobileCloudGatewayManager'
 import { MobileGatewayPanel } from './MobileGatewayPanel'
 
 type Request = Parameters<typeof window.api.mobile.gatewayLink>[0]
 const current: NonNullable<MobileGatewayStatus['link']> = {
   relayGatewayId: 'current',
-  relayLabel: 'lambda-dual',
-  url: 'wss://lambda.example.com',
+  relayLabel: 'office-gateway',
+  url: 'wss://office.example.com',
   connected: true,
   phones: 1,
   open: false
@@ -24,8 +25,26 @@ afterEach(async () => {
 
 function renderPanel({
   refuseSwitch = false,
-  empty = false
-}: { refuseSwitch?: boolean; empty?: boolean } = {}) {
+  empty = false,
+  joinFailureReason,
+  initialStatus,
+  interfaces = [],
+  sshTargets = []
+}: {
+  refuseSwitch?: boolean
+  empty?: boolean
+  joinFailureReason?: GatewayLinkFailureReason
+  initialStatus?: Partial<MobileGatewayStatus>
+  interfaces?: { name: string; address: string }[]
+  sshTargets?: {
+    id: string
+    label: string
+    host: string
+    port: number
+    username: string
+    source: 'manual'
+  }[]
+} = {}) {
   let status: MobileGatewayStatus = {
     ok: true,
     link: empty ? null : current,
@@ -43,13 +62,18 @@ function renderPanel({
             state: 'kept',
             otherComputers: null
           }
-        ]
+        ],
+    ...initialStatus
   }
   const onChanged = vi.fn()
+  const installCloudGateway = vi.fn(async () => ({ ok: true as const, address: 'wss://new.example.com' }))
   const gatewayLink = vi.fn(async (request: Request) => {
+    if (request.action === 'join' && joinFailureReason) {
+      return { ok: false as const, reason: joinFailureReason }
+    }
     if (request.action === 'use') {
       if (refuseSwitch) {
-        return { ok: false }
+        return { ok: false as const }
       }
       status = {
         ...status,
@@ -57,12 +81,43 @@ function renderPanel({
         former: [
           {
             gatewayId: 'current',
-            label: 'lambda-dual',
+            label: 'office-gateway',
             url: current.url,
             state: 'asking',
             otherComputers: 0
           }
         ]
+      }
+    } else if (request.action === 'settle' && request.choice === 'keep') {
+      const currentLink = status.link
+      status =
+        currentLink?.relayGatewayId === request.gatewayId
+          ? {
+              ...status,
+              link: null,
+              former: [
+                ...status.former,
+                {
+                  gatewayId: currentLink.relayGatewayId,
+                  label: currentLink.relayLabel,
+                  url: currentLink.url,
+                  state: 'kept',
+                  otherComputers: null
+                }
+              ]
+            }
+          : {
+              ...status,
+              former: status.former.map((entry) =>
+                entry.gatewayId === request.gatewayId ? { ...entry, state: 'kept' } : entry
+              )
+            }
+    } else if (request.action === 'public') {
+      status = {
+        ...status,
+        publicAccess: request.enabled,
+        publicUrl: request.address ?? status.publicUrl,
+        publicRelayConfigured: (request.address ?? status.publicUrl) !== null
       }
     }
     return status
@@ -70,13 +125,14 @@ function renderPanel({
   vi.stubGlobal('api', {
     mobile: {
       gatewayLink,
-      listNetworkInterfaces: async () => ({ interfaces: [] }),
+      installCloudGateway,
+      listNetworkInterfaces: async () => ({ interfaces }),
       onCloudGatewayInstallStep: () => () => {}
     },
-    ssh: { listTargets: async () => [] }
+    ssh: { listTargets: async () => sshTargets }
   })
   render(<MobileGatewayPanel onChanged={onChanged} />)
-  return { gatewayLink, onChanged }
+  return { gatewayLink, installCloudGateway, onChanged }
 }
 
 async function openManager(name = 'Manage gateways') {
@@ -97,7 +153,7 @@ describe('cloud gateway management', () => {
       await setRendererUiLanguage(language)
       const { gatewayLink, onChanged } = renderPanel()
       const dialog = await openManager(manage)
-      expect(within(dialog).getByText('lambda-dual')).toBeDefined()
+      expect(within(dialog).getByText('office-gateway')).toBeDefined()
       expect(within(dialog).queryByRole('button', { name: install })).toBeNull()
       fireEvent.click(within(dialog).getByRole('button', { name: use }))
       await waitFor(() =>
@@ -115,22 +171,134 @@ describe('cloud gateway management', () => {
     const dialog = await openManager()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use Cloud backup' }))
     expect((await within(dialog).findByRole('alert')).textContent).toContain('Cloud backup')
-    expect(within(dialog).getByText('lambda-dual')).toBeDefined()
+    expect(within(dialog).getByText('office-gateway')).toBeDefined()
     expect(onChanged).not.toHaveBeenCalled()
   })
 
   it('confirms removal from the gateway’s menu in the same dialog', async () => {
     const { gatewayLink } = renderPanel()
     const dialog = await openManager()
-    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Options for lambda-dual' }), {
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Options for office-gateway' }), {
       key: 'Enter'
     })
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }))
-    expect(within(dialog).getByRole('heading', { name: 'Remove “lambda-dual”?' })).toBeDefined()
+    expect(within(dialog).getByRole('heading', { name: 'Remove “office-gateway”?' })).toBeDefined()
     const request = { action: 'settle', gatewayId: 'current', choice: 'remove' }
     expect(gatewayLink).not.toHaveBeenCalledWith(request)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(gatewayLink).toHaveBeenCalledWith(request))
+  })
+
+  it('disconnects the active gateway and settles an asking former gateway as kept', async () => {
+    const { gatewayLink } = renderPanel({
+      initialStatus: {
+        former: [
+          {
+            gatewayId: 'asking-gw',
+            label: 'Old relay',
+            url: 'wss://old.example.com',
+            state: 'asking',
+            otherComputers: 0
+          }
+        ]
+      }
+    })
+    const dialog = await openManager()
+    expect(within(dialog).getByText('No other device is using this gateway.')).toBeDefined()
+
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Options for Old relay' }), {
+      key: 'Enter'
+    })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Keep saved' }))
+    await waitFor(() =>
+      expect(gatewayLink).toHaveBeenCalledWith({
+        action: 'settle',
+        gatewayId: 'asking-gw',
+        choice: 'keep'
+      })
+    )
+
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Options for office-gateway' }), {
+      key: 'Enter'
+    })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disconnect' }))
+    await waitFor(() =>
+      expect(gatewayLink).toHaveBeenCalledWith({
+        action: 'settle',
+        gatewayId: 'current',
+        choice: 'keep'
+      })
+    )
+    expect(within(dialog).getByRole('status').textContent).toContain('Disconnected')
+  })
+
+  it('renders localized failure reasons instead of blaming code expiry for every error', async () => {
+    const { gatewayLink } = renderPanel({ empty: true, joinFailureReason: 'invalid_code' })
+    const dialog = await openManager()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add gateway' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /Use a link code/ }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Link code' }), {
+      target: { value: 'not-a-code' }
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(
+      'not a valid gateway link code'
+    )
+    expect(gatewayLink).toHaveBeenCalledWith({
+      action: 'join',
+      code: 'not-a-code',
+      activate: true
+    })
+  })
+
+  it('supports address-route editing and dialing states and lists reachable network addresses', async () => {
+    const { gatewayLink } = renderPanel({
+      empty: true,
+      initialStatus: {
+        publicAccess: false,
+        publicUrl: 'wss://public.example.com',
+        publicRelayConfigured: true
+      },
+      interfaces: [
+        { name: 'en0', address: '192.168.1.8' },
+        { name: 'utun2', address: '100.64.0.5' }
+      ]
+    })
+    expect(await screen.findByText('Network addresses')).toBeDefined()
+    expect(screen.getByText('192.168.1.8')).toBeDefined()
+    expect(screen.getByText('Tailscale')).toBeDefined()
+
+    const dialog = await openManager()
+    expect(within(dialog).getByText('Address connection')).toBeDefined()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use Connect by address' }))
+    await waitFor(() =>
+      expect(gatewayLink).toHaveBeenCalledWith({ action: 'public', enabled: true })
+    )
+    expect(within(dialog).getByText('Connecting…')).toBeDefined()
+  })
+
+  it('propagates activate=false to server installation when a gateway is already active', async () => {
+    const { installCloudGateway } = renderPanel({
+      sshTargets: [
+        {
+          id: 'srv-1',
+          label: 'Linux box',
+          host: '203.0.113.10',
+          port: 22,
+          username: 'root',
+          source: 'manual'
+        }
+      ]
+    })
+    const dialog = await openManager()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add gateway' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /Install on a server/ }))
+    const serverSelect = await within(dialog).findByLabelText('Server')
+    fireEvent.change(serverSelect, { target: { value: 'srv-1' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Install and save' }))
+    await waitFor(() =>
+      expect(installCloudGateway).toHaveBeenCalledWith({ targetId: 'srv-1', activate: false })
+    )
   })
 
   it.each([
