@@ -16,6 +16,7 @@ import {
   hostTestOperationId
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 import { QUEUED_MESSAGE_HELD_DELIVERY_UNCONFIRMED } from '../native-chat/agent-session-journal/queued-messages/queued-message-table'
+import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { replyEventsOf } from '../connector-cloud/connector-reply-outbox'
 import { outcomeSentence } from '../connector-cloud/connector-reply-outcome-sentence'
 import { botChatSessions } from './bot-chat-session'
@@ -125,7 +126,7 @@ describe('replacing a chat carries its unsent queued messages', () => {
       },
       dropUnreadMail: async () => {}
     })
-    await current.workingSend()
+    const workingId = await current.workingSend()
     expect(await current.send('owner text', 'queue-if-active').result).toMatchObject({ ok: true })
     const { queuedMessages } = (await current.host.conversation(HOST_TEST_SESSION)).journal
     const message = (text: string) => hostTestMessage(text)
@@ -156,7 +157,7 @@ describe('replacing a chat carries its unsent queued messages', () => {
       deliveryMode: 'steer'
     })
     await queuedMessages.insert({ messageId: 'editing', body: message('editing') })
-    return { chats }
+    return { chats, workingId }
   }
 
   async function queuedTexts(sessionId: string) {
@@ -219,6 +220,37 @@ describe('replacing a chat carries its unsent queued messages', () => {
       state: 'waiting',
       holdReason: QUEUED_MESSAGE_HELD_DELIVERY_UNCONFIRMED
     })
+  })
+
+  it('leaves send_failed and returned queue cards in the old chat instead of polluting a new Home Chat', async () => {
+    const { chats, workingId } = await setup()
+    const { queuedMessages } = (await rig!.host.conversation(HOST_TEST_SESSION)).journal
+    await queuedMessages.insert({
+      messageId: 'failed-hold',
+      body: hostTestMessage('failed before reset'),
+      holdReason: QUEUED_MESSAGE_PAUSED_SEND_FAILED
+    })
+    await queuedMessages.insert({
+      messageId: 'returned-send',
+      body: hostTestMessage('returned before reset')
+    })
+    // End the active turn, send the queued card, and settle its submission as rejected -> state='returned'.
+    await rig!.settleRejected(workingId, 'ended active turn')
+    expect(await rig!.sendNow('returned-send')).toMatchObject({ ok: true })
+    let consumedAs: string | null | undefined
+    await eventually(async () => {
+      consumedAs = (await queuedMessages.get('returned-send'))?.consumedAs
+      expect(consumedAs).toBeTruthy()
+    })
+    await rig!.settleRejected(consumedAs!, 'provider failed')
+    expect(await queuedMessages.get('returned-send')).toMatchObject({ state: 'returned' })
+
+    const next = await chats.reset('bot-1', 'owner')
+    expect((await received(next)).map(textOf)).not.toContain('failed before reset')
+    expect((await received(next)).map(textOf)).not.toContain('returned before reset')
+    expect((await queuedTexts(HOST_TEST_SESSION)).map(textOf)).toEqual(
+      expect.arrayContaining(['failed before reset', 'returned before reset'])
+    )
   })
 
   /** Replaces the chat with only the Plan card left to move, and resolves to what it sent there. */

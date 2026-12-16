@@ -22,6 +22,13 @@ export function explicitSessionAgent(runtime: object, sessionId: string): string
   return picks.get(runtime)?.get(sessionId)
 }
 
-export function clearExplicitAgent(runtime: object, sessionId: string): void {
-  picks.get(runtime)?.delete(sessionId)
+export function clearExplicitAgent(runtime: object, sessionId: string, agent?: string): void {
+  const bySession = picks.get(runtime)
+  if (!bySession) {
+    return
+  }
+  if (agent !== undefined && bySession.get(sessionId) !== agent) {
+    return
+  }
+  bySession.delete(sessionId)
 }

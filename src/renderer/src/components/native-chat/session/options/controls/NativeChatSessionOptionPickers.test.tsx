@@ -432,3 +432,31 @@ it('keeps the composer active descendant aligned without applying the highlight'
   await activeOption('B')
   expect(model('B').getAttribute('aria-current')).toBe('true')
 })
+
+it('shows the pending target provider icon and label instead of the active provider while switching', () => {
+  render(
+    <TooltipProvider>
+      <NativeChatSessionOptionPickers
+        surface={makeSurface(() => {})}
+        snapshot={LIVE_SNAPSHOT}
+        isWorking
+        harnessSwitch={{
+          activeAgent: 'codex',
+          // Even if a caller passes the old activeAgent, pendingSwitch.agent owns the pill label & icon.
+          selectedAgent: 'codex',
+          pendingSwitch: { agent: 'claude', model: 'claude-opus-5-5' },
+          switching: false,
+          idleOnly: true,
+          stagesWhenBusy: true,
+          turnActive: true,
+          entries: ENTRIES,
+          switchTo: async () => true
+        }}
+      />
+    </TooltipProvider>
+  )
+
+  const trigger = screen.getByRole('button', { name: /claude-opus-5-5/ })
+  expect(trigger.getAttribute('aria-label')).toContain('Claude')
+  expect(trigger.getAttribute('aria-label')).not.toContain('Codex')
+})

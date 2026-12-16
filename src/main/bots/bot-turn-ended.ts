@@ -28,7 +28,14 @@ export function botTurnEnded(
   turnId: string,
   ended?: TurnEndedVerdict
 ): void {
-  void handleBotSessionUsageLimitTurnEnd(runtime, sessionId, ended?.outcome).catch(
+  const record = readAgentSessionRecordStore()?.getRecord(sessionId)
+  const endedTurn = record
+    ? {
+        provider: record.provider,
+        hasPendingProviderSwitch: Boolean(record.pendingProviderSwitch)
+      }
+    : undefined
+  void handleBotSessionUsageLimitTurnEnd(runtime, sessionId, ended?.outcome, endedTurn).catch(
     (error: unknown) => console.warn('[bots] auto provider failover on turn end failed', error)
   )
   void import('../runtime/rpc/methods/orchestration/messaging/bot-request-outcome')

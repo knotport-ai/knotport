@@ -80,12 +80,19 @@ export function createRuntimeBotSessionPreflight(runtime: KnotportRuntimeService
 export async function handleBotSessionUsageLimitTurnEnd(
   runtime: KnotportRuntimeService,
   sessionId: string,
-  outcome: TurnEndedVerdict['outcome'] | undefined
+  outcome: TurnEndedVerdict['outcome'] | undefined,
+  endedTurn?: { provider?: string; hasPendingProviderSwitch?: boolean }
 ): Promise<boolean> {
-  clearExplicitAgent(runtime, sessionId)
+  const host = await requireStructuredHost(runtime).catch(() => null)
+  const record = host?.deps.store.getRecord(sessionId)
+  const provider = endedTurn?.provider ?? record?.provider
+  const hasPendingSwitch =
+    endedTurn?.hasPendingProviderSwitch ?? Boolean(record?.pendingProviderSwitch)
+  if (!hasPendingSwitch) {
+    clearExplicitAgent(runtime, sessionId, provider)
+  }
   if (outcome === 'success') {
-    const host = await requireStructuredHost(runtime).catch(() => null)
-    noteSessionTurnSucceeded(sessionId, host?.deps.store.getRecord(sessionId)?.provider)
+    noteSessionTurnSucceeded(sessionId, provider)
   }
   return false
 }
