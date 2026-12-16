@@ -3,13 +3,22 @@ import recognition from '../i18n/locales/input-recognition-zh.json'
 // cues outrank looser result-check wording, so a real choice never shows as a verification.
 import type { BotItemOwnerActionKind } from './bot-item-owner-action'
 
-const AUTH_OPTION =
-  new RegExp(String.raw`^(?:approve(?:\s*(?:&|and)\s*run)?|always\s+trust(?:\b.*)?|allow(?:\s+(?:once|always))?|permit|authorize|grant(?:\s+access)?|deny|decline|reject|${recognition.botOwnerCues.authorizationOption})$`, 'i')
-const PASS_OPTION =
-  new RegExp(String.raw`^(?:pass(?:es|ed)?|looks?\s+(?:good|right|ok|okay|great)|lgtm|verified|works?(?:\s+for\s+me)?|confirmed|all\s+good|good\s+to\s+go|ok(?:ay)?|yes,?\s*(?:looks?\s+(?:good|right)|works?|pass(?:es|ed)?|verified)|${recognition.botOwnerCues.passingOption})$`, 'i')
-const CHANGE_OPTION =
-  new RegExp(String.raw`^(?:needs?\s+(?:changes?|tweaks?|work|fixes?|adjustment)|request\s+changes?|changes?\s+needed|changes?|fix(?:\s+.*)?|issue(?:\s+found)?|has\s+issues?|found\s+an?\s+issue|broken|still\s+broken|failed|not\s+working|doesn'?t\s+work|rework|${recognition.botOwnerCues.changesOption})$`, 'i')
-const BOOLEAN_OPTION = new RegExp(String.raw`^(?:yes|no|y|n|true|false|${recognition.botOwnerCues.booleanOption})$`, 'i')
+const AUTH_OPTION = new RegExp(
+  String.raw`^(?:approve(?:\s*(?:&|and)\s*run)?|always\s+trust(?:\b.*)?|allow(?:\s+(?:once|always))?|permit|authorize|grant(?:\s+access)?|deny|decline|reject|${recognition.botOwnerCues.authorizationOption})$`,
+  'i'
+)
+const PASS_OPTION = new RegExp(
+  String.raw`^(?:pass(?:es|ed)?|looks?\s+(?:good|right|ok|okay|great)|lgtm|verified|works?(?:\s+for\s+me)?|confirmed|all\s+good|good\s+to\s+go|ok(?:ay)?|yes,?\s*(?:looks?\s+(?:good|right)|works?|pass(?:es|ed)?|verified)|${recognition.botOwnerCues.passingOption})$`,
+  'i'
+)
+const CHANGE_OPTION = new RegExp(
+  String.raw`^(?:needs?\s+(?:changes?|tweaks?|work|fixes?|adjustment)|request\s+changes?|changes?\s+needed|changes?|fix(?:\s+.*)?|issue(?:\s+found)?|has\s+issues?|found\s+an?\s+issue|broken|still\s+broken|failed|not\s+working|doesn'?t\s+work|rework|${recognition.botOwnerCues.changesOption})$`,
+  'i'
+)
+const BOOLEAN_OPTION = new RegExp(
+  String.raw`^(?:yes|no|y|n|true|false|${recognition.botOwnerCues.booleanOption})$`,
+  'i'
+)
 
 export function classifyOptions(
   labels: readonly string[]
@@ -73,7 +82,7 @@ const RESULT_CHECK_CUES = [
 
 // A no-option ask after a delivered result that asks to confirm it is a check of that result.
 const DELIVERED_CUES = [
-  /\b(?:merged|landed|deployed|redeployed|shipped|released|fixed|implemented)\b/i,
+  /\b(?:merged|landed|deployed|redeployed|shipped|released|fixed|implemented|completed|is\s+complete)\b/i,
   new RegExp(recognition.botOwnerCues.deliveredChange)
 ]
 const CONFIRM_ASK_CUES = [
@@ -104,7 +113,7 @@ export function inferIntentFromText(
     }
   }
   return noOptions &&
-    !matchesAny(AUTH_OR_DECISION_CUES, promptText) &&
+    !matchesAny(AUTH_OR_DECISION_CUES, combined) &&
     matchesAny(CONFIRM_ASK_CUES, promptText) &&
     matchesAny(DELIVERED_CUES, combined)
     ? 'verify'

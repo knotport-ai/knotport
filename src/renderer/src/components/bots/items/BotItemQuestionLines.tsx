@@ -146,6 +146,7 @@ export function BotItemQuestionLines({
                     : 'font-medium text-muted-foreground [&_*]:text-muted-foreground [&_p]:font-medium'
                 )}
               >
+                {several ? <span className="float-left mr-1">{index + 1}.</span> : null}
                 <BotItemMarkdown text={decision.question} />
               </div>
               {index === 0 ? attachments : null}

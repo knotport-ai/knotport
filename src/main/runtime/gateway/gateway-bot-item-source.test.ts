@@ -47,7 +47,7 @@ it('keeps unanswered lines open after a partial reply and retires a replaced ask
     ])
     expect(lines[0]!.id).not.toBe(lines[1]!.id)
     items.ownerComment(uid, 'Friday', { kind: 'owner' }, [], 3, undefined, first, false, [], [], 1)
-    expect(items.get(uid)?.status).toBe('working')
+    expect(items.get(uid)).toMatchObject({ status: 'needs_you', questionEvent: first })
     expect(await read()).toEqual([lines[0]])
     const next = ask(['Which city?'])
     const replacement = await read()
