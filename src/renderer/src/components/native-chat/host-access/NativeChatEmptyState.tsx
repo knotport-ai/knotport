@@ -27,6 +27,7 @@ export function NativeChatEmptyState({
   headline,
   agent,
   persona,
+  action,
   retrying = false,
   status
 }: {
@@ -36,6 +37,7 @@ export function NativeChatEmptyState({
   headline?: string
   agent?: NativeChatSession['agent']
   persona?: NativeChatPersona | null
+  action?: React.ReactNode
   /** Structured reads retry automatically; show a loading failure without directing users back to a terminal. */
   retrying?: boolean
   /** Progress the chat is waiting on before it can start, e.g. its workspace being created. */
@@ -91,12 +93,13 @@ export function NativeChatEmptyState({
         <p
           className={cn(
             'text-balance text-xs text-chat-foreground-faint',
-            shownPersona?.badge ? 'max-w-md' : 'max-w-sm'
+            action ? 'max-w-xl' : shownPersona?.badge ? 'max-w-md' : 'max-w-sm'
           )}
         >
           {copy.subtitle}
         </p>
       ) : null}
+      {action}
       {status}
     </NativeChatCenteredState>
   )

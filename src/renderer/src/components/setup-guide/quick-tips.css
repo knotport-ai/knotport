@@ -1,0 +1,12 @@
+/* The control owns the highlight, so it clips and scrolls with its pane. */
+[data-quick-tip-target]:not(.native-chat-composer-card) {
+  outline: 1px solid color-mix(in srgb, var(--callout-note) 60%, transparent);
+  outline-offset: -1px;
+}
+
+.native-chat-composer-card[data-quick-tip-target] {
+  border-color: color-mix(in srgb, var(--callout-note) 60%, transparent);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--callout-note) 8%, transparent),
+    var(--chat-composer-shadow-focus);
+}
