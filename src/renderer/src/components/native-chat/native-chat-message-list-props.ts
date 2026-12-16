@@ -19,8 +19,6 @@ import type {
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 
 export type NativeChatMessageListProps = {
-  /** The worker chip, drawn at the transcript's end over it, above the docked task list. */
-  workerChip?: React.ReactNode
   turnBot?: BotChatIdentity | null
   ref?: React.Ref<NativeChatMessageListHandle>
   session: NativeChatLiveSession

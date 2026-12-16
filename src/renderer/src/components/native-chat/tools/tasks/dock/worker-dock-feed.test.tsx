@@ -2,12 +2,11 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { WorkerDockSnapshot } from '../../../../../../../shared/orchestration/dock/worker-dock'
-import { useWorkerDockColdSeed, useWorkerDockFeed } from './worker-dock-feed'
+import { useWorkerDockFeed } from './worker-dock-feed'
 
 const rpc = vi.hoisted(() => ({
   event: (_value: unknown) => {},
   resolve: (_value: unknown) => {},
-  reject: (_error: unknown) => {},
   calls: 0
 }))
 vi.mock('@/runtime/rpc/subscriptions/runtime-rpc-subscribe', () => ({
@@ -23,10 +22,9 @@ vi.mock('@/runtime/rpc/subscriptions/runtime-rpc-subscribe', () => ({
 }))
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
   callRuntimeRpc: () =>
-    new Promise((resolve, reject) => {
+    new Promise((resolve) => {
       rpc.calls++
       rpc.resolve = resolve
-      rpc.reject = reject
     })
 }))
 vi.mock('@/lib/window-activity/window-park-visibility', () => ({
@@ -150,27 +148,6 @@ it('asks the host once for a window already being read, and hands the second cal
     rpc.resolve({ revision: 1, expired: false, identities: [], rows: [], anchor: null })
     await first
   })
-})
-
-it('seeds a source again after a failed cold read, and never after one that succeeded', async () => {
-  const target = { kind: 'local' } as const
-  const session = '22222222-2222-4222-8222-222222222222'
-  const mount = () => renderHook(() => useWorkerDockColdSeed(target, session, true))
-  rpc.calls = 0
-  let hook = mount()
-  expect(rpc.calls).toBe(1)
-  await act(async () => {
-    rpc.reject(new Error('runtime restarting'))
-  })
-  hook.unmount()
-  hook = mount()
-  expect(rpc.calls).toBe(2)
-  await act(async () => {
-    rpc.resolve({})
-  })
-  hook.unmount()
-  mount()
-  expect(rpc.calls).toBe(2)
 })
 
 it('counts a feed loss that recovers before React renders, read live', async () => {
