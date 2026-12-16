@@ -18,6 +18,7 @@ export type StructuredAgentSessionViewArgs = {
   /** Composer destination for preserved text from queued-card edits. */
   composerScopeKey?: string
   /** The chat-wide follow-up setting is Queue; otherwise mid-turn sends steer. */
+  botChat?: boolean
   queueFollowUps?: boolean
   /** The host says a person's Stop is still ending this session's work. */
   hostStopping?: boolean

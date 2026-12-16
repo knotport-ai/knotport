@@ -1,3 +1,4 @@
+import { agentJournalSubmissionKey } from '../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionQueuedMessage } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import type { StructuredAgentSessionOptimisticMessage } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
@@ -64,7 +65,8 @@ export function steeringQueuedMessageEchoes(
   queuedMessages: readonly AgentSessionQueuedMessage[] | null | undefined,
   submissions: readonly AgentJournalSubmission[],
   pending: readonly Pick<StructuredAgentSessionPendingSend, 'clientMessageId' | 'queuedAt'>[],
-  session: { agentWorking: boolean; queuePaused: boolean }
+  session: { agentWorking: boolean; queuePaused: boolean },
+  journalItems?: readonly { itemId: string }[]
 ): StructuredAgentSessionOptimisticMessage[] {
   const steering = (queuedMessages ?? []).filter((message) =>
     queuedMessageSteersIn(message, session)
@@ -72,9 +74,17 @@ export function steeringQueuedMessageEchoes(
   if (steering.length === 0) {
     return []
   }
-  const handedOff = handedOffQueuedMessageIds(
-    submissions.filter((submission) => submission.dispatchState !== 'rejected')
-  )
+  const active = submissions.filter((submission) => submission.dispatchState !== 'rejected')
+  // When journal rows are supplied, retain the steering echo until the claimed journal row lands
+  // so handing off from queue card to journal item neither flickers nor duplicates.
+  const journalled = journalItems ? new Set(journalItems.map((item) => item.itemId)) : null
+  const handedOff = journalled
+    ? handedOffQueuedMessageIds(
+        active.filter((submission) =>
+          journalled.has(agentJournalSubmissionKey(submission.clientMessageId))
+        )
+      )
+    : handedOffQueuedMessageIds(active)
   const sentAt = new Map(pending.map((entry) => [entry.clientMessageId, entry.queuedAt]))
   return steering
     .filter((message) => !handedOff.has(message.messageId))
@@ -84,6 +94,7 @@ export function steeringQueuedMessageEchoes(
       body: message.body,
       queuedAt: sentAt.get(message.messageId) ?? null,
       phase: 'recorded',
+      ...(message.botSteer ? { botSteer: true as const } : {}),
       steers: true
     }))
 }

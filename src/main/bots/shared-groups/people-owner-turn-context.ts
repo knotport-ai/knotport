@@ -12,10 +12,13 @@ export type ActivePeopleOwnerTurn = Readonly<{
   conversationKind: 'direct' | 'group'
   conversationTitle: string
   ownerAccountId: AccountId
+  operationId?: string
+  triggerMessageId?: string
+  threadId?: string
   runId: string
 }>
 
-const activeTurns = new Map<string, ActivePeopleOwnerTurn>()
+const activeTurns = new Map<string, Set<ActivePeopleOwnerTurn>>()
 const knownPeopleSessions = new Set<string>()
 
 /** Records a session ID as belonging to a People 1:1 DM or unified People group (not a local Bot Group). */
@@ -40,9 +43,12 @@ export function registerActivePeopleOwnerTurn(turn: ActivePeopleOwnerTurn): () =
   }
   knownPeopleSessions.add(turn.sessionId)
   const frozen: ActivePeopleOwnerTurn = Object.freeze({ ...turn })
-  activeTurns.set(turn.sessionId, frozen)
+  const running = activeTurns.get(turn.sessionId) ?? new Set<ActivePeopleOwnerTurn>()
+  running.add(frozen)
+  activeTurns.set(turn.sessionId, running)
   return () => {
-    if (activeTurns.get(turn.sessionId) === frozen) {
+    running.delete(frozen)
+    if (!running.size && activeTurns.get(turn.sessionId) === running) {
       activeTurns.delete(turn.sessionId)
     }
   }
@@ -55,7 +61,7 @@ export function getActivePeopleOwnerTurn(
   if (!sessionId || sessionId.includes('-confined-') || isSessionTainted(sessionId)) {
     return null
   }
-  return activeTurns.get(sessionId) ?? null
+  return activeTurns.get(sessionId)?.values().next().value ?? null
 }
 
 /** Returns true iff `sessionId` is currently executing a verified owner People-chat turn. */
@@ -78,4 +84,24 @@ export function peopleOwnerTurnOriginRef(turn: ActivePeopleOwnerTurn): string {
 export function resetActivePeopleOwnerTurnsForTest(): void {
   activeTurns.clear()
   knownPeopleSessions.clear()
+}
+
+/** The journal's operation must still have a live, distinct, verified claim in this thread. */
+export function matchingPeopleOwnerRun(turn: ActivePeopleOwnerTurn, operationId: string) {
+  if (!turn.triggerMessageId || !turn.runId || !getActivePeopleOwnerTurn(turn.sessionId)) {
+    return false
+  }
+  return [...(activeTurns.get(turn.sessionId) ?? [])].some(
+    (prior) =>
+      prior.operationId === operationId &&
+      prior.botId === turn.botId &&
+      prior.ownerAccountId === turn.ownerAccountId &&
+      prior.conversationId === turn.conversationId &&
+      prior.threadId === turn.threadId &&
+      prior.conversationKind === turn.conversationKind &&
+      !!prior.triggerMessageId &&
+      prior.triggerMessageId !== turn.triggerMessageId &&
+      !!prior.runId &&
+      prior.runId !== turn.runId
+  )
 }

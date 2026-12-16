@@ -243,6 +243,8 @@ export async function runClaimedBotTurn(args: {
         conversationKind: context.kind,
         conversationTitle: context.title,
         runId: claimed.run_id,
+        triggerMessageId: claimed.trigger_message_id,
+        threadId: context.triggerThread?.id,
         prompt: buildSharedConversationTurnPrompt({ ...promptInput, ownerIntroduction }),
         policy,
         joinedIn: Boolean(claimed.frozen_identity.joined_in),

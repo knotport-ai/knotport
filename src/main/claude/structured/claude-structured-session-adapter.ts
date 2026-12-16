@@ -44,6 +44,7 @@ import { syncClaudePromptSuggestionPause } from './claude-prompt-suggestion-paus
 import * as keptPermission from '../relay/claude-kept-permission'
 
 export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAdapter {
+  steeringMode = (id: string) => (this.sessions.has(id) ? ('inject' as const) : undefined)
   private readonly sessions = new Map<string, ClaudeSession>()
   private readonly acquisitions = new ClaudeAcquisitionRegistry()
   private readonly exits = new Map<string, ClaudeSessionExit>()

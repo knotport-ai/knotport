@@ -34,6 +34,9 @@ export type StructuredSessionTurn = {
   operationId: string
   expectedRuntimeFence: number
   /** Refuses fresh admission if the conversation's public epoch changed before this write ran. */
+  ownerBotId?: string
+  botTurnEpoch?: string
+  steerIntoTurnItemId?: string
   expectedEpoch?: string
   delivery: AgentTurnDelivery
   /** Host-local admission for an automated send. */
@@ -155,12 +158,15 @@ async function sendStructuredSessionTurn(
     clientOperationId: turn.operationId,
     expectedRuntimeFence: turn.expectedRuntimeFence,
     body: turn.body,
+    ...(turn.steerIntoTurnItemId ? { steerIntoTurnItemId: turn.steerIntoTurnItemId } : {}),
+    ...(turn.botTurnEpoch ? { botTurnEpoch: turn.botTurnEpoch } : {}),
     delivery: turn.delivery === 'queue' ? 'queue-if-active' : undefined
   })
   const result = await send.host.send(
     { callerKey: send.callerKey },
     {
       ...message,
+      ...(turn.ownerBotId ? { ownerBotId: turn.ownerBotId } : {}),
       ...(turn.beforeRun ? { beforeRun: turn.beforeRun } : {}),
       ...(turn.admitting ? { admitting: turn.admitting } : {}),
       ...(turn.admitted ? { admitted: turn.admitted } : {}),

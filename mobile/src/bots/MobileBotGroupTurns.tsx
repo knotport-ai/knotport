@@ -182,7 +182,7 @@ export function MobileBotGroupTurn({
   const lifecycle = items.find((item) => item.body.kind === 'turn')?.body
   const clock = lifecycle?.kind === 'turn' ? lifecycle : null
   const queued = session?.queued.holds(turn.operationId)
-  const finished = turn.reply != null
+  const finished = turn.continuedBy !== undefined || turn.reply != null
   const working = !finished && clock?.state === 'running' && !turn.revoked
   const source = useMemo(() => ({ client, sessionId: turn.sessionId }), [client, turn.sessionId])
   const rawMessages = useMemo(

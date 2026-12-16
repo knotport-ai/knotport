@@ -1,3 +1,4 @@
+import { botFollowUpRows } from './bot-follow-up-rows'
 import type { AgentJournalCursor } from '../journal/agent-session-journal-identity'
 import type {
   AgentJournalMessageItem,
@@ -51,6 +52,8 @@ export type StructuredAgentSessionOptimisticMessage = {
   sentWhileStopping?: true
   /** A steer the host holds until the running turn takes it in. */
   steers?: true
+  steerIntoTurnItemId?: string
+  botSteer?: true
 }
 
 export function structuredAgentSessionCommandItemIds(
@@ -163,6 +166,7 @@ export type StructuredAgentSessionMessageRows = {
   output: NativeChatMessage[]
   /** Rows before the held cards and optimistic echoes. */
   conversationEnd: number
+  waitingForStep: boolean
   hasStoppedSends: boolean
 }
 
@@ -212,6 +216,19 @@ export function projectStructuredAgentSessionMessageRows(
       submission
     ])
   )
+  const followUps = botFollowUpRows(visibleItems, submissions)
+  // Any non-rejected submission whose journal row is present supersedes its queued draft's echo,
+  // whether the host steered it mid-turn or ran it as a later turn.
+  const claimedQueuedIds = new Set<string>()
+  for (const submission of submissions) {
+    if (
+      submission.queuedMessageId &&
+      submission.dispatchState !== 'rejected' &&
+      journalled.has(agentJournalSubmissionKey(submission.clientMessageId))
+    ) {
+      claimedQueuedIds.add(submission.queuedMessageId)
+    }
+  }
   const marks = automationResultMarks(visibleItems)
   const delivered: NativeChatMessage[] = []
   const held: NativeChatMessage[] = []
@@ -219,7 +236,7 @@ export function projectStructuredAgentSessionMessageRows(
   let moved = false
   for (const row of projectItems(visibleItems)) {
     const submission = submissionsByItemId.get(row.id)
-    const message: NativeChatMessage =
+    const projected: NativeChatMessage =
       submission?.dispatchState === 'pending' || submission?.dispatchState === 'unknown'
         ? {
             ...row,
@@ -229,6 +246,8 @@ export function projectStructuredAgentSessionMessageRows(
         : submission?.queuedMessageId && row.from
           ? deliveredAgentMailRow(row, submission.queuedMessageId)
           : row
+    const botFollowUp = followUps.get(row.id)
+    const message = botFollowUp ? { ...projected, botFollowUp } : projected
     // Until handover, queued sends have no conversation position.
     if (
       submission &&
@@ -273,10 +292,16 @@ export function projectStructuredAgentSessionMessageRows(
     // Held cards follow the conversation outside its runs.
     ...held,
     // Host rows supersede client echoes under either client or provider IDs.
-    ...structuredAgentSessionEchoRows(optimistic, journalled, submissionsByItemId)
+    ...structuredAgentSessionEchoRows(
+      optimistic,
+      journalled,
+      submissionsByItemId,
+      claimedQueuedIds
+    )
   ]
   return {
     output,
+    waitingForStep: Array.from(followUps.values()).some((row) => row.waiting),
     conversationEnd: placed.length,
     hasStoppedSends: stoppedBeforeStart.size > 0
   }

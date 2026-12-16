@@ -9,10 +9,19 @@ import type { StructuredAgentSessionOptimisticMessage } from './structured-agent
 export function structuredAgentSessionEchoRows(
   optimistic: readonly StructuredAgentSessionOptimisticMessage[],
   journalled: ReadonlySet<string>,
-  submissionsByItemId: ReadonlyMap<string, AgentJournalSubmission>
+  submissionsByItemId: ReadonlyMap<string, AgentJournalSubmission>,
+  claimedQueuedIds?: ReadonlySet<string>
 ): NativeChatMessage[] {
+  const seen = new Set<string>()
   return optimistic
     .filter((entry) => {
+      if (seen.has(entry.clientMessageId)) {
+        return false
+      }
+      seen.add(entry.clientMessageId)
+      if (claimedQueuedIds?.has(entry.clientMessageId)) {
+        return false
+      }
       const key = agentJournalSubmissionKey(entry.clientMessageId)
       const submission = submissionsByItemId.get(key)
       return (
@@ -22,7 +31,7 @@ export function structuredAgentSessionEchoRows(
           submission.reason === STRUCTURED_AGENT_SESSION_SUBMISSION_MISSING)
       )
     })
-    .map((entry): NativeChatMessage => {
+    .map((entry, index): NativeChatMessage => {
       const id = agentJournalSubmissionKey(entry.clientMessageId)
       const submission = submissionsByItemId.get(id)
       const hostPending =
@@ -36,9 +45,20 @@ export function structuredAgentSessionEchoRows(
           hostPending || entry.phase === 'recorded' || entry.recordedCursor !== undefined
             ? 'pending'
             : 'unknown',
+        ...(entry.steerIntoTurnItemId || entry.botSteer
+          ? {
+              // Host drafts precede local sends. Keep that order when only the
+              // newest local echo has a cursor and a timestamp.
+              transcriptOrder: index,
+              botFollowUp: {
+                operationId: entry.clientMessageId,
+                waiting: entry.phase !== 'unconfirmed'
+              }
+            }
+          : {}),
         timestamp: entry.queuedAt,
         blocks: entry.body.blocks,
-        ...(entry.afterSequence !== undefined
+        ...(entry.afterSequence !== undefined && !entry.steerIntoTurnItemId && !entry.botSteer
           ? {
               journalPosition: { sequence: entry.afterSequence + 0.5, index: entry.queuedAt ?? 0 }
             }

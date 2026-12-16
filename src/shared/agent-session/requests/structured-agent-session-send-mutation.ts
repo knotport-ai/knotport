@@ -14,6 +14,8 @@ import { structuredAgentSessionPayloadFingerprint } from '../lifecycle/operation
 
 /** Control fields affect the operation fingerprint, never the body hash used for provider echoes. */
 export type StructuredAgentSessionSendControl = {
+  steerIntoTurnItemId?: string
+  botTurnEpoch?: string
   delivery?: 'queue-if-active'
   options?: Readonly<Record<string, string>>
   selection?: Readonly<Record<string, string>>
@@ -41,6 +43,8 @@ export function agentSessionSendControlFields(
   send: StructuredAgentSessionSendControl
 ): StructuredAgentSessionSendControl {
   return {
+    ...(send.steerIntoTurnItemId ? { steerIntoTurnItemId: send.steerIntoTurnItemId } : {}),
+    ...(send.botTurnEpoch ? { botTurnEpoch: send.botTurnEpoch } : {}),
     ...(send.delivery ? { delivery: send.delivery } : {}),
     ...(send.options ? { options: send.options } : {}),
     ...(send.selection !== undefined ? { selection: send.selection } : {}),

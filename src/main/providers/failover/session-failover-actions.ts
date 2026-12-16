@@ -137,7 +137,8 @@ export async function moveSession(
 export async function continueSession(
   host: FailoverHost,
   sessionId: string,
-  text: string
+  text: string,
+  operationId = mintAgentSessionOperationId(Date.now())
 ): Promise<void> {
   const record = host.deps.store.getRecord(sessionId)
   if (!record) {
@@ -150,7 +151,7 @@ export async function continueSession(
     callerKey: WORKER_CALLER_KEY,
     turn: {
       body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
-      operationId: mintAgentSessionOperationId(Date.now()),
+      operationId,
       expectedRuntimeFence: record.lease.runtimeFence,
       delivery: 'queue'
     },

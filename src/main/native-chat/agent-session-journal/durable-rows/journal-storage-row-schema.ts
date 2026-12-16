@@ -66,6 +66,9 @@ const queuedChange = lazyZodSchema(() =>
     options: legacyOptions,
     targetSelection: targetSelection.optional(),
     attempt: value,
+    botIdleOnly: z.literal(true).optional(),
+    ownerBotId: z.string().optional(),
+    steerIntoTurnItemId: z.string().optional(),
     deliveryMode: value,
     unattended: value,
     returned: z.object({ reason: value, rejection: storedFailureFact.optional() }).optional()

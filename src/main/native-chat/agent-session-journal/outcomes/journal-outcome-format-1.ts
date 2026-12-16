@@ -276,7 +276,12 @@ type StoredIn<F> = F extends 'items'
         string,
         Omit<
           Cards extends JournalKeyedMap<string, infer V> ? V : never,
-          'recovers' | 'deliveryMode' | 'unattended'
+          | 'botIdleOnly'
+          | 'ownerBotId'
+          | 'steerIntoTurnItemId'
+          | 'recovers'
+          | 'deliveryMode'
+          | 'unattended'
         >
       ]
     : F extends keyof State

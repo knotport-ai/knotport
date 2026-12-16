@@ -1,3 +1,4 @@
+import { CodexAppServerRequestError } from '../../app-server/codex-app-server-request-error'
 // A turn/start Codex steers into a turn already running joins that turn, which another send opened:
 // its echo there records the join, as a steer's does, so whom the turn answered (and who typed in
 // it) includes it. A start that opens its own fresh turn records no join.
@@ -360,3 +361,55 @@ describe('a turn/start written while a turn runs', () => {
     expect(fresh.echo('turn-3').answeredInTurn).toBeUndefined()
   })
 })
+
+it.each(['newer', null, 'original'])(
+  'never starts or retargets an owner correction when the live turn is %s',
+  async (live) => {
+    const { host, request } = hostWith(live, 'newer')
+    // The original is interrupt-acknowledged, and even a replacement cannot take this correction.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this host provides the running-turn and correlation fields used before any write.
+    const target = host as unknown as Parameters<typeof startCodexTurn>[0]
+    await expect(
+      startCodexTurn(target, {
+        clientMessageId: 'correction',
+        body,
+        requestedAt: 2,
+        botTurnItemId: 'codex:thread:original:0'
+      })
+    ).rejects.toThrow('input was not admitted')
+    expect(request).not.toHaveBeenCalled()
+  }
+)
+
+it.each([true, false])(
+  'uses the exact live lifecycle key and never retries a refused steer (refused %s)',
+  async (refused) => {
+    const { host, request } = hostWith('original', 'original')
+    host.abortedTurnIds.clear()
+    if (refused) {
+      request.mockImplementationOnce(async () => {
+        host.activeTurnIds.clear()
+        host.activeTurnIds.add('replacement')
+        throw new CodexAppServerRequestError('turn/steer', -1, 'Turn ended')
+      })
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only provider writes are simulated.
+    const target = host as unknown as Parameters<typeof startCodexTurn>[0]
+    const result = startCodexTurn(target, {
+      sessionId: 'chat',
+      clientMessageId: 'correction',
+      body,
+      requestedAt: 2,
+      botTurnItemId: 'legacy:codex:chat:turn-lifecycle%3Aoriginal'
+    })
+    await (refused
+      ? expect(result).rejects.toThrow('input was not admitted')
+      : expect(result).resolves.toMatchObject({ via: 'steer' }))
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledWith(
+      'turn/steer',
+      expect.objectContaining({ expectedTurnId: 'original' }),
+      expect.anything()
+    )
+  }
+)

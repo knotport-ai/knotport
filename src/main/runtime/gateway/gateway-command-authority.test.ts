@@ -412,3 +412,25 @@ it('persists the delivery journal across /clear and interrupted answers', async 
     host.mockRestore()
   }
 })
+
+it('replays a bound phone message exactly once without rediscovering a new target', async () => {
+  const rig = fixture()
+  const command = {
+    ...rig.envelope(),
+    type: 'messageBot' as const,
+    botId: 'helper',
+    conversationId: 'side',
+    botTurnEpoch: 'conversation',
+    steerIntoTurnItemId: 'first',
+    text: 'Use revised prices'
+  }
+  const receipt = await rig.makeAuthority().submit(command, rig.phone)
+  expect(receipt.status).toBe('applied')
+  rig.restart()
+  expect(await rig.makeAuthority().submit(command, rig.phone)).toEqual(receipt)
+  expect(rig.effect).toHaveBeenCalledTimes(1)
+  expect(rig.effect.mock.calls[0][0]).toMatchObject({
+    steerIntoTurnItemId: 'first',
+    botTurnEpoch: 'conversation'
+  })
+})

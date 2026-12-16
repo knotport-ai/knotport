@@ -63,7 +63,7 @@ export type QueuedMessageCard = {
   command?: true
   /** The host refuses an edit (a command, an automation's run), so no Edit is offered. */
   notEditable?: true
-  /** A command card while the agent works: it offers no send until the agent is idle. */
+  /** This card cannot join the live turn. Offer Send again when the agent is idle. */
   waitsForAgent?: true
   pausedReason?: string
   returnedReason?: string | null
@@ -104,8 +104,7 @@ export function queuedMessageSteersIn(
     !queuedMessageIsWaitingAgentMail(message) &&
     message.state === 'waiting' &&
     !message.paused &&
-    session.agentWorking === true &&
-    !session.queuePaused
+    (message.botSteer === true || (session.agentWorking === true && !session.queuePaused))
   )
 }
 
@@ -166,6 +165,7 @@ export function projectQueuedMessageCards(
             ...(session.agentWorking ? { waitsForAgent: true as const } : {})
           }
         : {}),
+      ...(message.waitsForAgent ? { waitsForAgent: true as const } : {}),
       ...(message.pausedReason !== undefined ? { pausedReason: message.pausedReason } : {}),
       ...(message.returnedReason !== undefined ? { returnedReason: message.returnedReason } : {}),
       ...(message.returnedRejection !== undefined
@@ -246,9 +246,9 @@ export function queuedMessagesQueuePause(
 
 /** Steer moves turn-waiting cards mid-turn, even during queue pause; returned/individually held cards use Send, commands never steer. */
 export function queuedMessageCardSteers(
-  card: Pick<QueuedMessageCard, 'hold' | 'command'>
+  card: Pick<QueuedMessageCard, 'hold' | 'command' | 'waitsForAgent'>
 ): boolean {
-  return card.hold !== 'paused' && card.hold !== 'returned' && !card.command
+  return !card.waitsForAgent && card.hold !== 'paused' && card.hold !== 'returned' && !card.command
 }
 
 /** The card Cmd/Ctrl+Shift+Enter steers: the head only, never one behind it. */

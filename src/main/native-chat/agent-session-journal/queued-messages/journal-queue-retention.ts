@@ -9,7 +9,16 @@ import type { QueuedMessageRow } from './queued-message-table'
 export function queuedChangeOf(
   card: Pick<
     QueuedMessageRow,
-    'body' | 'position' | 'queuedAt' | 'options' | 'recovers' | 'deliveryMode' | 'unattended'
+    | 'botIdleOnly'
+    | 'ownerBotId'
+    | 'steerIntoTurnItemId'
+    | 'body'
+    | 'position'
+    | 'queuedAt'
+    | 'options'
+    | 'recovers'
+    | 'deliveryMode'
+    | 'unattended'
   >
 ): JournalQueuedChange {
   return {
@@ -18,6 +27,9 @@ export function queuedChangeOf(
     position: card.position,
     queuedAt: card.queuedAt,
     ...(card.options ? { options: card.options } : {}),
+    ...(card.botIdleOnly ? { botIdleOnly: true as const } : {}),
+    ...(card.ownerBotId ? { ownerBotId: card.ownerBotId } : {}),
+    ...(card.steerIntoTurnItemId ? { steerIntoTurnItemId: card.steerIntoTurnItemId } : {}),
     ...(card.deliveryMode !== undefined ? { deliveryMode: card.deliveryMode } : {}),
     ...(card.unattended !== undefined ? { unattended: card.unattended } : {}),
     ...(card.recovers ? { recovers: card.recovers } : {})

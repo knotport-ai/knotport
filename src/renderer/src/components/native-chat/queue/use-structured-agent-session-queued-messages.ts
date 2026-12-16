@@ -167,15 +167,26 @@ export function useStructuredAgentSessionQueuedMessages(args: {
 
   const steer = useCallback(
     async (messageId: string): Promise<void> => {
-      await run([messageId], 'send', () =>
+      const isCurrent = capturePresentation()
+      const result = await run([messageId], 'send', () =>
         mutate<AgentSessionSendResult>(
           'agentSession.queuedMessageSend',
           'agentSession.queuedMessageSend',
           { messageId }
         )
       )
+      // A queued receipt acknowledges the click, not delivery into the active turn.
+      if (isCurrent() && result && 'queued' in result && result.queued.state === 'waiting') {
+        toast.info(
+          translate(
+            'components.native-chat.queuedMessages.stillQueued',
+            'The chat changed. Your message is still queued.'
+          ),
+          { position: 'top-center', id: `queued-steer-${messageId}` }
+        )
+      }
     },
-    [mutate, run]
+    [capturePresentation, mutate, run]
   )
 
   const remove = useCallback(

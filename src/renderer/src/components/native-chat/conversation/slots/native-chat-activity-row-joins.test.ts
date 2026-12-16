@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatOpenedPullRequest } from '../../../../../../shared/native-chat/tools/native-chat-opened-pull-requests'
-import { nativeChatSlotJoinsActivityAbove } from './native-chat-activity-row-joins'
+import {
+  nativeChatSlotJoinsActivityAbove,
+  nativeChatSlotJoinsWaitingAbove
+} from './native-chat-activity-row-joins'
 import { buildNativeChatTranscriptSlots } from './native-chat-transcript-slots'
 
 let clock = 0
@@ -210,5 +213,33 @@ describe('rows that continue a turn', () => {
       ['ask', true, true],
       ['reply', false, false]
     ])
+  })
+})
+
+describe('waiting follow-up stack spacing', () => {
+  const waitingFollowUp = (id: string, waiting: boolean): NativeChatMessage => ({
+    ...row(id, 'user', `follow-up ${id}`),
+    botFollowUp: { operationId: `op-${id}`, waiting }
+  })
+
+  it('tightens consecutive waiting follow-up pills and relaxes once picked up', () => {
+    const slots = slotsOf([
+      row('opener', 'user', 'Start'),
+      waitingFollowUp('w1', true),
+      waitingFollowUp('w2', true),
+      waitingFollowUp('w3', false)
+    ])
+    const joinsWaiting = (index: number, markerKey?: string) =>
+      nativeChatSlotJoinsWaitingAbove({
+        slot: slots[index]!,
+        previous: slots[index - 1],
+        timedRowsAfter: undefined,
+        markerKey,
+        leavesWhole: false
+      })
+    expect(joinsWaiting(1)).toBe(false)
+    expect(joinsWaiting(2)).toBe(true)
+    expect(joinsWaiting(2, 'w2')).toBe(false)
+    expect(joinsWaiting(3)).toBe(false)
   })
 })

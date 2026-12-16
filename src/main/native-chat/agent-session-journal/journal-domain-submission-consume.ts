@@ -1,3 +1,6 @@
+import { botOpeningInFlight } from './journal-bot-turn-binding'
+import { JournalSqlScope } from './journal-sql-scope'
+import { botTurnCommand } from '../../../shared/bots/bot-turn-intent'
 import { QUEUE_CARD_SENDER_KIND_SQL } from './database/journal-submission-window-indexes'
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
 import type Database from '../../sqlite/sync-database'
@@ -30,6 +33,10 @@ type JournalDomainQueueSelection = {
   /** Wall-clock milliseconds that decide which persisted edit holds are live. */
   now: number
   steer: boolean
+  activeTurnItemId?: string
+  liveFence?: number
+  ownerBotId?: string
+  openingOptions?: Readonly<Record<string, string>>
   /** Manual sends pass edit holds; automatic delivery waits behind them. */
   automatic: boolean
   mail?: JournalMailCustody
@@ -130,6 +137,34 @@ export function nextJournalDomainQueueCard(
       ) {
         continue
       }
+      if (
+        !steer &&
+        card.steerIntoTurnItemId &&
+        card.ownerBotId &&
+        botOpeningInFlight(
+          new JournalSqlScope(db, target.sessionId, target.epoch),
+          card.steerIntoTurnItemId,
+          card.ownerBotId,
+          selection.liveFence
+        )
+      ) {
+        return { kind: 'selected', card: null }
+      }
+      // A provider may publish the terminal error before the lifecycle update. Do not
+      // consume an owner's correction into that dying turn, or start it again on the
+      // exhausted agent in the gap before the normal failed-turn pause takes over.
+      if (
+        card.ownerBotId &&
+        card.steerIntoTurnItemId &&
+        db
+          .prepare(`SELECT 1 FROM journal_items turn WHERE turn.session_id=? AND turn.epoch=?
+          AND turn.item_id=? AND turn.lifecycle_state='running' AND EXISTS(
+            SELECT 1 FROM journal_items report WHERE report.session_id=turn.session_id
+            AND report.epoch=turn.epoch AND report.hidden=0 AND report.queue_failure_report_turn_item_id=turn.item_id)`)
+          .get(target.sessionId, target.epoch, card.steerIntoTurnItemId)
+      ) {
+        return { kind: 'selected', card: null }
+      }
       const mail = orchestrationMailNotice(card.body.from)
       const picks = selection.picks
       if (picks && card.targetSelection && card.targetSelection.agent !== picks.owner) {
@@ -140,6 +175,22 @@ export function nextJournalDomainQueueCard(
           pastWaitingPick = true
           continue
         }
+      }
+      if (
+        steer &&
+        (card.botIdleOnly || card.ownerBotId || card.steerIntoTurnItemId) &&
+        (!card.steerIntoTurnItemId ||
+          card.steerIntoTurnItemId !== selection.activeTurnItemId ||
+          !card.ownerBotId ||
+          card.ownerBotId !== selection.ownerBotId ||
+          botTurnCommand(card.body) ||
+          card.targetSelection ||
+          (selection.openingOptions &&
+            Object.entries(card.options ?? {}).some(
+              ([key, value]) => selection.openingOptions?.[key] !== value
+            )))
+      ) {
+        continue
       }
       const joins = card.deliveryMode === 'steer' || (mail && selection.mailJoinsTurn !== false)
       if (steer && (card.body.command || !joins)) {

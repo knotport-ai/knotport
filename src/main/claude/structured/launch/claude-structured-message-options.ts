@@ -1,3 +1,4 @@
+import { claudeProviderResumedTurnTimingAnchor } from '../turns/claude-turn-lifecycle-item'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk'
 import { claudeBuildPermissionMode } from '../permissions/claude-plan-approval-mode'
@@ -253,14 +254,30 @@ export async function dispatchClaudeMessage(
   logger: StructuredAgentSessionLogger = defaultLogger
 ): ReturnType<StructuredAgentSessionAdapter['dispatch']> {
   let ranOptions: Record<string, string> = {}
+  const checkBotTarget = () => {
+    if (input.botTurnItemId === undefined) {
+      return
+    }
+    const running = session.translator?.currentTurnId
+    if (
+      input.botTurnItemId === null
+        ? running != null
+        : !running ||
+          !session.translator?.openTurnHasInputWork ||
+          claudeProviderResumedTurnTimingAnchor(input.sessionId, running) !== input.botTurnItemId
+    ) {
+      throw new StructuredAgentSessionInputNotAdmitted()
+    }
+  }
   const outcome = await dispatchClaudeTurn(session, input, async () => {
     try {
       input.signal?.throwIfAborted()
+      checkBotTarget()
       input.onInputPreparation?.()
       let steers =
         session.translator?.openTurnHasInputWork === true &&
         input.body.from?.orchestration?.message !== 'mail-notice'
-      if (steers) {
+      if (steers && !input.botTurnItemId) {
         await waitForPromiseWithSignal(
           backgroundClaudeWorkForSteer(session, input, logger),
           input.signal
@@ -291,7 +308,7 @@ export async function dispatchClaudeMessage(
       if (messageOptions?.model && ranOptions.model !== messageOptions.model) {
         delete ranOptions.model
       }
-      return { steers }
+      return { steers, checkBotTarget }
     } catch (error) {
       neverThrowingStructuredAgentSessionLogger(logger).warn(
         'applying Claude message choices failed',

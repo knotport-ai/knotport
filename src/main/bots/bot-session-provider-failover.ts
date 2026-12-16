@@ -1,4 +1,5 @@
 import { clearExplicitAgent, explicitSessionAgent } from './bot-explicit-agent'
+import { botFailoverReservation } from '../providers/failover/bot-failover-reservation'
 // Direct Bot chat pre-flight failover on send; a failed turn fails over through failOverBotRequest.
 import type { Bot } from '../../shared/bot-types'
 import { isBotAgent } from '../../shared/bot-types'
@@ -41,10 +42,12 @@ export async function preflightBotSessionSend(
     host,
     sessionId
   }).catch(() => undefined)
+  // Respect explicit agent choices, an already queued switch, or an in-flight failed-request move.
   if (
     hasExplicitTargetSelection ||
     record.pendingProviderSwitch ||
-    explicitSessionAgent(runtime, sessionId) === record.provider
+    explicitSessionAgent(runtime, sessionId) === record.provider ||
+    botFailoverReservation(sessionId)
   ) {
     return { switched: false }
   }

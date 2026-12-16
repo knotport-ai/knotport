@@ -38,7 +38,11 @@ export async function ensureCommittedProviderSwitchDivider(
   record: AgentSessionRecord
 ): Promise<boolean> {
   const receipt = record.committedProviderSwitches?.at(-1)
-  if (receipt && receipt.operationId === record.providerContextBoundary?.operationId) {
+  if (
+    receipt &&
+    receipt.dividerItemId &&
+    receipt.operationId === record.providerContextBoundary?.operationId
+  ) {
     if (await journal.reads.itemBody(agentJournalSubmissionKey(receipt.dividerItemId))) {
       return false
     }

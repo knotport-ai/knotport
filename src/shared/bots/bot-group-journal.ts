@@ -1,3 +1,4 @@
+import { groupCorrectionChain, groupReplySegment } from './bot-group-continued-turn'
 import { agentJournalSubmissionKey } from '../agent-session/journal/agent-session-journal-item-key'
 import type {
   AgentJournalRenderItem,
@@ -79,17 +80,53 @@ function buildBotGroupJournalIndex(
     const providerId = submission?.providerItemId
     const prompt = items.get(promptKey) ?? (providerId ? items.get(providerId) : undefined)
     const turnId =
+      (submission?.steerIntoTurnItemId && submission.dispatchState === 'accepted'
+        ? submission.answeredInTurn?.turnItemId
+        : undefined) ??
       (prompt?.turnScope?.kind === 'turn' ? prompt.turnScope.turnItemId : undefined) ??
       openedBy.get(promptKey) ??
       (providerId ? openedBy.get(providerId) : undefined) ??
       submission?.answeredInTurn?.turnItemId
     return { submission, prompt, turnId }
   }
+  const corrections = new Map<string, AgentJournalSubmission[]>()
   const itemsForOperation = (
     operationId: string,
     workerDispatchIds: readonly string[] = []
   ): AgentJournalRenderItem[] => {
     const { submission, turnId } = readOperation(operationId)
+    if (submission?.steerIntoTurnItemId && submission.dispatchState !== 'accepted') {
+      return []
+    }
+    if (turnId && submission?.ownerBotId) {
+      let chain = corrections.get(turnId)
+      if (!chain) {
+        chain = groupCorrectionChain(
+          snapshot.submissions,
+          turnSubmission(snapshot, turnId, turnAnchors),
+          turnId
+        )
+        corrections.set(turnId, chain)
+      }
+      const position = chain.indexOf(submission)
+      if (
+        submission.steerIntoTurnItemId === turnId &&
+        position <= 0 &&
+        submission.answeredInTurn?.via !== 'start'
+      ) {
+        return []
+      }
+      if (position !== -1 && chain.length > 1) {
+        return groupReplySegment(
+          [
+            ...(byTurn.get(turnId) ?? []),
+            ...workerDispatchIds.flatMap((id) => workers.get(id) ?? [])
+          ],
+          submission.botJoin,
+          chain[position + 1]?.botJoin
+        )
+      }
+    }
     if (submission?.dispatchState === 'accepted' && submission.answeredInTurn?.via === 'steer') {
       const turn = items.get(submission.answeredInTurn.turnItemId)
       return turn ? [turn] : []
@@ -148,14 +185,26 @@ export const botGroupSendOperation = (
   submission: Pick<AgentJournalSubmission, 'queuedMessageId' | 'clientMessageId'>
 ): string => submission.queuedMessageId ?? submission.clientMessageId
 
-/** The group operation whose message opened this turn, if one did. */
+export function botGroupTurnChainOperations(
+  snapshot: GroupJournal,
+  turnItemId: string,
+  anchors = structuredAgentTurnAnchors(snapshot.items, snapshot.submissions)
+) {
+  const opener = turnSubmission(snapshot, turnItemId, anchors)
+  return groupCorrectionChain(snapshot.submissions, opener, turnItemId).map(botGroupSendOperation)
+}
+
+/** The operation answering this turn, including only confirmed owner corrections. */
 export function botGroupTurnOperation(
   snapshot: GroupJournal,
   turnItemId: string,
   anchors = structuredAgentTurnAnchors(snapshot.items, snapshot.submissions)
 ): string | null {
   const submission = turnSubmission(snapshot, turnItemId, anchors)
-  return submission ? botGroupSendOperation(submission) : null
+  return (
+    botGroupTurnChainOperations(snapshot, turnItemId, anchors).at(-1) ??
+    (submission ? botGroupSendOperation(submission) : null)
+  )
 }
 
 /** Any host send naming no sender and not a queued card: in a group seat, Knotport's own continue of
@@ -177,7 +226,7 @@ export function botGroupLatestOperation(snapshot: GroupJournal, turnItemId: stri
   for (let at = turns.lastIndexOf(turnItemId); at >= 0; at--) {
     const submission = turnSubmission(snapshot, turns[at], anchors)
     if (submission && !botGroupKnotportContinue(submission)) {
-      return botGroupSendOperation(submission)
+      return botGroupTurnOperation(snapshot, turns[at], anchors)
     }
   }
   return null

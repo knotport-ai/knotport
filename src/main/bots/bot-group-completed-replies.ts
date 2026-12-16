@@ -19,7 +19,9 @@ export async function completedGroupReplies(
 ): Promise<Map<string, string>> {
   const turns = messages.flatMap((message) => message.turns)
   const unsaved = Map.groupBy(
-    turns.filter((turn) => turn.reply === undefined && !turn.frozenItems && !turn.error),
+    turns.filter(
+      (turn) => turn.reply === undefined && !turn.continuedBy && !turn.frozenItems && !turn.error
+    ),
     (turn) => turn.sessionId
   )
   const reads = botChatReads(groups.runtime)
@@ -31,14 +33,13 @@ export async function completedGroupReplies(
   }
   // Each message as it stands now: the reads above may have let an answer, error or reply land on it.
   const current = messages.map(({ id }) => groups.store.message(id))
-  const answers = new Map(
-    current
-      .flatMap((message) => message?.turns ?? [])
-      .map((turn) => [turn.operationId, turn.answer])
-  )
   const replies = new Map<string, string>()
   const completed = new Map<string, string>()
-  for (const turn of turns) {
+  const refreshed = new Map(
+    current.flatMap((message) => message?.turns ?? []).map((turn) => [turn.operationId, turn])
+  )
+  for (const saved of turns) {
+    const turn = refreshed.get(saved.operationId) ?? saved
     const reply =
       turn.reply === undefined
         ? botGroupCompletedText(turn.frozenItems ?? read.get(turn.operationId) ?? [])
@@ -47,10 +48,7 @@ export async function completedGroupReplies(
       replies.set(turn.operationId, reply)
     }
     // An answer to a member's request went by mail; the room history carries it too.
-    const text = botGroupTurnReplyText(
-      reply ? stripQuietBotMarker(reply) : reply,
-      answers.get(turn.operationId) ?? turn.answer
-    )
+    const text = botGroupTurnReplyText(reply ? stripQuietBotMarker(reply) : reply, turn.answer)
     if (text) {
       completed.set(turn.operationId, text)
     }
@@ -64,7 +62,8 @@ export async function completedGroupReplies(
       settled.set(operationId, replies.get(operationId) ?? null)
     }
   }
-  const found = (turn: BotGroupTurn) => turn.reply === undefined && settled.has(turn.operationId)
+  const found = (turn: BotGroupTurn) =>
+    turn.reply === undefined && !turn.continuedBy && settled.has(turn.operationId)
   for (const message of current) {
     if (message?.turns.some(found)) {
       groups.store.update({

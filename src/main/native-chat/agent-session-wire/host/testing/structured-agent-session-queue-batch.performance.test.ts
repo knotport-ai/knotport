@@ -33,7 +33,11 @@ it.each([51, 510])(
       }
       const row = (await journal.queuedMessages.list())[0]!
       const owner = { callerKey: 'device', editId: 'edit-1' }
-      const gate = structuredQueueSendGate({ store: rig.store, sessions }, SESSION, () => now)
+      const gate = structuredQueueSendGate(
+        { store: rig.store, sessions, adapter: rig.adapter },
+        SESSION,
+        () => now
+      )
       const legacy = { clientKind: 'mobile' as const, clientCapabilities: [] }
       const before = projectQueuedImageCardPublication(
         (await readQueuePublication(journal, gate))!,

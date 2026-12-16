@@ -23,7 +23,7 @@ import { assertBotRunWanted, botRunAdmission, type BotRunFields } from './bot-ru
 import { requireGroupBots } from './bot-group-membership'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { settleDeadGroupMailTurns } from './bot-group-dead-mail-turns'
-import { reserveGroupTurns } from './bot-group-turn-reservation'
+import { observeGroupOwnerTurns, reserveGroupTurns } from './bot-group-turn-reservation'
 import { botGroupTurnBody } from './bot-group-turn-body'
 import { deliverRemoteAsks } from './bot-group-remote'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
@@ -31,6 +31,7 @@ import { remoteAsksFor } from './bot-group-remote-question'
 
 export type SendBotGroupMessageOptions = {
   /** This host's own window sent: local dropped images are copied into the store. */
+  owner?: () => boolean
   local?: boolean
 }
 
@@ -40,6 +41,10 @@ export async function sendBotGroupMessage(
   options: SendBotGroupMessageOptions = {}
 ): Promise<BotGroupMessage> {
   // The remote questions of a post stored by this call; a replayed send dispatches none.
+  const targets =
+    options.owner?.() && !groups.store.message(input.messageId)
+      ? observeGroupOwnerTurns(groups.store.room(input.groupId, input.threadId))
+      : undefined
   let remoteBodies: Map<string, string> | null = null
   const message = await runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
     const existing = groups.store.message(input.messageId)
@@ -84,7 +89,15 @@ export async function sendBotGroupMessage(
       input.text,
       requestedImages
     )
-    const reserved = await reserveGroupTurns(groups, group, input.threadId, bots, audience.ids)
+    const reserved = await reserveGroupTurns(
+      groups,
+      group,
+      input.threadId,
+      bots,
+      audience.ids,
+      undefined,
+      await targets
+    )
     const { contexts, history, completed } = reserved
     const turns = audience.joinedIn
       ? reserved.turns.map((turn) => ({ ...turn, joinedIn: true as const }))
@@ -97,6 +110,9 @@ export async function sendBotGroupMessage(
       { id: input.messageId, text: input.text, images },
       groups.store.get(group.id).name
     )
+    if (targets && !options.owner?.()) {
+      throw new BotFailureError('groupRequestUnverifiable')
+    }
     const stored = groups.store.append(
       {
         id: input.messageId,
@@ -263,6 +279,20 @@ export async function deliverTurn(
           .runtimeFence,
         delivery: 'queue',
         personsMessage: true,
+        ...(turn.ownerPost &&
+        message.author.kind === 'owner' &&
+        !run &&
+        !message.automationRun &&
+        !message.mentioned
+          ? {
+              ownerBotId: turn.botId,
+              botTurnEpoch: turn.botTurnEpoch,
+              steerIntoTurnItemId: message.text.trimStart().startsWith('/')
+                ? undefined
+                : turn.steerIntoTurnItemId,
+              admitting: beforeRun
+            }
+          : {}),
         beforeRun,
         ...botRunAdmission(run, beforeRun, turn.sessionId, turn.operationId, body)
       }

@@ -10,7 +10,13 @@ export function mobileStructuredSendQueues(
   queueCapable: boolean,
   queueFollowUps: boolean,
   state: Pick<StructuredAgentSessionState, 'items' | 'currentRequests' | 'queuedMessages'>,
-  send: { alternate?: boolean; isWorking: boolean; stopping: boolean } = {
+  send: {
+    botChat?: boolean
+    deferred?: boolean
+    alternate?: boolean
+    isWorking: boolean
+    stopping: boolean
+  } = {
     isWorking: false,
     stopping: false
   }
@@ -18,7 +24,9 @@ export function mobileStructuredSendQueues(
   return (
     queueCapable &&
     structuredAgentSessionQueueEnabled(
-      structuredAgentSessionFollowUpsQueue(queueFollowUps, send),
+      send.botChat
+        ? queueFollowUps || send.stopping || send.deferred === true
+        : structuredAgentSessionFollowUpsQueue(queueFollowUps, send),
       state,
       selectAgentSessionCurrentRequests(state)
     )

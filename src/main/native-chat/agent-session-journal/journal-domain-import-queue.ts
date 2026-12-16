@@ -59,6 +59,11 @@ export function placeImportedLegacyQueue(
       consumedAs: null,
       queuedAt: { epoch: state.epoch, sequence: submission.submittedSequence ?? 0 },
       deliveryMode: 'queue',
+      ...(submission.botIdleOnly ? { botIdleOnly: true as const } : {}),
+      ...(submission.ownerBotId ? { ownerBotId: submission.ownerBotId } : {}),
+      ...(submission.steerIntoTurnItemId
+        ? { steerIntoTurnItemId: submission.steerIntoTurnItemId }
+        : {}),
       unattended: !personal(submission),
       ...(submission.options ? { options: submission.options } : {})
     })

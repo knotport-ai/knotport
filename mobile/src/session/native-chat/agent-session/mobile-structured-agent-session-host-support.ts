@@ -14,6 +14,7 @@ import {
   AGENT_SESSION_SEND_RECORDED_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUESTION_ANSWERS_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUEUED_COMMANDS_RUNTIME_CAPABILITY,
+  BOT_TURN_STEERING_CAPABILITY,
   AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUEUE_BATCH_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUEUED_MESSAGE_EDIT_RUNTIME_CAPABILITY,
@@ -56,6 +57,7 @@ export type StructuredAgentSessionHostSupport = {
   promptCancel: boolean
   questionAnswers: boolean
   // Older hosts send mid-turn messages immediately instead of queueing drafts.
+  botTurnSteering?: boolean
   queuedMessages: boolean
   queueBatch?: boolean
   // Older hosts refuse /compact while working instead of queueing it.
@@ -120,6 +122,7 @@ export function structuredAgentSessionHostSupport(
     modelEffortDiscovery: capabilities.includes(AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY),
     promptCancel: capabilities.includes(AGENT_SESSION_PROMPT_CANCEL_RUNTIME_CAPABILITY),
     questionAnswers: capabilities.includes(AGENT_SESSION_QUESTION_ANSWERS_RUNTIME_CAPABILITY),
+    botTurnSteering: capabilities.includes(BOT_TURN_STEERING_CAPABILITY),
     queuedMessages: capabilities.includes(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY),
     queueBatch: capabilities.includes(AGENT_SESSION_QUEUE_BATCH_RUNTIME_CAPABILITY),
     queuedCommands: capabilities.includes(AGENT_SESSION_QUEUED_COMMANDS_RUNTIME_CAPABILITY),

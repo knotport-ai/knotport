@@ -1,3 +1,10 @@
+import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
+import {
+  botFailoverReservation,
+  botFailurePending
+} from '../../../providers/failover/bot-failover-reservation'
+import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
 import { restoreJournalSqlFailure } from '../../agent-session-journal/journal-sql-failure'
 import {
   QUEUED_MESSAGE_PAUSED_SEND_FAILED,
@@ -16,7 +23,10 @@ import {
   type DerivedQueuePause
 } from '../../agent-session-journal/queued-messages/queued-message-pause'
 import { structuredQueuePauses } from './structured-agent-session-queued-pause'
-import type { StructuredQueueGateInput } from './structured-agent-session-queued-gate'
+import {
+  canSteerStructuredQueuedMessage,
+  type StructuredQueueGateInput
+} from './structured-agent-session-queued-gate'
 import type { StructuredAgentSessionCurrentWorkHost } from '../observations/structured-agent-session-host-current-work'
 import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import { StructuredAgentSessionObservedWork } from '../observations/structured-agent-session-observed-work'
@@ -45,6 +55,8 @@ type QueueSendGate = (
   | (StructuredQueueGateInput & {
       state: ReturnType<StructuredAgentSessionObservedWork['queueState']>
       selected: QueuedMessageRow | null
+      steering?: ReadonlySet<string>
+      blockedActions?: ReadonlySet<string>
     })
   | null
 >
@@ -52,6 +64,7 @@ type QueueSendGate = (
 export function structuredQueueSendGate(
   host: StructuredAgentSessionCurrentWorkHost & {
     store: Pick<AgentSessionRecordStore, 'getRecord'>
+    adapter: StructuredAgentSessionAdapter
   },
   sessionId: string,
   now: () => number,
@@ -78,8 +91,67 @@ export function structuredQueueSendGate(
     if ('failure' in answer.queue) {
       throw restoreJournalSqlFailure(answer.queue.failure)
     }
+    const record = host.store.getRecord(sessionId)
+    const child = host.sessions.get(sessionId)?.child
+    const steering = new Set<string>()
+    const blockedActions = new Set<string>()
+    const state = work.queueState()
+    const moving = botFailoverReservation(sessionId)
+    const opening = [...state.owedSendingSubmissions, ...state.owedEnteredSubmissions]
+    const blocked = work.hasActionablePrompt() || journal.queuedMessages.editLeases.hasActiveLease()
+    for (const card of cards) {
+      const ready =
+        !blocked &&
+        canSteerStructuredQueuedMessage(
+          { record, work, child, stopping: child?.close !== undefined, adapter: host.adapter },
+          card
+        )
+      if (
+        !ready &&
+        (work.working() ||
+          work.hasActionablePrompt() ||
+          child?.close ||
+          record?.pendingProviderSwitch)
+      ) {
+        blockedActions.add(card.messageId)
+      }
+      if (
+        !card.ownerBotId ||
+        !card.steerIntoTurnItemId ||
+        card.state !== 'waiting' ||
+        card.holdReason ||
+        card.deliveryMode !== 'steer' ||
+        card.targetSelection ||
+        botTurnCommand(card.body) ||
+        blocked
+      ) {
+        continue
+      }
+      // Startup is presentation only. Actual delivery still requires a positive live inject check.
+      const starting =
+        !work.activeTurn() &&
+        !record?.pendingProviderSwitch &&
+        (record?.provider === 'claude' || record?.provider === 'codex') &&
+        opening.some(
+          (send) =>
+            send.ownerBotId === card.ownerBotId &&
+            agentJournalSubmissionKey(send.clientMessageId) === card.steerIntoTurnItemId
+        )
+      const switching =
+        moving?.ownerBotId === card.ownerBotId && moving.failedTurn === card.steerIntoTurnItemId
+      if (
+        ready ||
+        starting ||
+        switching ||
+        botFailurePending(sessionId, card.steerIntoTurnItemId)
+      ) {
+        steering.add(card.messageId)
+      }
+    }
     return {
-      record: host.store.getRecord(sessionId),
+      record,
+      steering,
+      blockedActions,
       authority: captureHostStructuredAgentSessionWork(host, sessionId, journal),
       work,
       state: work.queueState(),
@@ -102,6 +174,7 @@ function computePublishedQueuedMessages(
     const steers =
       row.state === 'waiting' &&
       !held &&
+      !row.ownerBotId &&
       row.deliveryMode === 'steer' &&
       row.unattended === false &&
       row.body.command === undefined
@@ -243,6 +316,32 @@ async function publishedQueueRows(journal: AgentSessionJournal): Promise<ListMem
   return next
 }
 
+const steerLists = new WeakMap<ListMemo, { key: string; value: ListMemo }>()
+function withLiveSteers(
+  memo: ListMemo,
+  ids?: ReadonlySet<string>,
+  blocked?: ReadonlySet<string>
+): ListMemo {
+  if (!ids?.size && !blocked?.size) {
+    return memo
+  }
+  const key = JSON.stringify([Array.from(ids ?? []), Array.from(blocked ?? [])])
+  const cached = steerLists.get(memo)
+  if (cached?.key === key) {
+    return cached.value
+  }
+  const list = memo.list.map((card) =>
+    ids?.has(card.messageId)
+      ? { ...card, steers: true as const, botSteer: true as const }
+      : blocked?.has(card.messageId)
+        ? { ...card, waitsForAgent: true as const }
+        : card
+  )
+  const value = { ...memo, list }
+  steerLists.set(memo, { key, value })
+  return value
+}
+
 /** Compare presence first, including unknown reasons. */
 function sameQueuePause(
   previous: { reason?: string } | null,
@@ -295,7 +394,14 @@ export async function readQueuePublication(
           : journal.queuedMessages.editLeases.hasActiveLease()
             ? 'editing'
             : undefined
-    const queuedMessages = publishBatchBlock(memo, resumable !== null, record, batchBlock)
+    // Separate live presentation from persisted drafts so Stop and capability changes
+    // can restore a card without leaving the same message in the transcript.
+    const shown = withLiveSteers(
+      memo,
+      queuePause?.reason === 'stopped' ? undefined : input.steering,
+      input.blockedActions
+    )
+    const queuedMessages = publishBatchBlock(shown, resumable !== null, record, batchBlock)
     const previous = publications.get(journal)
     if (
       previous &&

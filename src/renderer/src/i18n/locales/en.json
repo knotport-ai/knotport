@@ -24637,6 +24637,7 @@
         "title": "Drop to attach to this chat"
       },
       "editDeliveryNotice": "Edit",
+      "waitingToBeRead": "Waiting to be read",
       "eventRow": {
         "failed": "Failed",
         "running": "Running",
@@ -25220,6 +25221,7 @@
         "answerTextLimit": "One answer can contain up to {{max}} characters."
       },
       "queuedMessages": {
+        "stillQueued": "The chat changed. Your message is still queued.",
         "alreadySent": "This message was already sent.",
         "clearAll": "Clear all",
         "commandsUnsupported": "Commands can't be saved in a queued message.",

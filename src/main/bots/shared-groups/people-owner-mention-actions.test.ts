@@ -1,3 +1,5 @@
+import { peopleCompletion } from './people-turn-delivery'
+import { botGroupTurnChain } from '../../../shared/bots/bot-group-turn-chain.test-fixture'
 import { testKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address-test-fixture'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -7,6 +9,7 @@ import {
   getActivePeopleOwnerTurn,
   isActivePeopleOwnerTurn,
   peopleOwnerTurnOriginRef,
+  matchingPeopleOwnerRun,
   registerActivePeopleOwnerTurn,
   rememberPeopleBotSession,
   resetActivePeopleOwnerTurnsForTest
@@ -538,4 +541,56 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       'Local filesystem, shell, MCP, and local worker tools are disabled'
     )
   })
+})
+
+it('requires a separate owner trigger in the same thread and publishes a joined completion once', async () => {
+  const first = {
+    sessionId: PEOPLE_GROUP_SESSION_ID,
+    botId: BOT_ID,
+    conversationId: GROUP_CONVERSATION_ID,
+    conversationKind: 'group' as const,
+    conversationTitle: 'Room',
+    ownerAccountId: OWNER_ACCOUNT,
+    operationId: 'open',
+    triggerMessageId: 'first',
+    runId: 'r1',
+    threadId: 'thread'
+  }
+  const clear = registerActivePeopleOwnerTurn(first)
+  const second = { ...first, operationId: 'edit', triggerMessageId: 'second', runId: 'r2' }
+  const end = registerActivePeopleOwnerTurn(second)
+  try {
+    expect(getActivePeopleOwnerTurn(first.sessionId)?.runId).toBe('r1')
+    expect(matchingPeopleOwnerRun(second, 'open')).toBe(true)
+    for (const mismatch of [
+      { threadId: 'elsewhere' },
+      { conversationId: DM_CONVERSATION_ID },
+      { ownerAccountId: OTHER_ACCOUNT },
+      { botId: 'other' },
+      { triggerMessageId: 'first' },
+      { runId: 'r1' }
+    ]) {
+      expect(matchingPeopleOwnerRun({ ...second, ...mismatch }, 'open')).toBe(false)
+    }
+    const journal = botGroupTurnChain(['open'])
+    journal.submissions[0].ownerBotId = BOT_ID
+    journal.submissions.push({
+      ...journal.submissions[0],
+      clientMessageId: 'handoff',
+      queuedMessageId: 'edit',
+      steerIntoTurnItemId: 'turn-0',
+      answeredInTurn: { via: 'steer', turnItemId: 'turn-0' },
+      botJoin: { sequence: 4, text: {} }
+    })
+    const chat = testDouble<Parameters<typeof peopleCompletion>[0]>({
+      journalReads: async () => ({ operationWindow: async () => ({ snapshot: journal }) })
+    })
+    const decisions = await Promise.all(
+      ['open', 'edit', 'later'].map((id) => peopleCompletion(chat, first.sessionId, 'turn-0', id))
+    )
+    expect(decisions).toEqual(['quiet', 'reply', 'unrelated'])
+  } finally {
+    clear()
+    end()
+  }
 })

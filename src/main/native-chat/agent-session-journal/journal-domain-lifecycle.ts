@@ -1,3 +1,4 @@
+import { bindOpeningBotCards } from './journal-bot-turn-binding'
 import { applyJournalDomainLifecycleDispatches } from './journal-domain-lifecycle-dispatch'
 import { isDeepStrictEqual } from 'node:util'
 import type Database from '../../sqlite/sync-database'
@@ -210,6 +211,14 @@ export function applyJournalDomainLifecycle(
       [target.sessionId, target.epoch],
       savedAt,
       changedItems.map((item) => item.itemId)
+    )
+    spent.cards.push(
+      ...bindOpeningBotCards(
+        db,
+        target,
+        changedItems,
+        result.receipts.filter((r) => r.cursor.sequence === sequence)
+      )
     )
     result.cards.push(...spent.cards)
     result.inputChanged ||= spent.cards.length > 0

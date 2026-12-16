@@ -4138,6 +4138,35 @@ html.native-shell .app-layout {
   animation: native-chat-bot-fold-outgoing 240ms both;
 }
 
+/* Pending busy-bot follow-up pill: borderless translucent surface with subtle 45° hairline sheen. */
+.native-chat-user-bubble-waiting {
+  background-color: color-mix(in srgb, var(--chat-user-surface) 48%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 5px,
+    color-mix(in srgb, var(--chat-foreground-strong) 4%, transparent) 5px,
+    color-mix(in srgb, var(--chat-foreground-strong) 4%, transparent) 6.5px
+  );
+  color: color-mix(in srgb, var(--chat-foreground) 90%, transparent);
+}
+
+:is(
+  .dark *:not(:where([data-native-chat-scheme='light'], [data-native-chat-scheme='light'] *)),
+  [data-native-chat-scheme='dark'],
+  [data-native-chat-scheme='dark'] *
+)
+  .native-chat-user-bubble-waiting {
+  background-color: color-mix(in srgb, var(--chat-user-surface) 44%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 5px,
+    color-mix(in srgb, var(--chat-foreground-strong) 4.2%, transparent) 5px,
+    color-mix(in srgb, var(--chat-foreground-strong) 4.2%, transparent) 6.5px
+  );
+}
+
 @keyframes native-chat-bot-fold-outgoing {
   from {
     opacity: 1;

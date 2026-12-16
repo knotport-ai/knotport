@@ -22,12 +22,20 @@ export async function steerCodexTurn(
     signal?: AbortSignal
     isCurrent?: () => boolean
     onReply?: () => void
+    botTurnItemId?: string | null
     admitFreshInput?: StructuredAgentSessionAdmitFreshInput
   }
 ): Promise<{ turnId: string | null; via: 'steer' } | null> {
   try {
     checkDispatchAuthority(host, input.clientMessageId, input.signal, input.isCurrent)
     const enqueue = (mode: Parameters<Parameters<StructuredAgentSessionAdmitFreshInput>[0]>[0]) => {
+      if (
+        input.botTurnItemId &&
+        (!host.activeTurnIds?.has(expectedTurnId) || host.abortedTurnIds?.has(expectedTurnId))
+      ) {
+        host.dispatchEchoes.disarm(input.clientMessageId)
+        throw new StructuredAgentSessionInputNotAdmitted()
+      }
       const state = host.permissions
       if (state && mode !== (state.appliedMode ?? state.acquiredMode)) {
         return { kind: 'acquire' as const, reason: 'permission' as const }
