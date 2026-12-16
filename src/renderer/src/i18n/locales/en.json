@@ -34254,6 +34254,20 @@
     },
     "menu": {
       "label": "Quick tips"
+    },
+    "chat": {
+      "skip": "Skip",
+      "done": "Done",
+      "invitation": "Take a quick tour",
+      "dismissInvitation": "Dismiss tour invitation",
+      "draft": "Start a draft",
+      "draftHint": "Type a question or choose a prompt to edit before sending.",
+      "model": "Choose a model",
+      "modelHint": "Open Model to choose a provider and model for this chat.",
+      "second": "Start a second chat",
+      "secondHint": "Use + in the tab bar to start another chat and keep this one open.",
+      "home": "Check Home",
+      "homeHint": "Open Home in the right sidebar to see which items need your attention."
     }
   },
   "artifacts": {

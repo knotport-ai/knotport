@@ -1,6 +1,7 @@
 import { ListeningStrip } from '../listening/ListeningStrip'
 import { ListeningChatContext, useListeningChat } from '../listening/ListeningChat'
 import { useStructuredSessionDelivery } from './use-structured-session-delivery'
+import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { useChatStarterActions } from './use-chat-starter-actions'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
@@ -272,7 +273,15 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       kind={viewState.kind}
                       readFailure={readFailure}
                       cue={historyPhase !== 'unread'}
-                      pane={{ slot: install.slot, agent: activeAgent, tabId: props.tabId }}
+                      pane={{
+                        slot: install.slot,
+                        agent: activeAgent,
+                        tabId: props.tabId,
+                        showQuickTour:
+                          showStarterPrompts &&
+                          chatBot?.chatSessionId === props.sessionId &&
+                          isDefaultSuperagent(chatBot)
+                      }}
                     />
                   ) : (
                     <ListeningChatContext.Provider value={listening}>
