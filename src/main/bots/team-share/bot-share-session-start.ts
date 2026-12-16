@@ -40,10 +40,11 @@ export async function startBotShareSession(
   bot: Bot,
   scope: BotShareCallerScope,
   /** Their device's id for this new chat: one chat per id, whether it comes live or held. */
-  newChatId?: string
+  newChatId?: string,
+  explicitAgent = false
 ): Promise<string> {
   if (!newChatId) {
-    return await startNewBotShareSession(runtime, bot, scope)
+    return await startNewBotShareSession(runtime, bot, scope, explicitAgent)
   }
   const viewer = scope.viewedBy
   return await openBotShareNewChat(
@@ -62,19 +63,21 @@ export async function startBotShareSession(
           // In the owner's workspace the same id opens a chat apart from their own list's.
           ...(scope.viewsOwnerList ? { list: 'owner' } : {})
         },
-    () => startNewBotShareSession(runtime, bot, scope)
+    () => startNewBotShareSession(runtime, bot, scope, explicitAgent)
   )
 }
 
 async function startNewBotShareSession(
   runtime: KnotportRuntimeService,
   bot: Bot,
-  scope: BotShareCallerScope
+  scope: BotShareCallerScope,
+  explicitAgent: boolean
 ): Promise<string> {
   if (scope.viewsOwnerList) {
     // Their chat beside the owner's: theirs, listed with his; no one's empty chat is reused.
     const asker = botShareAsker(bot, scope)
     return await startBotSession(runtime, bot, {
+      explicitAgent,
       actsFor: { actsFor: [asker], listHolder: 'owner' },
       ...teammateConfinement(bot, asker, scope.accountId)
     })
@@ -84,6 +87,7 @@ async function startNewBotShareSession(
     // The viewer's chat beside theirs: the viewer's, listed with theirs; no one's empty chat is reused.
     if (viewer === 'owner') {
       return await startBotSession(runtime, bot, {
+        explicitAgent,
         actsFor: {
           actsFor: [...OWNER_ACTS_FOR],
           listHolder: teammateTabListKey(scope)
@@ -92,6 +96,7 @@ async function startNewBotShareSession(
     }
     const asker = botShareAsker(bot, { ...scope, ...viewer })
     return await startBotSession(runtime, bot, {
+      explicitAgent,
       actsFor: {
         actsFor: [asker],
         listHolder: teammateTabListKey(scope)
@@ -114,6 +119,7 @@ async function startNewBotShareSession(
     return empty
   }
   return await startBotSession(runtime, bot, {
+    explicitAgent,
     actsFor: { actsFor: [asker] },
     ...confinement
   })

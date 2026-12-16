@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, renderHook } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentSessionFailureWords } from '../../../../../../shared/agent-session/failures/agent-session-failure-words'
@@ -27,6 +27,9 @@ import {
   type NativeChatAntigravityAuth
 } from '../../antigravity-auth/native-chat-antigravity-auth'
 import { NativeChatNoticeAuthRecovery } from '../../antigravity-auth/NativeChatAntigravityAuthRecovery'
+import { UsageLimitActionsContext } from '../../usage/native-chat-usage-limit-actions-context'
+import { NativeChatWorkingStatus } from '../turns/NativeChatWorkingStatus'
+import { buildNativeChatTranscriptSlots } from './native-chat-transcript-slots'
 import { NativeChatUsageLimitCard } from '../../usage/NativeChatUsageLimitCard'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useNativeChatTranscriptSlots } from './use-native-chat-transcript-slots'
@@ -512,4 +515,78 @@ describe('pure usage-limit notice rows in the main transcript', () => {
       vi.useRealTimers()
     }
   })
+})
+
+it('labels only the failed turn that contains a suppressed provider refusal', () => {
+  const turnItemId = 'legacy:claude:session:turn'
+  const status = { startedAt: 123, workedSeconds: 0, thinking: false, verdict: 'failure' as const }
+  const prompt: NativeChatMessage = {
+    id: 'ask',
+    source: 'transcript',
+    role: 'user',
+    timestamp: 123,
+    blocks: [{ type: 'text', text: 'Review the changes.' }]
+  }
+  const slots = buildNativeChatTranscriptSlots({
+    messages: [
+      prompt,
+      {
+        id: 'notice',
+        role: 'system',
+        source: 'transcript',
+        timestamp: 456,
+        blocks: [
+          structuredAgentSessionStatusBlock(QUOTA_STATUS, { kind: 'turn', turnItemId }, 'notice')
+        ]
+      },
+      { ...prompt, id: 'later' }
+    ],
+    turnKeys: ['ask', 'ask', 'later'],
+    liveTurnKey: 'later',
+    receipts: new Map(),
+    turnStatuses: { active: status, completedByTurn: { ask: status } },
+    turnDiffs: new Map(),
+    expandedTurnKeys: new Set(),
+    isWorking: false,
+    lifecycleWorking: false
+  })
+  const { container } = render(
+    <>
+      {slots.map((slot) =>
+        slot.kind === 'message' && slot.status ? (
+          <NativeChatWorkingStatus
+            key={slot.message.id}
+            {...slot.status}
+            usageLimitProvider={slot.usageLimitProvider}
+          />
+        ) : null
+      )}
+    </>
+  )
+  expect(container.textContent).toBe('Claude hit its usage limit.Failed after 0s')
+})
+
+const recoveryActions = { account: null, disabled: false, preparing: false, handOff: vi.fn() }
+
+it('offers handoff directly in the recovery popover without a joined composer frame', () => {
+  const block = structuredAgentSessionStatusBlock(
+    QUOTA_STATUS,
+    { kind: 'turn', turnItemId: 'legacy:claude:session:turn' },
+    'notice'
+  )
+  const { getByRole, container } = render(
+    <TooltipProvider>
+      <UsageLimitActionsContext.Provider value={recoveryActions}>
+        <NativeChatUsageLimitCard
+          block={block}
+          failure={block.failure!}
+          agentName="Claude"
+          onSummary={() => {}}
+        />
+      </UsageLimitActionsContext.Provider>
+    </TooltipProvider>
+  )
+  expect(container.querySelector('[data-native-chat-joined-card]')).toBeNull()
+  fireEvent.click(getByRole('button', { name: 'Hand off to agent' }))
+  expect(recoveryActions.handOff).toHaveBeenCalledOnce()
 })

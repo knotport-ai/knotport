@@ -1,3 +1,4 @@
+import { rememberExplicitAgent } from './bot-explicit-agent'
 import { describe, expect, it, vi } from 'vitest'
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
@@ -362,6 +363,19 @@ describe('direct Bot chat pre-flight and reactive failover', () => {
     clearReadyBotAgentsCache(runtime)
     return { runtime, host, sessionRecord, appendedNotes, updateBot, getBot: () => savedBot }
   }
+
+  it('respects a chat menu pick and an explicit send target despite exhausted usage', async () => {
+    const { runtime, host, sessionRecord, updateBot } = createDirectBotFixture({ claudeUsed: 100 })
+    expect(await preflightBotSessionSend(runtime, host, 'session_home_1', true)).toEqual({
+      switched: false
+    })
+    rememberExplicitAgent(runtime, 'session_home_1', 'claude')
+    expect(await preflightBotSessionSend(runtime, host, 'session_home_1', false)).toEqual({
+      switched: false
+    })
+    expect(sessionRecord.provider).toBe('claude')
+    expect(updateBot).not.toHaveBeenCalled()
+  })
 
   it('switches Bot and session pre-flight before sending and appends a subtle status notice', async () => {
     const { runtime, host, sessionRecord, appendedNotes, updateBot, getBot } =

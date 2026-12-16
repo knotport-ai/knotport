@@ -26,7 +26,7 @@ import type { AgentSessionOptionsResult } from '../../../../../shared/agent-sess
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatStructuredViewProps } from '@/components/native-chat/native-chat-view-types'
 import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
-import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+
 import { NativeChatDock } from '@/components/native-chat/pane/dock/NativeChatDock'
 import { NativeChatUsageLimitDock } from './NativeChatUsageLimitDock'
 import { useStructuredUsageLimitDockBinding } from './native-chat-usage-limit-dock-focus'
@@ -295,7 +295,8 @@ export function NativeChatUsageLimitActionsProvider({
         >
           <NativeChatUsageLimitDock
             messages={messages}
-            agentName={structuredAgentLabel(pane.agent)}
+            activeAgent={pane.agent}
+            visible={pane.isVisible}
             joinTo={joinTo}
             scopeKey={scopeKey}
             focusController={focusController}

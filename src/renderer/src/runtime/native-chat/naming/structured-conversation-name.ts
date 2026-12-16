@@ -128,11 +128,17 @@ export function useStructuredChatTabConversationName(
 /** The open tab's shown name and fork mark, from the host recorded on that tab. */
 export function useStructuredChatTabNaming(
   tab: Pick<Tab, 'entityId' | 'worktreeId' | 'executionHostId'> | undefined
-): StructuredChatNaming {
+): StructuredChatNaming & { agent: string | null } {
   const owner = useAppStateValue((state) =>
     tab ? structuredAgentSessionOwnerForTab(state, tab) : null
   )
-  return useStructuredChatNaming(owner, tab?.entityId)
+  const naming = useStructuredChatNaming(owner, tab?.entityId)
+  // Chat slots outlive their launch agent. Read the current provider from the same owning
+  // session feed as the composer, even if no activity row is left for a settled turn.
+  const agent = useStructuredSessionSummaryField(owner, tab?.entityId, (_name, feed) =>
+    tab ? feed.getSnapshot().get(tab.entityId)?.agent : null
+  )
+  return useMemo(() => ({ ...naming, agent }), [naming, agent])
 }
 
 /** The tab's chat, its owning host and its naming failure, for the tab's hover card. */

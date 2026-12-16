@@ -16,7 +16,11 @@ import {
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-turn-fold'
 import { foldAdjacentProviderFailoverNotices } from './native-chat-provider-failover-fold'
 import { nativeChatRowRendersContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
-import { drawsNonSuppressedUsageLimitRow } from './native-chat-usage-limit-notice-row'
+import { journalItemProvider } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import {
+  drawsNonSuppressedUsageLimitRow,
+  nativeChatUsageLimitNoticeBlock
+} from './native-chat-usage-limit-notice-row'
 import { nativeChatMarkdownImageSources } from '../../markdown/native-chat-markdown-image-sources'
 import { NATIVE_CHAT_SUBAGENT_HEAD_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
@@ -77,6 +81,8 @@ export type NativeChatMessageSlot = {
   receipt: NativeChatResolvedPrompt | undefined
   /** Turn timing shown under this row, already filtered to "should render". */
   status: NativeChatTurnStatus | undefined
+  usageLimitProvider?: string
+  usageLimitTurnItemId?: string
   /** Provider-opened turns have no prompt; draw their bar at the turn position. */
   statusAbove?: boolean
   /** The bar sits right above a work or compaction row, which it draws close under it. */
@@ -196,9 +202,21 @@ export function buildNativeChatTranscript(
   const introTurn = nativeChatBotIntroTurn(input, messages)
   // Turn rows can interleave with other prompts; emit one rollup after their last row.
   const lastRowByTurn = new Map<string, number>()
+  // A failed turn keeps its own cause after the chat moves to a different provider.
+  const usageLimits = new Map<
+    string,
+    { usageLimitProvider: string; usageLimitTurnItemId: string }
+  >()
   turnKeys.forEach((turnKey, index) => {
     if (turnKey !== undefined) {
       lastRowByTurn.set(turnKey, index)
+      if (messages[index].role === 'system') {
+        const id = nativeChatUsageLimitNoticeBlock(messages[index])?.usageLimitTurnItemId
+        const source = id && journalItemProvider(id)
+        if (source && !usageLimitNoticeDraws?.(messages[index])) {
+          usageLimits.set(turnKey, { usageLimitProvider: source, usageLimitTurnItemId: id })
+        }
+      }
     }
   })
   const slots: NativeChatTranscriptSlot[] = []
@@ -256,6 +274,9 @@ export function buildNativeChatTranscript(
         trailingRun: index === trailingRunIndex,
         receipt,
         status: status ?? undefined,
+        ...(turnKey && status?.verdict === 'failure' && usageLimits.has(turnKey)
+          ? usageLimits.get(turnKey)
+          : {}),
         statusAbove: bar?.above === true && status !== undefined,
         ...(!input.unfoldBotUpdates && leaving.rows.has(index)
           ? { leaving: 'row' as const }

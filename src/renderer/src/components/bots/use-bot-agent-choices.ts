@@ -1,3 +1,6 @@
+import { useAppStore } from '@/store'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { availableDefaultAgent } from '../../../../shared/bots/provider-failover'
 import { useEffect, useMemo, useState } from 'react'
 import { botHostTarget } from '@/lib/bot-hosts'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -12,7 +15,7 @@ import type {
 import {
   botAgentChoices,
   isCloudBackedBotAgent,
-  readyBotDefaultAgent
+  newBotAgentOnHost
 } from '../../../../shared/bots/bot-agent-choices'
 import { useWslHostDistro } from '@/components/wsl-host-mark/WslHostMark'
 
@@ -85,13 +88,24 @@ export function useBotAgentMenu(
     [rowsModel, cloudReadyAgents]
   )
   const hostDefault = preferences.defaultTuiAgent
+  const limits = useAppStore((state) =>
+    open && hostId === LOCAL_EXECUTION_HOST_ID ? state.rateLimits : null
+  )
+  const enabled = useAppStore((state) => state.settings?.autoSwitchProviderOnLimit !== false)
+  const ready = botAgentChoices(model, undefined, true)
   return {
     model,
     choices: botAgentChoices(model, current, installedOnly),
-    ready: botAgentChoices(model, undefined, true),
+    ready,
     defaultAgent:
       model.state === 'settled'
-        ? readyBotDefaultAgent(model, model.defaultTuiAgent)
+        ? availableDefaultAgent(
+            newBotAgentOnHost(model, model.defaultTuiAgent),
+            ready,
+            limits,
+            enabled,
+            cloudReadyAgents
+          )
         : hostDefault && isBotAgent(hostDefault)
           ? hostDefault
           : undefined

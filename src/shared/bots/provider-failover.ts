@@ -104,6 +104,27 @@ export function selectHealthyFallbackProvider(
   }
 }
 
+/** Only implicit selections go through here. A menu row proves installation, not sign-in. */
+export function availableDefaultAgent(
+  preferred: BotAgent | undefined,
+  readyAgents: readonly BotAgent[],
+  rateLimits: RateLimitState | null | undefined,
+  enabled: boolean,
+  authenticatedAgents?: readonly BotAgent[]
+): BotAgent | undefined {
+  if (!preferred || !enabled) {
+    return preferred
+  }
+  return (
+    selectHealthyFallbackProvider({
+      currentAgent: preferred,
+      readyAgents,
+      rateLimits,
+      authenticatedAgents
+    })?.agent ?? preferred
+  )
+}
+
 export function isUsageLimitError(error: unknown): boolean {
   if (!error) {
     return false

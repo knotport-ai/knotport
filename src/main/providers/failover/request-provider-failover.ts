@@ -1,3 +1,5 @@
+import { providerLimitLedger } from './provider-limit-ledger'
+import { classifyProviderLimit } from './provider-limit-classification'
 // The two ways a failed chat request reaches failover: an orchestration worker's, and a bot chat's
 // (Home or direct chat). Group and Private Mode bot runners fail over inside their own turn loop.
 import { isBotAgent } from '../../../shared/bot-types'
@@ -27,6 +29,7 @@ export async function failOverWorkerRequest(
   }
   return failOverLimitedSession(runtime, host, {
     sessionId: request.sessionId,
+    agent: request.agent,
     failureId: request.id,
     error,
     refusedText: await refusedMessageText(host, request),
@@ -64,12 +67,25 @@ export async function failOverBotRequest(
     .find(
       (candidate) => folderWorkspaceKey(candidate.folderWorkspaceId) === record.location.workspaceId
     )
-  const error = bot ? await readChatRequestError(request).catch(() => null) : null
-  if (!bot || !error) {
+  const error = await readChatRequestError(request).catch(() => null)
+  if (!error) {
+    return false
+  }
+  if (!bot || record.provider !== request.agent) {
+    // Ordinary chats also inform future launches, without moving a manually selected chat.
+    const limit = classifyProviderLimit({ ...error, failureKind: error.kind })
+    if (limit) {
+      providerLimitLedger.record(
+        request.agent,
+        limit.kind,
+        limit.kind === 'quota' ? limit.resetsAt : undefined
+      )
+    }
     return false
   }
   const outcome = await failOverLimitedSession(runtime, host, {
     sessionId,
+    agent: request.agent,
     failureId: request.id,
     error,
     refusedText: await refusedMessageText(host, request),

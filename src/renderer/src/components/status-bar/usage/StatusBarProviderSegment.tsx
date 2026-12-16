@@ -1,3 +1,5 @@
+import { limitDeadlines, usageLimitTitle } from './usage-limit-status'
+import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { useAppStore } from '@/store/index'
 import { resolveStatusBarUsageTemplate } from '../../../../../shared/status-bar/status-bar-usage-format'
 import { buildUsageFormatValues, renderUsageFormatTemplate } from './usage-format-template'
@@ -260,9 +262,11 @@ export function ProviderSegment({
   measuring = false
 }: ProviderSegmentProps): React.JSX.Element {
   const t = useTranslate()
-  const provider = p?.provider ?? 'claude'
+  const provider = p?.provider
+  const clock = useResetCountdownClock(p && countdownActive ? limitDeadlines(p) : [])
+  const limit = p && usageLimitTitle(p, clock, t)
   const usageFormat = useAppStore((state) => state.statusBarUsageFormat)
-  const template = resolveStatusBarUsageTemplate(usageFormat, provider)
+  const template = provider && resolveStatusBarUsageTemplate(usageFormat, provider)
   const statusLabel = p ? getProviderUsageStatusLabel(p, t) : ''
   // Why: not a problem; the CLI updates its own login the next time it runs.
   const calm = p ? isUsageWaitingForCli(p) : false
@@ -292,7 +296,22 @@ export function ProviderSegment({
   const hasData = p ? hasUsageData(p) : false
 
   // Why static: unfocused windows never poll, so a pending chip's pulse would redraw the compositor indefinitely.
-  if (!p || p.status === 'idle' || (p.status === 'fetching' && !hasData)) {
+  if (!p || !provider) {
+    return <span>···</span>
+  }
+  if (limit && !hasData) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-status-warning-text"
+        data-provider-at-limit={provider}
+        title={measuring ? undefined : limit}
+      >
+        <ProviderIcon provider={provider} size={12} />
+        <GaugeMaxIcon className="size-3" />
+      </span>
+    )
+  }
+  if (p.status === 'idle' || (p.status === 'fetching' && !hasData)) {
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
         <ProviderIcon provider={provider} size={12} />
@@ -301,7 +320,7 @@ export function ProviderSegment({
     )
   }
 
-  if (p.status === 'unavailable') {
+  if (!limit && p.status === 'unavailable') {
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground/50">
         <ProviderIcon provider={provider} size={12} /> --
@@ -310,7 +329,7 @@ export function ProviderSegment({
   }
 
   const description = getUsageChipDescription(p, t)
-  if (description) {
+  if (description && !limit) {
     // Why "--", not the alert: not set up, unavailable and similar states are not failures to fix.
     if (isUsageStatusNotice(p)) {
       return (
@@ -363,9 +382,17 @@ export function ProviderSegment({
       className={
         compactBar ? 'inline-flex items-center gap-[5px]' : 'inline-flex items-center gap-1.5'
       }
-      title={compactTitle}
+      title={
+        measuring
+          ? undefined
+          : limit
+            ? [limit, compactTitle ?? hostLabel].filter(Boolean).join('\n')
+            : compactTitle
+      }
+      data-provider-at-limit={limit ? provider : undefined}
     >
       <ProviderIcon provider={provider} size={12} />
+      {limit ? <GaugeMaxIcon className="size-3 text-status-warning-text" /> : null}
       {!template && mode === 'verbose' && tightest && !compact ? (
         <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
       ) : null}
