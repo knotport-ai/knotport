@@ -80,7 +80,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const fileLinkContext = useNativeChatFileLinkContext(props.tabId)
   const provisionalLaunch = useNativeChatProvisionalLaunch(ownerWorktreeId, props.sessionId)
   const { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller } =
-    useNativeChatStructuredSessionController(props, provisionalLaunch)
+    useNativeChatStructuredSessionController(props, provisionalLaunch, !!chatBot)
   const activeAgent = hostExecution.agent ?? props.agent
   const activeProps = activeAgent === props.agent ? props : { ...props, agent: activeAgent }
   useRecheckNativeChatFileLinksWhenTurnEnds(controller.isWorking)

@@ -367,6 +367,16 @@ export type AgentJournalDispatchState = (typeof AGENT_JOURNAL_DISPATCH_STATES)[n
 /** The write-ahead submission row, projected. `unknown` is a displayed state:
  *  the turn reads as delivery unconfirmed, never as sent and never as failed. */
 export type AgentJournalSubmission = {
+  /** Presentation only. A live provider still owes a receipt after releasing the send slot. */
+  awaitingSteerReceipt?: true
+  /** Writer sequence and visible block lengths at a confirmed group correction. */
+  botJoin?: { sequence: number; text: Record<string, number[]> }
+  botIdleOnly?: true
+  ownerBotId?: string
+  /** Verified owner operation continued by this automatic provider handoff. */
+  botContinuationOf?: string
+  steerIntoTurnItemId?: string
+
   clientMessageId: string
   /** Execution fence of the latest dispatch attempt or recovery. */
   fence: number

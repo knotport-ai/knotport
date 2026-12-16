@@ -45,6 +45,7 @@ import { codexHoldsLiveProviderProcess } from './codex-live-provider-process'
 import { prepareCodexSessionDelete } from './codex-structured-session-close'
 
 export class CodexStructuredSessionAdapter implements SessionAdapter {
+  steeringMode = (id: string) => (this.sessions.has(id) ? ('inject' as const) : undefined)
   private readonly sessions = new Map<string, CodexSession>()
   private readonly acquisitions = new CodexAcquisitionRegistry()
   private readonly notificationRetries: ReturnType<typeof createCodexStructuredNotificationRetry>

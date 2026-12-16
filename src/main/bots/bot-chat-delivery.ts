@@ -52,6 +52,13 @@ export const deliver = async (
   const body = { ...botMessageBody(text, run), ...sender }
   const operationId = run?.messageId ?? mintAgentSessionOperationId(Date.now())
   assertBotRunWanted(run)
+  const owner = !from && !run?.automationRun && !run?.memorySource && run?.ownerChat
+  const verify = () => {
+    assertBotRunWanted(run)
+    if (owner && !owner.verify(sessionId)) {
+      throw new Error('Bot chat ownership changed.')
+    }
+  }
   const outcome = await sendAgentTurn({
     kind: 'structured-session',
     host: turnHost,
@@ -60,12 +67,19 @@ export const deliver = async (
     turn: {
       body,
       ...(from ? {} : { personsMessage: true }),
+      ...(owner
+        ? {
+            ownerBotId: botId,
+            botTurnEpoch: owner.botTurnEpoch,
+            steerIntoTurnItemId: owner.steerIntoTurnItemId
+          }
+        : {}),
       operationId,
       expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
       delivery: 'queue',
       // Asked again once a mutation queued ahead of it lets the send run.
       ...(run?.beforeDelivery ? { beforeRun: () => assertBotRunWanted(run) } : {}),
-      ...botRunAdmission(run, () => assertBotRunWanted(run), sessionId, operationId, body)
+      ...botRunAdmission(run, verify, sessionId, operationId, body)
     }
   })
   return { sessionId, outcome, fingerprint: agentSessionSendBodyFingerprint(sessionId, body) }

@@ -37,6 +37,7 @@ export type PiRpcSessionAdapterDeps = PiRpcSessionDeps & {
 }
 
 export class PiRpcSessionAdapter implements StructuredAgentSessionAdapter {
+  steeringMode = (id: string) => (this.sessions.has(id) ? ('inject' as const) : undefined)
   private readonly sessions = new Map<string, PiRpcSession>()
   private readonly acquiring = new Set<string>()
   private readonly starts = new ProviderAcquisitionStarts<PiRpcConnection>()

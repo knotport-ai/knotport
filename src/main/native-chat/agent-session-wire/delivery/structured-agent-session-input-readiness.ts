@@ -1,3 +1,4 @@
+import { canSteerStructuredQueuedMessage } from './structured-agent-session-queued-gate'
 import type {
   StructuredAgentSessionProviderChild,
   StructuredAgentSessionHostSession
@@ -68,6 +69,10 @@ export async function assertStructuredAgentSessionInputReady(input: {
   signal?: AbortSignal
 }): Promise<void> {
   const { deps, sessionId, session, binding, next, disposed, signal } = input
+  const card =
+    next.ownerBotId && next.queuedMessageId
+      ? await session.journal.queuedMessages.get(next.queuedMessageId)
+      : null
   const work = await deps.currentWork(sessionId)
   const waits = await structuredAutomaticMailWaits(session.journal, next, work)
   const stopping = await deps.stopping(sessionId)
@@ -96,7 +101,25 @@ export async function assertStructuredAgentSessionInputReady(input: {
       )
     })
   }
-  if (waits) {
+  const ownerWaits =
+    (next.ownerBotId || next.botIdleOnly) &&
+    (!work ||
+      work.hasActionablePrompt() ||
+      (work.activeTurn() &&
+        (!card ||
+          card.consumedAs !== next.clientMessageId ||
+          card.steerIntoTurnItemId !== next.steerIntoTurnItemId ||
+          !canSteerStructuredQueuedMessage(
+            {
+              record: deps.record(sessionId),
+              work,
+              child: binding,
+              stopping,
+              adapter: deps.adapter
+            },
+            card
+          ))))
+  if (waits || ownerWaits) {
     throw new StructuredAgentSessionInputNotAdmitted({
       state: 'rejected',
       ...agentSessionFailureWords(

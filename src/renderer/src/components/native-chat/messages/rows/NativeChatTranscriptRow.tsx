@@ -82,7 +82,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   revealedMember,
   newRowsMarker,
   newRowsMarkerBelow = false,
-  joinsActivityAbove = false
+  joinsActivityAbove = false,
+  joinsWaitingAbove = false
 }: {
   slot: NativeChatTranscriptSlot
   context: NativeChatTranscriptRowContext
@@ -93,6 +94,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   newRowsMarkerBelow?: boolean
   /** Opens 4 px below the row above's activity row (`nativeChatSlotJoinsActivityAbove`). */
   joinsActivityAbove?: boolean
+  /** Pulls consecutive waiting busy-bot follow-up pills into a tighter ~10 px stack. */
+  joinsWaitingAbove?: boolean
 }): React.JSX.Element {
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
@@ -191,7 +194,9 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
           '-mb-2',
         // Into the row gap (gap-4) all but the one-line rows' own gap (gap-1.5,
         // NATIVE_CHAT_ACTIVITY_ROW_GAP_PX).
-        joinsActivityAbove && '-mt-2.5'
+        joinsActivityAbove && '-mt-2.5',
+        // Consecutive waiting follow-up pills sit ~10 px apart (-mt-1.5 into gap-4).
+        joinsWaitingAbove && '-mt-1.5'
       )}
     >
       {newRowsMarker?.place === 'above-row' ? marker : null}

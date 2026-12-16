@@ -1,3 +1,9 @@
+import { readAgentJournalTurn } from '../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
+import { botTurnOpener } from './journal-bot-turn-binding'
+import type {
+  AgentJournalRenderItem,
+  AgentJournalSubmission
+} from '../../../shared/agent-session/journal/agent-session-journal-types'
 import { decodePersistedAgentSessionRecord } from '../../../shared/agent-session/lifecycle/records/agent-session-record-stored-form'
 import { isReadableAgentSessionStoreRecord } from '../../runtime/agent-session/records/agent-session-store-row-rules'
 import type { JournalCurrentWorkAuthority, JournalObserverResult } from './journal-observer-read'
@@ -10,7 +16,22 @@ import {
 } from './journal-domain-submission-consume'
 import type { JournalSqlScope } from './journal-sql-scope'
 import type { JournalSqlQueueFacts } from './journal-sql-queued-messages'
-import type { AgentJournalSubmission } from '../../../shared/agent-session/journal/agent-session-journal-types'
+
+function turnBinding(
+  context: JournalSqlStatusContext,
+  active?: { item: AgentJournalRenderItem; turnId: string } | null
+) {
+  const turn = readAgentJournalTurn(active?.item.body)
+  const opener = botTurnOpener(context.scope, turn?.userItemId, active?.item.itemId)
+  const verified = opener?.dispatchState === 'accepted'
+  return {
+    opener,
+    activeTurnId: active?.turnId,
+    activeTurnItemId: active?.item.itemId,
+    ownerBotId: verified ? opener.ownerBotId : undefined,
+    openingOptions: verified ? opener.options : undefined
+  }
+}
 
 const MAX_OWED_MAIL_STEERS = 32
 
@@ -34,7 +55,7 @@ export function journalDomainInputEligibility(
     prompts,
     pending: context.firstQueuedInput(),
     handover: [...context.enteredSubmissions()].filter((send) => work.owesSend(send)),
-    activeTurnId: work.activeTurn()?.turnId
+    ...turnBinding(context, work.activeTurn())
   }
 }
 
@@ -72,7 +93,7 @@ export function journalDomainResolvedInputEligibility(
     prompts: work.actionablePrompts,
     pending: context.firstQueuedInput(),
     handover: work.owedEnteredSubmissions,
-    activeTurnId: work.activeTurn?.turnId
+    ...turnBinding(context, work.activeTurn)
   }
 }
 
@@ -95,7 +116,8 @@ export function selectJournalEligibleQueueCard(
   resolved?: Omit<ReturnType<typeof journalDomainInputEligibility>, 'work'>,
   childAcceptsInput = true,
   mailJoinsTurn = true,
-  picks?: JournalQueuePicks
+  picks?: JournalQueuePicks,
+  ownerInject?: boolean
 ): JournalDomainQueuePick & { steer: boolean; command: boolean } {
   const state = resolved ?? journalDomainInputEligibility(scope, authority)
   const none = { kind: 'selected' as const, card: null, steer: false, command: false }
@@ -118,6 +140,14 @@ export function selectJournalEligibleQueueCard(
         steer,
         automatic: true,
         mail: facts.mail,
+        activeTurnItemId: state.activeTurnItemId,
+        liveFence: authority.child?.fence,
+        ownerBotId:
+          ownerInject && childAcceptsInput && !state.record?.pendingProviderSwitch
+            ? state.ownerBotId
+            : undefined,
+        openingOptions:
+          state.record?.provider === 'codex' ? undefined : (state.openingOptions ?? {}),
         mailOnly,
         mailJoinsTurn,
         ...(picks ? { picks } : {})

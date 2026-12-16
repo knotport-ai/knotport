@@ -59,6 +59,8 @@ export type ExecuteBotTurnInput = {
   conversationId: ConversationId
   conversationKind: SharedGroupItemConversationKind
   conversationTitle?: string
+  triggerMessageId?: string
+  threadId?: string
   runId?: string
   /** Optional owner-local UI conversation scope key (e.g. Private Mode peerEndpointId). */
   approvalConversationId?: string

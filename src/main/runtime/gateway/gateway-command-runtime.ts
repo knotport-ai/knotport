@@ -225,7 +225,14 @@ export function createGatewayCommandEffect(
     const sessionId = command.conversationId
     const run = {
       messageId: gatewayChatMessageId(context.operationId, context.admittedAt),
-      beforeDelivery
+      beforeDelivery,
+      ownerChat: {
+        verify: (id: string) =>
+          (!sessionId || sessionId === id) && gatewayMayMessageBotChat(runtime, bot, id),
+        ...(sessionId && command.botTurnEpoch && command.steerIntoTurnItemId
+          ? { botTurnEpoch: command.botTurnEpoch, steerIntoTurnItemId: command.steerIntoTurnItemId }
+          : {})
+      }
     }
     const checkChat = (id: string | undefined) => {
       requireCurrentAdmission(context)

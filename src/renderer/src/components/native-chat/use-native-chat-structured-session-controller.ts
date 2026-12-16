@@ -12,7 +12,8 @@ import { useStructuredAgentSessionHostExecution } from '@/components/native-chat
 
 export function useNativeChatStructuredSessionController(
   props: Omit<NativeChatStructuredViewProps, 'mode'>,
-  provisionalLaunch: ReturnType<typeof useNativeChatProvisionalLaunch>
+  provisionalLaunch: ReturnType<typeof useNativeChatProvisionalLaunch>,
+  botChat = false
 ) {
   // The host's own word on whether the provider child has answered startup yet.
   const hostExecution = useStructuredAgentSessionHostExecution(props.sessionId, props.target)
@@ -29,6 +30,7 @@ export function useNativeChatStructuredSessionController(
     ...activeProps,
     // Why: Stop and a queued card's Edit give text back to the conversation's draft, as the composer keeps it.
     composerScopeKey: structuredAgentSessionDraftScopeKey(props.sessionId),
+    botChat,
     queueFollowUps,
     hostStopping: hostExecution.stopping,
     hostOptionStamp: hostExecution.optionStamp,

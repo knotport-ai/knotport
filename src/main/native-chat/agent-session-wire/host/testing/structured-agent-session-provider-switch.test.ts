@@ -252,6 +252,32 @@ describe('in-chat harness switching', () => {
     expect(await listHarnessSwitchDividers(current)).toEqual([])
   })
 
+  it('commits an idle switch on an empty chat without emitting a leading divider even after restart and replay', async () => {
+    const current = await createQueuedMessageTestRig({ agent: 'claude', restartable: true })
+    rig = current
+
+    const fields = { agent: 'codex', idleOnly: true } as const
+    const request = {
+      ...fields,
+      envelope: current.envelope(fields, 'agentSession.switchProvider', hostTestOperationId()),
+      accountHome: codexHome
+    }
+    expect(await current.host.mutations.switchProvider(QUEUED_RIG_CALLER, request)).toMatchObject({
+      ok: true,
+      value: { agent: 'codex', applied: 'immediate' }
+    })
+    expect(current.store.getRecord(SESSION)?.provider).toBe('codex')
+    expect(await listHarnessSwitchDividers(current)).toEqual([])
+
+    await current.crashRestartHostFromDisk()
+    expect(await current.host.mutations.switchProvider(QUEUED_RIG_CALLER, request)).toMatchObject({
+      ok: true,
+      replayed: true,
+      value: { agent: 'codex', applied: 'immediate' }
+    })
+    expect(await listHarnessSwitchDividers(current)).toEqual([])
+  })
+
   it('restores original native handle chain and tombstones divider when switching back before sending', async () => {
     const current = await createQueuedMessageTestRig({ agent: 'claude', restartable: true })
     rig = current

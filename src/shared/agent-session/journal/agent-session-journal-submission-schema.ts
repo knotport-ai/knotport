@@ -10,6 +10,14 @@ import { AgentSessionExecutionOptionsSchema } from '../options/protocol/agent-se
 // Every persisted field is listed, or a parse strips it: this schema drops unknown keys.
 export const AgentJournalSubmissionSchema = lazyZodSchema(() =>
   z.object({
+    botJoin: z
+      .object({ sequence: z.number().int(), text: z.record(z.string(), z.array(z.number().int())) })
+      .optional(),
+    awaitingSteerReceipt: z.literal(true).optional(),
+    botIdleOnly: z.literal(true).optional(),
+    ownerBotId: z.string().optional(),
+    botContinuationOf: z.string().optional(),
+    steerIntoTurnItemId: z.string().optional(),
     clientMessageId: z.string().min(1),
     fence: z.number().int(),
     payloadFingerprint: z.string(),

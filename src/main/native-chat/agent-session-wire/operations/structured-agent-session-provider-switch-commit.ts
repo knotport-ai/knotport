@@ -135,10 +135,11 @@ export async function commitProviderSwitchOnRecord(
     !target.operationId &&
     switchRecord.canRestorePreviousProviderHandleChain(record, target.provider, target.accountHome)
   const hadDividerId = previousHandoff?.dividerItemId
-  const dividerItemId = target.operationId
-    ? `${IDLE_PROVIDER_SWITCH_DIVIDER_PREFIX}${record.lease.runtimeFence}`
-    : hasHistory && fromProvider !== target.provider
-      ? (hadDividerId ?? `harness-switch:${session.journal.cursor().sequence}`)
+  const dividerItemId =
+    hasHistory && fromProvider !== target.provider
+      ? target.operationId
+        ? `${IDLE_PROVIDER_SWITCH_DIVIDER_PREFIX}${record.lease.runtimeFence}`
+        : (hadDividerId ?? `harness-switch:${session.journal.cursor().sequence}`)
       : undefined
   const switchBoundaryOperationId = target.operationId ?? `switch:${now}:${target.provider}`
   const handoff =
@@ -169,11 +170,11 @@ export async function commitProviderSwitchOnRecord(
       handoff,
       ...(restorePrevious ? { restorePrevious: true } : { switchBoundaryOperationId }),
       switchedAtPosition,
-      ...(target.operationId && dividerItemId
+      ...(target.operationId
         ? {
             idleSwitch: {
               operationId: target.operationId,
-              dividerItemId,
+              dividerItemId: dividerItemId ?? '',
               position: switchedAtPosition
             }
           }

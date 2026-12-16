@@ -120,6 +120,9 @@ export type JournalWriterInputOperation =
         requireAttachments?: true
         holdReason?: string
         options?: AgentSessionExecutionOptions
+        botIdleOnly?: true
+        ownerBotId?: string
+        steerIntoTurnItemId?: string
         deliveryMode?: 'queue' | 'steer'
         unattended?: boolean
       }

@@ -1,6 +1,9 @@
+import { botFailoverReservation } from '../../../providers/failover/bot-failover-reservation'
+import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
 import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import {
   captureCodexSubmissionEffort,
+  codexSubmissionEffortForDispatch,
   withoutCodexEffort
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import type { AgentSessionSendResult } from '../../../../shared/agent-session/agent-session-wire'
@@ -72,6 +75,8 @@ export async function admitStructuredAgentSessionSend(
   // next normal send but never route the steer through a different agent.
   if (
     targetSelection &&
+    !params.botChat &&
+    !params.ownerBotId &&
     params.delivery !== 'queue-if-active' &&
     (await ctx.currentWork?.())?.working() === true
   ) {
@@ -136,18 +141,35 @@ export async function admitStructuredAgentSessionSend(
     : ctx.agent === 'codex' && captured.options
       ? withoutCodexEffort(captured.options)
       : captured.options
+  // A discarded effort is not proof that the requested setting matches the active turn.
+  const requestedEffort = params.options?.effort ?? params.selection?.effort
+  const unprovedEffort =
+    record?.provider === 'codex' &&
+    requestedEffort &&
+    codexSubmissionEffortForDispatch(record, options, false)?.effort !== requestedEffort
   const { queuedPermissionCeiling: _untrustedCeiling, ...message } = params.body
   const ceiling = queuedPermissionCeiling(
     record ? structuredAgentSessionImmediatePermission(context.deps, record) : undefined,
     params.targetSelection?.permissionMode
   )
   const body = ceiling ? { ...message, queuedPermissionCeiling: ceiling } : message
+  const failover = botFailoverReservation(ctx.sessionId)
   let refused: { error: unknown } | undefined
   try {
     const commit = await ctx.journal.write(
       {
         kind: 'send-admission',
+        ...(failover &&
+        (params.ownerBotId === failover.ownerBotId ||
+          (!params.userSend && params.envelope.clientOperationId === failover.operationId))
+          ? { failover }
+          : {}),
         input: {
+          ...(params.ownerBotId
+            ? { ownerBotId: params.ownerBotId }
+            : params.botChat
+              ? { botIdleOnly: true as const }
+              : {}),
           clientMessageId: params.envelope.clientOperationId,
           body,
           payloadFingerprint: agentSessionSendBodyFingerprint(ctx.sessionId, params.body),
@@ -161,11 +183,27 @@ export async function admitStructuredAgentSessionSend(
           options,
           ...(targetSelection ? { targetSelection } : {})
         },
+        ...(params.ownerBotId &&
+        params.botTurnEpoch &&
+        params.steerIntoTurnItemId &&
+        !pendingSwitch &&
+        !params.targetSelection &&
+        ((!staleOptionsAgent && !staleSwitchFence) ||
+          failover?.failedTurn === params.steerIntoTurnItemId) &&
+        !unprovedEffort &&
+        !botTurnCommand(params.body)
+          ? { steerIntoTurnItemId: params.steerIntoTurnItemId }
+          : {}),
+        ...(params.ownerBotId && params.botTurnEpoch ? { expectedEpoch: params.botTurnEpoch } : {}),
         fromPerson,
         fromAgent: !fromPerson && params.body.from !== undefined,
         // Never steer a message meant for a newly selected harness into the old harness's running turn.
         deliveryMode:
-          pendingSwitch || targetSelection || params.delivery === 'queue-if-active'
+          params.botChat ||
+          params.ownerBotId ||
+          pendingSwitch ||
+          targetSelection ||
+          params.delivery === 'queue-if-active'
             ? 'queue'
             : 'steer',
         ...(queueOnly ? { queueOnly: true } : {}),

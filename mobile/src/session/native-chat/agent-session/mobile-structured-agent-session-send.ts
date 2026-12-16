@@ -27,6 +27,8 @@ export async function sendMobileStructuredAgentSessionMessage(input: {
   attachments: readonly StructuredAgentSessionAttachment[]
   /** Sent only when the host advertises `agent-session.send-skills.v1`. */
   skills?: readonly AgentJournalSkillRef[]
+  botTurnEpoch?: string
+  steerIntoTurnItemId?: string
   /** Sent only when the host advertises `agent-session.queued-messages.v2`. */
   delivery?: 'queue-if-active'
   /** Sent only when the host advertises `agent-session.send-selection.v1`. */
@@ -64,6 +66,9 @@ export async function sendMobileStructuredAgentSessionMessage(input: {
     expectedRuntimeFence: input.expectedRuntimeFence,
     fields: {
       body,
+      ...(input.steerIntoTurnItemId
+        ? { steerIntoTurnItemId: input.steerIntoTurnItemId, botTurnEpoch: input.botTurnEpoch }
+        : {}),
       ...(input.delivery ? { delivery: input.delivery } : {}),
       ...(input.options ? { options: input.options } : {}),
       ...(input.selection !== undefined ? { selection: input.selection } : {}),

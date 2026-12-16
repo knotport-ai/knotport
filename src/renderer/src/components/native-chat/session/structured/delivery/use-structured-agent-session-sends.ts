@@ -119,7 +119,12 @@ export function useStructuredAgentSessionSends(args: {
       if (!text.trim() && attachments.length === 0) {
         return false
       }
-      const delivery = structuredAgentSessionQueueRequest(queue, request?.alternate)
+      const forceQueue =
+        queue.botChat && (request?.targetSelection || text.trimStart().startsWith('/'))
+      const delivery =
+        forceQueue && queue.capability === 'supported'
+          ? 'queue-if-active'
+          : structuredAgentSessionQueueRequest(queue, request?.alternate)
       const sendsTargetSelection = Boolean(request?.targetSelection && (!isWorking || delivery))
       const captured = sendSelection?.() ?? { options: sendOptions?.() }
       const sent = sendStructuredAgentSessionMessage({
@@ -133,6 +138,12 @@ export function useStructuredAgentSessionSends(args: {
         ...(request?.replyCustody ? { replyCustody: request.replyCustody } : {}),
         ...(request?.usageLimitContinuationOfTurnItemId
           ? { usageLimitContinuationOfTurnItemId: request.usageLimitContinuationOfTurnItemId }
+          : {}),
+        ...(!delivery &&
+        !forceQueue &&
+        queue.steerIntoTurnItemId &&
+        !request?.usageLimitContinuationOfTurnItemId
+          ? { steerIntoTurnItemId: queue.steerIntoTurnItemId, botTurnEpoch: queue.botTurnEpoch }
           : {}),
         ...(delivery ? { delivery } : {}),
         ...(sendsTargetSelection ? { targetSelection: request?.targetSelection } : {}),

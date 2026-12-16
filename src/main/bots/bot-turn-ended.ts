@@ -1,3 +1,5 @@
+import { observeBotFailure } from '../providers/failover/bot-failover-reservation'
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import {
   botGroupRoomOfSession,
@@ -103,15 +105,26 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
     turnEnded: (sessionId, turnId, ended) => botTurnEnded(runtime, sessionId, turnId, ended),
     turnReplied: (sessionId, turnId) => botTurnReplied(runtime, sessionId, turnId),
     // Failover decides first, so senders hear the request continues on another agent.
-    requestFailed: (failure) =>
+    requestFailed: (failure) => {
+      const done =
+        failure.kind === 'turn' && failure.outcome === 'failure'
+          ? observeBotFailure(failure.sessionId, failure.id)
+          : undefined
       void import('../providers/failover/request-provider-failover')
         .then(({ failOverBotRequest }) => failOverBotRequest(runtime, failure))
         .catch((error: unknown) => console.warn('[bots] provider failover failed', error))
+        .finally(() => {
+          if (done) {
+            done()
+            getStructuredAgentSessionHost()?.wakeQueuedMessages(failure.sessionId)
+          }
+        })
         .then(() => import('../runtime/rpc/methods/orchestration/messaging/bot-request-outcome'))
         .then(({ settleBotRequestFailure }) => settleBotRequestFailure(runtime, failure))
         .catch((error: unknown) =>
           console.warn('[bots] could not settle a failed bot request', error)
-        ),
+        )
+    },
     groupRoomOf: (sessionId) => botGroupRoomOfSession(runtime, sessionId),
     recentChats: (botId, sessionId) =>
       isPeopleBotSession(runtime, sessionId)

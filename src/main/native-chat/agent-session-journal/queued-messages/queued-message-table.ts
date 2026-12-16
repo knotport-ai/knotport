@@ -44,6 +44,9 @@ export type QueuedMessageRow = {
   queuedAt: AgentJournalCursor | null
   options?: AgentSessionExecutionOptions
   targetSelection?: StructuredAgentSessionTargetSelection
+  botIdleOnly?: true
+  ownerBotId?: string
+  steerIntoTurnItemId?: string
   deliveryMode?: 'queue' | 'steer'
   /** Absent only on rows admitted before the single-list format. */
   unattended?: boolean

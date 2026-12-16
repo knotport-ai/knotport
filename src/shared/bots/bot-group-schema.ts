@@ -30,6 +30,10 @@ export {
 export const BotGroupTurnSchema = lazyZodSchema(() =>
   z.object({
     operationId: z.string(),
+    ownerPost: z.literal(true).optional(),
+    botTurnEpoch: z.string().optional(),
+    steerIntoTurnItemId: z.string().optional(),
+    continuedBy: z.string().optional(),
     botId: z.string(),
     botName: z.string(),
     avatar: z.string().nullable(),

@@ -121,15 +121,38 @@ export async function recoverGatewayCommand(
   const reads = await host.journalReads(sessionId)
   // A message into an existing chat went under the chat's own id shape; a new task's first message
   // went under the operation id, which is also its session.
-  const submission = await reads.submission(
+  const messageId =
     command.type === 'messageBot' && receipt.admittedAt !== undefined
       ? gatewayChatMessageId(operationId, receipt.admittedAt)
       : operationId
-  )
   const fingerprint = agentSessionSendBodyFingerprint(
     sessionId,
     botMessageBody(command.type === 'startTask' ? command.instruction : command.text)
   )
+  let submission = await reads.submission(messageId)
+  if (!submission && command.type === 'messageBot' && reads.queue) {
+    const queued = await reads.queue({ kind: 'get', messageId, facts: { reopenFloor: null } })
+    const card = queued.kind === 'get' ? queued.card : null
+    if (
+      card?.ownerBotId === bot.id &&
+      card.state === 'waiting' &&
+      card.fingerprint === fingerprint
+    ) {
+      return { receipt: { ...receipt, status: 'applied', resourceId: sessionId } }
+    }
+  }
+  if (!submission && command.type === 'messageBot' && reads.operationWindow) {
+    const { snapshot } = await reads.operationWindow({
+      operationIds: [messageId],
+      withoutToolOutput: true
+    })
+    submission = snapshot.submissions.findLast(
+      (send) =>
+        send.queuedMessageId === messageId &&
+        send.ownerBotId === bot.id &&
+        send.dispatchState === 'accepted'
+    )
+  }
   if (submission?.dispatchState !== 'accepted' || fingerprint !== submission.payloadFingerprint) {
     return undefined
   }

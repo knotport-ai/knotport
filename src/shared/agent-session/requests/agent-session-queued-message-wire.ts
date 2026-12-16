@@ -92,6 +92,9 @@ export type AgentSessionQueuedMessage = {
   returnedRejection?: UnreadAgentSessionFailureFact
   /** A person's message sent to steer the running turn; the host holds it only until the turn takes it in. */
   steers?: true
+  botSteer?: true
+  /** Host checked the live turn and cannot accept a manual send yet. */
+  waitsForAgent?: true
   /** Owning bot preserved on an edited item-mail card; lifted beside `body` so older clients hash `body` identically. */
   itemOwner?: BotItemOwner
 }

@@ -1,3 +1,5 @@
+import { botOfSession } from '../../../../../bots/bot-session-tabs'
+import { gatewayMayMessageBotChat } from '../../../../gateway/gateway-bot-chat-access'
 import {
   AGENT_SESSION_ACCEPTED_SEND_RUNTIME_CAPABILITY,
   AGENT_SESSION_PENDING_SEND_RESULT_RUNTIME_CAPABILITY
@@ -48,6 +50,20 @@ export async function sendStructuredAgentSessionForClient(
       : params.envelope
   // Person provenance lets undelivered text recover as an ordinary queued card.
   const currentOwner = verifiedOwnerChatAuthority(context)
+  const runtime = context.runtime
+  const bot = runtime.bots?.enabled?.()
+    ? botOfSession(runtime.bots, envelope.sessionId, host)
+    : null
+  const ownsChat = () =>
+    !!bot && !!currentOwner?.() && gatewayMayMessageBotChat(runtime, bot, envelope.sessionId)
+  const owner =
+    bot &&
+    !params.body.from &&
+    !params.body.origin &&
+    !params.body.command &&
+    !params.usageLimitContinuationOfTurnItemId &&
+    !params.failedTurnContinuationOfTurnItemId &&
+    ownsChat()
   const typedBy =
     currentOwner && context.pairedOwnerExecution
       ? { by: 'device' as const, deviceId: context.pairedOwnerExecution.deviceId, own: true }
@@ -56,6 +72,17 @@ export async function sendStructuredAgentSessionForClient(
     ...params,
     envelope,
     body: { ...params.body, ...(typedBy ? { typedBy } : {}) },
+    ...(bot ? { botChat: true as const } : {}),
+    ...(owner && bot
+      ? {
+          ownerBotId: bot.id,
+          admitting: () => {
+            if (!ownsChat()) {
+              throw new Error('Bot chat ownership changed before delivery.')
+            }
+          }
+        }
+      : {}),
     userSend: true,
     queuedImageCards: readsQueuedImageCards(context)
   })

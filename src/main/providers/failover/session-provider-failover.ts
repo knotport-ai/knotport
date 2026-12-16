@@ -1,3 +1,4 @@
+import { withBotFailoverReservation } from './bot-failover-reservation'
 // Moves a chat whose agent hit a usage limit or kept throttling onto the next available agent, with its
 // conversation, and continues it there. Bots' chats and orchestration workers both come through here.
 import type { Bot, BotAgent } from '../../../shared/bot-types'
@@ -118,7 +119,12 @@ export function failOverLimitedSession(
     return seen
   }
   state.lastFailureAt = Date.now()
-  const outcome = decide(runtime, host, state, input).catch((error: unknown) => {
+  const run = (operationId?: string) => decide(runtime, host, state, input, operationId)
+  const moving =
+    input.role.kind === 'bot' && !input.refusedText
+      ? withBotFailoverReservation(input.sessionId, input.role.bot.id, input.failureId, run)
+      : run()
+  const outcome = moving.catch((error: unknown) => {
     console.warn('[provider-failover] failover failed', input.sessionId, error)
     return { kind: 'not-a-limit' } as const
   })
@@ -130,7 +136,8 @@ async function decide(
   runtime: KnotportRuntimeService,
   host: FailoverHost,
   state: SessionState,
-  input: SessionFailoverInput
+  input: SessionFailoverInput,
+  operationId?: string
 ): Promise<SessionFailoverOutcome> {
   const record = host.deps.store.getRecord(input.sessionId)
   if (!record) {
@@ -229,7 +236,7 @@ async function decide(
   }
   state.movedTo = target
   state.throttleAttempts = 0
-  await continueSession(host, input.sessionId, continuationText(input))
+  await continueSession(host, input.sessionId, continuationText(input), operationId)
   return { kind: 'switched', from: agent, to: target, cause, notice }
 }
 

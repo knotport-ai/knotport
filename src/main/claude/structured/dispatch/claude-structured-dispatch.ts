@@ -138,7 +138,7 @@ export async function dispatchClaudeTurn(
     signal?: AbortSignal
     admitFreshInput?: StructuredAgentSessionAdmitFreshInput
   },
-  beforeDispatch?: () => Promise<{ steers: boolean }>
+  beforeDispatch?: () => Promise<{ steers: boolean; checkBotTarget?: () => void }>
 ): Promise<AgentSessionDispatchOutcome> {
   let content: unknown[]
   try {
@@ -188,12 +188,13 @@ export async function dispatchClaudeTurn(
   const pending = { replay: beforeDispatch ? undefined : arm() }
   const authorize = beforeDispatch
     ? async () => {
-        const { steers } = await beforeDispatch()
+        const { steers, checkBotTarget } = await beforeDispatch()
         // `now` ends the running step at once; its open turn carries on with this message.
         if (steers) {
           message.priority = 'now'
         }
         await admitStructuredAgentSessionInput(input.admitFreshInput, () => {
+          checkBotTarget?.()
           if (session.dispatchWaiters.length >= MAX_ACTIVE_DISPATCH_WAITERS) {
             throw claudeUnwrittenUserMessageError(new Error(DISPATCH_REJECTED_QUEUE_FULL))
           }

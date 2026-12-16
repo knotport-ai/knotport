@@ -1,3 +1,4 @@
+import { reserveGroupTurns } from './bot-group-turn-reservation'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,7 +10,7 @@ import type {
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { completedGroupReplies } from './bot-group-completed-replies'
-import { indexFrozenBotGroupJournal } from './bot-group-frozen-turn-items'
+import { freezeGroupCorrections, indexFrozenBotGroupJournal } from './bot-group-frozen-turn-items'
 import { noteBotGroupMemberReply } from './bot-group-latest'
 import { runtimeBotGroups } from './bot-group-runtime'
 import { journalSubmission } from './bot-journal-submission.test-fixture'
@@ -68,7 +69,7 @@ function snapshot(
   }
 }
 
-it('publishes final room prose while keeping legacy archived answers in context', async () => {
+function room() {
   const directory = mkdtempSync(join(tmpdir(), 'knotport-room-final-reply-'))
   const db = new OrchestrationDb(join(directory, 'orchestration.db'))
   onTestFinished(() => {
@@ -104,6 +105,11 @@ it('publishes final room prose while keeping legacy archived answers in context'
     ],
     speaking: 'join_in'
   })
+  return { groups, store, groupId }
+}
+
+it('publishes final room prose while keeping legacy archived answers in context', async () => {
+  const { groups, store, groupId } = room()
   const append = (id: string) =>
     store.append({
       id,
@@ -134,5 +140,93 @@ it('publishes final room prose while keeping legacy archived answers in context'
   })
   expect(await completedGroupReplies(groups, [store.message('legacy')!])).toEqual(
     new Map([['legacy', 'Archived answer.']])
+  )
+})
+
+it('reserves only addressed members and keeps automation separate from the owner target', async () => {
+  const { groups, store, groupId } = room()
+  const group = store.get(groupId)
+  const bots = groups.runtime.bots.list()
+  const targets = new Map(
+    group.members.map(({ sessionId }) => [
+      sessionId,
+      { botTurnEpoch: 'conversation', steerIntoTurnItemId: `turn-${sessionId}` }
+    ])
+  )
+  const post = await reserveGroupTurns(
+    groups,
+    group,
+    undefined,
+    bots,
+    ['bot-0'],
+    undefined,
+    targets
+  )
+  expect(post.turns).toEqual([
+    expect.objectContaining({
+      botId: 'bot-0',
+      ownerPost: true,
+      steerIntoTurnItemId: `turn-${SESSION}`
+    })
+  ])
+  const run = await reserveGroupTurns(groups, group, undefined, bots, ['bot-0'], () => 'automation')
+  expect(run.turns[0]).not.toHaveProperty('ownerPost')
+  expect(run.turns[0]).not.toHaveProperty('steerIntoTurnItemId')
+})
+
+it('freezes each earlier post once and settles the accepted successor across repeated reads', async () => {
+  const { groups, store, groupId } = room()
+  const ids = ['opening', 'revision', 'final']
+  for (const id of ids) {
+    store.append({
+      id,
+      groupId,
+      author: { kind: 'owner' },
+      text: id,
+      createdAt: 1,
+      turns: [
+        {
+          ...TURN,
+          operationId: id,
+          ownerPost: true,
+          ...(id === 'opening' ? {} : { steerIntoTurnItemId: 'opening', botTurnEpoch: 'epoch' })
+        }
+      ]
+    })
+  }
+  const log = snapshot('opening', 'success', say('One'), tool, say('Two'), say('Three'))
+  log.submissions[0].ownerBotId = TURN.botId
+  for (const [i, id] of ids.slice(1).entries()) {
+    log.submissions.push(
+      journalSubmission({
+        clientMessageId: `dispatch-${id}`,
+        queuedMessageId: id,
+        ownerBotId: TURN.botId,
+        steerIntoTurnItemId: 'opening',
+        answeredInTurn: { via: 'steer', turnItemId: 'opening' },
+        botJoin: { sequence: 3 + i, text: {} }
+      })
+    )
+  }
+  for (const item of log.items) {
+    item.sequence *= 2
+  }
+  log.submissions[1].botJoin = { sequence: 7, text: { 'opening-2': [3] } }
+  log.submissions[2].botJoin = { sequence: 9, text: { 'opening-2': [3], 'opening-4': [3] } }
+  journal.mockResolvedValueOnce({ snapshot: log })
+  await noteBotGroupMemberReply(groups.runtime, SESSION, 'opening')
+  const saved = () => ids.map((id) => store.message(id)!.turns[0])
+  const before = saved()
+  expect(before.map((t) => t.continuedBy)).toEqual(['revision', 'final', undefined])
+  expect(before.map((t) => t.reply)).toEqual(['One', 'Two', 'Three'])
+  for (const turn of before.slice(0, 2)) {
+    expect(
+      turn.frozenItems?.some((row) => row.body.kind === 'turn' && row.body.state === 'running')
+    ).toBe(false)
+  }
+  freezeGroupCorrections(groups, SESSION, structuredClone(log))
+  expect(saved()).toEqual(before)
+  expect(await completedGroupReplies(groups, store.messages(groupId))).toEqual(
+    new Map(ids.map((id, i) => [id, before[i].reply]))
   )
 })

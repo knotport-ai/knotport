@@ -218,6 +218,8 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
     z.object({
       ...commandEnvelope(),
       type: z.literal('messageBot'),
+      botTurnEpoch: id().optional(),
+      steerIntoTurnItemId: z.string().min(1).max(8192).optional(),
       botId: id(),
       conversationId: id().optional(),
       text: z.string().min(1).max(16_000)

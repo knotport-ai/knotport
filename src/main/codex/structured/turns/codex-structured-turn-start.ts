@@ -1,3 +1,4 @@
+import { parseAgentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { withoutCodexEffort } from '../../../../shared/agent-session/lifecycle/records/agent-session-codex-efforts'
 import { codexTurnEffort } from './codex-structured-turn-effort'
 import type { CodexTurnHost, CodexTurnInput } from './codex-structured-turn-contract'
@@ -48,10 +49,41 @@ export async function startCodexTurn(
     checkDispatchAuthority(host, input.clientMessageId, input.signal, input.isCurrent)
     throw error
   }
+  const target = input.botTurnItemId && parseAgentJournalItemKey(input.botTurnItemId)
+  const defer = (): never => {
+    host.dispatchEchoes.disarm(input.clientMessageId)
+    throw new StructuredAgentSessionInputNotAdmitted()
+  }
+  if (input.botTurnItemId !== undefined) {
+    if (input.botTurnItemId === null) {
+      if (runningTurnId) {
+        return defer()
+      }
+    } else {
+      if (
+        !target ||
+        !steerable(runningTurnId) ||
+        !(target.provider === 'legacy'
+          ? target.agent === 'codex' &&
+            target.sessionId === input.sessionId &&
+            target.recordId === `turn-lifecycle:${runningTurnId}`
+          : target.provider === 'codex' &&
+            target.threadId === host.threadId &&
+            target.turnId === runningTurnId)
+      ) {
+        return defer()
+      }
+      return (await steerCodexTurn(host, runningTurnId, input)) ?? defer()
+    }
+  }
   let steered = steerable(runningTurnId) ? await steerCodexTurn(host, runningTurnId, input) : null
   // Retry steering once if another turn opened during the refused request.
   const runningSince = steered ? undefined : [...(host.activeTurnIds ?? [])].at(-1)
-  if (steerable(runningSince) && runningSince !== runningTurnId) {
+  if (
+    input.botTurnItemId === undefined &&
+    steerable(runningSince) &&
+    runningSince !== runningTurnId
+  ) {
     steered = await steerCodexTurn(host, runningSince, input)
   }
   if (steered) {
@@ -71,6 +103,9 @@ export async function startCodexTurn(
     mode = host.permissions?.acquiredMode
   ) => {
     checkDispatchAuthority(host, input.clientMessageId, input.signal, input.isCurrent)
+    if (input.botTurnItemId === null && codexStopTarget(host) !== null) {
+      return defer()
+    }
     // turn/start can steer too; a refused steer must not bypass the final policy boundary.
     if (
       host.permissions &&

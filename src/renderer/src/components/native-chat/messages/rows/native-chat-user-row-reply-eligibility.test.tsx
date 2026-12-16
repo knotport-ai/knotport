@@ -122,3 +122,30 @@ it('a delivered row offers Reply from both, naming its own message', () => {
   const view = render(row(delivered('m-4')), { wrapper: TooltipProvider })
   expect(offers(view.container)).toEqual({ hover: true, menu: 'm-4' })
 })
+
+it('shows a dashed-ring clock beside a borderless waiting pill and transitions the same bubble on pickup', () => {
+  const correction = (waiting: boolean) =>
+    row({
+      ...delivered(waiting ? 'echo' : 'claim'),
+      botFollowUp: { operationId: 'original', waiting }
+    })
+  const view = render(correction(true), { wrapper: TooltipProvider })
+  const bubble = view.getByText(WORDS).closest('.rounded-2xl')
+  expect(bubble?.classList.contains('native-chat-user-bubble-waiting')).toBe(true)
+  expect(bubble?.classList.contains('ring-inset')).toBe(false)
+  expect(bubble?.parentElement?.classList.contains('w-full')).toBe(true)
+  expect(view.queryByText('Waiting to be read')).toBeNull()
+  const marker = view.getByLabelText('Waiting to be read')
+  expect(marker.getAttribute('title')).toBe('Waiting to be read')
+  expect(marker.getAttribute('data-native-chat-waiting-marker')).toBe('true')
+  expect(marker.querySelector('svg circle[stroke-dasharray]')).toBeTruthy()
+  expect(marker.nextElementSibling).toBe(bubble)
+  view.rerender(correction(false))
+  expect(view.getByText(WORDS).closest('.rounded-2xl')).toBe(bubble)
+  expect(bubble?.classList.contains('native-chat-user-bubble-waiting')).toBe(false)
+  expect(view.queryByLabelText('Waiting to be read')).toBeNull()
+  expect(view.container.querySelector('[data-native-chat-waiting-marker]')).toBeNull()
+  expect(bubble?.previousElementSibling?.classList.contains('opacity-0')).toBe(true)
+  expect(bubble?.previousElementSibling?.getAttribute('aria-hidden')).toBe('true')
+  expect(offers(view.container).hover).toBe(true)
+})

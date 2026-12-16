@@ -1,3 +1,4 @@
+import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
 import type { JournalCurrentWorkAuthority } from '../../agent-session-journal/journal-observer-read'
 import type { StructuredAgentSessionProviderChild } from '../host/structured-agent-session-host-types'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
@@ -69,6 +70,20 @@ export function canSteerStructuredQueuedMessage(
   },
   card: QueuedMessageRow
 ): boolean {
+  if (
+    (card.botIdleOnly || card.ownerBotId || card.steerIntoTurnItemId) &&
+    (!card.ownerBotId ||
+      !card.steerIntoTurnItemId ||
+      card.deliveryMode !== 'steer' ||
+      botTurnCommand(card.body) ||
+      card.targetSelection ||
+      !input.record ||
+      input.work?.activeTurn()?.item.itemId !== card.steerIntoTurnItemId ||
+      input.adapter.steeringMode?.(input.record.sessionId) !== 'inject' ||
+      (input.record.permissionMode && input.record.permissionMode !== input.child?.permissionMode))
+  ) {
+    return false
+  }
   const effectiveOptions = queuedCardTurnOptions(card, undefined, input.record ?? undefined)
   const limit = queuedPermissionCeiling(
     card.body.queuedPermissionCeiling,

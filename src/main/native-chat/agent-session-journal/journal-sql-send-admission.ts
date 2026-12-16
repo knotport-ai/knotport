@@ -1,3 +1,4 @@
+import { verifiedBotTarget, verifiedBotFailover } from './journal-bot-turn-binding'
 import type Database from '../../sqlite/sync-database'
 import { pendingPromptsAllUnanswerableHere } from '../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { refuse } from '../../../shared/agent-session/failures/agent-session-wire-refusals'
@@ -168,9 +169,21 @@ export function applyJournalSqlSendAdmission(
       return superseded()
     }
   }
+  const move = verifiedBotFailover(eligibility, operation)
+  if (move === 'superseded' && operation.failover?.operationId === id) {
+    return superseded()
+  }
+  const reservation = move === 'superseded' ? undefined : move
+  const continuing = reservation?.operationId === id
+  const bound = verifiedBotTarget(eligibility, operation, reservation?.failedTurn)
   let queue = false
   let staleMail = false
-  if (operation.fromAgent || !pendingPromptsAllUnanswerableHere(eligibility.prompts)) {
+  if (
+    input.ownerBotId ||
+    input.botIdleOnly ||
+    operation.fromAgent ||
+    !pendingPromptsAllUnanswerableHere(eligibility.prompts)
+  ) {
     queue = eligibility.prompts.length > 0 || eligibility.work.working() || !!eligibility.pending
     if (!queue && operation.fromAgent) {
       queue = readJournalDomainQueuePauseContext(
@@ -196,7 +209,7 @@ export function applyJournalSqlSendAdmission(
       staleMail = queue && next.kind === 'selected' && next.owed === 'stale'
     }
   }
-  if (input.targetSelection) {
+  if (bound || input.targetSelection || (reservation && !continuing && input.ownerBotId)) {
     queue = true
   }
   if (failedTurn && queue) {
@@ -249,7 +262,10 @@ export function applyJournalSqlSendAdmission(
           body: input.body,
           options: input.options,
           targetSelection: input.targetSelection,
-          deliveryMode: operation.deliveryMode,
+          ...(input.botIdleOnly ? { botIdleOnly: true as const } : {}),
+          ...(input.ownerBotId ? { ownerBotId: input.ownerBotId } : {}),
+          ...(bound ? { steerIntoTurnItemId: bound } : {}),
+          deliveryMode: input.ownerBotId ? (bound ? 'steer' : 'queue') : operation.deliveryMode,
           unattended: !operation.fromPerson,
           ...(input.origin === 'client' ? { requireAttachments: true as const } : {})
         }
@@ -283,9 +299,14 @@ export function applyJournalSqlSendAdmission(
     db,
     stateDirectory,
     target,
-    { kind: 'submission', input },
+    {
+      kind: 'submission',
+      input: continuing ? { ...input, ownerBotId: reservation.ownerBotId } : input
+    },
     facts,
-    savedAt
+    savedAt,
+    undefined,
+    continuing ? reservation.failedTurn : undefined
   )
   const submission = journalDomainSubmission(scope, id)
   if (!submission) {

@@ -1,3 +1,4 @@
+import { StructuredAgentSessionInputNotAdmitted } from '../../../native-chat/agent-session-wire/delivery/structured-agent-session-input-admission'
 import {
   agentSessionFailureFact,
   providerDiagnostic,
@@ -15,6 +16,7 @@ type Submission = {
   frame?: JsonlRpcRecord
   bytes: number
   accepted: boolean
+  targetMatches?: () => boolean
   retries: number
   /** Retain sign-in refusal until resubmission. */
   signInRefusal?: string
@@ -100,7 +102,8 @@ export class PiRpcPromptDelivery {
     id: string,
     at: number,
     frame: JsonlRpcRecord,
-    before?: () => Promise<void>
+    before?: () => Promise<void>,
+    targetMatches?: () => boolean
   ): Promise<AgentSessionDispatchOutcome> {
     if (this.ended) {
       throw new Error('Pi prompt queue unavailable')
@@ -118,7 +121,15 @@ export class PiRpcPromptDelivery {
         })
       }
     }
-    const submission: Submission = { id, at, frame, bytes, accepted: false, retries: 0 }
+    const submission: Submission = {
+      id,
+      at,
+      frame,
+      bytes,
+      accepted: false,
+      retries: 0,
+      targetMatches
+    }
     this.pending.add(submission)
     this.heldBytes += bytes
     try {
@@ -126,13 +137,19 @@ export class PiRpcPromptDelivery {
       if (this.ended) {
         throw new Error('Pi ended before writing the prompt')
       }
+      if (targetMatches && !targetMatches()) {
+        throw new StructuredAgentSessionInputNotAdmitted()
+      }
       this.deps.beforeWrite?.()
       this.acknowledgements.push(submission)
       this.waiting.push(submission)
       await this.deps.send(frame)
       return { state: 'admitted' }
-    } catch {
+    } catch (error) {
       this.remove(submission)
+      if (error instanceof StructuredAgentSessionInputNotAdmitted) {
+        throw error
+      }
       this.deps.refused?.()
       return { state: 'unknown', reason: 'Pi prompt write did not settle' }
     }
@@ -173,7 +190,10 @@ export class PiRpcPromptDelivery {
             this.deps.failed(new Error('Pi retry lost its unaccepted prompt'))
             return
           }
-          if (this.deps.authorizeSignInRetry?.(frame) === false) {
+          if (
+            (submission.targetMatches && !submission.targetMatches()) ||
+            this.deps.authorizeSignInRetry?.(frame) === false
+          ) {
             this.remove(submission)
             this.deps.settled(submission.id, piRejection({ ...fact, neverReachedAgent: true }))
             this.deps.refused?.()

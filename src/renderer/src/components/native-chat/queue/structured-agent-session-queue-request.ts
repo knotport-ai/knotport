@@ -6,6 +6,9 @@ import {
 
 /** What decides, per send, whether it asks the host to hold it as a card. */
 export type StructuredAgentSessionQueueDelivery = {
+  botChat?: boolean
+  steerIntoTurnItemId?: string
+  botTurnEpoch?: string
   capability: StructuredAgentSessionHostCapabilityState
   /** The follow-up setting reads Queue. */
   followUpsQueue: boolean
@@ -20,11 +23,13 @@ export function structuredAgentSessionSendQueues(
   queue: StructuredAgentSessionQueueDelivery,
   alternate?: boolean
 ): boolean {
-  const followUpsQueue = structuredAgentSessionFollowUpsQueue(queue.followUpsQueue, {
-    alternate,
-    isWorking: queue.isWorking,
-    stopping: queue.stopping
-  })
+  const followUpsQueue = queue.botChat
+    ? !queue.steerIntoTurnItemId || queue.stopping
+    : structuredAgentSessionFollowUpsQueue(queue.followUpsQueue, {
+        alternate,
+        isWorking: queue.isWorking,
+        stopping: queue.stopping
+      })
   return (
     queue.capability === 'supported' &&
     structuredAgentSessionQueueEnabled(followUpsQueue, queue.session, queue.prompts)

@@ -1,3 +1,8 @@
+import { agentJournalItemKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
+import {
+  admitStructuredAgentSessionInput,
+  StructuredAgentSessionInputNotAdmitted
+} from '../../native-chat/agent-session-wire/delivery/structured-agent-session-input-admission'
 import {
   agentSessionFailureFact,
   providerDiagnostic,
@@ -70,6 +75,9 @@ export async function dispatchPiRpcMessage(
       if (value === undefined || session.optionProof.current.get(key) === value) {
         continue
       }
+      if (input.botTurnItemId) {
+        throw new StructuredAgentSessionInputNotAdmitted()
+      }
       try {
         await applyPiRpcSessionOption(
           session.connection,
@@ -108,15 +116,29 @@ async function submitPiRpcPrompt(
   prompt: PiRpcPrompt
 ): Promise<AgentSessionDispatchOutcome> {
   let ranOptions: Record<string, string> = {}
+  const targetMatches = () => {
+    const turn = session.lane.openTurnIdentity
+    return input.botTurnItemId === null
+      ? !session.turns.working && !turn
+      : session.turns.working && !!turn && agentJournalItemKey(turn) === input.botTurnItemId
+  }
   const outcome = await session.submit(
     input.clientMessageId,
     input.requestedAt ?? Date.now(),
     { ...prompt },
     async () => {
       await input.beforeDispatch?.()
+      if (input.botTurnItemId !== undefined) {
+        await admitStructuredAgentSessionInput(input.admitFreshInput, () => {
+          if (!targetMatches()) {
+            throw new StructuredAgentSessionInputNotAdmitted()
+          }
+        })
+      }
       input.onExecutionSnapshot?.()
       ranOptions = Object.fromEntries(session.optionProof.current)
-    }
+    },
+    input.botTurnItemId === undefined ? undefined : targetMatches
   )
   return outcome.state === 'accepted' || outcome.state === 'admitted'
     ? { ...outcome, ranOptions }

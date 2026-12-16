@@ -1,3 +1,5 @@
+import { bindOpeningBotCards } from './journal-bot-turn-binding'
+import { recordBotJoin } from './journal-domain-bot-join'
 import type Database from '../../sqlite/sync-database'
 import { JournalSqlScope } from './journal-sql-scope'
 import { withdrawStopRejectedConnectorReplies } from './connector-replies/journal-connector-stop-withdrawal'
@@ -94,6 +96,7 @@ export function applyJournalDomainDispatch(
     const itemId = agentJournalSubmissionKey(input.clientMessageId)
     const previous = readJournalDomainDispatchItem(db, target, itemId)
     const next = settledJournalDomainSubmission(attempt.submission, input, savedAt)
+    recordBotJoin(db, prefix, next, sequence)
     let handover = attempt.handover
     let handoverPlace = attempt.handoverPlace
     let carries = attempt.carries
@@ -255,6 +258,7 @@ export function applyJournalDomainDispatch(
       result.acceptedInputs = readJournalSqlAcceptedInputs(db, prefix)
     }
   }
+  result.cards.push(...bindOpeningBotCards(db, target, [], result.receipts))
   appendJournalSqlEvent(
     db,
     target,
