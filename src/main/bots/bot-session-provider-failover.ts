@@ -1,3 +1,4 @@
+import { clearExplicitAgent, explicitSessionAgent } from './bot-explicit-agent'
 // Direct Bot chat pre-flight failover on send; a failed turn fails over through failOverBotRequest.
 import type { Bot } from '../../shared/bot-types'
 import { isBotAgent } from '../../shared/bot-types'
@@ -40,7 +41,11 @@ export async function preflightBotSessionSend(
     host,
     sessionId
   }).catch(() => undefined)
-  if (hasExplicitTargetSelection) {
+  if (
+    hasExplicitTargetSelection ||
+    record.pendingProviderSwitch ||
+    explicitSessionAgent(runtime, sessionId) === record.provider
+  ) {
     return { switched: false }
   }
   const applied = await resolveAndApplyBotProviderFailover(runtime, {
@@ -77,6 +82,7 @@ export async function handleBotSessionUsageLimitTurnEnd(
   sessionId: string,
   outcome: TurnEndedVerdict['outcome'] | undefined
 ): Promise<boolean> {
+  clearExplicitAgent(runtime, sessionId)
   if (outcome === 'success') {
     const host = await requireStructuredHost(runtime).catch(() => null)
     noteSessionTurnSucceeded(sessionId, host?.deps.store.getRecord(sessionId)?.provider)

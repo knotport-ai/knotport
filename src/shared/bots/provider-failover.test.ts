@@ -1,3 +1,4 @@
+import { usageLimitStopOf } from './bot-usage-limit-stop'
 import { describe, expect, it } from 'vitest'
 import { createEmptyRateLimitState } from '../agent-usage/rate-limits/rate-limit-state-factory'
 import type {
@@ -7,6 +8,7 @@ import type {
 import { getDefaultSettings } from '../knotport-profiles/constants'
 import { resolveHostOwnedSetting } from '../settings/host-owned-settings'
 import {
+  availableDefaultAgent,
   formatProviderFailoverNotice,
   isAutoSwitchProviderOnLimitEnabled,
   isProviderAuthenticated,
@@ -41,6 +43,61 @@ function makeState(overrides: Partial<RateLimitState> = {}): RateLimitState {
     ...overrides
   }
 }
+
+it('drops an older provider stop from bot rows and worker badges immediately', () => {
+  const usageLimitContinue = {
+    turnItemId: 'legacy:claude:chat:turn',
+    resetsAt: FUTURE,
+    state: 'off' as const
+  }
+  expect(usageLimitStopOf({ agent: 'codex', usageLimitContinue }, NOW)).toBeNull()
+  expect(usageLimitStopOf({ agent: 'claude', usageLimitContinue }, NOW)).toEqual({
+    at: FUTURE,
+    auto: false
+  })
+})
+
+describe('availableDefaultAgent', () => {
+  const reading = (provider: ProviderRateLimits['provider'], usedPercent: number) =>
+    makeLimits(provider, {
+      session: { usedPercent, windowMinutes: 300, resetsAt: null, resetDescription: null }
+    })
+  it('skips full defaults, never choosing an unknown, signed-out or unavailable agent', () => {
+    const state = makeState({
+      claude: reading('claude', 100),
+      codex: reading('codex', 46),
+      gemini: reading('gemini', 11)
+    })
+    const ready = ['claude', 'codex', 'gemini', 'grok'] as const
+    expect(availableDefaultAgent('claude', ready, state, true)).toBe('gemini')
+    expect(availableDefaultAgent('claude', ready, state, false)).toBe('claude')
+    state.gemini = makeLimits('gemini', {
+      status: 'error',
+      usageMetadata: { failureKind: 'missing-credentials' }
+    })
+    expect(availableDefaultAgent('claude', ready, state, true)).toBe('codex')
+    state.codex = reading('codex', 100)
+    expect(availableDefaultAgent('claude', ready, state, true)).toBe('claude')
+  })
+
+  it('expires live and cached throttles on their own deadlines and rejects crossed readings', () => {
+    const state = makeState({
+      liveLimits: { claude: { until: FUTURE } },
+      claude: reading('claude', 34),
+      codex: makeLimits('codex', {
+        status: 'error',
+        usageMetadata: { failureKind: 'rate-limited', retryAtMs: FUTURE }
+      })
+    })
+    for (const agent of ['claude', 'codex'] as const) {
+      expect(isProviderRateLimited(agent, state, NOW)).toBe(true)
+      expect(isProviderRateLimited(agent, state, FUTURE)).toBe(false)
+    }
+    expect(isProviderRateLimited('codex', makeState({ codex: reading('claude', 100) }), NOW)).toBe(
+      false
+    )
+  })
+})
 
 describe('autoSwitchProviderOnLimit default setting', () => {
   it('defaults to true in global settings, helper, and host-owned fallbacks', () => {

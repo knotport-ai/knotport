@@ -1,3 +1,4 @@
+import { availableWorkspaceAgent } from '../../../agent-session/launch/shortcuts/agent-tab-shortcuts'
 import { pickTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { newAgentLaunchesMayOpenChats } from '@/runtime/native-chat/local-sessions/local-structured-chats'
@@ -98,11 +99,18 @@ export function openDefaultAgentChatInEmptyWorkspace(
     return null
   }
   const detected = readDetectedAgentsForTarget(state, host.target)
-  const agent = pickTuiAgent(
+  const preferred = pickTuiAgent(
     host.preferences.defaultTuiAgent,
     detected ?? [],
     host.preferences.disabledTuiAgents,
     (chosen) => agentChoiceOpensAsChat(state, chosen, worktreeLaunchWorkspace(worktreeId), detected)
+  )
+  const agent = availableWorkspaceAgent(
+    preferred,
+    state,
+    worktreeLaunchWorkspace(worktreeId),
+    detected,
+    host.preferences.disabledTuiAgents
   )
   if (!agent) {
     return null

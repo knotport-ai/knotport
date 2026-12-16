@@ -38,6 +38,7 @@ export async function defaultBotAgent(
     const fallback = selectHealthyFallbackProvider({
       currentAgent: initial,
       readyAgents: botAgentChoices(model, undefined, true),
+      authenticatedAgents: model.cloudReadyAgents,
       rateLimits
     })
     if (fallback) {

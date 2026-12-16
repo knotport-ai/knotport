@@ -101,7 +101,7 @@ export async function resolveBotFailoverProvider(
       ...providerLimitLedger.unavailableAgents()
     ].filter(isBotAgent),
     forceSwitch: args.forceSwitch || seen !== undefined,
-    authenticatedAgents: readyAgents,
+    authenticatedAgents: readyAgents.filter((agent) => agent === 'openai-dots'),
     now
   })
   if (!fallback) {
@@ -139,6 +139,9 @@ export async function switchBotSessionProviderInPlace(
   const record = host.deps.store.getRecord(args.sessionId)
   if (!record || record.provider === args.targetAgent) {
     return record?.provider === args.targetAgent
+  }
+  if (record.provider !== args.fromAgent) {
+    return false
   }
   const whenBusy = args.whenBusy ?? 'after-turn'
   const fields = {
@@ -183,8 +186,9 @@ export async function switchBotSessionProviderInPlace(
   if (
     args.notice &&
     switched.value.applied !== 'unchanged' &&
-    !(args.onRefused && switched.value.applied === 'pending')
+    switched.value.applied !== 'pending'
   ) {
+    providerLimitLedger.switched(args.fromAgent)
     const noteId = `auto-provider-failover:${Date.now()}:${args.targetAgent}`
     await writeStructuredAgentSessionKnotportNote(host, args.sessionId, noteId, {
       kind: 'status',
@@ -263,6 +267,13 @@ export async function resolveAndApplyBotProviderFailover(
     forceSwitch: args.forceSwitch
   })
   if (!choice) {
+    return null
+  }
+  if (
+    args.sessionId &&
+    args.host &&
+    args.host.deps.store.getRecord(args.sessionId)?.provider !== args.currentAgent
+  ) {
     return null
   }
   return applyBotProviderFailover(runtime, {

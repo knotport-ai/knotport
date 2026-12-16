@@ -25,8 +25,7 @@ export function chooseFailoverAgent(input: {
         !input.tried.has(agent) &&
         !input.unavailable.has(agent) &&
         !isProviderRateLimited(agent, rateLimits, now) &&
-        // The menu already proved these signed in; a usage reading that says otherwise still wins.
-        isProviderAuthenticated(agent, rateLimits, input.readyAgents)
+        isProviderAuthenticated(agent, rateLimits, ['openai-dots'])
     )
     .map((agent) => ({ agent, headroom: providerRemainingHeadroomPercent(agent, rateLimits, now) }))
     .filter(({ headroom }) => headroom === null || headroom > 0)

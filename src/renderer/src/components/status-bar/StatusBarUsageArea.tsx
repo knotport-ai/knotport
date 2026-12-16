@@ -1,3 +1,7 @@
+import { UsageLimitHint } from './usage/UsageLimitHint'
+import { bindUsageLimitFooter } from './usage/usage-limit-footer'
+import { usageLimitTitle, limitDeadlines } from './usage/usage-limit-status'
+import { useResetCountdownClock } from './usage/useResetCountdownClock'
 import React, { useId } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -68,9 +72,10 @@ export function StatusBarUsageArea({
   } = controller
   const levelMode = (level: number) =>
     USAGE_ROW_LEVELS[level]?.tightestOnly ? 'compact' : statusBarUsageMode
+  const now = useResetCountdownClock(rosterProviders.flatMap(limitDeadlines))
   const chipFacts: UsageChipFacts[] = rosterProviders.map((p) => ({
     provider: p.provider,
-    urgent: isUsageUrgent(p),
+    urgent: isUsageUrgent(p) || !!usageLimitTitle(p, now, t),
     percentage: [
       usageChipShowsPercentage(p, levelMode(0), t),
       usageChipShowsPercentage(p, levelMode(1), t),
@@ -88,7 +93,7 @@ export function StatusBarUsageArea({
   // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
   const alertDescriptionId = useId()
   const alertDescription = rosterProviders
-    .map((p) => getUsageChipDescription(p, t))
+    .map((p) => usageLimitTitle(p, now, t) ?? getUsageChipDescription(p, t))
     .filter(Boolean)
     .join('. ')
   // Why the setting, not usageMode: the measured gap and label must not depend on the layout choice.
@@ -106,6 +111,7 @@ export function StatusBarUsageArea({
       )}
     >
       <div data-usage-row="" className="flex shrink-0 items-center gap-3">
+        <span ref={bindUsageLimitFooter} className="inline-flex empty:hidden" />
         {isEmptyUsageState ? (
           showEmptyUsageCta ? (
             <StatusBarUsageEmptyCta remoteOwner={remoteOwner} />
@@ -263,6 +269,13 @@ export function StatusBarUsageArea({
               {t('auto.components.status.bar.StatusBar.c8857b40f7', 'Refresh usage data')}
             </TooltipContent>
           </Tooltip>
+        )}
+        {hasVisibleUsageMeters && !isEmptyUsageState && (
+          <UsageLimitHint
+            recentSwitch={ownerUsage.rateLimits.recentLimitSwitch}
+            providers={rosterProviders}
+            onOpen={() => handleUsageMenuOpenChange(true)}
+          />
         )}
       </div>
       {hasVisibleUsageMeters ? (

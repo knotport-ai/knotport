@@ -1,3 +1,4 @@
+import { isBotAgent } from '../../shared/bot-types'
 import type { Bot } from '../../shared/bot-types'
 import {
   createBotHomePermissionReconciler,
@@ -100,13 +101,21 @@ export function botChatSessions(deps: BotChatDependencies) {
     of: BotHomeOf,
     sessionId: string
   ): Promise<string> => {
+    let shownBot = bot
+    if (of === 'owner') {
+      await deps.preflightSession?.(sessionId).catch(() => undefined)
+      const provider = host.deps.store.getRecord?.(sessionId)?.provider
+      if (provider && isBotAgent(provider)) {
+        shownBot = { ...bot, agent: provider }
+      }
+    }
     // Already visible in the durable store: repair a missing live snapshot without reloading the host tab index.
     if (
       of === 'owner' &&
       (host.deps.store.isSessionTabVisible?.(sessionId) !== true ||
-        deps.syncVisibleTab?.(host, bot, sessionId) === false)
+        deps.syncVisibleTab?.(host, shownBot, sessionId) === false)
     ) {
-      await deps.showTab(bot, sessionId)
+      await deps.showTab(shownBot, sessionId)
     }
     return sessionId
   }

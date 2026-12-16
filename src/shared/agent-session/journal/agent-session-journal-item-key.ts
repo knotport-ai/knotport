@@ -123,6 +123,15 @@ export function agentJournalSubmissionKey(clientMessageId: string): string {
   return agentJournalItemKey({ provider: 'knotport', clientMessageId })
 }
 
+/** A chat can change providers without changing journals. A client submission has no provider. */
+export function journalItemProvider(itemId: string): string | undefined {
+  const key = parseAgentJournalItemKey(itemId)
+  if (!key || key.provider === 'knotport') {
+    return undefined
+  }
+  return key.provider === 'legacy' ? key.agent : key.provider
+}
+
 /** Recover identity from a client-held key for revision upserts such as approval answers. Percent-encode components; tag raw values imitating bounded components in the encoded domain. */
 export function parseAgentJournalItemKey(key: string): AgentJournalItemIdentity | null {
   // Corrupt percent sequences must return parse failure instead of throwing through replay/open.

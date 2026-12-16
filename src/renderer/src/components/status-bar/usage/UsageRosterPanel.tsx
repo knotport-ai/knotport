@@ -1,3 +1,5 @@
+import { usageLimitTitle, limitDeadlines } from './usage-limit-status'
+import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import React from 'react'
 import { RefreshCw } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -9,7 +11,6 @@ import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/d
 import { ProviderIcon } from './provider-usage-panel'
 import {
   getProviderDisplayName,
-  getUsageWindowSections,
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { createPoolGroupLabelIndex } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
@@ -57,6 +58,7 @@ export function UsageRow({
   const sections = usedSections(p, t)
   const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance)
   const name = getProviderDisplayName(p.provider)
+  const limit = usageLimitTitle(p, now, t)
   const plan = formatPlanLabel(p.planType, p.provider)
   // Why: Detailed lists every window below, so the name line carries no summary of its own.
   const showDetails = hasUsage && mode === 'verbose'
@@ -77,6 +79,12 @@ export function UsageRow({
       <span className={cn('shrink-0 font-medium text-foreground', STATUS_POPOVER_ROW_TEXT)}>
         {name}
       </span>
+      {limit ? (
+        <span title={limit} className="text-status-warning-text">
+          <GaugeMaxIcon className="size-3" />
+          <span className="sr-only">{limit}</span>
+        </span>
+      ) : null}
       {plan || compactContext ? (
         <span className={cn('min-w-0 truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}>
           {plan}
@@ -205,11 +213,7 @@ export function UsageRosterPanel({
   const panelId = React.useId()
   // Why: one boundary-scheduled clock keeps every open row current without per-provider timers.
   const now = useResetCountdownClock(
-    providers.flatMap((provider) =>
-      getUsageWindowSections(provider).flatMap((section) =>
-        section.window ? [section.window.resetsAt] : []
-      )
-    )
+    providers.flatMap((provider) => [...limitDeadlines(provider), provider.fableWeekly?.resetsAt])
   )
   // Why primary-only: a spent Fable/MCP window must not push a healthy provider to the top.
   const maxUsedByProvider = new Map(

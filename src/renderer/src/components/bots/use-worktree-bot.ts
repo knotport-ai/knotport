@@ -173,13 +173,17 @@ export function resolveActiveOwningOrDefaultBot(worktreeId: string | null): Bot 
   )
 }
 
-export function launchBotTopicOrHomeChat(bot: Bot, mode: 'topic' | 'home' = 'topic'): void {
+export function launchBotTopicOrHomeChat(
+  bot: Bot,
+  mode: 'topic' | 'home' = 'topic',
+  agent?: Bot['agent']
+): void {
   const onError = (error: unknown): void => void toast.error(botErrorMessage(error))
   if (mode === 'home') {
     void openBotHomeTab(bot).catch(onError)
     return
   }
-  startAndOpenBotChat(bot, () => startBotSession(bot, { agent: bot.agent }), onError)
+  startAndOpenBotChat(bot, () => startBotSession(bot, { agent }), onError)
 }
 
 export async function handoffTaskToBot({
@@ -207,7 +211,7 @@ export async function handoffTaskToBot({
     return
   }
   try {
-    const sessionId = await startBotSession(targetBot, { agent: targetBot.agent })
+    const sessionId = await startBotSession(targetBot, {})
     const draft = `${identifier}: ${title}\n${url}`
     appendNativeChatDraftCache(structuredAgentSessionDraftScopeKey(sessionId), draft)
     openBotSession(targetBot, sessionId)

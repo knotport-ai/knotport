@@ -1,3 +1,4 @@
+import { useResetCountdownClock } from '../usage/useResetCountdownClock'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useRef, useState } from 'react'
 import { useFloatingWorkspaceShortcutLabel } from '@/lib/keyboard/with-shortcut-hint'
@@ -12,6 +13,7 @@ import {
   isZcodeStatusBarItemAvailable
 } from './status-bar-agent-gating'
 import {
+  createPendingProviderSnapshot,
   getVisibleUsageProvider,
   isAnyUsageProviderFetching,
   isUsageEmptyState
@@ -38,6 +40,9 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const ownerUsage = useOwnerUsageRateLimits(localRateLimits)
   const { rateLimits, remoteOwner, refreshRemote } = ownerUsage
   const remoteOwned = remoteOwner !== null
+  const now = useResetCountdownClock(
+    Object.values(rateLimits.liveLimits ?? {}).map((limit) => limit.until)
+  )
   const settings = useAppStore((s) => s.settings)
   const refreshRateLimits = useAppStore((s) => s.refreshRateLimits)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
@@ -120,18 +125,29 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     zcodePlanApiKeyConfigured: rateLimits.zcodePlanApiKeyConfigured,
     deepseekApiKeyConfigured: rateLimits.deepseekApiKeyConfigured
   }
-  const visibleClaude = getVisibleUsageProvider('claude', claude, usageSettings)
-  const visibleCodex = getVisibleUsageProvider('codex', codex, usageSettings)
-  const visibleGemini = getVisibleUsageProvider('gemini', gemini, usageSettings)
-  const visibleKimi = getVisibleUsageProvider('kimi', kimi, usageSettings)
-  const visibleAntigravity = getVisibleUsageProvider('antigravity', antigravity, usageSettings)
-  const visibleMiniMax = getVisibleUsageProvider('minimax', minimax, usageSettings)
-  const visibleGrok = getVisibleUsageProvider('grok', grok, usageSettings)
-  const visibleCursor = getVisibleUsageProvider('cursor', cursor, usageSettings)
-  const visibleCopilot = getVisibleUsageProvider('copilot', copilot, usageSettings)
-  const visibleZcode = getVisibleUsageProvider('zcode', zcode, usageSettings)
-  const visibleMuse = getVisibleUsageProvider('muse', muse, usageSettings)
-  const visibleDeepSeek = getVisibleUsageProvider('deepseek', deepseek, usageSettings)
+  const visibleReading = (
+    id: ProviderRateLimits['provider'],
+    reading: ProviderRateLimits | null
+  ) => {
+    const own = reading?.provider === id ? reading : null
+    const liveLimit = rateLimits.liveLimits?.[id]
+    if (liveLimit && liveLimit.until > now) {
+      return { ...(own ?? createPendingProviderSnapshot(id)), liveLimit }
+    }
+    return getVisibleUsageProvider(id, own, usageSettings)
+  }
+  const visibleClaude = visibleReading('claude', claude)
+  const visibleCodex = visibleReading('codex', codex)
+  const visibleGemini = visibleReading('gemini', gemini)
+  const visibleKimi = visibleReading('kimi', kimi)
+  const visibleAntigravity = visibleReading('antigravity', antigravity)
+  const visibleMiniMax = visibleReading('minimax', minimax)
+  const visibleGrok = visibleReading('grok', grok)
+  const visibleCursor = visibleReading('cursor', cursor)
+  const visibleCopilot = visibleReading('copilot', copilot)
+  const visibleZcode = visibleReading('zcode', zcode)
+  const visibleMuse = visibleReading('muse', muse)
+  const visibleDeepSeek = visibleReading('deepseek', deepseek)
   const showCliProvider = (
     id: 'claude' | 'codex' | 'gemini' | 'kimi' | 'grok' | 'muse',
     visible: ProviderRateLimits | null
@@ -165,7 +181,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   // DeepSeek balance uses an API key (saved or env) without requiring an installed CLI.
   const showDeepSeek = visibleDeepSeek !== null && statusBarItems.includes('deepseek')
   // OpenCode Go usage can use web credentials independently of CLI detection.
-  const visibleOpencodeGo = getVisibleUsageProvider('opencode-go', opencodeGo, usageSettings)
+  const visibleOpencodeGo = visibleReading('opencode-go', opencodeGo)
   const showOpencodeGo = visibleOpencodeGo !== null && statusBarItems.includes('opencode-go')
   const showSsh = statusBarItems.includes('ssh')
   const showResourceUsage = statusBarItems.includes('resource-usage')
@@ -198,7 +214,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     })
   const hasVisibleUsageMeters = rosterProviders.length > 0
   const anyVisible = hasVisibleUsageMeters || showResourceUsage
-  const isEmptyUsageState = isUsageEmptyState(rateLimits, usageSettings)
+  const isEmptyUsageState = !hasVisibleUsageMeters && isUsageEmptyState(rateLimits, usageSettings)
   const showEmptyUsageCta = isEmptyUsageState && !usageEmptyStateDismissed
   const anyFetching = isAnyUsageProviderFetching(rateLimits)
 

@@ -32883,6 +32883,16 @@
     }
   },
   "statusBar": {
+    "limit": {
+      "actions": "{{agent}} limit options",
+      "all": "All providers at limit",
+      "options": "Limit options",
+      "reached": "{{agent}} at limit",
+      "retry": "Retry with {{agent}}",
+      "retryFailed": "Could not retry this message. Try again.",
+      "retryMenu": "Choose a model and retry",
+      "view": "View usage"
+    },
     "attention": {
       "actionFor": "{{action}}, {{name}}",
       "agents": "Agents",

@@ -141,6 +141,7 @@ export abstract class KnotportRuntimeWithActivateManagedWorktree extends Knotpor
       return null
     }
     return resolveWorktreeStartupDraftAgent({
+      usage: () => this.getUsageRateLimits?.()?.getState(),
       repo,
       settings: this.store.getSettings(),
       ...(requestedAgent ? { requestedAgent } : {})
@@ -163,6 +164,7 @@ export abstract class KnotportRuntimeWithActivateManagedWorktree extends Knotpor
       return null
     }
     return buildWorktreeStartupForDraft({
+      usage: () => this.getUsageRateLimits?.()?.getState(),
       repo,
       draft,
       originalAgent: inputs?.createdWithAgent ?? requestedAgent,

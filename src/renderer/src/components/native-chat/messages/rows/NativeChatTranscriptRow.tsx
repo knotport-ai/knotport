@@ -1,3 +1,4 @@
+import { NativeChatUsageLimitRetry } from '../../usage/NativeChatUsageLimitRetry'
 import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
 import { memo, useCallback, useContext } from 'react'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -154,6 +155,12 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       startedAt={status.startedAt}
       workedSeconds={status.workedSeconds}
       verdict={status.verdict}
+      usageLimitProvider={slot.usageLimitProvider}
+      actions={
+        slot.usageLimitTurnItemId ? (
+          <NativeChatUsageLimitRetry turnItemId={slot.usageLimitTurnItemId} />
+        ) : undefined
+      }
       joinsBelow={joinsBelow}
       expanded={expanded === true}
       onToggleExpanded={

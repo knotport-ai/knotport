@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { getIntlLocaleForCopy } from '@/i18n/i18n'
 import { validResetAt } from '@/components/status-bar/usage/usage-reset-caption'
-import { NativeChatDockJoinedCardFrame } from '../pane/dock/native-chat-dock-joined-card'
+import { Button } from '@/components/ui/button'
 import type { NativeChatTextBlock } from '../../../../../shared/native-chat/native-chat-types'
 import type { AgentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureSentence } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
@@ -77,7 +77,7 @@ export type UsageLimitCardProps = {
   portalOwnerId?: string
 }
 
-/** The usage-limit card: one row on top of the dock's last box. */
+/** Recovery controls opened from the status bar for the failed turn. */
 export function NativeChatUsageLimitCard({
   block,
   failure,
@@ -181,22 +181,11 @@ export function NativeChatUsageLimitCard({
     }
   }, [slotKey, detailsShown])
 
+  const timing =
+    scheduled && sameTime && phase === 'waiting' && limitedAccount === undefined && autoTime
+      ? t('bots.usageLimit.continuesAt', 'Continues at {{time}}', { time: autoTime })
+      : words.subline
   const moreItems: UsageLimitMoreItem[] = [
-    ...(actions?.handOff
-      ? [
-          {
-            key: 'handOff',
-            label: actions.preparing
-              ? t(
-                  'components.native-chat.usageLimitActions.handOffPreparing',
-                  'Preparing hand off…'
-                )
-              : t('components.native-chat.usageLimitActions.handOff', 'Hand off to agent'),
-            disabled: !actionable || actions.disabled,
-            onSelect: actions.handOff
-          }
-        ]
-      : []),
     ...(hasDetails
       ? [
           {
@@ -260,8 +249,8 @@ export function NativeChatUsageLimitCard({
     phase === 'waiting' ? clockAuto : phase === 'unknown' && scheduled ? scheduled : null
 
   return (
-    <NativeChatDockJoinedCardFrame data-native-chat-usage-card="">
-      <div className="flex min-h-8 items-center gap-2 py-[5px] pr-2.5 pl-3.5">
+    <div className="flex flex-col gap-2.5 p-3 text-xs" data-native-chat-usage-card="">
+      <div className="flex items-center gap-2">
         {phase === 'ready' ? (
           <Check aria-hidden="true" className="size-3.5 shrink-0 text-status-success" />
         ) : (
@@ -274,7 +263,7 @@ export function NativeChatUsageLimitCard({
           <span className="max-w-full truncate font-semibold text-chat-foreground">
             {words.title}
           </span>
-          {words.subline ? (
+          {timing ? (
             words.sublineTooltip ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -285,7 +274,7 @@ export function NativeChatUsageLimitCard({
                         : 'min-w-0 text-chat-foreground-faint tabular-nums'
                     }
                   >
-                    {words.subline}
+                    {timing}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={4}>
@@ -300,11 +289,30 @@ export function NativeChatUsageLimitCard({
                     : 'min-w-0 text-chat-foreground-faint tabular-nums'
                 }
               >
-                {words.subline}
+                {timing}
               </span>
             )
           ) : null}
         </div>
+      </div>
+      <div className="flex items-center justify-end gap-1">
+        {actions?.handOff ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            className="mr-auto"
+            disabled={!actionable || actions.disabled}
+            onClick={actions.handOff}
+          >
+            {actions.preparing
+              ? t(
+                  'components.native-chat.usageLimitActions.handOffPreparing',
+                  'Preparing hand off…'
+                )
+              : t('components.native-chat.usageLimitActions.handOff', 'Hand off to agent')}
+          </Button>
+        ) : null}
         <div ref={slotRef} className="flex shrink-0 items-center gap-0.5">
           <UsageLimitFocusSlot key={slotKey} pendingFocus={pendingFocus}>
             {slotKey === 'tools' ? (
@@ -360,6 +368,6 @@ export function NativeChatUsageLimitCard({
           />
         </div>
       ) : null}
-    </NativeChatDockJoinedCardFrame>
+    </div>
   )
 }

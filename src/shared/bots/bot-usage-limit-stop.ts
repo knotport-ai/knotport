@@ -1,3 +1,4 @@
+import { journalItemProvider } from '../agent-session/journal/agent-session-journal-item-key'
 // A bot chat, worker or run stopped on its agent's usage limit, as its host's status feed says it.
 import type { AgentSessionStatusSummary } from '../agent-session/agent-session-wire'
 import type { AgentSessionStatusSnapshot } from '../agent-session/view/agent-session-status-snapshot-fold'
@@ -14,11 +15,15 @@ export const AUTO_CONTINUE_GRACE_MS = 10 * 60_000
 
 /** A session's stop while its limit still holds; a reset already past is no stop. */
 export function usageLimitStopOf(
-  summary: Pick<AgentSessionStatusSummary, 'usageLimitContinue'> | undefined,
+  summary: Pick<AgentSessionStatusSummary, 'usageLimitContinue' | 'agent'> | undefined,
   now: number
 ): UsageLimitStop | null {
   const cut = summary?.usageLimitContinue
   if (!cut) {
+    return null
+  }
+  const source = journalItemProvider(cut.turnItemId)
+  if (source && source !== summary.agent) {
     return null
   }
   const stop =
