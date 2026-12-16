@@ -70,13 +70,14 @@ async function acquireInstallLock(deps: ShipItStagingDeps): Promise<(() => Promi
     try {
       holder = JSON.parse(await readFile(path, 'utf8'))
     } catch {
-      // Unreadable or half-written: its pid cannot be proven alive, so it is stale.
+      // A live holder may still be writing its PID.
+      return null
     }
     const holderPid =
       typeof holder === 'object' && holder !== null && 'pid' in holder
         ? Number(holder.pid)
         : Number.NaN
-    if (Number.isSafeInteger(holderPid) && holderPid > 0 && deps.isProcessAlive(holderPid)) {
+    if (!Number.isSafeInteger(holderPid) || holderPid <= 0 || deps.isProcessAlive(holderPid)) {
       return null
     }
     await unlink(path).catch(() => undefined)
@@ -94,7 +95,7 @@ async function registerOwner(deps: ShipItStagingDeps): Promise<void> {
 async function otherLiveOwners(deps: ShipItStagingDeps): Promise<number[]> {
   const dir = shipItStagingOwnersDir(deps.coordinationDir)
   const live: number[] = []
-  for (const name of await readdir(dir).catch(() => [])) {
+  for (const name of await readdir(dir)) {
     const pid = Number(name)
     if (!isPidName(name) || pid === deps.pid) {
       continue
@@ -110,25 +111,26 @@ async function otherLiveOwners(deps: ShipItStagingDeps): Promise<number[]> {
 
 /** Register this staging owner even when cleanup is skipped, so other Knotport processes cannot clear its update. */
 export async function prepareShipItStaging(deps: ShipItStagingDeps): Promise<ShipItStagingResult> {
-  if ((await leftoverNames(deps.cacheDir)).length === 0) {
-    await registerOwner(deps)
+  await registerOwner(deps)
+  const leftovers = await leftoverNames(deps.cacheDir)
+  if (leftovers.length === 0) {
     return { kind: 'clean' }
   }
   const release = await acquireInstallLock(deps)
   if (!release) {
-    await registerOwner(deps)
     return { kind: 'skipped', reason: 'locked' }
   }
   try {
-    const result = await recoverUnderLock(deps)
-    await registerOwner(deps)
-    return result
+    return await recoverUnderLock(deps, leftovers)
   } finally {
     await release()
   }
 }
 
-async function recoverUnderLock(deps: ShipItStagingDeps): Promise<ShipItStagingResult> {
+async function recoverUnderLock(
+  deps: ShipItStagingDeps,
+  leftovers: string[]
+): Promise<ShipItStagingResult> {
   if ((await otherLiveOwners(deps)).length > 0) {
     return { kind: 'skipped', reason: 'owner-live' }
   }
@@ -140,25 +142,29 @@ async function recoverUnderLock(deps: ShipItStagingDeps): Promise<ShipItStagingR
   if (isShipItRunningForBundleId(listing, deps.bundleId)) {
     return { kind: 'skipped', reason: 'installer-running' }
   }
-  // An owner may have registered during the process-list read; recheck.
+  // An owner may have registered during the process-list read.
   if ((await otherLiveOwners(deps)).length > 0) {
     return { kind: 'skipped', reason: 'owner-live' }
   }
-  const removed = (await leftoverNames(deps.cacheDir)).sort()
+  const removed = leftovers.sort()
   for (const name of removed) {
     await rm(join(deps.cacheDir, name), { recursive: true, force: true })
   }
   return { kind: 'recovered', removed }
 }
 
-/** Packaged macOS only. Recovery failure leaves staging unchanged and never escapes to the caller. */
+// Once the first download starts, even a failed attempt may leave Squirrel using this cache.
+// Share the preparation across retries and updater instances for the lifetime of the process.
+let preparation: Promise<void> | undefined
+
+/** Packaged macOS only. Recovery failure never escapes to the caller. */
 export function prepareThisProcessShipItStaging(): Promise<void> | null {
   if (process.platform !== 'darwin' || !process.execPath.includes('.app/Contents/MacOS/')) {
     return null
   }
   const home = homedir()
   const bundleId = LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId
-  return prepareShipItStaging({
+  preparation ??= prepareShipItStaging({
     bundleId,
     cacheDir: join(home, 'Library', 'Caches', `${bundleId}.ShipIt`),
     coordinationDir: join(macCoordinationRoot(home), 'bundle-coordination'),
@@ -182,4 +188,5 @@ export function prepareThisProcessShipItStaging(): Promise<void> | null {
       )
     }
   )
+  return preparation
 }

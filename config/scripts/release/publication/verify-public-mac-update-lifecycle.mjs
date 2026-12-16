@@ -237,6 +237,7 @@ function setup(
       })
     }
   })
+  nativeUpdater.checkForUpdates = () => browser.events.push('stage')
   Object.assign(electronUpdater, {
     setFeedURL: (options) => assert.equal(options.url, feed),
     checkForUpdates: async () => {
@@ -255,6 +256,8 @@ function setup(
         ...manifest,
         downloadedFile: '/fixture/update.zip'
       })
+      // MacUpdater would otherwise start Squirrel before the restart checks.
+      assert.equal(electronUpdater.autoInstallOnAppQuit, false)
     },
     quitAndInstall: (silent, relaunch) => {
       assert.equal(silent, true)
@@ -307,6 +310,7 @@ function setup(
       }),
     onBeforeQuitFailure: 'abort'
   })
+  document.body.inert = false
   browser.rejectDraft = false
   return updater
 }
@@ -347,13 +351,13 @@ test('busy sessions defer restart until both checkpoints and native acceptance, 
   await tick(t, 100)
   assert.deepEqual(
     browser.events.slice(3),
-    ['store-checkpoint', 'renderer-checkpoint', 'native-install'],
+    ['store-checkpoint', 'renderer-checkpoint', 'stage'],
     JSON.stringify(updater.getUpdateStatus())
   )
   assert.equal(browser.restored, 'unsent draft')
   assert.equal(document.body.inert, true)
   nativeUpdater.emit('update-downloaded')
-  assert.deepEqual(browser.events.slice(-2), ['watchdog', 'release-sessions'])
+  assert.deepEqual(browser.events.slice(-3), ['native-install', 'watchdog', 'release-sessions'])
   assert.equal(updater.getUpdateStatus().installing, true)
   assert.equal(updater.getUpdateStatus().restartWhenIdle, undefined)
   browser.version = targetVersion
@@ -422,6 +426,38 @@ test('late native readiness resumes the committed restart without offering a sec
   assert.equal(browser.events.filter((event) => event === 'native-install').length, 1)
 })
 
+test('a failed native stage allows one fresh download and one install on retry', async (t) => {
+  const updater = setup(t)
+  await offer(updater, true)
+  updater.downloadUpdate()
+  await tick(t, 0)
+  await tick(t, 100)
+  const cause = new Error('Could not move the update archive')
+  electronUpdater.emit('error', cause)
+  nativeUpdater.emit('error', cause)
+  assert.equal(updater.getUpdateStatus().failurePhase, 'install')
+  assert.equal(updater.isQuittingForUpdate(), false)
+  assert.equal(document.body.inert, false)
+  updater.quitAndInstall('manual')
+  nativeUpdater.emit('update-downloaded')
+  await tick(t, 100)
+  assert.equal(browser.events.includes('native-install'), false)
+  updater.downloadUpdate()
+  updater.downloadUpdate()
+  await tick(t, 0)
+  await tick(t, 100)
+  updater.quitAndInstall('manual')
+  assert.equal(browser.events.filter((e) => e === 'stage').length, 2)
+  assert.equal(browser.events.filter((e) => e === 'download').length, 2)
+  assert.equal(browser.events.includes('release-sessions'), false)
+  nativeUpdater.emit('update-downloaded')
+  nativeUpdater.emit('update-downloaded')
+  await tick(t, 120_000)
+  assert.deepEqual(browser.events.slice(-3), ['native-install', 'watchdog', 'release-sessions'])
+  assert.equal(browser.events.filter((e) => e === 'native-install').length, 1)
+  assert.equal(updater.getUpdateStatus().installing, true)
+})
+
 test('a rejected draft checkpoint or native signature keeps the app open', async (t) => {
   for (const rejectDraft of [true, false]) {
     await t.test(rejectDraft ? 'draft save rejected' : 'signature rejected', async (sub) => {
@@ -436,12 +472,13 @@ test('a rejected draft checkpoint or native signature keeps the app open', async
         assert.equal(browser.events.includes('native-install'), false)
       } else {
         assert.equal(
-          browser.events.includes('native-install'),
+          browser.events.includes('stage'),
           true,
           JSON.stringify(updater.getUpdateStatus())
         )
         nativeUpdater.emit('error', new Error('signature does not match'))
       }
+      assert.equal(browser.events.includes('native-install'), false)
       assert.equal(browser.events.includes('release-sessions'), false)
       assert.equal(updater.isQuittingForUpdate(), false)
       assert.equal(updater.getUpdateStatus().failurePhase, 'install')

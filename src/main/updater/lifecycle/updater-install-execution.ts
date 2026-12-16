@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, autoUpdater as nativeUpdater } from 'electron'
 import { releaseSessionsForInstaller } from './updater-installer-session-release'
 import { withUpdaterSpan } from '../../observability/instrumentation'
 import { runWithLaunchPath } from '../../startup/shell-environment/hydrate-shell-path'
@@ -15,7 +15,6 @@ import { updaterCodedMessage } from '../../../shared/updater/updater-failure-cop
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { requestServeUpdateHandoff, failServeUpdateHandoff } from '../serve-update-handoff'
 import { UpdaterMacInstallPreflight } from '../mac-install/updater-mac-install-preflight'
-import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS, type UpdateInstallTrigger } from './updater-state'
 import { requiresTeamRelease } from '../releases/updater-release-policy'
 
@@ -120,8 +119,6 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
           return
         }
         await commitServeSupervisorPark(() => getMacUpdateRunningInstances())
-        // Deferred staging begins inside the native install call below.
-        await (this.isMacStagingDeferredToInstall() ? prepareThisProcessShipItStaging() : null)
         recordUpdaterLifecycle('quit_and_install_invoking_native', {
           version: pendingVersion || null
         })
@@ -157,29 +154,11 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         // Mark before native invoke so synchronous errors can recover; pre-native errors cannot.
         setMacInstallPreflightInProgress(false)
         this.quitAndInstallNativeInvoked = true
-        // Invoke before destroying PTYs/close guards so synchronous failure leaves the app usable.
-        const supervisorOwnsRelaunch = this.updateInstallMode === 'supervised-headless-serve'
-        const silent = trigger !== 'manual' || supervisorOwnsRelaunch
-        runWithLaunchPath(() =>
-          this.getAutoUpdater().quitAndInstall(silent, !supervisorOwnsRelaunch)
-        )
-        span.addEvent('native_quit_and_install_invoked')
-
-        // Synchronous error dispatch may already have cleared the handoff; skip destructive prep.
-        if (!this.quitAndInstallInProgress) {
-          // Recovery set currentStatus; mark the span failed rather than return traced success.
-          span.fail(
-            this.currentStatus.state === 'error'
-              ? this.currentStatus.message
-              : 'quitAndInstall returned without invoking the installer'
-          )
-          return
-        }
-
-        // Deferred Squirrel staging outlives quitAndInstall; keep the server intact until staging succeeds.
+        // Calling MacUpdater.quitAndInstall before readiness registers a permanent native
+        // listener. Stage its localhost feed first so a failed attempt cannot quit on retry.
         if (this.isMacStagingDeferredToInstall() && !isMacInstallerReady()) {
           const publicDesktop = trigger === 'public-update'
-          // MacUpdater's retained completion listener can install late; report timeout without abandoning the live handoff.
+          // A timeout is advisory. Native events have no attempt ID, so keep the feed reserved.
           this.macDeferredStagingTimer = setTimeout(() => {
             this.macDeferredStagingTimer = null
             recordUpdaterLifecycle(
@@ -197,6 +176,26 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
             })
           }, MAC_DEFERRED_STAGING_TIMEOUT_MS)
           span.addEvent('awaiting_squirrel_staging')
+          runWithLaunchPath(() => nativeUpdater.checkForUpdates())
+          return
+        }
+
+        // Invoke before destroying PTYs/close guards so synchronous failure leaves the app usable.
+        const supervisorOwnsRelaunch = this.updateInstallMode === 'supervised-headless-serve'
+        const silent = trigger !== 'manual' || supervisorOwnsRelaunch
+        runWithLaunchPath(() =>
+          this.getAutoUpdater().quitAndInstall(silent, !supervisorOwnsRelaunch)
+        )
+        span.addEvent('native_quit_and_install_invoked')
+
+        // Synchronous error dispatch may already have cleared the handoff; skip destructive prep.
+        if (!this.quitAndInstallInProgress) {
+          // Recovery set currentStatus; mark the span failed rather than return traced success.
+          span.fail(
+            this.currentStatus.state === 'error'
+              ? this.currentStatus.message
+              : 'quitAndInstall returned without invoking the installer'
+          )
           return
         }
 
@@ -223,9 +222,6 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         return
       }
       const quitAndInstallNativeInvokedBeforeReset = this.quitAndInstallNativeInvoked
-      if (this.publicMacRelease && quitAndInstallNativeInvokedBeforeReset) {
-        this.publicMacNativeInstallFailed = true
-      }
       failServeUpdateHandoff('Could not invoke the native updater.')
       this.resetQuitForUpdateState()
       recordUpdaterLifecycle(
@@ -256,13 +252,19 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     }
   }
 
-  /** Squirrel staged the bundle that quitAndInstall asked for; the installer now owns the swap. */
+  /** MacUpdater registered its readiness listener before ours, so it can now quit immediately. */
   protected commitStagedMacInstall(): void {
-    if (!this.isAwaitingMacStaging()) {
+    this.clearMacDeferredStagingTimer()
+    try {
+      const relaunch = this.updateInstallMode === 'interactive'
+      runWithLaunchPath(() => this.getAutoUpdater().quitAndInstall(true, relaunch))
+    } catch (error) {
+      this.handleQuitAndInstallFailure(error)
       return
     }
-    this.clearMacDeferredStagingTimer()
-    // Commit before fallible cleanup inside Squirrel's event so the watchdog and native quit listener still run.
+    if (!this.quitAndInstallInProgress) {
+      return
+    }
     this.commitInFlightInstall()
     recordUpdaterLifecycle('macos_deferred_staging_committed', {
       version: this.getPendingInstallVersion() || null
@@ -307,10 +309,6 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
       return false
     }
     failServeUpdateHandoff('The native updater rejected the install request.')
-    if (this.publicMacRelease) {
-      // MacUpdater may still have a native completion listener from the failed attempt.
-      this.publicMacNativeInstallFailed = true
-    }
     this.resetQuitForUpdateState()
     recordUpdaterLifecycle(
       'quit_and_install_failed_via_event',
