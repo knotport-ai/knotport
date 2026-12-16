@@ -24,7 +24,7 @@ import {
   getWorktreeCreateCandidate,
   WORKTREE_CREATE_MAX_SUFFIX_ATTEMPTS
 } from '../../../workspaces/creation/worktree-create-candidates'
-import { isGeneratedWorktreeCreateName } from '../../../../shared/new-workspace/worktree-create-retry-policy'
+import { isGeneratedWorktreeName } from '../../../../shared/worktree/naming/generated-worktree-name'
 import { createRetiredNameLookup } from '../../../../shared/worktree/naming/retired-name-registry'
 import { getRetiredNameRegistryForRepo } from '../../../workspaces/removal/retirement/worktree-name-retirement'
 import type {
@@ -81,7 +81,7 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
   let worktreePath = ''
   let worktreePathResolved = false
   const shouldRetireGeneratedName =
-    args.request.nameWasGenerated === true && isGeneratedWorktreeCreateName(sanitizedName)
+    args.request.nameWasGenerated === true && isGeneratedWorktreeName(sanitizedName)
   const exactName = args.request.branchIntent === 'create-exact'
   const retiredNameRegistry =
     shouldRetireGeneratedName &&
@@ -144,11 +144,7 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
       throw exactNameTakenError(args.request.name)
     }
     effectiveSanitizedName = shouldRetireGeneratedName
-      ? getGeneratedWorktreeCreateCandidate(
-          sanitizedName,
-          suffix,
-          retiredNameRegistry?.exhaustedTiers
-        )
+      ? getGeneratedWorktreeCreateCandidate(sanitizedName, suffix)
       : getWorktreeCreateCandidate(sanitizedName, suffix)
     effectiveRequestedName = shouldRetireGeneratedName
       ? effectiveSanitizedName
@@ -189,7 +185,8 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
     const preferExistingBranch = Boolean(
       args.request.branchNameOverride || selectedExistingLocalBranchName
     )
-    const allowImplicitReuse = args.request.branchIntent !== 'create-new' && !exactName
+    const allowImplicitReuse =
+      args.request.branchIntent !== 'create-new' && !exactName && !shouldRetireGeneratedName
     checkoutExistingBranch =
       allowImplicitReuse && preferExistingBranch && (await tryExistingBranch())
     branchConflictKind = exactName

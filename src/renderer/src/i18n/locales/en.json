@@ -8071,7 +8071,6 @@
           "usagePercentageDisplayUsed": "Used"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Discard",
           "12ea4a408d": "When an agent starts working in a new workspace, Knotport renames its auto-generated branch (e.g.",
           "40e7be7850": "Saved",
@@ -11654,7 +11653,6 @@
                 "a482f6a423": "slug",
                 "ea94b9da8a": "Rename the auto-generated branch based on the work once an agent starts.",
                 "ed677944cc": "worktree",
-                "f0acf64301": "creature name",
                 "f41833025e": "generate"
               }
             }

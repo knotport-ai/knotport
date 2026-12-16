@@ -18,7 +18,7 @@ export async function createBlankWorkspace(args: {
   comment: string | undefined
   setupDecision: WorkspaceCreateSetupDecision
   approvedSetupHash?: string
-  // Only generated creature names may be permanently retired by the host.
+  // Only generated names may be permanently retired by the host.
   nameWasGenerated: boolean
   worktreeCreateIdempotency: WorktreeCreateIdempotencyProbe
   agentLaunchSupported: WorktreeCreateAgentLaunch['supported']

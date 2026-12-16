@@ -8559,7 +8559,6 @@
           "found_theme": "{{value0}} temas encontrados"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Descartar",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Modelo de comando de nome de branch",
@@ -9112,7 +9111,6 @@
                 "f41833025e": "gerar",
                 "ed677944cc": "worktree",
                 "3ef3cbe98c": "agente",
-                "f0acf64301": "nome de criatura",
                 "7803423877": "auto",
                 "55a1860e47": "renomear",
                 "9319bd9827": "branch",

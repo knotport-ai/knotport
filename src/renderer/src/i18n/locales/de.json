@@ -9280,7 +9280,6 @@
           "e90c5d745a": "Fenster und Seitenleiste"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Verwerfen",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Befehlsvorlage für Branch-Namen",
@@ -11422,7 +11421,6 @@
                 "f41833025e": "Generieren",
                 "ed677944cc": "Worktree",
                 "3ef3cbe98c": "Agent",
-                "f0acf64301": "Name einer Kreatur",
                 "7803423877": "automatisch",
                 "55a1860e47": "Umbenennen",
                 "9319bd9827": "Branch",

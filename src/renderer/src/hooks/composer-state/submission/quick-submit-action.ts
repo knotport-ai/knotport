@@ -20,7 +20,7 @@ type QuickSubmitActionInput = Pick<
   ComposerModel,
   | 'effectiveLinkedPR'
   | 'executeQuickCreation'
-  | 'fallbackCreatureName'
+  | 'getFallbackWorktreeName'
   | 'isProjectGroupTarget'
   | 'isSubmissionCancelled'
   | 'linkedPR'
@@ -50,7 +50,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
   const {
     effectiveLinkedPR,
     executeQuickCreation,
-    fallbackCreatureName,
+    getFallbackWorktreeName,
     isProjectGroupTarget,
     isSubmissionCancelled,
     linkedPR,
@@ -88,7 +88,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
         prompt: '',
         linkedIssueNumber: parsedLinkedIssueNumber,
         linkedPR,
-        fallbackName: fallbackCreatureName
+        fallbackName: getFallbackWorktreeName()
       })
 
       if (!repoId || !selectedRepo) {
@@ -222,7 +222,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
     [
       effectiveLinkedPR,
       executeQuickCreation,
-      fallbackCreatureName,
+      getFallbackWorktreeName,
       isProjectGroupTarget,
       isSubmissionCancelled,
       linkedPR,

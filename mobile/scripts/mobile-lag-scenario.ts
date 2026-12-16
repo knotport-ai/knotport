@@ -1,3 +1,7 @@
+import {
+  formatGeneratedWorktreeName,
+  worktreeDateKey
+} from '../../src/shared/worktree/naming/generated-worktree-name'
 import type {
   RuntimeWorktreeAgentRow,
   RuntimeWorktreePsSummary
@@ -13,17 +17,6 @@ export type MockRepo = {
 
 const REPO_COLORS = ['#f97316', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f59e0b', '#6366f1']
 const REPO_NAMES = ['knotport', 'dashboard', 'mobile', 'runtime', 'docs', 'api', 'desktop', 'site']
-const WORKTREE_NAMES = [
-  'manta',
-  'narwhal',
-  'otter',
-  'squid',
-  'turtle',
-  'beluga',
-  'marlin',
-  'knotport'
-]
-
 export function readScenarioNumber(name: string, fallback: number): number {
   const raw = process.env[name]
   if (!raw) {
@@ -57,9 +50,10 @@ export function createMockWorktrees(
     return []
   }
 
+  const dateKey = worktreeDateKey(new Date(now))
   return Array.from({ length: count }, (_, index) => {
     const repo = repos[index % repos.length]!
-    const name = `${WORKTREE_NAMES[index % WORKTREE_NAMES.length]}-${index + 1}`
+    const name = formatGeneratedWorktreeName(dateKey, index + 1)
     const status = index % 17 === 0 ? 'working' : index % 11 === 0 ? 'done' : 'active'
     const agents = index % 4 === 0 ? [createMockAgent(index, now)] : []
     const linkedPR =

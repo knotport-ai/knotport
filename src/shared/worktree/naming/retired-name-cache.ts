@@ -12,7 +12,7 @@ export type RetiredNamesLoad = {
   registry: RetiredNameRegistry
 }
 
-/** Read legacy/malformed host results defensively. Missing tiers means no compaction; ignoring a supplied watermark would incorrectly un-retire compacted names. */
+/** Preserve legacy watermarks alongside retired names for older hosts. */
 export function readRetiredNameRegistryForRepo(
   result: unknown,
   repoId: string

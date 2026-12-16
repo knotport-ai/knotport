@@ -1,3 +1,4 @@
+import { isGeneratedWorktreeName } from '../../../../../shared/worktree/naming/generated-worktree-name'
 import type { ComposerModel } from '../composer-model'
 
 type QuickSubmitSourcePreparationInput = Pick<
@@ -8,7 +9,6 @@ type QuickSubmitSourcePreparationInput = Pick<
   | 'disabledTuiAgents'
   | 'effectiveLinkedPR'
   | 'decisions'
-  | 'fallbackCreatureName'
   | 'lastAutoNameRef'
   | 'linkedGitLabMR'
   | 'linkedWorkItem'
@@ -31,7 +31,6 @@ export function useQuickSubmitSourcePreparation(input: QuickSubmitSourcePreparat
     disabledTuiAgents,
     effectiveLinkedPR,
     decisions,
-    fallbackCreatureName,
     lastAutoNameRef,
     linkedGitLabMR,
     linkedWorkItem,
@@ -97,8 +96,11 @@ export function useQuickSubmitSourcePreparation(input: QuickSubmitSourcePreparat
         return null
       }
 
-      // Retire only Knotport-generated names, not user-entered creature words; linked-item seeds require identity checks absent from mobile’s blank-name path. Keep both submit policies aligned.
-      const nameWasGenerated = !name.trim() && workspaceName === fallbackCreatureName
+      // Use the original seed across async lookups, including a submission spanning midnight.
+      const nameWasGenerated =
+        !name.trim() &&
+        workspaceName === workspaceNameSeed &&
+        isGeneratedWorktreeName(workspaceNameSeed)
 
       const smartSubmitBaseBranch =
         smartGitHubResolution.kind === 'pr-start-point'
@@ -150,7 +152,6 @@ export function useQuickSubmitSourcePreparation(input: QuickSubmitSourcePreparat
       branchNameOverride,
       disabledTuiAgents,
       effectiveLinkedPR,
-      fallbackCreatureName,
       linkedGitLabMR,
       isExplicitWorkspaceNameInput,
       linkedWorkItem,

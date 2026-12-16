@@ -110,7 +110,10 @@ import {
   resolveWorktreeCreateDisplayNameRequest,
   resolveWorktreeCreateDisplayNameMeta
 } from './creation/worktree-display-name'
-import { computeValidatedBranchName } from './creation/worktree-branch-name'
+import {
+  computeValidatedBranchName,
+  worktreeBranchChoiceMeta
+} from './creation/worktree-branch-name'
 import { mergeWorktree } from './metadata/worktree-metadata-merge'
 import { resolveCreatedWorktree } from './creation/created-worktree-reconciliation'
 import { notifyLineageRepos } from '../../workspaces/catalog/worktree-lineage-change-notification'
@@ -187,7 +190,7 @@ import {
   getWorktreeCreateCandidate,
   WORKTREE_CREATE_MAX_SUFFIX_ATTEMPTS
 } from '../../workspaces/creation/worktree-create-candidates'
-import { isGeneratedWorktreeCreateName } from '../../../shared/new-workspace/worktree-create-retry-policy'
+import { isGeneratedWorktreeName } from '../../../shared/worktree/naming/generated-worktree-name'
 import {
   failedWorktreeCreationNeedsRetirement,
   getRetiredNameRegistryForRepo,
@@ -1257,7 +1260,7 @@ async function performLocalWorktreeCreate(
   let lastExistingPR: Awaited<ReturnType<typeof getPRForBranch>> | null = null
   let lastExistingReviewNumber: number | null = null
   const shouldRetireGeneratedName =
-    args.nameWasGenerated === true && isGeneratedWorktreeCreateName(sanitizedName)
+    args.nameWasGenerated === true && isGeneratedWorktreeName(sanitizedName)
   const exactName = args.branchIntent === 'create-exact'
   if (args.nameWasGenerated !== true || args.branchNameOverride) {
     assertNoPendingWorktreeRemovalConflict(repo.path, {
@@ -1372,11 +1375,7 @@ async function performLocalWorktreeCreate(
         throw exactNameTakenError(requestedName)
       }
       effectiveSanitizedName = shouldRetireGeneratedName
-        ? getGeneratedWorktreeCreateCandidate(
-            sanitizedName,
-            suffix,
-            retiredNameRegistry?.exhaustedTiers
-          )
+        ? getGeneratedWorktreeCreateCandidate(sanitizedName, suffix)
         : getWorktreeCreateCandidate(sanitizedName, suffix)
       effectiveRequestedName = shouldRetireGeneratedName
         ? effectiveSanitizedName
@@ -1421,7 +1420,8 @@ async function performLocalWorktreeCreate(
       const preferExistingBranch = Boolean(
         args.branchNameOverride || selectedExistingLocalBranchName
       )
-      const allowImplicitReuse = args.branchIntent !== 'create-new' && !exactName
+      const allowImplicitReuse =
+        args.branchIntent !== 'create-new' && !exactName && !shouldRetireGeneratedName
       checkoutExistingBranch =
         allowImplicitReuse && preferExistingBranch && (await tryExistingBranch())
       lastBranchConflictKind = exactName
@@ -1780,6 +1780,7 @@ async function performLocalWorktreeCreate(
     ...(args.automationProvenance ? { automationProvenance: args.automationProvenance } : {}),
     ...(args.cliProvenance ? { cliProvenance: args.cliProvenance } : {}),
     baseRef: metadataBaseRef,
+    ...worktreeBranchChoiceMeta(args, branchName),
     ...(checkoutExistingBranch || args.branchIntent === 'open-existing-v2'
       ? { preserveBranchOnDelete: true }
       : {}),

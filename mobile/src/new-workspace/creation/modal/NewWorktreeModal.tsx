@@ -207,6 +207,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
     composer,
     note,
     existingWorktreePaths,
+    existingWorktrees,
     retiredWorktreeNames,
     setupCommand: setupScript.setupCommand,
     setupRunPolicy: setupScript.setupRunPolicy,
