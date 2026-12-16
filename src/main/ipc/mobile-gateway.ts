@@ -54,7 +54,7 @@ export function registerMobileGatewayHandlers(
       }
       if (args?.action === 'settle' || args?.action === 'use') {
         const { gatewayId, choice } = args
-        if (typeof gatewayId !== 'string') {
+        if (typeof gatewayId !== 'string' || !gatewayId || gatewayId.length > 64) {
           return { ok: false }
         }
         if (args.action === 'use') {

@@ -92,9 +92,7 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
     const upstream = status.upstream
     return upstream
       ? [
-          'Upstream: ' +
-            clean(upstream.label) +
-            (upstream.connected ? ' (connected)' : ' (disconnected)'),
+          `Upstream: ${clean(upstream.label)}${upstream.connected ? ' (connected)' : ' (disconnected)'}`,
           carried
         ].join('\n')
       : carried

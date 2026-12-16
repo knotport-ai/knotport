@@ -4,35 +4,75 @@ import {
   connectorAccountCloudCall
 } from '../../connector-cloud/connector-token-mint'
 import { getKnotportCloudAuthConfig } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
-import { GatewayAccountClient } from './gateway-account-client'
+import { GatewayAccountClient, GatewayAccountError } from './gateway-account-client'
 
 const HEARTBEAT_MS = 60_000
+const DEBOUNCE_MS = 500
+const UNSUPPORTED_STATUSES = new Set([404, 405, 501])
+
+type AccountCloudCall = ReturnType<typeof connectorAccountCloudCall>
+
+export type GatewayRoutePublisherOptions = {
+  readAccount?: () => string | null
+  callWithAccount?: AccountCloudCall | null
+  reportRoute?: (
+    origin: string,
+    token: string,
+    report: GatewayRouteReport,
+    signal: AbortSignal
+  ) => Promise<void>
+  heartbeatMs?: number
+  debounceMs?: number
+}
 
 /** Publishes the host's configured route to its account. No endpoints, keys or task events. */
 export class GatewayRoutePublisher {
   private readonly abort = new AbortController()
-  private readonly callWithAccount
+  private readonly readAccount: () => string | null
+  private readonly callWithAccount: AccountCloudCall | null
+  private readonly sendReport: (
+    origin: string,
+    token: string,
+    report: GatewayRouteReport,
+    signal: AbortSignal
+  ) => Promise<void>
+  private readonly heartbeatMs: number
+  private readonly debounceMs: number
   private heartbeat: ReturnType<typeof setInterval> | undefined
   private timer: ReturnType<typeof setTimeout> | undefined
   private active = false
   private pending = false
+  private publishedAccount: string | null = null
   private clearedAccount: string | null = null
+  private unsupportedAccount: string | null = null
 
   constructor(
-    private readonly userDataPath: string,
-    private readonly describe: () => Promise<GatewayRouteReport>
+    userDataPath: string,
+    private readonly describe: () => Promise<GatewayRouteReport>,
+    options: GatewayRoutePublisherOptions = {}
   ) {
-    const auth = getKnotportCloudAuthConfig()
-    this.callWithAccount = auth.configured
-      ? connectorAccountCloudCall(auth.config, userDataPath)
-      : null
+    this.readAccount = options.readAccount ?? (() => connectorAccount(userDataPath))
+    if (options.callWithAccount !== undefined) {
+      this.callWithAccount = options.callWithAccount
+    } else {
+      const auth = getKnotportCloudAuthConfig()
+      this.callWithAccount = auth.configured
+        ? connectorAccountCloudCall(auth.config, userDataPath)
+        : null
+    }
+    this.sendReport =
+      options.reportRoute ??
+      ((origin, token, report, signal) =>
+        new GatewayAccountClient(origin, token).reportRoute(report, signal))
+    this.heartbeatMs = options.heartbeatMs ?? HEARTBEAT_MS
+    this.debounceMs = options.debounceMs ?? DEBOUNCE_MS
   }
 
   start(): void {
     if (!this.callWithAccount || this.abort.signal.aborted || this.heartbeat) {
       return
     }
-    this.heartbeat = setInterval(() => this.changed(), HEARTBEAT_MS)
+    this.heartbeat = setInterval(() => this.changed(), this.heartbeatMs)
     this.heartbeat.unref()
     this.changed()
   }
@@ -44,7 +84,7 @@ export class GatewayRoutePublisher {
     this.timer = setTimeout(() => {
       this.timer = undefined
       void this.publish()
-    }, 500).unref()
+    }, this.debounceMs).unref()
   }
 
   close(): void {
@@ -60,31 +100,51 @@ export class GatewayRoutePublisher {
     }
     this.active = true
     try {
-      const account = connectorAccount(this.userDataPath)
+      const account = this.readAccount()
       if (!account) {
+        this.publishedAccount = null
         this.clearedAccount = null
+        this.unsupportedAccount = null
+        return
+      }
+      if (this.unsupportedAccount === account) {
         return
       }
       const report = await this.describe()
-      if (report.route === null && this.clearedAccount === account) {
-        return
-      }
-      if (report.route !== null) {
+      if (report.route === null) {
+        // Avoid startup PUT noise on hosts that never configured a cloud route in this session.
+        if (this.publishedAccount !== account || this.clearedAccount === account) {
+          return
+        }
+      } else {
         this.clearedAccount = null
       }
       const result = await this.callWithAccount?.(async (token, origin, session) => {
         if (
           this.abort.signal.aborted ||
-          connectorAccount(this.userDataPath) !== account ||
+          this.readAccount() !== account ||
           session.identity?.userId !== account
         ) {
           return false
         }
-        await new GatewayAccountClient(origin, token).reportRoute(report, this.abort.signal)
-        return true
+        try {
+          await this.sendReport(origin, token, report, this.abort.signal)
+          return true
+        } catch (error) {
+          if (error instanceof GatewayAccountError && UNSUPPORTED_STATUSES.has(error.status)) {
+            this.unsupportedAccount = account
+            return false
+          }
+          throw error
+        }
       })
-      if (result?.status === 'ok' && result.value && report.route === null) {
-        this.clearedAccount = account
+      if (result?.status === 'ok' && result.value) {
+        if (report.route === null) {
+          this.clearedAccount = account
+          this.publishedAccount = null
+        } else {
+          this.publishedAccount = account
+        }
       }
     } catch {
       // Older account servers, sign-out and network failures leave paired-host sync available.

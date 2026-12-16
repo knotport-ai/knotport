@@ -25,8 +25,8 @@ const serverKey = (server: Pick<SshTarget, 'host' | 'port' | 'username'>): strin
 /** The same server saved twice is offered once. */
 const distinct = (servers: SshTarget[]): SshTarget[] =>
   [
-    ...new Map([...servers].reverse().map((server) => [serverKey(server), server])).values()
-  ].reverse()
+    ...new Map(servers.toReversed().map((server) => [serverKey(server), server])).values()
+  ].toReversed()
 
 /** Installs a cloud gateway using an existing SSH target or a server entered here. */
 export function MobileCloudGatewaySetup({
@@ -189,10 +189,10 @@ export function MobileCloudGatewaySetup({
     placeholder?: string,
     type: 'text' | 'password' = 'text'
   ): React.JSX.Element => (
-    <label className="block min-w-0 text-sm font-medium">
-      {label}
+    <label className="block min-w-0">
+      <span className="block text-sm font-medium">{label}</span>
       <Input
-        className="mt-1.5 font-normal"
+        className="mt-1.5"
         type={type}
         autoComplete="off"
         value={value}
@@ -321,7 +321,7 @@ export function MobileCloudGatewaySetup({
       <details
         open={advanced}
         onToggle={(event) => setAdvanced(event.currentTarget.open)}
-        className="group rounded-lg border border-border px-3 py-2"
+        className="group rounded-lg bg-settings-control px-3 py-2"
       >
         <summary className="flex cursor-pointer list-none items-center justify-between rounded text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           {t('components.mobile.gateways.design.advanced', 'Advanced settings')}

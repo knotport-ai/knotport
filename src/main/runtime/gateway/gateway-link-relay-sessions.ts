@@ -170,12 +170,15 @@ export abstract class GatewayRelaySessions {
           phone.terminate()
         }
       }
-      await this.options.store.update((state) => ({
-        ...state,
-        relay: state.relay.map((entry) =>
-          entry.linkId === linkId ? { ...entry, released } : entry
-        )
-      }))
+      if (session.entry.released !== released) {
+        session.entry = { ...session.entry, released }
+        await this.options.store.update((state) => ({
+          ...state,
+          relay: state.relay.map((entry) =>
+            entry.linkId === linkId ? { ...entry, released } : entry
+          )
+        }))
+      }
     } else if (message.type === 'leave') {
       await this.remove(linkId)
     }

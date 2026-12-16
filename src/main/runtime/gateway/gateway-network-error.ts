@@ -1,3 +1,7 @@
+import {
+  GATEWAY_LINK_FAILURE_REASONS,
+  type GatewayLinkFailureReason
+} from '../../../shared/gateway/gateway-link-v1'
 import { GATEWAY_SCHEMA_VERSION } from '../../../shared/gateway/gateway-v1'
 
 export class GatewayNetworkRefusal extends Error {
@@ -7,6 +11,32 @@ export class GatewayNetworkRefusal extends Error {
     readonly data?: unknown
   ) {
     super(message)
+  }
+}
+
+export function gatewayLinkFailureReason(error: unknown): GatewayLinkFailureReason | undefined {
+  if (
+    !(error instanceof GatewayNetworkRefusal) ||
+    !error.data ||
+    typeof error.data !== 'object' ||
+    !('reason' in error.data)
+  ) {
+    return undefined
+  }
+  const candidate = error.data.reason
+  return GATEWAY_LINK_FAILURE_REASONS.find((reason) => reason === candidate)
+}
+
+export function gatewayLinkRefusalReason(reason: string): GatewayLinkFailureReason {
+  switch (reason) {
+    case 'expired':
+      return 'expired_code'
+    case 'closed':
+      return 'requires_code'
+    case 'full':
+      return 'relay_full'
+    default:
+      return 'unknown_link'
   }
 }
 

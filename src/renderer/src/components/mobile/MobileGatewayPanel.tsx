@@ -82,7 +82,7 @@ export function MobileGatewayPanel({
       <h3 className="mb-2 text-sm font-medium">
         {t('components.mobile.gateways.title', 'Gateways')}
       </h3>
-      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <div className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
         <div className="flex items-start gap-3 p-3.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <Monitor className="size-4" aria-hidden="true" />

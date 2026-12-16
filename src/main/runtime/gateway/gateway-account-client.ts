@@ -42,14 +42,17 @@ export class GatewayAccountClient {
   }
 
   async reportRoute(report: GatewayRouteReport, signal?: AbortSignal): Promise<void> {
-    await this.call('PUT', GATEWAY_ACCOUNT_ROUTES, report, signal)
+    const response = await this.call('PUT', GATEWAY_ACCOUNT_ROUTES, report, signal)
+    void response.body?.cancel().catch(() => {})
   }
 
   revoke(gatewayId: string) {
     return this.call(
       'DELETE',
       `${GATEWAY_ACCOUNT_PHONE}/gateways/${encodeURIComponent(gatewayId)}`
-    ).then(() => undefined)
+    ).then((response) => {
+      void response.body?.cancel().catch(() => {})
+    })
   }
 
   rotate(gatewayId: string) {
@@ -96,7 +99,9 @@ export class GatewayAccountClient {
       `${GATEWAY_ACCOUNT_HOST}/envelopes/${encodeURIComponent(envelopeId)}/ack`,
       undefined,
       signal
-    ).then(() => undefined)
+    ).then((response) => {
+      void response.body?.cancel().catch(() => {})
+    })
   }
 
   cancel(envelopeId: string, signal?: AbortSignal) {
@@ -105,7 +110,9 @@ export class GatewayAccountClient {
       `${GATEWAY_ACCOUNT_HOST}/envelopes/${encodeURIComponent(envelopeId)}`,
       undefined,
       signal
-    ).then(() => undefined)
+    ).then((response) => {
+      void response.body?.cancel().catch(() => {})
+    })
   }
 
   alert(signed: GatewaySignedAlert, signal?: AbortSignal) {
