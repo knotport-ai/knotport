@@ -1,7 +1,5 @@
 // A request sent with `--chat new` runs in a chat of its own in the receiving bot's home. It acts for
 // whom the request is for, and is closed again when the request went nowhere.
-import { botOnSetup } from '../../../../../../shared/bots/bot-agent-setup'
-import { BotItemError } from '../../../../../bots/bot-item-error'
 import type { Bot } from '../../../../../../shared/bot-types'
 import {
   formatKnotportSessionAddress,
@@ -12,6 +10,7 @@ import {
   requireStructuredHost,
   startBotSession
 } from '../../../../../bots/bot-chat-session'
+import { resolveDelegatedBotLaunch } from '../../../../../bots/native-task-delegation'
 import { showBotSessionTab } from '../../../../../bots/bot-session-tab-show'
 import { botRequestChatTitle, type BotRequestRecord } from '../../../../../bots/bot-request-view'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -63,15 +62,7 @@ export async function admitInNewChat(
   let selected = bot
   try {
     if (reservation.listeningModel !== undefined) {
-      const { listeningProvider } = await import('../../../../../bots/listening-provider')
-      const setup = await listeningProvider(runtime, reservation.listeningModel, bot)
-      if (!setup) {
-        throw new BotItemError(
-          'invalid_argument',
-          'Sign in to an available provider before delegating.'
-        )
-      }
-      selected = botOnSetup(bot, setup)
+      selected = await resolveDelegatedBotLaunch(runtime, bot, reservation.listeningModel)
     }
     sessionId = await requestConversation(
       runtime,

@@ -17,8 +17,11 @@ import { sharedBotPendingApprovals } from '../bots/shared-groups/shared-bot-pend
 import {
   broadcastDesktopChat,
   broadcastDesktopPeople,
+  broadcastDesktopPrivateCopilot,
   registerDesktopPeopleIpc
 } from './desktop-people-ipc'
+import { createDesktopPrivateCopilot } from './private-copilot/desktop-private-copilot'
+import type { GroupPrivateCopilotService } from './private-copilot/private-copilot-service'
 import { broadcastKnotportProfileAuthStatusChanged } from '../ipc/profiles/knotport-profile-auth-status-broadcast'
 import { ChatService } from './chat/chat-service'
 import {
@@ -61,6 +64,7 @@ export async function installDesktopPeople({
 }: DesktopPeoplePorts = {}): Promise<PeopleService> {
   const signIn = desktopPeopleSignIn()
   let chat: ChatService | null = null
+  let privateCopilot: GroupPrivateCopilotService | null = null
   let stopPeopleIpc: (() => void) | undefined
   const peopleClient = peopleSyncClient(mainSessionFetch)
   const chatClient = chatSyncClient(mainSessionFetch, {
@@ -130,6 +134,7 @@ export async function installDesktopPeople({
         installActiveBotDirectory(null)
         installActiveChatService(null)
         installActivePeopleService(null)
+        privateCopilot?.close()
         chat?.close()
         chatStoreWorker.dispose()
         directory.dispose()
@@ -137,6 +142,7 @@ export async function installDesktopPeople({
       } else {
         directory.onSignedOut()
         chat?.accountChanged()
+        privateCopilot?.accountChanged()
         const accountId = people.currentAccount()
         const config = syncServiceConfig()
         if (accountId && config && chat) {
@@ -232,7 +238,10 @@ export async function installDesktopPeople({
     withAuth,
     openStore: (accountId) =>
       chatStoreWorker.open(accountId, chatStoreDatabasePath(getProfileUserDataPath(), accountId)),
-    onChanged: (event) => broadcastDesktopChat(people, event),
+    onChanged: (event) => {
+      privateCopilot?.handleChatEvent(event)
+      broadcastDesktopChat(people, event)
+    },
     onCollaborationChanged: collaboration.onSync,
     botDirectory: directory.snapshot,
     onAccountDeleted: () => {
@@ -276,7 +285,21 @@ export async function installDesktopPeople({
     })
     return runner
   }
-  stopPeopleIpc = registerDesktopPeopleIpc(people, chat, nearby, canonicalBotHost, accountService)
+  privateCopilot = createDesktopPrivateCopilot({
+    people,
+    getChat: () => chat,
+    listBots,
+    getRuntime,
+    onChanged: (event) => broadcastDesktopPrivateCopilot(people, event)
+  })
+  stopPeopleIpc = registerDesktopPeopleIpc(
+    people,
+    chat,
+    nearby,
+    canonicalBotHost,
+    accountService,
+    privateCopilot
+  )
   const stopBotWrites = getRuntime()?.onBotsWritten(onBotsWritten)
   const stopInvalidation = onKnotportCloudSessionInvalidated(() => {
     void refreshAccount()

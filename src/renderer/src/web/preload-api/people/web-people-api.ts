@@ -73,7 +73,23 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
           memoryFilePath: '',
           memoryDir: '',
           filesDir: ''
-        })
+        }),
+      privateCopilotSnapshot: () => Promise.resolve({ status: 'off' }),
+      onPrivateCopilotChanged: () => noopUnsubscribe,
+      privateCopilotSetConfig: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotDismissSuggestion: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotDismissAllSuggestions: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotSaveTask: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotDelegateTask: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotCancelTask: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
+      privateCopilotMarkNotificationsRead: () =>
+        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' })
     }
   }
 }

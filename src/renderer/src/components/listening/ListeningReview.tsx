@@ -6,10 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { Bot } from '../../../../shared/bot-types'
 import { ChevronDown } from 'lucide-react'
 import { useBots } from '@/lib/bot-catalog'
-import { callBotRpc } from '@/lib/bot-hosts'
-import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
-import type { BotItem } from '../../../../shared/bots/bot-items'
-import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
+import { canDelegateTask, delegateReviewedTask, taskMessage } from '../bots/tasks/reviewed-task'
 import { BotAvatar } from '../bots/BotAvatar'
 import { botAgentLabel } from '../bots/bot-presentation'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
@@ -60,10 +57,6 @@ function answer(id: string, rowId: string, answer: ListeningRow['answer']): void
   }))
 }
 
-function taskMessage(scope: string): string {
-  return `Prepare this follow-up for my review. Do not send anything externally.\n${scope.trim()}`
-}
-
 async function delegate(review: Review, target: Bot): Promise<void> {
   const { id, rowId, scope } = review
   const thread = useListening.getState().threads[id]
@@ -79,16 +72,11 @@ async function delegate(review: Review, target: Bot): Promise<void> {
   const previous = row.answer
   answer(id, rowId, { scope, drafted: false, delegation: 'pending' })
   try {
-    const { item } = await callBotRpc<{ item: BotItem }>(target, 'bots.items.add', {
-      callerSessionId: id,
-      forBot: target.id,
-      chat: 'new',
-      listeningModel: thread.session.ai,
-      status: 'working',
-      title: sliceAtCodeUnitLimit(scope.trim().replace(/\s+/g, ' '), 120),
-      description: taskMessage(scope),
-      doneMeans:
-        'Reply to the requesting chat with a brief, conversational takeaway and any decision I need to review. Keep execution steps in this thread and Items. Do not send anything externally.'
+    const { item } = await delegateReviewedTask({
+      ownerSessionId: id,
+      target,
+      scope,
+      activeModel: thread.session.ai
     })
     answer(id, rowId, {
       scope,
@@ -124,9 +112,7 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
     return null
   }
   const { scope } = review
-  const targets = [bot, ...bots.filter((b) => b.id !== bot.id)].filter(
-    (b) => b.hostId === 'local' && !b.shareViewer && !b.paused && !isBotSingleSession(b)
-  )
+  const targets = [bot, ...bots.filter((b) => b.id !== bot.id)].filter(canDelegateTask)
   const target = targets.find((b) => b.id === (review.targetId ?? bot.id))
   const sending = !!row.answer?.delegation
   const finish = (drafted: boolean): void => {

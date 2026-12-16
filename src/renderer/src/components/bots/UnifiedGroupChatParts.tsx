@@ -34,12 +34,14 @@ export function UnifiedGroupHeader({
   activePeopleCount,
   activeBotsCount,
   isClosed,
+  privateCopilotControl,
   onCreateThread,
   onManageMembers
 }: {
   activePeopleCount: number
   activeBotsCount: number
   isClosed: boolean
+  privateCopilotControl?: React.ReactNode
   onCreateThread?: () => void
   onManageMembers: () => void
 }): React.JSX.Element {
@@ -65,6 +67,7 @@ export function UnifiedGroupHeader({
         >
           {formatUnifiedGroupMemberCount(t, activePeopleCount, activeBotsCount)}
         </span>
+        {privateCopilotControl}
         {onCreateThread && !isClosed ? (
           <Tooltip>
             <TooltipTrigger asChild>
