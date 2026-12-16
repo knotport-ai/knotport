@@ -1,18 +1,15 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentSessionCancelResult } from '../../../../../shared/agent-session/agent-session-wire'
-import type { StructuredAgentSubagentRoster } from '../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
 import type { StructuredSessionBackgroundTasksView } from '../../../../../shared/agent-session/view/structured-session-background-tasks-view'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
-import { NativeChatStructuredSessionStatus } from '../tools/tasks/NativeChatStructuredSessionStatus'
 import { useStructuredSessionTaskStop } from '../tools/tasks/use-structured-session-task-stop'
-import { useWorkerDockColdSeed } from '../tools/tasks/dock/worker-dock-feed'
 import { NativeChatStructuredDock } from './NativeChatStructuredDock'
 import { useNativeChatOpenSubagent } from './native-chat-open-subagent'
 import { NativeChatStructuredSubagentStop } from './NativeChatStructuredSubagentStop'
 import { NativeChatSubagentSheetPromptSlot } from './NativeChatSubagentSheetLayer'
 import { nativeChatWorkerApprovalParty } from '../worker-approvals/NativeChatWorkerApprovals'
 
-/** A structured chat's agents strip and its subagent sheet, which share the strip's one Stop. */
+/** Keep worker approvals in the dock and task controls in the open subagent sheet. */
 export function useStructuredNativeChatSubagents({
   sessionId,
   target,
@@ -25,7 +22,6 @@ export function useStructuredNativeChatSubagents({
   paneKey: string
   isVisible: boolean
   controller: {
-    subagentRoster?: StructuredAgentSubagentRoster
     backgroundTasks: StructuredSessionBackgroundTasksView
     stopBackgroundTask: (taskId?: string) => Promise<AgentSessionCancelResult | null>
     prompts: readonly StructuredPromptItem[]
@@ -36,45 +32,9 @@ export function useStructuredNativeChatSubagents({
   const openId = useNativeChatOpenSubagent(paneKey)?.agentId ?? null
   const stop = useStructuredSessionTaskStop(sessionId, controller)
   const prompt = controller.prompts[0]
-  const background = controller.backgroundTasks
-  useWorkerDockColdSeed(target, sessionId, isVisible, background.workerDock)
-  const hasWork = Boolean(
-    background.workerDock?.open ||
-    background.tasks.length ||
-    background.children?.length ||
-    background.incomplete
-  )
-  const strip = (
-    <NativeChatStructuredSessionStatus
-      sessionId={sessionId}
-      target={target}
-      paneKey={paneKey}
-      isVisible={isVisible}
-      backgroundTasks={controller.backgroundTasks}
-      stop={stop}
-      currentAgentId={openId}
-    />
-  )
   const party = nativeChatWorkerApprovalParty({ sessionId })
-  const chip = isVisible ? (
-    <NativeChatStructuredDock
-      part="chip"
-      hasWork={hasWork}
-      strip={strip}
-      target={target}
-      party={party}
-      isVisible={isVisible}
-    />
-  ) : null
   const approvals = isVisible ? (
-    <NativeChatStructuredDock
-      part="approvals"
-      hasWork={hasWork}
-      strip={strip}
-      target={target}
-      party={party}
-      isVisible={isVisible}
-    />
+    <NativeChatStructuredDock target={target} party={party} isVisible={isVisible} />
   ) : null
   return {
     layer: {
@@ -102,8 +62,6 @@ export function useStructuredNativeChatSubagents({
         {card}
       </NativeChatSubagentSheetPromptSlot>
     ),
-    /** The worker chip, for the transcript's end. */
-    chip,
     /** Workers' open prompts, for the dock above the composer. */
     dock: approvals
   }

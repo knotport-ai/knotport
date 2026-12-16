@@ -17,9 +17,6 @@ afterEach(cleanup)
 
 const dock = () => (
   <NativeChatStructuredDock
-    part="approvals"
-    hasWork={false}
-    strip={<div data-testid="strip" />}
     target={{ kind: 'local' }}
     party="knotport_session_id:11111111-1111-4111-8111-111111111111"
     isVisible
@@ -34,5 +31,4 @@ it('shows a worker prompt in a chat with no listed work, and nothing without one
   feed.approvals = [{ approval: { approvalId: 'apr_1', state: 'open' } }]
   rerender(dock())
   expect(screen.getByTestId('approvals')).toHaveTextContent('1')
-  expect(screen.queryByTestId('strip')).toBeNull()
 })

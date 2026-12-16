@@ -19,12 +19,6 @@ import {
 import { NativeChatTranscriptColumn } from '../../NativeChatTranscriptColumn'
 import { MAX_NATIVE_CHAT_FONT_SIZE } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import {
-  NativeChatWorkerChipHost,
-  NativeChatWorkerChipSlot,
-  WorkerChipPortal
-} from '../../tools/tasks/dock/worker-chip-slot'
-import { NativeChatWorkerDockFrame } from '../../tools/tasks/dock/NativeChatWorkerDockFrame'
-import {
   RealComposer,
   Tray,
   goal,
@@ -268,27 +262,12 @@ function RealList({
       className={`${NATIVE_CHAT_APPEARANCE_ROOT_CLASS} flex flex-col`}
       style={{ ...nativeChatAppearanceStyle({ theme }), height }}
     >
-      <NativeChatWorkerChipHost
-        chip={
-          <WorkerChipPortal>
-            <NativeChatWorkerDockFrame overlay>
-              <Tray open={false} rows={running} />
-            </NativeChatWorkerDockFrame>
-          </WorkerChipPortal>
-        }
-      >
-        <NativeChatMessageList
-          session={session}
-          isWorking={false}
-          expandSignal={false}
-          workerChip={<NativeChatWorkerChipSlot />}
-        />
-      </NativeChatWorkerChipHost>
+      <NativeChatMessageList session={session} isWorking={false} expandSignal={false} />
     </div>
   )
 }
 
-/** The real list at its end under the real "3 running" pill, with the last turn's subagent summary to open. */
+/** The real list at its end, with the last turn's subagent summary to open. */
 export const listRosterAtEnd = defineFixture({ width: 640, render: () => <RealList /> })
 
 const manyTurns: NativeChatMessage[] = Array.from({ length: 22 }, (_, index) => [

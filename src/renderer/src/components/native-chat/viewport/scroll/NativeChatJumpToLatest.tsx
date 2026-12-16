@@ -1,7 +1,5 @@
 // Keep mounted for fading; hidden state is inert and excluded from assistive technology.
 // Icon-only glass circle: a translucent blurred panel fill and the composer's hairline keep it light over busy text.
-// Over a worker pill or its open card it rides 8px above them (--native-chat-worker-jump-lift);
-// in a pane too short for both it steps aside while the card is open.
 
 import { ArrowDown } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -36,7 +34,7 @@ export function NativeChatJumpToLatest({
           aria-hidden={!visible || undefined}
           onMouseDown={keepFocus}
           onClick={onJump}
-          className="absolute bottom-[max(calc(var(--spacing)*3),var(--native-chat-worker-jump-lift,0px))] left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border-[0.75px] border-(--floating-glass-border) bg-(--floating-glass-surface) shadow-(--floating-glass-shadow) [-webkit-backdrop-filter:var(--floating-glass-filter)] [backdrop-filter:var(--floating-glass-filter)] text-popover-foreground transition-[opacity,translate,background-color] duration-150 ease-out hover:bg-popover/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-white/18 dark:bg-secondary/95 dark:hover:bg-accent [[data-worker-dock-cramped]_&]:invisible data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-1 data-[shown=false]:opacity-0"
+          className="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border-[0.75px] border-(--floating-glass-border) bg-(--floating-glass-surface) shadow-(--floating-glass-shadow) [-webkit-backdrop-filter:var(--floating-glass-filter)] [backdrop-filter:var(--floating-glass-filter)] text-popover-foreground transition-[opacity,translate,background-color] duration-150 ease-out hover:bg-popover/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-white/18 dark:bg-secondary/95 dark:hover:bg-accent data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-1 data-[shown=false]:opacity-0"
         >
           <ArrowDown className="size-4" />
         </button>
