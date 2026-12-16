@@ -187,11 +187,12 @@ export function useNativeChatHarnessSwitch(args: {
 
   return useMemo(() => {
     if (idleOnly) {
+      const pendingSwitch = stagesWhenBusy ? stagedPending : null
       return transportEnabled
         ? {
             activeAgent,
-            selectedAgent: activeAgent,
-            pendingSwitch: stagesWhenBusy ? stagedPending : null,
+            selectedAgent: pendingSwitch?.agent ?? activeAgent,
+            pendingSwitch,
             switching,
             idleOnly: true,
             ...(stagesWhenBusy
