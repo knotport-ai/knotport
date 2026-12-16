@@ -83,7 +83,7 @@ export abstract class UpdaterState {
   protected getAutomaticUpdates: (() => boolean) | null = null
   protected availableReleaseUrl: string | null = null
   protected publicMacRelease: PublicMacRelease | null = null
-  protected publicMacNativeInstallFailed = false
+  protected publicMacDownloadVerifiedVersion: string | null = null
   protected pendingCheckFailureKey: string | null = null
   protected pendingCheckFailurePromise: Promise<void> | null = null
   protected autoUpdateCheckTimer: ReturnType<typeof setTimeout> | null = null

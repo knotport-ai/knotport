@@ -1,5 +1,6 @@
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { homedir } from 'node:os'
+import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
@@ -36,13 +37,12 @@ export function registerMacUpdaterEvents({
     nativeUpdater.on('error', failMacStaging)
     nativeUpdater.on('update-downloaded', () => {
       // Interactive staging owns the feed until a native result, even after the UI times out.
+      const awaitingInstall = isAwaitingMacStaging()
       const stagingVersion =
-        finishMacStaging() ?? (isAwaitingMacStaging() ? getPendingInstallVersion() : null)
+        finishMacStaging() ?? (awaitingInstall ? getPendingInstallVersion() : null)
       if (shouldDeferMacQuitForInstall() && stagingVersion === null) {
         return
       }
-      // Commit before MacUpdater's later listener calls app.quit.
-      commitStagedMacInstall()
       const hasInstallableVersion = hasInstallableDownloadedVersion()
       handleMacInstallerReady(stagingVersion, hasInstallableVersion, performQuitAndInstall, () => {
         sendStatus({
@@ -51,6 +51,9 @@ export function registerMacUpdaterEvents({
           releaseUrl: getKnownReleaseUrl()
         })
       })
+      if (awaitingInstall) {
+        commitStagedMacInstall()
+      }
     })
     // will-quit is past every quit veto; prepend so quit teardown sees the commit it must wait for.
     // Squirrel installs whatever it staged once this process exits.
@@ -198,6 +201,17 @@ export function deferMacQuitUntilInstallerReady(
       return
     }
 
+    if (requestedActionAfterSquirrelReady === 'install') {
+      requestedActionAfterSquirrelReady = null
+      sendStatus({
+        state: 'error',
+        version: getPendingInstallVersion(),
+        failurePhase: 'download',
+        retryable: false,
+        ...updaterCodedMessage('macStagingTimeout')
+      })
+      return
+    }
     recordUpdaterLifecycle(
       'macos_install_guard_timeout',
       { timeoutMs: MAC_INSTALL_READY_TIMEOUT_MS },

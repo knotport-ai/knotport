@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
-import { setMacInstallPreflightInProgress } from './updater-mac-install'
+import { isMacInstallerReady, setMacInstallPreflightInProgress } from './updater-mac-install'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
@@ -71,21 +71,13 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
 
     return true
   }
-  // These downloads reach Squirrel inside quitAndInstall, after the final policy check.
-  protected isMacStagingDeferredToInstall(): boolean {
-    return (
-      process.platform === 'darwin' &&
-      (this.publicMacRelease !== null ||
-        this.macTeamDownloadDeferred ||
-        this.updateInstallMode === 'supervised-headless-serve')
-    )
-  }
 
   protected isAwaitingMacStaging(): boolean {
     return (
       this.isMacStagingDeferredToInstall() &&
       this.quitAndInstallInProgress &&
       this.quitAndInstallNativeInvoked &&
+      !isMacInstallerReady() &&
       !this.updateInstallCommitted
     )
   }
