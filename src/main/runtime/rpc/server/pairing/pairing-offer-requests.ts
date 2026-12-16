@@ -1,8 +1,7 @@
 /** Pairing offers requested by this host's owner: the desktop's Settings and `knotport pair` mint the same offers. */
 import {
   decodePairingOffer,
-  encodePairingOffer,
-  parsePairingCode
+  encodePairingOffer
 } from '../../../../../shared/remote-runtime/pairing/pairing'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
@@ -16,6 +15,7 @@ import { classifyRemotePairingHostname } from '../../../../../shared/remote-runt
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import { renderServePairingQr } from '../../../../server/serve-pairing-output'
 import { NETWORK_EXPOSURE_FAILED_GUIDANCE } from './network/network-exposure-guidance'
+import { directPairingEndpoints } from './network/direct-endpoints'
 import { resolveAdvertisedPairingHostname } from './network/pairing-endpoint'
 import {
   getDefaultPairingAddress,
@@ -47,8 +47,9 @@ export type PairingOfferServer = Pick<
     exposure?: 'widen' | 'as-bound'
   }): Promise<MobilePairingOffer>
   getBoundWebSocketHost(): string | null
+  getWebSocketEndpoint(): string | null
   /** The linked cloud gateway's part of a phone pairing code; empty when this host has no link. */
-  gatewayLinkPairing?(): Promise<{ link?: string; cloud?: string }>
+  gatewayLinkPairing?(): Promise<{ link?: string }>
 }
 
 const NO_PAIRING_ADDRESS_GUIDANCE =
@@ -114,26 +115,26 @@ export async function requestMobilePairingOffer(
   if (!args.gatewayRoutes) {
     return mintMobilePairingOffer(server, args, lookup, false)
   }
-  const extras: { link?: string; cloud?: string } =
-    (await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {}
+  const extras: { link?: string } = (await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {}
   const offer = await mintMobilePairingOffer(server, args, lookup, extras.link !== undefined)
-  if (!offer.available || !extras.link) {
+  if (!offer.available) {
     return offer
   }
-  // One scan then covers this computer on its own address, the same computer through the cloud
-  // gateway, and the cloud gateway itself.
+  // One scan pairs this host on its own networks and through its optional cloud route.
   try {
-    const decoded = decodePairingOffer(offer.pairingUrl)
-    // Only what the phone needs: the code is drawn as a QR, and every byte makes it harder to scan.
-    const own = extras.cloud ? parsePairingCode(extras.cloud) : null
-    const cloud = own && {
-      endpoint: own.endpoint,
-      deviceToken: own.deviceToken,
-      publicKeyB64: own.publicKeyB64
+    const direct = await directPairingEndpoints(server, lookup)
+    if (direct.length === 0 && !extras.link) {
+      return offer
     }
+    const decoded = decodePairingOffer(offer.pairingUrl)
+    const others = direct.filter((endpoint) => endpoint !== decoded.endpoint)
     return {
       ...offer,
-      pairingUrl: encodePairingOffer({ ...decoded, link: extras.link, ...(cloud ? { cloud } : {}) })
+      pairingUrl: encodePairingOffer({
+        ...decoded,
+        ...(others.length > 0 ? { addresses: others } : {}),
+        ...(extras.link ? { link: extras.link } : {})
+      })
     }
   } catch {
     return offer

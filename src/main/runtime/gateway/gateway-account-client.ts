@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import {
   GATEWAY_ACCOUNT_HOST,
   GATEWAY_ACCOUNT_PHONE,
+  GATEWAY_ACCOUNT_ROUTES,
   GatewayAccountAlertDispositionSchema,
   GatewayAccountCredentialSchema,
   GatewayAccountDirectorySchema,
@@ -9,7 +10,8 @@ import {
   GatewayAccountInboxSchema,
   GatewayAccountLeaseSchema,
   GatewayAccountQueueReceiptSchema,
-  type GatewayAccountRoutedEnvelope
+  type GatewayAccountRoutedEnvelope,
+  type GatewayRouteReport
 } from '../../../shared/gateway/gateway-account-v1'
 import type { GatewaySignedAlert } from '../../../shared/gateway/gateway-network-v1'
 
@@ -37,6 +39,10 @@ export class GatewayAccountClient {
 
   directory() {
     return this.json('GET', `${GATEWAY_ACCOUNT_PHONE}/gateways`, GatewayAccountDirectorySchema)
+  }
+
+  async reportRoute(report: GatewayRouteReport, signal?: AbortSignal): Promise<void> {
+    await this.call('PUT', GATEWAY_ACCOUNT_ROUTES, report, signal)
   }
 
   revoke(gatewayId: string) {

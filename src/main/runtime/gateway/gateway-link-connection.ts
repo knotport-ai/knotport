@@ -1,6 +1,5 @@
-// Computer side of the gateway link: one outbound connection to the cloud gateway. Each phone that
-// arrives over it is given an ordinary loopback connection to this computer's own listener, so
-// pairing, device keys and end-to-end encryption work exactly as they do on the local network.
+// One connection from this computer to one cloud gateway: dials, resumes, keeps alive, and gives each
+// phone that arrives over it an ordinary loopback connection to this computer's own listener.
 import WebSocket from 'ws'
 import {
   GATEWAY_LINK_HELLO_TIMEOUT_MS,
@@ -16,147 +15,220 @@ import {
   type GatewayLinkControl,
   type GatewayLinkHello
 } from '../../../shared/gateway/gateway-link-v1'
-import type { GatewayLinkOriginEntry } from './gateway-link-store'
-import type { GatewayLinkOptions } from './gateway-link-origin'
 import { GatewayNetworkRefusal, gatewayLinkRefusalMessage } from './gateway-network-error'
-import { gatewayLinkLocalHeaders, gatewayLinkBuffer } from './gateway-link-upgrade'
+import type { GatewayLinkOriginEntry } from './gateway-link-store'
+import { gatewayLinkBuffer, gatewayLinkLocalHeaders } from './gateway-link-upgrade'
 
+type Options = {
+  /** This computer's own listener, such as ws://127.0.0.1:7768; null while it is not listening. */
+  localEndpoint: () => string | null
+  maxPayload: number
+  changed: () => void
+  /** The gateway answered with a new tunnel address or name. */
+  renamed: (entry: GatewayLinkOriginEntry) => void
+}
+
+type Ready = { socket: WebSocket; control: Extract<GatewayLinkControl, { type: 'ready' }> }
 type Stream = { local: WebSocket; pending: { data: Buffer; text: boolean }[] | null }
+type Answer = Extract<GatewayLinkControl, { type: 'usage' }>
 
 const RETRY_MIN_MS = 1_000
-export const RETRY_MAX_MS = 30_000
+const RETRY_MAX_MS = 30_000
 
-export abstract class GatewayLinkConnection {
-  protected entry: GatewayLinkOriginEntry | null = null
+export function gatewayLinkHandshake(
+  url: string,
+  hello: GatewayLinkHello,
+  maxPayload: number
+): Promise<Ready> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(`${url}${GATEWAY_LINK_ORIGIN_PATH}`, {
+      maxPayload: maxPayload + 5,
+      handshakeTimeout: GATEWAY_LINK_HELLO_TIMEOUT_MS
+    })
+    const fail = (message: string): void => {
+      clearTimeout(timer)
+      socket.terminate()
+      reject(new GatewayNetworkRefusal('gateway_unavailable', message))
+    }
+    const timer = setTimeout(
+      () => fail('The cloud gateway did not answer in time.'),
+      GATEWAY_LINK_HELLO_TIMEOUT_MS
+    )
+    socket.once('error', () => fail('The cloud gateway could not be reached.'))
+    socket.once('close', () => fail('The cloud gateway closed the connection.'))
+    socket.once('open', () => socket.send(JSON.stringify(hello)))
+    socket.once('message', (data, binary) => {
+      let control
+      try {
+        control = GatewayLinkControlSchema.safeParse(
+          binary ? null : JSON.parse(gatewayLinkBuffer(data).toString('utf8'))
+        )
+      } catch {
+        control = undefined
+      }
+      if (control?.success && control.data.type === 'ready') {
+        clearTimeout(timer)
+        socket.removeAllListeners('error')
+        socket.removeAllListeners('close')
+        resolve({ socket, control: control.data })
+      } else if (control?.success && control.data.type === 'refused') {
+        fail(gatewayLinkRefusalMessage(control.data.reason))
+      } else {
+        fail('The cloud gateway sent an unexpected answer.')
+      }
+    })
+  })
+}
+
+export class GatewayLinkConnection {
   private socket: WebSocket | null = null
-  private readonly pending = new Set<WebSocket>()
-  protected connected = false
   private alive = false
-  protected lastError: string | undefined
+  private closed = false
+  private carrying = true
+  private released = false
+  private error: string | undefined
   private retryMs = RETRY_MIN_MS
-  protected retry: ReturnType<typeof setTimeout> | undefined
-  private keepalive?: ReturnType<typeof setInterval>
-  protected readonly streams = new Map<number, Stream>()
-  protected closed = false
+  private retry: ReturnType<typeof setTimeout> | undefined
+  private readonly keepalive: ReturnType<typeof setInterval>
+  private readonly streams = new Map<number, Stream>()
   private nextAsk = 1
-  private readonly asks = new Map<number, (code: string | null) => void>()
+  private readonly asks = new Map<number, (answer: Answer | null) => void>()
 
-  constructor(protected readonly options: GatewayLinkOptions) {}
+  constructor(
+    public entry: GatewayLinkOriginEntry,
+    private readonly options: Options
+  ) {
+    this.keepalive = setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS)
+    this.keepalive.unref()
+  }
+
+  get connected(): boolean {
+    return this.socket !== null
+  }
+
+  get phones(): number {
+    return this.streams.size
+  }
+
+  get lastError(): string | undefined {
+    return this.socket ? undefined : this.error
+  }
+
+  /** Takes over a connection that has just enrolled, or dials with the stored secret. */
+  start(socket?: WebSocket): void {
+    if (socket) {
+      this.adopt(socket)
+    } else {
+      this.dial()
+    }
+  }
 
   close(): void {
     this.closed = true
-    for (const socket of this.pending) {
-      socket.terminate()
-    }
-    this.pending.clear()
+    clearInterval(this.keepalive)
     clearTimeout(this.retry)
     this.drop()
   }
 
-  protected handshake(
-    url: string,
-    hello: GatewayLinkHello
-  ): Promise<{ socket: WebSocket; control: Extract<GatewayLinkControl, { type: 'ready' }> }> {
-    return new Promise((resolve, reject) => {
-      if (this.closed) {
-        reject(new GatewayNetworkRefusal('gateway_unavailable', 'The gateway has stopped.'))
-        return
-      }
-      const socket = new WebSocket(`${url}${GATEWAY_LINK_ORIGIN_PATH}`, {
-        maxPayload: this.options.maxPayload + 5,
-        handshakeTimeout: GATEWAY_LINK_HELLO_TIMEOUT_MS
-      })
-      this.pending.add(socket)
-      const fail = (message: string): void => {
-        this.pending.delete(socket)
+  /** Lets go of every phone and takes no more, while the connection itself stays up. */
+  stopCarrying(): void {
+    this.carrying = false
+    for (const stream of this.streams.values()) {
+      stream.local.terminate()
+    }
+  }
+
+  release(carry: boolean): void {
+    this.released = true
+    if (!carry) {
+      this.stopCarrying()
+    }
+    this.send({ type: 'release', carry })
+  }
+
+  claim(): void {
+    this.released = false
+    this.carrying = true
+    this.send({ type: 'claim' })
+  }
+
+  send(message: GatewayLinkControl): void {
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify(message))
+    }
+  }
+
+  /** How many other devices rely on this gateway; null when it is away or too old to say. */
+  async otherDevices(): Promise<{ computers: number; phones: number } | null> {
+    const answer = await this.ask((id) => ({ type: 'usageAsked', id }))
+    return answer?.type === 'usage'
+      ? { computers: answer.computers, phones: answer.phones ?? 0 }
+      : null
+  }
+
+  private ask(message: (id: number) => GatewayLinkControl): Promise<Answer | null> {
+    if (this.socket?.readyState !== WebSocket.OPEN) {
+      return Promise.resolve(null)
+    }
+    const id = this.nextAsk++
+    return new Promise((resolve) => {
+      const finish = (answer: Answer | null): void => {
         clearTimeout(timer)
-        socket.terminate()
-        reject(new GatewayNetworkRefusal('gateway_unavailable', message))
+        this.asks.delete(id)
+        resolve(answer)
       }
-      const timer = setTimeout(
-        () => fail('The cloud gateway did not answer in time.'),
-        GATEWAY_LINK_HELLO_TIMEOUT_MS
-      )
-      socket.once('error', () => fail('The cloud gateway could not be reached.'))
-      socket.once('close', () => fail('The cloud gateway closed the connection.'))
-      socket.once('open', () => socket.send(JSON.stringify(hello)))
-      socket.once('message', (data, binary) => {
-        let control
-        try {
-          control = GatewayLinkControlSchema.safeParse(
-            binary ? null : JSON.parse(gatewayLinkBuffer(data).toString('utf8'))
-          )
-        } catch {
-          control = undefined
-        }
-        if (control?.success && control.data.type === 'ready') {
-          clearTimeout(timer)
-          socket.removeAllListeners('error')
-          socket.on('error', () => {})
-          socket.removeAllListeners('close')
-          socket.once('close', () => this.pending.delete(socket))
-          resolve({ socket, control: control.data })
-        } else if (control?.success && control.data.type === 'refused') {
-          fail(gatewayLinkRefusalMessage(control.data.reason))
-        } else {
-          fail('The cloud gateway sent an unexpected answer.')
-        }
-      })
+      const timer = setTimeout(() => finish(null), GATEWAY_LINK_PHONE_OFFER_TIMEOUT_MS)
+      this.asks.set(id, finish)
+      this.send(message(id))
     })
   }
 
-  protected dial(): void {
-    const entry = this.entry
-    if (!entry || this.closed || this.socket) {
+  private dial(): void {
+    if (this.closed || this.socket) {
       return
     }
-    void this.handshake(entry.url, {
-      type: 'resume',
-      schemaVersion: GATEWAY_LINK_SCHEMA_VERSION,
-      linkId: entry.linkId,
-      secret: entry.secret
-    }).then(
-      async ({ socket, control }) => {
-        if (this.entry !== entry || this.closed || this.socket) {
+    const { url, linkId, secret } = this.entry
+    void gatewayLinkHandshake(
+      url,
+      { type: 'resume', schemaVersion: GATEWAY_LINK_SCHEMA_VERSION, linkId, secret },
+      this.options.maxPayload
+    ).then(
+      ({ socket, control }) => {
+        if (this.closed || this.socket) {
           socket.terminate()
           return
         }
-        if (control.tunnelToken !== entry.tunnelToken || control.relayLabel !== entry.relayLabel) {
-          const next = {
-            ...entry,
-            tunnelToken: control.tunnelToken,
-            relayLabel: control.relayLabel
-          }
-          await this.options.store.update((state) => ({ ...state, origin: next })).catch(() => {})
-          this.entry = next
+        const { tunnelToken, relayLabel } = control
+        if (tunnelToken !== this.entry.tunnelToken || relayLabel !== this.entry.relayLabel) {
+          this.entry = { ...this.entry, tunnelToken, relayLabel }
+          this.options.renamed(this.entry)
         }
         this.adopt(socket)
       },
       (error: unknown) => {
-        if (this.entry !== entry || this.closed) {
+        if (this.closed) {
           return
         }
-        this.lastError = error instanceof Error ? error.message : 'The link failed.'
+        this.error = error instanceof Error ? error.message : 'The link failed.'
         this.options.changed()
-        this.retry = setTimeout(() => this.dial(), this.retryMs)
-        this.retry.unref()
+        this.redial()
         this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS)
       }
     )
   }
 
-  protected adopt(socket: WebSocket): void {
-    this.pending.delete(socket)
-    if (this.closed) {
-      socket.terminate()
-      return
-    }
+  private redial(): void {
+    clearTimeout(this.retry)
+    this.retry = setTimeout(() => this.dial(), this.retryMs)
+    this.retry.unref()
+  }
+
+  private adopt(socket: WebSocket): void {
     this.socket = socket
-    this.keepalive ??= setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS).unref()
-    this.connected = true
     this.alive = true
-    this.lastError = undefined
+    this.error = undefined
     this.retryMs = RETRY_MIN_MS
+    socket.on('error', () => {})
     socket.on('pong', () => {
       this.alive = true
     })
@@ -166,13 +238,15 @@ export abstract class GatewayLinkConnection {
         return
       }
       this.drop()
-      this.lastError = 'The connection to the cloud gateway was lost.'
+      this.error = 'The connection to the cloud gateway was lost.'
       this.options.changed()
-      if (this.entry && !this.closed) {
-        this.retry = setTimeout(() => this.dial(), this.retryMs)
-        this.retry.unref()
+      if (!this.closed) {
+        this.redial()
       }
     })
+    if (this.released) {
+      this.send({ type: 'release', carry: this.carrying })
+    }
     this.options.changed()
   }
 
@@ -203,8 +277,8 @@ export abstract class GatewayLinkConnection {
     if (!control.success) {
       return
     }
-    if (control.data.type === 'phoneOffered') {
-      this.asks.get(control.data.id)?.(control.data.code)
+    if (control.data.type === 'usage') {
+      this.asks.get(control.data.id)?.(control.data)
     } else if (control.data.type === 'open') {
       this.open(socket, control.data.stream)
     } else if (control.data.type === 'close') {
@@ -222,7 +296,12 @@ export abstract class GatewayLinkConnection {
         socket.send(JSON.stringify({ type: 'close', stream: id } satisfies GatewayLinkControl))
       }
     }
-    if (!endpoint || this.streams.has(id) || this.streams.size >= GATEWAY_LINK_MAX_STREAMS) {
+    if (
+      !endpoint ||
+      !this.carrying ||
+      this.streams.has(id) ||
+      this.streams.size >= GATEWAY_LINK_MAX_STREAMS
+    ) {
       closeRemote()
       return
     }
@@ -259,40 +338,21 @@ export abstract class GatewayLinkConnection {
     })
   }
 
-  /** A phone pairing code for the cloud gateway itself, or null when it cannot give one in time. */
-  phoneOffer(): Promise<string | null> {
-    const socket = this.socket
-    const entry = this.entry
-    if (!socket || !entry || !this.connected || socket.readyState !== socket.OPEN) {
-      return Promise.resolve(null)
-    }
-    const id = this.nextAsk++
-    return new Promise((resolve) => {
-      const finish = (code: string | null): void => {
-        clearTimeout(timer)
-        this.asks.delete(id)
-        resolve(code)
-      }
-      const timer = setTimeout(() => finish(null), GATEWAY_LINK_PHONE_OFFER_TIMEOUT_MS)
-      this.asks.set(id, finish)
-      socket.send(JSON.stringify({ type: 'phoneOffer', id, address: entry.url }))
-    })
-  }
-
-  protected drop(): void {
-    clearInterval(this.keepalive)
-    this.keepalive = undefined
-    for (const finish of this.asks.values()) {
+  private drop(): void {
+    for (const finish of [...this.asks.values()]) {
       finish(null)
     }
     const socket = this.socket
     this.socket = null
-    this.connected = false
     for (const stream of this.streams.values()) {
       stream.local.terminate()
     }
     this.streams.clear()
-    socket?.terminate()
+    // A clean close lets a last message out; a gateway that does not answer it is cut off soon after.
+    socket?.close()
+    if (socket) {
+      setTimeout(() => socket.terminate(), 2_000).unref()
+    }
   }
 
   private probe(): void {

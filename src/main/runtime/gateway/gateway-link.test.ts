@@ -34,9 +34,10 @@ const until = async (check: () => boolean): Promise<void> => {
   expect(check()).toBe(true)
 }
 
-async function setup() {
+async function setup(connectedPhones: () => number = () => 0) {
   const dir = await mkdtemp(join(tmpdir(), 'gateway-link-'))
-  cleanups.push(() => rm(dir, { recursive: true, force: true }))
+  // A relay may still be finishing its last atomic link-state write when the sockets close.
+  cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 25 }))
 
   // The cloud gateway: any listener that hands link upgrades to the relay.
   const relayGatewayId = randomUUID()
@@ -48,7 +49,7 @@ async function setup() {
       descriptor: async () => ({ gatewayId: relayGatewayId, displayLabel: 'Cloud' }),
       maxPayload: 1024 * 1024,
       now: Date.now,
-      phoneOffer: async (address) => `phone-code-for:${address}`,
+      connectedPhones,
       publicLinks: publicRelay.open
     })
   let relay = newRelay()
@@ -77,15 +78,17 @@ async function setup() {
     local.close()
   })
 
-  const newOrigin = (publicUrl?: () => string | null): GatewayLinkOrigin => {
+  const newOrigin = (gatewayId = originGatewayId, publicUrl?: () => string): GatewayLinkOrigin => {
     const origin = new GatewayLinkOrigin({
-      store: new GatewayLinkStore(join(dir, 'origin.json')),
-      publicUrl,
-      descriptor: async () => ({ gatewayId: originGatewayId, displayLabel: 'Computer' }),
+      store: new GatewayLinkStore(
+        join(dir, gatewayId === originGatewayId ? 'origin.json' : gatewayId)
+      ),
+      descriptor: async () => ({ gatewayId, displayLabel: 'Computer' }),
       localEndpoint: () => `ws://127.0.0.1:${(local.address() as AddressInfo).port}`,
       maxPayload: 1024 * 1024,
       now: Date.now,
-      changed: () => {}
+      changed: () => {},
+      publicUrl
     })
     cleanups.push(() => origin.close())
     return origin
@@ -188,9 +191,8 @@ describe('gateway link', () => {
     expect((await reply(socket)).data.toString()).toBe('hello')
     expect(marks).toHaveLength(1)
     expect(marks[0]).toBeTruthy()
-    // Strangers' computers do not show in the owner's list and cannot ask for a phone code.
+    // Public links do not show in the owner's list.
     expect(await relay().status()).toEqual({ role: 'relay', links: [] })
-    expect(await origin.phoneOffer()).toBeNull()
 
     const off = await origin.setPublic(false)
     expect(off).toMatchObject({ role: 'origin', publicAccess: false, link: null })
@@ -210,13 +212,113 @@ describe('gateway link', () => {
     expect(origin.status()).toMatchObject({ link: { connected: false } })
   })
 
-  it('hands the linked computer a phone pairing code for the gateway itself', async () => {
+  it('tells a phone about a replacement and asks what to do with an unused gateway', async () => {
+    const old = await setup()
+    const next = await setup()
+    const origin = old.newOrigin()
+    await origin.join((await old.relay().offer(old.address)).code)
+    const previous = origin.forPhones().cloudGateway!
+    const oldTunnel = origin.tunnelEndpoint()!
+    await origin.join((await next.relay().offer(next.address)).code)
+    const current = origin.forPhones().cloudGateway!
+
+    expect(current.gatewayId).not.toBe(previous.gatewayId)
+    const previousRoute = { gatewayId: previous.gatewayId, label: previous.label }
+    expect(origin.forPhones().formerGateways).toEqual([{ ...previousRoute, state: 'asking' }])
+    expect(current.connected).toBe(true)
+    // Phones still using the former tunnel can learn the replacement over their current route.
+    const socket = await phone(oldTunnel)
+    socket.send('still connected')
+    expect((await reply(socket)).data.toString()).toBe('still connected')
+    await expect(
+      origin.settle(previous.gatewayId, 'remove', { admit: () => false })
+    ).rejects.toThrow()
+    await origin.settle(previous.gatewayId, 'keep')
+    expect(origin.forPhones().formerGateways).toMatchObject([
+      { gatewayId: previous.gatewayId, state: 'kept' }
+    ])
+
+    await origin.settle(previous.gatewayId, 'remove')
+    expect(origin.forPhones().formerGateways).toEqual([
+      { gatewayId: previous.gatewayId, state: 'removed' }
+    ])
+    await origin.settle(previous.gatewayId, 'remove')
+  })
+
+  it('saves a new gateway across restarts without changing the current route', async () => {
+    const first = await setup()
+    const extra = await setup()
+    const origin = first.newOrigin()
+    await origin.join((await first.relay().offer(first.address)).code)
+    const current = origin.forPhones().cloudGateway!
+    const endpoint = origin.tunnelEndpoint()
+
+    await origin.join((await extra.relay().offer(extra.address)).code, false)
+    expect(origin.tunnelEndpoint()).toBe(endpoint)
+    const [saved] = origin.forPhones().formerGateways!
+    expect(saved.state).toBe('kept')
+    expect(saved.gatewayId).not.toBe(current.gatewayId)
+    origin.close()
+
+    const restored = first.newOrigin()
+    await restored.start()
+    expect(restored.forPhones().cloudGateway?.gatewayId).toBe(current.gatewayId)
+    expect(restored.forPhones().formerGateways).toEqual([saved])
+    await restored.use(saved.gatewayId)
+    expect(restored.forPhones().cloudGateway).toMatchObject({
+      gatewayId: saved.gatewayId,
+      connected: true
+    })
+    expect(restored.forPhones().formerGateways).toMatchObject([{ gatewayId: current.gatewayId }])
+  })
+
+  it('lets the desktop disconnect or remove the current gateway without unlinking other computers', async () => {
     const { address, relay, newOrigin } = await setup()
     const origin = newOrigin()
-    // Not linked yet: nothing to add to a pairing code, and no waiting.
-    expect(await origin.phoneOffer()).toBeNull()
+    const other = newOrigin(randomUUID())
     await origin.join((await relay().offer(address)).code)
-    expect(await origin.phoneOffer()).toBe(`phone-code-for:${address}`)
+    await other.join((await relay().offer(address)).code)
+    const { gatewayId } = origin.forPhones().cloudGateway!
+    await expect(origin.settle(gatewayId, 'remove')).rejects.toThrow(/no longer saved/)
+
+    await origin.settle(gatewayId, 'keep', { includeCurrent: true })
+    expect(origin.forPhones()).toMatchObject({
+      cloudGateway: null,
+      formerGateways: [{ gatewayId, state: 'kept' }]
+    })
+    await origin.use(gatewayId)
+    await origin.settle(gatewayId, 'remove', { includeCurrent: true })
+    expect(origin.forPhones()).toEqual({
+      cloudGateway: null,
+      formerGateways: [{ gatewayId, state: 'removed' }]
+    })
+    await expect(origin.use(gatewayId)).rejects.toThrow(/no longer saved/)
+    const socket = await phone(other.tunnelEndpoint()!)
+    socket.send('other computer still connected')
+    expect((await reply(socket)).data.toString()).toBe('other computer still connected')
+  })
+
+  it('keeps a former gateway when other computers or phones still use it', async () => {
+    const old = await setup(() => 1)
+    const next = await setup()
+    const origin = old.newOrigin()
+    const other = old.newOrigin(randomUUID())
+    await origin.join((await old.relay().offer(old.address)).code)
+    await other.join((await old.relay().offer(old.address)).code)
+    const previous = origin.forPhones().cloudGateway!
+
+    await origin.join((await next.relay().offer(next.address)).code)
+
+    expect(origin.forPhones().formerGateways).toMatchObject([
+      { gatewayId: previous.gatewayId, state: 'kept' }
+    ])
+    expect(origin.status()).toMatchObject({
+      former: [{ gatewayId: previous.gatewayId, otherComputers: 1, otherPhones: 1 }]
+    })
+    expect(other.forPhones().cloudGateway).toMatchObject({
+      gatewayId: previous.gatewayId,
+      connected: true
+    })
   })
 
   it('carries a phone to the linked computer and keeps text and binary frames apart', async () => {
@@ -346,7 +448,7 @@ it('starts no desktop probe until an owner enables the configured gateway', asyn
   openToPublic()
   const intervals = vi.spyOn(globalThis, 'setInterval')
   try {
-    const origin = newOrigin(() => address)
+    const origin = newOrigin(undefined, () => address)
     await origin.start()
     expect(origin.status()).toMatchObject({ publicUrl: address, publicAccess: false, link: null })
     expect(intervals).not.toHaveBeenCalledWith(expect.any(Function), GATEWAY_LINK_KEEPALIVE_MS)

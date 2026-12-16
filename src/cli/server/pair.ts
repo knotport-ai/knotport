@@ -80,14 +80,24 @@ function formatPairingDevices({ devices }: PairingListDevicesResult): string {
 function formatGatewayLink(status: GatewayLinkStatus): string {
   const clean = (value: string): string => escapeTerminalControlCharacters(value, true)
   if (status.role === 'relay') {
-    return status.links.length === 0
-      ? 'No computer is linked to this gateway. Create a code with: knotport pair gateway --offer --address <wss://host>'
-      : status.links
-          .map(
-            ({ linkId, displayLabel, connected, phones }) =>
-              `${linkId}  ${clean(displayLabel)}  ${connected ? `Connected, ${phones} phone${phones === 1 ? '' : 's'} through it` : 'Not connected'}`
-          )
-          .join('\n')
+    const carried =
+      status.links.length === 0
+        ? 'No computer is linked to this gateway. Create a code with: knotport pair gateway --offer --address <wss://host>'
+        : status.links
+            .map(
+              ({ linkId, displayLabel, connected, phones }) =>
+                `${linkId}  ${clean(displayLabel)}  ${connected ? `Connected, ${phones} phone${phones === 1 ? '' : 's'} through it` : 'Not connected'}`
+            )
+            .join('\n')
+    const upstream = status.upstream
+    return upstream
+      ? [
+          'Upstream: ' +
+            clean(upstream.label) +
+            (upstream.connected ? ' (connected)' : ' (disconnected)'),
+          carried
+        ].join('\n')
+      : carried
   }
   const link = status.link
   if (!link) {
@@ -198,9 +208,11 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
     }
     if (flags.get('off') === true) {
       const linkId = getOptionalStringFlag(flags, 'link')
+      const upstream = flags.get('upstream') === true
       const left = await client.call<unknown>('gateway.admin.linkLeave', {
         ...base,
-        ...(linkId ? { linkId } : {})
+        ...(linkId ? { linkId } : {}),
+        ...(upstream ? { upstream } : {})
       })
       printResult(left, json, () => 'The gateway link is off.')
       return

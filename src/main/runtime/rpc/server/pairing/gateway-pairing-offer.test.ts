@@ -15,14 +15,14 @@ it('keeps QR links and pasted codes unchanged unless gateway routes were request
     scope: 'mobile'
   })
   const gatewayLinkPairing = vi.fn(async () => ({
-    link: 'wss://relay.example.com',
-    cloud: pairingUrl
+    link: 'wss://relay.example.com'
   }))
   const server: PairingOfferServer = {
     getNetworkExposureBindHost: vi.fn(),
     ensureNetworkExposure: vi.fn(),
     createPairingOffer: vi.fn(),
     getBoundWebSocketHost: vi.fn(),
+    getWebSocketEndpoint: vi.fn(() => null),
     gatewayLinkPairing,
     createMobilePairingOffer: async () => ({
       available: true,
@@ -40,8 +40,10 @@ it('keeps QR links and pasted codes unchanged unless gateway routes were request
   expect(gatewayLinkPairing).not.toHaveBeenCalled()
   expect(parsePairingCode(pairingUrl.split('=')[1]!)).toEqual(parsePairingCode(pairingUrl))
   const extended = await requestMobilePairingOffer(server, { ...args, gatewayRoutes: true })
-  expect(extended.available && parsePairingCode(extended.pairingUrl)).toMatchObject({
-    link: 'wss://relay.example.com',
-    cloud: { endpoint, deviceToken: 'fixture', publicKeyB64: 'fixture' }
-  })
+  expect(extended.available).toBe(true)
+  if (extended.available) {
+    const decoded = parsePairingCode(extended.pairingUrl)
+    expect(decoded).toMatchObject({ endpoint, link: 'wss://relay.example.com' })
+    expect(decoded).not.toHaveProperty('cloud')
+  }
 })

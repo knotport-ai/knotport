@@ -6,6 +6,20 @@ import { writeAtomicSecureJsonAsync } from '../../knotport-profiles/cloud-sessio
 
 const hash = () => z.string().regex(/^[0-9a-f]{64}$/)
 
+const originEntry = () =>
+  z
+    .object({
+      linkId: z.uuid(),
+      url: z.string().min(1).max(512),
+      secret: z.string().min(32).max(128),
+      relayGatewayId: z.uuid(),
+      relayLabel: z.string().min(1).max(160),
+      tunnelToken: z.string().min(32).max(128).nullable(),
+      linkedAt: z.number().int().positive().safe(),
+      open: z.boolean().optional()
+    })
+    .strict()
+
 const stateSchema = lazyZodSchema(() =>
   z
     .object({
@@ -21,24 +35,29 @@ const stateSchema = lazyZodSchema(() =>
             tunnelToken: z.string().min(32).max(128),
             linkedAt: z.number().int().positive().safe(),
             /** Enrolled without a code on a public relay: carried, but with no rights here. */
-            open: z.boolean().optional()
+            open: z.boolean().optional(),
+            /** The computer moved to another gateway but may come back. */
+            released: z.boolean().optional()
           })
           .strict()
       ),
       /** The cloud gateway this computer dials. */
-      origin: z
-        .object({
-          linkId: z.uuid(),
-          url: z.string().min(1).max(512),
-          secret: z.string().min(32).max(128),
-          relayGatewayId: z.uuid(),
-          relayLabel: z.string().min(1).max(160),
-          tunnelToken: z.string().min(32).max(128).nullable(),
-          linkedAt: z.number().int().positive().safe(),
-          open: z.boolean().optional()
-        })
-        .strict()
-        .nullable(),
+      origin: originEntry().nullable(),
+      /** Cloud gateways this computer left. Saved so the owner can go back or remove them. */
+      former: z
+        .array(
+          originEntry().extend({
+            state: z.enum(['asking', 'kept', 'removing']),
+            /** Until then phones may still arrive through it. */
+            carryUntil: z.number().int().min(0).safe(),
+            /** Other computers that rely on it; null while it could not be asked. */
+            otherComputers: z.number().int().min(0).nullable(),
+            otherPhones: z.number().int().min(0).optional()
+          })
+        )
+        .optional(),
+      /** Gateways the owner removed, for phones that have not heard yet. */
+      removed: z.array(z.uuid()).optional(),
       /** The owner turned on internet access for this computer. */
       publicAccess: z.boolean().optional(),
       /** The gateway address the owner entered for internet access. */
@@ -49,6 +68,7 @@ const stateSchema = lazyZodSchema(() =>
 export type GatewayLinkState = z.infer<typeof stateSchema>
 export type GatewayLinkRelayEntry = GatewayLinkState['relay'][number]
 export type GatewayLinkOriginEntry = NonNullable<GatewayLinkState['origin']>
+export type GatewayLinkFormerEntry = NonNullable<GatewayLinkState['former']>[number]
 
 const EMPTY: GatewayLinkState = { schemaVersion: 1, relay: [], origin: null }
 
@@ -85,12 +105,18 @@ export class GatewayLinkStore {
   }
 
   async update(change: (state: GatewayLinkState) => GatewayLinkState): Promise<GatewayLinkState> {
-    const next = stateSchema.parse(change(await this.read()))
-    this.current = next
-    this.writing = this.writing
+    const update = this.writing
       .catch(() => {})
-      .then(() => writeAtomicSecureJsonAsync(this.filename, next))
-    await this.writing
-    return next
+      .then(async () => {
+        const next = stateSchema.parse(change(await this.read()))
+        await writeAtomicSecureJsonAsync(this.filename, next)
+        this.current = next
+        return next
+      })
+    this.writing = update.then(
+      () => {},
+      () => {}
+    )
+    return update
   }
 }

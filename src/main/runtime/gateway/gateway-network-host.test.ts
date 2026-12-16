@@ -20,7 +20,7 @@ import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee
 import { DeviceRegistry } from '../rpc/server/pairing/device-registry'
 import { toAuthenticatedDevice } from '../rpc/server/pairing/device-principal'
 import { GatewayCommandAuthority } from './gateway-command-authority'
-import { GatewayNetworkHost } from './gateway-network-host'
+import { GatewayNetworkHost, type GatewayNetworkHostOptions } from './gateway-network-host'
 import { GatewayShadowStore } from './gateway-shadow-store'
 import { GatewayShadow } from './gateway-shadow'
 import { GatewayCloudDelivery } from './gateway-cloud-delivery'
@@ -86,7 +86,7 @@ async function fixture() {
     now: () => clock,
     apply
   })
-  const build = (devices = registry) =>
+  const build = (devices = registry, options: Partial<GatewayNetworkHostOptions> = {}) =>
     new GatewayNetworkHost({
       registry: devices,
       keypair,
@@ -95,7 +95,8 @@ async function fixture() {
       now: () => clock,
       currentAccount: () => account,
       displayName: () => 'Fixture Mac',
-      isServing: () => true
+      isServing: () => true,
+      ...options
     })
   const host = build()
   const grant = async (deviceId = phone.id) =>
@@ -163,6 +164,21 @@ async function fixture() {
     }
   }
 }
+
+it('advertises a cloud route without exposing task access on the relay', async () => {
+  const { build, registry, phone, makePhone, probe } = await fixture()
+  const cloudGateway = { gatewayId: randomUUID(), label: 'lambda-dual', connected: true }
+  const host = build(registry, { cloudGateways: () => ({ cloudGateway }) })
+  const request = (method: string, connection = phone.connection) =>
+    host.phone(method, { schemaVersion: 1 }, connection, () => {})
+
+  await expect(request('gateway.probe', makePhone().connection)).rejects.toThrow()
+  await expect(request('gateway.probe')).resolves.toMatchObject({
+    gatewayId: probe.gatewayId,
+    cloudGateway
+  })
+  await expect(request('gateway.cloudPairing')).rejects.toThrow()
+})
 
 it('enforces the phone method scope, with explicit version refusal and a named lease', async () => {
   const rig = await fixture()

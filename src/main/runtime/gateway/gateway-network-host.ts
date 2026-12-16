@@ -10,6 +10,7 @@ import {
   GatewayEventsRequestSchema,
   GatewayNetworkReceiptSchema,
   GatewayReadRequestSchema,
+  GatewaySettleRequestSchema,
   GatewaySubmitRequestSchema,
   GatewayThreadRequestSchema,
   GatewayThreadsRequestSchema,
@@ -53,6 +54,10 @@ export class GatewayNetworkHost {
 
   serving(): boolean {
     return this.options.isServing()
+  }
+
+  connectedPhones(): number {
+    return this.streams.connectedPhones()
   }
 
   admin(method: string, params: unknown): Promise<unknown> {
@@ -152,6 +157,22 @@ export class GatewayNetworkHost {
           ...query,
           limit: limit ?? 10
         })
+      }
+      case 'gateway.settleGateway': {
+        const input = GatewaySettleRequestSchema.safeParse(params)
+        if (!input.success || !this.options.settleGateway) {
+          throw invalid()
+        }
+        this.assertServing()
+        await this.options.settleGateway(
+          input.data.gatewayId,
+          input.data.choice,
+          principal.isCurrentOwner
+        )
+        if (!principal.isCurrentOwner()) {
+          throw refused()
+        }
+        return this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId)
       }
       case 'gateway.forward': {
         const input = GatewayForwardRequestSchema.safeParse(params)
@@ -280,7 +301,9 @@ export class GatewayNetworkHost {
       displayName: sanitizeDeviceLabel(this.options.displayName(), 'This computer'),
       gatewayKind: this.options.gatewayKind?.(),
       forwardingGatewayId: this.options.forwardingGatewayId?.(),
+      directEndpoints: this.options.directEndpoints?.(),
       linkEndpoint: this.options.linkEndpoint?.(),
+      ...this.options.cloudGateways?.(),
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

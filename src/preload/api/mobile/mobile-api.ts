@@ -1,3 +1,4 @@
+import type { FormerCloudGateway } from '../../../shared/gateway/gateway-link-v1'
 import type {
   CloudGatewayInstallArgs,
   CloudGatewayInstallResult,
@@ -96,20 +97,25 @@ export type MobileApi = {
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
   setTaskAccess: (args: { deviceId: string; enabled: boolean }) => Promise<{ saved: boolean }>
-  /** Installs a cloud gateway on a saved SSH server and links this computer to it. */
+  /** Installs a cloud gateway on a saved SSH server and adds it to this computer. */
   installCloudGateway: (args: CloudGatewayInstallArgs) => Promise<CloudGatewayInstallResult>
   onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void) => () => void
   /** Reads or changes this computer's link to a cloud gateway. */
   gatewayLink: (
     args:
       | { action: 'status' }
-      | { action: 'join'; code: string }
+      | { action: 'join'; code: string; activate?: boolean }
       | { action: 'leave' }
+      /** Removes or keeps a saved gateway, or disconnects the active one. */
+      | { action: 'settle'; gatewayId: string; choice: 'remove' | 'keep' }
+      /** Goes back to a saved gateway. */
+      | { action: 'use'; gatewayId: string }
       | { action: 'public'; enabled: boolean; address?: string }
   ) => Promise<
     | {
         ok: true
         link: {
+          relayGatewayId: string
           relayLabel: string
           url: string
           connected: boolean
@@ -122,6 +128,8 @@ export type MobileApi = {
         offlineAlertsEnrolled: boolean
         /** The gateway address the owner entered for internet access. */
         publicUrl: string | null
+        /** Cloud gateways this computer left and still has saved. */
+        former: FormerCloudGateway[]
       }
     | { ok: false; message?: string }
   >
