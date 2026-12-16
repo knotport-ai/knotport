@@ -262,7 +262,8 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                 sidebar={{ lineageChildrenByParentIdentity, notes, onOpen }}
               />
               {lines.length > 0 || view.workers.length > 0 ? (
-                <div className="ml-5.5 flex flex-col gap-0.5">
+                // The title starts at 4 + 12 + 6px. Each worker dot starts 12px into its row.
+                <div className="ml-2.5 flex flex-col gap-0.5">
                   {lines.length > 0 ? (
                     <AttachedWorktreeCards
                       roots={lines}
@@ -286,7 +287,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                         : []
                     }
                     onFewer={steps > 0 ? () => onStep(chat.chatId, 0) : null}
-                    className="pr-2 pb-1 pl-1"
+                    className="pr-2 pb-1 pl-3"
                   />
                 </div>
               ) : null}
