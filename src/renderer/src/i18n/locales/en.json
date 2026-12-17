@@ -1,4 +1,14 @@
 {
+  "shadowLeases": {
+    "label": "Leases",
+    "connecting": "Connecting",
+    "live": "Live",
+    "replaying": "Replaying",
+    "reconnecting": "Reconnecting",
+    "fenced": "Another controller is active",
+    "reset": "Snapshot restored after a replay gap",
+    "summary": "Shadow leases · {{active}} active · {{departed}} departed · {{ambiguous}} protected · {{orphaned}} possible orphans · {{missing}} missing · {{mismatched}} mismatched · {{status}} · Cursor {{cursor}}"
+  },
   "listeningCopilot": {
     "strip": "Listening controls",
     "issue": "Listening issue",

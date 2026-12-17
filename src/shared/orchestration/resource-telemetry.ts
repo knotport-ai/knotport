@@ -38,6 +38,20 @@ export const ResourcePolicyMode = z.enum([
 ])
 export type ResourcePolicyMode = z.infer<typeof ResourcePolicyMode>
 
+const count = z.number().int().nonnegative()
+export const LeaseHealth = z.object({
+  active: count,
+  departed: count,
+  ambiguous: count,
+  orphaned: count,
+  missing: count,
+  mismatched: count,
+  cursor: count,
+  connection: z.enum(['connecting', 'replaying', 'live', 'reconnecting', 'fenced']),
+  resynced: z.boolean()
+})
+export type LeaseHealth = z.infer<typeof LeaseHealth>
+
 /** seq orders published observations across reconnects. Null quantities are unavailable.
  * Age is Date.now() - sampledAtMs. A stale replay keeps the original timestamp. */
 export const ResourceTelemetrySnapshot = z.object({
@@ -46,6 +60,7 @@ export const ResourceTelemetrySnapshot = z.object({
   sampledAtMs: z.number().int().nonnegative(),
   stale: z.boolean(),
   source: z.enum(['native', 'fallback']),
+  leases: LeaseHealth.optional(),
   host: ResourceHost,
   power: ResourcePower.extend({ policyMode: ResourcePolicyMode })
 })

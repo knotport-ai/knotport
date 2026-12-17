@@ -1,3 +1,5 @@
+import { getPtyExecutionHost } from '../../../../shared/terminal/pty/lifecycle/terminal-execution-host'
+import type { TerminalIdentitySource } from './terminal-identity-source'
 import type { PtyIncarnationHandleRecord, TerminalHandleRecord } from './terminal-handle-records'
 import type { AgentSenderHandleReads } from '../../agent-senders/runtime-agent-sender-associations'
 
@@ -100,5 +102,44 @@ export function readIssuedTerminalHandles(source: IssuedHandleSource): AgentSend
         return records.get(pty.ptyId) ?? null
       }
     }
+  }
+}
+
+/** Observe only existing, mutually consistent bindings. Even a read through
+ * getLivePtyForHandle can mint a handle and wake waiting mail. */
+export function readBoundLocalPty(
+  source: Pick<TerminalIdentitySource, 'handles' | 'reverse' | 'ptys' | 'incarnations'>,
+  runtimeId: string,
+  handle: string
+): { ptyId: string; incarnation: string; worktreeId: string } | null {
+  const record = source.handles.get(handle)
+  if (
+    !record?.ptyId ||
+    record.handle !== handle ||
+    record.runtimeId !== runtimeId ||
+    source.reverse.get(record.ptyId) !== handle ||
+    getPtyExecutionHost(record.ptyId) !== null
+  ) {
+    return null
+  }
+  const pty = source.ptys.get(record.ptyId)
+  if (
+    !pty?.connected ||
+    !pty.incarnationId ||
+    pty.ptyId !== record.ptyId ||
+    pty.connectionId !== null ||
+    pty.isWsl ||
+    pty.worktreeId !== record.worktreeId
+  ) {
+    return null
+  }
+  const retained = source.incarnations.get(pty.ptyId)
+  if (retained && (retained.handle !== handle || retained.incarnationId !== pty.incarnationId)) {
+    return null
+  }
+  return {
+    ptyId: pty.ptyId,
+    incarnation: `${pty.ptyId}:${pty.incarnationId}`,
+    worktreeId: pty.worktreeId
   }
 }

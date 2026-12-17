@@ -1,3 +1,4 @@
+import { readShadowDispatches } from '../shadow-dispatches'
 import { readScanBatch } from '../schedule-scans'
 import { readScheduleSource } from '../schedule-source'
 // The orchestration reader thread: read-only queries over the orchestration database, off the runtime's
@@ -72,6 +73,8 @@ function runRead(
   request: OrchestrationReaderRequest
 ): unknown {
   switch (request.read) {
+    case 'shadowDispatches':
+      return readShadowDispatches(connection)
     case 'scanBatch':
       return readScanBatch(connection, request.args)
     case 'schedule':
