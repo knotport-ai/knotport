@@ -268,6 +268,18 @@ export function TaskQuadrant({
           </div>
         </div>
         <div data-quadrant-canvas="" className="relative flex min-h-0 flex-1 flex-col">
+          {!preview && live.scanStatus && (
+            <span
+              role="status"
+              className="pointer-events-none absolute inset-x-0 top-1 z-10 truncate text-center text-2xs text-muted-foreground"
+            >
+              {live.scanStatus === 'scanning'
+                ? 'Superagent is organizing tasks…'
+                : live.scanStatus === 'deferred'
+                  ? 'Scan deferred · No model quota available'
+                  : 'Superagent scan paused'}
+            </span>
+          )}
           {nodes.length ? (
             <TaskPlane
               nodes={nodes}
@@ -299,6 +311,25 @@ export function TaskQuadrant({
                         </span>
                       </div>
                       <ScheduleSummary node={selected} />
+                      {selected.live?.row.preference && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            if (selected.live) {
+                              void propose(selected.live, null)
+                                .then((result) => {
+                                  if (result.rejected) {
+                                    toast.error('Schedule changed. Try again.')
+                                  }
+                                })
+                                .catch(() => toast.error('Could not reset the position.'))
+                            }
+                          }}
+                        >
+                          Reset position
+                        </Button>
+                      )}
                     </>
                   }
                 >

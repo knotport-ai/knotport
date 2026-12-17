@@ -52,6 +52,8 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends KnotportRuntime
   /** Mail a worker left unread when it reported before a restart still continues it. */
   protected abstract continueRestoredWorkerMail(db: OrchestrationDb): void
 
+  onScheduleDatabase?: (db: OrchestrationDb) => void
+
   // Defer until userData is final; tests can inject an in-memory DB.
   getOrchestrationDb(): OrchestrationDb {
     if (this.orchestrationDbClosedForQuit) {
@@ -82,6 +84,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends KnotportRuntime
       this.continueRestoredWorkerMail(this._orchestrationDb)
       // No terminal prompt's hold survives a restart; its card must not stay answerable.
       closeOrphanedTerminalApprovals(this._orchestrationDb)
+      this.onScheduleDatabase?.(db)
     }
     return this._orchestrationDb
   }
@@ -207,6 +210,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends KnotportRuntime
     this.ensureOrchestrationFederationRelay()
     this.scheduleRestoredMessageRepoints()
     this.bindWorkerTerminalAutoRelease(db)
+    this.onScheduleDatabase?.(db)
   }
 
   /** Whether anyone can still read this mailbox: a waiter, an open terminal or a reachable chat. */

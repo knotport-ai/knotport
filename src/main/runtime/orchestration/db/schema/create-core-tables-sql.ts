@@ -8,6 +8,15 @@ CREATE TABLE IF NOT EXISTS schedule_preferences (
   preference TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS schedule_scans (
+  task_key TEXT PRIMARY KEY,
+  fingerprint TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  model TEXT NOT NULL,
+  scanned_at INTEGER NOT NULL,
+  placement TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS runs (
   id                    TEXT PRIMARY KEY,
   objective             TEXT NOT NULL,

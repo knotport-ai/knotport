@@ -1,5 +1,7 @@
+import { readPlacement, scanColumns, taskInput } from './schedule-scans'
 import {
   Preference,
+  type ScheduleScan,
   type Propose,
   type ProposalResult
 } from '../../../../shared/orchestration/scheduler'
@@ -27,14 +29,38 @@ export function saveProposal({ db }: OrchestrationDbConnection, change: Propose)
 }
 
 export type ScheduleSource = ReturnType<typeof readScheduleSource>
-export function readScheduleSource({ db }: OrchestrationDbConnection) {
+export function readScheduleSource(
+  { db }: OrchestrationDbConnection,
+  cardKeys: string[] | null = null
+) {
   const preferences = new Map<string, Preference>()
+  const preferenceRevisions = new Map<string, number>()
+  const resetKeys = new Set<string>()
   let revision = 0
   for (const row of db
     .prepare('SELECT task_key,revision,preference FROM schedule_preferences')
     .all()) {
     revision = Math.max(revision, Number(row.revision))
-    preferences.set(String(row.task_key), Preference.parse(JSON.parse(String(row.preference))))
+    // A reset is a tombstone so the global revision stays monotonic.
+    const preference = Preference.nullable().parse(JSON.parse(String(row.preference)))
+    if (preference) {
+      preferences.set(String(row.task_key), preference)
+      preferenceRevisions.set(String(row.task_key), Number(row.revision))
+    } else {
+      resetKeys.add(String(row.task_key))
+    }
+  }
+  const scans = new Map<string, { fingerprint: string; placement: ScheduleScan }>()
+  if (cardKeys?.length) {
+    for (const row of db
+      .prepare(`SELECT task_key,fingerprint,placement,version FROM schedule_scans
+      WHERE task_key IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify(cardKeys))) {
+      const placement = readPlacement(row)
+      if (placement) {
+        scans.set(String(row.task_key), { fingerprint: String(row.fingerprint), placement })
+      }
+    }
   }
   // Completed prerequisites drop out. A failed or removed dependency must never unblock a task.
   const rows = db
@@ -42,10 +68,11 @@ export function readScheduleSource({ db }: OrchestrationDbConnection) {
     SELECT t.id,t.run_id,r.objective,COALESCE(t.task_title,t.display_name,t.id) title,
       t.created_at,t.status,d.id dispatch,d.origin_ref,d.dispatched_at,d.status dispatch_status,
       w.worktree_id,w.stage,CASE WHEN json_valid(w.start_options) THEN json_extract(w.start_options,'$.agent') END agent,
-      f.dispatch_id federated,
+      f.dispatch_id federated, ${scanColumns},
       (SELECT json_group_array(dep.value) FROM json_each(t.deps) dep
         LEFT JOIN tasks p ON p.id=dep.value WHERE p.status IS NOT 'completed') deps
     FROM tasks t JOIN runs r ON t.run_id=r.id
+    LEFT JOIN schedule_scans s ON s.task_key='task:' || t.id
     LEFT JOIN dispatch_contexts d ON d.task_id=t.id AND d.status IN ('pending','dispatched')
     LEFT JOIN worker_dispatches w ON w.dispatch_id=d.id
     LEFT JOIN federated_dispatches f ON f.dispatch_id=d.id
@@ -54,6 +81,13 @@ export function readScheduleSource({ db }: OrchestrationDbConnection) {
   `)
     .all()
     .map((row) => {
+      const placement = readPlacement(row)
+      if (placement) {
+        const input = taskInput(row)
+        if (input.fingerprint === row.fingerprint) {
+          scans.set(input.key, { fingerprint: input.fingerprint, placement })
+        }
+      }
       const deps: unknown = JSON.parse(String(row.deps))
       return {
         taskId: String(row.id),
@@ -83,5 +117,5 @@ export function readScheduleSource({ db }: OrchestrationDbConnection) {
     .all()
     .map((row) => Number(row.duration))
     .toReversed()
-  return { revision, preferences, rows, durations }
+  return { revision, preferences, preferenceRevisions, rows, durations, scans, resetKeys }
 }

@@ -70,6 +70,9 @@ export function ScheduleSummary({ node }: { node: NodeData }) {
           </span>
         )}
       </div>
+      {node.live?.row.scan && (
+        <div className="text-muted-foreground">Superagent · {node.live.row.scan.rationale}</div>
+      )}
       <div className="text-muted-foreground">
         ETA {eta.label} · {eta.wait}m queue + {eta.run}m work
       </div>
