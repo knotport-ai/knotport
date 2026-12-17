@@ -1,4 +1,4 @@
-// "Show N older" under a bot's chats in the sidebar: the settled chats a day untouched, folded. The
+// Earlier chats and group rooms use the same accessible disclosure. The
 // toggle stays where it is when opened, with the older rows listed after it as its siblings, so "Hide
 // older" never moves under the pointer; hiding them with focus on one of them moves focus to the toggle.
 import type React from 'react'
@@ -6,12 +6,14 @@ import { useLayoutEffect, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function BotSidebarOlderToggle({
+  earlierChats = false,
   count,
   open,
   onToggle,
   onRemovedWithFocus,
   olderFocused
 }: {
+  earlierChats?: boolean
   count: number
   open: boolean
   onToggle: () => void
@@ -48,9 +50,13 @@ export function BotSidebarOlderToggle({
         className="cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onClick={toggle}
       >
-        {open
-          ? t('bots.chats.hideOlder', 'Hide older')
-          : t('bots.chats.older', 'Show {{count}} older', { count })}
+        {earlierChats
+          ? open
+            ? t('bots.chats.hideEarlier', 'Hide earlier chats')
+            : t('bots.chats.showEarlier', 'Show {{count}} earlier chats', { count })
+          : open
+            ? t('bots.chats.hideOlder', 'Hide older')
+            : t('bots.chats.older', 'Show {{count}} older', { count })}
       </button>
     </div>
   )

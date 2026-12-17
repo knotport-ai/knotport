@@ -23,6 +23,8 @@ import {
   countLiveBotWorkspaces
 } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
+import { botChatViewer } from './bot-chat-viewer'
+import { openBotChats } from './open-bot-chats'
 import { BotRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
 import { botSidebarListedChats } from '../../../../shared/bots/bot-sidebar-chat-groups'
@@ -175,14 +177,27 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
     if (activeLine !== undefined) {
       return true
     }
-    if (!frontTab || chatTree.state === 'loading' || chatTree.chats.length === 0) {
+    if (
+      !frontTab ||
+      (frontTab.executionHostId && frontTab.executionHostId !== bot.hostId) ||
+      chatTree.state === 'loading' ||
+      chatTree.chats.length === 0
+    ) {
       return false
     }
     const pinnedSet = pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined
     return botSidebarListedChats(chatTree.chats, pinnedSet).some(
-      (chat) => chat.chatId === frontTab.entityId
+      (chat) => chat.chatId === frontTab.entityId || chat.liveSessionId === frontTab.entityId
     )
-  }, [listsChildren, activeLine, frontTab, chatTree.state, chatTree.chats, pinnedBotChatIds])
+  }, [
+    bot.hostId,
+    listsChildren,
+    activeLine,
+    frontTab,
+    chatTree.state,
+    chatTree.chats,
+    pinnedBotChatIds
+  ])
   return (
     <BotSidebarDragFrame id={botSidebarEntryKey(bot)} drag={frameDrag}>
       <div data-bot-fold-key={`bot:${botSidebarEntryKey(bot)}`}>
@@ -289,6 +304,7 @@ function BotSidebarList({
     () => (extraWorkspaces.length === 0 ? allWorkspaces : [...allWorkspaces, ...extraWorkspaces]),
     [allWorkspaces, extraWorkspaces]
   )
+  const viewer = useAppStore(botChatViewer)
   const entryKey = botSidebarEntryKey(bot)
   const reveal = useBotsRevealRequest(entryKey)
   const showUnassigned = showUnassignedWorkspaces || Boolean(reveal?.target.worker)
@@ -299,37 +315,65 @@ function BotSidebarList({
     setChatSteps,
     showOlderChats,
     toggleOlderChats
-  } = useBotSidebarPaging(entryKey)
+  } = useBotSidebarPaging(entryKey, viewer)
   // Once the host answers (or can't), the rows a reveal waits for are as listed as they will get.
   useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
   if (chatTree.state === 'loading') {
-    return null
+    return (
+      <span className="text-2xs text-muted-foreground">
+        {t('bots.chats.loading', 'Loading chats…')}
+      </span>
+    )
   }
+  const recovery =
+    chatTree.state === 'failed' || chatTree.refreshFailed || chatTree.tabsUnavailable ? (
+      <div
+        role="status"
+        className="flex flex-wrap items-center gap-x-2 text-2xs text-muted-foreground"
+      >
+        <span>
+          {chatTree.tabsUnavailable
+            ? t('bots.chats.tabsUnavailable', "Couldn't refresh tabs.")
+            : t('bots.chats.readFailed', "Couldn't read this bot's chats.")}
+        </span>
+        <Button variant="link" size="inlineText" onClick={chatTree.retry}>
+          {t('bots.chats.searchRetry', 'Try again')}
+        </Button>
+        <Button variant="link" size="inlineText" onClick={() => openBotChats(bot)}>
+          {t('bots.chats.all', 'All chats')}
+        </Button>
+      </div>
+    ) : null
   if (chatTree.chats.length > 0) {
     return (
-      <BotSidebarChats
-        bot={bot}
-        tree={chatTree}
-        workspaces={resolvedWorkspaces}
-        allWorkspaces={resolvedAllWorkspaces}
-        lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-        activeLine={activeLine}
-        showUnassignedWorkspaces={showUnassigned}
-        steps={chatSteps}
-        onStep={setChatSteps}
-        showOlder={showOlderChats}
-        onToggleOlder={toggleOlderChats}
-        onOpen={onOpen}
-      />
+      <>
+        <BotSidebarChats
+          key={viewer}
+          bot={bot}
+          tree={chatTree}
+          workspaces={resolvedWorkspaces}
+          allWorkspaces={resolvedAllWorkspaces}
+          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+          activeLine={activeLine}
+          showUnassignedWorkspaces={showUnassigned}
+          steps={chatSteps}
+          onStep={setChatSteps}
+          showOlder={showOlderChats}
+          onToggleOlder={toggleOlderChats}
+          onOpen={onOpen}
+        />
+        {recovery}
+      </>
     )
   }
   if (workspaces.length === 0 || !showUnassigned) {
-    return null
+    return recovery
   }
   const capped = capBotWorkspaceLines(workspaces, activeLine)
   const shown = showAllWorkspaces ? workspaces : capped.visible
   return (
     <>
+      {recovery}
       {/* Names the lines as workspaces, so they don't read as the bot's chat threads; clicking folds them. */}
       <button
         type="button"

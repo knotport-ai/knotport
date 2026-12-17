@@ -402,9 +402,7 @@ export function BotRowFoldToggle({
         <ChevronDown
           className={cn(
             'size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none',
-            folded
-              ? '-rotate-90'
-              : "can-hover:opacity-0 group-hover/bot-row:opacity-100 [[class~='group/bot-row']:has(:focus-visible)_&]:opacity-100"
+            folded && '-rotate-90'
           )}
         />
       </span>

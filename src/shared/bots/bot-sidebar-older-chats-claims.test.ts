@@ -29,7 +29,8 @@ const identityOf = (line: Line): string => `${line.host}/${line.id}`
 const facts = (chatId: string, extra: Partial<BotChatFacts> = {}): BotChatFacts => ({
   chatId,
   title: chatId,
-  origin: 'side',
+  // External threads retain time-based folding. Ordinary side chats use the count tests.
+  origin: 'slack',
   live: 'idle',
   lastActiveAt: DAYS_AGO_4,
   unread: false,

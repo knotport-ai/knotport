@@ -13,6 +13,7 @@ import {
 import {
   botLiveWorkspaceIds,
   botSidebarLineNotes,
+  type BotSidebarPolicy,
   groupBotWorkspacesByChat,
   chatLinesLimit,
   type BotSidebarLineNote
@@ -83,7 +84,7 @@ export function botListsUnderRow(row: { folded: boolean; hostDown: boolean }): b
   return !row.folded && !row.hostDown
 }
 
-/** A bot's sidebar chats from the host's read: the chats with an open tab, each with its workspaces. */
+/** A bot's sidebar chats from the host's read: each listed chat with its workspaces. */
 export function buildBotSidebarTree<T extends { id: string }>(
   input: {
     /** In `orderBotChats` order. */
@@ -93,6 +94,7 @@ export function buildBotSidebarTree<T extends { id: string }>(
     workspaceChats: Readonly<Record<string, string>>
     /** The mobile workspace list draws worker lines without the desktop chat body. */
     includeChatBody?: boolean
+    policy?: BotSidebarPolicy
     /** This client's fold per chat id; undefined stays folded, live or not. */
     foldOf: (chatId: string) => BotChatFold | undefined
     /** "Show more" steps taken per chat id. */
@@ -107,7 +109,8 @@ export function buildBotSidebarTree<T extends { id: string }>(
     input.workspaces,
     input.workspaceChats,
     input.pinnedChatIds,
-    input.includeFormerHomes
+    input.includeFormerHomes,
+    input.policy
   )
   const liveIds = botLiveWorkspaceIds(input.chats)
   const isActiveLine =

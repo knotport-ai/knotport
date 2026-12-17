@@ -16,7 +16,8 @@ import { animateBotDisclosure } from '@/components/sidebar/sidebar-disclosure-mo
  *  on the row of the chat already in front, for a row whose list reads its fold. */
 export function useBotChatPress(
   bot: Pick<Bot, 'hostId' | 'id' | 'folderWorkspaceId'>,
-  chatId: string
+  chatId: string,
+  liveSessionId?: string
 ): {
   active: boolean
   toggle: (open: boolean) => void
@@ -30,14 +31,22 @@ export function useBotChatPress(
       return false
     }
     const tab = selectFrontTab(s)
-    return tab?.contentType === 'agent-session' && tab.entityId === chatId
+    return (
+      tab?.contentType === 'agent-session' &&
+      (!tab.executionHostId || tab.executionHostId === bot.hostId) &&
+      (tab.entityId === chatId || tab.entityId === liveSessionId)
+    )
   })
   return {
     active,
     toggle: (open) => setBotChatFold(bot.hostId, bot.id, chatId, open ? 'folded' : 'open'),
     highlight: () => {
       const tab = selectFrontTab(useAppStore.getState())
-      if (tab?.contentType === 'agent-session' && tab.entityId === chatId) {
+      if (
+        active &&
+        tab?.contentType === 'agent-session' &&
+        (tab.entityId === chatId || tab.entityId === liveSessionId)
+      ) {
         flashChatPaneRim(tab.id)
       }
     }

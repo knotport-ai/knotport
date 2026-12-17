@@ -1,6 +1,7 @@
 import { ListeningMenuItem } from '../listening/ListeningMenuItem'
 import React from 'react'
-import { Home, MessageSquarePlus } from 'lucide-react'
+import { openBotChats } from './open-bot-chats'
+import { Home, MessagesSquare, MessageSquarePlus } from 'lucide-react'
 import {
   ContextMenuItem,
   ContextMenuSeparator,
@@ -29,6 +30,7 @@ export function BotRowNewChatMenuItem({
   shared?: boolean
   disabled?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <>
       {shared ? (
@@ -36,6 +38,10 @@ export function BotRowNewChatMenuItem({
       ) : (
         <OwnBotRowNewChatItems bot={bot} workspaceId={workspaceId} disabled={disabled} />
       )}
+      <ContextMenuItem disabled={disabled} onSelect={() => openBotChats(bot)}>
+        <MessagesSquare className="size-3.5" />
+        {t('bots.chats.all', 'All chats')}
+      </ContextMenuItem>
       <ContextMenuSeparator />
     </>
   )

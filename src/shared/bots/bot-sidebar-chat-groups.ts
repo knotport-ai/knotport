@@ -1,4 +1,5 @@
 import { CHAT_TREE_CAPS, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
+import { isBotGroupMemberSession } from './bot-group'
 import { isPinnedKey, partitionPinnedFirst } from '../sidebar-pins'
 
 export type BotSidebarChatGroup<T> = { chat: BotChatTreeChat; workspaces: T[] }
@@ -17,17 +18,33 @@ export function withViewerChatTabs(
   }))
 }
 
-/** Keep running or unread chats listed after their tabs close so they can be reopened here. */
+export type BotSidebarPolicy = 'desktop' | 'mobile'
+
+/** A teammate's Home and a room may also have side provenance. Their existing rules still apply. */
+export function isOrdinaryBotChat(chat: BotChatTreeChat): boolean {
+  return (
+    chat.origin === 'side' &&
+    chat.formerHomeAt === undefined &&
+    !chat.homeOf &&
+    !chat.negotiation &&
+    !chat.run &&
+    !isBotGroupMemberSession(chat.chatId)
+  )
+}
+
+/** The host already scoped the tree to its viewer. A tab is just one view of an open side chat. */
 export function botSidebarListedChats(
   chats: readonly BotChatTreeChat[],
   pinnedChatIds?: ReadonlySet<string>,
-  includeFormerHomes = false
+  includeFormerHomes = false,
+  policy: BotSidebarPolicy = 'desktop'
 ): BotChatTreeChat[] {
-  return chats.filter((chat) =>
+  const candidates = chats.filter((chat) =>
     chat.formerHomeAt !== undefined
       ? includeFormerHomes
       : !chat.closed &&
         (chat.origin === 'home' ||
+          (policy === 'desktop' && isOrdinaryBotChat(chat)) ||
           chat.tab !== false ||
           chat.live !== 'idle' ||
           chat.unread ||
@@ -37,6 +54,20 @@ export function botSidebarListedChats(
           (pinnedChatIds !== undefined &&
             isPinnedKey(pinnedChatIds, chat.chatId, [chat.liveSessionId])))
   )
+  // A /clear successor can coexist with its root on a mixed-version snapshot. Render the root.
+  const seen = new Set<string>()
+  for (const chat of candidates) {
+    if (chat.liveSessionId && chat.liveSessionId !== chat.chatId) {
+      seen.add(chat.liveSessionId)
+    }
+  }
+  return candidates.filter(({ chatId }) => {
+    if (seen.has(chatId)) {
+      return false
+    }
+    seen.add(chatId)
+    return true
+  })
 }
 
 /** The sidebar's chats (`botSidebarListedChats`) in the panel's order, each with the bot workspaces its
@@ -46,10 +77,11 @@ export function groupBotWorkspacesByChat<T extends { id: string }>(
   workspaces: readonly T[],
   workspaceChats: Readonly<Record<string, string>>,
   pinnedChatIds?: readonly string[],
-  includeFormerHomes = false
+  includeFormerHomes = false,
+  policy?: BotSidebarPolicy
 ): BotSidebarChatGroup<T>[] {
   const pinnedSet = pinnedChatIds && pinnedChatIds.length > 0 ? new Set(pinnedChatIds) : undefined
-  const open = botSidebarListedChats(chats, pinnedSet, includeFormerHomes)
+  const open = botSidebarListedChats(chats, pinnedSet, includeFormerHomes, policy)
   const nonHome = open.filter((chat) => chat.origin !== 'home')
   const orderedNonHome = pinnedSet
     ? partitionPinnedFirst(nonHome, (chat) =>

@@ -1,3 +1,5 @@
+import { botChatCacheGuard } from './bot-chat-cache-guard'
+import { botChatViewer } from './bot-chat-viewer'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
 import {
   unreadBotChat,
@@ -37,10 +39,11 @@ export const chatTreeRead = createBotHostRead<BotChatTreeRead>(
   'Failed to read bot chats:',
   BOT_CHAT_TREE_KINDS,
   CHAT_TREE_MIN_READ_GAP_MS,
-  true
+  botChatCacheGuard
 )
 
 export type BotChatTree = {
+  tabsUnavailable?: boolean
   receipts?: BotReplyReceipts
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]
@@ -203,7 +206,8 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         : NO_TABS
     )
   )
-  const botKey = bot ? botRefKey(bot) : ''
+  const viewer = useAppStore(botChatViewer)
+  const botKey = bot ? JSON.stringify([viewer, botRefKey(bot)]) : ''
   const [pages, setPages] = useState<LoadedPages>({ botKey, byChat: {} })
   const byChat = pages.botKey === botKey ? pages.byChat : NO_PAGES
 
@@ -253,7 +257,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         ...(last ? { finishedAfter: botChatTreeCursor(last) } : {})
       })
         .then(({ chats: [page] }) => {
-          if (!page) {
+          if (!page || botChatViewer(useAppStore.getState()) !== viewer) {
             return
           }
           setPages((current) => {
@@ -265,11 +269,12 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         .catch((error: unknown) => console.error('Failed to read more of a bot chat:', error))
         .finally(() => loading.current.delete(chatId))
     },
-    [hostId, botId, botKey, chats]
+    [hostId, botId, botKey, chats, viewer]
   )
 
   return {
     receipts,
+    tabsUnavailable: read?.tabsUnavailable,
     chats,
     workspaceChats: read?.workspaceChats ?? NO_WORKSPACES,
     groups: read?.groups ?? NO_GROUPS,

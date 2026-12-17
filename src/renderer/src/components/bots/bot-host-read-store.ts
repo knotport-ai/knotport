@@ -60,6 +60,14 @@ export type BotHostRead<T> = {
 
 export type BotHostReadState = 'loading' | 'ready' | 'failed'
 
+export type BotCacheGuard<T> = {
+  discardOnError: (error: unknown) => boolean
+  /** Last values outlive their components. Watch their authority for the lifetime of the store. */
+  watch: (
+    invalidate: (drop: (key: string, value: T | null) => boolean, refresh: boolean) => void
+  ) => void
+}
+
 export function createBotHostRead<T>(
   method: string,
   /** The default read's value, from its reply and the host incarnation it was sent to. */
@@ -70,7 +78,7 @@ export function createBotHostRead<T>(
   minIntervalMs = 0,
   /** Keep each bot's last value after its last surface closes, shown at once when one opens again while it re-reads.
    *  A number keeps only that many bots', the least recently read dropped first. */
-  keepLast: boolean | number = false,
+  keepLast: boolean | number | BotCacheGuard<T> = false,
   options?: BotHostReadOptions<T>
 ): BotHostRead<T> {
   const entries = new Map<string, BotReadEntry<T>>()
@@ -79,6 +87,7 @@ export function createBotHostRead<T>(
     callBotRpcWithAuthority<never>(bot, method, { botId: bot.id })
   // One value per bot, replaced by each read that lands.
   const lastValues = new Map<string, T>()
+  let watching = false
 
   const entryFor = (bot: BotRef): BotReadEntry<T> => {
     const key = botRefKey(bot)
@@ -190,6 +199,12 @@ export function createBotHostRead<T>(
     } catch (error) {
       console.error(failure, error)
       let changed = false
+      if (live() && typeof keepLast === 'object' && keepLast.discardOnError(error)) {
+        lastValues.delete(key)
+        entry.value = null
+        entry.landed = false
+        changed = true
+      }
       // What a read with a failed Show more read stands; that ask fails (its caller says so).
       if (error instanceof BotReadMoreFailed && live()) {
         changed = land(error.landed)
@@ -302,6 +317,33 @@ export function createBotHostRead<T>(
     }
   }
 
+  const invalidate = (drop: (key: string, value: T | null) => boolean, refresh: boolean): void => {
+    for (const [key, value] of lastValues) {
+      if (drop(key, value)) {
+        lastValues.delete(key)
+      }
+    }
+    for (const [key, entry] of entries) {
+      if (!drop(key, entry.value)) {
+        continue
+      }
+      entry.latest += 1
+      entry.value = null
+      entry.landed = false
+      entry.failure = refresh ? null : 'failed'
+      entry.again = false
+      entry.parts = null
+      entry.more.splice(0).forEach((tell) => tell(null))
+      for (const waiter of entry.settled) {
+        finish(entry, waiter, { ok: false })
+      }
+      if (refresh && entry.listeners.size) {
+        request(entry.bot)
+      }
+      entry.listeners.forEach((listener) => listener())
+    }
+  }
+
   return {
     kinds,
     request,
@@ -310,6 +352,10 @@ export function createBotHostRead<T>(
     partsOf: (scope, bot) =>
       options?.partsOf(scope, bot.id, entries.get(botRefKey(bot))?.value ?? null) ?? null,
     subscribe: (bot, listener) => {
+      if (!watching && typeof keepLast === 'object') {
+        watching = true
+        keepLast.watch(invalidate)
+      }
       const key = botRefKey(bot)
       const entry = entryFor(bot)
       entry.listeners.add(listener)

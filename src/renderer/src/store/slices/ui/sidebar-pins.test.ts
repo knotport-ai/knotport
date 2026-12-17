@@ -208,7 +208,7 @@ describe('sidebar pins persistence, hydration, and sorting', () => {
       'old-2'
     ])
 
-    // Pinned chat is held out of "Show N older" even when older than 24h.
+    // Pinned chats precede even the most recent quiet chat.
     const foldTimes = botSidebarChatFoldTimes(
       tree.chats.map((v) => v.chat),
       {
@@ -223,8 +223,14 @@ describe('sidebar pins persistence, hydration, and sorting', () => {
       }
     )
     const split = splitOlderBotSidebarChats(tree.chats, foldTimes, now, null)
-    expect(split.recent.map((v) => v.chat.chatId)).toEqual(['home', 'dev', 'newest'])
-    expect(split.older.map((v) => v.chat.chatId)).toEqual(['old-1', 'old-2'])
+    expect(split.recent.map((v) => v.chat.chatId)).toEqual([
+      'home',
+      'dev',
+      'newest',
+      'old-1',
+      'old-2'
+    ])
+    expect(split.older).toEqual([])
 
     // Chats tab also keeps Home then pinned chats ahead of newer unpinned chats.
     expect(orderChatsTab(chats, ['dev']).map((c) => c.chatId)).toEqual([

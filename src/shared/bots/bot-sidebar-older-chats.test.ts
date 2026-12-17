@@ -32,7 +32,8 @@ function chat(chatId: string, extra: Partial<BotChatTreeChat> = {}): BotChatTree
   return {
     chatId,
     title: chatId,
-    origin: 'side',
+    // External threads retain time-based folding. Ordinary side chats use the count tests.
+    origin: 'slack',
     live: 'idle',
     lastActiveAt: DAYS_AGO_4,
     unread: true,

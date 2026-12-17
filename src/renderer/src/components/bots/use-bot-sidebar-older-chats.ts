@@ -1,13 +1,15 @@
-// The bot sidebar's split of settled chats untouched for a day under "Show N older": what this client
+// The bot sidebar's split of priority and quiet chats, using what this client
 // knows holds a chat (tabs, focus, attention, reveal), fed to the shared rule.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
+import { botChatViewer } from './bot-chat-viewer'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   botSidebarChatFoldTimes,
   splitOlderBotSidebarChats,
+  type BotChatPositions,
   type OlderBotSidebarChats
 } from '../../../../shared/bots/bot-sidebar-older-chats'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
@@ -25,7 +27,10 @@ import { createWatchedAttentionReader } from './bot-sidebar-attention'
 const OLDER_CHATS_CLOCK_MS = 5 * 60_000
 
 /** Per bot row: the chats folded when it last drew. Outlives virtual unmounts. */
-const olderByBot = new Map<string, ReadonlySet<string>>()
+const olderByBot = new Map<
+  string,
+  BotChatPositions & { viewer: string; pins?: readonly string[] }
+>()
 
 export function pruneBotSidebarOlderChats(liveKeys: ReadonlySet<string>): void {
   for (const key of olderByBot.keys()) {
@@ -85,7 +90,9 @@ export function useBotSidebarOlderChats(input: {
   fresh: boolean
   /** The owner is over or in the list (a menu or inline rename included), or it is still mounting. */
   held: boolean
+  expanded?: boolean
 }): OlderBotSidebarChats<Worktree> {
+  const viewer = useAppStore(botChatViewer)
   const { bot, entryKey, views, workspaces, lineageChildrenByParentIdentity, fresh, front } = input
   const homeKey = useMemo(() => folderWorkspaceKey(bot.folderWorkspaceId), [bot.folderWorkspaceId])
   const homeTabs = useAppStore((s) => s.unifiedTabsByWorktree[homeKey])
@@ -186,10 +193,10 @@ export function useBotSidebarOlderChats(input: {
   const dueCount = useNowSnapshot(OLDER_CHATS_CLOCK_MS, countDue, countDue(0) < dueTimes.length)
   const now = dueCount === 0 ? Number.NEGATIVE_INFINITY : dueTimes[dueCount - 1]!
   // The workspaces whose attention can change a fold: every line under a chat already due, and every
-  // line no chat claims (whose attention nobody can place). Fewer than two due: nothing can fold, so none.
+  // line no chat claims (whose attention nobody can place). Only qualified rows need attention checks.
   const watched = useMemo(() => {
     const chatsByLine = new Map<string, Set<string | null>>()
-    if (dueCount < 2) {
+    if (dueCount === 0) {
       return chatsByLine
     }
     const walked = new Set<string>()
@@ -215,7 +222,7 @@ export function useBotSidebarOlderChats(input: {
     return chatsByLine
   }, [dueCount, now, workspaces, input.workspaceChats, baseTimes, childrenOf])
   const watchedIds = useMemo(() => [...watched.keys()], [watched])
-  // Nothing is read while fewer than two chats are due; a write re-reads only the workspaces it changed.
+  // Nothing is read without a candidate; a write re-reads only the workspaces it changed.
   const [readAttention] = useState(createWatchedAttentionReader)
   const selectAttention = useCallback(
     (state: AppState) => readAttention(state, watchedIds),
@@ -237,16 +244,39 @@ export function useBotSidebarOlderChats(input: {
     return times
   }, [baseTimes, attentionIds, watched])
   const split = useMemo(() => {
-    const shown = olderByBot.get(entryKey)
-    // No fresh read, or the owner over or in the list (or not yet sampled on mount): only what was folded
-    // before stays folded, and with nothing drawn before, nothing folds.
-    const keepFoldedOnly = !fresh || input.held ? (shown ?? new Set<string>()) : null
-    return splitOlderBotSidebarChats(views, foldTimes, now, keepFoldedOnly)
-  }, [entryKey, fresh, input.held, now, views, foldTimes])
-  const olderKey = split.older.map((view) => view.chat.chatId).join('\n')
-  useEffect(() => {
-    olderByBot.set(entryKey, new Set(olderKey ? olderKey.split('\n') : []))
-  }, [entryKey, olderKey])
+    const saved = olderByBot.get(entryKey)
+    const prior = saved?.viewer === viewer ? saved : undefined
+    // A deliberate pin or unpin changes the order immediately, including with the button focused.
+    const held = input.held && prior !== undefined && prior.pins === input.pinnedChatIds
+    const keepFoldedOnly = prior && (!fresh || held) ? new Set(prior.older) : null
+    return splitOlderBotSidebarChats(
+      views,
+      foldTimes,
+      now,
+      keepFoldedOnly,
+      new Set(input.pinnedChatIds),
+      held ? prior : undefined,
+      input.expanded
+    )
+  }, [
+    viewer,
+    entryKey,
+    fresh,
+    input.held,
+    input.expanded,
+    input.pinnedChatIds,
+    now,
+    views,
+    foldTimes
+  ])
+  useLayoutEffect(() => {
+    olderByBot.set(entryKey, {
+      viewer,
+      pins: input.pinnedChatIds,
+      recent: split.recent.map((view) => view.chat.chatId),
+      older: split.older.map((view) => view.chat.chatId)
+    })
+  }, [viewer, entryKey, input.pinnedChatIds, split])
   return split
 }
 
