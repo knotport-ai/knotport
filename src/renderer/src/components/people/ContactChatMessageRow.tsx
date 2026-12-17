@@ -397,6 +397,7 @@ function ContactChatMessageRowView({
         ) : null}
         {isFailed && !selectionMode ? (
           <OutgoingFailedLine
+            isGroup={isGroup}
             message={message}
             onRetry={onRetry}
             onEdit={editable ? onEdit : undefined}

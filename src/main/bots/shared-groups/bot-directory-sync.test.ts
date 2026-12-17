@@ -1,8 +1,10 @@
+import { BotIdSchema } from '../../../shared/conversations/chat-view'
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeTestBot } from '../bot.test-fixture'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { setActiveSink } from '../../observability/tracer'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
+import { BotHostRegistration } from './bot-host-registration'
 import { BotDirectorySync, type BotDirectorySyncDeps } from './bot-directory-sync'
 
 const account = AccountIdSchema.parse('acct_testdirectory')
@@ -240,3 +242,82 @@ it('retries a transient renewal failure inside the 40 second host lease', async 
   expect(registerBots).toHaveBeenCalledTimes(3)
   expect(directory.snapshot().syncState).toBe('ready')
 })
+
+it.each(['same', 'sign-out', 'account', 'host', 'missing', 'failed'])(
+  'only confirms a fresh registration on the original account and host (%s)',
+  async (scenario) => {
+    const id = BotIdSchema.parse(bot.id)
+    let owner = account
+    let host = 'original'
+    const sync = vi.fn(async () => ({ ids: [id], blockedBy: null }))
+    const { directory } = setup({
+      getAccountId: () => owner,
+      preview: {
+        hasEntries: () => true,
+        hasPendingWork: () => false,
+        resetInspection: () => {},
+        snapshot: () => ({
+          admittedIds: [id],
+          localIds: [],
+          retiredIds: [],
+          removableIds: [],
+          refusedIds: [],
+          inspection: undefined
+        }),
+        sync
+      }
+    })
+    await directory.onSignedIn()
+    expect(
+      directory.prepareBotHostRecovery([BotIdSchema.parse('peer')], () => host)
+    ).toBeUndefined()
+    const recover = directory.prepareBotHostRecovery([id], () => host)
+    expect(recover).toBeDefined()
+    sync.mockImplementationOnce(async () => {
+      if (scenario === 'sign-out') {
+        directory.onSignedOut()
+      }
+      if (scenario === 'account') {
+        owner = AccountIdSchema.parse('acct_changed')
+      }
+      if (scenario === 'host') {
+        host = 'changed'
+      }
+      if (scenario === 'failed') {
+        throw new TypeError('fetch failed')
+      }
+      return { ids: scenario === 'missing' ? [] : [id], blockedBy: null }
+    })
+    expect(await recover?.()).toBe(scenario === 'same')
+    expect(sync).toHaveBeenCalledTimes(2)
+  }
+)
+
+it.each(['online', 'offline', 'other-owner', 'legacy'])(
+  'checks the signed host response before allowing a retry (%s)',
+  async (scenario) => {
+    const registration = new BotHostRegistration(
+      { requestBotHostChallenge: vi.fn(), applyBotHostOperation: vi.fn() },
+      () => {
+        throw new Error('Unexpected live signing')
+      }
+    )
+    const sync = vi.spyOn(registration, 'sync').mockImplementation(async (_, owner, request) => ({
+      bots: request.bots.map((entry) => ({
+        ...entry,
+        owner_account_id: scenario === 'other-owner' ? AccountIdSchema.parse('acct_other') : owner,
+        host_online: scenario !== 'offline',
+        updated_at: '2026-01-01T00:00:00Z'
+      })),
+      refused_bot_ids: []
+    }))
+    const { directory } = setup({ hostRegistration: registration })
+    await directory.onSignedIn()
+    if (scenario === 'legacy') {
+      sync.mockResolvedValueOnce(null)
+    }
+    const recover = directory.prepareBotHostRecovery([BotIdSchema.parse(bot.id)], () => 'original')
+    expect(await recover?.()).toBe(scenario === 'online')
+    expect(sync).toHaveBeenCalledTimes(2)
+  }
+)

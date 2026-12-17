@@ -18,6 +18,7 @@ import {
   type AttachedAutoSignature,
   type AutoOwnerCommandSignerOptions
 } from './chat-owner-command-signing'
+import { traceChatSendFailure } from './chat-send-failure'
 import { chatSyncAgentRunRoutes } from './chat-sync-agent-run-routes'
 import { chatSyncDelegationRoutes } from './chat-sync-delegation-routes'
 import { chatSyncGroupRoutes } from './chat-sync-group-routes'
@@ -59,7 +60,9 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json().catch(() => null)
 }
 
-export type ChatSyncClientOptions = AutoOwnerCommandSignerOptions
+export type ChatSyncClientOptions = AutoOwnerCommandSignerOptions & {
+  prepareBotHostRecovery?: (ids: readonly BotId[]) => (() => Promise<boolean>) | undefined
+}
 
 export type ChatSyncClient = ReturnType<typeof chatSyncClient>
 
@@ -172,6 +175,7 @@ export function chatSyncClient(
         runId?: string | null
         leaseToken?: string | null
         targetBotId?: BotId | null
+        direct?: { claimRecovery: () => boolean; isCurrent: () => boolean }
         ownerCommandSignature?: WireOwnerCommandSignature | null
       }
     ): Promise<wire.MessageSnapshot> => {
@@ -181,16 +185,14 @@ export function chatSyncClient(
         args.replyToMessageId ?? null,
         args
       )
+      const mentioned = [
+        ...new Set((args.mentions ?? []).flatMap((m) => (m.kind === 'bot' ? [m.bot_id] : [])))
+      ]
       let autoSigned: AttachedAutoSignature | null = null
       if (args.ownerCommandSignature) {
         body.owner_command_signature = args.ownerCommandSignature
       } else if (args.kind !== 'bot_reply' && !args.senderBotId) {
-        const bots = [
-          ...new Set<BotId>([
-            ...(args.targetBotId ? [args.targetBotId] : []),
-            ...(args.mentions ?? []).flatMap((m) => (m.kind === 'bot' ? [m.bot_id] : []))
-          ])
-        ]
+        const bots = args.targetBotId ? [...new Set([args.targetBotId, ...mentioned])] : mentioned
         const sigs = bots
           .filter((botId) => options?.requireSignatureForBot?.(botId) ?? true)
           .map((botId) => {
@@ -212,6 +214,29 @@ export function chatSyncClient(
         }
       }
       const path = `/v2/chat/conversations/${enc(args.conversationId)}/messages`
+      if (args.direct && args.kind !== 'bot_reply' && !args.senderBotId) {
+        const recover = mentioned.length ? options?.prepareBotHostRecovery?.(mentioned) : undefined
+        const post = () => call(auth, 'POST', path, body)
+        try {
+          return wire.parseSendMessageResponse(await post())
+        } catch (error) {
+          if (
+            !(error instanceof ChatRequestError) ||
+            error.statusCode !== 403 ||
+            error.errorCode !== 'BOT_HOST_UNAVAILABLE' ||
+            !recover ||
+            !args.direct.claimRecovery()
+          ) {
+            throw error
+          }
+          traceChatSendFailure('host-recovery', error)
+          if (!(await recover().catch(() => false)) || !args.direct.isCurrent()) {
+            throw error
+          }
+          // Reuse the original signed body, including its message ID. Never downgrade a DM.
+          return wire.parseSendMessageResponse(await post())
+        }
+      }
       if (options?.requireSignatureForBot) {
         return wire.parseSendMessageResponse(await call(auth, 'POST', path, body))
       }

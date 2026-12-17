@@ -12,6 +12,27 @@ const GroupBots = lazyZodSchema(() =>
 export const membershipRequired = () =>
   new ChatRequestError(403, 'ATTACHED_CONVERSATION_ACCESS_REQUIRED', null, false, null)
 
+/** Use the signed window route, never a cached directory refresh, to renew a DM target. */
+export function attachedBotHostRecovery(
+  isRegistered: (id: BotId) => boolean,
+  requireBot: (id: BotId) => Promise<void>,
+  assertCurrent: () => void
+) {
+  return (ids: readonly BotId[]) => {
+    if (!ids.length || !ids.every(isRegistered)) {
+      return undefined
+    }
+    return async () => {
+      assertCurrent()
+      for (const id of ids) {
+        await requireBot(id)
+      }
+      assertCurrent()
+      return ids.every(isRegistered)
+    }
+  }
+}
+
 export function attachedPeopleChat({
   cloud,
   accountId,
@@ -58,16 +79,23 @@ export function attachedPeopleChat({
       if (args.senderBotId) {
         ids.add(args.senderBotId)
       }
+      const humanDirect =
+        conversation.kind === 'direct' && !args.senderBotId && (args.kind ?? 'text') === 'text'
+      const own = new Set<BotId>()
       for (const botId of ids) {
-        const member = conversation.bot_members?.find(
-          (entry) => entry.bot_id === botId && entry.membership_state === 'active'
-        )
-        if (!member) {
+        const member = conversation.bot_members?.find((entry) => entry.bot_id === botId)
+        if (member && member.membership_state !== 'active') {
           throw membershipRequired()
         }
         if (isRegistered(botId)) {
+          // Only the server may atomically invite the sender's own Bot on a first DM.
+          if ((!member && !humanDirect) || (member && member.owner_account_id !== accountId)) {
+            throw membershipRequired()
+          }
           await requireBot(botId)
+          own.add(botId)
         } else if (
+          !member ||
           args.senderBotId ||
           member.owner_account_id === accountId ||
           member.mentionable_by !== 'members' ||
@@ -75,6 +103,10 @@ export function attachedPeopleChat({
         ) {
           throw membershipRequired()
         }
+      }
+      assertCurrent()
+      if ([...own].some((id) => !isRegistered(id))) {
+        throw membershipRequired()
       }
       const sent = await cloud.sendMessage(auth, args)
       assertCurrent()

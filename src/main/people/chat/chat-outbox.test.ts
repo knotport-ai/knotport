@@ -1,7 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import {
+  attachedBotHostRecovery,
+  attachedPeopleChat
+} from '../../core-desktop/attached-people-chat'
+import { setActiveSink } from '../../observability/tracer'
+import { OwnerCommandSigner } from '../../security/owner-command-signer'
 import { z } from 'zod'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import {
+  BotIdSchema,
   ClientMessageIdSchema,
   ConversationIdSchema,
   ServerMessageIdSchema,
@@ -286,4 +296,260 @@ describe('ChatOutbox ordering, retry backoff, 401 refresh, and terminal failures
     outbox.stop()
     await store.close()
   })
+})
+
+async function sendMention(options: {
+  attached?: boolean
+  unregistered?: boolean
+  missingSigner?: boolean
+  failedRenewal?: boolean
+  group?: boolean
+  errors?: string[]
+  status?: number
+  refusedLease?: boolean
+  otherOwner?: boolean
+}) {
+  const store = inProcessChatStoreSession(AVA)
+  const conversation = await seedConversation(store, CONV_A, BEN)
+  const folder = await mkdtemp(join(tmpdir(), 'chat-send-test-'))
+  const signer = new OwnerCommandSigner({
+    filePath: join(folder, 'fixture'),
+    secretStore: null,
+    deviceId: 'fixture'
+  })
+  await signer.ensurePersisted()
+  const id = clientId(42)
+  const botId = BotIdSchema.parse('fixture-bot')
+  const text = '@Helper Test message'
+  const posts: string[] = []
+  const traces: unknown[] = []
+  const recover = vi.fn(async () => !options.failedRenewal)
+  const requireBot = vi.fn(async () => {
+    if (options.refusedLease) {
+      throw new ChatRequestError(403, 'BOT_HOST_MISMATCH', null, false, null)
+    }
+  })
+  const onOwnTrigger = vi.fn()
+  const registered = () => !options.unregistered
+  const cloud = chatSyncClient(
+    async (_, init) => {
+      if (init?.method === 'GET') {
+        return Response.json({
+          conversation: {
+            ...conversation,
+            kind: options.group ? 'group' : 'direct',
+            bot_members: options.otherOwner
+              ? [
+                  {
+                    bot_id: botId,
+                    owner_account_id: BEN,
+                    invited_by_account_id: BEN,
+                    display_name: 'Helper',
+                    agent_kind: 'codex',
+                    membership_state: 'active',
+                    version: 1,
+                    avatar_descriptor: {
+                      source: 'generated',
+                      style: 'gaze-3d',
+                      seed: botId,
+                      version: 1,
+                      renderer_version: null,
+                      uploaded_asset: null
+                    },
+                    joined_at: conversation.created_at,
+                    left_at: null
+                  }
+                ]
+              : []
+          }
+        })
+      }
+      posts.push(String(init?.body))
+      const code = options.errors?.[posts.length - 1]
+      if (code) {
+        return Response.json(
+          { error: { code, message: 'Private response' } },
+          { status: options.status ?? 403 }
+        )
+      }
+      return Response.json({ message: ackedMessage(CONV_A, id, 1, text) }, { status: 201 })
+    },
+    {
+      ownerCommandSigner: options.missingSigner ? null : signer,
+      getAccountId: () => AVA,
+      requireSignatureForBot: options.attached ? registered : undefined,
+      prepareBotHostRecovery: options.attached
+        ? attachedBotHostRecovery(registered, requireBot, () => {})
+        : (ids) => (registered() && ids.length === 1 && ids[0] === botId ? recover : undefined)
+    }
+  )
+  const client = options.attached
+    ? attachedPeopleChat({
+        cloud,
+        accountId: AVA,
+        assertCurrent: () => {},
+        isRegistered: registered,
+        requireBot,
+        onOwnTrigger
+      }).client
+    : cloud
+  const outbox = new ChatOutbox({
+    store,
+    client,
+    withAuth: async (call) => {
+      const auth = { baseUrl: 'https://example.test', accessToken: 'fixture' }
+      try {
+        return { status: 'ok', value: await call(auth) }
+      } catch (error) {
+        if (error instanceof ChatRequestError && error.statusCode === 401) {
+          return { status: 'ok', value: await call(auth) }
+        }
+        throw error
+      }
+    },
+    onTouched: () => {},
+    onReachable: () => {}
+  })
+  onTestFinished(async () => {
+    setActiveSink(null)
+    outbox.stop()
+    await store.close()
+    await rm(folder, { recursive: true, force: true })
+  })
+  setActiveSink({
+    push: (record) => {
+      const span = z
+        .object({ name: z.literal('people.chat.send.failed'), attributes: z.unknown() })
+        .safeParse(record)
+      if (span.success) {
+        traces.push(span.data.attributes)
+      }
+    },
+    flush() {},
+    close() {}
+  })
+  const metadata = { auto_invite_permissions: { [botId]: 'owner' } }
+  await outbox.enqueue({
+    conversationId: CONV_A,
+    clientId: id,
+    body: text,
+    mentions: [{ kind: 'bot', botId, label: 'Helper' }],
+    metadata
+  })
+  await vi.waitFor(async () => expect(await store.listOutboxHeads()).toHaveLength(0))
+  const messages = (await store.readHistoryPage(CONV_A))!.view.messages
+  expect(messages).toHaveLength(1)
+  for (const post of posts) {
+    expect(JSON.parse(post)).toMatchObject({
+      client_message_id: id,
+      body: text,
+      mentions: [{ kind: 'bot', bot_id: botId, label: 'Helper' }],
+      metadata,
+      owner_command_signature: { bot_id: botId, signed_payload: text }
+    })
+  }
+  return { posts, traces, recover, requireBot, onOwnTrigger, message: messages[0]! }
+}
+
+const unavailable = 'BOT_HOST_UNAVAILABLE'
+it.each([false, true])(
+  'retries a first DM mention once with the exact signed payload (attached=%s)',
+  async (attached) => {
+    const result = await sendMention({ attached, errors: [unavailable] })
+    expect(result.posts).toHaveLength(2)
+    expect(result.posts[1]).toBe(result.posts[0])
+    expect(result.recover).toHaveBeenCalledTimes(attached ? 0 : 1)
+    expect(result.message.state).toBe('sent')
+    // The attached window verifies the initial route and renews it once on refusal.
+    expect(result.requireBot).toHaveBeenCalledTimes(attached ? 2 : 0)
+    expect(result.onOwnTrigger).toHaveBeenCalledTimes(attached ? 1 : 0)
+    expect(result.traces).toEqual([
+      {
+        stage: 'host-recovery',
+        status: 403,
+        code: 'bot-host-unavailable',
+        route: '/v2/chat/conversations/:conversationId/messages'
+      }
+    ])
+  }
+)
+
+it.each([{ unregistered: true }, { group: true }, { otherOwner: true }, { missingSigner: true }])(
+  'rejects an unauthorized attached invite before POST (%o)',
+  async (scenario) => {
+    const result = await sendMention({ attached: true, ...scenario })
+    expect(result.posts).toEqual([])
+    expect(result.traces).toEqual([
+      {
+        stage: 'outbox',
+        status: 403,
+        code: scenario.missingSigner ? 'bot-signature-rejected' : 'attached-access-required',
+        route: '/v2/chat/conversations/:conversationId/messages'
+      }
+    ])
+    expect(result.recover).not.toHaveBeenCalled()
+    expect(result.message.state).toBe('failed')
+    expect(result.onOwnTrigger).not.toHaveBeenCalled()
+  }
+)
+
+it.each([false, true])(
+  'stops after one recovery attempt if still unavailable (renewal failed=%s)',
+  async (failedRenewal) => {
+    const result = await sendMention({ failedRenewal, errors: [unavailable, unavailable] })
+    expect(result.posts).toHaveLength(failedRenewal ? 1 : 2)
+    expect(result.recover).toHaveBeenCalledTimes(1)
+    expect(result.message.failureReason).toBe('bot-host-unavailable')
+  }
+)
+
+it.each([
+  ['BOT_MENTION_OWNER_ONLY', 'bot-mention-owner-only'],
+  ['COMMAND_SIGNER_KEY_MISMATCH', 'bot-signature-rejected'],
+  ['OWNER_COMMAND_SIGNATURE_REQUIRED', 'bot-signature-rejected'],
+  ['BOT_HOST_MISMATCH', 'bot-host-unavailable'],
+  ['unknown-private-code', 'forbidden']
+])('never retries or logs arbitrary response fields for %s', async (code, reason) => {
+  const result = await sendMention({ errors: [code] })
+  expect(result.posts).toHaveLength(1)
+  expect(result.recover).not.toHaveBeenCalled()
+  expect(result.message.failureReason).toBe(reason)
+  expect(result.traces).toEqual([
+    {
+      stage: 'outbox',
+      status: 403,
+      code: code === 'BOT_HOST_MISMATCH' ? 'bot-host-mismatch' : reason,
+      route: '/v2/chat/conversations/:conversationId/messages'
+    }
+  ])
+})
+
+it('does not refresh a peer bot on this host', async () => {
+  const result = await sendMention({ unregistered: true, errors: [unavailable] })
+  expect(result.posts).toHaveLength(1)
+  expect(result.recover).not.toHaveBeenCalled()
+  expect(result.message.state).toBe('failed')
+})
+
+it('keeps a signature 401 out of session refresh and backoff', async () => {
+  const result = await sendMention({ errors: ['INVALID_COMMAND_SIGNATURE'], status: 401 })
+  expect(result.posts).toHaveLength(1)
+  expect(result.recover).not.toHaveBeenCalled()
+  expect(result.message.failureReason).toBe('bot-signature-rejected')
+  expect(result.traces).toEqual([
+    {
+      stage: 'outbox',
+      status: 401,
+      code: 'bot-signature-rejected',
+      route: '/v2/chat/conversations/:conversationId/messages'
+    }
+  ])
+})
+
+it('requires the registered route to renew before a first attached invitation', async () => {
+  const result = await sendMention({ attached: true, refusedLease: true })
+  expect(result.posts).toEqual([])
+  expect(result.requireBot).toHaveBeenCalledTimes(1)
+  expect(result.recover).not.toHaveBeenCalled()
+  expect(result.message.failureReason).toBe('bot-host-unavailable')
 })

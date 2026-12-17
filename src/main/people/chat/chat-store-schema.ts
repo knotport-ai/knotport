@@ -164,6 +164,7 @@ const VALID_FAILURE_REASONS = new Map<string, MessageFailureReason>([
   ['bot-not-in-group', 'bot-not-in-group'],
   ['bot-not-registered', 'bot-not-registered'],
   ['bot-host-unavailable', 'bot-host-unavailable'],
+  ['bot-signature-rejected', 'bot-signature-rejected'],
   ['bot-ownership-forbidden', 'bot-ownership-forbidden'],
   ['bot-mention-owner-only', 'bot-mention-owner-only'],
   ['bot-unavailable', 'bot-unavailable'],
