@@ -20916,6 +20916,7 @@
         "folderUnavailable": "Este equipo no puede abrir la carpeta {{value0}}"
       },
       "contextUsage": {
+        "remaining": "Contexto usado al {{percent}} % · quedan {{remaining}}",
         "label": "Contexto: {{used}} de {{window}} tokens, {{percent}} % usados",
         "percentLabel": "Contexto utilizado: {{percent}} %",
         "title": "Contexto",

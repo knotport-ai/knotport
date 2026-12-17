@@ -1,4 +1,5 @@
 import { copyCodexConversation } from '../../codex-conversation-copy'
+import { brokerLaunchOutgrown } from '../../../provider-relay/provider-relay-broker-key'
 import { readCodexSessionAccountUsage } from './codex-session-account-usage'
 import { manageCodexSessionMcp } from './codex-session-mcp'
 import * as permission from '../turns/codex-structured-turn-permission'
@@ -189,7 +190,10 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
   relayOpenWork = backgroundStops.codexRelayOpenWork(this.sessions)
   keptLaunchOutgrown: NonNullable<SessionAdapter['keptLaunchOutgrown']> = (id, outdated, owes) => {
     const s = this.sessions.get(id)
-    return s && !s.ended ? s.connection.relay?.launchOutgrown?.(outdated, owes) : undefined
+    if (!s || s.ended) {
+      return undefined
+    }
+    return brokerLaunchOutgrown(s.connection, outdated, owes, s.connection.relay?.launchOutgrown)
   }
   heldSends = (id: string) => this.sessions.get(id)?.dispatchEchoes.heldSends()
 

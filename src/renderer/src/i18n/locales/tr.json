@@ -21746,6 +21746,7 @@
         "folderUnavailable": "Bu bilgisayar {{value0}} klasörünü açamıyor"
       },
       "contextUsage": {
+        "remaining": "Bağlamın %{{percent}} kadarı kullanıldı · {{remaining}} kaldı",
         "label": "Bağlam: {{used}} / {{window}} token kullanıldı (%{{percent}})",
         "percentLabel": "Bağlamın %{{percent}} kadarı kullanıldı",
         "title": "Bağlam",

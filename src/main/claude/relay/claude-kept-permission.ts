@@ -14,6 +14,7 @@ import {
   setClaudeAllowedPermissionMode
 } from '../structured/permissions/claude-permission-mode-ladder'
 import { keptClaudeAgentRelay } from './claude-kept-agent-connection'
+import { brokerLaunchOutgrown } from '../../provider-relay/provider-relay-broker-key'
 import {
   claudePermissionPickedWhileStarting,
   claudePermissionPickHolds,
@@ -226,9 +227,12 @@ export function requiresAcquisition(
  *  is replaced, like a tools change, only once it owes no work and its replay is durable. */
 export function launchOutgrown(sessions: Sessions): NonNullable<Adapter['keptLaunchOutgrown']> {
   return async (sessionId, toolsOutdated, owesWork) => {
-    const session = keptSession(sessions, sessionId)
-    const relay = session ? keptClaudeAgentRelay(session.connection) : null
-    return relay?.launchOutgrown(toolsOutdated, owesWork)
+    const session = sessions.get(sessionId)
+    if (!session || session.connection.closed) {
+      return undefined
+    }
+    const relay = keptClaudeAgentRelay(session.connection)
+    return brokerLaunchOutgrown(session.connection, toolsOutdated, owesWork, relay?.launchOutgrown)
   }
 }
 

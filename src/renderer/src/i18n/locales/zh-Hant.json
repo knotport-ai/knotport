@@ -21576,6 +21576,7 @@
         "folderUnavailable": "這台電腦無法開啟資料夾 {{value0}}"
       },
       "contextUsage": {
+        "remaining": "上下文已用 {{percent}}% · 剩餘 {{remaining}}",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "percentLabel": "已使用 {{percent}}% 的上下文",
         "title": "上下文",

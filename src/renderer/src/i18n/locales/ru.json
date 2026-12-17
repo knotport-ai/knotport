@@ -23033,6 +23033,7 @@
         "knotportBrowserFailed": "Не удалось открыть {{value0}} в браузере Knotport"
       },
       "contextUsage": {
+        "remaining": "Контекст занят на {{percent}}% · осталось {{remaining}}",
         "label": "Контекст: {{used}} из {{window}} токенов, использовано {{percent}}%",
         "title": "Контекст",
         "estimated": "Оценка по последнему ответу.",

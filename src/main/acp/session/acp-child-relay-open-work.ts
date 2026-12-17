@@ -1,6 +1,7 @@
 import type { AgentSessionIdleConfirmation } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ACP_UNKNOWN_WORK, acpRelayOpenWork } from '../process/acp-relay-work-markers'
 import { isAcpReadySession, type AcpStructuredChild } from './children/acp-structured-child'
+import { brokerLaunchOutgrown } from '../../provider-relay/provider-relay-broker-key'
 
 /**
  * The open work a detached agent's idle stop counts. OMP's, like its open-app idle, is unknown.
@@ -63,7 +64,10 @@ export async function acpChildKeptLaunchOutgrown(
   toolsOutdated: boolean,
   owesWork: () => Promise<boolean>
 ): Promise<boolean | 'pending' | undefined> {
-  const kept = isAcpReadySession(session) ? session.connection.kept : null
+  if (!isAcpReadySession(session)) {
+    return undefined
+  }
+  const kept = session.connection.kept
   // OMP's background work is invisible here (above), so no tools refresh, this one or Knotport's
   // ordinary comparison, ends its kept agent: it keeps the tools it has.
   if (session?.spec.agent === 'omp') {
@@ -71,13 +75,20 @@ export async function acpChildKeptLaunchOutgrown(
   }
   // A kept agent waits for its replay only when a tools refresh could follow (one owing a fresh
   // agent, or the host's tools changed since launch) and it owes no work that would keep it.
-  if (kept && (kept.freshOwed || toolsOutdated)) {
-    if (await owesWork()) {
-      return false
+  return brokerLaunchOutgrown(
+    session.connection,
+    toolsOutdated,
+    owesWork,
+    async (outdated, owes) => {
+      if (kept && (kept.freshOwed || outdated)) {
+        if (await owes()) {
+          return false
+        }
+        await kept.replaySettled()
+      }
+      return kept?.launchOutgrown
     }
-    await kept.replaySettled()
-  }
-  return kept?.launchOutgrown
+  )
 }
 
 /** Account key a running ACP child should match: forces a replacement at idle or next send once

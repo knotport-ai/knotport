@@ -1,6 +1,11 @@
 import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
 import { directProviderSpawnAdmission } from '../../../provider-relay/provider-relay-route'
+import {
+  directBrokerToolsKey,
+  trackDirectBroker
+} from '../../../provider-relay/provider-relay-broker-key'
+import { isAgentBrokerEnv } from '../../../../shared/security/agent-capability-env'
 import { asReattachHistory } from '../../history/acp-reattach-history'
 import { acpClientInfo } from '../../launch/acp-client-info'
 import { acpSpawnWindowKey, withAcpSpawnWindow } from '../../launch/acp-launch-gate'
@@ -81,7 +86,18 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
         ? rawProcessLaunch
         : wrapProviderProcessLaunchWithWorkspaceSandbox(rawProcessLaunch, { sessionId })
       const shared = acpSharedToolLaunch(toolLaunch, { sessionId })
-      const relayed = await shared.relay((kept) => launchRelayedAcpAgent(input, kept, processLaunch))
+      // Shared tool processes republish each session's caller on reattach. A dedicated
+      // process keeps its environment, so its tool identity includes the original broker.
+      const relayed = await shared.relay((kept) => {
+        const scoped =
+          !kept.spec.sharedToolProcess && isAgentBrokerEnv(processLaunch.env)
+            ? {
+                ...kept,
+                toolsKey: directBrokerToolsKey(kept.toolsKey ?? 'none', processLaunch.env)
+              }
+            : kept
+        return launchRelayedAcpAgent(input, scoped, processLaunch)
+      })
       if (relayed?.reattached) {
         releaseWindow()
       }
@@ -233,6 +249,14 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
             }
             // From here, cancellation closes this connection even before exit is proven.
             try {
+              if (!sharedTools) {
+                trackDirectBroker(
+                  opened,
+                  sessionId,
+                  relayed?.reattached === true,
+                  processLaunch.env
+                )
+              }
               input.track(opened, spawning, handoff())
             } catch (error) {
               const closed = await opened.close().catch(() => false)

@@ -4,6 +4,7 @@ import { readClaudeReportedPermissionMode } from '../structured/startup/claude-s
 import type { McpServerConfig } from '@anthropic-ai/claude-agent-sdk'
 import { mcpServerSetKey, type McpServerIdentity } from '../../mcp-servers/mcp-server-set-key'
 import { settleRelayedReplay } from '../../provider-relay/relayed-provider-replay-settle'
+import { directBrokerToolsKey } from '../../provider-relay/provider-relay-broker-key'
 
 /** Claude's own word on its mode: its init, and the status line it writes for each mode change
  *  (the CLI writes these keys first and in this order). */
@@ -45,8 +46,9 @@ const noteWords = (child: RelayedProviderChild): string[] =>
   child.attachResult?.launchNote?.split(' ') ?? []
 
 /** The key of the MCP servers a Claude launch gives its agent (none: 'none'). */
-export function claudeLaunchToolsKey(
-  servers: Readonly<Record<string, McpServerConfig>> | undefined
+export async function claudeLaunchToolsKey(
+  servers: Readonly<Record<string, McpServerConfig>> | undefined,
+  env?: Readonly<Record<string, string>>
 ): Promise<string> {
   const identities = Object.entries(servers ?? {}).map(([name, config]): McpServerIdentity => ({
     name,
@@ -54,7 +56,7 @@ export function claudeLaunchToolsKey(
     ...('url' in config ? { url: config.url, headers: config.headers } : {}),
     ...('command' in config ? { command: config.command, args: config.args, env: config.env } : {})
   }))
-  return mcpServerSetKey(identities)
+  return directBrokerToolsKey(await mcpServerSetKey(identities), env)
 }
 
 /** The kept agent launched with other MCP servers than `currentKey` names; one whose note keys
@@ -129,10 +131,11 @@ export type ClaudeKeptLaunchOutgrown = (
 export async function claudeKeptLaunchOutgrown(
   child: RelayedProviderChild,
   launch: { mcpServers?: Readonly<Record<string, McpServerConfig>> },
-  appBound?: true
+  appBound?: true,
+  env?: Readonly<Record<string, string>>
 ): Promise<ClaudeKeptLaunchOutgrown> {
   // A key that can't be made matches no note: a fresh agent is owed.
-  const key = await claudeLaunchToolsKey(launch.mcpServers).catch(() => '')
+  const key = await claudeLaunchToolsKey(launch.mcpServers, env).catch(() => '')
   const owed = appBound === true || claudeKeptToolsOutgrown(child, key)
   return async (toolsOutdated, owesWork) => {
     if (!owed && !toolsOutdated) {
