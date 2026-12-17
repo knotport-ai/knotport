@@ -1,3 +1,4 @@
+import * as BotInput from './bot-input-isolation'
 import { brokerReconnectRejection } from './structured-agent-session-fresh-input-admission'
 import * as Delivery from './structured-agent-session-delivery-loop-deps'
 // Accept sends separately, then derive each delivery step from journal/child state. Wait outside
@@ -12,7 +13,6 @@ import * as Opening from './structured-agent-session-opening-send'
 import { structuredAgentSessionCommandRunning } from '../operations/structured-agent-session-command-turn'
 import { holdRestartedStructuredAgentSessionSends } from '../termination/structured-agent-session-host-lifetime'
 import { structuredAgentSessionEndedChildFailure } from '../termination/structured-agent-session-ended-child-failure'
-import { waitsForCodexTurnOptions } from '../options/structured-agent-session-message-options'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { DeliveryProgress } from './structured-agent-session-delivery-progress'
 import * as Selection from './structured-agent-session-input-selection'
@@ -31,6 +31,9 @@ export class StructuredAgentSessionDeliveryLoop {
 
   dispose(): void {
     this.disposed = true
+    for (const { journal } of this.deps.sessions.values()) {
+      BotInput.clearBotInput(journal)
+    }
     for (const timer of this.brokerWaits.values()) {
       clearTimeout(timer)
     }
@@ -200,6 +203,7 @@ export class StructuredAgentSessionDeliveryLoop {
     if ((await this.deps.enforceQueuedPermission?.(sessionId, oldest, turnItemId)) === false) {
       return this.stop(sessionId)
     }
+    await BotInput.selectBotInput(this.deps, sessionId, session, oldest, turnItemId)
     if (this.deps.startFlights?.get(sessionId)) {
       return { start: await progress.claim(sessionId, this.deps, oldest.clientMessageId) }
     }
@@ -226,6 +230,9 @@ export class StructuredAgentSessionDeliveryLoop {
     const child = this.deps.sessions.get(sessionId)?.child
     if (!child || child.close) {
       return { start: await progress.claim(sessionId, this.deps, oldest.clientMessageId) }
+    }
+    if (child.phase === 'ready' && BotInput.needsTaintedLaunch(sessionId, child)) {
+      return this.stop(sessionId)
     }
     return Opening.preparedStructuredSessionHandover(this.deps, sessionId, child, oldest)
   }
@@ -284,30 +291,17 @@ export class StructuredAgentSessionDeliveryLoop {
     if (!next) {
       return this.stop(sessionId)
     }
-    const turnItemId = work?.activeTurn()?.item.itemId ?? null
-    if ((await this.deps.enforceQueuedPermission?.(sessionId, next, turnItemId)) === false) {
-      return this.stop(sessionId)
-    }
-    if (readiness !== null || (await this.deps.childOnOtherAccount?.(sessionId))) {
-      // Verify awaited-child identity before rechecking launch permissions or account selection.
-      await this.deps.retireOutgrownChild(sessionId, undefined, next)
-      if (session.child !== awaitedChild || awaitedChild.close) {
-        return 'continue'
-      }
-    }
-    if (
-      await waitsForCodexTurnOptions(
-        this.deps.record(sessionId),
-        session.journal,
-        next,
-        awaitedChild,
-        this.deps.adapter
-      )
-    ) {
-      return this.stop(sessionId)
-    }
-    if (session.child !== awaitedChild || awaitedChild.close) {
-      return 'continue'
+    const ready = await BotInput.checkBotInputHandover(
+      this.deps,
+      sessionId,
+      session,
+      next,
+      awaitedChild,
+      readiness !== null,
+      work?.activeTurn()?.item.itemId ?? null
+    )
+    if (ready !== 'ready') {
+      return ready === 'stop' ? this.stop(sessionId) : ready
     }
     const pending = await beginStructuredAgentSessionInputHandover(
       this.deps,

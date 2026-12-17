@@ -15,7 +15,6 @@ import {
 import { captureAutomationRunMessage } from './automation-run-message-capture'
 import type { BotRunFields } from '../bots/bot-run-message-body'
 import type { CallerPrivilegeCeiling } from '../bots/bot-request-policy'
-import { markSessionTainted } from '../security/taint-policy'
 import type { AgentJournalAutomationRunNotStartedItem } from '../../shared/agent-journal-knotport-card-items'
 import { BotSessionRefusedError } from '../bots/bot-session-refused-error'
 import { AutomationLaunchWithdrawnError } from './launch/automation-launch-gate'
@@ -213,12 +212,13 @@ export function createBotAutomationDispatcher(
           : { kind: 'chat' }
     const isWebhookRun = run.event?.source === 'webhook'
     const isTaintedRun = isWebhookRun || run.event?.tainted === true
-    const webhookPermissionCeiling: CallerPrivilegeCeiling | undefined =
-      isWebhookRun && run.event?.allowAutonomousWrites !== true
-        ? { level: 'ask', tainted: true, taintReasons: ['untrusted_webhook'] }
-        : isTaintedRun
-          ? { level: 'ask', tainted: true, taintReasons: ['external_connector'] }
-          : undefined
+    const taintReason = isWebhookRun ? 'untrusted_webhook' : 'external_connector'
+    const webhookPermissionCeiling: CallerPrivilegeCeiling | undefined = isTaintedRun
+      ? { level: 'ask', tainted: true, taintReasons: [taintReason] }
+      : undefined
+    if (isTaintedRun) {
+      fields.automationTaint = taintReason
+    }
     let send: BotRunSend
     try {
       send =
@@ -248,12 +248,6 @@ export function createBotAutomationDispatcher(
                     ? { permissionCeiling: webhookPermissionCeiling }
                     : {})
                 })
-      if (isTaintedRun) {
-        markSessionTainted(
-          send.sessionId,
-          isWebhookRun ? 'untrusted_webhook' : 'external_connector'
-        )
-      }
     } catch (error) {
       // The run already took this launch: its turn watch reports the refused send.
       if (handedOff) {

@@ -87,6 +87,9 @@ export type AgentJournalMessageItem = {
   typedBy?: AgentJournalTypedBy
   /** Host-captured permission ceiling for deferred input. Never part of the user message. */
   queuedPermissionCeiling?: 'ask' | 'accept-edits' | 'auto'
+  /** Host-only restriction retained by queued automation input through recovery. */
+  botTurnLimit?: 'ask' | 'accept-edits' | 'auto'
+  automationTaint?: 'untrusted_webhook' | 'external_connector'
   /** Reasoning rows only: absence means unknown, never live. observedAt marks the start. */
   state?: AgentJournalMessageState
   /** Host-observed message/turn/stream end; absent for history or crash recovery without a live end, so no duration is claimed. */

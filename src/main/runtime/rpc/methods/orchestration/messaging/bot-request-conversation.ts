@@ -10,7 +10,6 @@ import {
   requireStructuredHost,
   startBotSession
 } from '../../../../../bots/bot-chat-session'
-import { resolveDelegatedBotLaunch } from '../../../../../bots/native-task-delegation'
 import { showBotSessionTab } from '../../../../../bots/bot-session-tab-show'
 import { botRequestChatTitle, type BotRequestRecord } from '../../../../../bots/bot-request-view'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -59,14 +58,10 @@ export async function admitInNewChat(
   }
 ): Promise<unknown> {
   let sessionId: string
-  let selected = bot
   try {
-    if (reservation.listeningModel !== undefined) {
-      selected = await resolveDelegatedBotLaunch(runtime, bot, reservation.listeningModel)
-    }
     sessionId = await requestConversation(
       runtime,
-      selected,
+      bot,
       record,
       subject,
       reservation.listeningModel !== undefined
@@ -92,7 +87,7 @@ export async function admitInNewChat(
     await close()
     return admitted.receipt
   }
-  await showConversationTab(runtime, selected, sessionId)
+  await showConversationTab(runtime, bot, sessionId)
   return admitted.receipt
 }
 

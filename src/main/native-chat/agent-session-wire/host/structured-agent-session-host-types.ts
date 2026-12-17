@@ -124,7 +124,8 @@ export type StructuredAgentSessionProviderChild = StructuredAgentSessionProvider
   phase: StructuredAgentSessionProviderChildPhase
   /** Immutable, memory-only opening send ID; distinguishes its restart from another start. */
   readonly startedFor?: string
-  /** Launch-time permission mode, memory-only. */
+  /** Launch-time isolation and permission mode, memory-only. */
+  readonly taintedAtLaunch?: boolean
   readonly permissionMode?: AgentChatPermissionChoice
   /** The account home it was launched under, in memory only; absent when its adapter reports none. */
   readonly accountHome?: AgentSessionAccountHome

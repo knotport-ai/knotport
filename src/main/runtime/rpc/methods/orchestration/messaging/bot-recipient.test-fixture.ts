@@ -1,5 +1,8 @@
 // Shared by the bot mail tests: two bots on one host, their sessions and journals, and a send as one
 // of their chats. Each test file mocks the modules below with these factories.
+import * as registry from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { agentSessionRecordFixture } from '../../../../../native-chat/testing/agent-session-record-test-fixture'
 import type { BotHomeOf } from '../../../../../../shared/bots/bot-home-of'
 import type { BotConversationActsFor } from '../../../../orchestration/db/bot-requests/bot-conversation-acts-for-store'
 import { vi, type Mock } from 'vitest'
@@ -33,6 +36,7 @@ export const sessionsOf: Record<string, string[]> = {
   ranger: [RANGER_THREAD, RANGER_CHAT],
   docs: [DOCS_CHAT, DOCS_THREAD, DOCS_REQUEST]
 }
+const launched = new Map<string, Bot['agent']>()
 export const journals: Record<string, AgentJournalRenderItem[]> = {}
 export const withChat: Mock<
   (botId: string, of: BotHomeOf, work: (sessionId: string) => unknown) => unknown
@@ -82,6 +86,7 @@ export const botChatSessionMock = {
     input?: { actsFor?: BotConversationActsFor }
   ) => {
     const sessionId = await startBotSession(bot)
+    launched.set(sessionId, bot.agent)
     if (input?.actsFor) {
       runtime.getOrchestrationDb().recordBotConversationActsFor(sessionId, input.actsFor)
     }
@@ -155,6 +160,47 @@ export function installBotMailSettings(runtime: KnotportRuntimeService): void {
   Object.assign(runtime, { requireStore: () => ({ getSettings: () => ({}) }) })
 }
 
+export function installBotMailHost(bots: readonly Bot[]) {
+  launched.clear()
+  const providers = new Map<string, Bot['agent']>()
+  const modes = new Map<string, 'ask' | 'full-access'>()
+  const getRecord = (sessionId: string) => {
+    const bot = bots.find((entry) => sessionsOf[entry.id]?.includes(sessionId))
+    return bot
+      ? agentSessionRecordFixture({
+          sessionId,
+          provider: providers.get(sessionId) ?? launched.get(sessionId) ?? 'codex',
+          permissionMode: modes.get(sessionId) ?? 'ask',
+          location: {
+            workspaceId: folderWorkspaceKey(bot.folderWorkspaceId),
+            executionHostId: 'local',
+            wslDistro: null
+          }
+        })
+      : null
+  }
+  const host = {
+    observeConversationPublications: () => () => {},
+    deps: {
+      store: {
+        getRecord,
+        getConversation: getRecord,
+        listConversations: () =>
+          Object.values(sessionsOf)
+            .flat()
+            .flatMap((id) => getRecord(id) ?? []),
+        latestClearedFrom: () => null
+      },
+      agents: { definition: () => true },
+      adapter: {}
+    },
+    reads: { childLaunchPermissionMode: () => undefined }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these mail fixtures need only the session records and running mode.
+  vi.spyOn(registry, 'getStructuredAgentSessionHost').mockReturnValue(host as never)
+  return { providers, modes }
+}
+
 /** Ranger and Docs on one host; Dana may ask Docs. Call in beforeEach. */
 export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>) {
   const { db, runtime } = h.setup(false)
@@ -168,6 +214,7 @@ export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>
       members: [{ id: 'U_DANA', name: 'Dana', source: 'slack', workspaceId: 'T1' }]
     })
   ]
+  const { providers, modes } = installBotMailHost(bots)
   vi.spyOn(runtime.bots, 'list').mockImplementation(() => bots)
   vi.spyOn(runtime.bots, 'enabled').mockReturnValue(true)
   vi.spyOn(runtime, 'ensureStructuredAgentSessionHost').mockResolvedValue(undefined)
@@ -222,6 +269,8 @@ export function setupBotMail(h: ReturnType<typeof createOrchestrationRpcHarness>
     sent,
     reply,
     publishTab,
+    modes,
+    providers,
     conversationTurn: seam.conversationTurn
   }
 }

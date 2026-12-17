@@ -1,3 +1,7 @@
+import { prepareBotSessionGuardrails } from './bot-session-confinement-prep'
+import { makeTestBot } from './bot.test-fixture'
+import { KnotportRuntimeService } from '../runtime/knotport-runtime'
+import { actsForOwner, localOwnerOrigin } from '../../shared/bots/bot-acts-for'
 import { describe, expect, it, vi } from 'vitest'
 import {
   PRIVILEGE_LEVELS,
@@ -16,11 +20,30 @@ import { WebhookCallRuns } from '../webhooks/webhook-call-runs'
 import type { AutomationRunEvent } from '../../shared/automation-event-triggers'
 import { webhookRuleId } from '../../shared/connector-webhook-contract'
 import {
+  prepareAutomationInput,
+  clearSessionTaint,
+  getSessionTaintState,
   createSessionTaintTracker,
   shouldRequireOwnerApprovalForSink
 } from '../security/taint-policy'
 
 describe('monotonic privilege attenuation across bot handoffs (P1-2)', () => {
+  it('distinguishes a local stamp from cloud messaging rights, missing and mixed evidence', () => {
+    const cloud = {
+      kind: 'person',
+      source: 'slack',
+      userId: 'sender',
+      role: 'owner',
+      workspaceId: 'room'
+    } as const
+    expect(actsForOwner([cloud])).toBe(true)
+    expect(localOwnerOrigin([cloud])).toBe('restricted')
+    expect(localOwnerOrigin([{ kind: 'owner' }, cloud])).toBe('restricted')
+    expect(localOwnerOrigin([])).toBe('restricted')
+    expect(localOwnerOrigin(undefined)).toBe('legacy')
+    expect(localOwnerOrigin([{ kind: 'owner' }])).toBe('owner')
+  })
+
   it('enforces strict privilege ordering confined < read-only < ask < accept-edits < auto < full-access', () => {
     expect(PRIVILEGE_LEVELS).toEqual([
       'confined',
@@ -50,7 +73,6 @@ describe('monotonic privilege attenuation across bot handoffs (P1-2)', () => {
       toOtherChat: true,
       type: 'handoff',
       callerCeiling: { level: 'ask' },
-      targetPermission: 'full-access',
       canAttenuate: false
     })
     expect(askHandoff?.code).toBe('bot_privilege_escalation')
@@ -62,7 +84,6 @@ describe('monotonic privilege attenuation across bot handoffs (P1-2)', () => {
       toOtherChat: true,
       type: 'question',
       callerCeiling: { level: 'confined', confined: true, tainted: true },
-      targetPermission: 'full-access',
       canAttenuate: false
     })
     expect(confinedQuestion?.code).toBe('bot_privilege_escalation')
@@ -75,7 +96,6 @@ describe('monotonic privilege attenuation across bot handoffs (P1-2)', () => {
       toOtherChat: true,
       type: 'handoff',
       callerCeiling: { level: 'ask', tainted: true },
-      targetPermission: 'full-access',
       canAttenuate: true
     })
     expect(attenuated).toBeNull()
@@ -228,4 +248,34 @@ describe('webhook tainting & taint sink policy (P1-4 & P1-3)', () => {
     expect(tracker.shouldRequireOwnerApprovalForSink('file_read')).toBe(false)
     expect(tracker.shouldRequireOwnerApprovalForSink('chat_read')).toBe(false)
   })
+})
+
+it('does not resurrect a released preflight when overlapping admissions finish out of order', () => {
+  const id = 'overlap'
+  const a = prepareAutomationInput(id, 'external_connector')
+  const b = prepareAutomationInput(id, 'untrusted_webhook')
+  expect(getSessionTaintState(id).reasons).toEqual(['external_connector', 'untrusted_webhook'])
+  a()
+  a()
+  expect(getSessionTaintState(id).reasons).toEqual(['untrusted_webhook'])
+  b()
+  expect(getSessionTaintState(id).tainted).toBe(false)
+})
+
+it('always marks a tainted launch even when legacy reasons are empty', () => {
+  const session = 'tainted-launch'
+  try {
+    prepareBotSessionGuardrails(
+      new KnotportRuntimeService(),
+      makeTestBot({ agent: 'codex' }),
+      session,
+      {
+        background: true,
+        permissionCeiling: { level: 'ask', tainted: true, taintReasons: [] }
+      }
+    )
+    expect(getSessionTaintState(session)).toMatchObject({ tainted: true, reasons: ['bot_handoff'] })
+  } finally {
+    clearSessionTaint(session)
+  }
 })

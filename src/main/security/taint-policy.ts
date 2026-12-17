@@ -97,6 +97,22 @@ export function createSessionTaintTracker(now?: () => number): SessionTaintTrack
 
 const sessionTaints = new BoundedMap<string, SessionTaintTracker>({ maxEntries: 5_000 })
 
+// Provisional preflight and journal-owned input each hold an independent token.
+// Releasing an older operation cannot clear or restore another operation's mark.
+const automationInputs = new Map<string, Set<TaintState>>()
+
+export function prepareAutomationInput(sessionId: string, reason: string) {
+  const state = createSessionTaintTracker().markTainted(reason)
+  const inputs = automationInputs.get(sessionId) ?? new Set<TaintState>()
+  inputs.add(state)
+  automationInputs.set(sessionId, inputs)
+  return () => {
+    if (inputs.delete(state) && !inputs.size && automationInputs.get(sessionId) === inputs) {
+      automationInputs.delete(sessionId)
+    }
+  }
+}
+
 /** Records taint on `sessionId` (sticky for the session's lifetime unless explicitly cleared). */
 export function markSessionTainted(sessionId: string, reason: TaintReason): TaintState {
   let tracker = sessionTaints.get(sessionId)
@@ -108,16 +124,27 @@ export function markSessionTainted(sessionId: string, reason: TaintReason): Tain
 }
 
 export function isSessionTainted(sessionId: string): boolean {
-  return sessionTaints.peek(sessionId)?.isTainted() === true
+  return automationInputs.has(sessionId) || sessionTaints.peek(sessionId)?.isTainted() === true
 }
 
 export function getSessionTaintState(sessionId: string): TaintState {
-  return (
-    sessionTaints.peek(sessionId)?.getState() ??
-    Object.freeze({ tainted: false, reasons: Object.freeze([]), markedAt: null })
-  )
+  const sticky = sessionTaints.peek(sessionId)?.getState()
+  const inputs = automationInputs.get(sessionId)
+  if (!inputs) {
+    return sticky ?? Object.freeze({ tainted: false, reasons: Object.freeze([]), markedAt: null })
+  }
+  const reasons = new Set(sticky?.reasons)
+  let markedAt = sticky?.markedAt ?? Infinity
+  for (const input of inputs) {
+    for (const reason of input.reasons) {
+      reasons.add(reason)
+    }
+    markedAt = Math.min(markedAt, input.markedAt ?? Infinity)
+  }
+  return Object.freeze({ tainted: true, reasons: Object.freeze([...reasons]), markedAt })
 }
 
 export function clearSessionTaint(sessionId: string): void {
+  automationInputs.delete(sessionId)
   sessionTaints.delete(sessionId)
 }

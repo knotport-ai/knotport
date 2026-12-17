@@ -20,6 +20,8 @@ export type StructuredSendAdmissionParams = {
   targetSelection?: StructuredAgentSessionTargetSelection
   userSend?: true
   personsMessage?: true
+  automationTaint?: AgentJournalMessageItem['automationTaint']
+  turnLimit?: AgentJournalMessageItem['queuedPermissionCeiling']
   usageLimitContinuationOfTurnItemId?: string
   failedTurnContinuationOfTurnItemId?: string
   usageLimitContinuation?: { turnItemId: string; resetsAt: number; resetFromSwitch: true }
@@ -37,6 +39,8 @@ export type StructuredSendHostParams = Pick<
   | 'steerIntoTurnItemId'
   | 'botTurnEpoch'
   | 'botChat'
+  | 'automationTaint'
+  | 'turnLimit'
   | 'admitting'
   | 'failedTurnContinuationOfTurnItemId'
 >

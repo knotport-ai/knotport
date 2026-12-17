@@ -91,6 +91,7 @@ export async function publishAttachedChild(
   const child =
     owner === 'acquired'
       ? {
+          taintedAtLaunch: attempt.startup?.taintedAtLaunch,
           generation: acquisitionGeneration,
           fence,
           phase: 'starting' as const,

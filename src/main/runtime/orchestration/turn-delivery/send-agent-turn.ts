@@ -30,6 +30,8 @@ export type StructuredAgentTurnHost = Pick<
 export type StructuredSessionTurn = {
   /** Carries its sender as `from`, which the chat shows and no fingerprint covers. */
   body: AgentJournalMessageItem
+  automationTaint?: AgentJournalMessageItem['automationTaint']
+  turnLimit?: AgentJournalMessageItem['queuedPermissionCeiling']
   /** Reused on a retry, so the host replays its recorded answer instead of sending twice. */
   operationId: string
   expectedRuntimeFence: number
@@ -166,6 +168,8 @@ async function sendStructuredSessionTurn(
     { callerKey: send.callerKey },
     {
       ...message,
+      ...(turn.automationTaint ? { automationTaint: turn.automationTaint } : {}),
+      ...(turn.turnLimit ? { turnLimit: turn.turnLimit } : {}),
       ...(turn.ownerBotId ? { ownerBotId: turn.ownerBotId } : {}),
       ...(turn.beforeRun ? { beforeRun: turn.beforeRun } : {}),
       ...(turn.admitting ? { admitting: turn.admitting } : {}),

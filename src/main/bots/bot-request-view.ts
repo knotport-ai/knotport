@@ -1,3 +1,4 @@
+import type { RunRecipient } from '../runtime/orchestration/db/runs/run-coordinator-knotport-session'
 // What each side of a bot request reads, worked out from Knotport's record of it: who sent it and for whom,
 // how to answer and where the answer appears, and what the sender does when an answer comes back.
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
@@ -58,6 +59,7 @@ export type BotRequestRecord = {
   answersRequest?: string
   /** Monotonic privilege ceiling carried from the sending bot/session so the receiver never escalates. */
   callerCeiling?: CallerPrivilegeCeiling
+  runRecipient?: RunRecipient
 }
 
 const CHANNELS = new Set(['public_channel', 'private_channel', 'channel'])

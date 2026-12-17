@@ -1,3 +1,4 @@
+import { isSessionTainted } from '../../../security/taint-policy'
 import { randomUUID } from 'node:crypto'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
@@ -21,6 +22,7 @@ export function mintStructuredAgentSessionStartupAttempt(input: {
   const selected = input.startupOptions ?? record.options
   const options = record.provider === 'claude' ? { fastMode: 'false', ...selected } : selected
   return {
+    taintedAtLaunch: isSessionTainted(record.sessionId),
     attemptId: input.attemptId ?? randomUUID(),
     identity: input.identity,
     fence: record.lease.runtimeFence,

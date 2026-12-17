@@ -104,6 +104,7 @@ describe('mail to a chat whose Run another chat took over', () => {
   })
 
   it("reaches a bot's chat when the taker hands work back with --chat", async () => {
+    h.db.recordBotConversationActsFor(SESSION_Y, { actsFor: [{ kind: 'owner' }] })
     sessionsOf.docs = [SESSION_X]
     vi.spyOn(h.runtime.bots, 'list').mockReturnValue([makeTestBot({ id: 'docs', name: 'Docs' })])
     vi.spyOn(h.runtime.bots, 'enabled').mockReturnValue(true)
