@@ -28,6 +28,8 @@ module.exports = {
   forceCodeSigning: true,
   mac: {
     ...updater.mac,
+    identity: process.env.CSC_NAME,
+    helperBundleId: `${staged.appId}.helper`,
     icon: staged.mac.icon,
     entitlements,
     entitlementsInherit: entitlements,

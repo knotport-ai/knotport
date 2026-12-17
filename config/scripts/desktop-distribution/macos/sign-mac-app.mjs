@@ -8,14 +8,18 @@ const IOS_SIMULATOR_HELPER_PATHS = [
 const IOS_SIMULATOR_HELPER_ENTITLEMENTS = ['com.apple.security.cs.allow-dyld-environment-variables']
 
 export function signMacApp(options, { sign, retry }) {
+  const { designatedRequirement, ...signOptions } = options
   const optionsForFile = (filePath, context) => {
     const fileOptions = options.optionsForFile?.(filePath, context)
+    if (filePath === options.app && designatedRequirement) {
+      return { ...fileOptions, requirements: `=designated => ${designatedRequirement}` }
+    }
     return IOS_SIMULATOR_HELPER_PATHS.some((helperPath) => filePath.endsWith(helperPath))
       ? { ...fileOptions, entitlements: IOS_SIMULATOR_HELPER_ENTITLEMENTS }
       : fileOptions
   }
   // A custom signer bypasses electron-builder's retry wrapper.
-  return retry(() => sign({ ...options, optionsForFile, batchCodesignCalls: true }), {
+  return retry(() => sign({ ...signOptions, optionsForFile, batchCodesignCalls: true }), {
     retries: 3,
     interval: 5000,
     backoff: 5000

@@ -82,19 +82,21 @@ The unpacked output goes to `out/unsigned-package`. Verify the guard, daemon, an
 
 ### Public macOS update artifacts
 
-Use a clean Apple silicon macOS checkout with the project-local dependency layout and the reviewed inventory described above. Include the runtime dependency tree for `electron-updater`. Run the following in a release environment with Developer ID signing and notarization configured.
+Use a clean Apple silicon checkout, the project-local dependency layout and the reviewed inventory above, including the runtime dependencies of `electron-updater`. Allow 20 GiB free. Set `APPLE_TEAM_ID` and `CSC_NAME` to the team and the exact Developer ID Application common name or 40-hex SHA-1 fingerprint in the signing keychain. Pin the fingerprint if names collide. Use `APPLE_KEYCHAIN_PROFILE` for notarization or supply `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD` through the release environment.
 
 ```bash
-node config/scripts/release/publication/build-public-mac.mjs --inventory /absolute/path/to/inputs.json
+VERSION=$(node -p "require('./package.json').version")
+pnpm run release:mac preflight --version "$VERSION"
+pnpm run release:mac build --version "$VERSION" --inventory /absolute/path/to/inputs.json
+pnpm run release:mac verify --version "$VERSION" --previous-app /path/to/previous/Knotport.app
+pnpm run release:mac publish --version "$VERSION" --previous-app /path/to/previous/Knotport.app
 ```
 
-This command sets the stable build identity for compilation, stages the desktop runtime, prepares and signs the terminal host, and checks the notarized app. It creates local artifacts in `dist/public-mac-release` with publishing disabled. The final step checks the update feed against the actual ZIP, including the file length, SHA-512 digest and daemon protocol, and adds the minimum Darwin version. Running the builder directly skips feed finalization.
+Append `--dry-run` to preview a stage without contacting services, building or signing. Preflight checks credentials, disk space and the previous public manifest. Build signs, notarizes and staples the app before creating the ZIP and DMG in `dist/public-mac-release`. It notarizes and staples the signed image and finalizes `latest-mac.yml`. Build and publish both run verification. The optional `--previous-app` adds the prior bundle's designated requirement to both built-in compatibility checks.
 
-For version `VERSION`, the release needs `Knotport-VERSION-arm64.dmg`, `Knotport-VERSION-arm64-mac.zip`, and `latest-mac.yml` from the same packaging run. The disk image is the manual download. The updater manifest points to the signed app ZIP and carries its SHA-512 digest and daemon protocol version. The app's packaged version and the GitHub tag `vVERSION` must match.
+Verification requires the exact Darwin floor `22.6.0` and checks the feed, protocol, Gatekeeper, tickets, nested signatures, helper IDs, Finder layout and matching binaries in the mounted image and extracted ZIP. Before publishing, authenticate `gh` and confirm the reviewed remote tag `v$VERSION` points to HEAD. Publish uploads all three assets to a new draft, checks GitHub sizes and SHA-256 digests, and rechecks the exact remote tag and current Latest release immediately before promotion. A changed tag or competing release stops promotion. A failed upload or mismatch leaves the draft unpublished. Inspect it before retrying. After publication the command checks Latest and anonymously downloads each asset to verify HTTP 200, length and SHA-256. A failure at this point requires inspecting the live release.
 
 Run `bun test ./config/scripts/release/publication/verify-public-mac-update.mjs` for the offline naming, release-selection, and restart fixtures.
-
-Release finalization also mounts the DMG read-only without opening Finder. It checks the Applications link, both background resolutions and Finder layout, then detaches the volume. To check an existing installer on Apple silicon, run `node config/scripts/release/publication/verify-public-mac-artifacts.mjs --dmg dist/public-mac-release/Knotport-VERSION-arm64.dmg`. The check uses the Python runtime and Finder metadata libraries bundled with the pinned DMG builder.
 
 Run the updater and draft checkpoint fixtures serially with Node 22. They use fake Electron and storage APIs.
 

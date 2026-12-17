@@ -205,11 +205,10 @@ function getPrimaryModel(
     case 'error': {
       const canRetryInstall = status.retryAction === 'install' && status.retryable !== false
       // A stuck macOS staging can't be fixed by another check; the button stays visible but off.
-      const stuck = status.messageCode === 'macStagingTimeout'
+      const stuck = status.messageCode === 'macStagingTimeout' && !canRetryInstall
       // Retry only when the host says the step can succeed again; otherwise the next move is a fresh
       // Check.
-      // A stuck staging can't be retried by any action, even when an older host also asks for an
-      // install retry, so it wins.
+      // Older hosts cannot retry staging safely. New hosts can retry the same reserved feed.
       const action =
         stuck || status.retryable === false
           ? act('check', false, stuck)

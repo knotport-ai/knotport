@@ -275,8 +275,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
         this.markMissingManifestPrereleaseFallbackChecking(),
       performQuitAndInstall: () => this.performRecordedInstall('manual'),
       commitStagedMacInstall: () => this.commitStagedMacInstall(),
+      macStagingReservations: this.macStagingReservations,
       finishMacStaging: () => this.finishMacStaging(),
       failMacStaging: (error) => {
+        this.failInterruptedMacStaging(error)
         this.finishMacStaging()
         this.failMacStaging(error)
       },

@@ -17,11 +17,24 @@ import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
 import {
   supportsPublicMacRelease,
   checkPublicMacRelease,
-  matchesPublicMacUpdate
+  publicMacManifestProblem
 } from '../releases/public-mac-release'
 import { getUnsupportedSystemUpdate } from '../releases/updater-system-requirement'
+import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+
+function manifestFailure(error: unknown): string {
+  const message = error instanceof Error ? error.message : ''
+  if (/timeout|timed out/i.test(message)) {
+    return 'manifest-timeout'
+  }
+  if (/yaml|parse|invalid update info/i.test(message)) {
+    return 'manifest-parse'
+  }
+  return 'manifest-fetch'
+}
 
 export abstract class PublicMacChecks extends UpdaterScheduling {
+  private incompleteChecks = 0
   protected publicManualCheck = false
 
   protected override runBackgroundUpdateCheck(nudgeId?: string | null): boolean {
@@ -38,7 +51,11 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       this.quitAndInstallInProgress ||
       isMacInstallRequested() ||
       this.macInstallerStagingVersion !== null ||
-      !['idle', 'not-available', 'error'].includes(this.currentStatus.state)
+      (!['idle', 'not-available', 'error'].includes(this.currentStatus.state) &&
+        !(
+          this.currentStatus.state === 'available' &&
+          this.currentStatus.publicRelease?.canInstall === false
+        ))
     ) {
       return false
     }
@@ -99,8 +116,14 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
         'missing-installer':
           'The latest stable Knotport release has no matching installer for this Mac.',
         'rate-limit': 'GitHub rate limit reached. Try again in a few minutes.',
+        timeout: 'The GitHub release check timed out. Try again later.',
         unreachable: 'Could not check the official Knotport releases on GitHub. Try again later.'
       }
+      recordUpdaterLifecycle(
+        'public_release_lookup_failed',
+        { reason: result.kind, manual: this.publicManualCheck },
+        { level: 'warn' }
+      )
       fail(copy[result.kind])
       return
     }
@@ -136,7 +159,9 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       }
     }
 
-    let canInstall = false
+    let reason: string | null = release.zip
+      ? 'updater-uninitialized'
+      : `missing-${release.missingAsset ?? 'assets'}`
     if (release.zip && this.autoUpdaterInitialized) {
       try {
         // Pin to the exact release before asking Electron to parse its manifest. No download on check.
@@ -148,6 +173,12 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
         const info = checked?.updateInfo
         const unsupportedSystemUpdate = getUnsupportedSystemUpdate(info, installed)
         if (info?.version === release.version && unsupportedSystemUpdate) {
+          recordUpdaterLifecycle('public_update_unavailable', {
+            version: release.version,
+            reason: 'unsupported-system',
+            retry: false,
+            minimumSystemVersion: info.minimumSystemVersion ?? null
+          })
           this.sendStatus({
             state: 'not-available',
             userInitiated: this.publicManualCheck,
@@ -155,15 +186,18 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
           })
           return
         }
-        canInstall = Boolean(
-          checked?.isUpdateAvailable &&
-          info &&
-          matchesPublicMacUpdate(release, info) &&
-          readManifestDaemonProtocolVersion(info) !== null &&
-          !updateInfoDaemonProtocolError(info)
-        )
-      } catch {
-        // The verified DMG remains available if the in-app feed fails or is still publishing.
+        reason = publicMacManifestProblem(release, info)
+        if (!reason && info) {
+          if (readManifestDaemonProtocolVersion(info) === null) {
+            reason = 'missing-protocol'
+          } else if (updateInfoDaemonProtocolError(info)) {
+            reason = 'protocol-downgrade'
+          } else if (!checked?.isUpdateAvailable) {
+            reason = 'manifest-withheld'
+          }
+        }
+      } catch (error) {
+        reason = manifestFailure(error)
       }
     }
     if (!this.publicManualCheck && !this.areBackgroundUpdateChecksEnabled()) {
@@ -173,6 +207,28 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     if (!sameTeamUpdatePolicy(team, this.getTeamUpdatePolicy?.())) {
       fail(updaterCodedMessage('teamUpdatePolicy').message)
       return
+    }
+    const canInstall = reason === null
+    const retryIncompleteRelease =
+      !canInstall && reason !== 'protocol-downgrade' && reason !== 'updater-uninitialized'
+    if (reason) {
+      recordUpdaterLifecycle(
+        'public_update_unavailable',
+        {
+          version: release.version,
+          reason,
+          retry: retryIncompleteRelease,
+          manual: this.publicManualCheck
+        },
+        { level: 'warn' }
+      )
+    }
+    if (retryIncompleteRelease) {
+      const delay = Math.min(120_000 * 2 ** this.incompleteChecks, this.getAutomaticRetryInterval())
+      this.incompleteChecks += 1
+      this.scheduleAutomaticUpdateCheck(delay)
+    } else {
+      this.incompleteChecks = 0
     }
     this.availableVersion = canInstall ? release.version : null
     this.availableReleaseUrl = release.releaseUrl

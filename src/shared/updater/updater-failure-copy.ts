@@ -3,7 +3,7 @@ export const UPDATER_FAILURE_COPY = {
   automaticInstallTerminalBusy:
     'Some terminals would end on restart. Knotport will try again on a later update check.',
   macStagingTimeout:
-    'macOS is still preparing the update. If this persists, quit and reopen Knotport.',
+    'macOS did not finish preparing the update. Retry installation in Knotport. If it still fails, quit and reopen Knotport or download the official DMG from GitHub Releases.',
   automaticInstallCheckpointFailed:
     'Knotport could not save the current window before restarting. Try installing the update again.',
   releaseNotReady: "A newer release isn't available for this device yet. Check again later.",
