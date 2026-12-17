@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { NativeChatMessage } from '../../native-chat-types'
+import { scanPendingAsks } from '../native-chat-ask'
 import type { AgentJournalSubmission } from '../../../agent-session/journal/agent-session-journal-types'
 import { STRUCTURED_AGENT_SESSION_SUBMISSION_MISSING } from '../../../agent-session/requests/structured-agent-session-send-evidence'
 import {
@@ -7,6 +9,40 @@ import {
   type NativeChatAnswerOperation,
   type NativeChatAnswerSource
 } from './native-chat-ask-answer'
+
+it('holds only the quoted question during a live queued handoff', () => {
+  const ask = (title: string): NativeChatMessage => ({
+    id: title,
+    role: 'assistant',
+    source: 'transcript',
+    timestamp: null,
+    blocks: [
+      { type: 'tool-call', name: 'request_user_input_async', input: { questions: [{ title }] } }
+    ]
+  })
+  const questions = [ask('Approve?\n---\nContext'), ask('Which files?')]
+  const answer: NativeChatMessage = {
+    id: 'send',
+    role: 'user',
+    source: 'transcript',
+    timestamp: null,
+    blocks: [{ type: 'text', text: '> Approve? --- Context\n\nYes' }],
+    queuedMessageId: 'answer-1',
+    deliveryState: 'unknown',
+    awaitingSteerReceipt: true
+  }
+  for (const message of [
+    { ...answer, deliveryState: 'pending' as const, awaitingSteerReceipt: undefined },
+    answer
+  ]) {
+    const scan = scanPendingAsks([...questions, message])
+    expect(scan.contributors.map((row) => row.sourceRowId)).toEqual(['Which files?'])
+    expect(scan.answerPending).toBeUndefined()
+  }
+  for (const change of [{ awaitingSteerReceipt: undefined }, { queuedMessageId: undefined }]) {
+    expect(scanPendingAsks([...questions, { ...answer, ...change }]).contributors).toHaveLength(2)
+  }
+})
 
 const sent: NativeChatAnswerOperation = { clientMessageId: 'answer-1', inFlight: false }
 

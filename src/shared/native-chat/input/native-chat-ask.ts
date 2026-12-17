@@ -15,8 +15,8 @@ import { OMP_ASK_TOOL, parseOmpAskFormInput } from './questions/omp-ask-form-inp
 import {
   isDeliveredNativeChatUserMessage,
   isPendingNativeChatUserMessage,
-  quotedByQueuedAnswer,
-  withoutPendingQueuedAnswers
+  pendingQueuedAnswerText,
+  quotedByQueuedAnswer
 } from './questions/native-chat-ask-answer'
 
 const QUESTION_TOOL_PARSERS = new Map<string, InteractiveQuestionParser>()
@@ -267,10 +267,14 @@ export function createPendingAskScanner(): {
     if (isDeliveredNativeChatUserMessage(message) || isInterruptedStatusMessage(message)) {
       interrupt()
     }
-    if (isPendingNativeChatUserMessage(message)) {
-      contributors = withoutPendingQueuedAnswers(contributors, message)
-      // A held steer may wait out a long turn: like its queue card, it leaves unquoted questions open.
-      answerPending = message.steers ? answerPending : contributors.length > 0
+    const answer = pendingQueuedAnswerText(message)
+    if (answer) {
+      const texts = [answer]
+      contributors = contributors.filter(
+        (row) => !row.questions.some((question) => quotedByQueuedAnswer(question, texts))
+      )
+    } else if (!message.steers && isPendingNativeChatUserMessage(message)) {
+      answerPending = contributors.length > 0
     }
     for (const block of message.blocks) {
       if (block.type === 'tool-call') {

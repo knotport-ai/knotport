@@ -335,6 +335,8 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   /** Client-derived submission facts; never persisted and independent of transcript placement. */
   deliveryState?: 'pending' | 'unknown'
   queuedMessageId?: string
+  /** The live provider still owes a receipt after the host released the send slot. */
+  awaitingSteerReceipt?: true
   /** A person's steer the host holds, under `queuedMessageId`, until the running turn takes it in:
    *  drawn as sent, though still queued, and read by a question card as its queue card. */
   steers?: true

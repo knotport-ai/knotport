@@ -195,6 +195,16 @@ function handedOff(
   }
 }
 
+function awaitingReceipt(): AgentJournalSubmission {
+  return {
+    ...handedOff('answer-1', 'unknown'),
+    ownerBotId: 'helper',
+    steerIntoTurnItemId: 'turn',
+    recovered: true,
+    awaitingSteerReceipt: true
+  }
+}
+
 it('lets a typed answer steered into a running turn close its card instead of holding it at Sending', async () => {
   const ask = askRow([{ title: PAUSE }])
   const { send, settle, sentText } = sender()
@@ -311,7 +321,64 @@ it('closes a card shown from the host waiting state when a held steer answers it
     chat(transcript([page], steering('answer-1', sentText())), send, { working: true, skip })
   )
   expect(card()).toBeNull()
+  const sent = deliveredRow('answer-1-sent', sentText())
+  for (const submission of [handedOff('answer-1', 'pending'), awaitingReceipt()]) {
+    const submissions = [submission]
+    view.rerender(
+      chat(transcript([page, sent], [], submissions), send, { working: true, skip, submissions })
+    )
+    expect(card()).toBeNull()
+  }
+  const ended = [handedOff('answer-1', 'unknown')]
+  view.rerender(chat(transcript([page, sent], [], ended), send, { skip, submissions: ended }))
+  expect(card()!.textContent).toContain(PAUSE)
+  expect(sending()).toBe(false)
 })
+
+it('keeps a picked option closed while a running bot awaits the steer receipt', async () => {
+  const ask = askRow([{ title: PAUSE, options: ['Yes', 'No'] }])
+  const { send, settle, sentText } = sender()
+  const view = render(chat(transcript([ask]), send, true))
+  pickFirstOption()
+  await settle('recorded')
+  const text = sentText()
+  view.rerender(chat(transcript([ask], steering('answer-1', text)), send, true))
+  expect(card()).toBeNull()
+  const sent = deliveredRow('answer-1-sent', text)
+  for (const submission of [
+    handedOff('answer-1', 'pending'),
+    awaitingReceipt(),
+    handedOff('answer-1', 'accepted')
+  ]) {
+    const submissions = [submission]
+    view.rerender(
+      chat(transcript([ask, sent], [], submissions), send, { working: true, submissions })
+    )
+    expect(card()).toBeNull()
+  }
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+it.each(['unknown', 'rejected'] as const)(
+  'restores a steer that ends %s without a receipt',
+  async (state) => {
+    const ask = askRow([{ title: PAUSE, options: ['Yes', 'No'] }])
+    const { send, settle, sentText } = sender()
+    const view = render(chat(transcript([ask]), send, true))
+    pickFirstOption()
+    await settle('recorded')
+    const sent = deliveredRow('answer-1-sent', sentText())
+    const live = [awaitingReceipt()]
+    view.rerender(
+      chat(transcript([ask, sent], [], live), send, { working: true, submissions: live })
+    )
+    expect(card()).toBeNull()
+    const ended = [handedOff('answer-1', state)]
+    view.rerender(chat(transcript([ask, sent], [], ended), send, { submissions: ended }))
+    expect(card()!.textContent).toContain(PAUSE)
+    expect(sending()).toBe(false)
+  }
+)
 
 it('keeps a steered answer closed from turn end through its queue card, handoff and delivery', async () => {
   const ask = askRow([{ title: PAUSE }])
