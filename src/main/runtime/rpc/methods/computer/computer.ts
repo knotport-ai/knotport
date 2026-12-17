@@ -9,6 +9,7 @@ import {
 import { assertTeamAllowsComputerUse } from '../../../../computer/computer-team-policy'
 import { computerUsePermissionStatusAsSetupResult } from '../../../../../shared/computer/computer-use-permissions-types'
 import { defineMethod } from '../../core'
+import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
 import {
   Click,
   ComputerObserveTarget,
@@ -54,7 +55,7 @@ export const COMPUTER_METHODS = [
     permission: 'desktop-control',
     share: 'not-shared',
     params: ComputerPermissions,
-    handler: async (params) => {
+    handler: async (params, { caller }) => {
       assertTeamAllowsComputerUse()
       if (params.openSetup !== true) {
         // Older CLI builds use this method for checks and permission-error recovery.
@@ -67,7 +68,10 @@ export const COMPUTER_METHODS = [
       }
       const { openComputerUsePermissions } =
         await import('../../../../computer/macos-permissions/macos-computer-use-permissions')
-      return openComputerUsePermissions(params.id, { skipGranted: params.skipGranted === true })
+      return openComputerUsePermissions(params.id, {
+        fromSettings: caller !== undefined && !isAgentRpcCaller(caller),
+        skipGranted: params.skipGranted === true
+      })
     }
   }),
   defineMethod({
