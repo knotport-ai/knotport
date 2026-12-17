@@ -56,6 +56,21 @@ async function setup(ownerBotId?: string, mode?: 'inject' | 'queue') {
   return { turn, binding }
 }
 
+it('rejects stale steering without ending or steering the running child', async () => {
+  const { binding } = await setup('helper', 'inject')
+  rig.adapter.brokerRefresh = () => 'replace'
+  const send = rig.send('Revise the current task', undefined, binding)
+  expect(await send.result).toMatchObject({ ok: true })
+  await eventually(async () =>
+    expect(await rig.handoff(send.id)).toMatchObject({
+      dispatchState: 'rejected',
+      rejection: { kind: 'brokerReconnect' }
+    })
+  )
+  expect(rig.dispatch).toHaveBeenCalledTimes(1)
+  expect(rig.closeSession).not.toHaveBeenCalled()
+})
+
 it('binds an owner correction to the opening operation through automatic claim', async () => {
   const { binding } = await setup('helper', 'inject')
   const send = rig.send('Use revised prices', undefined, binding)

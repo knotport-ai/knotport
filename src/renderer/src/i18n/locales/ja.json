@@ -19898,6 +19898,7 @@
         "writeFailed": "Knotport はこのメッセージを Agent に渡せなかったため、送信されませんでした。",
         "cancelled": "このメッセージは Agent が処理を始める前に取り消されました。",
         "chatClosed": "このメッセージが送信される前にチャットが閉じられました。",
+        "brokerReconnect": "メッセージは送信されませんでした。バックグラウンド処理が完了したら Agent を停止し、再送信して接続し直してください。",
         "hostRestarted": "このメッセージが送信される前に Knotport が再起動しました。",
         "unconfirmed": "送信されたかどうかを確認できませんでした。再送信はしていません。",
         "notDelivered": "このメッセージは配信されませんでした。",
@@ -28075,6 +28076,7 @@
         "cancel": "キャンセル",
         "done": "完了",
         "more": "その他の操作",
+        "reviewPending": "要確認",
         "select": "{{title}} を選択"
       },
       "selected": "{{count}} 件選択中",

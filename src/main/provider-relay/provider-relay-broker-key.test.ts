@@ -8,11 +8,14 @@ import {
   revokeSessionToken
 } from '../security/session-capability-token'
 import {
+  directBrokerRefresh,
   directBrokerRefreshDue,
   brokerLaunchOutgrown,
   directBrokerToolsKey,
   trackDirectBroker
 } from './provider-relay-broker-key'
+import { acpBrokerRefresh } from '../acp/session/acp-child-relay-open-work'
+import type { AcpStructuredChild } from '../acp/session/children/acp-structured-child'
 import { acpKeptToolsDiffer, acpLaunchNote } from '../acp/process/acp-kept-launch-permission'
 import {
   claudeKeptLaunchOutgrown,
@@ -61,6 +64,7 @@ describe('kept provider broker lifetime', () => {
     revokeSessionToken(payload.tokenId)
     trackDirectBroker(invalid, 'chat', false, launch)
     expect(directBrokerRefreshDue(invalid, payload.expiresAt)).toBe(false)
+    expect(directBrokerRefresh(invalid)).toBe('reconnect')
   })
 
   it('holds a new turn until replay is durable when expiry alone requires replacement', async () => {
@@ -91,6 +95,33 @@ describe('kept provider broker lifetime', () => {
     } finally {
       clock.mockRestore()
     }
+  })
+
+  it('requires a controlled reconnect for a stale OMP session and replacement for other dedicated agents', () => {
+    const { token } = issueSessionCapabilityToken({
+      principalKind: 'bot',
+      botId: 'bot',
+      sessionId: 'omp-chat',
+      actsFor: 'owner'
+    })
+    const connection = {}
+    const env = { ...first, [AGENT_CAPABILITY_TOKEN_ENV]: token }
+    trackDirectBroker(connection, 'omp-chat', false, env)
+    expect(directBrokerRefresh(connection)).toBeUndefined()
+    const restored = {}
+    trackDirectBroker(restored, 'omp-chat', true, { ...env, ...second })
+    const session = (agent: string) => {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only readiness, agent and connection identity are inspected.
+      return {
+        spec: { agent },
+        lane: {},
+        turns: {},
+        connection: restored
+      } as unknown as AcpStructuredChild
+    }
+    expect(acpBrokerRefresh(session('omp'))).toBe('reconnect')
+    expect(acpBrokerRefresh(session('grok'))).toBe('replace')
+    expect(acpBrokerRefresh(undefined)).toBeUndefined()
   })
 
   it('keeps the existing ACP permission note and detects a stale broker even without MCP tools', () => {

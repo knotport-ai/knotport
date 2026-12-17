@@ -46,7 +46,7 @@ export type BotTurnNotes = {
   recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
   /** Who is asking, when it isn't the owner; the every-fifth-turn note on questions the owner left
    *  unanswered; and the notes on an owner chat's own Needs you items and on In progress items
-   *  nothing runs for (each once per chat until it changes). */
+   *  nothing runs for. Pending reviews repeat until the owning bot acts. */
   turnNote: BotTurnNoteRead
 }
 

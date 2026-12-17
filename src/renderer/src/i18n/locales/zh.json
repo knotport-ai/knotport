@@ -20023,6 +20023,7 @@
         "writeFailed": "Knotport 无法将此消息交给智能体，因此消息未发送",
         "cancelled": "此消息在智能体开始处理前已撤回",
         "chatClosed": "此消息发送前聊天已关闭",
+        "brokerReconnect": "消息未发送。请等待后台工作完成，停止智能体后重新发送以恢复连接。",
         "hostRestarted": "此消息发送前 Knotport 已重新启动",
         "notDelivered": "此消息未送达",
         "notDeliveredSendAgain": "此消息未送达，请重新发送以继续",
@@ -28607,6 +28608,7 @@
         "cancel": "取消事项",
         "done": "完成",
         "more": "更多",
+        "reviewPending": "待复核",
         "select": "选择“{{title}}”"
       },
       "selected": "已选择 {{count}} 项",
@@ -31947,6 +31949,7 @@
   "sharedTask": {
     "unavailable": "任务不可用",
     "originalTask": "原任务",
+    "relatedTask": "相关任务",
     "mirroredIn": "镜像任务",
     "answered": "已回答",
     "answeredWith": "已回答 · {{answer}}",

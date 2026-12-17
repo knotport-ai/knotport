@@ -166,6 +166,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   promptCacheClock = (id: string) => this.liveOwnerOrNull(id)?.promptCacheClock?.(id) ?? null
 
+  brokerRefresh = (id: string) => this.liveOwnerOrNull(id)?.brokerRefresh?.(id)
   keptLaunchOutgrown = (id: string, toolsOutdated: boolean, owesWork: () => Promise<boolean>) =>
     this.liveOwnerOrNull(id)?.keptLaunchOutgrown?.(id, toolsOutdated, owesWork)
 

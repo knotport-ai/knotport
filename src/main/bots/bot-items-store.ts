@@ -1,5 +1,6 @@
 // Bot items on this host (bot-items.sqlite, next to bot-work.sqlite): one row of current state per
 // item and an append-only event log, each write one transaction with any mail it owes. The status machine and who may write which field are enforced inside those transactions.
+import { ensureItemReviews } from './bot-item-review'
 import SyncDatabase from '../sqlite/sync-database'
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../shared/agent-session/agent-session-attachments'
 import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
@@ -52,6 +53,7 @@ export class BotItemsStore extends BotItemsOwner {
       if (access === 'current') {
         ensureIncrementalAutoVacuum(db)
         ensureKeptWaitingAsks(db)
+        ensureItemReviews(db)
         db.exec(`CREATE INDEX IF NOT EXISTS idx_item_events_comment_request
           ON item_events(item_uid, json_extract(data, '$.requestId'))
           WHERE kind = 'commented' AND json_extract(data, '$.requestId') IS NOT NULL;

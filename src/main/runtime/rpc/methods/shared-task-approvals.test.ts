@@ -24,6 +24,110 @@ import {
   BOT_ITEMS_OWNER_SHARED_REQUESTS
 } from './shared-task-approvals'
 
+it.each(['done', 'canceled'] as const)(
+  'keeps the handoff in chat until a verified sender item is known, then isolates %s',
+  async (to) => {
+    const h = createHarness()
+    try {
+      const actor = {
+        kind: 'bot',
+        botId: h.coordinator.id,
+        chatId: h.coordinator.chatSessionId!
+      } as const
+      const specialist = {
+        kind: 'bot',
+        botId: h.specialist.id,
+        chatId: h.specialist.chatSessionId!
+      } as const
+      for (let i = 1; i < 66; i++) {
+        h.store.close(h.addCoordinatorTask().uid, 'done', 'Previous release', actor)
+      }
+      const first = h.addCoordinatorTask()
+      h.store.close(h.addCoordinatorTask().uid, 'done', 'Unrelated', actor)
+      const second = h.addCoordinatorTask()
+      const third = h.addCoordinatorTask()
+      const { uid } = h.store.add(
+        {
+          ownerBotId: specialist.botId,
+          chatId: specialist.chatId,
+          title: 'Record previews',
+          source: { kind: 'home', title: null },
+          status: 'working',
+          links: []
+        },
+        specialist
+      )
+      expect([first.number, second.number, third.number, h.store.get(uid)?.number]).toEqual([
+        66, 68, 69, 70
+      ])
+      h.recordHandoff(uid)
+      h.store.comment(uid, '[Details](item:66) [Reading](item:68) [Motion](item:69)', specialist)
+      h.store.set(
+        first.uid,
+        {
+          status: 'needs_you',
+          ask: {
+            context: 'Review the recording',
+            questions: [
+              {
+                prompt: 'Proceed?',
+                options: [{ label: 'Proceed' }, { label: 'Stop' }]
+              }
+            ]
+          }
+        },
+        actor
+      )
+      h.store.answerSharedQuestion(
+        first.uid,
+        {
+          expectedBotId: actor.botId,
+          event: h.store.get(first.uid)!.questionEvent!,
+          line: 0,
+          option: 0
+        },
+        { kind: 'owner' }
+      )
+      const read = async () =>
+        (await BOT_ITEMS_OWNER_SHARED_REQUESTS.handler({}, h.ownerContext())).tasks
+      const pairs = async () =>
+        (await read()).map((view) => [view.origin.number, view.mirror.number]).sort()
+      expect(await pairs()).toEqual([
+        [66, 70],
+        [70, 0]
+      ])
+      expect((await read()).find((view) => view.origin.uid === first.uid)?.question?.waiting).toBe(
+        false
+      )
+      h.store.comment(third.uid, 'Latest activity', actor)
+      expect(await pairs()).toEqual([
+        [66, 70],
+        [70, 0]
+      ])
+      const target = (id: string) =>
+        h.orchDb
+          .prepare("UPDATE bot_requests SET record=json_set(record, '$.senderItem', ?)")
+          .run(id)
+      target(uid)
+      expect(await pairs()).toEqual([
+        [66, 70],
+        [70, 0]
+      ])
+      target(first.uid)
+      expect(await pairs()).toEqual([
+        [66, 70],
+        [70, 66]
+      ])
+      const closeOrigin = to === 'done'
+      h.store.close(closeOrigin ? uid : first.uid, to, 'Reviewed', closeOrigin ? specialist : actor)
+      expect(h.store.get(closeOrigin ? first.uid : uid)?.status).toBe('working')
+      expect(await pairs()).toEqual(closeOrigin ? [] : [[70, 0]])
+    } finally {
+      h.cleanup()
+    }
+  }
+)
+
 describe('extractBotItemReferenceNumbers', () => {
   it('extracts inline markdown task links and ignores code blocks, code spans, and escaped brackets', () => {
     const text = [

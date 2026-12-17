@@ -182,21 +182,22 @@ function RequestStatusPill({ ask }: { ask: TaskQuestionSnapshot }): React.JSX.El
 
 function MirroredTaskCard({
   view,
-  bot
+  bot,
+  reciprocal
 }: {
   view: SharedTaskView
   bot: Bot
+  reciprocal: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const label = reciprocal
+    ? t('sharedTask.relatedTask', 'Related task')
+    : t('sharedTask.originalTask', 'Original task')
   const ask = view.question
   if (!ask) {
     return (
       <div className="py-1">
-        <SharedTaskLink
-          view={view}
-          side="origin"
-          labelPrefix={t('sharedTask.originalTask', 'Original task')}
-        />
+        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
       </div>
     )
   }
@@ -219,11 +220,7 @@ function MirroredTaskCard({
         data-shared-origin-uid={view.origin.uid}
         className="space-y-2 text-sm [overflow-wrap:anywhere]"
       >
-        <SharedTaskLink
-          view={view}
-          side="origin"
-          labelPrefix={t('sharedTask.originalTask', 'Original task')}
-        />
+        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
         {ask.context ? (
           <p className="text-xs whitespace-pre-line text-muted-foreground">{ask.context}</p>
         ) : null}
@@ -399,22 +396,32 @@ export function SharedTaskRequests(place: Place): React.JSX.Element | null {
         view.origin.botId === place.bot.id &&
         Boolean(view.mirror.uid)
     )
+    // Keep the incoming question and its controls even when the same pair also links back.
+    const incoming = new Set(mirroredHere.map((view) => view.origin.uid))
+    const outgoing = new Set(mirroredElsewhere.map((view) => view.mirror.uid))
     if (mirroredHere.length === 0 && mirroredElsewhere.length === 0) {
       return null
     }
     return (
       <>
-        {mirroredElsewhere.map((view) => (
-          <div key={`back:${view.id}`} className="py-1">
-            <SharedTaskLink
-              view={view}
-              side="mirror"
-              labelPrefix={t('sharedTask.mirroredIn', 'Mirrored in')}
-            />
-          </div>
-        ))}
+        {mirroredElsewhere
+          .filter((view) => !incoming.has(view.mirror.uid))
+          .map((view) => (
+            <div key={`back:${view.id}`} className="py-1">
+              <SharedTaskLink
+                view={view}
+                side="mirror"
+                labelPrefix={t('sharedTask.mirroredIn', 'Mirrored in')}
+              />
+            </div>
+          ))}
         {mirroredHere.map((view) => (
-          <MirroredTaskCard key={view.id} view={view} bot={place.bot} />
+          <MirroredTaskCard
+            key={view.id}
+            view={view}
+            bot={place.bot}
+            reciprocal={outgoing.has(view.origin.uid)}
+          />
         ))}
       </>
     )

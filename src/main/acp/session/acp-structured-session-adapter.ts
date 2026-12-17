@@ -327,6 +327,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
     relayWork.acpChildConfirmIdle(this.children.sessions.get(sessionId))
 
   relayOpenWork = (id: string) => relayWork.acpChildRelayOpenWork(this.children.sessions.get(id))
+  brokerRefresh = (id: string) => relayWork.acpBrokerRefresh(this.children.sessions.get(id))
   keptLaunchOutgrown = (id: string, toolsOutdated: boolean, owesWork: () => Promise<boolean>) =>
     relayWork.acpChildKeptLaunchOutgrown(this.children.sessions.get(id), toolsOutdated, owesWork)
 

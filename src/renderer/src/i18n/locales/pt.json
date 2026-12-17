@@ -22606,6 +22606,7 @@
         "writeFailed": "O Knotport não conseguiu repassar esta mensagem ao agente, por isso ela não foi enviada.",
         "cancelled": "Esta mensagem foi retirada antes de o agente começar a processá-la.",
         "chatClosed": "O chat fechou antes de esta mensagem ser enviada.",
+        "brokerReconnect": "Mensagem não enviada. Quando as tarefas em segundo plano terminarem, pare o agente e envie a mensagem novamente para reconectar.",
         "hostRestarted": "O Knotport reiniciou antes de esta mensagem ser enviada.",
         "notDelivered": "Esta mensagem não foi entregue.",
         "notDeliveredSendAgain": "Esta mensagem não foi entregue. Envie-a novamente para continuar.",
@@ -29025,6 +29026,7 @@
         "cancel": "Cancelar",
         "done": "Concluído",
         "more": "Mais",
+        "reviewPending": "Revisão pendente",
         "select": "Selecionar {{title}}"
       },
       "snooze": {

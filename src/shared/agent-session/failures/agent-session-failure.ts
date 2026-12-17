@@ -82,6 +82,7 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'cancelled',
   'chatClosed',
   'hostRestarted',
+  'brokerReconnect',
   'notDelivered',
   'unconfirmed',
   /** A conversation command the chat's state refused when its turn to run came. */

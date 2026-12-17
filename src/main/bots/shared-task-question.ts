@@ -46,11 +46,7 @@ export type ResolvedTaskLinkRow = {
 }
 
 export function isLocalOwnerTaskRecord(item: BotItemRecord): boolean {
-  return (
-    item.actsForAccounts === null &&
-    item.assigneeKind === null &&
-    item.reassignEvent === null
-  )
+  return item.actsForAccounts === null && item.assigneeKind === null && item.reassignEvent === null
 }
 
 function taskEndpoint(item: BotItemRecord): TaskEndpoint {
@@ -129,7 +125,9 @@ export function latestTaskQuestion(
       ended: !open ? 'closed' : entry.ended,
       lines: entry.shape.decisions.map((decision, index) => {
         const answer = entry.answers[index]
-        const answerText = answer ? botItemAnswer(entry.shape, index, answer.data)?.words : undefined
+        const answerText = answer
+          ? botItemAnswer(entry.shape, index, answer.data)?.words
+          : undefined
         return {
           question: decision.question,
           options: decision.replies.map((reply) => ({
@@ -201,7 +199,8 @@ export function latestTaskQuestion(
       ? answerEvent.data.text.trim()
       : undefined
   const open = isOpenBotItemStatus(item.status)
-  const waiting = open && item.status === 'needs_you' && item.questionEvent === event.id && !answerEvent
+  const waiting =
+    open && item.status === 'needs_you' && item.questionEvent === event.id && !answerEvent
   const { intent, detail } = resolveBotItemOwnerActionFromEventData(event.data)
   return {
     event: event.id,
@@ -284,7 +283,7 @@ function activeOpenTaskInChat(
   chatId: string
 ): BotItemRecord | undefined {
   const items = openByBotChat.get(`${botId}\u0000${chatId}`)
-  return items?.length === 1 ? items[0] : items?.[0]
+  return items?.length === 1 ? items[0] : undefined
 }
 
 /**
@@ -380,7 +379,11 @@ export function readSharedTaskViews(
     const mirrorItem = handoff.mirrorUid
       ? openByUid.get(handoff.mirrorUid)
       : activeOpenTaskInChat(openByBotChat, handoff.mirrorBotId, handoff.mirrorChatId)
-    if (mirrorItem && mirrorItem.ownerBotId === handoff.mirrorBotId) {
+    if (
+      mirrorItem &&
+      mirrorItem.ownerBotId === handoff.mirrorBotId &&
+      mirrorItem.chatId === handoff.mirrorChatId
+    ) {
       addView('handoff', origin, taskEndpoint(mirrorItem))
     } else {
       addView('handoff', origin, chatOnlyEndpoint(handoff.mirrorBotId, handoff.mirrorChatId))
@@ -493,9 +496,7 @@ export function validateSharedQuestionAnswer(
     option?: number
     text?: string
   }
-):
-  | { kind: 'already_answered' }
-  | { kind: 'answer'; text: string; plainQuestion: boolean } {
+): { kind: 'already_answered' } | { kind: 'answer'; text: string; plainQuestion: boolean } {
   if (item.ownerBotId !== input.expectedBotId || !isLocalOwnerTaskRecord(item)) {
     throw new BotItemError('not_found', 'This task is not available for shared answers.')
   }
@@ -529,7 +530,6 @@ export function validateSharedQuestionAnswer(
       throw new BotItemError('invalid_argument', 'A reply needs text.')
     }
   }
-  const answer =
-    ask.lines.length > 1 ? `${botItemQuestionLine(line.question)} → ${words}` : words
+  const answer = ask.lines.length > 1 ? `${botItemQuestionLine(line.question)} → ${words}` : words
   return { kind: 'answer', text: answer, plainQuestion: ask.plainQuestion === true }
 }

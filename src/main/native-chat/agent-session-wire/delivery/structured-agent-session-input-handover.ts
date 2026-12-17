@@ -150,6 +150,13 @@ export async function beginStructuredAgentSessionInputHandover(
           }
           // Outside the chat's lane, bounded: the kept child's replay acks on its own meanwhile.
           const held = reason === 'tools' ? await awaitToolsRefresh(toolsRefresh, signal) : null
+          if (held === 'busy' || held === 'reconnect') {
+            return {
+              kind: 'failed',
+              fence: binding.fence,
+              outcome: Admission.brokerReconnectRejection()
+            }
+          }
           if (held === 'pending') {
             // oxlint-disable-next-line typescript/return-await -- this already records the failure; the catch must not record a second one
             return restartFailed()

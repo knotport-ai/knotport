@@ -1,7 +1,10 @@
 import type { AgentSessionIdleConfirmation } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ACP_UNKNOWN_WORK, acpRelayOpenWork } from '../process/acp-relay-work-markers'
 import { isAcpReadySession, type AcpStructuredChild } from './children/acp-structured-child'
-import { brokerLaunchOutgrown } from '../../provider-relay/provider-relay-broker-key'
+import {
+  brokerLaunchOutgrown,
+  directBrokerRefresh
+} from '../../provider-relay/provider-relay-broker-key'
 
 /**
  * The open work a detached agent's idle stop counts. OMP's, like its open-app idle, is unknown.
@@ -58,6 +61,13 @@ export function acpChildConfirmIdle(
     : undefined
 }
 
+export function acpBrokerRefresh(session: AcpStructuredChild | undefined) {
+  if (!isAcpReadySession(session)) {
+    return undefined
+  }
+  return directBrokerRefresh(session.connection, session.spec.agent !== 'omp')
+}
+
 /** See `StructuredAgentSessionAdapter.keptLaunchOutgrown`; only a ready chat's kept agent answers. */
 export async function acpChildKeptLaunchOutgrown(
   session: AcpStructuredChild | undefined,
@@ -69,7 +79,7 @@ export async function acpChildKeptLaunchOutgrown(
   }
   const kept = session.connection.kept
   // OMP's background work is invisible here (above), so no tools refresh, this one or Knotport's
-  // ordinary comparison, ends its kept agent: it keeps the tools it has.
+  // ordinary comparison, ends its kept agent. The broker gate requests a controlled reconnect.
   if (session?.spec.agent === 'omp') {
     return kept ? false : undefined
   }

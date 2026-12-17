@@ -66,6 +66,11 @@ function isHomeChat(
 }
 
 export class BotItemsHost {
+  private activityRevision = 0
+  get workRevision(): number {
+    return this.activityRevision
+  }
+
   private readonly stores = new Map<string, TrackedBotItems>()
   readonly itemWrites = new BotItemWriteRevisions()
   readonly join: BotItemLinkJoin
@@ -148,8 +153,16 @@ export class BotItemsHost {
   }
 
   private async recover(): Promise<void> {
-    if (await this.existingStore()) {
+    const store = await this.existingStore()
+    if (store) {
       await this.sendOwedMail()
+      const uids = await store.workingDispatchItemUids()
+      for (let index = 0; index < uids.length; index += 64) {
+        if (this.openedStore() !== store) {
+          break
+        }
+        await this.changedItems(store, uids.slice(index, index + 64))
+      }
     }
   }
 
@@ -243,6 +256,7 @@ export class BotItemsHost {
   }
 
   private notifyChanged(items: readonly Pick<BotItemRecord, 'uid' | 'ownerBotId'>[]): void {
+    this.activityRevision++
     const scope = botItemsChangeScope(items)
     if (scope) {
       this.deps.notify(scope)
@@ -352,7 +366,46 @@ export class BotItemsHost {
 
   private async changedItems(store: BotItemsRemote, uids: readonly string[]): Promise<void> {
     if (uids.length > 0) {
-      this.changed((await store.viewRows([...new Set(uids)])).items)
+      const rows = await store.viewRows([...new Set(uids)])
+      const links = rows.items
+        .filter((item) => item.status === 'working')
+        .flatMap((item) => rows.links[item.uid] ?? [])
+        .filter((link) => link.kind === 'dispatch')
+      if (links.length) {
+        try {
+          const workers = await this.join.readLinkedWorkers(
+            links.map((link) => link.ref),
+            {
+              pullRequests: false,
+              includeReports: false
+            }
+          )
+          const reviews = links.flatMap((link) => {
+            const view = this.join.linkView(link, workers.get(link.ref))
+            if (
+              view.kind !== 'dispatch' ||
+              view.settledAt === null ||
+              !['completed', 'failed', 'stopped'].includes(view.state)
+            ) {
+              return []
+            }
+            return [
+              {
+                uid: link.itemUid,
+                ref: link.ref,
+                dispatch: view.latest ?? view.ref,
+                at: view.settledAt
+              }
+            ]
+          })
+          if (reviews.length) {
+            await store.recordWorkerReviews(reviews)
+          }
+        } catch (error) {
+          warn(error)
+        }
+      }
+      this.changed(rows.items)
     }
   }
 }

@@ -103,3 +103,31 @@ it('renders a 1-click diff chip on items with modified worker checkouts and open
   expect(chip?.className).not.toContain('group-hover/item:invisible')
   expect(screen.getAllByRole('button', { name: 'View changed files' })).toHaveLength(1)
 })
+
+it('shows a review on a working row even when the item version is unchanged', () => {
+  const row = (review: boolean) => (
+    <TooltipProvider>
+      <BotItemRow
+        item={makeTestBotItem(8, {
+          status: 'working',
+          title: 'Check the result',
+          ...(review ? { review: { kind: 'worker' as const, revision: 'worker:ref:1' } } : {})
+        })}
+        stale={false}
+        snoozing={{ snooze: () => {}, pick: () => {}, dialog: null }}
+        unseen={false}
+        selected={false}
+        selecting={false}
+        now={10000}
+        onSelect={() => {}}
+        onAction={() => {}}
+      />
+    </TooltipProvider>
+  )
+  const { rerender } = render(row(false))
+  expect(screen.queryByText('Needs review')).toBeNull()
+  rerender(row(true))
+  expect(screen.getByText('Needs review')).toBeTruthy()
+  rerender(row(false))
+  expect(screen.queryByText('Needs review')).toBeNull()
+})
