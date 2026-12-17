@@ -388,7 +388,7 @@ it('a plain comment after a quick reply quotes no question', () => {
   expect(posted[0]!.data.answers).toBe('q1')
 })
 
-it("shows an open ask's long context whole over its reply rows", () => {
+it("opens an inferred decision's full context above its reply rows", () => {
   const asked: BotItemEvent = {
     ...askOf('q1', ['Merge it now?'], 1),
     data: {
@@ -413,6 +413,8 @@ it("shows an open ask's long context whole over its reply rows", () => {
     </TooltipProvider>
   )
   expect(toggles()).toHaveLength(0)
+  expect(shownWhole('q1')).toBe(false)
+  fireEvent.click(screen.getByText('Submitted text').closest('summary')!)
   expect(shownWhole('q1')).toBe(true)
   const card = document.querySelector('[data-bot-item-comment-id="q1"]')!
   expect(card.querySelector('.line-clamp-2')).toBeNull()

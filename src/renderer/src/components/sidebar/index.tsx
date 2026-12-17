@@ -140,18 +140,16 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
         <div
           ref={sidebarRef}
           data-sidebar-content-shell=""
-          data-workspace-fold-key="workspaces"
           data-sidebar-open={sidebarOpen ? '' : undefined}
           // Lets the app-rail shell fill the content panel's rounded corners with the tint (main.css).
           data-sidebar-tinted={leftSidebarStyle ? '' : undefined}
           id={WORKSPACE_LIST_REGION_ID}
           className={cn(
             'relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden',
-            // The chat pane is a size container: each width it passes through restyles all of it, so
-            // the width changes once, at open and after the rows fade out on close; only they animate.
-            isResizing || sidebarOpen
-              ? 'transition-none'
-              : 'transition-[width] delay-150 duration-0 motion-reduce:transition-none'
+            // Keep rows at their full width. The clip and the adjacent workbench share one moving edge.
+            !isResizing &&
+              !hiddenByRailPage &&
+              'motion-safe:transition-[width] motion-safe:duration-210 motion-safe:ease-[cubic-bezier(0.25,0.7,0.25,1)]'
           )}
           style={leftSidebarStyle}
           // Hidden rows stay mounted but out of the tab order, pointer and accessibility tree.
@@ -163,12 +161,7 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
             <div
               style={isResizing ? { width: '100%' } : { width: `${sidebarWidth}px` }}
               data-sidebar-content-rows=""
-              className={cn(
-                'flex min-h-0 flex-1 flex-col transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:translate-x-0 motion-reduce:transition-opacity',
-                sidebarOpen
-                  ? 'translate-x-0 opacity-100'
-                  : '-translate-x-2 opacity-0 pointer-events-none'
-              )}
+              className="flex min-h-0 flex-1 flex-col"
             >
               <SidebarContentViewport>
                 <SidebarNav />

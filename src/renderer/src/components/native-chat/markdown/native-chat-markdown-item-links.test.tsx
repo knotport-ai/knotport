@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import * as links from '@/lib/bot-link-open'
 import * as catalog from '@/lib/bot-catalog'
 import * as groups from '@/lib/bot-group-list'
 import * as items from '@/components/bots/items/bot-item-open'
@@ -9,6 +10,9 @@ import {
   BotItemLinkHomeContext,
   resetBotItemLinkResolutionCache
 } from '@/components/bots/items/bot-item-link-resolution'
+import type { BotRef } from '@/lib/bot-hosts'
+import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
+import { NativeChatHeldTextSessionContext } from './native-chat-reply-reveals'
 import * as rpc from '@/runtime/rpc/calls/runtime-rpc-call'
 import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
@@ -171,4 +175,169 @@ it('resolves task links inside BotItemLinkHomeContext even outside a bot workspa
       expect.anything()
     )
   })
+})
+
+const verified = { links: { '7': { number: 7, ownerBotId: 'other', ownerBotName: 'Other' } } }
+
+function transcript(bot: BotRef = makeTestBot(), session = 'chat', number = 7) {
+  return (
+    <BotItemLinkHomeContext value={{ bot, group: false }}>
+      <NativeChatHeldTextSessionContext value={session}>
+        <NativeChatTranscriptColumn>
+          <NativeChatMarkdown
+            content={`See [Header](item:${number}) for details.`}
+            variant="document"
+          />
+        </NativeChatTranscriptColumn>
+      </NativeChatHeldTextSessionContext>
+    </BotItemLinkHomeContext>
+  )
+}
+
+function refresh(): void {
+  emitBotsChangedWindowEvent('local', { kinds: ['items'] })
+}
+
+it('keeps only the chip geometry while rechecking a focused transcript link', async () => {
+  const read = Promise.withResolvers<typeof verified>()
+  vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValueOnce(verified).mockReturnValueOnce(read.promise)
+  const open = vi.spyOn(items, 'openBotItemNumber').mockResolvedValue('opened')
+  const { container, findByRole, getByText } = render(transcript())
+  expect(container.querySelector('.truncate')).toBeNull()
+  const link = await findByRole('link')
+  expect(link.title).toBe('Other #7')
+  link.focus()
+  expect(document.activeElement).toBe(link)
+  act(() => {
+    refresh()
+    // An event on the old DOM in the same turn must also fail closed.
+    fireEvent.click(link)
+  })
+  const label = getByText('Header')
+  const chip = label.parentElement!
+  expect(label.classList.contains('truncate')).toBe(true)
+  expect(chip.tagName).toBe('SPAN')
+  expect(chip.className).toBe(link.className.replace('cursor-pointer', 'pointer-events-none'))
+  expect(chip.getAttributeNames()).toEqual(['class'])
+  expect(document.activeElement).not.toBe(link)
+  expect(container.querySelector('a, [role="link"], [title], [tabindex]')).toBeNull()
+  fireEvent.click(label)
+  fireEvent.keyDown(label, { key: 'Enter' })
+  expect(open).not.toHaveBeenCalled()
+
+  read.resolve(verified)
+  const restored = await findByRole('link')
+  expect(document.activeElement).not.toBe(restored)
+  fireEvent.keyDown(restored, { key: 'Enter' })
+  expect(open).toHaveBeenCalledTimes(1)
+})
+
+it.each(['missing', 'error'])(
+  'drops the chip on %s and ignores an older successful read',
+  async (outcome) => {
+    const old = Promise.withResolvers<typeof verified>()
+    const rpcCall = vi
+      .spyOn(rpc, 'callRuntimeRpc')
+      .mockResolvedValueOnce(verified)
+      .mockReturnValueOnce(old.promise)
+    if (outcome === 'missing') {
+      rpcCall.mockResolvedValueOnce({ links: { '7': null } })
+    } else {
+      rpcCall.mockRejectedValueOnce(new Error('Unavailable'))
+    }
+    const { container, findByRole } = render(transcript())
+    await findByRole('link')
+    await act(async () => refresh())
+    expect(container.querySelector('.truncate')).not.toBeNull()
+    await act(async () => refresh())
+    expect(container.querySelector('.truncate')).toBeNull()
+    await act(async () => old.resolve(verified))
+    expect(container.querySelector('a, .truncate')).toBeNull()
+    expect(container.textContent).toBe('See Header for details.')
+  }
+)
+
+it('does not reuse a chip for a different task, bot, host, session or account', async () => {
+  vi.spyOn(rpc, 'callRuntimeRpc')
+    .mockResolvedValueOnce(verified)
+    .mockReturnValue(new Promise(() => {}))
+  const { container, findByRole, rerender } = render(transcript())
+  await findByRole('link')
+  for (const other of [
+    transcript(makeTestBot({ id: 'another' })),
+    transcript({ ...makeTestBot(), hostId: 'runtime:remote' }),
+    transcript({
+      ...makeTestBot(),
+      itemsPeopleScope: { accountId: 'other', conversationId: 'chat' }
+    }),
+    transcript(makeTestBot(), 'another'),
+    transcript(makeTestBot(), 'chat', 8)
+  ]) {
+    rerender(other)
+    expect(container.querySelector('a, .truncate')).toBeNull()
+    rerender(transcript())
+    await findByRole('link')
+  }
+  act(() => {
+    useAppStore.setState({
+      knotportProfileAuthStatus: {
+        activeProfileId: 'other',
+        configured: true,
+        state: 'local',
+        persistence: 'none'
+      }
+    })
+  })
+  expect(container.querySelector('a, .truncate')).toBeNull()
+})
+
+it.each(['verified', 'pending'])(
+  'forgets a %s read while no links observe deletions',
+  async (state) => {
+    const old = Promise.withResolvers<typeof verified>()
+    const deleted = Promise.withResolvers<{ links: { '7': null } }>()
+    const reads = vi
+      .spyOn(rpc, 'callRuntimeRpc')
+      .mockReturnValueOnce(old.promise)
+      .mockReturnValueOnce(deleted.promise)
+    const page = render(transcript())
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(1))
+    if (state === 'verified') {
+      old.resolve(verified)
+      await page.findByRole('link')
+      page.rerender(transcript())
+      expect(page.getByRole('link').title).toBe('Other #7')
+    }
+    page.unmount()
+    await Promise.resolve()
+    refresh()
+    const reopened = render(transcript())
+    expect(reopened.container.querySelector('a, .truncate')).toBeNull()
+    await act(async () => old.resolve(verified))
+    expect(reads).toHaveBeenCalledTimes(2)
+    expect(reopened.container.querySelector('a, .truncate')).toBeNull()
+    await act(async () => deleted.resolve({ links: { '7': null } }))
+    expect(reopened.container.querySelector('a, .truncate')).toBeNull()
+  }
+)
+
+it('ignores a missing click result when the link has since been verified again', async () => {
+  const click = Promise.withResolvers<'missing'>()
+  const open = vi
+    .spyOn(items, 'openBotItemNumber')
+    .mockReturnValueOnce(click.promise)
+    .mockResolvedValue('missing')
+  const say = vi.spyOn(links, 'sayBotItemNotOpened').mockImplementation(() => {})
+  vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue(verified)
+  const page = render(transcript())
+  fireEvent.click(await page.findByRole('link'))
+  expect(open).toHaveBeenCalledTimes(1)
+  await act(async () => refresh())
+  const fresh = page.getByRole('link')
+  await act(async () => click.resolve('missing'))
+  expect(say).not.toHaveBeenCalled()
+  expect(page.getByRole('link')).toBe(fresh)
+  fireEvent.click(fresh)
+  await waitFor(() => expect(say).toHaveBeenCalledWith('missing', 'local'))
+  expect(page.queryByRole('link')).toBeNull()
 })

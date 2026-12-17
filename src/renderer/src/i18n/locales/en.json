@@ -21080,6 +21080,14 @@
         },
         "verify": "Ready for verification"
       },
+      "review": {
+        "changed": "The task description changed after this request.",
+        "confirm": "The description can change. Check the version before deciding.",
+        "missing": "No details were submitted and the task has no description.",
+        "noText": "No review text was submitted. Confirm the version before deciding.",
+        "reference": "Current task description · Reference only",
+        "submitted": "Submitted text"
+      },
       "pill": {
         "clear": "Clear selection",
         "moveCount_one": "Move {{count}} item to",

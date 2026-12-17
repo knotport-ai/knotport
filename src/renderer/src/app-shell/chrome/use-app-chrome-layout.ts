@@ -131,7 +131,9 @@ export function useAppChromeLayout() {
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
   useLayoutEffect(() => {
     const controls = titlebarLeftControlsRef.current
-    if (!controls) {
+    // Only a floating header overlaps the strip. Measuring the full-width header
+    // during disclosure would re-render the app at every intermediate width.
+    if (!controls || sidebarOpen) {
       return
     }
 
