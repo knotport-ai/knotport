@@ -10,7 +10,12 @@ import { canDelegateTask, delegateReviewedTask, taskMessage } from '../bots/task
 import { BotAvatar } from '../bots/BotAvatar'
 import { botAgentLabel } from '../bots/bot-presentation'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
-import { useListening, updateListeningThread, type ListeningRow } from './listening-store'
+import {
+  reviewable,
+  useListening,
+  updateListeningThread,
+  type ListeningRow
+} from './listening-store'
 
 export type Chat = {
   id: string
@@ -20,8 +25,26 @@ type Review = Chat & { rowId: string; scope: string; targetId?: string }
 export const useReview = create<{ open: Review | null }>(() => ({ open: null }))
 useListening.subscribe(({ threads }) => {
   const review = useReview.getState().open
-  if (review && !threads[review.id]) {
-    useReview.setState({ open: null })
+  const current = review && threads[review.id]
+  const row = current && current.rows.find((item) => item.message.id === review?.rowId)
+  if (review && (!current || !row || !reviewable(current.rows, row, current.withdrawn))) {
+    const next = current?.rows.findLast((item) => item.intentId && item.intentId === row?.intentId)
+    // Follow an unsubmitted revision while preserving any scope the owner typed.
+    if (
+      row &&
+      !row.answer?.delegation &&
+      next?.tip.task &&
+      next !== row &&
+      current &&
+      reviewable(current.rows, next, current.withdrawn)
+    ) {
+      const edited = review.scope !== (row.answer?.scope ?? row.tip.task)
+      useReview.setState({
+        open: { ...review, rowId: next.message.id, scope: edited ? review.scope : next.tip.task }
+      })
+    } else {
+      useReview.setState({ open: null })
+    }
   }
 })
 export function insert(chat: Chat, text: string): (() => boolean) | undefined {
@@ -63,6 +86,7 @@ async function delegate(review: Review, target: Bot): Promise<void> {
   const row = thread?.rows.find((item) => item.message.id === rowId)
   if (
     !row?.tip?.task ||
+    !reviewable(thread.rows, row, thread.withdrawn) ||
     row.answer?.delegation ||
     !scope.trim() ||
     useReview.getState().open !== review
@@ -74,6 +98,8 @@ async function delegate(review: Review, target: Bot): Promise<void> {
   try {
     const { item } = await delegateReviewedTask({
       ownerSessionId: id,
+      intentId: row.intentId ?? row.message.id,
+      reviewedScopeVersion: row.version ?? 1,
       target,
       scope,
       activeModel: thread.session.ai
@@ -81,7 +107,7 @@ async function delegate(review: Review, target: Bot): Promise<void> {
     answer(id, rowId, {
       scope,
       drafted: false,
-      delegation: { bot: target, sessionId: item.chat.id }
+      delegation: { bot: target, sessionId: item.chat.id, uid: item.uid }
     })
     if (useReview.getState().open === review) {
       useReview.setState({ open: null })
@@ -166,7 +192,9 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          {translate('listeningCopilot.scope', 'Follow-up scope')}
+          {row.amendment
+            ? translate('listeningCopilot.amendment', 'Review amendment')
+            : translate('listeningCopilot.scope', 'Follow-up scope')}
         </span>
         <textarea
           className="min-h-28 rounded-lg border border-border/60 bg-background p-2.5 text-sm leading-relaxed focus-visible:outline-ring"

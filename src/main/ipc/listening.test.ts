@@ -1,92 +1,60 @@
 import { setActiveSink } from '../observability/tracer'
 import { listeningTrace } from '../speech/listening/trace'
-import { EventEmitter } from 'node:events'
 import type { Store } from '../persistence/loading-store/store'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { IpcMainInvokeEvent } from 'electron'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { IpcHandleListener } from './lazy-ipc-handle-group'
 import { registerListeningHandlers } from './listening'
-import { generateListeningTip } from '../speech/listening-suggestions'
-
 const fixture = vi.hoisted(() => ({
   run: 'listening-1',
-  ai: 'Gemini 4 Neon',
-  host: { snapshot: 'Builder', topics: new Map() }
+  ai: 'selected',
+  paused: false,
+  revoke: vi.fn(),
+  loop: { history: vi.fn() }
 }))
 vi.mock('electron', () => ({ BrowserWindow: { fromWebContents: () => ({ id: 1 }) } }))
 vi.mock('./ui', () => ({ isTrustedUIRendererMainFrame: () => true }))
 vi.mock('../speech/listening-widget', () => ({ createListeningWidget: vi.fn() }))
-vi.mock('../speech/listening-suggestions', () => ({ generateListeningTip: vi.fn() }))
+vi.mock('../speech/listening/evaluator', () => ({ createEvaluator: vi.fn() }))
+vi.mock('../speech/listening-suggestions', () => ({ listeningModels: vi.fn() }))
 vi.mock('./listening-capture', () => ({
   registerListeningCapture: () => ({ sessions: new Map([[1, fixture]]) })
 }))
 
-function setup() {
-  vi.useFakeTimers()
+it('accepts only bounded history on the live lease and revokes it on provider changes', () => {
   const handlers = new Map<string, IpcHandleListener>()
   const ipc = { handle: (name: string, fn: IpcHandleListener) => handlers.set(name, fn) }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Mocked generation never accesses the store or runtime.
-  registerListeningHandlers(ipc, {} as Store, {} as KnotportRuntimeService)
-  const sender = new EventEmitter()
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Only renderer lifecycle events are read.
-  const event = { sender } as unknown as IpcMainInvokeEvent
-  const suggest = () =>
-    handlers.get('listening:suggest')!(event, fixture.run, fixture.ai, {
-      transcript: [{ text: 'Agent permissions', source: 'remote', timestamp: 1 }],
-      newCount: 1,
-      suggestions: [],
-      userMessages: [],
-      canCreate: true
+  const onSettingsChanged = vi.fn()
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Only the settings listener is needed with the capture fixture.
+  const store = { onSettingsChanged } as unknown as Store
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The injected capture does not access runtime APIs.
+  const runtime = {} as KnotportRuntimeService
+  registerListeningHandlers(ipc, store, runtime)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The owner check is mocked.
+  const event = {} as IpcMainInvokeEvent
+  const sync = handlers.get('listening:history')!
+  const input = { userMessages: [], delegated: [] }
+  sync(event, 'stale', input)
+  fixture.paused = true
+  sync(event, fixture.run, input)
+  fixture.paused = false
+  expect(fixture.loop.history).not.toHaveBeenCalled()
+  expect(() =>
+    sync(event, fixture.run, {
+      ...input,
+      userMessages: Array.from({ length: 100 }, () => ({ text: 'test', timestamp: 1 }))
     })
-  const cancel = () => handlers.get('listening:cancel')!(event, fixture.run)
-  const pending = Promise.withResolvers<Awaited<ReturnType<typeof generateListeningTip>>>()
-  vi.mocked(generateListeningTip).mockImplementationOnce(
-    (_store, _env, _model, _host, _context, signal) => {
-      signal.addEventListener('abort', () => pending.reject(signal.reason), { once: true })
-      return pending.promise
-    }
+  ).toThrow()
+  sync(event, fixture.run, { ...input, transcript: ['untrusted'] })
+  expect(fixture.loop.history).toHaveBeenCalledExactlyOnceWith(input)
+  onSettingsChanged.mock.calls[0]![0](
+    { activeClaudeManagedAccountId: null },
+    { voice: { enabled: true } }
   )
-  return { suggest, cancel, sender, pending }
-}
-afterEach(() => {
-  vi.useRealTimers()
-  vi.resetAllMocks()
+  expect(fixture.revoke).toHaveBeenCalledOnce()
+  expect(handlers.has('listening:suggest')).toBe(false)
 })
-
-it('keeps an in-flight Neon evaluation across duplicate calls and the old 30-second deadline', async () => {
-  const { suggest, pending } = setup()
-  const first = suggest()
-  await vi.advanceTimersByTimeAsync(31000)
-  await expect(suggest()).resolves.toEqual({ action: 'superseded' })
-  expect(generateListeningTip).toHaveBeenCalledOnce()
-  expect(vi.mocked(generateListeningTip).mock.calls[0]![5].aborted).toBe(false)
-  const decision = {
-    action: 'create',
-    tip: { reason: 'Agent trust', draft: 'Check access.' }
-  } as const
-  pending.resolve(decision)
-  await expect(first).resolves.toEqual(decision)
-  expect(vi.getTimerCount()).toBe(0)
-})
-
-it.each(['cancel', 'renderer', 'timeout'])(
-  'settles %s without rejecting the IPC with AbortError',
-  async (reason) => {
-    const { suggest, cancel, sender } = setup()
-    const first = suggest()
-    if (reason === 'cancel') {
-      cancel()
-    } else if (reason === 'renderer') {
-      sender.emit('destroyed')
-    } else {
-      await vi.advanceTimersByTimeAsync(65000)
-    }
-    await expect(first).resolves.toEqual({ action: reason === 'timeout' ? 'timeout' : 'canceled' })
-    expect(sender.listenerCount('destroyed')).toBe(0)
-    expect(vi.getTimerCount()).toBe(0)
-  }
-)
 
 it('records only bounded stage metadata with separate monotonic run sequences', () => {
   const push = vi.fn()
@@ -97,11 +65,20 @@ it('records only bounded stage metadata with separate monotonic run sequences', 
     trace('dispatch', { queueMs: 100, bytes: 6000 })
     trace('runner-ready')
     trace('first-output')
-    trace('parsed', { action: 'create' })
+    trace('parsed', { action: 'propose' })
+    const metadata = {
+      mode: 'warm',
+      cadenceMs: 384,
+      finalToDispatchMs: 4,
+      privateNote: 'Sensitive text'
+    } as const
+    trace('preview', metadata)
+    trace('preview-drop')
+    trace('idempotency-hit')
     trace('append')
     listeningTrace()('abort', { gate: 'control' })
     const entries = push.mock.calls.map(([record]) => record.attributes)
-    expect(entries.map((entry) => entry.seq)).toEqual([1, 2, 3, 4, 5, 6, 1])
+    expect(entries.map((entry) => entry.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 1])
     expect(entries[0].run).not.toBe(entries.at(-1).run)
     expect(entries[5].elapsedMs).toBeGreaterThanOrEqual(entries[0].elapsedMs)
     expect(
@@ -114,6 +91,9 @@ it('records only bounded stage metadata with separate monotonic run sequences', 
             'elapsedMs',
             'stage',
             'gate',
+            'mode',
+            'cadenceMs',
+            'finalToDispatchMs',
             'overlap',
             'queueMs',
             'bytes',

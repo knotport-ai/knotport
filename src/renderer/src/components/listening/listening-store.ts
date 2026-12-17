@@ -5,6 +5,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import {
   listeningLimits,
+  type ListeningCommit,
   type ListeningContext,
   type ListeningTip,
   type ListeningStage,
@@ -18,6 +19,7 @@ export type ListeningSession = {
   mic: boolean
   generation: number
   ai: string | null
+  provisional?: boolean
   source: string
 }
 export type ActiveListening = ListeningSession & {
@@ -36,6 +38,11 @@ export type ActiveListening = ListeningSession & {
   startedAt?: number
 }
 export type ListeningRow = {
+  intentId?: string
+  version?: number
+  follows?: string
+  amendment?: boolean
+  completedItem?: string
   message: NativeChatMessage
   tip: ListeningTip
   text: string
@@ -44,7 +51,7 @@ export type ListeningRow = {
   answer?: {
     scope: string
     drafted: boolean
-    delegation?: 'pending' | { bot: Bot; sessionId: string }
+    delegation?: 'pending' | { bot: Bot; sessionId: string; uid: string }
   }
 }
 export type ListeningPosition = { x: number; y: number }
@@ -56,6 +63,7 @@ type Thread = {
   failure?: string
   settings?: 'screen' | 'microphone'
   pendingDraft?: string
+  withdrawn?: string[]
   session: ListeningSession
   rows: ListeningRow[]
   timeline: { id: string; timestamp: number }[]
@@ -97,6 +105,7 @@ export function beginListening(session: ListeningSession): void {
     threads[session.id] = {
       session,
       position: previous?.position,
+      withdrawn: previous?.withdrawn,
       rows: tips,
       timeline: previous?.timeline ?? [],
       recentTipIds: [],
@@ -181,40 +190,49 @@ function editable(thread: Thread, row: ListeningRow): boolean {
   )
 }
 
-export function listeningHistory(
-  run: string
-): Pick<ListeningContext, 'suggestions' | 'userMessages'> {
+export function commitListening(run: string, commit: ListeningCommit): void {
   const { active, threads } = useListening.getState()
-  if (!active || active.run !== run) {
-    return { suggestions: [], userMessages: [] }
+  if (active?.run !== run || (active.phase !== 'live' && active.phase !== 'waiting')) {
+    return
   }
   const thread = threads[active.id]!
-  const suggestions = thread.rows.slice(-listeningLimits.suggestions).flatMap((row) =>
-    row.tip && thread.recentTipIds.includes(row.message.id)
-      ? [
-          {
-            id: row.message.id,
-            reason: row.tip.reason,
-            draft: row.tip.draft,
-            editable: editable(thread, row)
-          }
-        ]
-      : []
-  )
-  return {
-    suggestions,
-    userMessages: active.userMessages.filter(
-      (message) => Date.now() - message.timestamp <= listeningLimits.windowMs
-    )
+  const previous = thread.rows.findLast((row) => row.intentId === commit.intentId)
+  if ((previous?.version ?? 0) >= commit.version) {
+    return
+  }
+  if (commit.action === 'cancel-proposal') {
+    if (previous && !previous.answer?.delegation) {
+      updateListeningThread(active.id, (thread) => ({
+        ...thread,
+        withdrawn: [...(thread.withdrawn ?? []), previous.message.id]
+      }))
+    }
+    return
+  }
+  if (commit.tip) {
+    appendListening(run, commit.tip, undefined, commit)
   }
 }
 
+export function reviewable(rows: ListeningRow[], row: ListeningRow, withdrawn?: string[]): boolean {
+  return (
+    !withdrawn?.includes(row.message.id) &&
+    (!row.intentId || rows.findLast((candidate) => candidate.intentId === row.intentId) === row)
+  )
+}
+
 export function appendListening(run: string): void
-export function appendListening(run: string, tip: ListeningTip, targetId?: string): boolean
+export function appendListening(
+  run: string,
+  tip: ListeningTip,
+  targetId?: string,
+  commit?: ListeningCommit
+): boolean
 export function appendListening(
   run: string,
   tip?: ListeningTip,
-  targetId?: string
+  targetId?: string,
+  commit?: ListeningCommit
 ): boolean | void {
   let appended = false
   useListening.setState((state) => {
@@ -222,7 +240,9 @@ export function appendListening(
     if (
       !active ||
       active.run !== run ||
-      (tip ? active.phase !== 'live' : active.phase !== 'starting' && active.phase !== 'waiting')
+      (tip
+        ? active.phase !== 'live' && (!commit || active.phase !== 'waiting')
+        : active.phase !== 'starting' && active.phase !== 'waiting')
     ) {
       return state
     }
@@ -254,6 +274,7 @@ export function appendListening(
       // A clarification appends after any intervening native turn.
     }
     if (
+      !commit &&
       !tip.direct &&
       !targetId &&
       thread.rows
@@ -275,14 +296,26 @@ export function appendListening(
       blocks: [{ type: 'text', text }]
     }
     appended = true
-    const rows = [...thread.rows, { message, text, tip }]
-    const timeline = [...thread.timeline, { id: message.id, timestamp: message.timestamp! }]
+    const prior = commit
+      ? thread.rows.findLast((row) => row.intentId === commit.intentId)
+      : undefined
+    const row: ListeningRow = { message, text, tip }
+    if (commit) {
+      row.intentId = commit.intentId
+      row.version = commit.version
+      row.follows = prior?.message.id
+      row.amendment = !!prior && (prior.amendment || !!prior.answer?.delegation)
+    } else if (targetId) {
+      row.follows = targetId
+    }
+    const rows = [...thread.rows, row]
+    // The next live projection places new private rows after any concurrent native turns.
     const recentTipIds = [...thread.recentTipIds, message.id].slice(-listeningLimits.suggestions)
     return {
       active,
       threads: {
         ...state.threads,
-        [id]: { ...thread, rows, timeline, recentTipIds, unread: thread.unread + 1 }
+        [id]: { ...thread, rows, recentTipIds, unread: thread.unread + 1 }
       }
     }
   })
@@ -303,7 +336,12 @@ export function handleTipAction(
 ): void {
   updateListeningThread(id, (thread) => {
     const last = thread.rows.at(-1)
-    if (!last?.tip || last.message.id !== rowId || last.dismissed) {
+    if (
+      !last?.tip ||
+      last.message.id !== rowId ||
+      last.dismissed ||
+      thread.withdrawn?.includes(rowId)
+    ) {
       return thread
     }
     if (action === 'draft') {
@@ -316,4 +354,42 @@ export function handleTipAction(
 
 export function clearListening(): void {
   useListening.setState({ active: null, threads: {}, sequence: 0 })
+}
+
+// Completion belongs to the requesting chat even after capture stops. Match
+// the receipt again after every async read, including across account resets.
+export function completeListeningItem(id: string, uid: string, answer: string): void {
+  const text = Array.from(answer.trim().replace(/\s+/g, ' ')).slice(0, 240).join('')
+  if (!text) {
+    return
+  }
+  updateListeningThread(id, (thread) => {
+    const source = thread.rows.find((row) => {
+      const receipt = row.answer?.delegation
+      return receipt && receipt !== 'pending' && receipt.uid === uid
+    })
+    if (!source || thread.rows.some((row) => row.completedItem === uid)) {
+      return thread
+    }
+    const timestamp = Math.max(Date.now(), thread.timeline.at(-1)?.timestamp ?? 0)
+    const message: NativeChatMessage = {
+      id: `listening:${createNonSecureContextUuid()}`,
+      role: 'assistant',
+      source: 'transcript',
+      timestamp,
+      blocks: [{ type: 'text', text }]
+    }
+    const row: ListeningRow = {
+      message,
+      text,
+      tip: { reason: text, draft: '' },
+      completedItem: uid,
+      follows: source.message.id
+    }
+    return {
+      ...thread,
+      unread: thread.unread + 1,
+      rows: [...thread.rows, row]
+    }
+  })
 }

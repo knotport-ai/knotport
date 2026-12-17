@@ -2,7 +2,12 @@ import { translate } from '@/i18n/i18n'
 import type { ListeningStage } from '../../../../shared/speech/listening'
 
 export function stoppedStage(stage?: ListeningStage): ListeningStage | undefined {
-  if (stage === 'heard' || stage === 'evaluating' || stage === 'delayed') {
+  if (
+    stage === 'provisional' ||
+    stage === 'heard' ||
+    stage === 'evaluating' ||
+    stage === 'delayed'
+  ) {
     return 'canceled'
   }
   if (stage === 'timeout' || stage === 'unavailable' || stage === 'canceled') {
@@ -13,6 +18,8 @@ export function stoppedStage(stage?: ListeningStage): ListeningStage | undefined
 
 export function evaluationLabel(stage?: ListeningStage): string | undefined {
   switch (stage) {
+    case 'provisional':
+      return translate('listeningCopilot.preview', 'Previewing')
     case 'heard':
       return translate('listeningCopilot.heard', 'Heard')
     case 'evaluating':

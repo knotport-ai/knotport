@@ -69,7 +69,13 @@ export async function sendToBot(
     holdNudge?: boolean
   } & Pick<
       SendBotRequestArgs,
-      'senderSnapshot' | 'pairedSender' | 'images' | 'onAdmitted' | 'chatPicked' | 'listeningModel'
+      | 'senderSnapshot'
+      | 'pairedSender'
+      | 'images'
+      | 'onAdmitted'
+      | 'chatPicked'
+      | 'listeningModel'
+      | 'afterReceipt'
     >
 ): Promise<{ receipt: unknown; nudge: () => void } | null> {
   const { runtime } = context
@@ -121,6 +127,7 @@ export async function sendToBot(
 
 type SendBotRequestArgs = ActingMail & {
   listeningModel?: string | null
+  afterReceipt?: (write: () => void) => void
   delivery: { id?: string; nudge?: () => void }
   runtime: KnotportRuntimeService
   db: OrchestrationDb
@@ -316,7 +323,12 @@ async function admitBotRequestMail(
     const { message } = admission
     args.delivery.id = message.id
     runtimeBotGroups(runtime).noteMailed(groupScope?.operationId, target.id)
-    card.write({ messageId: message.id })
+    const publish = () => card.write({ messageId: message.id })
+    if (args.afterReceipt) {
+      args.afterReceipt(publish)
+    } else {
+      publish()
+    }
     const sent = recordReceiptForPostCommitNudge(
       args.recordMutationReceipt,
       { message: exposeMessage(message), next: heldChatSentNext(record, held) },

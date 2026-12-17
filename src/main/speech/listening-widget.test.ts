@@ -96,6 +96,38 @@ it('shows on minimize, hides the tip until expansion and keeps the drag position
     expect.objectContaining({ latest: 'Private', expanded: true })
   )
   expect(owner.webContents.send).toHaveBeenCalledWith('listening:control', 'test', 'read')
+  widget.update({
+    id: 'test',
+    source: 'Demo',
+    paused: false,
+    unread: 0,
+    latest: 'Private',
+    rowId: 'row-1',
+    dark: true,
+    stage: 'provisional',
+    stageLabel: 'Previewing'
+  })
+  expect(panel.webContents.send).toHaveBeenLastCalledWith(
+    'listening:render',
+    expect.objectContaining({ latest: '', stageLabel: 'Previewing', dark: true })
+  )
+  panel.webContents.ipc.emit('listening:click', {}, 'save', 'row-1')
+  expect(owner.webContents.send).not.toHaveBeenCalledWith(
+    'listening:control',
+    'test',
+    'save',
+    'row-1'
+  )
+  widget.update({
+    id: 'test',
+    source: 'Demo',
+    paused: false,
+    unread: 0,
+    latest: 'Private',
+    rowId: 'row-1',
+    dark: false,
+    stage: 'accepted'
+  })
   panel.webContents.ipc.emit('listening:click', {}, 'save', 'row-1')
   expect(owner.webContents.send).toHaveBeenCalledWith('listening:control', 'test', 'save', 'row-1')
   panel.emit('blur')

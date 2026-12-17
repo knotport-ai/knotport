@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  parseListeningDecision,
-  type ListeningDecision,
-  type ListeningBridge
-} from '../../../../shared/speech/listening'
+import { parseListeningDecision } from '../../../../shared/speech/listening'
 import { listeningTimeline } from './listening-timeline'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { createNativeChatMessageListProjection } from '../native-chat/conversation/projection/native-chat-message-list-projection'
-import { createCoach, localPrompt } from './listening-coach'
+import { localPrompt } from './listening-coach'
 import {
   appendListening,
+  commitListening,
+  completeListeningItem,
+  reviewable,
+  updateListeningThread,
   beginListening,
   changeListening,
   handleTipAction,
@@ -68,55 +68,6 @@ describe('private listening', () => {
     expect(state().threads.one?.rows).toHaveLength(1)
     expect(state().active).toBeNull()
   })
-  it('makes no model calls in On device mode and only offers a task for follow-up', async () => {
-    const emit = vi.fn()
-    const suggest = vi.fn()
-    const coach = createCoach('sample', null, { suggest, cancel: vi.fn() }, emit, vi.fn())
-    coach.hear('We launch next week')
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(emit.mock.calls[0]?.[0].draft).toContain('rollback')
-    expect(emit.mock.calls[0]?.[0].task).toBeUndefined()
-    coach.hear('follow up')
-    expect(emit).toHaveBeenCalledTimes(2)
-    await vi.advanceTimersByTimeAsync(30000)
-    expect(emit).toHaveBeenCalledTimes(2)
-    coach.hear('follow up')
-    expect(emit.mock.calls[1]?.[0].task).toContain('action list')
-    expect(suggest).not.toHaveBeenCalled()
-    expect(localPrompt('Hello everyone')).toBeNull()
-    coach.dispose()
-  })
-  it('cancels in-flight AI and ignores its late answer', async () => {
-    const emit = vi.fn()
-    let resolve!: (tip: ListeningDecision) => void
-    const suggest = vi.fn(
-      () =>
-        new Promise<ListeningDecision>((done) => {
-          resolve = done
-        })
-    )
-    const cancel = vi.fn(async () => {})
-    const coach = createCoach('sample', 'chosen', { suggest, cancel }, emit, vi.fn())
-    coach.hear('a'.repeat(4000))
-    coach.hear('latest')
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(suggest).toHaveBeenCalledWith(
-      'sample',
-      'chosen',
-      expect.objectContaining({
-        newCount: 2,
-        transcript: [
-          expect.objectContaining({ text: 'a'.repeat(600) }),
-          expect.objectContaining({ text: 'latest' })
-        ]
-      })
-    )
-    coach.dispose()
-    resolve({ action: 'create', tip })
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(cancel).toHaveBeenCalledWith('sample')
-    expect(emit).not.toHaveBeenCalled()
-  })
   it.each([
     '怎么解决这个情况',
     '为什么没有声音',
@@ -164,37 +115,16 @@ describe('private listening', () => {
     expect(localPrompt(text)?.reason).toContain(category)
     expect(localPrompt(text)?.draft).toMatch(/\?$/)
   })
-  it('coalesces local bursts, cancels queued cards and ignores small talk', async () => {
-    const emit = vi.fn()
-    const coach = createCoach('room', null, { suggest: vi.fn(), cancel: vi.fn() }, emit, vi.fn())
-    coach.hear('大家好，很高兴见到大家')
-    coach.hear('Nice to see everyone')
-    expect(emit).not.toHaveBeenCalled()
-    coach.hear('明天再看')
-    coach.hear('We should talk.')
-    coach.hear('There is a bug.')
-    expect(emit).toHaveBeenCalledTimes(3)
-    await vi.advanceTimersByTimeAsync(30000)
-    expect(emit).toHaveBeenCalledTimes(3)
-    coach.hear('There is a bug.')
-    expect(emit).toHaveBeenLastCalledWith(
-      expect.objectContaining({ reason: 'Check how to reproduce the problem.' })
-    )
-    coach.hear('Can we go?')
-    coach.dispose()
-    await vi.advanceTimersByTimeAsync(6000)
-    expect(emit).toHaveBeenCalledTimes(4)
-  })
   it('rejects commands, invalid strings and oversized replies', () => {
-    const create = { action: 'create', ...tip }
+    const create = { action: 'propose', evidence: [1, 1], ...tip }
     expect(
       parseListeningDecision(
         JSON.stringify({ ...create, reason: `Speaker unassigned. ${tip.reason}` })
       )
-    ).toEqual({ action: 'create', tip })
+    ).toEqual({ action: 'propose', evidence: [1, 1], tip })
     expect(
       parseListeningDecision(JSON.stringify({ ...create, kind: 'commitment', task: 'Draft notes' }))
-    ).toEqual({ action: 'create', tip: { ...tip, task: 'Draft notes' } })
+    ).toEqual({ action: 'propose', evidence: [1, 1], tip: { ...tip, task: 'Draft notes' } })
     for (const invalid of [
       JSON.stringify(tip),
       JSON.stringify({ ...create, action: 'update' }),
@@ -230,45 +160,6 @@ it('only acts on the visible tip and preserves saved suggestions beyond the live
   expect(thread().rows.at(-1)?.dismissed).toBe(true)
 })
 
-it('coalesces finals and drains every bounded batch after a slow request and expires old speech', async () => {
-  const suggest = vi.fn<ListeningBridge['suggest']>().mockResolvedValue({ action: 'skip' })
-  let finish!: (decision: ListeningDecision) => void
-  suggest.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve
-      })
-  )
-  const emit = vi.fn()
-  const coach = createCoach('test', 'chosen', { suggest, cancel: vi.fn() }, emit, vi.fn())
-  coach.hear('first')
-  await vi.advanceTimersByTimeAsync(90)
-  coach.hear('second')
-  await vi.advanceTimersByTimeAsync(9)
-  expect(suggest).not.toHaveBeenCalled()
-  await vi.advanceTimersByTimeAsync(1)
-  for (let i = 0; i < 24; i++) {
-    coach.hear(String(i))
-  }
-  await vi.advanceTimersByTimeAsync(5000)
-  expect(suggest).toHaveBeenCalledOnce()
-  finish({ action: 'skip' })
-  await vi.advanceTimersByTimeAsync(1)
-  expect(suggest).toHaveBeenCalledTimes(3)
-  const context = suggest.mock.calls[1]![2]
-  expect(context.transcript).toHaveLength(20)
-  expect(context.newCount).toBe(20)
-  expect(context.transcript.at(-1)?.text).toBe('19')
-  expect(suggest.mock.calls[2]![2].newCount).toBe(4)
-  expect(suggest.mock.calls[2]![2].transcript.at(-1)?.text).toBe('23')
-  await vi.advanceTimersByTimeAsync(180000)
-  coach.hear('fresh')
-  await vi.advanceTimersByTimeAsync(2500)
-  expect(suggest.mock.calls[3]![2].transcript.map((item) => item.text)).toEqual(['fresh'])
-  expect(emit).not.toHaveBeenCalled()
-  coach.dispose()
-})
-
 it('does not overwrite a saved, dismissed, older or previous-session card', () => {
   beginListening(session)
   const run = useListening.getState().active!.run
@@ -293,48 +184,6 @@ it('does not overwrite a saved, dismissed, older or previous-session card', () =
   appendListening(next, changed, second.message.id)
   expect(rows()).toHaveLength(2)
   expect(rows().at(-1)?.tip).toEqual(second.tip)
-})
-
-it('evaluates continuous narration, drains later finals and recovers after a transient failure', async () => {
-  const first = Promise.withResolvers<ListeningDecision>()
-  const suggest = vi
-    .fn<ListeningBridge['suggest']>()
-    .mockReturnValueOnce(first.promise)
-    .mockResolvedValueOnce({ action: 'unavailable' })
-    .mockResolvedValueOnce({ action: 'create', tip })
-  const cancel = vi.fn()
-  const emit = vi.fn()
-  const changed = vi.fn()
-  const coach = createCoach('run', 'Gemini 4 Neon', { suggest, cancel }, emit, changed)
-  for (let i = 0; i < 6; i++) {
-    coach.hear(`Agent permissions ${i}`)
-    await vi.advanceTimersByTimeAsync(2000)
-  }
-  expect(suggest).toHaveBeenCalledOnce()
-  expect(cancel).not.toHaveBeenCalled()
-  first.resolve({ action: 'skip' })
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(suggest.mock.calls[1]![2].newCount).toBe(5)
-  expect(changed).toHaveBeenCalledWith('unavailable')
-  coach.retry()
-
-  await vi.advanceTimersByTimeAsync(2500)
-  expect(changed).toHaveBeenCalledWith('accepted')
-  expect(emit).toHaveBeenCalledExactlyOnceWith(tip)
-  coach.dispose()
-})
-
-it('keeps private resonance proposals reviewable for room speech without inferring ownership', async () => {
-  const proposal = { ...tip, resonance: true as const, task: 'Compare per-task permissions.' }
-  const suggest = vi
-    .fn<ListeningBridge['suggest']>()
-    .mockResolvedValue({ action: 'create', tip: proposal })
-  const emit = vi.fn()
-  const coach = createCoach('run', 'Gemini 4 Neon', { suggest, cancel: vi.fn() }, emit, vi.fn())
-  coach.hear('Short-lived permissions expire after each task.', 'room-mic')
-  await vi.advanceTimersByTimeAsync(2500)
-  expect(emit).toHaveBeenCalledExactlyOnceWith(proposal)
-  coach.dispose()
 })
 
 it('keeps new Bot turns and suggestions at the bottom across skewed clocks, stream updates and restart', () => {
@@ -371,60 +220,68 @@ it('keeps new Bot turns and suggestions at the bottom across skewed clocks, stre
   expect(read()).toEqual(['user', first, 'agent'])
   appendListening(run, { ...tip, draft: 'Another idea' })
   const second = useListening.getState().threads.one!.rows[1]!.message.id
+  expect(read()).toEqual(['user', first, 'agent', second])
   native[1] = { ...turn('agent', 2, 100), blocks: [{ type: 'text', text: 'Updated' }] }
   native.push(turn('result', 3, 2))
   const ordered = ['user', first, 'agent', second, 'result']
   expect(read()).toEqual(ordered)
+  const older = turn('older', 0, 1)
+  native.unshift(older)
+  expect(read()).toEqual(['older', ...ordered])
+  native.shift()
+  native.shift()
+  expect(read()).toEqual(ordered.slice(1))
+  native.unshift(turn('user', 1, 0))
+  expect(read()).toEqual(ordered)
   changeListening(session.id, 'stop')
   beginListening(session)
   expect(read()).toEqual(ordered)
-})
-
-it('limits only voluntary topics after append and accepts new direct answers immediately', async () => {
-  const emit = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
-  const suggest = vi
-    .fn<ListeningBridge['suggest']>()
-    .mockResolvedValue({ action: 'create', tip: { ...tip, topic: 'delivery' } })
-  const coach = createCoach('run', 'model', { suggest, cancel: vi.fn() }, emit, vi.fn())
-  for (const word of ['first', 'again', 'duplicate']) {
-    coach.hear(word)
-    await vi.advanceTimersByTimeAsync(100)
-  }
-  expect(emit).toHaveBeenCalledTimes(2)
-  for (const word of ['time', 'place']) {
-    suggest.mockResolvedValueOnce({
-      action: 'create',
-      tip: { reason: word, draft: '', direct: true, topic: 'delivery' }
-    })
-    coach.hear(word)
-    await vi.advanceTimersByTimeAsync(100)
-  }
-  expect(emit).toHaveBeenCalledTimes(4)
-  expect(parseListeningDecision('{"action":"create","direct":true,"reason":"Yes."}')).toEqual({
-    action: 'create',
-    tip: { direct: true, reason: 'Yes.', draft: '' }
+  appendListening(useListening.getState().active!.run)
+  native.push(turn('concurrent', 4, 1))
+  commitListening(useListening.getState().active!.run, {
+    action: 'answer',
+    intentId: 'later',
+    version: 1,
+    tip
   })
-  coach.dispose()
+  const reply = useListening.getState().threads.one!.rows.at(-1)!.message.id
+  expect(read()).toEqual([...ordered, 'concurrent', reply])
 })
 
-it('keeps later speech moving during failure and cancels before the first transmission', async () => {
-  const first = Promise.withResolvers<ListeningDecision>()
-  const suggest = vi
-    .fn<ListeningBridge['suggest']>()
-    .mockReturnValueOnce(first.promise)
-    .mockResolvedValue({ action: 'skip' })
-  const stage = vi.fn()
-  const coach = createCoach('run', 'model', { suggest, cancel: vi.fn() }, vi.fn(), stage)
-  coach.hear('First')
-  await vi.advanceTimersByTimeAsync(100)
-  coach.hear('Second')
-  first.resolve({ action: 'timeout' })
-  await vi.advanceTimersByTimeAsync(0)
-  expect(suggest).toHaveBeenCalledTimes(2)
-  expect(suggest.mock.calls[1]![2].transcript.map((item) => item.text)).toEqual(['First', 'Second'])
-  expect(stage).toHaveBeenCalledWith('timeout')
-  coach.hear('Never transmit')
-  coach.dispose()
-  await vi.advanceTimersByTimeAsync(200)
-  expect(suggest).toHaveBeenCalledTimes(2)
+it('leaves accepted scope intact and appends one amendment and one completion after stop', () => {
+  beginListening(session)
+  const run = useListening.getState().active!.run
+  appendListening(run)
+  const task = { ...tip, task: 'Compare versions' }
+  commitListening(run, { intentId: 'one', version: 1, action: 'propose', tip: task })
+  const rows = () => useListening.getState().threads.one!.rows
+  const original = rows()[0]!
+  updateListeningThread('one', (thread) => ({
+    ...thread,
+    rows: [
+      {
+        ...original,
+        answer: {
+          scope: 'Reviewed',
+          drafted: false,
+          delegation: { bot: session.bot, sessionId: 'child', uid: 'item' }
+        }
+      }
+    ]
+  }))
+  commitListening(run, {
+    intentId: 'one',
+    version: 2,
+    action: 'refine',
+    tip: { ...task, reason: 'Include costs' }
+  })
+  expect(rows()[0]?.answer?.scope).toBe('Reviewed')
+  expect(rows()[1]).toMatchObject({ amendment: true, follows: original.message.id })
+  expect(reviewable(rows(), rows()[0]!)).toBe(false)
+  expect(reviewable(rows(), rows()[1]!)).toBe(true)
+  changeListening('one', 'stop')
+  completeListeningItem('one', 'other', 'Foreign')
+  completeListeningItem('one', 'item', 'Ready for review')
+  completeListeningItem('one', 'item', 'Replay')
+  expect(rows().map((row) => row.text)).toEqual([tip.reason, 'Include costs', 'Ready for review'])
 })

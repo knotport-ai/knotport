@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "수정 사항 검토",
+    "correction": "후속 내용",
+    "preview": "미리 보기",
+    "previewConsent": "더 빠른 응답을 위해 말하는 중인 내용도 텍스트로 전송"
+  },
   "startupAttachment": {
     "continue": "계속",
     "signIn": "Knotport에 로그인",

@@ -34,6 +34,7 @@ export class ListeningPipeline {
   private capture?: ReturnType<typeof watchListeningChild>
   private retiring: Promise<void> = Promise.resolve()
   private epoch = 0
+  private previews = new Map<string, number>()
   private paused = false
   private backpressure?: object
   private outstanding = 0
@@ -126,9 +127,18 @@ export class ListeningPipeline {
           } catch {
             this.speech.fail()
           }
+        } else if (message.kind === 'preview-drop' && message.epoch === this.epoch) {
+          this.trace('preview-drop')
         } else if (message.kind === 'utterance' && message.epoch === this.epoch && this.live) {
           const evidence = message.evidence
+          const track = evidence?.track ?? message.speaker
+          if (!message.final && evidence) {
+            const previous = this.previews.get(track)
+            this.trace('preview', { cadenceMs: evidence.endMs - (previous ?? evidence.startMs) })
+            this.previews.set(track, evidence.endMs)
+          }
           if (message.final) {
+            this.previews.delete(track)
             this.trace('final', {
               overlap: evidence?.overlapFraction ?? 0,
               gate: evidence?.echo
@@ -221,6 +231,7 @@ export class ListeningPipeline {
       return false
     }
     if (frame.kind === 'reset') {
+      this.previews.clear()
       this.epoch++
       this.live = false
       this.systemSignal = false

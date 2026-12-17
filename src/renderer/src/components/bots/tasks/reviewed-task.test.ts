@@ -16,6 +16,8 @@ beforeEach(() => {
 
 const task = {
   ownerSessionId: 'owner-session',
+  intentId: 'example',
+  reviewedScopeVersion: 1,
   target: makeTestBot(),
   scope: '  Prepare a short summary  ',
   activeModel: null
@@ -33,6 +35,7 @@ it.each([null, 'Gemini 4 Neon'])(
       forBot: task.target.id,
       chat: 'new',
       listeningModel: activeModel,
+      listeningReview: { intentId: task.intentId, reviewedScopeVersion: 1 },
       status: 'working',
       title: 'Prepare a short summary',
       description: expect.stringMatching(

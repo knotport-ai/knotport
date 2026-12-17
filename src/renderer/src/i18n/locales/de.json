@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Änderung prüfen",
+    "correction": "Nachtrag",
+    "preview": "Vorschau",
+    "previewConsent": "Für schnellere Antworten auch noch nicht abgeschlossene Äußerungen als Text senden"
+  },
   "startupAttachment": {
     "continue": "Weiter",
     "signIn": "Bei Knotport anmelden",

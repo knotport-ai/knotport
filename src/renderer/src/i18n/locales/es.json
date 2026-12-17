@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Revisar cambio",
+    "correction": "Seguimiento",
+    "preview": "Vista previa",
+    "previewConsent": "Enviar también frases sin terminar como texto para obtener respuestas más rápidas"
+  },
   "startupAttachment": {
     "continue": "Continuar",
     "signIn": "Iniciar sesión en Knotport",

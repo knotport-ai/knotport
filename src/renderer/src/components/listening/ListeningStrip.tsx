@@ -112,6 +112,7 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
         ref={capsule}
         aria-label={t('listeningCopilot.strip', 'Listening controls')}
         data-listening-capsule=""
+        data-evaluation={active?.stage}
         className="text-sm text-chat-foreground"
       >
         <span aria-hidden="true" data-listening-grip="" className="text-muted-foreground">

@@ -3,7 +3,10 @@ import { constants } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
-import type { ListeningUtterance } from '../../../shared/speech/listening-protocol'
+import {
+  speechSegmentKey,
+  type ListeningUtterance
+} from '../../../shared/speech/listening-protocol'
 import { ensureOwnedPrivateDirAsync } from '../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { getKnotportProfileAuthStatusAsync } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-status'
 import {
@@ -93,7 +96,7 @@ export async function startTranscript(id: string, generation: number) {
   const path = await location(id, generation, true)
   const file = await openPrivate(path, true)
   await file.close()
-  const finalized = new Set<number>()
+  const finalized = new Set<string>()
   let currentRun = ''
   return {
     append(run: string, speech: ListeningUtterance): Promise<void> | undefined {
@@ -105,10 +108,10 @@ export async function startTranscript(id: string, generation: number) {
         currentRun = run
         finalized.clear()
       }
-      if (finalized.has(speech.segment)) {
+      if (finalized.has(speechSegmentKey(speech))) {
         return
       }
-      finalized.add(speech.segment)
+      finalized.add(speechSegmentKey(speech))
       const speaker = speech.roomMic ? 'Room microphone (unassigned)' : speakers[speech.speaker]
       const line = `[${new Date().toISOString()}] ${speaker}: ${text}\n`
       const write = (pending.get(path) ?? Promise.resolve()).then(async () => {

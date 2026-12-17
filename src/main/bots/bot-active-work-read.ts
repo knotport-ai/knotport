@@ -107,10 +107,18 @@ function scopeKey({ items, workers }: BotActiveWorkScope): string {
 export function readBotActiveWork(
   runtime: KnotportRuntimeService,
   botId: string,
-  scope: BotActiveWorkScope
+  scope: BotActiveWorkScope,
+  freshness: 'cached' | 'fresh' = 'cached'
 ): Promise<BotActiveWorkSection> {
-  const reader = readers.get(runtime) ?? createBotActiveWorkReader()
-  readers.set(runtime, reader)
+  // A change notice invalidates even a pending read that began before it.
+  // Keep private refreshes out of the shared turn cache.
+  const reader =
+    freshness === 'fresh'
+      ? createBotActiveWorkReader()
+      : (readers.get(runtime) ?? createBotActiveWorkReader())
+  if (freshness === 'cached') {
+    readers.set(runtime, reader)
+  }
   const people = botItemListScope(scope.items)
   return reader(`${botId}\n${scopeKey(scope)}`, {
     items: (status, limit, cursor) =>

@@ -49,6 +49,12 @@ export const BotItemsAdd = lazyZodSchema(() =>
     /** With `--for`, that bot's chat; alone, another chat of the caller's bot. */
     chat: OptionalString,
     /** The desktop Listening picker label. Only the host can resolve it to a launch. */
+    listeningReview: z
+      .object({
+        intentId: z.string().min(1).max(128),
+        reviewedScopeVersion: z.number().int().positive()
+      })
+      .optional(),
     listeningModel: z.string().min(1).max(600).nullable().optional()
   })
 )

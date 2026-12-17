@@ -9,7 +9,7 @@ import { createElement } from 'react'
 import { createRequire } from 'node:module'
 import { act, cleanup, render } from '@testing-library/react'
 import { it, vi, expect } from 'vitest'
-import { createCoach } from '../../src/renderer/src/components/listening/listening-coach'
+import { createIntentLoop } from '../../src/main/speech/listening/intent-loop'
 import { SegmentEvidence, Suppressor } from '../../native/listening/suppression'
 import { recordAllSource } from '../../src/shared/speech/listening'
 import { backgroundHelper } from '../../src/main/speech/listening/speech-child'
@@ -97,6 +97,7 @@ it
     const cache = resolve(process.env.LISTENING_REPLAY_CACHE)
     const dir = mkdtempSync(join(tmpdir(), 'listening-replay-'))
     const events = []
+    const timings = []
     const captions = []
     const handles = []
     let tap, child, deliver, pipeline, exit
@@ -133,6 +134,11 @@ it
               serialization: 'json',
               execArgv: [],
               stdio: ['ignore', 'ignore', 'pipe', 'ipc']
+            })
+            child.on('message', (message) => {
+              if (message.kind === 'decoded') {
+                timings.push(message)
+              }
             })
             handles.push(child)
             return child
@@ -223,6 +229,31 @@ it
       ).toBe(true)
       expect(events.some((e) => e.kind === 'progress' && e.stage === 'downloading')).toBe(false)
       const finals = events.filter((e) => e.kind === 'utterance' && e.final)
+      const previews = events.filter((event) => event.kind === 'utterance' && !event.final)
+      const durations = previews.map((event) => event.evidence.endMs - event.evidence.startMs)
+      expect(previews.every((event) => event.text.trim())).toBe(true)
+      expect(durations[0]).toBeGreaterThanOrEqual(480)
+      for (const [index, event] of previews.entries()) {
+        const previous = previews[index - 1]
+        if (previous?.segment === event.segment) {
+          expect(event.text).not.toBe(previous.text)
+          expect(event.evidence.endMs - previous.evidence.endMs).toBeGreaterThanOrEqual(320)
+        }
+      }
+      if (process.env.LISTENING_BENCH) {
+        console.info(
+          'Offline timing (ms)',
+          JSON.stringify({
+            host,
+            durations,
+            decodes: timings.length,
+            maxDecode: Math.max(...timings.map((event) => event.decodeMs)),
+            maxFinalQueue: Math.max(
+              ...timings.filter((event) => event.final).map((event) => event.queueMs)
+            )
+          })
+        )
+      }
       expect(captions[0]).toBeTruthy()
       expect(new Set(captions).size).toBeGreaterThan(1)
       expect(useListening.getState().active.preview).toBe(captions.at(-1))
@@ -328,27 +359,41 @@ it('dispatches a synthetic Mandarin lookup under faint unrelated sound and prese
     }
     const evidence = { ...segment.summary(), track: 'mic', startMs: 0, endMs: 1024 }
     const suggest = vi.fn(async () => ({
-      action: 'create',
+      action: 'answer',
+      evidence: [suggest.mock.calls.length, suggest.mock.calls.length],
       tip: { direct: true, reason: 'Review the sources.', draft: '', task: 'Do not assign' }
     }))
     const emit = vi.fn()
-    const coach = createCoach('run', 'chosen', { suggest, cancel: vi.fn() }, emit, vi.fn())
+    const loop = createIntentLoop({ evaluate: suggest, emit, trace: vi.fn(), provisional: false })
+    let segmentId = 0
+    const hear = (text, evidence) =>
+      loop.hear({
+        kind: 'utterance',
+        speaker: 'unassigned',
+        roomMic: true,
+        final: true,
+        segment: ++segmentId,
+        revision: 1,
+        text,
+        evidence
+      })
     // Mandarin fixtures ask for the Moon's diameter, then compare it with Earth's.
     const first = '\u5e2e\u6211\u67e5\u4e00\u4e0b\u6708\u7403\u7684\u76f4\u5f84'
-    coach.hear(first, 'room-mic', evidence)
+    hear(first, evidence)
     await vi.advanceTimersByTimeAsync(100)
     expect(suggest).toHaveBeenCalledOnce()
-    expect(suggest.mock.calls[0][2].queueMs).toBeLessThanOrEqual(150)
+    expect(suggest.mock.calls[0][0].queueMs).toBeLessThanOrEqual(150)
     await vi.advanceTimersByTimeAsync(9200)
-    coach.hear('\u548c\u5730\u7403\u76f8\u6bd4\u5462', 'room-mic')
+    hear('\u548c\u5730\u7403\u76f8\u6bd4\u5462')
     await vi.advanceTimersByTimeAsync(100)
-    expect(suggest.mock.calls[1][2]).toMatchObject({
+    expect(suggest.mock.calls[1][0]).toMatchObject({
       newCount: 1,
       transcript: [{ text: first, uncertain: true, source: 'room-mic' }, { source: 'room-mic' }]
     })
-    expect(emit).toHaveBeenCalledTimes(2)
-    expect(emit.mock.calls.every(([tip]) => !tip.task)).toBe(true)
-    coach.dispose()
+    const commits = emit.mock.calls.flatMap(([event]) => (event.commit ? [event.commit] : []))
+    expect(commits).toHaveLength(2)
+    expect(commits.every(({ tip }) => !tip.task)).toBe(true)
+    loop.dispose()
   } finally {
     vi.useRealTimers()
   }

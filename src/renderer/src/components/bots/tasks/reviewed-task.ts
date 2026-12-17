@@ -2,10 +2,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { isBotSingleSession } from '../../../../../shared/bots/chief-of-staff-policy'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
-import {
-  BotIdSchema,
-  type ConversationId
-} from '../../../../../shared/conversations/chat-view'
+import { BotIdSchema, type ConversationId } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { PrivateCopilotTask } from '../../../../../shared/conversations/private-copilot'
 import { sliceAtCodeUnitLimit } from '../../../../../shared/text/surrogate-safe-text-slice'
@@ -20,6 +17,8 @@ export function taskMessage(scope: string): string {
 
 type ReviewedTask = {
   ownerSessionId: string
+  intentId: string
+  reviewedScopeVersion: number
   target: Bot
   scope: string
   activeModel: string | null
@@ -28,6 +27,8 @@ type ReviewedTask = {
 /** Only confirmed scope belongs in the request. The host resolves the target Bot's launch. */
 export async function delegateReviewedTask({
   ownerSessionId,
+  intentId,
+  reviewedScopeVersion,
   target,
   scope,
   activeModel
@@ -40,6 +41,7 @@ export async function delegateReviewedTask({
     forBot: target.id,
     chat: 'new',
     listeningModel: activeModel,
+    listeningReview: { intentId, reviewedScopeVersion },
     status: 'working',
     title: sliceAtCodeUnitLimit(scope.trim().replace(/\s+/g, ' '), 120),
     description: taskMessage(scope),

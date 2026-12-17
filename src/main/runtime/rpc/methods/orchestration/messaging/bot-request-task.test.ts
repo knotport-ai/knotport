@@ -190,6 +190,7 @@ describe('tasks for incoming requests', () => {
         forBot: targetId,
         chat: 'new',
         listeningModel: 'Gemini 4 Neon',
+        listeningReview: { intentId: 'sample', reviewedScopeVersion: 1 },
         title: 'Review notes',
         description: 'Draft for my review only',
         status: 'working' as const
@@ -201,6 +202,9 @@ describe('tasks for incoming requests', () => {
         /Start the task from your own Bot chat/
       )
       expect(startBotSession).not.toHaveBeenCalled()
+      await expect(addItem({ ...input, listeningReview: undefined }, context)).rejects.toThrow(
+        'Review this task'
+      )
       const selected = { agent: target.agent, launch: target.launch }
       target.agent = 'claude'
       target.launch = { model: 'sonnet' }
@@ -213,7 +217,17 @@ describe('tasks for incoming requests', () => {
         actsFor: [{ kind: 'owner' }]
       })
       startBotSession.mockResolvedValueOnce(destination)
-      const { item } = await addItem(input, context)
+      const [{ item }, replayed] = await Promise.all([
+        addItem(input, context),
+        addItem(input, context)
+      ])
+      expect(replayed.item.uid).toBe(item.uid)
+      expect((await addItem(input, context)).item.uid).toBe(item.uid)
+      expect(store.newestNumber()).toBe(1)
+      expect(cards).toHaveLength(1)
+      await expect(addItem({ ...input, description: 'Different scope' }, context)).rejects.toThrow(
+        'already been reviewed'
+      )
       expect(JSON.stringify(item)).not.toContain('example.org/unrelated')
       expect(listeningProvider).toHaveBeenLastCalledWith(runtime, 'Gemini 4 Neon', target)
       expect(startBotSession).toHaveBeenCalledExactlyOnceWith({ ...target, ...selected })
