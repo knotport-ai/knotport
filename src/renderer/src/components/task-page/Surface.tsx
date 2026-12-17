@@ -5,7 +5,6 @@ import { TaskPageFrame } from './Frame'
 import { TaskPageGitHubIssueDialog } from './github/issue-creation/IssueDialog'
 import { TaskPageLinearProjectDialog } from './linear/creation/ProjectDialog'
 import { TaskPageLinearIssueDialog } from './linear/creation/IssueDialog'
-import { TaskPageGitLabDialog } from './gitlab/Dialog'
 import { TaskPageLinearConnectDialog } from './linear/ConnectDialog'
 
 const TaskPageAddRepoDialog = lazyWithRetry(
@@ -29,8 +28,6 @@ export function TaskPageSurface({
       <TaskPageLinearProjectDialog model={model} />
 
       <TaskPageLinearIssueDialog model={model} />
-
-      <TaskPageGitLabDialog model={model} />
 
       <TaskPageLinearConnectDialog model={model} />
 

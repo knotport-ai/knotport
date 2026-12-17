@@ -59,7 +59,7 @@ export function GitHubItemDialogIssueHeader({
   canRefreshTask: boolean
   refreshUnsupported: boolean
   workItem: GitHubWorkItem
-  backLabel: string
+  backLabel: string | null
   onClose: () => void
   linkCopied: boolean
   setLinkCopyButtonRef: (node: HTMLButtonElement | null) => void
@@ -86,18 +86,22 @@ export function GitHubItemDialogIssueHeader({
     <>
       <div className="flex-none border-b border-border/60 bg-muted/30 px-6 py-2.5">
         <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            className="-ml-2 h-7 gap-1 px-2 text-muted-foreground hover:text-foreground"
-            aria-label={backLabel}
-          >
-            <ChevronLeft className="size-4" />
-            {backLabel}
-          </Button>
-          <span className="text-border">·</span>
+          {backLabel !== null && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onClose}
+                className="-ml-2 h-7 gap-1 px-2 text-muted-foreground hover:text-foreground"
+                aria-label={backLabel}
+              >
+                <ChevronLeft className="size-4" />
+                {backLabel}
+              </Button>
+              <span className="text-border">·</span>
+            </>
+          )}
           {ownerRepo ? (
             <>
               <span className="truncate">

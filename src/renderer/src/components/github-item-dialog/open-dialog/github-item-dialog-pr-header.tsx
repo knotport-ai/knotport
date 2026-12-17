@@ -35,7 +35,7 @@ export function GitHubItemDialogPRHeader({
   embedded = false
 }: {
   workItem: GitHubWorkItem
-  backLabel: string
+  backLabel: string | null
   onClose: () => void
   localState: GitHubWorkItem['state']
   issueAttachedWorkspaceLabel: string | null
@@ -61,17 +61,19 @@ export function GitHubItemDialogPRHeader({
       )}
     >
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2 @3xl/pr-head:flex-nowrap">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onClose}
-          className="-ml-1 mt-0.5 shrink-0 gap-1.5"
-          aria-label={backLabel}
-        >
-          <ChevronLeft className="size-4" />
-          {backLabel}
-        </Button>
+        {backLabel !== null && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="-ml-1 mt-0.5 shrink-0 gap-1.5"
+            aria-label={backLabel}
+          >
+            <ChevronLeft className="size-4" />
+            {backLabel}
+          </Button>
+        )}
         <div className="mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-muted-foreground @3xl/pr-head:flex">
           <Icon className="size-4" />
         </div>

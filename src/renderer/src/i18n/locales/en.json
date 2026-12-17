@@ -34511,7 +34511,8 @@
     "view": {
       "board": "Board",
       "label": "Tasks layout",
-      "list": "List"
+      "list": "List",
+      "quadrant": "Quadrant"
     },
     "knotport": {
       "checksFailing": "Checks failing",

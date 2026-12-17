@@ -47,6 +47,7 @@ export default function ProjectRoadmapBar({
     <button
       type="button"
       aria-disabled={interactive ? undefined : true}
+      data-task-detail-trigger={interactive ? '' : undefined}
       onClick={interactive ? onOpen : undefined}
       aria-label={t(
         'auto.components.github.project.ProjectRoadmapBar.cd68ccc17a',

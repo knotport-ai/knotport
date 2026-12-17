@@ -41,16 +41,16 @@ export function LinearIssueWorkspaceHeader({
   issueLoading: boolean
   attachedWorkspace: boolean
   variant: 'sheet' | 'page'
-  backLabel: string
+  backLabel: string | null
   onClose: () => void
   onOpenOrUseIssue: () => void
   onUseIssue: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <header className="flex h-[61px] flex-none items-center justify-between gap-4 border-b border-border/60 px-5">
+    <header className="@container flex h-[61px] flex-none items-center justify-between gap-4 border-b border-border/60 px-5">
       <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-        {variant === 'page' ? (
+        {variant === 'page' && backLabel !== null ? (
           <Button
             type="button"
             variant="ghost"
@@ -64,20 +64,22 @@ export function LinearIssueWorkspaceHeader({
           </Button>
         ) : null}
         <LinearIcon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="truncate font-medium text-foreground">
-          {issue.workspaceName ?? t('auto.components.LinearIssueWorkspace.65239a714b', 'Linear')}
-        </span>
-        <ChevronRight className="size-3.5 shrink-0" />
-        <span className="shrink-0">
-          {t('auto.components.LinearIssueWorkspace.f63ef94ea8', 'Issues')}
-        </span>
-        <ChevronRight className="size-3.5 shrink-0" />
+        <div className="hidden min-w-0 items-center gap-2 @2xl:flex">
+          <span className="truncate font-medium text-foreground">
+            {issue.workspaceName ?? t('auto.components.LinearIssueWorkspace.65239a714b', 'Linear')}
+          </span>
+          <ChevronRight className="size-3.5 shrink-0" />
+          <span className="shrink-0">
+            {t('auto.components.LinearIssueWorkspace.f63ef94ea8', 'Issues')}
+          </span>
+          <ChevronRight className="size-3.5 shrink-0" />
+        </div>
         <span className="shrink-0 font-mono">{issue.identifier}</span>
         <span className="min-w-0 truncate font-medium text-foreground">{issue.title}</span>
         {issueLoading ? <LoaderCircle className="size-3.5 shrink-0 animate-spin" /> : null}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <span className="hidden px-2 text-sm text-muted-foreground md:inline">2 / 17</span>
+        <span className="hidden px-2 text-sm text-muted-foreground @2xl:inline">2 / 17</span>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

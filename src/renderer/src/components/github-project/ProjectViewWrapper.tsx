@@ -3,11 +3,11 @@ import GitHubItemDialog from '@/components/github-item-dialog/open-dialog/github
 import { launchWorkItemDirect } from '@/lib/workspace/creation/work-item/launch-work-item-direct'
 import { useAppStore } from '@/store'
 import { projectViewCacheKeyTarget } from '@/store/github/cache/cache-identity'
-import { useTranslate } from '@/i18n/use-translate'
+import { TaskDetailOverlay } from '@/components/task-page/TaskDetailOverlay'
 import ProjectViewList from './table/ProjectViewList'
 import ProjectBoard from './board/ProjectBoard'
 import ProjectRoadmap from './roadmap/ProjectRoadmap'
-import ProjectItemSlugDialog from './slug-dialog/ProjectItemSlugDialog'
+import { SlugDialogBody } from './slug-dialog/SlugDialogBody'
 import { ProjectMissingRepoDialog } from './row-actions/ProjectMissingRepoDialog'
 import { ProjectViewToolbar } from './view/ProjectViewToolbar'
 import { ProjectViewChooser } from './view/ProjectViewChooser'
@@ -55,6 +55,11 @@ export default function ProjectViewWrapper({
     [slugCacheKey]
   )
 
+  const dialogItem = rowActions.resolvedDialogRepoItem
+  const closeItem = () => {
+    rowActions.setDialogRepoItem(null)
+    rowActions.setSlugDialog(null)
+  }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <ProjectViewToolbar tableState={tableState} />
@@ -70,11 +75,47 @@ export default function ProjectViewWrapper({
         rowActions={rowActions}
         selectedRepoIds={selectedRepoIds}
       />
-      <ProjectItemSlugDialog
-        projectOrigin={slugOrigin}
-        sourceTarget={slugSourceTarget ?? tableState.sourceTarget}
-        onClose={() => rowActions.setSlugDialog(null)}
-      />
+      {(dialogItem || slugOrigin) && (
+        <TaskDetailOverlay
+          itemKey={dialogItem?.workItem.url ?? slugOrigin?.projectItemId ?? ''}
+          onClose={closeItem}
+          ownHeader={!dialogItem}
+        >
+          {dialogItem ? (
+            <GitHubItemDialog
+              workItem={dialogItem.workItem}
+              repoPath={dialogItem.repoPath}
+              repoId={dialogItem.repoId}
+              sourceContext={rowActions.dialogSourceContext}
+              projectOrigin={dialogItem.origin}
+              backLabel={null}
+              embedded
+              onUse={(item) => {
+                rowActions.setDialogRepoItem(null)
+                // Project actions start work immediately; TaskPage’s background creation flow does not apply.
+                void launchWorkItemDirect({
+                  item,
+                  repoId: dialogItem.workItem.repoId,
+                  launchSource: 'task_page',
+                  telemetrySource: 'sidebar',
+                  openModalFallback: () => {
+                    if (item.url) {
+                      openAppHttpLink(item.url)
+                    }
+                  }
+                })
+              }}
+              onClose={() => rowActions.setDialogRepoItem(null)}
+            />
+          ) : slugOrigin ? (
+            <SlugDialogBody
+              projectOrigin={slugOrigin}
+              sourceTarget={slugSourceTarget ?? tableState.sourceTarget}
+              onClose={closeItem}
+            />
+          ) : null}
+        </TaskDetailOverlay>
+      )}
       <ProjectMissingRepoDialog
         missingRepo={rowActions.missingDialogs.repoNotInKnotport}
         onClose={() => rowActions.setRepoNotInKnotport(null)}
@@ -93,7 +134,6 @@ function ProjectViewBody({
   rowActions: ReturnType<typeof useProjectRowActions>
   selectedRepoIds: ReadonlySet<string>
 }): React.JSX.Element | null {
-  const t = useTranslate()
   const { activeProject, error, loading, table, visibleTable, doFetch } = tableState
   // Keep the board's document drop subscription stable across wrapper renders.
   const { editField } = rowActions
@@ -125,38 +165,6 @@ function ProjectViewBody({
             openAppHttpLink(`${table.project.url}/views/${table.selectedView.number ?? ''}`)
           }
         }}
-      />
-    )
-  }
-  if (visibleTable && rowActions.resolvedDialogRepoItem) {
-    const dialogItem = rowActions.resolvedDialogRepoItem
-    return (
-      <GitHubItemDialog
-        workItem={dialogItem.workItem}
-        repoPath={dialogItem.repoPath}
-        repoId={dialogItem.repoId}
-        sourceContext={rowActions.dialogSourceContext}
-        projectOrigin={dialogItem.origin}
-        backLabel={t(
-          'auto.components.github.project.ProjectViewWrapper.1aa7c952b9',
-          'Project view'
-        )}
-        onUse={(item) => {
-          rowActions.setDialogRepoItem(null)
-          // Project actions start work immediately; TaskPage’s background creation flow does not apply.
-          void launchWorkItemDirect({
-            item,
-            repoId: dialogItem.workItem.repoId,
-            launchSource: 'task_page',
-            telemetrySource: 'sidebar',
-            openModalFallback: () => {
-              if (item.url) {
-                openAppHttpLink(item.url)
-              }
-            }
-          })
-        }}
-        onClose={() => rowActions.setDialogRepoItem(null)}
       />
     )
   }

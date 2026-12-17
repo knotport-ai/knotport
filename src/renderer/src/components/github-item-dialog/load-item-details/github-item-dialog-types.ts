@@ -28,7 +28,8 @@ export type GitHubItemDialogProps = {
   repoId?: string | null
   sourceContext?: TaskSourceContext | null
   initialTab?: ItemDialogTab
-  backLabel?: string
+  /** Pass null when the host provides the close control. */
+  backLabel?: string | null
   onUse: (item: GitHubWorkItem) => void
   onReviewRequestsChange?: (
     itemKey: { id: string; repoId: string },

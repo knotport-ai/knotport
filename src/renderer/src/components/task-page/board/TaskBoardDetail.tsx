@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react'
+import GitLabItemDialog from '@/components/gitlab-item-dialog/GitLabItemDialog'
+import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { LinearIssue } from '../../../../../shared/linear/issue-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -83,10 +85,12 @@ function TaskBoardWorkspaceBar({
 /** A bot item in the board's panel: the item view the bot's Items tab opens, with its answer controls. */
 function KnotportItemDetail({
   bot,
+  showBack,
   item,
   onClose
 }: {
   bot: Bot
+  showBack: boolean
   item: BotItem
   onClose: () => void
 }): React.JSX.Element {
@@ -119,6 +123,7 @@ function KnotportItemDetail({
         walk={walk}
         offline={offline}
         onBack={onClose}
+        showBack={showBack}
         named
       />
     </div>
@@ -131,6 +136,8 @@ export function TaskBoardDetail({
   item,
   card,
   onOpenWorkspace,
+  floating = false,
+  onUseGitLab,
   repos,
   linearSourceContext,
   onUseGitHub,
@@ -142,6 +149,8 @@ export function TaskBoardDetail({
   /** The selected task's card while it is on the board; its workspace bar shows above the details. */
   card: TaskBoardCard | null
   onOpenWorkspace: (card: TaskBoardCard) => void
+  floating?: boolean
+  onUseGitLab?: (item: GitLabWorkItem) => void
   repos: readonly Repo[]
   linearSourceContext: TaskSourceContext | null
   onUseGitHub: (item: GitHubWorkItem) => void
@@ -150,7 +159,7 @@ export function TaskBoardDetail({
   onClose: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const backLabel = t('taskBoard.detail.back', 'Board')
+  const backLabel = floating ? null : t('taskBoard.detail.back', 'Board')
   const { source } = item
   let content: React.ReactNode = null
   if (source.provider === 'github') {
@@ -170,9 +179,28 @@ export function TaskBoardDetail({
         onClose={onClose}
       />
     )
+  } else if (source.provider === 'gitlab') {
+    const repo = getWorkItemRepo(repos, source.item)
+    content = (
+      <GitLabItemDialog
+        embedded
+        item={source.item}
+        repoPath={repo?.path ?? null}
+        repoId={source.item.repoId}
+        sourceContext={getTaskPageRepoSourceContext(repo, 'gitlab', source.item.projectRef)}
+        onCreateWorkspace={onUseGitLab}
+        onClose={onClose}
+      />
+    )
   } else if (source.provider === 'knotport' && source.kind === 'item') {
     content = (
-      <KnotportItemDetail key={item.key} bot={source.bot} item={source.item} onClose={onClose} />
+      <KnotportItemDetail
+        showBack={!floating}
+        key={item.key}
+        bot={source.bot}
+        item={source.item}
+        onClose={onClose}
+      />
     )
   } else if (source.provider === 'linear') {
     content = (
@@ -187,20 +215,48 @@ export function TaskBoardDetail({
       />
     )
   }
+  if (!content && floating && card) {
+    content = (
+      <div className="space-y-3 p-4 text-settings-detail">
+        <h3 className="font-semibold">
+          {item.ref} {item.title}
+        </h3>
+        <p>{item.providerStateName ?? item.providerStateType ?? item.state}</p>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={
+            source.provider === 'knotport' && source.kind === 'worker' && !source.worker.worktreeId
+          }
+          onClick={() => onOpenWorkspace(card)}
+        >
+          Open workspace
+        </Button>
+      </div>
+    )
+  }
   if (!content) {
     return null
   }
   const flush = source.provider === 'github'
+  const body = (
+    <>
+      {card ? (
+        <TaskBoardWorkspaceBar card={card} flush={flush} onOpenWorkspace={onOpenWorkspace} />
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col">{content}</div>
+    </>
+  )
+  if (floating) {
+    return body
+  }
   return (
     <aside
       aria-label={t('taskBoard.detail.label', 'Task details')}
       // GitHub details fill the pane flush, so its divider is their only edge; other details keep the gutter.
       className={`flex min-h-0 shrink-0 flex-col border-l border-border ${flush ? '' : 'p-2'} ${TASK_BOARD_DETAIL_WIDTH_CLASS}`}
     >
-      {card ? (
-        <TaskBoardWorkspaceBar card={card} flush={flush} onOpenWorkspace={onOpenWorkspace} />
-      ) : null}
-      <div className="flex min-h-0 flex-1 flex-col">{content}</div>
+      {body}
     </aside>
   )
 }
