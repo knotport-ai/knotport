@@ -1,3 +1,4 @@
+import { workerTerminalAuthority } from '../orchestration/workers/launch/worker-resume-custody'
 import { ORCHESTRATION_READINESS_TIMEOUT_MS } from '../../../shared/orchestration/orchestration-timing-budgets'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import {
@@ -15,6 +16,8 @@ import { KnotportRuntimeWithWindowlessTerminalActivity } from '../sidebar-inputs
 type RestartResumeRuntime = Pick<
   KnotportRuntimeService,
   | 'resumeAgentSessionInWorkspace'
+  | 'ensureStructuredAgentSessionHost'
+  | 'getLaunchStatementForPaneKey'
   | 'getOrchestrationDispatchAuthority'
   | 'getTerminalPaneKey'
   | 'getTerminalProcessIncarnation'
@@ -74,27 +77,16 @@ function createTerminalWorkerRestartResume(
 ): TerminalWorkerRestartResume {
   const resume = new TerminalWorkerRestartResume({
     ...owners,
+    runtime,
     getDb: () => runtime.getExistingOrchestrationDb(),
     closeTerminal: (handle) => runtime.closeTerminal(handle),
     setTimer: unrefTimer,
-    reopen: async (worktreeId, session, mutationId) => {
+    reopen: async (worktreeId, custody, mutationId) => {
       const { reopenWorkerTerminal } =
         await import('../rpc/methods/orchestration/worker/follow-up/worker-follow-up-placement')
-      return reopenWorkerTerminal(runtime, worktreeId, session, mutationId)
+      return reopenWorkerTerminal(runtime, worktreeId, custody, mutationId)
     },
-    terminalAuthority: (handle) => {
-      const authority = runtime.getOrchestrationDispatchAuthority(handle)
-      const paneKey = authority?.paneKey ?? runtime.getTerminalPaneKey(handle)
-      const processIncarnation =
-        authority?.processIncarnation ?? runtime.getTerminalProcessIncarnation(handle)
-      return paneKey && processIncarnation
-        ? {
-            paneKey,
-            processIncarnation,
-            ...(authority?.hostScope ? { hostScope: JSON.stringify(authority.hostScope) } : {})
-          }
-        : null
-    },
+    terminalAuthority: (handle) => workerTerminalAuthority(runtime, handle),
     handleForPane: (paneKey) => runtime.getTerminalHandleForPaneKey(paneKey),
     paneConversation: (paneKey, sessionId) => paneConversation(runtime, paneKey, sessionId),
     paneSessions: (paneKey) => paneLiveSessions(runtime, paneKey),

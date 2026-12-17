@@ -76,3 +76,39 @@ it('only projects orphaned local room items into Home activity', async () => {
     db.close()
   }
 })
+
+it('keeps a deferred question out of sidebar priorities until its wake time', () => {
+  const store = BotItemsStore.open(':memory:')
+  const actor = { kind: 'bot' as const, botId: 'bot', chatId: 'quiet' }
+  try {
+    const { uid } = store.add(
+      {
+        ownerBotId: actor.botId,
+        chatId: actor.chatId,
+        source: { kind: 'chat', title: null },
+        title: 'Review draft',
+        status: 'working',
+        links: []
+      },
+      actor,
+      10
+    )
+    const { eventId } = store.set(
+      uid,
+      { status: 'needs_you', ask: { questions: [{ prompt: 'Send it?', options: [] }] } },
+      actor,
+      20
+    )
+    store.ownerSnooze(
+      { items: [{ uid, othersLastEventId: eventId! }], until: 1000 },
+      { kind: 'owner' },
+      30
+    )
+    expect(store.chatActivityItems(actor.botId, 999)).toEqual([])
+    expect(store.chatActivityItems(actor.botId, 1000)).toMatchObject([
+      { chatId: 'quiet', status: 'needs_you' }
+    ])
+  } finally {
+    store.dispose()
+  }
+})

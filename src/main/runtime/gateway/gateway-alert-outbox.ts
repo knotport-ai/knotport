@@ -37,17 +37,18 @@ export class GatewayAlertOutbox {
     if (freshUntil <= now) {
       return
     }
+    const occurrenceEventId = record.attentionEventId ?? eventId
     const intent = GatewayAlertIntentSchema.parse({
       schemaVersion: GATEWAY_SCHEMA_VERSION,
       installationId,
-      eventId,
+      eventId: occurrenceEventId,
       alertClass: attention.kind === 'decision' ? 'decision' : attention.outcome,
       freshUntil,
-      collapseId: eventId
+      collapseId: occurrenceEventId
     })
     this.db
       .prepare('INSERT OR IGNORE INTO gateway_alert_intents VALUES (?, ?, ?, ?, ?)')
-      .run(attention.id, eventId, record.revision, freshUntil, JSON.stringify(intent))
+      .run(attention.id, occurrenceEventId, record.revision, freshUntil, JSON.stringify(intent))
   }
 
   pending(now: number): GatewayPendingAlert[] {

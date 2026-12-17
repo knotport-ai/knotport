@@ -1,3 +1,4 @@
+import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { MessageSquarePlus, Trash2, Users } from 'lucide-react'
@@ -74,6 +75,7 @@ export function BotGroupRow({
   const pinned = useAppStore((s) => isLegacyBotGroupPinned(s.pinnedGroupIds, group))
   const togglePinnedGroup = useAppStore((s) => s.togglePinnedGroup)
   const groupKey = botSidebarEntryKey(group)
+  const unreadCount = useMessageCounts((s) => s.rows.get(groupKey) ?? 0)
   return (
     <BotSidebarRow
       avatar={<BotGroupMosaic members={members} className="size-8" />}
@@ -81,6 +83,7 @@ export function BotGroupRow({
       workspaceId={workspaceId}
       hostId={LOCAL_EXECUTION_HOST_ID}
       status={status}
+      unreadCount={unreadCount}
       isUnread={home.isUnread}
       isActive={isActive}
       hasActiveChild={hasActiveChild}

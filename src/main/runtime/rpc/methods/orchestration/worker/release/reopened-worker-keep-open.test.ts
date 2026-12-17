@@ -29,6 +29,16 @@ it.each([
         db.keepWorkerTerminalOpen(workerPaneKey)
       }
       fixture.saveSession(db.getWorkerTerminalResourceByOwner(dispatchId)!.id, 'claude-session')
+      db.db
+        .prepare(
+          "UPDATE worker_terminal_resources SET resume_session=json_set(resume_session,'$.providerSession.permissionMode','default') WHERE owner_dispatch_id=?"
+        )
+        .run(dispatchId)
+      vi.spyOn(runtime, 'getLaunchStatementForPaneKey').mockReturnValue({
+        agentArgs: '--permission-mode default',
+        agentEnv: {},
+        workerPermission: 'ask'
+      })
       fixture.goneAfterSettle()
       vi.mocked(runtime.showTerminal).mockImplementation(async (handle) => {
         if (handle === 'term_worker') {

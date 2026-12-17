@@ -1,3 +1,6 @@
+import { KnotportRuntimeService } from '../knotport-runtime'
+import * as registry from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { recoverGatewayCommand } from './gateway-command-recovery'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,13 +27,14 @@ function fixture(
   apply: GatewayCommandEffect = async (command) => ({
     status: 'applied',
     resourceId: command.type === 'answerDecision' ? command.attentionId : command.botId
-  })
+  }),
+  alerts = false
 ) {
   const root = mkdtempSync(join(tmpdir(), 'gateway-authority-'))
   const path = join(root, 'gateway.sqlite')
-  let store = new GatewayShadowStore(path)
+  let store = new GatewayShadowStore(path, undefined, alerts)
   let owner = true
-  let clock = 1000
+  let clock = 1_700_000_000_000
   const attention: GatewayDecision = {
     kind: 'decision',
     id: 'worker-approval:dispatch:prompt',
@@ -107,7 +111,7 @@ function fixture(
       }),
     restart: () => {
       store.close()
-      store = new GatewayShadowStore(path)
+      store = new GatewayShadowStore(path, undefined, alerts)
     }
   }
 }
@@ -304,4 +308,128 @@ it('keeps a started task and one settled occurrence after restart and repeated c
     })
   )
   expect(rig.store().eventsAfter(before)).toHaveLength(2)
+})
+
+it.each(['reply', 'settlement'])(
+  'alerts once when the %s is first and preserves follow-ups',
+  async (first) => {
+    const at = Date.now()
+    const rig = fixture(
+      async () => ({
+        status: 'applied',
+        resourceId: 'gateway-task:chat',
+        startedTask: {
+          sessionId: 'chat',
+          clientMessageId: 'message',
+          fingerprint: 'fixture',
+          task: {
+            id: 'gateway-task:chat',
+            title: 'Fixture',
+            status: 'running',
+            createdAt: at - 100
+          }
+        }
+      }),
+      true
+    )
+    await rig.makeAuthority().submit(
+      {
+        ...rig.envelope(),
+        type: 'startTask',
+        botId: 'bot',
+        instruction: 'Run the fixture'
+      },
+      rig.phone
+    )
+    const reply = (time: number) =>
+      rig.store().reconcile('botChats', [
+        {
+          kind: 'attention',
+          attention: {
+            kind: 'information',
+            id: `bot-chat-reply:chat:${time}`,
+            taskId: 'gateway-task:chat',
+            outcome: 'completed',
+            summary: 'Done',
+            occurredAt: time
+          }
+        }
+      ])
+    const settle = () => rig.store().settleTask('chat', 'completed', at)
+    if (first === 'reply') {
+      reply(at)
+    } else {
+      settle()
+    }
+    rig.restart()
+    settle()
+    reply(at)
+    const pending = rig.store().alerts.pending(at)
+    expect(pending).toHaveLength(1)
+    rig.store().alerts.acknowledge(pending[0]!.intent.eventId)
+    reply(at)
+    expect(rig.store().alerts.pending(at)).toHaveLength(0)
+    reply(at + 1)
+    expect(rig.store().alerts.pending(at + 1)).toHaveLength(1)
+  }
+)
+
+it('persists the delivery journal across /clear and interrupted answers', async () => {
+  const rig = fixture()
+  const attentionId = 'bot-chat-question:root:1000'
+  rig.project({
+    id: attentionId,
+    decisionType: 'question',
+    target: { kind: 'chat', sessionId: 'active', botId: 'bot' }
+  })
+  const command = {
+    ...rig.command('allow'),
+    attentionId,
+    answer: { kind: 'text' as const, text: 'Yes' }
+  }
+  const interrupted = rig.makeAuthority(() => {
+    throw new Error('Interrupted')
+  })
+  await expect(interrupted.submit(command, rig.phone)).rejects.toThrow('Interrupted')
+  rig.restart()
+  const journalReads = vi
+    .fn()
+    .mockResolvedValue({ submission: async () => ({ dispatchState: 'accepted' }) })
+  const host = vi.spyOn(registry, 'getStructuredAgentSessionHost')
+  vi.mocked(registry.getStructuredAgentSessionHost, { partial: true }).mockReturnValue({
+    journalReads
+  })
+  try {
+    const runtime = new KnotportRuntimeService()
+    const reopened = rig.makeAuthority(undefined, (...args) =>
+      recoverGatewayCommand(runtime, ...args)
+    )
+    expect(await reopened.submit(command, rig.phone)).toMatchObject({ status: 'applied' })
+    expect(journalReads).toHaveBeenCalledWith('active')
+    expect(rig.effect).toHaveBeenCalledTimes(1)
+  } finally {
+    host.mockRestore()
+  }
+})
+
+it('replays a bound phone message exactly once without rediscovering a new target', async () => {
+  const rig = fixture()
+  const command = {
+    ...rig.envelope(),
+    type: 'messageBot' as const,
+    botId: 'helper',
+    conversationId: 'side',
+    botTurnEpoch: 'conversation',
+    steerIntoTurnItemId: 'first',
+    text: 'Use revised prices'
+  }
+  const receipt = await rig.makeAuthority().submit(command, rig.phone)
+  expect(receipt.status).toBe('applied')
+  rig.restart()
+  expect(await rig.makeAuthority().submit(command, rig.phone)).toEqual(receipt)
+  expect(rig.effect).toHaveBeenCalledTimes(1)
+  expect(rig.effect.mock.calls[0][0]).toMatchObject({
+    steerIntoTurnItemId: 'first',
+    botTurnEpoch: 'conversation'
+  })
 })

@@ -1,3 +1,4 @@
+import { readBoundLocalPty } from '../identity/terminal-issued-handle-reader'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import {
   TerminalIdentityRawInputs,
@@ -219,6 +220,10 @@ export abstract class KnotportRuntimeWithBuildPtyTerminalSummary extends Knotpor
   protected hasMailboxTerminalHandle(handle: string): boolean {
     const named = this.getLivePtyForHandle(handle)?.pty ?? this.getRetainedHandlePty(handle)
     return this.handles.has(handle) || named !== undefined
+  }
+
+  readBoundLocalPty(handle: string) {
+    return readBoundLocalPty(this.terminalIdentity, this.runtimeId, handle)
   }
 
   protected getLivePtyForHandle(

@@ -118,7 +118,7 @@ export function renderNotificationsSettingsSection(
         serverName === null
           ? t(
               'auto.components.settings.Settings.7210ac09c4',
-              'Choose when agents and terminals send desktop alerts.'
+              'Choose when Knotport sends desktop alerts and how they sound.'
             )
           : t(
               'components.settings.notifications.server.sectionDescription',

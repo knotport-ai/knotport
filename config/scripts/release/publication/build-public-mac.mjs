@@ -42,12 +42,6 @@ export async function finalizePublicRelease(directory, version, verifyInstaller)
   const { manifest, size } = await inspectRelease(directory, version, true)
   const file = join(directory, 'latest-mac.yml')
   manifest.files[0].size = size
-  if (
-    manifest.minimumSystemVersion !== undefined &&
-    manifest.minimumSystemVersion !== darwinFloor
-  ) {
-    throw new Error('Unexpected system version in public update manifest')
-  }
   writeFileSync(
     file,
     stringify({ ...manifest, minimumSystemVersion: darwinFloor }, { lineWidth: 0 })
@@ -64,13 +58,19 @@ export async function verifyPublicRelease(
   await verifyInstaller(installerPath)
 }
 
-async function inspectRelease(directory, version, allowMissingSize) {
+async function inspectRelease(directory, version, finalizing) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
     throw new Error('Expected a stable version')
   }
   const zip = `Knotport-${version}-arm64-mac.zip`
   const dmg = `Knotport-${version}-arm64.dmg`
   const manifest = parse(readFileSync(join(directory, 'latest-mac.yml'), 'utf8'))
+  if (
+    manifest.minimumSystemVersion !== darwinFloor &&
+    !(finalizing && manifest.minimumSystemVersion === undefined)
+  ) {
+    throw new Error(`Public update manifest requires minimumSystemVersion ${darwinFloor}`)
+  }
   const info = manifest.files?.[0]
   const protocol = createUpdateManifestReleaseInfo().vendor.daemonProtocolVersion
   if (
@@ -91,7 +91,7 @@ async function inspectRelease(directory, version, allowMissingSize) {
     !installer.isFile() ||
     !installer.size ||
     !archive.size ||
-    (info.size !== archive.size && !(allowMissingSize && info.size === undefined))
+    (info.size !== archive.size && !(finalizing && info.size === undefined))
   ) {
     throw new Error('Missing installer or incorrect archive size')
   }
@@ -106,17 +106,11 @@ async function inspectRelease(directory, version, allowMissingSize) {
   return { manifest, size: archive.size, installerPath }
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+export async function buildPublicMac(file, identity) {
   const recipe = publicRecipe(process.platform, process.arch)
-  const [flag, file, ...extra] = process.argv.slice(2)
-  if (flag !== '--inventory' || !file || !isAbsolute(file) || extra.length) {
+  if (!file || !isAbsolute(file)) {
     throw new Error('Supply --inventory with the absolute path to the reviewed release inventory')
   }
-  execFileSync(
-    process.execPath,
-    ['config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs'],
-    { cwd: root, stdio: 'inherit' }
-  )
   const env = { ...environmentForBuild(process.env), KNOTPORT_BUILD_IDENTITY: 'stable' }
   // Only the packaging process receives the signing and notarization environment.
   await runBuild(root, recipe, readInventory(file), (program, args) => {
@@ -124,10 +118,25 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     execFileSync(program, args, {
       cwd: root,
       stdio: 'inherit',
-      env: packaging ? { ...process.env, KNOTPORT_BUILD_IDENTITY: 'stable' } : env
+      env: packaging
+        ? { ...process.env, CSC_NAME: identity.hash, KNOTPORT_BUILD_IDENTITY: 'stable' }
+        : env
     })
   })
+}
+
+// Keep the original local build command on the same preflight and verification path.
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-  await finalizePublicRelease(join(root, 'dist/public-mac-release'), version)
-  console.log(`Verified local macOS release artifacts for v${version}`)
+  execFileSync(
+    process.execPath,
+    [
+      join(import.meta.dirname, 'release-mac.mjs'),
+      'build',
+      '--version',
+      version,
+      ...process.argv.slice(2)
+    ],
+    { stdio: 'inherit' }
+  )
 }

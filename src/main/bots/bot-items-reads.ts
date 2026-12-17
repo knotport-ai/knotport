@@ -2,6 +2,7 @@
 // item views need in one round trip.
 import type { BotItemActor, BotItemLinkKind, BotItemStatus } from '../../shared/bots/bot-items'
 import {
+  ITEM_DISPLAY_STATUS,
   eventRecordOf,
   itemRecordOf,
   linkRecordOf,
@@ -176,26 +177,34 @@ export class BotItemsReads extends BotItemsTables {
     ]
     const counts: Partial<Record<BotItemStatus, number>> = {}
     for (const row of this.db
-      .prepare(`SELECT status, COUNT(*) AS count FROM items WHERE ${scope} GROUP BY status`)
+      .prepare(
+        `SELECT ${ITEM_DISPLAY_STATUS} AS display_status, COUNT(*) AS count FROM items WHERE ${scope} GROUP BY display_status`
+      )
       .all(...scopeArgs)) {
-      counts[statusOf(row.status)] = Number(row.count ?? 0)
+      counts[statusOf(row.display_status)] = Number(row.count ?? 0)
     }
     // Named items are looked up by uid (CROSS JOIN keeps that order), not found in the bot's scan.
     const from = query.uids
       ? 'json_each(?) AS named CROSS JOIN items WHERE items.uid = named.value AND'
       : 'items WHERE'
+    // Retain the status index for a short page in a long closed history.
+    const storedStatuses = query.statuses.includes('working')
+      ? [...query.statuses, 'needs_you']
+      : query.statuses
     const cursor = query.cursor
       ? ' AND (last_activity_at < ? OR (last_activity_at = ? AND number < ?))'
       : ''
     const items = this.db
       .prepare(
-        `SELECT items.* FROM ${from} ${scope}
-           AND status IN (SELECT value FROM json_each(?))${cursor}
+        `SELECT items.*, ${ITEM_DISPLAY_STATUS} AS display_status FROM ${from} ${scope}
+           AND status IN (SELECT value FROM json_each(?))
+           AND display_status IN (SELECT value FROM json_each(?))${cursor}
          ORDER BY last_activity_at DESC, number DESC LIMIT ?`
       )
       .all(
         ...(query.uids ? [JSON.stringify(query.uids)] : []),
         ...scopeArgs,
+        JSON.stringify(storedStatuses),
         JSON.stringify(query.statuses),
         ...(query.cursor ? [query.cursor.at, query.cursor.at, query.cursor.number] : []),
         query.limit
@@ -221,7 +230,7 @@ export class BotItemsReads extends BotItemsTables {
     }
     return this.db
       .prepare(
-        `SELECT uid, status, snoozed_until, last_activity_at, others_last_event_id FROM items
+        `SELECT uid, ${ITEM_DISPLAY_STATUS} AS status, snoozed_until, last_activity_at, others_last_event_id FROM items
            WHERE owner_bot_id = ? AND uid IN (SELECT value FROM json_each(?))`
       )
       .all(botId, JSON.stringify(uids))

@@ -27,6 +27,22 @@ const item: BotItem = {
 }
 
 describe('formatBotItemShow', () => {
+  it('uses host attribution and never guesses a sender from the body', () => {
+    const message: BotItemEvent = {
+      id: 'e1',
+      at: 1,
+      kind: 'commented',
+      actor: { kind: 'knotport', why: 'bot-handoff' },
+      data: { botMailId: 'mail', text: 'Handoff from example' }
+    }
+    const events = [
+      message,
+      { ...message, id: 'e2', sender: { botId: 'bot', name: 'Reviewer', fromWorker: true } }
+    ]
+    const output = formatBotItemShow({ item, events })
+    expect(output).toContain('e1  Another agent: Handoff from example')
+    expect(output).toContain('e2  Reviewer · Worker: Handoff from example')
+  })
   it('skips unreadable wait_ended events while printing readable ones', () => {
     const events: BotItemEvent[] = [
       {

@@ -19,6 +19,7 @@ function publicMacUpdateConfig() {
       minimumSystemVersion: '13.5.0'
     },
     dmg: {
+      sign: true,
       artifactName: '${productName}-${version}-${arch}.${ext}',
       title: '${productName} ${version}',
       icon: null,

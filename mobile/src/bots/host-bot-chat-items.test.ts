@@ -68,7 +68,7 @@ function items(activeId: string | null, closedWithChild = false): string[] {
         chat('greeting', true, ['mine']),
         closedWithChild
           ? { ...chat('elsewhere', false, []), closed: true, live: 'idle' }
-          : chat('elsewhere', false, ['theirs'])
+          : { ...chat('elsewhere', false, ['theirs']), live: 'idle' }
       ],
       workspaceChats: { mine: 'greeting', theirs: 'elsewhere' }
     },
@@ -85,6 +85,25 @@ function items(activeId: string | null, closedWithChild = false): string[] {
 }
 
 describe('hostBotChatItems', () => {
+  it('keeps quiet desktop side chats out of the mobile activity list', () => {
+    const quiet = Array.from({ length: 27 }, (_, i) => ({
+      ...chat(`quiet-${i}`, false, []),
+      live: 'idle' as const
+    }))
+    const visible = hostBotChatItems({
+      tree: { chats: [...quiet, chat('waiting', false, [])], workspaceChats: {} },
+      branches: [],
+      home: item('home'),
+      homeIdentity: 'home',
+      hostKey: 'host',
+      botId: 'agent',
+      folds: {},
+      steps: {},
+      dimmed: false
+    })
+    expect(visible?.map((row) => row.view.botChat?.chat.chatId)).toEqual(['waiting'])
+  })
+
   it('lists a running worker only under a listed chat', () => {
     expect(items(null)).toEqual(['greeting', 'mine'])
   })

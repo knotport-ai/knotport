@@ -14,6 +14,7 @@ export type ScanInput = {
   key: string
   fingerprint: string
   sourceRevision?: number
+  linkedItem?: { botUid: string; dispatchIds: string[] }
   context: {
     title: string
     description?: string

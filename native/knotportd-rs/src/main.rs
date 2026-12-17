@@ -82,7 +82,7 @@ async fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "Usage:\n  knotportd-rs serve --db <path>\n  knotportd-rs bench [--json <out>] [--worktrees 50] [--rows 3200000] [--pty-mb 50]\n  knotportd-rs resources --socket <path> [--workspace <path>]\n  knotportd-rs --version"
+                "Usage:\n  knotportd-rs serve --db <path>\n  knotportd-rs bench [--json <out>] [--worktrees 50] [--rows 3200000] [--pty-mb 50]\n  knotportd-rs resources --socket <path> [--workspace <path>] [--lease-dir <path>]\n  knotportd-rs --version"
             );
             ExitCode::FAILURE
         }

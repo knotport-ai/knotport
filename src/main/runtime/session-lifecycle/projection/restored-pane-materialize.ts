@@ -218,6 +218,12 @@ export abstract class KnotportRuntimeWithRestoredPaneStart extends KnotportRunti
   ): Promise<RuntimeMobileSessionCreateTerminalResult> {
     const { automatic = false, targetsHost = false, sessionId, wslUserAct } = trigger
     // Recover undelivered startup commands (#7587) or recorded agent sessions (#27147, #27777); live-session attach skips startup commands, preventing double launches.
+    const startSessionId =
+      sessionId ??
+      (await claimMovedPaneHistorySession(
+        (selector) => this.resolveTerminalWorkspaceLaunchScope(selector),
+        { worktreeId, tabId: tab.parentTabId, leafId: tab.leafId }
+      ))
     const resumeStartup = await this.resolvePaneOwnedResumeStartup(worktreeId, tab)
     // After a claimed-record resume starts, mark that record live.
     const paneKey = `${tab.parentTabId}:${tab.leafId}`
@@ -226,8 +232,8 @@ export abstract class KnotportRuntimeWithRestoredPaneStart extends KnotportRunti
         ? this.getWorkspaceSessionForWorktree(worktreeId)?.sleepingAgentSessionsByPaneKey?.[paneKey]
         : undefined
     let agentStartup: MobileTerminalCommand | MobileTerminalResumeCommand = resumeStartup ?? {}
-    const resumeClaim =
-      resumeStartup && 'resumeClaim' in resumeStartup ? resumeStartup.resumeClaim : null
+    const resumeClaim = resumeStartup?.resumeClaim
+    const worker = resumeStartup?.worker
     if (resumeStartup === undefined && tab.launchAgent) {
       let workspace
       try {
@@ -248,22 +254,12 @@ export abstract class KnotportRuntimeWithRestoredPaneStart extends KnotportRunti
     }
     let dispatched = false
     try {
-      const startSessionId =
-        sessionId ??
-        (await claimMovedPaneHistorySession(
-          (selector) => this.resolveTerminalWorkspaceLaunchScope(selector),
-          { worktreeId, tabId: tab.parentTabId, leafId: tab.leafId }
-        ))
       const created = await this.createRuntimeOwnedMobileSessionTerminal(
         worktreeId,
         targetsHost,
         undefined,
         {
-          identity: {
-            tabId: tab.parentTabId,
-            leafId: tab.leafId,
-            sessionId: startSessionId
-          },
+          identity: { tabId: tab.parentTabId, leafId: tab.leafId, sessionId: startSessionId },
           cwd: tab.startupCwd,
           command: agentStartup.command,
           env: agentStartup.env,
@@ -289,6 +285,9 @@ export abstract class KnotportRuntimeWithRestoredPaneStart extends KnotportRunti
           ...(resumeClaim
             ? {
                 onPtyCreated: (ptyId: string, result: RuntimeTerminalCreate) => {
+                  if (worker) {
+                    this.terminalWorkerRestartResume.trackRestoredPty(worker, paneKey, result)
+                  }
                   const decision = result.savedResumeDecision
                   const refused =
                     !result.isReattach &&
@@ -317,6 +316,9 @@ export abstract class KnotportRuntimeWithRestoredPaneStart extends KnotportRunti
           ...(resumedRecord ? { resumesSleepingRecord: true as const } : {})
         }
       )
+      if (worker) {
+        await this.terminalWorkerRestartResume.checkRestoredPane(worker, paneKey, created.tab)
+      }
       if (created.tab.ptyId && resumedRecord) {
         void markResumedRecordLive(
           (edit) =>

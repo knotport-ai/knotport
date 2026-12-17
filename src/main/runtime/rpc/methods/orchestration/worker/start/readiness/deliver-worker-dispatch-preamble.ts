@@ -1,3 +1,4 @@
+import { assertWorkerStartPromptWithinBudget } from '../admission/worker-start-prompt-budget'
 import type { RuntimeTerminalSend } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
@@ -70,7 +71,6 @@ export async function deliverWorkerDispatchPreamble(args: {
   })
   args.assertCheckout?.()
   const preamble = buildDispatchPreamble({
-    // Only depth gates nesting; resolve structured callers' workspace so they can dispatch like PTY workers.
     canDispatchSubWorkers: args.dispatchDepth < runtime.getNestedWorkerMaxDepth(),
     taskId: args.taskId,
     dispatchId: args.dispatchId,
@@ -90,6 +90,9 @@ export async function deliverWorkerDispatchPreamble(args: {
     ...cliTarget,
     unreadMail: args.db.getLatestUnreadMessageSequence(`dispatch:${args.dispatchId}`) !== undefined
   })
+  if (chat || structuredSession) {
+    assertWorkerStartPromptWithinBudget(preamble)
+  }
   if (chat) {
     const dispatch = args.db.getDispatchContextById(args.dispatchId)
     if (!dispatch) {
@@ -98,7 +101,7 @@ export async function deliverWorkerDispatchPreamble(args: {
         `Dispatch ${args.dispatchId} was not found.`
       )
     }
-    const from = workerTaskSource(args)
+    const from = workerTaskSource(args, preamble)
     const delivery = await sendChatTask({ db: args.db, dispatch, from, preamble })
     return { structuredTurnStart: chatTaskTurnStart(delivery) }
   }
@@ -118,14 +121,14 @@ export async function deliverWorkerDispatchPreamble(args: {
           sessionId,
           dispatchId: args.dispatchId,
           preamble,
-          from: workerTaskSource(args),
+          from: workerTaskSource(args, preamble),
           ...(args.readinessTimeoutMs === undefined ? {} : { budgetMs: args.readinessTimeoutMs }),
           assertCheckout: args.assertCheckout
         })
       },
       (limit) => {
         args.assertCheckout?.()
-        return moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried)
+        return moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried, args.dispatchId)
       }
     )
     return {
@@ -191,6 +194,10 @@ export async function deliverWorkerDispatchPreamble(args: {
         operationId: args.requestId
       }
   try {
+    assertWorkerStartPromptWithinBudget(turn.body, {
+      agent: cliTarget.agent,
+      pointer: usesBriefPointer
+    })
     const sent = await sendAgentTurn({
       kind: 'terminal',
       runtime,
@@ -238,15 +245,21 @@ function chatTaskTurnStart(delivery: ChatTaskDelivery): WorkerTurnStartObservati
 }
 
 /** Who the task is from, for a worker whose chat shows the sender. */
-function workerTaskSource(args: {
-  runtime: KnotportRuntimeService
-  db: OrchestrationDb
-  dispatchId: string
-  runId: string
-  taskId: string
-  coordinatorHandle: string
-}): AgentMessageSource {
+function workerTaskSource(
+  args: {
+    taskSpec: string
+    runtime: KnotportRuntimeService
+    db: OrchestrationDb
+    dispatchId: string
+    runId: string
+    taskId: string
+    coordinatorHandle: string
+  },
+  preamble: string
+): AgentMessageSource {
   return dispatchTaskSource({
+    preamble,
+    taskSpec: args.taskSpec,
     db: args.db,
     dispatch: { id: args.dispatchId, run_id: args.runId, task_id: args.taskId },
     from: args.coordinatorHandle,

@@ -1,5 +1,6 @@
 // A new worker whose agent refuses its brief with a usage limit moves to the next available agent and
 // gets the brief there, instead of failing its start.
+import { moveWithWorkerCapacity } from './worker-provider-move'
 import { formatUsageLimitResetClock } from '../../../shared/agent-session/failures/agent-session-usage-limit'
 import { formatProviderFailoverNotice } from '../../../shared/bots/provider-failover'
 import { isAutoSwitchProviderOnLimitEnabled } from '../../../shared/settings/auto-switch-provider-on-limit'
@@ -10,7 +11,6 @@ import { OrchestrationError } from '../../runtime/orchestration/orchestration-er
 import { chooseFailoverAgent } from './failover-agent-choice'
 import { classifyProviderLimit, type ProviderLimitVerdict } from './provider-limit-classification'
 import { providerLimitLedger } from './provider-limit-ledger'
-import { moveSession } from './session-failover-actions'
 
 /** Agents one start may move through before its brief failure stands. */
 const MAX_BRIEF_MOVES = 3
@@ -44,7 +44,8 @@ export async function moveWorkerOffRefusedBrief(
   runtime: KnotportRuntimeService,
   sessionId: string,
   limit: ProviderLimitVerdict,
-  tried: Set<string>
+  tried: Set<string>,
+  dispatchId: string
 ): Promise<boolean> {
   const host = getStructuredAgentSessionHost()
   const record = host?.deps.store.getRecord(sessionId)
@@ -85,13 +86,13 @@ export async function moveWorkerOffRefusedBrief(
       ? formatUsageLimitResetClock(seen.resetsAt, now, undefined, { short: true })
       : undefined
   const notice = formatProviderFailoverNotice(agent, target, cause, resetsWhen)
-  const moved = await moveSession(
+  const moved = await moveWithWorkerCapacity(
     runtime,
     host,
-    { role: { kind: 'worker' }, sessionId },
+    { role: { kind: 'worker', dispatchIds: [dispatchId] }, sessionId },
     agent,
     target,
     notice
   )
-  return moved.moved
+  return !('retired' in moved) && moved.moved
 }

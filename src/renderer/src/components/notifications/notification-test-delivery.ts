@@ -68,12 +68,14 @@ export async function sendNotificationSettingsTestNotification(
     requireDisplayConfirmation: true
   })
   if (result.delivered) {
-    const soundResult = usesCustomNotificationSound(notificationSettings.customSoundId)
-      ? await window.api.notifications.playSound({
-          force: true,
-          volume: volumeDraft
-        })
-      : null
+    const soundResult =
+      window.api.notifications.supportsSoundFiles !== false &&
+      usesCustomNotificationSound(notificationSettings.customSoundId)
+        ? await window.api.notifications.playSound({
+            force: true,
+            volume: volumeDraft
+          })
+        : null
     if (soundResult && !soundResult.played) {
       toast.error(
         translate(

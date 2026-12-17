@@ -1,3 +1,4 @@
+import { registerRecoveryTests } from './public-mac-recovery-fixtures.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
@@ -51,7 +52,9 @@ const fakes = {
     createBrowserFindSubscriptions: noOp
   },
   'main/updater/electron-updater-loader.ts': { loadElectronAutoUpdater: () => electronUpdater },
-  'main/updater/updater-lifecycle-diagnostics.ts': { recordUpdaterLifecycle: noOp },
+  'main/updater/updater-lifecycle-diagnostics.ts': {
+    recordUpdaterLifecycle: (event, data) => browser.diagnostics.push({ event, ...data })
+  },
   'main/updater/nudges/nudge-campaign.ts': { fetchNudge: forbidden, shouldApplyNudge: forbidden },
   'main/updater/update-install-exit-watchdog.ts': {
     armUpdateInstallExitWatchdog: () => browser.events.push('watchdog'),
@@ -188,8 +191,10 @@ const info = {
 function setup(
   t,
   {
-    assets = [zip, dmg, 'latest-mac.yml'],
-    manifest = info,
+    target = targetVersion,
+    archive = `Knotport-${target}-arm64-mac.zip`,
+    assets = [archive, `Knotport-${target}-arm64.dmg`, 'latest-mac.yml'],
+    manifest = { ...info, version: target, files: [{ ...info.files[0], url: archive }] },
     bytes = payload,
     mode = () => 'off',
     last = null
@@ -213,33 +218,35 @@ function setup(
   ]) {
     emitter.removeAllListeners()
   }
+  const selectedFeed = `${releases}/download/v${target}`
   Object.assign(browser, {
     version: startVersion,
     busy: false,
     events: [],
+    diagnostics: [],
     draft: 'unsent draft',
     restored: null,
     fetch: async (url) => {
       assert.equal(url, 'https://api.github.com/repos/knotport-ai/knotport/releases/latest')
       browser.events.push('lookup')
       return Response.json({
-        tag_name: `v${targetVersion}`,
+        tag_name: `v${target}`,
         body: 'Restore drafts after updating.',
         draft: false,
         prerelease: false,
-        html_url: `${releases}/tag/v${targetVersion}`,
+        html_url: `${releases}/tag/v${target}`,
         assets: assets.map((name) => ({
           name,
           size: payload.length,
           state: 'uploaded',
-          browser_download_url: `${feed}/${name}`
+          browser_download_url: `${selectedFeed}/${name}`
         }))
       })
     }
   })
   nativeUpdater.checkForUpdates = () => browser.events.push('stage')
   Object.assign(electronUpdater, {
-    setFeedURL: (options) => assert.equal(options.url, feed),
+    setFeedURL: (options) => assert.equal(options.url, selectedFeed),
     checkForUpdates: async () => {
       browser.events.push('manifest')
       if (manifest === null) {
@@ -411,19 +418,34 @@ test('cancellation clears the deferred restart while preserving the downloaded u
   assert.deepEqual(browser.events, ['lookup', 'manifest', 'download'])
 })
 
-test('late native readiness resumes the committed restart without offering a second restart', async (t) => {
+test('late native readiness after a timeout cannot restart or release sessions', async (t) => {
   const updater = setup(t)
   await offer(updater, true)
   updater.downloadUpdate()
   await tick(t, 0)
   await tick(t, 100)
   await tick(t, 120_000)
-  assert.match(updater.getUpdateStatus().message, /restart when it is ready/)
+  assert.match(updater.getUpdateStatus().message, /official DMG/)
+  assert.ok(
+    browser.diagnostics.some(
+      (entry) =>
+        entry.event === 'macos_staging_timeout' &&
+        entry.trigger === 'public-update' &&
+        entry.timeoutMs === 120_000
+    )
+  )
+  assert.equal(updater.isQuittingForUpdate(), false)
+  assert.equal(document.body.inert, false)
+  assert.equal(updater.getUpdateStatus().retryAction, 'install')
   assert.equal(browser.events.includes('release-sessions'), false)
   nativeUpdater.emit('update-downloaded')
-  assert.equal(updater.getUpdateStatus().installing, true)
+  await tick(t, 0)
+  await tick(t, 100)
+  assert.equal(updater.getUpdateStatus().state, 'downloaded')
   assert.equal(updater.getUpdateStatus().restartWhenIdle, undefined)
-  assert.equal(browser.events.filter((event) => event === 'native-install').length, 1)
+  assert.equal(browser.events.includes('native-install'), false)
+  assert.equal(browser.events.includes('release-sessions'), false)
+  assert.equal(document.body.inert, false)
 })
 
 test('a failed native stage allows one fresh download and one install on retry', async (t) => {
@@ -533,4 +555,16 @@ test('a failed automatic lookup is silent and retries, while manual checks still
   await flush()
   assert.equal(updater.getUpdateStatus().state, 'error')
   assert.equal(updater.getUpdateStatus().userInitiated, true)
+})
+
+registerRecoveryTests({
+  setup,
+  offer,
+  tick,
+  browser,
+  electronUpdater,
+  nativeUpdater,
+  info,
+  zip,
+  dmg
 })

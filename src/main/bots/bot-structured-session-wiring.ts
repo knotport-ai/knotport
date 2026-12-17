@@ -1,3 +1,7 @@
+import {
+  workerLaunchInstructions,
+  workerLaunchedInstructions
+} from '../runtime/orchestration/workers/launch/worker-protocol'
 import { botBackgroundPolicy } from './quadrant-session'
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
@@ -185,9 +189,12 @@ export function botStructuredSessionWiring(deps: {
   return {
     resolveSessionInstructions: (record, launchDirectory, linkedSkills, eachStart) => {
       const bot = botOfRecord(record)
+      if (!bot) {
+        return Promise.resolve(workerLaunchInstructions(record))
+      }
       return botSessionInstructions(
         turnContext,
-        bot ? [bot] : [],
+        [bot],
         { ...record, instructionsEachStart: eachStart },
         launchDirectory,
         linkedSkills
@@ -309,6 +316,10 @@ export function botStructuredSessionWiring(deps: {
     },
     turnContext: {
       ...turnContext,
+      launchedInstructions: (sessionId) =>
+        workerLaunchedInstructions(sessionId) ??
+        turnContext.launchedInstructions?.(sessionId) ??
+        null,
       mentions,
       handedOver: (sessionId, message) => {
         deps.work.handedOver(sessionId, message)

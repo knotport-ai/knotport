@@ -50,9 +50,8 @@ export function NotificationsPane({
   const t = useTranslate()
   const notificationSettings = settings.notifications
   const notificationSettingsRef = useRef(notificationSettings)
-  const [macPermissionState, setMacPermissionState] = useMacNotificationPermissionState(
-    notificationSettings.enabled
-  )
+  const [macPermissionState, refreshPermission, requestPermission] =
+    useMacNotificationPermissionState(isMac && isLocalDesktopHost(), false)
 
   const updateNotificationSettings = async (
     updates: Partial<GlobalSettings['notifications']>
@@ -109,24 +108,22 @@ export function NotificationsPane({
     if (!showsMacPermissionCard) {
       return
     }
-    if (outcome === 'delivered') {
-      setMacPermissionState('enabled')
-    } else if (outcome === 'not-displayed') {
-      setMacPermissionState('blocked')
+    if (outcome === 'delivered' || outcome === 'not-displayed') {
+      refreshPermission()
     }
   }
 
   return (
     <>
       {macPermissionState !== null ? (
-        <MacNotificationPermissionCard state={macPermissionState} />
+        <MacNotificationPermissionCard state={macPermissionState} onRequest={requestPermission} />
       ) : null}
       <SettingsGroup>
         <NotificationSettingToggle
           label={t('auto.components.settings.NotificationsPane.9c41a0d367', 'Enable notifications')}
           description={t(
             'auto.components.settings.NotificationsPane.deff6d30da',
-            'Show alerts for background activity.'
+            'Show desktop alerts for new messages and background activity.'
           )}
           checked={notificationSettings.enabled}
           onToggle={() => {
@@ -225,7 +222,7 @@ export function NotificationsPane({
             label={t('settings.notifications.dockUnreadBadge.label', 'Dock badge')}
             description={t(
               'settings.notifications.dockUnreadBadge.description',
-              'Show the number of workspaces with unread activity.'
+              'Show the total number of unread messages.'
             )}
             checked={notificationSettings.dockUnreadBadge}
             onToggle={() =>

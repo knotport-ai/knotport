@@ -1,3 +1,12 @@
+import {
+  sameWorkerPane,
+  verifyWorkerPane,
+  type WorkerCustody,
+  type WorkerPane
+} from '../launch/worker-resume-custody'
+import { findHeldWorkerResourceForPane } from '../../db/dispatch-context/worker-follow-up-lineage'
+import type { KnotportRuntimeService } from '../../../knotport-runtime'
+import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 // The workers a restart resume holds: each reopens or binds once, and ends bound or given up.
 
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
@@ -9,7 +18,6 @@ import {
   rebindRestartedWorkerTerminal,
   type WorkerRestartResumeClaim
 } from '../../db/worker-dispatch/worker-restart-resume'
-import type { WorkerResumeSession } from '../../db/dispatch-context/worker-follow-up-lineage'
 
 /** A reopen that never answers is a lost worker, not a coordinator left waiting. */
 export const RESTART_RESUME_REOPEN_WAIT_MS = 90_000
@@ -17,14 +25,18 @@ export const RESTART_RESUME_REOPEN_WAIT_MS = 90_000
 const RESTART_RESUME_REOPEN_CONCURRENCY = 3
 
 export type TerminalWorkerRestartResumeDeps = {
+  runtime: Pick<
+    KnotportRuntimeService,
+    'getLaunchStatementForPaneKey' | 'ensureStructuredAgentSessionHost'
+  >
   getDb: () => OrchestrationDb | null
   resumeWorkOnRestart: () => boolean
   /** Resumes the conversation in a new terminal of the workspace; null when it cannot. */
   reopen: (
     worktreeId: string,
-    session: WorkerResumeSession,
+    custody: WorkerCustody,
     mutationId: string
-  ) => Promise<{ handle: string } | null>
+  ) => Promise<{ handle: string; resumedPane: WorkerPane } | null>
   terminalAuthority: (
     handle: string
   ) => { paneKey: string; processIncarnation: string; hostScope?: string } | null
@@ -60,6 +72,10 @@ export type TerminalWorkerRestartResumeDeps = {
 
 export type HeldWorker = {
   claim: WorkerRestartResumeClaim
+  controller: AbortController
+  pinnedPane?: WorkerPane
+  /** During materialization only the PTY creation result can prove a new process is ours. */
+  materializing?: boolean
   /** Today's outcome for this worker: its Dispatch fails and its coordinator hears it was lost. */
   fail: () => void
   /** The pane being started again in place, and the process it lost. */
@@ -82,10 +98,45 @@ export abstract class RestartResumeHolds {
 
   constructor(protected readonly deps: TerminalWorkerRestartResumeDeps) {}
 
+  private custody(db: OrchestrationDb, worker: HeldWorker): WorkerCustody {
+    return {
+      kind: 'restart',
+      db,
+      dispatchId: worker.claim.dispatchId,
+      session: worker.claim.session,
+      signal: worker.controller.signal
+    }
+  }
+
+  async paneCustody(
+    paneKey: string,
+    worktreeId: string,
+    record: SleepingAgentSessionRecord | null
+  ) {
+    const db = this.deps.getDb()
+    const held = [...this.held.values()].find((worker) => worker.inPlace?.paneKey === paneKey)
+    if (
+      !held &&
+      !record?.launchConfig?.workerPermission &&
+      !(db && findHeldWorkerResourceForPane(db, paneKey)?.ownership_state === 'owned')
+    ) {
+      return undefined
+    }
+    if (!db || !held || !record || held.claim.worktreeId !== worktreeId) {
+      throw new Error('worker_pane_unavailable')
+    }
+    if (db.getDispatchContextById(held.claim.dispatchId)?.creator_knotport_session_id) {
+      await this.deps.runtime.ensureStructuredAgentSessionHost()
+    }
+    held.materializing = true
+    return this.custody(db, held)
+  }
+
   /** A person dismissed this worker: no resume of it settles later. */
   forget(dispatchId: string): void {
     const worker = this.held.get(dispatchId)
     this.held.delete(dispatchId)
+    worker?.controller.abort()
     worker?.inPlace?.timer.cancel()
     worker?.settled?.(false)
   }
@@ -127,7 +178,11 @@ export abstract class RestartResumeHolds {
       return Promise.resolve(false)
     }
     const { worktreeId, session } = worker.claim
-    const reopened = this.deps.reopen(worktreeId, session, `${dispatchId}:restart-resume`)
+    const reopened = this.deps.reopen(
+      worktreeId,
+      this.custody(db, worker),
+      `${dispatchId}:restart-resume`
+    )
     let timedOut: (() => void) | undefined
     const timer = this.deps.setTimer(() => {
       console.warn('[orchestration] resuming a terminal worker after a restart timed out', {
@@ -142,21 +197,19 @@ export abstract class RestartResumeHolds {
         if (!terminal) {
           throw new Error('restart_resume_refused')
         }
-        // Late, after this worker was given up: its conversation must not run unowned.
-        if (this.held.get(dispatchId) !== worker) {
-          await this.deps.closeTerminal(terminal.handle).catch(() => undefined)
-          return false
-        }
-        // The tab can open as a bare shell; only an agent that came up takes the Dispatch.
-        const agentUp = await this.deps.waitForAgentReady(terminal.handle, session.agent)
-        const bound = agentUp
-          ? this.bind(dispatchId, worker, terminal.handle, { agentReady: true })
-          : Promise.reject(new Error('restart_resume_agent_not_ready'))
-        return bound.catch(async (error: unknown) => {
-          // The conversation runs in a terminal no Dispatch owns: close it before reporting the worker lost.
-          await this.deps.closeTerminal(terminal.handle).catch(() => undefined)
+        worker.pinnedPane = terminal.resumedPane
+        try {
+          if (this.held.get(dispatchId) !== worker) {
+            throw new Error('restart_resume_expired')
+          }
+          if (!(await this.deps.waitForAgentReady(terminal.handle, session.agent))) {
+            throw new Error('restart_resume_agent_not_ready')
+          }
+          return await this.bind(dispatchId, worker, terminal.handle, { agentReady: true })
+        } catch (error) {
+          await this.closePinned(worker, terminal.handle)
           throw error
-        })
+        }
       })
       .catch((error: unknown) => {
         timer.cancel()
@@ -174,6 +227,23 @@ export abstract class RestartResumeHolds {
     ])
   }
 
+  protected async closeOwnedPane(dispatchId: string, handle: string, pane: WorkerPane) {
+    const resource = this.deps.getDb()?.getWorkerTerminalResourceByOwner(dispatchId)
+    if (
+      resource?.ownership_state === 'owned' &&
+      resource.release_state === 'not_requested' &&
+      sameWorkerPane(pane, this.deps.terminalAuthority(handle))
+    ) {
+      await this.deps.closeTerminal(handle).catch(() => undefined)
+    }
+  }
+
+  protected async closePinned(worker: HeldWorker, handle: string) {
+    if (!worker.materializing && worker.pinnedPane) {
+      await this.closeOwnedPane(worker.claim.dispatchId, handle, worker.pinnedPane)
+    }
+  }
+
   protected async bind(
     dispatchId: string,
     worker: HeldWorker,
@@ -181,21 +251,28 @@ export abstract class RestartResumeHolds {
     { agentReady = false, rebind = true }: { agentReady?: boolean; rebind?: boolean } = {}
   ): Promise<boolean> {
     if (this.held.get(dispatchId) !== worker) {
-      return false
+      throw new Error('restart_resume_expired')
     }
     const db = this.deps.getDb()
     const authority = this.deps.terminalAuthority(handle)
-    if (!db || !authority) {
+    if (
+      !db ||
+      !authority ||
+      (worker.inPlace && authority.paneKey !== worker.inPlace.paneKey) ||
+      (agentReady &&
+        this.deps.paneConversation(authority.paneKey, worker.claim.session.providerSession.id) ===
+          'other')
+    ) {
       throw new Error('restart_resume_unbound')
     }
+    if (worker.pinnedPane && !sameWorkerPane(worker.pinnedPane, authority)) {
+      throw new Error('worker_pane_changed')
+    }
+    const custody = this.custody(db, worker)
+    verifyWorkerPane(this.deps.runtime, custody, worker.claim.worktreeId, authority.paneKey)
     // A Dispatch its coordinator settled meanwhile keeps that outcome.
     if (rebind && !rebindRestartedWorkerTerminal(db, { dispatchId, handle, ...authority })) {
-      this.held.delete(dispatchId)
-      worker.settled?.(false)
-      if (!worker.inPlace) {
-        await this.deps.closeTerminal(handle).catch(() => undefined)
-      }
-      return false
+      throw new Error('restart_resume_unbound')
     }
     this.held.delete(dispatchId)
     // Still offered: the person's Resume decides whether it goes on.
@@ -211,10 +288,10 @@ export abstract class RestartResumeHolds {
       return true
     }
     await continueResumedWorker(this.deps, {
-      dispatchId,
       handle,
-      paneKey: authority.paneKey,
-      agent: worker.claim.session.agent,
+      pane: authority,
+      custody,
+      worktreeId: worker.claim.worktreeId,
       agentReady
     })
     return true
@@ -225,9 +302,7 @@ export abstract class RestartResumeHolds {
     if (!worker) {
       return
     }
-    this.held.delete(dispatchId)
-    worker.inPlace?.timer.cancel()
-    worker.settled?.(false)
+    this.forget(dispatchId)
     console.warn('[orchestration] a terminal worker was not resumed after a restart', {
       dispatchId
     })

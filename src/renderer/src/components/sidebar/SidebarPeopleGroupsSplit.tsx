@@ -55,7 +55,10 @@ export function SidebarPeopleGroupsSplit({
       <div
         ref={peopleRef}
         data-sidebar-people-pane=""
-        className="peer/people flex min-h-0 shrink-0 flex-col overflow-hidden empty:hidden"
+        className={cn(
+          'peer/people flex flex-col overflow-hidden empty:hidden',
+          peopleCollapsed && 'shrink-0'
+        )}
         style={getSidebarPaneInlineStyle(
           savedPeopleHeight,
           SIDEBAR_PEOPLE_DEFAULT_MAX_RATIO,
@@ -84,8 +87,9 @@ export function SidebarPeopleGroupsSplit({
         ref={groupsRef}
         data-sidebar-groups-pane=""
         className={cn(
-          'flex min-h-0 flex-col overflow-hidden',
-          groupsFillRemaining ? 'flex-1' : 'shrink-0'
+          'flex flex-col overflow-hidden',
+          groupsCollapsed && 'shrink-0',
+          groupsFillRemaining && 'flex-1'
         )}
         style={getSidebarPaneInlineStyle(
           savedGroupsHeight,

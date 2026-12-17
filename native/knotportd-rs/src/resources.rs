@@ -8,7 +8,10 @@ pub fn run(args: &[String]) -> std::io::Result<()> {
         } else {
             "unsupported"
         };
-        println!("{}", serde_json::json!({"v":1,"resourceTelemetry":status}));
+        println!(
+            "{}",
+            serde_json::json!({"v":1,"resourceTelemetry":status,"resourceLeases":status,"birthVerification":knotport_resource::identity::BIRTH_VERIFICATION_SUPPORTED})
+        );
         return Ok(());
     }
     #[cfg(target_os = "macos")]

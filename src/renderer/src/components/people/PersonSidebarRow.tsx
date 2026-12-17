@@ -1,3 +1,4 @@
+import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -32,7 +33,7 @@ export function PersonSidebarRow({
   accountId = null,
   now,
   isActive = false,
-  unreadCount = 0,
+  unreadCount,
   onOpen,
   menuItems,
   detailsOpen = false,
@@ -75,7 +76,7 @@ export function PersonSidebarRow({
   const displayName = contactDisplayName(contact)
   const pinned = useAppStore((s) => isContactPinned(s.pinnedContactIds, contact.id))
   const hasDistinctRemark = Boolean(contact.remark && contact.remark.trim() !== contact.name.trim())
-  const unread = unreadCount || (contact.unreadCount ?? 0)
+  const unread = unreadCount ?? contact.unreadCount ?? 0
   const hasUnread = unread > 0
   const previewBody = contact.lastMessage ? normalizePreviewText(contact.lastMessage.text) : ''
   const previewLine = previewBody
@@ -92,11 +93,6 @@ export function PersonSidebarRow({
     .join(' · ')
   const showRowActive = isActive && !tree.hasActiveVisibleChild
   const titleActive = isActive || tree.hasActiveVisibleChild
-  const unreadLabel =
-    unread === 1
-      ? t('people.chat.unreadOne', '1 unread message')
-      : t('people.chat.unreadMany', '{{count}} unread messages', { count: unread })
-
   const openMenuAt = (row: HTMLElement, x: number, y: number): void => {
     row.dispatchEvent(
       new MouseEvent('contextmenu', {
@@ -123,10 +119,11 @@ export function PersonSidebarRow({
       data-sidebar-active-row={showRowActive ? 'true' : undefined}
       data-person-row={contact.id}
       title={hoverTitle}
+      data-message-unread={hasUnread || undefined}
       data-person-unread={hasUnread ? String(unread) : undefined}
       className={cn(
         WORKTREE_CARD_SURFACE_CLASS_NAME,
-        'group/bot-row @container/bot-row flex h-8 min-h-[32px] w-full cursor-pointer items-center gap-2 px-2 py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
+        'group/bot-row @container/bot-row flex h-8 min-h-[32px] w-full cursor-pointer items-center gap-2 pl-2 pr-[9px] py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
       )}
       onFocus={() => {
         preloadContactChatPage()
@@ -187,10 +184,10 @@ export function PersonSidebarRow({
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-[13px] leading-5',
-            titleActive
-              ? 'font-semibold text-sidebar-foreground'
-              : hasUnread
-                ? 'font-medium text-foreground'
+            hasUnread
+              ? 'font-bold text-foreground'
+              : titleActive
+                ? 'font-semibold text-sidebar-foreground'
                 : 'font-normal text-foreground/85'
           )}
         >
@@ -198,15 +195,7 @@ export function PersonSidebarRow({
         </span>
         {pinned ? <SidebarPinnedIndicator /> : null}
         {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
-        {hasUnread ? (
-          <span
-            aria-label={unreadLabel}
-            data-person-unread-pill=""
-            className="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-primary/15 px-1.5 text-2xs font-semibold tabular-nums text-primary"
-          >
-            {unread}
-          </span>
-        ) : null}
+        <UnreadMessagePill count={unread} person />
         {showRowActive ? (
           <SidebarActiveDot className={!tree.hasChildren ? 'mr-0.5' : undefined} />
         ) : null}

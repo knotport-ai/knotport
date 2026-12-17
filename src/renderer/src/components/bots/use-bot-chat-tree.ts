@@ -1,3 +1,12 @@
+import { botChatCacheGuard } from './bot-chat-cache-guard'
+import { botChatViewer } from './bot-chat-viewer'
+import { useBotReplyReceipts } from './use-bot-reply-receipts'
+import {
+  unreadBotChat,
+  replyPane,
+  botReplyReceiptKey,
+  type BotReplyReceipts
+} from '../../../../shared/bots/bot-unread-replies'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BOT_CHAT_TREE_KINDS } from '../../../../shared/bots/bot-change-scope'
 import { useShallow } from 'zustand/react/shallow'
@@ -30,10 +39,12 @@ export const chatTreeRead = createBotHostRead<BotChatTreeRead>(
   'Failed to read bot chats:',
   BOT_CHAT_TREE_KINDS,
   CHAT_TREE_MIN_READ_GAP_MS,
-  true
+  botChatCacheGuard
 )
 
 export type BotChatTree = {
+  tabsUnavailable?: boolean
+  receipts?: BotReplyReceipts
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]
   /** Each of the bot's workspaces by the chat it sits under. */
@@ -64,8 +75,6 @@ type ChangeNotices = {
   unread: boolean
   /** Bumped by each notice, so only the newest notice's read clears `unread`. */
   latest: number
-  /** A notice came while the window was hidden; its read is asked for once it shows. */
-  missed: boolean
   /** A settle is waiting on a read. */
   settling: boolean
   listeners: Set<() => void>
@@ -82,7 +91,6 @@ function watchChangeNotices(bot: BotRef, key: string): ChangeNotices {
   const notices: ChangeNotices = {
     unread: false,
     latest: 0,
-    missed: false,
     settling: false,
     listeners: new Set(),
     settle: () => {},
@@ -113,19 +121,11 @@ function watchChangeNotices(bot: BotRef, key: string): ChangeNotices {
       notices.unread = true
       tell()
     }
-    // A hidden window reads once it shows again, as the chat read itself does.
-    if (document.visibilityState === 'visible') {
-      settle()
-    } else {
-      notices.missed = true
-    }
+    // The same coalesced refresh also drives the Dock and menu bar in the background.
+    settle()
   }
   const onVisible = (): void => {
-    if (
-      (notices.missed || (notices.unread && !notices.settling)) &&
-      document.visibilityState === 'visible'
-    ) {
-      notices.missed = false
+    if (notices.unread && !notices.settling && document.visibilityState === 'visible') {
       settle()
     }
   }
@@ -160,7 +160,7 @@ function useChangeUnread(bot: Bot | null): boolean {
       const watched = notices
       watched.listeners.add(listener)
       // A reader attaching starts its own read; an unread notice with no settle waiting rides on it.
-      if (watched.unread && !watched.settling && document.visibilityState === 'visible') {
+      if (watched.unread && !watched.settling) {
         watched.settle()
       }
       return () => {
@@ -188,17 +188,11 @@ function useChangeUnread(bot: Bot | null): boolean {
 const NO_TABS: string[] = []
 
 export function useBotChatTree(bot: Bot | null): BotChatTree {
-  const read = useBotHostRead(chatTreeRead, bot)
+  const read = useBotHostRead(chatTreeRead, bot, undefined, undefined, true, true)
   const { state, refreshFailed, landed, retry } = useBotHostReadState(chatTreeRead, bot)
   const changeUnread = useChangeUnread(bot)
-  // Only this bot's finished turns' acks, so focusing a pane elsewhere doesn't re-render it.
-  const turnPanes = useMemo(
-    () => (read?.chats ?? []).flatMap((chat) => (chat.turnDone ? [chat.turnDone.paneKey] : [])),
-    [read]
-  )
-  const acks = useAppStore(
-    useShallow((s) => turnPanes.map((paneKey) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0))
-  )
+  const receipts = useBotReplyReceipts(bot, read?.chats)
+  const hostId = bot?.hostId ?? null
   // A shared agent's host lists its owner's tabs; this window's own say which of this account's
   // chats have one.
   const sharedHome =
@@ -212,12 +206,12 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         : NO_TABS
     )
   )
-  const botKey = bot ? botRefKey(bot) : ''
+  const viewer = useAppStore(botChatViewer)
+  const botKey = bot ? JSON.stringify([viewer, botRefKey(bot)]) : ''
   const [pages, setPages] = useState<LoadedPages>({ botKey, byChat: {} })
   const byChat = pages.botKey === botKey ? pages.byChat : NO_PAGES
 
   const chats = useMemo(() => {
-    const ackOf = new Map(turnPanes.map((paneKey, index) => [paneKey, acks[index] ?? 0]))
     const entries = sharedHome
       ? withViewerChatTabs(read?.chats ?? [], new Set(localTabs))
       : (read?.chats ?? [])
@@ -227,9 +221,9 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
     return orderBotChats(
       entries.map((chat) => {
         const loaded = byChat[chat.chatId]
-        const { turnDone } = chat
-        // The host can't see this client's acks, so unread is read against them here.
-        const unread = turnDone ? (ackOf.get(turnDone.paneKey) ?? 0) < turnDone.at : chat.unread
+        const unread = hostId
+          ? unreadBotChat(chat, receipts[botReplyReceiptKey(hostId, replyPane(chat))]) > 0
+          : chat.unread
         // An unchanged chat keeps the read's object, so rows memoized on it skip the render.
         if (!loaded && unread === chat.unread) {
           return chat
@@ -245,10 +239,9 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         }
       })
     )
-  }, [read, byChat, turnPanes, acks, sharedHome, localTabs])
+  }, [read, byChat, hostId, receipts, sharedHome, localTabs])
   const loading = useRef(new Set<string>())
 
-  const hostId = bot?.hostId ?? null
   const botId = bot?.id ?? null
   const loadMore = useCallback(
     (chatId: string) => {
@@ -264,7 +257,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         ...(last ? { finishedAfter: botChatTreeCursor(last) } : {})
       })
         .then(({ chats: [page] }) => {
-          if (!page) {
+          if (!page || botChatViewer(useAppStore.getState()) !== viewer) {
             return
           }
           setPages((current) => {
@@ -276,10 +269,12 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         .catch((error: unknown) => console.error('Failed to read more of a bot chat:', error))
         .finally(() => loading.current.delete(chatId))
     },
-    [hostId, botId, botKey, chats]
+    [hostId, botId, botKey, chats, viewer]
   )
 
   return {
+    receipts,
+    tabsUnavailable: read?.tabsUnavailable,
     chats,
     workspaceChats: read?.workspaceChats ?? NO_WORKSPACES,
     groups: read?.groups ?? NO_GROUPS,

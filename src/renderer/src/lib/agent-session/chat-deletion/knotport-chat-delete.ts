@@ -34,6 +34,15 @@ export type KnotportChatDeleteTarget = {
   pairingRevision?: number
 }
 
+const deletedListeners = new Set<(target: KnotportChatDeleteTarget) => void>()
+
+export function onKnotportChatDeleted(
+  listener: (target: KnotportChatDeleteTarget) => void
+): () => void {
+  deletedListeners.add(listener)
+  return () => deletedListeners.delete(listener)
+}
+
 const SETTINGS_SECTION_ID = 'general-skip-delete-chat-confirm'
 
 function runtimeEnvironmentOf(hostId: ExecutionHostId): string | null {
@@ -134,6 +143,9 @@ export function useDeleteKnotportChat(): (target: KnotportChatDeleteTarget) => P
         )
         // Not found: another delete got there first, so the chat is gone all the same.
         if (result.outcome === 'deleted' || result.reason === 'not-found') {
+          for (const notify of deletedListeners) {
+            notify(target)
+          }
           useAppStore.getState().removePinnedBotChat(target.sessionId)
           return true
         }

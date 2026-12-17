@@ -11,6 +11,7 @@ import type {
   LocalNetworkConnectionTestResult
 } from '../../../shared/app-lifecycle/permissions/developer-permissions-types'
 import type {
+  ConversationNoticeTarget,
   NotificationAttentionAcknowledgement,
   NotificationDeliveryProbeResult,
   NotificationDismissResult,
@@ -24,6 +25,7 @@ import type { TaskNotice } from '../../../shared/bots/shared-task-approval'
 import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
 
 export type NotificationsApi = {
+  supportsSoundFiles?: boolean
   getDesktopAwayState: () => Promise<boolean | undefined>
   dispatch: (args: NotificationDispatchRequest) => Promise<NotificationDispatchResult>
   acknowledgeAttention: (
@@ -44,10 +46,14 @@ export type NotificationsApi = {
   ) => Promise<void>
   openSystemSettings: () => Promise<void>
   getPermissionStatus: () => Promise<NotificationPermissionStatusResult>
-  probeDelivery: (args?: { force?: boolean }) => Promise<NotificationDeliveryProbeResult>
+  probeDelivery: (args?: {
+    force?: boolean
+    observeOnly?: boolean
+  }) => Promise<NotificationDeliveryProbeResult>
   playSound: (options?: { force?: boolean; volume?: number }) => Promise<NotificationSoundResult>
   /** Main showed a banner silent for a sound chosen in Settings; play it here. */
   onPlayRequested: (callback: (soundId: string, volume: number) => void) => () => void
+  onConversationOpen?: (callback: (target: ConversationNoticeTarget) => void) => () => void
   /** Desktop notification click requested opening a bot task. */
   onTaskOpen?: (callback: (task: TaskNotice) => void) => () => void
 }

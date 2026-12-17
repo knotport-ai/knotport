@@ -1,3 +1,4 @@
+import { moveWithWorkerCapacity } from './worker-provider-move'
 import { withBotFailoverReservation } from './bot-failover-reservation'
 // Moves a chat whose agent hit a usage limit or kept throttling onto the next available agent, with its
 // conversation, and continues it there. Bots' chats and orchestration workers both come through here.
@@ -42,7 +43,9 @@ const START_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'launchPreparationFailed'
 ])
 
-export type SessionFailoverRole = { kind: 'bot'; bot: Bot } | { kind: 'worker' }
+export type SessionFailoverRole =
+  | { kind: 'bot'; bot: Bot }
+  | { kind: 'worker'; dispatchIds: readonly string[] }
 
 export type SessionFailoverOutcome =
   | { kind: 'not-a-limit' }
@@ -220,7 +223,11 @@ async function decide(
       ? formatUsageLimitResetClock(resetsAt, now, undefined, { short: true })
       : undefined
   const notice = formatProviderFailoverNotice(agent, target, cause, resetsWhen)
-  const moved = await moveSession(runtime, host, input, agent, target, notice)
+  const move = input.role.kind === 'worker' ? moveWithWorkerCapacity : moveSession
+  const moved = await move(runtime, host, input, agent, target, notice)
+  if ('retired' in moved) {
+    return { kind: 'not-a-limit' }
+  }
   if (!moved.moved) {
     const refused = moveRefusedNotice(agent, target, cause, moved, resetsAt, now)
     await writeFailoverNote(

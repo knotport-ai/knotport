@@ -86,6 +86,18 @@ describe('a worker start cut before its agent ran', () => {
       }
     })
 
+  it('settles dependency capacity refusals with a specific blocked reason', async () => {
+    open()
+    const dispatch = starting()
+    const result = await failStart(
+      dispatch.id,
+      dispatch.task_id,
+      new OrchestrationError('worker_capacity_dependency', 'Parent holds capacity')
+    )
+    expect(result).toMatchObject({ state: 'failed', blockedReason: 'worker_capacity_dependency' })
+    expect(db.getWorkerDispatch(dispatch.id)?.state).toBe('failed')
+  })
+
   it('fails a local worktree-create timeout and tells its coordinator once', async () => {
     open()
     const dispatch = starting()

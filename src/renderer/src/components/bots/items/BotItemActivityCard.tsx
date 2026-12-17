@@ -114,7 +114,9 @@ export function BotItemOwnFaceProvider({
   return <OwnFacesContext.Provider value={faces}>{children}</OwnFacesContext.Provider>
 }
 
-/** The item's own agent by its picture, the signed-in owner by their real account avatar, and others by the same tile. */
+// The viewing host's visible bots only. IDs from a different host never resolve here.
+export const BotItemDirectory = createContext<ReadonlyMap<string, Bot>>(new Map())
+
 export function BotItemActorAvatar({
   bot,
   actor,
@@ -125,8 +127,13 @@ export function BotItemActorAvatar({
   name: string
 }): React.JSX.Element {
   const faces = useContext(OwnFacesContext)
+  const directory = useContext(BotItemDirectory)
   if (actor.kind === 'bot' && actor.botId === bot.id) {
     return <>{faces?.botFace ?? <BotAvatar bot={bot} className={AVATAR} />}</>
+  }
+  const peer = actor.kind === 'bot' && actor.botId && directory.get(actor.botId)
+  if (peer) {
+    return <BotAvatar bot={peer} className={AVATAR} />
   }
   if (isViewerOwnerActor(bot, actor)) {
     return <>{faces?.ownerFace ?? <BotItemOwnerAvatar />}</>

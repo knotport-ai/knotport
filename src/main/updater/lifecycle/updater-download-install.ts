@@ -3,6 +3,7 @@ import {
   beginMacUpdateDownload,
   deferMacQuitUntilInstallerReady,
   isMacInstallRequested,
+  macStagingTimeout,
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
@@ -61,13 +62,17 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       this.sendToMainWindow('updater:quitAndInstallAborted')
       return
     }
-    if (this.deferHeadlessServeInstall('install', version)) {
+    if (
+      this.retryInterruptedMacStaging(version) ||
+      this.deferHeadlessServeInstall('install', version)
+    ) {
       return
     }
     // A queued check must not repoint the feed while native staging or installation is pending.
     this.finishActiveUpdateCheckAttempt()
     this.clearBackgroundCheckLaunchPending()
     if (
+      !this.isMacStagingDeferredToInstall() &&
       this.macInstallerStagingVersion === version &&
       deferMacQuitUntilInstallerReady(
         this.currentStatus,
@@ -137,14 +142,8 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     this.macStagingTimer = setTimeout(() => {
       this.macStagingTimer = null
       if (this.currentStatus.state === 'downloading' && this.currentStatus.version === version) {
-        // Squirrel may still finish this attempt. Keep its version fenced until a native result.
-        this.sendStatus({
-          state: 'error',
-          failurePhase: 'download',
-          version,
-          retryable: false,
-          ...updaterCodedMessage('macStagingTimeout')
-        })
+        // Reserve this feed until a native result, even if the user retries.
+        this.sendStatus(macStagingTimeout(version, MAC_DEFERRED_STAGING_TIMEOUT_MS, 'download'))
       }
     }, MAC_DEFERRED_STAGING_TIMEOUT_MS)
   }
@@ -165,6 +164,9 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       return
     }
     if (status.state === 'downloaded') {
+      if (this.handleRepeatedMacDownload(status.version)) {
+        return
+      }
       this.finishMacStaging()
       if (this.quitAndInstallInProgress && this.isMacStagingDeferredToInstall()) {
         // Squirrel emits its own completion after Electron's ZIP download. The first event already
@@ -175,9 +177,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       if (this.holdUpdateForTeamPolicy(status.version)) {
         return
       }
-      if (this.publicMacRelease?.version === status.version) {
-        this.publicMacDownloadVerifiedVersion = status.version
-        this.deferPublicUpdateRestart(status.version)
+      if (this.startPublicDownloadRestart(status.version)) {
         return
       }
       if (this.isRequiredTeamUpdate(status.version)) {
@@ -271,6 +271,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       return
     }
     this.finishMacStaging()
+    this.interruptedMacStaging = null
     this.publicMacDownloadVerifiedVersion = null
     this.automaticDownloadVersion = automatic ? version : null
     this.downloadInFlight = true

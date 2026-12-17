@@ -90,7 +90,7 @@ export abstract class KnotportRuntimeWithResolveMobileSessionTerminalCommand ext
     const resumeInputs = resolveWslHostAgentResumeInputs({
       agent: record.agent,
       providerSession,
-      cmdOverrides: settings.agentCmdOverrides ?? {},
+      cmdOverrides: launchConfig?.workerPermission ? {} : (settings.agentCmdOverrides ?? {}),
       ...resolveResumeLaunchRecipe(launchConfig, record.agent, providerSession),
       platform: launchRuntime.platform,
       shell: agentLaunchQuotingShell(launchRuntime),

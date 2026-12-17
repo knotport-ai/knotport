@@ -1,4 +1,5 @@
-import { readPlacement, scanColumns, taskInput } from './schedule-scans'
+import { validTaskScan } from './worker-occupancy'
+import { readPlacement, scanColumns } from './schedule-scans'
 import {
   Preference,
   type ScheduleScan,
@@ -67,7 +68,7 @@ export function readScheduleSource(
     .prepare(`
     SELECT t.id,t.run_id,r.objective,COALESCE(t.task_title,t.display_name,t.id) title,
       t.created_at,t.status,d.id dispatch,d.origin_ref,d.dispatched_at,d.status dispatch_status,
-      w.worktree_id,w.stage,CASE WHEN json_valid(w.start_options) THEN json_extract(w.start_options,'$.agent') END agent,
+      w.worktree_id,w.stage,CASE WHEN json_valid(w.start_options) THEN COALESCE(json_extract(w.start_options,'$.admissionAgent'),json_extract(w.start_options,'$.agent')) END agent,
       f.dispatch_id federated, ${scanColumns},
       (SELECT json_group_array(dep.value) FROM json_each(t.deps) dep
         LEFT JOIN tasks p ON p.id=dep.value WHERE p.status IS NOT 'completed') deps
@@ -81,12 +82,9 @@ export function readScheduleSource(
   `)
     .all()
     .map((row) => {
-      const placement = readPlacement(row)
-      if (placement) {
-        const input = taskInput(row)
-        if (input.fingerprint === row.fingerprint) {
-          scans.set(input.key, { fingerprint: input.fingerprint, placement })
-        }
+      const scan = validTaskScan(row)
+      if (scan) {
+        scans.set(`task:${String(row.id)}`, scan)
       }
       const deps: unknown = JSON.parse(String(row.deps))
       return {

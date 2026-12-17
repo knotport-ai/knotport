@@ -40,6 +40,7 @@ test('the release gate checks both downloads, the daemon protocol and the actual
   const manifest = {
     version,
     ...createUpdateManifestReleaseInfo(),
+    minimumSystemVersion: '22.6.0',
     path: zip,
     sha512,
     files: [{ url: zip, size: bytes.length, sha512 }]
@@ -50,6 +51,20 @@ test('the release gate checks both downloads, the daemon protocol and the actual
   await assert.rejects(verifyPublicRelease(dir, version), /ENOENT/)
   writeFileSync(dmg, 'synthetic')
   const verifyInstaller = t.mock.fn()
+  for (const floor of [undefined, '13.5.0', '22.6', '99.0.0', null]) {
+    await t.test(
+      `rejects minimumSystemVersion ${String(floor)} before installer inspection`,
+      async () => {
+        write({ ...manifest, minimumSystemVersion: floor })
+        await assert.rejects(
+          verifyPublicRelease(dir, version, verifyInstaller),
+          /minimumSystemVersion 22\.6\.0/
+        )
+        assert.equal(verifyInstaller.mock.callCount(), 0)
+      }
+    )
+  }
+  write(manifest)
   await verifyPublicRelease(dir, version, verifyInstaller)
   assert.deepEqual(
     verifyInstaller.mock.calls.map((call) => call.arguments),

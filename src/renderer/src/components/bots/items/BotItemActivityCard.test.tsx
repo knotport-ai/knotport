@@ -11,6 +11,7 @@ import type {
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
+import { BotItemDirectory } from './BotItemActivityCard'
 import { BotItemActivityList } from './BotItemActivityList'
 import { BotItemAssigneeRow } from './BotItemAssigneeMenu'
 import { BotItemLinkChips } from './BotItemLinkChips'
@@ -418,4 +419,78 @@ it('gives substantive bot cards elevated contrast, distinct owner reply bubbles,
 
   expect(BOT_ITEM_OPEN_QUESTION_BLOCK).toContain('border-0')
   expect(BOT_ITEM_OPEN_QUESTION_BLOCK).not.toContain('border-border')
+})
+
+it('shows the visible peer face for mail and moves, with a snapshot fallback after deletion', () => {
+  const peer = { ...fixtureCos, id: 'specialist', name: 'Renamed' }
+  const item = makeTestBotItem(73, { owner: { botId: fixtureCos.id, name: fixtureCos.name } })
+  const events: BotItemEvent[] = ['handoff', 'question', 'reply', 'status'].map((purpose, i) => ({
+    id: `e${i}`,
+    kind: 'commented',
+    at: i,
+    actor: { kind: 'knotport', why: `bot-${purpose}` },
+    data: { text: 'Message from someone else', purpose },
+    sender: { botId: peer.id, name: 'Snapshot', fromWorker: purpose === 'status' }
+  }))
+  events.push({
+    id: 'move',
+    kind: 'status',
+    actor: { ...agent, botId: peer.id },
+    at: 5,
+    data: { from: 'planned', to: 'working' }
+  })
+  const page = (bots: (typeof peer)[]) => (
+    <TooltipProvider>
+      <BotItemDirectory value={new Map(bots.map((bot) => [bot.id, bot]))}>
+        <BotItemActivityList bot={fixtureCos} item={item} events={events} />
+      </BotItemDirectory>
+    </TooltipProvider>
+  )
+  const { container, rerender } = render(page([peer]))
+  expect(screen.getAllByText('Renamed')).toHaveLength(4)
+  expect(screen.getByText('Renamed · Worker')).toBeTruthy()
+  expect(screen.queryByText('Needs you')).toBeNull()
+  expect(screen.queryByText('Knotport')).toBeNull()
+  const images = Array.from(container.querySelectorAll('img'), (img) => img.src)
+  expect(images).toHaveLength(5)
+  expect(new Set(images).size).toBe(1)
+  expect(container.querySelector('[data-item-activity-event] > span img')).toBeTruthy()
+  expect(container.querySelector('[data-item-activity-event] > div svg')).toBeTruthy()
+  rerender(page([]))
+  expect(screen.getAllByText('Snapshot')).toHaveLength(3)
+  expect(container.querySelector('img')).toBeNull()
+})
+
+it('credits the starter and provider on both worker rows, never inventing a starter', () => {
+  const peer = { ...fixtureCos, id: 'starter', name: 'Coordinator' }
+  const item = makeTestBotItem(73, {
+    links: [
+      {
+        kind: 'dispatch',
+        ref: 'test',
+        agent: 'codex',
+        starterBotId: peer.id,
+        latest: null,
+        title: 'Audit',
+        state: 'completed',
+        host: null,
+        startedAt: 1,
+        settledAt: 2,
+        report: null,
+        pr: null
+      }
+    ]
+  })
+  const page = (visible: boolean) => (
+    <TooltipProvider>
+      <BotItemDirectory value={new Map(visible ? [[peer.id, peer]] : [])}>
+        <BotItemActivityList bot={fixtureCos} item={item} events={[]} />
+      </BotItemDirectory>
+    </TooltipProvider>
+  )
+  const { rerender } = render(page(true))
+  expect(screen.getAllByText('Coordinator · Codex')).toHaveLength(2)
+  rerender(page(false))
+  expect(screen.getAllByText('Codex')).toHaveLength(2)
+  expect(screen.queryByText(fixtureCos.name)).toBeNull()
 })

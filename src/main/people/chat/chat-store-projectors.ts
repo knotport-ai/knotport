@@ -114,6 +114,7 @@ export function projectConversationView(
     peerDeliveredSequence: conv.peerDeliveredSeq,
     peerReadSequence: conv.peerReadSeq,
     readOutboxSequence: conv.readOutboxSeq,
+    ...(conv.mutedUntil ? { mutedUntil: conv.mutedUntil } : {}),
     unreadCount,
     lastMessage: projectLastMessage(lastMessageRow, conv, viewerAccountId),
     updatedAt: conv.updatedAt
@@ -145,6 +146,7 @@ export function projectGroupConversationView(
     latestSequence: conv.lastSeq,
     deliveredSequence: conv.deliveredSeq,
     readSequence: conv.readSeq,
+    ...(conv.mutedUntil ? { mutedUntil: conv.mutedUntil } : {}),
     unreadCount,
     needsYouCount,
     lastMessage: projectLastMessage(lastMessageRow, conv, viewerAccountId),

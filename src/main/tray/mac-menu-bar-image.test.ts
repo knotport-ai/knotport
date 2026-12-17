@@ -275,9 +275,10 @@ it('uses the clean sand dune template icon in macOS dev mode without stamping th
   expect(dev2x.equals(prod2x)).toBe(true)
 })
 
-it('shows counts next to the unmodified template, then clears the title on reveal', async () => {
-  const { createSystemTray, setTrayAttention, destroySystemTray } = await import('./system-tray')
-  setTrayAttention(true)
+it('keeps absolute message totals across repeated attention and reveal', async () => {
+  const { createSystemTray, setTrayAttention, setTrayUnreadCount, destroySystemTray } =
+    await import('./system-tray')
+  setTrayUnreadCount(6)
   createSystemTray({
     appIcon: null,
     isDevInstance: false,
@@ -291,19 +292,21 @@ it('shows counts next to the unmodified template, then clears the title on revea
   try {
     const icon = trayState.lastImage
     expect(icon?.isTemplateImage()).toBe(true)
-    expect(trayState.title).toBe('1')
+    expect(trayState.title).toBe('6')
     setTrayAttention(true)
-    expect(trayState.title).toBe('2')
-    for (let i = 2; i < 100; i++) {
-      setTrayAttention(true)
-    }
+    setTrayAttention(true)
+    setTrayUnreadCount(6)
+    setTrayAttention(false)
+    expect(trayState.title).toBe('6')
+    setTrayUnreadCount(100)
     expect(trayState.title).toBe('99+')
     expect(trayState.lastTooltip).toContain('(100)')
     expect(trayState.lastImage).toBe(icon)
-    setTrayAttention(false)
+    setTrayUnreadCount(0)
     expect(trayState.title).toBe('')
     expect(trayState.lastTooltip).toBe('Knotport')
   } finally {
+    setTrayUnreadCount(0)
     setTrayAttention(false)
     await destroySystemTray()
   }

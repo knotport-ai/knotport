@@ -1,5 +1,5 @@
 import type { OrchestrationCliCommand } from './orchestration-cli-command'
-import { AGENT_MAIL_ANSWER_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
+import { WORKER_PROTOCOL } from './worker-protocol'
 import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/agent-prompt-write-options'
 import { KNOTPORT_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/knotport-dispatch-status-prompt'
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/knotport-session-address-prefix'
@@ -32,6 +32,8 @@ export type PreambleParams = {
   workerKind?: 'prompt-returning-agent' | 'bare-shell'
   // Do not advertise delegation when depth enforcement will reject it.
   canDispatchSubWorkers?: boolean
+  /** Explicit task authorization, independent of the runtime depth ceiling. */
+  subDispatchAuthorized?: boolean
   // Federated workers have no local Dispatch row to parent helpers.
   subWorkersInOwnRun?: boolean
   // Mail already in the Dispatch's mailbox, which no wake will announce.
@@ -41,21 +43,6 @@ export type PreambleParams = {
 /** A session address names a chat worker; any other handle is a terminal. */
 function isSessionHandle(handle: string): boolean {
   return handle.startsWith(KNOTPORT_SESSION_ADDRESS_PREFIX)
-}
-
-/** A terminal coordinator's handle is not printed: workers splice a second term_ UUID into their own --from (#14570). */
-function dispatchIdentityLines(params: PreambleParams): string {
-  return [
-    params.coordinatedFrom
-      ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
-      : isSessionHandle(params.coordinatorHandle)
-        ? `Your coordinator's Knotport session ID is: ${params.coordinatorHandle}`
-        : 'Your coordinator receives mail you send with no recipient.',
-    `Your task ID is: ${params.taskId}`,
-    ...(isSessionHandle(params.workerHandle)
-      ? [`Your Knotport session ID is: ${params.workerHandle}`]
-      : [])
-  ].join('\n')
 }
 
 function windowsSandboxLine(
@@ -76,6 +63,7 @@ function antigravitySandboxLine(cli: string, runsInAntigravity: boolean | undefi
   }
   return `Run only these \`${cli} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)
 with the terminal sandbox bypassed (\`BypassSandbox: true\`); Antigravity's sandbox blocks Knotport runtime access.
+Your role is dispatched worker. Once worker_done confirms, end the turn silently with no final message.
 
 `
 }
@@ -108,67 +96,43 @@ function checkLines({
 `
 }
 
-// Place behavior rules beside CLI examples, where agent readers use them.
+// No inference from quoted instructions, commit subjects or mail. This directive only
+// selects help text. Runtime permission and nesting checks remain authoritative.
 export function buildDispatchPreamble(params: PreambleParams): string {
-  // Dev agents must reach the dev socket through knotport-dev.
   const cli = params.devMode ? 'knotport-dev' : (params.cliCommand ?? 'knotport')
   const chat = isSessionHandle(params.workerHandle)
-  const surface = chat ? 'chat' : 'terminal'
-  const postDoneInstructions = buildPostWorkerDoneInstructions({
-    cli,
-    workerKind: params.workerKind ?? 'prompt-returning-agent',
-    chat
-  })
-
-  // Use one-line recipes across POSIX/PowerShell/cmd; fence comments and use plain reasons to avoid misleading Chat rendering (STA-8200).
+  const authorized =
+    params.subDispatchAuthorized ?? /^Allow sub-dispatch\.\r?(?:\n|$)/.test(params.taskSpec)
+  const helpers = authorized && params.canDispatchSubWorkers
+  // Never print a second terminal handle: workers have used it as their own --from.
+  const coordinator = params.coordinatedFrom
+    ? `Coordinator on ${params.coordinatedFrom}: ${params.coordinatorHandle}`
+    : isSessionHandle(params.coordinatorHandle)
+      ? `Coordinator: ${params.coordinatorHandle}`
+      : 'Mail defaults to your coordinator.'
+  const terminal = chat
+    ? ''
+    : params.workerKind === 'bare-shell'
+      ? 'Exit the shell after completion.'
+      : 'Do not exit the shell.'
+  const guidance = helpers
+    ? `=== SUB-DISPATCH ===
+${params.subWorkersInOwnRun ? 'Create your own Run first. ' : ''}${cli} skills get knotport-orchestration
+Depth capped. Answer helpers. Wait for all to settle before worker_done. Name failures.`
+    : 'No helpers or subagents.'
+  const platform =
+    windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity) +
+    antigravitySandboxLine(cli, params.runsInAntigravity) +
+    checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.workerHandle })
   const header = `You are working inside Knotport, a multi-agent IDE. You are a dispatched worker.
-${dispatchIdentityLines(params)}
-
-The coordinator cannot see this ${surface}. Reach it with the \`${cli} orchestration\` commands
-below: ask, report a blocker, and finish with one worker_done; it needs no progress mail unless
-the task asks. An unthreaded status to your own coordinator is recorded passively and does not wake it when sent without --item.
-Use task-update --note for progress. ${AGENT_MAIL_ANSWER_RULE}
-${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}Do only this task, yourself: no subagents or helper workers unless the task asks.
-Terminals you open with \`${cli} terminal create\` or \`split\` close with this worker; add --keep-open to one the user keeps.
-
-=== CLI COMMANDS ===
-
-${antigravitySandboxLine(cli, params.runsInAntigravity)}\`\`\`sh
-${checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.workerHandle })}  # Ask the coordinator, then end your turn; Knotport wakes you with the answer.
-  # Never use a local question prompt such as AskUserQuestion; the
-  # coordinator cannot see or answer it.
-  ${cli} orchestration ask --from ${params.workerHandle} --question "<your question>"
-
-  # Blocked, and the coordinator must act before you can continue:
-  ${cli} orchestration send --from ${params.workerHandle} --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id ${params.taskId} --dispatch-id ${params.dispatchId}
-
-  # Finish: send exactly once. --body is three sentences: what you did, what
-  # you found, what is left. --outcome failed means only that you could not
-  # finish (e.g. no access to the repo). Finished work is succeeded even when
-  # results are bad (e.g. tests found bugs); list the problems in --body.
-  # Add --files-modified or --report-path only with real values. You are
-  # done when it confirms; if it fails, follow the recovery it prints.
-  ${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject "<short status>" --body "<3-sentence summary: what you did, what you found, what's left>" --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
-
-  # Optional passive progress for long runs: ${cli} orchestration task-update --from ${params.workerHandle} --note "<status>"
-\`\`\`
-
-${postDoneInstructions}`
-
-  // Show real drift even below refusal threshold so workers notice stale artifacts early.
+${coordinator}
+Your task ID is: ${params.taskId}
+${WORKER_PROTOCOL}
+${terminal ? `${terminal}\n` : ''}${platform ? `${platform.trimEnd()}\n` : ''}${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject 'Status' --body 'Summary' --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
+${guidance}`
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
-
-  const subDispatch = params.canDispatchSubWorkers
-    ? params.subWorkersInOwnRun
-      ? buildOwnRunSubDispatchSection(cli)
-      : buildSubDispatchSection(cli, params.workerHandle)
-    : ''
-
-  return `${header}${drift}${subDispatch}
-
-=== TASK ===
-${params.taskSpec}`
+  return `${header}${drift}\n\n=== TASK ===\n${params.taskSpec}`
 }
 
 export type DispatchPreambleSendOptions = Pick<
@@ -185,87 +149,6 @@ export function dispatchPreambleSendOptions(requestId: string): DispatchPreamble
     observationTimeoutMs: 0,
     requestId
   }
-}
-
-export const TERMINAL_REDISPATCH_PARAGRAPH = `Do not exit the shell. More supervised work arrives here as a fresh preamble
-and TASK block; follow it under its new Dispatch, using that preamble's --task-id and --dispatch-id.`
-
-export const CHAT_REDISPATCH_PARAGRAPH = `More supervised work arrives in this chat as a fresh preamble and TASK
-block; follow it under its new Dispatch, using that preamble's --task-id and --dispatch-id.`
-
-function buildPostWorkerDoneInstructions({
-  cli,
-  workerKind,
-  chat
-}: {
-  cli: string
-  workerKind: NonNullable<PreambleParams['workerKind']>
-  chat: boolean
-}): string {
-  // Redispatch arrives as new input; post-completion inbox polling looks hung. Chats have no shell to exit.
-  if (workerKind === 'bare-shell' && !chat) {
-    return `=== AFTER YOU SEND worker_done ===
-
-worker_done ends your turn for this task. Do NOT start other work,
-do NOT run a sleep/poll loop, and do NOT keep calling
-\`${cli} orchestration check\`.
-
-Exit the shell after completion. Bare-shell workers have no idle agent prompt
-for Knotport to reuse.`
-  }
-
-  return `=== AFTER YOU SEND worker_done ===
-
-worker_done ends your turn for this task: return to an idle prompt. Do NOT
-start other work, do NOT run a sleep/poll loop, and do NOT keep calling
-\`${cli} orchestration check\`.
-
-A direct instruction from the user takes precedence over this idle rule: it is
-new work, so do it without the settled task or Dispatch IDs.
-Never refuse a direct user request because you were a worker.
-
-${chat ? CHAT_REDISPATCH_PARAGRAPH : TERMINAL_REDISPATCH_PARAGRAPH}`
-}
-
-// Omit disabled delegation entirely; fence placeholders and separate closing rules so Chat rendering preserves the instructions.
-function buildSubDispatchSection(cli: string, workerHandle: string): string {
-  return `
-
-=== SUB-DISPATCH ===
-If the task asks for helper workers, start them here. They report to you: their
-questions, escalations, and worker_done arrive in your own \`check\`, next to
-your coordinator's mail.
-
-\`\`\`sh
-  ${cli} orchestration worker-start --from ${workerHandle} --spec "<sub-task>" --worktree current --agent <agent> --json
-  # Answer a helper's question by its message ID:
-  ${cli} orchestration reply --from ${workerHandle} --id <message_id> --body "<answer>"
-\`\`\`
-
-Wait until every helper has settled (worker_done, a failed start, stop, or
-abandon) before reporting your own, and name any that failed. Nesting is
-capped; your helpers may not be able to start helpers of their own.
-
----`
-}
-
-function buildOwnRunSubDispatchSection(cli: string): string {
-  return `
-
-=== SUB-DISPATCH ===
-If the task asks for sub-workers, create your own Run first, then:
-
-\`\`\`sh
-  ${cli} orchestration run-create --objective "<what the sub-workers are for>" --json
-  ${cli} orchestration task-create --spec "<sub-task>" --json
-  ${cli} orchestration worker-start --task <task_id> --worktree current --agent <agent> --json
-\`\`\`
-
-Wait until every sub-worker has settled (worker_done, a failed start, stop, or
-abandon) before reporting your own, and name any that failed. Nesting is
-capped; your sub-workers may not be able to dispatch further.
-
----`
 }
 
 function buildDriftSection(drift: NonNullable<PreambleParams['baseDrift']>): string {

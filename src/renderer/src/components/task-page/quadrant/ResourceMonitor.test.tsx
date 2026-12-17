@@ -9,6 +9,46 @@ afterEach(cleanup)
 const pool = samplePool(initialRecovery, 0, [])
 
 describe('Quadrant resource controls', () => {
+  it('shows the live limit, policy and hold reason without changing preview data', () => {
+    const onOpenChange = vi.fn()
+    const live = {
+      ...resourcePool(),
+      governor: {
+        effectiveLimit: 3,
+        configuredMax: 6,
+        queueDepth: 2,
+        policyMode: 'adaptive' as const,
+        pressureState: 'pressure' as const,
+        holdRemainingMs: 3200,
+        lastDecisionReason: 'cpu' as const
+      }
+    }
+    const { rerender } = render(
+      <ResourceMonitor
+        open={false}
+        pool={live}
+        state={initialRecovery}
+        onOpenChange={onOpenChange}
+      />
+    )
+    fireEvent.click(screen.getByTitle('High CPU load'))
+    expect(onOpenChange).toHaveBeenCalledWith(true)
+    expect(screen.getByText('3/6 slots · adaptive')).toBeTruthy()
+    rerender(<RecoveryOverlay pool={live} state={initialRecovery} onClose={vi.fn()} />)
+    expect(screen.getByText(/High CPU load · 4s remaining/)).toBeTruthy()
+    rerender(
+      <ResourceMonitor
+        open={false}
+        pool={{
+          ...live,
+          governor: { ...live.governor, effectiveLimit: 6, policyMode: 'static' }
+        }}
+        state={initialRecovery}
+        onOpenChange={onOpenChange}
+      />
+    )
+    expect(screen.getByText('6/6 slots · static')).toBeTruthy()
+  })
   it('renders the sampled power state, including both battery policies and returning to AC', () => {
     const bar = (power: PowerState) => (
       <ResourceMonitor
@@ -60,6 +100,26 @@ describe('Quadrant resource controls', () => {
       <ResourceMonitor open={false} pool={current} state={initialRecovery} onOpenChange={vi.fn()} />
     )
     const { rerender } = render(bar(resourcePool(sample)))
+    const leases = {
+      active: 2,
+      departed: 3,
+      ambiguous: 1,
+      orphaned: 1,
+      missing: 0,
+      mismatched: 0,
+      cursor: 42,
+      connection: 'reconnecting',
+      resynced: true
+    } as const
+    rerender(bar(resourcePool({ ...sample, leases })))
+    const indicator = screen.getByTitle(
+      /2 active.*3 departed.*1 protected.*Reconnecting.*Cursor 42.*replay gap/
+    )
+    expect(indicator.classList.contains('w-28')).toBe(true)
+    rerender(
+      bar(resourcePool({ ...sample, leases: { ...leases, active: 100, connection: 'live' } }))
+    )
+    expect(screen.getByTitle(/100 active.*Live/).className).toBe(indicator.className)
     expect(screen.getByText(/Native · Stale/)).toBeTruthy()
     for (const value of ['26%', '80%', '70%', '14%', 'Thermal · fair', '19%', '· Low']) {
       expect(screen.getByText(value)).toBeTruthy()

@@ -4,6 +4,7 @@
 import {
   isOpenBotItemStatus,
   type BotItemActor,
+  type BotItemMailSender,
   type BotItemCommentImage
 } from '../../shared/bots/bot-items'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
@@ -173,7 +174,7 @@ export class BotItemsWrites extends BotItemsRequests {
       const actor: BotItemActor =
         botId && chatId ? { kind: 'bot', botId, chatId } : { kind: 'knotport', why: 'worker-start' }
       const mail = mailsItemChat(item, actor)
-      const links = { links: [`dispatch:${dispatchId}`] }
+      const links = { links: [`dispatch:${dispatchId}`], ...(botId ? { starterBotId: botId } : {}) }
       let eventId = this.appendEvent(uid, 'linked', actor, links, mail, now)
       this.insertLinks(uid, [{ kind: 'dispatch', ref: dispatchId }], eventId)
       // A question still open keeps the item on its owner: the answer moves it on.
@@ -320,7 +321,13 @@ export class BotItemsWrites extends BotItemsRequests {
 
   /** Knotport's own line on an item, such as why a worker started for it had to start in a terminal.
    *  It mails no chat: the starter already read the same reason in its receipt. */
-  knotportComment(uid: string, text: string, why: string, now = Date.now()): BotItemWriteOutcome {
+  knotportComment(
+    uid: string,
+    text: string,
+    why: string,
+    now = Date.now(),
+    sender?: BotItemMailSender
+  ): BotItemWriteOutcome {
     assertBotItemText('text', text)
     return this.transaction(() => {
       this.requireItem(uid)
@@ -328,7 +335,7 @@ export class BotItemsWrites extends BotItemsRequests {
         uid,
         'commented',
         { kind: 'knotport', why },
-        { text },
+        sender ? { text, sender, purpose: 'status' } : { text },
         false,
         now
       )

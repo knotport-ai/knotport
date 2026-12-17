@@ -217,7 +217,7 @@ export class StructuredAgentSessionStatusFeed {
       namingFailure: this.deps.namingFailure?.(sessionId),
       now: this.deps.now
     })
-    notifyStructuredStatusPublication(this.deps, summary)
+    notifyStructuredStatusPublication(this.deps, summary, projection.state)
     const publication = this.published.get(sessionId)
     const previous = publication?.summary
     const summaryChanged = !previous || !structuredStatusSummariesEqual(previous, summary)

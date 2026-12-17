@@ -1,107 +1,127 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BellRing, Check, Settings, TriangleAlert } from 'lucide-react'
 import type { NotificationDeliveryProbeResult } from '../../../../shared/notifications/notification-settings-types'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { createDeadlineTimer } from '@/lib/send-retry-scheduling'
 
-// Split so the union fits one line under both Oxfmt and Prettier.
-type MacPermissionPending = 'checking' | 'awaiting-permission'
-export type MacNotificationPermissionState = MacPermissionPending | 'enabled' | 'blocked'
-
-const MAC_PROBE_POLL_INTERVAL_MS = 2500
-// Bound polling to about three minutes so abandoned onboarding cannot probe forever.
-const MAC_PROBE_POLL_MAX_ATTEMPTS = 72
+export type MacNotificationPermissionState =
+  | 'checking'
+  | 'unknown'
+  | 'pending'
+  | 'granted'
+  | 'denied'
 
 export function resolveMacNotificationPermissionState(
-  probeState: NotificationDeliveryProbeResult['state'],
-  promptedBefore: boolean
+  probe: NotificationDeliveryProbeResult
 ): MacNotificationPermissionState | null {
-  if (probeState === 'unsupported') {
+  if (probe.state === 'unsupported') {
     return null
   }
-  if (probeState === 'delivered') {
-    return 'enabled'
+  // Delivery alone is not proof of authorization. Focus may silence a granted banner.
+  if (!probe.authoritative || probe.state === 'unknown') {
+    return 'unknown'
   }
-  if (probeState === 'awaiting-decision') {
-    return 'awaiting-permission'
+  if (probe.state === 'awaiting-decision') {
+    return 'pending'
   }
-  // Fallback probes trigger the first permission dialog; initial nondelivery means unanswered, not denied.
-  return promptedBefore ? 'blocked' : 'awaiting-permission'
+  return probe.state === 'delivered' ? 'granted' : 'denied'
 }
 
 export function useMacNotificationPermissionState(
-  enabled: boolean = true
-): [MacNotificationPermissionState | null, (state: MacNotificationPermissionState | null) => void] {
-  const [macPermissionState, setMacPermissionState] =
-    useState<MacNotificationPermissionState | null>(null)
-
+  enabled = true,
+  requestOnMount = true
+): [MacNotificationPermissionState | null, () => void, () => void] {
+  const [state, setState] = useState<MacNotificationPermissionState | null>(null)
+  const [request, setRequest] = useState(0)
+  const [refresh, setRefresh] = useState(0)
+  const handled = useRef(0)
   useEffect(() => {
-    // When app notifications are off, hide permission status and skip polling to avoid contradictory enabled feedback.
     if (!enabled) {
-      setMacPermissionState(null)
+      setState(null)
       return
     }
     let cancelled = false
-    let pollTimer: ReturnType<typeof setTimeout> | null = null
-    let pollAttempts = 0
-
-    function schedulePoll(promptedBefore: boolean): void {
-      if (cancelled || pollAttempts >= MAC_PROBE_POLL_MAX_ATTEMPTS) {
-        return
+    let generation = 0
+    const retry = createDeadlineTimer(() => void check(false))
+    let attempts = 0
+    const check = async (prompt: boolean): Promise<void> => {
+      const current = ++generation
+      retry.cancel()
+      try {
+        const status = await window.api.notifications.getPermissionStatus()
+        if (
+          cancelled ||
+          current !== generation ||
+          status.platform !== 'darwin' ||
+          !status.supported
+        ) {
+          return
+        }
+        if (prompt) {
+          handled.current = request
+          setState('checking')
+        }
+        const probe = await window.api.notifications.probeDelivery(
+          prompt ? { force: true } : { observeOnly: true }
+        )
+        if (cancelled || current !== generation) {
+          return
+        }
+        const next = resolveMacNotificationPermissionState(probe)
+        setState(next)
+        if (next === 'pending' && attempts++ < 72) {
+          retry.scheduleBy(Date.now() + 2500)
+        }
+      } catch {
+        if (!cancelled && current === generation) {
+          setState('unknown')
+        }
       }
-      pollTimer = setTimeout(() => {
-        pollAttempts += 1
-        void window.api.notifications.probeDelivery({ force: true }).then((probe) => {
-          if (cancelled) {
-            return
-          }
-          setMacPermissionState(resolveMacNotificationPermissionState(probe.state, promptedBefore))
-          // Authoritative reads are silent and keep tracking Settings; fallback probes emit banners, so stop after delivery.
-          if (probe.authoritative || probe.state !== 'delivered') {
-            schedulePoll(promptedBefore)
-          }
-        })
-      }, MAC_PROBE_POLL_INTERVAL_MS)
     }
-
-    void (async () => {
-      const status = await window.api.notifications.getPermissionStatus()
-      if (cancelled) {
-        return
-      }
-      if (status.platform !== 'darwin' || !status.supported) {
-        return
-      }
-      setMacPermissionState('checking')
-      // Read requested before probing so fresh-install dialogs show awaiting permission instead of blocked.
-      const probe = await window.api.notifications.probeDelivery()
-      if (cancelled) {
-        return
-      }
-      const resolved = resolveMacNotificationPermissionState(probe.state, status.requested)
-      setMacPermissionState(resolved)
-      if (resolved !== null && (probe.authoritative || resolved !== 'enabled')) {
-        schedulePoll(status.requested)
-      }
-    })()
-
+    const onFocus = (): void => {
+      void check(false)
+    }
+    window.addEventListener('focus', onFocus)
+    void check(request > handled.current || (requestOnMount && refresh === 0 && request === 0))
     return () => {
       cancelled = true
-      if (pollTimer) {
-        clearTimeout(pollTimer)
-      }
+      retry.cancel()
+      window.removeEventListener('focus', onFocus)
     }
-  }, [enabled])
-
-  return [macPermissionState, setMacPermissionState]
+  }, [enabled, requestOnMount, request, refresh])
+  return [state, () => setRefresh((n) => n + 1), () => setRequest((n) => n + 1)]
 }
 
 export function MacNotificationPermissionCard({
-  state
+  state,
+  onRequest
 }: {
+  onRequest: () => void
   state: MacNotificationPermissionState | null
 }): React.JSX.Element | null {
   const t = useTranslate()
+  if (state === 'unknown') {
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-settings-group border border-border bg-settings-surface px-3 py-[9px]">
+        <div className="text-sm font-medium">
+          {t('settings.notifications.unknown', 'Notification permission is unknown')}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void window.api.notifications.openSystemSettings()}
+          >
+            {t('auto.components.onboarding.NotificationStep.4f6a1da718', 'Open System Settings')}
+          </Button>
+          <Button size="sm" onClick={onRequest}>
+            {t('settings.notifications.allow', 'Request permission')}
+          </Button>
+        </div>
+      </section>
+    )
+  }
   if (state === 'checking') {
     return (
       <section className="rounded-settings-group border border-border bg-settings-surface px-3 py-[9px] text-[13px] text-muted-foreground">
@@ -113,7 +133,7 @@ export function MacNotificationPermissionCard({
     )
   }
 
-  if (state === 'enabled') {
+  if (state === 'granted') {
     return (
       <section className="flex items-start gap-3 rounded-settings-group border border-border bg-settings-surface px-3 py-[9px]">
         <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
@@ -127,7 +147,7 @@ export function MacNotificationPermissionCard({
           <p className="text-[13px] leading-relaxed text-muted-foreground">
             {t(
               'auto.components.onboarding.NotificationStep.4f7bce5644',
-              'macOS will alert you when agents finish or terminals need attention.'
+              'macOS allows Knotport to send alerts.'
             )}
           </p>
         </div>
@@ -135,7 +155,7 @@ export function MacNotificationPermissionCard({
     )
   }
 
-  if (state === 'awaiting-permission') {
+  if (state === 'pending') {
     return (
       <section className="rounded-settings-group border border-border bg-settings-surface px-3 py-[9px]">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -171,7 +191,7 @@ export function MacNotificationPermissionCard({
     )
   }
 
-  if (state === 'blocked') {
+  if (state === 'denied') {
     return (
       <section role="alert" className="rounded-lg border border-status-warning-border px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -181,7 +201,7 @@ export function MacNotificationPermissionCard({
               <div className="text-sm font-medium text-foreground">
                 {t(
                   'auto.components.onboarding.NotificationStep.90b5d2e363',
-                  'macOS is not delivering Knotport notifications'
+                  'Notifications are off in macOS'
                 )}
               </div>
               <p className="max-w-[58ch] text-[13px] leading-relaxed text-muted-foreground">

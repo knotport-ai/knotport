@@ -1,7 +1,8 @@
 // The gateway link: a computer keeps one outbound connection to a cloud gateway, and a paired phone
 // that cannot reach the computer directly opens its usual end-to-end encrypted session through it.
 // The cloud gateway only carries opaque frames; it holds no key that opens them.
-import { z } from 'zod'
+import { cloudGatewayPrivateHost } from './cloud-gateway-install'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const GATEWAY_LINK_SCHEMA_VERSION = 1
@@ -67,7 +68,8 @@ export function decodeGatewayLinkOffer(code: string): GatewayLinkOffer | null {
   try {
     const raw = Buffer.from(trimmed.slice(GATEWAY_LINK_CODE_PREFIX.length), 'base64url')
     const parsed = GatewayLinkOfferSchema.safeParse(JSON.parse(raw.toString('utf8')))
-    return parsed.success && gatewayLinkBaseUrl(parsed.data.url) ? parsed.data : null
+    const url = parsed.success && gatewayLinkBaseUrl(parsed.data.url)
+    return parsed.success && url ? { ...parsed.data, url } : null
   } catch {
     return null
   }
@@ -81,7 +83,16 @@ export function gatewayLinkBaseUrl(value: string): string | null {
   } catch {
     return null
   }
-  if ((url.protocol !== 'ws:' && url.protocol !== 'wss:') || url.username || url.password) {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  if (
+    (url.protocol !== 'wss:' &&
+      !((local || cloudGatewayPrivateHost(url.hostname)) && url.protocol === 'ws:')) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
     return null
   }
   return `${url.protocol}//${url.host}`
@@ -213,6 +224,7 @@ export const GatewayLinkStatusSchema = lazyZodSchema(() =>
           .nullable(),
         /** The owner's switch for reaching this computer from the internet. */
         publicAccess: z.boolean().optional(),
+        publicRelayConfigured: z.boolean().optional(),
         /** The gateway address the owner entered for it; no build has one of its own. */
         publicUrl: z.string().nullable().optional(),
         /** Cloud gateways this computer left and still has saved. */

@@ -1,3 +1,4 @@
+import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { useEffect, useId, useState } from 'react'
 import { ChevronDown, Cloud, Crown, Server } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -129,6 +130,7 @@ export function BotRow({
     ) : null
   // The Bots search matches purposes from what each listed row shows; it never reads SOUL.md.
   const purposeKey = botSidebarEntryKey(bot)
+  const unreadCount = useMessageCounts((s) => s.rows.get(purposeKey) ?? 0)
   useEffect(() => {
     setBotPurpose(purposeKey, description)
   }, [purposeKey, description])
@@ -166,6 +168,7 @@ export function BotRow({
         status={offline ? null : status}
         // The badge alone says it: its tip names the limit and when it resumes.
         stopTip={!offline && limit ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale) : null}
+        unreadCount={unreadCount}
         isUnread={isUnread}
         isActive={isActive || opening}
         hasActiveChild={hasActiveChild}
@@ -399,9 +402,7 @@ export function BotRowFoldToggle({
         <ChevronDown
           className={cn(
             'size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none',
-            folded
-              ? '-rotate-90'
-              : "can-hover:opacity-0 group-hover/bot-row:opacity-100 [[class~='group/bot-row']:has(:focus-visible)_&]:opacity-100"
+            folded && '-rotate-90'
           )}
         />
       </span>

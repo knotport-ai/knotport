@@ -1,3 +1,4 @@
+import type { WorkerCustody } from '../../orchestration/workers/launch/worker-resume-custody'
 import { KnotportRuntimeWithAgentSessionResumeOwnership } from './agent-session-resume-ownership'
 import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import {
@@ -47,6 +48,7 @@ export abstract class KnotportRuntimeWithResumeAgentSessionInWorkspace extends K
       captureHostId: ExecutionHostId
       /** Names the new pane, so a retry of one request reconciles the pane it may have started. */
       mutationId: string
+      worker?: WorkerCustody
       /** The caller's complete recipe; without one, the conversation's own pane record supplies it. */
       launchConfig?: SleepingAgentLaunchConfig
       signal?: AbortSignal
@@ -97,6 +99,7 @@ export abstract class KnotportRuntimeWithResumeAgentSessionInWorkspace extends K
     request: {
       captureHostId: ExecutionHostId
       mutationId: string
+      worker?: WorkerCustody
       launchConfig?: SleepingAgentLaunchConfig
       signal?: AbortSignal
     },
@@ -149,19 +152,10 @@ export abstract class KnotportRuntimeWithResumeAgentSessionInWorkspace extends K
       return refuse('held_elsewhere')
     }
     const record = records[0]
-    let resume
-    try {
-      resume = this.resolveMobileSessionResumeCommand(workspace, {
-        ...session,
-        launchConfig: request.launchConfig ?? record?.launchConfig
-      })
-    } catch (error) {
-      if (error instanceof WslHostWindowsOnlyAgentError) {
-        return { ok: false, reason: 'windows_only_cli', message: error.message }
-      }
-      throw error
-    }
-    if (!resume) {
+    if (
+      !request.worker &&
+      (request.launchConfig?.workerPermission || record?.launchConfig?.workerPermission)
+    ) {
       return refuse('no_resume_command')
     }
     // Claim pane ownership before spawn to prevent a second resume writer.
@@ -172,6 +166,23 @@ export abstract class KnotportRuntimeWithResumeAgentSessionInWorkspace extends K
     }
     if (request.signal?.aborted) {
       return refuse('aborted')
+    }
+    let resume
+    try {
+      resume = request.worker
+        ? this.resolveWorkerResumeCommand(workspace, worktreeId, request.worker, record)
+        : this.resolveMobileSessionResumeCommand(workspace, {
+            ...session,
+            launchConfig: request.launchConfig ?? record?.launchConfig
+          })
+    } catch (error) {
+      if (error instanceof WslHostWindowsOnlyAgentError) {
+        return { ok: false, reason: 'windows_only_cli', message: error.message }
+      }
+      throw error
+    }
+    if (!resume) {
+      return refuse('no_resume_command')
     }
     // Seed saved tabs before create publishes onto the workspace snapshot.
     this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktreeId)

@@ -307,6 +307,7 @@ export function MobileBotItemPage({
               ) : null}
               <ItemWaitChatOpener value={(chatId) => onOpenChat(item, chatId)}>
                 <MobileBotItemActivity
+                  hostKey={hostKey}
                   viewer={bot}
                   item={item}
                   events={view.events}

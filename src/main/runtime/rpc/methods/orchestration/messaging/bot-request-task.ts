@@ -71,6 +71,8 @@ export async function routeBotRequestTask(
     source: items.chatSource(bot, chatId, root, items.chatTitleOf(chatId)),
     actsForAccounts: botItemPeopleOfChat(runtime, chatId),
     actsFor: record.askers,
+    senderBotId: record.fromBotId,
+    fromWorker: record.fromWorker,
     sender: record.fromBotName ?? 'Bot',
     purpose: record.purpose,
     subject: message.subject,
@@ -154,7 +156,8 @@ export async function recordTaskReply(
   runtime: KnotportRuntimeService,
   db: OrchestrationDb,
   original: MessageRow,
-  reply: MessageRow
+  reply: MessageRow,
+  fromWorker = false
 ) {
   const record = botRequestRecord(db, original.id)
   if (!record?.routedItem) {
@@ -174,6 +177,8 @@ export async function recordTaskReply(
     ownerBotId: item.ownerBotId,
     chatId: item.chatId,
     source: item.source,
+    senderBotId: record.toBotId,
+    fromWorker,
     sender: record.toBotName,
     purpose: 'reply',
     subject: original.subject,

@@ -63,6 +63,15 @@ it('projects the real Run, dependency and linked Dispatch once alongside board c
       id: 'pool',
       host: 'local',
       capacity: 6,
+      governor: {
+        effectiveLimit: 6,
+        configuredMax: 8,
+        policyMode: 'adaptive',
+        pressureState: 'headroom',
+        holdRemainingMs: 5000,
+        lastDecisionReason: 'headroom',
+        queueDepth: 2
+      },
       memoryMiB: 8192,
       scratchMiB: 4096,
       accountCap: 3,
@@ -76,6 +85,12 @@ it('projects the real Run, dependency and linked Dispatch once alongside board c
     await session.refresh()
     const frame = replay(undefined, events[0])!
     expect(frame.seq).toBe(8)
+    expect(frame.pool.governor).toMatchObject({
+      effectiveLimit: 6,
+      configuredMax: 8,
+      policyMode: 'adaptive',
+      queueDepth: 2
+    })
     expect(frame.rows).toHaveLength(4)
     expect(frame.rows.find((r) => r.key === 'bot')?.work).toMatchObject({
       runId: run.id,
@@ -98,6 +113,7 @@ it('projects the real Run, dependency and linked Dispatch once alongside board c
     expect(results).toEqual([{ revision: 0, rejected: 'superseded' }, { revision: 1 }])
     expect(events[1].type).toBe('delta')
     const next = replay(frame, events[1])!
+    expect(next.pool.governor).toEqual(frame.pool.governor)
     expect(next.rows.find((r) => r.key === 'bot')?.preference).toEqual(proposal.preference)
     expect(replay(next, events[0])).toBe(next)
     expect(replay(undefined, events[1])).toBeUndefined()

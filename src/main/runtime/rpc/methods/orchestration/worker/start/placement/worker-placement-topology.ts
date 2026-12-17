@@ -1,3 +1,4 @@
+import { checkedWorkerAuthority, type WorkerTerminalStage } from './created-worker-terminal-custody'
 import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
 import { workerSessionSandbox } from '../../../../../../terminal/launch/terminal-create-options'
 import type { AgentSandboxLaunchOptions } from '../../../../../../../security/universal-agent-sandbox'
@@ -13,19 +14,13 @@ import {
   structuredLaunchModelSeedOptions
 } from '../../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import type { CoordinatorChatPermission } from '../worker-chat-permission'
-import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
-import {
-  agentChatPermissionModes,
-  savedChatPermissionMode
-} from '../../../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
+import { planWorkerLaunch } from '../../../../../../orchestration/workers/launch/worker-launch-plan'
 import { supportedStructuredSeedOptions } from '../../../../../../agent-session/installation/structured-agent-runtime-metadata'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { createStructuredWorkerSession } from '../../../structured-workers/orchestration-structured-worker-session'
 import { dispatchReportMailbox } from '../../../../../../orchestration/workers/reports/dispatch-report-mailbox'
-import { resolveTerminalWorkerLaunchPreferences } from './worker-terminal-permission'
-export { resolveTerminalWorkerLaunchPreferences } from './worker-terminal-permission'
+export { resolveTerminalWorkerLaunchPreferences } from '../../../../../../orchestration/workers/launch/worker-launch-plan'
 
 export type WorkerEffect = {
   kind: 'worktree' | 'terminal' | 'setup' | 'dispatch_input'
@@ -67,29 +62,12 @@ export type WorkerSetupReceipt = {
     | 'not_applicable'
 }
 
-export function requireWorkerAuthority(runtime: KnotportRuntimeService, terminalHandle: string) {
-  const authority = runtime.getOrchestrationDispatchAuthority(terminalHandle)
-  const paneKey = authority?.paneKey ?? runtime.getTerminalPaneKey(terminalHandle)
-  const processIncarnation =
-    authority?.processIncarnation ?? runtime.getTerminalProcessIncarnation(terminalHandle)
-  if (!paneKey || !processIncarnation) {
-    throw new Error('stable_pane_required')
-  }
-  return {
-    paneKey,
-    processIncarnation,
-    ...(authority?.launchTokenHash ? { launchTokenHash: authority.launchTokenHash } : {}),
-    ...(authority?.hostScope ? { hostScope: JSON.stringify(authority.hostScope) } : {})
-  }
-}
-
 export async function createExistingWorktreeWorkerTerminal(args: {
   runtime: KnotportRuntimeService
   worktreeId: string
   agent: TuiAgent
   sandbox?: AgentSandboxLaunchOptions
   workerRetryCheckout?: WorkerRetryCheckout
-  parentPermission?: CoordinatorChatPermission
   launchPreferences?: AgentLaunchPreferences
   startupPrompt?: string
   onStartupPromptCarry?: (carried: boolean) => void
@@ -107,11 +85,6 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     )
   }
   const list = homeTabListOf(args.person, args.worktreeId, args.runtime.bots.list())
-  const effectivePreferences = resolveTerminalWorkerLaunchPreferences(
-    args.agent,
-    args.parentPermission,
-    args.launchPreferences
-  )
   const terminal = await args.runtime.createTerminal(`id:${args.worktreeId}`, {
     ...(args.workerRetryCheckout ? { workerRetryCheckout: args.workerRetryCheckout } : {}),
     ...(list !== 'host' ? { holder: list } : {}),
@@ -122,7 +95,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     suppressStartupUpdatePrompt: true,
     ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
     ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
-    ...(effectivePreferences ? { launchPreferences: effectivePreferences } : {}),
+    ...(args.launchPreferences ? { launchPreferences: args.launchPreferences } : {}),
     title: `worker-${args.taskId}`,
     // Worker creation is background work and must not pull the sidebar away.
     surfaceOwner: false
@@ -145,13 +118,12 @@ export async function createStructuredWorkerSessionForWorktree(args: {
   agent: TuiAgent
   dispatchId: string
   assertCheckout?: () => void
-  parentPermission: CoordinatorChatPermission | undefined
   /** `--model`/`--effort`, matching a new chat picked onto that model; without `--model`, overlays the new-chat seed. */
   launchPreferences?: AgentLaunchPreferences
   effects: WorkerEffect[]
   person: NewChatTabPerson
 }): Promise<Awaited<ReturnType<typeof createStructuredWorkerSession>>> {
-  const { launchPreferences, parentPermission, effects, ...session } = args
+  const { launchPreferences, effects, ...session } = args
   const requested = narrowStructuredLaunchSeedOptions(launchPreferences)
   const selection = requested?.model
     ? supportedStructuredSeedOptions(
@@ -162,23 +134,20 @@ export async function createStructuredWorkerSessionForWorktree(args: {
         })
       )
     : requested
-  const support = agentChatPermissionModes(args.agent)
-  // Another agent's own settings say nothing about this one's: it takes the new-chat default.
-  const inheritedMode =
-    parentPermission?.mode === 'own' && parentPermission.agent !== args.agent
-      ? undefined
-      : parentPermission?.mode
-  // Auto its agent turns out not to offer on this account becomes Ask at start (`autoFallsBackToAsk`).
-  const options =
-    support && inheritedMode !== undefined
-      ? {
-          ...selection,
-          [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: savedChatPermissionMode(support, inheritedMode)
-        }
-      : selection
   const created = await createStructuredWorkerSession({
     ...session,
-    ...(options ? { options } : {})
+    ...(selection ? { options: selection } : {}),
+    resolvePermission: () =>
+      planWorkerLaunch(
+        {
+          runtime: args.runtime,
+          db: args.runtime.getOrchestrationDb(),
+          dispatchId: args.dispatchId,
+          launch: { preferences: launchPreferences }
+        },
+        args.agent,
+        true
+      ).preferences?.mode
   })
   effects.push({
     kind: 'terminal',
@@ -267,11 +236,7 @@ export function monitorWorkerSetup(args: {
 
 export function createWorkerTerminalBinder(args: {
   runtime: KnotportRuntimeService
-  setupStage: {
-    db: OrchestrationDb
-    dispatchId: string
-    worktreeId: string
-    terminalHandle: string
+  setupStage: WorkerTerminalStage & {
     setup: WorkerSetupReceipt
     effects: WorkerEffect[]
   }
@@ -299,7 +264,7 @@ export function createWorkerTerminalBinder(args: {
       db.prepareStartingWorkerAuthority({
         dispatchId,
         handle: terminalHandle,
-        ...(args.authority ?? requireWorkerAuthority(args.runtime, terminalHandle)),
+        ...(args.authority ?? checkedWorkerAuthority(args.runtime, args.setupStage, 'handover')),
         worktreeId,
         effects,
         setupState: setup.state,

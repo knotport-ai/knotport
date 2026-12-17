@@ -2,7 +2,7 @@
 // agent's question with its question lines), and one muted line per other event between them; comments
 // sent from the box that the host's read doesn't show yet come last, as sent. A reply's quote shows its
 // question: scrolled to the middle and briefly lit, as the desktop's comment box does (a tap has no focus ring).
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View, type HostInstance } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import {
@@ -12,6 +12,7 @@ import {
   botItemWorkerStopReason,
   type BotItemActivityEntry
 } from '../../../../src/shared/bots/bot-item-activity'
+import { formatAgentTypeLabel } from '../../../../src/shared/agent-status/presentation/agent-type-label'
 import { botItemActorName } from '../../../../src/shared/bots/bot-item-actor-name'
 import type { Bot } from '../../../../src/shared/bot-types'
 import { linkedWaitsOnly } from '../../../../src/shared/automations/item-wait-events'
@@ -36,6 +37,8 @@ import { useThemedStyles } from '../../theme/themed-styles'
 import { styles as stylesSheet } from './mobile-bot-item-activity-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useReducedMotionEnabled } from '../../platform/accessibility/use-reduced-motion'
+import { useHostBotsEntry } from '../host-bot-store'
+import type { PhoneBot } from '../host-bots-operations'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import { MobileBotItemCommentCard } from './MobileBotItemCommentCard'
 import { MobileBotItemActivityIcon } from './MobileBotItemActivityIcon'
@@ -79,12 +82,17 @@ function FieldChange({ by, field, change }: { by: string; field: string; change:
   )
 }
 
-type EventLineProps = { event: BotItemEvent; item: BotItem; viewer?: Pick<Bot, 'shareViewer'> }
-function EventLine({ event, item, viewer }: EventLineProps) {
+type EventLineProps = {
+  directory: ReadonlyMap<string, PhoneBot>
+  event: BotItemEvent
+  item: BotItem
+  viewer?: Pick<Bot, 'shareViewer'>
+}
+function EventLine({ event, item, viewer, directory }: EventLineProps) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
-  const by = botItemActorName(event, item, t, viewer)
+  const by = botItemActorName(event, item, t, viewer, directory)
   const { data } = event
   switch (event.kind) {
     case 'commented':
@@ -218,6 +226,7 @@ function WorkerLine({
   return (
     <View>
       <Text style={styles.line}>
+        <Text style={styles.actor}>{actor}</Text> ·{' '}
         {failed
           ? t('bots.items.activity.workerFailed', 'Worker stopped:')
           : t('bots.items.activity.workerFinished', 'Worker finished:')}{' '}
@@ -234,6 +243,7 @@ function WorkerLine({
 }
 
 export function MobileBotItemActivity({
+  hostKey,
   viewer,
   item,
   events,
@@ -249,6 +259,7 @@ export function MobileBotItemActivity({
   viewer: Pick<Bot, 'shareViewer'>
   item: BotItem
   events: readonly BotItemEvent[]
+  hostKey: string
   botName: string
   /** Comments sent from the box that the item's read doesn't show yet: last, as sent. */
   pending: Pick<BotItemPendingComments, 'shown' | 'retry' | 'discard'>
@@ -269,6 +280,22 @@ export function MobileBotItemActivity({
   const cards = useRef(new Map<string, HostInstance>())
   const [flash, setFlash] = useState<{ id: string; at: number } | null>(null)
   const endFlash = useCallback(() => setFlash(null), [])
+  const bots = useHostBotsEntry(hostKey)?.bots
+  const directory = useMemo(() => new Map(bots?.map((bot) => [bot.id, bot])), [bots])
+  const workerActor = (entry: Extract<BotItemActivityEntry, { kind: 'worker' }>) => {
+    const { agent, starterBotId } = entry.link
+    const provider =
+      agent && agent !== 'unknown'
+        ? formatAgentTypeLabel(agent)
+        : t('bots.activity.worker', 'Worker')
+    const starter =
+      starterBotId === item.owner.botId
+        ? botName
+        : starterBotId
+          ? directory.get(starterBotId)?.name
+          : undefined
+    return starter ? `${starter} · ${provider}` : provider
+  }
   const entries = botItemActivity(item, events)
   // Its move shows as the Status row's subtitle while the item waits.
   const waitKey = botItemWaitEntryKey(item, entries)
@@ -295,6 +322,7 @@ export function MobileBotItemActivity({
         // Its wait shows under Status.
         entry.key === waitKey ? null : entry.kind === 'comment' ? (
           <MobileBotItemCommentCard
+            directory={directory}
             viewer={viewer}
             key={entry.key}
             item={item}
@@ -336,9 +364,9 @@ export function MobileBotItemActivity({
             </View>
             <View style={styles.eventBody}>
               {entry.kind === 'worker' ? (
-                <WorkerLine entry={entry} actor={botName} />
+                <WorkerLine entry={entry} actor={workerActor(entry)} />
               ) : (
-                <EventLine event={entry.event} item={item} viewer={viewer} />
+                <EventLine directory={directory} event={entry.event} item={item} viewer={viewer} />
               )}
             </View>
             <Text style={styles.meta} accessibilityLabel={time.full(entry.at)}>
@@ -353,6 +381,7 @@ export function MobileBotItemActivity({
         const beside = onLines ? botItemPendingWordsBesideAnswers(sending) : null
         return (
           <MobileBotItemCommentCard
+            directory={directory}
             key={event.id}
             viewer={viewer}
             item={item}

@@ -1,3 +1,4 @@
+import { shutdownWorkerPool } from '../../runtime/orchestration/workers/agent-slots/worker-pool-lifetime'
 import { join } from 'node:path'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
@@ -146,6 +147,7 @@ export function registerKnotportdRuntimeShutdownSteps(
   // Stop recovery retries before final profile flush.
   registerCleanup(() => runtime.stopRestoredMailRedrive())
   registerCleanup(() => runtime.stopLegacyWorkerTerminalRecovery())
+  registerCleanup(() => shutdownWorkerPool(runtime))
 }
 
 /** Seed default starter bots when knotportd backs a local Tauri desktop shell. */

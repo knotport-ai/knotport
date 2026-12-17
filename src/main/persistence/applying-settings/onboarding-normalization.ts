@@ -20,6 +20,7 @@ export function normalizeNotificationSettings(value: unknown): NotificationSetti
     value && typeof value === 'object' ? (value as Partial<NotificationSettings>) : {}
   const rawSoundId = (candidate as { customSoundId?: unknown }).customSoundId
   const customSoundId =
+    rawSoundId === 'harbor-pluck' ||
     rawSoundId === 'system' ||
     rawSoundId === 'none' ||
     rawSoundId === 'two-tone' ||

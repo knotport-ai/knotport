@@ -6,15 +6,16 @@ import type { SessionFailoverOutcome } from './session-provider-failover'
 
 export type WorkerProviderFailover = (
   request: StructuredAgentSessionRequestFailure,
-  error: ChatRequestError
+  error: ChatRequestError,
+  dispatchIds: readonly string[]
 ) => Promise<SessionFailoverOutcome>
 
 let installed: WorkerProviderFailover | undefined
 
 export function installWorkerProviderFailover(runtime: KnotportRuntimeService): void {
-  installed = (request, error) =>
+  installed = (request, error, dispatchIds) =>
     import('./request-provider-failover').then(({ failOverWorkerRequest }) =>
-      failOverWorkerRequest(runtime, request, error)
+      failOverWorkerRequest(runtime, request, error, dispatchIds)
     )
 }
 

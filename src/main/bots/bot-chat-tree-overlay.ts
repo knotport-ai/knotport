@@ -17,11 +17,17 @@ export function overlayBotChats(
     readVerdicts: Readonly<Record<string, AgentListVerdict>> | undefined
     /** Each chat's tab title, by chat. */
     tabTitles: ReadonlyMap<string, string>
-    tabbed: ReadonlySet<string>
+    tabbed: ReadonlySet<string> | null
+    inBackground?: (id: string) => boolean
     unseen: ReadonlySet<string>
   }
 ): BotChatHostFacts[] {
-  const shown = chats.filter((chat) => !chat.empty || live.tabbed.has(chat.chatId))
+  const shown = chats.filter(
+    (chat) =>
+      !chat.empty ||
+      live.tabbed?.has(chat.chatId) ||
+      (!chat.closed && (live.tabbed === null || live.inBackground?.(chat.chatId)))
+  )
   return [
     ...shown.map((chat): BotChatHostFacts => {
       const status = live.rowByPaneKey.get(chat.paneKey)
@@ -42,6 +48,7 @@ export function overlayBotChats(
         ...(chat.liveSessionId ? { liveSessionId: chat.liveSessionId } : {}),
         lastActiveAt: chat.lastActiveAt,
         // The desktop window's read verdict, so the phone shows what it shows; a desktop re-reads against its own acks.
+        ...(chat.replyHistory ? { replyHistory: chat.replyHistory } : {}),
         unread: chatReadUnread(live.readVerdicts?.[chat.paneKey]),
         ...(status?.state === 'done' && status.stateStartedAt
           ? { turnDone: { paneKey: chat.paneKey, at: status.stateStartedAt } }
@@ -49,7 +56,7 @@ export function overlayBotChats(
         closed: chat.closed,
         ...(chat.closed ? { closedAt: chat.lastActiveAt } : {}),
         ...(chat.preview ? { preview: chat.preview } : {}),
-        tab: live.tabbed.has(chat.chatId),
+        ...(live.tabbed ? { tab: live.tabbed.has(chat.chatId) } : {}),
         ...(live.unseen.has(chat.chatId) ? { unseen: true } : {})
       }
     }),

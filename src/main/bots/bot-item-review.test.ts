@@ -77,7 +77,27 @@ it('retains only the current review across duplicate reports, incomplete turns a
     expect(current()).toMatch(/^answer:/)
     store.linkStartedWorker(uid, 'follow-up', actor, 6)
     expect(current()).toBeUndefined()
+    expect(
+      store.viewRows([uid]).links[uid]?.find((link) => link.ref === 'follow-up')?.starterBotId
+    ).toBe(actor.botId)
     store.recordWorkerReviews([{ uid, ref: 'follow-up', dispatch: 'follow-up', at: 7 }])
+    store.routeRequest(
+      {
+        ownerBotId: actor.botId,
+        chatId: actor.chatId,
+        source: { kind: 'home', title: null },
+        explicit: uid,
+        messageId: 'peer',
+        sender: 'Sender',
+        senderBotId: 'sender',
+        fromWorker: true,
+        purpose: 'question',
+        subject: 'Which files?',
+        body: '',
+        receivedAt: new Date(7).toISOString()
+      },
+      7
+    )
     expect(current()).toBe('worker:follow-up:7')
     store.set(uid, { status: 'waiting', note: 'Waiting for checks' }, actor, 8)
     expect(current()).toBeUndefined()

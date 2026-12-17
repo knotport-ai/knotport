@@ -46,6 +46,8 @@ export function OrchestrationHostWorkerSettings({
   }
   const depth = useHostSetting({ ...host, settingKey: 'nestedWorkerMaxDepth' })
   const perAgent = useHostSetting({ ...host, settingKey: 'maxConcurrentWorkersPerAgent' })
+  const adaptive = useHostSetting({ ...host, settingKey: 'adaptiveWorkerConcurrency' })
+  const maximum = useHostSetting({ ...host, settingKey: 'maxConcurrentWorkers' })
   const autoRelease = useHostSetting({
     ...host,
     settingKey: 'orchestrationWorkerAutoReleaseEnabled'
@@ -67,6 +69,9 @@ export function OrchestrationHostWorkerSettings({
         : undefined
   const depthState = depth.readOnly ? 'read-only' : depth.setting.state
   const perAgentState = perAgent.readOnly ? 'read-only' : perAgent.setting.state
+  const adaptiveState = adaptive.readOnly ? 'read-only' : adaptive.setting.state
+  const adaptiveLabel = t('settings.orchestration.adaptive', 'Adaptive concurrency governor')
+  const maxState = maximum.readOnly ? 'read-only' : maximum.setting.state
   const autoReleaseState = autoRelease.readOnly ? 'read-only' : autoRelease.setting.state
   const approvalsState = approvals.readOnly ? 'read-only' : approvals.setting.state
   return (
@@ -90,6 +95,43 @@ export function OrchestrationHostWorkerSettings({
         onChange={(maxConcurrentWorkersPerAgent) =>
           void perAgent.update(maxConcurrentWorkersPerAgent)
         }
+      />
+      <NumberField
+        label={t('settings.orchestration.hostLimit', 'Workers per host')}
+        description={
+          note(maxState) ??
+          t(
+            'settings.orchestration.hostLimitHelp',
+            'Limit workers across all accounts. Clear to use the host’s automatic limit.'
+          )
+        }
+        value={'value' in maximum.setting ? maximum.setting.value || undefined : undefined}
+        min={1}
+        max={256}
+        integer
+        clearOnZero
+        placeholder={t('settings.orchestration.automatic', 'Automatic')}
+        onClear={() => void maximum.update(0)}
+        disabled={maxState !== 'ready' || !hostScope.available}
+        onChange={(value) => void maximum.update(value)}
+      />
+      <SettingsSwitchRow
+        label={adaptiveLabel}
+        ariaLabel={adaptiveLabel}
+        description={
+          note(adaptiveState) ??
+          t(
+            'settings.orchestration.adaptiveHelp',
+            'Experimental. Adjust worker slots to system load, memory, temperature and power. Turn off to restore the fixed limit.'
+          )
+        }
+        checked={'value' in adaptive.setting && adaptive.setting.value}
+        disabled={adaptiveState !== 'ready' || !hostScope.available}
+        onChange={() => {
+          if ('value' in adaptive.setting) {
+            void adaptive.update(!adaptive.setting.value)
+          }
+        }}
       />
       <SettingsSwitchRow
         label={getWorkerAutoReleaseTitle(t)}

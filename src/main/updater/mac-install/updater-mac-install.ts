@@ -1,3 +1,4 @@
+import type { MacStagingReservations } from './mac-staging-reservations'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { homedir } from 'node:os'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -15,6 +16,7 @@ export function registerMacUpdaterEvents({
   getKnownReleaseUrl,
   performQuitAndInstall,
   commitStagedMacInstall,
+  macStagingReservations,
   finishMacStaging,
   failMacStaging,
   isAwaitingMacStaging,
@@ -27,6 +29,7 @@ export function registerMacUpdaterEvents({
   getKnownReleaseUrl: () => string | undefined
   performQuitAndInstall: () => void | Promise<void>
   commitStagedMacInstall: () => void
+  macStagingReservations: MacStagingReservations
   finishMacStaging: () => string | null
   failMacStaging: (error: unknown) => void
   isAwaitingMacStaging: () => boolean
@@ -35,7 +38,12 @@ export function registerMacUpdaterEvents({
 }): void {
   if (process.platform === 'darwin') {
     nativeUpdater.on('error', failMacStaging)
-    nativeUpdater.on('update-downloaded', () => {
+    nativeUpdater.on('update-downloaded', (_event, _notes, releaseName, _date, updateURL) => {
+      const version = getPendingInstallVersion()
+      if (!macStagingReservations.accepts(version, releaseName, updateURL)) {
+        recordUpdaterLifecycle('macos_ambiguous_readiness_ignored', { version }, { level: 'warn' })
+        return
+      }
       // Interactive staging owns the feed until a native result, even after the UI times out.
       const awaitingInstall = isAwaitingMacStaging()
       const stagingVersion =
@@ -172,6 +180,35 @@ export function isWaitingForMacInstallerReadiness(
   return currentStatus.state === 'downloading' && currentStatus.percent === 100
 }
 
+export function macStagingTimeout(
+  version: string,
+  timeoutMs: number,
+  trigger: string,
+  retryable = true
+): UpdateStatus {
+  recordUpdaterLifecycle(
+    'macos_staging_timeout',
+    { version, timeoutMs, trigger, retryable },
+    { level: 'warn' }
+  )
+  if (!retryable) {
+    return {
+      state: 'error',
+      message:
+        'macOS is still preparing the update. Knotport keeps serving and installs it once ready. Restart the Knotport service if staging stalls.',
+      version,
+      retryable
+    }
+  }
+  return {
+    state: 'error',
+    version,
+    failurePhase: 'download',
+    retryAction: 'install',
+    ...updaterCodedMessage('macStagingTimeout')
+  }
+}
+
 export function deferMacQuitUntilInstallerReady(
   currentStatus: UpdateStatus,
   hasNewerDownloadedVersion: boolean,
@@ -179,7 +216,14 @@ export function deferMacQuitUntilInstallerReady(
   sendStatus: (status: UpdateStatus) => void,
   intent: 'quit' | 'install' = 'install'
 ): boolean {
-  if (!isWaitingForMacInstallerReadiness(currentStatus, hasNewerDownloadedVersion)) {
+  const retry =
+    intent === 'install' &&
+    currentStatus.state === 'error' &&
+    currentStatus.messageCode === 'macStagingTimeout' &&
+    currentStatus.retryAction === 'install' &&
+    hasNewerDownloadedVersion &&
+    !isMacInstallerReady()
+  if (!retry && !isWaitingForMacInstallerReadiness(currentStatus, hasNewerDownloadedVersion)) {
     return false
   }
 
@@ -203,13 +247,9 @@ export function deferMacQuitUntilInstallerReady(
 
     if (requestedActionAfterSquirrelReady === 'install') {
       requestedActionAfterSquirrelReady = null
-      sendStatus({
-        state: 'error',
-        version: getPendingInstallVersion(),
-        failurePhase: 'download',
-        retryable: false,
-        ...updaterCodedMessage('macStagingTimeout')
-      })
+      sendStatus(
+        macStagingTimeout(getPendingInstallVersion(), MAC_INSTALL_READY_TIMEOUT_MS, 'manual')
+      )
       return
     }
     recordUpdaterLifecycle(
@@ -226,6 +266,21 @@ export function deferMacQuitUntilInstallerReady(
     app.quit()
   }, MAC_INSTALL_READY_TIMEOUT_MS)
 
+  if (retry) {
+    // Reuse the existing localhost feed. A new download could replace a late Squirrel result.
+    try {
+      nativeUpdater.checkForUpdates()
+    } catch {
+      clearPendingInstallTimeout()
+      requestedActionAfterSquirrelReady = null
+      recordUpdaterLifecycle(
+        'macos_staging_retry_failed',
+        { version: getPendingInstallVersion() },
+        { level: 'warn' }
+      )
+      sendStatus(currentStatus)
+    }
+  }
   return true
 }
 

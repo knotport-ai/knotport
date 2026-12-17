@@ -7,7 +7,7 @@ export function getDefaultNotificationSettings(): NotificationSettings {
     agentNeedsInput: true,
     terminalBell: false,
     suppressWhenFocused: true,
-    customSoundId: 'system',
+    customSoundId: 'harbor-pluck',
     customSoundPath: null,
     customSoundVolume: 100,
     mutedNotificationSourceIds: [],

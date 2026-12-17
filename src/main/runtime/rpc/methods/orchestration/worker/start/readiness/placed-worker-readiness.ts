@@ -1,3 +1,4 @@
+import { workerPoolLifetime } from '../../../../../../orchestration/workers/agent-slots/worker-pool-lifetime'
 import type { RuntimeTerminalWait } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import { agentStartupBlockedMessage } from '../../../../../../terminal/wait/agent-startup-blocked-message'
@@ -6,7 +7,6 @@ import { watchSetupEnd, type SetupEndWatch } from './worker-setup-end-watch'
 import type { createStructuredWorkerSessionForWorktree } from '../placement/worker-placement-topology'
 import { persistWorkerSetupWaitOutcome, type WorkerSetupStageArgs } from './worker-setup-gate'
 import { continueWorkerStartInBackground } from './awaiting-worker-start-receipt'
-import { queueBehindAgentSlot } from './worker-agent-slot-gate'
 import { tearDownFailedWorkerStart } from './failed-worker-start-teardown'
 import {
   readinessStillPending,
@@ -42,25 +42,9 @@ type HandOverArgs = PlacedWorkerReadiness & {
   fail: (error: unknown, failedStage?: string) => Promise<unknown>
 }
 
-/** Hands the brief over once the placed worker can take it: now when ready within the caller's
- *  budget, else from the background wait, returning the receipt that says so. Past its agent's
- *  worker cap it first waits in line, and the caller's receipt says that. */
 export async function handOverWhenReady(args: HandOverArgs): Promise<unknown> {
-  // Its turn comes later, with the budget a start gets then.
-  const later = (): Promise<unknown> => {
-    const deadline = Date.now() + args.timeoutMs
-    return handOverWhenPlacedReady({
-      ...args,
-      readinessDeadline: deadline,
-      launchedAt: Date.now(),
-      handOver: (deliveryDeadline) => args.handOver(deliveryDeadline ?? deadline)
-    })
-  }
-  return queueBehindAgentSlot(args, later) ?? handOverWhenPlacedReady(args)
-}
-
-async function handOverWhenPlacedReady(args: HandOverArgs): Promise<unknown> {
   const { setupStage } = args
+  const lifetime = workerPoolLifetime(args.runtime, setupStage.db)
   const setupEnd = watchLaunchSetupEnd(args)
   // A structured worker's one Setup wait: the background wait takes it over if the budget ends first.
   const setupWatch = args.structuredSession
@@ -72,10 +56,12 @@ async function handOverWhenPlacedReady(args: HandOverArgs): Promise<unknown> {
     : null
   let pending: Awaited<ReturnType<typeof awaitPlacedWorkerReadiness>>
   try {
-    pending = await awaitPlacedWorkerReadiness(args, setupWatch)
+    pending = await awaitPlacedWorkerReadiness(args, setupWatch, lifetime)
+    lifetime.throwIfAborted()
   } catch (error) {
     setupEnd?.dispose()
     setupWatch?.dispose()
+    lifetime.throwIfAborted()
     throw error
   }
   if (!pending) {
@@ -83,7 +69,7 @@ async function handOverWhenPlacedReady(args: HandOverArgs): Promise<unknown> {
     setupWatch?.dispose()
     return args.handOver()
   }
-  return continueWorkerStartInBackground({
+  const receipt = await continueWorkerStartInBackground({
     ...args.receipt,
     runtime: args.runtime,
     db: setupStage.db,
@@ -96,22 +82,33 @@ async function handOverWhenPlacedReady(args: HandOverArgs): Promise<unknown> {
     launchedAt: args.launchedAt,
     setupEnd,
     blockedReason: pending.blockedReason,
-    ...(setupWatch ? { waitForStructuredSetup: waitInBackground(args, setupWatch) } : {}),
+    ...(setupWatch ? { waitForStructuredSetup: waitInBackground(args, setupWatch, lifetime) } : {}),
     handOver: async (ready) => {
       const handedOver = (async () => {
         if (ready) {
           await settleReadinessWait(args, ready)
         }
         // A fresh budget; a structured agent only starts now, under its host's own startup ceiling.
+        lifetime.throwIfAborted()
         return args.handOver(Date.now() + args.timeoutMs)
       })()
-      args.onHandedOver(await handedOver.catch((error: unknown) => args.fail(error)))
+      const outcome = await handedOver.catch((error: unknown) => {
+        lifetime.throwIfAborted()
+        return args.fail(error)
+      })
+      if (!lifetime.aborted) {
+        args.onHandedOver(outcome)
+      }
     },
     bindTerminal: args.bindTerminal,
     fail: async (error, failedStage) => {
-      await args.fail(error, failedStage)
+      if (!lifetime.aborted) {
+        await args.fail(error, failedStage)
+      }
     }
   })
+  lifetime.throwIfAborted()
+  return receipt
 }
 
 /** A launch held behind a wait-for-setup Setup, watched from now so the line its wrapper prints when
@@ -134,7 +131,8 @@ function watchLaunchSetupEnd(args: PlacedWorkerReadiness): SetupEndWatch | null 
  *  its agent is not ready in a way waiting on can fix; a real failure throws. */
 async function awaitPlacedWorkerReadiness(
   args: PlacedWorkerReadiness,
-  setupWatch: StructuredWorkerSetupWatch | null
+  setupWatch: StructuredWorkerSetupWatch | null,
+  lifetime: AbortSignal
 ): Promise<ReturnType<typeof readinessStillPending>> {
   const { runtime, structuredSession, setupStage } = args
   const terminalHandle = setupStage.terminalHandle
@@ -142,7 +140,7 @@ async function awaitPlacedWorkerReadiness(
   // Structured readiness comes from preamble delivery, not TUI idle; only repo wait-for-setup policy gates here.
   if (structuredSession) {
     wait = setupWatch
-      ? await setupWatch.within(Math.max(0, args.readinessDeadline - Date.now()))
+      ? await setupWatch.within(Math.max(0, args.readinessDeadline - Date.now()), lifetime)
       : null
     // Setup still running at the budget: wait on in the background, as an agent not yet ready does.
     if (wait && !wait.satisfied && wait.status === 'timeout') {
@@ -153,7 +151,8 @@ async function awaitPlacedWorkerReadiness(
     try {
       const agentWait = await waitForWorkerAgentReady(runtime, terminalHandle, {
         ...args.readiness,
-        timeoutMs: args.timeoutMs
+        timeoutMs: args.timeoutMs,
+        signal: lifetime
       })
       const pending = readinessStillPending({ wait: agentWait })
       if (pending) {
@@ -168,6 +167,7 @@ async function awaitPlacedWorkerReadiness(
       return pending
     }
   }
+  lifetime.throwIfAborted()
   if (wait) {
     await settleReadinessWait(args, wait)
   }
@@ -216,13 +216,17 @@ async function settleReadinessWait(
 }
 
 /** The background wait on a structured worker's Setup; a stop during it releases the session. */
-function waitInBackground(args: PlacedWorkerReadiness, setupWatch: StructuredWorkerSetupWatch) {
+function waitInBackground(
+  args: PlacedWorkerReadiness,
+  setupWatch: StructuredWorkerSetupWatch,
+  lifetime: AbortSignal
+) {
   const { runtime, structuredSession, setupStage } = args
   return async (signal: AbortSignal, timeoutMs: number) => {
     try {
       return await setupWatch.within(timeoutMs, signal)
     } catch (error) {
-      if (signal.aborted) {
+      if (signal.aborted && !lifetime.aborted) {
         await tearDownFailedWorkerStart({
           runtime,
           structuredSession,

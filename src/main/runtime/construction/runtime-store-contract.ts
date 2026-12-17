@@ -164,6 +164,8 @@ export type RuntimeStore = {
     deleteAgentTranscriptsWithWorkspace?: GlobalSettings['deleteAgentTranscriptsWithWorkspace']
     nestedWorkerMaxDepth?: GlobalSettings['nestedWorkerMaxDepth']
     maxConcurrentWorkersPerAgent?: GlobalSettings['maxConcurrentWorkersPerAgent']
+    adaptiveWorkerConcurrency?: GlobalSettings['adaptiveWorkerConcurrency']
+    maxConcurrentWorkers?: GlobalSettings['maxConcurrentWorkers']
     orchestrationWorkerAutoReleaseEnabled?: GlobalSettings['orchestrationWorkerAutoReleaseEnabled']
     orchestrationCoordinatorApprovalsEnabled?: GlobalSettings['orchestrationCoordinatorApprovalsEnabled']
     workspaceDir: string

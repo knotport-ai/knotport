@@ -60,6 +60,48 @@ export function openBotRowMenuFromKeyboard(event: React.KeyboardEvent<HTMLElemen
   return true
 }
 
+/** A direct version of the same local Pin command used by the row menu. */
+export function BotChatPinButton({
+  chat,
+  pinned
+}: {
+  chat: BotChatTreeChat
+  pinned: boolean
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const toggle = useAppStore((s) => s.togglePinnedBotChat)
+  if (chat.origin === 'home' || chat.run || chat.closed || chat.formerHomeAt !== undefined) {
+    return null
+  }
+  const label = pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')
+  return (
+    <span
+      className={cn(
+        'relative inline-flex shrink-0',
+        !pinned &&
+          'pointer-events-none opacity-0 group-hover/bot-chat:pointer-events-auto group-hover/bot-chat:opacity-100 group-focus-within/bot-chat:pointer-events-auto group-focus-within/bot-chat:opacity-100'
+      )}
+    >
+      <Button
+        type="button"
+        variant="ghost-on-accent"
+        size="icon-xs"
+        aria-label={label}
+        aria-pressed={pinned}
+        title={label}
+        data-sidebar-pinned={pinned ? '' : undefined}
+        onClick={(event) => {
+          event.stopPropagation()
+          toggle(chat.chatId, chat.liveSessionId ? [chat.liveSessionId] : undefined)
+        }}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <Pin aria-hidden="true" className={cn('size-3.5', pinned && 'fill-current')} />
+      </Button>
+    </span>
+  )
+}
+
 function BotChatMenuItems({
   bot,
   chat,

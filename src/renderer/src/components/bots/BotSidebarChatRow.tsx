@@ -9,7 +9,6 @@ import { useBotChatInlineRename } from '@/lib/agent-session/naming/knotport-chat
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
-import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import type { Bot } from '../../../../shared/bot-types'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
@@ -28,6 +27,7 @@ import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import {
   BotChatContextMenu,
+  BotChatPinButton,
   BotChatMoreButton,
   botChatHasMenu,
   openBotRowMenuFromKeyboard
@@ -54,7 +54,7 @@ function trailingText(
 type BotSidebarChatProps = {
   bot: Bot
   view: BotSidebarChatView<Worktree>
-  /** Listed under "Hide older". */
+  /** Listed under "Hide earlier chats". */
   folded: boolean
   hiding: boolean
   /** The row's chat id when focus enters a listed older row (or its menu), null when it leaves. */
@@ -97,7 +97,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
   const unheard = useListening((s) => (bot.hostId === 'local' ? s.threads[chat.chatId]?.unread : 0))
   const showBody = useSidebarFoldPresence(open)
   const pinned = useAppStore((s) => isBotChatPinned(s.pinnedBotChatIds, chat))
-  const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId)
+  const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId, chat.liveSessionId)
   const serverTitle =
     chat.origin === 'home'
       ? t('bots.chats.home', 'Home Chat')
@@ -215,7 +215,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           {unheard ? (
             <span className="size-1.5 shrink-0 rounded-full bg-current" title={String(unheard)} />
           ) : null}
-          {pinned ? <SidebarPinnedIndicator /> : null}
+          {!renaming ? <BotChatPinButton chat={chat} pinned={pinned} /> : null}
           <BotChatRowEnd
             text={
               view.trailing?.kind === 'tasks' ? (

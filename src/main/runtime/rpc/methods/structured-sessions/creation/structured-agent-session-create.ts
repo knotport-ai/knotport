@@ -27,7 +27,7 @@ import type {
   StructuredAgentSessionFirstMessage
 } from '../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import '../../../../../native-chat/agent-session-wire/options/structured-agent-session-options-read'
-import { structuredAgentSessionOptionOverridesRefusal } from '../../../../../native-chat/agent-session-wire/options/structured-agent-session-option-intent'
+import { structuredAgentSessionOptionOverridesRefusal as optionRefusal } from '../../../../../native-chat/agent-session-wire/options/structured-agent-session-option-intent'
 import type { StructuredAgentSessionCreateOptions } from '../../../../../native-chat/agent-session-wire/acquisition/structured-agent-session-create'
 import type { KnotportRuntimeService } from '../../../../knotport-runtime'
 import {
@@ -69,6 +69,7 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
   /** Explicit picks override seed keys at rest; acquired in-process launches replace the seed. */
   optionsMode?: 'replace-model-selection'
   options?: Readonly<Record<string, string>>
+  resolvePermission?: () => string | undefined
   /** Use the caller-reserved tab id at publication; absent, derive the legacy id. Keep it outside launch fingerprints. */
   tabId?: string
   firstMessage?: StructuredAgentSessionFirstMessage
@@ -109,6 +110,9 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
     fields: attachFingerprintFields({ ...resolved, envelope: args.envelope })
   })
   host ??= await args.ensureHost()
+  // A worker's parent may have changed while resolving the workspace or installing the host.
+  const permission = args.resolvePermission?.()
+  const options = permission ? { ...args.options, permissionMode: permission } : args.options
   const priorOperation =
     args.atRest === undefined
       ? null
@@ -116,19 +120,15 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
   // A capability update cannot change the contract of an already-recorded create.
   const legacyReplay =
     args.firstMessage === undefined &&
-    args.options === undefined &&
+    options === undefined &&
     priorOperation?.fingerprint === attachFingerprint
   const atRest =
     args.atRest !== undefined &&
     (priorOperation?.fingerprint === args.envelope.payloadFingerprint ||
       (args.atRest === true && !legacyReplay))
   const hostFingerprint = atRest ? args.envelope.payloadFingerprint : attachFingerprint
-  if (atRest && args.options) {
-    const refusal = structuredAgentSessionOptionOverridesRefusal(
-      host.deps.agents,
-      args.agent,
-      args.options
-    )
+  if (atRest && options) {
+    const refusal = optionRefusal(host.deps.agents, args.agent, options)
     if (refusal) {
       throw new AgentSessionRefusalError(refusal)
     }
@@ -137,11 +137,11 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
   // Fingerprint explicit picks, never replay-varying defaults; explicit options replace saved seeds, while permission default stays chat-owned.
   const overlays = atRest
     ? args.optionsMode !== 'replace-model-selection'
-    : Object.keys(args.options ?? {}).every((id) => id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID)
-  const picked = args.options
+    : Object.keys(options ?? {}).every((id) => id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID)
+  const picked = options
     ? overlays
-      ? { ...resolved.options, ...args.options }
-      : { ...seededPermissionMode(resolved.options), ...args.options }
+      ? { ...resolved.options, ...options }
+      : { ...seededPermissionMode(resolved.options), ...options }
     : resolved.options
   return {
     host,
@@ -291,6 +291,7 @@ export async function createStructuredAgentSessionForWorktree(args: {
   activate: boolean
   optionsMode?: 'replace-model-selection'
   options?: Readonly<Record<string, string>>
+  resolvePermission?: () => string | undefined
   tabId?: string
   /** Create without starting the agent; its first message starts it. */
   atRest?: true

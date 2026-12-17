@@ -42,6 +42,9 @@ const before = {
   artifactSharingEnabled: false,
   agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: 4,
+  maxConcurrentWorkersPerAgent: 3,
+  adaptiveWorkerConcurrency: false,
+  maxConcurrentWorkers: 0,
   orchestrationWorkerAutoReleaseEnabled: true,
   orchestrationCoordinatorApprovalsEnabled: false
 }
@@ -49,6 +52,9 @@ const after = {
   artifactSharingEnabled: true,
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
+  maxConcurrentWorkersPerAgent: 5,
+  adaptiveWorkerConcurrency: true,
+  maxConcurrentWorkers: 7,
   orchestrationWorkerAutoReleaseEnabled: false,
   orchestrationCoordinatorApprovalsEnabled: true
 }

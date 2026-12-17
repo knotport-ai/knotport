@@ -12,6 +12,9 @@ function rowActions(row: ResumeToastRow, remote: boolean, t: Translate): ResumeF
   if (row.state !== 'needs-you') {
     return []
   }
+  if (row.candidate.workerRecovery === 'fresh') {
+    return remote ? [] : ['dismiss']
+  }
   if (row.openOnly) {
     // A terminal worker whose resume was refused is settled already: its coordinator heard it was lost.
     return row.candidate.surface === 'terminal' ? [] : ['open']
@@ -105,13 +108,19 @@ export function NativeChatResumeToastRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const actions = rowActions(row, remote, t)
-  const reason = row.openOnly
-    ? t('auto.components.NativeChatResumeFailureGuidance.fallbackShort', 'Couldn’t resume.')
-    : row.failure
-      ? resumeFailureGuidance(row.failure, t).text
-      : row.state === 'needs-you' || row.state === 'stopped'
-        ? resumeActivityLabel(row.candidate.activity, t)?.summary
-        : undefined
+  const reason =
+    row.candidate.workerRecovery === 'fresh'
+      ? t(
+          'nativeChat.workerFreshReason',
+          'Previous permissions could not be verified. Dismiss this worker and start a new one.'
+        )
+      : row.openOnly
+        ? t('auto.components.NativeChatResumeFailureGuidance.fallbackShort', 'Couldn’t resume.')
+        : row.failure
+          ? resumeFailureGuidance(row.failure, t).text
+          : row.state === 'needs-you' || row.state === 'stopped'
+            ? resumeActivityLabel(row.candidate.activity, t)?.summary
+            : undefined
   return (
     <li className="flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5 hover:bg-accent/40">
       <StateMark row={row} />
@@ -124,10 +133,7 @@ export function NativeChatResumeToastRow({
         </div>
         {reason && (
           // One line beside the buttons; a long activity label truncates, its full text on hover.
-          <p
-            className="mt-0.5 truncate text-[11px] leading-snug text-muted-foreground"
-            title={reason}
-          >
+          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground" title={reason}>
             {reason}
           </p>
         )}

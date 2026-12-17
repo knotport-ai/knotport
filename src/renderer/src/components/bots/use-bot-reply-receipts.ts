@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { subscribeAgentSubjectReads } from '@/attention/agent-subject-read-actions'
+import { useAppStore } from '@/store'
+import type { Bot } from '../../../../shared/bot-types'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import {
+  observedBotReply,
+  botReplyReceiptKey,
+  replyPane,
+  type BotReplyReceipts,
+  type BotReplyReceipt
+} from '../../../../shared/bots/bot-unread-replies'
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+
+const listeners = new Set<() => void>()
+const fallback = new Map<string, string>()
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  window.addEventListener('storage', listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
+}
+
+function read(key: string): string | null {
+  if (fallback.has(key)) {
+    return fallback.get(key) ?? null
+  }
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function decode(value: string | null): Record<string, BotReplyReceipt> {
+  if (!value) {
+    return {}
+  }
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!parsed || typeof parsed !== 'object') {
+      return {}
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([, entry]) =>
+          Number.isSafeInteger(entry?.sequence) && entry.sequence >= 0 && Number.isFinite(entry?.at)
+      )
+    )
+  } catch {
+    return {}
+  }
+}
+
+// The general activity timestamp is keyed by pane alone. A bot receipt belongs to the
+// viewer, host and chat. Persist only positions, never the prompt or response.
+export function useBotReplyReceipts(
+  bot: Bot | null,
+  chats: readonly BotChatTreeChat[] | undefined
+): BotReplyReceipts {
+  const profile = useAppStore((s) => s.knotportProfileAuthStatus?.activeProfileId)
+  const hostId = bot?.hostId
+  const folder = bot?.folderWorkspaceId
+  const key = JSON.stringify(['bot-reply-reads', profile, hostId, bot?.id])
+  const stored = useSyncExternalStore(
+    subscribe,
+    () => read(key),
+    () => null
+  )
+  const receipts = useMemo(() => decode(stored), [stored])
+  // A read can arrive before the first tree or between two coalesced host reads.
+  // Keep it scoped to this viewer and bot and retry on each fresh tree.
+  const buffer = useRef<{ key: string; byPane: Map<string, Set<string>> } | null>(null)
+  useEffect(() => {
+    if (!hostId || !folder) {
+      return
+    }
+    if (buffer.current?.key !== key) {
+      buffer.current = { key, byPane: new Map() }
+    }
+    const pending = buffer.current
+    const byPane = new Map<string, BotChatTreeChat>()
+    for (const chat of chats ?? []) {
+      byPane.set(replyPane(chat), chat)
+      if (!chat.replyHistory && !chat.turnDone) {
+        byPane.set(chatPaneKey(chat.liveSessionId ?? chat.chatId), chat)
+      }
+    }
+    const commit = (subjectKey: string, receipt: BotReplyReceipt): void => {
+      const id = botReplyReceiptKey(hostId, subjectKey)
+      const next = decode(read(pending.key))
+      const previous = next[id]
+      if (
+        previous &&
+        (previous.sequence > receipt.sequence ||
+          (previous.sequence === receipt.sequence && previous.at >= receipt.at))
+      ) {
+        return
+      }
+      next[id] = receipt
+      const value = JSON.stringify(next)
+      try {
+        localStorage.setItem(pending.key, value)
+        fallback.delete(pending.key)
+      } catch {
+        fallback.set(pending.key, value)
+      }
+      listeners.forEach((notify) => notify())
+    }
+    const reconcile = (pane: string, ids: Set<string>): void => {
+      const chat = byPane.get(pane)
+      if (!chat?.replyHistory) {
+        return
+      }
+      let newest: BotReplyReceipt | undefined
+      for (const id of ids) {
+        const observed = observedBotReply(chat, id)
+        if (!observed) {
+          continue
+        }
+        if (!newest || observed.sequence > newest.sequence) {
+          newest = observed
+        }
+        ids.delete(id)
+      }
+      if (!ids.size) {
+        pending.byPane.delete(pane)
+      }
+      if (newest) {
+        commit(pane, newest)
+      }
+    }
+    for (const [pane, ids] of pending.byPane) {
+      reconcile(pane, ids)
+    }
+    return subscribeAgentSubjectReads((reads, _byKey, intent) => {
+      for (const { subjectKey, structured } of reads) {
+        const chat = byPane.get(subjectKey)
+        if (structured) {
+          const source =
+            structured.target.kind === 'local'
+              ? 'local'
+              : toRuntimeExecutionHostId(structured.target.environmentId)
+          if (source !== hostId) {
+            continue
+          }
+          if (structured.observedTurnId) {
+            if (!chat) {
+              const workspace = folderWorkspaceKey(folder)
+              const tabs = useAppStore.getState().unifiedTabsByWorktree[workspace]
+              if (!tabs?.some((tab) => tab.entityId === structured.sessionId)) {
+                continue
+              }
+            }
+            if (chat?.turnDone && !chat.replyHistory && structured.observedTurnAt !== undefined) {
+              // Older hosts expose only a timestamp. Never use the cached head as evidence.
+              commit(subjectKey, { sequence: 0, at: structured.observedTurnAt })
+            }
+            const ids = pending.byPane.get(subjectKey) ?? new Set<string>()
+            ids.add(structured.observedTurnId)
+            pending.byPane.set(subjectKey, ids)
+            // Bound observations for sessions outside this bot and turns no longer retained.
+            if (ids.size > 32) {
+              ids.delete(ids.values().next().value!)
+            }
+            if (pending.byPane.size > 256) {
+              pending.byPane.delete(pending.byPane.keys().next().value!)
+            }
+            reconcile(subjectKey, ids)
+            continue
+          }
+        }
+        // Only an explicit Mark Read can cover a cached row without transcript evidence.
+        if (!chat || intent !== 'explicit') {
+          continue
+        }
+        if (!structured) {
+          const state = useAppStore.getState()
+          const workspace = folderWorkspaceKey(folder)
+          if (state.agentStatusByPaneKey.get(subjectKey)?.worktreeId !== workspace) {
+            continue
+          }
+          const tab = state.unifiedTabsByWorktree[workspace]?.find(
+            (item) => item.entityId === (chat.liveSessionId ?? chat.chatId)
+          )
+          if (
+            (tab?.executionHostId ?? state.activeWorkspaceExecutionHostId ?? 'local') !== hostId
+          ) {
+            continue
+          }
+        }
+        commit(subjectKey, {
+          sequence: chat.replyHistory?.sequence ?? chat.replyHistory?.turns.length ?? 0,
+          at: Math.max(Date.now(), chat.turnDone?.at ?? 0, chat.replyHistory?.turns.at(-1)?.at ?? 0)
+        })
+      }
+    })
+  }, [chats, key, hostId, folder])
+  return receipts
+}

@@ -1,3 +1,4 @@
+import { MessageUnreadSync } from './attention/unread/MessageUnreadSync'
 import { StartSetupContext } from './app-shell/startup/automatic-guidance'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
@@ -139,9 +140,8 @@ function App(): React.JSX.Element {
                   <ComputerUseStartup />
                 )}
                 {!attached && <AppBackgroundServices />}
-                {showsDockBadge && (
-                  <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />
-                )}
+                <MessageUnreadSync />
+                {showsDockBadge && <UnreadDockBadgeSync />}
                 {!attached && <SpaceWindowStatePublisher />}
                 <StartSetupContext.Provider value={attached ? null : onboardingGate.startSetup}>
                   <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />

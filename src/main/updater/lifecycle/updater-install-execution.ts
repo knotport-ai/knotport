@@ -5,6 +5,7 @@ import { runWithLaunchPath } from '../../startup/shell-environment/hydrate-shell
 import {
   markMacQuitAndInstallInFlight,
   isMacInstallerReady,
+  macStagingTimeout,
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
 import { getMacUpdateRunningInstances } from '../mac-install/macos-update-running-instances'
@@ -157,23 +158,23 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         // Calling MacUpdater.quitAndInstall before readiness registers a permanent native
         // listener. Stage its localhost feed first so a failed attempt cannot quit on retry.
         if (this.isMacStagingDeferredToInstall() && !isMacInstallerReady()) {
-          const publicDesktop = trigger === 'public-update'
-          // A timeout is advisory. Native events have no attempt ID, so keep the feed reserved.
+          // The active install now owns the feed, including synchronous native failures.
+          this.macStagingReservations.begin(pendingVersion, nativeUpdater.getFeedURL?.())
+          this.macInstallerStagingVersion = null
           this.macDeferredStagingTimer = setTimeout(() => {
             this.macDeferredStagingTimer = null
-            recordUpdaterLifecycle(
-              'macos_deferred_staging_slow',
-              { timeoutMs: MAC_DEFERRED_STAGING_TIMEOUT_MS },
-              { level: 'warn', message: 'Squirrel has not staged the update' }
+            const interactive = this.updateInstallMode === 'interactive'
+            if (interactive) {
+              this.interruptMacStaging(pendingVersion)
+            }
+            this.sendInstallFailureStatus(
+              macStagingTimeout(
+                pendingVersion,
+                MAC_DEFERRED_STAGING_TIMEOUT_MS,
+                trigger,
+                interactive
+              )
             )
-            this.sendInstallFailureStatus({
-              state: 'error',
-              message: publicDesktop
-                ? 'macOS is still preparing the update. Knotport will restart when it is ready.'
-                : 'macOS has not finished preparing the update. Knotport keeps serving and installs it once ready; restart the Knotport service if it never does.',
-              ...(pendingVersion ? { version: pendingVersion } : {}),
-              retryable: false
-            })
           }, MAC_DEFERRED_STAGING_TIMEOUT_MS)
           span.addEvent('awaiting_squirrel_staging')
           runWithLaunchPath(() => nativeUpdater.checkForUpdates())
@@ -255,6 +256,9 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
   /** MacUpdater registered its readiness listener before ours, so it can now quit immediately. */
   protected commitStagedMacInstall(): void {
     this.clearMacDeferredStagingTimer()
+    if (!this.canCommitStagedMacInstall()) {
+      return
+    }
     try {
       const relaunch = this.updateInstallMode === 'interactive'
       runWithLaunchPath(() => this.getAutoUpdater().quitAndInstall(true, relaunch))
