@@ -68,6 +68,7 @@ const workerSchema = lazyZodSchema(() =>
     dispatchId: salvagedOptional('dispatchId', z.string()),
     hostId: salvagedOptional('hostId', z.string()),
     agent: salvagedOptional('agent', z.string()),
+    files: salvagedOptional('files', z.array(z.string())),
     summary: salvagedOptional('summary', z.string()),
     progressNote: salvagedOptional('progressNote', z.string()),
     whose: salvagedOptional('whose', whoseSchema())

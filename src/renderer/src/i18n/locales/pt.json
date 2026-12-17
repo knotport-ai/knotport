@@ -29144,8 +29144,6 @@
       "statusUnknown": "Status desconhecido",
       "onHost": "em {{host}}",
       "title": "Chats",
-      "search": "Buscar chats e workers",
-      "empty": "Chats laterais, threads do Slack e Linear e execuções de automação aparecem aqui, cada um com os workers que inicia.",
       "handedOverInline": "transferido",
       "fromClosedChatInline": "de chat fechado",
       "newTag": "Novo",
@@ -29164,8 +29162,6 @@
       "noMessages": "Ainda não há mensagens",
       "searchPerson": "Pesquisar nos chats de {{name}}",
       "searchOwn": "Pesquisar nos seus chats",
-      "noneFromPerson": "Nenhum chat de {{name}}.",
-      "noneFromYou": "Nenhum chat seu.",
       "filter": {
         "label": "Filtrar por pessoa",
         "you": "Você",

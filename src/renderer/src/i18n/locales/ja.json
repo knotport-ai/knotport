@@ -28191,8 +28191,6 @@
       "statusUnknown": "ステータス不明",
       "onHost": "{{host}} 上",
       "title": "チャット",
-      "search": "チャットとワーカーを検索",
-      "empty": "サイドチャット、Slack と Linear のスレッド、オートメーションの実行がここに表示されます。それぞれが開始したワーカーも一緒に表示されます。",
       "searchRetry": "再試行",
       "showMoreWorkers_other": "さらに {{count}} 件のワーカーを表示",
       "runningCount": "実行中 {{count}} 件",
@@ -28212,8 +28210,6 @@
       "noMessages": "まだメッセージはありません",
       "searchPerson": "{{name}} のチャットを検索",
       "searchOwn": "自分のチャットを検索",
-      "noneFromPerson": "{{name}} のチャットはありません。",
-      "noneFromYou": "自分のチャットはありません。",
       "filter": {
         "label": "人で絞り込む",
         "you": "自分",

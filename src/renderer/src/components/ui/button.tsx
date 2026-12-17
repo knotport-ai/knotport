@@ -93,6 +93,14 @@ const buttonVariants = cva(
         'warning-link': 'text-status-warning-foreground underline-offset-4 hover:underline',
         // An inline action in a menu row, e.g. an account's Sign in: accent text, underlined while hovered or highlighted.
         'theme-accent-link': `text-theme-accent underline-offset-4 hover:underline focus:underline ${insetFocusRingClasses}`,
+        // Selection in navigation uses the same neutral surface for a row tool and a filter pill.
+        'neutral-toggle':
+          'text-muted-foreground hover:bg-accent/60 hover:text-foreground aria-pressed:bg-foreground/8 aria-pressed:text-foreground dark:aria-pressed:bg-foreground/10',
+        // A segment lifts off a muted track with a shadow in light mode and a tonal step in dark.
+        'neutral-segment':
+          'text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-foreground/12 dark:aria-pressed:shadow-none',
+        'neutral-option':
+          'text-muted-foreground hover:bg-accent/70 hover:text-foreground aria-pressed:bg-accent/70 aria-pressed:text-foreground',
         // A chat notice's quiet icon tool: faint until hovered or open; pressed fills with the theme accent.
         'chat-tool': chatToolButtonClasses,
         'chat-composer-tool': `${chatToolButtonClasses} focus-visible:ring-2 focus-visible:ring-ring`,

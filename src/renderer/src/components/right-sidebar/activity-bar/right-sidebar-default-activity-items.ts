@@ -4,7 +4,7 @@ import {
   GitBranch,
   House,
   ListChecks,
-  MessagesSquare,
+  History,
   Plug,
   Users,
   Workflow
@@ -87,8 +87,8 @@ export function getDefaultRightSidebarActivityItems({
     },
     {
       id: 'bot-chats',
-      icon: MessagesSquare,
-      title: t('bots.chats.title', 'Chats'),
+      icon: History,
+      title: t('bots.topics.history', 'History'),
       shortcut: '',
       botPageOnly: true,
       labeledTab: isBot

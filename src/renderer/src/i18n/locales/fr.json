@@ -28805,8 +28805,6 @@
       "statusUnknown": "Statut inconnu",
       "onHost": "sur {{host}}",
       "title": "Chats",
-      "search": "Rechercher des chats et des workers",
-      "empty": "Les chats annexes, les fils Slack et Linear et les exécutions d’automatisation apparaissent ici, chacun avec les workers qu’il lance.",
       "searchRetry": "Réessayer",
       "showMoreWorkers_one": "Afficher {{count}} worker de plus",
       "showMoreWorkers_other": "Afficher {{count}} workers de plus",
@@ -28830,8 +28828,6 @@
       "noMessages": "Aucun message pour l’instant",
       "searchPerson": "Rechercher dans les chats de {{name}}",
       "searchOwn": "Rechercher dans vos chats",
-      "noneFromPerson": "Aucun chat de {{name}}.",
-      "noneFromYou": "Aucun chat de votre part.",
       "filter": {
         "label": "Filtrer par personne",
         "you": "Vous",

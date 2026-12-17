@@ -59,13 +59,10 @@ export function BotSidebarWorkerRows({
     <div className="flex flex-col gap-0.5">
       {workers.map((worker) => {
         const openWorker = botChatTreeWorkerOpen(bot, worker)
+        const title = sidebarTaskTitle(worker)
         const subtitle = worker.branch ?? worker.progressNote
         // Its agent is named here and in the tooltip only, never drawn.
-        const label = [
-          worker.title,
-          subtitle,
-          worker.agent ? formatAgentTypeLabel(worker.agent) : null
-        ]
+        const label = [title, subtitle, worker.agent ? formatAgentTypeLabel(worker.agent) : null]
           .filter(Boolean)
           .join(' · ')
         return (
@@ -97,7 +94,7 @@ export function BotSidebarWorkerRows({
                       : 'text-muted-foreground'
                   )}
                 >
-                  {worker.title}
+                  {title}
                 </span>
                 {worker.branch ? (
                   <span className="max-w-[40%] shrink-0 truncate font-mono text-3xs text-muted-foreground">
@@ -120,4 +117,14 @@ export function BotSidebarWorkerRows({
       })}
     </div>
   )
+}
+
+export function sidebarTaskTitle(worker: BotChatTreeWorker): string {
+  if (
+    worker.branch ||
+    !/^(?:task[_:-]\S+|new project(?: \d+)?|worker(?: \d+)?|)$/i.test(worker.title.trim())
+  ) {
+    return worker.title
+  }
+  return worker.files?.[0] || worker.progressNote?.trim() || worker.summary?.trim() || worker.title
 }

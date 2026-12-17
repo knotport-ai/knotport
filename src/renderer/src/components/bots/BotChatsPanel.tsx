@@ -1,33 +1,22 @@
-// A bot page's Chats tab: search (with a person filter on a shared bot) on top, then every chat as one folded row, its workers behind a chevron.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BotHistoryResults, useBotHistory } from './BotHistoryResults'
+import { useHistoryTarget, historyKey } from './open-bot-chats'
+import { useChatTopics } from './use-chat-topics'
+import { BotTopicOverview } from './BotTopicOverview'
+import { useRef, useEffect, useMemo, useState } from 'react'
 import { MessageSquarePlus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostDown, useBotHostOffline } from '@/lib/bot-host-views'
-import { callBotRpc } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
-import {
-  botChatListView,
-  botChatMoreMatchesNote,
-  botChatTreeStepIsPartial,
-  orderChatsTab
-} from '../../../../shared/bots/bot-chat-tree-view'
-import {
-  createBotChatSearchHook,
-  type BotChatSearchAsk
-} from '../../../../shared/bots/use-bot-chat-search'
-import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
-import { BotChatTreeGroup } from './BotChatTreeGroup'
+import { orderChatsTab } from '../../../../shared/bots/bot-chat-tree-view'
 import {
   BotUsageLimitStopsContext,
   indexUsageLimitStops,
   useBotUsageLimitStops
 } from './use-bot-usage-limit-stops'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
-import { BotChatPaging } from './BotChatRowControls'
 import { botChatViewer } from './bot-chat-viewer'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotForWorkspace } from './bot-workspace'
@@ -36,20 +25,13 @@ import { useBotStartSideChat } from './use-bot-new-chat-launch'
 import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
 import { updateBotReporting } from './bot-update-reporting'
 import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
-import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { BotChatsPersonFilter } from './BotChatsPersonFilter'
 import { botPersonPickName, useBotPeoplePick } from './BotPersonPickItems'
 import {
-  botChatPickParam,
   botPersonPick,
   sameBotPersonPick,
   type BotChatPersonPick
 } from '../../../../shared/bots/bot-chat-people'
-
-const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
-
-const NOTE = 'px-2 pt-1 text-2xs text-muted-foreground'
-const HEADING = 'px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground'
 
 /** Activity's header, for a bot whose server is down: it says why the tab's actions are off. */
 function OfflineHeader({ bot }: { bot: Bot }): React.JSX.Element {
@@ -58,19 +40,6 @@ function OfflineHeader({ bot }: { bot: Bot }): React.JSX.Element {
   const picture = useBotPictureSetting(bot, (updates) => updateBotReporting(bot, updates))
   return (
     <BotPanelHeader bot={bot} now={{ needsYou, working: now.working }} picture={picture} offline />
-  )
-}
-
-/** Why this bot's chats couldn't be listed. */
-function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <p className={NOTE}>
-      {t('bots.chats.readFailed', "Couldn't read this bot's chats.")}{' '}
-      <Button variant="link" size="inlineText" onClick={retry}>
-        {t('bots.chats.searchRetry', 'Try again')}
-      </Button>
-    </p>
   )
 }
 
@@ -128,55 +97,43 @@ export function BotChatsTab({
   )
   const stops = useBotUsageLimitStops(bot, stopWorkspaces)
   const stopIndex = useMemo(() => indexUsageLimitStops(stops), [stops])
-  const [steps, setSteps] = useState(0)
   const [query, setQuery] = useState('')
-  // The panel's own folds, apart from the sidebar's: every chat starts folded here.
-  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set())
-  const fold = (chatId: string, open: boolean): void =>
-    setUnfolded((current) => {
-      const next = new Set(current)
-      if (open) {
-        next.add(chatId)
-      } else {
-        next.delete(chatId)
-      }
-      return next
-    })
-  const { hostId, id: botId } = bot
-  // The host narrows to the pick before its limit, so a person's matches aren't crowded out. Its own
-  // pick object: `pick` is handed on below, which keeps the compiler from memoizing `ask`.
-  const person = botChatPickParam(botPersonPick(entries, picked))
-  const ask = useCallback<BotChatSearchAsk>(
-    (text) =>
-      callBotRpc<BotChatSearchResult>({ hostId }, 'bots.chats.search', {
-        botId,
-        query: text,
-        ...(person === undefined ? {} : { person })
-      }).catch((error: unknown) => {
-        console.error('Failed to search bot chats:', error)
-        throw error
-      }),
-    [hostId, botId, person]
-  )
-  const search = useBotChatSearch(ask, chats, query)
-  const { found, older, onlyHome, noMatch, searchFailed, moreMatches, noneFromPick } =
-    botChatListView(chats, { steps, query, search, pick })
+  const data = useChatTopics(bot)
+  const target = useHistoryTarget()
+  const selected = target.key === historyKey(bot)
+  const topic = selected ? data.groups.find((group) => group.id === target.topic) : undefined
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!selected || target.topic) {
+      return
+    }
+    const frame = requestAnimationFrame(() => field.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [selected, target])
+  const results = useBotHistory(bot, chats, query, pick)
+  const { history, setHistory, setSteps, searching } = results
   const searchLabel = own
     ? t('bots.chats.searchOwn', 'Search your chats')
     : pickName
       ? t('bots.chats.searchPerson', "Search {{name}}'s chats", { name: pickName })
-      : t('bots.chats.search', 'Search chats and workers')
+      : t('bots.topics.search', 'Search all chats and messages')
 
-  const searching = query.trim() !== ''
-  // A search lists the chats it found by their own words, then the workers it found by title.
-  const chatHits = found.filter((hit) => hit.matches === null)
-  const workerHits = found.flatMap(({ chat, matches }) =>
-    matches
-      ? [...chat.running, ...chat.finished]
-          .filter((worker) => matches.has(worker.key))
-          .map((worker) => ({ chat, worker }))
-      : []
-  )
+  if (topic && !offline) {
+    return (
+      <BotTopicOverview
+        bot={bot}
+        topic={topic}
+        data={data}
+        chats={chats}
+        workspaceId={workspaceId}
+      />
+    )
+  }
+  const tabs = [
+    ['all', t('bots.topics.everything', 'All history')],
+    ['archive', t('bots.topics.archive', 'Archived')],
+    ['ended', t('bots.topics.ended', 'Ended')]
+  ] as const
   return (
     <BotUsageLimitStopsContext.Provider value={stopIndex}>
       <div
@@ -185,24 +142,26 @@ export function BotChatsTab({
       >
         {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
         {offline ? <OfflineHeader bot={bot} /> : null}
-        <div className="px-0.5 pb-2">
+        <div className="flex items-center justify-between px-2 pb-2">
+          <h2 className="text-sm font-semibold">{t('bots.topics.history', 'History')}</h2>
           <Button
             type="button"
-            variant="outline"
-            size="toolbar"
-            className="w-full"
+            variant="ghost"
+            size="icon-xs"
             disabled={offline}
             data-bot-chats-new-chat=""
             onClick={() => startSideChat(bot.agent)}
+            aria-label={t('bots.newChat.action', 'New chat')}
+            title={t('bots.newChat.action', 'New chat')}
           >
             <MessageSquarePlus className="size-3.5" />
-            {t('bots.newChat.action', 'New chat')}
           </Button>
         </div>
         <div className="relative px-0.5 pb-2">
           <div className="relative min-w-0">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={field}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={searchLabel}
@@ -224,92 +183,33 @@ export function BotChatsTab({
             ) : null}
           </div>
         </div>
-        <fieldset disabled={offline} className="contents">
-          {chats.length === 0 && tree.state !== 'ready' ? (
-            // A host still connecting has nothing to say yet: its chats are loading, not unreadable.
-            tree.state === 'loading' || connecting ? (
-              <BotChatsSkeleton />
-            ) : (
-              <ChatsReadNote retry={tree.retry} />
-            )
-          ) : null}
-          {searching && chatHits.length > 0 ? (
-            <div className={HEADING}>{t('bots.chats.title', 'Chats')}</div>
-          ) : null}
-          {noneFromPick && tree.state === 'ready' ? (
-            <p className={NOTE}>
-              {pickName
-                ? t('bots.chats.noneFromPerson', 'No chats from {{name}}.', { name: pickName })
-                : t('bots.chats.noneFromYou', 'No chats from you.')}
-            </p>
-          ) : null}
-          {chatHits.map(({ chat }) => (
-            <BotChatTreeGroup
-              key={chat.chatId}
-              bot={bot}
-              workspaceId={workspaceId}
-              chat={chat}
-              hidePerson={!entries || pick.kind !== 'everyone'}
-              unfolded={searching ? null : unfolded.has(chat.chatId)}
-              onFold={(open) => fold(chat.chatId, open)}
-              loadMore={tree.loadMore}
-            />
-          ))}
-          {workerHits.length > 0 ? (
-            <>
-              <div className={HEADING}>{t('bots.chats.workers', 'Workers')}</div>
-              {workerHits.map(({ chat, worker }) => (
-                <BotChatTreeWorkerRow
-                  key={`${chat.chatId}:${worker.key}`}
-                  bot={bot}
-                  worker={worker}
-                  chat={chat.title || t('bots.chats.untitled', 'New chat')}
-                  showChat
-                />
-              ))}
-            </>
-          ) : null}
-          {noMatch ? (
-            <p className={NOTE}>{t('bots.chats.noMatch', 'No chats or workers match.')}</p>
-          ) : null}
-          {searchFailed ? (
-            <p className={NOTE}>
-              {t('bots.chats.searchFailed', "Couldn't search this bot's chats.")}{' '}
-              <Button variant="link" size="inlineText" onClick={search?.retry}>
-                {t('bots.chats.searchRetry', 'Try again')}
+        {!searching ? (
+          <div className="flex gap-1 px-1 pb-2">
+            {tabs.map(([key, label]) => (
+              <Button
+                key={key}
+                size="toolbar"
+                variant="neutral-toggle"
+                aria-pressed={history === key}
+                onClick={() => {
+                  setHistory(key)
+                  setSteps(0)
+                }}
+              >
+                {label}
               </Button>
-            </p>
-          ) : null}
-          {moreMatches > 0 ? (
-            <p className={NOTE}>{botChatMoreMatchesNote(t, moreMatches)}</p>
-          ) : null}
-          {onlyHome ? (
-            <p className={NOTE}>
-              {t(
-                'bots.chats.empty',
-                'Side chats, Slack and Linear threads and automation runs show up here, each with the workers it starts.'
-              )}
-            </p>
-          ) : null}
-          <BotChatPaging
-            more={
-              older > 0
-                ? [
-                    {
-                      label: botChatTreeStepIsPartial(older)
-                        ? t('bots.chats.olderStep', 'Show 8 more · {{count}} older', {
-                            count: older
-                          })
-                        : t('bots.chats.older', 'Show {{count}} older', { count: older }),
-                      onClick: () => setSteps(steps + 1)
-                    }
-                  ]
-                : []
-            }
-            onFewer={steps > 0 ? () => setSteps(0) : null}
-            className="px-2 py-1 text-xs"
-          />
-        </fieldset>
+            ))}
+          </div>
+        ) : null}
+        <BotHistoryResults
+          bot={bot}
+          tree={tree}
+          results={results}
+          workspaceId={workspaceId}
+          offline={offline}
+          connecting={connecting}
+          hidePerson={!entries || pick.kind !== 'everyone'}
+        />
       </div>
     </BotUsageLimitStopsContext.Provider>
   )
