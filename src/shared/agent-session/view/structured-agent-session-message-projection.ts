@@ -241,6 +241,7 @@ export function projectStructuredAgentSessionMessageRows(
         ? {
             ...row,
             deliveryState: submission.dispatchState,
+            ...(submission.awaitingSteerReceipt ? { awaitingSteerReceipt: true as const } : {}),
             ...(submission.queuedMessageId ? { queuedMessageId: submission.queuedMessageId } : {})
           }
         : submission?.queuedMessageId && row.from

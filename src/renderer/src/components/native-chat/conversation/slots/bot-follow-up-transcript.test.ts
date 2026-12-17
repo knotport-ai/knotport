@@ -121,12 +121,17 @@ it('keeps one ordered slot per correction across the local echo, queue, claim, p
   )
   const inFlight = { ...picture.send, dispatchState: 'unknown' as const, answeredInTurn: null }
   check(project(items, echoes, [text.send, inFlight]))
-  check(
-    project(items, echoes, [
-      text.send,
-      { ...inFlight, recovered: true, awaitingSteerReceipt: true }
-    ])
-  )
+  const admitted = project(items, echoes, [
+    text.send,
+    { ...inFlight, recovered: true, awaitingSteerReceipt: true }
+  ])
+  check(admitted)
+  expect(admitted.at(-1)).toMatchObject({
+    deliveryState: 'unknown',
+    queuedMessageId: 'image',
+    awaitingSteerReceipt: true
+  })
+  expect(project(items, echoes, sends).at(-1)?.awaitingSteerReceipt).toBeUndefined()
   expect(
     project(items, echoes, [text.send, { ...inFlight, recovered: true }]).at(-1)?.botFollowUp
       ?.waiting
