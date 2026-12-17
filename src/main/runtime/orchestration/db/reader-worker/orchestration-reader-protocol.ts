@@ -1,3 +1,4 @@
+import type { ScheduleSource } from '../schedule-source'
 // Electron-free: shared by the orchestration reader thread and its client.
 import type { ConnectorWorkerCandidates } from '../connector-workers/connector-worker-candidates'
 import type {
@@ -16,6 +17,7 @@ import type { BotOrchestrationRawRows } from '../../../../workspaces/cleanup/wor
 
 /** Each read the thread runs, by name, with its arguments and answer. */
 export type OrchestrationReads = {
+  schedule: { args: null; value: ScheduleSource }
   connectorWorkerCandidates: {
     args: { sessionIds: readonly string[]; now: number }
     value: ConnectorWorkerCandidates

@@ -86,6 +86,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       streamingNames: [
         'orchestration.resourceTelemetrySubscribe',
         'orchestration.workerApprovalsSubscribe',
+        'orchestration.scheduleSubscribe',
         'orchestration.workerDockSubscribe'
       ]
     }

@@ -21,6 +21,7 @@ export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
   'agent-identity-worker-entry',
   'bots-db-worker-entry',
   'orchestration-reader-entry',
+  'scheduler-entry',
   'session-search-worker-entry',
   'journal-sql-worker-entry',
   'journal-sql-reader-entry',
@@ -38,9 +39,7 @@ export const UNPACKED_MAIN_ENTRY_NAMES = [
 
 const UNPACKED_ENTRY_SET = new Set<string>(UNPACKED_MAIN_ENTRY_NAMES)
 const CLI_ENTRY_SET = new Set<string>(CLI_MAIN_ENTRY_NAMES)
-const PACKED_GUARDED_ENTRY_NAMES = GUARDED_ENTRY_NAMES.filter(
-  (name) => !UNPACKED_ENTRY_SET.has(name)
-)
+const PACKED_GUARDED_ENTRY_NAMES = GUARDED_ENTRY_NAMES.filter((id) => !UNPACKED_ENTRY_SET.has(id))
 
 const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }[] = [
   { chunk: `${PACKED_LAZY_CHUNK_PREFIX}pdf`, pattern: /\/node_modules\/pdfjs-dist\// },
