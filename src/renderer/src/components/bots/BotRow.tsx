@@ -121,7 +121,8 @@ export function BotRow({
             data-slot="bot-chief-of-staff-badge"
           >
             <Crown className="shrink-0" aria-hidden="true" />
-            Super<span className="sr-only">. {superHint}</span>
+            {t('bots.row.super', 'Super')}
+            <span className="sr-only">. {superHint}</span>
           </Badge>
         ) : null}
         {isCloudBot ? <BotRowCloudBadge /> : null}

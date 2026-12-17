@@ -2597,21 +2597,10 @@
   },
   "host": {
     "edit": {
-      "address": "アドレス",
-      "connectionPreview": "{{endpoint}} に接続します",
       "updateStepsServiceManager": "パッケージマネージャーまたはサービスマネージャーで更新してください。",
       "updateStepsSourceCheckout": "ソースチェックアウトから更新してください。",
       "updateStepsServer": "サーバーで Knotport を更新してから、再起動してください。",
       "knotportVersion": "Knotport のバージョン",
-      "computerNotFound": "このホストはこのスマートフォンに登録されていません。",
-      "goBack": "戻る",
-      "name": "名前",
-      "editComputer": "ホストを編集",
-      "computerRemoved": "このホストはこのスマートフォンから削除されました。",
-      "couldNotLoad": "ホストの読み込みに失敗しました。",
-      "couldNotSave": "ホストの保存に失敗しました。",
-      "save": "保存",
-      "removeComputer": "ホストを削除",
       "updateStepsDesktop": "コンピュータで Knotport を開き、アップデートを確認してください。"
     },
     "updates": {
@@ -6270,8 +6259,7 @@
       "taskAsked": "{{names}} に質問済み",
       "taskWorking": "進行中",
       "taskWaitingOn": "待機中: {{on}}",
-      "taskWaiting": "待機中",
-      "requestFrom": "{{name}} から: {{subject}}"
+      "taskWaiting": "待機中"
     },
     "settings": {
       "remove": "削除",

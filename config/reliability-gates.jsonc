@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "maturityLevels": ["candidate", "soak", "blocking"],
+    "blockingPromotion": {
+      "minimumSoakRuns": 10,
+      "minimumSoakDays": 7,
+      "maximumUnexplainedFlakes": 0
+    }
+  },
+  "gates": [
+    {
+      "id": "github-broker-bot-grant",
+      "title": "Refuse stale bot grants before GitHub access",
+      "owner": "Runtime RPC",
+      "layer": "unit",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["GitHub broker RPC"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["GitHub"],
+      "motivatingLinks": ["https://github.com/knotport-ai/knotport/issues/152"],
+      "invariant": "A previously selected owner scope does not authorize bot reads or repeated writes.",
+      "oracle": "Each request returns the changed-access guidance without looking up credentials or contacting GitHub.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 src/main/runtime/rpc/server/runtime-rpc-github-broker.test.ts"
+      ],
+      "testFiles": ["src/main/runtime/rpc/server/runtime-rpc-github-broker.test.ts"],
+      "assertionRefs": [
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc-github-broker.test.ts",
+          "assertions": [
+            "rejects reads and repeated writes from a bot with a previously selected owner scope"
+          ]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["GitHub"],
+      "coverageNotes": "Local RPC tests with credential lookup and upstream requests mocked.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Serial broker test file after workspace setup"
+      },
+      "performanceBudget": {
+        "required": false,
+        "evidence": "This gate checks authorization behavior."
+      },
+      "redGreenEvidence": {
+        "status": "partial",
+        "evidence": "The old shell message failed the RPC assertion. The updated expectation reaches both no-call checks."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Local verification only. No hosted soak history."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-17",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "failed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 src/main/runtime/rpc/server/runtime-rpc-github-broker.test.ts",
+          "durationSeconds": 2.11,
+          "summary": "The refusal message differed in one of five tests."
+        },
+        {
+          "date": "2026-12-17",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 src/main/runtime/rpc/server/runtime-rpc-github-broker.test.ts",
+          "durationSeconds": 4.87,
+          "summary": "All five tests passed, including the upstream request assertion."
+        }
+      ],
+      "promotionCriteria": [
+        "Meet the soak policy on all supported platforms and verify a regression fails the no-call assertions."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake or loss of platform coverage.",
+      "knownGaps": ["No Linux or Windows evidence yet."]
+    }
+  ]
+}

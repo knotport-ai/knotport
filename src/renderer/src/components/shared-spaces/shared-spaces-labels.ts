@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
 import { formatFileSize } from '../../../../shared/text/format-bytes'
@@ -126,7 +127,7 @@ export function activityTime(value: string): string {
   const now = new Date()
   const sameDay = date.toDateString() === now.toDateString()
   return new Intl.DateTimeFormat(
-    undefined,
+    getIntlLocale(),
     sameDay ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' }
   ).format(date)
 }
@@ -138,7 +139,7 @@ export function expiryShortLabel(value: string, t: Translate): string {
     return t('sharedSpaces.expired', 'Expired')
   }
   return t('sharedSpaces.expires', 'Ends {{when}}', {
-    when: new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(
+    when: new Intl.DateTimeFormat(getIntlLocale(), { month: 'short', day: 'numeric' }).format(
       new Date(ms)
     )
   })
@@ -153,7 +154,7 @@ export function expiryLabel(value: string, t: Translate): string {
     return t('sharedSpaces.expired', 'Expired')
   }
   return t('sharedSpaces.expires', 'Ends {{when}}', {
-    when: new Intl.DateTimeFormat(undefined, {
+    when: new Intl.DateTimeFormat(getIntlLocale(), {
       month: 'short',
       day: 'numeric',
       hour: 'numeric',

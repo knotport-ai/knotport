@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { selectFocusedChatTab } from '@/lib/focused-chat-workers'
@@ -7,6 +8,7 @@ import { ListeningTranscript } from './ListeningTranscript'
 
 // A private entry alongside the explorer, outside its workspace, search and sharing model.
 export function ListeningFiles(): React.JSX.Element | null {
+  const t = useTranslate()
   const id = useAppStore((state) => {
     const tab = selectFocusedChatTab(state, state.activeWorktreeId)
     return tab && structuredAgentSessionTargetForTab(state, tab)?.kind === 'local'
@@ -47,7 +49,9 @@ export function ListeningFiles(): React.JSX.Element | null {
   }
   return (
     <section className="shrink-0 border-b px-2 py-1.5">
-      <div className="px-2 text-xs font-medium text-muted-foreground">Private chat files</div>
+      <div className="px-2 text-xs font-medium text-muted-foreground">
+        {t('listeningCopilot.privateFiles', 'Private chat files')}
+      </div>
       <ListeningTranscript key={id} id={id} file />
     </section>
   )

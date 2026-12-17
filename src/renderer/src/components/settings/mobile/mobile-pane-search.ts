@@ -103,7 +103,7 @@ export const getMobilePaneSearchEntries = createLocalizedCatalog(() => [
     title: translate('components.mobile.gateways.title', 'Gateways'),
     description: translate(
       'components.mobile.gateways.subtitle',
-      'Manage gateway connections separately from phone pairing.'
+      'Choose how your phone reaches this computer and its tasks.'
     ),
     keywords: [
       translate('components.mobile.gateways.cloud', 'Cloud gateway (optional)'),

@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import type { LiveRow } from './use-live-schedule'
 import { useRef } from 'react'
 import { TriangleAlert } from 'lucide-react'
@@ -12,8 +13,13 @@ import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
 import { useAppStore } from '@/store'
 import type { TaskBoardItem } from '../board/task-board-items'
 import { AgentTile } from '../board/TaskBoardKnotportParts'
-import type { estimate } from './schedule'
-import { moveBy, quadrants, type TaskGuard, type QuadrantCoord } from './schedule'
+import {
+  type estimate,
+  moveBy,
+  quadrantLabels,
+  type TaskGuard,
+  type QuadrantCoord
+} from './schedule'
 
 function TaskMark({ item }: { item: TaskBoardItem }) {
   const { source } = item
@@ -51,35 +57,70 @@ export type NodeData = {
   live?: LiveRow
   guard: TaskGuard
   conflict: string
+  yielded?: boolean
   eta: ReturnType<typeof estimate>
 }
 
+function useTaskStatus(live: LiveRow | undefined) {
+  const t = useTranslate()
+  if (!live) {
+    return ''
+  }
+  switch (live.row.status) {
+    case 'queued':
+      return t('taskBoard.knotport.queued', 'Queued')
+    case 'running':
+      return t('taskQuadrant.running', 'Running')
+    case 'failed':
+      return t('taskBoard.knotport.failed', 'Failed')
+    case 'blocked':
+      return t('taskQuadrant.blocked', 'Blocked')
+    case 'succeeded':
+      return t('taskQuadrant.succeeded', 'Succeeded')
+  }
+}
+
 export function ScheduleSummary({ node }: { node: NodeData }) {
+  const t = useTranslate()
+  const status = useTaskStatus(node.live)
   const { guard, eta, conflict } = node
   return (
     <div className="space-y-1 text-2xs leading-relaxed">
       <div className="flex flex-wrap items-center gap-x-2 font-medium">
         <span>
-          Q{guard.quadrant} · {quadrants[guard.quadrant][0]}
+          Q{guard.quadrant} · {quadrantLabels(t)[guard.quadrant][0]}
         </span>
-        <span>Priority {guard.priority}</span>
+        <span>
+          {t('taskQuadrant.priority', 'Priority {{priority}}', { priority: guard.priority })}
+        </span>
         <span>{guard.tier}</span>
         {node.live && (
           <span>
-            {node.live.row.status} · Effective priority {node.live.row.effectivePriority}
+            {t('taskQuadrant.effective', '{{status}} · Effective priority {{priority}}', {
+              status,
+              priority: node.live.row.effectivePriority
+            })}
           </span>
         )}
       </div>
       {node.live?.row.scan && (
-        <div className="text-muted-foreground">Superagent · {node.live.row.scan.rationale}</div>
+        <div className="text-muted-foreground">
+          {t('taskQuadrant.rationale', 'Superagent · {{reason}}', {
+            reason: node.live.row.scan.rationale
+          })}
+        </div>
       )}
       <div className="text-muted-foreground">
-        ETA {eta.label} · {eta.wait}m queue + {eta.run}m work
+        {t('taskQuadrant.eta', 'ETA {{label}} · {{wait}}m queue + {{run}}m work', {
+          label: eta.label,
+          wait: eta.wait,
+          run: eta.run
+        })}
       </div>
       <div
         className={conflict ? 'text-amber-800/90 dark:text-amber-200/85' : 'text-muted-foreground'}
       >
-        {conflict || 'No write conflicts'}
+        {conflict || t('taskQuadrant.noConflicts', 'No write conflicts')}
       </div>
     </div>
   )
@@ -117,8 +158,8 @@ export function TaskNode({
     origin: QuadrantCoord
   } | null>(null)
   const moved = useRef(false)
-  const waiting = eta.label === 'Yielded'
-  const tone = waiting ? tones[4] : tones[guard.quadrant]
+  const status = useTaskStatus(node.live)
+  const tone = node.yielded ? tones[4] : tones[guard.quadrant]
   function point(event: React.PointerEvent<HTMLButtonElement>) {
     const start = drag.current
     if (!start || event.pointerId !== start.id) {
@@ -141,7 +182,7 @@ export function TaskNode({
           data-quadrant={guard.quadrant}
           data-status={node.live?.row.status}
           data-eta={eta.label}
-          aria-label={`${item.ref || shortRef(item)} ${item.title} · ${node.live?.row.status ?? ''} ${eta.label}`}
+          aria-label={`${item.ref || shortRef(item)} ${item.title} · ${status} ${eta.label}`}
           aria-pressed={selected}
           style={{
             left: `${coord.x * 100}%`,
@@ -213,7 +254,7 @@ export function TaskNode({
                 'bg-amber-700/80 dark:bg-amber-300/80'
             )}
           />
-          {node.live && <span className="sr-only">{node.live.row.status}</span>}
+          {node.live && <span className="sr-only">{status}</span>}
           <span className="flex shrink-0 text-foreground">
             <TaskMark item={item} />
           </span>

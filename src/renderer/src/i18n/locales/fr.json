@@ -1520,8 +1520,7 @@
       "linearStatus": {
         "checking": "Vérification",
         "unknown": "État inconnu",
-        "unlinked": "Non lié",
-        "notInstalled": "Knotport non installé"
+        "unlinked": "Non lié"
       },
       "githubStatus": {
         "checking": "Vérification",
@@ -4404,7 +4403,6 @@
         "linearOpenAttachedWorkspace": "Ouvrir l'espace de travail attaché à {{value0}}",
         "linearWorktreesColumn": "Espaces de travail",
         "backToPullRequests": "Pull requests",
-        "backToGitHubList": "Liste GitHub",
         "noGitHubRepositoryContext": "Aucun contexte de dépôt GitHub disponible pour cette issue.",
         "filingInTarget": "Création dans {{target}}",
         "filingInThisRepository": "Création dans ce dépôt",
@@ -4713,7 +4711,6 @@
             "22df63c393": "Les données de sub-issues ne sont pas disponibles avec votre token.",
             "067119985c": "Recherche GitHub, ex. assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} n'est pas ajouté à Knotport. Ajoutez-le pour démarrer le travail, ou ouvrez-le dans GitHub.",
-            "1aa7c952b9": "Vue de projet",
             "f352abf7c3": "La liste des dépôts est en cours de mise à jour.",
             "1ce21b8cff": "Cet élément est hors des dépôts sélectionnés.",
             "030de75bc5": "Cet élément correspond à plusieurs dépôts sélectionnés."
@@ -5791,16 +5788,7 @@
             "c22ea609fd": "Ports",
             "3a87d54dfb": "Aucun port d'espace de travail détecté",
             "c174bbbfed": "Recherche des ports d'espace de travail...",
-            "2b84c4d11f": "{{value0}} espace de travail · {{value1}} externes",
-            "portsAria_one": "Ports, {{count}} port de l’espace de travail",
-            "portsAria_other": "Ports, {{count}} ports de l’espace de travail",
-            "portsAria_many": "Ports, {{count}} ports de l’espace de travail",
-            "portsTooltipWithExternal_one": "Ports — {{count}} port de l’espace de travail · externes : {{externalCount}}",
-            "portsTooltipWithExternal_other": "Ports — {{count}} ports de l’espace de travail · externes : {{externalCount}}",
-            "portsTooltipWithExternal_many": "Ports — {{count}} ports de l’espace de travail · externes : {{externalCount}}",
-            "portsTooltip_one": "Ports — {{count}} port de l’espace de travail",
-            "portsTooltip_other": "Ports — {{count}} ports de l’espace de travail",
-            "portsTooltip_many": "Ports — {{count}} ports de l’espace de travail"
+            "2b84c4d11f": "{{value0}} espace de travail · {{value1}} externes"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "Annuler",
@@ -5812,7 +5800,6 @@
             "93b0de3c21": "Redémarrer",
             "f85af9cda6": "Instantanés de ressources et sessions de terminal indisponibles.",
             "f8e0d794b4": "Le daemon ne répond pas",
-            "59f178fe11": "{{value0}}, daemon injoignable",
             "21cacb16d1": "· distant",
             "73a3fd68a9": "Réduire le dépôt",
             "b12e31dfcb": "Développer le dépôt",
@@ -5840,7 +5827,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "Gérer les hôtes distants…",
             "6e8a9a4242": "Hôtes distants",
-            "fdc57e9970": "État de connexion de l'hôte distant",
             "59b553e2aa": "Déconnecter",
             "63f36455cc": "Se connecter",
             "bf07aee59e": "Échec de la déconnexion",
@@ -6205,8 +6191,7 @@
                   "spaceScanReady": "Analyse Space prête",
                   "sessionsGroupedByWorkspace": "Les sessions de terminal sont regroupées par espace de travail.",
                   "noTerminalSessions": "Aucune session de terminal pour le moment.",
-                  "ariaLabel": "Gestionnaire de ressources, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Gestionnaire de ressources, {{sessions}}, {{spaceScan}}"
+                  "ariaLabel": "Gestionnaire de ressources, {{sessions}}"
                 }
               }
             }
@@ -9771,11 +9756,6 @@
           "5f539ff331": "Appareils appairés"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Installez Knotport Mobile depuis",
-          "installOutro": ", puis appairez ci-dessous.",
-          "androidApkLabel": "APK Android",
-          "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Contrôlez les terminaux et les agents depuis votre téléphone.",
           "682293cadf": "Afficher le bouton Knotport Mobile en haut de la barre latérale gauche.",
           "d4f2b65f30": "Afficher le raccourci Knotport Mobile dans la barre latérale.",
@@ -11925,7 +11905,6 @@
               "f4ed142753": "téléphone",
               "f213400800": "mobile",
               "671eb4173c": "Contrôlez les terminaux et les agents depuis votre téléphone.",
-              "ffd52a96e4": "Mobile",
               "682293cadf": "Afficher le bouton Knotport Mobile en haut de la barre latérale gauche.",
               "e4f4daea0e": "relais",
               "5d5af8e041": "iPhone",
@@ -21648,9 +21627,7 @@
         "remaining": "Contexte utilisé à {{percent}} % · reste {{remaining}}",
         "label": "Contexte : {{used}} tokens sur {{window}}, {{percent}} % utilisés",
         "percentLabel": "Contexte utilisé à {{percent}} %",
-        "title": "Contexte",
-        "estimated": "Estimation basée sur la dernière réponse.",
-        "deferredNote": "Chargé à la demande. Non compté dans le total utilisé."
+        "estimated": "Estimation basée sur la dernière réponse."
       },
       "dismissDeliveryNotice": "Ignorer",
       "editDeliveryNotice": "Modifier",
@@ -26872,7 +26849,6 @@
       "addAccess": "Ajouter l'accès Linear",
       "fetchMore": "Charger plus",
       "connectionFailed": "Échec de la connexion",
-      "listLabel": "Liste Linear",
       "projectNotFound": "Le projet est introuvable.",
       "issuesLoadFailed": "Impossible de charger les issues Linear.",
       "apiKeyHint": "Collez une clé API personnelle de l’espace de travail Linear à utiliser dans Knotport. Si cet espace est déjà connecté, Knotport remplace la clé enregistrée.",
@@ -27844,8 +27820,7 @@
       "taskAsked": "A demandé à {{names}}",
       "taskWorking": "En cours",
       "taskWaitingOn": "En attente : {{on}}",
-      "taskWaiting": "En attente",
-      "requestFrom": "De {{name}} : {{subject}}"
+      "taskWaiting": "En attente"
     },
     "workspaces": {
       "hideBotWorkspaces": "Masquer les espaces de travail des bots",
@@ -28706,12 +28681,8 @@
         "replaced": "L’agent a posé une nouvelle question. Lisez-la, puis répondez.",
         "replacedByNewer": "Remplacée par une question plus récente",
         "skipped": "Ignorées",
-        "heldImagesLimit": "Vos réponses partent en un seul commentaire, qui accepte au plus {{max}} images. Envoyez d’abord les réponses gardées jusqu’ici, ou retirez-en quelques-unes.",
-        "heldSkillsLimit": "Vos réponses partent en un seul commentaire, qui accepte au plus {{max}} skills. Envoyez d’abord les réponses gardées jusqu’ici, ou retirez-en quelques-uns.",
-        "heldTextLimit": "Vos réponses partent en un seul commentaire, qui accepte au plus {{max}} caractères. Raccourcissez une réponse et réessayez.",
         "send": "Envoyer",
         "sending": "Envoi…",
-        "changeAnswer": "{{question}} : {{answer}}. Modifier la réponse",
         "suggested": "Suggérée",
         "other": "Autre…",
         "yourAnswer": "Votre réponse…",
@@ -28719,8 +28690,7 @@
         "otherToBox": "Maj+Entrée permet de répondre dans la zone de commentaire, pour joindre des fichiers",
         "sendOther": "Envoyer la réponse",
         "answered": "Répondue",
-        "answeredCount": "Réponses : {{count}} sur {{total}}",
-        "change": "Modifier"
+        "answeredCount": "Réponses : {{count}} sur {{total}}"
       },
       "readMoreClosedFailed": "Impossible de lire plus d’éléments fermés",
       "link": {
@@ -29951,7 +29921,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "Agenda",
-        "files": "Drive, Docs et Sheets",
         "gmailDescription": "Rechercher et lire des e-mails, rédiger des brouillons, envoyer quand vous le demandez",
         "calendarDescription": "Voir, créer et déplacer des événements",
         "filesDescription": "Trouver, lire et modifier des fichiers"
@@ -29977,12 +29946,6 @@
       "setUpTime": "Environ 10 minutes",
       "haveSetupFile": "Vous avez un fichier de configuration de votre équipe ?",
       "importSetupFile": "Importer le fichier",
-      "hostChoice": {
-        "description": "Choisissez comment {{bot}} se connecte à votre Gmail, Agenda et Drive.",
-        "self": "Auto-hébergé",
-        "selfNote": "Votre propre app Google.",
-        "continue": "Continuer"
-      },
       "connectDescription": "Donnez à vos bots accès à Gmail, Agenda et Drive. Votre connexion reste sur {{host}}.",
       "links": {
         "homePage": "Page d’accueil de l’application",

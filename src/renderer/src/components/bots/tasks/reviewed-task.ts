@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { Bot } from '../../../../../shared/bot-types'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { isBotSingleSession } from '../../../../../shared/bots/chief-of-staff-policy'
@@ -34,7 +35,9 @@ export async function delegateReviewedTask({
   activeModel
 }: ReviewedTask): Promise<{ item: BotItem }> {
   if (!canDelegateTask(target) || !scope.trim() || !ownerSessionId.trim()) {
-    throw new Error('Choose an available Bot and review the task first.')
+    throw new Error(
+      translate('bots.tasks.reviewFirst', 'Choose an available Bot and review the task first.')
+    )
   }
   return callBotRpc<{ item: BotItem }>(target, 'bots.items.add', {
     callerSessionId: ownerSessionId,
@@ -74,11 +77,18 @@ export async function delegatePrivateConversationTask({
 }: PrivateConversationDelegationRequest): Promise<{ task: PrivateCopilotTask }> {
   const trimmedScope = scope.trim()
   if (!canDelegateTask(target) || !trimmedScope || !suggestionId.trim()) {
-    throw new Error('Choose an available Bot and review the task first.')
+    throw new Error(
+      translate('bots.tasks.reviewFirst', 'Choose an available Bot and review the task first.')
+    )
   }
   const delegate = window.api?.chat?.privateCopilotDelegateTask
   if (!delegate) {
-    throw new Error('Private Copilot delegation is unavailable.')
+    throw new Error(
+      translate(
+        'privateCopilot.delegationUnavailable',
+        'Private Copilot delegation is unavailable.'
+      )
+    )
   }
   const result = await delegate({
     expectedAccountId: accountId,

@@ -1,8 +1,16 @@
+import { translate } from '@/i18n/i18n'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { noopUnsubscribe } from '../web-storage'
 
 // People and direct chat run in the desktop's main process only; the web client is never signed in to the sync service.
 const OFF = { ok: false, error: { kind: 'off' } } as const
+
+function desktopOnly() {
+  return Promise.resolve({
+    ok: false as const,
+    error: translate('privateCopilot.desktopOnly', 'Private Copilot is only available on desktop.')
+  })
+}
 
 export function createWebPeopleApi(): Partial<PreloadApi> {
   return {
@@ -77,20 +85,13 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
         }),
       privateCopilotSnapshot: () => Promise.resolve({ status: 'off' }),
       onPrivateCopilotChanged: () => noopUnsubscribe,
-      privateCopilotSetConfig: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotDismissSuggestion: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotDismissAllSuggestions: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotSaveTask: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotDelegateTask: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotCancelTask: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' }),
-      privateCopilotMarkNotificationsRead: () =>
-        Promise.resolve({ ok: false, error: 'Private Copilot is only available on desktop.' })
+      privateCopilotSetConfig: desktopOnly,
+      privateCopilotDismissSuggestion: desktopOnly,
+      privateCopilotDismissAllSuggestions: desktopOnly,
+      privateCopilotSaveTask: desktopOnly,
+      privateCopilotDelegateTask: desktopOnly,
+      privateCopilotCancelTask: desktopOnly,
+      privateCopilotMarkNotificationsRead: desktopOnly
     }
   }
 }

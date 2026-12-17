@@ -2966,8 +2966,7 @@
       "linearStatus": {
         "checking": "Verificando",
         "unknown": "Não foi possível verificar",
-        "unlinked": "Não vinculado",
-        "notInstalled": "Knotport não instalado"
+        "unlinked": "Não vinculado"
       },
       "githubStatus": {
         "checking": "Verificando",
@@ -4925,16 +4924,7 @@
             "c22ea609fd": "Portas",
             "3a87d54dfb": "Nenhuma porta de espaço de trabalho detectada",
             "c174bbbfed": "Verificando portas do espaço de trabalho...",
-            "2b84c4d11f": "{{value0}} espaço de trabalho · {{value1}} externa(s)",
-            "portsAria_one": "Portas, {{count}} porta do espaço de trabalho",
-            "portsAria_other": "Portas, {{count}} portas do espaço de trabalho",
-            "portsAria_many": "Portas, {{count}} portas do espaço de trabalho",
-            "portsTooltipWithExternal_one": "Portas — {{count}} porta do espaço de trabalho · externas: {{externalCount}}",
-            "portsTooltipWithExternal_other": "Portas — {{count}} portas do espaço de trabalho · externas: {{externalCount}}",
-            "portsTooltipWithExternal_many": "Portas — {{count}} portas do espaço de trabalho · externas: {{externalCount}}",
-            "portsTooltip_one": "Portas — {{count}} porta do espaço de trabalho",
-            "portsTooltip_other": "Portas — {{count}} portas do espaço de trabalho",
-            "portsTooltip_many": "Portas — {{count}} portas do espaço de trabalho"
+            "2b84c4d11f": "{{value0}} espaço de trabalho · {{value1}} externa(s)"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "Cancelar",
@@ -4946,7 +4936,6 @@
             "93b0de3c21": "Reiniciar",
             "f85af9cda6": "Snapshots de recursos e sessões de terminal estão indisponíveis.",
             "f8e0d794b4": "O daemon não está respondendo",
-            "59f178fe11": "{{value0}}, daemon inacessível",
             "21cacb16d1": "· remoto",
             "73a3fd68a9": "Recolher repositório",
             "b12e31dfcb": "Expandir repositório",
@@ -4974,7 +4963,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "Gerenciar Hosts Remotos…",
             "6e8a9a4242": "Hosts remotos",
-            "fdc57e9970": "Status de conexão do host remoto",
             "59b553e2aa": "Desconectar",
             "63f36455cc": "Conectar",
             "bf07aee59e": "Falha ao desconectar",
@@ -5341,8 +5329,7 @@
                   "spaceScanReady": "Verificação de espaço pronta",
                   "sessionsGroupedByWorkspace": "As sessões de terminal são agrupadas por espaço de trabalho.",
                   "noTerminalSessions": "Nenhuma sessão de terminal ainda.",
-                  "ariaLabel": "Gerenciador de Recursos, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Gerenciador de Recursos, {{sessions}}, {{spaceScan}}"
+                  "ariaLabel": "Gerenciador de Recursos, {{sessions}}"
                 }
               }
             }
@@ -6697,7 +6684,6 @@
               "f4ed142753": "celular",
               "f213400800": "mobile",
               "671eb4173c": "Controle terminais e agentes a partir do seu celular.",
-              "ffd52a96e4": "Mobile",
               "682293cadf": "Mostra o botão do Knotport Mobile no topo da barra lateral esquerda.",
               "e4f4daea0e": "relay",
               "5d5af8e041": "iphone",
@@ -9644,11 +9630,6 @@
           "283bebb198": "Configurações MCP"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Instale o Knotport Mobile pela",
-          "installOutro": ", depois pareie abaixo.",
-          "androidApkLabel": "APK do Android",
-          "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Controle terminais e agentes a partir do seu celular.",
           "682293cadf": "Mostra o botão do Knotport Mobile no topo da barra lateral esquerda.",
           "d4f2b65f30": "Mostra o atalho do Knotport Mobile na barra lateral.",
@@ -16915,7 +16896,6 @@
         "linearLoginUnreadableTitle": "Reconectar Linear",
         "linearLoginUnreadableBody": "Não foi possível ler o login salvo do Linear. Reconecte-o nas Configurações.",
         "backToPullRequests": "Pull requests",
-        "backToGitHubList": "Lista do GitHub",
         "noGitHubRepositoryContext": "Nenhum contexto de repositório do GitHub disponível para esta issue.",
         "filingInTarget": "Será criada em {{target}}",
         "filingInThisRepository": "Será criada neste repositório",
@@ -17692,7 +17672,6 @@
             "22df63c393": "Os dados de sub-issue não estão disponíveis para o seu token.",
             "067119985c": "Busca do GitHub, ex.: assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} não está adicionado ao Knotport. Adicione-o para começar a trabalhar, ou abra no GitHub.",
-            "1aa7c952b9": "Visualização do projeto",
             "f352abf7c3": "A lista de repositórios está sendo atualizada.",
             "1ce21b8cff": "Este item está fora dos repositórios selecionados.",
             "030de75bc5": "Este item corresponde a vários repositórios selecionados."
@@ -22869,9 +22848,7 @@
         "remaining": "Contexto {{percent}}% usado · restam {{remaining}}",
         "label": "Contexto: {{used}} de {{window}} tokens, {{percent}}% usado",
         "percentLabel": "Contexto: {{percent}}% usado",
-        "title": "Contexto",
-        "estimated": "Estimado a partir da última resposta.",
-        "deferredNote": "Carregado sob demanda. Não conta no total usado."
+        "estimated": "Estimado a partir da última resposta."
       },
       "contextMenu": {
         "copyKnotportSessionId": "Copiar ID de sessão do Knotport",
@@ -26839,7 +26816,6 @@
       "addAccess": "Adicionar acesso ao Linear",
       "fetchMore": "Buscar mais",
       "connectionFailed": "Falha na conexão",
-      "listLabel": "Lista do Linear",
       "projectNotFound": "O projeto não foi encontrado.",
       "issuesLoadFailed": "Não foi possível carregar as issues do Linear.",
       "apiKeyHint": "Cole uma chave de API pessoal do espaço de trabalho do Linear que deseja usar no Knotport. Se ele já estiver conectado, o Knotport substituirá a chave armazenada.",
@@ -27811,8 +27787,7 @@
       "taskAsked": "Perguntou a {{names}}",
       "taskWorking": "Em andamento",
       "taskWaitingOn": "Aguardando: {{on}}",
-      "taskWaiting": "Aguardando",
-      "requestFrom": "De {{name}}: {{subject}}"
+      "taskWaiting": "Aguardando"
     },
     "connectors": {
       "tab": "Conectores",
@@ -28932,10 +28907,6 @@
         "skipped": "Ignoradas",
         "send": "Enviar",
         "sending": "Enviando…",
-        "changeAnswer": "{{question}}: {{answer}}. Alterar resposta",
-        "heldImagesLimit": "Suas respostas vão como um único comentário, que aceita até {{max}} imagens. Envie primeiro as respostas guardadas até agora ou remova algumas.",
-        "heldSkillsLimit": "Suas respostas vão como um único comentário, que aceita até {{max}} habilidades. Envie primeiro as respostas guardadas até agora ou remova algumas.",
-        "heldTextLimit": "Suas respostas vão como um único comentário, que aceita até {{max}} caracteres. Encurte uma resposta e tente novamente.",
         "recommended": "Recomendado",
         "suggested": "Sugerida",
         "other": "Outra…",
@@ -28944,8 +28915,7 @@
         "otherToBox": "Pressione Shift+Enter para responder no campo de comentários, onde você pode anexar arquivos",
         "sendOther": "Enviar resposta",
         "answered": "Respondida",
-        "answeredCount": "{{count}} de {{total}} respondidas",
-        "change": "Alterar"
+        "answeredCount": "{{count}} de {{total}} respondidas"
       },
       "chat": {
         "moreItems": "+{{count}} a mais",
@@ -30451,12 +30421,6 @@
         "remove": "Remover deste computador",
         "revoke": "Remover e revogar no Google"
       },
-      "hostChoice": {
-        "description": "Escolha como {{bot}} entra no seu Gmail, Agenda e Drive.",
-        "self": "Auto-hospedado",
-        "selfNote": "Seu próprio app do Google.",
-        "continue": "Continuar"
-      },
       "defaultBadge": "Padrão",
       "row": {
         "signedOut": "Desconectada pelo Google",
@@ -30541,7 +30505,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "Agenda",
-        "files": "Drive, Docs e Planilhas",
         "gmailDescription": "Pesquisar e ler e-mails, escrever rascunhos e enviar quando você mandar",
         "calendarDescription": "Ver, criar e mover eventos",
         "filesDescription": "Encontrar, ler e editar arquivos"

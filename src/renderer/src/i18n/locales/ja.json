@@ -1126,8 +1126,7 @@
       "linearStatus": {
         "checking": "確認中",
         "unknown": "確認できません",
-        "unlinked": "未リンク",
-        "notInstalled": "Knotport 未インストール"
+        "unlinked": "未リンク"
       },
       "githubStatus": {
         "checking": "確認中",
@@ -3920,7 +3919,6 @@
         "loadPageFailed": "GitHub からページ {{value0}} を読み込めませんでした。",
         "loadPageNoMoreResults": "ページ {{value0}} にはこれ以上結果がありません。",
         "backToPullRequests": "PR",
-        "backToGitHubList": "GitHub の一覧",
         "noGitHubRepositoryContext": "この Issue の GitHub リポジトリのコンテキストはありません。",
         "filingInTarget": "{{target}} に作成",
         "filingInThisRepository": "このリポジトリに作成",
@@ -4215,7 +4213,6 @@
             "22df63c393": "トークンではサブ Issue データを利用できません。",
             "067119985c": "GitHub 検索、例:担当者:@me は:開いています",
             "1850fceac8": "{{value0}}/{{value1}} は Knotport に追加されません。これを追加して作業を開始するか、GitHub で開きます。",
-            "1aa7c952b9": "プロジェクトビュー",
             "f352abf7c3": "リポジトリ一覧を更新中です。",
             "1ce21b8cff": "この項目は選択したリポジトリの外にあります。",
             "030de75bc5": "この項目は複数の選択済みリポジトリに一致します。"
@@ -5275,10 +5272,7 @@
             "c22ea609fd": "ポート",
             "3a87d54dfb": "ワークスペースポートが検出されませんでした",
             "c174bbbfed": "ワークスペースポートをスキャンしています…",
-            "2b84c4d11f": "{{value0}} ワークスペース · {{value1}} 外部",
-            "portsAria_other": "ポート、ワークスペースのポート {{count}} 個",
-            "portsTooltipWithExternal_other": "ポート — ワークスペースのポート {{count}} 個 · 外部 {{externalCount}} 個",
-            "portsTooltip_other": "ポート — ワークスペースのポート {{count}} 個"
+            "2b84c4d11f": "{{value0}} ワークスペース · {{value1}} 外部"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "キャンセル",
@@ -5290,7 +5284,6 @@
             "93b0de3c21": "再起動",
             "f85af9cda6": "リソースのスナップショットとターミナルセッションは利用できません。",
             "f8e0d794b4": "デーモンが応答していません",
-            "59f178fe11": "{{value0}}、デーモンに到達できません",
             "21cacb16d1": "· リモート",
             "73a3fd68a9": "リポジトリを折りたたむ",
             "b12e31dfcb": "リポジトリを展開する",
@@ -5318,7 +5311,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "リモートホストを管理…",
             "6e8a9a4242": "リモートホスト",
-            "fdc57e9970": "リモートホスト接続状態",
             "59b553e2aa": "切断",
             "63f36455cc": "接続",
             "bf07aee59e": "切断に失敗しました",
@@ -5675,8 +5667,7 @@
                   "spaceScanReady": "容量スキャンの準備完了",
                   "sessionsGroupedByWorkspace": "ターミナルセッションはワークスペースごとにグループ化されます。",
                   "noTerminalSessions": "ターミナルセッションはまだありません。",
-                  "ariaLabel": "リソースマネージャー、{{sessions}}",
-                  "ariaLabelWithSpaceScan": "リソースマネージャー、{{sessions}}、{{spaceScan}}"
+                  "ariaLabel": "リソースマネージャー、{{sessions}}"
                 }
               }
             }
@@ -9062,14 +9053,9 @@
           "5f539ff331": "ペアリングされたデバイス"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "アプリストア",
-          "e7a3ae8c4e": "モバイル",
           "174f4a3c6d": "スマートフォンからターミナルと Agent を操作します。",
           "682293cadf": "左サイドバー上部に Knotport Mobile ボタンを表示します。",
           "d4f2b65f30": "サイドバーに Knotport Mobile ショートカットを表示します。",
-          "installIntro": "Knotport Mobile は",
-          "installOutro": "からインストールし、以下でペアリングしてください。",
-          "androidApkLabel": "Android APK",
           "49089c92b3": "Knotport Mobile ボタンを表示"
         },
         "NotificationsPane": {
@@ -11205,7 +11191,6 @@
               "f4ed142753": "スマートフォン",
               "f213400800": "モバイル",
               "671eb4173c": "スマートフォンからターミナルと Agent を操作します。",
-              "ffd52a96e4": "モバイル",
               "682293cadf": "左サイドバー上部に Knotport Mobile ボタンを表示します。",
               "e4f4daea0e": "リレー",
               "5d5af8e041": "iPhone",
@@ -20702,9 +20687,7 @@
         "remaining": "コンテキスト {{percent}}% 使用 · 残り {{remaining}}",
         "label": "コンテキスト {{used}} / {{window}} トークン、{{percent}}% 使用済み",
         "percentLabel": "コンテキストを {{percent}}% 使用",
-        "title": "コンテキスト",
-        "estimated": "最後の応答から推定。",
-        "deferredNote": "必要時に読み込まれます。使用量には含まれません。"
+        "estimated": "最後の応答から推定。"
       },
       "dismissDeliveryNotice": "閉じる",
       "editDeliveryNotice": "編集",
@@ -26058,7 +26041,6 @@
       "addAccess": "Linear アクセスを追加",
       "fetchMore": "さらに読み込む",
       "connectionFailed": "接続に失敗しました",
-      "listLabel": "Linear リスト",
       "projectNotFound": "プロジェクトが見つかりませんでした。",
       "issuesLoadFailed": "Linear の Issue を読み込めませんでした。",
       "apiKeyHint": "Knotport で使う Linear ワークスペースの個人 API キーを貼り付けてください。すでに接続済みの場合、保存されたキーを置き換えます。",
@@ -27049,8 +27031,7 @@
       "taskAsked": "{{names}} に質問済み",
       "taskWorking": "進行中",
       "taskWaitingOn": "待機中: {{on}}",
-      "taskWaiting": "待機中",
-      "requestFrom": "{{name}} から: {{subject}}"
+      "taskWaiting": "待機中"
     },
     "workspaces": {
       "hideBotWorkspaces": "ボットのワークスペースを非表示",
@@ -28124,10 +28105,6 @@
         "skipped": "スキップ済み",
         "send": "送信",
         "sending": "送信中…",
-        "changeAnswer": "{{question}}: {{answer}}。回答を変更",
-        "heldImagesLimit": "回答は1件のコメントとして送信され、画像は{{max}}枚までです。保留中の回答を先に送信するか、いくつか削除してください。",
-        "heldSkillsLimit": "回答は1件のコメントとして送信され、スキルは{{max}}個までです。保留中の回答を先に送信するか、いくつか削除してください。",
-        "heldTextLimit": "回答は1件のコメントとして送信され、{{max}}文字までです。回答を短くして、もう一度お試しください。",
         "suggested": "おすすめ",
         "other": "その他…",
         "yourAnswer": "あなたの回答…",
@@ -28135,8 +28112,7 @@
         "otherToBox": "Shift+Enter を押すと、ファイルを添付できるコメント欄で回答できます",
         "sendOther": "回答を送信",
         "answered": "回答済み",
-        "answeredCount": "{{total}} 件中 {{count}} 件に回答済み",
-        "change": "変更"
+        "answeredCount": "{{total}} 件中 {{count}} 件に回答済み"
       },
       "readMoreClosedFailed": "クローズ済みの項目をさらに読み込めませんでした",
       "wait": {
@@ -29645,7 +29621,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "カレンダー",
-        "files": "ドライブ、ドキュメント、スプレッドシート",
         "gmailDescription": "メールの検索と閲覧、下書きの作成、指示したときの送信",
         "calendarDescription": "予定の表示、作成、移動",
         "filesDescription": "ファイルの検索、閲覧、編集"
@@ -29671,12 +29646,6 @@
       "setUpTime": "約 10 分",
       "haveSetupFile": "チームからセットアップファイルを受け取っていますか？",
       "importSetupFile": "ファイルをインポート",
-      "hostChoice": {
-        "description": "{{bot}} が Gmail、カレンダー、ドライブにサインインする方法を選択してください。",
-        "self": "セルフホスト",
-        "selfNote": "自分の Google アプリ。",
-        "continue": "続行"
-      },
       "connectDescription": "ボットに Gmail、カレンダー、ドライブへのアクセスを許可します。サインイン情報は {{host}} に保存されます。",
       "links": {
         "homePage": "アプリケーションのホームページ",

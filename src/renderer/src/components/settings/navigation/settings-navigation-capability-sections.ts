@@ -1,3 +1,4 @@
+import { searchKeywordTranslator } from '../search/settings-search-keywords'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
@@ -35,6 +36,7 @@ export function buildCapabilitySettingsSections(
   options: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
+  const translateSearchKeyword = searchKeywordTranslator(t)
   const { isLocalWindowsHost, isLinearConnected, mcpServersAvailable = false } = options
   const showDesktopOnlySettings = showsDesktopOnlySettings(options)
   return [
@@ -78,7 +80,13 @@ export function buildCapabilitySettingsSections(
         'Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
       ),
       icon: UserCog,
-      keywords: ['AI Provider Accounts', 'accounts'],
+      keywords: [
+        ...translateSearchKeyword(
+          'settings.navigation.accounts.providerKeyword',
+          'AI Provider Accounts'
+        ),
+        ...translateSearchKeyword('settings.navigation.accounts.keyword', 'accounts')
+      ],
       searchEntries: getAccountsPaneSearchEntries(),
       group: 'capabilities',
       badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')

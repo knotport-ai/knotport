@@ -1956,8 +1956,7 @@
       "linearStatus": {
         "checking": "Kontrol ediliyor",
         "unknown": "Kontrol edilemiyor",
-        "unlinked": "Bağlı değil",
-        "notInstalled": "Knotport kurulu değil"
+        "unlinked": "Bağlı değil"
       },
       "githubStatus": {
         "checking": "Kontrol ediliyor",
@@ -4732,7 +4731,6 @@
         "linearOpenAttachedWorkspace": "{{value0}} öğesine bağlı çalışma alanını aç",
         "linearWorktreesColumn": "Çalışma Alanları",
         "backToPullRequests": "Pull request'ler",
-        "backToGitHubList": "GitHub listesi",
         "noGitHubRepositoryContext": "Bu sorun için GitHub repository bağlamı yok.",
         "filingInTarget": "{{target}} içinde oluşturulacak",
         "filingInThisRepository": "Bu repository içinde oluşturulacak",
@@ -5035,7 +5033,6 @@
             "22df63c393": "Belirtecinizle alt sorun verilerine erişilemiyor.",
             "067119985c": "GitHub araması, örn. assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} Knotport'ya eklenmemiş. Çalışmaya başlamak için ekleyin veya GitHub'da açın.",
-            "1aa7c952b9": "Proje görünümü",
             "f352abf7c3": "Repository listesi güncelleniyor.",
             "1ce21b8cff": "Bu öğe seçili repository'lerin dışında.",
             "030de75bc5": "Bu öğe birden fazla seçili repository ile eşleşiyor."
@@ -6104,13 +6101,7 @@
             "c22ea609fd": "Bağlantı Noktaları",
             "3a87d54dfb": "Çalışma alanı bağlantı noktası bulunamadı",
             "c174bbbfed": "Çalışma alanı bağlantı noktaları taranıyor...",
-            "2b84c4d11f": "{{value0}} çalışma alanı · {{value1}} harici",
-            "portsAria_other": "Portlar, {{count}} çalışma alanı portu",
-            "portsAria_one": "Portlar, {{count}} çalışma alanı portu",
-            "portsTooltipWithExternal_other": "Portlar — {{count}} çalışma alanı portu · {{externalCount}} harici",
-            "portsTooltipWithExternal_one": "Portlar — {{count}} çalışma alanı portu · {{externalCount}} harici",
-            "portsTooltip_other": "Portlar — {{count}} çalışma alanı portu",
-            "portsTooltip_one": "Portlar — {{count}} çalışma alanı portu"
+            "2b84c4d11f": "{{value0}} çalışma alanı · {{value1}} harici"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "İptal",
@@ -6122,7 +6113,6 @@
             "93b0de3c21": "Yeniden Başlat",
             "f85af9cda6": "Kaynak anlık görüntüleri ve terminal oturumları kullanılamıyor.",
             "f8e0d794b4": "Arka plan süreci yanıt vermiyor",
-            "59f178fe11": "{{value0}}, arka plan sürecine ulaşılamıyor",
             "21cacb16d1": "· uzak",
             "8a0472ab54": "{{value0}} ana makinesine ulaşılamadı; kaynakları bilinmiyor.",
             "1ea066b73f": "Kaynaklarını görmek için {{value0}} öğesini güncelleyin.",
@@ -6150,7 +6140,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "Uzak Ana Bilgisayarları Yönet…",
             "6e8a9a4242": "Uzak Ana Bilgisayarlar",
-            "fdc57e9970": "Uzak ana bilgisayar bağlantı durumu",
             "59b553e2aa": "Bağlantıyı Kes",
             "63f36455cc": "Bağlan",
             "bf07aee59e": "Bağlantı kesme başarısız oldu",
@@ -6514,8 +6503,7 @@
                   "spaceScanReady": "Alan taraması hazır",
                   "sessionsGroupedByWorkspace": "Terminal oturumları çalışma alanına göre gruplandırılır.",
                   "noTerminalSessions": "Henüz terminal oturumu yok.",
-                  "ariaLabel": "Kaynak Yöneticisi, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Kaynak Yöneticisi, {{sessions}}, {{spaceScan}}"
+                  "ariaLabel": "Kaynak Yöneticisi, {{sessions}}"
                 }
               }
             }
@@ -9996,11 +9984,6 @@
           "5f539ff331": "Eşleştirilmiş Cihazlar"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Knotport Mobile'ı",
-          "installOutro": " üzerinden yükleyin, ardından aşağıdan eşleştirin.",
-          "androidApkLabel": "Android APK",
-          "e7a3ae8c4e": "Mobil",
           "174f4a3c6d": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
           "682293cadf": "Sol kenar çubuğunun üst kısmında Knotport Mobile düğmesini gösterin.",
           "d4f2b65f30": "Kenar çubuğunda Knotport Mobile kısayolunu gösterin.",
@@ -12149,7 +12132,6 @@
               "f4ed142753": "telefon",
               "f213400800": "mobil",
               "671eb4173c": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
-              "ffd52a96e4": "Mobil",
               "682293cadf": "Sol kenar çubuğunun üstünde Knotport Mobil düğmesini gösterin.",
               "e4f4daea0e": "aktarım",
               "5d5af8e041": "iphone",
@@ -21760,9 +21742,7 @@
         "remaining": "Bağlamın %{{percent}} kadarı kullanıldı · {{remaining}} kaldı",
         "label": "Bağlam: {{used}} / {{window}} token kullanıldı (%{{percent}})",
         "percentLabel": "Bağlamın %{{percent}} kadarı kullanıldı",
-        "title": "Bağlam",
-        "estimated": "Son yanıta göre tahmin edilmiştir.",
-        "deferredNote": "İhtiyaç olduğunda yüklenir. Kullanılan toplama dahil değildir."
+        "estimated": "Son yanıta göre tahmin edilmiştir."
       },
       "contextMenu": {
         "copyKnotportSessionId": "Knotport Oturum Kimliğini Kopyala",
@@ -26418,7 +26398,6 @@
       "descriptionUpdateFailed": "Açıklama güncellenemedi",
       "fetchMore": "Daha fazla getir",
       "issuesLoadFailed": "Linear sorunları yüklenemedi.",
-      "listLabel": "Linear listesi",
       "localKeyStorage": "Yerel çalışma zamanı anahtarları bu cihazda saklanır; kullanılabiliyorsa Electron'un şifreli depolaması kullanılır.",
       "projectNotFound": "Proje bulunamadı.",
       "remoteKeyStorage": "Bu anahtar etkin uzak çalışma zamanı tarafından saklanır.",
@@ -27209,8 +27188,7 @@
       "taskAsked": "Sorulan: {{names}}",
       "taskWorking": "Devam ediyor",
       "taskWaitingOn": "Bekliyor: {{on}}",
-      "taskWaiting": "Bekliyor",
-      "requestFrom": "{{name}} gönderdi: {{subject}}"
+      "taskWaiting": "Bekliyor"
     },
     "connectors": {
       "tab": "Bağlayıcılar",
@@ -28083,15 +28061,10 @@
         "sendOther": "Yanıtı gönder",
         "answered": "Yanıtlandı",
         "answeredCount": "{{count}}/{{total}} yanıtlandı",
-        "change": "Değiştir",
         "replacedByNewer": "Daha yeni bir soruyla değiştirildi",
         "skipped": "Atlandı",
         "send": "Gönder",
-        "sending": "Gönderiliyor…",
-        "changeAnswer": "{{question}}: {{answer}}. Yanıtı değiştir",
-        "heldImagesLimit": "Yanıtların tek bir yorum olarak gider ve bir yorum en fazla {{max}} görsel alır. Önce şimdiye kadar bekleyen yanıtları gönder ya da birkaçını kaldır.",
-        "heldSkillsLimit": "Yanıtların tek bir yorum olarak gider ve bir yorum en fazla {{max}} beceri alır. Önce şimdiye kadar bekleyen yanıtları gönder ya da birkaçını kaldır.",
-        "heldTextLimit": "Yanıtların tek bir yorum olarak gider ve bir yorum en fazla {{max}} karakter alır. Bir yanıtı kısaltıp yeniden dene."
+        "sending": "Gönderiliyor…"
       },
       "chat": {
         "moreItems": "+{{count}} tane daha",
@@ -29449,7 +29422,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "Takvim",
-        "files": "Drive, Dokümanlar ve E-Tablolar",
         "gmailDescription": "E-postaları arar ve okur, taslak yazar, siz istediğinizde gönderir",
         "calendarDescription": "Etkinlikleri görüntüler, oluşturur ve başka bir zamana taşır",
         "filesDescription": "Dosyaları bulur, okur ve düzenler"
@@ -29475,12 +29447,6 @@
       "setUpTime": "Yaklaşık 10 dakika",
       "haveSetupFile": "Ekibiniz size bir kurulum dosyası verdi mi?",
       "importSetupFile": "Dosyayı içe aktar",
-      "hostChoice": {
-        "description": "{{bot}} botunun Gmail, Takvim ve Drive hesaplarınıza nasıl giriş yapacağını seçin.",
-        "self": "Kendi sunucunuzda",
-        "selfNote": "Kendi Google uygulamanız.",
-        "continue": "Devam et"
-      },
       "connectDescription": "Botlarınıza Gmail, Takvim ve Drive erişimi verin. Oturum bilgileriniz {{host}} üzerinde kalır.",
       "links": {
         "homePage": "Uygulamanın ana sayfası",

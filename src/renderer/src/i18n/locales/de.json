@@ -1879,8 +1879,7 @@
       "linearStatus": {
         "checking": "Wird geprüft",
         "unknown": "Prüfung nicht möglich",
-        "unlinked": "Nicht verknüpft",
-        "notInstalled": "Knotport nicht installiert"
+        "unlinked": "Nicht verknüpft"
       },
       "githubStatus": {
         "checking": "Wird geprüft",
@@ -4724,7 +4723,6 @@
         "linearOpenAttachedWorkspace": "Mit {{value0}} verknüpften Arbeitsbereich öffnen",
         "linearWorktreesColumn": "Arbeitsbereiche",
         "backToPullRequests": "Pull Requests",
-        "backToGitHubList": "GitHub-Liste",
         "noGitHubRepositoryContext": "Für dieses Issue ist kein GitHub-Repository-Kontext verfügbar.",
         "filingInTarget": "Wird in {{target}} erstellt",
         "filingInThisRepository": "Wird in diesem Repository erstellt",
@@ -5026,7 +5024,6 @@
             "22df63c393": "Daten zu untergeordneten Issues sind für diesen Token nicht verfügbar.",
             "067119985c": "GitHub-Suche, z. B. assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} wurde nicht zu Knotport hinzugefügt. Zum Starten der Arbeit hinzufügen oder in GitHub öffnen.",
-            "1aa7c952b9": "Projektansicht",
             "f352abf7c3": "Repository-Liste wird aktualisiert.",
             "1ce21b8cff": "Dieses Element liegt außerhalb der ausgewählten Repositorys.",
             "030de75bc5": "Dieses Element passt zu mehreren ausgewählten Repositorys."
@@ -6095,13 +6092,7 @@
             "c22ea609fd": "Ports",
             "3a87d54dfb": "Keine Ports im Arbeitsbereich erkannt",
             "c174bbbfed": "Ports im Arbeitsbereich werden gesucht…",
-            "2b84c4d11f": "{{value0}} im Arbeitsbereich · {{value1}} extern",
-            "portsAria_one": "Ports, {{count}} Port im Arbeitsbereich",
-            "portsAria_other": "Ports, {{count}} Ports im Arbeitsbereich",
-            "portsTooltipWithExternal_one": "Ports — {{count}} Port im Arbeitsbereich · {{externalCount}} extern",
-            "portsTooltipWithExternal_other": "Ports — {{count}} Ports im Arbeitsbereich · {{externalCount}} extern",
-            "portsTooltip_one": "Ports — {{count}} Port im Arbeitsbereich",
-            "portsTooltip_other": "Ports — {{count}} Ports im Arbeitsbereich"
+            "2b84c4d11f": "{{value0}} im Arbeitsbereich · {{value1}} extern"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "Abbrechen",
@@ -6113,7 +6104,6 @@
             "93b0de3c21": "Neu starten",
             "f85af9cda6": "Momentaufnahmen der Ressourcennutzung und Terminal-Sitzungen sind nicht verfügbar.",
             "f8e0d794b4": "Daemon antwortet nicht",
-            "59f178fe11": "{{value0}}, Daemon nicht erreichbar",
             "21cacb16d1": "· entfernt",
             "8a0472ab54": "{{value0}} konnte nicht erreicht werden; die Ressourcen sind unbekannt.",
             "1ea066b73f": "{{value0}} aktualisieren, um die Ressourcen anzuzeigen.",
@@ -6141,7 +6131,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "Remote-Hosts verwalten…",
             "6e8a9a4242": "Remote-Hosts",
-            "fdc57e9970": "Verbindungsstatus der Remote-Hosts",
             "59b553e2aa": "Verbindung trennen",
             "63f36455cc": "Verbinden",
             "bf07aee59e": "Trennen fehlgeschlagen",
@@ -6505,8 +6494,7 @@
                   "spaceScanReady": "Speicherplatz-Scan bereit",
                   "sessionsGroupedByWorkspace": "Terminal-Sitzungen sind nach Arbeitsbereich gruppiert.",
                   "noTerminalSessions": "Noch keine Terminal-Sitzungen.",
-                  "ariaLabel": "Ressourcenverwaltung, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Ressourcenverwaltung, {{sessions}}, {{spaceScan}}"
+                  "ariaLabel": "Ressourcenverwaltung, {{sessions}}"
                 }
               }
             }
@@ -9984,11 +9972,6 @@
           "5f539ff331": "Gekoppelte Geräte"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Installiere Knotport Mobile aus dem",
-          "installOutro": ", dann kopple es unten.",
-          "androidApkLabel": "Android-APK",
-          "e7a3ae8c4e": "Mobil",
           "174f4a3c6d": "Terminals und Agenten vom Smartphone aus steuern.",
           "682293cadf": "Die Knotport Mobile-Schaltfläche oben in der linken Seitenleiste anzeigen.",
           "d4f2b65f30": "Die Knotport Mobile-Verknüpfung in der Seitenleiste anzeigen.",
@@ -12137,7 +12120,6 @@
               "f4ed142753": "Telefon",
               "f213400800": "Mobil",
               "671eb4173c": "Terminals und Agenten vom Smartphone aus steuern.",
-              "ffd52a96e4": "Mobil",
               "682293cadf": "Die Knotport Mobile-Schaltfläche oben in der linken Seitenleiste anzeigen.",
               "e4f4daea0e": "Relay",
               "5d5af8e041": "iphone",
@@ -21753,9 +21735,7 @@
         "remaining": "Kontext zu {{percent}} % genutzt · {{remaining}} übrig",
         "label": "Kontext: {{used}} von {{window}} Token, {{percent}} % genutzt",
         "percentLabel": "Kontext zu {{percent}} % genutzt",
-        "title": "Kontext",
-        "estimated": "Anhand der letzten Antwort geschätzt.",
-        "deferredNote": "Bei Bedarf geladen. Nicht in der Nutzung enthalten."
+        "estimated": "Anhand der letzten Antwort geschätzt."
       },
       "contextMenu": {
         "copyKnotportSessionId": "Knotport-Sitzungs-ID kopieren",
@@ -26619,7 +26599,6 @@
       "descriptionUpdateFailed": "Die Beschreibung konnte nicht aktualisiert werden.",
       "fetchMore": "Weitere abrufen",
       "issuesLoadFailed": "Linear-Issues konnten nicht geladen werden.",
-      "listLabel": "Linear-Liste",
       "localKeyStorage": "Schlüssel der lokalen Laufzeitumgebung werden auf diesem Gerät gespeichert, nach Möglichkeit im verschlüsselten Speicher von Electron.",
       "projectNotFound": "Das Projekt wurde nicht gefunden.",
       "remoteKeyStorage": "Dieser Schlüssel wird von der aktiven entfernten Laufzeitumgebung gespeichert.",
@@ -27242,8 +27221,7 @@
       "taskAsked": "{{names}} gefragt",
       "taskWorking": "In Bearbeitung",
       "taskWaitingOn": "Wartet: {{on}}",
-      "taskWaiting": "Wartet",
-      "requestFrom": "Von {{name}}: {{subject}}"
+      "taskWaiting": "Wartet"
     },
     "workspaces": {
       "hideBotWorkspaces": "Arbeitsbereiche von Bots ausblenden",
@@ -28228,10 +28206,6 @@
         "skipped": "Übersprungen",
         "send": "Senden",
         "sending": "Wird gesendet…",
-        "changeAnswer": "{{question}}: {{answer}}. Antwort ändern",
-        "heldImagesLimit": "Deine Antworten gehen als ein Kommentar, der höchstens {{max}} Bilder aufnimmt. Sende zuerst die bisher gehaltenen Antworten oder entferne einige.",
-        "heldSkillsLimit": "Deine Antworten gehen als ein Kommentar, der höchstens {{max}} Skills aufnimmt. Sende zuerst die bisher gehaltenen Antworten oder entferne einige.",
-        "heldTextLimit": "Deine Antworten gehen als ein Kommentar, der höchstens {{max}} Zeichen aufnimmt. Kürze eine Antwort und versuche es erneut.",
         "suggested": "Vorgeschlagen",
         "other": "Sonstiges…",
         "yourAnswer": "Deine Antwort…",
@@ -28239,8 +28213,7 @@
         "otherToBox": "Mit Shift+Enter die Antwort ins Kommentarfeld übernehmen, um Dateien anzuhängen",
         "sendOther": "Antwort senden",
         "answered": "Beantwortet",
-        "answeredCount": "{{count}} von {{total}} beantwortet",
-        "change": "Ändern"
+        "answeredCount": "{{count}} von {{total}} beantwortet"
       },
       "readMoreClosedFailed": "Weitere geschlossene Einträge konnten nicht gelesen werden",
       "wait": {
@@ -29871,7 +29844,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "Kalender",
-        "files": "Drive, Docs und Tabellen",
         "gmailDescription": "E-Mails suchen und lesen, Entwürfe schreiben, senden, wenn du es sagst",
         "calendarDescription": "Termine ansehen, erstellen und verschieben",
         "filesDescription": "Dateien finden, lesen und bearbeiten"
@@ -29897,12 +29869,6 @@
       "setUpTime": "Etwa 10 Minuten",
       "haveSetupFile": "Du hast eine Einrichtungsdatei von deinem Team?",
       "importSetupFile": "Datei importieren",
-      "hostChoice": {
-        "description": "Wähle, wie sich {{bot}} bei deinem Gmail, Kalender und Drive anmeldet.",
-        "self": "Selbst gehostet",
-        "selfNote": "Deine eigene Google-App.",
-        "continue": "Weiter"
-      },
       "connectDescription": "Gib deinen Bots Zugriff auf Gmail, Kalender und Drive. Deine Anmeldung bleibt auf {{host}}.",
       "links": {
         "homePage": "Startseite der Anwendung",
