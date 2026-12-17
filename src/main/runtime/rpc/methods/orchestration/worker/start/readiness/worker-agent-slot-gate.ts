@@ -1,20 +1,18 @@
 import { tuiAgentDisplayName } from '../../../../../../../../shared/agent-launch/catalog/tui-agent-display-names'
-import { resolveMaxConcurrentWorkersPerAgent } from '../../../../../../../../shared/orchestration/workers/worker-agent-concurrency'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import {
   isWorkerQueuedForAgent,
   WORKER_QUEUED_FOR_AGENT_STAGE
 } from '../../../../../../orchestration/db/worker-dispatch/worker-awaiting-agent-stage'
-import type { WorkerAgentSlots } from '../../../../../../orchestration/workers/agent-slots/worker-agent-slots'
-import { workerAgentSlots } from '../../../../../../orchestration/workers/agent-slots/worker-agent-slots-runtime'
-import { tearDownFailedWorkerStart } from './failed-worker-start-teardown'
+import { workerAgentPool } from '../../../../../../orchestration/workers/agent-slots/worker-agent-slots-runtime'
+import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
+import { PoolClosed } from '../../../../../../orchestration/workers/agent-slots/worker-agent-slots'
 import { registerWorkerStartWait } from './worker-start-waits'
 
 type SlotGateArgs = {
   runtime: KnotportRuntimeService
-  structuredSession: Parameters<typeof tearDownFailedWorkerStart>[0]['structuredSession']
-  workerChat: boolean
+  agent: string
   setupStage: { db: OrchestrationDb; dispatchId: string }
   receipt: { runId: string; taskId: string; launch: unknown; mode: unknown; warning?: string }
   timeoutMs: number
@@ -22,68 +20,91 @@ type SlotGateArgs = {
   fail: (error: unknown, failedStage?: string) => Promise<unknown>
 }
 
-/** The agent a fresh worker start runs, or undefined for one that reuses a terminal, chat or
- *  follow-up (those already hold their place). */
-function freshStartAgent(db: OrchestrationDb, dispatchId: string): string | undefined {
-  try {
-    const worker = db.getWorkerDispatch(dispatchId)
-    if (!worker || db.getDispatchContextById(dispatchId)?.follow_up_of_dispatch_id) {
-      return undefined
-    }
-    const options: unknown = JSON.parse(worker.start_options)
-    if (typeof options !== 'object' || options === null) {
-      return undefined
-    }
-    const { agent, terminal }: { agent?: unknown; terminal?: unknown } = options
-    return typeof agent === 'string' && !terminal ? agent : undefined
-  } catch {
-    // Unreadable start facts never hold a start back.
-    return undefined
-  }
-}
-
-/** A cap Knotport cannot read (no settings or database yet) never holds a start back. */
-function admitsNow(slots: WorkerAgentSlots, agent: string, dispatchId: string): boolean {
-  try {
-    return slots.tryAdmit(agent, dispatchId)
-  } catch {
-    return true
-  }
-}
-
-/** Past its agent's cap a placed start waits in line before its brief, so its agent makes no request
- *  yet (a structured agent does not even start); its caller gets this receipt at once. Null: go now. */
+// Reserve before placement. Even an argv-capable terminal cannot fetch the brief while queued.
 export function queueBehindAgentSlot(
   args: SlotGateArgs,
-  handOver: () => Promise<unknown>
-): unknown {
+  launch: () => Promise<unknown>
+): Promise<unknown> {
   const { db, dispatchId } = args.setupStage
-  const agent = args.workerChat ? undefined : freshStartAgent(db, dispatchId)
-  const slots = workerAgentSlots(args.runtime)
-  if (!agent || admitsNow(slots, agent, dispatchId)) {
-    return null
-  }
-  db.recordWorkerStage({ dispatchId, stage: WORKER_QUEUED_FOR_AGENT_STAGE })
-  registerWorkerStartWait(dispatchId, async (signal) => {
-    try {
-      await slots.wait(agent, dispatchId, signal)
-    } catch (error) {
-      // Stopped while in line: the stop settled the Dispatch; release what placement made.
-      await tearDownFailedWorkerStart({
-        runtime: args.runtime,
-        structuredSession: args.structuredSession,
-        dispatchId,
-        error
-      }).catch(() => undefined)
-      return
-    }
-    // A stop that raced the free slot already ended it.
-    if (!isWorkerQueuedForAgent(db.getWorkerDispatch(dispatchId))) {
-      return
-    }
-    args.onHandedOver(await handOver().catch((error: unknown) => args.fail(error)))
+  const pool = workerAgentPool(args.runtime)
+  const { slots } = pool
+  return new Promise((resolve, reject) => {
+    let queued = false
+    registerWorkerStartWait(
+      dispatchId,
+      async (signal) => {
+        try {
+          await slots.wait(args.agent, dispatchId, signal, () => {
+            const receipt = queueReceipt(args, pool)
+            db.recordWorkerStage({ dispatchId, stage: WORKER_QUEUED_FOR_AGENT_STAGE })
+            queued = true
+            resolve(receipt)
+          })
+          if (slots.closed || signal.aborted) {
+            throw new PoolClosed()
+          }
+          if (queued && !isWorkerQueuedForAgent(db.getWorkerDispatch(dispatchId))) {
+            return
+          }
+          // No await between checking the creator fence and entering placement. A stop
+          // can commit while the reader is handing back a free slot.
+          const creator = db.getDispatchContextById(dispatchId)?.creator_dispatch_id
+          if (creator && db.isWorkerStopRequested(creator)) {
+            throw new OrchestrationError(
+              'worker_creator_stopped',
+              'The parent worker stopped before this helper could start.'
+            )
+          }
+          const outcome = await launch()
+          if (queued) {
+            args.onHandedOver(outcome)
+          } else {
+            resolve(outcome)
+          }
+        } catch (error) {
+          if (slots.closed || error instanceof PoolClosed || signal.aborted) {
+            if (!queued) {
+              reject(new PoolClosed())
+            }
+            return slots.closed || pool.lifetime.aborted ? ('disposed' as const) : undefined
+          }
+          const capacity =
+            error instanceof OrchestrationError && error.code.startsWith('worker_capacity_')
+          if (!queued && !capacity) {
+            reject(error)
+            return
+          }
+          try {
+            const outcome = await args.fail(error, capacity ? 'worker_capacity' : undefined)
+            if (queued) {
+              args.onHandedOver(outcome)
+            } else {
+              resolve(outcome)
+            }
+          } catch (failure) {
+            if (!queued) {
+              reject(failure)
+            } else if (!slots.closed) {
+              console.warn('[orchestration] Could not settle a queued worker start')
+            }
+          }
+        }
+        return undefined
+      },
+      pool.lifetime
+    )
   })
-  const limit = resolveMaxConcurrentWorkersPerAgent(args.runtime.requireStore().getSettings())
+}
+
+function queueReceipt(
+  args: SlotGateArgs,
+  { slots, governor, accountCap }: ReturnType<typeof workerAgentPool>
+) {
+  const {
+    agent,
+    setupStage: { dispatchId }
+  } = args
+  const limit = Math.min(governor.effectiveLimit, accountCap())
   const position = Math.max(1, slots.position(agent, dispatchId))
   const running = slots.running(agent)
   const name = tuiAgentDisplayName(agent) ?? agent
@@ -103,6 +124,6 @@ export function queueBehindAgentSlot(
       `knotport orchestration worker-show --dispatch ${dispatchId} --json`,
       `knotport orchestration worker-stop --dispatch ${dispatchId} --json`
     ],
-    next: `Dispatch ${dispatchId} is queued: ${running} ${name} ${running === 1 ? 'worker is' : 'workers are'} running on this computer and ${limit} may run at once, so this start is number ${position} in line. Knotport hands it its task as soon as one of them finishes, and you're told when it reports. Carry on with other work or end your turn; starting this task again would only queue it twice.`
+    next: `Dispatch ${dispatchId} is queued: ${running} ${name} workers running, position ${position} in the account queue. Host limit ${governor.effectiveLimit}. Account limits and the single heavy slot also apply. Knotport hands it its task when a slot opens, and you're told when it reports. Carry on with other work or end your turn; starting this task again would only queue it twice.`
   }
 }

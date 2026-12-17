@@ -1,3 +1,4 @@
+import type { Translate } from '@/i18n/use-translate'
 import type { Frame } from '../../../../../shared/orchestration/scheduler'
 import type { ResourceTelemetrySnapshot } from '../../../../../shared/orchestration/resource-telemetry'
 import type { TaskGuard } from './schedule'
@@ -14,6 +15,7 @@ export type ResourcePool = {
   disk: number | null
   headroom: number | null
   threads: number
+  governor?: Frame['pool']['governor']
   source?: 'Native' | 'Fallback' | 'Unavailable'
   telemetry?: ResourceTelemetrySnapshot
   quotas?: { name: string; usedPercent: number }[]
@@ -71,7 +73,8 @@ export function resourcePool(
 
 export function workerUsage(frame?: Frame) {
   return {
-    threads: frame?.pool.capacity ?? 0,
+    threads: frame?.pool.hostThreads ?? frame?.pool.capacity ?? 0,
+    governor: frame?.pool.governor,
     active: frame?.active,
     quotas: frame?.quotas,
     providers:
@@ -99,24 +102,35 @@ export type Recovery = {
   yielded: string[]
 }
 
-export const steps = {
-  protect: {
-    name: 'Protect foreground',
-    description: 'Lower background QoS and halve build threads.'
-  },
-  clean: {
-    name: 'Reclaim space',
-    description: 'Clear stale caches, merged worktrees and orphaned locks.'
-  },
-  yield: {
-    name: 'Checkpoint',
-    description: 'Yield concurrent work at a safe point. Keep critical tasks running.'
-  },
-  verify: {
-    name: 'Verify & resume',
-    description: 'Check headroom, resume work and add one thread at a time.'
-  }
-} satisfies Record<string, RemediationStep>
+export function recoverySteps(t: Translate) {
+  return {
+    protect: {
+      name: t('settings.orchestration.protect', 'Protect foreground'),
+      description: t('settings.orchestration.protectHelp', 'Halve the number of build threads.')
+    },
+    clean: {
+      name: t('settings.orchestration.clean', 'Reclaim space'),
+      description: t(
+        'settings.orchestration.cleanHelp',
+        'Clear stale caches, merged worktrees and orphaned locks.'
+      )
+    },
+    yield: {
+      name: t('settings.orchestration.checkpoint', 'Checkpoint'),
+      description: t(
+        'settings.orchestration.checkpointHelp',
+        'Yield concurrent work at a safe point. Keep critical tasks running.'
+      )
+    },
+    verify: {
+      name: t('settings.orchestration.resume', 'Verify & resume'),
+      description: t(
+        'settings.orchestration.resumeHelp',
+        'Check headroom, resume work and add one thread at a time.'
+      )
+    }
+  } satisfies Record<string, RemediationStep>
+}
 
 export const initialRecovery: Recovery = {
   phase: 'monitoring',

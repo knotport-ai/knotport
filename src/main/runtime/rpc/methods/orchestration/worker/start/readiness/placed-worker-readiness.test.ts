@@ -28,6 +28,7 @@ function structuredStart() {
   }
   let stage = 'terminal_readying'
   const db = {
+    onClose: () => () => {},
     recordWorkerStage: ({ stage: next }: { stage: string }) => {
       stage = next
     },

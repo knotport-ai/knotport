@@ -1,19 +1,12 @@
-import type { GithubWorkerRpcCaller } from '../../../../../orchestration/workers/launch/worker-github-authority'
+import { queueBehindAgentSlot } from './readiness/worker-agent-slot-gate'
+import {
+  PoolClosed,
+  workerPoolLifetime
+} from '../../../../../orchestration/workers/agent-slots/worker-pool-lifetime'
 import { resolveLocalWorkerTarget } from './local-worker-target'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
-import type { KnotportRuntimeService } from '../../../../../knotport-runtime'
-import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
-import type {
-  DispatchContextRow,
-  RunRow,
-  TaskRow
-} from '../../../../../orchestration/db/orchestration-records'
-import type { OrchestrationEntryCaller } from '../../../../../orchestration/addressing/orchestration-caller-identity'
-import type { OrchestrationPartyIdentity as OrchestrationCallerIdentity } from '../../../../../../../shared/orchestration/mailbox/orchestration-party-identity'
 import { preflightWorkerLaunchMode } from './launch/worker-agent-host-preflight'
-import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { EXISTING_WORKTREE_SETUP, placeWorkerAgent } from './placement/worker-start-agent-placement'
-import type { WorkerStartInput } from './worker-start-input'
 import {
   persistGatedSetupSpawnFailure,
   persistWorkerReadinessStage
@@ -31,41 +24,22 @@ import { joinWorkerStartWarnings } from './launch/worker-launch-preferences'
 import { buildWorkerReadinessState } from './readiness/carried-worker-readiness'
 import { deliverAndSettleWorkerStartReadiness } from './readiness/worker-start-readiness-settlement'
 import { handOverWhenReady, wakeReusedSleptAgent } from './readiness/placed-worker-readiness'
-import type { WorkerStartMutation } from './worker-start-mutation'
 import {
   prepareWorkerStartCard,
   recordWorkerStartOutcome
 } from '../../../../../orchestration/workers/launch/worker-start-card'
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
-import { placedWorkerParty, type WorkerFollowUp } from '../follow-up/worker-follow-up-placement'
+import { placedWorkerParty } from '../follow-up/worker-follow-up-placement'
 import {
   executeWorkerSetupRetry,
   recordFailedWorkerSetupOutcome,
   recordWorkerRetryCheckout
 } from './readiness/worker-retry-setup'
+import type { LocalWorkerStart } from './local-worker-start-input'
 
-export async function startLocalWorker(args: {
-  params: WorkerStartInput
-  runtime: KnotportRuntimeService
-  db: OrchestrationDb
-  /** Called only once effect-free validation passes, so a refused start binds no new Run. */
-  bindRun: () => RunRow
-  taskDeps: string[] | undefined
-  coordinator: OrchestrationCallerIdentity | null
-  callerSession?: OrchestrationEntryCaller
-  /** Who the call came from (`startingDispatchCreator`): whose work this worker is. */
-  callerProvenance?: GithubWorkerRpcCaller
-  existingTask?: TaskRow
-  orchestrationMutation?: WorkerStartMutation
-  /** Settings-driven; the executing host still gets to refuse below. */
-  mode: WorkerStartModeReceipt
-  /** Stamped on the Dispatch so the workers this one starts start as chats too. */
-  chatLineage?: boolean
-  /** Set when a worker starts its own helper; the helper reports to this Dispatch. */
-  helperCreator?: DispatchContextRow
-  followUp?: WorkerFollowUp
-}): Promise<unknown> {
+export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown> {
   const { runtime, db, coordinator, callerSession, orchestrationMutation, followUp } = args
+  const lifetime = workerPoolLifetime(runtime, db)
   const recordStart = prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
@@ -114,6 +88,9 @@ export async function startLocalWorker(args: {
   })
   recordWorkerRetryCheckout(db, started.dispatch.id, effects, binding?.checkout)
   const task = started.task
+  const dispatch = { runtime, db, dispatchId: started.dispatch.id }
+  const taskIds = { runId: run.id, taskId: task.id }
+  const timeoutMs = params.timeoutMs ?? 60_000
   let terminalHandle = params.terminal
   let placed: Awaited<ReturnType<typeof placeWorkerAgent>> | undefined
   let failedStage = 'terminal_create'
@@ -124,22 +101,18 @@ export async function startLocalWorker(args: {
     const setup = placed?.setupReceipt ?? retryReceipt ?? EXISTING_WORKTREE_SETUP
     if (placed) {
       await recordFailedWorkerSetupOutcome({
-        runtime,
-        db,
-        dispatchId: started.dispatch.id,
+        ...dispatch,
         worktreeId: placed.worktree.id,
         terminalHandle: placed.terminalHandle,
         setup,
         effects
       })
     }
+    lifetime.throwIfAborted()
     return failWorkerStartWithReceipt({
-      runtime,
+      ...dispatch,
+      ...taskIds,
       structuredSession: placed?.structuredSession ?? null,
-      db,
-      runId: run.id,
-      taskId: task.id,
-      dispatchId: started.dispatch.id,
       failedStage: stage,
       error,
       setup,
@@ -160,27 +133,23 @@ export async function startLocalWorker(args: {
       followUp: args.followUp && { of: args.followUp.of, reopened: Boolean(placed?.reopened) }
     })
   }
-  try {
+  const launchWorker = async () => {
     binding?.assertCheckout()
     releaseRetriedWorkerTerminal(runtime, db, params)
     if (retrySetup && retryReceipt) {
       onStage('setup_wait')
       await executeWorkerSetupRetry({
-        runtime,
-        db,
-        dispatchId: started.dispatch.id,
+        ...dispatch,
         retry: retrySetup,
         receipt: retryReceipt,
         effects,
-        timeoutMs: params.timeoutMs ?? 60_000
+        timeoutMs
       })
     }
     binding?.assertCheckout()
     placed = await placeWorkerAgent({
       ...binding,
-      runtime,
-      db,
-      dispatchId: started.dispatch.id,
+      ...dispatch,
       taskId: task.id,
       params,
       requestedWorktree,
@@ -226,7 +195,6 @@ export async function startLocalWorker(args: {
     const launchedAt = Date.now()
     failedStage = 'agent_readiness'
     // A structured worker's setup gate and its preamble's wait share one deadline: the timeout.
-    const timeoutMs = params.timeoutMs ?? 60_000
     const readinessDeadline = Date.now() + timeoutMs
     const { requestId, readiness, carriedDelivery } = buildWorkerReadinessState({
       runtime,
@@ -237,10 +205,11 @@ export async function startLocalWorker(args: {
       requestId: orchestrationMutation?.requestId ?? started.dispatch.id
     })
     const sleptIncarnation = await wakeReusedSleptAgent(runtime, placed, workerChat, timeoutMs)
+    lifetime.throwIfAborted()
     // Fixed now: the hand-over may run later, from the background wait.
     const [placement, handle] = [placed, terminalHandle]
     const warning = joinWorkerStartWarnings(retryLaunchWarning, placement.warning)
-    const awaitingReceipt = { runId: run.id, taskId: task.id, launch: placed.launch, mode, warning }
+    const awaitingReceipt = { ...taskIds, launch: placed.launch, mode, warning }
     const bindTerminal = createWorkerTerminalBinder({
       runtime,
       setupStage,
@@ -259,13 +228,11 @@ export async function startLocalWorker(args: {
         rebindReusedStructuredWorker(handle, db)
       }
       return deliverAndSettleWorkerStartReadiness({
-        runtime,
-        db,
+        ...dispatch,
         run,
         task: placement.extraSpec
           ? { ...task, spec: `${task.spec}\n\n${placement.extraSpec}` }
           : task,
-        dispatchId: started.dispatch.id,
         dispatchDepth: started.dispatch.depth,
         structuredSession,
         terminalHandle: handle,
@@ -286,7 +253,7 @@ export async function startLocalWorker(args: {
         onStage
       })
     }
-    result = await handOverWhenReady({
+    return handOverWhenReady({
       runtime,
       structuredSession,
       workerChat: Boolean(workerChat),
@@ -302,9 +269,31 @@ export async function startLocalWorker(args: {
       onHandedOver: recordOutcome,
       fail: failStart
     })
+  }
+  try {
+    result =
+      agent && !params.terminal && !retained
+        ? await queueBehindAgentSlot(
+            {
+              runtime,
+              agent,
+              setupStage: { db, dispatchId: started.dispatch.id },
+              receipt: { ...taskIds, launch: launch.receipt, mode, warning: retryLaunchWarning },
+              timeoutMs,
+              onHandedOver: recordOutcome,
+              fail: failStart
+            },
+            launchWorker
+          )
+        : await launchWorker()
   } catch (error) {
+    lifetime.throwIfAborted()
+    if (error instanceof PoolClosed) {
+      throw error
+    }
     result = await failStart(error)
   }
+  lifetime.throwIfAborted()
   recordOutcome(result)
   return result
 }

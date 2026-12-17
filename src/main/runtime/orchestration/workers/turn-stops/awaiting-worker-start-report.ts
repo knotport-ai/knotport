@@ -58,9 +58,13 @@ export async function reportBlockedWorkerStart(
   dispatchId: string,
   handle: string,
   reason: RuntimeTerminalWaitBlockedReason,
-  readyBy: number
+  readyBy: number,
+  signal: AbortSignal
 ): Promise<void> {
   const screen = await readWorkerStartScreen(runtime, handle)
+  if (signal.aborted) {
+    return
+  }
   const dispatch = db.getDispatchContextById(dispatchId)
   if (!dispatch || db.getWorkerDispatch(dispatchId)?.state !== 'starting') {
     return

@@ -35,6 +35,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends KnotportRuntime
       this.orchestrationMailboxNotifications.notifyWorkerReport(...mail)
   })
 
+  abstract stopOrchestrationFederationRelay(): void
   abstract ensureOrchestrationFederationRelay(
     runId?: string,
     options?: { keepAwake?: boolean }
@@ -205,6 +206,12 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends KnotportRuntime
     this.restoredMailRedrive.stop()
     this.coordinatorBindRedrive.reset()
     this._orchestrationDb = db
+    // A lazy relay import can finish after the injected database has already closed.
+    db.onClose(() => {
+      if (this._orchestrationDb === db) {
+        this.stopOrchestrationFederationRelay()
+      }
+    })
     this.bindMailHandBack(db)
     this.bindCrewChanges(db)
     this.ensureOrchestrationFederationRelay()

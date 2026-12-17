@@ -1,3 +1,4 @@
+import { sanitizeWorkerSettings } from '../../../shared/settings/worker-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import {
   NEW_TAB_MENU_LAYOUT_SETTING,
@@ -15,6 +16,7 @@ export function sanitizeRendererSettingsUpdate(
   const { terminalScrollbackBytes: _legacyScrollbackBytes, ...sanitizedArgs } =
     args as LegacyTerminalScrollbackSettingsUpdate
   void _legacyScrollbackBytes
+  sanitizeWorkerSettings(sanitizedArgs)
   // Plugin consent and enablement require main's reviewed-fingerprint handlers.
   // Account configuration must stop old writers and commit through the host account operation.
   delete sanitizedArgs.antigravityChatAuth

@@ -19,7 +19,7 @@ export function itemInput(item: BotItem) {
     }
     return link.ref
   })
-  return scanInput(`knotport:item:local:${item.owner.botId}:${item.uid}`, {
+  const input = scanInput(`knotport:item:local:${item.owner.botId}:${item.uid}`, {
     ref: `#${item.number}`,
     title: item.title,
     status: item.status,
@@ -28,6 +28,11 @@ export function itemInput(item: BotItem) {
     state: [item.wait?.text, item.question?.gist].filter(Boolean).join(' ').slice(0, 512),
     links: links.sort()
   })
+  input.linkedItem = {
+    botUid: item.uid,
+    dispatchIds: item.links.flatMap((link) => (link.kind === 'dispatch' ? [link.ref] : []))
+  }
+  return input
 }
 
 export function watchScheduleItems(
