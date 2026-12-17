@@ -134,3 +134,22 @@ export function parseSshServer(input: string): { host: string; username?: string
   }
   return { host: rest, ...(username ? { username } : {}), ...(port ? { port } : {}) }
 }
+
+/** Only plain host names, users and key paths are accepted for a gateway target. */
+export function validGatewayTarget(target: {
+  host: string
+  username: string
+  port: number
+  identityFile?: string | null
+}): boolean {
+  return (
+    /^[a-z0-9][a-z0-9._-]{0,252}$/i.test(target.host) &&
+    /^[a-z0-9_][a-z0-9_.-]{0,127}$/i.test(target.username) &&
+    Number.isInteger(target.port) &&
+    target.port > 0 &&
+    target.port <= 65535 &&
+    (!target.identityFile ||
+      (/^(?:\/|~\/|[a-z]:[\\/])/i.test(target.identityFile) &&
+        !/[\r\n\0]/.test(target.identityFile)))
+  )
+}
