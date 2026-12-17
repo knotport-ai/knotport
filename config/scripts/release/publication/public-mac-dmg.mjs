@@ -60,7 +60,7 @@ export async function verifyMountedDmg(volume, inspect = readLayout) {
   }
 }
 
-export async function verifyPublicMacDmg(file) {
+export async function verifyPublicMacDmg(file, inspectApp) {
   const mount = mkdtempSync(join(tmpdir(), 'knotport-installer-'))
   let attached = false
   try {
@@ -75,6 +75,7 @@ export async function verifyPublicMacDmg(file) {
     ])
     attached = true
     await verifyMountedDmg(mount)
+    await inspectApp?.(join(mount, 'Knotport.app'))
   } finally {
     if (attached) {
       execFileSync('/usr/bin/hdiutil', ['detach', mount])

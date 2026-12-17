@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
+import assert from 'node:assert/strict'
+import {
+  checkHelpers,
+  plistValue,
+  publicBundleId,
+  requirements,
+  resolveIdentity
+} from './mac-signing-policy.mjs'
 import signMacApp from '../../desktop-distribution/macos/sign-mac-app.mjs'
 import folderAccess from '../../desktop-distribution/macos/macos-folder-usage-descriptions.cjs'
 import host from '../../macos/terminal-host-bundle/macos-terminal-host-bundle.cjs'
@@ -10,7 +18,11 @@ export default async function signPublicMac(options) {
   if (!options.identity || options.identity === '-') {
     throw new Error('A Developer ID signing identity is required')
   }
+  const identity = resolveIdentity(process.env.CSC_NAME ?? options.identity, options.keychain)
+  const bundle = plistValue(options.app, 'CFBundleIdentifier')
   if (options.app.endsWith('/Knotport.app')) {
+    assert.equal(bundle, publicBundleId)
+    checkHelpers(options.app, bundle)
     const root = resolve(import.meta.dirname, '../../../..')
     await host.buildMacTerminalHost({
       appPath: options.app,
@@ -25,7 +37,7 @@ export default async function signPublicMac(options) {
           'runtime',
           '--timestamp',
           '--sign',
-          options.identity,
+          identity.hash,
           ...(options.keychain ? ['--keychain', options.keychain] : []),
           ...(entitlements ? ['--entitlements', entitlements] : []),
           file
@@ -34,5 +46,9 @@ export default async function signPublicMac(options) {
       }
     })
   }
-  await signMacApp(options)
+  await signMacApp({
+    ...options,
+    identity: identity.hash,
+    designatedRequirement: requirements(bundle, identity.team).current
+  })
 }

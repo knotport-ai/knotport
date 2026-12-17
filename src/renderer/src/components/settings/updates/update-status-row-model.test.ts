@@ -102,6 +102,14 @@ describe('getUpdateStatusRowModel', () => {
     expect(
       row({ state: 'error', message: 'boom', retryAction: 'install', retryable: false })
     ).toEqual(['failed', 'check', false, 'message'])
+    expect(
+      row({
+        state: 'error',
+        message: 'timeout',
+        messageCode: 'macStagingTimeout',
+        retryAction: 'install'
+      })
+    ).toEqual(['failed', 'retry-install', false, 'message'])
     expect(row({ state: 'error', message: 'stuck', messageCode: 'macStagingTimeout' })).toEqual([
       'failed',
       'check',

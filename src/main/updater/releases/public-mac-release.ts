@@ -15,13 +15,22 @@ export type PublicMacRelease = {
   feedUrl: string
   releasedAt: number
   summary?: string
+  missingAsset?: 'zip' | 'manifest'
   zip: { name: string; size: number } | null
 }
 
 type PublicReleaseResult =
   | { kind: 'current' }
   | { kind: 'available'; release: PublicMacRelease }
-  | { kind: 'missing-installer' | 'unsupported' | 'no-stable' | 'rate-limit' | 'unreachable' }
+  | {
+      kind:
+        | 'missing-installer'
+        | 'unsupported'
+        | 'no-stable'
+        | 'rate-limit'
+        | 'timeout'
+        | 'unreachable'
+    }
 
 export function supportsPublicMacRelease(platform: string, arch: string): boolean {
   return platform === 'darwin' && arch === 'arm64'
@@ -142,6 +151,7 @@ export async function checkPublicMacRelease(
     }
     const zipName = `Knotport-${version}-arm64-mac.zip`
     const zip = findAsset(zipName)
+    const manifest = findAsset('latest-mac.yml')
     return {
       kind: 'available',
       release: {
@@ -151,31 +161,50 @@ export async function checkPublicMacRelease(
         summary: releaseSummary(body),
         feedUrl,
         releasedAt: typeof published_at === 'string' ? Date.parse(published_at) : Number.NaN,
+        ...(!zip
+          ? { missingAsset: 'zip' as const }
+          : !manifest
+            ? { missingAsset: 'manifest' as const }
+            : {}),
         zip:
-          zip && typeof zip.size === 'number' && findAsset('latest-mac.yml')
-            ? { name: zipName, size: zip.size }
-            : null
+          zip && typeof zip.size === 'number' && manifest ? { name: zipName, size: zip.size } : null
       }
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      return { kind: 'timeout' }
+    }
     return { kind: 'unreachable' }
   }
 }
 
 /** Constrain electron-updater's resolved files before it can download anything. */
 export function matchesPublicMacUpdate(release: PublicMacRelease, updateInfo: unknown): boolean {
+  return publicMacManifestProblem(release, updateInfo) === null
+}
+
+export function publicMacManifestProblem(
+  release: PublicMacRelease,
+  updateInfo: unknown
+): string | null {
   const { version, files, path, sha512 } = record(updateInfo)
   const zip = release.zip
   if (!zip || version !== release.version || !Array.isArray(files) || files.length !== 1) {
-    return false
+    return 'manifest-mismatch'
   }
   const file = record(files[0])
-  return (
-    file.url === zip.name &&
-    file.size === zip.size &&
-    typeof file.sha512 === 'string' &&
-    /^[A-Za-z0-9+/]{85}[AQgw]==$/.test(file.sha512) &&
-    (path === undefined || path === zip.name) &&
-    (sha512 === undefined || sha512 === file.sha512)
-  )
+  if (file.url !== zip.name || (path !== undefined && path !== zip.name)) {
+    return 'archive-name'
+  }
+  if (file.size !== zip.size) {
+    return 'archive-size'
+  }
+  if (
+    typeof file.sha512 !== 'string' ||
+    !/^[A-Za-z0-9+/]{85}[AQgw]==$/.test(file.sha512) ||
+    (sha512 !== undefined && sha512 !== file.sha512)
+  ) {
+    return 'archive-sha512'
+  }
+  return null
 }

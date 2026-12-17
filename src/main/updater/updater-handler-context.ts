@@ -1,3 +1,4 @@
+import type { MacStagingReservations } from './mac-install/mac-staging-reservations'
 import type { UpdateStatus } from '../../shared/updater/update-status-types'
 import type { UpdaterCodedMessage } from '../../shared/updater/updater-failure-copy'
 import type { ElectronAutoUpdater } from './electron-updater-loader'
@@ -27,6 +28,7 @@ export type UpdaterHandlerContext = {
   markMissingManifestPrereleaseFallbackChecking: () => void
   performQuitAndInstall: () => void | Promise<void>
   commitStagedMacInstall: () => void
+  macStagingReservations: MacStagingReservations
   finishMacStaging: () => string | null
   failMacStaging: (error: unknown) => void
   isAwaitingMacStaging: () => boolean

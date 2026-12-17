@@ -1,6 +1,14 @@
 import { homedir } from 'node:os'
+import { autoUpdater as nativeUpdater } from 'electron'
+import { runWithLaunchPath } from '../../startup/shell-environment/hydrate-shell-path'
+import { MacStagingReservations } from './mac-staging-reservations'
+import { MAC_DEFERRED_STAGING_TIMEOUT_MS } from '../lifecycle/updater-state'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
-import { isMacInstallerReady, setMacInstallPreflightInProgress } from './updater-mac-install'
+import {
+  isMacInstallerReady,
+  setMacInstallPreflightInProgress,
+  macStagingTimeout
+} from './updater-mac-install'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
@@ -69,6 +77,72 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
       return false
     }
 
+    return true
+  }
+
+  // Squirrel does not identify the request that produced a native result. After an interruption
+  // the feed stays pinned, but no readiness notification can authorize a restart.
+  protected readonly macStagingReservations = new MacStagingReservations()
+  protected interruptedMacStaging: string | null = null
+
+  protected interruptMacStaging(version: string): void {
+    this.interruptedMacStaging = version
+    this.macInstallerStagingVersion = version
+    this.quitAndInstallNativeInvoked = false
+    this.resetQuitForUpdateState()
+    this.sendToMainWindow('updater:quitAndInstallAborted')
+  }
+
+  protected retryInterruptedMacStaging(version: string): boolean {
+    if (this.interruptedMacStaging !== version || isMacInstallerReady(version)) {
+      return false
+    }
+    if (this.macDeferredStagingTimer) {
+      return true
+    }
+    // Refresh only the same verified ZIP. Restart requires a fresh request after readiness.
+    this.sendStatus({ state: 'downloading', percent: 100, version })
+    this.macDeferredStagingTimer = setTimeout(() => {
+      this.macDeferredStagingTimer = null
+      this.sendInstallFailureStatus(
+        macStagingTimeout(version, MAC_DEFERRED_STAGING_TIMEOUT_MS, 'retry')
+      )
+    }, MAC_DEFERRED_STAGING_TIMEOUT_MS)
+    try {
+      runWithLaunchPath(() => nativeUpdater.checkForUpdates())
+    } catch (error) {
+      this.failInterruptedMacStaging(error)
+    }
+    return true
+  }
+
+  protected failInterruptedMacStaging(error: unknown): void {
+    const version = this.interruptedMacStaging
+    if (!version) {
+      return
+    }
+    this.macStagingReservations.rejectRetry()
+    this.clearMacDeferredStagingTimer()
+    this.macInstallerStagingVersion = null
+    this.interruptedMacStaging = null
+    this.publicMacDownloadVerifiedVersion = null
+    this.sendInstallFailureStatus({
+      state: 'error',
+      version,
+      message: this.withInstallFailureCause(this.getPreCommitInstallFailureMessage(), error)
+    })
+  }
+
+  protected canCommitStagedMacInstall(): boolean {
+    if (!this.publicMacRelease) {
+      return true
+    }
+    // Work may have started during staging. Keep the verified ZIP on a deferred restart.
+    this.quitAndInstallNativeInvoked = false
+    if (!this.canProceedWithInstall(this.getPendingInstallVersion(), 'public-update')) {
+      return false
+    }
+    this.quitAndInstallNativeInvoked = true
     return true
   }
 
