@@ -14,6 +14,7 @@ import {
   useListening,
   useListeningLevel
 } from './listening-store'
+import { evaluationLabel, evaluationControlLabel, stoppedStage } from './listening-stage'
 import { createCoach } from './listening-coach'
 
 /** Lives above the tabs so switching chats never opens a second microphone. */
@@ -78,6 +79,12 @@ export default function ListeningController(): null {
         .widget({
           id,
           source,
+          run: active.run,
+          stage: active.stage,
+          stageLabel: evaluationLabel(active.stage),
+          stoppedLabel: evaluationLabel(stoppedStage(active.stage)),
+          controlLabel: evaluationControlLabel(active.stage),
+          hasDraft: !!last?.tip.draft,
           paused: phase === 'paused',
           floating: active.floating,
           startup: active.startup,
@@ -157,7 +164,16 @@ export default function ListeningController(): null {
             ? 100
             : Math.min(99, Math.floor((100 * event.bytes) / event.total))
         const detail = `${percent}% · ${Math.round(event.bytes / 1e6)} / ${Math.round(event.total / 1e6)} MB`
-        useListening.setState({ active: { ...state, startup: { label, detail, percent } } })
+        useListening.setState({
+          active: {
+            ...state,
+            startup: {
+              label: translate('listeningCopilot.prepareSpeech', 'Preparing speech'),
+              detail: `${label} · ${detail}`,
+              percent
+            }
+          }
+        })
         return
       }
       if (event.kind === 'waiting') {
@@ -175,7 +191,8 @@ export default function ListeningController(): null {
         return
       }
       if (event.kind === 'live') {
-        return appendListening(run)
+        appendListening(run)
+        return
       }
       if (event.kind === 'status') {
         useListening.setState({
@@ -199,10 +216,12 @@ export default function ListeningController(): null {
       }
       const preview = Array.from(text).slice(-100).join('')
       if (preview !== state.preview) {
-        useListening.setState({ active: { ...state, preview } })
+        const stage =
+          state.stage === 'accepted' || state.stage === 'canceled' ? undefined : state.stage
+        useListening.setState({ active: { ...state, preview, stage } })
       }
       if (event.final) {
-        coach?.hear(text, event.roomMic ? 'room-mic' : event.speaker)
+        coach?.hear(text, event.roomMic ? 'room-mic' : event.speaker, event.evidence)
       }
     })
     const listen = (resume: boolean): void => {
@@ -215,21 +234,12 @@ export default function ListeningController(): null {
         ai,
         bridge,
         (tip, targetId) => appendListening(token, tip, targetId),
-        (failed) => {
+        (stage) => {
           const active = useListening.getState().active
-          if (active?.run !== token) {
+          if (active?.run !== token || active.phase !== 'live') {
             return
           }
-          useListening.setState({ active: { ...active, modelFailed: failed } })
-          if (!failed) {
-            return
-          }
-          toast.warning(
-            translate(
-              'listeningCopilot.fallback',
-              'Using on-device prompts for now. The model will retry on the next speech.'
-            )
-          )
+          useListening.setState({ active: { ...active, stage, evaluationControl: undefined } })
         },
         () => listeningHistory(token)
       )
@@ -246,7 +256,7 @@ export default function ListeningController(): null {
           active: {
             ...pending,
             startup: {
-              label: 'Starting Listening…',
+              label: translate('listeningCopilot.prepareSpeech', 'Preparing speech'),
               detail: pending.source.slice(0, 80),
               percent: 0
             }
@@ -279,6 +289,9 @@ export default function ListeningController(): null {
     const unsubscribe = useListening.subscribe(({ active: next }, { active: prev }) => {
       if (next?.id !== id) {
         return release()
+      }
+      if (next.evaluationControl && next.evaluationControl !== prev?.evaluationControl) {
+        coach?.[next.evaluationControl]()
       }
       if (next.phase === 'paused' && prev?.phase !== 'paused') {
         coach?.dispose()

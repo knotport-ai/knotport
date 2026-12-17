@@ -9,6 +9,8 @@ import { createElement } from 'react'
 import { createRequire } from 'node:module'
 import { act, cleanup, render } from '@testing-library/react'
 import { it, vi, expect } from 'vitest'
+import { createCoach } from '../../src/renderer/src/components/listening/listening-coach'
+import { SegmentEvidence, Suppressor } from '../../native/listening/suppression'
 import { recordAllSource } from '../../src/shared/speech/listening'
 import { backgroundHelper } from '../../src/main/speech/listening/speech-child'
 import { ListeningPipeline } from '../../src/main/speech/listening/pipeline'
@@ -186,6 +188,15 @@ it
           const header = Buffer.alloc(8)
           header.writeUInt32LE(room ? 2 : 1)
           header.writeUInt32LE(frame.length, 4)
+          if (host === 'room-zh' && offset === 12 * 2048) {
+            const app = Buffer.alloc(8 + 2048)
+            app.writeUInt32LE(1)
+            app.writeUInt32LE(2048, 4)
+            for (let i = 0; i < 512; i++) {
+              app.writeFloatLE(0.001 * Math.sin(i * i * 0.007), 8 + i * 4)
+            }
+            tap.stdin.write(app)
+          }
           if (host === 'room-en') {
             const silence = Buffer.alloc(8 + frame.length)
             silence.writeUInt32LE(1)
@@ -218,6 +229,9 @@ it
       const tip = useListening.getState().threads.chat.rows.at(-1).tip
       if (host === 'room-zh') {
         expect(captions.at(-1)).toMatch(/修复|问题/)
+        expect(
+          finals.some((event) => event.evidence?.overlapFraction > 0 && !event.evidence.echo)
+        ).toBe(true)
         expect(tip.reason).toContain('复现')
         expect(tip.draft).toContain('修复')
       } else if (host === 'room-en') {
@@ -235,7 +249,12 @@ it
         expect(tip.reason).not.toContain('Speaker unassigned')
         expect(tip.task).toBeUndefined()
         expect(widget).toHaveBeenCalledWith(expect.objectContaining({ source: 'Record all' }))
-        expect(useListening.getState().active.status).toContain('Room microphone on')
+        if (host === 'room-zh') {
+          // The injected nonzero app frame clears the waiting-for-system-audio caption.
+          expect(useListening.getState().active.status).toBeUndefined()
+        } else {
+          expect(useListening.getState().active.status).toContain('Room microphone on')
+        }
         expect(useListening.getState().active.settings).toBeUndefined()
         act(() => {
           tap.stderr.emit('data', Buffer.from('AudioPermissionError\n'))
@@ -295,3 +314,42 @@ it
   },
   45000
 )
+
+it('dispatches a synthetic Mandarin lookup under faint unrelated sound and preserves context', async () => {
+  vi.useFakeTimers()
+  try {
+    const filter = new Suppressor()
+    const segment = new SegmentEvidence()
+    const app = Float32Array.from({ length: 512 }, (_, i) => 0.001 * Math.sin(i * i * 0.007))
+    filter.push(app)
+    for (let i = 0; i < 32; i++) {
+      segment.add(filter.clean(app.map((_, n) => 0.12 * Math.sin(n * 0.21))))
+      filter.push(new Float32Array(512))
+    }
+    const evidence = { ...segment.summary(), track: 'mic', startMs: 0, endMs: 1024 }
+    const suggest = vi.fn(async () => ({
+      action: 'create',
+      tip: { direct: true, reason: 'Review the sources.', draft: '', task: 'Do not assign' }
+    }))
+    const emit = vi.fn()
+    const coach = createCoach('run', 'chosen', { suggest, cancel: vi.fn() }, emit, vi.fn())
+    // Mandarin fixtures ask for the Moon's diameter, then compare it with Earth's.
+    const first = '\u5e2e\u6211\u67e5\u4e00\u4e0b\u6708\u7403\u7684\u76f4\u5f84'
+    coach.hear(first, 'room-mic', evidence)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(suggest).toHaveBeenCalledOnce()
+    expect(suggest.mock.calls[0][2].queueMs).toBeLessThanOrEqual(150)
+    await vi.advanceTimersByTimeAsync(9200)
+    coach.hear('\u548c\u5730\u7403\u76f8\u6bd4\u5462', 'room-mic')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(suggest.mock.calls[1][2]).toMatchObject({
+      newCount: 1,
+      transcript: [{ text: first, uncertain: true, source: 'room-mic' }, { source: 'room-mic' }]
+    })
+    expect(emit).toHaveBeenCalledTimes(2)
+    expect(emit.mock.calls.every(([tip]) => !tip.task)).toBe(true)
+    coach.dispose()
+  } finally {
+    vi.useRealTimers()
+  }
+})

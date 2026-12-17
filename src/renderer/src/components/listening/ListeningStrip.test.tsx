@@ -182,3 +182,15 @@ it.each([
   finish()
   expect(useListening.getState().threads.chat?.position).toEqual(snap ? undefined : { x, y })
 })
+
+it('keeps evaluation controls in the capsule and cancellation visible after stop', () => {
+  const { page, capsule } = mount()
+  const active = useListening.getState().active!
+  act(() => useListening.setState({ active: { ...active, stage: 'unavailable' } }))
+  expect(capsule.contains(page.getByRole('button', { name: 'Retry' }))).toBe(true)
+  act(() => useListening.setState({ active: { ...active, stage: 'delayed' } }))
+  expect(capsule.contains(page.getByRole('button', { name: 'Cancel' }))).toBe(true)
+  act(() => changeListening('chat', 'stop'))
+  expect(capsule.textContent).toContain('Canceled')
+  expect(page.queryByRole('button', { name: 'Cancel' })).toBeNull()
+})

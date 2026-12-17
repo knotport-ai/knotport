@@ -22,7 +22,7 @@ import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { readAgentSessionRecordStore } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { discoverSkills } from '../../skills/discovery/skill-native-discovery'
 
-export type ListeningBotContext = { snapshot: string; topics: BotMemoryTopics }
+export type ListeningBotContext = { snapshot: string; topics: BotMemoryTopics; brief?: string }
 
 // Use discovery only. Normal session launch also links skills and grants tool access.
 async function installedSkills(runtime: KnotportRuntimeService, bot: Bot, home: string) {
@@ -117,6 +117,7 @@ export async function readListeningBotContext(
     throw new Error('Listening Bot home unavailable')
   }
   const bot = { ...owner, agent: botSessionAgent(owner.agent, chat.provider) }
+  let priorities = ''
   const [preamble, topics, skills, tools, work, chats] = await Promise.all([
     botSessionPreamble(
       [bot],
@@ -127,7 +128,18 @@ export async function readListeningBotContext(
         provider: chat.provider,
         trustContext: { isOwner: true, isSharedGroup: false, isExternalPeer: false }
       },
-      notes
+      notes,
+      (_, files) => {
+        priorities = [
+          bot.name,
+          'SOUL.md',
+          files.soul?.slice(0, 2400),
+          'MEMORY.md',
+          files.memory?.slice(0, 1400)
+        ]
+          .filter(Boolean)
+          .join('\n')
+      }
     ),
     readBotMemoryTopics(notes, home),
     withTimeout(installedSkills(runtime, bot, home), BOT_WORK_NOTE_TIMEOUT_MS, []),
@@ -143,6 +155,19 @@ export async function readListeningBotContext(
     throw new Error('Listening Bot context unavailable')
   }
   return {
+    brief: [
+      priorities,
+      JSON.stringify({
+        skills: skills
+          .slice(0, 24)
+          .map((skill) => [skill.name.slice(0, 48), skill.description.slice(0, 60)]),
+        tools: tools.slice(0, 20).map((name) => name.slice(0, 48))
+      }),
+      work?.text.slice(0, 1400),
+      chats?.text.slice(0, 600)
+    ]
+      .filter(Boolean)
+      .join('\n'),
     snapshot: [preamble, JSON.stringify({ skills, tools }), work?.text, chats?.text]
       .filter(Boolean)
       .join('\n\n'),

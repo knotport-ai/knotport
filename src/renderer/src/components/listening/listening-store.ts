@@ -1,3 +1,4 @@
+import { stoppedStage } from './listening-stage'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { create } from 'zustand'
 import type { Bot } from '../../../../shared/bot-types'
@@ -6,6 +7,7 @@ import {
   listeningLimits,
   type ListeningContext,
   type ListeningTip,
+  type ListeningStage,
   type ListeningWidget
 } from '../../../../shared/speech/listening'
 
@@ -27,7 +29,8 @@ export type ActiveListening = ListeningSession & {
   run: string
   status?: string
   preview?: string
-  modelFailed?: boolean
+  stage?: ListeningStage
+  evaluationControl?: 'retry' | 'cancel'
   startup?: ListeningWidget['startup']
   elapsedMs: number
   startedAt?: number
@@ -49,6 +52,7 @@ export type ListeningPosition = { x: number; y: number }
 type Thread = {
   position?: ListeningPosition
   stoppedElapsedMs?: number
+  stoppedStage?: ListeningStage
   failure?: string
   settings?: 'screen' | 'microphone'
   pendingDraft?: string
@@ -115,7 +119,7 @@ export function beginListening(session: ListeningSession): void {
 
 export function changeListening(
   id: string,
-  command: 'float' | 'pause' | 'resume' | 'stop' | 'read'
+  command: 'retry' | 'cancel' | 'float' | 'pause' | 'resume' | 'stop' | 'read'
 ): void {
   useListening.setState((state) => {
     const thread = state.threads[id]
@@ -126,6 +130,9 @@ export function changeListening(
     if (!active || active.id !== id) {
       return state
     }
+    if (command === 'cancel' || command === 'retry') {
+      return { active: { ...active, evaluationControl: command } }
+    }
     if (command === 'float') {
       return { active: { ...active, floating: !active.floating } }
     }
@@ -134,7 +141,11 @@ export function changeListening(
         active: null,
         threads: {
           ...state.threads,
-          [id]: { ...thread, stoppedElapsedMs: listeningElapsed(active) }
+          [id]: {
+            ...thread,
+            stoppedStage: stoppedStage(active.stage),
+            stoppedElapsedMs: listeningElapsed(active)
+          }
         }
       }
     }
@@ -143,6 +154,8 @@ export function changeListening(
         active: {
           ...active,
           phase: 'paused',
+          stage: stoppedStage(active.stage),
+          evaluationControl: undefined,
           elapsedMs: listeningElapsed(active),
           startedAt: undefined,
           preview: undefined,
@@ -152,7 +165,7 @@ export function changeListening(
       }
     }
     if (command === 'resume' && active.phase === 'paused') {
-      return { active: { ...active, phase: 'starting', run: runId(), modelFailed: false } }
+      return { active: { ...active, phase: 'starting', run: runId(), stage: undefined } }
     }
     return state
   })
@@ -196,7 +209,14 @@ export function listeningHistory(
   }
 }
 
-export function appendListening(run: string, tip?: ListeningTip, targetId?: string): void {
+export function appendListening(run: string): void
+export function appendListening(run: string, tip: ListeningTip, targetId?: string): boolean
+export function appendListening(
+  run: string,
+  tip?: ListeningTip,
+  targetId?: string
+): boolean | void {
+  let appended = false
   useListening.setState((state) => {
     const { active } = state
     if (
@@ -231,18 +251,18 @@ export function appendListening(run: string, tip?: ListeningTip, targetId?: stri
       ) {
         return state
       }
-      const message: NativeChatMessage = { ...last.message, blocks: [{ type: 'text', text }] }
-      const rows = [...thread.rows.slice(0, -1), { ...last, message, text, tip }]
-      return { threads: { ...state.threads, [id]: { ...thread, rows } } }
+      // A clarification appends after any intervening native turn.
     }
     if (
+      !tip.direct &&
+      !targetId &&
       thread.rows
         .slice(-4)
         .some(
           (r) =>
             r.tip?.draft === tip.draft &&
             !!r.tip.task === !!tip.task &&
-            Date.now() - (r.message.timestamp ?? 0) < 60000
+            Date.now() - (r.message.timestamp ?? 0) < 30000
         )
     ) {
       return state
@@ -254,6 +274,7 @@ export function appendListening(run: string, tip?: ListeningTip, targetId?: stri
       timestamp: Math.max(Date.now(), thread.timeline.at(-1)?.timestamp ?? 0),
       blocks: [{ type: 'text', text }]
     }
+    appended = true
     const rows = [...thread.rows, { message, text, tip }]
     const timeline = [...thread.timeline, { id: message.id, timestamp: message.timestamp! }]
     const recentTipIds = [...thread.recentTipIds, message.id].slice(-listeningLimits.suggestions)
@@ -265,6 +286,7 @@ export function appendListening(run: string, tip?: ListeningTip, targetId?: stri
       }
     }
   })
+  return appended
 }
 
 export function updateListeningThread(id: string, update: (thread: Thread) => Thread): void {

@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import { spawnProcess } from '@knotport/process-host'
+import { listeningTrace } from './trace'
 import { startSpeechChild } from './speech-child'
 import { join } from 'node:path'
 import {
@@ -27,6 +28,7 @@ type Options = {
 const speechWindow = 8 * speechAckBatch
 
 export class ListeningPipeline {
+  trace = listeningTrace()
   private abort = new AbortController()
   private speech?: ReturnType<typeof watchListeningChild>
   private capture?: ReturnType<typeof watchListeningChild>
@@ -73,6 +75,7 @@ export class ListeningPipeline {
     const { cache, runtime, openSpeech } = this.options
     // Start Core Audio consent on Start, even on a cold model cache. Never
     // buffer recordings while the on-device recognizer is being prepared.
+    this.trace('preparing')
     this.listen()
     if (this.abort.signal.aborted) {
       return
@@ -117,17 +120,34 @@ export class ListeningPipeline {
         } else if (message.kind === 'ready') {
           clearTimeout(this.deadline)
           this.ready = true
+          this.trace('speech-ready')
           try {
             this.send({ kind: 'reset' })
           } catch {
             this.speech.fail()
           }
         } else if (message.kind === 'utterance' && message.epoch === this.epoch && this.live) {
-          this.emit(
-            this.recordAll && message.speaker === 'local-mic'
-              ? { ...message, speaker: 'unassigned', roomMic: true }
-              : message
-          )
+          const evidence = message.evidence
+          if (message.final) {
+            this.trace('final', {
+              overlap: evidence?.overlapFraction ?? 0,
+              gate: evidence?.echo
+                ? 'echo'
+                : message.speaker === 'unassigned'
+                  ? this.recordAll && evidence?.track === 'mic'
+                    ? 'overlap'
+                    : 'isolated'
+                  : 'clean'
+            })
+          }
+          if (evidence?.echo) {
+            return
+          }
+          const room =
+            this.recordAll &&
+            (message.speaker === 'local-mic' ||
+              (message.speaker === 'unassigned' && evidence?.track === 'mic'))
+          this.emit(room ? { ...message, speaker: 'unassigned', roomMic: true } : message)
         }
       })
     } catch {
@@ -283,6 +303,7 @@ export class ListeningPipeline {
     if (!this.paused || this.abort.signal.aborted) {
       return
     }
+    this.trace = listeningTrace()
     this.run = run
     this.paused = false
     await this.start()

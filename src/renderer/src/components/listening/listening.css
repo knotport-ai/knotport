@@ -138,6 +138,15 @@ button[data-hearing][data-state='open']::after {
   width: 29px;
   height: 29px;
 }
+[data-listening-capsule] button[data-evaluation-control] {
+  width: auto;
+  padding-inline: 8px;
+  font-weight: 500;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+[data-listening-meter][data-hearing='starting'] [data-listening-label] {
+  width: auto;
+}
 [data-listening-capsule] button:disabled {
   pointer-events: auto;
   cursor: default;

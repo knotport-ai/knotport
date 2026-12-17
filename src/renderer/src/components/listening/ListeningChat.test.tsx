@@ -318,13 +318,14 @@ it.each([
     expect(page.getByText(`${source} · ${ai ?? 'On device'}`)).toBe(caption)
     fireEvent.click(page.getByRole('button', { name: 'Resume listening' }))
     act(() =>
-      useListening.setState({ active: { ...active, preview: 'Hello there', modelFailed: !!ai } })
+      useListening.setState({
+        active: { ...active, preview: 'Hello there', stage: ai ? 'unavailable' : undefined }
+      })
     )
     if (ai) {
-      fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
-      expect(page.getByText('Retrying on next speech')).toBeTruthy()
+      expect(page.getByRole('button', { name: 'Retry' })).toBeTruthy()
     }
-    expect(page.getByText('Hello there')).toBe(caption)
+    expect(page.getByText(ai ? 'Evaluation unavailable' : 'Hello there')).toBe(caption)
     expect(useListening.getState().threads[id]!.rows).toEqual([])
   }
 )
@@ -419,3 +420,23 @@ it.each([false, true])(
     expect(appendReversible).not.toHaveBeenCalled()
   }
 )
+
+it('appends a clarification without replacing the original assistant message', () => {
+  beginListening({
+    id: 'chat',
+    bot: makeTestBot(),
+    bundle: 'demo',
+    mic: false,
+    ai: 'test',
+    generation: 0,
+    source: 'Demo'
+  })
+  const run = useListening.getState().active!.run
+  appendListening(run)
+  appendListening(run, { reason: 'First answer', draft: '', direct: true })
+  const first = useListening.getState().threads.chat!.rows[0]!
+  appendListening(run, { reason: 'Clarification', draft: '', direct: true }, first.message.id)
+  const rows = useListening.getState().threads.chat!.rows
+  expect(rows.map((row) => row.text)).toEqual(['First answer', 'Clarification'])
+  expect(rows[0]).toBe(first)
+})

@@ -1,4 +1,4 @@
-import type { ListeningEvent } from './listening-protocol'
+import type { ListeningEvent, SpeechEvidence } from './listening-protocol'
 export type ListeningModelPicker = { models: string[]; selected: string | null }
 
 // Outside the bundle identifier alphabet. Only an explicit picker choice can request a global tap.
@@ -13,8 +13,24 @@ export type ListeningInput = {
   ai: string | null
 }
 /** Only the owner window holds suggestions. The mini window asks for the latest one on expand. */
-export type ListeningTip = { reason: string; draft: string; task?: string; resonance?: true }
+export type ListeningTip = {
+  reason: string
+  draft: string
+  task?: string
+  resonance?: true
+  direct?: true
+  topic?: string
+}
+export type ListeningOutcome =
+  | 'canceled'
+  | 'superseded'
+  | 'timeout'
+  | 'unavailable'
+  | 'skip'
+  | 'accepted'
+export type ListeningStage = 'heard' | 'evaluating' | 'delayed' | ListeningOutcome
 export type ListeningDecision =
+  | { action: 'canceled' | 'superseded' | 'timeout' }
   | { action: 'skip' }
   | { action: 'unavailable' }
   | { action: 'create'; tip: ListeningTip }
@@ -30,7 +46,12 @@ export const listeningLimits = {
 
 type TimedText = { timestamp: number; text: string }
 export type ListeningContext = {
-  transcript: (TimedText & { source: 'remote' | 'room-mic' | 'local-mic' })[]
+  transcript: (TimedText & {
+    source: 'remote' | 'room-mic' | 'local-mic'
+    evidence?: SpeechEvidence
+    uncertain?: true
+  })[]
+  queueMs?: number
   newCount: number
   suggestions: { id: string; reason: string; draft: string; editable: boolean }[]
   userMessages: TimedText[]
@@ -38,6 +59,8 @@ export type ListeningContext = {
 }
 
 export type ListeningAction =
+  | 'retry'
+  | 'cancel'
   | 'pause'
   | 'resume'
   | 'stop'
@@ -49,6 +72,12 @@ export type ListeningAction =
 export type ListeningWidget = {
   id: string
   paused: boolean
+  run?: string
+  stage?: ListeningStage
+  stageLabel?: string
+  stoppedLabel?: string
+  controlLabel?: string
+  hasDraft?: boolean
   floating?: boolean
   startup?: { label: string; detail: string; percent: number }
   elapsedMs?: number
@@ -101,10 +130,18 @@ export function parseListeningDecision(text: string): ListeningDecision | null {
     )
     const draft = field('draft' in parsed && parsed.draft, 320)
     const task = field('task' in parsed && parsed.task, 450)
-    if (!reason || !draft || draft.startsWith('/')) {
+    const direct = 'direct' in parsed && parsed.direct === true
+    if (!reason || (!draft && (!direct || 'draft' in parsed)) || draft.startsWith('/')) {
       return null
     }
     const tip: ListeningTip = { reason, draft }
+    if (direct) {
+      tip.direct = true
+    }
+    const topic = field('topic' in parsed && parsed.topic, 80)
+    if (topic) {
+      tip.topic = topic
+    }
     if (
       'kind' in parsed &&
       (parsed.kind === 'commitment' || parsed.kind === 'decision' || parsed.kind === 'resonance') &&

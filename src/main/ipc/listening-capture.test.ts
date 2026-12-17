@@ -278,7 +278,7 @@ it.skipIf(process.platform !== 'darwin')(
     expect(capture.sessions.get(42)?.host?.snapshot).toBe('owner work')
     await command('pause')
     await command('resume', 'listening-2')
-    expect(initialize).toHaveBeenCalledOnce()
+    expect(initialize).toHaveBeenCalledTimes(2)
     await command('stop')
     expect(capture.sessions.size).toBe(0)
   }
@@ -298,5 +298,24 @@ it.skipIf(process.platform !== 'darwin')(
     await pending
     expect(mocks.start).not.toHaveBeenCalled()
     expect(capture.sessions.size).toBe(0)
+  }
+)
+
+it.skipIf(process.platform !== 'darwin')(
+  'ignores resumed host initialization after stop',
+  async () => {
+    const host = { snapshot: 'Host', topics: new Map() }
+    const ready = Promise.withResolvers<typeof host>()
+    const initialize = vi.fn().mockResolvedValueOnce(host).mockReturnValueOnce(ready.promise)
+    const { input, start, command, capture } = setup(initialize)
+    input.ai = 'Test'
+    await start()
+    await command('pause')
+    const resume = command('resume', 'listening-2')
+    await command('stop')
+    ready.resolve(host)
+    await resume
+    expect(capture.sessions.size).toBe(0)
+    expect(mocks.resume).not.toHaveBeenCalled()
   }
 )

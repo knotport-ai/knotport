@@ -24,7 +24,10 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
     clearInterval(captureCheck)
     captureCheck = undefined
   }
+  let terminal: ReturnType<typeof setTimeout> | undefined
   const hide = (): void => {
+    clearTimeout(terminal)
+    terminal = undefined
     resetExpansion()
     const old = panel
     panel = null
@@ -178,12 +181,22 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
           collapse()
         }
       }
+      if (command === 'evaluation' && !state.paused) {
+        if (state.stage === 'delayed') {
+          action('cancel')
+        }
+        if (state.stage === 'timeout' || state.stage === 'unavailable') {
+          action('retry')
+        }
+      }
       if (command === 'pause') {
         action(state.paused ? 'resume' : 'pause')
       }
       if (command === 'stop') {
         action('stop')
-        hide()
+        if (!terminal) {
+          hide()
+        }
       }
       if (command === 'return') {
         hide()
@@ -258,6 +271,20 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       }
     },
     update(value: ListeningWidget | null): void {
+      if (!value && terminal) {
+        return
+      }
+      if (!value && state?.stoppedLabel && panel && loaded) {
+        // Clear private content and controls immediately. Only a short,
+        // localized terminal outcome survives the capture lease.
+        const label = state.stoppedLabel
+        state = null
+        resetExpansion()
+        place()
+        panel.webContents.send('listening:finished', label)
+        terminal = setTimeout(hide, 2000)
+        return
+      }
       if (value?.id !== state?.id) {
         hide()
         position = undefined

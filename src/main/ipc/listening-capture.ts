@@ -1,4 +1,4 @@
-import { recordAllSource } from '../../shared/speech/listening'
+import { recordAllSource, type ListeningStage } from '../../shared/speech/listening'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { app, systemPreferences, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { runProcess } from '@knotport/process-host'
@@ -27,6 +27,7 @@ type Lease = {
   id: string
   run: string
   ai: string | null
+  stage?: ListeningStage
   host?: ListeningBotContext
   paused: boolean
   transcript?: Awaited<ReturnType<typeof startTranscript>>
@@ -51,6 +52,7 @@ export function registerListeningCapture(
     const lease = sessions.get(key)
     if (lease) {
       sessions.delete(key)
+      lease.pipeline.trace?.('abort', { gate: 'stop' })
       lease.dispose()
       clear(key)
       const exit = Promise.all([
@@ -220,7 +222,7 @@ export function registerListeningCapture(
       await pipeline.start()
     }
   })
-  ipc.handle('listening:command', (event, id: unknown, command: unknown, run: unknown) => {
+  ipc.handle('listening:command', async (event, id: unknown, command: unknown, run: unknown) => {
     const key = owner(event).id
     const lease = sessions.get(key)
     if (!lease) {
@@ -233,12 +235,22 @@ export function registerListeningCapture(
       return stop(key)
     }
     if (command === 'pause' && lease.run === run) {
+      lease.pipeline.trace?.('abort', { gate: 'pause' })
       cancel(key)
       lease.paused = true
       return lease.pipeline.pause()
     }
     if (command === 'resume' && lease.paused) {
-      lease.run = startSchema.shape.run.parse(run)
+      const next = startSchema.shape.run.parse(run)
+      if (lease.ai) {
+        const host = await initialize?.(id, lease.ai)
+        if (!host || sessions.get(key) !== lease || !lease.paused) {
+          return
+        }
+        lease.host = host
+      }
+      lease.stage = undefined
+      lease.run = next
       lease.paused = false
       return lease.pipeline.resume(lease.run)
     }

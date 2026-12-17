@@ -22,6 +22,7 @@ import {
   type CommitMessageAgentEnvironmentResolvers
 } from '../text-generation/execution/commit-message-agent-environment'
 
+import type { listeningTrace } from './listening/trace'
 import { fallbackListeningModel, listeningCatalog } from './listening-catalog'
 
 export function listeningModels(store: Store) {
@@ -60,19 +61,47 @@ export function listeningModelPicker(
   }
 }
 
+type Environment = ReturnType<typeof prepareLocalCommitMessageAgentEnv>
+const environments = new WeakMap<ListeningBotContext, { agent: string; ready: Environment }>()
+
+export function prepareListeningEnvironment(
+  host: ListeningBotContext,
+  agent: string,
+  resolvers?: CommitMessageAgentEnvironmentResolvers
+): Environment {
+  const current = environments.get(host)
+  if (current?.agent === agent) {
+    return current.ready
+  }
+  const ready = prepareLocalCommitMessageAgentEnv(agent, resolvers)
+  environments.set(host, { agent, ready })
+  const reset = (): void => {
+    if (environments.get(host)?.ready === ready) {
+      environments.delete(host)
+    }
+  }
+  void ready.then((result) => {
+    if (!result.ok) {
+      reset()
+    }
+  }, reset)
+  return ready
+}
+
 export async function generateListeningTip(
   store: Store,
   resolvers: CommitMessageAgentEnvironmentResolvers | undefined,
   model: string,
   host: ListeningBotContext,
   context: ListeningContext,
-  signal: AbortSignal
+  signal: AbortSignal,
+  trace?: ReturnType<typeof listeningTrace>
 ): Promise<ListeningDecision> {
   const params = listeningModels(store).get(model)
   if (!params || signal.aborted) {
     throw new Error('Listening model unavailable')
   }
-  const ready = await prepareLocalCommitMessageAgentEnv(params.agentId, resolvers)
+  const ready = await prepareListeningEnvironment(host, params.agentId, resolvers)
   if (!ready.ok || signal.aborted) {
     throw new Error('Listening model unavailable')
   }
@@ -82,17 +111,36 @@ export async function generateListeningTip(
   signal.addEventListener('abort', cancel, { once: true })
   try {
     signal.throwIfAborted()
+    const prompt = listeningPrompt(host, context)
+    trace?.('dispatch', { bytes: Buffer.byteLength(prompt), queueMs: context.queueMs ?? 0 })
     const result = await runGenerationRequest({
       params,
       target: { kind: 'local', cwd, laneId, env: ready.env },
       // Reuse the same no-tools execution policy as voice cleanup, with a distinct cancel lane.
       operation: 'dictation-cleanup',
-      spawnAgent: spawnSourceControlAgent,
+      spawnAgent(input) {
+        signal.throwIfAborted()
+        const child = spawnSourceControlAgent(input)
+        const ready = (): void => trace?.('runner-ready')
+        if (child.ready) {
+          void child.ready.then(ready, () => undefined)
+        } else {
+          child.once('spawn', ready)
+        }
+        child.stdout?.once('data', () => trace?.('first-output'))
+        return child
+      },
       shouldExecute: () => !signal.aborted,
-      prompt: listeningPrompt(host, context)
+      prompt
     })
     signal.throwIfAborted()
     if (!result.success) {
+      if (result.canceled) {
+        return { action: 'canceled' }
+      }
+      if (result.errorCode === 'timedOut') {
+        return { action: 'timeout' }
+      }
       throw new Error('Listening suggestion unavailable')
     }
     const decision = parseListeningDecision(result.rawOutput)

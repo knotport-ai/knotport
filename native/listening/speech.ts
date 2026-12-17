@@ -1,6 +1,6 @@
 import * as ort from 'onnxruntime-node'
 import { features } from './features'
-import { Suppressor } from './suppression'
+import { Suppressor, SegmentEvidence } from './suppression'
 const sherpa = require('sherpa-onnx-node')
 
 import { frameSize, speechAckBatch, type SpeechResult } from './listening-protocol'
@@ -54,12 +54,14 @@ async function start() {
     private frames: Float32Array[] = []
     private active = false
     private quiet = 0
-    private uncertain = false
+    private evidence = new SegmentEvidence()
+    private elapsed = 0
     private segment = ++sequence
     private revision = 0
     constructor(private track: 'app' | 'mic') {}
 
-    async push(frame: Float32Array, uncertain: boolean) {
+    async push(frame: Float32Array, match?: ReturnType<Suppressor['clean']>) {
+      this.elapsed += 32
       this.input.copyWithin(0, frameSize)
       this.input.set(frame, 64)
       const result = await vad.run({
@@ -77,7 +79,9 @@ async function start() {
         return
       }
       this.active = true
-      this.uncertain ||= uncertain
+      if (speech && match) {
+        this.evidence.add(match)
+      }
       this.quiet = speech ? 0 : this.quiet + 1
       const limit = this.frames.length >= segmentLimit || this.quiet >= silenceLimit
       const checkTurn = !limit && this.quiet === turnPause
@@ -106,13 +110,25 @@ async function start() {
         send({ kind: 'decoding' })
       }
       asr.decode(stream)
+      const evidence = this.evidence.summary()
       send({
         kind: 'utterance',
         epoch,
         segment: this.segment,
         revision: ++this.revision,
         final: !preview,
-        speaker: this.track === 'app' ? 'remote' : this.uncertain ? 'unassigned' : 'local-mic',
+        speaker:
+          this.track === 'app'
+            ? 'remote'
+            : evidence.overlapFraction > 0
+              ? 'unassigned'
+              : 'local-mic',
+        evidence: {
+          ...evidence,
+          track: this.track,
+          startMs: this.elapsed - this.frames.length * 32,
+          endMs: this.elapsed
+        },
         text: asr.getResult(stream).text
       })
       if (preview) {
@@ -121,7 +137,8 @@ async function start() {
       this.segment = ++sequence
       this.revision = 0
       this.frames = []
-      this.active = this.uncertain = false
+      this.active = false
+      this.evidence = new SegmentEvidence()
       this.quiet = 0
     }
   }
@@ -144,10 +161,10 @@ async function start() {
       const samples = new Float32Array(raw.buffer, raw.byteOffset, frameSize)
       if (message.track === 'app') {
         tracks.echo.push(samples)
-        await tracks.app.push(samples, false)
+        await tracks.app.push(samples)
       } else {
-        const { samples: cleaned, uncertain } = tracks.echo.clean(samples)
-        await tracks.mic.push(cleaned, uncertain)
+        const match = tracks.echo.clean(samples)
+        await tracks.mic.push(match.samples, match)
       }
     }
   }

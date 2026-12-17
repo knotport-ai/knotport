@@ -50,9 +50,9 @@ export function listeningPrompt(host: ListeningBotContext, context: ListeningCon
   return [
     untrustedContent(
       'Host Bot at Listening start',
-      [host.snapshot, ...relevantNotes(host, context)].join('\n\n')
+      [host.brief ?? host.snapshot.slice(0, 6000), ...relevantNotes(host, context)].join('\n\n')
     ),
     skill.text,
-    JSON.stringify(context)
+    JSON.stringify(context, (key, value) => (key === 'queueMs' ? undefined : value))
   ].join('\n')
 }

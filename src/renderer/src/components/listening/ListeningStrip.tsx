@@ -18,6 +18,7 @@ import { ListeningButton } from './ListeningButton'
 import { ListeningTranscript } from './ListeningTranscript'
 import { ListeningActivity, ListeningMeter } from './ListeningStatus'
 import { changeListening, useListening, type ActiveListening } from './listening-store'
+import { evaluationLabel, evaluationControlLabel } from './listening-stage'
 import { useListeningDrag } from './use-listening-drag'
 import { useStartListening } from './use-start-listening'
 
@@ -102,10 +103,9 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
   const { source, ai } = thread.session
   const settings = active?.settings ?? thread.settings
   const paused = active?.phase === 'paused'
-  const issue =
-    thread.failure ??
-    (settings ? active?.status : undefined) ??
-    (active?.modelFailed ? t('listeningCopilot.retrying', 'Retrying on next speech') : undefined)
+  const control = active?.phase === 'live' && evaluationControlLabel(active.stage)
+  const label = evaluationLabel(active ? active.stage : thread.stoppedStage)
+  const issue = thread.failure ?? (settings ? active?.status : undefined)
   return (
     <div data-listening-layer="">
       <section
@@ -119,7 +119,9 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
         </span>
         <ListeningMeter session={active} stoppedElapsedMs={thread.stoppedElapsedMs} />
         <span data-listening-caption="" className="truncate text-muted-foreground" role="status">
-          {active && !paused && !showSource ? (
+          {label && (!active || !showSource) ? (
+            label
+          ) : active && !paused && !showSource ? (
             <ListeningCaption session={active} />
           ) : (
             `${source} · ${ai || t('listeningCopilot.onDevice', 'On device')}`
@@ -127,6 +129,17 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
         </span>
         {(issue || settings) && <ListeningNotice message={issue} settings={settings} />}
         <div data-listening-actions="">
+          {control && (
+            <Button
+              type="button"
+              data-evaluation-control=""
+              variant="ghost"
+              size="xs"
+              onClick={() => changeListening(id, active?.stage === 'delayed' ? 'cancel' : 'retry')}
+            >
+              {control}
+            </Button>
+          )}
           <ListeningTranscript id={id} />
           <ListeningButton
             label={t('listeningCopilot.float', 'Float')}

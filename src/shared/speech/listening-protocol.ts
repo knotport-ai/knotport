@@ -5,13 +5,24 @@ export type ListeningFrame =
   | { kind: 'frame'; track: 'app' | 'mic'; data: Float32Array }
   | { kind: 'reset' }
 
+export type SpeechEvidence = {
+  track: 'app' | 'mic'
+  startMs: number
+  endMs: number
+  overlapFraction: number
+  correlation: number
+  residualFraction: number
+  echo: boolean
+}
+
 export type ListeningUtterance = {
   kind: 'utterance'
   segment: number
   revision: number
   final: boolean
   speaker: 'remote' | 'local-mic' | 'unassigned'
-  /** Clean room channel with no identified speaker. Overlapping audio never gets this flag. */
+  evidence?: SpeechEvidence
+  /** Room audio never identifies an owner. */
   roomMic?: true
   text: string
 }
