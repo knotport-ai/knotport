@@ -8,6 +8,7 @@ import { useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
+import { SIDEBAR_BOTS_PANE_MIN_HEIGHT } from '../../../../shared/sidebar-people-groups-height'
 import type { BotAgent } from '../../../../shared/bot-types'
 import {
   folderWorkspaceKey,
@@ -199,11 +200,16 @@ export function SidebarBotsSection({
 
   return (
     <div
+      data-sidebar-bots-pane=""
       className={cn(
-        'flex min-h-10 flex-col',
-        collapsed ? 'shrink-0' : 'min-h-0 flex-1',
-        searchOpen && 'grow'
+        'flex flex-col',
+        collapsed ? 'min-h-10 shrink-0' : 'flex-1',
+        !searchOpen && 'max-h-max'
       )}
+      // The compact search input is 28px tall with 10px of vertical padding.
+      style={
+        collapsed ? undefined : { minHeight: SIDEBAR_BOTS_PANE_MIN_HEIGHT + (searchOpen ? 38 : 0) }
+      }
     >
       {/* Each folded face is a button of its own above the shared fold button. */}
       <SidebarSectionHeader

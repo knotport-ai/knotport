@@ -17,14 +17,19 @@ export function getSidebarPaneInlineStyle(
   collapsed: boolean,
   fillRemaining = false
 ): React.CSSProperties | undefined {
-  if (collapsed || fillRemaining) {
+  if (collapsed) {
     return undefined
   }
+  const minHeight = SIDEBAR_SECTION_MIN_HEIGHT
+  if (fillRemaining) {
+    return { minHeight }
+  }
   if (savedHeight === null) {
-    return { maxHeight: `${defaultMaxRatio * 100}%` }
+    return { minHeight, maxHeight: `${defaultMaxRatio * 100}%` }
   }
   return {
-    height: `${savedHeight}px`,
+    minHeight,
+    height: `${Math.max(minHeight, savedHeight)}px`,
     maxHeight: MAX_RATIO_PERCENT
   }
 }
@@ -49,6 +54,12 @@ function measureElementHeight(element: HTMLElement | null): number {
     return 0
   }
   return element.offsetHeight || element.getBoundingClientRect().height
+}
+
+// Search adds a field above the bot rows. Read its floor once per gesture.
+function measureBotsMinimum(container: HTMLElement): number | undefined {
+  const bots = container.querySelector<HTMLElement>(':scope > [data-sidebar-bots-pane]')
+  return bots ? Number.parseFloat(getComputedStyle(bots).minHeight) || undefined : undefined
 }
 
 function trySetPointerCapture(target: HTMLElement, pointerId: number): void {
@@ -149,6 +160,7 @@ export function HorizontalSplitterHandle({
       const splittersHeight =
         measureElementHeight(splitter) + measureElementHeight(otherSplitterRef.current)
       const siblingHeight = measureElementHeight(siblingPaneRef.current)
+      const botsMinHeight = measureBotsMinimum(container)
       const startHeight = measureElementHeight(targetPane)
       let draftHeight = startHeight
 
@@ -162,6 +174,7 @@ export function HorizontalSplitterHandle({
         const liveContainerHeight = measureElementHeight(container) || initialContainerHeight
         const nextHeight = clampSidebarSectionHeight(startHeight + (clientY - startY), {
           containerHeight: liveContainerHeight,
+          botsMinHeight,
           siblingHeight,
           totalSplittersHeight: splittersHeight
         })
@@ -264,6 +277,7 @@ export function HorizontalSplitterHandle({
       const delta = event.key === 'ArrowDown' ? KEYBOARD_STEP_PX : -KEYBOARD_STEP_PX
       const nextHeight = clampSidebarSectionHeight(currentHeight + delta, {
         containerHeight,
+        botsMinHeight: measureBotsMinimum(container),
         siblingHeight,
         totalSplittersHeight: splittersHeight
       })
@@ -293,6 +307,7 @@ export function HorizontalSplitterHandle({
     }
     const { maxHeight } = computeSidebarSectionBounds({
       containerHeight: measureElementHeight(container),
+      botsMinHeight: measureBotsMinimum(container),
       siblingHeight: measureElementHeight(siblingPaneRef.current),
       totalSplittersHeight:
         measureElementHeight(splitter) + measureElementHeight(otherSplitterRef.current)

@@ -1,5 +1,5 @@
-/** Minimum height in px for an independently resized sidebar section (People or Groups). */
-export const SIDEBAR_SECTION_MIN_HEIGHT = 80
+/** 8px top gap, 32px header, up to 52px for a two-line row, and 4px list padding. */
+export const SIDEBAR_SECTION_MIN_HEIGHT = 8 + 32 + 52 + 4
 /** Maximum share of the split container height a single resized section may claim. */
 export const SIDEBAR_SECTION_MAX_RATIO = 0.7
 /** Balanced default max-height share for People when no custom height is saved. */
@@ -7,7 +7,7 @@ export const SIDEBAR_PEOPLE_DEFAULT_MAX_RATIO = 0.34
 /** Balanced default max-height share for Groups when no custom height is saved. */
 export const SIDEBAR_GROUPS_DEFAULT_MAX_RATIO = 0.3
 /** Minimum height reserved for the lower Bots pane. */
-export const SIDEBAR_BOTS_PANE_MIN_HEIGHT = 88
+export const SIDEBAR_BOTS_PANE_MIN_HEIGHT = SIDEBAR_SECTION_MIN_HEIGHT
 const SIDEBAR_SECTION_MAX_STORED_HEIGHT = 4000
 
 /** A saved sidebar section height in px, or null for the balanced auto-fit default. */
@@ -25,11 +25,13 @@ export function normalizeSidebarSectionHeight(value: unknown): number | null {
 export function computeSidebarSectionBounds({
   containerHeight,
   siblingHeight = 0,
-  totalSplittersHeight = 0
+  totalSplittersHeight = 0,
+  botsMinHeight = SIDEBAR_BOTS_PANE_MIN_HEIGHT
 }: {
   containerHeight: number
   siblingHeight?: number
   totalSplittersHeight?: number
+  botsMinHeight?: number
 }): { minHeight: number; maxHeight: number } {
   const minHeight = SIDEBAR_SECTION_MIN_HEIGHT
   if (!Number.isFinite(containerHeight) || containerHeight <= 0) {
@@ -37,20 +39,16 @@ export function computeSidebarSectionBounds({
   }
   const ratioMax = Math.round(containerHeight * SIDEBAR_SECTION_MAX_RATIO)
   const remainingMax = Math.floor(
-    containerHeight - totalSplittersHeight - siblingHeight - SIDEBAR_BOTS_PANE_MIN_HEIGHT
+    containerHeight - totalSplittersHeight - siblingHeight - botsMinHeight
   )
   const maxHeight = Math.max(minHeight, Math.min(ratioMax, remainingMax))
   return { minHeight, maxHeight }
 }
 
-/** Clamps a candidate section height to [80px, min(70% of container, remaining above Bots min)]. */
+/** Leave enough space below the resized pane for its siblings. */
 export function clampSidebarSectionHeight(
   height: number,
-  boundsInput: {
-    containerHeight: number
-    siblingHeight?: number
-    totalSplittersHeight?: number
-  }
+  boundsInput: Parameters<typeof computeSidebarSectionBounds>[0]
 ): number {
   const { minHeight, maxHeight } = computeSidebarSectionBounds(boundsInput)
   return Math.min(maxHeight, Math.max(minHeight, Math.round(height)))
