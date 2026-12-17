@@ -10,6 +10,7 @@ function revealPreview(element: HTMLPreElement | null): void {
 
 export function NativeChatQuestionOption({
   badge,
+  compact = false,
   label,
   description,
   preview,
@@ -19,6 +20,7 @@ export function NativeChatQuestionOption({
   onEnter
 }: {
   badge: string
+  compact?: boolean
   label: string
   description?: string
   /** Shown under the row while it is selected, as the agent wrote it. */
@@ -34,13 +36,15 @@ export function NativeChatQuestionOption({
   return (
     // The tile wraps the row and its preview, so the preview reads as part of the picked option.
     // One root whether or not the preview shows, so selecting never remounts the focused row.
-    // Focus is an outline outside the tile and picked is a ring inside it, so a focused row never reads as picked.
+    // Keep the keyboard outline distinct from the selected check and underline or ring.
     <div
       className={cn(
         'rounded-[10px] outline-offset-2 outline-foreground/45 transition-colors has-[>button:focus-visible]:outline-2 has-[>button:focus-visible]:outline-solid',
-        selected
-          ? 'bg-accent text-accent-foreground ring-[1.5px] ring-inset ring-foreground/45'
-          : 'bg-foreground/5 text-foreground has-[>button:hover]:bg-foreground/8'
+        compact
+          ? 'min-w-0 rounded-[4px] text-foreground outline-muted-foreground first:text-[#365e85] dark:first:text-[#9abdda] last:[&>button]:pr-px'
+          : selected
+            ? 'bg-accent text-accent-foreground ring-[1.5px] ring-inset ring-foreground/45'
+            : 'bg-foreground/5 text-foreground has-[>button:hover]:bg-foreground/8'
       )}
     >
       <button
@@ -64,28 +68,44 @@ export function NativeChatQuestionOption({
             onEnter()
           }
         }}
+        data-native-chat-question-option
         aria-pressed={selected}
-        className="flex w-full items-start gap-2.5 rounded-[10px] px-3 py-2.5 text-left focus-visible:outline-none disabled:pointer-events-none"
+        className={cn(
+          'flex w-full px-3 text-left focus-visible:outline-none disabled:pointer-events-none',
+          compact
+            ? 'items-center gap-1 rounded-[4px] px-2 py-1.5 text-xs leading-4 font-medium underline-offset-4 enabled:hover:underline aria-pressed:underline disabled:opacity-50'
+            : 'items-start gap-2.5 rounded-[10px] py-2.5'
+        )}
       >
         <span
           className={cn(
             'flex size-5.5 shrink-0 items-center justify-center rounded-md text-xs font-semibold',
-            selected
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-chat-composer-surface ring-1 ring-inset ring-question-option-border'
+            compact
+              ? 'h-4.5 w-[13px] font-normal text-muted-foreground tabular-nums'
+              : selected
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-chat-composer-surface ring-1 ring-inset ring-question-option-border'
           )}
         >
           {selected ? <Check className="size-3.5" strokeWidth={3} /> : badge}
         </span>
         <span className="min-w-0">
-          <span className="block break-words text-sm font-medium">
+          <span
+            className={cn(
+              'block break-words font-medium',
+              compact ? 'text-xs leading-4 [overflow-wrap:anywhere]' : 'text-sm'
+            )}
+          >
             {recommended ? <span className="sr-only">{label}</span> : null}
             <span aria-hidden={recommended || undefined}>{shown}</span>
             {recommended ? (
               <span
                 aria-hidden
                 data-native-chat-question-recommended
-                className="ml-1.5 inline-block rounded-full bg-status-success/16 px-1.5 align-[1px] text-2xs leading-4 font-semibold whitespace-nowrap text-status-success"
+                className={cn(
+                  'ml-1.5 inline-block align-[1px] text-2xs leading-4 font-semibold whitespace-nowrap text-status-success',
+                  !compact && 'rounded-full bg-status-success/16 px-1.5'
+                )}
               >
                 {t('components.native-chat.question.recommended', 'Recommended')}
               </span>

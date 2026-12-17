@@ -20338,6 +20338,10 @@
         "expand": "展開"
       },
       "question": {
+        "answerDraft": "下書きで回答",
+        "customAnswer": "自由回答",
+        "showDetails": "詳細を表示",
+        "hideDetails": "詳細を隠す",
         "otherPlaceholder": "答えを入力してください",
         "cancel": "キャンセル",
         "send": "送信",

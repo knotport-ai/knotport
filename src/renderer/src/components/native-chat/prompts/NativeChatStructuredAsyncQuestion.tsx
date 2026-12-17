@@ -1,3 +1,4 @@
+import { structuredAgentSessionDraftScopeKey } from '../drafts/native-chat-draft-scope'
 import { asyncQuestionSourceScope } from '../../../../../shared/native-chat/input/native-chat-ask'
 import { structuredAgentSessionHostKey } from '../../../runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
@@ -37,6 +38,7 @@ type PromptAnswerOperation = NativeChatAnswerOperation & { promptKey: string }
  *  them on every device where the host saves it, else on this screen only. */
 export function NativeChatStructuredAsyncQuestion({
   paneKey,
+  composerScope,
   skip,
   session,
   sourceKey,
@@ -49,6 +51,7 @@ export function NativeChatStructuredAsyncQuestion({
   working = false
 }: {
   paneKey: string
+  composerScope?: string
   /** The host's saved Skip; absent on a host that keeps none. */
   skip?: StructuredAgentSessionAsyncQuestionSkip
   sourceKey: string
@@ -92,10 +95,18 @@ export function NativeChatStructuredAsyncQuestion({
   if (!prompt) {
     return null
   }
+  const [first] = prompt.questions
+  const canCompose =
+    prompt.replyAsMessage &&
+    prompt.questions.length === 1 &&
+    !first.multiSelect &&
+    first.options.length &&
+    first.options.every((option) => option.label.trim() && !option.description && !option.preview)
   const promptKey = JSON.stringify([ownerKey, nativeChatAskDismissKey(prompt)])
   return (
     <NativeChatQuestionCard
       key={promptKey}
+      composerScope={canCompose ? composerScope : undefined}
       prompt={prompt}
       memoryKey={`async-question:${promptKey}`}
       isSubmitting={answerPending || (operation?.promptKey === promptKey && !givenBack)}
@@ -155,7 +166,8 @@ export function nativeChatStructuredAsyncQuestion(
   transport: Pick<NativeChatStructuredComposerTransport, 'send' | 'sendFollowUp'>,
   submits: {
     queuedMessages: { cards: readonly Pick<QueuedMessageCard, 'messageId' | 'text' | 'hold'>[] }
-  }
+  },
+  canAnswer = false
 ): React.JSX.Element {
   const { agent, sessionId } = props
   const { epoch } = controller
@@ -165,6 +177,7 @@ export function nativeChatStructuredAsyncQuestion(
       sessionId={sessionId}
       paneKey={chatPaneKey(sessionId)}
       session={session}
+      composerScope={canAnswer ? structuredAgentSessionDraftScopeKey(sessionId) : undefined}
       submissions={controller.submissions}
       working={controller.isWorking}
       send={transport.send}

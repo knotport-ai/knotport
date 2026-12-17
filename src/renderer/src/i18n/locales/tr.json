@@ -21509,6 +21509,10 @@
         "expand": "Genişlet"
       },
       "question": {
+        "answerDraft": "Taslakla yanıtla",
+        "customAnswer": "Özel yanıt",
+        "showDetails": "Ayrıntıları göster",
+        "hideDetails": "Ayrıntıları gizle",
         "otherPlaceholder": "Yanıtınızı yazın",
         "cancel": "İptal",
         "send": "Gönder",

@@ -20574,6 +20574,10 @@
         "expand": "확장"
       },
       "question": {
+        "answerDraft": "초안으로 답변",
+        "customAnswer": "직접 답변",
+        "showDetails": "세부 정보 보기",
+        "hideDetails": "세부 정보 숨기기",
         "otherPlaceholder": "답변을 입력하세요",
         "cancel": "취소",
         "send": "제출",

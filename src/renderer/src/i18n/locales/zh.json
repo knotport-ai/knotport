@@ -20469,6 +20469,10 @@
         "expand": "展开"
       },
       "question": {
+        "answerDraft": "用草稿回答",
+        "customAnswer": "自定义回答",
+        "showDetails": "查看改动",
+        "hideDetails": "收起详情",
         "otherPlaceholder": "输入你的回答",
         "cancel": "取消",
         "send": "提交",
