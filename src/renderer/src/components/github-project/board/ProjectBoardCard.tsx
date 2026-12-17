@@ -56,6 +56,7 @@ export default function ProjectBoardCard({
           {clickable ? (
             <button
               type="button"
+              data-task-detail-trigger=""
               onClick={onOpenDialog}
               className="block w-full cursor-pointer text-left text-xs font-medium leading-snug hover:underline"
             >

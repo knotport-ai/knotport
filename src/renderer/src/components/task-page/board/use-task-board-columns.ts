@@ -81,7 +81,7 @@ function knotportPlacement(
   }
 }
 
-function matchesSearch(item: TaskBoardItem, needle: string): boolean {
+export function matchesTaskSearch(item: TaskBoardItem, needle: string): boolean {
   if (!needle) {
     return true
   }
@@ -133,7 +133,7 @@ export function useTaskBoardColumns(args: {
     const needle = search.trim().toLowerCase()
     let total = 0
     for (const [item, workspace] of linked) {
-      if (hiddenSet.has(item.key) || !matchesSearch(item, needle)) {
+      if (hiddenSet.has(item.key) || !matchesTaskSearch(item, needle)) {
         continue
       }
       const knotport = knotportPlacement(item, now)

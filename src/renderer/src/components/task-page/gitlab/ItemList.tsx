@@ -96,6 +96,7 @@ export function TaskPageGitLabItemList({
             return (
               // Why: div role="button" not a <button> — it nests an open-in-browser button, and button-in-button is invalid HTML.
               <div
+                data-task-detail-trigger=""
                 role="button"
                 tabIndex={0}
                 key={`${item.repoId}:${item.repoHostId ?? ''}:${item.id}`}

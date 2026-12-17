@@ -55,7 +55,9 @@ function PullRequestPageItem({
 }: PullRequestPageProps & { workItem: GitHubWorkItem }): React.JSX.Element {
   const t = useTranslate()
   const backLabel =
-    backLabelOverride ?? t('auto.components.TaskPage.backToPullRequests', 'Pull requests')
+    backLabelOverride === null
+      ? null
+      : (backLabelOverride ?? t('auto.components.TaskPage.backToPullRequests', 'Pull requests'))
   const workItemId = workItem?.id
   const [localState, setLocalState] = useState<GitHubWorkItem['state']>(workItem?.state ?? 'open')
   const [localLabels, setLocalLabels] = useState<string[]>(workItem?.labels ?? [])

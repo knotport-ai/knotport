@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { CircleDot, ExternalLink, GitMerge, LoaderCircle, RefreshCw, Send, X } from 'lucide-react'
 import * as VisuallyHidden from 'radix-ui/visually-hidden'
@@ -27,6 +28,7 @@ import type { GitLabReviewActions } from './use-gitlab-review-actions'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 type Props = {
+  embedded?: boolean
   item: GitLabWorkItem | null
   onClose: () => void
   onCreateWorkspace?: (item: GitLabWorkItem) => void
@@ -40,6 +42,7 @@ type Props = {
 }
 
 export function GitLabItemDialogView({
+  embedded,
   item,
   onClose,
   onCreateWorkspace,
@@ -66,22 +69,8 @@ export function GitLabItemDialogView({
   const canSubmitComment = hasBoundedCommentBodyText(commentDraft)
 
   return (
-    <Sheet open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      {/* Why: the sheet's absolute default close control would overlap this header's actions. */}
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl"
-      >
-        <VisuallyHidden.Root>
-          <SheetTitle>
-            {item ? visibleTitle : t('auto.components.GitLabItemDialog.3a051b8ade', 'Work item')}
-          </SheetTitle>
-          <SheetDescription>
-            {t('auto.components.GitLabItemDialog.30c97083c2', 'GitLab work item detail')}
-          </SheetDescription>
-        </VisuallyHidden.Root>
-
+    <GitLabItemFrame embedded={embedded} item={item} onClose={onClose} visibleTitle={visibleTitle}>
+      <div className="flex min-h-0 flex-1 flex-col">
         {item ? (
           <>
             <header className="flex-none border-b border-border/40 px-5 py-4">
@@ -131,16 +120,18 @@ export function GitLabItemDialogView({
                       <RefreshCw className="size-3.5" />
                     )}
                   </Button>
-                  <SheetClose asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="size-7"
-                      aria-label={t('auto.components.GitLabItemDialog.a199eb364b', 'Close')}
-                    >
-                      <X className="size-3.5" />
-                    </Button>
-                  </SheetClose>
+                  {!embedded && (
+                    <SheetClose asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-7"
+                        aria-label={t('auto.components.GitLabItemDialog.a199eb364b', 'Close')}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </SheetClose>
+                  )}
                 </div>
               </div>
             </header>
@@ -294,6 +285,43 @@ export function GitLabItemDialogView({
             </footer>
           </>
         ) : null}
+      </div>
+    </GitLabItemFrame>
+  )
+}
+
+function GitLabItemFrame({
+  embedded,
+  item,
+  onClose,
+  visibleTitle,
+  children
+}: Pick<Props, 'embedded' | 'item' | 'onClose'> & {
+  visibleTitle: string
+  children: ReactNode
+}) {
+  const t = useTranslate()
+  if (embedded) {
+    return children
+  }
+  return (
+    <Sheet open={item !== null} onOpenChange={(open) => !open && onClose()}>
+      {/* Why: the sheet's absolute default close control would overlap this header's actions. */}
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl"
+      >
+        <VisuallyHidden.Root>
+          <SheetTitle>
+            {item ? visibleTitle : t('auto.components.GitLabItemDialog.3a051b8ade', 'Work item')}
+          </SheetTitle>
+          <SheetDescription>
+            {t('auto.components.GitLabItemDialog.30c97083c2', 'GitLab work item detail')}
+          </SheetDescription>
+        </VisuallyHidden.Root>
+
+        {children}
       </SheetContent>
     </Sheet>
   )

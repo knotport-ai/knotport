@@ -214,23 +214,19 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
   )
   const openGitLabDetailPage = useCallback(
     (item: GitLabWorkItem) => {
-      openTaskPage(
-        {
-          taskSource: 'gitlab',
-          preselectedRepoId: item.repoId,
+      useAppStore.setState((state) => ({
+        taskPageData: {
+          ...state.taskPageData,
           openGitLabWorkItem: item,
           openGitLabSourceContext: getTaskPageRepoSourceContext(
             getWorkItemRepo(repos, item),
             'gitlab',
             item.projectRef
           )
-        },
-        {
-          recordTasksInteraction: false
         }
-      )
+      }))
     },
-    [openTaskPage, repos]
+    [repos]
   )
   const closeGitLabDialog = useCallback(() => {
     useAppStore.setState((s) => ({

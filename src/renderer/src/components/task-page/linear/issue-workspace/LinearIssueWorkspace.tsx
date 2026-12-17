@@ -27,7 +27,7 @@ type LinearIssueWorkspaceProps = {
   onOpenIssue: (issue: LinearIssue) => void
   onClose: () => void
   variant?: 'sheet' | 'page'
-  backLabel?: string
+  backLabel?: string | null
   sourceContext?: TaskSourceContext | null
 }
 
@@ -37,7 +37,7 @@ type LinearIssueWorkspaceIssueProps = Omit<
 > & {
   issue: LinearIssue
   variant: 'sheet' | 'page'
-  backLabel: string
+  backLabel: string | null
   requestKey: string
 }
 
@@ -96,8 +96,8 @@ function LinearIssueWorkspaceIssue({
         onOpenOrUseIssue={handleOpenOrUseIssue}
         onUseIssue={handleUseIssue}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
-        <div className="mx-auto grid w-full grid-cols-1 gap-10 px-7 py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10 xl:px-12">
+      <div className="@container min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+        <div className="mx-auto grid w-full grid-cols-1 gap-10 px-5 py-6 @2xl:px-7 @2xl:py-10 @5xl:grid-cols-[minmax(0,1fr)_320px] @5xl:px-10 @7xl:px-12">
           <main className="min-w-0">
             <LinearIssueTextEditor issue={detail.displayed} sourceContext={sourceContext} />
             <LinearIssueSubIssues
@@ -127,6 +127,10 @@ function LinearIssueWorkspaceIssue({
       </div>
     </div>
   )
+
+  if (variant === 'page' && backLabel === null) {
+    return content
+  }
 
   if (variant === 'page') {
     return (

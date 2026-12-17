@@ -48,7 +48,7 @@ export function useTaskPageGlobalEffects(model: TaskPageLinearIssueCreationModel
     newLinearIssueOpen
   } = model
   const githubTasksBusy = githubListPending || tasksRefreshing || tasksFiltering
-  // GitHub and Linear details replace the list in-page.
+  // Let the active detail or its nested controls handle Escape first.
   const detailPageOpen =
     (taskSource === 'github' && Boolean(dialogWorkItem)) ||
     (taskSource === 'linear' && Boolean(selectedLinearIssue))

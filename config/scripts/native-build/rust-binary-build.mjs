@@ -49,7 +49,7 @@ function collectRustSourceFiles(dir, prefix = '') {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name
     if (entry.isDirectory()) {
       files.push(...collectRustSourceFiles(join(dir, entry.name), rel))
-    } else if (entry.isFile() && entry.name.endsWith('.rs')) {
+    } else if (entry.isFile() && /\.(rs|m|h)$/.test(entry.name)) {
       files.push(rel)
     }
   }
@@ -211,6 +211,9 @@ export function rustBinaryFingerprint(
       existsSync(join(root, file))
     ),
     ...dependencies.map((dir) => `${dir}/Cargo.toml`),
+    ...[crateDir, ...dependencies]
+      .map((dir) => `${dir}/build.rs`)
+      .filter((file) => existsSync(join(root, file))),
     wrapperScript,
     ...SHARED_FINGERPRINT_FILES
   ]

@@ -20,7 +20,7 @@ export function TaskPageLinearIssueBoardColumns({
     selectedLinearWorkspaceId,
     linearTaskSourceContext,
     selectedLinearIssueId,
-    openLinearDetailPage,
+    setSelectedLinearIssue,
     linearBoardDraggingIssueId,
     setLinearBoardDraggingIssueId,
     linearBoardDragOverKey,
@@ -71,6 +71,7 @@ export function TaskPageLinearIssueBoardColumns({
               return (
                 <div
                   key={issue.id}
+                  data-task-detail-trigger=""
                   role="button"
                   tabIndex={0}
                   draggable={linearStatusBoardEnabled && !updating}
@@ -82,14 +83,14 @@ export function TaskPageLinearIssueBoardColumns({
                     setLinearBoardDraggingIssueId(null)
                     setLinearBoardDragOverKey(null)
                   }}
-                  onClick={() => openLinearDetailPage(issue)}
+                  onClick={() => setSelectedLinearIssue(issue)}
                   onKeyDown={(e) => {
                     if (e.target !== e.currentTarget) {
                       return
                     }
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      openLinearDetailPage(issue)
+                      setSelectedLinearIssue(issue)
                     }
                   }}
                   className={cn(
