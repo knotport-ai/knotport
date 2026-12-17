@@ -53,6 +53,13 @@ import type { WslDriveLegacyGitSetting } from '../remote-runtime/wsl-hosts/wsl-h
 import type { AutoSwitchProviderOnLimitSettings } from './auto-switch-provider-on-limit'
 import type { RequireSignedOwnerRunsSettings } from './require-signed-owner-runs'
 
+type ComputerUseSettings = {
+  agentComputerUseEnabled?: boolean
+  /** One-time desktop setup. Removing the skill or resetting access must not restart setup. */
+  computerUseSkillInitialized?: boolean
+  computerUsePermissionPromptHandled?: boolean
+}
+
 type DesktopWindowSettings = {
   /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
   minimizeToTrayOnClose?: boolean
@@ -99,6 +106,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   BrowserPasswordsGlobalSettings &
   BrowserMemorySaverGlobalSettings &
   BrowserUseGlobalSettings &
+  ComputerUseSettings &
   PerfNoticeGlobalSettings &
   NestedWorkerDepthSettings &
   WorkerAgentConcurrencySettings &

@@ -8320,7 +8320,7 @@
         },
         "ComputerUsePane": {
           "1735461723": "Enables agents to inspect and operate local desktop apps.",
-          "07bbe4c4cb": "Screenshots",
+          "07bbe4c4cb": "Screen Recording",
           "0c29da5805": "Ready",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "2168fa5ab0": "Could not load Computer Use permissions",
@@ -30745,6 +30745,13 @@
       }
     },
     "computerUse": {
+      "enabled": "Enable Computer Use",
+      "notNow": "Not now",
+      "promptDetails": "Accessibility lets agents click and type. Screen Recording lets them see app windows. You can change access later in Settings → Computer Use.",
+      "promptTitle": "Set up Computer Use?",
+      "purpose": "Knotport needs Accessibility and Screen Recording for Computer Use (CUA) so agents can inspect and operate local desktop apps on your behalf.",
+      "review": "Review permissions",
+      "setupFailed": "Could not finish Computer Use setup. Try again in Settings → Computer Use.",
       "setupAlreadyOpen": "Computer Use setup is already open",
       "setupRecentlyOpened": "Wait a few seconds before opening Computer Use setup again",
       "teamDisabled": "Computer Use is turned off by your team."
