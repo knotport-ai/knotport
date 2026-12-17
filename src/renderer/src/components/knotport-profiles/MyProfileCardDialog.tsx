@@ -172,10 +172,10 @@ export function MyProfileCardDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        surface="panel"
+        surface="opaque-panel"
         scrollable
         showCloseButton={false}
-        className="sm:max-w-[540px]"
+        className="max-w-[min(600px,calc(100vw-2rem))] sm:max-w-[600px]"
         data-my-profile-card-dialog=""
         onCloseAutoFocus={
           returnFocusTo
@@ -224,7 +224,7 @@ export function MyProfileCardDialog({
               <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="toolbar"
                 disabled={!inviteIdentifier}
                 onClick={() => void copyAccountInviteLink(inviteIdentifier, t)}
               >
@@ -234,7 +234,7 @@ export function MyProfileCardDialog({
               <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="toolbar"
                 data-sync-profile-card=""
                 disabled={isSyncing}
                 onClick={() => void handleSync()}
@@ -246,7 +246,7 @@ export function MyProfileCardDialog({
                 )}
                 {t('settings.profileCard.syncShortButton', 'Sync')}
               </Button>
-              <Button type="button" variant="outline" size="xs" onClick={onEditProfile}>
+              <Button type="button" variant="secondary" size="toolbar" onClick={onEditProfile}>
                 <Pencil className="size-3.5" />
                 {t('settings.profileCard.editShortButton', 'Edit')}
               </Button>
@@ -254,7 +254,7 @@ export function MyProfileCardDialog({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-toolbar"
                   aria-label={t('auto.components.ui.dialog.f26c4baeda', 'Close')}
                 >
                   <X className="size-3.5" />

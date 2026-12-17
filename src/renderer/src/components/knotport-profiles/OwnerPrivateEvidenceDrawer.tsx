@@ -77,7 +77,7 @@ export function OwnerPrivateEvidenceDrawer({
   return (
     <section
       data-owner-private-evidence=""
-      className="border-t border-border/50 pt-3"
+      className="profile-evidence pt-2.5"
       aria-label={t('settings.profileCard.privateEvidenceHeading', 'Private source notes')}
     >
       <button
@@ -111,8 +111,6 @@ export function OwnerPrivateEvidenceDrawer({
                 <ProfileTopicPill
                   key={group.id}
                   label={group.label}
-                  colorToken={group.colorToken}
-                  interactive
                   active={effectiveFilterId === group.id}
                   dataTopicId={group.id}
                   onClick={() => setActiveTopicId((prev) => (prev === group.id ? null : group.id))}
@@ -122,7 +120,7 @@ export function OwnerPrivateEvidenceDrawer({
                 <button
                   type="button"
                   onClick={() => setActiveTopicId(null)}
-                  className="cursor-pointer px-1.5 text-2xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="cursor-pointer rounded-md px-1.5 text-2xs focus-visible:ring-2 focus-visible:ring-ring font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t('settings.profileCard.clearTopicFilter', 'Show all topics')}
                 </button>

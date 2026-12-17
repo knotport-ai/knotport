@@ -104,11 +104,10 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       <div data-settings-row="" className="py-4">
         <LocalProfileCardPreview
           framed={false}
-          showHeader={false}
+          showHeader={editor.hasContent || editor.isBuilding}
           compact
           showPrivateEvidence
           displayName={editor.displayName}
-          publicHandle={editor.publicHandle}
           avatar={editor.avatar}
           avatarFallbackSeed={editor.cloud?.userId}
           headline={editor.draft.headline}
