@@ -11,6 +11,7 @@ import {
   runBuild
 } from '../../desktop-distribution/macos/contributor-unsigned.mjs'
 import { createUpdateManifestReleaseInfo } from './update-manifest-release-info.cjs'
+import { verifyPublicMacDmg } from './public-mac-dmg.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 
@@ -37,7 +38,7 @@ export function publicRecipe(platform, arch) {
 // The builder's releaseInfo schema does not accept minimumSystemVersion. Add the
 // Darwin equivalent of macOS 13.5 only to the finished, validated updater feed.
 const darwinFloor = '22.6.0'
-export async function finalizePublicRelease(directory, version) {
+export async function finalizePublicRelease(directory, version, verifyInstaller) {
   const { manifest, size } = await inspectRelease(directory, version, true)
   const file = join(directory, 'latest-mac.yml')
   manifest.files[0].size = size
@@ -51,11 +52,16 @@ export async function finalizePublicRelease(directory, version) {
     file,
     stringify({ ...manifest, minimumSystemVersion: darwinFloor }, { lineWidth: 0 })
   )
-  await verifyPublicRelease(directory, version)
+  await verifyPublicRelease(directory, version, verifyInstaller)
 }
 
-export async function verifyPublicRelease(directory, version) {
-  await inspectRelease(directory, version, false)
+export async function verifyPublicRelease(
+  directory,
+  version,
+  verifyInstaller = verifyPublicMacDmg
+) {
+  const { installerPath } = await inspectRelease(directory, version, false)
+  await verifyInstaller(installerPath)
 }
 
 async function inspectRelease(directory, version, allowMissingSize) {
@@ -78,7 +84,8 @@ async function inspectRelease(directory, version, allowMissingSize) {
     throw new Error('Unexpected update manifest version, protocol or archive')
   }
   const archive = statSync(join(directory, zip))
-  const installer = statSync(join(directory, dmg))
+  const installerPath = join(directory, dmg)
+  const installer = statSync(installerPath)
   if (
     !archive.isFile() ||
     !installer.isFile() ||
@@ -96,7 +103,7 @@ async function inspectRelease(directory, version, allowMissingSize) {
   if (info.sha512 !== digest || (manifest.sha512 !== undefined && manifest.sha512 !== digest)) {
     throw new Error('Update archive digest mismatch')
   }
-  return { manifest, size: archive.size }
+  return { manifest, size: archive.size, installerPath }
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

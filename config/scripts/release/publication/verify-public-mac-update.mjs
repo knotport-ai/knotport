@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { test } from 'node:test'
+import { PNG } from 'pngjs'
 import { PublicUpdateRestart } from '../../../../src/main/updater/lifecycle/public-update-restart.ts'
 import {
   checkPublicMacRelease,
@@ -195,6 +197,26 @@ test('package targets match the public manifest and archive contract', async () 
   }
 })
 
+test('the installer uses a Retina background and places the app left of Applications', () => {
+  const { dmg } = publicMacUpdateConfig()
+  assert.equal(dmg.title, '${productName} ${version}')
+  assert.equal(dmg.icon, null)
+  assert.equal(dmg.background, 'resources/dmg/installer.png')
+  assert.equal(dmg.iconSize, 128)
+  assert.equal(dmg.iconTextSize, 13)
+  assert.deepEqual(dmg.contents, [
+    { type: 'file', name: 'Knotport.app', x: 170, y: 190 },
+    { type: 'link', path: '/Applications', x: 490, y: 190 }
+  ])
+  for (const scale of [1, 2]) {
+    const path = scale === 1 ? dmg.background : dmg.background.replace('.png', '@2x.png')
+    const { width, height } = PNG.sync.read(
+      readFileSync(new URL(`../../../../${path}`, import.meta.url))
+    )
+    assert.deepEqual([width, height], [660 * scale, 400 * scale])
+  }
+})
+
 test('the local release config preserves staged packaging checks and requires normal signing', async () => {
   const require = createRequire(import.meta.url)
   const stagedPath = require.resolve('../../../electron-builder.unsigned.config.cjs')
@@ -212,6 +234,7 @@ test('the local release config preserves staged packaging checks and requires no
   require.cache[stagedPath] = { exports: staged }
   try {
     const config = require(configPath)
+    assert.deepEqual(config.dmg, publicMacUpdateConfig().dmg)
     assert.equal(config.appId, staged.appId)
     await assert.rejects(config.afterPack({}), /invalid staged input/)
     assert.equal(typeof config.afterSign, 'function')
