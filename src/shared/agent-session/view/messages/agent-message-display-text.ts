@@ -7,6 +7,12 @@ import type { NativeChatBlock } from '../../../native-chat/native-chat-types'
 import { nativeChatProseToMarkdown } from '../../../native-chat/transcript/row-content/native-chat-prose'
 import { knotportDispatchTaskBodyOffset } from '../../../orchestration/workers/knotport-dispatch-status-prompt'
 
+// Repaint and find repeatedly see the same immutable blocks and source. An edited
+// queue card, a different range or a shortened row must not reuse that projection.
+const projectedTasks = new WeakMap<
+  readonly NativeChatBlock[],
+  { source: AgentMessageSource; body: string }
+>()
 const taskBodies = new WeakMap<readonly NativeChatBlock[], string | undefined>()
 const mailBodies = new WeakMap<
   readonly NativeChatBlock[],
@@ -19,6 +25,12 @@ export function agentMessageDisplayText(
   from?: AgentMessageSource,
   shortened = false
 ): string | undefined {
+  if (from?.orchestration?.message === 'task') {
+    const cached = projectedTasks.get(blocks)
+    if (cached?.source === from) {
+      return cached.body
+    }
+  }
   if (from?.orchestration?.message === 'mail-notice') {
     const mail = from.orchestration.messages
     if (mail.length === 0 || blocks.length !== 1 || blocks[0].type !== 'text') {
@@ -36,8 +48,34 @@ export function agentMessageDisplayText(
     mailBodies.set(blocks, { key, text })
     return text
   }
-  if (from?.orchestration?.message !== 'task') {
+  if (from?.kind !== 'agent' || from.orchestration?.message !== 'task') {
     return undefined
+  }
+  const { protocolVersion, taskRange } = from.orchestration
+  if (protocolVersion !== undefined || taskRange) {
+    const text = blocks.find((block) => block.type === 'text')
+    if (
+      protocolVersion !== 1 ||
+      !taskRange ||
+      !text ||
+      blocks.some((block) => block !== text && block.type !== 'image-ref')
+    ) {
+      return undefined
+    }
+    const [start, end] = taskRange
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end) {
+      return undefined
+    }
+    // A shortened history row may stop inside the brief. Never expose its protocol as a task.
+    if (shortened && text.text.length < end) {
+      return text.text.length > start ? text.text.slice(start) : '…'
+    }
+    if (end !== text.text.length) {
+      return undefined
+    }
+    const body = text.text.slice(start)
+    projectedTasks.set(blocks, { source: from, body })
+    return body
   }
   if (taskBodies.has(blocks)) {
     return taskBodies.get(blocks)

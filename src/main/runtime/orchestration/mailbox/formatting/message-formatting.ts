@@ -189,9 +189,10 @@ export function formatMessageBannerWithContent(
       msg.to_handle.startsWith('run:') || msg.to_handle.startsWith('dispatch:')
         ? ''
         : ` --from ${msg.to_handle}`
-    lines.push(
-      `[Reply: ${options.cliCommand ?? 'knotport'} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`
-    )
+    // The only executable reply in a bot request. Resolve the recipient's CLI at
+    // delivery, since the sender may use a different launcher.
+    const cli = options.cliCommand ?? 'knotport'
+    lines.push(`[Reply: ${cli} orchestration reply --id ${msg.id}${explicitFrom} --body '...']`)
   }
   if (authority === 'current' && options.reportItem) {
     lines.push(`[${formatBotItemReportHint(options.reportItem, options.cliCommand ?? 'knotport')}]`)

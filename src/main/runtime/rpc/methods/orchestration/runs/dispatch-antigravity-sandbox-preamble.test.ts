@@ -157,8 +157,8 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
     expect(delivered).toHaveLength(1)
     expect(receipt.preamble).toBe(delivered[0])
     const bypassSection = receipt.preamble.slice(
-      receipt.preamble.indexOf('=== CLI COMMANDS ==='),
-      receipt.preamble.indexOf('```sh')
+      receipt.preamble.indexOf('Run only these'),
+      receipt.preamble.indexOf('=== TASK ===')
     )
     expect(bypassSection).toContain(
       'Run only these `knotport-dev orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
@@ -399,14 +399,16 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
       runsInAntigravity: true
     })
     const bypassSection = packaged.slice(
-      packaged.indexOf('=== CLI COMMANDS ==='),
-      packaged.indexOf('```sh')
+      packaged.indexOf('Run only these'),
+      packaged.indexOf('=== TASK ===')
     )
     expect(bypassSection).toContain(
       'Run only these `knotport orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
     )
     expect(bypassSection).not.toContain('such as')
     expect(bypassSection).not.toContain('Run `knotport` commands')
+    expect(bypassSection).toContain('Your role is dispatched worker.')
+    expect(bypassSection).toContain('end the turn silently with no final message')
     expect(bypassSection).not.toContain('worker-start')
     expect(bypassSection).not.toContain('plugin')
 

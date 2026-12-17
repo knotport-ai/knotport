@@ -144,6 +144,14 @@ started, run
 
 ## Task spec
 
+Only when the task explicitly authorizes helpers, put `Allow sub-dispatch.`
+on the first line of the spec. The execution host still caps nesting.
+For an authorized helper, use `KNOTPORT orchestration worker-start --help`
+with your own `--from`, and answer its questions with
+`KNOTPORT orchestration reply --from <self> --id <message_id> --body '...'`.
+Wait for every helper to report, fail to start, stop or be abandoned before
+your own report. Identify any failures.
+
 Make each spec self-contained: the target, the change, constraints, what the
 worker may edit, and the evidence that proves it is done. Say what the
 deliverable is. A failing command or check the worker runs is a result to

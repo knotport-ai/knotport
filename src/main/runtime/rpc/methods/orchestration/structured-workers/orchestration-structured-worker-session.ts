@@ -1,3 +1,7 @@
+import {
+  registerWorkerProtocol,
+  forgetWorkerProtocol
+} from '../../../../orchestration/workers/launch/worker-protocol'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import {
   closeStructuredAgentSessionChild,
@@ -55,6 +59,7 @@ export function releaseStructuredWorkerSession(
   if (!workerSessionId) {
     return
   }
+  forgetWorkerProtocol(workerSessionId)
   const handle = handlesBySessionId.get(workerSessionId)
   if (handle) {
     handlesBySessionId.delete(workerSessionId)
@@ -133,6 +138,7 @@ export async function createStructuredWorkerSession(args: {
   try {
     args.assertCheckout?.()
     await stampWorkerChat(args.runtime, args.worktreeId, sessionId, args.dispatchId)
+    registerWorkerProtocol(sessionId, args.agent, args.dispatchId)
     created = await createStructuredAgentSessionForWorktree({
       runtime: args.runtime,
       ensureHost: async () => {
@@ -181,6 +187,7 @@ export async function createStructuredWorkerSession(args: {
     return { identity, host, fence: created.value.fence, options }
   } catch (error) {
     // Failed post-create starts must retire the otherwise unowned live provider child.
+    forgetWorkerProtocol(sessionId)
     structuredWorkerIdentities.forget(identity.handle)
     if (structuredCreateMayHaveCommitted(created)) {
       await discardStructuredWorkerSession(sessionId, args.runtime)

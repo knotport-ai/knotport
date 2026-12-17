@@ -118,7 +118,9 @@ const orchestration = lazyZodSchema(() =>
       message: z.literal('task'),
       runId: salvaged,
       taskId: salvaged,
-      dispatchId: salvaged
+      dispatchId: salvaged,
+      protocolVersion: salvaged,
+      taskRange: salvaged
     })
   ])
 )
