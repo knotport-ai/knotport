@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProfileTopicGroup } from '../../../../shared/knotport-profiles/local-profile-card'
-import { ProfileTopicPill } from './ProfileTopicPill'
 
 const DEFAULT_VISIBLE_NOTES = 3
+const NOTE_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
 
 function formatShortIsoDate(iso: string, locale: string): string {
   const parts = iso.split('-').map(Number)
@@ -12,11 +13,7 @@ function formatShortIsoDate(iso: string, locale: string): string {
   }
   try {
     const date = new Date(Date.UTC(parts[0]!, parts[1]! - 1, parts[2]!))
-    return new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC'
-    }).format(date)
+    return uiDateTimeFormat(NOTE_DATE, locale).format(date)
   } catch {
     return iso
   }
@@ -72,8 +69,8 @@ export function WorkingOnTopicGroupList({
               data-working-on-group={group.id}
               className="py-3.5 first:pt-0 last:pb-0"
             >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <ProfileTopicPill label={group.label} colorToken={group.colorToken} />
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-medium text-foreground">{group.label}</h4>
                 {dateRange ? (
                   <span className="shrink-0 text-2xs text-muted-foreground/75 tabular-nums whitespace-nowrap">
                     {dateRange}
@@ -119,8 +116,9 @@ export function WorkingOnTopicGroupList({
                 <button
                   type="button"
                   data-toggle-more-notes={group.id}
+                  aria-expanded={isExpanded}
                   onClick={() => onToggleExpanded(group.id)}
-                  className="mt-1.5 ml-4 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="mt-1.5 ml-4 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {isExpanded ? (
                     <>
