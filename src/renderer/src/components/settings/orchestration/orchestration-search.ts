@@ -33,6 +33,8 @@ const COORDINATOR_APPROVALS_SEARCH_ENTRY_ID = 'coordinator-approvals'
 const LOCAL_RUNTIME_SEARCH_ENTRY_IDS: ReadonlySet<string | undefined> = new Set([
   NESTED_WORKER_DEPTH_SEARCH_ENTRY_ID,
   WORKERS_PER_AGENT_SEARCH_ENTRY_ID,
+  'worker-host-limit',
+  'worker-adaptive',
   WORKER_AUTO_RELEASE_SEARCH_ENTRY_ID,
   COORDINATOR_APPROVALS_SEARCH_ENTRY_ID
 ])
@@ -114,6 +116,24 @@ const getAllOrchestrationPaneSearchEntries = createLocalizedCatalog(() => [
     id: WORKERS_PER_AGENT_SEARCH_ENTRY_ID,
     title: getWorkersPerAgentTitle(),
     description: getWorkersPerAgentDescription(),
+    keywords: getWorkersPerAgentSearchKeywords()
+  },
+  {
+    id: 'worker-host-limit',
+    title: translate('settings.orchestration.hostLimit', 'Workers per host'),
+    description: translate(
+      'settings.orchestration.hostLimitHelp',
+      'Limit workers across all accounts. Clear to use the host’s automatic limit.'
+    ),
+    keywords: getWorkersPerAgentSearchKeywords()
+  },
+  {
+    id: 'worker-adaptive',
+    title: translate('settings.orchestration.adaptive', 'Adaptive concurrency governor'),
+    description: translate(
+      'settings.orchestration.adaptiveHelp',
+      'Experimental. Adjust worker slots to system load, memory, temperature and power. Turn off to restore the fixed limit.'
+    ),
     keywords: getWorkersPerAgentSearchKeywords()
   },
   {

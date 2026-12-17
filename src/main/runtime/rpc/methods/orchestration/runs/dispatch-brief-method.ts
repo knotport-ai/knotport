@@ -27,6 +27,12 @@ export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
       throw new OrchestrationError('task_not_found', `Task ${dispatch.task_id} was not found.`)
     }
     const { stampFetched } = authorizeDispatchBriefAccess({ dispatch, db, runtime, ctx })
+    if (db.getWorkerDispatch(dispatch.id)?.stage === 'queued_for_agent') {
+      throw new OrchestrationError(
+        'worker_capacity_pending',
+        'The worker is still waiting for capacity.'
+      )
+    }
     const preamble = buildStoredDispatchBriefPreamble({
       runtime,
       db,

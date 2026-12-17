@@ -1,3 +1,4 @@
+import type { AdmissionCard } from '../admission-cards'
 import type { ScanStatus } from '../../../../../shared/orchestration/scheduler'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import { orchestrationReader } from '../../db/reader-worker/orchestration-reader-client'
@@ -21,6 +22,10 @@ export class ScheduleScanner {
   private readonly cards = new Map<string, ScanInput>()
   private readonly newest = new Map<string, { revision: number; fingerprint: string }>()
   private readonly retries = new ScanRetries()
+  private itemLinks: AdmissionCard[] = []
+  admissionItems() {
+    return this.itemLinks
+  }
   private items = new Map<string, string>()
   private readonly changed = new Set<string>()
   private readonly detach: () => void
@@ -121,6 +126,10 @@ export class ScheduleScanner {
       }
     }
     this.items = latest
+    this.itemLinks = inputs.flatMap(({ linkedItem, key, fingerprint }) =>
+      linkedItem ? [{ ...linkedItem, key, fingerprint, updatedAt: 0 }] : []
+    )
+    this.db.workerAdmissionChanged?.()
   }
 
   offer(input: ScanInput) {
@@ -189,6 +198,7 @@ export class ScheduleScanner {
         continue
       }
       saveScan(this.db, input, reply.model, results.get(input.key)!)
+      this.db.workerAdmissionChanged?.()
       this.retries.forget(input.key)
       this.cards.delete(input.key)
     }

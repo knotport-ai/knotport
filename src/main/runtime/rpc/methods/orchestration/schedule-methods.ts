@@ -6,14 +6,13 @@ import {
   ScheduleSubscribe,
   type Frame
 } from '../../../../../shared/orchestration/scheduler'
-import { resolveMaxConcurrentWorkersPerAgent } from '../../../../../shared/orchestration/workers/worker-agent-concurrency'
 import type {
   ProviderRateLimits,
   RateLimitState
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { telemetryMemory } from '../../../../memory/telemetry-memory'
 import { ScheduleSession } from '../../../orchestration/scheduler/session'
-import { workerAgentSlots } from '../../../orchestration/workers/agent-slots/worker-agent-slots-runtime'
+import { workerAgentPool } from '../../../orchestration/workers/agent-slots/worker-agent-slots-runtime'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import type { RpcContext } from '../../core'
 import {
@@ -131,16 +130,20 @@ export const SCHEDULE_METHODS = [
               .catch(() => null),
             statfs(process.cwd()).catch(() => null)
           ])
-          const slots = workerAgentSlots(runtime)
+          const pool = workerAgentPool(runtime)
+          await pool.slots.refresh()
+          const { slots, governor } = pool
           return {
             id: 'workers',
             host: 'local',
-            capacity: availableParallelism(),
+            capacity: governor.effectiveLimit,
+            governor,
+            hostThreads: availableParallelism(),
             memoryMiB: Math.floor(totalmem() / MiB),
             scratchMiB: disk ? Math.floor((disk.bavail * disk.bsize) / MiB) : 0,
-            accountCap: resolveMaxConcurrentWorkersPerAgent(runtime.requireStore().getSettings()),
+            accountCap: pool.accountCap(),
             quotas: usage(rates),
-            slots: agents.map((name) => ({ name, running: slots.running(name) }))
+            slots: slots.usage(agents)
           }
         },
         emit

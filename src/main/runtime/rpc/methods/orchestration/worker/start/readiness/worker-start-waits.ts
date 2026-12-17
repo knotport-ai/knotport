@@ -1,43 +1,71 @@
-/** One wait per Dispatch, in this runtime only: a restart ends it (see settleRestartCutWorkerStart). */
-const waits = new Map<string, { controller: AbortController; ended: Promise<void> }>()
+type StartWait = {
+  controller: AbortController
+  lifetime: AbortSignal
+  ended: Promise<boolean>
+  purposes: Set<string>
+}
 
-/** Starts `wait` as this Dispatch's background wait, ending any earlier one. */
+const waits = new Map<string, StartWait>()
+
+/** A handoff from admission to background readiness keeps the same database lifetime. */
 export function registerWorkerStartWait(
   dispatchId: string,
-  wait: (signal: AbortSignal) => Promise<void>
+  wait: (signal: AbortSignal) => Promise<void | 'disposed'>,
+  lifetime: AbortSignal
 ): void {
+  lifetime.throwIfAborted()
   cancelWorkerStartWait(dispatchId)
   const controller = new AbortController()
-  const ended = wait(controller.signal).finally(() => {
+  const signal = AbortSignal.any([controller.signal, lifetime])
+  // A terminal read can settle after retirement. Unlink the wait immediately, while
+  // still observing its promise so a late rejection cannot escape.
+  const forget = () => {
     if (waits.get(dispatchId)?.controller === controller) {
       waits.delete(dispatchId)
     }
-  })
-  waits.set(dispatchId, { controller, ended })
+  }
+  const ended = wait(signal)
+    .then(
+      (outcome) => outcome !== 'disposed' && !lifetime.aborted,
+      (error: unknown) => {
+        if (!lifetime.aborted) {
+          console.warn('[orchestration] worker start wait failed', dispatchId, error)
+        }
+        return false
+      }
+    )
+    .finally(() => {
+      lifetime.removeEventListener('abort', forget)
+      forget()
+    })
+  if (!lifetime.aborted) {
+    waits.set(dispatchId, { controller, lifetime, ended, purposes: new Set() })
+    lifetime.addEventListener('abort', forget, { once: true })
+  }
 }
 
-/** A stop or abandon ends the wait; the Dispatch's own state already says why. */
 export function cancelWorkerStartWait(dispatchId: string): void {
   waits.get(dispatchId)?.controller.abort()
 }
 
-const afterWaits = new Set<string>()
-
-/** Runs `then` once this Dispatch's background wait has handed over, failed or been cancelled, however
- *  often it is asked for `purpose`: what a start's caller does after its receipt is done again then. */
-export function afterWorkerStartWait(dispatchId: string, purpose: string, then: () => void): void {
-  const ended = waits.get(dispatchId)?.ended
-  const key = `${dispatchId}:${purpose}`
-  if (!ended || afterWaits.has(key)) {
+/** Deduplicate per generation. A retired wait cannot touch a closed or replacement database. */
+export function afterWorkerStartWait(
+  dispatchId: string,
+  purpose: string,
+  then: () => void | Promise<void>
+): void {
+  const current = waits.get(dispatchId)
+  if (!current || current.purposes.has(purpose)) {
     return
   }
-  afterWaits.add(key)
-  void ended
-    .then(() => {
-      afterWaits.delete(key)
-      then()
+  current.purposes.add(purpose)
+  void current.ended
+    .then(async (completed) => {
+      if (completed && !current.lifetime.aborted) {
+        await then()
+      }
     })
     .catch((error: unknown) => {
-      console.warn('[orchestration] work after a worker start failed', key, error)
+      console.warn('[orchestration] work after a worker start failed', dispatchId, purpose, error)
     })
 }

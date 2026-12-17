@@ -21,7 +21,8 @@ const NOT_A_LIMIT: SessionFailoverOutcome = { kind: 'not-a-limit' }
 export async function failOverWorkerRequest(
   runtime: KnotportRuntimeService,
   request: StructuredAgentSessionRequestFailure,
-  error: ChatRequestError
+  error: ChatRequestError,
+  dispatchIds: readonly string[]
 ): Promise<SessionFailoverOutcome> {
   // An interruption is a person's or Knotport's own Stop, never a limit.
   const host = getStructuredAgentSessionHost()
@@ -35,7 +36,7 @@ export async function failOverWorkerRequest(
     error,
     refusedText: await refusedMessageText(host, request),
     answeringText: await failedTurnRequestText(host, request),
-    role: { kind: 'worker' }
+    role: { kind: 'worker', dispatchIds }
   })
 }
 

@@ -30,6 +30,8 @@ const SWITCH_RETRY_MS = 2_000
 const IDLE_ONLY_MS = 10_000
 
 export type MoveSessionResult =
+  /** The provider may have committed, but this worker request no longer owns the turn. */
+  | { moved: boolean; retired: true }
   | { moved: true }
   /** Staged: the switch commits once the chat's current work ends. */
   | { moved: false; staged: boolean; refusal: string }
@@ -40,6 +42,7 @@ export type MoveSessionResult =
 async function switchWhenIdle(
   sessionId: string,
   committed: () => boolean,
+  current: (() => boolean) | undefined,
   attempt: (
     whenBusy: 'idle' | 'after-turn',
     onRefused: (message: string) => void
@@ -49,7 +52,15 @@ async function switchWhenIdle(
   let refusal = 'the switch did not answer'
   let staged = false
   for (;;) {
-    const whenBusy = Date.now() - started < IDLE_ONLY_MS ? 'idle' : 'after-turn'
+    // A switch can commit while its caller retires. The caller checks turn authority separately.
+    if (current && committed()) {
+      return { moved: true }
+    }
+    if (current && !current()) {
+      return { moved: false, staged: false, refusal: 'Worker stopped' }
+    }
+    // A staged change may commit after its account reservation has rolled back.
+    const whenBusy = current || Date.now() - started < IDLE_ONLY_MS ? 'idle' : 'after-turn'
     // Once staged, the host commits it when the work ends: only its commit is awaited.
     const accepted = staged
       ? true
@@ -85,7 +96,7 @@ async function switchWhenIdle(
 export async function moveSession(
   runtime: KnotportRuntimeService,
   host: FailoverHost,
-  input: { role: SessionFailoverRole; sessionId: string },
+  input: { role: SessionFailoverRole; sessionId: string; current?: () => boolean },
   from: string,
   target: BotAgent,
   notice: string
@@ -95,6 +106,7 @@ export async function moveSession(
   const switched = await switchWhenIdle(
     sessionId,
     () => host.deps.store.getRecord(sessionId)?.provider === target,
+    input.current,
     (whenBusy, onRefused) =>
       switchBotSessionProviderInPlace(runtime, host, {
         botId: role.kind === 'bot' ? role.bot.id : 'worker',

@@ -1,3 +1,4 @@
+import { readWorkerOccupancy } from '../worker-occupancy'
 import { readShadowDispatches } from '../shadow-dispatches'
 import { readScanBatch } from '../schedule-scans'
 import { readScheduleSource } from '../schedule-source'
@@ -54,6 +55,7 @@ const IN_PLACE: {
   ) => OrchestrationReads[K]['value']
 } = {
   shadowDispatches: readShadowDispatches,
+  workerOccupancy: readWorkerOccupancy,
   scanBatch: readScanBatch,
   schedule: readScheduleSource,
   connectorWorkerCandidates: (connection, args) =>

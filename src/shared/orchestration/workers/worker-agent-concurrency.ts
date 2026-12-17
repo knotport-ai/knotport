@@ -2,6 +2,8 @@ export type WorkerAgentConcurrencySettings = {
   /** Workers one agent's account runs at once on this host; later starts wait their turn. Only the
    *  desktop app may write it (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS), so workers cannot raise it. */
   maxConcurrentWorkersPerAgent?: number
+  adaptiveWorkerConcurrency?: boolean
+  maxConcurrentWorkers?: number
 }
 
 /** Enough to keep an account busy without spending a day's quota or tripping its rate limit at once. */
