@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
-import { ChevronDown, Cloud, Server } from 'lucide-react'
+import { ChevronDown, Cloud, Crown, Server } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -119,6 +119,7 @@ export function BotRow({
             className="shrink-0 border-transparent bg-primary/10 text-primary"
             data-slot="bot-chief-of-staff-badge"
           >
+            <Crown className="shrink-0" aria-hidden="true" />
             Super<span className="sr-only">. {superHint}</span>
           </Badge>
         ) : null}

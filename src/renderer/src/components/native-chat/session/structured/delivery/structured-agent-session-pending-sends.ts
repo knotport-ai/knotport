@@ -11,6 +11,8 @@ export type StructuredAgentSessionPendingSend = {
   body: ReturnType<typeof structuredAgentSessionSendBody>
   previewUris: readonly string[]
   queuedAt: number
+  botTurnEpoch?: string
+  steerIntoTurnItemId?: string
   delivery?: 'queue-if-active'
   selection?: Readonly<Record<string, string>>
   options?: Readonly<Record<string, string>>

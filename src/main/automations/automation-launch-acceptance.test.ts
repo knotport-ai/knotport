@@ -1,3 +1,7 @@
+import { clearSessionTaint, isSessionTainted } from '../security/taint-policy'
+import { BotGroupMessageSchema } from '../../shared/bots/bot-group-schema'
+import { sendBotGroupAutomationRun } from '../bots/bot-group-automation-run'
+import { resumePendingGroupDeliveries } from '../bots/bot-group-delivery'
 // A run's launch counts as taken the moment its agent has the prompt: the chat's journal admitted it,
 // or its terminal started. A send its limit outran is never admitted after the run already failed.
 import { closeTestStores, testState } from '../persistence/persistence-test-harness'
@@ -44,6 +48,8 @@ vi.mock('../bots/bot-group-turn-reservation', () => ({
         sessionId: 'bot-group-member-1',
         botId: botIds[0],
         botName: 'Reviewer',
+        avatar: null,
+        agent: 'codex',
         operationId: 'group-turn-1'
       }
     ],
@@ -142,6 +148,7 @@ function idleChatHost(journal: Promise<unknown>, settled: Promise<SendSettled>) 
     committed,
     deps: {
       store: {
+        listConversations: () => [],
         getConversation: () => ({ provider: bot.agent, sessionId: 'home-chat' }),
         requireWritableRecord: () => ({ lease: { runtimeFence: 1 } })
       }
@@ -209,6 +216,15 @@ function groupRoom(): BotGroupRuntime {
       ensureStructuredAgentSessionHost: async () => {}
     },
     store: {
+      pending: () =>
+        posted
+          ? [
+              {
+                message: BotGroupMessageSchema.parse(JSON.parse(JSON.stringify(posted))),
+                turn: posted.turns[0]
+              }
+            ]
+          : [],
       memberOf: () => ({ member: { botId: bot.id }, group: { id: 'room-1' }, threadId: null }),
       room: () => ({ members: [{ sessionId: ROOM }] }),
       get: () => ({ name: 'Room' }),
@@ -232,7 +248,6 @@ describe('a launch counts as taken once its agent has the prompt', () => {
   })
 
   afterEach(async () => {
-    setStructuredAgentSessionHost(null)
     await closeTestStores()
     vi.useRealTimers()
     vi.restoreAllMocks()
@@ -415,4 +430,54 @@ describe('a launch counts as taken once its agent has the prompt', () => {
     expect(run).toMatchObject({ status: 'dispatched', workspaceId: 'r1::wt2' })
     service.stop()
   })
+})
+
+afterEach(() => {
+  clearSessionTaint(ROOM)
+  clearSessionTaint('home-chat')
+  setStructuredAgentSessionHost(null)
+  vi.restoreAllMocks()
+})
+
+it('marks a Full group member before admission and restores the restriction from its post on replay', async () => {
+  const host = idleChatHost(Promise.resolve(), Promise.resolve('accepted'))
+  const send = vi.spyOn(host, 'send')
+  const observed: boolean[] = []
+  vi.spyOn(host.deps.store, 'requireWritableRecord').mockImplementation(() => {
+    observed.push(isSessionTainted(ROOM))
+    return { permissionMode: 'full-access', lease: { runtimeFence: 1 } }
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the scripted host handles real group admission and settlement.
+  setStructuredAgentSessionHost(host as never)
+  const groups = groupRoom()
+  await sendBotGroupAutomationRun(groups, bot, ROOM, 'check', {
+    automationTaint: 'untrusted_webhook'
+  })
+  expect(groups.store.message('posted')?.automationTaint).toBe('untrusted_webhook')
+  expect(send.mock.calls[0]?.[1]).toMatchObject({
+    turnLimit: 'ask',
+    automationTaint: 'untrusted_webhook'
+  })
+  clearSessionTaint(ROOM)
+  resumePendingGroupDeliveries(groups)
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+  expect(send.mock.calls[1]?.[1]).toMatchObject({
+    turnLimit: 'ask',
+    automationTaint: 'untrusted_webhook'
+  })
+  expect(observed).toEqual([true, true])
+})
+
+it('taints an existing chat before a pending send can reuse the running child', async () => {
+  const holdSend = hold<SendSettled>('accepted')
+  const host = idleChatHost(Promise.resolve(), holdSend.held)
+  const send = vi.spyOn(host, 'send')
+  const result = chatsOn(host).sendToSession(bot.id, 'home-chat', 'work', {
+    automationTaint: 'external_connector'
+  })
+  await vi.waitFor(() => expect(send).toHaveBeenCalledOnce())
+  expect(isSessionTainted('home-chat')).toBe(true)
+  expect(send.mock.calls[0]?.[1]).toMatchObject({ turnLimit: 'ask' })
+  holdSend.release()
+  await result
 })

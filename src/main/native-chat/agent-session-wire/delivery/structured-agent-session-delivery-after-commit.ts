@@ -1,3 +1,4 @@
+import { takeSettledPermission } from './structured-agent-session-queued-admission'
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type {
   StructuredAgentSessionHostDeps,
@@ -14,6 +15,7 @@ export function createHostDeliveryAfterCommit(input: {
   serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
   deliveryOrder: StructuredAgentSessionDeliveryOrder
   commitPendingProviderSwitch: (sessionId: string) => Promise<boolean>
+  retireLimitedChild: (sessionId: string) => Promise<void>
   wakeLoop: (sessionId: string) => void
 }) {
   const wakesQueued = new Set<string>()
@@ -39,6 +41,8 @@ export function createHostDeliveryAfterCommit(input: {
           (await selectableStructuredSubmission(journal, work))
         ) {
           input.wakeLoop(sessionId)
+        } else if (work && !work.activeTurn() && takeSettledPermission(journal)) {
+          await input.retireLimitedChild(sessionId)
         }
       })
       .catch((error: unknown) => {

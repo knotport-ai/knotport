@@ -12,7 +12,6 @@ import {
   getSettingsCheckoutsSearchEntry,
   groupSettingsCheckoutsByHost
 } from './settings-checkout-list'
-import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -27,7 +26,6 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   Wrench
 } from 'lucide-react'
 import {
@@ -51,17 +49,6 @@ export function buildRemoteSettingsSections(
   return [
     ...(showDesktopOnlySettings
       ? [
-          {
-            id: 'mobile',
-            title: t('settings.phoneAndGateways.title', 'Phone & Gateways'),
-            description: t(
-              'settings.phoneAndGateways.description',
-              'Pair your phone, and choose how it reaches this computer and your cloud gateway.'
-            ),
-            icon: Smartphone,
-            searchEntries: getMobileSettingsPaneSearchEntries(),
-            group: 'remote'
-          },
           {
             id: 'ssh',
             title: t('auto.hooks.useSettingsNavigationMetadata.94a5afe910', 'SSH Hosts'),

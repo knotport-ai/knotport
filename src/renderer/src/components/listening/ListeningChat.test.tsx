@@ -6,11 +6,13 @@ import type { ConfirmationDialogOptions } from '@/components/dismiss/confirmatio
 import {
   beginListening,
   appendListening,
+  commitListening,
   useListening,
   useListeningLevel,
   updateListeningThread,
   changeListening
 } from './listening-store'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { ListeningStrip } from './ListeningStrip'
 import { ListeningChatContext, ListeningMessage, ListeningReview } from './ListeningChat'
 const task = vi.hoisted(() => ({ add: vi.fn(), open: vi.fn(), catalog: vi.fn() }))
@@ -83,9 +85,8 @@ it('opens the real decision row into a private scope edit and only appends to th
       <ListeningReview bot={bot} />
     </ListeningChatContext.Provider>
   )
-  expect(page.getByText('Decision needed')).toBeTruthy()
-  fireEvent.click(page.getByText('Open'))
-  expect(sidebar.setRightSidebarTab).toHaveBeenCalledWith('bot-activity')
+  expect(page.getByText('Delegate')).toBeTruthy()
+  expect(sidebar.setRightSidebarTab).not.toHaveBeenCalled()
   fireEvent.change(page.getByRole('textbox'), { target: { value: 'Edited task' } })
   fireEvent.click(page.getByText('Draft task'))
   expect(appendReversible).toHaveBeenCalledWith(expect.stringContaining('Edited task'))
@@ -97,7 +98,7 @@ it('opens the real decision row into a private scope edit and only appends to th
   expect(action.label).toBe('Undo')
   act(() => action.onClick())
   expect(undo).toHaveBeenCalledOnce()
-  expect(page.getByText('Decision needed')).toBeTruthy()
+  expect(page.getByText('Delegate')).toBeTruthy()
   expect(submit).not.toHaveBeenCalled()
 })
 
@@ -118,7 +119,12 @@ it.each(['screen', 'microphone'] as const)(
     })
     changeListening(id, 'stop')
     updateListeningThread(id, (thread) => ({ ...thread, failure: 'Check permission', settings }))
-    const page = render(<ListeningStrip id={id} />)
+    const page = render(
+      <TooltipProvider>
+        <ListeningStrip id={id} />
+      </TooltipProvider>
+    )
+    fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
     fireEvent.click(page.getByRole('button', { name: 'Open System Settings' }))
     expect(openSettings).toHaveBeenCalledWith({ id: settings })
     expect(page.getByRole('button', { name: 'Restart listening' })).toBeTruthy()
@@ -162,7 +168,9 @@ it.each(['manual', 'error'])(
     const context = Object.freeze({ id, composer: { current: null } })
     const page = render(
       <ListeningChatContext.Provider value={context}>
-        <ListeningStrip id={id} />
+        <TooltipProvider>
+          <ListeningStrip id={id} />
+        </TooltipProvider>
         <ListeningMessage id={tip!.message.id} scrollToTop={vi.fn()} />
       </ListeningChatContext.Provider>
     )
@@ -199,7 +207,7 @@ it.each(['manual', 'error'])(
     expect(threads[id]!.rows[0]?.message).toEqual(tip!.message)
     expect(page.queryByText('Check permission')).toBeNull()
     expect(page.queryByText('Open System Settings')).toBeNull()
-    expect(page.queryByText('Restart listening')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Restart listening' })).toBeNull()
     const startup = {
       label: 'Downloading local speech models',
       detail: '42% · 105 / 250 MB',
@@ -210,13 +218,9 @@ it.each(['manual', 'error'])(
     expect(page.getByText(startup.detail)).toBeTruthy()
     act(() => appendListening(active!.run))
     expect(page.queryByRole('progressbar')).toBeNull()
-    expect(page.getByRole('button', { name: 'Listening' })).toHaveProperty(
-      'dataset.hearing',
-      'live'
-    )
     expect(page.getByText('Waiting for speech')).toBeTruthy()
-    const wave = page.getByRole('button', { name: 'Listening' }).querySelector('svg')!
-    expect(wave.querySelectorAll('rect')).toHaveLength(10)
+    const wave = page.getByText('Listening').parentElement!.querySelector('svg')!
+    expect(wave.querySelectorAll('rect')).toHaveLength(8)
     act(() => useListeningLevel.setState({ run: active!.run, level: 1, hearing: true }))
     expect(wave.style.getPropertyValue('--amplitude')).toBe('1')
     expect(page.getByText('Hearing audio…')).toBeTruthy()
@@ -225,11 +229,11 @@ it.each(['manual', 'error'])(
         active: { ...useListening.getState().active!, preview: 'Hello there' }
       })
     )
-    expect(page.getByText('Heard: “Hello there”')).toBeTruthy()
+    expect(page.getByText('Hello there')).toBeTruthy()
     act(() => changeListening(id, 'pause'))
-    expect(page.queryByText(/Heard/)).toBeNull()
+    expect(page.queryByText('Hello there')).toBeNull()
     expect(page.queryByText('Hearing audio…')).toBeNull()
-    expect(page.queryByText('Restart listening')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Restart listening' })).toBeNull()
   }
 )
 
@@ -251,7 +255,11 @@ it('keeps healthy room capture free of permission actions, toggles Float and ope
   useListening.setState({
     active: { ...active, status: 'Room microphone on. Waiting for system audio…' }
   })
-  const page = render(<ListeningStrip id={id} />)
+  const page = render(
+    <TooltipProvider>
+      <ListeningStrip id={id} />
+    </TooltipProvider>
+  )
   expect(page.getByText(/Room microphone on/)).toBeTruthy()
   expect(page.queryByText('Open System Settings')).toBeNull()
   const toggle = page.getByRole('button', { name: 'Float' })
@@ -264,9 +272,10 @@ it('keeps healthy room capture free of permission actions, toggles Float and ope
       active: { ...active, status: 'System audio access denied.', settings: 'screen' }
     })
   )
+  fireEvent.click(page.getByRole('button', { name: 'Listening issue' }))
   expect(page.getByText('Open System Settings')).toBeTruthy()
   act(() => changeListening(id, 'stop'))
-  expect(page.queryByText('Float')).toBeNull()
+  expect(page.getByRole('button', { name: 'Float' })).toHaveProperty('disabled', true)
   fireEvent.click(page.getByRole('button', { name: 'Transcript' }))
   expect(transcript).toHaveBeenCalledWith(id, 'read')
   expect(await page.findByText(/Nice weather/)).toBeTruthy()
@@ -277,7 +286,7 @@ it.each([
   { source: 'Record all', bundle: ':record-all:', ai: null },
   { source: 'Safari', bundle: 'com.apple.Safari', ai: 'Gemini 4 Neon' }
 ])(
-  'places muted metadata for $source and $ai between the waveform and live speech',
+  'switches between speech and $source metadata for $ai in one slot without a native tooltip',
   ({ source, bundle, ai }) => {
     const id = 'room'
     beginListening({
@@ -292,29 +301,32 @@ it.each([
     appendListening(useListening.getState().active!.run)
     const active = useListening.getState().active!
     useListening.setState({ active: { ...active, preview: 'Hello there' } })
-    const page = render(<ListeningStrip id={id} />)
-    const header = page.getByRole('region', { name: 'Listening controls' }).firstElementChild!
-    expect(header.contains(page.getByRole('button', { name: 'Listening' }))).toBe(true)
-    const caption = page.getByText(`${source} · ${ai ?? 'On device'}`)
-    expect(header.nextElementSibling).toBe(caption)
-    expect(caption.classList.contains('text-xs')).toBe(true)
-    expect(caption.classList.contains('text-muted-foreground')).toBe(true)
-    const heard = page.getByText('Heard: “Hello there”')
-    expect(caption.nextElementSibling).toBe(heard)
-    expect(heard.classList.contains('text-muted-foreground')).toBe(false)
-    expect(useListening.getState().threads[id]!.rows).toEqual([])
+    const page = render(
+      <TooltipProvider>
+        <ListeningStrip id={id} />
+      </TooltipProvider>
+    )
+    const capsule = page.getByRole('region', { name: 'Listening controls' })
+    const caption = page.getByText('Hello there')
+    expect(caption.classList.contains('truncate')).toBe(true)
+    fireEvent.click(page.getByRole('button', { name: 'Show source and model' }))
+    expect(page.getByText(`${source} · ${ai ?? 'On device'}`)).toBe(caption)
+    expect(capsule.querySelector('[title]')).toBeNull()
+    fireEvent.click(page.getByRole('button', { name: 'Show live caption' }))
+    expect(page.getByText('Hello there')).toBe(caption)
     fireEvent.click(page.getByRole('button', { name: 'Pause listening' }))
-    expect(page.queryByText(/Heard:/)).toBeNull()
+    expect(page.getByText(`${source} · ${ai ?? 'On device'}`)).toBe(caption)
     fireEvent.click(page.getByRole('button', { name: 'Resume listening' }))
-    act(() => useListening.setState({ active: { ...active, preview: 'Hello there' } }))
+    act(() =>
+      useListening.setState({
+        active: { ...active, preview: 'Hello there', stage: ai ? 'unavailable' : undefined }
+      })
+    )
     if (ai) {
-      act(() =>
-        useListening.setState({ active: { ...useListening.getState().active!, modelFailed: true } })
-      )
-      expect(page.getByText(`${source} · ${ai} · Retrying on next speech`).nextElementSibling).toBe(
-        page.getByText('Heard: “Hello there”')
-      )
+      expect(page.getByRole('button', { name: 'Retry' })).toBeTruthy()
     }
+    expect(page.getByText(ai ? 'Evaluation unavailable' : 'Hello there')).toBe(caption)
+    expect(useListening.getState().threads[id]!.rows).toEqual([])
   }
 )
 
@@ -358,8 +370,8 @@ it.each([false, true])(
       </ListeningChatContext.Provider>
     )
     expect(page.getByText('New idea')).toBeTruthy()
-    expect(page.queryByText(/Raw draft|Proposed task/)).toBeNull()
-    fireEvent.click(page.getByText('Open'))
+    expect(page.queryByText('Raw draft')).toBeNull()
+    expect(page.getByRole('textbox')).toHaveProperty('value', 'Proposed task')
     const scope = page.getByRole('textbox')
     fireEvent.change(scope, { target: { value: '  ' } })
     expect(page.getByText('Delegate')).toHaveProperty('disabled', true)
@@ -384,14 +396,16 @@ it.each([false, true])(
       })
     )
     fireEvent.click(page.getByText('Delegate'))
-    expect(picker).toHaveProperty('disabled', true)
-    fireEvent.click(page.getByRole('button', { name: 'Delegating…' }))
+    expect(page.queryByRole('combobox')).toBeNull()
+    expect(page.getByText('Delegating…')).toBeTruthy()
+    expect(page.queryByText('Delegate')).toBeNull()
     expect(task.add).toHaveBeenCalledTimes(2)
     expect(task.add).toHaveBeenLastCalledWith(target, 'bots.items.add', {
       callerSessionId: id,
       forBot: target.id,
       chat: 'new',
       listeningModel: 'Gemini 4 Neon',
+      listeningReview: { intentId: rowId, reviewedScopeVersion: 1 },
       status: 'working',
       title: 'Compare worker permissions',
       description:
@@ -409,55 +423,73 @@ it.each([false, true])(
   }
 )
 
-it('reserves the floating capsule height as controls wrap, collapse and restart', () => {
-  const id = 'capsule'
+it('appends a clarification without replacing the original assistant message', () => {
+  beginListening({
+    id: 'chat',
+    bot: makeTestBot(),
+    bundle: 'demo',
+    mic: false,
+    ai: 'test',
+    generation: 0,
+    source: 'Demo'
+  })
+  const run = useListening.getState().active!.run
+  appendListening(run)
+  appendListening(run, { reason: 'First answer', draft: '', direct: true })
+  const first = useListening.getState().threads.chat!.rows[0]!
+  appendListening(run, { reason: 'Clarification', draft: '', direct: true }, first.message.id)
+  const rows = useListening.getState().threads.chat!.rows
+  expect(rows.map((row) => row.text)).toEqual(['First answer', 'Clarification'])
+  expect(rows[0]).toBe(first)
+})
+
+it('keeps owner edits private when the goal is refined and closes the withdrawn review', () => {
+  const id = 'chat'
+  const bot = makeTestBot({ id: 'owner' })
+  task.catalog.mockReturnValue([bot])
   beginListening({
     id,
-    bot: makeTestBot({ id }),
-    ai: 'Gemini 4 Neon',
-    mic: true,
-    bundle: ':record-all:',
-    source: 'Record all',
-    generation: 0
+    bot,
+    bundle: 'demo',
+    mic: false,
+    generation: 0,
+    ai: 'chosen',
+    source: 'Demo'
   })
-  appendListening(useListening.getState().active!.run)
-  useListening.setState({
-    active: { ...useListening.getState().active!, preview: 'A talking point' }
-  })
-  let measure = () => {}
-  const disconnect = vi.fn()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(callback: () => void) {
-        measure = callback
-      }
-      observe() {}
-      disconnect = disconnect
-    }
+  const run = useListening.getState().active!.run
+  appendListening(run)
+  const tip = { reason: 'Compare options', draft: 'Compare', task: 'Compare the two options' }
+  commitListening(run, { intentId: 'goal', version: 1, action: 'propose', tip })
+  const row = useListening.getState().threads.chat!.rows[0]!
+  const context = Object.freeze({ id, composer: { current: null } })
+  const page = render(
+    <ListeningChatContext.Provider value={context}>
+      <ListeningMessage id={row.message.id} scrollToTop={vi.fn()} />
+      <ListeningReview bot={bot} />
+    </ListeningChatContext.Provider>
   )
-  const page = render(<ListeningStrip id={id} />)
-  const capsule = page.getByRole('region', { name: 'Listening controls' })
-  expect(capsule.classList.contains('absolute')).toBe(true)
-  const height = vi.spyOn(capsule, 'getBoundingClientRect')
-  height.mockReturnValue(new DOMRect(0, 0, 310, 118.6))
-  measure()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('119px')
-  fireEvent.click(page.getByRole('button', { name: 'Hide Listening details' }))
-  expect(page.queryByText(/Heard:/)).toBeNull()
-  for (const name of ['Transcript', 'Float', 'Stop listening', 'Pause listening']) {
-    expect(page.getByRole('button', { name })).toBeTruthy()
-  }
-  fireEvent.click(page.getByRole('button', { name: 'Stop listening' }))
-  height.mockReturnValue(new DOMRect(0, 0, 310, 64))
-  measure()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('64px')
-  const bar = page.getByRole('button', { name: 'Transcript' }).parentElement!
-  expect(bar.classList.contains('flex-wrap')).toBe(true)
-  expect(bar.contains(page.getByRole('button', { name: 'Restart listening' }))).toBe(true)
-  fireEvent.click(page.getByRole('button', { name: 'Show Listening details' }))
-  expect(page.getByText('Record all · Gemini 4 Neon')).toBeTruthy()
-  page.unmount()
-  expect(disconnect).toHaveBeenCalled()
-  expect(page.container.style.getPropertyValue('--listening-height')).toBe('')
+  expect(page.getByRole('textbox')).toHaveProperty('value', tip.task)
+  expect(page.getByRole('button', { name: 'Delegate' })).toBeTruthy()
+  fireEvent.change(page.getByRole('textbox'), { target: { value: 'Keep this scope' } })
+  act(() =>
+    commitListening(run, {
+      intentId: 'goal',
+      version: 2,
+      action: 'refine',
+      tip: { ...tip, task: 'Include costs' }
+    })
+  )
+  const rows = useListening.getState().threads.chat!.rows
+  page.rerender(
+    <ListeningChatContext.Provider value={context}>
+      {rows.map((entry) => (
+        <ListeningMessage key={entry.message.id} id={entry.message.id} scrollToTop={vi.fn()} />
+      ))}
+    </ListeningChatContext.Provider>
+  )
+  expect(page.getByRole('textbox')).toHaveProperty('value', 'Keep this scope')
+  act(() => commitListening(run, { intentId: 'goal', version: 3, action: 'cancel-proposal' }))
+  expect(page.queryByRole('textbox')).toBeNull()
+  expect(task.add).not.toHaveBeenCalled()
+  expect(useListening.getState().threads.chat!.rows[0]!.message).toBe(row.message)
 })

@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/bots/bot-chat-tree'
 import { botChatTreeWorkerOpen } from './BotChatTreeWorkerRow'
 
+// Match compact worktree cards: 7px inset and a 16px status slot.
 const ROW =
   'flex h-5.5 min-w-0 items-center gap-1.5 rounded-md pr-2 text-xs leading-4 text-muted-foreground'
 
@@ -20,7 +21,7 @@ function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): Re
     return (
       <span
         data-live-generating="true"
-        className="inline-flex size-3 shrink-0 items-center justify-center"
+        className="inline-flex size-4 shrink-0 items-center justify-center"
       >
         <AgentWorkingSpinner quiet />
       </span>
@@ -35,7 +36,7 @@ function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): Re
           ? 'bg-destructive'
           : 'bg-muted-foreground/50'
   return (
-    <span aria-hidden className="inline-flex size-3 shrink-0 items-center justify-center">
+    <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center">
       <span className={cn('block size-1.5 rounded-full', dotClass)} />
     </span>
   )
@@ -79,7 +80,7 @@ export function BotSidebarWorkerRows({
                 aria-label={label}
                 className={cn(
                   ROW,
-                  'pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  'pl-1.75 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                   openWorker ? 'cursor-pointer' : 'cursor-default opacity-80'
                 )}
                 onClick={() => {

@@ -1,21 +1,69 @@
 // Bulk item-view query: rows, links, Needs you questions, waits, unseen marks and waiting asks in one round trip.
 import { botItemEventId, isOpenBotItemStatus } from '../../shared/bots/bot-items'
+import { botItemQuestionPairing } from '../../shared/bots/bot-item-question-answers'
 import { isBackgroundSharedBotSession } from '../../shared/bots/bot-group'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BOT_ITEM_EVENT_NOT_BY_VIEWER, BOT_ITEM_OWNER_VIEWER } from './bot-item-author'
-import { eventRecordOf, integer, itemRecordOf, linkRecordOf, text } from './bot-items-rows'
+import {
+  eventRecordOf,
+  eventViewOf,
+  integer,
+  itemRecordOf,
+  linkRecordOf,
+  text
+} from './bot-items-rows'
 import type { BotItemEventRecord, BotItemLinkRecord, BotItemRecord } from './bot-items-schema'
 
 export type BotItemViewRows = {
   items: BotItemRecord[]
   links: Record<string, BotItemLinkRecord[]>
-  questions: Record<string, BotItemEventRecord>
+  reviews?: Record<string, string>
+  questions: Record<string, BotItemEventRecord & { openLines?: number[] }>
   /** Waiting items' status events, whose note says what each waits on. */
   waits: Record<string, BotItemEventRecord>
   othersLast: Record<string, number>
   waitingAsks: Record<string, string>
   /** Originating conversation (`dm:<id>` / `group:<id>`) from `made` events of shared-session items. */
   startedIns?: Record<string, string>
+}
+
+/** Only multi-line asks with replies need pairing for list previews. Read them in one batch,
+ * including prior prompts for legacy replies that identify their line by text. */
+export function partialQuestionLines(db: SyncDatabase, ids: number[]): Map<number, number[]> {
+  const pending = new Map<number, number[]>()
+  if (!ids.length) {
+    return pending
+  }
+  const history = new Map<number, BotItemEventRecord[]>()
+  const rows = db
+    .prepare(`SELECT q.id AS ask_id, e.* FROM item_events q
+    JOIN item_events e ON e.item_uid = q.item_uid
+    WHERE q.id IN (SELECT value FROM json_each(?))
+      AND json_valid(q.data) AND json_array_length(q.data, '$.ask.questions') > 1
+      AND EXISTS (SELECT 1 FROM item_events r WHERE r.item_uid = q.item_uid AND r.id > q.id
+        AND r.kind = 'commented' AND json_valid(r.actor) AND json_extract(r.actor, '$.kind') = 'owner')
+      AND (e.id >= q.id OR (e.kind = 'commented' AND json_valid(e.data) AND json_extract(e.data, '$.ask') IS NOT NULL))
+    ORDER BY q.id, e.id`)
+    .all(JSON.stringify(ids))
+  for (const row of rows) {
+    const id = integer(row, 'ask_id')
+    const events = history.get(id) ?? []
+    events.push(eventRecordOf(row))
+    history.set(id, events)
+  }
+  for (const [id, events] of history) {
+    const entry = botItemQuestionPairing(
+      { status: 'needs_you' },
+      events.map(eventViewOf)
+    ).questions.get(botItemEventId(id))
+    if (entry?.waiting && entry.answers.some(Boolean)) {
+      pending.set(
+        id,
+        entry.answers.flatMap((answer, index) => (answer ? [] : [index]))
+      )
+    }
+  }
+  return pending
 }
 
 export function readBotItemViewRows(
@@ -59,7 +107,20 @@ export function readBotItemViewRows(
       ;(links[record.itemUid] ??= []).push(record)
     }
   }
-  const questions: Record<string, BotItemEventRecord> = {}
+  const reviews: Record<string, string> = {}
+  if (
+    items.some((item) => item.status === 'working') &&
+    db.prepare("SELECT 1 FROM sqlite_master WHERE name='item_reviews'").get()
+  ) {
+    for (const row of db
+      .prepare(
+        'SELECT item_uid, revision FROM item_reviews WHERE item_uid IN (SELECT value FROM json_each(?))'
+      )
+      .all(ids)) {
+      reviews[text(row, 'item_uid')] = text(row, 'revision')
+    }
+  }
+  const questions: BotItemViewRows['questions'] = {}
   const waits: Record<string, BotItemEventRecord> = {}
   const questionIds = new Set(items.flatMap((item) => item.questionEvent ?? []))
   const waitIds = items.flatMap((item) => (item.status === 'waiting' ? (item.waitEvent ?? []) : []))
@@ -68,6 +129,16 @@ export function readBotItemViewRows(
     .all(JSON.stringify([...questionIds, ...waitIds]))) {
     const event = eventRecordOf(row)
     ;(questionIds.has(event.id) ? questions : waits)[event.itemUid] = event
+  }
+  const pending = partialQuestionLines(
+    db,
+    Object.values(questions).map((q) => q.id)
+  )
+  for (const question of Object.values(questions)) {
+    const lines = pending.get(question.id)
+    if (lines) {
+      question.openLines = lines
+    }
   }
   const waitingAsks: Record<string, string> = {}
   for (const item of withWaitingAsks ? items : []) {
@@ -98,6 +169,7 @@ export function readBotItemViewRows(
   return {
     items,
     links,
+    ...(Object.keys(reviews).length ? { reviews } : {}),
     questions,
     waits,
     othersLast,

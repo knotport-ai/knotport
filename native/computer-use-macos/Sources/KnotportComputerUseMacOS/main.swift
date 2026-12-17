@@ -1668,19 +1668,6 @@ private func requestScreenCaptureAccess() -> Bool {
     CGRequestScreenCaptureAccess()
 }
 
-private func openAccessibilitySettings() {
-    openSystemSettings("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-}
-
-private func openScreenRecordingSettings() {
-    openSystemSettings("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-}
-
-private func openSystemSettings(_ value: String) {
-    guard let url = URL(string: value) else { return }
-    NSWorkspace.shared.open(url)
-}
-
 /// Returns whether it turned a mode on.
 private func enableManualAccessibility(_ appElement: AXUIElement) -> Bool {
     if isSettable(appElement, "AXManualAccessibility") {
@@ -3985,7 +3972,18 @@ private final class PermissionRuntime: NSObject, NSApplicationDelegate {
             terminateWhenDragAssistantCloses: initialPermission != nil
         )
         if let initialPermission {
-            windowController?.openPermission(initialPermission)
+            guard windowController?.openPermission(initialPermission) == true else {
+                fputs("Could not open System Settings.\n", stderr)
+                exit(1)
+            }
+            // Acknowledge the accepted URL to the parent, not just process startup.
+            FileHandle.standardOutput.write(Data([1]))
+            if initialPermission == .screenshots {
+                // A system prompt may wait for the user. Keep the assistant's timer running.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    _ = requestScreenCaptureAccess()
+                }
+            }
         } else {
             windowController?.showWindow(nil)
             windowController?.window?.makeKeyAndOrderFront(nil)
@@ -4017,11 +4015,12 @@ private final class PermissionWindowController: NSWindowController, NSWindowDele
         terminateWhenDragAssistantCloses: Bool = false
     ) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 300, height: 315),
+            contentRect: NSRect(origin: .zero, size: PermissionWindowLayout.size),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        window.contentMaxSize = PermissionWindowLayout.size
         window.title = copy.windowTitle
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -4087,7 +4086,7 @@ private final class PermissionWindowController: NSWindowController, NSWindowDele
                 }
             }
         )
-        dragAssistant?.showWhenReady()
+        dragAssistant?.showWhenReady(targeted: initialPermission != nil)
     }
 
     private func closeDragAssistant() {
@@ -4119,9 +4118,11 @@ private final class PermissionWindowController: NSWindowController, NSWindowDele
         closeDragAssistant()
     }
 
-    func openPermission(_ permission: PermissionKind) {
-        permission.requestAndOpenSettings()
+    func openPermission(_ permission: PermissionKind) -> Bool {
+        guard !SessionLockProbe.isLocked(),
+              permission.openSettings(using: { NSWorkspace.shared.open($0) }) else { return false }
         showDragAssistant(for: permission)
+        return true
     }
 
     func refreshPermissions() {
@@ -4147,10 +4148,7 @@ private final class PermissionWindowController: NSWindowController, NSWindowDele
     }
 }
 
-private enum PermissionKind: CaseIterable {
-    case accessibility
-    case screenshots
-
+private extension PermissionKind {
     static func parse(_ value: String?) -> PermissionKind? {
         switch value {
         case "accessibility":
@@ -4207,18 +4205,13 @@ private enum PermissionKind: CaseIterable {
         }
     }
 
-    func requestAndOpenSettings() {
+    func requestAndOpenSettings() -> Bool {
         // Why: the screen can lock after the setup helper started.
-        guard !SessionLockProbe.isLocked() else {
-            return
-        }
-        switch self {
-        case .accessibility:
-            openAccessibilitySettings()
-        case .screenshots:
+        guard !SessionLockProbe.isLocked() else { return false }
+        if self == .screenshots {
             _ = requestScreenCaptureAccess()
-            openScreenRecordingSettings()
         }
+        return openSettings { NSWorkspace.shared.open($0) }
     }
 }
 
@@ -4256,7 +4249,7 @@ private final class PermissionView: NSView {
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 10
+        stack.spacing = PermissionWindowLayout.stackSpacing
         stack.distribution = .gravityAreas
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
@@ -4265,42 +4258,19 @@ private final class PermissionView: NSView {
         let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: appURL.path))
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 58),
-            icon.heightAnchor.constraint(equalToConstant: 58)
-        ])
-
         let missingPermissions = permissionStatus.map { snapshot in
             PermissionKind.allCases.filter { !$0.isGranted(in: snapshot) }
         } ?? []
         let checking = permissionStatus == nil
         let ready = !checking && missingPermissions.isEmpty
 
-        let titleText = checking
-            ? copy.checkingTitle
-            : (ready ? copy.readyTitle : copy.enableTitle)
-        let title = label(titleText, size: 22, weight: .bold)
-        let subtitle = label(
-            checking
-                ? copy.checkingSubtitle
-                : (ready
-                    ? copy.readySubtitle
-                    : copy.permissionSubtitle),
-            size: 12,
-            weight: .regular
+        let header = PermissionWindowLayout.header(
+            icon: icon,
+            title: checking ? copy.checkingTitle : (ready ? copy.readyTitle : copy.enableTitle),
+            subtitle: checking ? copy.checkingSubtitle : (ready ? copy.readySubtitle : copy.permissionSubtitle)
         )
-        subtitle.textColor = .secondaryLabelColor
-        subtitle.alignment = .center
-        subtitle.maximumNumberOfLines = 3
-
-        let header = NSStackView(views: [icon, title, subtitle])
-        header.orientation = .vertical
-        header.alignment = .centerX
-        header.spacing = 6
-        header.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(header)
         header.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        subtitle.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -10).isActive = true
 
         if checking {
             let progress = NSProgressIndicator()
@@ -4316,15 +4286,18 @@ private final class PermissionView: NSView {
         } else {
             for permission in missingPermissions {
                 stack.addArrangedSubview(permissionRow(permission: permission) { [weak self] in
-                    permission.requestAndOpenSettings()
+                    guard permission.requestAndOpenSettings() else {
+                        NSSound.beep()
+                        return
+                    }
                     self?.showDragAssistant(permission)
                 })
             }
         }
 
         contentConstraints = [
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PermissionWindowLayout.sideInset),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PermissionWindowLayout.sideInset),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 22),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -20)
         ]
@@ -4369,7 +4342,7 @@ private final class PermissionView: NSView {
         row.addSubview(textStack)
         row.addSubview(button)
         NSLayoutConstraint.activate([
-            row.heightAnchor.constraint(equalToConstant: 62),
+            row.heightAnchor.constraint(equalToConstant: PermissionWindowLayout.rowHeight),
             iconView.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 12),
             iconView.centerYAnchor.constraint(equalTo: row.centerYAnchor),
             iconView.widthAnchor.constraint(equalToConstant: 34),
@@ -4416,11 +4389,10 @@ private final class PermissionDragAssistantController: NSWindowController {
         let isVisible: Bool
     }
 
-    private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
     private let fallbackVisibleFrame: NSRect?
     private let onRefreshPermissions: () -> Void
     private let onClose: () -> Void
-    private var hasSeenSettingsWindow = false
+    private var settingsWindowTracker = PermissionSettingsWindow()
     private var followTimer: Timer?
     private var isDismissed = false
     private var scheduledShowWorkItems: [DispatchWorkItem] = []
@@ -4482,9 +4454,9 @@ private final class PermissionDragAssistantController: NSWindowController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func showWhenReady() {
+    func showWhenReady(targeted: Bool) {
         guard !isDismissed else { return }
-        startFollowingSettingsWindow()
+        startFollowingSettingsWindow(targeted: targeted)
         schedulePositionAndShow()
     }
 
@@ -4532,17 +4504,17 @@ private final class PermissionDragAssistantController: NSWindowController {
         }
     }
 
-    private func startFollowingSettingsWindow() {
+    private func startFollowingSettingsWindow(targeted: Bool) {
         followTimer?.invalidate()
         followTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, !self.isDismissed else { return }
-                self.syncVisibilityWithSettingsWindow()
+                self.syncVisibilityWithSettingsWindow(targeted: targeted)
             }
         }
     }
 
-    private func syncVisibilityWithSettingsWindow() {
+    private func syncVisibilityWithSettingsWindow(targeted: Bool) {
         guard !isDismissed else {
             followTimer?.invalidate()
             followTimer = nil
@@ -4554,9 +4526,7 @@ private final class PermissionDragAssistantController: NSWindowController {
             return
         }
         let settingsWindow = systemSettingsWindowState()
-        if settingsWindow != nil {
-            hasSeenSettingsWindow = true
-        } else if hasSeenSettingsWindow {
+        if settingsWindowTracker.shouldTerminate(visible: settingsWindow?.isVisible, targeted: targeted) {
             NSApp.terminate(nil)
             return
         }
@@ -4578,8 +4548,8 @@ private final class PermissionDragAssistantController: NSWindowController {
     }
 
     private func systemSettingsIsFrontmost() -> Bool {
-        let bundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        return bundleId == Self.systemSettingsBundleIdentifier || bundleId == "com.apple.SystemSettings"
+        guard let bundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return PermissionSettingsWindow.bundleIDs.contains(bundleId)
     }
 
     private func positionNearSettingsWindow(_ settingsFrame: NSRect) {
@@ -4616,10 +4586,9 @@ private final class PermissionDragAssistantController: NSWindowController {
         guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return nil
         }
-        let settingsProcessIdentifiers = Set(
-            NSRunningApplication.runningApplications(withBundleIdentifier: Self.systemSettingsBundleIdentifier)
-                .map(\.processIdentifier)
-        )
+        let settingsProcessIdentifiers = PermissionSettingsWindow.processIDs {
+            NSRunningApplication.runningApplications(withBundleIdentifier: $0).map(\.processIdentifier)
+        }
         var occludingFrames: [NSRect] = []
         for windowInfo in windows {
             guard let frame = cgWindowFrame(windowInfo), isNormalWindow(windowInfo), frame.width > 0, frame.height > 0 else {

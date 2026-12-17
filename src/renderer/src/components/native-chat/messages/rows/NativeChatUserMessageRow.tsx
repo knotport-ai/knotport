@@ -4,6 +4,7 @@ import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSi
 import { NativeChatUserBubble } from './NativeChatUserBubble'
 import { Clock, Goal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { AUTOMATION_RESULT_NOTE_COPY } from '../../../../../../shared/bots/bot-automation-result-note'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -39,6 +40,65 @@ import type { deriveNativeChatRowContent } from '../../../../../../shared/native
 
 const USER_META_REVEAL =
   'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
+
+/** Quiet dashed-ring clock beside a pending busy-bot follow-up pill; fades out once picked up. */
+function WaitingFollowUpMarker({
+  waiting,
+  label
+}: {
+  waiting: boolean
+  label: string
+}): React.JSX.Element {
+  const icon = (
+    <svg
+      width={13}
+      height={13}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.85}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9.5" strokeDasharray="3.2 2.8" />
+      <path d="M12 7.2v4.8l3 1.7" />
+    </svg>
+  )
+
+  if (!waiting) {
+    return (
+      <span
+        data-native-chat-find-skip
+        aria-hidden="true"
+        className="pointer-events-none inline-flex shrink-0 items-center justify-center text-chat-foreground-faint/85 opacity-0 transition-opacity duration-200 motion-reduce:transition-none"
+      >
+        {icon}
+      </span>
+    )
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          data-native-chat-find-skip
+          data-native-chat-waiting-marker="true"
+          role="img"
+          title={label}
+          aria-label={label}
+          className="inline-flex shrink-0 cursor-default select-none items-center justify-center text-chat-foreground-faint/85 opacity-100 transition-opacity duration-200 motion-reduce:transition-none"
+        >
+          {icon}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 /** Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
 function UserMessageMeta({
@@ -113,7 +173,8 @@ export function NativeChatUserMessageRow({
   const t = useTranslate()
   // Agent-authored input belongs to the turn but uses a left-aligned sender row instead of the person’s bubble.
   const from = message.from
-  const sending = deliveryNotice?.sending === true
+  const followUp = !from && !deliveryNotice?.text ? message.botFollowUp : undefined
+  const sending = deliveryNotice?.sending === true || followUp?.waiting === true
   // Only the transcript's own message keeps its id: a pending send or launch prompt loses it on
   // settling, with or without a delivery notice, and so does a sending or not-sent row.
   const replyable = deliveryNotice === undefined && !isNativeChatTemporaryUserMessage(message)
@@ -130,9 +191,45 @@ export function NativeChatUserMessageRow({
   // The quote a reply carries is for the agent; the user sees it as one compact line.
   const replyQuote = from ? null : nativeChatReplyQuoteOf(markdown)
   const shownMarkdown = replyQuote?.rest ?? markdown
+  const waitingLabel = t('components.native-chat.waitingToBeRead', 'Waiting to be read')
+  const userBubble = from ? null : (
+    <NativeChatUserBubble
+      className={cn(
+        'select-text',
+        followUp && 'transition-[background-color,color] duration-200 motion-reduce:transition-none',
+        followUp?.waiting && 'native-chat-user-bubble-waiting'
+      )}
+    >
+      {markdown ? (
+        <>
+          <NativeChatImageAttachments
+            blocks={prose}
+            runtimeContext={runtimeContext}
+            enablePreview={runtimeContext !== undefined}
+          />
+          {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
+          <NativeChatUserMessageBody
+            messageId={message.id}
+            markdown={shownMarkdown}
+            drawnMarkdown={drawn}
+            structuredAttachments={structuredAttachments}
+            runtimeContext={runtimeContext}
+            onRefolded={onRefolded}
+          />
+        </>
+      ) : (
+        <NativeChatImageAttachments
+          blocks={prose}
+          runtimeContext={runtimeContext}
+          enablePreview={runtimeContext !== undefined}
+        />
+      )}
+    </NativeChatUserBubble>
+  )
   return (
     <div
       ref={rowRef}
+      data-native-chat-follow-up={followUp ? (followUp.waiting ? 'waiting' : 'read') : undefined}
       // Read by the context menu: only rows showing the hover copy or rewind offer them there.
       data-native-chat-message-id={markdown ? message.id : undefined}
       data-native-chat-message-author={from ? undefined : 'user'}
@@ -174,33 +271,13 @@ export function NativeChatUserMessageRow({
           runtimeContext={runtimeContext}
           onRefolded={onRefolded}
         />
+      ) : followUp ? (
+        <div className="flex w-full items-center justify-end gap-2">
+          <WaitingFollowUpMarker waiting={followUp.waiting} label={waitingLabel} />
+          {userBubble}
+        </div>
       ) : (
-        <NativeChatUserBubble className="select-text">
-          {markdown ? (
-            <>
-              <NativeChatImageAttachments
-                blocks={prose}
-                runtimeContext={runtimeContext}
-                enablePreview={runtimeContext !== undefined}
-              />
-              {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
-              <NativeChatUserMessageBody
-                messageId={message.id}
-                markdown={shownMarkdown}
-                drawnMarkdown={drawn}
-                structuredAttachments={structuredAttachments}
-                runtimeContext={runtimeContext}
-                onRefolded={onRefolded}
-              />
-            </>
-          ) : (
-            <NativeChatImageAttachments
-              blocks={prose}
-              runtimeContext={runtimeContext}
-              enablePreview={runtimeContext !== undefined}
-            />
-          )}
-        </NativeChatUserBubble>
+        userBubble
       )}
       {message.sentAs === 'goal' ? (
         <div className="flex items-center gap-1 text-xs text-chat-foreground-faint">
@@ -222,7 +299,7 @@ export function NativeChatUserMessageRow({
               )}
         </p>
       ) : null}
-      {!from ? (
+      {!from && !followUp?.waiting ? (
         <UserMessageMeta
           markdown={markdown}
           messageId={message.id}

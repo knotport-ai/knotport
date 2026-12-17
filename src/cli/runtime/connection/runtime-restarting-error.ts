@@ -60,6 +60,20 @@ export function runtimeRestartedSincePreflightError(): RuntimeClientError {
   )
 }
 
+/** An injected socket has no process metadata. Never infer that the whole profile exited. */
+export function agentBrokerUnavailableError(): RuntimeClientError {
+  return new RuntimeClientError(
+    'runtime_unavailable',
+    "This session's agent broker is unavailable. The command was not sent.",
+    {
+      requestSent: false,
+      nextSteps: [
+        'Let current work finish, then continue in the same chat so Knotport can refresh its connection.'
+      ]
+    }
+  )
+}
+
 /** No nextSteps, so the CLI adds its plain "Knotport isn't running right now" guidance. */
 export function runtimeNotRunningError(): RuntimeClientError {
   return new RuntimeClientError(

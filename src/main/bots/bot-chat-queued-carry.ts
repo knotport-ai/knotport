@@ -16,10 +16,13 @@ export type QueuedCarryHost = Pick<StructuredAgentSessionHost, 'conversation' | 
 }
 
 /** Orchestration mail and tasks stay with the old Chat's mailbox, where dropped bot requests tell
- *  their senders; a continuation stays with the cut turn it continues. */
+ *  their senders; failed sends stay with the chat where they failed so a fresh Home Chat starts
+ *  clean; a continuation stays with the cut turn it continues. */
 const carried = (card: QueuedMessageRow | null): card is QueuedMessageRow =>
   card !== null &&
   isUnsettledQueuedMessage(card) &&
+  card.state !== 'returned' &&
+  card.holdReason !== QUEUED_MESSAGE_PAUSED_SEND_FAILED &&
   !card.body.from?.orchestration &&
   !card.body.connectorClaim
 
@@ -72,7 +75,7 @@ export async function carryQueuedMessages(
           await source.withdraw([messageId])
           return
         }
-        const hold = card.state === 'returned' ? QUEUED_MESSAGE_PAUSED_SEND_FAILED : card.holdReason
+        const hold = card.holdReason
         const options = carriedOptions(host, card, from, to)
         // No steer: the turn it was meant to join stays in the old Chat, so it runs as its own turn.
         await target.insert({

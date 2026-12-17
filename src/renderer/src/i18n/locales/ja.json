@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "変更内容を確認",
+    "correction": "補足",
+    "preview": "プレビュー中",
+    "previewConsent": "応答を速くするために、話している途中の内容もテキストで送信する"
+  },
   "startupAttachment": {
     "continue": "続行",
     "signIn": "Knotport にサインイン",
@@ -8358,7 +8364,6 @@
           "e90c5d745a": "ウィンドウとサイドバー"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "破棄",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "ブランチ名コマンドテンプレート",
@@ -10490,7 +10495,6 @@
                 "f41833025e": "生成する",
                 "ed677944cc": "ワークツリー",
                 "3ef3cbe98c": "Agent",
-                "f0acf64301": "生き物の名前",
                 "7803423877": "自動",
                 "55a1860e47": "名前変更",
                 "9319bd9827": "ブランチ",
@@ -19894,6 +19898,7 @@
         "writeFailed": "Knotport はこのメッセージを Agent に渡せなかったため、送信されませんでした。",
         "cancelled": "このメッセージは Agent が処理を始める前に取り消されました。",
         "chatClosed": "このメッセージが送信される前にチャットが閉じられました。",
+        "brokerReconnect": "メッセージは送信されませんでした。バックグラウンド処理が完了したら Agent を停止し、再送信して接続し直してください。",
         "hostRestarted": "このメッセージが送信される前に Knotport が再起動しました。",
         "unconfirmed": "送信されたかどうかを確認できませんでした。再送信はしていません。",
         "notDelivered": "このメッセージは配信されませんでした。",
@@ -20340,6 +20345,10 @@
         "expand": "展開"
       },
       "question": {
+        "answerDraft": "下書きで回答",
+        "customAnswer": "自由回答",
+        "showDetails": "詳細を表示",
+        "hideDetails": "詳細を隠す",
         "otherPlaceholder": "答えを入力してください",
         "cancel": "キャンセル",
         "send": "送信",
@@ -20690,6 +20699,7 @@
         "folderUnavailable": "このコンピュータではフォルダー {{value0}} を開けません"
       },
       "contextUsage": {
+        "remaining": "コンテキスト {{percent}}% 使用 · 残り {{remaining}}",
         "label": "コンテキスト {{used}} / {{window}} トークン、{{percent}}% 使用済み",
         "percentLabel": "コンテキストを {{percent}}% 使用",
         "title": "コンテキスト",
@@ -27890,6 +27900,14 @@
         },
         "verify": "確認待ち"
       },
+      "review": {
+        "changed": "依頼後にタスクの説明が更新されました。",
+        "confirm": "説明は変更されることがあります。判断する前に版を確認してください。",
+        "missing": "詳細は提出されておらず、タスクの説明もありません。",
+        "noText": "確認用の本文がありません。判断する前に版を確認してください。",
+        "reference": "現在のタスクの説明 · 参考用",
+        "submitted": "提出時の本文"
+      },
       "view": {
         "activity": "アクティビティ",
         "canceledNote": "キャンセル:",
@@ -28058,6 +28076,7 @@
         "cancel": "キャンセル",
         "done": "完了",
         "more": "その他の操作",
+        "reviewPending": "要確認",
         "select": "{{title}} を選択"
       },
       "selected": "{{count}} 件選択中",
@@ -28913,6 +28932,13 @@
       "until": "{{time}} まで"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}} を {{group}} に招待しますか？返信は全員に表示されます。メンションできる人を選んでください。",
+      "onlyICanMention": "自分だけがメンション可能",
+      "bringABotSection": "ボットを追加",
+      "mentionPickerLabel": "メンバーをメンション",
+      "inviteMention": "招待してメンション",
+      "hostLastOffline": "前回はオフライン",
+      "allowEveryone": "すべてのメンバー",
       "needsYou": "· 対応が必要",
       "stopCouldNotBeConfirmed": "停止を確認できませんでした。",
       "useEachBotSNativeSessionForCommands": "コマンドには各ボットのネイティブセッションを使用します。",
@@ -30228,6 +30254,14 @@
       "removeFailed": "この連絡先を削除できませんでした。"
     },
     "chat": {
+      "botSyncServer": "サーバーですべてのボットを同期できませんでした。もう一度お試しください。",
+      "botNotRegistered": "このボットはまだ同期されていません。接続後にもう一度お試しください。",
+      "botSyncing": "ボットを同期中…",
+      "botCatalogLoading": "ボットを読み込み中…",
+      "botCatalogFailed": "このコンピュータのボットを読み込めませんでした。",
+      "botSyncOffline": "ボットを同期できませんでした。接続を確認してください。",
+      "botSyncFailed": "連絡先とボットを同期できませんでした。",
+      "retry": "再試行",
       "placeholder": "{{name}}にメッセージ",
       "send": "メッセージを送信"
     },

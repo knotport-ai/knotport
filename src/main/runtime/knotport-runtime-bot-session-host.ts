@@ -1,3 +1,4 @@
+import { followingHomePermission } from '../bots/bot-home-permission-sync'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
 import type { KnotportRuntimeService } from './knotport-runtime'
 import { sessionRepliesInSlack } from '../external-conversations/external-conversation-links'
@@ -116,6 +117,12 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
         ),
       resolveSessionSandbox: (record: AgentSessionRecord) =>
         this.resolveSessionSandbox(store, record),
+      homePermission: (record: AgentSessionRecord, provider: string) => {
+        const bot = this.wiredBotLookup.byHome(record.location.workspaceId)
+        return bot?.chatSessionId === record.sessionId
+          ? followingHomePermission(this, bot, record, provider, store().getSettings())
+          : null
+      },
       confinedSessionPolicy: (sessionId: string): ResolvedTurnToolPolicy | null =>
         this.getSessionConfinementPolicy(sessionId),
       resolveOpenAiDotsSessionConfig: (

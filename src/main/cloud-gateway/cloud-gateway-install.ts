@@ -51,6 +51,7 @@ type Options = {
   /** Answers sudo on the server; sent over SSH on standard input, never in a command. */
   sudoPassword?: string
   /** Folder holding the server package, the sandbox helper and the install script. */
+  scriptPath?: string
   resources: string
   progress: (step: CloudGatewayInstallStep) => void
   /** Redeems a link code on this computer. */
@@ -103,24 +104,23 @@ function remoteFailure(error: unknown, notes: string): CloudGatewayInstallError 
   // The script names what stopped it; its last note says it in words.
   const named = isSshCommandExitError(error) ? field(error.stdout, 'failure') : undefined
   const reason = CLOUD_GATEWAY_INSTALL_FAILURES.find((candidate) => candidate === named)
-  const said = error instanceof Error ? error.message : ''
-  // A failed command's message repeats the command and then what it printed; only its notes help.
-  const note = [...`${notes}\n${said}`.matchAll(/\[cloud-gateway\] ([^\n]+)/g)].at(-1)?.[1]
-  return new CloudGatewayInstallError(
-    reason ?? 'failed',
-    note ?? (isSshCommandExitError(error) ? `exit ${error.exitCode}` : said.slice(0, 300))
-  )
+  // Never send remote command output, link material or SSH errors to the renderer.
+  const memory = reason === 'memory' && /\b(\d{1,7}) MB of memory to spare/.exec(notes)
+  return new CloudGatewayInstallError(reason ?? 'failed', memory ? `${memory[1]} MB` : '')
 }
 
 /** Public servers get their own certificate; a Tailscale or private one is listened on directly. */
 function gatewayPlace(options: Options, probe: string): { host: string; private: boolean } {
   const wanted = options.publicHost?.trim() || options.sshHost
-  const candidates = [
-    wanted,
-    // A name that only a private network knows, such as a Tailscale or .local one.
-    ...(wanted.toLowerCase().includes('.ts.net') ? [field(probe, 'tailscale')] : []),
-    field(probe, 'reached')
-  ]
+  const requested = cloudGatewayPrivateHost(wanted)
+  if (requested?.endsWith('.ts.net')) {
+    const tail = cloudGatewayPrivateHost(field(probe, 'tailscale') ?? '')
+    if (!tail?.startsWith('100.') || tail.endsWith('.ts.net')) {
+      throw new CloudGatewayInstallError('address')
+    }
+    return { host: tail, private: true }
+  }
+  const candidates = options.publicHost ? [wanted] : [wanted, field(probe, 'reached')]
   for (const candidate of candidates) {
     const https = candidate && cloudGatewayHttpsHost(candidate)
     const own = candidate && cloudGatewayPrivateHost(candidate)
@@ -154,12 +154,17 @@ export async function installCloudGateway(options: Options): Promise<{
   }
   const place = gatewayPlace(options, probe)
   const disk = Number(field(probe, 'disk') || Number.NaN)
+  if (!Number.isSafeInteger(disk) || disk < 0) {
+    throw new CloudGatewayInstallError('disk')
+  }
   if (disk < NEEDED_DISK_MB) {
     throw new CloudGatewayInstallError('disk', `${disk} MB / ${NEEDED_DISK_MB} MB`)
   }
+  const localFile = (file: string): string =>
+    file === SCRIPT_NAME && options.scriptPath ? options.scriptPath : join(options.resources, file)
   const files = [PACKAGE_NAME, GUARD_NAME, SCRIPT_NAME]
   for (const file of files) {
-    await access(join(options.resources, file)).catch(() => {
+    await access(localFile(file)).catch(() => {
       throw new CloudGatewayInstallError('package-missing')
     })
   }
@@ -174,7 +179,7 @@ export async function installCloudGateway(options: Options): Promise<{
     const upload = await connection.openFileUploadSession()
     try {
       for (const file of files) {
-        await upload.uploadFile(join(options.resources, file), `${remote}/${file}`)
+        await upload.uploadFile(localFile(file), `${remote}/${file}`)
       }
     } finally {
       upload.close()
@@ -215,26 +220,20 @@ export async function installCloudGateway(options: Options): Promise<{
 }
 
 async function linkWithRetry(options: Options, code: string, address: string): Promise<void> {
-  let message: string | undefined
   for (let attempt = 0; attempt < LINK_TRIES; attempt++) {
     const linked = await options.link(code)
     if (linked.ok) {
       return
     }
-    message = linked.message
     await new Promise((resolve) => setTimeout(resolve, options.retryMs ?? LINK_RETRY_MS))
   }
   throw gatewayReach(address) === 'internet'
-    ? new CloudGatewayInstallError('unreachable', message)
-    : new CloudGatewayInstallError('unreachable-private', address)
+    ? new CloudGatewayInstallError('unreachable')
+    : new CloudGatewayInstallError('unreachable-private')
 }
 
 export function cloudGatewayInstallFailure(error: unknown): CloudGatewayInstallResult {
   return error instanceof CloudGatewayInstallError
     ? { ok: false, reason: error.reason, ...(error.message ? { detail: error.message } : {}) }
-    : {
-        ok: false,
-        reason: 'failed',
-        ...(error instanceof Error ? { detail: error.message.slice(0, 300) } : {})
-      }
+    : { ok: false, reason: 'failed' }
 }

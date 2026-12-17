@@ -68,7 +68,8 @@ export type StructuredAgentSessionDeliveryLoopDeps = {
   /** Reapply only a restriction, under the same serialization as provider start and handover. */
   enforceQueuedPermission?: (
     sessionId: string,
-    submission: AgentJournalSubmission
+    submission: AgentJournalSubmission,
+    turnItemId?: string | null
   ) => Promise<boolean>
   stopPermissionTransitionChild?: (sessionId: string) => Promise<void>
   retainedWork?: (sessionId: string, continuingId: string) => Promise<boolean>
@@ -113,7 +114,7 @@ export type StructuredAgentSessionDeliveryLoopDeps = {
   ) => Promise<void>
 }
 
-export type LaunchToolsRefresh = 'due' | 'not-due' | 'pending'
+export type LaunchToolsRefresh = 'due' | 'not-due' | 'pending' | 'busy' | 'reconnect'
 
 /**
  * `launchTools.outdated` (no I/O) says Knotport wrote some tools a chat may use since its child launched;
@@ -127,26 +128,34 @@ export function launchToolsRefreshDue(
         changed: (sessionId: string) => Promise<boolean>
       }
     | undefined,
-  owesWork: (sessionId: string, continuingId: string) => Promise<boolean>,
+  owesWork: (sessionId: string, continuingId: string, liveOnly?: boolean) => Promise<boolean>,
   /** See `StructuredAgentSessionAdapter.keptLaunchOutgrown`. */
   keptLaunchOutgrown?: (
     sessionId: string,
     toolsOutdated: boolean,
     owesWork: () => Promise<boolean>
-  ) => boolean | 'pending' | undefined | Promise<boolean | 'pending' | undefined>
+  ) => boolean | 'pending' | undefined | Promise<boolean | 'pending' | undefined>,
+  brokerRefresh?: StructuredAgentSessionAdapter['brokerRefresh']
 ): ((sessionId: string, continuingId: string) => Promise<LaunchToolsRefresh>) | undefined {
-  if (!launchTools && !keptLaunchOutgrown) {
+  if (!launchTools && !keptLaunchOutgrown && !brokerRefresh) {
     return undefined
   }
   return async (sessionId, continuingId) => {
+    const broker = brokerRefresh?.(sessionId)
+    if (broker === 'reconnect') {
+      return broker
+    }
     let owed: Promise<boolean> | undefined
-    const owes = () => (owed ??= owesWork(sessionId, continuingId))
+    const owes = () => (owed ??= owesWork(sessionId, continuingId, broker === 'replace'))
+    if (broker && (await owes())) {
+      return 'busy'
+    }
     const outdated = launchTools?.outdated(sessionId) === true
     const kept = await keptLaunchOutgrown?.(sessionId, outdated, owes)
-    if (kept === 'pending') {
+    if (kept === 'pending' || (broker && kept === false)) {
       return 'pending'
     }
-    const outgrown = kept === true
+    const outgrown = broker === 'replace' || kept === true
     const due =
       kept !== false &&
       (outgrown || outdated) &&

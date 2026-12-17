@@ -180,6 +180,10 @@ export type JournalResolvedLifecycleBatchInput = Omit<
 }
 
 export type JournalSubmissionInput = {
+  botIdleOnly?: true
+  ownerBotId?: string
+  steerIntoTurnItemId?: string
+
   clientMessageId: string
   payloadFingerprint: string
   body: AgentJournalMessageItem

@@ -259,7 +259,7 @@ it('holds queued notices while the user types or leaves an unsent draft in an ag
   }
 })
 
-it('detects drafts only on captured Antigravity draft fixtures', async () => {
+it('distinguishes synthetic Antigravity drafts from captured idle and dialog screens', async () => {
   const cases = [
     ['antigravity-1-4-11-draft-with-background-task.txt', true],
     ['antigravity-plan-hint-as-draft-127.txt', true],

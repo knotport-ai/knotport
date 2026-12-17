@@ -16,6 +16,8 @@ export type NativeChatReplyTarget = {
   readonly author: 'agent' | 'user'
   /** The agent name a restored quote was written with, kept when it is sent again. */
   readonly agentLabel?: string
+  /** An async question needs its exact queue-matching quote, independent of the visible excerpt. */
+  readonly questionQuote?: string
   /** The workspace whose chat this is, so removing the workspace forgets the reply. */
   readonly owner?: NativeChatComposerDraftOwner
   /** What the strip shows and the quote carries; the agent already holds the full message. */

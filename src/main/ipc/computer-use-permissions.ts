@@ -19,6 +19,7 @@ export function registerComputerUsePermissionHandlers(ipc: IpcHandleRegistrar = 
       const { openComputerUsePermissions } =
         await import('../computer/macos-permissions/macos-computer-use-permissions')
       return openComputerUsePermissions(args?.id, {
+        fromSettings: true,
         locale: mainI18n.resolvedLanguage ?? mainI18n.language
       })
     }

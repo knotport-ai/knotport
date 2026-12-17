@@ -18,6 +18,7 @@ import {
   type RuntimeRestartWait
 } from './runtime-restart-wait'
 import {
+  agentBrokerUnavailableError,
   runtimeNotRunningError,
   runtimeRestartedSincePreflightError,
   runtimeRestartingError
@@ -107,8 +108,13 @@ export async function sendLocalRuntimeRequest<TResult>(
       if (await retryDuringRestart(error)) {
         continue
       }
-      if (!restartWait.restart && isUnavailable(error) && !isProcessRunning(metadata.pid)) {
-        throw runtimeNotRunningError()
+      if (!restartWait.restart && isUnavailable(error)) {
+        if (agentBrokerEndpoint) {
+          throw agentBrokerUnavailableError()
+        }
+        if (!isProcessRunning(metadata.pid)) {
+          throw runtimeNotRunningError()
+        }
       }
       throw restartingOr(error)
     }
@@ -155,6 +161,9 @@ export async function sendLocalRuntimeRequest<TResult>(
           throw restartingOr(error)
         }
         // Stale metadata from an app that exited: say plainly it isn't running, not "busy, retry".
+        if (agentBrokerEndpoint) {
+          throw agentBrokerUnavailableError()
+        }
         if (!isProcessRunning(metadata.pid)) {
           throw runtimeNotRunningError()
         }

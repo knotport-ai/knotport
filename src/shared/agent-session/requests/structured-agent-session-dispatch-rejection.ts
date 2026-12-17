@@ -60,6 +60,7 @@ export type DispatchRejectionClassification = {
 
 const KIND_CATEGORY = {
   cancelled: 'withdrawn',
+  brokerReconnect: 'undelivered',
   hostRestarted: 'undelivered',
   chatClosed: 'undelivered',
   notDelivered: 'undelivered',
@@ -111,6 +112,7 @@ const KIND_CATEGORY = {
 /** Exhaustive kind placement; null means no failure verdict. */
 const KIND_VERDICT = {
   cancelled: null,
+  brokerReconnect: null,
   hostRestarted: null,
   chatClosed: null,
   notDelivered: null,

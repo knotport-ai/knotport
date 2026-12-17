@@ -22,7 +22,7 @@ import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/ups
 
 export abstract class UpdaterDownloadInstall extends PublicRestartController {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
-  private publicMacDownloadVerifiedVersion: string | null = null
+
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
@@ -46,7 +46,6 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       }
       if (
         !this.publicMacRelease ||
-        this.publicMacNativeInstallFailed ||
         this.publicMacDownloadVerifiedVersion !== version ||
         !this.hasInstallableDownloadedVersion()
       ) {
@@ -69,7 +68,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     this.finishActiveUpdateCheckAttempt()
     this.clearBackgroundCheckLaunchPending()
     if (
-      !this.isMacStagingDeferredToInstall() &&
+      this.macInstallerStagingVersion === version &&
       deferMacQuitUntilInstallerReady(
         this.currentStatus,
         this.hasInstallableDownloadedVersion(),
@@ -81,6 +80,14 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     }
 
     if (process.platform === 'darwin') {
+      // A stale IPC request must not register a native quit listener during a download or after failure.
+      if (
+        this.currentStatus.state !== 'downloaded' &&
+        !(this.currentStatus.state === 'error' && this.currentStatus.retryAction === 'install')
+      ) {
+        this.sendToMainWindow('updater:quitAndInstallAborted')
+        return
+      }
       setMacInstallPreflightInProgress(true)
     }
     // Defer quit one tick so the renderer can flush state before windows close.
@@ -159,7 +166,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     }
     if (status.state === 'downloaded') {
       this.finishMacStaging()
-      if (this.publicMacRelease?.version === status.version && this.quitAndInstallInProgress) {
+      if (this.quitAndInstallInProgress && this.isMacStagingDeferredToInstall()) {
         // Squirrel emits its own completion after Electron's ZIP download. The first event already
         // scheduled the restart, which now belongs to the native installer.
         this.sendStatus({ ...status, installing: true })
@@ -235,10 +242,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     }
     if (
       !UPSTREAM_SERVICES_ENABLED &&
-      (automatic ||
-        !this.publicMacRelease ||
-        !this.availableVersion ||
-        this.publicMacNativeInstallFailed)
+      (automatic || !this.publicMacRelease || !this.availableVersion)
     ) {
       return
     }
@@ -300,10 +304,8 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
           }
         })
     }
-    // Prepare before download because Squirrel stages on completion unless staging is deferred to install.
-    const preparingStaging = this.isMacStagingDeferredToInstall()
-      ? null
-      : prepareThisProcessShipItStaging()
+    // MacUpdater can start serving Squirrel as soon as the ZIP download completes.
+    const preparingStaging = prepareThisProcessShipItStaging()
     if (preparingStaging) {
       void preparingStaging.then(startDownload)
     } else {

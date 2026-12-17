@@ -1,3 +1,4 @@
+import { freezeGroupCorrections } from './bot-group-frozen-turn-items'
 import { setTimeout as sleep } from 'node:timers/promises'
 // A room's newest post, for its sidebar row, when a member finishes a reply; the owner's send stamps its own.
 import {
@@ -162,6 +163,9 @@ async function settleReply(
     row?.body.kind === 'turn' && row.body.state !== 'running'
       ? { itemId: row.itemId, completed: row.body.state === 'completed', turnId: row.body.turnId }
       : null
+  if (ended && current(groups)) {
+    freezeGroupCorrections(groups, sessionId, snapshot)
+  }
   const operationId = ended ? botGroupTurnOperation(snapshot, ended.itemId) : null
   // Found by its operation, however far back in the room its post is.
   const message = operationId ? groups.store.operationMessage(operationId) : null
@@ -174,9 +178,10 @@ async function settleReply(
     !current(groups) ||
     !message ||
     !turn ||
+    turn.continuedBy ||
     message.groupId !== groupId ||
     message.threadId !== threadId ||
-    (restoring && !message.mailFollowUp)
+    (restoring && !message.mailFollowUp && !turn.ownerPost)
   ) {
     return
   }
@@ -199,7 +204,7 @@ async function settleReply(
       : { after: Math.max(message.sequence, anchor), reply: at, tie: reply }
   let changed = false
   groups.store.transaction(() => {
-    const source = place ? groups.store.operationMessage(operationId) : message
+    const source = groups.store.operationMessage(operationId)
     if (!source?.turns.some((candidate) => candidate.operationId === operationId)) {
       return
     }

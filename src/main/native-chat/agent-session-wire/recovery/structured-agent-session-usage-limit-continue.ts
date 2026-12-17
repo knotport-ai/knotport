@@ -1,3 +1,4 @@
+import { journalItemProvider } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { UsageLimitSweepDeps } from './structured-agent-session-host-background'
 import {
   switchFreeIdentity as attemptIdentity,
@@ -108,11 +109,18 @@ export class StructuredAgentSessionUsageLimitContinue {
   }
 
   private isCutSupersededByProviderSwitch(id: string, read: HostUsageLimitCut | null): boolean {
-    if (!read || read.fence === undefined) {
+    if (!read) {
       return false
     }
     const record = this.deps.host.store.getRecord(id)
     if (!record) {
+      return false
+    }
+    const source = journalItemProvider(read.turnItemId)
+    if (source && source !== record.provider) {
+      return true
+    }
+    if (read.fence === undefined) {
       return false
     }
     const latestSwitch = record.committedProviderSwitches?.at(-1)

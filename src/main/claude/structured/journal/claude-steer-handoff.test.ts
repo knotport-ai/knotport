@@ -223,6 +223,7 @@ function openHarness(options?: { holdInterrupt?: boolean }) {
     startSession,
     openFirstTurn,
     turnWrites,
+    writes,
     finalTurns,
     failureKinds,
     lateSettlements
@@ -230,6 +231,50 @@ function openHarness(options?: { holdInterrupt?: boolean }) {
 }
 
 describe('Claude steer handoff when a steer aborts before assistant output', () => {
+  it('settles rapid text and image corrections once each despite replayed user frames', async () => {
+    const h = openHarness()
+    await h.startSession()
+    await h.openFirstTurn()
+    const blocks = [
+      { type: 'text', text: 'Only BETA' },
+      { type: 'image-ref', url: 'https://example.test/image.png' }
+    ] as const
+    for (const [index, block] of blocks.entries()) {
+      await expect(
+        h.adapter.dispatch({
+          sessionId: 'chat-1',
+          clientMessageId: `correction-${index}`,
+          body: { kind: 'message', role: 'user', blocks: [block] },
+          fence: 1
+        })
+      ).resolves.toMatchObject({ state: 'admitted' })
+    }
+    expect(h.sent).toHaveLength(3)
+    for (const frame of h.sent.slice(1)) {
+      const uuid = sentUuid(frame)
+      expect(frame.priority).toBe('now')
+      h.emit(12000, {
+        type: 'command_lifecycle',
+        command_uuid: uuid,
+        state: 'started',
+        uuid: `start-${uuid}`
+      })
+      for (const time of [12100, 12101]) {
+        h.emit(time, { type: 'user', uuid, isReplay: true, message: frame.message })
+      }
+    }
+    expect(h.writes.filter(({ body }) => body.kind === 'message' && body.role === 'user')).toEqual(
+      []
+    )
+    expect(
+      h.lateSettlements.filter((row) => row.clientMessageId.startsWith('correction-'))
+    ).toMatchObject([
+      { clientMessageId: 'correction-0', answeredInTurn: { via: 'steer' } },
+      { clientMessageId: 'correction-1', answeredInTurn: { via: 'steer' } }
+    ])
+    expect(h.finalTurns()).toHaveLength(1)
+  })
+
   it('replays Trial 1 frames as one steered turn instead of a cancelled stop', async () => {
     const h = openHarness()
     await h.startSession()

@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "수정 사항 검토",
+    "correction": "후속 내용",
+    "preview": "미리 보기",
+    "previewConsent": "더 빠른 응답을 위해 말하는 중인 내용도 텍스트로 전송"
+  },
   "startupAttachment": {
     "continue": "계속",
     "signIn": "Knotport에 로그인",
@@ -8476,7 +8482,6 @@
           "e90c5d745a": "창 및 사이드바"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "버리기",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "브랜치 이름 명령 템플릿",
@@ -10569,7 +10574,6 @@
                 "f41833025e": "생성",
                 "ed677944cc": "워크트리",
                 "3ef3cbe98c": "에이전트",
-                "f0acf64301": "생물 이름",
                 "7803423877": "자동",
                 "55a1860e47": "이름 변경",
                 "9319bd9827": "브랜치",
@@ -20105,6 +20109,7 @@
         "writeFailed": "Knotport가 이 메시지를 에이전트에 전달하지 못해 전송되지 않았습니다.",
         "cancelled": "이 메시지는 에이전트가 처리를 시작하기 전에 철회되었습니다.",
         "chatClosed": "이 메시지가 전송되기 전에 채팅이 닫혔습니다.",
+        "brokerReconnect": "메시지를 보내지 못했습니다. 백그라운드 작업이 끝나면 에이전트를 중지한 후 메시지를 다시 보내 연결하세요.",
         "hostRestarted": "이 메시지가 전송되기 전에 Knotport가 다시 시작되었습니다.",
         "unconfirmed": "전송되었는지 확인할 수 없습니다. 다시 보내지는 않았습니다.",
         "notDelivered": "이 메시지는 전달되지 않았습니다.",
@@ -20576,6 +20581,10 @@
         "expand": "확장"
       },
       "question": {
+        "answerDraft": "초안으로 답변",
+        "customAnswer": "직접 답변",
+        "showDetails": "세부 정보 보기",
+        "hideDetails": "세부 정보 숨기기",
         "otherPlaceholder": "답변을 입력하세요",
         "cancel": "취소",
         "send": "제출",
@@ -20951,6 +20960,7 @@
         "folderUnavailable": "이 컴퓨터에서 {{value0}} 폴더를 열 수 없습니다"
       },
       "contextUsage": {
+        "remaining": "컨텍스트 {{percent}}% 사용 · {{remaining}} 남음",
         "label": "컨텍스트 {{used}}/{{window}} 토큰, {{percent}}% 사용",
         "percentLabel": "컨텍스트 {{percent}}% 사용",
         "title": "컨텍스트",
@@ -28577,6 +28587,14 @@
         },
         "verify": "확인 대기"
       },
+      "review": {
+        "changed": "요청 후 작업 설명이 변경되었습니다.",
+        "confirm": "설명은 변경될 수 있습니다. 결정하기 전에 버전을 확인하세요.",
+        "missing": "제출된 세부 정보가 없고 작업 설명도 없습니다.",
+        "noText": "검토할 본문이 제출되지 않았습니다. 결정하기 전에 버전을 확인하세요.",
+        "reference": "현재 작업 설명 · 참고용",
+        "submitted": "제출 당시 본문"
+      },
       "view": {
         "activity": "활동",
         "canceledNote": "취소됨:",
@@ -28745,6 +28763,7 @@
         "cancel": "취소",
         "done": "완료",
         "more": "더 보기",
+        "reviewPending": "검토 필요",
         "select": "{{title}} 선택"
       },
       "selected": "{{count}}개 선택됨",
@@ -29600,6 +29619,13 @@
       "until": "{{time}}까지"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}}을(를) {{group}}에 초대할까요? 모두가 답변을 볼 수 있습니다. 멘션할 수 있는 사람을 선택하세요.",
+      "onlyICanMention": "나만 멘션 가능",
+      "bringABotSection": "봇 추가",
+      "mentionPickerLabel": "멤버 멘션",
+      "inviteMention": "초대하고 멘션하기",
+      "hostLastOffline": "마지막 상태는 오프라인",
+      "allowEveryone": "모든 멤버",
       "needsYou": "· 확인 필요",
       "stopCouldNotBeConfirmed": "중지를 확인할 수 없습니다.",
       "useEachBotSNativeSessionForCommands": "명령은 각 봇의 자체 세션에서 사용하세요.",
@@ -31002,6 +31028,14 @@
       "removeFailed": "이 연락처를 제거하지 못했습니다."
     },
     "chat": {
+      "botSyncServer": "서버에서 일부 봇을 동기화하지 못했습니다. 다시 시도하세요.",
+      "botNotRegistered": "이 봇은 아직 동기화되지 않았습니다. 연결 후 다시 시도하세요.",
+      "botSyncing": "봇 동기화 중…",
+      "botCatalogLoading": "봇 불러오는 중…",
+      "botCatalogFailed": "이 컴퓨터에서 봇을 불러올 수 없습니다.",
+      "botSyncOffline": "봇을 동기화할 수 없습니다. 연결을 확인하세요.",
+      "botSyncFailed": "연락처와 봇을 동기화할 수 없습니다.",
+      "retry": "다시 시도",
       "placeholder": "{{name}}에게 메시지 보내기",
       "send": "메시지 보내기"
     },

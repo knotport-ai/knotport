@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { toast } from 'sonner'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AgentSessionQueuedMessage } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
@@ -109,4 +110,55 @@ it('sends one full ordered snapshot, preserves cards on a lost reply and retries
     expect(await view.result.current.sendAll!.send()).toBe(false)
   })
   expect(sent[1]).toEqual(sent[0])
+})
+
+it('explains a retained card after Steer and releases the action for the next click', async () => {
+  const info = vi.spyOn(toast, 'info').mockReturnValue('notice')
+  const host = { mutate }
+  const execute = vi
+    .spyOn(host, 'mutate')
+    .mockResolvedValueOnce({
+      clientMessageId: 'operation',
+      queued: { messageId: 'queued-0', position: 1, state: 'waiting' }
+    })
+    .mockResolvedValueOnce({ clientMessageId: 'next', submission: { dispatchState: 'pending' } })
+  const args: Args = {
+    enabled: true,
+    queuedMessages: messages.slice(0, 1),
+    queuePause: null,
+    submissions: [],
+    hasPendingPrompt: false,
+    isWorking: true,
+    steerInterrupts: false,
+    stopping: false,
+    transcriptShown: true,
+    composerScopeKey: undefined,
+    editTransport: {
+      target: { kind: 'local' },
+      sessionId: 'session',
+      capable: false,
+      write: dropped
+    },
+    admit: () => ({ target: { kind: 'local' }, write: dropped, mutate: host.mutate }),
+    capturePresentation: () => () => true,
+    mutate: host.mutate
+  }
+  const view = renderHook(useStructuredAgentSessionQueuedMessages, { initialProps: args })
+  try {
+    await act(async () => {
+      await view.result.current.steer('queued-0')
+    })
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('still queued'), {
+      position: 'top-center',
+      id: 'queued-steer-queued-0'
+    })
+    await act(async () => {
+      await view.result.current.steer('queued-0')
+    })
+    expect(execute).toHaveBeenCalledTimes(2)
+    expect(info).toHaveBeenCalledTimes(1)
+  } finally {
+    execute.mockRestore()
+    info.mockRestore()
+  }
 })

@@ -26,7 +26,12 @@ export function setAgentSessionRecordConversationName(
  *  from before names were saved here) only replaces a name Knotport chose, so a late or replayed
  *  upload never overwrites a rename the user made since. `release` drops a user name the chat
  *  still bears as `name`, handing it back to automatic naming. */
-export type AgentSessionUserNameWrite = 'rename' | 'legacy-alias' | 'release'
+export type AgentSessionUserNameWrite =
+  | 'rename'
+  | 'legacy-alias'
+  | 'release'
+  // A backfill must still see the same protected name inside the journal transaction.
+  | { kind: 'repair'; expected: string }
 
 export function setAgentSessionRecordUserName(
   record: AgentSessionRecord,
@@ -41,7 +46,9 @@ export function setAgentSessionRecordUserName(
   }
   if (
     normalized === null ||
-    (write === 'legacy-alias' && record.conversationNameSource === 'user')
+    (write === 'legacy-alias' && record.conversationNameSource === 'user') ||
+    (typeof write === 'object' &&
+      (record.conversationNameSource !== 'user' || record.conversationName !== write.expected))
   ) {
     return { record, applied: false }
   }
@@ -53,7 +60,8 @@ export function setAgentSessionRecordUserName(
       ...record,
       conversationName: normalized,
       conversationNameSource: 'user',
-      updatedAt: now
+      // A migration is not new activity in the chat list.
+      updatedAt: typeof write === 'object' ? record.updatedAt : now
     },
     applied: true
   }

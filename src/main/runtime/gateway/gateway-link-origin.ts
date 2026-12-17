@@ -61,6 +61,9 @@ export class GatewayLinkOrigin {
 
   async start(): Promise<void> {
     const state = await this.options.store.read()
+    if (this.closed) {
+      return
+    }
     this.publicUrl = state.publicUrl ?? null
     this.publicAccess = state.publicAccess === true && this.publicUrl !== null
     this.removed = state.removed ?? []

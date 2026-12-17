@@ -1,6 +1,11 @@
 import type { ChatChangedEvent } from '../../shared/conversations/chat-view'
 import type { PeopleSnapshot } from '../../shared/conversations/people'
+import type { PrivateCopilotChangedEvent } from '../../shared/conversations/private-copilot'
 import { broadcastChatChanged, registerChatHandlers } from '../ipc/chat'
+import {
+  broadcastPrivateCopilotChanged,
+  registerPrivateCopilotHandlers
+} from '../ipc/private-copilot'
 import { broadcastPeopleChanged, registerPeopleHandlers } from '../ipc/people'
 import { registerNearbyPeopleHandlers } from '../ipc/nearby-people'
 import { desktopSocialWindowIpc } from '../ipc/desktop-social-window-ipc'
@@ -20,22 +25,30 @@ import { activePrivateBotApprovalAllowed } from '../p2p/p2p-runtime'
 import type { ChatService } from './chat/chat-service'
 import type { PeopleService } from './people-service'
 import type { NearbyPeopleService } from './nearby/nearby-people-service'
+import type { GroupPrivateCopilotService } from './private-copilot/private-copilot-service'
 
 export function registerDesktopPeopleIpc(
   people: PeopleService,
   chat: ChatService,
   nearby: NearbyPeopleService,
   canonicalBotHost: boolean,
-  accountService?: KnotportAccountService | null
+  accountService?: KnotportAccountService | null,
+  privateCopilot?: GroupPrivateCopilotService | null
 ): () => void {
   const windowIpc = desktopSocialWindowIpc(people.currentDesktopSocialSession)
   registerPeopleHandlers(people, windowIpc)
   registerChatHandlers(chat, windowIpc)
   registerNearbyPeopleHandlers(nearby, windowIpc)
+  if (privateCopilot) {
+    registerPrivateCopilotHandlers(privateCopilot, windowIpc)
+  }
   const canonicalIpc = canonicalBotHost ? createCanonicalDesktopHost(people) : undefined
   if (canonicalIpc) {
     registerPeopleHandlers(people, canonicalIpc)
     registerChatHandlers(chat, canonicalIpc)
+    if (privateCopilot) {
+      registerPrivateCopilotHandlers(privateCopilot, canonicalIpc)
+    }
   }
   const stopCanonicalProfiles =
     canonicalIpc && accountService
@@ -79,4 +92,14 @@ export function broadcastDesktopChat(people: PeopleService, event: ChatChangedEv
   broadcastChatChanged(event)
   invalidateCanonicalDesktopHost(people)
   refreshSharedBotApprovalVisibility()
+}
+
+export function broadcastDesktopPrivateCopilot(
+  people: PeopleService,
+  event: PrivateCopilotChangedEvent
+): void {
+  if (event.snapshot.status === 'ready' && event.snapshot.accountId !== people.currentAccount()) {
+    return
+  }
+  broadcastPrivateCopilotChanged(event)
 }

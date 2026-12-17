@@ -61,6 +61,8 @@ export type BotSidebarChatView<T> = {
   lines: T[]
   /** Bot-initiated runs under this chat not represented by a workspace card in `lines`. */
   workers: BotChatTreeWorker[]
+  /** The rows above the paging control when more pages are open. This includes an active line past the cap. */
+  firstPage?: { lines: T[]; workers: BotChatTreeWorker[] }
   paging: BotSidebarWorkerPaging | null
   /** "Show more" steps taken; above 0, "Show fewer" applies. */
   steps: number
@@ -146,6 +148,18 @@ export function buildBotSidebarTree<T extends { id: string }>(
       trailing: chatTrailing(chat, foldable && !open, open),
       lines: page.visible,
       workers: workerPage.visible,
+      firstPage:
+        steps > 0
+          ? {
+              lines: visibleWithOverflow(
+                workspaces,
+                chatLinesLimit(workspaces, liveIds, 0),
+                isActiveLine
+              ).visible,
+              workers: visibleWithOverflow(workers, liveWorkerCount + CHAT_TREE_CAPS.finishedShown)
+                .visible
+            }
+          : undefined,
       paging: hiddenCount === 0 ? null : { count: nextCount },
       steps
     }

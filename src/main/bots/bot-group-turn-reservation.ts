@@ -1,3 +1,4 @@
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   botGroupContext,
   type BotGroup,
@@ -19,7 +20,8 @@ export async function reserveGroupTurns(
   bots: readonly Bot[],
   botIds: readonly string[],
   /** A turn's own operation id, such as an automation run's derived message id. */
-  operationIdOf: (botId: string) => string | undefined = () => undefined
+  operationIdOf: (botId: string) => string | undefined = () => undefined,
+  ownerTargets?: OwnerTargets
 ): Promise<{
   turns: BotGroupTurn[]
   contexts: Map<string, string>
@@ -43,6 +45,9 @@ export async function reserveGroupTurns(
     return [
       {
         operationId,
+        ...(ownerTargets
+          ? { ownerPost: true as const, ...ownerTargets.get(member.sessionId) }
+          : {}),
         botId,
         botName,
         avatar,
@@ -52,4 +57,25 @@ export async function reserveGroupTurns(
     ]
   })
   return { turns, contexts, history, completed }
+}
+
+type OwnerTargets = Map<string, Pick<BotGroupTurn, 'botTurnEpoch' | 'steerIntoTurnItemId'>>
+
+/** Read before taking the room lane. A replay uses the reservation already on the post. */
+export async function observeGroupOwnerTurns(group: BotGroup): Promise<OwnerTargets> {
+  const host = getStructuredAgentSessionHost()
+  const targets: OwnerTargets = new Map()
+  await Promise.all(
+    group.members.map(async ({ sessionId }) => {
+      const work = await host?.currentWork(sessionId).catch(() => null)
+      const turn = work?.activeTurn()
+      if (work && turn) {
+        targets.set(sessionId, {
+          botTurnEpoch: work.cursor.epoch,
+          steerIntoTurnItemId: turn.item.itemId
+        })
+      }
+    })
+  )
+  return targets
 }

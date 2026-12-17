@@ -1,3 +1,4 @@
+import { verifiedOwnerChatAuthority } from './structured-sessions/creation/structured-agent-session-gate'
 import {
   BotGroupCreate,
   BotGroupRead,
@@ -106,6 +107,7 @@ export const BOT_GROUP_METHODS = [
       assertBotGroupOwner(context)
       return {
         message: await runtimeBotGroups(context.runtime).send(params, {
+          owner: verifiedOwnerChatAuthority(context),
           local: context.caller?.kind === 'desktop'
         })
       }

@@ -107,3 +107,45 @@ it('saves a long reply from a whole character when its 16,000-unit tail starts i
   })
   expect(botGroupCompletedText(chain.items)).toBe('a'.repeat(15_999))
 })
+
+it('splits growing text at confirmed joins in acceptance order across reloads', () => {
+  const snapshot = botGroupTurnChain(['open'])
+  const opener = snapshot.submissions[0]
+  opener.ownerBotId = 'helper'
+  const correction = (id: string, sequence: number, length: number): AgentJournalSubmission => ({
+    ...opener,
+    clientMessageId: `send-${id}`,
+    queuedMessageId: id,
+    steerIntoTurnItemId: 'turn-0',
+    answeredInTurn: { via: 'steer', turnItemId: 'turn-0' },
+    botJoin: { sequence, text: { stream: [length] } }
+  })
+  snapshot.submissions.push(
+    correction('last', 8, 6),
+    correction('middle', 5, 3),
+    { ...correction('refused', 9, 8), dispatchState: 'rejected' },
+    { ...correction('queued', 10, 8), dispatchState: 'pending' },
+    { ...correction('other', 11, 8), ownerBotId: 'different' }
+  )
+  snapshot.items.push({
+    itemId: 'stream',
+    sequence: 3,
+    revision: 4,
+    observedAt: 7,
+    turnScope: { kind: 'turn', turnItemId: 'turn-0' },
+    body: { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text: 'OneTwoThree' }] }
+  })
+  for (const journal of [snapshot, structuredClone(snapshot)]) {
+    const read = indexBotGroupJournal(journal)
+    expect(['open', 'middle', 'last'].map((id) => botGroupCompletedText(read(id)))).toEqual([
+      'One',
+      'Two',
+      'Three'
+    ])
+    expect(botGroupTurnOperation(journal, 'turn-0')).toBe('last')
+    expect(botGroupLatestOperation(journal, 'turn-0')).toBe('last')
+    for (const id of ['refused', 'queued', 'other']) {
+      expect(botGroupCompletedText(read(id))).toBeNull()
+    }
+  }
+})

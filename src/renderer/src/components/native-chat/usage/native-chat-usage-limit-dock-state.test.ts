@@ -5,6 +5,7 @@ import type { AgentJournalRenderItem } from '../../../../../shared/agent-session
 import type { AgentJournalCardSubmission } from '../../../../../shared/agent-session/requests/agent-session-queued-submission'
 import {
   latestNativeChatUsageLimitCut,
+  latestNativeChatTurnItemIdSinceSend,
   latestUnresolvedNativeChatUsageLimitCut,
   type NativeChatUsageLimitCut
 } from '../../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
@@ -63,6 +64,29 @@ function usageLimitJournalItems(
 }
 
 describe('usage-limit dock state machine', () => {
+  it('retires both cuts immediately on a manual or automatic provider switch', () => {
+    const items = usageLimitJournalItems('legacy:claude:session:turn', [
+      {
+        itemId: 'knotport:switch',
+        revision: 1,
+        sequence: 3,
+        observedAt: 2000,
+        body: {
+          kind: 'status',
+          text: 'Switched from Claude to Codex',
+          harnessSwitch: { fromAgent: 'claude', toAgent: 'codex' }
+        }
+      }
+    ])
+    expect(latestNativeChatTurnItemIdSinceSend(items, [])).toBeNull()
+    expect(latestNativeChatTurnItemIdSinceSend(items.slice(0, 2), [], 'codex')).toBeNull()
+    expect(latestNativeChatTurnItemIdSinceSend(items.slice(0, 2), [], 'claude')).toBe(
+      'legacy:claude:session:turn'
+    )
+    expect(latestNativeChatUsageLimitCut(items, [])).toBeNull()
+    expect(latestUnresolvedNativeChatUsageLimitCut(items, [])).toBeNull()
+  })
+
   it('retains the unresolved cut across pending/held submissions and clears it only on accepted send or newer turn', () => {
     const pendingRow: AgentJournalRenderItem = {
       itemId: agentJournalSubmissionKey('sub-1'),

@@ -1,4 +1,5 @@
-import type { TaskNotice } from '../../../../shared/bots/shared-task-approval'
+import type { OwnerNotice } from './owner-notice'
+export type { OwnerNotice } from './owner-notice'
 import { agentSessionExecutionLocationsEqual } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import {
   NotificationAttentionReadFrontiers,
@@ -53,6 +54,8 @@ export type MobileNotificationDispatchEvent = {
   /** See `NotificationDispatchRequest.attentionKey`: cooldowns key on it instead of the workspace. */
   attentionKey?: string
   structuredOrigin?: StructuredAttentionOrigin
+  /** A local owner task notice also projected by the gateway. */
+  gatewayTaskNotice?: boolean
 }
 
 export type MobileNotificationDismissEvent = {
@@ -73,22 +76,6 @@ export type MobilePushRegistrar = {
   register(input: MobilePushRegisterInput): Promise<MobilePushRegisterResult>
   unregister(deviceId: string): Promise<{ unregistered: boolean }>
   coveredTokenDigests(request: PushCoverageRequest): Promise<string[]>
-}
-
-/** Host news for its owner with no agent turn behind it; `id` keys its cooldown and its phone notice. */
-export type OwnerNotice = {
-  task?: TaskNotice
-  signal?: AbortSignal
-  id: string
-  title: string
-  body: string
-  /** Where a phone opens on tap. */
-  worktreeId?: string
-  paneKey?: string
-  /** False when the phone already hears it another way, like a failed turn's own push. */
-  phone?: false
-  /** False when this host's windows already show it, like an access request's toast. */
-  desktop?: false
 }
 
 export class RuntimeMobileNotificationController {
@@ -344,6 +331,7 @@ export class RuntimeMobileNotificationController {
       ...(worktreeId ? { worktreeId } : {}),
       ...(paneKey ? { paneKey } : {}),
       notificationId: id,
+      ...(task ? { gatewayTaskNotice: true } : {}),
       attentionKey: id
     })
   }

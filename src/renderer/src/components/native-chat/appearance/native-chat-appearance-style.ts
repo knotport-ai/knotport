@@ -33,8 +33,7 @@ export function nativeChatTranscriptOuterClass(railGutter: boolean, inSheet = fa
   if (inSheet) {
     return 'overflow-x-clip px-4 py-3'
   }
-  // The end keeps room for the worker chip floating over it (0 without one).
-  return `native-chat-transcript-inset overflow-x-clip pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))] ${railGutter ? 'px-9' : 'px-3 sm:px-4'}`
+  return `native-chat-transcript-inset overflow-x-clip pt-10 pb-8 ${railGutter ? 'px-9' : 'px-3 sm:px-4'}`
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'

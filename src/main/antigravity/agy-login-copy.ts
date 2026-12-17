@@ -50,7 +50,14 @@ export async function copyAgyLoginIntoKnotportHome(
   userHome: string,
   google: boolean
 ): Promise<boolean | 'pending'> {
-  const folder = join(chatHome, ANTIGRAVITY_ACP_HOME)
+  return copyAgyLoginIntoAppDataDir(join(chatHome, ANTIGRAVITY_ACP_HOME), userHome, google)
+}
+
+export async function copyAgyLoginIntoAppDataDir(
+  folder: string,
+  userHome: string,
+  google: boolean
+): Promise<boolean | 'pending'> {
   const file = join(folder, TOKEN_FILE)
   const target = join(userHome, '.gemini', 'antigravity-cli', TOKEN_FILE)
   let recoveredFromSwitch = false

@@ -8,6 +8,7 @@ import React, {
   useState
 } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -238,6 +239,7 @@ export function BotSidebarChats({
       bot={bot}
       view={chatView}
       folded={folded}
+      hiding={folded && !showOlder}
       onOlderFocus={setOlderFocused}
       notes={notes}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
@@ -245,6 +247,7 @@ export function BotSidebarChats({
       onOpen={onOpen}
     />
   )
+  const keepOlder = useSidebarFoldPresence(showOlder)
   // One keyed list, toggle included, so a chat moving between recent and older keeps its row (focus,
   // open menu) instead of mounting again under another parent.
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
@@ -278,7 +281,7 @@ export function BotSidebarChats({
             />
           ]
         : []),
-      ...(older.length > 0 && showOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
+      ...(older.length > 0 && keepOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
       ...(tree.groups.length > 0
         ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
         : [])

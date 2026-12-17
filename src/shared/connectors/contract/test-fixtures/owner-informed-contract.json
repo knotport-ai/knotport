@@ -1,0 +1,178 @@
+{
+  "valid": [
+    {
+      "name": "a selected option",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1",
+        "optionId": "continue"
+      }
+    },
+    {
+      "name": "a written answer",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1",
+        "text": "Review the changes first."
+      }
+    },
+    {
+      "name": "a legacy turn reply",
+      "schema": "events",
+      "input": {
+        "v": 1,
+        "helloRev": 1,
+        "seq": 1,
+        "events": [
+          {
+            "conversation": {
+              "source": "slack",
+              "externalId": "example-thread"
+            },
+            "kind": "reply",
+            "deliveryIds": ["first"],
+            "answerDeliveryId": "first",
+            "outcome": "answered",
+            "prose": "Done."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an owner-answered prompt with audience information",
+      "schema": "events",
+      "input": {
+        "v": 2,
+        "helloRev": 1,
+        "seq": 1,
+        "events": [
+          {
+            "conversation": {
+              "source": "slack",
+              "externalId": "example-thread"
+            },
+            "kind": "prompt",
+            "paneKey": "test-pane",
+            "answered": true,
+            "answeredWith": "Continue",
+            "prompt": {
+              "kind": "question",
+              "question": "Continue?",
+              "promptId": "question-1",
+              "options": [
+                {
+                  "id": "continue",
+                  "label": "Continue"
+                }
+              ],
+              "raisedBy": "knotport",
+              "wokenBy": "Owner",
+              "open": {
+                "sessionId": "session-1",
+                "itemId": "item-1"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "no selected option or text",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1"
+      }
+    },
+    {
+      "name": "two answers at once",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1",
+        "optionId": "continue",
+        "text": "Continue."
+      }
+    },
+    {
+      "name": "an empty answer",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1",
+        "text": ""
+      }
+    },
+    {
+      "name": "an empty option",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "question-1",
+        "optionId": ""
+      }
+    },
+    {
+      "name": "an empty prompt identifier",
+      "schema": "delivery",
+      "input": {
+        "kind": "answer",
+        "deliveryId": "answer-example",
+        "expiresAt": 1900000000000,
+        "seq": 1,
+        "conversation": {
+          "source": "slack",
+          "externalId": "example-thread"
+        },
+        "promptId": "",
+        "text": "Continue."
+      }
+    }
+  ]
+}

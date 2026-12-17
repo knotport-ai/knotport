@@ -1,4 +1,5 @@
-// Pure helpers for strict invited-only group `@` mentions and 1:1 DM own-bot `@` mentions.
+// Pure helpers for group `@` mentions and 1:1 DM own-bot `@` mentions.
+import { BotIdSchema } from '../../../../shared/conversations/chat-view'
 import type { Bot } from '../../../../shared/bot-types'
 import type {
   BotId,
@@ -11,6 +12,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import {
   findBoundaryMentionIndex,
+  isMentionPrefix,
   selectBoundedPendingMentions,
   type TrackedMention
 } from './tracked-mentions'
@@ -28,13 +30,13 @@ export function extractMentionQuery(
   picked: readonly TrackedMention<unknown>[] = []
 ): MentionTrigger | null {
   const before = text.slice(0, caret)
-  const atIndex = before.lastIndexOf('@')
+  const atIndex = Math.max(before.lastIndexOf('@'), before.lastIndexOf('\uff20'))
   // A picked name may contain spaces. Its @ stays in the draft, but it
   // no longer starts a search. Editing the token itself drops the tracked range.
   if (atIndex === -1 || picked.some(({ start, end }) => start <= atIndex && atIndex < end)) {
     return null
   }
-  if (atIndex > 0 && !/[\s([{]/.test(before[atIndex - 1]!)) {
+  if (!isMentionPrefix(before[atIndex - 1])) {
     return null
   }
   const query = before.slice(atIndex + 1)
@@ -71,6 +73,7 @@ export type UnifiedGroupMentionCandidate =
       kind: 'bot'
       key: string
       botId: BotId
+      needsInvite?: boolean
       ownerAccountId: AccountId
       ownerName: string | null
       isOwnedBySelf: boolean
@@ -101,15 +104,12 @@ function matchesQuery(value: string, query: string): boolean {
   return q === '' || value.toLowerCase().includes(q)
 }
 
-/** Strict invited-Bot `@` candidates for a unified group:
- *  1. Active people (excluding self)
- *  2. Explicitly invited active Bots ONLY (never uninvited Bots), with owner tag & muted/owner-only dimming
- *  3. `@everyone`
- */
+/** Invite actions are separate from the active roster and never expand into @everyone. */
 export function buildUnifiedGroupMentionCandidates(
   group: Pick<GroupConversationView, 'members' | 'botMembers' | 'speakingMode'>,
   selfAccountId: AccountId | null,
-  query = ''
+  query = '',
+  available: readonly Bot[] = []
 ): UnifiedGroupMentionCandidate[] {
   const activePeople: GroupPersonMemberView[] = group.members.filter(
     (m) => m.membershipState === 'active'
@@ -175,7 +175,37 @@ export function buildUnifiedGroupMentionCandidates(
       ]
     : []
 
-  return [...peopleCandidates, ...botCandidates, ...everyoneCandidates]
+  const active = new Set<string>(
+    group.botMembers.filter((b) => b.membershipState === 'active').map((b) => b.botId)
+  )
+  const invites: UnifiedGroupMentionCandidate[] = []
+  if (selfAccountId && activePeople.some((person) => person.accountId === selfAccountId)) {
+    for (const bot of available) {
+      if (
+        bot.paused ||
+        bot.hostId !== 'local' ||
+        active.has(bot.id) ||
+        !matchesQuery(bot.name, query)
+      ) {
+        continue
+      }
+      active.add(bot.id)
+      invites.push({
+        kind: 'bot',
+        key: `invite:${bot.id}`,
+        botId: BotIdSchema.parse(bot.id),
+        name: bot.name,
+        ownerAccountId: selfAccountId,
+        ownerName: null,
+        isOwnedBySelf: true,
+        needsInvite: true,
+        dimmed: false,
+        disabled: false,
+        dimmedReason: null
+      })
+    }
+  }
+  return [...peopleCandidates, ...botCandidates, ...everyoneCandidates, ...invites]
 }
 
 /** Expand a chosen group mention candidate into structured `MessageMentionView` entries. */
@@ -188,7 +218,7 @@ export function mentionsForGroupCandidate(
     return [{ kind: 'person', accountId: candidate.accountId, label: candidate.name }]
   }
   if (candidate.kind === 'bot') {
-    return candidate.disabled
+    return candidate.disabled || candidate.needsInvite
       ? []
       : [{ kind: 'bot', botId: candidate.botId, label: candidate.name }]
   }
@@ -232,7 +262,13 @@ export function resolveGroupMentionsForSend(args: {
     group.members.filter((m) => m.membershipState === 'active').map((m) => m.accountId)
   )
   const activeBotIds = new Set(
-    group.botMembers.filter((b) => b.membershipState === 'active').map((b) => b.botId)
+    group.botMembers
+      .filter(
+        (b) =>
+          b.membershipState === 'active' &&
+          (b.ownerAccountId === selfAccountId || b.mentionableBy === 'members')
+      )
+      .map((b) => b.botId)
   )
 
   for (const mention of boundedPending) {
@@ -288,20 +324,19 @@ export function resolveGroupMentionsForSend(args: {
   return matched.length > 0 ? matched : undefined
 }
 
-/** Build highlightable mention hints for a unified group room from synced + local members. */
+/** Build highlightable mention hints for a unified group room from eligible members. */
 export function buildGroupMentionHints(
   group: Pick<GroupConversationView, 'botMembers' | 'members'>,
-  localBots: readonly Pick<Bot, 'name'>[]
+  accountId: AccountId
 ): MentionLabelHint[] {
   const hints: MentionLabelHint[] = []
   for (const bot of group.botMembers) {
-    if (bot.membershipState === 'active' && bot.displayName) {
+    if (
+      bot.membershipState === 'active' &&
+      bot.displayName &&
+      (bot.ownerAccountId === accountId || bot.mentionableBy === 'members')
+    ) {
       hints.push({ kind: 'bot', label: bot.displayName })
-    }
-  }
-  for (const bot of localBots) {
-    if (bot.name) {
-      hints.push({ kind: 'bot', label: bot.name })
     }
   }
   for (const member of group.members) {

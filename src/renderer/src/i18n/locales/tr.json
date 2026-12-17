@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Değişikliği incele",
+    "correction": "Ek bilgi",
+    "preview": "Önizleme",
+    "previewConsent": "Daha hızlı yanıt almak için tamamlanmamış ifadeleri de metin olarak gönder"
+  },
   "startupAttachment": {
     "continue": "Devam et",
     "signIn": "Knotport’ta oturum aç",
@@ -9292,7 +9298,6 @@
           "e90c5d745a": "Pencere ve Kenar Çubuğu"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Vazgeç",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Branch adı komut şablonu",
@@ -11434,7 +11439,6 @@
                 "f41833025e": "oluştur",
                 "ed677944cc": "worktree",
                 "3ef3cbe98c": "ajan",
-                "f0acf64301": "yaratık adı",
                 "7803423877": "otomatik",
                 "55a1860e47": "yeniden adlandır",
                 "9319bd9827": "branch",
@@ -20874,6 +20878,7 @@
         "writeFailed": "Knotport bu mesajı ajana iletemediği için mesaj gönderilmedi.",
         "cancelled": "Ajan işlemeye başlamadan önce bu mesaj geri çekildi.",
         "chatClosed": "Bu mesaj gönderilmeden önce sohbet kapandı.",
+        "brokerReconnect": "İleti gönderilmedi. Arka plandaki işler bittiğinde aracıyı durdurun ve yeniden bağlanmak için iletiyi tekrar gönderin.",
         "hostRestarted": "Bu mesaj gönderilmeden önce Knotport yeniden başlatıldı.",
         "notDelivered": "Bu mesaj iletilmedi.",
         "notDeliveredSendAgain": "Bu mesaj iletilmedi. Devam etmek için yeniden gönderin.",
@@ -21511,6 +21516,10 @@
         "expand": "Genişlet"
       },
       "question": {
+        "answerDraft": "Taslakla yanıtla",
+        "customAnswer": "Özel yanıt",
+        "showDetails": "Ayrıntıları göster",
+        "hideDetails": "Ayrıntıları gizle",
         "otherPlaceholder": "Yanıtınızı yazın",
         "cancel": "İptal",
         "send": "Gönder",
@@ -21748,6 +21757,7 @@
         "folderUnavailable": "Bu bilgisayar {{value0}} klasörünü açamıyor"
       },
       "contextUsage": {
+        "remaining": "Bağlamın %{{percent}} kadarı kullanıldı · {{remaining}} kaldı",
         "label": "Bağlam: {{used}} / {{window}} token kullanıldı (%{{percent}})",
         "percentLabel": "Bağlamın %{{percent}} kadarı kullanıldı",
         "title": "Bağlam",
@@ -27997,6 +28007,14 @@
         },
         "verify": "Doğrulamaya hazır"
       },
+      "review": {
+        "changed": "Görev açıklaması bu istekten sonra değişti.",
+        "confirm": "Açıklama değişebilir. Karar vermeden önce sürümü kontrol edin.",
+        "missing": "Ayrıntı gönderilmedi ve görev açıklaması yok.",
+        "noText": "İncelenecek metin gönderilmedi. Karar vermeden önce sürümü doğrulayın.",
+        "reference": "Güncel görev açıklaması · Yalnızca referans için",
+        "submitted": "Gönderilen metin"
+      },
       "view": {
         "placeOf": "{{index}} / {{total}}",
         "navigation": "Öğe {{index}} / {{total}}",
@@ -28140,6 +28158,7 @@
         "cancel": "İptal et",
         "done": "Tamam",
         "more": "Daha fazla",
+        "reviewPending": "İnceleme gerekiyor",
         "select": "{{title}} öğesini seç"
       },
       "snooze": {
@@ -28649,6 +28668,13 @@
       "stop": "Kurulumu durdur"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}}, {{group}} grubuna davet edilsin mi? Yanıtlarını herkes görebilir. Kimlerin bottan bahsedebileceğini seçin.",
+      "onlyICanMention": "Yalnızca ben bahsedebilirim",
+      "bringABotSection": "Bot ekle",
+      "mentionPickerLabel": "Bir üyeden bahset",
+      "inviteMention": "Davet et ve bahset",
+      "hostLastOffline": "Son durum çevrimdışı",
+      "allowEveryone": "Tüm üyeler",
       "handoffsPaused": "{{count}} devirden sonra duraklatıldı. Devam etmek için yanıtlayın.",
       "needsLocalBot": "Bu grubun bu bilgisayarda en az bir botu olmalı.",
       "pickLocalBot": "Bu bilgisayardaki bir botu seçin",
@@ -31072,6 +31098,14 @@
       "removeFailed": "Bu kişi kaldırılamadı."
     },
     "chat": {
+      "botSyncServer": "Sunucu tüm botlarınızı eşitleyemedi. Tekrar deneyin.",
+      "botNotRegistered": "Bu bot henüz eşitlenmedi. Bağlandıktan sonra tekrar deneyin.",
+      "botSyncing": "Botlarınız eşitleniyor…",
+      "botCatalogLoading": "Botlar yükleniyor…",
+      "botCatalogFailed": "Bu bilgisayardaki botlar yüklenemedi.",
+      "botSyncOffline": "Botlar eşitlenemedi. Bağlantınızı kontrol edin.",
+      "botSyncFailed": "Botlar Kişiler ile eşitlenemedi.",
+      "retry": "Yeniden dene",
       "placeholder": "{{name}} kişisine mesaj",
       "send": "Mesaj gönder"
     },

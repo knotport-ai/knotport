@@ -164,3 +164,37 @@ export function nativeChatSlotJoinsActivityAbove({
     (member) => (timedRowsAfter?.get(member.id)?.length ?? 0) > 0
   )
 }
+
+/**
+ * Consecutive pending busy-bot follow-up pills pull slightly closer (~10 px gap) so rapid
+ * bursts read as a calm stack rather than spaced-out turns.
+ */
+export function nativeChatSlotJoinsWaitingAbove({
+  slot,
+  previous,
+  timedRowsAfter,
+  markerKey,
+  leavesWhole
+}: {
+  slot: NativeChatTranscriptSlot
+  previous: NativeChatTranscriptSlot | undefined
+  timedRowsAfter: ReadonlyMap<string, readonly NativeChatTimedRow[]> | undefined
+  markerKey: string | undefined
+  leavesWhole: boolean
+}): boolean {
+  if (
+    slot.kind !== 'message' ||
+    slot.message.botFollowUp?.waiting !== true ||
+    leavesWhole ||
+    previous?.kind !== 'message' ||
+    previous.message.botFollowUp?.waiting !== true
+  ) {
+    return false
+  }
+  if (markerKey === slot.message.id) {
+    return false
+  }
+  return !(previous.itemNotes ?? previous.updates ?? [previous.message]).some(
+    (member) => (timedRowsAfter?.get(member.id)?.length ?? 0) > 0
+  )
+}

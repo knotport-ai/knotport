@@ -4,9 +4,16 @@ import type { Bot } from '../../../shared/bot-types'
 import type { BotId } from '../../../shared/conversations/chat-view'
 import type {
   BotDirectoryBlock,
+  BotDirectorySyncState,
+  BotDirectoryFailure,
   BotDirectoryView
 } from '../../../shared/conversations/bot-host-wire'
-import { ChatRequestError } from '../../people/chat/chat-sync-client'
+import {
+  blockFailure,
+  blockForFailure,
+  directoryFailure,
+  traceDirectorySync
+} from './bot-directory-status'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import type { BotHostRegistration } from './bot-host-registration'
 import type { WithSyncAuth } from '../../people/people-service'
@@ -44,7 +51,6 @@ export type BotDirectorySyncDeps = {
   debounceMs?: number
   keepaliveMs?: number
   onRegisteredBotsChanged?: () => void
-  onError?: (error: unknown) => void
 }
 
 export class BotDirectorySync {
@@ -55,16 +61,31 @@ export class BotDirectorySync {
   private debounceTimer: ReturnType<typeof setTimeout> | null = null
   private keepaliveTimer: ReturnType<typeof setTimeout> | null = null
   private syncChain: Promise<void> = Promise.resolve()
+  private inFlight: Promise<void> | null = null
+  private nextAutomaticRefresh = 0
+  private nextManualRefresh = 0
+  private state: BotDirectorySyncState = 'idle'
+  private failure: BotDirectoryFailure | null = null
+  private localCount = 0
+  private syncingAccount: string | null = null
   private failures = 0
   private accountGeneration = 0
   private skipUnownedBots = false
   private disposed = false
 
-  constructor(private readonly deps: BotDirectorySyncDeps) {}
+  constructor(private readonly deps: BotDirectorySyncDeps) {
+    if (deps.off) {
+      this.state = 'failed'
+      this.failure = 'sync_disabled'
+      traceDirectorySync(this.state, this.failure, 0, 0, false)
+    }
+  }
 
   snapshot = (): BotDirectoryView => {
     const previewEnrollment = this.deps.preview?.snapshot()
     return {
+      syncState: this.state,
+      failure: this.failure,
       registeredLocalIds: previewEnrollment
         ? this.registeredLocalIds.filter((id) => previewEnrollment.admittedIds.includes(id))
         : this.registeredLocalIds,
@@ -88,9 +109,14 @@ export class BotDirectorySync {
     this.canActivateHost = true
     this.clearTimers()
     this.knownBotIds.clear()
-    this.registeredLocalIds = []
+    this.inFlight = null
+    this.syncingAccount = null
+    this.nextAutomaticRefresh = 0
+    this.nextManualRefresh = 0
     this.deps.preview?.resetInspection()
-    this.blockedBy = null
+    if (!this.deps.off) {
+      this.updateRegistration([], null, 'idle')
+    }
     this.failures = 0
   }
 
@@ -153,7 +179,28 @@ export class BotDirectorySync {
     this.debounceTimer.unref?.()
   }
 
-  /** Serialized immediate registration pass against `/v1/cloud/bots/register`. */
+  /** Picker requests join existing work. Writes still queue a fresh pass after it. */
+  refresh(manual: boolean): Promise<void> {
+    if (this.inFlight) {
+      return this.inFlight
+    }
+    const now = Date.now()
+    if (
+      this.disposed ||
+      this.deps.off ||
+      !this.deps.isSignedIn() ||
+      now < (manual ? this.nextManualRefresh : this.nextAutomaticRefresh)
+    ) {
+      return Promise.resolve()
+    }
+    this.nextAutomaticRefresh = now + 15_000
+    if (manual) {
+      this.nextManualRefresh = now + 1_000
+    }
+    return this.syncNow()
+  }
+
+  /** Serialize registration across sign-ins, edits and keepalives. */
   syncNow(): Promise<void> {
     if (this.disposed || this.deps.off) {
       return Promise.resolve()
@@ -165,23 +212,29 @@ export class BotDirectorySync {
         return
       }
       this.clearKeepalive()
-      const { request, currentBotIds } = buildRegisterBotsRequest({
-        bots: this.deps.listBots(),
-        previousBotIds: this.knownBotIds,
-        deviceId: this.deps.getDeviceId?.() ?? null,
-        replaceHostBindings: true
-      })
-      if (
-        request.bots.length === 0 &&
-        (request.removed_bot_ids?.length ?? 0) === 0 &&
-        !this.deps.preview
-      ) {
-        this.scheduleKeepalive()
-        return
-      }
-      const account = AccountIdSchema.safeParse(this.deps.getAccountId?.())
       let ownershipRefused = false
       try {
+        this.syncingAccount = this.deps.getAccountId?.() ?? null
+        const { request, currentBotIds } = buildRegisterBotsRequest({
+          bots: this.deps.listBots(),
+          previousBotIds: this.knownBotIds,
+          deviceId: this.deps.getDeviceId?.() ?? null,
+          replaceHostBindings: true
+        })
+        this.localCount = request.bots.length
+        if (!request.bots.length && !request.removed_bot_ids?.length && !this.deps.preview) {
+          this.failures = 0
+          this.updateRegistration([], null, 'ready')
+          return
+        }
+        // Keep healthy suggestions stable during periodic renewals.
+        if (
+          this.state !== 'ready' ||
+          request.bots.some((bot) => !this.knownBotIds.has(bot.bot_id))
+        ) {
+          this.updateRegistration(this.registeredLocalIds, this.blockedBy, 'syncing')
+        }
+        const account = AccountIdSchema.safeParse(this.syncingAccount)
         const result = await this.deps.withAuth<BotDirectoryRegistration>(async (auth) => {
           if (!isCurrent()) {
             return { ids: [], blockedBy: null }
@@ -236,37 +289,62 @@ export class BotDirectorySync {
           return
         }
         if (result.status === 'off') {
-          this.onSignedOut()
+          // The session can be temporarily unavailable while the account remains selected.
+          this.deps.preview?.resetInspection()
+          this.failures += 1
+          this.updateRegistration([], 'sign-in', 'failed', 'auth')
           return
         }
-        this.failures = 0
         this.knownBotIds.clear()
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
         }
-        this.updateRegistration([...result.value.ids].sort(), result.value.blockedBy)
-        this.scheduleKeepalive()
+        const { ids, blockedBy } = result.value
+        // A successful HTTP response can still omit requested cards. Preview has its own admission rules.
+        if (
+          !this.deps.preview &&
+          !blockedBy &&
+          request.bots.some((bot) => !ids.includes(bot.bot_id))
+        ) {
+          this.failures += 1
+          this.updateRegistration([...ids].sort(), null, 'failed', 'server_error')
+          return
+        }
+        this.failures = 0
+        this.updateRegistration(
+          [...ids].sort(),
+          blockedBy,
+          blockedBy ? 'failed' : 'ready',
+          blockFailure(blockedBy)
+        )
       } catch (error) {
         if (!isCurrent()) {
           return
         }
-        if (ownershipRefused) {
-          this.updateRegistration(this.registeredLocalIds, 'account')
-        } else if (
-          error instanceof ChatRequestError &&
-          (error.errorCode === 'BOT_REPRESENTATION_CHANGED' ||
-            error.errorCode === 'BOT_HOST_ACTIVATION_REQUIRED' ||
-            error.errorCode === 'BOT_HOST_MISMATCH')
-        ) {
-          this.updateRegistration([], error.errorCode === 'BOT_HOST_MISMATCH' ? 'host' : 'sign-in')
-        }
         this.failures += 1
-        this.deps.onError?.(error)
-        this.scheduleKeepalive()
+        const failure = directoryFailure(error)
+        const refusal = ownershipRefused ? 'account' : blockForFailure(failure)
+        this.updateRegistration(
+          refusal ? [] : this.registeredLocalIds,
+          refusal ?? this.blockedBy,
+          'failed',
+          failure,
+          error
+        )
+      } finally {
+        if (isCurrent()) {
+          this.scheduleKeepalive()
+        }
       }
     }
-    this.syncChain = this.syncChain.then(run, run)
-    return this.syncChain
+    const pass = this.syncChain.then(run, run).finally(() => {
+      if (this.inFlight === pass) {
+        this.inFlight = null
+      }
+    })
+    this.syncChain = pass
+    this.inFlight = pass
+    return pass
   }
 
   dispose(): void {
@@ -275,14 +353,32 @@ export class BotDirectorySync {
     this.knownBotIds.clear()
   }
 
-  private updateRegistration(ids: readonly BotId[], blockedBy: BotDirectoryBlock | null): void {
-    if (
+  private updateRegistration(
+    ids: readonly BotId[],
+    blockedBy: BotDirectoryBlock | null,
+    state: BotDirectorySyncState,
+    failure: BotDirectoryFailure | null = null,
+    error?: unknown
+  ): void {
+    const changed =
+      state !== this.state ||
+      failure !== this.failure ||
       blockedBy !== this.blockedBy ||
       ids.length !== this.registeredLocalIds.length ||
       ids.some((id, index) => id !== this.registeredLocalIds[index])
-    ) {
-      this.registeredLocalIds = ids
-      this.blockedBy = blockedBy
+    if (!changed && state !== 'failed') {
+      return
+    }
+    this.registeredLocalIds = ids
+    this.blockedBy = blockedBy
+    this.state = state
+    this.failure = failure
+    const accountMatch =
+      this.syncingAccount !== null &&
+      this.syncingAccount === this.deps.getAccountId?.() &&
+      blockedBy !== 'account'
+    traceDirectorySync(state, failure, this.localCount, ids.length, accountMatch, error)
+    if (changed) {
       this.deps.onRegisteredBotsChanged?.()
     }
   }
@@ -293,10 +389,13 @@ export class BotDirectorySync {
     }
     this.clearKeepalive()
     const baseMs = this.deps.keepaliveMs ?? KEEPALIVE_MS
-    const delayMs =
-      this.failures === 0
-        ? baseMs
-        : Math.min(baseMs * 2 ** Math.min(this.failures, 4), MAX_BACKOFF_MS)
+    // The server lease lasts 40 seconds. Give a transient renewal failure one
+    // early retry before falling back to exponential backoff.
+    const retryRenewal =
+      this.failures === 1 && this.registeredLocalIds.length > 0 && this.failure === 'network'
+    const delayMs = retryRenewal
+      ? Math.min(3000, baseMs)
+      : Math.min(baseMs * 2 ** Math.min(this.failures, 4), MAX_BACKOFF_MS)
     this.keepaliveTimer = setTimeout(() => {
       this.keepaliveTimer = null
       void this.syncNow()

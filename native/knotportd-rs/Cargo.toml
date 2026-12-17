@@ -12,6 +12,7 @@ path = "src/main.rs"
 knotport-fs-watch = { path = "../knotport-fs-watch" }
 knotport-git = { path = "../knotport-git" }
 knotport-journal = { path = "../knotport-journal" }
+knotport-resource = { path = "../knotport-resource" }
 rayon = "1"
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }

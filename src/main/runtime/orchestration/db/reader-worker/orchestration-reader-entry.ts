@@ -1,3 +1,4 @@
+import { readScheduleSource } from '../schedule-source'
 // The orchestration reader thread: read-only queries over the orchestration database, off the runtime's
 // thread. One request at a time (the client serializes them); each read's snapshot begins when it
 // arrives, so it sees every commit main finished before sending it.
@@ -70,6 +71,8 @@ function runRead(
   request: OrchestrationReaderRequest
 ): unknown {
   switch (request.read) {
+    case 'schedule':
+      return readScheduleSource(connection)
     case 'connectorWorkerCandidates':
       return readConnectorWorkerCandidates(connection, request.args.sessionIds, request.args.now)
     case 'workerTerminalListPage':

@@ -18,6 +18,7 @@ export type SettingsNavigationBuildOptions = {
   typedChatPermissions?: boolean
   managedBrowserCreationEnabled: boolean
   mobileEmulatorCreationEnabled: boolean
+  mobilePairingEnabled?: boolean
   showWorkspaceCardLayout: boolean
   worktreeCardStyleInSettings: boolean
   /** Frozen cohort: only profiles from before the new default keep the Floating Workspace section. */

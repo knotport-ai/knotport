@@ -1,3 +1,5 @@
+import { advanceBotCards } from './journal-bot-turn-binding'
+import { JournalSqlScope } from './journal-sql-scope'
 import type Database from '../../sqlite/sync-database'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { agentSessionJournalProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
@@ -50,7 +52,8 @@ export function applyJournalDomainSubmission(
   operation: Extract<JournalWriterOperation, { kind: 'submission' }>,
   facts: JournalDomainSubmissionFacts,
   savedAt: number,
-  batch?: readonly JournalDomainQueueRow[]
+  batch?: readonly JournalDomainQueueRow[],
+  failedBotTurn?: string
 ): JournalDomainSubmissionCommit<AgentJournalCursor> {
   if (!db.isTransaction) {
     throw new Error('journal submission requires its writer transaction')
@@ -128,7 +131,12 @@ export function applyJournalDomainSubmission(
   const cursor = { epoch: target.epoch, sequence }
   const familyId = operation.consume?.messageId ?? input.queuedMessageId
   const options = readStoredAgentSessionExecutionOptions(input.options)
+  const owner = batch ? undefined : (selected?.card ?? input)
   const submission: AgentJournalSubmission = {
+    ...(failedBotTurn && input.ownerBotId ? { botContinuationOf: failedBotTurn } : {}),
+    ...(owner?.botIdleOnly ? { botIdleOnly: true as const } : {}),
+    ...(owner?.ownerBotId ? { ownerBotId: owner.ownerBotId } : {}),
+    ...(owner?.steerIntoTurnItemId ? { steerIntoTurnItemId: owner.steerIntoTurnItemId } : {}),
     clientMessageId: input.clientMessageId,
     fence: input.fence,
     payloadFingerprint: input.payloadFingerprint,
@@ -266,6 +274,16 @@ export function applyJournalDomainSubmission(
     )
   ) {
     result.editDeadline = journalDomainEditLeaseDeadline(db, target, savedAt)
+  }
+  if (failedBotTurn && input.ownerBotId) {
+    result.cards.push(
+      ...advanceBotCards(
+        new JournalSqlScope(db, ...prefix),
+        input.ownerBotId,
+        failedBotTurn,
+        itemId
+      )
+    )
   }
   appendJournalSqlEvent(
     db,

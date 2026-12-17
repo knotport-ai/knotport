@@ -203,7 +203,9 @@ export function createStructuredAgentSessionMessageProjection(
       previous?.optimistic === optimistic && previous.submissions === submissions
         ? previous.items === items
           ? previous
-          : reuseMessages(previous, items, projectItems)
+          : previous.waitingForStep
+            ? null
+            : reuseMessages(previous, items, projectItems)
         : null
     previous =
       reused ??

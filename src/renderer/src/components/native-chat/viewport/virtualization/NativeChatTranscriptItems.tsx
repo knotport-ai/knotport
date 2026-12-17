@@ -8,7 +8,10 @@ import {
 import { nativeChatSlotKey } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
-import { nativeChatSlotJoinsActivityAbove } from '../../conversation/slots/native-chat-activity-row-joins'
+import {
+  nativeChatSlotJoinsActivityAbove,
+  nativeChatSlotJoinsWaitingAbove
+} from '../../conversation/slots/native-chat-activity-row-joins'
 import {
   useNativeChatTimedRows,
   type NativeChatTimedRow
@@ -138,6 +141,13 @@ export function NativeChatTranscriptItems({
                             markerKey: newRowsMarker?.key,
                             leavesWhole
                           })}
+                          joinsWaitingAbove={nativeChatSlotJoinsWaitingAbove({
+                            slot,
+                            previous: slots[item.index - 1],
+                            timedRowsAfter: placed?.afterMessage,
+                            markerKey: newRowsMarker?.key,
+                            leavesWhole
+                          })}
                         />
                       </div>
                     </Fragment>
@@ -191,6 +201,13 @@ export function NativeChatWaitingTranscriptItems({
               slot={slot}
               context={context}
               joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
+                slot,
+                previous: slots[index - 1],
+                timedRowsAfter: context.timedRows,
+                markerKey: undefined,
+                leavesWhole
+              })}
+              joinsWaitingAbove={nativeChatSlotJoinsWaitingAbove({
                 slot,
                 previous: slots[index - 1],
                 timedRowsAfter: context.timedRows,

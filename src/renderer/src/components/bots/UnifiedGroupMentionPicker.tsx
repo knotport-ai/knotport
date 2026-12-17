@@ -13,6 +13,7 @@ import type { UnifiedGroupMentionCandidate } from './unified-group-mentions'
 const NO_GROUP_BOTS: readonly GroupBotMemberView[] = []
 
 export function UnifiedGroupMentionPicker({
+  status,
   candidates,
   activeIndex,
   localBots,
@@ -20,6 +21,7 @@ export function UnifiedGroupMentionPicker({
   onHoverIndex,
   onPick
 }: {
+  status?: React.ReactNode
   candidates: readonly UnifiedGroupMentionCandidate[]
   activeIndex: number
   localBots: readonly Bot[]
@@ -28,99 +30,118 @@ export function UnifiedGroupMentionPicker({
   onPick: (candidate: UnifiedGroupMentionCandidate) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (useMentionComposition() || candidates.length === 0) {
+  if (useMentionComposition()) {
     return null
   }
   return (
-    <div
-      role="listbox"
-      aria-label={t('bots.groups.mentionPickerLabel', 'Mention a member')}
-      data-testid="unified-group-mention-picker"
-      className="knotport-popover-glass scrollbar-sleek mb-1.5 max-h-56 overflow-y-auto rounded-xl p-1 text-popover-foreground"
-    >
-      {candidates.map((candidate, index) => {
-        const selected = index === activeIndex
-        const localBot =
-          candidate.kind === 'bot' ? localBots.find((b) => b.id === candidate.botId) : undefined
-        const groupBot =
-          candidate.kind === 'bot' ? groupBots.find((b) => b.botId === candidate.botId) : undefined
-        const ownerSubtitle =
-          candidate.kind !== 'bot'
-            ? null
-            : candidate.isOwnedBySelf
-              ? t('people.chat.ownerYou', 'Owner · You')
-              : candidate.ownerName
-                ? t('bots.groups.ownerAttribution', 'Owner · {{owner}}', {
-                    owner: candidate.ownerName
-                  })
-                : t('bots.groups.yourBot', 'Your bot')
-        const statusNote =
-          candidate.kind !== 'bot'
-            ? null
-            : candidate.dimmedReason === 'muted'
-              ? t('bots.speaking.mutedHere', 'Muted here')
-              : candidate.dimmedReason === 'owner-only'
-                ? t('bots.groups.onlyOwnerCanMention', 'Only {{owner}} can mention it', {
-                    owner: candidate.ownerName ?? t('bots.groups.botOwnerFallback', 'the owner')
-                  })
-                : null
-        const note = [ownerSubtitle, statusNote].filter(Boolean).join(' · ') || null
-        return (
-          <button
-            key={candidate.key}
-            type="button"
-            role="option"
-            aria-selected={selected}
-            aria-disabled={candidate.disabled || undefined}
-            disabled={candidate.disabled}
-            data-mention-kind={candidate.kind}
-            data-mention-key={candidate.key}
-            data-mention-dimmed={candidate.dimmed ? 'true' : undefined}
-            onMouseDown={(event) => event.preventDefault()}
-            onMouseEnter={() => onHoverIndex(index)}
-            onClick={() => onPick(candidate)}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors',
-              selected && !candidate.disabled && 'bg-accent text-accent-foreground',
-              candidate.dimmed && 'opacity-55',
-              candidate.disabled && 'cursor-not-allowed'
-            )}
-          >
-            {candidate.kind === 'person' ? (
-              <PersonAvatar
-                face={personFaceOf(candidate.accountId, candidate.avatarUrl)}
-                name={candidate.name}
-                className="size-5 shrink-0 text-[9px]"
-              />
-            ) : candidate.kind === 'bot' ? (
-              localBot ? (
-                <BotAvatar bot={localBot} className="size-5 shrink-0" />
-              ) : (
-                <BotAvatarTile
-                  src={groupBot ? groupBotAvatarSrc(groupBot) : null}
-                  fallbackSrc={groupBot ? groupBotFaceSrc(groupBot) : null}
-                  fallback={botInitial(candidate.name)}
-                  className="size-5 shrink-0 text-[9px]"
-                />
-              )
-            ) : (
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-[17%] bg-muted text-muted-foreground">
-                <Users className="size-3.5" />
-              </span>
-            )}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium text-foreground">
-                {candidate.kind === 'everyone'
-                  ? t('bots.groups.mentionEveryone', '@everyone')
-                  : `@${candidate.name}`}
-              </span>
-              {note ? (
-                <span className="truncate text-2xs text-muted-foreground">{note}</span>
-              ) : null}
-            </span>
-          </button>
+    <>
+      {status}
+      {candidates.length === 0 ? (
+        status ? null : (
+          <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
+            {t('bots.search.noMatches', 'No matches')}
+          </p>
         )
-      })}
-    </div>
+      ) : (
+        <div
+          role="listbox"
+          aria-label={t('bots.groups.mentionPickerLabel', 'Mention a member')}
+          data-testid="unified-group-mention-picker"
+          className="knotport-popover-glass scrollbar-sleek mb-1.5 max-h-56 overflow-y-auto rounded-xl p-1 text-popover-foreground"
+        >
+          {candidates.map((candidate, index) => {
+            const selected = index === activeIndex
+            const localBot =
+              candidate.kind === 'bot' ? localBots.find((b) => b.id === candidate.botId) : undefined
+            const groupBot =
+              candidate.kind === 'bot'
+                ? groupBots.find((b) => b.botId === candidate.botId)
+                : undefined
+            const ownerSubtitle =
+              candidate.kind !== 'bot'
+                ? null
+                : candidate.isOwnedBySelf
+                  ? t('people.chat.ownerYou', 'Owner · You')
+                  : candidate.ownerName
+                    ? t('bots.groups.ownerAttribution', 'Owner · {{owner}}', {
+                        owner: candidate.ownerName
+                      })
+                    : t('bots.groups.yourBot', 'Your bot')
+            const statusNote =
+              candidate.kind !== 'bot'
+                ? null
+                : candidate.dimmedReason === 'muted'
+                  ? t('bots.speaking.mutedHere', 'Muted here')
+                  : candidate.dimmedReason === 'owner-only'
+                    ? t('bots.groups.onlyOwnerCanMention', 'Only {{owner}} can mention it', {
+                        owner: candidate.ownerName ?? t('bots.groups.botOwnerFallback', 'the owner')
+                      })
+                    : null
+            const action =
+              candidate.kind === 'bot' && candidate.needsInvite
+                ? t('bots.groups.inviteMention', 'Invite & mention')
+                : groupBot?.hostOnline === false
+                  ? t('bots.groups.hostLastOffline', 'Last seen offline')
+                  : null
+            const note = [ownerSubtitle, statusNote, action].filter(Boolean).join(' · ') || null
+            return (
+              <button
+                key={candidate.key}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                aria-disabled={candidate.disabled || undefined}
+                disabled={candidate.disabled}
+                data-mention-kind={candidate.kind}
+                data-mention-key={candidate.key}
+                data-mention-dimmed={candidate.dimmed ? 'true' : undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => onHoverIndex(index)}
+                onClick={() => onPick(candidate)}
+                className={cn(
+                  'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors',
+                  selected && !candidate.disabled && 'bg-accent text-accent-foreground',
+                  candidate.dimmed && 'opacity-55',
+                  candidate.disabled && 'cursor-not-allowed'
+                )}
+              >
+                {candidate.kind === 'person' ? (
+                  <PersonAvatar
+                    face={personFaceOf(candidate.accountId, candidate.avatarUrl)}
+                    name={candidate.name}
+                    className="size-5 shrink-0 text-[9px]"
+                  />
+                ) : candidate.kind === 'bot' ? (
+                  localBot ? (
+                    <BotAvatar bot={localBot} className="size-5 shrink-0" />
+                  ) : (
+                    <BotAvatarTile
+                      src={groupBot ? groupBotAvatarSrc(groupBot) : null}
+                      fallbackSrc={groupBot ? groupBotFaceSrc(groupBot) : null}
+                      fallback={botInitial(candidate.name)}
+                      className="size-5 shrink-0 text-[9px]"
+                    />
+                  )
+                ) : (
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-[17%] bg-muted text-muted-foreground">
+                    <Users className="size-3.5" />
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium text-foreground">
+                    {candidate.kind === 'everyone'
+                      ? t('bots.groups.mentionEveryone', '@everyone')
+                      : `@${candidate.name}`}
+                  </span>
+                  {note ? (
+                    <span className="truncate text-2xs text-muted-foreground">{note}</span>
+                  ) : null}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </>
   )
 }

@@ -23,6 +23,24 @@ import type { MobilePushDeliveryMode } from './mobile-push-delivery-policy'
 
 const RETRY_MS = 2_000
 
+export function gatewayCoversPush(event: MobileNotificationEvent): boolean {
+  if (
+    event.type !== 'notification' ||
+    event.executionHost ||
+    (event.workspaceExecutionHostId && event.workspaceExecutionHostId !== LOCAL_EXECUTION_HOST_ID)
+  ) {
+    return false
+  }
+  if (event.source === 'plugin') {
+    return event.gatewayTaskNotice === true
+  }
+  return (
+    event.source === 'agent-task-complete' &&
+    !!(event.structuredOrigin || (event.agentState === 'done' && event.notificationId)) &&
+    mapPushAgentState(event.source, event.agentState) !== undefined
+  )
+}
+
 /** The selected producer for this installation's task alert classes on gateway-enrolled phones. */
 export class GatewayPushDelivery {
   private readonly signer
@@ -79,16 +97,7 @@ export class GatewayPushDelivery {
   }
 
   suppressLegacy(event: MobileNotificationEvent, target: PushTarget): boolean {
-    if (
-      !this.active() ||
-      event.type !== 'notification' ||
-      event.source !== 'agent-task-complete' ||
-      event.executionHost ||
-      (event.workspaceExecutionHostId &&
-        event.workspaceExecutionHostId !== LOCAL_EXECUTION_HOST_ID) ||
-      (!event.structuredOrigin && (event.agentState !== 'done' || !event.notificationId)) ||
-      mapPushAgentState(event.source, event.agentState) === undefined
-    ) {
+    if (!this.active() || event.type !== 'notification' || !gatewayCoversPush(event)) {
       return false
     }
     if (

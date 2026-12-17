@@ -4,15 +4,25 @@ const byId = (id) => document.getElementById(id)
 let visibleRow
 let timer
 let hearing = false
+let caption = ''
 ipcRenderer.on('listening:level', (_event, level, active) => {
   byId('wave').style.setProperty('--amplitude', String(0.4 + 0.6 * Math.sqrt(level)))
   if (active !== hearing) {
     hearing = active
-    byId('activity').textContent = hearing ? 'Hearing audio…' : 'Waiting for speech'
+    byId('activity').textContent = caption ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
   }
 })
 
-function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source }) {
+function renderStatus({
+  paused,
+  startup,
+  elapsedMs = 0,
+  startedAt,
+  source,
+  stageLabel,
+  caption: text
+}) {
+  caption = paused || startup ? '' : text || ''
   clearInterval(timer)
   byId('wave').hidden = paused || !!startup
   byId('paused').toggleAttribute('hidden', !paused)
@@ -24,8 +34,8 @@ function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source }) {
     byId('wave').style.removeProperty('--amplitude')
   }
   byId('activity').textContent =
-    paused || startup ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
-  byId('source').textContent = startup ? startup.detail : source
+    paused || startup || caption ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
+  byId('source').textContent = startup ? startup.detail : caption || source
   if (startup) {
     byId('status').textContent = startup.label
     byId('progress').value = startup.percent
@@ -38,7 +48,7 @@ function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source }) {
     const clock = [Math.floor(seconds / 60), seconds % 60]
       .map((n) => String(n).padStart(2, '0'))
       .join(':')
-    byId('status').textContent = `${paused ? 'Paused' : 'Listening'} · ${clock}`
+    byId('status').textContent = `${paused ? 'Paused' : stageLabel || 'Listening'} · ${clock}`
   }
   tick()
   if (!paused) {
@@ -50,6 +60,9 @@ ipcRenderer.on('listening:render', (_event, state) => {
   visibleRow = expanded && latest ? state.rowId : undefined
   document.documentElement.classList.toggle('dark', dark)
   renderStatus(state)
+  byId('evaluation').hidden = !state.controlLabel || paused
+  byId('evaluation').textContent = state.controlLabel || ''
+  byId('draft').hidden = state.hasDraft === false
   byId('count').textContent = unread ? `${unread} unread` : ''
   byId('toggle').setAttribute('aria-expanded', String(expanded))
   byId('toggle').setAttribute('aria-label', expanded ? 'Collapse' : 'Show suggestion')
@@ -64,8 +77,24 @@ ipcRenderer.on('listening:render', (_event, state) => {
   byId('pause-icon').setAttribute('d', paused ? 'M6 4l13 8-13 8z' : 'M8 5v14M16 5v14')
   byId('pause-label').textContent = paused ? 'Resume' : 'Pause'
 })
+ipcRenderer.on('listening:finished', (_event, label) => {
+  clearInterval(timer)
+  const message = document.createElement('strong')
+  message.textContent = label
+  message.setAttribute('role', 'status')
+  document.querySelector('main').replaceChildren(message)
+})
 window.addEventListener('DOMContentLoaded', () => {
-  for (const id of ['toggle', 'pause', 'stop', 'return', 'draft', 'save', 'dismiss']) {
+  for (const id of [
+    'evaluation',
+    'toggle',
+    'pause',
+    'stop',
+    'return',
+    'draft',
+    'save',
+    'dismiss'
+  ]) {
     byId(id).onclick = () => ipcRenderer.send('listening:click', id, visibleRow)
   }
 })

@@ -27,7 +27,9 @@ export const deferredTools = defineFixture({
     </div>
   ),
   interact: (frame) => {
-    frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')?.click()
+    const ring = frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')
+    ring?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    ring?.focus()
   }
 })
 
@@ -47,6 +49,8 @@ export const percentOnly = defineFixture({
     </div>
   ),
   interact: (frame) => {
-    frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')?.click()
+    const ring = frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')
+    ring?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    ring?.focus()
   }
 })

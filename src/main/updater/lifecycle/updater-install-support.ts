@@ -77,10 +77,22 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     return process.platform === 'darwin' && managesUpdates(this.getTeamUpdatePolicy?.())
   }
 
+  // Keep these ZIPs on the local feed until the final install policy check passes.
+  protected isMacStagingDeferredToInstall(): boolean {
+    return (
+      process.platform === 'darwin' &&
+      (this.publicMacRelease !== null ||
+        this.macTeamDownloadDeferred ||
+        this.updateInstallMode === 'supervised-headless-serve')
+    )
+  }
+
   protected shouldAcceptDownloadedUpdate(version: string, obsolete: boolean): boolean {
     // MacUpdater reads this flag after it emits update-downloaded, before handing the ZIP to Squirrel.
-    if (this.autoUpdater && this.shouldDeferTeamMacStaging()) {
+    if (this.shouldDeferTeamMacStaging()) {
       this.macTeamDownloadDeferred = true
+    }
+    if (this.autoUpdater && this.isMacStagingDeferredToInstall()) {
       this.autoUpdater.autoInstallOnAppQuit = false
     }
     return !obsolete && !this.holdUpdateForTeamPolicy(version)
@@ -229,6 +241,9 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected resetQuitForUpdateState(): void {
+    if (this.quitAndInstallNativeInvoked) {
+      this.publicMacDownloadVerifiedVersion = null
+    }
     this.cancelRendererInstallPreparation?.()
     this.cancelRendererInstallPreparation = null
     this.quitAndInstallInProgress = false

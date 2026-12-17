@@ -10,7 +10,7 @@ import type { BotMentionableByView } from '../../../../shared/conversations/chat
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
 import { BotDirectoryNotice } from './BotDirectoryNotice'
-import type { DirectChatState } from './use-direct-chat'
+import { DirectBotMentionStatus, type MentionDirectory } from './DirectBotMentionStatus'
 import type { DirectMentionCandidate } from './use-direct-chat-bot-mentions'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
 
@@ -40,12 +40,14 @@ function DirectMentionAvatar({
 
 export function DirectChatBotMentionPopover({
   candidates,
+  directoryStatus,
   query,
   selectedIndex,
   onHoverIndex,
   onSelect
 }: {
   candidates: readonly DirectMentionCandidate[]
+  directoryStatus?: MentionDirectory
   query?: string
   selectedIndex: number
   onHoverIndex: (index: number) => void
@@ -117,12 +119,15 @@ export function DirectChatBotMentionPopover({
           })}
         </div>
       ) : null}
-      <PreviewBotAvailabilityRows
-        query={query}
-        excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
-        showEmpty={candidates.length === 0 && !query?.trim()}
-        retainFocus
-      />
+      {candidates.length === 0 && directoryStatus ? (
+        <DirectBotMentionStatus directory={directoryStatus} query={query} />
+      ) : (
+        <PreviewBotAvailabilityRows
+          query={query}
+          excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
+          retainFocus
+        />
+      )}
     </div>
   )
 }
@@ -241,7 +246,7 @@ export function DirectChatBotMentionOverlays({
   mentionOpen: boolean
   matchingBots: readonly DirectMentionCandidate[]
   query?: string
-  directoryStatus?: Pick<DirectChatState, 'botDirectoryOff' | 'botDirectoryBlock'>
+  directoryStatus?: MentionDirectory
   mentionIndex: number
   onHoverIndex: (index: number) => void
   onPickBot: (candidate: DirectMentionCandidate) => void
@@ -261,7 +266,7 @@ export function DirectChatBotMentionOverlays({
           onDismiss={onDismissPermission}
         />
       ) : null}
-      {mentionOpen && directoryStatus ? (
+      {mentionOpen && directoryStatus && matchingBots.length > 0 ? (
         <BotDirectoryNotice
           off={directoryStatus.botDirectoryOff}
           blockedBy={directoryStatus.botDirectoryBlock}
@@ -271,6 +276,7 @@ export function DirectChatBotMentionOverlays({
       {mentionOpen && !composing && (query !== undefined || matchingBots.length > 0) ? (
         <DirectChatBotMentionPopover
           candidates={matchingBots}
+          directoryStatus={directoryStatus}
           query={query}
           selectedIndex={mentionIndex}
           onHoverIndex={onHoverIndex}

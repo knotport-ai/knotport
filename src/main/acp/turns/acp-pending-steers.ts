@@ -1,3 +1,4 @@
+import { agentJournalItemKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
@@ -61,6 +62,23 @@ export class AcpPendingSteers {
         : this.deps.steeringSessionId === undefined
           ? 'cancel'
           : steer
+    if (send.botTurnItemId !== undefined) {
+      const turn = this.turns.joinableTurn()
+      if (
+        !turn ||
+        agentJournalItemKey(turn) !== send.botTurnItemId ||
+        this.held ||
+        mode === 'cancel' ||
+        (mode === 'wait' && !this.turns.canPromptSteer?.())
+      ) {
+        this.reject(
+          send.clientMessageId,
+          agentSessionFailureFact('notDelivered', { neverReachedAgent: true })
+        )
+        this.turns.onSettled()
+        return
+      }
+    }
     this.queue.push({ send, mode })
     if (mode === 'cancel' && this.turns.busy()) {
       this.turns.cancel()
@@ -182,6 +200,11 @@ export class AcpPendingSteers {
     } else if (outcome === 'unknown') {
       // Resending could deliver it twice.
       this.unknown(clientMessageId, 'ACP steering delivery could not be confirmed')
+    } else if (send.botTurnItemId) {
+      this.reject(
+        clientMessageId,
+        agentSessionFailureFact('notDelivered', { neverReachedAgent: true })
+      )
     } else if (stop !== this.stopped) {
       this.reject(
         clientMessageId,

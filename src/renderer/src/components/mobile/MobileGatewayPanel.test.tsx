@@ -30,6 +30,8 @@ function renderPanel({
     ok: true,
     link: empty ? null : current,
     publicAccess: false,
+    publicRelayConfigured: false,
+    offlineAlertsEnrolled: false,
     publicUrl: null,
     former: empty
       ? []

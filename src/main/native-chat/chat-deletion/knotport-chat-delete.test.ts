@@ -1,3 +1,5 @@
+import { mkdir, stat } from 'node:fs/promises'
+import { antigravitySessionSlot } from '../../antigravity/antigravity-session-store'
 import { afterEach, expect, it, vi } from 'vitest'
 import { foldAgentSessionStatusEvent } from '../../../shared/agent-session/view/agent-session-status-snapshot-fold'
 import type { AgentSessionStatusEvent } from '../../../shared/agent-session/agent-session-wire'
@@ -195,6 +197,8 @@ it('awaits kept Antigravity shared-server session stop before committing chat de
       now: proved.lease.leaseDeadlineAt + 60 * 60_000
     })
 
+    const slot = antigravitySessionSlot(host.deps.journalDatabase.stateDirectory, agyId)
+    await mkdir(slot.store, { recursive: true })
     stopSpy.mockResolvedValueOnce(false)
     expect(await deleteKnotportChat(runtime, agyId)).toEqual({
       outcome: 'refused',
@@ -206,10 +210,12 @@ it('awaits kept Antigravity shared-server session stop before committing chat de
       providerSessionId: 'sid-kept-1'
     })
     expect(store.getRecord(agyId)).not.toBeNull()
+    expect((await stat(slot.store)).isDirectory()).toBe(true)
 
     stopSpy.mockResolvedValueOnce(true)
     expect(await deleteKnotportChat(runtime, agyId)).toEqual({ outcome: 'deleted' })
     expect(store.getRecord(agyId)).toBeNull()
+    await expect(stat(slot.gemini)).rejects.toMatchObject({ code: 'ENOENT' })
   } finally {
     stopSpy.mockRestore()
   }

@@ -1,3 +1,4 @@
+import { readApiKeyFromStdin } from '../arguments/stdin-api-key'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { getOptionalStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -91,9 +92,7 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
     const upstream = status.upstream
     return upstream
       ? [
-          'Upstream: ' +
-            clean(upstream.label) +
-            (upstream.connected ? ' (connected)' : ' (disconnected)'),
+          `Upstream: ${clean(upstream.label)}${upstream.connected ? ' (connected)' : ' (disconnected)'}`,
           carried
         ].join('\n')
       : carried
@@ -156,7 +155,15 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
   'pair gateway': async ({ client, flags, json }) => {
     requirePairingOwner(client)
     const base = { schemaVersion: GATEWAY_SCHEMA_VERSION }
-    const code = getOptionalStringFlag(flags, 'code')
+    const supplied = getOptionalStringFlag(flags, 'code')
+    const code =
+      supplied === '-'
+        ? await readApiKeyFromStdin({
+            name: 'a gateway link code',
+            pipeExample: 'cat code.txt | knotport pair gateway --code -',
+            maxLength: 4096
+          })
+        : supplied
     const address = getOptionalStringFlag(flags, 'address')
     if (flags.get('offer') === true) {
       if (!address) {

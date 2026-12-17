@@ -1,3 +1,11 @@
+import { randomUUID } from 'node:crypto'
+import { requestAskersOf } from '../../../../../bots/bot-request-askers-of'
+import type { BotItemRecord } from '../../../../../bots/bot-items-schema'
+import { botRequestChain, botRequestSendKey } from './bot-request-chain'
+import type { SendBotRequestArgs } from './bot-request-send'
+import type { prepareBotRequestAdmission } from './bot-request-admission'
+import type { GroupPeerScope } from '../../../../../bots/bot-group-peer-requests'
+import { matchesRunRecipient } from '../../../../orchestration/db/runs/run-coordinator-knotport-session'
 // The record this host wrote beside a bot request when it admitted it.
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
@@ -97,4 +105,86 @@ export function botRequestSender(
     fromBotId: bot?.id ?? null,
     fromBotName: bot?.name ?? null
   }
+}
+
+/** Recheck reserved and queued Run mail even if the former coordinator is still live. */
+export function botRequestsStillAddressed(
+  db: OrchestrationDb,
+  mailbox: string,
+  sessionId: string,
+  ids: readonly string[]
+) {
+  if (!mailbox.startsWith('run:')) {
+    return true
+  }
+  const run = db.getRun(mailbox.slice(4))
+  return ids.every((id) => {
+    const binding = botRequestRecord(db, id)?.runRecipient
+    return !binding || (binding.sessionId === sessionId && matchesRunRecipient(run, binding))
+  })
+}
+
+export function buildBotRequestRecord(
+  args: SendBotRequestArgs,
+  { bot: target, purpose, effectiveCeiling }: ReturnType<typeof prepareBotRequestAdmission>,
+  asked: Pick<BotRequestRecord, 'askedInConversation'>,
+  landsIn: string | null,
+  groupScope: GroupPeerScope | null,
+  item: BotItemRecord | null
+) {
+  const { db, params, acting, receiving } = args
+  const chain = botRequestChain(db, acting.sessionId, acting.turn)
+  const runRecipient = !groupScope && !receiving.newChat ? receiving.runRecipient : undefined
+  const route = !args.messageId && !groupScope
+  const [source] = acting.turn.requestIds
+  const parent =
+    source && acting.turn.requestIds.length === 1 && !groupScope && !acting.worker
+      ? botRequestRecord(db, source)
+      : null
+  const record: BotRequestRecord = {
+    ...(parent?.routedItem && parent.toBotId === acting.bot?.id && !parent.group
+      ? { senderItem: parent.routedItem }
+      : {}),
+    ...(groupScope
+      ? {
+          group: {
+            id: groupScope.group.id,
+            rootRequestId: groupScope.rootRequestId,
+            rootSequence: groupScope.rootSequence,
+            sourceSessionId: groupScope.source.sessionId,
+            targetSessionId: groupScope.target.sessionId
+          }
+        }
+      : {}),
+    ...(item ? { item: item.uid } : {}),
+    ...botRequestSender(acting.bot, args.pairedSender, target.id, route, item?.ownerBotId),
+    ...(acting.worker ? { fromWorker: true } : {}),
+    ...(runRecipient ? { runRecipient } : {}),
+    toBotId: target.id,
+    toBotName: target.name,
+    purpose,
+    depth: chain.depth,
+    askers: requestAskersOf(acting.turn),
+    askedBy: acting.turn.askedBy,
+    request: groupScope?.originalHumanInstruction ?? acting.turn.request,
+    conversation: acting.conversation,
+    ...(acting.triggeredBy ? { triggeredBy: acting.triggeredBy } : {}),
+    ...(acting.turn.origin ? { origin: acting.turn.origin } : {}),
+    ...(acting.turn.originPlace ? { originPlace: acting.turn.originPlace } : {}),
+    ...asked,
+    ...answersRequest(db, acting),
+    ...(effectiveCeiling ? { callerCeiling: effectiveCeiling } : {})
+  }
+  // A worker's send is its own: another worker asking the same still gets an answer.
+  const sendTurn = acting.worker ? `dispatch:${acting.worker}` : chain.turnKey
+  const key = {
+    rootKey: chain.rootKey ?? `send:${randomUUID()}`,
+    // Identical text for different tasks in one chat is still two different requests.
+    ...(sendTurn
+      ? { sendKey: botRequestSendKey(sendTurn, target, landsIn, purpose, params, item?.uid) }
+      : {}),
+    toBotId: target.id,
+    purpose
+  }
+  return { record, key, runRecipient }
 }

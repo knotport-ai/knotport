@@ -25,6 +25,8 @@ export type StructuredAgentSessionSendInput = {
   text: string
   attachments?: readonly StructuredAgentSessionAttachment[]
   /** Asks the host to hold it as a card while the agent works; decided once, at the send. */
+  botTurnEpoch?: string
+  steerIntoTurnItemId?: string
   delivery?: 'queue-if-active'
   /** The composer's model and effort for the turn it starts, read once at the send. */
   selection?: Readonly<Record<string, string>>
@@ -75,6 +77,9 @@ export function takeStructuredAgentSessionSendSlot(
     body: structuredAgentSessionSendBody(input.text, attachments, input.skills),
     previewUris: attachments.map((attachment) => attachment.previewUri),
     queuedAt: input.now ?? Date.now(),
+    ...(input.steerIntoTurnItemId
+      ? { steerIntoTurnItemId: input.steerIntoTurnItemId, botTurnEpoch: input.botTurnEpoch }
+      : {}),
     ...(input.delivery ? { delivery: input.delivery } : {}),
     ...(input.options ? { options: { ...input.options } } : {}),
     ...(input.selection !== undefined ? { selection: { ...input.selection } } : {}),

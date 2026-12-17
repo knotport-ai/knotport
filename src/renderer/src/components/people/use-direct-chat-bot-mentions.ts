@@ -295,6 +295,7 @@ export function useDirectChatBotMentions({
   )
 
   return {
+    mentionOpen: Boolean(mentionTrigger) && !peerUnavailable,
     mentionTrigger,
     mentionIndex,
     setMentionIndex,

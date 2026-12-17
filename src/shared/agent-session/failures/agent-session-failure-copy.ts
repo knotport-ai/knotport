@@ -172,6 +172,8 @@ export const AGENT_SESSION_FAILURE_COPY = {
   writeFailed: "Knotport couldn't hand this message to the agent, so it was not sent.",
   cancelled: 'This message was withdrawn before the agent started it.',
   chatClosed: 'The chat closed before this message was sent.',
+  brokerReconnect:
+    'This message was not sent. After background work finishes, stop the agent and send again to reconnect.',
   hostRestarted: 'Knotport restarted before this message was sent.',
   notDelivered: 'This message was not delivered.',
   notDeliveredSendAgain: 'This message was not delivered. Send it again to continue.',

@@ -287,10 +287,7 @@ export function AppWorkspaceShell(props: {
               {titlebarMainStrip}
             </div>
           ) : null}
-          <div
-            data-sidebar-motion="sidebar-pane"
-            className="flex flex-row flex-1 min-h-0 overflow-hidden"
-          >
+          <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
             <AppShellLeftColumn
               layout={layout}
               titlebarLeftControls={titlebarLeftControls}
@@ -305,7 +302,6 @@ export function AppWorkspaceShell(props: {
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
               data-workspace-shell-content=""
-              data-workspace-fold-key="workbench"
               data-shell-card-top={contentStartsAtCardTop ? '' : undefined}
               data-shell-content-at-rail={contentMeetsRail ? '' : undefined}
               data-shell-content-settings={settingsActive ? '' : undefined}

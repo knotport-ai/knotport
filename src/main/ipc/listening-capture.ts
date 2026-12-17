@@ -1,4 +1,9 @@
-import { recordAllSource } from '../../shared/speech/listening'
+import type { createIntentLoop } from '../speech/listening/intent-loop'
+import {
+  recordAllSource,
+  type ListeningLoopEvent,
+  type ListeningStage
+} from '../../shared/speech/listening'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { app, systemPreferences, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { runProcess } from '@knotport/process-host'
@@ -20,6 +25,7 @@ const startSchema = lazyZodSchema(() =>
     bundle: z.union([bundle, z.literal(recordAllSource)]),
     mic: z.boolean(),
     generation: z.number().int(),
+    provisional: z.boolean().optional(),
     ai: z.string().max(256).nullable()
   })
 )
@@ -27,6 +33,10 @@ type Lease = {
   id: string
   run: string
   ai: string | null
+  stage?: ListeningStage
+  loop?: ReturnType<typeof createIntentLoop>
+  begin: () => void
+  revoke: () => void
   host?: ListeningBotContext
   paused: boolean
   transcript?: Awaited<ReturnType<typeof startTranscript>>
@@ -37,9 +47,17 @@ export function registerListeningCapture(
   ipc: IpcHandleRegistrar,
   owner: (event: IpcMainInvokeEvent) => BrowserWindow,
   clear: (key: number) => void,
-  cancel: (key: number) => void,
   onLevel?: (key: number, level: number, hearing: boolean) => void,
-  initialize?: (id: string, model: string) => Promise<ListeningBotContext>
+  initialize?: (id: string, model: string) => Promise<ListeningBotContext>,
+  createLoop?: (
+    id: string,
+    model: string,
+    host: ListeningBotContext,
+    provisional: boolean,
+    trace: ListeningPipeline['trace'],
+    emit: (event: ListeningLoopEvent) => void,
+    revoke: () => void
+  ) => ReturnType<typeof createIntentLoop>
 ) {
   const sessions = new Map<number, Lease>()
   const exits = new Map<number, Promise<void>>()
@@ -51,6 +69,8 @@ export function registerListeningCapture(
     const lease = sessions.get(key)
     if (lease) {
       sessions.delete(key)
+      lease.pipeline.trace?.('abort', { gate: 'stop' })
+      lease.loop?.dispose()
       lease.dispose()
       clear(key)
       const exit = Promise.all([
@@ -108,7 +128,7 @@ export function registerListeningCapture(
   ipc.handle('listening:start', async (event, input: unknown) => {
     const win = owner(event)
     const key = win.id
-    const { id, run, bundle, mic, generation, ai } = startSchema.parse(input)
+    const { id, run, bundle, mic, generation, ai, provisional } = startSchema.parse(input)
     const cache = join(app.getPath('userData'), 'Cache', 'listening-v3')
     if (
       (bundle === recordAllSource && !mic) ||
@@ -149,10 +169,16 @@ export function registerListeningCapture(
           return
         }
         if (message.kind === 'utterance' && token === lease.run && !lease.paused) {
-          void lease.transcript?.append(token, message)?.catch(storageFailure)
+          if (message.final) {
+            void lease.transcript?.append(token, message)?.catch(storageFailure)
+          }
+          lease.loop?.hear(message)
         }
         if (!event.sender.isDestroyed()) {
           event.sender.send('listening:speech', token, message)
+        }
+        if (message.kind === 'waiting') {
+          lease.loop?.invalidate()
         }
         if (message.kind === 'level') {
           onLevel?.(key, message.level, message.hearing)
@@ -162,11 +188,37 @@ export function registerListeningCapture(
         }
       }
     })
+    const eventSender = event.sender
     const lease: Lease = {
       id,
       run,
       ai,
       paused: false,
+      revoke: close,
+      begin() {
+        if (!lease.host || !ai || !createLoop) {
+          return
+        }
+        const token = lease.run
+        lease.loop = createLoop(
+          id,
+          ai,
+          lease.host,
+          provisional === true,
+          (...args) => pipeline.trace(...args),
+          (event) => {
+            if (
+              sessions.get(key) === lease &&
+              !lease.paused &&
+              lease.run === token &&
+              !eventSender.isDestroyed()
+            ) {
+              eventSender.send('listening:speech', token, event)
+            }
+          },
+          close
+        )
+      },
       pipeline,
       dispose: () => {
         win.off('close', close)
@@ -217,10 +269,16 @@ export function registerListeningCapture(
       return
     }
     if (sessions.get(key) === lease) {
-      await pipeline.start()
+      try {
+        lease.begin()
+        await pipeline.start()
+      } catch {
+        await stop(key)
+        throw new Error('Listening unavailable')
+      }
     }
   })
-  ipc.handle('listening:command', (event, id: unknown, command: unknown, run: unknown) => {
+  ipc.handle('listening:command', async (event, id: unknown, command: unknown, run: unknown) => {
     const key = owner(event).id
     const lease = sessions.get(key)
     if (!lease) {
@@ -232,15 +290,37 @@ export function registerListeningCapture(
     if (command === 'stop') {
       return stop(key)
     }
+    if ((command === 'retry' || command === 'cancel') && lease.run === run && !lease.paused) {
+      lease.loop?.[command]()
+      return
+    }
     if (command === 'pause' && lease.run === run) {
-      cancel(key)
+      lease.pipeline.trace?.('abort', { gate: 'pause' })
+      lease.loop?.dispose()
+      lease.loop = undefined
+      lease.host = undefined
       lease.paused = true
       return lease.pipeline.pause()
     }
     if (command === 'resume' && lease.paused) {
-      lease.run = startSchema.shape.run.parse(run)
+      const next = startSchema.shape.run.parse(run)
+      if (lease.ai) {
+        const host = await initialize?.(id, lease.ai)
+        if (!host || sessions.get(key) !== lease || !lease.paused) {
+          return
+        }
+        lease.host = host
+      }
+      lease.stage = undefined
+      lease.run = next
       lease.paused = false
-      return lease.pipeline.resume(lease.run)
+      try {
+        lease.begin()
+        return await lease.pipeline.resume(lease.run)
+      } catch {
+        await stop(key)
+        throw new Error('Listening unavailable')
+      }
     }
     throw new Error('Invalid Listening command')
   })

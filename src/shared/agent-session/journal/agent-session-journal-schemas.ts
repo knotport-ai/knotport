@@ -32,7 +32,7 @@ const ToolMetadata = {
   mcpIdentity: z.object({ server: z.string(), tool: z.string() }).optional(),
   exitCode: z.number().int().optional(),
   durationMs: z.number().nonnegative().optional(),
-  acpKind: z.lazy(() => z.enum(['read', 'search', 'edit', 'execute']).optional()),
+  acpKind: z.enum(['read', 'search', 'edit', 'execute']).optional(),
   webSearchResults: z.array(z.object({ title: z.string(), url: z.string() })).optional(),
   outputImagePaths: z.array(z.string()).optional()
 }
@@ -156,6 +156,8 @@ const MessageBody = z.object({
   skills: z.array(z.object({ name: z.string().min(1), path: z.string().min(1) })).optional(),
   // Open like `sentAs`: a state a newer host writes reads as completed, never malformed.
   state: z.string().min(1).optional(),
+  botTurnLimit: z.enum(['ask', 'accept-edits', 'auto']).optional(),
+  automationTaint: z.enum(['untrusted_webhook', 'external_connector']).optional(),
   queuedPermissionCeiling: z.enum(['ask', 'accept-edits', 'auto']).optional(),
   completedAt: z.number().finite().optional()
 })

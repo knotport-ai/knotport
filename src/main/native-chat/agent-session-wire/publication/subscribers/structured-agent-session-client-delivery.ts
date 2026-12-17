@@ -118,7 +118,12 @@ export class StructuredAgentSessionClientDelivery {
       readQueuePublication: (sessionId, work, inLane) =>
         tryReadQueuePublication(
           sessions.get(sessionId)?.journal,
-          structuredQueueSendGate({ store: this.deps().store, sessions }, sessionId, now, work),
+          structuredQueueSendGate(
+            { store: this.deps().store, sessions, adapter: this.deps().adapter },
+            sessionId,
+            now,
+            work
+          ),
           inLane
         ),
       readBackgroundTasks,

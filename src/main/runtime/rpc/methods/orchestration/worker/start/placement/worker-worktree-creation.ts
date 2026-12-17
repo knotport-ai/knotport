@@ -11,7 +11,10 @@ import type { RuntimeTerminalCreate } from '../../../../../../../../shared/termi
 
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import { suggestCreatureNameForPaths } from '../../../../../../../../shared/worktree/naming/worktree-name-suggestion'
+import {
+  suggestWorktreeName,
+  type WorktreeNameSource
+} from '../../../../../../../../shared/worktree/naming/worktree-name-suggestion'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { resolveUnattendedSetupDecision } from '../../../../../../../workspace-hooks/effective-hook-config'
@@ -90,16 +93,15 @@ export async function resolveWorkerWorktreeCreationTarget(args: {
   }
 }
 
-/** No --name gets the creature name a nameless UI create gets, so first-work rename can replace it. */
+/** No --name gets the same default as a blank UI create, so first-work rename can replace it. */
 export async function resolveWorkerWorktreeName(
   runtime: {
     listManagedWorktrees(
       repoSelector: undefined,
       limit: number
-    ): Promise<{ worktrees: readonly { path: string }[] }>
+    ): Promise<{ worktrees: readonly WorktreeNameSource[] }>
     listRetiredWorktreeNames(repoSelector: string): Promise<{
       retiredNamesByRepo: Record<string, readonly string[]>
-      retiredNameTiersByRepo: Record<string, number>
     }>
   },
   repoSelector: string,
@@ -113,13 +115,9 @@ export async function resolveWorkerWorktreeName(
     runtime.listManagedWorktrees(undefined, Number.MAX_SAFE_INTEGER),
     runtime.listRetiredWorktreeNames(repoSelector)
   ])
-  const generated = suggestCreatureNameForPaths(
-    listed.worktrees.map((worktree) => worktree.path),
-    undefined,
-    {
-      names: Object.values(retired.retiredNamesByRepo).flat(),
-      exhaustedTiers: Math.max(0, ...Object.values(retired.retiredNameTiersByRepo))
-    }
+  const generated = suggestWorktreeName(
+    listed.worktrees,
+    Object.values(retired.retiredNamesByRepo).flat()
   )
   return { name: generated, nameWasGenerated: true }
 }

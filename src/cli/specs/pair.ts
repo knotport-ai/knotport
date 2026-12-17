@@ -45,9 +45,9 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['pair', 'gateway'],
-    summary: 'Link this Knotport host to an optional cloud route',
+    summary: 'Link this computer to a cloud gateway',
     usage:
-      'knotport pair gateway [<code>] [--offer --address <wss://host[:port]>] [--off [--link <id>|--upstream]] [--internet <on|off> [--address <wss://host[:port]>]] [--json]',
+      'knotport pair gateway [<code>] [--offer --address <wss://host[:port]>] [--off [--link <id> | --upstream]] [--internet <on|off> [--address <wss://host[:port]>]] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'code',
@@ -61,10 +61,10 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['code'],
     notes: [
       'Run as the user running Knotport. With no arguments it shows the current link.',
-      'On the cloud gateway, --offer prints a one-time code for the address phones and hosts reach it at. On a computer or Knotport server, pass that code to link the two.',
-      'The computer keeps one outbound connection to the cloud gateway. A paired phone that cannot reach the computer directly connects through it. Sessions stay end-to-end encrypted between phone and computer; the cloud gateway only carries them.',
+      'On the cloud gateway, --offer prints a one-time code for the address phones and computers reach it at. On your computer, use --code - to read it from standard input.',
+      'The computer keeps one outbound connection to the cloud gateway. Phones with gateway route support can use it when a direct connection fails. Sessions stay end-to-end encrypted between phone and computer; the cloud gateway only carries them.',
       '--internet on --address <wss://host> lets phones reach this computer from any network through a gateway that takes computers without a code. The address is remembered; --internet off stops using it. There is no default gateway. A cloud gateway you link takes its place while linked.',
-      '--off ends the link. On a server that relays for other hosts, use --off --upstream to disconnect its own upstream. Use --off --link to remove an incoming link.'
+      '--off ends the link. On the cloud gateway it removes every linked computer, or the one named by --link. Use --upstream to disconnect its own upstream link.'
     ],
     examples: [
       'knotport pair gateway --offer --address wss://gateway.example.com',

@@ -335,8 +335,7 @@ export function NativeChatQueuedMessageCard({
               onToggle={() => setExpanded(!expanded)}
             />
           ) : null}
-          {/* Every row keeps its own Steer at rest, since each sends that one message. A command never
-              steers: its Send shows only while the agent is idle. */}
+          {/* The host withholds the action when the live turn cannot take this draft. */}
           {card.hold !== 'sending' && !card.waitsForAgent ? (
             <Tooltip>
               <TooltipTrigger asChild>

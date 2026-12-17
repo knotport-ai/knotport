@@ -67,6 +67,7 @@ const unpackedRuntime = [
   'out/main/agent-identity-worker-entry.js',
   'out/main/bots-db-worker-entry.js',
   'out/main/orchestration-reader-entry.js',
+  'out/main/scheduler-entry.js',
   'out/main/session-search-worker-entry.js',
   'out/main/journal-sql-worker-entry.js',
   'out/main/journal-sql-reader-entry.js',
@@ -304,7 +305,9 @@ function cloudGatewayFileSets() {
   ].map((path) => join(__dirname, '..', path))
   const missing = files.filter((path) => !lstatSync(path, { throwIfNoEntry: false })?.isFile())
   if (missing.length > 0) {
-    console.warn(`Packaging without the cloud gateway installer; missing ${missing.join(', ')}`)
+    console.warn(
+      `Packaging without the cloud gateway installer; missing ${missing.map((file) => basename(file)).join(', ')}`
+    )
     return []
   }
   return files.map((from) => ({ from, to: `cloud-gateway/${basename(from)}` }))

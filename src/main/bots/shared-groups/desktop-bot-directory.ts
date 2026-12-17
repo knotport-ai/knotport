@@ -80,8 +80,7 @@ export function createDesktopBotDirectory(options: {
     hostRegistration,
     off,
     preview,
-    onRegisteredBotsChanged: options.onRegisteredBotsChanged,
-    onError: (error) => console.warn('[bot-directory-sync] register failed:', error)
+    onRegisteredBotsChanged: options.onRegisteredBotsChanged
   })
   void preview
     ?.load()

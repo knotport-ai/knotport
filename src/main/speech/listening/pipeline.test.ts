@@ -163,6 +163,18 @@ it('handles 120 seconds of Record all frames across repeated speech IPC stalls',
     expect(tap.stdout.isPaused()).toBe(false)
     worker.emit('message', { kind: 'utterance', epoch: 1, text: 'Grant access per task.' })
     expect(emit).toHaveBeenCalledWith('session', expect.objectContaining({ kind: 'utterance' }))
+    const room = {
+      kind: 'utterance',
+      epoch: 1,
+      speaker: 'unassigned',
+      final: true,
+      evidence: { track: 'mic', overlapFraction: 0.1, echo: false }
+    }
+    worker.emit('message', room)
+    expect(emit).toHaveBeenLastCalledWith('session', { ...room, roomMic: true })
+    const beforeEcho = emit.mock.calls.length
+    worker.emit('message', { ...room, evidence: { ...room.evidence, echo: true } })
+    expect(emit).toHaveBeenCalledTimes(beforeEcho)
     // A successful IPC write only means the input reached the child.
     for (let i = 2; i < 8 * speechAckBatch; i++) {
       tap.stdout.emit('data', packet(1))
@@ -199,7 +211,7 @@ it('handles 120 seconds of Record all frames across repeated speech IPC stalls',
   }
 })
 
-it('reports unexpected speech exits with drained and bounded stderr only in the main log', async () => {
+it('drains speech stderr without exposing its contents in the main log', async () => {
   const ready = vi.spyOn(models, 'prepareListeningModels').mockResolvedValue(undefined)
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
   const emit = vi.fn()
@@ -221,8 +233,7 @@ it('reports unexpected speech exits with drained and bounded stderr only in the 
     await vi.waitFor(() =>
       expect(log).toHaveBeenCalledWith('[listening] Local speech exited unexpectedly', {
         code: 17,
-        signal: null,
-        stderr: `${'x'.repeat(2044)}tail`
+        signal: null
       })
     )
     expect(emit).toHaveBeenCalledExactlyOnceWith('session', {

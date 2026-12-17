@@ -8,7 +8,11 @@ import {
   scanPendingAsks,
   type AsyncQuestionContributor
 } from '../../native-chat/input/native-chat-ask'
-import { isDeliveredNativeChatUserMessage } from '../../native-chat/input/questions/native-chat-ask-answer'
+import {
+  isDeliveredNativeChatUserMessage,
+  pendingQueuedAnswerText,
+  quotedByQueuedAnswer
+} from '../../native-chat/input/questions/native-chat-ask-answer'
 import { projectStructuredAgentSessionMessages } from './structured-agent-session-message-projection'
 import type { NativeChatMessage } from '../../native-chat/native-chat-types'
 import type { AgentSessionAwaitedQuestion } from '../agent-session-wire'
@@ -53,23 +57,28 @@ export function shownStructuredAgentSessionAsyncQuestions(
   host: { awaiting?: AgentSessionAwaitedQuestion; skippedThrough?: string }
 ): readonly AsyncQuestionContributor[] {
   const { awaiting } = host
-  const older =
-    awaiting?.text &&
-    messages &&
-    !messages.some(
-      (message) => message.id === awaiting.itemId || isDeliveredNativeChatUserMessage(message)
-    )
-      ? [
-          {
-            sourceRowId: awaiting.itemId,
-            callSlot: 0,
-            timestamp: null,
-            questions: [{ question: awaiting.text, multiSelect: false, options: [] }],
-            responseMode: 'message' as const
-          }
-        ]
-      : []
-  return asyncQuestionsAfterSkip([...older, ...contributors], host.skippedThrough)
+  if (!awaiting?.text || !messages) {
+    return asyncQuestionsAfterSkip(contributors, host.skippedThrough)
+  }
+  const question = { question: awaiting.text, multiSelect: false, options: [] }
+  const covered = messages.some((message) => {
+    if (message.id === awaiting.itemId || isDeliveredNativeChatUserMessage(message)) {
+      return true
+    }
+    const answer = pendingQueuedAnswerText(message)
+    return answer !== null && quotedByQueuedAnswer(question, [answer])
+  })
+  if (covered) {
+    return asyncQuestionsAfterSkip(contributors, host.skippedThrough)
+  }
+  const older: AsyncQuestionContributor = {
+    sourceRowId: awaiting.itemId,
+    callSlot: 0,
+    timestamp: null,
+    questions: [question],
+    responseMode: 'message'
+  }
+  return asyncQuestionsAfterSkip([older, ...contributors], host.skippedThrough)
 }
 
 /** Skip hides the skipped row's questions and every earlier one; a row not among them hides none. */

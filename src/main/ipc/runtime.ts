@@ -1,4 +1,6 @@
-import { gatewayNetworkEnabled } from '../runtime/gateway/gateway-switches'
+import { boundTerminalFitRestore } from './runtime-client/bound-terminal-fit-restore'
+import { desktopGatewayApproval } from './gateway-approval'
+import { hasGatewayTaskAccess } from '../runtime/gateway/gateway-queue-binding'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
@@ -10,7 +12,6 @@ import type {
 } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeRpcResponse } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { ClientHostedBrowserRowsEvent } from '../../shared/browser/client-hosting/client-hosted-browser-rows'
-import { TERMINAL_FIT_RESTORE_DEADLINE_MS } from '../../shared/terminal/viewport/terminal-fit-restore-deadline'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from './runtime-client/desktop-renderer-runtime-capabilities'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { ordinaryOwnerBuild } from '../security/ordinary-owner-execution'
@@ -31,15 +32,6 @@ import { setTeammateViewHost } from './runtime-environments/teammate-view/teamma
 import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
-
-function boundTerminalFitRestore(pending: Promise<boolean>): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => resolve(false), TERMINAL_FIT_RESTORE_DEADLINE_MS)
-    timer.unref?.()
-  })
-  return Promise.race([pending, deadline]).finally(() => clearTimeout(timer))
-}
 
 export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
   void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
@@ -151,29 +143,16 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       if (event.senderFrame !== event.sender.mainFrame) {
         throw new Error('Runtime RPC call must originate from the current main frame')
       }
-      if (
-        gatewayNetworkEnabled() &&
-        args.method === 'orchestration.approvalAnswer'
-      ) {
-        const frame = event.senderFrame
-        const { routeDesktopWorkerApproval } =
-          await import('../runtime/gateway/gateway-desktop-worker-approval')
-        const response = await routeDesktopWorkerApproval(
-          runtime,
-          args.params,
-          () => !event.sender.isDestroyed() && frame === event.sender.mainFrame
-        )
-        if (response) {
-          return response
-        }
-        if (event.sender.isDestroyed() || frame !== event.sender.mainFrame) {
-          throw new Error('Runtime RPC sender changed before approval admission')
-        }
-      }
       // A task started by the owner in a chat needs the same verified sender and reply
       // address as a task started by the chat's CLI. The dispatcher verifies the session.
       const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
       const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
+      if (args.method === 'orchestration.approvalAnswer' && hasGatewayTaskAccess(runtime)) {
+        const response = await desktopGatewayApproval(runtime, event, args.params)
+        if (response) {
+          return response
+        }
+      }
       return dispatcher.dispatch(
         {
           id: 'desktop-ipc',

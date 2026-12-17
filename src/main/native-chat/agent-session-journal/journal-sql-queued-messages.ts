@@ -58,6 +58,9 @@ export type JournalSqlQueueWrite =
         holdReason?: string
         options?: AgentSessionExecutionOptions
         targetSelection?: StructuredAgentSessionTargetSelection
+        botIdleOnly?: true
+        ownerBotId?: string
+        steerIntoTurnItemId?: string
         deliveryMode?: 'queue' | 'steer'
         unattended?: boolean
       }

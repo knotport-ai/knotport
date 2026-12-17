@@ -4,7 +4,6 @@ import type { AgentJournalSubmission } from '../../../agent-session/journal/agen
 import type { QueuedMessageCard } from '../../../agent-session/view/structured-agent-session-queued-cards'
 import type { AskPrompt, AskQuestion } from './native-chat-ask-types'
 import type { NativeChatMessage } from '../../native-chat-types'
-import type { AsyncQuestionContributor } from '../native-chat-ask'
 
 function isHumanSend(message: NativeChatMessage): boolean {
   return (
@@ -60,25 +59,20 @@ export function heldSteerQueuedCards(
   )
 }
 
-/** A handed-off queue answer keeps its questions held until delivery settles. */
-export function withoutPendingQueuedAnswers(
-  contributors: AsyncQuestionContributor[],
-  message: NativeChatMessage
-): AsyncQuestionContributor[] {
-  if (!message.queuedMessageId || message.deliveryState !== 'pending') {
-    return contributors
+/** A live steer can read as unknown between admission and the provider's receipt.
+ *  Once the host stops waiting, an unresolved answer gives its questions back. */
+export function pendingQueuedAnswerText(message: NativeChatMessage): string | null {
+  if (!message.queuedMessageId || !isHumanSend(message)) {
+    return null
+  }
+  const liveSteer = message.deliveryState === 'unknown' && message.awaitingSteerReceipt === true
+  if (message.deliveryState !== 'pending' && !liveSteer) {
+    return null
   }
   const text = message.blocks
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('')
-  if (!text.startsWith('> ') && !text.includes('\n\n> ')) {
-    return contributors
-  }
-  const texts = [text]
-  return contributors.filter(
-    (contributor) =>
-      !contributor.questions.some((question) => quotedByQueuedAnswer(question, texts))
-  )
+  return text.startsWith('> ') || text.includes('\n\n> ') ? text : null
 }
 
 /** Option indices in display order plus free text (and a structured answer's host file paths). */

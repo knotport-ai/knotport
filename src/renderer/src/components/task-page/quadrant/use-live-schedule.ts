@@ -1,0 +1,196 @@
+import { createContext, useEffect, useMemo, useState } from 'react'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
+import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
+import { useAppStore } from '@/store'
+import { botItemDispatchIds } from '../../../../../shared/work-items/task-board-knotport'
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import type {
+  BoardSeed,
+  Frame,
+  ProposalResult,
+  ScheduleRow
+} from '../../../../../shared/orchestration/scheduler'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { TaskBoardCard } from '../board/use-task-board-columns'
+import { knotportWorkerBoardItem, type TaskBoardItem } from '../board/task-board-items'
+import { subscribeSchedule, subscribeTelemetry } from './schedule-feed'
+import { quadrantOf, type QuadrantCoord, type TaskGuard } from './schedule'
+import { resourcePool, workerUsage } from './remediation'
+
+export const PreviewSchedule = createContext(false)
+type Group = { target: RuntimeClientTarget; cards: BoardSeed[] }
+type ReceivedFrame = Frame & { receivedAt: number }
+export type LiveRow = {
+  item: TaskBoardItem
+  row: ScheduleRow
+  frame: ReceivedFrame
+  target: RuntimeClientTarget
+  standalone: boolean
+}
+
+export function useLiveSchedule(
+  cards: TaskBoardCard[],
+  active: boolean,
+  includeWork: boolean,
+  linearHost?: ExecutionHostId
+) {
+  const repos = useAppStore((s) => s.repos)
+  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
+  const groups = useMemo(() => {
+    const result = new Map<string, Group>()
+    if (includeWork) {
+      result.set('local', { target: { kind: 'local' }, cards: [] })
+    }
+    for (const { item, workspace, column, agent } of cards) {
+      const source = item.source
+      const bot = source.provider === 'knotport' && source.kind === 'item' ? source : null
+      const worker =
+        source.provider === 'knotport' && source.kind === 'worker' ? source.worker : null
+      const repo =
+        source.provider === 'github' || source.provider === 'gitlab'
+          ? getWorkItemRepo(repos, source.item)
+          : null
+      const host =
+        workspace?.hostId ??
+        (source.provider === 'linear'
+          ? linearHost
+          : source.provider === 'knotport'
+            ? bot?.bot.hostId
+            : source.item.repoHostId) ??
+        (repo ? getRepoExecutionHostId(repo) : 'local')
+      const target = runtimeRpcTargetForAuthorityKey(host)
+      if (!target) {
+        continue
+      }
+      const group = result.get(host) ?? { target, cards: [] }
+      group.cards.push({
+        key: item.key,
+        dispatchIds: bot ? botItemDispatchIds(bot.item) : worker ? [worker.dispatchId] : [],
+        botUid: bot?.item.uid,
+        workspace: workspace?.id ?? worker?.worktreeId ?? undefined,
+        status: column === 'needs-you' ? 'blocked' : agent === 'working' ? 'running' : 'queued',
+        updatedAt: Date.parse(item.updatedAt) || 0
+      })
+      result.set(host, group)
+    }
+    if (!result.size) {
+      result.set('local', { target: { kind: 'local' }, cards: [] })
+    }
+    return result
+  }, [cards, repos, includeWork, linearHost])
+  const [frames, setFrames] = useState(new Map<string, ReceivedFrame | undefined>())
+  const [readings, setReadings] = useState(() => resourcePool())
+  useEffect(() => {
+    if (!active) {
+      return
+    }
+    setFrames(new Map())
+    const cleanup = [...groups].map(([host, group]) =>
+      subscribeSchedule(group.target, group.cards, (frame) => {
+        const received = frame && { ...frame, receivedAt: Date.now() }
+        setFrames((prev) => new Map(prev).set(host, received))
+      })
+    )
+
+    return () => cleanup.forEach((fn) => fn())
+  }, [groups, active])
+  const primary = [...groups.values()][0]
+  const worktreeId =
+    primary.cards.find((card) => card.workspace === activeWorktreeId)?.workspace ??
+    primary.cards.find((card) => card.workspace)?.workspace
+  useEffect(() => {
+    if (!active) {
+      return
+    }
+    setReadings(resourcePool())
+    return subscribeTelemetry(
+      primary.target,
+      (sample) => setReadings((last) => resourcePool(sample, last)),
+      worktreeId
+    )
+  }, [active, primary, worktreeId])
+  const rows = useMemo(() => {
+    const items = new Map(cards.map((c) => [c.item.key, c.item]))
+    const result: LiveRow[] = []
+    for (const [host, group] of groups) {
+      const frame = frames.get(host)
+      if (!frame) {
+        continue
+      }
+      const qualify = (key: string) => (key.startsWith('task:') ? `${host}:${key}` : key)
+      for (const raw of frame.rows) {
+        const existing = items.get(raw.key)
+        const work = raw.work
+        if (!existing && (!includeWork || !work)) {
+          continue
+        }
+        const row = {
+          ...raw,
+          key: qualify(raw.key),
+          after: raw.after.map(qualify),
+          conflicts: raw.conflicts.map(qualify)
+        }
+        const item = existing ?? {
+          ...knotportWorkerBoardItem({
+            paneKey: row.key,
+            dispatchId: work!.dispatchId ?? work!.taskId,
+            title: work!.title,
+            agentLabel: null,
+            dispatchStatus: row.status === 'running' ? 'dispatched' : 'pending',
+            agentState: row.status,
+            worktreeId: null,
+            updatedAt: 0
+          }),
+          key: row.key,
+          ref: `#${work!.taskId.slice(-6)}`
+        }
+        result.push({ item, row, frame, target: group.target, standalone: !existing })
+      }
+    }
+    return result
+  }, [cards, groups, frames, includeWork])
+  const frame = frames.get([...groups.keys()][0])
+  return {
+    rows,
+    pool: { ...readings, ...workerUsage(frame) },
+    loading: frames.size < groups.size,
+    offline: [...frames.values()].some((f) => !f)
+  }
+}
+
+export async function propose(live: LiveRow, pin: QuadrantCoord) {
+  const { frame, row, target } = live
+  return callRuntimeRpc<ProposalResult>(target, 'orchestration.schedulePropose', {
+    stream: frame.stream,
+    verb: 'propose',
+    revision: frame.revision,
+    key: live.standalone ? `task:${row.work!.taskId}` : row.key,
+    preference: { pin, priority: Math.round(pin.y * 100), preferredLane: quadrantOf(pin) }
+  })
+}
+
+export function liveGuard({ item, row }: LiveRow, index: number): TaskGuard {
+  const priority = row.preference?.priority ?? row.priority
+  const soon = row.status === 'running' || row.ready
+  const lane = row.preference?.preferredLane ?? (priority >= 50 ? (soon ? 1 : 2) : soon ? 3 : 4)
+  const coord = row.preference?.pin ?? {
+    x: (lane === 1 || lane === 3 ? 0.6 : 0.03) + (index % 3) * 0.18,
+    y: (lane <= 2 ? 0.95 : 0.42) - Math.floor(index / 3) * 0.125
+  }
+  return {
+    key: item.key,
+    provider: item.provider,
+    tier: priority >= 75 ? 'L3' : priority >= 50 ? 'L2' : 'L1',
+    after: row.after,
+    writes: [],
+    priority,
+    coord,
+    quadrant: quadrantOf(coord),
+    scheduledAt: row.startMs ?? 0,
+    runMinutes: ((row.finishMs ?? 0) - (row.startMs ?? 0)) / 60000
+  }
+}

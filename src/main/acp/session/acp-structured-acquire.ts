@@ -1,5 +1,6 @@
 // Publish and track the child before handshaking so startup cancellation can reach it.
 
+import { confirmAcpLaunchPermission } from '../launch/acp-launch-permission-modes'
 import { initializeAcpStructuredSession } from './start/acp-structured-handshake'
 import '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
@@ -77,7 +78,8 @@ export async function acquireAcpStructuredSession(input: {
   }
   closedBeforeSpawn()
   const prepared = await prepareAcpStructuredLaunch(deps, input.acquire, closedBeforeSpawn)
-  const { launch, acquire: run } = acpToolFreeRun(prepared, input.acquire)
+  const resolved = acpToolFreeRun(prepared, input.acquire)
+  const { launch, run } = confirmAcpLaunchPermission(resolved.launch, resolved.acquire)
   // The chat's account home pins its backend.
   const { spec } = launch
   let session: childState.AcpStructuredChild | null = null
@@ -89,7 +91,7 @@ export async function acquireAcpStructuredSession(input: {
     () => childState.isAcpReadySession(session) && session.turns?.acceptsRequests === true
   )
   const whenLane = (deliver: () => void): void => slot.whenReady(deliver)
-  const { connection, relayed, sharedTools, launchPermission, releaseSpawnWindow } =
+  const { connection, relayed, sharedTools, launchPermission, releaseSpawnWindow, store } =
     await spawnAcpStructuredConnection({
       deps,
       acquire,
@@ -194,7 +196,7 @@ export async function acquireAcpStructuredSession(input: {
       new Error(connection.stderrTail() || `${launch.command} could not be started`)
     )
   }
-  await identity.onSpawned(pid)
+  await Promise.all([identity.onSpawned(pid), store?.recordChild?.(pid)])
   const process = await identity.read(pid)
   const child: childState.AcpStructuredChild = {
     events,
@@ -204,6 +206,9 @@ export async function acquireAcpStructuredSession(input: {
     spec,
     cwd: launch.cwd,
     ...launchPermission,
+    get loginInvalidated() {
+      return store?.loginInvalidated?.() ?? false
+    },
     ...(launch.confinedPolicy ? { confinedPolicy: launch.confinedPolicy } : {}),
     connection,
     lane: null,
@@ -248,7 +253,14 @@ export async function acquireAcpStructuredSession(input: {
         })
         // Before the first turn, so no tool of this session runs without its identity.
         .then((opened) => sharedTools?.publishFor(opened) ?? opened)
-        .then((opened) => carryOnKeptAcpAgent(opened, child, deps, signal)),
+        .then((opened) => carryOnKeptAcpAgent(opened, child, deps, signal))
+        .then(async (opened) => {
+          if (store && child.resumed) {
+            signal.throwIfAborted()
+            await store.commitMigration()
+          }
+          return opened
+        }),
     dispose: () => {
       disposeAcpPermissionMode(child)
       child.historyCatchUp?.abort()

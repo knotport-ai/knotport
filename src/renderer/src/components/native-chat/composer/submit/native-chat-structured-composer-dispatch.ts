@@ -34,7 +34,7 @@ export function nativeChatStructuredStoredPrompt(
 }
 
 export async function dispatchNativeChatStructuredComposerText(
-  transport: NativeChatStructuredComposerTransport,
+  transport: Pick<NativeChatStructuredComposerTransport, 'send' | 'dispatchCommand'>,
   draftText: string,
   attachments: readonly NativeChatComposerImageAttachment[] = [],
   skills: readonly AgentJournalSkillRef[] = [],
@@ -77,5 +77,9 @@ export async function dispatchNativeChatStructuredComposerText(
     onPending?.()
   }
   const accepted = await admission
-  return { accepted: accepted !== false, error: null, revealsTranscript: accepted === true }
+  return {
+    accepted: accepted !== false,
+    error: accepted === false ? agentSessionWriteNoticeText(['notDoneSend']) : null,
+    revealsTranscript: accepted === true
+  }
 }

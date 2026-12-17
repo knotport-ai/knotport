@@ -33,12 +33,9 @@ async function setup(live = true, ai: string | null = null) {
   const widget = vi.fn(async () => {})
   const control = vi.fn(async () => {})
   const start = vi.fn(async () => {})
-  const suggest = vi.fn<ListeningBridge['suggest']>().mockResolvedValue({
-    action: 'create',
-    tip: { reason: 'Unresolved', draft: 'Who can check?', task: 'Assign this' }
-  })
+  const history = vi.fn<ListeningBridge['history']>().mockResolvedValue(undefined)
   const bridge: Partial<ListeningBridge> = {
-    suggest,
+    history,
     widget,
     start,
     control,
@@ -75,7 +72,7 @@ async function setup(live = true, ai: string | null = null) {
   if (live) {
     act(() => speech(run, { kind: 'live' }))
   }
-  return { run, reset, unmount, control, widget, action, speech, bot, start, suggest }
+  return { run, reset, unmount, control, widget, action, speech, bot, start, history }
 }
 
 it('publishes startup progress to chat and widget, then scopes meter updates to the live run', async () => {
@@ -88,8 +85,8 @@ it('publishes startup progress to chat and widget, then scopes meter updates to 
     speech(run, { kind: 'progress', stage: 'downloading', bytes: 105000000, total: 250000000 })
   )
   const startup = {
-    label: 'Downloading local speech models',
-    detail: '42% · 105 / 250 MB',
+    label: 'Preparing speech',
+    detail: 'Downloading local speech models · 42% · 105 / 250 MB',
     percent: 42
   }
   expect(useListening.getState().active?.startup).toEqual(startup)
@@ -121,49 +118,23 @@ const first = {
   speaker: 'remote',
   text: 'our launch'
 } as const
-it('previews room speech locally and sends only clean finals to the chosen model', async () => {
-  vi.useFakeTimers()
-  const { run, speech, suggest, action, widget } = await setup(true, 'claude')
-  const room = { ...first, roomMic: true, speaker: 'unassigned' } as const
-  await act(async () => {
-    speech(run, { ...room, final: false, text: 'We need' })
-    await vi.advanceTimersByTimeAsync(5000)
+it('keeps speculation inside the capsule and routes retry and cancellation to the live run', async () => {
+  const { speech, widget, control, run, action } = await setup(true, 'chosen')
+  act(() => {
+    speech(run, { ...first, roomMic: true, final: false })
+    speech(run, { kind: 'intent', stage: 'provisional' })
   })
-  expect(suggest).not.toHaveBeenCalled()
-  expect(useListening.getState().active?.preview).toBe('We need')
-  await act(async () => {
-    speech(run, { ...room, revision: 2, text: 'We need a review.' })
-    speech(run, { ...first, segment: 2, speaker: 'unassigned', text: 'overlap' })
-    await vi.advanceTimersByTimeAsync(2500)
-  })
-  expect(suggest).toHaveBeenCalledExactlyOnceWith(
-    run,
-    'claude',
-    expect.objectContaining({
-      transcript: [{ source: 'room-mic', timestamp: expect.any(Number), text: 'We need a review.' }]
-    })
+  expect(useListening.getState().threads.chat!.rows).toEqual([])
+  expect(widget).toHaveBeenLastCalledWith(
+    expect.objectContaining({ stageLabel: 'Previewing', latest: '' })
   )
-  expect(useListening.getState().threads.chat?.rows.at(-1)?.tip).toEqual({
-    reason: 'Unresolved',
-    draft: 'Who can check?'
-  })
-  expect(JSON.stringify(widget.mock.calls)).not.toContain('We need')
-  act(() => action('chat', 'stop'))
-  expect(useListening.getState().active).toBeNull()
-  expect(JSON.stringify(useListening.getState().threads)).not.toContain('We need')
-})
-it('falls back to on-device room prompts if the selected model fails', async () => {
-  vi.useFakeTimers()
-  const { run, speech, suggest } = await setup(true, 'codex')
-  suggest.mockRejectedValueOnce(new Error('unavailable'))
-  await act(async () => {
-    speech(run, { ...first, roomMic: true, speaker: 'unassigned', text: 'Follow up tomorrow' })
-    await vi.advanceTimersByTimeAsync(2500)
-  })
-  expect(useListening.getState().active?.modelFailed).toBe(true)
-  const tip = useListening.getState().threads.chat?.rows.at(-1)?.tip
-  expect(tip?.reason).toContain('follow-up')
-  expect(tip?.task).toBeUndefined()
+  act(() => speech(run, { kind: 'intent', stage: 'unavailable' }))
+  act(() => action('chat', 'retry'))
+  expect(control).toHaveBeenCalledWith('chat', 'retry', run)
+  act(() => speech(run, { kind: 'intent', stage: 'delayed' }))
+  act(() => action('chat', 'cancel'))
+  expect(control).toHaveBeenCalledWith('chat', 'cancel', run)
+  expect(useListening.getState().threads.chat!.rows).toEqual([])
 })
 it('scopes revisions to one run and stops the widget and capture synchronously', async () => {
   vi.useFakeTimers()
@@ -252,78 +223,63 @@ it('sends explicit Float changes without restarting capture and clears the toggl
   expect(control).not.toHaveBeenCalled()
 })
 
-it('keeps six room finals about one research request on one card, including the widget', async () => {
-  vi.useFakeTimers()
-  const { run, speech, suggest, widget } = await setup(true, 'claude')
-  const thread = () => useListening.getState().threads.chat!
-  let segment = 0
-  const hear = async (text: string) => {
-    await act(async () => {
-      speech(run, { ...first, speaker: 'unassigned', roomMic: true, segment: ++segment, text })
-      await vi.advanceTimersByTimeAsync(7000)
-    })
-  }
-  const utterances = [
-    '帮我开一个...',
-    '查一查这个最近的...',
-    'agent 论文',
-    'mtiag论文',
-    'multi-agent 论文',
-    '简单查一下'
-  ]
-  const initial = { reason: '要查最近的 agent 论文吗？', draft: '查一下最近的 agent 论文' }
-  const refined = {
-    reason: '要看最近的 multi-agent 论文吗？',
-    draft: '查一下最近的 multi-agent 论文'
-  }
-  suggest.mockResolvedValue({ action: 'skip' })
-  await hear(utterances[0]!)
-  await hear(utterances[1]!)
-  expect(thread().rows).toHaveLength(0)
-  expect(thread().unread).toBe(0)
-  suggest.mockResolvedValueOnce({ action: 'create', tip: initial })
-  await hear(utterances[2]!)
-  const { id, timestamp } = thread().rows.at(-1)!.message
+it('links a material refinement at the tail after a typed turn and ignores a replay', async () => {
+  const { run, speech, history, widget, action } = await setup(true, 'chosen')
+  const first = {
+    intentId: 'goal',
+    version: 1,
+    action: 'propose',
+    tip: { reason: 'Review the report', draft: 'Review it', task: 'Review the report' }
+  } as const
+  const second = {
+    ...first,
+    version: 2,
+    action: 'refine',
+    tip: { ...first.tip, reason: 'Review the appendix' }
+  } as const
+  const send = (commit: typeof first | typeof second) =>
+    speech(run, { kind: 'intent', stage: 'accepted', commit })
+  act(() => send(first))
+  const original = useListening.getState().threads.chat!.rows[0]!
   act(() => {
-    const sent = {
-      id: 'sent',
-      role: 'user',
-      source: 'transcript',
-      timestamp: Date.now(),
-      blocks: [{ type: 'text', text: '优先看综述' }]
-    } as const
+    changeListening('chat', 'float')
     captureListeningMessages('chat', [
-      { ...sent, blocks: [...sent.blocks], timestamp: Date.now() - 30000 },
-      { ...sent, blocks: [...sent.blocks], queued: true },
-      { ...sent, blocks: [...sent.blocks], role: 'assistant' },
-      { ...sent, blocks: [...sent.blocks] }
+      {
+        id: 'typed',
+        role: 'user',
+        source: 'transcript',
+        timestamp: Date.now(),
+        blocks: [{ type: 'text', text: 'Just the appendix' }]
+      }
     ])
+    send(second)
+    send(second)
+    action('chat', 'return')
   })
-  await hear(utterances[3]!)
-  suggest.mockResolvedValueOnce({ action: 'update', targetId: id, tip: refined })
-  await hear(utterances[4]!)
-  expect(suggest.mock.calls.at(-1)![2]).toMatchObject({
-    newCount: 1,
-    canCreate: false,
-    suggestions: [{ id, ...initial, editable: true }],
-    userMessages: [{ text: '优先看综述' }]
-  })
-  // Even a mistaken create response cannot bypass the cooldown.
-  suggest.mockResolvedValueOnce({ action: 'create', tip: initial })
-  await hear(utterances[5]!)
-  const last = suggest.mock.calls.at(-1)![2]
-  expect(last.transcript.map((item) => item.text)).toEqual(utterances)
-  expect(last.transcript[5]!.timestamp - last.transcript[0]!.timestamp).toBe(35000)
-  expect(last.suggestions).toEqual([{ id, ...refined, editable: true }])
-  expect(thread().rows).toHaveLength(1)
-  expect(thread().unread).toBe(1)
-  const text = refined.reason
-  expect(thread().rows.at(-1)).toMatchObject({
-    tip: refined,
-    text,
-    message: { id, timestamp, blocks: [{ type: 'text', text }] }
-  })
-  expect(widget).toHaveBeenLastCalledWith(
-    expect.objectContaining({ rowId: id, latest: `${text}\n${refined.draft}`, unread: 1 })
+  expect(history).toHaveBeenLastCalledWith(
+    run,
+    expect.objectContaining({
+      userMessages: [expect.objectContaining({ text: 'Just the appendix' })]
+    })
   )
+  const rows = useListening.getState().threads.chat!.rows
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toBe(original)
+  expect(rows[1]?.follows).toBe(original.message.id)
+  expect(widget).toHaveBeenLastCalledWith(
+    expect.objectContaining({ rowId: rows[1]?.message.id, unread: 2 })
+  )
+})
+it.each(['stop', 'reset'] as const)('discards delayed events after %s', async (mode) => {
+  const { run, speech, action, reset } = await setup(true, 'chosen')
+  act(() => speech(run, { kind: 'intent', stage: 'delayed' }))
+  act(() => (mode === 'stop' ? action('chat', 'stop') : reset()))
+  act(() =>
+    speech(run, {
+      kind: 'intent',
+      stage: 'accepted',
+      commit: { action: 'answer', intentId: 'old', version: 1, tip: { reason: 'Late', draft: '' } }
+    })
+  )
+  expect(useListening.getState().threads.chat?.rows ?? []).toEqual([])
 })

@@ -1,3 +1,4 @@
+import { registerMobileGatewayHandlers } from './mobile-gateway'
 import {
   canApprovePairedOwnerExecution,
   pairedOwnerExecutionProof
@@ -100,6 +101,8 @@ export function registerMobileHandlers(
       args?: {
         address?: string
         connectionMode?: MobilePairingConnectionMode
+        lanCode?: boolean
+        gatewayRoutes?: boolean
         rotate?: boolean
       }
     ) => {
@@ -108,6 +111,7 @@ export function registerMobileHandlers(
         {
           address: args?.address,
           connectionMode: args?.connectionMode,
+          gatewayRoutes: args?.gatewayRoutes,
           rotate: args?.rotate,
           offerTtlMs: MOBILE_PAIRING_OFFER_TTL_MS
         },
@@ -136,9 +140,13 @@ export function registerMobileHandlers(
         connectionMode: offer.connectionMode,
         expiresAt: offer.offerExpiresAt,
         // The same offer, reachable by typing a short code on a phone on this network.
-        lanCode: formatLanPairingCode(
-          await publishLanPairingCode(offer.pairingUrl, offer.offerExpiresAt)
-        )
+        ...(args?.lanCode
+          ? {
+              lanCode: formatLanPairingCode(
+                await publishLanPairingCode(offer.pairingUrl, offer.offerExpiresAt)
+              )
+            }
+          : {})
       }
     }
   )
@@ -198,108 +206,7 @@ export function registerMobileHandlers(
     }
   })
 
-  ipc.handle(
-    'mobile:setTaskAccess',
-    async (event, args?: { deviceId?: unknown; enabled?: unknown }) => {
-      if (
-        event.senderFrame !== event.sender.mainFrame ||
-        typeof args?.deviceId !== 'string' ||
-        typeof args.enabled !== 'boolean'
-      ) {
-        return { saved: false }
-      }
-      return { saved: await rpcServer.setGatewayTaskAccess(args.deviceId, args.enabled) }
-    }
-  )
-
-  ipc.handle(
-    'mobile:gatewayLink',
-    async (
-      event,
-      args?: {
-        action?: unknown
-        code?: unknown
-        activate?: unknown
-        enabled?: unknown
-        address?: unknown
-        gatewayId?: unknown
-        choice?: unknown
-      }
-    ) => {
-      if (event.senderFrame !== event.sender.mainFrame) {
-        return { ok: false }
-      }
-      if (args?.action === 'join') {
-        return typeof args.code === 'string' && args.code.length <= 4096
-          ? rpcServer.gatewayLink('gateway.admin.linkJoin', {
-              code: args.code,
-              ...(typeof args.activate === 'boolean' ? { activate: args.activate } : {})
-            })
-          : { ok: false }
-      }
-      if (args?.action === 'public') {
-        return typeof args.enabled === 'boolean'
-          ? rpcServer.gatewayLink('gateway.admin.linkPublic', {
-              enabled: args.enabled,
-              ...(typeof args.address === 'string' ? { address: args.address } : {})
-            })
-          : { ok: false }
-      }
-      if (args?.action === 'settle' || args?.action === 'use') {
-        const { gatewayId, choice } = args
-        if (typeof gatewayId !== 'string') {
-          return { ok: false }
-        }
-        if (args.action === 'use') {
-          return rpcServer.gatewayLink('gateway.admin.linkUse', { gatewayId })
-        }
-        return choice === 'remove' || choice === 'keep'
-          ? rpcServer.gatewayLink('gateway.admin.linkSettle', { gatewayId, choice })
-          : { ok: false }
-      }
-      return rpcServer.gatewayLink(
-        args?.action === 'leave' ? 'gateway.admin.linkLeave' : 'gateway.admin.linkStatus',
-        {}
-      )
-    }
-  )
-
-  ipc.handle(
-    'mobile:installCloudGateway',
-    async (
-      event,
-      args?: {
-        targetId?: unknown
-        activate?: unknown
-        publicHost?: unknown
-        password?: unknown
-        sudoPassword?: unknown
-      }
-    ) => {
-      if (event.senderFrame !== event.sender.mainFrame || typeof args?.targetId !== 'string') {
-        return { ok: false, reason: 'failed' }
-      }
-      const { installCloudGatewayOnSshHost } =
-        await import('../cloud-gateway/cloud-gateway-ssh-host')
-      return installCloudGatewayOnSshHost({
-        targetId: args.targetId,
-        ...(typeof args.publicHost === 'string' ? { publicHost: args.publicHost } : {}),
-        ...(typeof args.password === 'string' ? { password: args.password } : {}),
-        ...(typeof args.sudoPassword === 'string' ? { sudoPassword: args.sudoPassword } : {}),
-        progress: (step) => {
-          if (!event.sender.isDestroyed()) {
-            event.sender.send('mobile:cloudGatewayInstallStep', step)
-          }
-        },
-        link: (code) =>
-          rpcServer.gatewayLink('gateway.admin.linkJoin', {
-            code,
-            ...(typeof args.activate === 'boolean' ? { activate: args.activate } : {})
-          })
-      })
-    }
-  )
-
+  registerMobileGatewayHandlers(rpcServer, ipc)
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {

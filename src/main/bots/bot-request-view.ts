@@ -1,3 +1,4 @@
+import type { RunRecipient } from '../runtime/orchestration/db/runs/run-coordinator-knotport-session'
 // What each side of a bot request reads, worked out from Knotport's record of it: who sent it and for whom,
 // how to answer and where the answer appears, and what the sender does when an answer comes back.
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
@@ -20,6 +21,8 @@ export type BotRequestRecord = {
   item?: string
   /** Projection into the recipient's history. The original item, payload and reply id stay intact. */
   routedItem?: string
+  /** Item that initiated the sender's turn, if established by a single host-routed request. */
+  senderItem?: string
   taskRouting?: 'queued' | 'choose' | 'info'
   fromBotId: string | null
   fromBotName: string | null
@@ -56,6 +59,7 @@ export type BotRequestRecord = {
   answersRequest?: string
   /** Monotonic privilege ceiling carried from the sending bot/session so the receiver never escalates. */
   callerCeiling?: CallerPrivilegeCeiling
+  runRecipient?: RunRecipient
 }
 
 const CHANNELS = new Set(['public_channel', 'private_channel', 'channel'])
@@ -174,30 +178,10 @@ function answerStaysOnCard(
 }
 
 const TITLE_MAX = 80
-/** A sender's share of a title, so the subject always has room. */
-const TITLE_SENDER_MAX = 40
 
-/** A request chat's title: a bot's own new chat is named for its subject alone; another sender's
- *  names who sent it first. Cut on a word, within the sidebar's room. */
-export function botRequestChatTitle(
-  record: Pick<
-    BotRequestRecord,
-    | 'fromBotId'
-    | 'fromBotName'
-    | 'fromWorker'
-    | 'fromPairedComputer'
-    | 'fromPairedServer'
-    | 'fromComputer'
-  >,
-  from: string,
-  botId: string,
-  subject: string
-): string {
-  if (record.fromBotId === botId) {
-    return clipAtWord(subject, TITLE_MAX)
-  }
-  const sender = `${clipAtWord(senderOf(record, from), TITLE_SENDER_MAX)}: `
-  return `${sender}${clipAtWord(subject, TITLE_MAX - sender.length)}`
+/** Sender attribution travels with the request. The full title budget belongs to its subject. */
+export function botRequestChatTitle(subject: string): string {
+  return clipAtWord(subject, TITLE_MAX)
 }
 
 /** What the receiving bot reads beside the message. */

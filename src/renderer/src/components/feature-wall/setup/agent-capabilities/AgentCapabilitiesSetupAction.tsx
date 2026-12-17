@@ -65,9 +65,11 @@ function AgentCapabilitiesSetupForRuntime(
   }
 ): React.JSX.Element {
   const { onBrowserUseSkillInstalledChange, onOrchestrationSkillInstalledChange } = props
-  const computerUseBlocked = useKnotportTeamFeatureBlocked(
+  const computerUseBlockedByTeam = useKnotportTeamFeatureBlocked(
     KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.computerUse
   )
+  const computerUseDisabled = useAppStore((s) => s.settings?.agentComputerUseEnabled === false)
+  const computerUseBlocked = computerUseBlockedByTeam || computerUseDisabled
   const browserUseBlocked = useKnotportTeamFeatureBlocked(
     KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.browserUse
   )

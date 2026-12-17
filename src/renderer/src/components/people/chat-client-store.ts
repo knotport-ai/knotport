@@ -29,6 +29,7 @@ export {
 
 export type ChatClientStore = {
   api: ChatApi | null
+  refreshBotDirectory: (expectedAccountId: AccountId, manual: boolean) => Promise<boolean>
   subscribe: (listener: () => void) => () => void
   getSnapshot: () => ChatSnapshot
   getConversationRevision: (conversationId: ConversationId) => number
@@ -69,6 +70,7 @@ export function getChatClientStore(): ChatClientStore {
   if (!api) {
     sharedChatStore = {
       api: null,
+      refreshBotDirectory: async () => false,
       subscribe: () => () => {},
       getSnapshot: () => OFF_CHAT_SNAPSHOT,
       getConversationRevision: () => 0,
@@ -245,6 +247,12 @@ export function getChatClientStore(): ChatClientStore {
       return () => listeners.delete(listener)
     },
     getSnapshot: () => current,
+    refreshBotDirectory: async (expectedAccountId, manual) => {
+      if (current.status !== 'ready' || current.accountId !== expectedAccountId) {
+        return false
+      }
+      return api.refreshBotDirectory({ expectedAccountId, manual }).catch(() => false)
+    },
     getConversationRevision,
     getRecentMessages: (conversationId) => pushedByConv.get(conversationId)?.list ?? EMPTY_MESSAGES,
     getCachedHistory: (conversationId) => cache.historyCache.get(conversationId),

@@ -12,6 +12,7 @@ import type { StructuredAgentSessionPendingSend } from './structured-agent-sessi
  *  a shared agent's held messages follow. */
 export function useStructuredAgentSessionTranscriptPending(
   chat: {
+    journalItems?: readonly { itemId: string }[]
     queuedMessages: readonly AgentSessionQueuedMessage[] | null
     queuePause: unknown
     submissions: readonly AgentJournalSubmission[]
@@ -20,15 +21,22 @@ export function useStructuredAgentSessionTranscriptPending(
   isWorking: boolean,
   held: readonly StructuredAgentSessionOptimisticMessage[]
 ): readonly StructuredAgentSessionOptimisticMessage[] {
-  const { queuedMessages, submissions } = chat
+  const { journalItems, queuedMessages, submissions } = chat
   const queuePaused = chat.queuePause !== null
   return useMemo(() => {
     const queuedIds = (queuedMessages ?? []).map((message) => message.messageId)
     const outside = pendingSendsOutsideQueuedCards(pending, queuedIds, isWorking)
-    const steering = steeringQueuedMessageEchoes(queuedMessages, submissions, pending, {
-      agentWorking: isWorking,
-      queuePaused
-    })
-    return steering.length > 0 || held.length > 0 ? [...outside, ...steering, ...held] : outside
-  }, [held, isWorking, pending, queuePaused, queuedMessages, submissions])
+    const steering = steeringQueuedMessageEchoes(
+      queuedMessages,
+      submissions,
+      pending,
+      {
+        agentWorking: isWorking,
+        queuePaused
+      },
+      journalItems
+    )
+    // The host's queue is older than this client's next, as yet unrecorded send.
+    return steering.length > 0 || held.length > 0 ? [...steering, ...outside, ...held] : outside
+  }, [held, isWorking, journalItems, pending, queuePaused, queuedMessages, submissions])
 }

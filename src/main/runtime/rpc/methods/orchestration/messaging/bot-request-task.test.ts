@@ -1,4 +1,8 @@
+import { ConversationIdSchema } from '../../../../../../shared/conversations/chat-view'
+import { AccountIdSchema } from '../../../../../../shared/conversations/people'
+import * as turnOrigin from './bot-turn-origin'
 import { readBotRequests } from '../../../../../bots/bot-chat-activity-reads'
+import { admitInNewChat } from './bot-request-conversation'
 import { botRequestRecord } from './bot-request-record'
 import { listeningProvider } from '../../../../../bots/listening-provider'
 import { addItem } from '../../bots-items-add'
@@ -19,6 +23,7 @@ import {
   DOCS_REQUEST,
   RANGER_CHAT,
   startBotSession,
+  setUserConversationName,
   caller,
   cards,
   memoryBotItemsRemote,
@@ -109,6 +114,98 @@ describe('tasks for incoming requests', () => {
     )
   const recover = () => recoverBotRequestTasks(mail.runtime, mail.db, () => true)
 
+  it.each([
+    { fromBotId: 'chief', fromBotName: 'Superagent' },
+    { fromBotId: 'ranger', fromBotName: 'Ranger' },
+    { fromBotId: 'docs', fromBotName: 'Docs' },
+    { fromBotId: 'ranger', fromBotName: 'Ranger', fromWorker: true },
+    { fromBotId: null, fromBotName: 'Remote', fromPairedComputer: 'Office' },
+    { fromBotId: null, fromBotName: null }
+  ])('protects only the subject when starting a request chat from %o', async (sender) => {
+    const subject = `API: ${'x'.repeat(75)}`
+    const bot = mail.bots[1]!
+    await admitInNewChat(
+      mail.runtime,
+      bot,
+      {
+        ...sender,
+        toBotId: bot.id,
+        toBotName: bot.name,
+        purpose: 'question',
+        depth: 1,
+        askers: [{ kind: 'owner' }],
+        request: null,
+        conversation: null
+      },
+      sender.fromBotName ?? 'qa-gate',
+      subject,
+      {
+        admit: () => ({ sent: true, receipt: {} }),
+        release: vi.fn()
+      }
+    )
+    expect(setUserConversationName).toHaveBeenCalledWith(DOCS_REQUEST, subject, 'rename')
+  })
+
+  it('keeps sender attribution in the handoff while naming the new chat from its subject', async () => {
+    const subject = 'Compare models'
+    await mail.sent(RANGER_THREAD, { to: 'bot:Docs', type: 'handoff', chat: 'new', subject })
+    expect(setUserConversationName).toHaveBeenCalledWith(DOCS_REQUEST, subject, 'rename')
+    const sent = mail.db.getUnreadMessages(caller(DOCS_REQUEST).address)[0]!
+    expect(sent).toMatchObject({ subject, from_handle: caller(RANGER_THREAD).address })
+    expect(botRequestRecord(mail.db, sent.id)).toMatchObject({
+      fromBotId: 'ranger',
+      fromBotName: 'Ranger'
+    })
+  })
+
+  it('refuses a group caller, a shared writer or source links before reviewed task dispatch', async () => {
+    const { runtime, db, bots } = mail
+    db.recordBotConversationActsFor(RANGER_THREAD, { actsFor: [{ kind: 'owner' }] })
+    const writer: itemCallers.BotItemWriter = {
+      bot: bots[0]!,
+      sessionId: RANGER_THREAD,
+      actor: { kind: 'bot', botId: bots[0]!.id, chatId: RANGER_THREAD },
+      source: { kind: 'chat', title: 'Private' },
+      actsForAccounts: null
+    }
+    const group = {
+      sessionId: RANGER_THREAD,
+      botId: writer.bot.id,
+      conversationId: ConversationIdSchema.parse('8971ec5c-f831-483d-91ae-cb889286211e'),
+      conversationKind: 'group' as const,
+      conversationTitle: 'Example group',
+      ownerAccountId: AccountIdSchema.parse('example-owner'),
+      runId: 'example-run'
+    }
+    vi.spyOn(itemCallers, 'itemsWriter')
+      .mockReturnValueOnce({ ...writer, peopleOrigin: group })
+      .mockReturnValueOnce({ ...writer, actsForAccounts: ['member'] })
+      .mockReturnValueOnce(writer)
+    const context = {
+      runtime,
+      caller: { kind: 'desktop' } as const,
+      orchestrationCaller: caller(RANGER_THREAD)
+    }
+    for (const links of [undefined, undefined, ['https://example.org/group']]) {
+      await expect(
+        addItem(
+          {
+            callerSessionId: RANGER_THREAD,
+            forBot: 'docs',
+            chat: 'new',
+            listeningModel: null,
+            title: 'Private review',
+            links
+          },
+          context
+        )
+      ).rejects.toThrow(/Start the task from your own Bot chat/)
+    }
+    expect(startBotSession).not.toHaveBeenCalled()
+    expect(store.newestNumber()).toBe(0)
+  })
+
   it.each(['ranger', 'docs'])(
     'starts a desktop task on %s and returns its reply to the original empty chat',
     async (targetId) => {
@@ -140,6 +237,7 @@ describe('tasks for incoming requests', () => {
         forBot: targetId,
         chat: 'new',
         listeningModel: 'Gemini 4 Neon',
+        listeningReview: { intentId: 'sample', reviewedScopeVersion: 1 },
         title: 'Review notes',
         description: 'Draft for my review only',
         status: 'working' as const
@@ -151,6 +249,9 @@ describe('tasks for incoming requests', () => {
         /Start the task from your own Bot chat/
       )
       expect(startBotSession).not.toHaveBeenCalled()
+      await expect(addItem({ ...input, listeningReview: undefined }, context)).rejects.toThrow(
+        'Review this task'
+      )
       const selected = { agent: target.agent, launch: target.launch }
       target.agent = 'claude'
       target.launch = { model: 'sonnet' }
@@ -158,10 +259,30 @@ describe('tasks for incoming requests', () => {
       await expect(addItem(input, context)).rejects.toThrow(/Sign in/)
       expect(startBotSession).not.toHaveBeenCalled()
       expect(store.newestNumber()).toBe(0)
+      vi.spyOn(turnOrigin, 'readBotTurnStart').mockResolvedValueOnce({
+        place: { source: 'slack', placeId: 'C1', url: 'https://example.org/unrelated' },
+        actsFor: [{ kind: 'owner' }]
+      })
       startBotSession.mockResolvedValueOnce(destination)
-      const { item } = await addItem(input, context)
+      const [{ item }, replayed] = await Promise.all([
+        addItem(input, context),
+        addItem(input, context)
+      ])
+      expect(replayed.item.uid).toBe(item.uid)
+      expect((await addItem(input, context)).item.uid).toBe(item.uid)
+      expect(store.newestNumber()).toBe(1)
+      expect(cards).toHaveLength(1)
+      await expect(addItem({ ...input, description: 'Different scope' }, context)).rejects.toThrow(
+        'already been reviewed'
+      )
+      expect(JSON.stringify(item)).not.toContain('example.org/unrelated')
       expect(listeningProvider).toHaveBeenLastCalledWith(runtime, 'Gemini 4 Neon', target)
       expect(startBotSession).toHaveBeenCalledExactlyOnceWith({ ...target, ...selected })
+      expect(setUserConversationName).toHaveBeenCalledExactlyOnceWith(
+        destination,
+        input.title,
+        'rename'
+      )
       expect(target.agent).toBe('claude')
       expect(item).toMatchObject({
         status: 'working',

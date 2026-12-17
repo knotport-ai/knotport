@@ -7,7 +7,7 @@ import { makeTestBotItem } from '../../../shared/bots/bot-item.test-fixture'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import type * as BotHome from '../../bots/bot-home'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
-import { readListeningBotContext } from './bot-context'
+import { readListeningBotContext, watchListeningContext } from './bot-context'
 import { listeningPrompt } from './evaluation'
 
 const fixture = vi.hoisted(() => ({
@@ -141,9 +141,9 @@ it('preloads native Bot identity, skills, allowed tool names, owner work and cha
     'agreed on Thursday',
     'name: listening-copilot',
     'Action Gate',
-    '"action":"skip"',
-    '"action":"update"',
-    '"action":"create"'
+    '"action":"ignore"',
+    '"action":"refine"',
+    '"action":"propose"'
   ]) {
     expect(prompt).toContain(value)
   }
@@ -160,4 +160,34 @@ it('refuses foreign workspaces and non-owner chats before reading live work', as
   await expect(readListeningBotContext(hostRuntime(), 'chat')).rejects.toThrow('local owner')
   expect(list).not.toHaveBeenCalled()
   expect(fixture.chats).not.toHaveBeenCalled()
+})
+
+it('refreshes changed notes and work without crossing a provider change', async () => {
+  const runtime = hostRuntime()
+  const off = vi.fn()
+  const events = vi.fn<KnotportRuntimeService['onClientEvent']>().mockReturnValue(off)
+  runtime.onClientEvent = events
+  await writeFile(join(fixture.home, 'SOUL.md'), 'Lead with the answer.')
+  await writeFile(join(fixture.home, 'MEMORY.md'), 'Initial')
+  const host = await readListeningBotContext(runtime, 'chat')
+  const revoke = vi.fn()
+  const watcher = watchListeningContext(runtime, 'chat', host, vi.fn(), revoke)
+  const notify = () =>
+    events.mock.calls[0]![0]({ type: 'botsChanged', kinds: ['items'], botIds: [bot.id] })
+  await writeFile(join(fixture.home, 'MEMORY.md'), 'Revised priorities')
+  list.mockClear()
+  list.mockResolvedValueOnce({
+    items: [makeTestBotItem(10, { status: 'needs_you', title: 'New decision' })],
+    counts: {}
+  })
+  notify()
+  await watcher.refresh()
+  expect(host.brief).toContain('Revised priorities')
+  expect(host.brief).toContain('New decision')
+  expect(list).toHaveBeenCalled()
+  fixture.record.mockReturnValueOnce({ ...fixture.record(), provider: 'changed' })
+  notify()
+  expect(revoke).toHaveBeenCalledOnce()
+  watcher.dispose()
+  expect(off).toHaveBeenCalledOnce()
 })

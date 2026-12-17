@@ -138,7 +138,6 @@ export function AutoRenameBranchFromWorkSetting({
         'branch',
         'rename',
         'auto',
-        'creature name',
         'agent',
         'prompt',
         'command',
@@ -162,9 +161,7 @@ export function AutoRenameBranchFromWorkSetting({
               'auto.components.settings.AutoRenameBranchFromWorkSetting.12ea4a408d',
               'When an agent starts working in a new workspace, Knotport renames its auto-generated branch (e.g.'
             )}{' '}
-            <code>
-              {t('auto.components.settings.AutoRenameBranchFromWorkSetting.1626524572', 'Nautilus')}
-            </code>
+            <code>1216-01</code>
             {t(
               'auto.components.settings.AutoRenameBranchFromWorkSetting.d9b65054ef',
               ') to a short name summarizing the task. Only branches Knotport named itself are renamed, and never after they have been pushed.'

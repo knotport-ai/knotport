@@ -19,16 +19,21 @@ export async function directPairingEndpoints(
   if (!bound || !listening || pinnedListenerAddress(bound) === null) {
     return []
   }
-  const { port } = new URL(listening)
+  const { protocol, port } = new URL(listening)
+  if ((protocol !== 'ws:' && protocol !== 'wss:') || !port) {
+    return []
+  }
   const interfaces = reachablePairingInterfaces(await getPairingNetworkInterfaces(bound, lookup))
-  return interfaces.map(({ address }) => `ws://${address}:${port}`)
+  return interfaces.map(({ address }) => `${protocol}//${address}:${port}`)
 }
 
 /** A Mac's own name on the local network. It outlives a new address from the router, so a paired
  *  phone finds the computer again without a new code. */
 export function localNameEndpoint(endpoints: readonly string[], name = hostname()): string | null {
-  const port = endpoints[0] && new URL(endpoints[0]).port
-  return port && /^[a-z0-9-]+\.local$/i.test(name) ? `ws://${name.toLowerCase()}:${port}` : null
+  const parsed = endpoints[0] ? new URL(endpoints[0]) : null
+  return parsed?.port && /^[a-z0-9-]+\.local$/i.test(name)
+    ? `${parsed.protocol}//${name.toLowerCase()}:${parsed.port}`
+    : null
 }
 
 /** Read while a phone's lease renews, which cannot wait: answers what was last seen and looks again

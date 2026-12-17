@@ -84,7 +84,6 @@ export const NEVER_TRANSLATE_VALUES = new Set([
   'WSL',
   'wsl',
   'darwin',
-  'Nautilus',
   'GitHub',
   'no_proxy',
   'Beta',

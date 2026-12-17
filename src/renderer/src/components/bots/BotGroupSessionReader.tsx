@@ -30,7 +30,7 @@ export const BotGroupSessionReader = memo(function BotGroupSessionReader({
     agent: turn.agent,
     target,
     isVisible: visible,
-    queueFollowUps: true
+    botChat: true
   })
   const turnAnchors = useMemo(
     () => structuredAgentTurnAnchors(controller.journalItems, controller.submissions),

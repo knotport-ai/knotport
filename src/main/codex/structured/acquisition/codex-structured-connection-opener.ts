@@ -3,6 +3,7 @@ import {
   spawnRelayedCodexAppServerConnection
 } from '../../app-server/codex-app-server-connection'
 import { codexLaunchToolsKey } from '../../app-server/codex-app-server-relay'
+import { directBrokerToolsKey } from '../../../provider-relay/provider-relay-broker-key'
 import { reportCodexServerLaunch } from '../../app-server/codex-server-launch-telemetry'
 import { sharedCodexServerPool } from '../../app-server/shared-servers/codex-shared-server-pool'
 import { CodexSharedServerUncontainedError } from '../../app-server/shared-servers/codex-shared-server-windows-job'
@@ -55,6 +56,8 @@ export function codexConnectionOpener(
     | 'ephemeral'
     | 'confined'
     | 'threadConfig'
+    | 'commandEnv'
+    | 'env'
     | 'sandbox'
   >,
   /** The chat's start: cancelled or superseded, or its Stop aborted the signal. */
@@ -79,7 +82,12 @@ export function codexConnectionOpener(
   const launchOwn = spawnRelayedCodexAppServerConnection({
     chatKey: sessionId,
     ...(appBound ? { only: 'reattach' as const } : {}),
-    toolsKey: () => codexLaunchToolsKey(launch.threadConfig)
+    toolsKey: async () =>
+      directBrokerToolsKey(
+        await codexLaunchToolsKey(launch.threadConfig),
+        launch.commandEnv,
+        launch.env
+      )
   })
   const own: CodexConnectionOpen = async (connectionLaunch, handlers) => {
     const connection = await launchOwn(

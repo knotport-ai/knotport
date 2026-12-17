@@ -66,7 +66,7 @@ export type WorktreeCreationRequest = {
   // Capture local/runtime progress routing at submit so focus changes cannot alter Retry behavior.
   worktreeCreateProgressMode?: WorktreeCreationProgressMode
   name: string
-  /** True only when `name` came from the creature-name generator; gates host-side retirement. */
+  /** True only when `name` came from the worktree name generator; gates host-side retirement. */
   nameWasGenerated?: boolean
   displayName?: string
   displayNameKind?: 'generated' | 'user'

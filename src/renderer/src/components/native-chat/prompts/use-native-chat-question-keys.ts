@@ -5,7 +5,7 @@ import { isInNativeChatPaneOf } from './use-native-chat-prompt-card-focus'
 /** Keep question shortcuts scoped to its pane, including when a replaced row drops focus. */
 export function useNativeChatQuestionKeys(
   cardRef: RefObject<HTMLElement | null>,
-  enabled: boolean,
+  enabled: boolean | 'card',
   optionCount: number,
   onPick: (optionIndex: number, via: 'digit') => void,
   onStep: (delta: 1 | -1) => boolean
@@ -20,15 +20,19 @@ export function useNativeChatQuestionKeys(
     if (
       event.defaultPrevented ||
       (isEditableTarget(target) && !(inField && isArrow)) ||
-      target?.closest('[data-native-chat-find-bar], [data-queued-message-editor]') ||
+      target?.closest(
+        '[data-native-chat-find-bar], [data-queued-message-editor], [data-question-details]'
+      ) ||
       !isInNativeChatPaneOf(card, target) ||
       // A card under an open subagent sheet is out of reach; its digits must not answer it.
       card?.closest('[inert]') ||
-      (!isNumberKey && !card?.contains(target))
+      ((!isNumberKey || enabled === 'card') && !card?.contains(target))
     ) {
       return
     }
-    const rows = Array.from(card?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])
+    const rows = Array.from(
+      card?.querySelectorAll<HTMLButtonElement>('button[data-native-chat-question-option]') ?? []
+    )
     const focusedIndex = rows.findIndex((row) => row.contains(target))
     if (
       event.repeat ||
@@ -42,7 +46,7 @@ export function useNativeChatQuestionKeys(
     }
     if (isNumberKey) {
       const optionIndex = Number(event.key) - 1
-      if (optionIndex >= optionCount) {
+      if (optionIndex >= optionCount || !rows[optionIndex] || rows[optionIndex].disabled) {
         return
       }
       event.preventDefault()

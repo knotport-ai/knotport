@@ -1,3 +1,4 @@
+import { rememberExplicitAgent } from '../../../../../bots/bot-explicit-agent'
 import { SHARE_BY_ENVELOPE_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
 import { defineMethod } from '../../../core'
 import { clientReadsOptionsWithoutModel } from '../structured-agent-session-policy'
@@ -96,10 +97,14 @@ export const STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS = [
       // Only the owner's Bot Home stages behind its work; any other chat still refuses while busy.
       const whenBusy = idleOnly && isOwnerBotHome(runtime, sessionId) ? params.whenBusy : undefined
       const { whenBusy: _asked, ...request } = params
-      return requestStructuredAgentSessionSwitch(runtime, host, callerFor(ctx), {
+      const result = await requestStructuredAgentSessionSwitch(runtime, host, callerFor(ctx), {
         ...request,
         ...(whenBusy ? { whenBusy } : {})
       })
+      if (result.ok) {
+        rememberExplicitAgent(runtime, sessionId, params.agent)
+      }
+      return result
     }
   })
 ]

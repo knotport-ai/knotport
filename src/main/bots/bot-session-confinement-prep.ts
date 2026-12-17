@@ -1,3 +1,4 @@
+import { agentChatPermissionModes } from '../../shared/agent-launch/permissions/agent-chat-permission-support'
 import type { Bot } from '../../shared/bot-types'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { markSessionTainted } from '../security/taint-policy'
@@ -12,6 +13,13 @@ export function prepareBotSessionGuardrails(
   sessionId: string,
   input: BotSessionStart
 ): boolean {
+  // Failover can change the provider between reservation and creation.
+  if (
+    input.permissionCeiling &&
+    !agentChatPermissionModes(effectiveBot.agent)?.modes.includes('ask')
+  ) {
+    throw new Error('This provider cannot enforce the requested Bot permission ceiling.')
+  }
   const ceilingConfined = input.permissionCeiling?.confined === true
   const confinementInput =
     ceilingConfined && !input.turnPolicy
@@ -33,8 +41,8 @@ export function prepareBotSessionGuardrails(
     runtime
   )
   if (input.tainted || input.permissionCeiling?.tainted) {
-    const reasons = input.permissionCeiling?.taintReasons ?? ['bot_handoff']
-    for (const reason of reasons) {
+    const reasons = input.permissionCeiling?.taintReasons?.filter((reason) => reason.trim())
+    for (const reason of reasons?.length ? reasons : ['bot_handoff']) {
       markSessionTainted(sessionId, reason)
     }
   }

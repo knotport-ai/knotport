@@ -13,6 +13,7 @@ import { useGitLabPrimaryActions } from './use-gitlab-primary-actions'
 import { useGitLabReviewActions } from './use-gitlab-review-actions'
 
 export default function GitLabItemDialog({
+  embedded,
   item,
   repoPath,
   repoId,
@@ -62,6 +63,7 @@ export default function GitLabItemDialog({
 
   return (
     <GitLabItemDialogView
+      embedded={embedded}
       item={item}
       onClose={onClose}
       onCreateWorkspace={onCreateWorkspace}

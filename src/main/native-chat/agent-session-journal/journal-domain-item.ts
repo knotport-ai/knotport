@@ -1,3 +1,4 @@
+import { bindOpeningBotCards } from './journal-bot-turn-binding'
 import type { JournalDomainItemWrite, JournalDomainItemCommit } from './journal-domain-item-write'
 import { capturePRPendingAction } from '../../github/pr-watch/pr-pending-actions'
 import { withUncappedToolOutput } from './journal-tool-output-cap'
@@ -266,6 +267,7 @@ export function applyJournalDomainItem(
     }
   }
   Object.assign(result, spendJournalSqlCommandCards(db, prefix, savedAt, [itemId]))
+  result.cards.push(...bindOpeningBotCards(db, target, result.items, result.receipts))
   result.inputChanged ||= result.cards.length > 0
   if (isJournalProviderActivity(row.recovered, rawId, row.body)) {
     db.prepare(`INSERT INTO journal_provider_activity(session_id,epoch,fence,last_activity_at) VALUES(?,?,?,?)

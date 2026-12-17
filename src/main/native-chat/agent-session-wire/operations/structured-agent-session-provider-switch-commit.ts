@@ -1,4 +1,8 @@
 import {
+  providerSwitchCheck,
+  cancelIncompatibleSwitch
+} from './structured-agent-session-switch-permission'
+import {
   appendHarnessSwitchDivider,
   ensureCommittedProviderSwitchDivider
 } from './structured-agent-session-provider-switch-divider'
@@ -29,8 +33,7 @@ import {
 } from '../delivery/structured-agent-session-queued-pause'
 import {
   buildProviderSwitchHandoff,
-  hasConversationHistorySinceClear,
-  queuedPickPermissionMode
+  hasConversationHistorySinceClear
 } from './structured-agent-session-provider-handoff'
 
 export type ProviderSwitchHostContext = Pick<
@@ -116,11 +119,17 @@ export async function commitProviderSwitchOnRecord(
     accountHome: AgentSessionAccountHome
     options?: Record<string, string>
     permissionMode?: string
+    forSubmission?: string
     operationId?: string
     /** Holds pre-switch sends at the boundary even for a receipted switch. */
     holdQueued?: true
   }
-): Promise<AgentSessionRecord> {
+): Promise<AgentSessionRecord | string> {
+  const check = () => providerSwitchCheck(context.deps, session.journal, record, target)
+  const initial = await check()
+  if (initial.refusal) {
+    return initial.refusal
+  }
   const now = context.now()
   const hasHistory = await hasConversationHistorySinceClear(
     session.journal,
@@ -135,10 +144,11 @@ export async function commitProviderSwitchOnRecord(
     !target.operationId &&
     switchRecord.canRestorePreviousProviderHandleChain(record, target.provider, target.accountHome)
   const hadDividerId = previousHandoff?.dividerItemId
-  const dividerItemId = target.operationId
-    ? `${IDLE_PROVIDER_SWITCH_DIVIDER_PREFIX}${record.lease.runtimeFence}`
-    : hasHistory && fromProvider !== target.provider
-      ? (hadDividerId ?? `harness-switch:${session.journal.cursor().sequence}`)
+  const dividerItemId =
+    hasHistory && fromProvider !== target.provider
+      ? target.operationId
+        ? `${IDLE_PROVIDER_SWITCH_DIVIDER_PREFIX}${record.lease.runtimeFence}`
+        : (hadDividerId ?? `harness-switch:${session.journal.cursor().sequence}`)
       : undefined
   const switchBoundaryOperationId = target.operationId ?? `switch:${now}:${target.provider}`
   const handoff =
@@ -157,6 +167,13 @@ export async function commitProviderSwitchOnRecord(
   const heldQueuedTurns =
     (!target.operationId || target.holdQueued === true) &&
     (await holdProviderSwitchQueuedTurns(session.journal, record))
+  const checked = await check()
+  if (checked.refusal) {
+    if (heldQueuedTurns) {
+      context.publish(sessionId, session.journal)
+    }
+    return checked.refusal
+  }
   // Use physicalCursor so imported transcripts match the physical epoch stored on queued cards.
   const switchedAtPosition = session.journal.physicalCursor()
   const updated = await context.deps.store.updateRecord(sessionId, {
@@ -165,15 +182,15 @@ export async function commitProviderSwitchOnRecord(
       provider: target.provider,
       accountHome: target.accountHome,
       options: target.options,
-      permissionMode: target.permissionMode,
+      permissionMode: checked.permissionMode,
       handoff,
       ...(restorePrevious ? { restorePrevious: true } : { switchBoundaryOperationId }),
       switchedAtPosition,
-      ...(target.operationId && dividerItemId
+      ...(target.operationId
         ? {
             idleSwitch: {
               operationId: target.operationId,
-              dividerItemId,
+              dividerItemId: dividerItemId ?? '',
               position: switchedAtPosition
             }
           }
@@ -280,15 +297,16 @@ export async function commitPendingStructuredAgentSessionProviderSwitch(
   ) {
     return false
   }
-  await commitProviderSwitchOnRecord(context, sessionId, session, latest, {
+  const committed = await commitProviderSwitchOnRecord(context, sessionId, session, latest, {
     provider: pending.provider,
     accountHome: pending.accountHome,
     options: pending.options,
     ...(pending.operationId ? { operationId: pending.operationId, holdQueued: true as const } : {}),
-    // A live downgrade after a queued pick staged holds through its commit.
-    permissionMode: pending.forSubmission
-      ? queuedPickPermissionMode(pending.provider, pending.permissionMode, latest.permissionMode)
-      : pending.permissionMode
+    forSubmission: pending.forSubmission,
+    permissionMode: pending.forSubmission ? undefined : pending.permissionMode
   })
-  return true
+  if (typeof committed !== 'string') {
+    return true
+  }
+  return cancelIncompatibleSwitch(context, session.journal, latest, pending.forSubmission)
 }

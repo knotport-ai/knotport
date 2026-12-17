@@ -4,7 +4,6 @@ import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { animateListFold } from '@/components/ui/list-fold-transition'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { shouldShowWorktreeHistoryControls } from './titlebar-worktree-history-controls'
 import {
@@ -165,25 +164,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
               <button
                 ref={sidebarToggleRef}
                 className="sidebar-toggle"
-                onClick={(event) => {
+                onClick={() => {
                   if (!showWorkspaceListThen(useAppStore)) {
-                    const scope = '[data-sidebar-motion="sidebar-pane"]'
-                    const wasOpen = useAppStore.getState().sidebarOpen
-                    animateListFold(
-                      event.currentTarget,
-                      toggleSidebar,
-                      scope,
-                      'data-workspace-fold-key',
-                      {
-                        viewport:
-                          event.currentTarget.ownerDocument.querySelector<HTMLElement>(scope),
-                        restore: () => {
-                          if (useAppStore.getState().sidebarOpen !== wasOpen) {
-                            toggleSidebar()
-                          }
-                        }
-                      }
-                    )
+                    toggleSidebar()
                   }
                 }}
                 {...keepPaneFocusPressProps}

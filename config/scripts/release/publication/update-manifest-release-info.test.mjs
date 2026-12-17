@@ -8,7 +8,8 @@ import { PROTOCOL_VERSION } from '../../../../src/main/daemon/protocol/daemon-pr
 import { readManifestDaemonProtocolVersion } from '../../../../src/shared/updater/daemon-protocol-downgrade.ts'
 
 const require = createRequire(import.meta.url)
-const builderConfig = require('../../../electron-builder.config.cjs')
+const { publicMacUpdateConfig } = require('./public-mac-update-config.cjs')
+const builderConfig = publicMacUpdateConfig()
 // app-builder-lib is electron-builder's own manifest writer; resolve it through electron-builder.
 const requireFromBuilder = createRequire(require.resolve('electron-builder/package.json'))
 const requireFromLib = createRequire(requireFromBuilder.resolve('app-builder-lib/package.json'))

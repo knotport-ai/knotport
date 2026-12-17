@@ -19,6 +19,8 @@ export type StructuredAgentSessionDispatchInput = {
   beforeDispatch?: () => Promise<void>
   /** Whether the host still owns this exact child after asynchronous preparation. */
   isCurrent?: () => boolean
+  /** Null requires idle. A key permits only this turn, with no restart on refusal. */
+  botTurnItemId?: string | null
   admitFreshInput?: StructuredAgentSessionAdmitFreshInput
   /** Mark preparation before choices mutate the provider. */
   onInputPreparation?: () => void

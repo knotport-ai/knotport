@@ -51,7 +51,13 @@ export function rejectedCardTransition(
 ): QueuedMessageRow {
   const outcome = queuedHandOffOutcome(rejected)
   if (outcome === 'waiting') {
-    return { ...card, state: 'waiting', holdReason: null, consumedAs: null }
+    return {
+      ...card,
+      state: 'waiting',
+      holdReason: null,
+      consumedAs: null,
+      ...(card.ownerBotId ? { deliveryMode: 'queue' as const } : {})
+    }
   }
   if (outcome === 'inDoubt') {
     return card
@@ -93,6 +99,9 @@ export function queuedCardFromChange(
     queuedAt: readQueuedAt(change.queuedAt),
     ...(options ? { options } : {}),
     ...(change.targetSelection ? { targetSelection: change.targetSelection } : {}),
+    ...(change.botIdleOnly ? { botIdleOnly: true as const } : {}),
+    ...(change.ownerBotId ? { ownerBotId: change.ownerBotId } : {}),
+    ...(change.steerIntoTurnItemId ? { steerIntoTurnItemId: change.steerIntoTurnItemId } : {}),
     ...(change.deliveryMode !== undefined ? { deliveryMode: change.deliveryMode } : {}),
     ...(change.unattended !== undefined ? { unattended: change.unattended } : {}),
     ...(typeof change.recovers === 'string' ? { recovers: change.recovers } : {})

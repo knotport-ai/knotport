@@ -1,5 +1,6 @@
 // Bot items on this host (bot-items.sqlite, next to bot-work.sqlite): one row of current state per
 // item and an append-only event log, each write one transaction with any mail it owes. The status machine and who may write which field are enforced inside those transactions.
+import { ensureItemReviews } from './bot-item-review'
 import SyncDatabase from '../sqlite/sync-database'
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../shared/agent-session/agent-session-attachments'
 import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
@@ -9,6 +10,7 @@ import {
 } from '../sqlite/incremental-auto-vacuum'
 import { BotItemError } from './bot-item-error'
 import { ensureKeptWaitingAsks } from './bot-item-waiting-ask-keep'
+import { restorePartialAnswers } from './bot-item-partial-answers'
 import { migrateBotItems } from './bot-items-schema'
 import { isPrivateBotItemsFile } from './bot-items-storage-compatibility'
 import { BotItemsOwner } from './bot-items-owner'
@@ -51,6 +53,7 @@ export class BotItemsStore extends BotItemsOwner {
       if (access === 'current') {
         ensureIncrementalAutoVacuum(db)
         ensureKeptWaitingAsks(db)
+        ensureItemReviews(db)
         db.exec(`CREATE INDEX IF NOT EXISTS idx_item_events_comment_request
           ON item_events(item_uid, json_extract(data, '$.requestId'))
           WHERE kind = 'commented' AND json_extract(data, '$.requestId') IS NOT NULL;
@@ -66,7 +69,11 @@ export class BotItemsStore extends BotItemsOwner {
       if (access !== 'read-only' && path !== ':memory:') {
         hardenSqliteDatabaseFiles(path)
       }
-      return new BotItemsStore(db, access === 'read-only')
+      const store = new BotItemsStore(db, access === 'read-only')
+      if (access === 'current' && path !== ':memory:') {
+        restorePartialAnswers(db, (apply) => store.transaction(apply))
+      }
+      return store
     } catch (error) {
       db.close()
       throw error

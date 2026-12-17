@@ -112,6 +112,7 @@ export function useNativeChatStructuredComposerSend({
         structuredTransport.sendBlockedReason !== undefined &&
         (!hostCommand || structuredAgentSessionCommandChangesConversation(text, agent))
       ) {
+        structuredTransport.onError(structuredTransport.sendBlockedReason)
         return false
       }
       // A command picked while images await re-attaching would send them without a file.

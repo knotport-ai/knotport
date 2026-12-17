@@ -247,3 +247,24 @@ it('enables in-chat switching and busy staging bounds on paired environment targ
   })
   expect(unauthorized.result.current).toBeNull()
 })
+
+it('reports the pending target provider as selectedAgent while a busy idle-only switch is staged', () => {
+  const writeIdleSwitch: StructuredAgentSessionWrite = async <T,>() => ({
+    kind: 'done' as const,
+    value: {} as T
+  })
+  const hook = renderHook(() =>
+    useNativeChatHarnessSwitch({
+      ...args,
+      activeAgent: 'codex',
+      pendingSwitch: { agent: 'claude', model: 'claude-opus-5-5' },
+      writeIdleSwitch,
+      stagesWhenBusy: true,
+      busy: true
+    })
+  )
+  expect(hook.result.current?.activeAgent).toBe('codex')
+  expect(hook.result.current?.selectedAgent).toBe('claude')
+  expect(hook.result.current?.pendingSwitch).toEqual({ agent: 'claude', model: 'claude-opus-5-5' })
+  hook.unmount()
+})

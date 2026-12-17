@@ -1,6 +1,6 @@
 import React, { memo } from 'react'
 import { shallow } from 'zustand/shallow'
-import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
+import { BotSidebarChatWorkers } from './BotSidebarChatWorkers'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
@@ -16,17 +16,16 @@ import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview
 import { chatTaskCountsText } from '../../../../shared/bots/bot-chat-tasks'
 import { chatFoldSummary } from '../../../../shared/bots/bot-chat-tree'
 import { chatSessionFailure, chatTaskRunText } from '../../../../shared/bots/bot-chat-task-run'
-import {
-  botSidebarWorkerPagingLabel,
-  type BotSidebarChatTrailing,
-  type BotSidebarChatView
+import type {
+  BotSidebarChatTrailing,
+  BotSidebarChatView
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
 import { ListeningStatus } from '../listening/ListeningStatus'
 import { useListening } from '../listening/listening-store'
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
-import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
+import { BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import {
   BotChatContextMenu,
   BotChatMoreButton,
@@ -34,7 +33,6 @@ import {
   openBotRowMenuFromKeyboard
 } from './BotChatRowMenu'
 import { BotChatTaskSummary, BotSidebarChatBody } from './BotChatTaskRows'
-import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
 import { openBotSession, openWorkspaceChatRow } from './bot-session-open'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useChatTaskRuns } from './use-chat-task-runs'
@@ -58,6 +56,7 @@ type BotSidebarChatProps = {
   view: BotSidebarChatView<Worktree>
   /** Listed under "Hide older". */
   folded: boolean
+  hiding: boolean
   /** The row's chat id when focus enters a listed older row (or its menu), null when it leaves. */
   onOlderFocus: (chatId: string | null) => void
   notes: ReadonlyMap<string, string>
@@ -80,6 +79,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
   bot,
   view,
   folded,
+  hiding,
   onOlderFocus,
   notes,
   lineageChildrenByParentIdentity,
@@ -88,7 +88,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
 }: BotSidebarChatProps): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
-  const { chat, foldable, open, lines, paging, steps } = view
+  const { chat, foldable, open, lines } = view
   const listening = useListening((s) =>
     s.active?.id === chat.chatId && s.active.bot.hostId === bot.hostId && s.active.bot.id === bot.id
       ? s.active
@@ -146,6 +146,8 @@ export const BotSidebarChat = memo(function BotSidebarChat({
       className="flex flex-col"
       data-bot-sidebar-ordinary-chat={chat.origin === 'home' ? undefined : ''}
       data-bot-sidebar-older-chat={folded ? '' : undefined}
+      data-hiding={hiding || undefined}
+      inert={hiding || undefined}
       onFocus={folded ? () => onOlderFocus(chat.chatId) : undefined}
       onBlur={folded ? () => onOlderFocus(null) : undefined}
     >
@@ -262,33 +264,14 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                 sidebar={{ lineageChildrenByParentIdentity, notes, onOpen }}
               />
               {lines.length > 0 || view.workers.length > 0 ? (
-                <div className="ml-5.5 flex flex-col gap-0.5">
-                  {lines.length > 0 ? (
-                    <AttachedWorktreeCards
-                      roots={lines}
-                      lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-                      compactLine
-                      lineOwnerHostId={bot.hostId}
-                      lineNotes={notes}
-                      onOpen={onOpen}
-                    />
-                  ) : null}
-                  <BotSidebarWorkerRows bot={bot} workers={view.workers} onOpen={onOpen} />
-                  <BotChatPaging
-                    more={
-                      paging
-                        ? [
-                            {
-                              label: botSidebarWorkerPagingLabel(t, paging),
-                              onClick: () => onStep(chat.chatId, steps + 1)
-                            }
-                          ]
-                        : []
-                    }
-                    onFewer={steps > 0 ? () => onStep(chat.chatId, 0) : null}
-                    className="pr-2 pb-1 pl-1"
-                  />
-                </div>
+                <BotSidebarChatWorkers
+                  bot={bot}
+                  view={view}
+                  lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+                  notes={notes}
+                  onOpen={onOpen}
+                  onStep={onStep}
+                />
               ) : null}
             </div>
           ) : null}

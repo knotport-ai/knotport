@@ -8,8 +8,7 @@ import {
   runPluginHook
 } from '../../plugins/hooks/plugin-hook-dispatch'
 import { readAgentToolCall, type AgentToolCallOwner } from './agent-tool-call-reader'
-import { isNightlyOwnerHardeningEnabled } from '../../security/ordinary-owner-authority'
-import { isSessionTainted } from '../../security/taint-policy'
+import { requiresShellGuard } from '../../security/ordinary-owner-authority'
 import { evaluateShellToolGuard } from '../../security/shell-command-guard'
 
 /** Sent by hook scripts that print Knotport's answer as Claude Code's PreToolUse decision. */
@@ -59,10 +58,7 @@ export async function answerAgentToolPluginHooks(
   if (decides) {
     const paneKey = owner.paneKey ?? ''
     const sessionId = paneKey.startsWith('chat:') ? paneKey.slice('chat:'.length) : paneKey
-    const enforceShellGuard =
-      isNightlyOwnerHardeningEnabled() ||
-      Boolean(sessionId && (sessionId.includes('-confined-') || isSessionTainted(sessionId)))
-    if (enforceShellGuard) {
+    if (requiresShellGuard(sessionId)) {
       // Deterministic knotport-guard AST interlock runs for restricted/tainted or Nightly-hardened sessions.
       const guardVerdict = await evaluateShellToolGuard(call.payload.tool, call.payload.input)
       if (guardVerdict.action !== 'allow') {

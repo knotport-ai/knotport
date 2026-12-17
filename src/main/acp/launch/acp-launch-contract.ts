@@ -99,6 +99,7 @@ export type AcpLaunchAccount = {
   ): void
   /** Monotonic revision for out-of-band direct logins when no saved account is selected. */
   directLoginRevision?(): number
+  followDirectLogin?(): { ready: Promise<void>; release: () => void }
   /** Notifies when pooled shared servers holding a stale login should retire immediately. */
   onSharedServersRetire?(listener: (scope: AcpSharedServerRetireScope) => void): () => void
 }
@@ -107,7 +108,38 @@ export type AcpLaunchAccount = {
  *  couldn't resolve its program or prepare its login, so only that agent's reattach may go on. */
 export type AcpKeptLaunch = 'running' | 'only'
 
+export type AcpStoreContext = Pick<
+  AcpStructuredLaunch,
+  'accountHome' | 'env' | 'antigravityChatAuth' | 'args' | 'prefixArgs'
+> & {
+  dataDirectory: string
+  sessionId: string
+  assertCurrent: () => void
+}
+
+export type AcpSessionStore = {
+  recordChild?(pid: number): Promise<void>
+  loginInvalidated?: () => boolean
+  args: string[]
+  writableRoot: string
+  commitMigration: () => Promise<void>
+  release: () => Promise<void>
+  discardMigration: () => Promise<void>
+}
+
+export type AcpCopyStore = {
+  recordChild?(pid: number): Promise<void>
+  args: string[]
+  finalize: (nativeId: string) => Promise<void>
+  cleanup: () => Promise<void>
+}
+
 export type AcpLaunchSpec = {
+  recoverSessionStores?(dataDirectory: string): Promise<void>
+  prepareSessionStore?(
+    input: AcpStoreContext & { resumeNativeId?: string }
+  ): Promise<AcpSessionStore>
+  prepareCopyStore?(input: AcpStoreContext & { providerSessionId: string }): Promise<AcpCopyStore>
   agent: TuiAgent
   command: string
   /** The terminal agent's Command setting may name a different program than this chat server. */

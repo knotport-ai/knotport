@@ -4,16 +4,19 @@ import { useTranslate } from '@/i18n/use-translate'
 import { RailPageBody } from '@/components/rail-page/RailPage'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
 import {
   issueCopiedMessage,
   issueCopyFailedMessage
 } from '@/components/clipboard/issue-copy-target-messages'
 import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
-import { getTaskPageRepoSourceContext } from '../../../lib/work-items/task-repo-source-context'
+import { TaskDetailOverlay } from '../TaskDetailOverlay'
 import { TaskPageProjectsEmptyState } from '../TaskPageProjectsEmptyState'
 import { TaskBoardChrome } from './TaskBoardChrome'
+import { TaskQuadrant } from '../quadrant/TaskQuadrant'
+import { Button } from '@/components/ui/button'
 import { TaskBoard } from './TaskBoard'
+import { KnotportCardHead } from './TaskBoardKnotportParts'
+import { TaskBoardColumnIcon, taskBoardColumnLabel } from './TaskBoardColumnParts'
 import { TaskBoardDetail } from './TaskBoardDetail'
 import type { TaskBoardCardActions } from './TaskBoardCardMenu'
 import type { TaskBoardItem } from './task-board-items'
@@ -132,7 +135,8 @@ export function TaskBoardView({
     viewerLogin: model.githubViewerLogin,
     reviewRequestedKeys: feed.reviewRequestedKeys,
     tab: preferences.tab,
-    search,
+    // Filtering the plane after placement keeps tasks from changing quadrants while typing.
+    search: preferences.view === 'quadrant' ? '' : search,
     hidden: preferences.hidden,
     now
   })
@@ -141,12 +145,6 @@ export function TaskBoardView({
   const selectedItem = selected
     ? (folded.items.find((item) => item.key === selected.key) ?? selected)
     : null
-  const selectedCard = selected
-    ? (Object.values(columns)
-        .flat()
-        .find((card) => card.item.key === selected.key) ?? null)
-    : null
-
   const start = useCallback(
     (card: TaskBoardCard) => {
       const { source } = card.item
@@ -169,35 +167,7 @@ export function TaskBoardView({
     },
     [model, t]
   )
-  const openDetails = useCallback(
-    (card: TaskBoardCard) => {
-      const { source } = card.item
-      if (source.provider === 'knotport' && source.kind === 'worker') {
-        // A worker has no task page; its workspace is where its agent runs.
-        if (source.worker.worktreeId) {
-          activateAndRevealWorktree(source.worker.worktreeId, { navigationIntent: 'user-open' })
-        }
-        return
-      }
-      if (source.provider === 'gitlab') {
-        // GitLab details are the existing dialog; leave the board's source and repo scope as they are.
-        model.openTaskPage(
-          {
-            openGitLabWorkItem: source.item,
-            openGitLabSourceContext: getTaskPageRepoSourceContext(
-              getWorkItemRepo(model.repos, source.item),
-              'gitlab',
-              source.item.projectRef
-            )
-          },
-          { recordTasksInteraction: false }
-        )
-        return
-      }
-      setSelected(card.item)
-    },
-    [model]
-  )
+  const openDetails = useCallback((card: TaskBoardCard) => setSelected(card.item), [])
   const actions = useMemo<TaskBoardCardActions>(
     () => ({
       openDetails,
@@ -239,8 +209,28 @@ export function TaskBoardView({
     [openDetails, start, selected, t]
   )
 
+  const detail = (item: TaskBoardItem, onClose: () => void) => (
+    <TaskBoardDetail
+      item={item}
+      floating
+      onUseGitLab={model.handleUseGitLabItem}
+      card={
+        Object.values(columns)
+          .flat()
+          .find((card) => card.item.key === item.key) ?? null
+      }
+      onOpenWorkspace={actions.openWorkspace}
+      repos={model.repos}
+      linearSourceContext={model.linearTaskSourceContext}
+      onUseGitHub={model.handleUseWorkItem}
+      onUseLinear={model.handleUseLinearItem}
+      onOpenLinearIssue={model.openRelatedLinearIssue}
+      onClose={onClose}
+    />
+  )
   const noProjects =
     preferences.source !== 'knotport' &&
+    !(preferences.view === 'quadrant' && preferences.source === 'all') &&
     model.taskPickerGroups.length === 0 &&
     folded.items.length === 0 &&
     !pending
@@ -256,10 +246,59 @@ export function TaskBoardView({
         onRefresh={feed.refresh}
         errors={feed.errors}
       />
-      <RailPageBody className="flex-row">
+      <RailPageBody className="relative flex-row">
         {noProjects ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <TaskPageProjectsEmptyState onLaunchAction={model.handleLaunchAddProjectAction} />
+          </div>
+        ) : preferences.view === 'quadrant' ? (
+          <TaskQuadrant
+            includeWork={preferences.source === 'all' || preferences.source === 'knotport'}
+            linearHost={model.linearTaskSourceContext?.hostId}
+            search={search}
+            columns={columns}
+            active={model.taskPageActive}
+            detail={detail}
+            loading={pending}
+            more={
+              feed.hasMore && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={feed.loadingMore}
+                  onClick={feed.loadMore}
+                >
+                  Load more
+                </Button>
+              )
+            }
+          />
+        ) : preferences.view === 'list' ? (
+          <div className="min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
+            {TASK_BOARD_COLUMN_IDS.flatMap((id) =>
+              columns[id].map((card) => (
+                <button
+                  type="button"
+                  key={card.item.key}
+                  data-task-detail-trigger=""
+                  aria-pressed={selectedItem?.key === card.item.key}
+                  onClick={() => openDetails(card)}
+                  className="flex w-full items-center gap-4 border-b border-border/60 px-(--rail-page-gutter) py-3 text-left text-sm hover:bg-muted/50 aria-pressed:bg-muted"
+                >
+                  <span className="flex w-32 items-center gap-2 text-xs text-muted-foreground">
+                    <TaskBoardColumnIcon id={id} />
+                    {taskBoardColumnLabel(id, t)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{card.item.title}</span>
+                  <KnotportCardHead card={card} />
+                </button>
+              ))
+            )}
+            {!pending && Object.values(columns).every((cards) => !cards.length) && (
+              <p className="p-6 text-sm text-muted-foreground">
+                {t('taskBoard.empty.todo', 'No open tasks')}
+              </p>
+            )}
           </div>
         ) : (
           <TaskBoard
@@ -274,19 +313,11 @@ export function TaskBoardView({
             actions={actions}
           />
         )}
-        {selectedItem ? (
-          <TaskBoardDetail
-            item={selectedItem}
-            card={selectedCard}
-            onOpenWorkspace={actions.openWorkspace}
-            repos={model.repos}
-            linearSourceContext={model.linearTaskSourceContext}
-            onUseGitHub={model.handleUseWorkItem}
-            onUseLinear={model.handleUseLinearItem}
-            onOpenLinearIssue={model.openRelatedLinearIssue}
-            onClose={() => setSelected(null)}
-          />
-        ) : null}
+        {preferences.view !== 'quadrant' && model.taskPageActive && selectedItem && (
+          <TaskDetailOverlay itemKey={selectedItem.key} onClose={() => setSelected(null)}>
+            {detail(selectedItem, () => setSelected(null))}
+          </TaskDetailOverlay>
+        )}
       </RailPageBody>
     </>
   )

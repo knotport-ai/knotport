@@ -70,11 +70,13 @@ function ModelPicker({
   models,
   initialModel,
   initialEnabled,
+  onPreview,
   onChange
 }: {
   models: string[]
   initialModel: string
   initialEnabled: boolean
+  onPreview: (enabled: boolean) => void
   onChange: (model: string | null) => void
 }): React.JSX.Element {
   const [model, setModel] = useState(initialModel)
@@ -90,6 +92,7 @@ function ModelPicker({
               value={model}
               onChange={(event) => {
                 const next = event.target.value
+                onPreview(false)
                 setModel(next)
                 onChange(enabled ? next : null)
               }}
@@ -113,6 +116,7 @@ function ModelPicker({
               disabled={!model}
               checked={enabled}
               onChange={(event) => {
+                onPreview(false)
                 setEnabled(event.target.checked)
                 onChange(event.target.checked ? model : null)
               }}
@@ -125,13 +129,22 @@ function ModelPicker({
               }
             )}
           </label>
+          {enabled && (
+            <label key={model} className="flex gap-2">
+              <input type="checkbox" onChange={(event) => onPreview(event.target.checked)} />
+              {translate(
+                'listeningCopilot.previewConsent',
+                'Also send unfinished speech as text for faster replies'
+              )}
+            </label>
+          )}
         </>
       )}
       <p>
         {enabled
           ? translate(
               'listeningCopilot.modelData',
-              'This includes room speech. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.'
+              'This includes room speech, even when voices overlap. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.'
             )
           : translate(
               'listeningCopilot.local',
@@ -184,7 +197,9 @@ export function useStartListening(): (target: Target) => Promise<void> {
           sources.some((source) => source.bundle === previous.bundle))
       let bundle = available ? previous.bundle : ''
       let mic = available ? previous.mic : false
-      const model = models.find((name) => name === initialModel) ?? ''
+      const preferred = initialModel ? (previous?.ai ?? initialModel) : null
+      const model = models.find((name) => name === preferred) ?? ''
+      let provisional = false
       let ai = model && previous?.ai !== null ? model : null
       const replacement = current
         ? 'Starting a new session stops the current one and keeps its chat. '
@@ -215,6 +230,9 @@ export function useStartListening(): (target: Target) => Promise<void> {
               models={models}
               initialModel={model}
               initialEnabled={!!ai}
+              onPreview={(enabled) => {
+                provisional = enabled
+              }}
               onChange={(next) => {
                 ai = next
               }}
@@ -270,6 +288,7 @@ export function useStartListening(): (target: Target) => Promise<void> {
         mic,
         generation,
         ai,
+        provisional: !!ai && provisional,
         source:
           selected.name.slice(0, 150) + (mic && bundle !== recordAllSource ? ' + microphone' : '')
       })

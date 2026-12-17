@@ -244,7 +244,8 @@ class GatewayLinkRuntime {
         if (url === null) {
           throw new GatewayNetworkRefusal(
             'gateway_invalid_request',
-            'That is not a gateway address. Use one like wss://gateway.example.com.'
+            'That is not a gateway address. Use one like wss://gateway.example.com.',
+            { reason: 'insecure_address' }
           )
         }
         return this.origin.setPublic(enabled, url)

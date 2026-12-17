@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Revisar alteração",
+    "correction": "Acompanhamento",
+    "preview": "Prévia",
+    "previewConsent": "Enviar também falas incompletas como texto para receber respostas mais rápidas"
+  },
   "startupAttachment": {
     "continue": "Continuar",
     "signIn": "Entrar no Knotport",
@@ -8559,7 +8565,6 @@
           "found_theme": "{{value0}} temas encontrados"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Descartar",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Modelo de comando de nome de branch",
@@ -9112,7 +9117,6 @@
                 "f41833025e": "gerar",
                 "ed677944cc": "worktree",
                 "3ef3cbe98c": "agente",
-                "f0acf64301": "nome de criatura",
                 "7803423877": "auto",
                 "55a1860e47": "renomear",
                 "9319bd9827": "branch",
@@ -22362,6 +22366,10 @@
       "railTickLabel": "Mensagem {{index}} de {{count}}: {{text}}",
       "railMatchCount": "{{count}} de {{total}}",
       "question": {
+        "answerDraft": "Responder com rascunho",
+        "customAnswer": "Resposta personalizada",
+        "showDetails": "Ver detalhes",
+        "hideDetails": "Ocultar detalhes",
         "otherPlaceholder": "Digite sua resposta",
         "cancel": "Cancelar",
         "send": "Enviar",
@@ -22598,6 +22606,7 @@
         "writeFailed": "O Knotport não conseguiu repassar esta mensagem ao agente, por isso ela não foi enviada.",
         "cancelled": "Esta mensagem foi retirada antes de o agente começar a processá-la.",
         "chatClosed": "O chat fechou antes de esta mensagem ser enviada.",
+        "brokerReconnect": "Mensagem não enviada. Quando as tarefas em segundo plano terminarem, pare o agente e envie a mensagem novamente para reconectar.",
         "hostRestarted": "O Knotport reiniciou antes de esta mensagem ser enviada.",
         "notDelivered": "Esta mensagem não foi entregue.",
         "notDeliveredSendAgain": "Esta mensagem não foi entregue. Envie-a novamente para continuar.",
@@ -22857,6 +22866,7 @@
         "folderUnavailable": "Este computador não consegue abrir a pasta {{value0}}"
       },
       "contextUsage": {
+        "remaining": "Contexto {{percent}}% usado · restam {{remaining}}",
         "label": "Contexto: {{used}} de {{window}} tokens, {{percent}}% usado",
         "percentLabel": "Contexto: {{percent}}% usado",
         "title": "Contexto",
@@ -28851,6 +28861,14 @@
         },
         "verify": "Pronto para verificação"
       },
+      "review": {
+        "changed": "A descrição da tarefa mudou após esta solicitação.",
+        "confirm": "A descrição pode mudar. Verifique a versão antes de decidir.",
+        "missing": "Nenhum detalhe foi enviado e a tarefa não tem descrição.",
+        "noText": "Nenhum texto foi enviado para revisão. Confirme a versão antes de decidir.",
+        "reference": "Descrição atual da tarefa · Apenas para referência",
+        "submitted": "Texto enviado"
+      },
       "view": {
         "placeOf": "{{index}} de {{total}}",
         "navigation": "Item {{index}} de {{total}}",
@@ -29008,6 +29026,7 @@
         "cancel": "Cancelar",
         "done": "Concluído",
         "more": "Mais",
+        "reviewPending": "Revisão pendente",
         "select": "Selecionar {{title}}"
       },
       "snooze": {
@@ -29579,6 +29598,13 @@
       "mentionLine": "Mencione <code>@{{name}}</code> em um canal ou DM."
     },
     "groups": {
+      "inviteMentionScope": "Convidar {{bot}} para {{group}}? Todos poderão ver as respostas. Escolha quem pode mencionar o bot.",
+      "onlyICanMention": "Só eu posso mencionar",
+      "bringABotSection": "Adicionar um bot",
+      "mentionPickerLabel": "Mencionar um membro",
+      "inviteMention": "Convidar e mencionar",
+      "hostLastOffline": "Último estado offline",
+      "allowEveryone": "Todos os membros",
       "handoffsPaused": "Pausado após {{count}} repasses. Responda para continuar.",
       "needsLocalBot": "Este grupo precisa de pelo menos um bot neste computador.",
       "pickLocalBot": "Escolha um bot neste computador",
@@ -31573,6 +31599,14 @@
       "removeFailed": "Não foi possível remover este contato."
     },
     "chat": {
+      "botSyncServer": "O servidor não conseguiu sincronizar todos os seus bots. Tente novamente.",
+      "botNotRegistered": "Este bot ainda não foi sincronizado. Tente novamente quando ele se conectar.",
+      "botSyncing": "Sincronizando seus bots…",
+      "botCatalogLoading": "Carregando bots…",
+      "botCatalogFailed": "Não foi possível carregar os bots deste computador.",
+      "botSyncOffline": "Não foi possível sincronizar os bots. Verifique sua conexão.",
+      "botSyncFailed": "Não foi possível sincronizar os bots com Pessoas.",
+      "retry": "Tentar novamente",
       "placeholder": "Mensagem para {{name}}",
       "send": "Enviar mensagem"
     },

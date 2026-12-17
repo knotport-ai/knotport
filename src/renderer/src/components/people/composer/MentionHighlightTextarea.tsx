@@ -30,7 +30,7 @@ export function MentionHighlightTextarea({
   const backdropRef = useRef<HTMLDivElement>(null)
   const segments = useMemo(
     () =>
-      value.includes('@') ? splitMessageBodyWithMentions(value, undefined, mentionHints) : null,
+      /[@\uff20]/.test(value) ? splitMessageBodyWithMentions(value, undefined, mentionHints) : null,
     [value, mentionHints]
   )
   const hasHighlight = useMemo(

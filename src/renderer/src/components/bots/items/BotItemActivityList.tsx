@@ -167,6 +167,14 @@ export function BotItemActivityList({
   const waitKey = botItemWaitEntryKey(item, entries)
   const waitEntry = waitKey === null ? undefined : entries.find((entry) => entry.key === waitKey)
   const liveAskId = botItemLiveAskKey(entries)
+  // An edit and a request can share a timestamp. The host records them in order.
+  const descriptionEdit = events.findLastIndex(
+    ({ kind, data }) =>
+      kind === 'edited' &&
+      typeof data.fields === 'object' &&
+      data.fields !== null &&
+      'description' in data.fields
+  )
   const latestBotCommentKey =
     entries.findLast((entry) => entry.kind === 'comment' && entry.event.actor.kind === 'bot')
       ?.key ?? null
@@ -208,6 +216,7 @@ export function BotItemActivityList({
           liveAskId={liveAskId}
           quickReplies={quickReplies}
           latest={entry.key === latestBotCommentKey}
+          descriptionChanged={entry.waiting && descriptionEdit > events.indexOf(entry.event)}
         />
       )
     }

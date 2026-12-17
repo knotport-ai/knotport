@@ -165,6 +165,7 @@ describe('BotRow context menu', () => {
     )
     expect(screen.getAllByText('Superagent')).toHaveLength(1)
     const badge = cos.container.querySelector('[data-slot="bot-chief-of-staff-badge"]')
+    expect(badge?.querySelector('svg.lucide-crown')?.getAttribute('aria-hidden')).toBe('true')
     expect(badge?.textContent).toContain('Super')
     expect(badge?.textContent).toContain('delegate a task')
   })

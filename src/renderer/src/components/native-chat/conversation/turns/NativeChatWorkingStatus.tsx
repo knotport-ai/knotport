@@ -3,6 +3,8 @@ import { BotAvatarTile } from '../../../bots/BotAvatar'
 import type { ChiefOfStaffAvatarState } from '../../../bots/chief-of-staff-avatar'
 import { TomorrowAvatar } from '../../../bots/TomorrowAvatar'
 import type { ReactNode } from 'react'
+import { botProviderDisplayName } from '../../../../../../shared/bots/provider-failover'
+import { sayAgentSessionFailureTranslated } from '../../messages/notices/agent-session-failure-words-text'
 import { ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -81,6 +83,7 @@ export function NativeChatWorkingStatus({
   startedAt,
   workedSeconds,
   verdict,
+  usageLimitProvider,
   expanded = false,
   onToggleExpanded,
   actions,
@@ -94,6 +97,7 @@ export function NativeChatWorkingStatus({
   startedAt: number | null
   workedSeconds?: number | null
   verdict?: AgentTurnOutcome
+  usageLimitProvider?: string
   expanded?: boolean
   onToggleExpanded?: () => void
   /** Controls at the line's end. */
@@ -115,7 +119,13 @@ export function NativeChatWorkingStatus({
     elapsedSeconds,
     verdict
   })
-  const label = pendingLabel ?? turnStatusLabel(key, duration, t)
+  const label =
+    pendingLabel ??
+    (key === 'failedAfter' && usageLimitProvider
+      ? sayAgentSessionFailureTranslated('usageLimitReached', {
+          agent: botProviderDisplayName(usageLimitProvider)
+        })
+      : turnStatusLabel(key, duration, t))
   const detailsLabel = t(
     'components.native-chat.status.toggleDetails',
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails
@@ -215,8 +225,14 @@ export function NativeChatWorkingStatus({
       </div>
     )
   return actions ? (
-    <div className={cn('flex min-h-6 items-center gap-2', joinsBelow && '-mb-2')}>
-      <div className="min-w-0 flex-1">{line}</div>
+    <div
+      className={cn(
+        'flex min-h-6 items-center gap-x-2',
+        usageLimitProvider && 'flex-wrap',
+        joinsBelow && '-mb-2'
+      )}
+    >
+      <div className={cn('min-w-0', !usageLimitProvider && 'flex-1')}>{line}</div>
       {actions}
     </div>
   ) : (

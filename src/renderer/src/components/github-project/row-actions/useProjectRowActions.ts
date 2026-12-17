@@ -171,10 +171,12 @@ export function useProjectRowActions({
         return
       }
       if (resolution.status === 'no_global_match') {
+        setDialogRepoItem(null)
         setSlugDialog({ origin })
       } else if (resolution.status === 'selected_match' && table) {
         const workItem = buildProjectWorkItem(row, resolution.repo, table.project.host)
         if (workItem) {
+          setSlugDialog(null)
           setDialogRepoItem({
             workItem,
             repoPath: resolution.repo.path,

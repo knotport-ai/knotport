@@ -1,3 +1,4 @@
+import { journalItemProvider } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalSnapshot } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionJournal } from '../../agent-session-journal/journal-store'
 import type { JournalWriterCommit } from '../../agent-session-journal/journal-writer-changes'
@@ -225,7 +226,10 @@ export class StructuredAgentSessionRequestFailures {
       | undefined
     this.deps.onFailure({
       sessionId,
-      agent: journal.identity.agent,
+      agent:
+        journalItemProvider(request.id) ??
+        this.deps.sessions.get(sessionId)?.params?.provider ??
+        journal.identity.agent,
       kind: request.kind,
       id: request.id,
       outcome,

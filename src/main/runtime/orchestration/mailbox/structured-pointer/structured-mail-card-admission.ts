@@ -1,3 +1,6 @@
+import { botRequestRecord } from '../../../rpc/methods/orchestration/messaging/bot-request-record'
+import { queuedPermissionCeiling } from '../../../../native-chat/agent-session-wire/options/structured-agent-session-queued-permission'
+import { permissionModeFromPrivilegeLevel } from '../../../../bots/bot-request-policy'
 /** Hand a chat one card for a pass's mail: one operation id, a reservation per message. */
 
 import type { MessageRow } from '../../db/orchestration-records'
@@ -207,6 +210,7 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
     }
   }
   const outcome = await ctx.deps.host.send({
+    turnLimit: mailTurnLimit(db, ids),
     sessionId,
     dispatchId: target.dispatchId,
     operationId,
@@ -292,4 +296,21 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
       // Pending or rejected: the record decides on a later pass.
       return 'next'
   }
+}
+
+/** Host records only. A status is informational, even beside a question in the same card. */
+export function mailTurnLimit(db: OrchestrationDb, ids: readonly string[]) {
+  let turnLimit: ReturnType<typeof queuedPermissionCeiling>
+  for (const id of ids) {
+    const request = botRequestRecord(db, id)
+    if (request?.callerCeiling && request.purpose !== 'status') {
+      turnLimit = queuedPermissionCeiling(
+        turnLimit,
+        request.callerCeiling.tainted || request.callerCeiling.confined
+          ? 'ask'
+          : permissionModeFromPrivilegeLevel(request.callerCeiling.level)
+      )
+    }
+  }
+  return turnLimit
 }

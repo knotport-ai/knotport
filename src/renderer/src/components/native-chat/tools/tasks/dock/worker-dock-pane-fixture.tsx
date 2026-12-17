@@ -17,7 +17,6 @@ import {
   NativeChatWorkerChipSlot,
   WorkerChipPortal
 } from './worker-chip-slot'
-import { NativeChatTaskList } from '../NativeChatTaskList'
 
 // Dev-only: the chat pane the worker dock fixtures render their strip in.
 /** The strip in a full-height chat pane above a message box, as a chat shows it. */
@@ -54,19 +53,11 @@ const queue = (count: number): StructuredAgentSessionQueuedMessagesController =>
   isWorking: true
 })
 
-const FIXTURE_TASKS = {
-  tasks: [
-    { content: 'Move the worker chip above the task list', status: 'completed' as const },
-    { content: 'Let the transcript run under the chip', status: 'in_progress' as const },
-    { content: 'Check every width and theme', status: 'pending' as const }
-  ]
-}
-
 type FixtureOverlay =
   | React.ReactNode
   | ((rootRef: RefObject<HTMLDivElement | null>) => React.ReactNode)
 
-// The chat's own transcript end padding and Jump to latest, so the pill's clearance is real.
+// Keep the isolated overlay fixture's extra clearance local to this harness.
 function FixtureTranscript({ overlay, end }: { overlay?: FixtureOverlay; end?: React.ReactNode }) {
   const [away, setAway] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -97,7 +88,7 @@ function FixtureTranscript({ overlay, end }: { overlay?: FixtureOverlay; end?: R
   return (
     <div
       ref={rootRef}
-      className="relative flex min-h-[var(--native-chat-worker-chip-room,0px)] flex-1 flex-col"
+      className="relative flex min-h-[var(--native-chat-worker-chip-room,0px)] flex-1 flex-col [&_[data-native-chat-jump-latest]]:bottom-[max(calc(var(--spacing)*3),var(--native-chat-worker-jump-lift,0px))] [[data-worker-dock-cramped]_&_[data-native-chat-jump-latest]]:invisible"
     >
       <div
         ref={scroller}
@@ -111,7 +102,12 @@ function FixtureTranscript({ overlay, end }: { overlay?: FixtureOverlay; end?: R
           setAway(!atEnd)
         }}
       >
-        <div className={nativeChatTranscriptOuterClass(false)}>
+        <div
+          className={nativeChatTranscriptOuterClass(false)}
+          style={{
+            paddingBottom: 'calc(var(--spacing)*8 + var(--native-chat-worker-chip-room,0px))'
+          }}
+        >
           <div
             data-native-chat-transcript-column=""
             className={`${NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS} text-sm text-chat-foreground`}
@@ -175,13 +171,15 @@ function FixtureTasks() {
   return (
     <div className="shrink-0 px-3 pb-2 sm:px-4 [:is([data-native-chat-worker-dock],[data-native-chat-worker-chip-slot]):has([data-native-chat-background-tasks])+&]:pt-2">
       <div className="mx-auto w-full max-w-(--chat-content-max-width)">
-        <NativeChatTaskList list={FIXTURE_TASKS} presentation="composer" />
+        <button type="button" className="w-full px-3 py-2 text-left text-xs">
+          Tasks 1/3
+        </button>
       </div>
     </div>
   )
 }
 
-/** As a chat draws it: the chip's owner stays mounted while the message list it draws in is
+/** The chip's owner stays mounted while the message list it draws in is
  *  replaced (history turning ready, a /clear); the hidden button replaces it. */
 function HostedMessageList(props: {
   strip: React.ReactNode
@@ -239,7 +237,7 @@ export function workerDockFixturePane(
     promptReplacesComposer?: boolean
     /** The real message box in place of the stand-in. */
     composer?: React.ReactNode
-    /** A docked task list under the chip's row, as a chat with a plan shows it. */
+    /** A simulated task row below the fixture's chip. */
     tasks?: boolean
     /** The chip drawn through its slot, with a list that can be replaced under it. */
     hosted?: boolean
@@ -267,7 +265,7 @@ export function workerDockFixturePane(
           dockTranscript={more.dockTranscript}
         />
       ) : (
-        // As a chat's message list: the transcript, the chip's row at its end, then the task list.
+        // Exercise the overlay above another docked row.
         <div className="relative flex min-h-[var(--native-chat-worker-chip-floor,0px)] flex-1 flex-col">
           <FixtureTranscript overlay={more.find} end={more.transcriptEnd} />
           <NativeChatWorkerDockFrame overlay>{strip}</NativeChatWorkerDockFrame>

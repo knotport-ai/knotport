@@ -225,6 +225,8 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
       translate('components.native-chat.failureWords.writeFailed', COPY.writeFailed),
     cancelled: () => translate('components.native-chat.failureWords.cancelled', COPY.cancelled),
     chatClosed: () => translate('components.native-chat.failureWords.chatClosed', COPY.chatClosed),
+    brokerReconnect: () =>
+      translate('components.native-chat.failureWords.brokerReconnect', COPY.brokerReconnect),
     hostRestarted: () =>
       translate('components.native-chat.failureWords.hostRestarted', COPY.hostRestarted),
     notDelivered: () =>

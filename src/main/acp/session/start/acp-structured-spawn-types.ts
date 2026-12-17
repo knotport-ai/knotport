@@ -1,3 +1,4 @@
+import type { AcpSessionStore } from '../../launch/acp-launch-contract'
 import type { StructuredAgentSessionAcquireInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { AcpLoadHistory } from '../../history/acp-history-replay'
 import type { AcpStructuredLane } from '../../journal/acp-structured-lane'
@@ -41,6 +42,7 @@ export type AcpSpawnInput = {
   sharedServers?: AcpSharedServerPool
 }
 export type AcpSpawnResult = {
+  store?: AcpSessionStore
   connection: AcpStructuredConnection
   relayed: AcpRelayedProcess | null
   sharedTools: ReturnType<ReturnType<typeof acpSharedToolLaunch>['take']>

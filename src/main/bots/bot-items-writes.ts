@@ -7,6 +7,7 @@ import {
   type BotItemCommentImage
 } from '../../shared/bots/bot-items'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
+import { rememberWorkerReviews, type WorkerReview } from './bot-item-review'
 import { BotItemError } from './bot-item-error'
 import { BotItemsRequests } from './bot-items-requests'
 import { assertBotItemVersion } from './bot-items-edits'
@@ -69,6 +70,12 @@ export class BotItemsWrites extends BotItemsRequests {
       const eventId = this.appendEvent(uid, 'commented', actor, data, mail, now)
       return { uid, eventId }
     })
+  }
+
+  recordWorkerReviews(reviews: readonly WorkerReview[]): void {
+    if (reviews.length && !this.readOnly) {
+      this.transaction(() => rememberWorkerReviews(this.db, reviews))
+    }
   }
 
   /** Done with an optional note, or canceled with a reason. */

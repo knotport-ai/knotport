@@ -1,9 +1,16 @@
 import { EventEmitter } from 'node:events'
-import { afterEach, expect, it, vi } from 'vitest'
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import type * as Os from 'node:os'
+import { join } from 'node:path'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { app, autoUpdater, powerMonitor } from 'electron'
+import * as recovery from './shipit-leftover-recovery'
+import { releaseSessionsForInstaller } from '../lifecycle/updater-installer-session-release'
 import { UpdaterSetup } from '../lifecycle/updater-setup'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS } from '../lifecycle/updater-state'
 import { beginMacUpdateDownload, isMacInstallerReady } from './updater-mac-install'
+import type * as ShipItProcesses from '../../../shared/desktop-distribution/macos/shipit-process-listing'
 import type * as UpstreamServices from '../../../shared/upstream-services/upstream-services'
 
 vi.mock('electron', async () => {
@@ -12,13 +19,40 @@ vi.mock('electron', async () => {
     app: Object.assign(new EventEmitter(), {
       isPackaged: true,
       getAppPath: () => '/fixture/ordinary/Resources/app.asar',
-      getVersion: () => '1.4.272'
+      getVersion: () => '1.4.272',
+      quit: vi.fn()
     }),
-    autoUpdater: new EventEmitter(),
+    autoUpdater: Object.assign(new EventEmitter(), { checkForUpdates: vi.fn() }),
     powerMonitor: new EventEmitter()
   }
 })
-vi.mock('./shipit-leftover-recovery', () => ({ prepareThisProcessShipItStaging: () => null }))
+vi.mock('node:os', async (original) => ({
+  ...(await original<typeof Os>()),
+  homedir: () => fixture
+}))
+vi.mock('../../../shared/desktop-distribution/macos/shipit-process-listing', async (original) => ({
+  ...(await original<typeof ShipItProcesses>()),
+  listProcessCommands: async () => ''
+}))
+vi.mock('./macos-update-running-instances', () => ({
+  getMacUpdateRunningInstances: async () => []
+}))
+vi.mock('../lifecycle/automatic-install-blocking-work', () => ({
+  hasAutomaticInstallBlockingWork: () => false
+}))
+vi.mock('../lifecycle/serve-supervisor-install-park', () => ({
+  parkServeSupervisorsForInstall: async () => null,
+  commitServeSupervisorPark: vi.fn(),
+  releaseServeSupervisorPark: vi.fn()
+}))
+vi.mock('../lifecycle/updater-installer-session-release', () => ({
+  releaseSessionsForInstaller: vi.fn(() => 0)
+}))
+vi.mock('../update-install-exit-watchdog', () => ({
+  armUpdateInstallExitWatchdog: vi.fn(),
+  disarmUpdateInstallExitWatchdog: vi.fn()
+}))
+vi.mock('../updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
 vi.mock('./macos-shipit-scheduling', () => ({ configureMacShipItScheduling: () => {} }))
 vi.mock('../electron-updater-loader', () => ({ loadElectronAutoUpdater: () => jsUpdater }))
 vi.mock('../releases/updater-prerelease-feed', () => ({
@@ -31,6 +65,7 @@ vi.mock('../../../shared/upstream-services/upstream-services', async (original) 
   UPSTREAM_SERVICES_ENABLED: true
 }))
 
+let fixture: string
 const version = '1.4.273'
 const jsUpdater = Object.assign(new EventEmitter(), {
   setFeedURL: () => {},
@@ -38,12 +73,15 @@ const jsUpdater = Object.assign(new EventEmitter(), {
     jsUpdater.emit('checking-for-update')
     jsUpdater.emit('update-available', { version })
   },
-  downloadUpdate: async () => []
+  downloadUpdate: vi.fn(async () => []),
+  quitAndInstall: vi.fn()
 })
 
 afterEach(() => {
   vi.clearAllTimers()
   vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
   autoUpdater.removeAllListeners()
   app.removeAllListeners()
   powerMonitor.removeAllListeners()
@@ -54,6 +92,7 @@ afterEach(() => {
 it.runIf(process.platform === 'darwin')(
   'keeps a timed-out attempt as the only owner of native staging',
   async () => {
+    vi.spyOn(recovery, 'prepareThisProcessShipItStaging').mockReturnValue(null)
     // Keep the unrelated nudge fetch inside its startup cooldown.
     vi.useFakeTimers({ now: 0 })
     const updater = new UpdaterSetup()
@@ -92,3 +131,118 @@ it.runIf(process.platform === 'darwin')(
     })
   }
 )
+
+class MacFixtureUpdater extends UpdaterSetup {
+  offer(publicRelease: boolean): void {
+    this.availableVersion = version
+    if (publicRelease) {
+      this.publicMacRelease = {
+        version,
+        releaseUrl: '',
+        installerUrl: '',
+        feedUrl: '',
+        releasedAt: 0,
+        zip: { name: 'update.zip', size: 7 }
+      }
+    }
+    this.sendStatus({ state: 'available', version, changelog: null })
+  }
+}
+
+it.each(['public', 'manual', 'ready'])(
+  'preserves the ShipIt request and archive during a %s restart',
+  async (mode) => {
+    vi.useFakeTimers({ now: 0 })
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
+    fixture = await mkdtemp(join(tmpdir(), 'mac-update-'))
+    onTestFinished(() => rm(fixture, { recursive: true, force: true }))
+    const cache = join(fixture, 'Library', 'Caches', 'ai.knotport.app.ShipIt')
+    const state = join(cache, 'ShipItState.plist')
+    const prepare = vi.spyOn(recovery, 'prepareThisProcessShipItStaging')
+    if (mode === 'public') {
+      vi.spyOn(process, 'execPath', 'get').mockReturnValue(
+        join(fixture, 'Test.app/Contents/MacOS/Test')
+      )
+      await mkdir(join(cache, 'update.stale'), { recursive: true })
+      await writeFile(state, 'orphan')
+    } else {
+      prepare.mockReturnValue(null)
+      await mkdir(cache, { recursive: true })
+    }
+    const updater = new MacFixtureUpdater()
+    updater.setupAutoUpdater(null, { getAutomaticUpdateMode: () => 'off' })
+    updater.offer(mode === 'public')
+    updater.downloadUpdate()
+    await vi.waitFor(() => expect(jsUpdater.downloadUpdate).toHaveBeenCalledOnce())
+    expect(await readdir(cache)).toEqual([])
+    jsUpdater.emit('update-downloaded', { version })
+    const stage = await mkdtemp(join(cache, 'update.'))
+    const temp = join(cache, 'CFNetworkDownload_fixture.tmp')
+    const archive = join(stage, 'update.zip')
+    await writeFile(state, 'active')
+    await writeFile(temp, 'archive')
+    if (mode === 'ready') {
+      await rename(temp, archive)
+      autoUpdater.emit('update-downloaded')
+      expect(isMacInstallerReady(version)).toBe(true)
+    }
+    if (mode !== 'public') {
+      updater.quitAndInstall('manual')
+      updater.quitAndInstall('manual')
+    }
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await readFile(state, 'utf8')).toBe('active')
+    expect(prepare).toHaveBeenCalledOnce()
+    if (mode !== 'ready') {
+      expect(isMacInstallerReady()).toBe(false)
+      expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+      expect(releaseSessionsForInstaller).not.toHaveBeenCalled()
+      await rename(temp, archive)
+      autoUpdater.emit('update-downloaded')
+      await vi.advanceTimersByTimeAsync(500)
+    }
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(mode === 'public' ? 1 : 0)
+    expect(jsUpdater.quitAndInstall).toHaveBeenCalledOnce()
+    expect(releaseSessionsForInstaller).toHaveBeenCalledOnce()
+    expect(await readFile(archive, 'utf8')).toBe('archive')
+    expect(await readFile(state, 'utf8')).toBe('active')
+    if (mode === 'public') {
+      await recovery.prepareThisProcessShipItStaging()
+      expect(await readFile(archive, 'utf8')).toBe('archive')
+      expect(await readFile(state, 'utf8')).toBe('active')
+    }
+  }
+)
+
+it('keeps the app open on a manual install timeout and permits retry after native failure', async () => {
+  vi.useFakeTimers({ now: 0 })
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
+  vi.spyOn(recovery, 'prepareThisProcessShipItStaging').mockReturnValue(null)
+  const updater = new MacFixtureUpdater()
+  updater.setupAutoUpdater(null, { getAutomaticUpdateMode: () => 'off' })
+  updater.offer(false)
+  updater.downloadUpdate()
+  jsUpdater.emit('update-downloaded', { version })
+  updater.quitAndInstall('manual')
+  await vi.advanceTimersByTimeAsync(MAC_DEFERRED_STAGING_TIMEOUT_MS)
+  expect(app.quit).not.toHaveBeenCalled()
+  expect(updater.getUpdateStatus()).toMatchObject({
+    messageCode: 'macStagingTimeout',
+    retryable: false
+  })
+  updater.downloadUpdate()
+  updater.quitAndInstall('manual')
+  await vi.advanceTimersByTimeAsync(500)
+  expect(jsUpdater.downloadUpdate).toHaveBeenCalledOnce()
+  expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+  const failure = new Error('Native staging failed')
+  jsUpdater.emit('error', failure)
+  autoUpdater.emit('error', failure)
+  expect(updater.getUpdateStatus()).toMatchObject({ state: 'error', message: failure.message })
+  updater.downloadUpdate()
+  expect(jsUpdater.downloadUpdate).toHaveBeenCalledTimes(2)
+  jsUpdater.emit('update-downloaded', { version })
+  autoUpdater.emit('update-downloaded')
+  expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version })
+  expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+})

@@ -1,8 +1,7 @@
+import type { AgentSessionRecordStore } from '../runtime/agent-session/records/agent-session-record-store'
+import { prepareAutomationInput } from '../security/taint-policy'
+import { isBotAgent } from '../../shared/bot-types'
 import type { Bot } from '../../shared/bot-types'
-import {
-  createBotHomePermissionReconciler,
-  type PermissionReconcileHost
-} from './bot-session-permission-mode'
 import { botHomeRootOf, type BotHomeHost } from './bot-home-chat-name'
 import { botHome, botHomeActsFor, botHomeKey, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import { botHomeLifecycle } from './bot-home-lifecycle'
@@ -41,8 +40,7 @@ export { botMessageBody, type BotChatSender, type BotRunFields } from './bot-cha
 export type BotChatHost = StructuredAgentTurnHost &
   BotHomeHost &
   QueuedCarryHost &
-  PermissionReconcileHost &
-  BotSessionTabHost
+  BotSessionTabHost & { deps: { store: Partial<Pick<AgentSessionRecordStore, 'getRecord'>> } }
 
 export type BotChatDependencies = {
   bots: Pick<BotController, 'list' | 'setHome'>
@@ -65,8 +63,6 @@ export type BotChatDependencies = {
   switchHome?: (host: BotChatHost, bot: Bot, sessionId: string | null) => Promise<void>
   /** Pre-flight provider failover before sending a message into an existing Bot session. */
   preflightSession?: (sessionId: string) => Promise<void>
-  /** Reconciles stale permission mode when resuming an owner Bot Home Chat. */
-  reconcilePermissionMode?: (host: BotChatHost, bot: Bot, sessionId: string) => Promise<void>
 }
 
 // One change per Home at a time, so two first messages cannot each create one; two people's Homes
@@ -100,13 +96,21 @@ export function botChatSessions(deps: BotChatDependencies) {
     of: BotHomeOf,
     sessionId: string
   ): Promise<string> => {
+    let shownBot = bot
+    if (of === 'owner') {
+      await deps.preflightSession?.(sessionId).catch(() => undefined)
+      const provider = host.deps.store.getRecord?.(sessionId)?.provider
+      if (provider && isBotAgent(provider)) {
+        shownBot = { ...bot, agent: provider }
+      }
+    }
     // Already visible in the durable store: repair a missing live snapshot without reloading the host tab index.
     if (
       of === 'owner' &&
       (host.deps.store.isSessionTabVisible?.(sessionId) !== true ||
-        deps.syncVisibleTab?.(host, bot, sessionId) === false)
+        deps.syncVisibleTab?.(host, shownBot, sessionId) === false)
     ) {
-      await deps.showTab(bot, sessionId)
+      await deps.showTab(shownBot, sessionId)
     }
     return sessionId
   }
@@ -173,9 +177,22 @@ export function botChatSessions(deps: BotChatDependencies) {
     beforeOpen?: (sessionId: string | undefined) => void
   ): Promise<Delivered> =>
     deliverUnderLock(homeLockKey(botId, of), botId, async (host, bot, admitting) => {
-      const sessionId = await open(host, bot, of, beforeOpen)
-      await deps.preflightSession?.(sessionId).catch(() => undefined)
-      return deliver(host, admitting, botId, sessionId, text, from, run)
+      let release: (() => void) | undefined
+      try {
+        const sessionId = await open(host, bot, of, (id) => {
+          beforeOpen?.(id)
+          if (id && run?.automationTaint) {
+            release = prepareAutomationInput(id, run.automationTaint)
+          }
+        })
+        if (!release && run?.automationTaint) {
+          release = prepareAutomationInput(sessionId, run.automationTaint)
+        }
+        await deps.preflightSession?.(sessionId).catch(() => undefined)
+        return await deliver(host, admitting, botId, sessionId, text, from, run)
+      } finally {
+        release?.()
+      }
     })
 
   /** As `sendToChat`, into another of the bot's chats the caller already checked takes mail. */
@@ -188,8 +205,13 @@ export function botChatSessions(deps: BotChatDependencies) {
   ): Promise<Delivered> => {
     const root = botHomeRootOf(await deps.host())(sessionId)
     return deliverUnderLock(sessionLockKey(botId, root), botId, async (host, _bot, admitting) => {
-      await deps.preflightSession?.(sessionId).catch(() => undefined)
-      return deliver(host, admitting, botId, sessionId, text, from, run)
+      const release = run?.automationTaint && prepareAutomationInput(sessionId, run.automationTaint)
+      try {
+        await deps.preflightSession?.(sessionId).catch(() => undefined)
+        return await deliver(host, admitting, botId, sessionId, text, from, run)
+      } finally {
+        release?.()
+      }
     })
   }
 
@@ -244,7 +266,6 @@ export function runtimeBotChats(runtime: KnotportRuntimeService) {
     closeChat: (sessionId) => closeReplacedBotChat(runtime, sessionId),
     dropUnreadMail: (bot, replaced) => dropReplacedChatMail(runtime, bot.id, replaced),
     switchHome: (host, bot, sessionId) => switchBotHomeToDefault(runtime, host, bot, sessionId),
-    preflightSession: createRuntimeBotSessionPreflight(runtime),
-    reconcilePermissionMode: createBotHomePermissionReconciler(runtime)
+    preflightSession: createRuntimeBotSessionPreflight(runtime)
   })
 }

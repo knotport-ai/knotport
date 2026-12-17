@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { setActiveSink } from '../../observability/tracer'
 import { AgentSessionPreSpawnError } from '../agent-session-wire/providers/structured-agent-session-adapter-errors'
 import { harness, ids } from './agent-model-catalog-account-list-test-support'
 import { AGENT_MODEL_CATALOG_FAILURE_TTL_MS } from './agent-model-catalog-failures'
@@ -127,4 +128,26 @@ it('a saved-only read drops a held refusal its own lookup no longer gives', asyn
   expect((await saved()).unavailable).toBeUndefined()
   resolve.mockImplementation(refuse)
   expect((await saved()).unavailable).toEqual({ reason: 'agentCommandNotRunnable' })
+})
+
+it('keeps discovery error messages and stacks out of trace output', async () => {
+  const push = vi.fn()
+  setActiveSink({ push, flush: vi.fn(), close: vi.fn() })
+  try {
+    const { read } = harness('codex', {
+      probes: {
+        codex: async () => {
+          throw new Error('private-folder-marker')
+        }
+      }
+    })
+    await read('picker', { sessionId: undefined, legacy: true, waitForListing: true })
+    const discovery = push.mock.calls
+      .map(([span]) => span)
+      .find((span) => span.name === 'agentModelCatalog.discovery')
+    expect(discovery.exit).toEqual({ _tag: 'Failure', cause: 'Discovery failed' })
+    expect(JSON.stringify(discovery)).not.toContain('private-folder-marker')
+  } finally {
+    setActiveSink(null)
+  }
 })

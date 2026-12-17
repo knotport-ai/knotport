@@ -49,8 +49,8 @@ export function extractBucketLeafCandidates(
     if (!remainder) {
       return []
     }
-    const firstSegment = remainder.split('-')[0]
-    return remainder === firstSegment ? [remainder] : [remainder, firstSegment]
+    // A nested cwd adds more dash-separated segments after MMDD-NN.
+    return [remainder.split('-', 2).join('-')]
   })
 }
 

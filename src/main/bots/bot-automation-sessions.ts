@@ -128,7 +128,9 @@ export function botAutomationSessions(
       return chatThatTookIt(await deps.chats.sendToSession(bot.id, chat.sessionId, text, run))
     },
     sendToSession: async (bot, sessionId, text, run) =>
-      chatThatTookIt(await deps.chats.sendToSession(bot.id, sessionId, text, run)),
+      isBotGroupMemberSession(sessionId)
+        ? deps.sendToGroupRoom(bot, sessionId, text, run)
+        : chatThatTookIt(await deps.chats.sendToSession(bot.id, sessionId, text, run)),
     sendToChat: async (bot, home, text, run) =>
       chatThatTookIt(await deps.chats.sendToChat(bot.id, home, text, undefined, run)),
     homeOf: deps.homeOf

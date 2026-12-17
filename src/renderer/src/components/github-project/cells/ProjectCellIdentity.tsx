@@ -92,6 +92,7 @@ export function ProjectTitleCell({
   return (
     <button
       type="button"
+      data-task-detail-trigger=""
       onClick={onOpenDialog}
       className="flex h-full w-full min-w-0 cursor-pointer items-center text-left hover:underline"
     >

@@ -38,5 +38,7 @@ export type CodexTurnInput = {
   codexEffort?: CodexEffortForDispatch
   signal?: AbortSignal
   isCurrent?: () => boolean
+  /** Null requires idle. A key permits only this turn, with no restart on refusal. */
+  botTurnItemId?: string | null
   admitFreshInput?: StructuredAgentSessionAdmitFreshInput
 }

@@ -41,6 +41,7 @@ export type ChatServicePorts = ChatSessionRunnerPorts & {
   onChanged: (event: ChatChangedEvent) => void
   onCollaborationChanged?: (accountId: string, collections: unknown) => void
   onAccountDeleted?: () => void
+  refreshBotDirectory?: (manual: boolean) => Promise<void>
   botDirectory?: () => Extract<ChatSnapshot, { status: 'ready' }>['botDirectory']
 }
 
@@ -133,6 +134,15 @@ export class ChatService {
   }
 
   notifyBotRegistrationChanged = (...ids: ConversationId[]): void => this.emit(ids)
+
+  async refreshBotDirectory(expectedAccountId: AccountId, manual: boolean): Promise<boolean> {
+    const session = this.session
+    if (!session || session.accountId !== expectedAccountId || !this.ports.refreshBotDirectory) {
+      return false
+    }
+    await this.ports.refreshBotDirectory(manual)
+    return this.session === session
+  }
 
   async syncNow(): Promise<void> {
     const s = this.session

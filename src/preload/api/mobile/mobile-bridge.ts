@@ -1,4 +1,7 @@
-import type { FormerCloudGateway } from '../../../shared/gateway/gateway-link-v1'
+import type {
+  FormerCloudGateway,
+  GatewayLinkFailureReason
+} from '../../../shared/gateway/gateway-link-v1'
 import type {
   CloudGatewayInstallArgs,
   CloudGatewayInstallResult,
@@ -13,6 +16,7 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { PreloadApi } from '../../api-types'
 
 export const mobileApi = {
+  canPair: true,
   listNetworkInterfaces: (): Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }> => ipcRenderer.invoke('mobile:listNetworkInterfaces'),
@@ -20,6 +24,7 @@ export const mobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
     rotate?: boolean
   }): Promise<
     | {
@@ -115,12 +120,14 @@ export const mobileApi = {
           open: boolean
         } | null
         publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
         /** The gateway address the owner entered for internet access. */
         publicUrl: string | null
         /** Cloud gateways this computer left and still has saved. */
         former: FormerCloudGateway[]
       }
-    | { ok: false; message?: string }
+    | { ok: false; message?: string; reason?: GatewayLinkFailureReason }
   > => ipcRenderer.invoke('mobile:gatewayLink', args),
 
   revokeDevice: (args: { deviceId: string }): Promise<{ revoked: boolean }> =>

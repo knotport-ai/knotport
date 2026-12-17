@@ -1,3 +1,5 @@
+import { rememberExplicitAgent } from '../../../bots/bot-explicit-agent'
+import { createRuntimeBotSessionPreflight } from '../../../bots/bot-session-provider-failover'
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
   BotActivityRead,
@@ -296,6 +298,14 @@ export const BOT_METHODS = [
       }
       assertBotAllowsMultiChat(bot, 'extra')
       const onAgent = botOnAgent(bot, params.agent)
+      const opened = async (sessionId: string, reused = false) => {
+        if (params.agent) {
+          rememberExplicitAgent(runtime, sessionId, params.agent)
+        } else if (reused) {
+          await createRuntimeBotSessionPreflight(runtime)(sessionId).catch(() => undefined)
+        }
+        return { sessionId }
+      }
       const share = botShareScopeOf(context)
       if (share) {
         // A teammate picks from the agents the owner's + menu offers, and no other.
@@ -305,7 +315,15 @@ export const BOT_METHODS = [
         ) {
           throw new Error('agent_not_offered')
         }
-        return { sessionId: await startBotShareSession(runtime, onAgent, share, params.newChatId) }
+        return opened(
+          await startBotShareSession(
+            runtime,
+            onAgent,
+            share,
+            params.newChatId,
+            params.agent !== undefined
+          )
+        )
       }
       // A private input source needs a fresh chat even when its journal stays empty.
       const host = runtimeBotChatTreeHost(runtime)
@@ -317,13 +335,17 @@ export const BOT_METHODS = [
             return null
           })
       if (empty === null) {
-        const launch = { actsFor: { actsFor: [...OWNER_ACTS_FOR] }, useBotDefaults: params.fresh }
-        return { sessionId: await startBotSession(runtime, onAgent, launch) }
+        const launch = {
+          explicitAgent: params.agent !== undefined,
+          actsFor: { actsFor: [...OWNER_ACTS_FOR] },
+          useBotDefaults: params.fresh
+        }
+        return opened(await startBotSession(runtime, onAgent, launch))
       }
       await showBotSessionTab(runtime, onAgent, empty).catch((error: unknown) =>
         console.error('[bots] reused chat tab was not opened:', error)
       )
-      return { sessionId: empty }
+      return opened(empty, true)
     }
   })
 ]

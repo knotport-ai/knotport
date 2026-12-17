@@ -49,7 +49,7 @@ export function PullRequestPageHeader({
 }: {
   workItem: GitHubWorkItem
   displayWorkItem: GitHubWorkItem | null
-  backLabel: string
+  backLabel: string | null
   onClose: () => void
   onCopyLink: () => void
   hasAttachedWorkspace: boolean
@@ -84,23 +84,25 @@ export function PullRequestPageHeader({
   return (
     <div className="flex-none border-b border-border/60">
       <div className="flex h-11 min-w-0 items-center gap-2 px-6 text-[13px] text-muted-foreground">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-toolbar"
-              className="-ml-1.5"
-              onClick={onClose}
-              aria-label={backLabel}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {backLabel}
-          </TooltipContent>
-        </Tooltip>
+        {backLabel !== null && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-toolbar"
+                className="-ml-1.5"
+                onClick={onClose}
+                aria-label={backLabel}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {backLabel}
+            </TooltipContent>
+          </Tooltip>
+        )}
         {ownerRepo ? (
           <>
             <span className="min-w-0 truncate @max-lg:hidden">

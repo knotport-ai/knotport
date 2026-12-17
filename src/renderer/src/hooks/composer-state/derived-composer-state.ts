@@ -2,7 +2,7 @@ import { useProjectGroupSetup } from './workspace-setup/use-project-group-setup'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 import type { DerivedComposerStateInput } from './composer-target-input-contracts'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import {
   normalizeSparseDirectoryLines,
   sparseDirectoriesMatch
@@ -24,7 +24,7 @@ import { getSetupConfig } from '../../../../shared/workspace-setup/hooks/knotpor
 import { deriveWorkspaceSetupState } from '@/lib/workspace/creation/setup/workspace-setup-preparation'
 import type { SparsePreset } from '../../../../shared/worktree/create-types'
 import { useRetiredWorktreeNames } from '@/hooks/composer-state/workspace-identity/useRetiredWorktreeNames'
-import { getSuggestedCreatureName } from '@/components/sidebar/workspace-creation/naming/worktree-name-suggestions'
+import { getSuggestedWorktreeName } from '@/components/sidebar/workspace-creation/naming/worktree-name-suggestions'
 const EMPTY_SPARSE_PRESETS: SparsePreset[] = []
 
 export function useDerivedComposerState(input: DerivedComposerStateInput) {
@@ -154,7 +154,7 @@ export function useDerivedComposerState(input: DerivedComposerStateInput) {
   )
   const linkedWorkItemProvider = linkedWorkItem ? getWorkspaceSourceProvider(linkedWorkItem) : null
 
-  // Blank unseeded names need globally unique creature names; exclude retired paths too.
+  // Refresh retired names when the selected project's worktrees change.
   const retiredNamesRefreshKey = useMemo(
     () =>
       (worktreesByRepo[repoId] ?? [])
@@ -166,11 +166,13 @@ export function useDerivedComposerState(input: DerivedComposerStateInput) {
 
   const retiredWorktreeNames = useRetiredWorktreeNames(repoId, retiredNamesRefreshKey)
 
-  const fallbackCreatureName = useMemo(
-    () => getSuggestedCreatureName(worktreesByRepo, undefined, retiredWorktreeNames),
+  // Resolve the local date at submission even if the composer stayed open overnight.
+  const getFallbackWorktreeName = useCallback(
+    () => getSuggestedWorktreeName(worktreesByRepo, retiredWorktreeNames.names),
     [worktreesByRepo, retiredWorktreeNames]
   )
 
+  const previewName = useMemo(() => getFallbackWorktreeName(), [getFallbackWorktreeName])
   const workspaceSeedName = useMemo(
     () =>
       getWorkspaceSeedName({
@@ -178,9 +180,9 @@ export function useDerivedComposerState(input: DerivedComposerStateInput) {
         prompt: agentPrompt,
         linkedIssueNumber: parsedLinkedIssueNumber,
         linkedPR,
-        fallbackName: fallbackCreatureName
+        fallbackName: previewName
       }),
-    [agentPrompt, fallbackCreatureName, linkedPR, name, parsedLinkedIssueNumber]
+    [agentPrompt, previewName, linkedPR, name, parsedLinkedIssueNumber]
   )
 
   // Why: Linear uses sentinel numbers that are invalid in legacy {{issue}} templates.
@@ -262,7 +264,7 @@ export function useDerivedComposerState(input: DerivedComposerStateInput) {
     shouldWaitForSetupCheck,
     retiredNamesRefreshKey,
     retiredWorktreeNames,
-    fallbackCreatureName,
+    getFallbackWorktreeName,
     workspaceSeedName,
     shouldApplyLinkedOnlyTemplate,
     linkedOnlyTemplatePrompt,

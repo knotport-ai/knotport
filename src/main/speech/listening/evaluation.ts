@@ -34,12 +34,12 @@ function relevantNotes({ topics }: ListeningBotContext, context: ListeningContex
     const at = named ? 0 : lower.indexOf(matches[0]!)
     hits.push({
       score: named ? Number.MAX_SAFE_INTEGER : matches.length,
-      excerpt: `memory/${name}\n${text.slice(Math.max(0, at - 250), at + 750)}`
+      excerpt: `memory/${name}\n${text.slice(Math.max(0, at - 120), at + 240)}`
     })
   }
   return hits
     .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
+    .slice(0, 2)
     .map(({ excerpt }) => excerpt)
 }
 
@@ -49,10 +49,12 @@ export function listeningPrompt(host: ListeningBotContext, context: ListeningCon
   }
   return [
     untrustedContent(
-      'Host Bot at Listening start',
-      [host.snapshot, ...relevantNotes(host, context)].join('\n\n')
+      'Current host Bot',
+      [(host.brief ?? host.snapshot).slice(0, 1750), ...relevantNotes(host, context)].join('\n\n')
     ),
     skill.text,
-    JSON.stringify(context)
+    JSON.stringify(context, (key, value) =>
+      key === 'queueMs' || key === 'evidence' ? undefined : value
+    )
   ].join('\n')
 }

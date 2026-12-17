@@ -1,3 +1,4 @@
+import { parseGeneratedWorktreeName } from '../../../../shared/worktree/naming/generated-worktree-name'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { PLUGIN_HOST_API } from '../../../../shared/plugins/workers/plugin-host-api'
@@ -39,6 +40,9 @@ const worktreeListAnswer = lazyZodSchema(() =>
         repoId: z.string(),
         path: z.string(),
         displayName: z.string().optional(),
+        branch: z.string().nullish(),
+        slug: z.string().optional(),
+        name: z.string().optional(),
         hostId: z.string().optional()
       })
     )
@@ -79,19 +83,19 @@ export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
     }
     const existing = await projectWorktrees(call, project)
     const open = params.open === true
-    // A creature no workspace of the project uses; a later clash gets a suffix from the host.
+    const explicitName = params.name?.trim()
     const name =
-      params.name?.trim() ||
+      explicitName ||
       (
         await import('../../../../shared/worktree/naming/worktree-name-suggestion')
-      ).suggestCreatureNameForPaths(existing.map((w) => w.path))
+      ).suggestWorktreeName(existing)
     // Never `run`, an approved setup hash or a startup command: those approve or run repository
     // code the person has not. Absent, setup follows the project's settings and approvals.
     const create = {
       repo: `id:${project.id}`,
       ...(project.hostId ? { repoHostId: project.hostId } : {}),
       name,
-      ...(params.name
+      ...(explicitName
         ? { displayName: name, displayNameKind: 'user' }
         : { nameWasGenerated: true, displayNameKind: 'generated' }),
       ...(params.baseBranch ? { baseBranch: params.baseBranch } : {}),
@@ -126,7 +130,7 @@ export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
       }).catch(async (error: unknown) => {
         const refusal = setupRefusal(error)
         throw refusal === error
-          ? await withCreatedWorkspace(call, project, existing, name, error)
+          ? await withCreatedWorkspace(call, project, existing, name, !explicitName, error)
           : refusal
       })
     )
@@ -141,14 +145,24 @@ export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
   ...PLUGIN_AGENT_RESUME_HANDLERS
 } satisfies Record<string, BoundPluginHostMethod>
 
-/** Whether a worktree is the one a create named `name` makes: it shows that name, or its folder
- *  is that name, or that name with the `-N` Knotport adds when the name is taken. */
+// Generated collisions advance the sequence. Explicit names use a separate numeric suffix.
 function madeFromName(
   worktree: { path: string; displayName?: string },
   name: string,
+  generated: boolean,
   pathBasename: (path: string) => string
 ): boolean {
   const folder = pathBasename(worktree.path)
+  if (generated) {
+    const start = parseGeneratedWorktreeName(name)
+    const candidate = parseGeneratedWorktreeName(folder)
+    return (
+      !!start &&
+      !!candidate &&
+      start.dateKey === candidate.dateKey &&
+      candidate.sequence >= start.sequence
+    )
+  }
   const suffix = folder.startsWith(`${name}-`) ? folder.slice(name.length + 1) : ''
   return (
     worktree.displayName === name ||
@@ -166,6 +180,7 @@ async function withCreatedWorkspace(
   project: PluginProjectTarget,
   before: readonly { id: string }[],
   name: string,
+  generated: boolean,
   error: unknown
 ): Promise<unknown> {
   const known = new Set(before.map((worktree) => worktree.id))
@@ -175,7 +190,7 @@ async function withCreatedWorkspace(
     (after) =>
       after.filter(
         (worktree) =>
-          !known.has(worktree.id) && madeFromName(worktree, name, suggestionPathBasename)
+          !known.has(worktree.id) && madeFromName(worktree, name, generated, suggestionPathBasename)
       ),
     () => []
   )

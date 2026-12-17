@@ -130,6 +130,9 @@ async function openChat(options: OpenOptions = {}) {
       provider === 'antigravity' ? { ANTIGRAVITY_APP_DATA_DIR: appDataDir } : {}
     return {
       spec,
+      // The scripted sibling must share this fake process. Sandboxed launches intentionally
+      // include the session identity in their pool key.
+      ...(options.sharedPool ? { sandbox: { workspaceSandboxEnabled: false } } : {}),
       command: spec.command,
       prefixArgs: [],
       args: [],

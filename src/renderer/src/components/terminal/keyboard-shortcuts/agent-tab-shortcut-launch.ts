@@ -1,3 +1,4 @@
+import { isBotAgent, type BotAgent } from '../../../../../shared/bot-types'
 import { toast } from 'sonner'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
 import { readBots } from '@/lib/bot-catalog'
@@ -19,18 +20,13 @@ import { useAppStore } from '../../../store/index'
 import type { TerminalAgentTabShortcut } from './terminal-agent-tab-shortcut'
 import { createFloatingWorkspaceTerminalTab } from '@/components/floating-terminal/workspace/floating-workspace-tab-creation'
 
-function launchBotChatForWorkspace(worktreeId: string | null): boolean {
+function launchBotChatForWorkspace(worktreeId: string | null, agent?: BotAgent): boolean {
   const bots = readBots()
   const botContext = resolveWorkspaceAgent(bots, worktreeId)
   if (botContext) {
     const resolved = resolveWorkspaceAction(botContext.agent, worktreeId)
     const onError = (error: unknown): void => void toast.error(botErrorMessage(error))
-    const start = () =>
-      startWorkspaceAgentSession(
-        resolved.agent,
-        { agent: resolved.agent.agent },
-        resolved.workspaceId
-      )
+    const start = () => startWorkspaceAgentSession(resolved.agent, { agent }, resolved.workspaceId)
     if (resolved.isOwnWorkspace) {
       startAndOpenBotChat(resolved.agent, start, onError)
     } else {
@@ -59,7 +55,7 @@ function launchBotChatForWorkspace(worktreeId: string | null): boolean {
 
   const targetBot = resolveActiveOwningOrDefaultBot(worktreeId)
   if (targetBot) {
-    launchBotTopicOrHomeChat(targetBot, 'topic')
+    launchBotTopicOrHomeChat(targetBot, 'topic', agent)
     return true
   }
   return false
@@ -100,7 +96,11 @@ export function dispatchAgentTabShortcut(
     }
     return
   }
-  if (!launchBotChatForWorkspace(activeWorktreeId)) {
+  const selected =
+    shortcut.actionId?.startsWith('tab.newAgent.') && shortcut.agent && isBotAgent(shortcut.agent)
+      ? shortcut.agent
+      : undefined
+  if (!launchBotChatForWorkspace(activeWorktreeId, selected)) {
     if (floatingWorkspaceFocused) {
       void createFloatingWorkspaceTerminalTab(useAppStore.getState())
     } else {

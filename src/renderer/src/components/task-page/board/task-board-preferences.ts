@@ -5,7 +5,7 @@ import {
 } from '../../../../../shared/work-items/task-board-status'
 import { isTaskProvider, type TaskProvider } from '../../../../../shared/work-items/task-providers'
 
-export type TaskPageView = 'list' | 'board'
+export type TaskPageView = 'quadrant' | 'board' | 'list'
 export type TaskBoardSource = 'all' | 'knotport' | TaskProvider
 export type TaskBoardTab = 'all' | 'mine' | 'agents'
 
@@ -21,7 +21,7 @@ export type TaskBoardPreferences = {
 const STORAGE_KEY = 'knotport.tasks.boardPreferences'
 const HIDDEN_LIMIT = 500
 const DEFAULTS: TaskBoardPreferences = {
-  view: 'list',
+  view: 'quadrant',
   source: 'all',
   tab: 'all',
   collapsed: ['done'],
@@ -35,7 +35,7 @@ function sanitize(value: unknown): TaskBoardPreferences {
   const input = value as Record<string, unknown>
   const columns = new Set<string>(TASK_BOARD_COLUMN_IDS)
   return {
-    view: input.view === 'board' ? 'board' : 'list',
+    view: input.view === 'board' || input.view === 'list' ? input.view : DEFAULTS.view,
     source:
       input.source === 'all' || input.source === 'knotport' || isTaskProvider(input.source)
         ? input.source

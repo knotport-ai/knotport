@@ -280,7 +280,7 @@ function HarnessSwitcherBody({
 
 const PREWARM_TIMEOUT_MS = 10_000
 
-function useHarnessSwitcherObservedEntries(
+export function useHarnessSwitcherObservedEntries(
   harnessSwitch: NativeChatHarnessSwitchControl,
   paneAgent: TuiAgent | null,
   wakeOnOpen: boolean

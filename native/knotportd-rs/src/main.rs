@@ -1,3 +1,4 @@
+mod resources;
 use knotportd_rs::bench::{self, BenchConfig};
 use knotportd_rs::daemon;
 use std::env;
@@ -12,6 +13,13 @@ async fn main() -> ExitCode {
             println!("knotportd-rs {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
+        Some("resources") => match resources::run(&args[2..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("[knotportd-rs] resources failed: {err}");
+                ExitCode::FAILURE
+            }
+        },
         Some("serve") => {
             let mut db_path: Option<PathBuf> = None;
             let mut i = 2;
@@ -74,7 +82,7 @@ async fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "Usage:\n  knotportd-rs serve --db <path>\n  knotportd-rs bench [--json <out>] [--worktrees 50] [--rows 3200000] [--pty-mb 50]\n  knotportd-rs --version"
+                "Usage:\n  knotportd-rs serve --db <path>\n  knotportd-rs bench [--json <out>] [--worktrees 50] [--rows 3200000] [--pty-mb 50]\n  knotportd-rs resources --socket <path> [--workspace <path>]\n  knotportd-rs --version"
             );
             ExitCode::FAILURE
         }

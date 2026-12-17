@@ -70,6 +70,7 @@ export async function sendBotGroupAutomationRun(
           author: { kind: 'owner' },
           text,
           createdAt: Date.now(),
+          ...(run?.automationTaint ? { automationTaint: run.automationTaint } : {}),
           ...(run?.automationRun ? { automationRun: run.automationRun } : {}),
           ...(run?.memorySource ? { memorySource: run.memorySource } : {}),
           ...(run?.memorySource && run.triggeredBy ? { triggeredBy: run.triggeredBy } : {}),

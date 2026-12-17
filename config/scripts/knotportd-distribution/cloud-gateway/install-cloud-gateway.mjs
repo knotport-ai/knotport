@@ -7,10 +7,9 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const HERE = import.meta.dirname
 const ROOT = resolve(HERE, '../../../..')
 const PACKAGE_NAME = 'knotport-server-linux-x64.tar.gz'
 const BUILD_IMAGE = 'debian:bookworm'
@@ -55,13 +54,19 @@ function fail(message) {
   process.exit(1)
 }
 
-function run(command, args, { capture = false, env } = {}) {
+function run(command, args, { capture = false, env, input } = {}) {
   const result = spawnSync(command, args, {
     cwd: ROOT,
     env: env ? { ...process.env, ...env } : process.env,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
-    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit'
+    input,
+    stdio:
+      input !== undefined
+        ? ['pipe', 'inherit', 'inherit']
+        : capture
+          ? ['ignore', 'pipe', 'inherit']
+          : 'inherit'
   })
   if (result.error) {
     fail(`${command} could not run: ${result.error.message}`)
@@ -115,6 +120,28 @@ function parse() {
   if (!parsed['gcloud-instance'] === !parsed.ssh) {
     fail(`Pass exactly one of --gcloud-instance and --ssh.\n\n${USAGE}`)
   }
+  if (parsed.ssh && !/^(?:[a-z0-9_][a-z0-9_.-]*@)?[a-z0-9][a-z0-9_.-]*$/i.test(parsed.ssh)) {
+    fail('Use a plain SSH host or user@host.')
+  }
+  if (parsed['gcloud-instance'] && !/^[a-z][a-z0-9-]*$/.test(parsed['gcloud-instance'])) {
+    fail('Use a Compute Engine instance name.')
+  }
+  if (parsed['private-host']) {
+    const parts = parsed['private-host'].split('.')
+    const [a, b] = parts.map(Number)
+    if (
+      parts.length !== 4 ||
+      parts.some((part) => !/^(0|[1-9]\d{0,2})$/.test(part) || Number(part) > 255) ||
+      !(
+        a === 10 ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127)
+      )
+    ) {
+      fail('Use a private or Tailscale IPv4 address.')
+    }
+  }
   if (parsed['grant-task-access']) {
     return parsed
   }
@@ -138,7 +165,11 @@ function parse() {
   ) {
     fail('Tailscale Funnel only publishes ports 443, 8443 and 10000.')
   }
-  if (parsed.address && !/^wss:\/\/[^\s/]+$/.test(parsed.address)) {
+  if (
+    parsed.address &&
+    (!/^wss:\/\/[a-z0-9][a-z0-9.-]*(?::\d{1,5})?$/i.test(parsed.address) ||
+      !URL.canParse(parsed.address))
+  ) {
     fail('--address must look like wss://host or wss://host:port.')
   }
   const port = Number(parsed.port)
@@ -202,11 +233,9 @@ function remote(options) {
     }
   }
   const instance = options['gcloud-instance']
-  const scope = [
-    ...(options['gcloud-configuration']
-      ? [`--configuration=${options['gcloud-configuration']}`]
-      : [])
-  ]
+  const scope = options['gcloud-configuration']
+    ? [`--configuration=${options['gcloud-configuration']}`]
+    : []
   const target = [
     ...(options['gcloud-project'] ? [`--project=${options['gcloud-project']}`] : []),
     ...(options['gcloud-zone'] ? [`--zone=${options['gcloud-zone']}`] : []),
@@ -298,12 +327,10 @@ const { address, link } = install(options, packagePath)
 
 console.log(`\nThe Knotport cloud gateway is running at ${address}\n`)
 if (options.link) {
-  run(options.knotport, ['pair', 'gateway', link.code])
-  console.log(
-    '\nThis computer is linked: paired phones reach it through the gateway from any network.'
-  )
+  run(options.knotport, ['pair', 'gateway', '--code', '-'], { input: link.code })
+  console.log('\nThis computer is linked to the gateway.')
 } else {
-  console.log('Link this computer to it, so paired phones reach the computer from any network:')
-  console.log(`  knotport pair gateway '${link.code}'`)
+  console.log('Use this one-time code in Phone & Gateways to link this computer:')
+  console.log(link.code)
   console.log(`The code works once and expires ${new Date(link.expiresAt).toLocaleString()}.`)
 }

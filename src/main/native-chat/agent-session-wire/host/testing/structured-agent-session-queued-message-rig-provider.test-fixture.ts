@@ -292,6 +292,10 @@ export function eventually(assertion: () => void | Promise<void>): Promise<void>
 }
 
 export type RigSendOptions = {
+  botChat?: true
+  ownerBotId?: string
+  botTurnEpoch?: string
+  steerIntoTurnItemId?: string
   internal?: true
   /** With internal: a host send of a person's words, as a bot room delivers one. */
   personsMessage?: true

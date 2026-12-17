@@ -241,6 +241,21 @@ export type FormerCloudGateway = NonNullable<
   Extract<GatewayLinkStatus, { role: 'origin' }>['former']
 >[number]
 
+export const GATEWAY_LINK_FAILURE_REASONS = [
+  'invalid_code',
+  'expired_code',
+  'self_link',
+  'wrong_gateway',
+  'insecure_address',
+  'address_required',
+  'requires_code',
+  'relay_full',
+  'unknown_link',
+  'not_saved',
+  'unreachable'
+] as const
+export type GatewayLinkFailureReason = (typeof GATEWAY_LINK_FAILURE_REASONS)[number]
+
 const TEXT = 1
 const BINARY = 2
 

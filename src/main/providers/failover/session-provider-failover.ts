@@ -1,3 +1,4 @@
+import { withBotFailoverReservation } from './bot-failover-reservation'
 // Moves a chat whose agent hit a usage limit or kept throttling onto the next available agent, with its
 // conversation, and continues it there. Bots' chats and orchestration workers both come through here.
 import type { Bot, BotAgent } from '../../../shared/bot-types'
@@ -56,6 +57,7 @@ export type SessionFailoverOutcome =
 const FAILOVER_CHAIN_MS = 30 * 60_000
 
 type SessionFailoverInput = {
+  agent?: string
   sessionId: string
   failureId: string
   error: ChatRequestError
@@ -117,7 +119,12 @@ export function failOverLimitedSession(
     return seen
   }
   state.lastFailureAt = Date.now()
-  const outcome = decide(runtime, host, state, input).catch((error: unknown) => {
+  const run = (operationId?: string) => decide(runtime, host, state, input, operationId)
+  const moving =
+    input.role.kind === 'bot' && !input.refusedText
+      ? withBotFailoverReservation(input.sessionId, input.role.bot.id, input.failureId, run)
+      : run()
+  const outcome = moving.catch((error: unknown) => {
     console.warn('[provider-failover] failover failed', input.sessionId, error)
     return { kind: 'not-a-limit' } as const
   })
@@ -129,13 +136,14 @@ async function decide(
   runtime: KnotportRuntimeService,
   host: FailoverHost,
   state: SessionState,
-  input: SessionFailoverInput
+  input: SessionFailoverInput,
+  operationId?: string
 ): Promise<SessionFailoverOutcome> {
   const record = host.deps.store.getRecord(input.sessionId)
   if (!record) {
     return { kind: 'not-a-limit' }
   }
-  const agent = record.provider
+  const agent = input.agent ?? record.provider
   const now = Date.now()
   const { error } = input
   const verdict = classifyProviderLimit(
@@ -155,6 +163,12 @@ async function decide(
   if (verdict?.kind === 'quota') {
     providerLimitLedger.record(agent, 'quota', verdict.resetsAt)
   }
+  if (verdict?.kind === 'throttle') {
+    providerLimitLedger.record(agent, 'throttle')
+  }
+  if (record.provider !== agent) {
+    return { kind: 'not-a-limit' }
+  }
   // A start that failed only matters here when failover itself just moved the chat onto it.
   if (!verdict && !(startFailed && state.movedTo === agent)) {
     return { kind: 'not-a-limit' }
@@ -167,7 +181,6 @@ async function decide(
     if (state.throttleAttempts <= THROTTLE_RETRIES_BEFORE_SWITCH) {
       return retryLater(host, state, input, agent)
     }
-    providerLimitLedger.record(agent, 'throttle')
   }
   const cause: ProviderFailoverCause = verdict?.kind ?? 'start-failed'
   state.tried.add(agent)
@@ -178,6 +191,9 @@ async function decide(
       ?.getState()
       .catch(() => null)
   ])
+  if (host.deps.store.getRecord(input.sessionId)?.provider !== agent) {
+    return { kind: 'not-a-limit' }
+  }
   const target = chooseFailoverAgent({
     currentAgent: agent,
     readyAgents,
@@ -220,7 +236,7 @@ async function decide(
   }
   state.movedTo = target
   state.throttleAttempts = 0
-  await continueSession(host, input.sessionId, continuationText(input))
+  await continueSession(host, input.sessionId, continuationText(input), operationId)
   return { kind: 'switched', from: agent, to: target, cause, notice }
 }
 

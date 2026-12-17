@@ -96,7 +96,7 @@ export function firstWorkRenameDeps(
     },
     canRenameKnotportCreatedBranch: (worktreeId) => {
       const meta = localMeta(worktreeId)
-      // A creature-like name alone cannot prove Knotport owns the branch.
+      // A date ID alone cannot prove Knotport owns the branch.
       return (
         !!meta?.knotportCreationSource &&
         meta.preserveBranchOnDelete !== true &&

@@ -243,7 +243,7 @@ function TabBarItemRow({
     )
   }
   if (effectiveItem.type === 'agent-session') {
-    const effectiveAgent = liveAgent ?? effectiveItem.data.agentSessionAgent
+    const effectiveAgent = chatNaming.agent ?? liveAgent ?? effectiveItem.data.agentSessionAgent
     const nativeChat = {
       sessionId: effectiveItem.data.entityId,
       agent: effectiveAgent

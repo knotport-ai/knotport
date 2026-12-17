@@ -2,7 +2,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installCloudGateway, type CloudGatewayInstallConnection } from './cloud-gateway-install'
+import {
+  cloudGatewayInstallFailure,
+  installCloudGateway,
+  type CloudGatewayInstallConnection
+} from './cloud-gateway-install'
 
 const exec = vi.hoisted(() => vi.fn())
 vi.mock('../ssh/remote-exec/remote-exec-command', () => ({
@@ -26,7 +30,7 @@ const install = (over: Partial<Parameters<typeof installCloudGateway>[0]> = {}) 
   const link = vi.fn(async () => ({ ok: true }))
   const done = installCloudGateway({
     connection,
-    sshHost: '203.0.113.7',
+    sshHost: 'gateway.example.com',
     resources,
     progress: (step) => steps.push(step),
     link,
@@ -53,22 +57,22 @@ afterEach(() => rm(resources, { recursive: true, force: true }))
 describe('installing a cloud gateway over SSH', () => {
   it('uploads, installs for the public address and links', async () => {
     exec
-      .mockResolvedValueOnce('home=/home/me\nplatform=Linux-x86_64\n')
+      .mockResolvedValueOnce('home=/srv/fixture\nplatform=Linux-x86_64\ndisk=2000\n')
       .mockResolvedValueOnce('')
-      .mockResolvedValueOnce(`address=wss://203-0-113-7.sslip.io\n${linkLine}\n`)
+      .mockResolvedValueOnce(`address=wss://gateway.example.com\n${linkLine}\n`)
     const { steps, link, done } = install()
-    expect(await done).toEqual({ address: 'wss://203-0-113-7.sslip.io', reused: false })
+    expect(await done).toEqual({ address: 'wss://gateway.example.com', reused: false })
     expect(steps).toEqual(['checking', 'uploading', 'installing', 'linking'])
     expect(uploads).toHaveLength(3)
     expect(exec.mock.calls[2][1]).toContain(
-      "KNOTPORT_CLOUD_GATEWAY_HTTPS_HOST='203-0-113-7.sslip.io'"
+      "KNOTPORT_CLOUD_GATEWAY_HTTPS_HOST='gateway.example.com'"
     )
     expect(link).toHaveBeenCalledWith('the-code')
   })
 
   it('links a gateway that already runs there without touching it', async () => {
     exec.mockResolvedValueOnce(
-      `home=/root\nplatform=Linux-x86_64\naddress=wss://gw.example.com\n${linkLine}\n`
+      `home=/root\nplatform=Linux-x86_64\ndisk=2000\naddress=wss://gw.example.com\n${linkLine}\n`
     )
     const { done } = install({ sshHost: 'alias' })
     expect(await done).toEqual({ address: 'wss://gw.example.com', reused: true })
@@ -81,7 +85,7 @@ describe('installing a cloud gateway over SSH', () => {
     const command = async (probe: string, over: Parameters<typeof install>[0]) => {
       exec.mockReset()
       exec
-        .mockResolvedValueOnce(`home=/home/me\nplatform=Linux-x86_64\n${probe}`)
+        .mockResolvedValueOnce(`home=/srv/fixture\nplatform=Linux-x86_64\ndisk=2000\n${probe}`)
         .mockResolvedValueOnce('')
         .mockResolvedValueOnce(installed)
       await install(over).done
@@ -106,23 +110,25 @@ describe('installing a cloud gateway over SSH', () => {
   })
 
   it('checks for disk space before uploading', async () => {
-    exec.mockResolvedValueOnce('home=/home/me\nplatform=Linux-x86_64\ndisk=0\n')
+    exec.mockResolvedValueOnce('home=/srv/fixture\nplatform=Linux-x86_64\ndisk=0\n')
     await expect(install().done).rejects.toMatchObject({ reason: 'disk' })
     expect(uploads).toEqual([])
   })
 
   it('says why it stopped', async () => {
-    exec.mockResolvedValueOnce('home=/home/me\nplatform=Linux-aarch64\n')
+    exec.mockResolvedValueOnce('home=/srv/fixture\nplatform=Linux-aarch64\n')
     await expect(install().done).rejects.toMatchObject({ reason: 'platform' })
 
-    exec.mockResolvedValueOnce('home=/home/me\nplatform=Linux-x86_64\n')
+    exec.mockResolvedValueOnce('home=/srv/fixture\nplatform=Linux-x86_64\ndisk=2000\n')
     await expect(install({ sshHost: 'alias' }).done).rejects.toMatchObject({ reason: 'address' })
 
     exec
-      .mockResolvedValueOnce('home=/home/me\nplatform=Linux-x86_64\n')
+      .mockResolvedValueOnce('home=/srv/fixture\nplatform=Linux-x86_64\ndisk=2000\n')
       .mockResolvedValueOnce('')
       .mockImplementationOnce(async (_connection, _command, options) => {
-        options.onStderr('')
+        options.onStderr(
+          '[cloud-gateway] This server has 428 MB of memory to spare. Private notes.'
+        )
         throw Object.assign(
           new Error('Command "X=1 sh …" failed: [cloud-gateway] 428 MB to spare.\n'),
           { stdout: 'failure=memory\n', exitCode: 1 }
@@ -130,14 +136,38 @@ describe('installing a cloud gateway over SSH', () => {
       })
     await expect(install().done).rejects.toMatchObject({
       reason: 'memory',
-      message: '428 MB to spare.'
+      message: '428 MB'
     })
 
     exec.mockResolvedValueOnce(
-      `home=/root\nplatform=Linux-x86_64\naddress=wss://gw.example.com\n${linkLine}\n`
+      `home=/root\nplatform=Linux-x86_64\ndisk=2000\naddress=wss://gw.example.com\n${linkLine}\n`
     )
     await expect(
       install({ link: async () => ({ ok: false, message: 'no answer' }) }).done
     ).rejects.toMatchObject({ reason: 'unreachable' })
   })
+})
+
+it('does not start an upload when optional resources or the disk probe are missing', async () => {
+  const base = 'home=/srv/fixture\nplatform=Linux-x86_64\n'
+  exec.mockResolvedValueOnce(base)
+  await expect(install().done).rejects.toMatchObject({ reason: 'disk' })
+  exec.mockResolvedValueOnce(`${base}disk=2000\n`)
+  await expect(install({ resources: join(resources, 'missing') }).done).rejects.toMatchObject({
+    reason: 'package-missing'
+  })
+  expect(uploads).toEqual([])
+})
+it('does not return remote command text or choose a different host for a bad explicit address', async () => {
+  expect(cloudGatewayInstallFailure(new Error('private notes'))).toEqual({
+    ok: false,
+    reason: 'failed'
+  })
+  for (const publicHost of ['bad address', 'box.example.ts.net']) {
+    exec.mockResolvedValueOnce(
+      'home=/srv/fixture\nplatform=Linux-x86_64\ndisk=2000\nreached=192.168.1.2\n'
+    )
+    await expect(install({ publicHost }).done).rejects.toMatchObject({ reason: 'address' })
+  }
+  expect(uploads).toEqual([])
 })

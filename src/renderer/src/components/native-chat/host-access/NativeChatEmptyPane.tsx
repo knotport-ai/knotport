@@ -1,6 +1,7 @@
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { useBotChatPersona } from '../../bots/bot-chat-persona'
+import { QuickTourInvitation } from '../../setup-guide/QuickTourInvitation'
 import { NativeChatEmptyState } from './NativeChatEmptyState'
 import { NativeChatInstallHero } from './NativeChatInstallHero'
 import type { NativeChatInstallSlotState } from './NativeChatInstallSlot'
@@ -10,6 +11,7 @@ export function NativeChatEmptyPane(props: {
   slot: NativeChatInstallSlotState
   agent: AgentType
   tabId: string
+  showQuickTour?: boolean
 }): React.JSX.Element {
   const { slot, agent } = props
   // A chat in a bot's home greets as the bot.
@@ -17,6 +19,11 @@ export function NativeChatEmptyPane(props: {
   return slot.kind === 'install' ? (
     <NativeChatInstallHero slot={slot} agentLabel={structuredAgentLabel(agent)} />
   ) : (
-    <NativeChatEmptyState kind="empty" agent={agent} persona={persona} />
+    <NativeChatEmptyState
+      kind="empty"
+      agent={agent}
+      persona={persona}
+      action={props.showQuickTour ? <QuickTourInvitation /> : null}
+    />
   )
 }

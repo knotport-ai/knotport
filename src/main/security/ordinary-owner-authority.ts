@@ -52,17 +52,16 @@ export function isOrdinaryOwnerHome(bot: Bot): boolean {
 export function isVerifiedLocalOwnerExecution(
   sandbox: AgentSandboxLaunchOptions | undefined
 ): boolean {
-  if (!sandbox || isNightlyOwnerHardeningEnabled()) {
+  if (!sandbox) {
     return false
   }
   return Boolean(
     sandbox.actsFor === 'owner' &&
-      sandbox.workspaceSandboxEnabled !== true &&
-      sandbox.profile !== 'confined-chat' &&
-      !sandbox.tainted &&
-      !sandbox.blockOwnerHostWrites &&
-      (!sandbox.sessionId ||
-        (!sandbox.sessionId.includes('-confined-') && !isSessionTainted(sandbox.sessionId)))
+    sandbox.workspaceSandboxEnabled !== true &&
+    sandbox.profile !== 'confined-chat' &&
+    !sandbox.tainted &&
+    !sandbox.blockOwnerHostWrites &&
+    !requiresShellGuard(sandbox.sessionId)
   )
 }
 
@@ -89,4 +88,11 @@ export function ordinaryOwnerToolMode(
     : chatAsksNoApprovals(provider) &&
         (effective == null || effective === 'own') &&
         (saved === undefined || saved === 'full-access')
+}
+
+export function requiresShellGuard(sessionId?: string): boolean {
+  return (
+    isNightlyOwnerHardeningEnabled() ||
+    Boolean(sessionId && (sessionId.includes('-confined-') || isSessionTainted(sessionId)))
+  )
 }

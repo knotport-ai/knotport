@@ -43,6 +43,7 @@ export type WebRuntimeTransportSubscriptionHandle = {
 // Streams whose host teardown keys by the opening request id, so they share the main socket.
 const SHARED_REQUEST_SUBSCRIPTION_UNSUBSCRIBES: Readonly<Record<string, string>> = {
   'orchestration.workerApprovalsSubscribe': 'orchestration.workerApprovalsUnsubscribe',
+  'orchestration.scheduleSubscribe': 'orchestration.workerApprovalsUnsubscribe',
   'orchestration.workerDockSubscribe': 'orchestration.workerApprovalsUnsubscribe'
 }
 

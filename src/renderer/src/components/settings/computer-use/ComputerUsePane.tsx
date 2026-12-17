@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Accessibility, Camera, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   ComputerUsePermissionId,
@@ -9,7 +9,10 @@ import type {
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import { useAppStore } from '@/store/index'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
+import { computerUsePurpose } from '@/lib/computer-use-purpose'
+import { Switch } from '../../ui/switch'
 import { Button } from '../../ui/button'
+import { PERMISSIONS } from './computer-use-permissions'
 import { ComputerUseSkillSetupPanel } from './ComputerUseSkillSetupPanel'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
@@ -17,34 +20,6 @@ import { COMPUTER_USE_SETTINGS_TARGET_ID } from './computer-use-search'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
-
-type PermissionDefinition = {
-  id: ComputerUsePermissionId
-  labelKey: string
-  labelDefault: string
-  descriptionKey: string
-  descriptionDefault: string
-  icon: ReactNode
-}
-
-const PERMISSIONS: PermissionDefinition[] = [
-  {
-    id: 'accessibility',
-    labelKey: 'auto.components.settings.ComputerUsePane.6b5a2cd3a5',
-    labelDefault: 'Accessibility',
-    descriptionKey: 'auto.components.settings.ComputerUsePane.4d03dec2d0',
-    descriptionDefault: 'Let agents read and control apps on this computer.',
-    icon: <Accessibility className="size-4" />
-  },
-  {
-    id: 'screenshots',
-    labelKey: 'auto.components.settings.ComputerUsePane.07bbe4c4cb',
-    labelDefault: 'Screenshots',
-    descriptionKey: 'auto.components.settings.ComputerUsePane.0c9a33f468',
-    descriptionDefault: 'Capture app windows so agents can inspect visual state.',
-    icon: <Camera className="size-4" />
-  }
-]
 
 function statusLabel(
   status: ComputerUsePermissionStatus | undefined,
@@ -68,6 +43,8 @@ function statusTone(status: ComputerUsePermissionStatus | undefined): StatusBadg
 export function ComputerUsePane(): React.JSX.Element {
   const t = useTranslate()
   const blocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const enabled = useAppStore((s) => s.settings?.agentComputerUseEnabled !== false)
+  const updateSettings = useAppStore((s) => s.updateSettings)
   if (blocked) {
     return (
       <SettingsGroup id={COMPUTER_USE_SETTINGS_TARGET_ID}>
@@ -78,7 +55,27 @@ export function ComputerUsePane(): React.JSX.Element {
       </SettingsGroup>
     )
   }
-  return <ComputerUseSetup />
+  return (
+    <div className="space-y-3">
+      <SettingsGroup id={COMPUTER_USE_SETTINGS_TARGET_ID}>
+        <SettingsRow
+          htmlFor="computer-use-enabled"
+          label={t('settings.computerUse.enabled', 'Enable Computer Use')}
+          description={
+            window.api.platform.get().platform === 'darwin' ? computerUsePurpose(t) : undefined
+          }
+          control={
+            <Switch
+              id="computer-use-enabled"
+              checked={enabled}
+              onCheckedChange={(value) => void updateSettings({ agentComputerUseEnabled: value })}
+            />
+          }
+        />
+      </SettingsGroup>
+      {enabled ? <ComputerUseSetup /> : null}
+    </div>
+  )
 }
 
 function ComputerUseSetup(): React.JSX.Element {
@@ -325,7 +322,7 @@ function ComputerUseSetup(): React.JSX.Element {
   return (
     <div className="space-y-3">
       {isMac ? (
-        <SettingsGroup id={COMPUTER_USE_SETTINGS_TARGET_ID}>
+        <SettingsGroup>
           <div className="flex flex-wrap items-start justify-between gap-4 py-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-medium">
@@ -408,7 +405,7 @@ function ComputerUseSetup(): React.JSX.Element {
         </SettingsGroup>
       ) : null}
 
-      <SettingsGroup id={isMac ? undefined : COMPUTER_USE_SETTINGS_TARGET_ID}>
+      <SettingsGroup>
         {/* The inline panel adds pt-1.5 of its own; this evens the top inset with the bottom. */}
         <div className="pb-4 pt-2.5">
           <ComputerUseSkillSetupPanel />

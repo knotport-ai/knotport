@@ -1,12 +1,11 @@
 import type { ComponentProps } from 'react'
 import type { structuredAgentSessionReadFailureNotice } from '@/components/native-chat/messages/notices/structured-agent-session-read-failure-notice'
-import { NativeChatWorkerChipColumn } from '../tools/tasks/dock/NativeChatWorkerChipColumn'
 import { NativeChatEmptyPane } from './NativeChatEmptyPane'
 import { NativeChatEmptyState } from './NativeChatEmptyState'
 import { NativeChatLoadingCue } from './NativeChatLoadingCue'
 
 /** What the transcript shows before there is a conversation to list (history loading, unreadable,
- *  or empty), with the worker chip's slot at its end as the message list would have it. */
+ *  or empty). */
 export function NativeChatHistoryPlaceholder({
   kind,
   readFailure,
@@ -20,7 +19,7 @@ export function NativeChatHistoryPlaceholder({
   pane: ComponentProps<typeof NativeChatEmptyPane>
 }) {
   return (
-    <NativeChatWorkerChipColumn>
+    <div className="relative flex min-h-0 flex-1 flex-col">
       {kind === 'loading' || (kind === 'error' && !readFailure) ? (
         cue && <NativeChatLoadingCue />
       ) : kind === 'error' ? (
@@ -32,6 +31,6 @@ export function NativeChatHistoryPlaceholder({
       ) : (
         <NativeChatEmptyPane {...pane} />
       )}
-    </NativeChatWorkerChipColumn>
+    </div>
   )
 }

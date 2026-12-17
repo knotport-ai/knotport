@@ -1,3 +1,4 @@
+import { providerLimitLedger } from '../providers/failover/provider-limit-ledger'
 import { opensHostTab } from '../../shared/bots/bot-acts-for'
 import { actsForTabPerson } from './team-share/teammate-rules'
 import type { BotSessionStart } from './bot-session-start'
@@ -34,12 +35,13 @@ export async function startBotSession(
   bot: Bot,
   input: BotSessionStart
 ): Promise<string> {
-  const failover = input.listeningLaunch
-    ? null
-    : await resolveAndApplyBotProviderFailover(runtime, {
-        bot,
-        currentAgent: bot.agent
-      }).catch(() => null)
+  const failover =
+    input.listeningLaunch || input.explicitAgent
+      ? null
+      : await resolveAndApplyBotProviderFailover(runtime, {
+          bot,
+          currentAgent: bot.agent
+        }).catch(() => null)
   const effectiveBot = failover ? failover.bot : bot
   const sessionId = input.sessionId ?? randomUUID()
   const isConfined = prepareBotSessionGuardrails(runtime, effectiveBot, sessionId, input)
@@ -95,7 +97,9 @@ export async function startBotSession(
     person: input.background ? 'no-one' : actsForTabPerson(effectiveBot, input.actsFor.actsFor),
     // A picked model replaces the default selection, so a default effort for another model never rides along.
     // Background work always replaces it: the chat defaults hold the owner's last pick in any chat.
-    ...(launch.model || useBotDefaults ? { optionsMode: 'replace-model-selection' as const } : {}),
+    ...(failover || launch.model || useBotDefaults
+      ? { optionsMode: 'replace-model-selection' as const }
+      : {}),
     ...(Object.keys(options).length || useBotDefaults ? { options } : {}),
     ...(input.message
       ? {
@@ -115,6 +119,9 @@ export async function startBotSession(
   // a first message would stay undelivered, so that start fails.
   if (!created.ok && (input.message || !(await host()).deps.store.getConversation(sessionId))) {
     throw new BotSessionRefusedError(effectiveBot.agent, created.refusal)
+  }
+  if (failover) {
+    providerLimitLedger.switched(bot.agent)
   }
   return sessionId
 }

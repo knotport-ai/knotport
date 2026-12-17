@@ -131,6 +131,9 @@ export async function createQueuedMessageTestRig(
     // Sender identity is excluded from the payload fingerprint.
     const fields = {
       body: agentSessionMessagePayload(body),
+      ...(options?.steerIntoTurnItemId
+        ? { steerIntoTurnItemId: options.steerIntoTurnItemId, botTurnEpoch: options.botTurnEpoch }
+        : {}),
       ...(delivery ? { delivery } : {}),
       ...(options?.carried ? { options: options.carried } : {}),
       ...(options?.optionsAgent ? { optionsAgent: options.optionsAgent } : {}),
@@ -141,6 +144,8 @@ export async function createQueuedMessageTestRig(
       envelope: { ...sent, expectedRuntimeFence: options?.fence ?? 1 },
       ...fields,
       body,
+      ...(options?.botChat ? { botChat: true as const } : {}),
+      ...(options?.ownerBotId ? { ownerBotId: options.ownerBotId } : {}),
       ...(options?.internal ? {} : { userSend: true as const }),
       ...(options?.personsMessage ? { personsMessage: true as const } : {})
     })

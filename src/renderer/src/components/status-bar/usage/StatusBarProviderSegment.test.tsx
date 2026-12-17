@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react'
+import { UsageLimitHint } from './UsageLimitHint'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import * as usageSections from '../composition/status-bar-usage-sections'
@@ -22,7 +23,54 @@ const FABLE: ProviderRateLimits = {
 }
 
 beforeEach(() => vi.mocked(usageSections.getStatusBarUsageSections).mockClear())
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const full: ProviderRateLimits = {
+  ...FABLE,
+  fableWeekly: null,
+  session: { usedPercent: 100, resetsAt: null, resetDescription: null, windowMinutes: 300 }
+}
+const healthy: ProviderRateLimits = {
+  ...full,
+  provider: 'codex',
+  session: { ...full.session!, usedPercent: 46 }
+}
+
+it('marks only the exact provider and settles the hint without losing the indicator', () => {
+  vi.useFakeTimers()
+  const { container, getByRole, queryByRole } = render(
+    <>
+      <ProviderSegment p={full} mode="compact" display="used" />
+      <ProviderSegment p={healthy} mode="compact" display="used" />
+      <UsageLimitHint providers={[full, healthy]} onOpen={vi.fn()} />
+    </>
+  )
+  expect(container.querySelector('[data-provider-at-limit="claude"]')?.textContent).toContain(
+    '100%'
+  )
+  expect(container.querySelector('[data-provider-at-limit="codex"]')).toBeNull()
+  expect(getByRole('status').textContent).toContain('Claude at limit')
+  act(() => vi.advanceTimersByTime(6001))
+  expect(queryByRole('status')).toBeNull()
+  expect(container.querySelector('[data-provider-at-limit="claude"]')).not.toBeNull()
+})
+
+it('opens Usage when every provider is limited and dismisses the hint', () => {
+  const onOpen = vi.fn()
+  const { getByRole, queryByRole } = render(
+    <UsageLimitHint
+      providers={[full, { ...healthy, liveLimit: { until: Date.now() + 60000 } }]}
+      onOpen={onOpen}
+    />
+  )
+  expect(getByRole('status').textContent).toContain('All providers at limit')
+  fireEvent.click(getByRole('button'))
+  expect(onOpen).toHaveBeenCalledOnce()
+  expect(queryByRole('status')).toBeNull()
+})
 
 function chipTitle(container: HTMLElement): string | null {
   return container.firstElementChild?.getAttribute('title') ?? null

@@ -233,6 +233,10 @@ export const EXECUTION_HOST_METHODS = [
   // Read-only: the chat's worker strip. Stop and Clear stay on the desktop (the host refuses a phone).
   'orchestration.workerDockRead',
   'orchestration.workerDockSubscribe',
+  // The Quadrant and its durable placement preferences belong to the execution host.
+  'orchestration.scheduleSubscribe',
+  'orchestration.scheduleMemory',
+  'orchestration.schedulePropose',
   // A paired server's prompt waits on this computer for its person, as on its phone. Released phones'
   // per-agent server lists get method_not_found and hide; each server's switch is in Settings › Bots.
   'pairedServerAsks.list',

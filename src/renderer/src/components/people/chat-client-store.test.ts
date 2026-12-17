@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatApi } from '../../../../preload/api/chat/chat-api'
 import {
   BotIdSchema,
@@ -72,12 +72,15 @@ function snapshotAt(revision: number, theoSequence: number, theoStep: string): C
 
 let emit: (event: ChatChangedEvent) => void = () => {}
 
+const refreshBotDirectory = vi.fn(async () => true)
 beforeEach(() => {
+  refreshBotDirectory.mockClear()
   resetChatClientStoreForTest()
   const pending = () => new Promise<never>(() => {})
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store under test calls only the methods stubbed here.
   const api = {
     snapshot: pending,
+    refreshBotDirectory,
     history: pending,
     groupHistory: pending,
     listDelegations: pending,
@@ -95,6 +98,19 @@ afterEach(() => {
 })
 
 describe('chat client store', () => {
+  it('scopes directory refreshes to the current account and handles bridge failures', async () => {
+    const store = getChatClientStore()
+    store.subscribe(() => {})
+    expect(await store.refreshBotDirectory(ME, false)).toBe(false)
+    emit({ snapshot: snapshotAt(1, 7, 'Reading'), touchedConversationIds: [] })
+    expect(await store.refreshBotDirectory(MAYA, true)).toBe(false)
+    expect(refreshBotDirectory).not.toHaveBeenCalled()
+    expect(await store.refreshBotDirectory(ME, false)).toBe(true)
+    expect(refreshBotDirectory).toHaveBeenCalledWith({ expectedAccountId: ME, manual: false })
+    refreshBotDirectory.mockRejectedValueOnce(new Error('Unavailable'))
+    expect(await store.refreshBotDirectory(ME, true)).toBe(false)
+  })
+
   it('keeps an untouched chat’s objects identical when another conversation ticks', () => {
     const store = getChatClientStore()
     store.subscribe(() => {})

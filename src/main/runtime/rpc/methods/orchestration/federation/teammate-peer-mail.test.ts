@@ -49,12 +49,16 @@ import type * as RecipientRouting from '../messaging/recipient-routing'
 import type * as SharedHostKeys from '../../../../../../shared/remote-runtime/pairing/shared-host-keys'
 import {
   DOCS_CHAT,
+  installBotMailSettings,
+  installBotMailHost,
   journals,
   RANGER_CHAT,
   RANGER_THREAD,
+  sessionsOf,
+  startBotSession,
   withChat
 } from '../messaging/bot-recipient.test-fixture'
-import { runningTurnItems } from './sending-bot-turn.test-fixture'
+import { ownerTurnItems } from './sending-bot-turn.test-fixture'
 
 vi.mock(
   '../../../../orchestration/federation/relay/federation-relay-scheduler',
@@ -94,6 +98,10 @@ vi.mock('../messaging/recipient-routing', async (importOriginal) =>
   )
 )
 
+vi.mock('../../../../../bots/bot-session-tab-show', () => ({
+  showBotSessionTab: vi.fn(async () => {})
+}))
+
 const DANA = 'acct-dana'
 const SHARED_ENVIRONMENT = 'env-shared-ranger'
 // On the owner's computer: Ranger's chat that asks, and Dana's Home of Ranger.
@@ -111,13 +119,8 @@ const DANA_AS_MEMBER = {
   workspaceId: null,
   role: 'member'
 }
-// Dana typed in her own bot's chat on her own computer, so her Knotport carries her as its owner.
-const DANA_TYPED = {
-  kind: 'message',
-  role: 'user',
-  blocks: [{ type: 'text', text: 'ask Ranger for a build' }],
-  typedBy: { by: 'host' }
-}
+const RANGER_REQUEST = '66666666-6666-4666-8666-666666666666'
+const REQUEST_ADDRESS = `knotport_session_id:${RANGER_REQUEST}`
 
 const BUILDER_ENVIRONMENT = 'env-shared-builder'
 // The same computer shares two agents with Dana: two shares, one host key.
@@ -210,6 +213,7 @@ describe("a teammate's bots and the agent shared with them", () => {
   ): Side {
     const db = new OrchestrationDb(join(dir, `${name}.db`))
     const runtime = new KnotportRuntimeService(null, undefined, transport)
+    installBotMailSettings(runtime)
     vi.spyOn(runtime, 'readMachineName').mockReturnValue(machine)
     vi.spyOn(runtime, 'getTerminalHandleForPaneKey').mockReturnValue(null)
     vi.spyOn(runtime.bots, 'list').mockReturnValue(bots)
@@ -295,7 +299,10 @@ describe("a teammate's bots and the agent shared with them", () => {
     withChat.mockImplementation((botId, of, work) =>
       work(botId === 'ranger' ? (of === 'owner' ? 'owner-home' : RANGER_CHAT) : DOCS_CHAT)
     )
-    journals[DOCS_CHAT] = runningTurnItems(DANA_TYPED)
+    journals[DOCS_CHAT] = ownerTurnItems('Ask Ranger for a build')
+    journals[RANGER_THREAD] = ownerTurnItems('Ask Docs for a review')
+    startBotSession.mockReset().mockResolvedValue(RANGER_REQUEST)
+    sessionsOf.ranger.push(RANGER_REQUEST)
     owner = openSide("Jinwoo's MacBook", "Jinwoo's MacBook", [
       makeTestBot({
         id: 'ranger',
@@ -311,6 +318,7 @@ describe("a teammate's bots and the agent shared with them", () => {
         call: (selector, method, params) => callOwner(selector, method, params)
       }
     })
+    installBotMailHost([...owner.runtime.bots.list(), ...dana.runtime.bots.list()])
   })
 
   /** Dana's desktop says which shares it keeps, as its shared-agents owner does at startup. */
@@ -335,6 +343,8 @@ describe("a teammate's bots and the agent shared with them", () => {
     owner.db.close()
     setSharedHosts(null)
     delete journals[DOCS_CHAT]
+    delete journals[RANGER_THREAD]
+    sessionsOf.ranger = sessionsOf.ranger.filter((id) => id !== RANGER_REQUEST)
     rmSync(dir, { recursive: true, force: true })
   })
 
@@ -390,24 +400,24 @@ describe("a teammate's bots and the agent shared with them", () => {
     })
   })
 
-  it("lands a teammate's bot's ask in the teammate's Home, as the teammate's ask; the agent's answer comes back", async () => {
-    const sent = await docsAsksRanger()
+  it("delivers a teammate's ask in a new confined chat and routes the answer back", async () => {
+    const sent = await docsAsksRanger({ chat: 'new' })
 
-    const [request] = owner.db.getUnreadMessages(DANA_HOME_OF_RANGER)
+    const [request] = owner.db.getUnreadMessages(REQUEST_ADDRESS)
     expect(request?.id).toBe(sent.message.id)
-    // Dana's Home of Ranger, never the owner's: the owner's list gets nothing.
-    expect(withChat.mock.calls.map(([botId, of]) => [botId, of])).toEqual([
-      ['ranger', { accountId: DANA }]
-    ])
+    expect(startBotSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'ranger' }))
+    expect(withChat).not.toHaveBeenCalled()
+    expect(owner.db.getUnreadMessages(DANA_HOME_OF_RANGER)).toEqual([])
     expect(owner.db.getUnreadMessages('knotport_session_id:owner-home')).toEqual([])
     const record = requestOn(owner, sent.message.id)
     expect(record.askers).toEqual([DANA_AS_MEMBER])
+    expect(record.callerCeiling).toMatchObject({ confined: true })
     expect(turnActsForOwner({ askers: record.askers })).toBe(false)
 
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a test double carrying only the fields the code under test reads.
     await ORCHESTRATION_REPLY_METHOD.handler({ id: request!.id, body: 'Build 42 is out.' }, {
       runtime: owner.runtime,
-      orchestrationCaller: sessionCaller(DANA_HOME_OF_RANGER)
+      orchestrationCaller: sessionCaller(REQUEST_ADDRESS)
     } as RpcContext)
     await vi.waitFor(() =>
       expect(dana.db.getUnreadMessages(DOCS_HOME).map((mail) => mail.body)).toContain(
@@ -416,15 +426,22 @@ describe("a teammate's bots and the agent shared with them", () => {
     )
   })
 
-  it('lands an ask sent with --chat in that chat of the agent, still as the teammate’s', async () => {
-    const sent = await docsAsksRanger({ chat: `chat:${RANGER_THREAD}` })
-
-    expect(owner.db.getUnreadMessages(RANGER_ASKS).map((mail) => mail.id)).toEqual([
-      sent.message.id
-    ])
-    expect(withChat).not.toHaveBeenCalled()
-    expect(requestOn(owner, sent.message.id).askers).toEqual([DANA_AS_MEMBER])
-  })
+  it.each([{}, { chat: `chat:${RANGER_THREAD}` }])(
+    'keeps a teammate out of unconfined chats with %j',
+    async (params) => {
+      await expect(docsAsksRanger(params)).rejects.toThrow(
+        'a confined or non-owner session cannot escalate into an unconfined bot chat'
+      )
+      expect(owner.db.getUnreadMessages(RANGER_ASKS)).toEqual([])
+      expect(owner.db.getUnreadMessages(DANA_HOME_OF_RANGER)).toEqual([])
+      expect(startBotSession).not.toHaveBeenCalled()
+      if ('chat' in params) {
+        expect(withChat).not.toHaveBeenCalled()
+      } else {
+        expect(withChat).toHaveBeenCalledWith('ranger', { accountId: DANA }, expect.any(Function))
+      }
+    }
+  )
 
   it("reaches only the agent shared with the teammate, never the owner's other bots", async () => {
     await expect(docsAsksRanger({ to: 'bot:Vault' })).rejects.toThrow(
@@ -562,9 +579,9 @@ describe("a teammate's bots and the agent shared with them", () => {
     await danaListens()
     await setSwitch(SHARED_ENVIRONMENT, false)
 
-    const sent = await docsAsksRanger()
+    const sent = await docsAsksRanger({ chat: 'new' })
 
-    expect(owner.db.getUnreadMessages(DANA_HOME_OF_RANGER).map((mail) => mail.id)).toEqual([
+    expect(owner.db.getUnreadMessages(REQUEST_ADDRESS).map((mail) => mail.id)).toEqual([
       sent.message.id
     ])
     expect(await prompts()).toEqual([])

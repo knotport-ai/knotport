@@ -1,3 +1,4 @@
+import { getActivePeopleOwnerTurn } from './people-owner-turn-context'
 // Desktop host runner for Phase 5b: claims `agent_run.queued` leases (for both unified groups
 // and 1:1 People DMs), streams throttled sanitized `step_label` heartbeats, routes turns into
 // `group_bot_session_binding` with frozen non-owner confinement, projects real Bot Items
@@ -129,8 +130,10 @@ export class SharedGroupBotRunner {
     }
     active.canceled = true
     active.heartbeat?.stop()
+    const lead = getActivePeopleOwnerTurn(active.sessionId)
     active.controller.abort()
-    if (active.sessionId) {
+    // A queued correction can be withdrawn without stopping the earlier run.
+    if (active.sessionId && (!lead || lead.runId === runId)) {
       await this.deps.stopSession?.(active.sessionId).catch(() => undefined)
     }
     if (this.projector && active.itemUid && active.sessionId && active.policy) {

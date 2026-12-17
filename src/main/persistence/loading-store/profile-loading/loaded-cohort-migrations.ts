@@ -189,7 +189,7 @@ export class LoadedCohortMigrationOperations {
     return { ...state, settings: { ...state.settings, ...off } }
   }
 
-  /** The sidebar Mobile item starts hidden for new profiles; profiles saved before without a choice keep it shown. */
+  /** Keep the desktop Mobile entry visible when a saved profile never chose a preference. */
   keepMobileButtonForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
