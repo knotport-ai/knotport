@@ -5827,9 +5827,9 @@
           "3bede04483": "Send test notification",
           "3cd5374e22": "Notification settings are still loading",
           "4f6a1da718": "Open System Settings",
-          "4f7bce5644": "macOS will alert you when agents finish or terminals need attention.",
+          "4f7bce5644": "macOS allows Knotport to send alerts.",
           "56b836215c": "Checking notification permission…",
-          "90b5d2e363": "macOS is not delivering Knotport notifications",
+          "90b5d2e363": "Notifications are off in macOS",
           "95d99b52fa": "Allow notifications for Knotport",
           "ac80d97e02": "Change custom file",
           "b6a994e36e": "Notification sound could not be played",
@@ -9118,7 +9118,7 @@
           "c258cb96dc": "Choose notification sound",
           "c83b05a055": "Notifications are not supported on this system",
           "d3d54e0915": "Test notification sent",
-          "deff6d30da": "Show alerts for background activity.",
+          "deff6d30da": "Show desktop alerts for new messages and background activity.",
           "e1b1724793": "Notify me when agents ask questions or request permission.",
           "e4b5e909ff": "Show unread dots and send alerts to this computer and your phone.",
           "f5b0498e1f": "Send test notification"
@@ -10357,7 +10357,7 @@
           "6742c7932c": "Save terminal commands for one project or all projects.",
           "6d1a27e193": "Choose your theme, app size and sidebar layout.",
           "7118953f14": "Let agents control any app on this computer.",
-          "7210ac09c4": "Choose when agents and terminals send desktop alerts.",
+          "7210ac09c4": "Choose when Knotport sends desktop alerts and how they sound.",
           "privacyDescription": "Review sandboxing, remote commands, encryption and connector activity.",
           "privacyTitle": "Privacy and security",
           "7686cb5c36": "Connect to a saved Knotport server.",
@@ -27551,6 +27551,7 @@
       "close": "Close tab"
     },
     "sidebar": {
+      "needsYouOne": "1 needs you",
       "needsYouCount": "{{count}} need you",
       "workingCount": "{{count}} working",
       "waitingCount": "{{count}} waiting",
@@ -28764,6 +28765,10 @@
     }
   },
   "notifications": {
+    "message": "New message",
+    "switchAccount": "Switch accounts to open this conversation.",
+    "accounts": "Accounts",
+    "attachment": "Sent an attachment",
     "agentStatus": {
       "failed": "failed",
       "finished": "finished",
@@ -31475,8 +31480,13 @@
       }
     },
     "notifications": {
+      "allow": "Request permission",
+      "unknown": "Notification permission is unknown",
+      "systemSoundsOnly": "This client supports System Default and Silent only.",
+      "harborPluck": "Harbor Pluck",
+      "preview": "Preview",
       "dockUnreadBadge": {
-        "description": "Show the number of workspaces with unread activity.",
+        "description": "Show the total number of unread messages.",
         "label": "Dock badge",
         "search": {
           "badge": "badge",

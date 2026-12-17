@@ -12,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '../../ui/select'
-import { FileAudio, Upload, Volume2 } from 'lucide-react'
+import { Button } from '../../ui/button'
+import { FileAudio, Play, Upload, Volume2 } from 'lucide-react'
 import { getNotificationSoundOptions } from '@/components/notifications/notification-sound-options'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
@@ -94,8 +95,14 @@ export function NotificationSoundSection({
     await previewSound(value)
   }
 
-  const selectedSoundId = notificationSettings.customSoundId
-  const soundOptions = getNotificationSoundOptions(notificationSettings.customSoundPath)
+  const filePlayback = window.api.notifications.supportsSoundFiles !== false
+  const selectedSoundId =
+    !filePlayback && usesCustomNotificationSound(notificationSettings.customSoundId)
+      ? 'system'
+      : notificationSettings.customSoundId
+  const soundOptions = getNotificationSoundOptions(notificationSettings.customSoundPath).filter(
+    (option) => filePlayback || !usesCustomNotificationSound(option.id)
+  )
 
   return (
     <div data-settings-row="" className="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -107,47 +114,76 @@ export function NotificationSoundSection({
           </Label>
         </div>
         <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.NotificationsPane.2a2033c388',
-            'Choose a sound for desktop alerts.'
-          )}
+          {!filePlayback
+            ? t(
+                'settings.notifications.systemSoundsOnly',
+                'This client supports System Default and Silent only.'
+              )
+            : t(
+                'auto.components.settings.NotificationsPane.2a2033c388',
+                'Choose a sound for desktop alerts.'
+              )}
         </p>
       </div>
-      <Select
-        value={selectedSoundId}
-        disabled={!notificationsEnabled || isPickingSound}
-        onValueChange={(value) => void handleSoundSelect(value as NotificationSoundSelectValue)}
-      >
-        <SelectTrigger className="w-56 max-w-full" size="sm">
-          <SelectValue
-            placeholder={t(
-              'auto.components.settings.NotificationsPane.c258cb96dc',
-              'Choose notification sound'
-            )}
-          />
-        </SelectTrigger>
-        <SelectContent align="start" className="w-[--radix-select-trigger-width]">
-          {soundOptions.map((option) => {
-            const OptionIcon = option.icon
-            return (
-              <SelectItem key={option.id} value={option.id}>
-                <OptionIcon className="size-4" />
-                <span className="truncate">{option.title}</span>
-              </SelectItem>
-            )
-          })}
-          <SelectSeparator />
-          <SelectItem value={CHOOSE_CUSTOM_SOUND_VALUE}>
-            <Upload className="size-4" />
-            <span>
-              {notificationSettings.customSoundPath
-                ? t('auto.components.settings.NotificationsPane.0b8141ed49', 'Change custom file')
-                : t('auto.components.settings.NotificationsPane.38e3bbeb25', 'Choose custom file')}
-            </span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      {notificationSettings.customSoundPath ? (
+      <div className="flex max-w-full items-center gap-2">
+        <Select
+          value={selectedSoundId}
+          disabled={!notificationsEnabled || isPickingSound}
+          onValueChange={(value) => void handleSoundSelect(value as NotificationSoundSelectValue)}
+        >
+          <SelectTrigger className="w-48 min-w-0 max-w-full" size="sm">
+            <SelectValue
+              placeholder={t(
+                'auto.components.settings.NotificationsPane.c258cb96dc',
+                'Choose notification sound'
+              )}
+            />
+          </SelectTrigger>
+          <SelectContent align="start" className="w-[--radix-select-trigger-width]">
+            {soundOptions.map((option) => {
+              const OptionIcon = option.icon
+              return (
+                <SelectItem key={option.id} value={option.id}>
+                  <OptionIcon className="size-4" />
+                  <span className="truncate">{option.title}</span>
+                </SelectItem>
+              )
+            })}
+            {filePlayback ? (
+              <>
+                <SelectSeparator />
+                <SelectItem value={CHOOSE_CUSTOM_SOUND_VALUE}>
+                  <Upload className="size-4" />
+                  <span>
+                    {notificationSettings.customSoundPath
+                      ? t(
+                          'auto.components.settings.NotificationsPane.0b8141ed49',
+                          'Change custom file'
+                        )
+                      : t(
+                          'auto.components.settings.NotificationsPane.38e3bbeb25',
+                          'Choose custom file'
+                        )}
+                  </span>
+                </SelectItem>
+              </>
+            ) : null}
+          </SelectContent>
+        </Select>
+        {usesCustomNotificationSound(selectedSoundId) ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1.5"
+            onClick={() => void previewSound(selectedSoundId)}
+          >
+            <Play className="size-3.5" />
+            {t('settings.notifications.preview', 'Preview')}
+          </Button>
+        ) : null}
+      </div>
+      {filePlayback && notificationSettings.customSoundPath ? (
         <p
           className="basis-full font-mono text-xs wrap-anywhere text-muted-foreground select-text"
           title={notificationSettings.customSoundPath}

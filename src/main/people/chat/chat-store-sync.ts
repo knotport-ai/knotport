@@ -1,6 +1,10 @@
 // Transactional application of `/v2/chat` bootstrap snapshots and sync event batches.
 import type { AccountId } from '../../../shared/conversations/people'
-import type { ConversationId, MessageView } from '../../../shared/conversations/chat-view'
+import {
+  ConversationIdSchema,
+  type ConversationId,
+  type MessageView
+} from '../../../shared/conversations/chat-view'
 import {
   parseSyncEventPayload,
   type ChatBootstrapResponse,
@@ -24,7 +28,31 @@ export type SyncApplyOutcome = {
   appliedMessages?: MessageView[]
   incomingDeliveries: { conversationId: ConversationId; sequence: number }[]
   conversationsNeedingHistoryFill: ConversationId[]
+  historyFloors?: Record<string, number>
   requiresBootstrap: boolean
+}
+
+// A sync head says nothing about history downloads that failed after it was committed.
+// Keep the database floor as the sole resume point, including after a process restart.
+function unreadHistoryGaps(
+  db: SyncDatabase
+): Pick<SyncApplyOutcome, 'conversationsNeedingHistoryFill' | 'historyFloors'> {
+  const rows = db
+    .prepare(
+      'SELECT id,history_floor_seq,last_seq FROM conversation WHERE history_floor_seq > read_seq + 1 AND last_seq > read_seq'
+    )
+    .all()
+  const ids: ConversationId[] = []
+  const floors: Record<string, number> = {}
+  for (const row of rows) {
+    const id = ConversationIdSchema.parse(row.id)
+    ids.push(id)
+    // Before the first history page, the bootstrap may have omitted the newest message.
+    if (Number(row.history_floor_seq) < Number(row.last_seq)) {
+      floors[id] = Number(row.history_floor_seq)
+    }
+  }
+  return { conversationsNeedingHistoryFill: ids, ...(ids.length ? { historyFloors: floors } : {}) }
 }
 
 export function applyBootstrapInDb(
@@ -34,7 +62,6 @@ export function applyBootstrapInDb(
 ): SyncApplyOutcome {
   const touched = new Set<ConversationId>()
   const deliveries = new Map<ConversationId, number>()
-  const needFill = new Set<ConversationId>()
 
   for (const snapshot of bootstrap.conversations) {
     const upserted = upsertConversationSnapshotInDb(db, viewerAccountId, snapshot, {
@@ -46,12 +73,6 @@ export function applyBootstrapInDb(
     touched.add(snapshot.id)
     if (upserted.row.lastSeq > upserted.row.ackedDeliveredSeq) {
       deliveries.set(snapshot.id, upserted.row.lastSeq)
-    }
-    if (
-      upserted.row.lastSeq > upserted.row.readSeq &&
-      upserted.row.historyFloorSeq > upserted.row.readSeq + 1
-    ) {
-      needFill.add(snapshot.id)
     }
   }
   for (const latest of bootstrap.latest_messages) {
@@ -69,7 +90,7 @@ export function applyBootstrapInDb(
       conversationId,
       sequence
     })),
-    conversationsNeedingHistoryFill: [...needFill],
+    ...unreadHistoryGaps(db),
     requiresBootstrap: false
   }
 }
@@ -199,7 +220,7 @@ export function applySyncBatchInDb(
       conversationId,
       sequence
     })),
-    conversationsNeedingHistoryFill: [],
+    ...unreadHistoryGaps(db),
     requiresBootstrap: false
   }
 }

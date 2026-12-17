@@ -1,3 +1,5 @@
+import type { AccountId } from '../conversations/people'
+import type { ConversationId } from '../conversations/chat-view'
 import {
   type StructuredAttentionRead,
   type StructuredAttentionOrigin,
@@ -23,6 +25,7 @@ export type NotificationSettings = {
   customSoundId:
     | 'system'
     | 'none'
+    | 'harbor-pluck'
     | 'two-tone'
     | 'bong'
     | 'thump'
@@ -39,7 +42,7 @@ export type NotificationSettings = {
   mutedNotificationSourceIds: NotificationSourceId[]
   /** Off silences every notification from a workspace the sidebar's Filters switches hide. Local only. */
   notifyHiddenWorkspaces: boolean
-  /** macOS Dock unread-workspace count. Local only. */
+  /** macOS Dock unread message count. Local only. */
   dockUnreadBadge: boolean
 }
 
@@ -56,13 +59,24 @@ export function usesCustomNotificationSound(soundId: string | null | undefined):
 export function getEffectiveNotificationSoundId(
   settings: Pick<NotificationSettings, 'customSoundId' | 'customSoundPath'>
 ): NotificationSettings['customSoundId'] {
-  return settings.customSoundId ?? (settings.customSoundPath ? 'custom' : 'system')
+  return settings.customSoundId ?? (settings.customSoundPath ? 'custom' : 'harbor-pluck')
 }
 
 /** Main asks the trusted renderer to play a sound it muted a banner for. */
 export const NOTIFICATION_PLAY_SOUND_REQUESTED_CHANNEL = 'notifications:playSoundRequested'
 
-export type NotificationEventSource = 'agent-task-complete' | 'terminal-bell' | 'test'
+export type NotificationEventSource =
+  | 'agent-task-complete'
+  | 'terminal-bell'
+  | 'test'
+  | 'conversation'
+
+export type ConversationNoticeTarget = {
+  threadId?: string
+  accountId: AccountId
+  conversationId: ConversationId
+}
+export const CONVERSATION_NOTICE_OPEN = 'notifications:openConversation'
 
 export type StructuredNotificationRead = StructuredAttentionRead & {
   paneKey: string
@@ -93,6 +107,7 @@ export function isNotificationAttentionAcknowledgement(
 
 export type NotificationDispatchRequest = {
   source: NotificationEventSource
+  conversation?: { target: ConversationNoticeTarget; title: string; preview: string }
   notificationId?: string
   /** Why: useful for fast native failures, but macOS can still drop notifications after 'show'. */
   requireDisplayConfirmation?: boolean
@@ -192,7 +207,7 @@ export type NotificationPermissionStatusResult = {
 
 /** macOS permission from authoritative native UNUserNotificationCenter, otherwise weaker delivery probing; awaiting-decision means unanswered dialog. */
 export type NotificationDeliveryProbeResult = {
-  state: 'delivered' | 'blocked' | 'awaiting-decision' | 'unsupported'
+  state: 'delivered' | 'blocked' | 'awaiting-decision' | 'unsupported' | 'unknown'
   /** True when the state comes from the native authorization readout (vs. the delivery-probe fallback). */
   authoritative: boolean
 }

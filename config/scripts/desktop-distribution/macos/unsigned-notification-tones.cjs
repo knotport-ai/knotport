@@ -11,6 +11,8 @@ module.exports = Object.freeze({
     'b6dc19cae24584e22ed63944edfbc0b54d65d35145b6116a308e803c28e8b55c',
   'resources/notification-sounds/ding.mp3':
     '695df079ffcf5bf5b2ddead3903654f5e9162355cb477c1d6ab90fe0edb268c4',
+  'resources/notification-sounds/harbor-pluck.mp3':
+    'ac4078aa804108d68bffa8036c4b5d877e8e8b4f6d9e515a58b5f90c45e4b5b2',
   'resources/notification-sounds/sonar.mp3':
     '7d912b7218a80163e3c61710672e3e08e29a0845955760af6b36f311092213bd',
   'resources/notification-sounds/thump.mp3':

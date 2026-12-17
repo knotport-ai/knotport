@@ -4,7 +4,10 @@ export async function playDesktopNotificationSound(
   customSoundId: string | null | undefined,
   customSoundVolume?: number | null
 ): Promise<boolean> {
-  if (!usesCustomNotificationSound(customSoundId)) {
+  if (
+    !usesCustomNotificationSound(customSoundId) ||
+    window.api.notifications.supportsSoundFiles === false
+  ) {
     return false
   }
 

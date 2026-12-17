@@ -1,5 +1,6 @@
 // Sidebar row for a unified `GroupConversationView` (0+ other people, 0+ Bots, closed badge,
 // mixed person + bot mosaic, and leave/close/invite context menu).
+import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import React, { useMemo } from 'react'
 import { Link2, Lock, LogOut, MessageSquarePlus, Pin, PinOff, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -107,11 +108,13 @@ export function UnifiedGroupRow({
   const titleActive = isActive || tree.hasActiveVisibleChild
 
   const statusSubtitle =
-    tree.counts.needsYou > 0
-      ? t('conversations.sidebar.needsYouCount', '{{count}} need you', {
-          count: tree.counts.needsYou
-        })
-      : null
+    tree.counts.needsYou === 1
+      ? t('conversations.sidebar.needsYouOne', '1 needs you')
+      : tree.counts.needsYou > 0
+        ? t('conversations.sidebar.needsYouCount', '{{count}} need you', {
+            count: tree.counts.needsYou
+          })
+        : null
 
   const lastMessageBody =
     group.lastMessage && !isBotInviteRequestMessage(group.lastMessage)
@@ -131,12 +134,6 @@ export function UnifiedGroupRow({
       (lastMessageBody
         ? lastMessageBody
         : formatUnifiedGroupMemberCount(t, activePeople.length, activeBots.length)))
-
-  const badgeCount = tree.hasChildren
-    ? group.unreadCount
-    : group.needsYouCount > 0
-      ? group.needsYouCount
-      : group.unreadCount
 
   const handleCopyInvite = async (): Promise<void> => {
     const api = getChatClientStore().api
@@ -202,6 +199,7 @@ export function UnifiedGroupRow({
           <div
             role="button"
             tabIndex={0}
+            data-message-unread={group.unreadCount > 0 || undefined}
             data-unified-group-row={group.id}
             data-sidebar-interactive-row=""
             data-sidebar-active-row={showRowActive ? 'true' : undefined}
@@ -241,10 +239,10 @@ export function UnifiedGroupRow({
                 <span
                   className={cn(
                     'min-w-0 flex-1 truncate text-[13px] leading-snug',
-                    titleActive
-                      ? 'font-semibold text-sidebar-foreground'
-                      : group.unreadCount > 0
-                        ? 'font-semibold text-foreground'
+                    group.unreadCount > 0
+                      ? 'font-bold text-foreground'
+                      : titleActive
+                        ? 'font-semibold text-sidebar-foreground'
                         : 'text-foreground'
                   )}
                 >
@@ -264,18 +262,7 @@ export function UnifiedGroupRow({
               <div className="truncate text-xs leading-snug text-muted-foreground">{subtitle}</div>
             </div>
             {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
-            {badgeCount > 0 ? (
-              <span
-                className={cn(
-                  'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums',
-                  !tree.hasChildren && group.needsYouCount > 0
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-foreground'
-                )}
-              >
-                {badgeCount}
-              </span>
-            ) : null}
+            <UnreadMessagePill count={group.unreadCount} />
             {showRowActive ? <SidebarActiveDot /> : null}
             {tree.hasChildren ? (
               <ConversationExpandChevron

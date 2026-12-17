@@ -1,10 +1,9 @@
 // Low-level SQLite upsert helpers for direct and group conversation snapshots, server messages, and cursors.
 import type { AccountId } from '../../../shared/conversations/people'
-import type { ConversationId, MessageMentionView } from '../../../shared/conversations/chat-view'
+import type { ConversationId } from '../../../shared/conversations/chat-view'
 import type {
   ConversationCursorSnapshot,
   ConversationSnapshot,
-  Mention,
   MessageSnapshot
 } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
@@ -13,13 +12,15 @@ import {
   replaceConversationMembersInDb
 } from './chat-store-group-ops'
 import {
+  mergeConversationPreferences,
+  wireMentionsToView,
   parseConversationRow,
   parseJsonSafe,
   type StoredConversationRow
 } from './chat-store-schema'
 
 export const CONVERSATION_COLUMNS =
-  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order'
+  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version'
 
 export const MESSAGE_COLUMNS =
   'conv_id, client_id, server_id, server_seq, local_order, sender, sender_kind, sender_bot_id, kind, body, mentions_json, metadata_json, created_at, state, failure_reason'
@@ -39,14 +40,6 @@ export function getStoredConversationInDb(
     .prepare(`SELECT ${CONVERSATION_COLUMNS} FROM conversation WHERE id = ?`)
     .get(conversationId)
   return row ? parseConversationRow(row) : null
-}
-
-function wireMentionsToView(mentions: readonly Mention[]): MessageMentionView[] {
-  return mentions.map((m) =>
-    m.kind === 'person'
-      ? { kind: 'person', accountId: m.account_id, ...(m.label ? { label: m.label } : {}) }
-      : { kind: 'bot', botId: m.bot_id, ...(m.label ? { label: m.label } : {}) }
-  )
 }
 
 export function upsertConversationSnapshotInDb(
@@ -111,8 +104,10 @@ export function upsertConversationSnapshotInDb(
   const updatedAt =
     existing && existing.updatedAt > snapshot.updated_at ? existing.updatedAt : snapshot.updated_at
 
+  const prefs = mergeConversationPreferences(existing, snapshot.preferences)
   const changed =
     !existing ||
+    existing.mutedUntil !== prefs.mutedUntil ||
     existing.kind !== snapshot.kind ||
     existing.peerActive !== peerActive ||
     existing.version !== version ||
@@ -133,8 +128,10 @@ export function upsertConversationSnapshotInDb(
 
   db.prepare(
     `INSERT INTO conversation (${CONVERSATION_COLUMNS})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
+       muted_until = excluded.muted_until,
+       preferences_version = excluded.preferences_version,
        kind = excluded.kind,
        peer_account_id = excluded.peer_account_id,
        peer_active = excluded.peer_active,
@@ -180,7 +177,9 @@ export function upsertConversationSnapshotInDb(
     existing?.folderWorkspaceId ?? null,
     snapshot.closed_at ?? null,
     snapshot.closed_by_account_id ?? null,
-    existing?.sidebarOrder ?? null
+    existing?.sidebarOrder ?? null,
+    prefs.mutedUntil,
+    prefs.preferencesVersion
   )
 
   replaceConversationMembersInDb(db, snapshot.id, snapshot.members)

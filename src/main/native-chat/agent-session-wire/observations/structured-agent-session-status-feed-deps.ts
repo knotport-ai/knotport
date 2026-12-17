@@ -1,3 +1,4 @@
+import type { StructuredAgentSessionStatusState } from './structured-agent-session-status-journal-projection'
 import type { HostUsageLimitCut } from '../recovery/structured-agent-session-usage-limit-chain'
 import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type {
@@ -62,7 +63,7 @@ export type StructuredAgentSessionStatusFeedDeps = {
     summary: AgentSessionStatusSummary,
     options: StructuredAgentSessionStatusObserverOptions
   ) => void
-  onPublished?: (summary: AgentSessionStatusSummary) => void
+  onPublished?: (summary: AgentSessionStatusSummary, replyId?: string) => void
   /** Resolve after host field initialization; read child records from the sink holding their parent row. */
   statusSink?: () => StructuredAgentSessionStatusSink | undefined
   /** Republish changed child records; producer identifies their write path. */
@@ -144,10 +145,20 @@ export function notifyStructuredStatusObservers(
 
 export function notifyStructuredStatusPublication(
   deps: StructuredAgentSessionStatusFeedDeps,
-  summary: AgentSessionStatusSummary
+  summary: AgentSessionStatusSummary,
+  state: StructuredAgentSessionStatusState
 ): void {
   try {
-    deps.onPublished?.(summary)
+    const request = state.latestRequest
+    const replyId =
+      deps.sessions.get(summary.sessionId)?.params.location.workspaceKind === 'folder' &&
+      !state.quiet &&
+      request?.kind === 'turn' &&
+      request.outcome === 'success' &&
+      request.settledAt !== undefined
+        ? request.id
+        : undefined
+    deps.onPublished?.(summary, replyId)
   } catch (error) {
     deps.logger.warn('saving chat status failed', {
       scope: 'saved-status',

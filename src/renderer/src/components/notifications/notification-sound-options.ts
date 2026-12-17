@@ -27,6 +27,11 @@ export type NotificationSoundOption = {
 export const getBuiltInNotificationSoundOptions = createLocalizedCatalog(
   (): NotificationSoundOption[] => [
     {
+      id: 'harbor-pluck',
+      title: translate('settings.notifications.harborPluck', 'Harbor Pluck'),
+      icon: AudioWaveform
+    },
+    {
       id: 'system',
       title: translate('auto.components.notification.sound.options.017abebfa6', 'System Default'),
       icon: Bell

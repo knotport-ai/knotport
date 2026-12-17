@@ -12,7 +12,8 @@ import {
   type ActiveChatSession,
   type ChatSessionRunnerCallbacks
 } from './chat-session-runner'
-import { DEFAULT_HISTORY_PAGE_LIMIT } from './chat-store-ops'
+import { resumeUnreadHistory } from './chat-unread-history'
+import type { SyncApplyOutcome } from './chat-store-sync'
 import { ChatRequestError, type ChatSyncClient } from './chat-sync-client'
 
 export async function applyRealtimeChatEvent(
@@ -131,6 +132,7 @@ export async function runChatSyncCycle(
     return runBootstrapCycle(s, client, withAuth, cb)
   }
   let cursor = head.cursor
+  let latest: SyncApplyOutcome
   const touched = new Set<ConversationId>()
   const appliedMessages: MessageView[] = []
   const syncedEvents: SyncEventSnapshot[] = []
@@ -160,6 +162,7 @@ export async function runChatSyncCycle(
       if (outcome.requiresBootstrap) {
         return await runBootstrapCycle(s, client, withAuth, cb)
       }
+      latest = outcome
       outcome.touchedConversationIds.forEach((id) => touched.add(id))
       if (outcome.appliedMessages?.length) {
         appliedMessages.push(...outcome.appliedMessages)
@@ -206,6 +209,7 @@ export async function runChatSyncCycle(
   s.realtime.start()
   s.receipts.flush()
   s.outbox.wake({ resetBackoff: true })
+  await resumeUnreadHistory(s, client, withAuth, cb, latest)
 }
 
 async function runBootstrapCycle(
@@ -227,34 +231,8 @@ async function runBootstrapCycle(
   }
   cb.onConversationsSynced?.(outcome.touchedConversationIds, { isBootstrap: true })
   cb.emit(outcome.touchedConversationIds)
-  if (outcome.conversationsNeedingHistoryFill.length > 0) {
-    const filled: ConversationId[] = []
-    const CONCURRENCY = 4
-    const queue = [...outcome.conversationsNeedingHistoryFill]
-    const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
-      for (;;) {
-        const convId = queue.shift()
-        if (!convId || !cb.isCurrent(s) || s.stopped) {
-          return
-        }
-        const page = await callChatApi(s, withAuth, cb, (auth) =>
-          client.listMessages(auth, { conversationId: convId, limit: DEFAULT_HISTORY_PAGE_LIMIT })
-        )
-        if (page.ok && cb.isCurrent(s) && !s.stopped) {
-          await s.store.applyHistoryPage(convId, page.value.messages, page.value.has_more, null)
-          filled.push(convId)
-        }
-      }
-    })
-    await Promise.all(workers)
-    if (!cb.isCurrent(s) || s.stopped) {
-      return
-    }
-    if (filled.length > 0) {
-      cb.emit(filled)
-    }
-  }
   s.realtime.start()
   s.receipts.flush()
   s.outbox.wake({ resetBackoff: true })
+  await resumeUnreadHistory(s, client, withAuth, cb, outcome)
 }

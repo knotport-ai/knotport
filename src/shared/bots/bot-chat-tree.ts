@@ -74,6 +74,7 @@ export type BotChatTreeChat = {
   unread: boolean
   /** The chat's finished turn still showing: its status row's pane key and when it finished. */
   turnDone?: { paneKey: string; at: number }
+  replyHistory?: { paneKey: string; sequence?: number; turns: { id: string; at: number }[] }
   closed: boolean
   closedAt?: number
   /** When this viewer's Home was replaced. Absent on older hosts and on other chats. */

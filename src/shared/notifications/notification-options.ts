@@ -28,6 +28,9 @@ export function buildNotificationOptions(
   body: string
   silent?: boolean
 } {
+  if (args.source === 'conversation' && args.conversation) {
+    return { title: args.conversation.title, body: args.conversation.preview }
+  }
   if (args.source === 'terminal-bell') {
     const attention = translate('notifications.bell.attentionRequested', 'Attention requested')
     return {

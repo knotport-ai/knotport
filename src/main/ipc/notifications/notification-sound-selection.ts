@@ -5,6 +5,7 @@ import blopSoundPath from '../../../../resources/notification-sounds/blop.mp3?as
 import bongSoundPath from '../../../../resources/notification-sounds/bong.mp3?asset'
 import clackSoundPath from '../../../../resources/notification-sounds/clack.mp3?asset'
 import dingSoundPath from '../../../../resources/notification-sounds/ding.mp3?asset'
+import harborPluckSoundPath from '../../../../resources/notification-sounds/harbor-pluck.mp3?asset'
 import sonarSoundPath from '../../../../resources/notification-sounds/sonar.mp3?asset'
 import thumpSoundPath from '../../../../resources/notification-sounds/thump.mp3?asset'
 import twoToneSoundPath from '../../../../resources/notification-sounds/two-tone.mp3?asset'
@@ -23,6 +24,7 @@ export const NOTIFICATION_SOUND_MIME_BY_EXTENSION: ReadonlyMap<string, string> =
   ['.flac', 'audio/flac']
 ])
 const BUILT_IN_NOTIFICATION_SOUNDS: ReadonlyMap<string, string> = new Map([
+  ['harbor-pluck', harborPluckSoundPath],
   ['two-tone', twoToneSoundPath],
   ['bong', bongSoundPath],
   ['thump', thumpSoundPath],

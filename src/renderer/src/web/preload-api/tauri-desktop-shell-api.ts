@@ -1,3 +1,4 @@
+import { unreadMessageLabel } from '../../../../shared/notifications/unread-messages'
 // window.api methods the Tauri desktop shell implements natively (src-tauri/src/native_shell.rs):
 // opening URLs and files, Finder, file dialogs, notifications, the Dock badge, window commands and
 // knotport:// links. A remote browser client never installs these.
@@ -171,9 +172,9 @@ export function createTauriDesktopShellOverrides(): {
           .keyboardLayoutSnapshot()
           .then((snapshot) => (snapshot as KeyboardLayoutSnapshot | null) ?? null)
           .catch(() => null),
-      setUnreadDockBadgeCount: async (count) => {
+      setUnreadDockBadgeCount: async (count, dockEnabled = true) => {
         await tauriNativeShell
-          .setDockBadge(count > 0 ? String(Math.min(count, 999)) : null)
+          .setDockBadge(dockEnabled ? unreadMessageLabel(count) || null : null)
           .catch(() => undefined)
       }
     },
