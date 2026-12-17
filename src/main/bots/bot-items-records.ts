@@ -43,10 +43,12 @@ export type BotItemLinkRecord = {
   itemUid: string
   kind: BotItemLinkKind
   ref: string
+  starterBotId?: string
   addedEvent: number
 }
 
 export type BotItemEventRecord = {
+  action?: number
   id: number
   itemUid: string
   kind: string

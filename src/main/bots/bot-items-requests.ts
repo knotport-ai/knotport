@@ -1,6 +1,6 @@
 // A bot's inbox and its items live in different databases. The receipt is the history event itself:
 // a retry after the items commit (even before the inbox knows the uid) finds the same item.
-import { botItemEventId, BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
+import { BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { BotItemError } from './bot-item-error'
 import { BotItemsEdits } from './bot-items-edits'
@@ -15,6 +15,8 @@ export type ReceivedRequest = Pick<
   replyTo?: string
   messageId: string
   purpose: BotRequestPurpose | 'reply'
+  senderBotId: string
+  fromWorker?: boolean
   sender: string
   subject: string
   body: string
@@ -106,42 +108,22 @@ export class BotItemsRequests extends BotItemsEdits {
         purpose
       ]
       const text = `${label} from ${mail.sender}: ${subject}${mail.body ? `\n\n${mail.body}` : ''}`
-      const item = this.requireItem(uid)
-      const asking =
-        purpose === 'question' &&
-        isOpenBotItemStatus(item.status) &&
-        item.status !== 'needs_you' &&
-        this.waitingAsk(item) === null
-      const replying =
-        mail.replyTo &&
-        item.questionEvent !== null &&
-        this.db
-          .prepare(
-            "SELECT id FROM item_events WHERE id=? AND item_uid=? AND json_extract(data, '$.botMailId')=?"
-          )
-          .get(item.questionEvent, uid, mail.replyTo)
-      const actor = { kind: 'knotport' as const, why: `bot-${purpose}` }
-      const eventId = this.appendEvent(
+      // Mailbox outcomes own peer questions. Only an explicit owner ask can change the item.
+      this.appendEvent(
         uid,
         'commented',
-        asking ? { kind: 'bot', botId: ownerBotId, chatId: item.chatId } : actor,
+        { kind: 'knotport', why: `bot-${purpose}` },
         {
           text,
-          ...(replying && item.questionEvent !== null
-            ? { answers: botItemEventId(item.questionEvent) }
-            : {}),
           botMailId: mail.messageId,
+          ...(mail.replyTo ? { replyToMailId: mail.replyTo } : {}),
+          sender: { botId: mail.senderBotId, name: mail.sender, fromWorker: !!mail.fromWorker },
           purpose,
           receivedAt: mail.receivedAt
         },
         false,
         now
       )
-      if (asking || replying) {
-        const to = asking ? 'needs_you' : 'working'
-        this.writeStatus(uid, to, asking ? eventId : null, actor, now)
-        this.appendEvent(uid, 'status', actor, { from: item.status, to }, false, now)
-      }
       return uid
     })
   }

@@ -11,7 +11,13 @@ import { BotItemError } from './bot-item-error'
 import { BOT_ITEM_OWNER_VIEWER, botItemAuthorViewer } from './bot-item-author'
 import { assertBotItemLinkRoom, linkWords, type BotItemLinkInput } from './bot-items-input'
 import { hasKeptWaitingAsks, waitingAskOf } from './bot-item-waiting-ask-keep'
-import { eventRecordOf, itemRecordOf, linkRecordOf, statusOf } from './bot-items-rows'
+import {
+  ITEM_DISPLAY_STATUS,
+  eventRecordOf,
+  itemRecordOf,
+  linkRecordOf,
+  statusOf
+} from './bot-items-rows'
 import type { BotItemEventRecord, BotItemLinkRecord, BotItemRecord } from './bot-items-schema'
 import {
   hasCompatibleBotItemsGuard,
@@ -70,17 +76,23 @@ export class BotItemsTables {
   }
 
   get(uid: string): BotItemRecord | null {
-    const row = this.db.prepare('SELECT * FROM items WHERE uid = ?').get(uid)
+    const row = this.db
+      .prepare(`SELECT *, ${ITEM_DISPLAY_STATUS} AS display_status FROM items WHERE uid = ?`)
+      .get(uid)
     return row ? itemRecordOf(row) : null
   }
 
   getStatus(uid: string): BotItemStatus | null {
-    const row = this.db.prepare('SELECT status FROM items WHERE uid = ?').get(uid)
+    const row = this.db
+      .prepare(`SELECT ${ITEM_DISPLAY_STATUS} AS status FROM items WHERE uid = ?`)
+      .get(uid)
     return row ? statusOf(row.status) : null
   }
 
   byNumber(number: number): BotItemRecord | null {
-    const row = this.db.prepare('SELECT * FROM items WHERE number = ?').get(number)
+    const row = this.db
+      .prepare(`SELECT *, ${ITEM_DISPLAY_STATUS} AS display_status FROM items WHERE number = ?`)
+      .get(number)
     return row ? itemRecordOf(row) : null
   }
 

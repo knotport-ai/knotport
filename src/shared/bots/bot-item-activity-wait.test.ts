@@ -37,3 +37,24 @@ describe('the move a Waiting item’s card stands for', () => {
     expect(botItemWaitEntryKey(waiting, botItemActivity(waiting, [comment]))).toBeNull()
   })
 })
+
+it('groups an owner ask only with its own write, even across a snooze marker', () => {
+  const item = makeTestBotItem(73, {
+    status: 'needs_you',
+    question: { eventId: comment.id, text: 'Review?' }
+  })
+  const ask = { ...comment, actionId: 'e2' }
+  const move = {
+    ...moved('e5', 'needs_you'),
+    data: { to: 'needs_you' },
+    at: ask.at,
+    actionId: 'e4'
+  }
+  expect(botItemActivity(item, [ask, move])).toHaveLength(2)
+  const wake: BotItemEvent = { ...comment, id: 'e4', kind: 'unsnoozed', data: { early: true } }
+  expect(
+    botItemActivity(item, [ask, wake, { ...move, at: 99, actionId: ask.actionId }]).map(
+      (e) => e.key
+    )
+  ).toEqual([ask.id, wake.id])
+})

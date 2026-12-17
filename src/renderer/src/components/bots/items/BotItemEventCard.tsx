@@ -16,9 +16,9 @@ import {
 } from '../../../../../shared/bots/bot-items'
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
 import { itemWaitEnded, linkedWaitsOnly } from '../../../../../shared/automations/item-wait-events'
-import { BotItemBotNamesContext, botItemOwnerAssigneeLabel } from './BotItemAssigneeMenu'
+import { botItemOwnerAssigneeLabel } from './BotItemAssigneeMenu'
 import { botItemStatusName } from './bot-item-status-name'
-import { BotItemActorAvatar } from './BotItemActivityCard'
+import { BotItemDirectory, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { BotItemLinkedRefs } from './BotItemLinkedRefs'
@@ -91,7 +91,7 @@ function editedFields(data: BotItemEvent['data']): [string, unknown][] {
 
 function assigneeLabel(
   v: unknown,
-  names: ReadonlyMap<string, string>,
+  names: ReadonlyMap<string, Bot>,
   t: Translate,
   bot: Bot
 ): string {
@@ -100,7 +100,7 @@ function assigneeLabel(
     ? ''
     : a.kind === 'owner'
       ? botItemOwnerAssigneeLabel(bot, t)
-      : (a.botId && names.get(a.botId)) ||
+      : (a.botId && names.get(a.botId)?.name) ||
         a.name ||
         t('bots.items.activity.anotherAgent', 'Another agent')
 }
@@ -108,19 +108,20 @@ function assigneeLabel(
 function eventActorName(
   e: BotItemEvent,
   item: BotItem,
-  names: ReadonlyMap<string, string>,
+  names: ReadonlyMap<string, Bot>,
   t: Translate,
   bot: Bot
 ) {
   if (e.actor.kind === 'bot' && e.actor.botId !== item.owner.botId) {
     const from = e.kind === 'reassigned' ? botItemEventAssignee(e.data.from) : null
     const id = e.actor.botId
-    const name = names.get(id) ?? (from?.kind === 'bot' && from.botId === id ? from.name : null)
+    const name =
+      names.get(id)?.name ?? (from?.kind === 'bot' && from.botId === id ? from.name : null)
     if (name) {
       return name
     }
   }
-  return botItemActorName(e, item, t, bot)
+  return botItemActorName(e, item, t, bot, names)
 }
 
 /** An event's sentence, its actor first; a status note and an edit's before and after go in the body. */
@@ -141,7 +142,7 @@ function EventBody({
   statusGlyph?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const botNames = useContext(BotItemBotNamesContext)
+  const botNames = useContext(BotItemDirectory)
   const by = <b className={BOT_ITEM_ACTOR}>{actorName}</b>
   const { data } = event
   switch (event.kind) {
@@ -328,7 +329,7 @@ export function BotItemEventCard({
   event: BotItemEvent
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const botNames = useContext(BotItemBotNamesContext)
+  const botNames = useContext(BotItemDirectory)
   const [openFields, setOpenFields] = useState<ReadonlySet<string>>(() => new Set())
   if (event.kind === 'wait_ended' && !itemWaitEnded(event.data)) {
     return null

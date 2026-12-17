@@ -15,7 +15,7 @@ import type {
 } from '../../shared/bots/shared-task-approval'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BotItemError } from './bot-item-error'
-import { eventRecordOf, eventViewOf, itemRecordOf } from './bot-items-rows'
+import { ITEM_DISPLAY_STATUS, eventRecordOf, eventViewOf, itemRecordOf } from './bot-items-rows'
 import type { BotItemRecord } from './bot-items-schema'
 
 export type SharedTaskHandoffSeed = {
@@ -162,7 +162,7 @@ export function latestTaskQuestion(
                  AND action = ? AND json_extract(actor, '$.kind') = 'bot'
                ORDER BY id DESC LIMIT 1`
             )
-            .get(item.uid, statusEvent.id)
+            .get(item.uid, statusEvent.action ?? statusEvent.id)
           return typeof commentRow?.id === 'number' ? commentRow.id : null
         })()
       : null)
@@ -175,6 +175,7 @@ export function latestTaskQuestion(
   }
   const event = eventRecordOf(commentRow)
   if (
+    event.data.botMailId ||
     event.actor.kind !== 'bot' ||
     event.actor.botId !== item.ownerBotId ||
     event.data.askedInConversation
@@ -238,7 +239,9 @@ export function resolveTaskLinks(
   }
   const allowed = new Set(scope.allowedBotIds)
   const rows = db
-    .prepare(`SELECT * FROM items WHERE number IN (SELECT value FROM json_each(?))`)
+    .prepare(
+      `SELECT *, ${ITEM_DISPLAY_STATUS} AS display_status FROM items WHERE number IN (SELECT value FROM json_each(?))`
+    )
     .all(JSON.stringify(unique))
     .map(itemRecordOf)
   const byNumber = new Map(rows.map((item) => [item.number, item]))
@@ -304,7 +307,7 @@ export function readSharedTaskViews(
 
   const openRows = db
     .prepare(
-      `SELECT * FROM items
+      `SELECT *, ${ITEM_DISPLAY_STATUS} AS display_status FROM items
        WHERE status IN ('planned', 'working', 'waiting', 'needs_you')
          AND acts_for_accounts IS NULL
          AND assignee_kind IS NULL

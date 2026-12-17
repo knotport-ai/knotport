@@ -155,7 +155,11 @@ async function recordBotStatusNote(
     mail.subject
   )
   const text = `Status from ${acting.bot.name} for ${target.name}: ${mail.subject}${mail.body?.trim() ? `\n\n${mail.body}` : ''}`
-  await store.knotportComment(item.uid, text, 'bot-status')
+  await store.knotportComment(item.uid, text, 'bot-status', Date.now(), {
+    botId: acting.bot.id,
+    name: acting.bot.name,
+    fromWorker: acting.worker !== undefined
+  })
   runtime.botItems.changed([item])
   const owner = runtime.bots.list().find((bot) => bot.id === item.ownerBotId)?.name ?? 'its bot'
   const n = item.number

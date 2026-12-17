@@ -225,7 +225,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     const result = recordReceiptBeforeNudge(recordMutationReceipt, receipt, () =>
       runtime.notifyMessageArrived(reply.to_handle, reply.type)
     )
-    await recordTaskReply(runtime, db, original, reply).catch(() =>
+    await recordTaskReply(runtime, db, original, reply, senderDispatchId !== undefined).catch(() =>
       console.warn('[bots] Could not link the reply to its task.')
     )
     return result

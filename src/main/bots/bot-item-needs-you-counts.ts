@@ -1,6 +1,6 @@
 import type { BotNeedsYouCounts } from '../../shared/bots/bot-change-scope'
 import type SyncDatabase from '../sqlite/sync-database'
-import { optionalInteger } from './bot-items-rows'
+import { ITEM_DISPLAY_STATUS, optionalInteger } from './bot-items-rows'
 import { peopleScope, type BotItemListQuery } from './bot-items-reads'
 
 type BotCount = {
@@ -17,6 +17,7 @@ export class BotItemNeedsYouCounts {
   private readonly counts = new Map<string, BotCount>()
   private readonly legacyCounts = new Map<string, BotCount>()
   private dataVersion: number | undefined
+  private peerFilter = ''
 
   constructor(private readonly db: SyncDatabase) {}
 
@@ -29,9 +30,7 @@ export class BotItemNeedsYouCounts {
     const currentBots = new Set(botIds)
     const person = peopleScope(people)
     const owner = people.actsForAccounts === null
-    if (owner) {
-      this.refreshCache(currentBots)
-    }
+    this.refreshCache(currentBots, owner)
 
     const counts: Record<string, number> = {}
     const othersLast: Record<string, number> = {}
@@ -58,7 +57,7 @@ export class BotItemNeedsYouCounts {
     }
   }
 
-  private refreshCache(currentBots: ReadonlySet<string>): void {
+  private refreshCache(currentBots: ReadonlySet<string>, owner: boolean): void {
     const version = Number(this.db.pragma('main.data_version', { simple: true }))
     if (this.dataVersion === undefined) {
       this.watchWrites()
@@ -66,7 +65,20 @@ export class BotItemNeedsYouCounts {
       this.counts.clear()
       this.legacyCounts.clear()
     }
-    this.dataVersion = version
+    // Only an older writer can create a peer question pointer. Keep the covering
+    // indexes on the common path, checking once per external change, not per bot.
+    if (version !== this.dataVersion) {
+      const legacy = this.db
+        .prepare(
+          `SELECT 1 FROM items WHERE status = 'needs_you' AND ${ITEM_DISPLAY_STATUS} = 'working' LIMIT 1`
+        )
+        .get()
+      this.peerFilter = legacy ? ` AND ${ITEM_DISPLAY_STATUS} = 'needs_you'` : ''
+      this.dataVersion = version
+    }
+    if (!owner) {
+      return
+    }
     for (const lookup of [this.counts, this.legacyCounts]) {
       for (const botId of lookup.keys()) {
         if (!currentBots.has(botId)) {
@@ -88,7 +100,7 @@ export class BotItemNeedsYouCounts {
         ? this.db
             .prepare(
               `SELECT COUNT(*) AS count, MAX(others_last_event_id) AS others_last FROM items
-       WHERE status = 'needs_you' AND owner_bot_id = ?
+       WHERE status = 'needs_you'${this.peerFilter} AND owner_bot_id = ?
          AND (snoozed_until IS NULL OR snoozed_until <= ?)${person.sql}`
             )
             .get(botId, now, ...person.args)
@@ -96,7 +108,7 @@ export class BotItemNeedsYouCounts {
     const wake = this.db
       .prepare(
         `SELECT MIN(snoozed_until) AS at FROM items
-       WHERE status = 'needs_you' AND owner_bot_id = ? AND snoozed_until > ?${person.sql}`
+       WHERE status = 'needs_you'${this.peerFilter} AND owner_bot_id = ? AND snoozed_until > ?${person.sql}`
       )
       .get(botId, now, ...person.args)
     const oldest = visible && optionalInteger(visible, 'oldest')
@@ -123,11 +135,11 @@ export class BotItemNeedsYouCounts {
       .prepare(
         `SELECT COUNT(*) AS count, MAX(others_last_event_id) AS others_last, MIN(activity_at) AS oldest FROM (
          SELECT others_last_event_id, MAX(last_activity_at, COALESCE(snoozed_until, last_activity_at)) AS activity_at
-         FROM items WHERE status = 'needs_you' AND owner_bot_id = ? AND last_activity_at > ?
+         FROM items WHERE status = 'needs_you'${this.peerFilter} AND owner_bot_id = ? AND last_activity_at > ?
            AND (snoozed_until IS NULL OR snoozed_until <= ?)${person.sql}
          UNION ALL
          SELECT others_last_event_id, snoozed_until AS activity_at
-         FROM items WHERE status = 'needs_you' AND owner_bot_id = ? AND snoozed_until > ?
+         FROM items WHERE status = 'needs_you'${this.peerFilter} AND owner_bot_id = ? AND snoozed_until > ?
            AND snoozed_until <= ? AND last_activity_at <= ?${person.sql}
        )`
       )

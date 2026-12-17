@@ -323,6 +323,10 @@ describe('tasks for incoming requests', () => {
       expect(store.newestNumber()).toBe(2)
       if (type === 'status') {
         expect(sent.recorded.item).toBe(1)
+        expect(history(first)[0]?.data).toMatchObject({
+          purpose: 'status',
+          sender: { botId: 'ranger', name: 'Ranger', fromWorker: false }
+        })
         expect(mail.runtime.notifyMessageArrived).not.toHaveBeenCalled()
       } else {
         expect(botRequestRecord(mail.db, sent.message.id)?.routedItem).toBe(first)
@@ -330,7 +334,7 @@ describe('tasks for incoming requests', () => {
           `knotport_session_id:${DOCS_CHAT}`,
           type
         )
-        expect(taskStatus(first)).toBe(type === 'question' ? 'needs_you' : 'working')
+        expect(taskStatus(first)).toBe('working')
         expect(
           store.chatActivityItems('docs', Date.now()).find((row) => row.uid === first)?.mailEvent
         ).toBe(history(first)[0]?.id)
@@ -346,7 +350,7 @@ describe('tasks for incoming requests', () => {
       const item = store.byNumber(1)!
       expect(item).toMatchObject({
         title: 'Draft release notes',
-        status: type === 'question' ? 'needs_you' : 'working',
+        status: 'working',
         chatId: DOCS_CHAT
       })
       expect(history(item.uid)).toHaveLength(1)
@@ -358,17 +362,103 @@ describe('tasks for incoming requests', () => {
       expect(store.newestNumber()).toBe(1)
     }
   )
-  it('lets the owner answer the waiting question in its task', async () => {
-    const uid = add('CSV')
-    await send('question', 'Re: CSV', 1)
-    const question = history(uid)[0]!
-    expect(store.byNumber(1)?.questionEvent).toBe(question.id)
-    expect(taskStatus(uid)).toBe('needs_you')
-    store.ownerComment(uid, 'Yes, keep the order.', { kind: 'owner' })
-    expect(taskStatus(uid)).toBe('working')
-    expect(history(uid)[1]?.data.answers).toBe(`e${question.id}`)
-    expect(store.byNumber(1)?.status).toBe('working')
+  const mirror = (uid: string) =>
+    store.sharedTaskViews({
+      localOwnerBotIds: ['docs', 'ranger'],
+      handoffs: [{ originUid: uid, mirrorBotId: 'ranger', mirrorChatId: RANGER_THREAD }]
+    })[0]
+
+  it('keeps a handoff, peer question and reply off the owner queue through completion', async () => {
+    const handoff = await send('handoff', 'Audit')
+    const uid = store.byNumber(1)!.uid
+    const question = await send('question', 'Follow up', 1)
+    const events = store.events(uid, 0, 50)
+    expect(events.map((e) => e.kind)).toEqual(['made', 'commented', 'commented'])
+    expect(events[0]?.actor).toEqual(actor)
+    for (const [index, id] of [handoff.message.id, question.message.id].entries()) {
+      expect(events[index + 1]?.data).toMatchObject({
+        botMailId: id,
+        sender: { botId: 'ranger', name: 'Ranger', fromWorker: false }
+      })
+    }
+    expect(store.get(uid)).toMatchObject({ status: 'working', questionEvent: null })
+    expect(store.needsYou(['docs'], Date.now()).counts).toEqual({})
+    expect(mirror(uid)?.origin.uid).toBe(uid)
+    expect(mirror(uid)?.question).toBeUndefined()
+    expect(() =>
+      store.answerSharedQuestion(
+        uid,
+        { expectedBotId: 'docs', event: events[2]!.id, line: 0, text: 'Yes' },
+        { kind: 'owner' }
+      )
+    ).toThrow()
+    await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Ready' })
+    expect(mail.db.getBotRequestOutcome(question.message.id)).toBe('answered')
+    const reply = history(uid).at(-1)!
+    expect(reply.data).toMatchObject({
+      purpose: 'reply',
+      replyToMailId: question.message.id,
+      sender: { botId: 'docs', name: 'Docs' }
+    })
+    expect(reply.data.answers).toBeUndefined()
+    store.close(uid, 'done', undefined, actor)
+    expect(
+      store
+        .events(uid, 0, 50)
+        .filter((e) => e.kind === 'status')
+        .map((e) => e.data.to)
+    ).toEqual(['done'])
   })
+
+  it('preserves real owner questions through peer mail and accepts only the owner answer', async () => {
+    const uid = add('CSV')
+    store.set(
+      uid,
+      {
+        status: 'needs_you',
+        ask: { questions: [{ prompt: 'Proceed?', options: [{ label: 'Yes' }, { label: 'No' }] }] }
+      },
+      actor
+    )
+    const event = store.get(uid)!.questionEvent!
+    const question = await send('question', 'Re: CSV', 1)
+    await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Check headers' })
+    expect(store.get(uid)).toMatchObject({ questionEvent: event, status: 'needs_you' })
+    expect(store.needsYou(['docs'], Date.now()).counts).toEqual({ docs: 1 })
+    expect(mirror(uid)?.question).toMatchObject({ event, waiting: true })
+    store.answerSharedQuestion(
+      uid,
+      { expectedBotId: 'docs', event, line: 0, option: 0 },
+      { kind: 'owner' }
+    )
+    expect(store.get(uid)?.status).toBe('working')
+    expect(history(uid).at(-1)?.data.answers).toBe(`e${event}`)
+    const review = store.viewRows([uid]).reviews?.[uid]
+    expect(review).toMatch(/^answer:/)
+    await send('question', 'Another detail', 1)
+    expect(store.viewRows([uid]).reviews?.[uid]).toBe(review)
+  })
+
+  it.each(['planned', 'waiting'] as const)(
+    'preserves %s and snooze through peer mail',
+    async (status) => {
+      const uid = add('CSV')
+      store.set(uid, { status, ...(status === 'waiting' ? { note: 'Waiting for CI' } : {}) }, actor)
+      const until = Date.now() + 60_000
+      store.ownerSnooze(
+        { items: [{ uid, othersLastEventId: store.get(uid)!.lastEventId }], until },
+        { kind: 'owner' }
+      )
+      const before = store.get(uid)!
+      await send('question', 'Scope', 1)
+      expect(store.get(uid)).toMatchObject({
+        status,
+        waitEvent: before.waitEvent,
+        snoozedUntil: until,
+        questionEvent: null
+      })
+    }
+  )
   it('does not deliver a handoff naming a different recipient’s task', async () => {
     const uid = store.add(
       {
@@ -398,6 +488,7 @@ describe('tasks for incoming requests', () => {
           source: { kind: 'home', title: null },
           purpose: 'handoff',
           messageId: 'test',
+          senderBotId: 'ranger',
           sender: 'Sender',
           subject: 'CSV',
           body: 'Draft',
@@ -413,12 +504,12 @@ describe('tasks for incoming requests', () => {
     expect(sidebar().requests.get(DOCS_CHAT)?.[0]?.canRoute).toBe(true)
     expect(store.newestNumber()).toBe(0)
   })
-  it('matches an unaddressed follow-up only in its own chat and clears a question on reply', async () => {
+  it('matches an unaddressed follow-up only in its own chat and keeps the question in mail', async () => {
     const uid = add('CSV')
     const other = add('CSV', RANGER_THREAD)
     await send('handoff', 'Re: CSV')
     const question = await send('question', 'CSV')
-    expect(taskStatus(uid)).toBe('needs_you')
+    expect(taskStatus(uid)).toBe('working')
     await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Yes, include headers.' })
     expect(mail.db.getBotRequestOutcome(question.message.id)).toBe('answered')
     expect(taskStatus(uid)).toBe('working')

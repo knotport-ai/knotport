@@ -320,3 +320,30 @@ it.each(['working', 'planned', 'done'] as const)(
     expect(() => reply(store, 0, 'late')).toThrow()
   }
 )
+
+it('ignores legacy peer question pointers without rewriting history or accepting stale answers', () => {
+  const { db, file, uid, event, mirror, shared } = fixture()
+  const raw = new DatabaseSync(file)
+  try {
+    raw
+      .prepare('UPDATE item_events SET data=? WHERE id=?')
+      .run(
+        JSON.stringify({ purpose: 'question', botMailId: 'old', text: 'Question from A' }),
+        event
+      )
+    expect(db.get(uid)).toMatchObject({ status: 'working', questionEvent: null })
+    expect(db.needsYou([bot.botId], Date.now()).counts).toEqual({})
+    expect(db.list({ botId: bot.botId, statuses: ['working'], limit: 10 }).counts).toEqual({
+      working: 1
+    })
+    expect(db.viewRows([uid]).questions[uid]).toBeUndefined()
+    expect(db.resolveTaskLinks([1], { allowedBotIds: [bot.botId] })['1']?.status).toBe('working')
+    expect(() => db.ownerComment(uid, 'Answer', owner, [], 2, 'stale', event)).toThrow()
+    expect(db.chatActivityItems(bot.botId, Date.now())[0]?.status).toBe('working')
+    expect(mirror(db)).toBeUndefined()
+    expect(() => shared(db, 0)).toThrow()
+    expect(raw.prepare('SELECT status FROM items WHERE uid=?').get(uid)?.status).toBe('needs_you')
+  } finally {
+    raw.close()
+  }
+})

@@ -1,4 +1,5 @@
 // `knotport bot item`: one short line per write, one row per item, and an item with its activity.
+import { isPeerComment } from '../../shared/bots/bot-item-actor-name'
 import { botItemReference } from '../../shared/bots/bot-item-references'
 import { automationWaitLabel } from '../../shared/automations/automation-wait-label'
 import { itemWaitEndedText } from '../../shared/automations/item-wait-copy'
@@ -190,8 +191,15 @@ function shownLinkLines(links: readonly BotItemLinkView[]): string[] {
 }
 
 function eventLine(event: BotItemEvent): string | null {
-  const who =
-    event.actor.kind === 'bot' ? '' : event.actor.kind === 'owner' ? 'Owner: ' : 'Knotport: '
+  const who = event.sender
+    ? `${event.sender.name}${event.sender.fromWorker ? ' · Worker' : ''}: `
+    : isPeerComment(event)
+      ? 'Another agent: '
+      : event.actor.kind === 'bot'
+        ? ''
+        : event.actor.kind === 'owner'
+          ? 'Owner: '
+          : 'Knotport: '
   const data = event.data
   const words = (() => {
     switch (event.kind) {
