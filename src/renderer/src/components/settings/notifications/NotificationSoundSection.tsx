@@ -175,7 +175,6 @@ export function NotificationSoundSection({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0 gap-1.5"
             onClick={() => void previewSound(selectedSoundId)}
           >
             <Play className="size-3.5" />

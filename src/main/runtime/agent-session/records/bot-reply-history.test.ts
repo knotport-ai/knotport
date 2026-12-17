@@ -1,4 +1,5 @@
 import {
+  isAgentSessionLastTurn,
   withReplyHistory,
   type AgentSessionLastTurn,
   REPLY_HISTORY_LIMIT
@@ -9,10 +10,12 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { countBotReplies, botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
+import { AgentSessionJournal } from '../../../native-chat/agent-session-journal/journal-store'
 import {
-  applyAgentSessionRecordCommand,
-  type AgentSessionRecordCommand
-} from './agent-session-record-command'
+  closeTestAgentSessionDatabase,
+  openTestAgentSessionDatabase,
+  openTestAgentSessionRecordStore
+} from './agent-session-record-store-test-harness'
 import { loadAgentSessionStoreRows } from './agent-session-record-rows'
 import {
   withTestAgentSessionDatabase,
@@ -23,51 +26,63 @@ import { notifyStructuredStatusPublication } from '../../../native-chat/agent-se
 
 it('persists two hidden replies from one bot chat before the first renderer read', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'bot-replies-'))
+  let journal: AgentSessionJournal | undefined
   try {
-    let record = agentSessionRecordFixture()
-    const { sessionId } = record
-    record = { ...record, location: { ...record.location, workspaceKind: 'folder' } }
-    const logger = { warn: vi.fn() }
-    const store = {
-      getRecord: () => record,
-      updateRecord: async (_id: string, command: AgentSessionRecordCommand) => {
-        record = applyAgentSessionRecordCommand(record, command).record
+    const record = agentSessionRecordFixture()
+    const { sessionId, provider } = record
+    const location = { ...record.location, workspaceKind: 'folder' as const }
+    await seedTestAgentSessionRecordStore(dir, { records: [{ ...record, location }] })
+    const store = await openTestAgentSessionRecordStore(dir)
+    journal = await AgentSessionJournal.open({
+      database: await openTestAgentSessionDatabase(dir),
+      identity: {
+        sessionId,
+        workspaceId: location.workspaceId,
+        hostId: store.hostId,
+        agent: provider,
+        providerHandle: record.providerHandleChain[0]!.handle
       }
-    }
-    const saved = new StructuredAgentSessionSavedStatus(
-      () =>
-        ({ store, logger }) as unknown as ReturnType<
-          ConstructorParameters<typeof StructuredAgentSessionSavedStatus>[0]
-        >
-    )
+    })
+    const logger = { warn: vi.fn(), error: vi.fn() }
+    const saved = new StructuredAgentSessionSavedStatus(() => ({ store, logger }))
     const deps = {
-      sessions: new Map([[sessionId, { params: { location: record.location } }]]),
+      sessions: new Map([[sessionId, { journal, params: { location, provider } }]]),
+      getConversation: store.getConversation,
+      now: Date.now,
       onPublished: saved.observe,
       logger
-    } as unknown as Parameters<typeof notifyStructuredStatusPublication>[0]
+    }
     for (const [id, at] of [
       ['one', 10],
       ['two', 20],
       ['two', 20]
     ] as const) {
-      notifyStructuredStatusPublication(
-        deps,
-        {
-          sessionId,
-          status: 'idle',
-          turnOutcome: 'success',
-          lastAssistantMessage: 'Same text',
-          latestPrompt: 'Test',
-          statusStartedAt: at
-        } as Parameters<typeof notifyStructuredStatusPublication>[1],
-        { latestRequest: { id, kind: 'turn', outcome: 'success', settledAt: at } } as Parameters<
-          typeof notifyStructuredStatusPublication
-        >[2]
-      )
+      const summary = {
+        sessionId,
+        workspaceId: location.workspaceId,
+        agent: provider,
+        status: 'idle' as const,
+        turnOutcome: 'success' as const,
+        lastAssistantMessage: 'Same text',
+        latestPrompt: 'Test',
+        statusStartedAt: at,
+        updatedAt: at
+      }
+      notifyStructuredStatusPublication(deps, summary, {
+        summary,
+        owesWork: false,
+        pendingPromptIds: [],
+        latestRequest: {
+          id,
+          kind: 'turn',
+          turnState: 'completed',
+          outcome: 'success',
+          settledAt: at
+        }
+      })
     }
     await saved.drain()
     expect(logger.warn).not.toHaveBeenCalled()
-    await seedTestAgentSessionRecordStore(dir, { records: [record] })
     const restored = await withTestAgentSessionDatabase(dir, (db) =>
       loadAgentSessionStoreRows(db).records.get(sessionId)
     )
@@ -89,6 +104,8 @@ it('persists two hidden replies from one bot chat before the first renderer read
       })
     ).toBe(0)
   } finally {
+    await journal?.close()
+    await closeTestAgentSessionDatabase(dir)
     await rm(dir, { recursive: true, force: true })
   }
 })
@@ -99,7 +116,10 @@ it('preserves totals and per-host read cursors when the bounded ID tail rolls ov
     last = withReplyHistory(last, { at, replyId: String(at), reply: 'Answer', state: 'settled' })
   }
   const total = REPLY_HISTORY_LIMIT + 101
-  const restored = JSON.parse(JSON.stringify(last)) as AgentSessionLastTurn
+  const restored: unknown = JSON.parse(JSON.stringify(last))
+  if (!isAgentSessionLastTurn(restored)) {
+    throw new Error('Invalid reply history after serialization')
+  }
   expect(restored.replySequence).toBe(total)
   expect(withReplyHistory(restored, { at: 1, replyId: '1', state: 'settled' }).replySequence).toBe(
     total
