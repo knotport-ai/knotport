@@ -2,15 +2,27 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runChatSyncCycle } from './chat-session-sync'
-import type { ActiveChatSession, ChatSessionRunnerCallbacks } from './chat-session-runner'
-import type { ChatSyncClient } from './chat-sync-client'
+import { createActiveChatSession, type ChatSessionRunnerCallbacks } from './chat-session-runner'
+import { chatSyncClient, type ChatSyncClient } from './chat-sync-client'
 import { inProcessChatStoreSession } from './chat-store.test-fixture'
 import { unreadMessageLabel } from '../../../shared/notifications/unread-messages'
 import { expect, it, vi } from 'vitest'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { ConversationIdSchema } from '../../../shared/conversations/chat-view'
-import type { ConversationSnapshot } from '../../../shared/conversations/chat-wire'
+import {
+  CHAT_PROTOCOL_VERSION,
+  MessageSnapshotWire,
+  type ConversationSnapshot
+} from '../../../shared/conversations/chat-wire'
 import { ChatStore } from './chat-store'
+import { DEFAULT_HISTORY_PAGE_LIMIT } from './chat-store-ops'
+import type { WithSyncAuth } from '../people-service'
+
+const withAuth: WithSyncAuth = async (call) => ({
+  status: 'ok',
+  value: await call({ baseUrl: 'https://chat.invalid', accessToken: 'fixture' })
+})
+
 const AVA = AccountIdSchema.parse('acct_fixture_self')
 const BEN = AccountIdSchema.parse('acct_fixture_peer')
 const CONV_ID = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445566')
@@ -77,20 +89,10 @@ it.each([
   const dir = await mkdtemp(join(tmpdir(), 'unread-reconnect-'))
   const db = join(dir, 'chat.sqlite')
   let store = inProcessChatStoreSession(AVA, db)
-  const session = {
-    accountId: AVA,
-    store,
-    reachable: true,
-    hydratedFromStore: true,
-    syncChain: Promise.resolve(),
-    realtime: { start: vi.fn() },
-    receipts: { flush: vi.fn() },
-    outbox: { wake: vi.fn() }
-  } as unknown as ActiveChatSession
   const conversation = { ...makeConversation(), kind, latest_message_sequence: total }
   const messages = Array.from({ length: total }, (_, index) => {
     const suffix = String(index + 1).padStart(12, '0')
-    return {
+    return MessageSnapshotWire.parse({
       id: `0193a5e1-1b20-7000-9c01-${suffix}`,
       client_message_id: `550e8400-e29b-41d4-a716-${suffix}`,
       conversation_id: CONV_ID,
@@ -104,14 +106,11 @@ it.each([
       created_at: conversation.created_at,
       edited_at: null,
       deleted_at: null
-    }
+    })
   })
   let interrupted = false
-  const pages = vi.fn(
-    async (
-      _auth: unknown,
-      { beforeSequence, limit }: { beforeSequence: number | null; limit: number }
-    ) => {
+  const pages = vi.fn<ChatSyncClient['listMessages']>(
+    async (_auth, { beforeSequence = null, limit = DEFAULT_HISTORY_PAGE_LIMIT }) => {
       if (interrupt && !interrupted && beforeSequence !== null) {
         interrupted = true
         throw new Error('Connection interrupted')
@@ -125,35 +124,47 @@ it.each([
       }
     }
   )
-  const client = {
+  const client: ChatSyncClient = {
+    ...chatSyncClient(vi.fn()),
     listConversations: async () => ({
+      protocol_version: CHAT_PROTOCOL_VERSION,
+      server_time: conversation.created_at,
       conversations: [conversation],
       latest_messages: messages.slice(-1),
       next_cursor: 'cursor',
       last_stream_seq: total
     }),
     sync: async () => ({
+      protocol_version: CHAT_PROTOCOL_VERSION,
+      server_time: conversation.created_at,
       events: [],
       next_cursor: 'cursor2',
       last_stream_seq: total,
       has_more: false
     }),
     listMessages: pages
-  } as unknown as ChatSyncClient
-  const callbacks = {
+  }
+  const callbacks: ChatSessionRunnerCallbacks = {
     isCurrent: () => true,
-    emit: vi.fn()
-  } as unknown as ChatSessionRunnerCallbacks
+    emit: vi.fn(),
+    teardownIfCurrent: vi.fn()
+  }
+  const sync = async (bootstrap: boolean) => {
+    const session = createActiveChatSession(
+      AVA,
+      { client, withAuth, openStore: () => store },
+      callbacks
+    )
+    session.hydratedFromStore = bootstrap
+    vi.spyOn(session.realtime, 'start').mockImplementation(() => {})
+    vi.spyOn(session.receipts, 'flush').mockImplementation(() => {})
+    vi.spyOn(session.outbox, 'wake').mockImplementation(() => {})
+    await runChatSyncCycle(session, client, withAuth, callbacks, bootstrap)
+  }
   const count = () =>
     (store.getConversationView(CONV_ID) ?? store.getGroupView(CONV_ID))?.unreadCount
   try {
-    await runChatSyncCycle(
-      session,
-      client,
-      async (call) => ({ status: 'ok', value: await call({} as never) }),
-      callbacks,
-      true
-    )
+    await sync(true)
     if (interrupt) {
       expect(count()).toBe(50)
       expect(store.getSyncHead()?.streamSeq).toBe(total)
@@ -161,13 +172,7 @@ it.each([
       await store.close()
       store = inProcessChatStoreSession(AVA, db)
       expect(count()).toBe(50)
-      await runChatSyncCycle(
-        { ...session, store, reachable: true, hydratedFromStore: false },
-        client,
-        async (call) => ({ status: 'ok', value: await call({} as never) }),
-        callbacks,
-        false
-      )
+      await sync(false)
       expect(pages.mock.calls[2]?.[1].beforeSequence).toBe(total - 49)
     }
     if (total > 1000) {

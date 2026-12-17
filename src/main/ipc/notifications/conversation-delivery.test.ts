@@ -1,5 +1,9 @@
-import type { IpcMainInvokeEvent, WebFrameMain } from 'electron'
-import type { Store } from '../../persistence/loading-store/store'
+import { BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { AccountIdSchema } from '../../../shared/conversations/people'
+import { ConversationIdSchema } from '../../../shared/conversations/chat-view'
+import { getDefaultSettings } from '../../../shared/knotport-profiles/constants'
+import { getTrustedUIRendererWindow } from '../ui'
+import { Store } from '../../persistence/loading-store/store'
 import type { IpcHandleListener } from '../lazy-ipc-handle-group'
 import { registerNotificationSoundHandlers } from './notification-sound-ipc'
 import { expect, it, vi } from 'vitest'
@@ -12,8 +16,7 @@ import { deliverNativeNotification, flushConversationOpens } from './native-noti
 import { getSelectedNotificationSoundPath } from './notification-sound-selection'
 import { normalizeNotificationSettings } from '../../persistence/applying-settings/onboarding-normalization'
 
-const { send, reveal, shown, available } = vi.hoisted(() => ({
-  available: { value: true, frame: {} as WebFrameMain },
+const { send, reveal, shown } = vi.hoisted(() => ({
   send: vi.fn(),
   reveal: vi.fn(),
   shown: vi.fn()
@@ -27,6 +30,10 @@ vi.mock('electron', async () => {
   const { EventEmitter } = await import('node:events')
   return {
     ipcMain: {},
+    BrowserWindow: class {
+      webContents = { send, mainFrame: {} }
+      isDestroyed = () => false
+    },
     app: { focus: vi.fn() },
     Notification: class extends EventEmitter {
       constructor(public options: { silent?: boolean }) {
@@ -38,11 +45,11 @@ vi.mock('electron', async () => {
 vi.mock('../../notifications/notification-focus-state', () => ({
   isNotificationFocusActive: async () => true
 }))
-vi.mock('../ui', () => ({
-  getTrustedUIRendererWindow: () =>
-    available.value
-      ? { isDestroyed: () => false, webContents: { send, mainFrame: available.frame } }
-      : null
+vi.mock('../ui', () => ({ getTrustedUIRendererWindow: vi.fn() }))
+vi.mock('../../persistence/loading-store/store', () => ({
+  Store: class {
+    getSettings: Store['getSettings'] = () => getDefaultSettings('fixture')
+  }
 }))
 vi.mock('../../window/activation/focus-existing-window', () => ({ safelyRevealWindow: reveal }))
 vi.mock('../../window/activation/foreground-activation-policy', () => ({
@@ -55,6 +62,13 @@ vi.mock('../../notifications/desktop-notification', () => ({
 }))
 vi.mock('./macos-notification-center', () => ({ macosNotificationIdentity: () => ({}) }))
 vi.mock('./notification-permission-probe', () => ({ recordNotificationDeliveryOutcome: vi.fn() }))
+
+function noticeTarget(account: string, conversation: string): ConversationNoticeTarget {
+  return {
+    accountId: AccountIdSchema.parse(account),
+    conversationId: ConversationIdSchema.parse(conversation)
+  }
+}
 
 it('registers the bundled tone and preserves custom and system choices', () => {
   expect(getSelectedNotificationSoundPath(getDefaultNotificationSettings()).path).toContain(
@@ -75,8 +89,10 @@ it.each([
 ] as const)('routes a %s banner once and controls the OS chime', async (customSoundId, silent) => {
   send.mockClear()
   reveal.mockClear()
-  flushConversationOpens(available.frame)
-  const target = { accountId: 'account', conversationId: 'chat' } as ConversationNoticeTarget
+  const win = new BrowserWindow()
+  vi.mocked(getTrustedUIRendererWindow).mockReturnValue(win)
+  flushConversationOpens(win.webContents.mainFrame)
+  const target = noticeTarget('account', '0193a5e0-7c4b-7000-8a10-112233445566')
   const result = await deliverNativeNotification(
     { source: 'conversation', conversation: { target, title: 'Zoe', preview: 'Hello' } },
     { title: 'Zoe', body: 'Hello' },
@@ -94,16 +110,22 @@ it.each([
 
 it('honors Focus for delivered alerts but allows an explicit local preview', async () => {
   const handlers = new Map<string, IpcHandleListener>()
-  const store = {
-    getSettings: () => ({ notifications: getDefaultNotificationSettings() })
-  } as unknown as Store
-  registerNotificationSoundHandlers(store, {
+  registerNotificationSoundHandlers(new Store(), {
     handle: (channel, handler) => {
       handlers.set(channel, handler)
     }
   })
   const resolve = handlers.get('notifications:resolveSoundPath')!
-  const event = {} as IpcMainInvokeEvent
+  const sender = new BrowserWindow().webContents
+  const event: IpcMainInvokeEvent = {
+    type: 'frame',
+    frameId: 1,
+    processId: 1,
+    sender,
+    senderFrame: sender.mainFrame,
+    preventDefault: vi.fn(),
+    defaultPrevented: false
+  }
   expect(await resolve(event)).toEqual({ ok: false, reason: 'focus-active' })
   expect(await resolve(event, { force: true })).toMatchObject({
     ok: true,
@@ -119,7 +141,11 @@ it('honors Focus for delivered alerts but allows an explicit local preview', asy
 it('keeps an activated banner through a delayed click and an absent renderer', async () => {
   vi.useFakeTimers()
   send.mockClear()
-  const target = { accountId: 'viewer', conversationId: 'dm' } as ConversationNoticeTarget
+  const target = noticeTarget('viewer', '0193a5e0-7c4b-7000-8a10-112233445567')
+  const renderer = vi.mocked(getTrustedUIRendererWindow)
+  const original = new BrowserWindow()
+  renderer.mockReturnValue(original)
+  flushConversationOpens(original.webContents.mainFrame)
   try {
     await deliverNativeNotification(
       { source: 'conversation', conversation: { target, title: 'Zoe', preview: 'Hello' } },
@@ -128,20 +154,20 @@ it('keeps an activated banner through a delayed click and an absent renderer', a
     )
     const notification = shown.mock.calls.at(-1)![0]
     vi.advanceTimersByTime(600_000)
-    available.value = false
+    renderer.mockReturnValue(null)
     notification.emit('click')
     expect(send).not.toHaveBeenCalled()
     notification.emit('close')
-    available.value = true
-    available.frame = {} as WebFrameMain
+    const replacement = new BrowserWindow()
+    renderer.mockReturnValue(replacement)
     flushConversationOpens()
     expect(send).not.toHaveBeenCalled()
-    flushConversationOpens(available.frame)
+    flushConversationOpens(replacement.webContents.mainFrame)
     flushConversationOpens()
     expect(send).toHaveBeenCalledOnce()
     expect(send).toHaveBeenCalledWith(CONVERSATION_NOTICE_OPEN, target)
   } finally {
-    available.value = true
+    renderer.mockReset()
     vi.useRealTimers()
   }
 })

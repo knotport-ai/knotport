@@ -3,6 +3,7 @@ import { BellRing, Check, Settings, TriangleAlert } from 'lucide-react'
 import type { NotificationDeliveryProbeResult } from '../../../../shared/notifications/notification-settings-types'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { createDeadlineTimer } from '@/lib/send-retry-scheduling'
 
 export type MacNotificationPermissionState =
   | 'checking'
@@ -42,11 +43,11 @@ export function useMacNotificationPermissionState(
     }
     let cancelled = false
     let generation = 0
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const retry = createDeadlineTimer(() => void check(false))
     let attempts = 0
     const check = async (prompt: boolean): Promise<void> => {
       const current = ++generation
-      clearTimeout(timer)
+      retry.cancel()
       try {
         const status = await window.api.notifications.getPermissionStatus()
         if (
@@ -70,7 +71,7 @@ export function useMacNotificationPermissionState(
         const next = resolveMacNotificationPermissionState(probe)
         setState(next)
         if (next === 'pending' && attempts++ < 72) {
-          timer = setTimeout(() => void check(false), 2500)
+          retry.scheduleBy(Date.now() + 2500)
         }
       } catch {
         if (!cancelled && current === generation) {
@@ -85,7 +86,7 @@ export function useMacNotificationPermissionState(
     void check(request > handled.current || (requestOnMount && refresh === 0 && request === 0))
     return () => {
       cancelled = true
-      clearTimeout(timer)
+      retry.cancel()
       window.removeEventListener('focus', onFocus)
     }
   }, [enabled, requestOnMount, request, refresh])

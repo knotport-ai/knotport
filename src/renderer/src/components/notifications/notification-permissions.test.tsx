@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { getDefaultNotificationSettings } from '../../../../shared/notifications/notification-settings-defaults'
 import { NotificationSoundSection } from '../settings/notifications/NotificationSoundSection'
@@ -59,6 +59,41 @@ it('requests permission on demand and rechecks silently on returning from Settin
   fireEvent(window, new Event('focus'))
   await screen.findByText('Notifications are enabled')
   expect(probeDelivery).toHaveBeenLastCalledWith({ observeOnly: true })
+})
+
+it('cancels pending permission retries when disabled or unmounted', async () => {
+  vi.useFakeTimers()
+  try {
+    const getPermissionStatus = vi.fn().mockResolvedValue({ platform: 'darwin', supported: true })
+    vi.stubGlobal('api', {
+      notifications: {
+        getPermissionStatus,
+        probeDelivery: async () => ({ state: 'awaiting-decision', authoritative: true })
+      }
+    })
+    const hook = renderHook((enabled) => useMacNotificationPermissionState(enabled, false), {
+      initialProps: true
+    })
+    const advance = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms)
+      })
+    await advance(0)
+    expect(hook.result.current[0]).toBe('pending')
+    await advance(2500)
+    expect(getPermissionStatus).toHaveBeenCalledTimes(2)
+    hook.rerender(false)
+    await advance(2500)
+    expect(getPermissionStatus).toHaveBeenCalledTimes(2)
+    hook.rerender(true)
+    await advance(0)
+    expect(getPermissionStatus).toHaveBeenCalledTimes(3)
+    hook.unmount()
+    await advance(2500)
+    expect(getPermissionStatus).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('previews Harbor Pluck locally at draft volume without a permission prompt or a native banner', async () => {
