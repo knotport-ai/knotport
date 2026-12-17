@@ -1,3 +1,4 @@
+import { shutdownWorkerPool } from '../runtime/orchestration/workers/agent-slots/worker-pool-lifetime'
 import type { DesktopCore } from './desktop-core'
 import type { DesktopCoreProfile } from './desktop-core-startup-failure'
 import type { NamedQuitTeardown } from '../startup/quit/quit-teardown-deadline'
@@ -123,6 +124,9 @@ export function beginDesktopCoreShutdown(
   native: DesktopCoreShutdownNative
 ): NamedQuitTeardown[] {
   const runtime = core.runtime
+  if (runtime) {
+    shutdownWorkerPool(runtime)
+  }
   // Include pane grids still inside their write burst in final save.
   const paneGridFlush = runtime?.flushPaneGrids() ?? null
   // Before the daemon detaches: the next run reads quiet agents' retained frames from it.

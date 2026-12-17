@@ -46,6 +46,9 @@ const written = {
   artifactSharingEnabled: true,
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
+  maxConcurrentWorkersPerAgent: 5,
+  adaptiveWorkerConcurrency: true,
+  maxConcurrentWorkers: 7,
   orchestrationWorkerAutoReleaseEnabled: false,
   orchestrationCoordinatorApprovalsEnabled: true
 }

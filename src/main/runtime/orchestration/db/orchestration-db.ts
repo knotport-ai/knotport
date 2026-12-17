@@ -83,6 +83,7 @@ class OrchestrationDbCore {
 
   /** Known at open, so observers need no PRAGMA on the writer to locate the reader file. */
   readonly readerPath: string
+  workerAdmissionChanged?: (dispatchId?: string | null) => void
 
   constructor(dbPath: (string & {}) | ':memory:') {
     this.readerPath = dbPath === ':memory:' ? '' : dbPath
@@ -239,6 +240,9 @@ class OrchestrationDbCore {
           change === 'written' && this.workerProgressOnlyNoticeDepth > 0 ? 'progress' : change
         if (dispatchId) {
           revokeAgentSessionPublicationFences([JSON.stringify(['worker', dispatchId])])
+        }
+        if (effectiveChange !== 'progress') {
+          this.workerAdmissionChanged?.(dispatchId)
         }
         this.workerStatusListener?.(dispatchId, effectiveChange)
         this.crewDispatchNotice?.(dispatchId, effectiveChange)

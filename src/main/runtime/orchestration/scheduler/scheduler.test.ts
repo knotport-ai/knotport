@@ -86,3 +86,23 @@ it('normalizes worker input and serializes only writers sharing the same directo
   expect(k.plan(0).rows.map((row) => row.startMs)).toEqual([0, 1000, 0])
   expect(k.plan(0).rows[0].conflicts).toEqual(['writer'])
 })
+
+it('serializes heavy work across accounts while keeping light slots available', () => {
+  const scan = {
+    tier: 'L3' as const,
+    minutes: 10,
+    modules: [],
+    after: [],
+    rationale: 'Build',
+    preference: { priority: 80, preferredLane: 1 as const, pin: null }
+  }
+  const k = new Kernel(
+    [
+      { ...task('first'), account: 'a', scan },
+      { ...task('second'), account: 'b', scan },
+      task('light')
+    ],
+    pool
+  )
+  expect(k.plan(0).rows.map((row) => row.startMs)).toEqual([0, 1000, 0])
+})

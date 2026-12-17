@@ -1,3 +1,4 @@
+import { rememberCards, admissionCards } from './admission-cards'
 import { scannerFor } from './scan/scanner'
 import { boardInput } from './scan/contract'
 import { randomUUID } from 'node:crypto'
@@ -57,6 +58,7 @@ export class ScheduleSession {
         this.inputs.set(card.key, input)
       }
     }
+    rememberCards(db, cards, this.inputs)
   }
 
   private enqueue<T>(fn: () => Promise<T>) {
@@ -76,10 +78,11 @@ export class ScheduleSession {
     return this.enqueue(() => this.load())
   }
   private async load() {
+    const knownCards = admissionCards(this.db)
     const source = await orchestrationReader().read(
       this.db,
       'schedule',
-      this.cards.map((card) => card.key)
+      knownCards.map((card) => card.key)
     )
     const agents = new Set<string>()
     for (const row of source.rows) {
@@ -93,24 +96,15 @@ export class ScheduleSession {
     }
     const pool = { ...info, revision: source.revision }
     const scanner = scannerFor(this.db)
-    for (const { key, botUid } of this.cards) {
-      const input = this.inputs.get(key)
-      const stored = source.scans.get(key)
-      // Only the host reads complete bot items. Suppress an old placement even before
-      // the first host snapshot, when the board has only an item summary.
-      const hostFingerprint = scanner?.itemFingerprint(key)
-      if (scanner && (hostFingerprint || botUid || key.startsWith('knotport:item:'))) {
-        if (stored?.fingerprint !== hostFingerprint) {
-          source.scans.delete(key)
-        }
-      } else if (input) {
-        const latest = scanner?.observe(input) ?? input.fingerprint
-        if (stored?.fingerprint !== latest) {
-          source.scans.delete(key)
-        }
+    const fingerprints = new Map(
+      admissionCards(this.db).map((card) => [card.key, card.fingerprint])
+    )
+    for (const { key } of knownCards) {
+      if (source.scans.get(key)?.fingerprint !== fingerprints.get(key)) {
+        source.scans.delete(key)
       }
     }
-    const tasks = projectTasks(source, this.cards)
+    const tasks = projectTasks(source, this.cards, knownCards)
     for (const task of tasks) {
       const input = this.inputs.get(task.key)
       if (

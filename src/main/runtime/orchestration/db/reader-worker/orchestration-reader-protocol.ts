@@ -1,3 +1,4 @@
+import type { readWorkerOccupancy } from '../worker-occupancy'
 import type { readShadowDispatches } from '../shadow-dispatches'
 import type { readScanBatch } from '../schedule-scans'
 import type { ScheduleSource } from '../schedule-source'
@@ -20,6 +21,10 @@ import type { BotOrchestrationRawRows } from '../../../../workspaces/cleanup/wor
 /** Each read the thread runs, by name, with its arguments and answer. */
 export type OrchestrationReads = {
   shadowDispatches: { args: null; value: ReturnType<typeof readShadowDispatches> }
+  workerOccupancy: {
+    args: Parameters<typeof readWorkerOccupancy>[1]
+    value: ReturnType<typeof readWorkerOccupancy>
+  }
   scanBatch: { args: number; value: ReturnType<typeof readScanBatch> }
   schedule: { args: string[] | null; value: ScheduleSource }
   connectorWorkerCandidates: {

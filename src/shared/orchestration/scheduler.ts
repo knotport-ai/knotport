@@ -5,10 +5,38 @@ const count = z.number().int().nonnegative()
 const priority = count.max(100)
 const lane = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
 const fraction = z.number().min(0).max(1)
+export const GovernorState = z.object({
+  effectiveLimit: count.positive(),
+  configuredMax: count.positive(),
+  policyMode: z.enum(['static', 'adaptive']),
+  pressureState: z.enum(['off', 'unknown', 'steady', 'headroom', 'pressure', 'urgent']),
+  holdRemainingMs: count,
+  lastDecisionReason: z.enum([
+    'waiting',
+    'serious',
+    'critical',
+    'memoryCritical',
+    'lowPower',
+    'memory',
+    'cpu',
+    'battery',
+    'headroom',
+    'incomplete',
+    'steady',
+    'fixed',
+    'maximum',
+    'idle'
+  ]),
+  queueDepth: count
+})
+export type GovernorState = z.infer<typeof GovernorState>
+
 export const Pool = z.object({
   id,
   host: id,
   capacity: count,
+  hostThreads: count.optional(),
+  governor: GovernorState.optional(),
   memoryMiB: count,
   scratchMiB: count,
   accountCap: count,

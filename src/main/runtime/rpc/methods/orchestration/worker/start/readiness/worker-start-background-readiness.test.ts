@@ -69,6 +69,7 @@ function answeredPromptWorker(answeredAt: number) {
   const pane = promptPane(() => Date.now() >= answeredAt + 3000)
   let stage = 'starting'
   const db = {
+    onClose: () => () => {},
     recordWorkerStage: ({ stage: next }: { stage: string }) => {
       stage = next
     },

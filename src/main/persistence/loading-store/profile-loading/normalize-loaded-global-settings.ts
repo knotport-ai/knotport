@@ -1,3 +1,4 @@
+import { loadedWorkerSettings } from '../../../../shared/settings/worker-settings'
 import { normalizeAgentDefaultSurfaceDefaultChat } from '../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeUsageLimitAutoContinueDefaultOn } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
 import { normalizeNativeChatAppearanceSettings } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -105,6 +106,7 @@ export function normalizeLoadedGlobalSettings(
       stripRetiredGlobalSettings(parsed.settings),
       defaults.settings
     ),
+    ...loadedWorkerSettings(parsed.settings),
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),
     botGroupSpeaking: normalizeBotGroupSpeaking(parsed.settings?.botGroupSpeaking),
     ...normalizeAgentDefaultSurfaceDefaultChat(parsed.settings),

@@ -69,6 +69,7 @@ export class Kernel {
     const locks = new Int32Array(n)
     const rows: Placement[] = []
     const active = new Set<number>()
+    let heavy = 0
     const queued: number[] = []
     const rank = new Float64Array(n)
     const accountOf = (i: number) => tasks[i].account ?? 'default'
@@ -77,6 +78,9 @@ export class Kernel {
       row.startMs = start
       row.finishMs = finish
       active.add(i)
+      if (tasks[i].scan?.tier === 'L3') {
+        heavy++
+      }
       const account = accountOf(i)
       accounts.set(account, (accounts.get(account) ?? 0) + 1)
       for (const peer of conflicts[i]) {
@@ -132,6 +136,9 @@ export class Kernel {
         if (rows[i].startMs !== null || pending[i] || locks[i]) {
           continue
         }
+        if (heavy && tasks[i].scan?.tier === 'L3') {
+          continue
+        }
         if ((accounts.get(accountOf(i)) ?? 0) >= pool.accountCap) {
           continue
         }
@@ -150,6 +157,9 @@ export class Kernel {
           continue
         }
         active.delete(i)
+        if (tasks[i].scan?.tier === 'L3') {
+          heavy--
+        }
         const account = accountOf(i)
         accounts.set(account, accounts.get(account)! - 1)
         for (const peer of conflicts[i]) {

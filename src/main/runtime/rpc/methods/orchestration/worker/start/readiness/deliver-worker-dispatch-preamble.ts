@@ -128,7 +128,7 @@ export async function deliverWorkerDispatchPreamble(args: {
       },
       (limit) => {
         args.assertCheckout?.()
-        return moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried)
+        return moveWorkerOffRefusedBrief(runtime, sessionId, limit, tried, args.dispatchId)
       }
     )
     return {

@@ -35,7 +35,13 @@ export async function failOverChatWorker(
     })
     return limit ? 'start' : null
   }
-  const outcome = await failover(request, error).catch(() => null)
+  const ids = targets.flatMap(({ dispatch }) =>
+    !db.isWorkerStopRequested(dispatch.id) && db.getWorkerDispatch(dispatch.id) ? [dispatch.id] : []
+  )
+  if (!ids.length) {
+    return null
+  }
+  const outcome = await failover(request, error, ids).catch(() => null)
   return outcome?.kind === 'switched'
     ? { from: outcome.from, to: outcome.to }
     : outcome?.kind === 'retrying'

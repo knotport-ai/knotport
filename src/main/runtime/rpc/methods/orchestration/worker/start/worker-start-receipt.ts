@@ -1,3 +1,4 @@
+import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
 import { formatTerminalStartFailure } from '../../../../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import {
   describeTerminalHostCapRefusal,
@@ -141,6 +142,9 @@ function failedWorkerStartReceipt(args: WorkerStartFailureArgs): unknown {
     failedStage: args.failedStage,
     lastError: reason,
     ...(hostCap ? { blockedReason: hostCap.code } : {}),
+    ...(args.error instanceof OrchestrationError && args.error.code.startsWith('worker_capacity_')
+      ? { blockedReason: args.error.code }
+      : {}),
     ...(namingDataFailure ? { blockedReason: 'workspace_naming_data_unavailable' } : {}),
     setup: args.setup,
     launch: args.launch,

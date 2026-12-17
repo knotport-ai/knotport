@@ -1,3 +1,4 @@
+import { dispatchScan } from '../db/worker-occupancy'
 import type { BoardSeed, ScheduleTask, Touch } from '../../../../shared/orchestration/scheduler'
 import type { ScheduleSource } from '../db/schedule-source'
 
@@ -6,7 +7,20 @@ function scopes(workspace?: string | null): Touch[] {
   return workspace ? [{ root: workspace, path: '.', kind: 'dir' }] : []
 }
 
-export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
+export function projectTasks(
+  source: ScheduleSource,
+  cards: BoardSeed[],
+  knownCards: Pick<BoardSeed, 'key' | 'dispatchIds' | 'botUid'>[] = cards
+) {
+  const linked = new Map<string, string>()
+  for (const card of knownCards) {
+    if (card.botUid) {
+      linked.set(`bot:${card.botUid}`, card.key)
+    }
+    for (const id of card.dispatchIds) {
+      linked.set(id, card.key)
+    }
+  }
   const estimateMs = 5 * 60000
   const byDispatch = new Map<string, string>()
   const byBot = new Map<string, string>()
@@ -61,6 +75,10 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
   for (const row of source.rows) {
     const key = keys.get(row.taskId)!
     const existing = tasks.get(key)
+    const linkedKey =
+      (row.dispatchId && linked.get(row.dispatchId)) ||
+      (row.botUid && linked.get(`bot:${row.botUid}`))
+    const linkedScan = linkedKey ? source.scans.get(linkedKey)?.placement : undefined
     const after = new Set(existing?.after)
     let blocked = row.status === 'blocked'
     for (const id of row.deps) {
@@ -84,7 +102,10 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
       priority: running ? 80 : blocked ? 70 : 45,
       checkpointable: false,
       status: running ? 'running' : blocked ? 'blocked' : 'queued',
-      scan: existing?.scan ?? source.scans.get(`task:${row.taskId}`)?.placement,
+      scan: dispatchScan(
+        linkedScan ?? existing?.scan,
+        source.scans.get(`task:${row.taskId}`)?.placement
+      ),
       work: existing?.work ?? {
         runId: row.runId,
         objective: row.objective,

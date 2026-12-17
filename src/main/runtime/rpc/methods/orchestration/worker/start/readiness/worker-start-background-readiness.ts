@@ -1,3 +1,4 @@
+import { workerPoolLifetime } from '../../../../../../orchestration/workers/agent-slots/worker-pool-lifetime'
 import { SETUP_WAIT_GATE_MAX_MS } from '../../../../../../../../shared/agent-launch/startup/setup-wait-output-gate'
 import { readTerminalStartFailure } from '../../../../../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import type {
@@ -97,6 +98,7 @@ export type AwaitingWorkerStart = {
 export function awaitWorkerAgentInBackground(start: AwaitingWorkerStart): {
   readyBy: number | null
 } {
+  const lifetime = workerPoolLifetime(start.runtime, start.db)
   // A screen already up means the agent runs, so Setup is over.
   const setupEnd = start.blockedReason ? null : (start.setupEnd ?? null)
   if (!setupEnd) {
@@ -109,11 +111,7 @@ export function awaitWorkerAgentInBackground(start: AwaitingWorkerStart): {
     clock.dispose()
     throw error
   }
-  registerWorkerStartWait(start.dispatchId, (signal) =>
-    watch(start, signal, clock).catch((error: unknown) => {
-      console.warn('[orchestration] waiting for a worker agent failed', start.dispatchId, error)
-    })
-  )
+  registerWorkerStartWait(start.dispatchId, (signal) => watch(start, signal, clock), lifetime)
   // A launch still behind Setup has its clock start when Setup ends, so no time can be promised yet;
   // one whose Setup failed is ending now.
   const setupEnded = setupEnd?.ended()
@@ -123,12 +121,11 @@ export function awaitWorkerAgentInBackground(start: AwaitingWorkerStart): {
 async function watch(start: AwaitingWorkerStart, signal: AbortSignal, clock: ReadyClock) {
   const { runtime, db, dispatchId, terminalHandle } = start
   const awaiting = () => {
+    if (signal.aborted) {
+      return false
+    }
     const worker = db.getWorkerDispatch(dispatchId)
-    return (
-      !signal.aborted &&
-      worker?.state === 'starting' &&
-      worker.stage === WORKER_AWAITING_AGENT_STAGE
-    )
+    return worker?.state === 'starting' && worker.stage === WORKER_AWAITING_AGENT_STAGE
   }
   if (start.waitForStructuredSetup) {
     await watchStructuredSetup(start, start.waitForStructuredSetup, signal, clock, awaiting)
@@ -139,19 +136,23 @@ async function watch(start: AwaitingWorkerStart, signal: AbortSignal, clock: Rea
   const expire = async () => {
     await (clock.setupFailed()
       ? start.fail(new Error('Setup failed, so its agent never started.'), 'setup_wait')
-      : failNeverReady(start))
+      : failNeverReady(start, signal))
   }
+  const reportBlocked = (reason: RuntimeTerminalWaitBlockedReason) =>
+    reportBlockedWorkerStart(
+      runtime,
+      db,
+      dispatchId,
+      terminalHandle,
+      reason,
+      clock.readyBy(),
+      signal
+    )
+  signal.addEventListener('abort', clock.dispose, { once: true })
   try {
     let blocked = start.blockedReason
     if (blocked) {
-      await reportBlockedWorkerStart(
-        runtime,
-        db,
-        dispatchId,
-        terminalHandle,
-        blocked,
-        clock.readyBy()
-      )
+      await reportBlocked(blocked)
     }
     for (;;) {
       if (blocked) {
@@ -225,19 +226,15 @@ async function watch(start: AwaitingWorkerStart, signal: AbortSignal, clock: Rea
         return
       }
       if (!blocked) {
-        await reportBlockedWorkerStart(
-          runtime,
-          db,
-          dispatchId,
-          terminalHandle,
-          wait.blockedReason,
-          clock.readyBy()
-        )
+        await reportBlocked(wait.blockedReason)
       }
       blocked = wait.blockedReason
     }
   } finally {
-    clock.dispose()
+    signal.removeEventListener('abort', clock.dispose)
+    if (!signal.aborted) {
+      clock.dispose()
+    }
   }
 }
 
@@ -287,9 +284,12 @@ function readyClock(setupEnd: SetupEndWatch | null, launchedAt: number): ReadyCl
 }
 
 /** Ten minutes on, the start fails once with what its screen shows; the terminal stays for a look. */
-async function failNeverReady(start: AwaitingWorkerStart): Promise<void> {
+async function failNeverReady(start: AwaitingWorkerStart, signal: AbortSignal): Promise<void> {
   const { runtime, db, dispatchId, terminalHandle } = start
   const screen = await readWorkerStartScreen(runtime, terminalHandle)
+  if (signal.aborted) {
+    return
+  }
   const worker = db.getWorkerDispatch(dispatchId)
   if (worker?.state !== 'starting' || worker.stage !== WORKER_AWAITING_AGENT_STAGE) {
     return
