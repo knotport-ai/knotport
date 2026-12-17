@@ -49,7 +49,9 @@ export function AppShellLeftColumn({
             ? // Why: first in the DOM so Tab follows the screen (titlebar, rail, list); spans rail and list from this
               // column's live width, so drag resizes still track.
               `titlebar-left absolute top-0 left-0 z-10${
-                isFloating ? ' titlebar-left-floating w-max border-r border-border' : ' right-0'
+                isFloating
+                  ? ' titlebar-left-floating w-max border-r border-border'
+                  : ' right-0 min-w-min'
               }`
             : `titlebar-left${
                 isFloating

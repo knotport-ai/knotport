@@ -14,10 +14,10 @@ import {
 } from '../messages/events/native-chat-inline-chip'
 import {
   BotItemLinkHomeContext,
-  markBotItemLinkMissing,
   useResolvedBotItemLink,
   type BotItemLinkHome
 } from '@/components/bots/items/bot-item-link-resolution'
+import { NativeChatHeldTextSessionContext } from './native-chat-reply-reveals'
 import { openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotHome, useBots, useBotsEnabled } from '@/lib/bot-catalog'
@@ -70,12 +70,12 @@ function chatHome(
   return group ? { bot: group, group: true } : null
 }
 
-function openChatItem(home: BotItemLinkHome, number: number): void {
+function openChatItem(home: BotItemLinkHome, number: number, markMissing: () => boolean): void {
   // A newer click or navigation cancels it, so a slower read can't replace the item shown.
   void runBotThreadOpen(JSON.stringify([home.bot.hostId, home.bot.id, 'item', number]), (signal) =>
     openBotItemNumber(home, number, openBotHome, { signal }).then((outcome) => {
-      if (outcome === 'missing') {
-        markBotItemLinkMissing(home.bot, number)
+      if (outcome === 'missing' && !markMissing()) {
+        return
       }
       sayBotItemNotOpened(outcome, home.bot.hostId)
     })
@@ -102,12 +102,26 @@ export function createNativeChatItemLinkExtension(
     const bots = useBots(homes)
     const groups = useBotGroups(homes)
     const home = contextHome ?? chatHome(bots, groups, workspaceId, hostId)
-    const resolved = useResolvedBotItemLink(home, number)
+    const sessionId = useContext(NativeChatHeldTextSessionContext)
+    const {
+      target: resolved,
+      revalidating,
+      isCurrent,
+      markMissing
+    } = useResolvedBotItemLink(home, number, sessionId)
+    const label = inTranscript ? <span className="min-w-0 truncate">{children}</span> : children
+    if (inTranscript && revalidating) {
+      return <span className={`${NATIVE_CHAT_TASK_LINK} pointer-events-none`}>{label}</span>
+    }
     if (!home || !resolved) {
       return <>{children}</>
     }
     const crossBot = !home.group && resolved.ownerBotId !== home.bot.id
-    const open = (): void => openChatItem(home, number)
+    const open = (): void => {
+      if (isCurrent()) {
+        openChatItem(home, number, markMissing)
+      }
+    }
     return (
       <a
         role="link"
@@ -124,7 +138,7 @@ export function createNativeChatItemLinkExtension(
           }
         }}
       >
-        {inTranscript ? <span className="min-w-0 truncate">{children}</span> : children}
+        {label}
       </a>
     )
   }

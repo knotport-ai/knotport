@@ -28496,6 +28496,14 @@
         },
         "verify": "Prêt pour vérification"
       },
+      "review": {
+        "changed": "La description de la tâche a changé depuis cette demande.",
+        "confirm": "La description peut changer. Vérifiez la version avant de décider.",
+        "missing": "Aucun détail fourni et aucune description de la tâche.",
+        "noText": "Aucun texte à examiner. Confirmez la version avant de décider.",
+        "reference": "Description actuelle de la tâche · Pour référence uniquement",
+        "submitted": "Texte soumis"
+      },
       "view": {
         "activity": "Activité",
         "canceledNote": "Annulé :",

@@ -27825,6 +27825,14 @@
         },
         "verify": "待你驗收"
       },
+      "review": {
+        "changed": "提交後任務說明已更新。",
+        "confirm": "任務說明可能有變動，請先核對待審版本。",
+        "missing": "未附待審正文，任務說明也為空。",
+        "noText": "未附待審正文，請先核對版本。",
+        "reference": "目前任務說明 · 僅供參考",
+        "submitted": "提交時正文"
+      },
       "view": {
         "activity": "活動",
         "canceledNote": "已取消：",

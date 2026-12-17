@@ -27990,6 +27990,14 @@
         },
         "verify": "Bereit zur Prüfung"
       },
+      "review": {
+        "changed": "Die Aufgabenbeschreibung wurde nach dieser Anfrage geändert.",
+        "confirm": "Die Beschreibung kann sich ändern. Prüfe vor der Entscheidung die Version.",
+        "missing": "Es wurden keine Details eingereicht und die Aufgabe hat keine Beschreibung.",
+        "noText": "Es wurde kein Text zur Prüfung eingereicht. Prüfe vor der Entscheidung die Version.",
+        "reference": "Aktuelle Aufgabenbeschreibung · Nur zur Information",
+        "submitted": "Eingereichter Text"
+      },
       "view": {
         "activity": "Aktivität",
         "canceledNote": "Abgebrochen:",

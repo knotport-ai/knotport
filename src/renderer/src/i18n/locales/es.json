@@ -28720,6 +28720,14 @@
         },
         "verify": "Listo para verificación"
       },
+      "review": {
+        "changed": "La descripción de la tarea cambió después de esta solicitud.",
+        "confirm": "La descripción puede cambiar. Comprueba la versión antes de decidir.",
+        "missing": "No se enviaron detalles y la tarea no tiene descripción.",
+        "noText": "No se envió ningún texto para revisar. Confirma la versión antes de decidir.",
+        "reference": "Descripción actual de la tarea · Solo como referencia",
+        "submitted": "Texto enviado"
+      },
       "view": {
         "activity": "Actividad",
         "canceledNote": "Cancelado:",

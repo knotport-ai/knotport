@@ -220,7 +220,9 @@ export function useNativeChatTranscriptScroll({
     scrollRef,
     contentRef,
     isVisibleRef,
+    isAlignPending,
     observeResize: readerReturn.observeResize,
+    restoreScrollOffset,
     followingRef,
     scrollToEndWhenMeasurable,
     syncScrollState

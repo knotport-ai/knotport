@@ -27996,6 +27996,14 @@
         },
         "verify": "Doğrulamaya hazır"
       },
+      "review": {
+        "changed": "Görev açıklaması bu istekten sonra değişti.",
+        "confirm": "Açıklama değişebilir. Karar vermeden önce sürümü kontrol edin.",
+        "missing": "Ayrıntı gönderilmedi ve görev açıklaması yok.",
+        "noText": "İncelenecek metin gönderilmedi. Karar vermeden önce sürümü doğrulayın.",
+        "reference": "Güncel görev açıklaması · Yalnızca referans için",
+        "submitted": "Gönderilen metin"
+      },
       "view": {
         "placeOf": "{{index}} / {{total}}",
         "navigation": "Öğe {{index}} / {{total}}",

@@ -28850,6 +28850,14 @@
         },
         "verify": "Pronto para verificação"
       },
+      "review": {
+        "changed": "A descrição da tarefa mudou após esta solicitação.",
+        "confirm": "A descrição pode mudar. Verifique a versão antes de decidir.",
+        "missing": "Nenhum detalhe foi enviado e a tarefa não tem descrição.",
+        "noText": "Nenhum texto foi enviado para revisão. Confirme a versão antes de decidir.",
+        "reference": "Descrição atual da tarefa · Apenas para referência",
+        "submitted": "Texto enviado"
+      },
       "view": {
         "placeOf": "{{index}} de {{total}}",
         "navigation": "Item {{index}} de {{total}}",

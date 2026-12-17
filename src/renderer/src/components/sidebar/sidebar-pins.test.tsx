@@ -234,6 +234,7 @@ describe('Unified sidebar Pin / Unpin context menus and indicators', () => {
             bot={BOT}
             view={homeView}
             folded={false}
+            hiding={false}
             onOlderFocus={() => {}}
             notes={new Map()}
             lineageChildrenByParentIdentity={new Map()}
@@ -244,6 +245,7 @@ describe('Unified sidebar Pin / Unpin context menus and indicators', () => {
             bot={BOT}
             view={sideView}
             folded={false}
+            hiding={false}
             onOlderFocus={() => {}}
             notes={new Map()}
             lineageChildrenByParentIdentity={new Map()}
