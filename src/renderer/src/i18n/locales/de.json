@@ -20877,6 +20877,7 @@
         "writeFailed": "Knotport konnte diese Nachricht nicht an den Agenten übergeben, daher wurde sie nicht gesendet.",
         "cancelled": "Diese Nachricht wurde zurückgezogen, bevor der Agent mit der Bearbeitung begann.",
         "chatClosed": "Der Chat wurde geschlossen, bevor diese Nachricht gesendet wurde.",
+        "brokerReconnect": "Nachricht nicht gesendet. Beende den Agenten nach Abschluss der Hintergrundarbeit und sende die Nachricht erneut, um die Verbindung wiederherzustellen.",
         "hostRestarted": "Knotport wurde neu gestartet, bevor diese Nachricht gesendet wurde.",
         "unconfirmed": "Es konnte nicht bestätigt werden, ob dies gesendet wurde. Es wurde nicht erneut gesendet.",
         "notDelivered": "Diese Nachricht wurde nicht zugestellt.",
@@ -28177,6 +28178,7 @@
         "cancel": "Abbrechen",
         "done": "Als erledigt markieren",
         "more": "Mehr",
+        "reviewPending": "Prüfung nötig",
         "select": "{{title}} auswählen"
       },
       "selected": "{{count}} ausgewählt",

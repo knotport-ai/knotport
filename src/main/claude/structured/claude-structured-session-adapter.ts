@@ -1,3 +1,4 @@
+import { directBrokerRefresh } from '../../provider-relay/provider-relay-broker-key'
 import { dispatchClaudeCommand } from './turns/claude-structured-command-dispatch'
 import { isKillDeliveredExitReceipt } from './lifecycle/claude-kill-delivered-exit-receipt'
 import { manageClaudeMcp } from './lifecycle/claude-structured-mcp'
@@ -210,6 +211,7 @@ export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAda
   holdsDispatch = (sessionId: string): boolean => claudeHoldsDispatch(this.sessions.get(sessionId))
   requiresModelTransitionRestart = claudeOptions.claudeModelTransitionRestart(this.sessions)
   permissionModeRequiresAcquisition = keptPermission.requiresAcquisition(this.sessions)
+  brokerRefresh = (id: string) => directBrokerRefresh(this.sessions.get(id)?.connection)
   keptLaunchOutgrown = keptPermission.launchOutgrown(this.sessions)
   applyPermissionMode = keptPermission.applyLive(this.sessions, () => this.deps.requestTimeoutMs)
   permissionPickedWhileStarting = keptPermission.pickedWhileStarting(this.sessions)

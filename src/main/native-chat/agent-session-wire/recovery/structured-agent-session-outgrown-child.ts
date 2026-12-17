@@ -226,11 +226,13 @@ function stopOutgrown(
 export async function structuredAgentSessionChildOwesWork(
   work: StructuredAgentSessionChildWorkReads & {
     childWork: () => readonly AgentChildWorkView[] | undefined
-  }
+  },
+  liveOnly = false
 ): Promise<boolean> {
   const current = await work.currentWork()
   return (
     structuredAgentSessionChildHasOpenWork(work, current) ||
-    owesWakeUp(current?.newestTurnCompletedAt, work.childWork())
+    // A settled child's wake must itself be able to open a turn on the new broker.
+    (!liveOnly && owesWakeUp(current?.newestTurnCompletedAt, work.childWork()))
   )
 }

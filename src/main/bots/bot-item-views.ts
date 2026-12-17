@@ -1,4 +1,5 @@
 // Bot items as the wire shows them: a store's view rows joined with their links' workers and owners.
+import { pendingItemReview } from './bot-item-review'
 import type { Bot } from '../../shared/bot-types'
 import { botItemEventId, type BotItem } from '../../shared/bots/bot-items'
 import { botItemQuestionView } from '../../shared/bots/bot-item-ask'
@@ -37,6 +38,13 @@ export async function botItemViewsFromRows(
     const question = rows.questions[item.uid]
     const wait = rows.waits[item.uid]
     const waitText = typeof wait?.data.note === 'string' ? wait.data.note : null
+    const links = (rows.links[item.uid] ?? []).map((link) =>
+      deps.join.linkView(link, workers.get(link.ref))
+    )
+    const review =
+      item.status === 'working' && !item.assigneeKind
+        ? pendingItemReview(rows.reviews?.[item.uid], links)
+        : undefined
     const { madeBy } = item
     const ownerName = nameOf(item.ownerBotId)
     return {
@@ -61,9 +69,8 @@ export async function botItemViewsFromRows(
       ...(rows.waitingAsks[item.uid] ? { waitingAsk: rows.waitingAsks[item.uid] } : {}),
       closeNote: summary ? null : item.closeNote,
       wait: wait && waitText !== null ? { text: waitText, at: wait.createdAt } : null,
-      links: (rows.links[item.uid] ?? []).map((link) =>
-        deps.join.linkView(link, workers.get(link.ref))
-      ),
+      links,
+      ...(review ? { review } : {}),
       version: item.version,
       lastEventId: botItemEventId(item.lastEventId),
       othersLastEventId: botItemEventId(rows.othersLast[item.uid] ?? 0),

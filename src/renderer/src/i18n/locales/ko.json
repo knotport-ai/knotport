@@ -20109,6 +20109,7 @@
         "writeFailed": "Knotport가 이 메시지를 에이전트에 전달하지 못해 전송되지 않았습니다.",
         "cancelled": "이 메시지는 에이전트가 처리를 시작하기 전에 철회되었습니다.",
         "chatClosed": "이 메시지가 전송되기 전에 채팅이 닫혔습니다.",
+        "brokerReconnect": "메시지를 보내지 못했습니다. 백그라운드 작업이 끝나면 에이전트를 중지한 후 메시지를 다시 보내 연결하세요.",
         "hostRestarted": "이 메시지가 전송되기 전에 Knotport가 다시 시작되었습니다.",
         "unconfirmed": "전송되었는지 확인할 수 없습니다. 다시 보내지는 않았습니다.",
         "notDelivered": "이 메시지는 전달되지 않았습니다.",
@@ -28762,6 +28763,7 @@
         "cancel": "취소",
         "done": "완료",
         "more": "더 보기",
+        "reviewPending": "검토 필요",
         "select": "{{title}} 선택"
       },
       "selected": "{{count}}개 선택됨",

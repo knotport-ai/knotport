@@ -96,10 +96,14 @@ function readLocalOwnerHandoffs(
       }
       let askers: unknown
       let originUid = ''
+      let mirrorUid: string | undefined
       try {
         const raw: unknown = JSON.parse(String(row.record))
         if (typeof raw !== 'object' || raw === null) {
           continue
+        }
+        if ('senderItem' in raw && typeof raw.senderItem === 'string' && raw.senderItem) {
+          mirrorUid = raw.senderItem
         }
         askers = 'askers' in raw ? raw.askers : undefined
         originUid = 'routedItem' in raw && typeof raw.routedItem === 'string' ? raw.routedItem : ''
@@ -118,6 +122,7 @@ function readLocalOwnerHandoffs(
       seeds.push({
         originUid,
         mirrorBotId: fromBotId,
+        ...(mirrorUid ? { mirrorUid } : {}),
         mirrorChatId
       })
     }
@@ -162,9 +167,7 @@ export async function listSharedTaskViews(
   const views = await store.sharedTaskViews({
     localOwnerBotIds: [...botIdSet],
     handoffs,
-    ...(options?.referencedNumbers?.length
-      ? { referencedNumbers: options.referencedNumbers }
-      : {}),
+    ...(options?.referencedNumbers?.length ? { referencedNumbers: options.referencedNumbers } : {}),
     ...(coordinatorChat ? { coordinatorChat } : {})
   })
   return views
@@ -190,7 +193,10 @@ export const BOT_ITEMS_OWNER_RESOLVE_LINKS = defineMethod({
   permission: 'workspace',
   share: SHARE_BY_BOT,
   params: BotItemsOwnerResolveLinks,
-  handler: async (params, context): Promise<{ links: Record<string, SharedTaskLinkTarget | null> }> => {
+  handler: async (
+    params,
+    context
+  ): Promise<{ links: Record<string, SharedTaskLinkTarget | null> }> => {
     ownerActor(context)
     const { runtime } = context
     const bots = runtime.bots.list()
@@ -304,7 +310,9 @@ export const BOT_ITEMS_OWNER_ANSWER_SHARED_QUESTION = defineMethod({
     // Wake the requesting specialist directly with the verified owner answer (zero relay).
     void runtime.botItems
       .sendOwedMail()
-      .catch((error: unknown) => console.warn('[bots] items: mailing a shared answer failed', error))
+      .catch((error: unknown) =>
+        console.warn('[bots] items: mailing a shared answer failed', error)
+      )
     return {
       status: 'answered',
       eventId: outcome.eventId === null ? null : botItemEventId(outcome.eventId)

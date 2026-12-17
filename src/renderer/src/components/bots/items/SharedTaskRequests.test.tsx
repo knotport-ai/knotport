@@ -85,6 +85,25 @@ afterEach(() => {
 })
 
 describe('SharedTaskRequests cross-surface sync', () => {
+  it('groups reciprocal task links without losing the pending question', async () => {
+    const view = makeSharedView()
+    const reverse: SharedTaskView = {
+      id: 'reverse',
+      kind: 'reference',
+      origin: view.mirror,
+      mirror: view.origin
+    }
+    vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [reverse, view], approvals: [] })
+    const screen = render(
+      <TooltipProvider>
+        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+      </TooltipProvider>
+    )
+    expect(await screen.findByRole('button', { name: 'Approve push' })).toBeTruthy()
+    expect(screen.getAllByText(/Related task/)).toHaveLength(1)
+    expect(screen.queryByText(/Original task|Mirrored in/)).toBeNull()
+  })
+
   it('answers a mirrored request from coordinator task and immediately syncs coordinator chat', async () => {
     let currentView = makeSharedView({ waiting: true, answered: false })
     const answerCalls: unknown[] = []

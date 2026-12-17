@@ -71,6 +71,7 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   description: skipped,
   doneMeans: skipped,
   status: (a, b) => a.status === b.status,
+  review: (a, b) => a.review?.revision === b.review?.revision,
   chat: (a, b) => structuralValuesEqual(a.chat, b.chat),
   madeBy: (a, b) => structuralValuesEqual(a.madeBy, b.madeBy),
   people: (a, b) => structuralValuesEqual(a.people, b.people),
@@ -260,6 +261,11 @@ function BotItemRowView({
                       closed ? 'text-muted-foreground' : 'text-foreground'
                     )}
                   >
+                    {item.review && !snoozed ? (
+                      <span className="mr-1.5 font-medium text-muted-foreground">
+                        {t('bots.items.row.reviewPending', 'Needs review')}
+                      </span>
+                    ) : null}
                     {item.title}
                   </span>
                   {/* Only open rows have hover actions, so only they give the age up to them. */}

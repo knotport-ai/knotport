@@ -39,7 +39,12 @@ import { exposeMessage } from './mailbox-message-receipt'
 import { resolveItem } from '../../bots-items-write-support'
 import { recordReceiptForPostCommitNudge } from './mutation-replay-nudge'
 import { botRequestChain, botRequestSendKey } from './bot-request-chain'
-import { answersRequest, askedInConversation, botRequestSender } from './bot-request-record'
+import {
+  answersRequest,
+  askedInConversation,
+  botRequestRecord,
+  botRequestSender
+} from './bot-request-record'
 import type { PairedSender } from '../../../../../../shared/orchestration/mailbox/paired-sender-name'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
@@ -212,7 +217,15 @@ async function admitBotRequestMail(
   // Kept by uid: an item's number reads as a different item on a paired computer.
   const item = params.item ? await resolveItem(runtime.botItems.store(), params.item) : null
   const route = !args.messageId && !groupScope
+  const [source] = acting.turn.requestIds
+  const parent =
+    source && acting.turn.requestIds.length === 1 && !groupScope && !acting.worker
+      ? botRequestRecord(db, source)
+      : null
   const record: BotRequestRecord = {
+    ...(parent?.routedItem && parent.toBotId === acting.bot?.id && !parent.group
+      ? { senderItem: parent.routedItem }
+      : {}),
     ...(groupScope
       ? {
           group: {

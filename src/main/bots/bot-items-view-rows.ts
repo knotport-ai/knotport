@@ -17,6 +17,7 @@ import type { BotItemEventRecord, BotItemLinkRecord, BotItemRecord } from './bot
 export type BotItemViewRows = {
   items: BotItemRecord[]
   links: Record<string, BotItemLinkRecord[]>
+  reviews?: Record<string, string>
   questions: Record<string, BotItemEventRecord & { openLines?: number[] }>
   /** Waiting items' status events, whose note says what each waits on. */
   waits: Record<string, BotItemEventRecord>
@@ -106,6 +107,19 @@ export function readBotItemViewRows(
       ;(links[record.itemUid] ??= []).push(record)
     }
   }
+  const reviews: Record<string, string> = {}
+  if (
+    items.some((item) => item.status === 'working') &&
+    db.prepare("SELECT 1 FROM sqlite_master WHERE name='item_reviews'").get()
+  ) {
+    for (const row of db
+      .prepare(
+        'SELECT item_uid, revision FROM item_reviews WHERE item_uid IN (SELECT value FROM json_each(?))'
+      )
+      .all(ids)) {
+      reviews[text(row, 'item_uid')] = text(row, 'revision')
+    }
+  }
   const questions: BotItemViewRows['questions'] = {}
   const waits: Record<string, BotItemEventRecord> = {}
   const questionIds = new Set(items.flatMap((item) => item.questionEvent ?? []))
@@ -155,6 +169,7 @@ export function readBotItemViewRows(
   return {
     items,
     links,
+    ...(Object.keys(reviews).length ? { reviews } : {}),
     questions,
     waits,
     othersLast,

@@ -288,6 +288,8 @@ export type BotItem = {
    *  open, and can outlast the Needs you another ask's answer ended; the item's view reads back to it.
    *  Absent from older hosts and from lists. */
   waitingAsk?: string
+  /** The owning bot still owes a decision about this revision. */
+  review?: { kind: 'answer' | 'worker'; revision: string }
   closeNote: string | null
   /** Waiting: what it waits on, and when that was set. */
   wait: { text: string; at: number } | null

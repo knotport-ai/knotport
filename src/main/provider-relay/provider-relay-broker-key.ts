@@ -13,10 +13,11 @@ const brokerGeneration = randomUUID()
 
 type LaunchEnv = Readonly<Record<string, string | undefined>> | undefined
 
-// Deadlines only. A newly prepared launch does not replace a kept child's environment.
+// Keep only the deadline and a one-way broker fingerprint. A newly prepared launch does not replace a kept child's environment.
 // Missing history (including a restart or an evicted entry) requires a fresh idle launch.
-const launchedDeadlines = new BoundedMap<string, number>({ maxEntries: 4096 })
+const launched = new BoundedMap<string, { expiresAt: number; broker: string }>({ maxEntries: 4096 })
 const refreshAt = new WeakMap<object, number>()
+const invalidLaunch = new WeakSet<object>()
 
 export function trackDirectBroker(
   connection: object,
@@ -25,21 +26,41 @@ export function trackDirectBroker(
   ...environments: LaunchEnv[]
 ): void {
   const env = environments.find((value) => value && readInjectedAgentCapabilityToken(value))
+  invalidLaunch.delete(connection)
   if (!env) {
+    if (environments.some((value) => value && isAgentBrokerEnv(value))) {
+      invalidLaunch.add(connection)
+    }
     return
   }
   const checked = verifySessionCapabilityToken(readInjectedAgentCapabilityToken(env))
   if (!checked.ok || checked.payload.sessionId !== sessionId) {
+    invalidLaunch.add(connection)
     return
   }
+  const broker = directBrokerToolsKey('direct', ...environments)
   if (!reattached) {
-    launchedDeadlines.set(sessionId, checked.payload.expiresAt)
+    launched.set(sessionId, { expiresAt: checked.payload.expiresAt, broker })
   }
-  refreshAt.set(connection, launchedDeadlines.get(sessionId) ?? 0)
+  const previous = launched.get(sessionId)
+  refreshAt.set(connection, previous?.broker === broker ? previous.expiresAt : 0)
 }
 
 export function directBrokerRefreshDue(connection: object, now = Date.now()): boolean {
   return now >= (refreshAt.get(connection) ?? Infinity)
+}
+
+export function directBrokerRefresh(
+  connection?: object,
+  canRetire = true
+): 'reconnect' | 'replace' | undefined {
+  if (connection && invalidLaunch.has(connection)) {
+    return 'reconnect'
+  }
+  if (connection && directBrokerRefreshDue(connection)) {
+    return canRetire ? 'replace' : 'reconnect'
+  }
+  return undefined
 }
 
 type Refresh = boolean | 'pending' | undefined

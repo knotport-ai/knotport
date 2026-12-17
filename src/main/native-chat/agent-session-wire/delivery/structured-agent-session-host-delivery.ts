@@ -111,11 +111,15 @@ export function createStructuredAgentSessionConversationDelivery(input: {
   }
   const retainedWork = (sessionId: string, continuingId?: string) =>
     retainedStructuredAgentSessionWork(workSources, sessionId, continuingId)
-  const owesWork = async (sessionId: string, id: string): Promise<boolean> =>
+  const owesWork = async (sessionId: string, id: string, liveOnly = false): Promise<boolean> =>
     sessions.has(sessionId) &&
-    (await structuredAgentSessionChildOwesWork(retainedWork(sessionId, id)))
-  const toolsRefreshDue = launchToolsRefreshDue(launchTools, owesWork, (id, outdated, owes) =>
-    deps.adapter.keptLaunchOutgrown?.(id, outdated, owes)
+    ((await structuredAgentSessionChildOwesWork(retainedWork(sessionId, id), liveOnly)) ||
+      (liveOnly && ((await deps.adapter.confirmIdle?.(sessionId)) ?? 'idle') !== 'idle'))
+  const toolsRefreshDue = launchToolsRefreshDue(
+    launchTools,
+    owesWork,
+    (id, outdated, owes) => deps.adapter.keptLaunchOutgrown?.(id, outdated, owes),
+    (id) => deps.adapter.brokerRefresh?.(id)
   )
   const retireOutgrownChild = createStructuredAgentSessionOutgrownRetirement({
     deps,

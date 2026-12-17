@@ -47,6 +47,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   comment: 'write',
   close: 'write',
   reassign: 'write',
+  recordWorkerReviews: 'write',
   usageLimitWait: 'write',
   waitEnded: 'write',
   knotportComment: 'write',

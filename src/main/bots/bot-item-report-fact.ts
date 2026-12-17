@@ -1,5 +1,6 @@
 // The open item a finished worker's report was started for, read from the item store when the report
 // is shown. Guidance only: any failure or a slow read shows the report without it.
+import { exposeUtcTimestamp } from '../runtime/orchestration/db/utc-timestamp'
 import { isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 import type { StructuredMailReportItem } from '../runtime/orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
@@ -18,9 +19,20 @@ export function botItemOfReport(items: { store(): BotItemsRemote }): StructuredM
     if (!uid) {
       return null
     }
-    // One store call, so nothing is left queued once the report has gone out without it.
+    // The report may arrive before the dispatch watcher. Reuse its settlement revision so
+    // either order produces the same review without acknowledging it on delivery.
     const fact = await withTimeout(
-      (async () => items.store().reportFact(uid))(),
+      (async () => {
+        const store = items.store()
+        const settled = dispatchId && db.getDispatchContextById(dispatchId)?.completed_at
+        const at = settled ? Date.parse(exposeUtcTimestamp(settled) ?? '') : Number.NaN
+        if (dispatchId && Number.isFinite(at)) {
+          await store
+            .recordWorkerReviews([{ uid, ref: dispatchId, dispatch: dispatchId, at }])
+            .catch(() => undefined)
+        }
+        return store.reportFact(uid)
+      })(),
       REPORT_ITEM_READ_TIMEOUT_MS,
       null
     )

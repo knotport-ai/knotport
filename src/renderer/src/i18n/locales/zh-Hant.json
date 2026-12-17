@@ -20763,6 +20763,7 @@
         "writeFailed": "Knotport 無法將此訊息交給代理程式，因此訊息未傳送。",
         "cancelled": "此訊息在代理程式開始處理前已撤回。",
         "chatClosed": "此訊息傳送前聊天已關閉。",
+        "brokerReconnect": "訊息未送出。請等背景工作完成後停止代理程式，再重新傳送以恢復連線。",
         "hostRestarted": "此訊息傳送前 Knotport 已重新啟動。",
         "unconfirmed": "無法確認此訊息是否已傳送，且尚未重新傳送。",
         "notDelivered": "此訊息未送達。",
@@ -28013,6 +28014,7 @@
         "cancel": "取消",
         "done": "完成",
         "more": "更多",
+        "reviewPending": "待檢閱",
         "select": "選取 {{title}}"
       },
       "selected": "已選取 {{count}} 個",

@@ -3029,6 +3029,7 @@
         "historyTooLarge": "This conversation's history is too large to restore here.",
         "hostFault": "Knotport ran into a problem, so this didn't go through.",
         "hostFaultTryAgain": "Knotport ran into a problem, so this didn't go through. Try again.",
+        "brokerReconnect": "This message was not sent. After background work finishes, stop the agent and send again to reconnect.",
         "hostRestarted": "Knotport restarted before this message was sent.",
         "hostStopped": "{{agent}} never finished starting, so Knotport stopped it.",
         "interactiveAgentNotSignedIn": "Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.",

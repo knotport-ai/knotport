@@ -1,3 +1,4 @@
+import { brokerReconnectRejection } from './structured-agent-session-fresh-input-admission'
 import * as Delivery from './structured-agent-session-delivery-loop-deps'
 // Accept sends separately, then derive each delivery step from journal/child state. Wait outside
 // serialization for startup/readiness/provider calls so acceptance and Stop stay responsive.
@@ -20,6 +21,7 @@ import * as Selection from './structured-agent-session-input-selection'
 export class StructuredAgentSessionDeliveryLoop {
   private readonly running = new Map<string, DeliveryProgress>()
   private readonly runs = new Map<string, Promise<void>>()
+  private readonly brokerWaits = new Map<string, NodeJS.Timeout>()
   private disposed = false
 
   constructor(private readonly deps: Delivery.StructuredAgentSessionDeliveryLoopDeps) {}
@@ -30,6 +32,10 @@ export class StructuredAgentSessionDeliveryLoop {
 
   dispose(): void {
     this.disposed = true
+    for (const timer of this.brokerWaits.values()) {
+      clearTimeout(timer)
+    }
+    this.brokerWaits.clear()
     const ids = [...this.running.keys()]
     this.running.clear()
     ids.forEach((id) => this.deps.activityChanged?.(id))
@@ -41,6 +47,8 @@ export class StructuredAgentSessionDeliveryLoop {
     if (this.disposed) {
       return Promise.resolve()
     }
+    clearTimeout(this.brokerWaits.get(sessionId))
+    this.brokerWaits.delete(sessionId)
     this.running.get(sessionId)?.woke()
     if (this.running.has(sessionId)) {
       return this.runs.get(sessionId) ?? Promise.resolve()
@@ -201,6 +209,25 @@ export class StructuredAgentSessionDeliveryLoop {
     }
     if (this.deps.startFlights?.get(sessionId)) {
       return { start: await progress.claim(sessionId, this.deps, oldest.clientMessageId) }
+    }
+    if (session.child && !session.child.close && this.deps.adapter.brokerRefresh?.(sessionId)) {
+      const refresh = await this.deps.launchToolsRefreshDue?.(sessionId, oldest.clientMessageId)
+      if (refresh === 'reconnect' || oldest.steerIntoTurnItemId) {
+        await session.journal.resolveDispatch({
+          clientMessageId: oldest.clientMessageId,
+          fence: session.child.fence,
+          ...brokerReconnectRejection()
+        })
+        return 'continue'
+      }
+      if (refresh === 'busy') {
+        // Leave the submission on disk, before handover. Journal wakes resume immediately.
+        // Some providers finish background work without committing a journal event.
+        const timer = setTimeout(() => void this.wake(sessionId), 500)
+        timer.unref()
+        this.brokerWaits.set(sessionId, timer)
+        return this.stop(sessionId)
+      }
     }
     await this.deps.retireOutgrownChild(sessionId, undefined, oldest)
     const child = this.deps.sessions.get(sessionId)?.child

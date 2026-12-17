@@ -5,10 +5,25 @@ import type {
   StructuredAgentSessionDeliveryLoopDeps
 } from './structured-agent-session-delivery-loop-deps'
 import type { StructuredAgentSessionProviderChild } from '../host/structured-agent-session-host-types'
+import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
+import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
+import { StructuredAgentSessionInputNotAdmitted } from './structured-agent-session-input-admission'
 import type {
   StructuredAgentSessionAdmitHostInput,
   StructuredAgentSessionInputAdmission
 } from './structured-agent-session-input-admission'
+
+export function brokerReconnectRejection() {
+  return {
+    state: 'rejected' as const,
+    ...agentSessionFailureWords(
+      agentSessionFailureFact('brokerReconnect', { neverReachedAgent: true }),
+      {
+        surface: 'rejection'
+      }
+    )
+  }
+}
 
 export async function accountSwitchRefreshDue(
   deps: Pick<StructuredAgentSessionDeliveryLoopDeps, 'childOnOtherAccount' | 'retainedWork'>,
@@ -48,6 +63,16 @@ export function createFreshInputAdmission(
     let admission: StructuredAgentSessionInputAdmission | undefined
     const invoked = deps.serialize(sessionId, async () => {
       await validate(signal)
+      // Recheck before permission transitions too. A stale child may have become busy since
+      // selection, or its capability may have expired while this input was being prepared.
+      const mandatory = deps.adapter.brokerRefresh?.(sessionId)
+      if (mandatory) {
+        const status = await toolsRefresh()
+        if (status === 'reconnect' || status === 'busy' || next.steerIntoTurnItemId) {
+          throw new StructuredAgentSessionInputNotAdmitted(brokerReconnectRejection())
+        }
+        return { kind: 'acquire' as const, reason: 'tools' as const }
+      }
       const body = kind === 'fresh' ? await prepare(getBinding().fence) : undefined
       await validate(signal)
       if ((await deps.enforceQueuedPermission?.(sessionId, next)) === false) {
@@ -61,8 +86,7 @@ export function createFreshInputAdmission(
       ) {
         return { kind: 'acquire' as const, reason: 'permission' as const }
       }
-      // A new turn after Knotport changed the bot's tools starts a child that has them; a send that
-      // joins work still owed goes to this child with the tools it has.
+      // Only optional tool changes may join work on the existing child.
       // Pending too: an outgrown kept child gets no input until it can be replaced.
       if ((await toolsRefresh()) !== 'not-due') {
         return { kind: 'acquire' as const, reason: 'tools' as const }
@@ -72,6 +96,9 @@ export function createFreshInputAdmission(
         return { kind: 'acquire' as const, reason: 'account' as const }
       }
       await validate(signal)
+      if (deps.adapter.brokerRefresh?.(sessionId)) {
+        return { kind: 'acquire' as const, reason: 'tools' as const }
+      }
       admission = enqueue(mode ?? 'own', retained === true, body)
       return admission
     })

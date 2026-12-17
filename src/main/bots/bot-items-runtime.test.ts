@@ -3,6 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { BotItemsHostDeps } from './bot-items-runtime'
+import { inProcessWorker } from '../worker-threads/in-process-worker.test-fixture'
+import { BotsDbWorkerClient } from './db-worker/bots-db-worker-client'
+import { closeBotsDbStores, handleBotsDbRequest } from './db-worker/bots-db-worker-entry'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { BotItemsHost } from './bot-items-runtime'
 import { botItemsStoreFile } from './bot-items-input'
 import { BotItemsStore } from './bot-items-store'
@@ -280,9 +284,13 @@ it('opens an unopened on-disk items store for waitEnded and startup recovery, an
     resolveMail()
     return true
   })
+  const workingDispatchItemUids = vi.fn(async () => [])
   const recoveryHost = hostWith({
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: startup recovery exercises only owedMail and markMailSent.
-    db: { items: vi.fn(() => ({ owedMail, markMailSent })), dispose: vi.fn() } as never,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: startup recovery reads pending mail and the list of working items.
+    db: {
+      items: vi.fn(() => ({ owedMail, markMailSent, workingDispatchItemUids })),
+      dispose: vi.fn()
+    } as never,
     sendMail
   })
   recoveryHost.startRecovery()
@@ -291,4 +299,60 @@ it('opens an unopened on-disk items store for waitEnded and startup recovery, an
   expect(sendMail).toHaveBeenCalledOnce()
   host.dispose()
   recoveryHost.dispose()
+})
+
+it('recovers a worker that finished offline and keeps review visible until its owning bot acts', async () => {
+  state.directory = await mkdtemp(join(tmpdir(), 'item-recovery-'))
+  directories.push(state.directory)
+  const db = new BotsDbWorkerClient(inProcessWorker(handleBotsDbRequest).factory)
+  const work = new OrchestrationDb(':memory:')
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: isolated local worker reads require only the orchestration store and status source.
+  const workRuntime = {
+    getOrchestrationDb: () => work,
+    getOrchestrationFleetAgentStatusSnapshot: () => []
+  } as unknown as BotItemsHostDeps['workRuntime']
+  const host = hostWith({ db, workRuntime })
+  try {
+    const task = work.createTask({ runId: 'run_legacy_local', spec: 'Review installation' })
+    const { dispatch } = work.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 10,
+      taskId: task.id,
+      startOptions: { agent: 'codex' }
+    })
+    const actor = { kind: 'bot', botId: 'agent', chatId: 'home' } as const
+    const store = host.store(false)
+    const { uid } = await store.add(
+      {
+        ownerBotId: actor.botId,
+        chatId: actor.chatId,
+        source: { kind: 'home', title: null },
+        title: 'Check installer',
+        status: 'working',
+        links: [{ kind: 'dispatch', ref: dispatch.id }]
+      },
+      actor,
+      1
+    )
+    work.completeDispatch(dispatch.id)
+    host.startRecovery()
+    const view = async () => (await host.views([(await store.get(uid))!], true))[0]
+    await vi.waitFor(
+      async () =>
+        expect(await view()).toMatchObject({
+          status: 'working',
+          review: { kind: 'worker' }
+        }),
+      { timeout: 5000 }
+    )
+    await store.comment(uid, 'Connection unavailable', actor)
+    expect((await view())?.review?.kind).toBe('worker')
+    await store.close(uid, 'canceled', 'Request withdrawn', actor)
+    expect((await view())?.review).toBeUndefined()
+  } finally {
+    host.dispose()
+    db.dispose()
+    closeBotsDbStores()
+    work.close()
+  }
 })

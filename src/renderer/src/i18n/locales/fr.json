@@ -20744,6 +20744,7 @@
         "writeFailed": "Knotport n'a pas pu transmettre ce message à l'agent, il n'a donc pas été envoyé.",
         "cancelled": "Ce message a été retiré avant que l'agent ne commence à le traiter.",
         "chatClosed": "Le chat s'est fermé avant l'envoi de ce message.",
+        "brokerReconnect": "Message non envoyé. Une fois les tâches en arrière-plan terminées, arrêtez l’agent et renvoyez le message pour vous reconnecter.",
         "hostRestarted": "Knotport a redémarré avant l'envoi de ce message.",
         "unconfirmed": "Impossible de confirmer l’envoi. Le message n’a pas été renvoyé.",
         "notDelivered": "Ce message n'a pas été remis.",
@@ -28663,6 +28664,7 @@
         "cancel": "Annuler",
         "done": "Marquer comme terminé",
         "more": "Plus",
+        "reviewPending": "À vérifier",
         "select": "Sélectionner {{title}}"
       },
       "selected": "Sélection : {{count}}",
