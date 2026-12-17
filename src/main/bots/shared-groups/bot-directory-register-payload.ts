@@ -23,7 +23,7 @@ export type BotDirectoryRegistration = {
 
 const MAX_DISPLAY_NAME_LENGTH = 120
 const FORBIDDEN_PATH_PATTERN =
-  /(?:^|[\s"'`])(?:\/Users\/|\/home\/|file:\/\/|[A-Za-z]:\\|\.\.[/\\])/i
+  /(?:^|[\s"'`])(?:\/Users\/|\/home\/|\/private\/|\/var\/|\/tmp\/|~\/|file:\/\/|[A-Za-z]:[/\\])|\.\.[/\\]/i
 
 function sanitizeDisplayName(name: string, fallbackId: string): string {
   const cleaned = name

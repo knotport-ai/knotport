@@ -1,4 +1,5 @@
 // Pure helper to split a message body into plain text and highlighted `@mention` segments.
+import { isMentionPrefix, isMentionSuffix } from '../bots/tracked-mentions'
 import type { MessageMentionView } from '../../../../shared/conversations/chat-view'
 
 export type MessageBodySegment =
@@ -50,11 +51,11 @@ function buildMentionTargets(
 }
 
 function isBoundaryBefore(body: string, index: number): boolean {
-  return index === 0 || VALID_PREFIX_RE.test(body[index - 1]!)
+  return isMentionPrefix(body[index - 1]) || VALID_PREFIX_RE.test(body[index - 1]!)
 }
 
 function isBoundaryAfter(body: string, endIndex: number): boolean {
-  return endIndex >= body.length || VALID_SUFFIX_RE.test(body[endIndex]!)
+  return isMentionSuffix(body[endIndex]) || VALID_SUFFIX_RE.test(body[endIndex]!)
 }
 
 /**
@@ -67,7 +68,7 @@ export function splitMessageBodyWithMentions(
   mentions?: readonly MessageMentionView[],
   extraLabels?: readonly MentionLabelHint[]
 ): MessageBodySegment[] {
-  if (!body.includes('@')) {
+  if (!/[@\uff20]/.test(body)) {
     return [{ kind: 'text', text: body }]
   }
 
@@ -80,7 +81,7 @@ export function splitMessageBodyWithMentions(
   let i = 0
 
   while (i < body.length) {
-    if (body[i] !== '@' || !isBoundaryBefore(body, i)) {
+    if ((body[i] !== '@' && body[i] !== '\uff20') || !isBoundaryBefore(body, i)) {
       i += 1
       continue
     }

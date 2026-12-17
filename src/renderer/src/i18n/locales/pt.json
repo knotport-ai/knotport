@@ -29598,6 +29598,13 @@
       "mentionLine": "Mencione <code>@{{name}}</code> em um canal ou DM."
     },
     "groups": {
+      "inviteMentionScope": "Convidar {{bot}} para {{group}}? Todos poderão ver as respostas. Escolha quem pode mencionar o bot.",
+      "onlyICanMention": "Só eu posso mencionar",
+      "bringABotSection": "Adicionar um bot",
+      "mentionPickerLabel": "Mencionar um membro",
+      "inviteMention": "Convidar e mencionar",
+      "hostLastOffline": "Último estado offline",
+      "allowEveryone": "Todos os membros",
       "handoffsPaused": "Pausado após {{count}} repasses. Responda para continuar.",
       "needsLocalBot": "Este grupo precisa de pelo menos um bot neste computador.",
       "pickLocalBot": "Escolha um bot neste computador",
@@ -31592,6 +31599,8 @@
       "removeFailed": "Não foi possível remover este contato."
     },
     "chat": {
+      "botSyncServer": "O servidor não conseguiu sincronizar todos os seus bots. Tente novamente.",
+      "botNotRegistered": "Este bot ainda não foi sincronizado. Tente novamente quando ele se conectar.",
       "botSyncing": "Sincronizando seus bots…",
       "botCatalogLoading": "Carregando bots…",
       "botCatalogFailed": "Não foi possível carregar os bots deste computador.",

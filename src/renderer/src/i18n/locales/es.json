@@ -29790,6 +29790,13 @@
       "until": "Límite: {{time}}"
     },
     "groups": {
+      "inviteMentionScope": "¿Invitar a {{bot}} a {{group}}? Todos podrán ver sus respuestas. Elige quién puede mencionarlo.",
+      "onlyICanMention": "Solo yo puedo mencionarlo",
+      "bringABotSection": "Añadir un bot",
+      "mentionPickerLabel": "Mencionar a un miembro",
+      "inviteMention": "Invitar y mencionar",
+      "hostLastOffline": "Último estado sin conexión",
+      "allowEveryone": "Todos los miembros",
       "needsYou": "· Te necesita",
       "stopCouldNotBeConfirmed": "No se pudo confirmar la detención.",
       "useEachBotSNativeSessionForCommands": "Usa la sesión nativa de cada bot para los comandos.",
@@ -31172,6 +31179,8 @@
       "removeFailed": "No se pudo eliminar este contacto."
     },
     "chat": {
+      "botSyncServer": "El servidor no pudo sincronizar todos tus bots. Vuelve a intentarlo.",
+      "botNotRegistered": "Este bot aún no se ha sincronizado. Inténtalo de nuevo cuando se conecte.",
       "botSyncing": "Sincronizando tus bots…",
       "botCatalogLoading": "Cargando bots…",
       "botCatalogFailed": "No se pudieron cargar los bots de este equipo.",

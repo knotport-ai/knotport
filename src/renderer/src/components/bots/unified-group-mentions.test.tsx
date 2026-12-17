@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Bot } from '../../../../shared/bot-types'
+import type * as ChatStore from '../people/chat-client-store'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import {
@@ -8,18 +10,60 @@ import {
   ClientMessageIdSchema,
   ConversationIdSchema,
   ServerMessageIdSchema,
+  type ChatSnapshot,
   type GroupConversationView,
   type MessageView
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import {
+  extractMentionQuery,
   buildGroupMentionHints,
   buildUnifiedGroupMentionCandidates,
   resolveGroupMentionsForSend
 } from './unified-group-mentions'
 import { UnifiedGroupChatView } from './UnifiedGroupChat'
 
-afterEach(cleanup)
+const invite = vi.fn()
+const refresh = vi.fn(async () => true)
+let snapshot: ChatSnapshot = { status: 'off' }
+vi.mock('../people/chat-client-store', async (original) => {
+  const actual = await original<typeof ChatStore>()
+  return {
+    ...actual,
+    getChatClientStore: () => ({
+      ...actual.getChatClientStore(),
+      api: { inviteGroupBot: invite },
+      getSnapshot: () => snapshot,
+      refreshBotDirectory: refresh
+    })
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  snapshot = { status: 'off' }
+  invite.mockReset()
+  refresh.mockClear()
+})
+
+const LOCAL_BOT: Bot = {
+  id: 'bot_uninvited_local',
+  name: 'Planner',
+  hostId: 'local',
+  folder: 'secret',
+  folderWorkspaceId: 'fw-secret',
+  agent: 'claude',
+  avatar: null,
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  chatSessionId: null,
+  createdAt: 1,
+  updatedAt: 1
+}
 
 const SHU = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const LIN = AccountIdSchema.parse('acct_22222222222222222222222222222222')
@@ -170,7 +214,7 @@ const GROUP: GroupConversationView = {
   updatedAt: '2026-12-07T00:00:00Z'
 }
 
-describe('strict invited-Bot group @ picker and live working status', () => {
+describe('group mention picker and live working status', () => {
   it('lists people first, then only active invited bots, dimming muted and owner-only bots for non-owners', () => {
     const candidates = buildUnifiedGroupMentionCandidates(GROUP, LIN, '')
     expect(candidates.map((c) => c.name)).toEqual([
@@ -247,26 +291,7 @@ describe('strict invited-Bot group @ picker and live working status', () => {
           group={GROUP}
           accountId={SHU}
           messages={[requestMessage, legacyRequestNotice]}
-          localBots={[
-            {
-              id: 'bot_uninvited_local',
-              name: 'Uninvited secret bot',
-              hostId: 'local',
-              folder: 'secret',
-              folderWorkspaceId: 'fw-secret',
-              agent: 'claude',
-              avatar: null,
-              paused: false,
-              notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-              members: [],
-              slack: null,
-              linear: null,
-              github: null,
-              chatSessionId: null,
-              createdAt: 1,
-              updatedAt: 1
-            }
-          ]}
+          localBots={[LOCAL_BOT]}
           activeRuns={[
             {
               runId: 'run-1',
@@ -294,11 +319,11 @@ describe('strict invited-Bot group @ picker and live working status', () => {
       </TooltipProvider>
     )
 
-    // Strict @ picker excludes uninvited local bot.
+    // Local presence alone cannot authorize an invitation.
     const picker = getByTestId('unified-group-mention-picker')
     expect(picker.textContent).toContain('Lin')
     expect(picker.textContent).toContain('Remember anything')
-    expect(queryByText('Uninvited secret bot')).toBeNull()
+    expect(picker.textContent).not.toContain('Planner')
 
     const input = container.querySelector<HTMLTextAreaElement>(
       '[data-group-composer-column] textarea'
@@ -801,7 +826,7 @@ describe('strict invited-Bot group @ picker and live working status', () => {
         m.accountId === LIN ? { ...m, membershipState: 'left', leftAt: '2026-12-09T04:10:00Z' } : m
       )
     }
-    const hints = buildGroupMentionHints(groupAfterLinLeft, [])
+    const hints = buildGroupMentionHints(groupAfterLinLeft, SHU)
     expect(hints.some((h) => h.kind === 'person' && h.label === 'Lin')).toBe(false)
     expect(hints.some((h) => h.kind === 'bot' && h.label === 'Removed helper')).toBe(false)
     expect(hints.some((h) => h.kind === 'bot' && h.label === 'Remember anything')).toBe(true)
@@ -818,4 +843,174 @@ describe('strict invited-Bot group @ picker and live working status', () => {
     })
     expect(resolved).toEqual([{ kind: 'bot', botId: BOT_OPEN, label: 'Remember anything' }])
   })
+})
+
+describe('group invitation from the composer', () => {
+  const id = BotIdSchema.parse(LOCAL_BOT.id)
+  const joined: GroupConversationView = {
+    ...GROUP,
+    botMembers: [
+      ...GROUP.botMembers,
+      { ...GROUP.botMembers[0]!, botId: id, displayName: LOCAL_BOT.name, hostOnline: false }
+    ]
+  }
+
+  function show() {
+    snapshot = {
+      status: 'ready',
+      accountId: SHU,
+      conversationsByPeer: {},
+      groups: [GROUP],
+      revision: 1,
+      reachable: true,
+      realtimeConnected: true,
+      botDirectory: {
+        syncState: 'ready',
+        registeredLocalIds: [id],
+        blockedBy: null,
+        failure: null,
+        off: false
+      }
+    }
+    const onSend = vi.fn()
+    const view = (group: GroupConversationView) => (
+      <TooltipProvider>
+        <UnifiedGroupChatView
+          group={group}
+          accountId={SHU}
+          localBots={[LOCAL_BOT]}
+          messages={[]}
+          initialDraft="Ask @Plan"
+          onSend={onSend}
+          onRetry={vi.fn()}
+          onDiscard={vi.fn()}
+          onManageMembers={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    const result = render(view(GROUP))
+    const input = result.container.querySelector<HTMLTextAreaElement>(
+      '[data-group-composer-column] textarea'
+    )!
+    return { input, onSend, update: (group: GroupConversationView) => result.rerender(view(group)) }
+  }
+
+  it('keeps active, last-offline members selectable during sync failure and retries inline', async () => {
+    const { update } = show()
+    if (snapshot.status !== 'ready') {
+      throw new Error('Expected an active conversation')
+    }
+    const ready = snapshot
+    snapshot = {
+      ...ready,
+      botDirectory: {
+        syncState: 'failed',
+        registeredLocalIds: [],
+        blockedBy: null,
+        failure: 'network',
+        off: false
+      }
+    }
+    update(GROUP)
+    expect(screen.queryByRole('option')).toBeNull()
+    expect(screen.getByText(/Check your connection/)).toBeTruthy()
+    expect(refresh).toHaveBeenCalledWith(SHU, false)
+    fireEvent.click(screen.getByText('Retry'))
+    expect(refresh).toHaveBeenCalledWith(SHU, true)
+    update(joined)
+    expect(screen.getByRole('option', { name: /Last seen offline/ }).hasAttribute('disabled')).toBe(
+      false
+    )
+    snapshot = ready
+    update(GROUP)
+    expect(await screen.findByRole('option', { name: /Invite & mention/ })).toBeTruthy()
+  })
+
+  it('drops a tracked bot when permission is revoked before send', () => {
+    expect(
+      resolveGroupMentionsForSend({
+        trimmed: '@Private notes',
+        group: GROUP,
+        selfAccountId: LIN,
+        pendingMentions: [{ kind: 'bot', botId: BOT_OWNER_ONLY, label: 'Private notes' }]
+      })
+    ).toBeUndefined()
+  })
+
+  it('requires consent and active membership before tracking an invitation', async () => {
+    invite.mockResolvedValue({ ok: true, value: joined })
+    const { input, update, onSend } = show()
+    fireEvent.compositionStart(input)
+    expect(screen.queryByRole('option')).toBeNull()
+    fireEvent.compositionEnd(input)
+    fireEvent.click(screen.getByRole('option', { name: /Invite & mention/ }))
+    expect(invite).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Only I can mention it'))
+    await waitFor(() =>
+      expect(invite).toHaveBeenCalledWith({
+        conversationId: CONV_ID,
+        botId: id,
+        mentionableBy: 'owner'
+      })
+    )
+    expect(input.value).toBe('Ask @Plan')
+    update(joined)
+    await waitFor(() => expect(input.value).toBe('Ask @Planner '))
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend.mock.calls[0]?.[1]).toEqual([{ kind: 'bot', botId: id, label: 'Planner' }])
+    expect(onSend.mock.calls[0]?.[2]).not.toHaveProperty('auto_invite_permissions')
+  })
+
+  it('keeps the draft intact when canceled or refused', async () => {
+    invite.mockResolvedValue({ ok: false, error: { kind: 'refused', reason: 'forbidden' } })
+    const { input } = show()
+    fireEvent.click(screen.getByRole('option', { name: /Invite & mention/ }))
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(invite).not.toHaveBeenCalled()
+    expect(input.value).toBe('Ask @Plan')
+    fireEvent.click(screen.getByRole('option', { name: /Invite & mention/ }))
+    fireEvent.click(screen.getByText('All members'))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(invite).toHaveBeenCalledWith({
+      conversationId: CONV_ID,
+      botId: id,
+      mentionableBy: 'members'
+    })
+    expect(input.value).toBe('Ask @Plan')
+  })
+
+  it('does not include invite actions in everyone or manual resolution', () => {
+    expect(
+      resolveGroupMentionsForSend({
+        trimmed: '@Planner',
+        group: GROUP,
+        selfAccountId: SHU,
+        pendingMentions: []
+      })
+    ).toBeUndefined()
+    const options = buildUnifiedGroupMentionCandidates(GROUP, SHU, '', [
+      LOCAL_BOT,
+      { ...LOCAL_BOT, id: 'paused', paused: true }
+    ])
+    expect(options.filter((item) => item.kind === 'bot' && item.needsInvite)).toHaveLength(1)
+    expect(buildGroupMentionHints(GROUP, SHU).some((hint) => hint.label === 'Planner')).toBe(false)
+    expect(buildUnifiedGroupMentionCandidates(joined, SHU, 'plan', [LOCAL_BOT])).toHaveLength(1)
+  })
+
+  it.each(['\u8bf7@', '\u8bf7\uff20', '\uff20', '\u3002@'])(
+    'recognizes East Asian boundaries with %s',
+    (prefix) => {
+      const text = `${prefix}Planner`
+      expect(extractMentionQuery(text, text.length)?.query).toBe('Planner')
+      expect(
+        resolveGroupMentionsForSend({
+          trimmed: `${text}\uff0c`,
+          group: joined,
+          selfAccountId: SHU,
+          pendingMentions: []
+        })
+      ).toEqual([{ kind: 'bot', botId: id, label: 'Planner' }])
+      expect(extractMentionQuery('mail@example', 12)).toBeNull()
+    }
+  )
 })

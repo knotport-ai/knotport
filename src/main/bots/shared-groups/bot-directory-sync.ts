@@ -295,12 +295,22 @@ export class BotDirectorySync {
           this.updateRegistration([], 'sign-in', 'failed', 'auth')
           return
         }
-        this.failures = 0
         this.knownBotIds.clear()
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
         }
         const { ids, blockedBy } = result.value
+        // A successful HTTP response can still omit requested cards. Preview has its own admission rules.
+        if (
+          !this.deps.preview &&
+          !blockedBy &&
+          request.bots.some((bot) => !ids.includes(bot.bot_id))
+        ) {
+          this.failures += 1
+          this.updateRegistration([...ids].sort(), null, 'failed', 'server_error')
+          return
+        }
+        this.failures = 0
         this.updateRegistration(
           [...ids].sort(),
           blockedBy,
@@ -379,10 +389,13 @@ export class BotDirectorySync {
     }
     this.clearKeepalive()
     const baseMs = this.deps.keepaliveMs ?? KEEPALIVE_MS
-    const delayMs =
-      this.failures === 0
-        ? baseMs
-        : Math.min(baseMs * 2 ** Math.min(this.failures, 4), MAX_BACKOFF_MS)
+    // The server lease lasts 40 seconds. Give a transient renewal failure one
+    // early retry before falling back to exponential backoff.
+    const retryRenewal =
+      this.failures === 1 && this.registeredLocalIds.length > 0 && this.failure === 'network'
+    const delayMs = retryRenewal
+      ? Math.min(3000, baseMs)
+      : Math.min(baseMs * 2 ** Math.min(this.failures, 4), MAX_BACKOFF_MS)
     this.keepaliveTimer = setTimeout(() => {
       this.keepaliveTimer = null
       void this.syncNow()

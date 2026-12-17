@@ -204,3 +204,39 @@ it('records only safe categories and counts for a failed registration', async ()
     expect(serialized).not.toContain(value)
   }
 })
+
+it('exposes an incomplete registration and recovers on retry', async () => {
+  const { directory, registerBots } = setup()
+  registerBots.mockResolvedValueOnce([])
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'failed',
+    failure: 'server_error',
+    registeredLocalIds: []
+  })
+  await directory.refresh(true)
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', registeredLocalIds: [bot.id] })
+})
+
+it('replaces path-like display names before they can reject the entire batch', async () => {
+  const { directory, registerBots } = setup({
+    listBots: () => [bot, makeTestBot({ id: 'second', name: '~/private-folder' })]
+  })
+  await directory.onSignedIn()
+  expect(registerBots.mock.calls[0]?.[1].bots.map((entry) => entry.display_name)).toEqual([
+    bot.name,
+    'second'
+  ])
+})
+
+it('retries a transient renewal failure inside the 40 second host lease', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup()
+  await directory.onSignedIn()
+  registerBots.mockRejectedValueOnce(new TypeError('fetch failed'))
+  await vi.advanceTimersByTimeAsync(25000)
+  expect(directory.snapshot()).toMatchObject({ failure: 'network', registeredLocalIds: [bot.id] })
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(registerBots).toHaveBeenCalledTimes(3)
+  expect(directory.snapshot().syncState).toBe('ready')
+})

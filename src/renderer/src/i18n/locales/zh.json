@@ -29385,6 +29385,13 @@
       }
     },
     "groups": {
+      "inviteMentionScope": "要邀请 {{bot}} 加入「{{group}}」吗？所有成员都能看到它的回复。请选择谁可以提及它。",
+      "onlyICanMention": "仅我可以提及",
+      "bringABotSection": "添加机器人",
+      "mentionPickerLabel": "提及成员",
+      "inviteMention": "邀请并提及",
+      "hostLastOffline": "上次显示为离线",
+      "allowEveryone": "所有成员",
       "needsYou": "· 需要你",
       "stopCouldNotBeConfirmed": "无法确认是否已停止",
       "useEachBotSNativeSessionForCommands": "请在各个 bot 自己的会话中使用命令",
@@ -31205,6 +31212,8 @@
       "useMyAgents": "可使用我的智能体"
     },
     "chat": {
+      "botSyncServer": "服务器未能同步所有机器人。请重试。",
+      "botNotRegistered": "此机器人尚未同步。请在连接后重试。",
       "botSyncing": "正在同步你的机器人…",
       "botCatalogLoading": "正在加载机器人…",
       "botCatalogFailed": "无法加载此电脑上的机器人。",

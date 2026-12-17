@@ -28668,6 +28668,13 @@
       "stop": "Kurulumu durdur"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}}, {{group}} grubuna davet edilsin mi? Yanıtlarını herkes görebilir. Kimlerin bottan bahsedebileceğini seçin.",
+      "onlyICanMention": "Yalnızca ben bahsedebilirim",
+      "bringABotSection": "Bot ekle",
+      "mentionPickerLabel": "Bir üyeden bahset",
+      "inviteMention": "Davet et ve bahset",
+      "hostLastOffline": "Son durum çevrimdışı",
+      "allowEveryone": "Tüm üyeler",
       "handoffsPaused": "{{count}} devirden sonra duraklatıldı. Devam etmek için yanıtlayın.",
       "needsLocalBot": "Bu grubun bu bilgisayarda en az bir botu olmalı.",
       "pickLocalBot": "Bu bilgisayardaki bir botu seçin",
@@ -31091,6 +31098,8 @@
       "removeFailed": "Bu kişi kaldırılamadı."
     },
     "chat": {
+      "botSyncServer": "Sunucu tüm botlarınızı eşitleyemedi. Tekrar deneyin.",
+      "botNotRegistered": "Bu bot henüz eşitlenmedi. Bağlandıktan sonra tekrar deneyin.",
       "botSyncing": "Botlarınız eşitleniyor…",
       "botCatalogLoading": "Botlar yükleniyor…",
       "botCatalogFailed": "Bu bilgisayardaki botlar yüklenemedi.",
