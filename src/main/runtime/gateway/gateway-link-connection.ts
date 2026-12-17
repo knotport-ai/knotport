@@ -13,9 +13,10 @@ import {
   decodeGatewayLinkFrame,
   encodeGatewayLinkFrame,
   type GatewayLinkControl,
+  type GatewayLinkFailureReason,
   type GatewayLinkHello
 } from '../../../shared/gateway/gateway-link-v1'
-import { GatewayNetworkRefusal } from './gateway-network-error'
+import { GatewayNetworkRefusal, gatewayLinkRefusalReason } from './gateway-network-error'
 import type { GatewayLinkOriginEntry } from './gateway-link-store'
 import { gatewayLinkLocalHeaders } from './gateway-link-upgrade'
 
@@ -47,15 +48,16 @@ export function gatewayLinkHandshake(
       maxPayload: maxPayload + 5,
       handshakeTimeout: GATEWAY_LINK_HELLO_TIMEOUT_MS
     })
-    const fail = (message: string): void => {
+    const fail = (message: string, reason: GatewayLinkFailureReason = 'unreachable'): void => {
       clearTimeout(timer)
       socket.terminate()
-      reject(new GatewayNetworkRefusal('gateway_unavailable', message))
+      reject(new GatewayNetworkRefusal('gateway_unavailable', message, { reason }))
     }
     const timer = setTimeout(
       () => fail('The cloud gateway did not answer in time.'),
       GATEWAY_LINK_HELLO_TIMEOUT_MS
     )
+    timer.unref()
     socket.once('error', () => fail('The cloud gateway could not be reached.'))
     socket.once('close', () => fail('The cloud gateway closed the connection.'))
     socket.once('open', () => socket.send(JSON.stringify(hello)))
@@ -81,7 +83,8 @@ export function gatewayLinkHandshake(
               ? 'That gateway only takes computers with a link code. Use its link code instead.'
               : control.data.reason === 'full'
                 ? 'That gateway is carrying as many computers as it can.'
-                : 'The cloud gateway no longer recognizes this link. Link the two again.'
+                : 'The cloud gateway no longer recognizes this link. Link the two again.',
+          gatewayLinkRefusalReason(control.data.reason)
         )
       } else {
         fail('The cloud gateway sent an unexpected answer.')
@@ -254,9 +257,7 @@ export class GatewayLinkConnection {
         this.redial()
       }
     })
-    if (this.released) {
-      this.send({ type: 'release', carry: this.carrying })
-    }
+    this.send(this.released ? { type: 'release', carry: this.carrying } : { type: 'claim' })
     this.options.changed()
   }
 
@@ -349,7 +350,7 @@ export class GatewayLinkConnection {
   }
 
   private drop(): void {
-    for (const finish of [...this.asks.values()]) {
+    for (const finish of this.asks.values()) {
       finish(null)
     }
     const socket = this.socket

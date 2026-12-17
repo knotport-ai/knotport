@@ -5,18 +5,32 @@ export type ListeningFrame =
   | { kind: 'frame'; track: 'app' | 'mic'; data: Float32Array }
   | { kind: 'reset' }
 
+export type SpeechEvidence = {
+  track: 'app' | 'mic'
+  startMs: number
+  endMs: number
+  overlapFraction: number
+  correlation: number
+  residualFraction: number
+  echo: boolean
+}
+
 export type ListeningUtterance = {
   kind: 'utterance'
+  epoch?: number
   segment: number
   revision: number
   final: boolean
   speaker: 'remote' | 'local-mic' | 'unassigned'
-  /** Clean room channel with no identified speaker. Overlapping audio never gets this flag. */
+  evidence?: SpeechEvidence
+  /** Room audio never identifies an owner. */
   roomMic?: true
   text: string
 }
 export type SpeechResult =
   | { kind: 'ready' | 'decoding' | 'processed' }
+  | { kind: 'preview-drop'; epoch: number }
+  | { kind: 'decoded'; final: boolean; decodeMs: number; queueMs: number }
   | (ListeningUtterance & { epoch: number })
 
 export type ListeningProgress = {
@@ -32,3 +46,7 @@ export type ListeningEvent =
   | { kind: 'level'; level: number; hearing: boolean }
   | { kind: 'live' | 'waiting' }
   | { kind: 'error' | 'status'; message: string; settings?: 'microphone' | 'screen' }
+
+export function speechSegmentKey(speech: ListeningUtterance): string {
+  return [speech.epoch ?? 0, speech.evidence?.track ?? speech.speaker, speech.segment].join('/')
+}

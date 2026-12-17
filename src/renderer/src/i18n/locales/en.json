@@ -1,17 +1,39 @@
 {
   "listeningCopilot": {
     "strip": "Listening controls",
-    "expand": "Show Listening details",
-    "collapse": "Hide Listening details",
+    "issue": "Listening issue",
+    "showLive": "Show live caption",
+    "showSource": "Show source and model",
+    "onDevice": "On device",
+    "preparing": "Preparing audio…",
+    "hearing": "Hearing audio…",
+    "waitingSpeech": "Waiting for speech",
+    "listening": "Listening",
+    "prepareSpeech": "Preparing speech",
+    "heard": "Heard",
+    "evaluating": "Evaluating",
+    "reply": "Reply",
+    "canceled": "Canceled",
+    "timeout": "Evaluation timed out",
+    "unavailable": "Evaluation unavailable",
+    "cancel": "Cancel",
+    "retryEvaluation": "Retry",
+    "paused": "Paused",
+    "pause": "Pause listening",
+    "resume": "Resume listening",
+    "stop": "Stop listening",
+    "transcriptPrivacy": "Private to this chat on this Mac · Times in {{timeZone}}",
+    "loadingTranscript": "Loading transcript…",
+    "emptyTranscript": "No finalized speech yet.",
+    "transcriptError": "Could not open the private transcript.",
     "float": "Float",
     "transcript": "Transcript",
-    "heard": "Heard:",
     "local": "On device uses local rules for suggestions. No transcript or Bot context is sent to a model.",
     "model": "Suggestion model",
     "chooseModel": "Choose a suggestion model",
     "modelConsent": "Send recent transcript text to {{model}}",
     "selectedModel": "the selected model",
-    "modelData": "This includes room speech. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.",
+    "modelData": "This includes room speech, even when voices overlap. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.",
     "added": "Added to draft",
     "all": "Record all",
     "openSettings": "Open System Settings",
@@ -27,8 +49,6 @@
     "edit": "Task drafted · Edit scope",
     "exit": "Could not confirm Listening stopped. Quit the app.",
     "failed": "Could not start Listening. Check the local chat and macOS 14.2 or later capture helper.",
-    "retrying": "Retrying on next speech",
-    "fallback": "Using on-device prompts for now. The model will retry on the next speech.",
     "kept": "The draft changed. Your edits were kept.",
     "mic": "Include the microphone",
     "open": "Open Listening Copilot",
@@ -57,7 +77,11 @@
     "task": "Draft task",
     "undo": "Undo",
     "voice": "Enable Voice to use Listening Copilot.",
-    "widget": "Widget unavailable. Listening stopped."
+    "widget": "Widget unavailable. Listening stopped.",
+    "amendment": "Review amendment",
+    "correction": "Follow-up",
+    "preview": "Previewing",
+    "previewConsent": "Also send unfinished speech as text for faster replies"
   },
   "startupAttachment": {
     "continue": "Continue",
@@ -8057,7 +8081,6 @@
           "usagePercentageDisplayUsed": "Used"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Discard",
           "12ea4a408d": "When an agent starts working in a new workspace, Knotport renames its auto-generated branch (e.g.",
           "40e7be7850": "Saved",
@@ -8297,7 +8320,7 @@
         },
         "ComputerUsePane": {
           "1735461723": "Enables agents to inspect and operate local desktop apps.",
-          "07bbe4c4cb": "Screenshots",
+          "07bbe4c4cb": "Screen Recording",
           "0c29da5805": "Ready",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "2168fa5ab0": "Could not load Computer Use permissions",
@@ -11640,7 +11663,6 @@
                 "a482f6a423": "slug",
                 "ea94b9da8a": "Rename the auto-generated branch based on the work once an agent starts.",
                 "ed677944cc": "worktree",
-                "f0acf64301": "creature name",
                 "f41833025e": "generate"
               }
             }
@@ -20609,6 +20631,7 @@
       "takeOver": "Take over from here"
     },
     "groups": {
+      "allowEveryone": "All members",
       "attachmentsHostTooOld": "{{host}} needs an update to attach files in group chats.",
       "botOfflineNotice": "{{bot}} is offline — it will answer when {{owner}}’s Knotport is back.",
       "botOfflineNoticeOwn": "{{bot}} is offline — it will answer when your Knotport is back.",
@@ -20646,7 +20669,10 @@
       "filter": "Filter bots",
       "handoffsPaused": "Paused after {{count}} hand-offs. Reply to continue.",
       "homeUnavailable": "The home workspace for “{{name}}” on {{host}} is unavailable.",
+      "hostLastOffline": "Last seen offline",
       "inviteCopied": "Invite link copied",
+      "inviteMention": "Invite & mention",
+      "inviteMentionScope": "Invite {{bot}} to {{group}}? Everyone can see its replies. Choose who can mention it.",
       "items": {
         "emptyBots": "No items from {{names}}",
         "emptyBotsNeedsYou": "Nothing from {{names}} needs you",
@@ -21068,6 +21094,14 @@
         },
         "verify": "Ready for verification"
       },
+      "review": {
+        "changed": "The task description changed after this request.",
+        "confirm": "The description can change. Check the version before deciding.",
+        "missing": "No details were submitted and the task has no description.",
+        "noText": "No review text was submitted. Confirm the version before deciding.",
+        "reference": "Current task description · Reference only",
+        "submitted": "Submitted text"
+      },
       "pill": {
         "clear": "Clear selection",
         "moveCount_one": "Move {{count}} item to",
@@ -21083,6 +21117,7 @@
         "cancel": "Cancel",
         "done": "Done",
         "more": "More",
+        "reviewPending": "Needs review",
         "select": "Select {{title}}"
       },
       "selected": "{{count}} selected",
@@ -24606,6 +24641,7 @@
         "noSessionContext": "No chat context is available."
       },
       "contextUsage": {
+        "remaining": "Context {{percent}}% used · {{remaining}} left",
         "deferredNote": "Loaded on demand. Not counted in the used total.",
         "estimated": "Estimated from the last response.",
         "label": "Context {{used}} of {{window}} tokens, {{percent}}% used",
@@ -24629,6 +24665,7 @@
         "title": "Drop to attach to this chat"
       },
       "editDeliveryNotice": "Edit",
+      "waitingToBeRead": "Waiting to be read",
       "eventRow": {
         "failed": "Failed",
         "running": "Running",
@@ -24718,6 +24755,7 @@
         "historyTooLarge": "This conversation's history is too large to restore here.",
         "hostFault": "Knotport ran into a problem, so this didn't go through.",
         "hostFaultTryAgain": "Knotport ran into a problem, so this didn't go through. Try again.",
+        "brokerReconnect": "This message was not sent. After background work finishes, stop the agent and send again to reconnect.",
         "hostRestarted": "Knotport restarted before this message was sent.",
         "hostStopped": "{{agent}} never finished starting, so Knotport stopped it.",
         "interactiveAgentNotSignedIn": "Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.",
@@ -25187,6 +25225,10 @@
         "byteCount_other": "{{count}} bytes"
       },
       "question": {
+        "answerDraft": "Use draft as answer",
+        "customAnswer": "Custom answer",
+        "showDetails": "View details",
+        "hideDetails": "Hide details",
         "answered": "Answered",
         "attach": "Attach files",
         "attachFolded": "Open the question to attach files to its answer.",
@@ -25212,6 +25254,7 @@
         "answerTextLimit": "One answer can contain up to {{max}} characters."
       },
       "queuedMessages": {
+        "stillQueued": "The chat changed. Your message is still queued.",
         "alreadySent": "This message was already sent.",
         "clearAll": "Clear all",
         "commandsUnsupported": "Commands can't be saved in a queued message.",
@@ -27257,40 +27300,18 @@
       "runsOn": "Runs on WSL: {{distro}} (Linux)"
     },
     "mobile": {
-      "lanCode": {
-        "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
-      },
       "taskAccess": {
         "hint": "Lets this phone see this computer’s tasks, answer their decisions and start new ones.",
         "label": "Task access",
         "failed": "Could not change task access. Open Knotport Mobile on that phone once, then try again."
       },
       "gateways": {
-        "former": {
-          "asking": "This computer no longer uses “{{value0}}”",
-          "kept": "Saved gateway: {{value0}}",
-          "keep": "Disconnect only",
-          "use": "Use again",
-          "remove": "Remove",
-          "keptShared": "Disconnected from this computer. Other devices still use it.",
-          "keptIdle": "Disconnected from this host. The route is saved for later.",
-          "unknown": "Could not check whether other devices still use it.",
-          "unused": "No other device is using it.",
-          "choice": "Remove deletes this host’s link to the gateway. Disconnect only keeps the route saved for later.",
-          "settleFailed": "Could not update that gateway. Try again.",
-          "useFailed": "Could not reconnect to that gateway, so nothing was changed. Check that its server is on, or link it again with a new code."
-        },
         "change": "Change",
         "addressIs": "Gateway: {{value0}}",
         "address": "Gateway address",
         "addressFailed": "Could not connect through that gateway. Check the address. If the gateway needs a link code, open Add gateway and choose Use a link code.",
         "addressHint": "Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.",
         "computerViaCloud": "Reachable from any network through your cloud gateway.",
-        "computerOffline": "This computer is not on a network yet. Connect it to Wi‑Fi, a cable or Tailscale, and your phone can reach it.",
-        "computerElsewhere": "To connect from any other network, turn on internet access or set up a cloud gateway below.",
-        "networks": "Same-network addresses: {{value0}}",
-        "networkLocal": "Wi‑Fi or cable",
-        "networkPrivate": "Private network",
         "computerLocal": "On. Your phone connects when it is on the same network as this computer: the same Wi‑Fi, or the same private network such as Tailscale.",
         "computerPublic": "Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.",
         "connecting": "Connecting…",
@@ -27307,69 +27328,6 @@
         "cloud": "Cloud gateway (optional)",
         "cloudHint": "Adds another route to this host. Tasks keep running on their own computers or servers.",
         "joinFailed": "Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.",
-        "design": {
-          "direct": "Direct connection",
-          "directHint": "Use the same Wi-Fi or private network to connect your phone.",
-          "directOffline": "This computer has no network connection.",
-          "addresses": "Network addresses",
-          "route": "Cloud route",
-          "manage": "Manage gateways",
-          "manageHint": "Choose the gateway this computer uses when your phone cannot connect directly.",
-          "connected": "Connected",
-          "noGateway": "No gateway in use",
-          "tailscale": "Requires the same Tailscale network",
-          "private": "Requires the same private network",
-          "options": "Options for {{name}}",
-          "use": "Use",
-          "useNamed": "Use {{name}}",
-          "unused": "No other device is using this gateway.",
-          "shared": "Still in use by other devices",
-          "empty": "Add a gateway for access from another network.",
-          "done": "Done",
-          "back": "Back",
-          "connect": "Connect",
-          "firstAdd": "The gateway connects as soon as you add it.",
-          "nextAdd": "New gateways are saved so you can switch when you’re ready.",
-          "install": "Install on a server",
-          "installChoice": "Set up a gateway on a Linux server you can reach over SSH.",
-          "installHint": "Knotport connects to your Linux server over SSH and prepares the gateway.",
-          "codeChoice": "Connect to a Knotport gateway that’s already running.",
-          "codeHint": "Paste a code from an existing Knotport cloud gateway. Codes expire after 10 minutes.",
-          "addressRoute": "Address connection",
-          "addressMethod": "Connect by address",
-          "addressChoice": "Use an existing gateway that accepts connections by address.",
-          "addressHint": "Enter a domain or IP address for a gateway that allows connections without a code.",
-          "addressFailed": "Couldn’t connect. Check the address and that the gateway accepts connections without a link code.",
-          "newServer": "Enter a server address",
-          "advanced": "Advanced settings",
-          "added": "Gateway added.",
-          "disconnected": "Disconnected. The gateway is saved for later.",
-          "switchFailed": "Couldn’t connect to {{name}}. Check that the gateway is reachable and try again.",
-          "removeActive": "This computer will disconnect from the gateway and remove it from its list. Other devices can keep using it.",
-          "removing": "Removing…"
-        },
-        "management": {
-          "title": "Cloud gateways",
-          "add": "Add gateway",
-          "change": "Change gateway",
-          "choose": "Choose gateway",
-          "current": "Current: {{name}}",
-          "saved": "Saved gateways",
-          "selectSaved": "Select a saved gateway",
-          "use": "Use gateway",
-          "addAndConnect": "Add and connect",
-          "saveGateway": "Save gateway",
-          "installAndSave": "Install and save",
-          "saveHint": "The new gateway will be saved for later. Your current connection stays active.",
-          "disconnect": "Disconnect",
-          "keepSaved": "Keep saved",
-          "reviewSaved": "This computer switched away. No other device is using the gateway.",
-          "removeNamed": "Remove {{name}}",
-          "removeTitle": "Remove “{{name}}”?",
-          "removeCurrent": "This computer will disconnect from the gateway and forget it. Phones can still connect directly when the computer is reachable, and other devices can keep using the gateway.",
-          "removeSaved": "This computer will forget the gateway. Other devices can keep using it.",
-          "editAddress": "Edit address"
-        },
         "setup": {
           "connecting": "Connecting to the server…",
           "checking": "Checking the server…",
@@ -27420,12 +27378,110 @@
           "unreachable": "The gateway is running but can’t be reached. Open TCP ports 80 and 443 in the server’s firewall and in your cloud provider’s console, then try again.",
           "unreachablePrivate": "The gateway is running, but this computer can’t reach the address below. Check that both are on the same Tailscale or private network and that the server’s firewall allows this port, then try again.",
           "busy": "Another installation is running, or the server already runs its own Knotport service. Wait a moment and try again, or use a different server or account.",
-          "failed": "The installation did not finish. Try again; if it repeats, send us the details below."
+          "failed": "The installation did not finish. Try again; if it repeats, send us the details below.",
+          "invalidCode": "That is not a valid gateway link code. Copy the whole code the cloud gateway printed.",
+          "expiredCode": "That link code has expired or was already used. Ask the cloud gateway for a new one.",
+          "selfLink": "A gateway cannot be linked to itself.",
+          "wrongGateway": "The cloud gateway that answered does not match this link.",
+          "insecureAddress": "Use a secure (wss://) address for public gateways.",
+          "addressRequired": "Enter the address of a gateway first.",
+          "requiresCode": "That gateway requires a link code. Choose Use a link code instead.",
+          "relayFull": "That gateway is carrying as many computers as it allows.",
+          "unknownLink": "The cloud gateway no longer recognizes this link. Add it again with a new code.",
+          "notSaved": "That gateway is no longer saved on this computer."
         },
         "code": "Link code",
         "join": "Link",
         "computerTailscale": "Reachable through your gateway while your phone is connected to the same Tailscale network.",
-        "computerPrivate": "Reachable through your gateway while your phone is on the same private network."
+        "computerPrivate": "Reachable through your gateway while your phone is on the same private network.",
+        "unconfigured": "No public relay is configured. You can link your own cloud gateway below.",
+        "alertsOn": "Offline alerts are enrolled.",
+        "alertsOff": "Offline alerts are not enrolled.",
+        "former": {
+          "remove": "Remove",
+          "settleFailed": "Could not update that gateway. Try again.",
+          "asking": "This computer no longer uses “{{value0}}”",
+          "kept": "Saved gateway: {{value0}}",
+          "keep": "Disconnect only",
+          "use": "Use again",
+          "keptShared": "Disconnected from this computer. Other devices still use it.",
+          "keptIdle": "Disconnected from this host. The route is saved for later.",
+          "unknown": "Could not check whether other devices still use it.",
+          "unused": "No other device is using it.",
+          "choice": "Remove deletes this host’s link to the gateway. Disconnect only keeps the route saved for later.",
+          "useFailed": "Could not reconnect to that gateway, so nothing was changed. Check that its server is on, or link it again with a new code."
+        },
+        "networkLocal": "Wi‑Fi or cable",
+        "networkPrivate": "Private network",
+        "design": {
+          "direct": "Direct connection",
+          "directHint": "Use the same Wi-Fi or private network to connect your phone.",
+          "directOffline": "This computer has no network connection.",
+          "addresses": "Network addresses",
+          "route": "Cloud route",
+          "manage": "Manage gateways",
+          "manageHint": "Choose the gateway this computer uses when your phone cannot connect directly.",
+          "connected": "Connected",
+          "noGateway": "No gateway in use",
+          "tailscale": "Requires the same Tailscale network",
+          "private": "Requires the same private network",
+          "options": "Options for {{name}}",
+          "use": "Use",
+          "useNamed": "Use {{name}}",
+          "unused": "No other device is using this gateway.",
+          "shared": "Still in use by other devices",
+          "empty": "Add a gateway for access from another network.",
+          "done": "Done",
+          "back": "Back",
+          "connect": "Connect",
+          "firstAdd": "The gateway connects as soon as you add it.",
+          "nextAdd": "New gateways are saved so you can switch when you’re ready.",
+          "install": "Install on a server",
+          "installChoice": "Set up a gateway on a Linux server you can reach over SSH.",
+          "installHint": "Knotport connects to your Linux server over SSH and prepares the gateway.",
+          "codeChoice": "Connect to a Knotport gateway that’s already running.",
+          "codeHint": "Paste a code from an existing Knotport cloud gateway. Codes expire after 10 minutes.",
+          "addressRoute": "Address connection",
+          "addressMethod": "Connect by address",
+          "addressChoice": "Use an existing gateway that accepts connections by address.",
+          "addressHint": "Enter a domain or IP address for a gateway that allows connections without a code.",
+          "addressFailed": "Couldn’t connect. Check the address and that the gateway accepts connections without a link code.",
+          "newServer": "Enter a server address",
+          "advanced": "Advanced settings",
+          "added": "Gateway added.",
+          "disconnected": "Disconnected. The gateway is saved for later.",
+          "switchFailed": "Couldn’t connect to {{name}}. Check that the gateway is reachable and try again.",
+          "removeActive": "This computer will disconnect from the gateway and remove it from its list. Other devices can keep using it.",
+          "removing": "Removing…"
+        },
+        "management": {
+          "title": "Cloud gateways",
+          "add": "Add gateway",
+          "saveGateway": "Save gateway",
+          "installAndSave": "Install and save",
+          "disconnect": "Disconnect",
+          "keepSaved": "Keep saved",
+          "removeTitle": "Remove “{{name}}”?",
+          "removeSaved": "This computer will forget the gateway. Other devices can keep using it.",
+          "editAddress": "Edit address",
+          "change": "Change gateway",
+          "choose": "Choose gateway",
+          "current": "Current: {{name}}",
+          "saved": "Saved gateways",
+          "selectSaved": "Select a saved gateway",
+          "use": "Use gateway",
+          "addAndConnect": "Add and connect",
+          "saveHint": "The new gateway will be saved for later. Your current connection stays active.",
+          "reviewSaved": "This computer switched away. No other device is using the gateway.",
+          "removeNamed": "Remove {{name}}",
+          "removeCurrent": "This computer will disconnect from the gateway and forget it. Phones can still connect directly when the computer is reachable, and other devices can keep using the gateway."
+        },
+        "computerOffline": "This computer is not on a network yet. Connect it to Wi‑Fi, a cable or Tailscale, and your phone can reach it.",
+        "computerElsewhere": "To connect from any other network, turn on internet access or set up a cloud gateway below.",
+        "networks": "Same-network addresses: {{value0}}"
+      },
+      "lanCode": {
+        "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
       }
     }
   },
@@ -28823,6 +28879,12 @@
       "useMyAgents": "Use my agents"
     },
     "chat": {
+      "botSyncServer": "The server couldn’t sync all your bots. Try again.",
+      "botSyncing": "Syncing your bots…",
+      "botCatalogLoading": "Loading bots…",
+      "botCatalogFailed": "Couldn’t load bots on this computer.",
+      "botSyncOffline": "Couldn’t sync bots. Check your connection.",
+      "botSyncFailed": "Couldn’t sync bots with People.",
       "allowPersonToMention": "Allow {{person}} to mention it",
       "allowPersonUseBot": "Allow {{person}} to mention/use {{bot}} in this chat?",
       "blocked": "You can’t message this person.",
@@ -30719,6 +30781,13 @@
       }
     },
     "computerUse": {
+      "enabled": "Enable Computer Use",
+      "notNow": "Not now",
+      "promptDetails": "Accessibility lets agents click and type. Screen Recording lets them see app windows. You can change access later in Settings → Computer Use.",
+      "promptTitle": "Set up Computer Use?",
+      "purpose": "Knotport needs Accessibility and Screen Recording for Computer Use (CUA) so agents can inspect and operate local desktop apps on your behalf.",
+      "review": "Review permissions",
+      "setupFailed": "Could not finish Computer Use setup. Try again in Settings → Computer Use.",
       "setupAlreadyOpen": "Computer Use setup is already open",
       "setupRecentlyOpened": "Wait a few seconds before opening Computer Use setup again",
       "teamDisabled": "Computer Use is turned off by your team."
@@ -32957,6 +33026,16 @@
     }
   },
   "statusBar": {
+    "limit": {
+      "actions": "{{agent}} limit options",
+      "all": "All providers at limit",
+      "options": "Limit options",
+      "reached": "{{agent}} at limit",
+      "retry": "Retry with {{agent}}",
+      "retryFailed": "Could not retry this message. Try again.",
+      "retryMenu": "Choose a model and retry",
+      "view": "View usage"
+    },
     "attention": {
       "actionFor": "{{action}}, {{name}}",
       "agents": "Agents",
@@ -34326,6 +34405,20 @@
     },
     "menu": {
       "label": "Quick tips"
+    },
+    "chat": {
+      "skip": "Skip",
+      "done": "Done",
+      "invitation": "Take a quick tour",
+      "dismissInvitation": "Dismiss tour invitation",
+      "draft": "Start a draft",
+      "draftHint": "Type a question or choose a prompt to edit before sending.",
+      "model": "Choose a model",
+      "modelHint": "Open Model to choose a provider and model for this chat.",
+      "second": "Start a second chat",
+      "secondHint": "Use + in the tab bar to start another chat and keep this one open.",
+      "home": "Check Home",
+      "homeHint": "Open Home in the right sidebar to see which items need your attention."
     }
   },
   "artifacts": {
@@ -34490,7 +34583,8 @@
     "view": {
       "board": "Board",
       "label": "Tasks layout",
-      "list": "List"
+      "list": "List",
+      "quadrant": "Quadrant"
     },
     "knotport": {
       "checksFailing": "Checks failing",
@@ -34884,8 +34978,12 @@
     "invalidLoopback": "Local Knotport runtime reported ready without valid loopback credentials."
   },
   "sharedTask": {
+    "decisionsNeeded_one": "{{count}} decision needed",
+    "decisionsNeeded_other": "{{count}} decisions needed",
+    "review": "Review",
     "unavailable": "Task unavailable",
     "originalTask": "Original task",
+    "relatedTask": "Related task",
     "mirroredIn": "Mirrored in",
     "answered": "Answered",
     "answeredWith": "Answered · {{answer}}",
@@ -34899,5 +34997,59 @@
     "reply": "Reply",
     "replyPlaceholder": "Reply…",
     "checkTask": "This request changed. Check the original task."
+  },
+  "privateCopilot": {
+    "header": {
+      "paused": "Your Copilot paused",
+      "active": "Your Copilot active (only visible to you)",
+      "off": "Your Copilot (off)",
+      "short": "Copilot"
+    },
+    "delegateFailed": "Could not delegate task. Check that a signed-in provider is available.",
+    "dismiss": "Dismiss suggestion",
+    "sourceLink": "From {{sender}}: \"{{excerpt}}\"",
+    "delegateTo": "Delegate to",
+    "noEligibleBot": "No local Bot available",
+    "delegateBotPicker": "Target Bot",
+    "delegateNote": "Starts a private sub-thread. Never posts here.",
+    "delegateScope": "Confirmed task scope",
+    "delegating": "Delegating…",
+    "confirmDelegate": "Confirm delegate",
+    "delegate": "Delegate",
+    "saving": "Saving…",
+    "saveTask": "Save task",
+    "draftReply": "Draft reply",
+    "savedBadge": "Private",
+    "jumpToSource": "Jump to source message",
+    "openThread": "Open delegated thread",
+    "cancelTask": "Cancel private task",
+    "savedToast": "Saved privately to your tasks",
+    "limit": {
+      "daily": "Daily limit reached",
+      "rate": "Cooling down"
+    },
+    "regionLabel": "Your Copilot",
+    "title": "Your Copilot",
+    "onlyYou": "Only visible to you · Never posts to chat",
+    "status": {
+      "paused": "Paused",
+      "checking": "Checking…",
+      "watching": "Watching"
+    },
+    "resume": "Resume",
+    "pause": "Pause",
+    "turnOff": "Turn off",
+    "optInCopy": "Opt in to surface private follow-ups from this chat without @mentioning a Bot. Nothing is shared with other members.",
+    "enable": "Enable for this chat",
+    "emptyPaused": "Private watching is paused. Resume anytime to check new messages.",
+    "emptyWatching": "Watching new messages privately. Actionable follow-ups will appear here.",
+    "showingAllCount": "Showing all {{count}} suggestions",
+    "previousSuggestion": "Previous suggestion",
+    "nextSuggestion": "Next suggestion",
+    "showOne": "Show one",
+    "showAll": "Show all {{count}}",
+    "dismissingAll": "Dismissing…",
+    "dismissAll": "Dismiss all",
+    "collapse": "Collapse Your Copilot"
   }
 }

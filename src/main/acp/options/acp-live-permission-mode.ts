@@ -44,13 +44,26 @@ export function nextAcpPermissionPickVersion(
   pickVersions.set(session, next)
   if (mode !== undefined) {
     latestPicks.set(session, mode)
-    if (mode !== 'full-access' && session.permission === 'full-access') {
+    if (
+      !session.launchArgsGrantFullAccess &&
+      mode !== 'full-access' &&
+      session.permission === 'full-access'
+    ) {
       session.permission = mode
     }
   } else {
     latestPicks.delete(session)
   }
   return next
+}
+
+// A launch grant describes the running process. A pending choice can withdraw consent
+// immediately but cannot turn a Full launch into a verified Own launch.
+export function acpPermissionPickMatches(
+  session: Pick<LivePermissionSession, 'permission'>
+): boolean {
+  const pending = latestPicks.get(session)
+  return pending === undefined || pending === session.permission
 }
 
 export function acpPermissionPickVersion(session: LivePermissionSession): number {
@@ -234,7 +247,7 @@ function applyConfirmedCommandPermission(
     superseded ||
     (confirmed === 'full-access' && latest !== undefined && latest !== 'full-access')
   ) {
-    if (session.permission === 'full-access') {
+    if (!session.launchArgsGrantFullAccess && session.permission === 'full-access') {
       session.permission = latest && latest !== 'full-access' ? latest : 'ask'
     }
     return

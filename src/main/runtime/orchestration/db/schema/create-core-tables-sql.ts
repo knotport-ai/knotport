@@ -2,6 +2,12 @@ import { ORCHESTRATION_LEGACY_RUN_ID as LEGACY_RUN_ID } from '../../../../../sha
 
 export function createCoreTablesSql(): string {
   return `
+CREATE TABLE IF NOT EXISTS schedule_preferences (
+  task_key TEXT PRIMARY KEY,
+  revision INTEGER NOT NULL UNIQUE,
+  preference TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS runs (
   id                    TEXT PRIMARY KEY,
   objective             TEXT NOT NULL,

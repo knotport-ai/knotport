@@ -23,6 +23,12 @@ export function rateLimitsForBotAgent(
   if (!rateLimits) {
     return null
   }
+  const reading = readingForAgent(agent, rateLimits)
+  const provider = agent === 'opencode' || agent === 'opencode2' ? 'opencode-go' : agent
+  return reading?.provider === provider ? reading : null
+}
+
+function readingForAgent(agent: BotAgent, rateLimits: RateLimitState): ProviderRateLimits | null {
   switch (agent) {
     case 'claude':
       return rateLimits.claude
@@ -118,11 +124,24 @@ export function isProviderRateLimited(
   rateLimits: RateLimitState | null | undefined,
   now = Date.now()
 ): boolean {
-  const reading = rateLimitsForBotAgent(agent, rateLimits)
+  return (
+    (rateLimits?.liveLimits?.[agent]?.until ?? 0) > now ||
+    isUsageReadingLimited(rateLimitsForBotAgent(agent, rateLimits), now)
+  )
+}
+
+export function isUsageReadingLimited(reading: ProviderRateLimits | null, now: number): boolean {
   if (!reading) {
     return false
   }
-  if (reading.status === 'error' && reading.usageMetadata?.failureKind === 'rate-limited') {
+  if ((reading.liveLimit?.until ?? 0) > now) {
+    return true
+  }
+  if (
+    reading.status === 'error' &&
+    reading.usageMetadata?.failureKind === 'rate-limited' &&
+    (reading.usageMetadata.retryAtMs ?? reading.updatedAt + 5 * 60_000) > now
+  ) {
     return true
   }
   if (reading.status !== 'ok' && !hasUsageData(reading)) {
@@ -164,7 +183,11 @@ export function isProviderAuthenticated(
 ): boolean {
   const reading = rateLimitsForBotAgent(agent, rateLimits)
   if (reading) {
-    if (reading.status === 'unavailable') {
+    if (
+      reading.status === 'unavailable' ||
+      reading.usageMetadata?.unverifiableOwner ||
+      reading.usageMetadata?.ownerNotSetUp
+    ) {
       return false
     }
     if (
@@ -175,10 +198,7 @@ export function isProviderAuthenticated(
     }
     if (
       reading.status === 'ok' ||
-      reading.usageMetadata?.lastSuccessfulSource ||
-      reading.usageMetadata?.readingAccount ||
-      reading.usageMetadata?.credentialSource ||
-      reading.usageMetadata?.account?.email
+      (hasUsageData(reading) && reading.usageMetadata?.lastSuccessfulSource)
     ) {
       return true
     }

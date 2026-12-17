@@ -133,6 +133,11 @@ export function journalDomainOutlineSubmission(submission: AgentJournalSubmissio
     keptAsQueuedMessageId,
     handoverRecorded,
     handedOverAt,
+    botIdleOnly,
+    ownerBotId,
+    botContinuationOf,
+    steerIntoTurnItemId,
+    botJoin,
     answeredInTurn,
     rejection
   } = submission
@@ -151,6 +156,11 @@ export function journalDomainOutlineSubmission(submission: AgentJournalSubmissio
     keptAsQueuedMessageId,
     handoverRecorded,
     handedOverAt,
+    botIdleOnly,
+    ownerBotId,
+    botContinuationOf,
+    steerIntoTurnItemId,
+    botJoin,
     answeredInTurn,
     rejection
   } satisfies AgentJournalSubmission)

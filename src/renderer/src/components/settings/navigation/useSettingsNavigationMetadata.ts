@@ -1,3 +1,4 @@
+import { canPairMobile } from '../../mobile/mobile-availability'
 import { shallow } from 'zustand/shallow'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -69,6 +70,7 @@ export function buildSettingsNavigationMetadata(
     typedChatPermissions = false,
     managedBrowserCreationEnabled = isLocalDesktop,
     mobileEmulatorCreationEnabled = isLocalDesktop,
+    mobilePairingEnabled = false,
     showWorkspaceCardLayout = true,
     worktreeCardStyleInSettings = false,
     floatingWorkspaceInSettings = false,
@@ -95,6 +97,7 @@ export function buildSettingsNavigationMetadata(
     typedChatPermissions?: boolean
     managedBrowserCreationEnabled?: boolean
     mobileEmulatorCreationEnabled?: boolean
+    mobilePairingEnabled?: boolean
     showWorkspaceCardLayout?: boolean
     worktreeCardStyleInSettings?: boolean
     floatingWorkspaceInSettings?: boolean
@@ -131,6 +134,7 @@ export function buildSettingsNavigationMetadata(
     typedChatPermissions,
     managedBrowserCreationEnabled,
     mobileEmulatorCreationEnabled,
+    mobilePairingEnabled,
     showWorkspaceCardLayout,
     worktreeCardStyleInSettings,
     floatingWorkspaceInSettings,
@@ -196,6 +200,7 @@ export function useSettingsNavigationMetadata(
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
+  const mobilePairingEnabled = settings?.showMobileButton !== false && canPairMobile()
   const isWebClient = isWebClientLocation()
   const isLocalDesktop = isLocalDesktopHost()
   const isLinearConnected = useLinearProviderConnected()
@@ -234,6 +239,7 @@ export function useSettingsNavigationMetadata(
               typedChatPermissions,
               managedBrowserCreationEnabled,
               mobileEmulatorCreationEnabled,
+              mobilePairingEnabled,
               showWorkspaceCardLayout,
               worktreeCardStyleInSettings,
               floatingWorkspaceInSettings,
@@ -268,6 +274,7 @@ export function useSettingsNavigationMetadata(
       typedChatPermissions,
       managedBrowserCreationEnabled,
       mobileEmulatorCreationEnabled,
+      mobilePairingEnabled,
       showWorkspaceCardLayout,
       worktreeCardStyleInSettings,
       floatingWorkspaceInSettings,

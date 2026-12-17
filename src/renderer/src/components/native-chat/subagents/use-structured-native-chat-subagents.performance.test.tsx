@@ -1,16 +1,12 @@
 // @vitest-environment happy-dom
-import { render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { StructuredSessionBackgroundTasksView } from '../../../../../shared/agent-session/view/structured-session-background-tasks-view'
+import { openNativeChatSubagent } from './native-chat-open-subagent'
 import { useStructuredNativeChatSubagents } from './use-structured-native-chat-subagents'
 
-const strip = vi.hoisted(() => ({ renders: 0 }))
-
-vi.mock('../tools/tasks/NativeChatBackgroundTasksStatus', () => ({
-  NativeChatBackgroundTasksStatus: () => {
-    strip.renders++
-    return null
-  }
+vi.mock('../worker-approvals/native-chat-worker-approval-feed', () => ({
+  useNativeChatPinnedWorkerApprovals: () => []
 }))
 
 const RUNNING: StructuredSessionBackgroundTasksView = {
@@ -25,6 +21,7 @@ const RUNNING: StructuredSessionBackgroundTasksView = {
 
 // The session holds its target across updates; tests are not compiled, so keep it stable here.
 const LOCAL = { kind: 'local' } as const
+const stopBackgroundTask = vi.fn(async () => null)
 const NO_CLEARS = { clears: 0 }
 
 /** A structured chat as its session mounts it: each update builds a new controller. */
@@ -36,21 +33,40 @@ function Chat(_props: { update: number }) {
     isVisible: true,
     controller: {
       backgroundTasks: RUNNING,
-      stopBackgroundTask: async () => null,
+      stopBackgroundTask,
       prompts: [],
       epoch: null,
       contextClear: NO_CLEARS
     }
   })
-  return subagents.chip
+  return (
+    <>
+      {subagents.dock}
+      {subagents.layer.stop}
+    </>
+  )
 }
 
-it('keeps the agents strip still while its session updates and its work does not change', () => {
+it('keeps the dock empty while a worker runs across session updates', () => {
   const view = render(<Chat update={0} />)
-  expect(strip.renders).toBe(1)
+  expect(view.container.childElementCount).toBe(0)
   for (let update = 1; update <= 50; update++) {
     view.rerender(<Chat update={update} />)
   }
-  expect(strip.renders).toBe(1)
+  expect(view.container.childElementCount).toBe(0)
   view.unmount()
+})
+
+it('keeps Stop available inside the open subagent sheet', async () => {
+  const view = render(<Chat update={0} />)
+  try {
+    act(() => openNativeChatSubagent('tab_chat:pane', 'task-1'))
+    await act(async () => {
+      fireEvent.click(view.getByRole('button', { name: 'Stop' }))
+    })
+    expect(stopBackgroundTask).toHaveBeenCalledWith('task-1')
+  } finally {
+    view.unmount()
+    openNativeChatSubagent('tab_chat:pane', null)
+  }
 })

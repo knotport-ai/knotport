@@ -28,7 +28,7 @@ export function TaskPageLinearIssueTable({
     selectedLinearWorkspaceId,
     linearTaskSourceContext,
     selectedLinearIssueId,
-    openLinearDetailPage,
+    setSelectedLinearIssue,
     linearIssueAttachmentIndex,
     effectiveLinearDisplayProperties,
     linearIssueGridStyle,
@@ -91,12 +91,13 @@ export function TaskPageLinearIssueTable({
         return (
           <div
             key={issue.id}
+            data-task-detail-trigger=""
             role="button"
             tabIndex={0}
             aria-current={selected ? 'true' : undefined}
             data-current={selected ? 'true' : undefined}
             onClick={() => {
-              openLinearDetailPage(issue)
+              setSelectedLinearIssue(issue)
             }}
             onKeyDown={(e) => {
               if (e.target !== e.currentTarget) {
@@ -104,7 +105,7 @@ export function TaskPageLinearIssueTable({
               }
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
-                openLinearDetailPage(issue)
+                setSelectedLinearIssue(issue)
               }
             }}
             className={cn(

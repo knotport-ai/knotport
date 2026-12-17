@@ -1,7 +1,5 @@
 // A request sent with `--chat new` runs in a chat of its own in the receiving bot's home. It acts for
 // whom the request is for, and is closed again when the request went nowhere.
-import { botOnSetup } from '../../../../../../shared/bots/bot-agent-setup'
-import { BotItemError } from '../../../../../bots/bot-item-error'
 import type { Bot } from '../../../../../../shared/bot-types'
 import {
   formatKnotportSessionAddress,
@@ -22,7 +20,6 @@ async function requestConversation(
   runtime: KnotportRuntimeService,
   bot: Bot,
   record: BotRequestRecord,
-  from: string,
   subject: string,
   listeningLaunch: boolean
 ): Promise<string> {
@@ -35,7 +32,8 @@ async function requestConversation(
     },
     ...(record.callerCeiling ? { permissionCeiling: record.callerCeiling } : {})
   })
-  const title = botRequestChatTitle(record, from, bot.id, subject)
+  // The owner already reviewed the task title, even when delegating to a different Bot.
+  const title = listeningLaunch ? subject : botRequestChatTitle(subject)
   await (
     await requireStructuredHost(runtime)
   )
@@ -51,7 +49,7 @@ export async function admitInNewChat(
   runtime: KnotportRuntimeService,
   bot: Bot,
   record: BotRequestRecord,
-  from: string,
+  _from: string,
   subject: string,
   reservation: {
     listeningModel?: string | null
@@ -60,24 +58,11 @@ export async function admitInNewChat(
   }
 ): Promise<unknown> {
   let sessionId: string
-  let selected = bot
   try {
-    if (reservation.listeningModel !== undefined) {
-      const { listeningProvider } = await import('../../../../../bots/listening-provider')
-      const setup = await listeningProvider(runtime, reservation.listeningModel, bot)
-      if (!setup) {
-        throw new BotItemError(
-          'invalid_argument',
-          'Sign in to an available provider before delegating.'
-        )
-      }
-      selected = botOnSetup(bot, setup)
-    }
     sessionId = await requestConversation(
       runtime,
-      selected,
+      bot,
       record,
-      from,
       subject,
       reservation.listeningModel !== undefined
     )
@@ -102,7 +87,7 @@ export async function admitInNewChat(
     await close()
     return admitted.receipt
   }
-  await showConversationTab(runtime, selected, sessionId)
+  await showConversationTab(runtime, bot, sessionId)
   return admitted.receipt
 }
 

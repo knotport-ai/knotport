@@ -17,7 +17,7 @@ export type NativeChatComposerSendState = {
   sendHeld: boolean
   /** This draft's Send was taken and is still going out (its side chat opening): Send shows it. */
   sendPending: boolean
-  /** The draft holds text or images: while the agent works, Send takes Stop's place. */
+  /** A draft makes Send the primary action while Stop stays available. */
   hasDraft: boolean
   sendButtonDisabled: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
@@ -98,7 +98,7 @@ export function nativeChatComposerSendState(
       !structuredAgentSessionCommandChangesConversation(input.draft, input.agent))
   const draftHeld = localHold || (hostHold && !runsWhileHostHolds)
   const hasDraft = input.draft.trim() !== '' || input.imageAttachments.length > 0
-  // Like Enter, a typed draft sends while the agent works; only an empty one offers Stop.
+  // With no draft, the primary button itself is Stop.
   const sendButtonDisabled = input.editSession
     ? sendHeld || !input.editSession.canSave
     : input.isWorking && !hasDraft

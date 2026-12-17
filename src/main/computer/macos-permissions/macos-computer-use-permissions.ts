@@ -22,6 +22,7 @@ import {
 const DEFAULT_COMPUTER_USE_BUNDLE_ID = 'ai.knotport.app.computer-use'
 
 const SETUP_DISMISSAL_COOLDOWN_MS = 5_000
+const SETTINGS_OPEN_TIMEOUT_MS = 8_000
 let setupHelper: ChildProcess | null = null
 let setupCooldownUntil = Number.NEGATIVE_INFINITY
 let setupLaunchSequence = 0
@@ -29,10 +30,16 @@ let setupLaunchSequence = 0
 let setupGeneration = 0
 let resetInProgress: Promise<ComputerUsePermissionResetResult> | null = null
 
-/** `locale` comes from the desktop caller; CLI opens use the helper's default copy. */
+type SetupOptions = {
+  locale?: string
+  skipGranted?: boolean
+  /** Only the desktop bridge and authenticated UI callers can retry immediately. */
+  fromSettings?: boolean
+}
+
 export function openComputerUsePermissions(
   permissionId?: ComputerUsePermissionId,
-  options: { locale?: string; skipGranted?: boolean } = {}
+  options: SetupOptions = {}
 ): Promise<ComputerUsePermissionSetupResult> {
   return openComputerUsePermissionsAsync(
     permissionId,
@@ -45,18 +52,29 @@ export function openComputerUsePermissions(
 async function launchSetupHelper(
   helperAppPath: string,
   args: string[],
-  launchSequence: number
+  launchSequence: number,
+  fromSettings: boolean
 ): Promise<'launched' | 'active' | 'cooldown'> {
+  const targeted = args[0] === '--permission'
+  const retry = targeted && fromSettings
   if (setupHelper) {
-    return 'active'
+    if (!retry) {
+      return 'active'
+    }
+    // The helper can be alive with no visible window. Replace only our own setup
+    // child so a click reopens the requested pane even when its target changed.
+    setupHelper.kill()
   }
-  if (launchSequence !== setupLaunchSequence || performance.now() < setupCooldownUntil) {
+  if (
+    !retry &&
+    (launchSequence !== setupLaunchSequence || performance.now() < setupCooldownUntil)
+  ) {
     return 'cooldown'
   }
   // Own the setup process for its entire lifetime, including dismissal and reset.
   const helper = spawn(permissionHelperExecutable(helperAppPath), args, {
     detached: true,
-    stdio: 'ignore'
+    stdio: targeted ? ['ignore', 'pipe', 'ignore'] : 'ignore'
   })
   setupHelper = helper
   setupLaunchSequence += 1
@@ -68,19 +86,52 @@ async function launchSetupHelper(
   }
   helper.once('exit', release)
   helper.unref()
-  await new Promise<void>((resolve, reject) => {
-    helper.once('spawn', resolve)
-    helper.once('error', (error) => {
-      release()
-      reject(
-        new RuntimeClientError(
-          'accessibility_error',
-          `Could not open Computer Use setup: ${error.message}`
-        )
-      )
-    })
-  })
+  try {
+    await waitForSetupLaunch(helper, targeted)
+  } catch (error) {
+    release()
+    throw new RuntimeClientError(
+      'accessibility_error',
+      `Could not open Computer Use setup: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
   return 'launched'
+}
+
+async function waitForSetupLaunch(helper: ChildProcess, targeted: boolean): Promise<void> {
+  const { promise, resolve, reject } = Promise.withResolvers<void>()
+  const exited = (): void => reject(new Error('The helper exited before opening System Settings.'))
+  helper.once('error', reject)
+  if (!targeted) {
+    helper.once('spawn', resolve)
+    return promise
+  }
+  // A targeted helper writes one byte only after NSWorkspace accepts the URL.
+  helper.once('exit', exited)
+  helper.stdout?.once('error', reject)
+  helper.stdout?.once('data', (data: Buffer) => {
+    if (data[0] === 1 && setupHelper === helper) {
+      resolve()
+    } else {
+      reject(new Error('The helper did not confirm opening System Settings.'))
+    }
+  })
+  const timer = setTimeout(
+    () => reject(new Error('Timed out opening System Settings.')),
+    SETTINGS_OPEN_TIMEOUT_MS
+  )
+  try {
+    await promise
+  } catch (error) {
+    if (helper.exitCode === null && helper.signalCode === null && !helper.killed) {
+      helper.kill('SIGKILL')
+    }
+    throw error
+  } finally {
+    clearTimeout(timer)
+    helper.off('exit', exited)
+    helper.stdout?.destroy()
+  }
 }
 
 function permissionHelperExecutable(helperAppPath: string): string {
@@ -89,7 +140,7 @@ function permissionHelperExecutable(helperAppPath: string): string {
 
 async function openComputerUsePermissionsAsync(
   permissionId: ComputerUsePermissionId | undefined,
-  { locale, skipGranted }: { locale?: string; skipGranted?: boolean },
+  { locale, skipGranted, fromSettings }: SetupOptions,
   generation: number,
   launchSequence: number
 ): Promise<ComputerUsePermissionSetupResult> {
@@ -158,7 +209,12 @@ async function openComputerUsePermissionsAsync(
     // Why: the helper renders permission copy in the app's UI language.
     helperArgs.push('--locale', locale)
   }
-  const launch = await launchSetupHelper(helperAppPath, helperArgs, launchSequence)
+  const launch = await launchSetupHelper(
+    helperAppPath,
+    helperArgs,
+    launchSequence,
+    fromSettings === true
+  )
   return {
     platform: process.platform,
     helperAppPath,

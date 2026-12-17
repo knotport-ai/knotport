@@ -335,9 +335,13 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   /** Client-derived submission facts; never persisted and independent of transcript placement. */
   deliveryState?: 'pending' | 'unknown'
   queuedMessageId?: string
+  /** The live provider still owes a receipt after the host released the send slot. */
+  awaitingSteerReceipt?: true
   /** A person's steer the host holds, under `queuedMessageId`, until the running turn takes it in:
    *  drawn as sent, though still queued, and read by a question card as its queue card. */
   steers?: true
+  /** The queue operation remains the visual identity after the host assigns a submission ID. */
+  botFollowUp?: { operationId: string; waiting: boolean }
   /** Unsent rows belong to no turn. Draw at journal position, or after the conversation when unplaced. */
   unsent?: true
   /** This client's send, made while the chat read Stopping, that the host has not recorded yet. */

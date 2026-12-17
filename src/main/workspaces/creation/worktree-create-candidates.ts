@@ -6,12 +6,8 @@ export function getWorktreeCreateCandidate(value: string, suffix: number): strin
   return suffix === 1 ? value : `${value}-${suffix}`
 }
 
-export function getGeneratedWorktreeCreateCandidate(
-  value: string,
-  suffix: number,
-  exhaustedTiers = 0
-): string {
-  return getGeneratedWorktreeCreateRetryCandidate(value, suffix - 1, exhaustedTiers + 1)
+export function getGeneratedWorktreeCreateCandidate(value: string, suffix: number): string {
+  return getGeneratedWorktreeCreateRetryCandidate(value, suffix - 1)
 }
 
 export function getBranchNameOverrideCandidate(

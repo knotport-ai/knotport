@@ -63,7 +63,7 @@ export function getWorkspaceSeedName(args: {
   prompt: string
   linkedIssueNumber: number | null
   linkedPR: number | null
-  /** Use repo-unique marine names when other sources yield none; literal workspace seeds collide. */
+  /** Use an available date ID when other sources yield none; literal workspace seeds collide. */
   fallbackName?: string
 }): string {
   const { explicitName, prompt, linkedIssueNumber, linkedPR, fallbackName } = args

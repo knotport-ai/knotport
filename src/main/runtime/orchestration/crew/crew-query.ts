@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import type { OrchestrationCoordinatorKey } from '../addressing/orchestration-caller-identity'
@@ -153,6 +153,7 @@ const WORKER_ENDED = {
 
 // Why a bound: one coordinator's approvals, the still-open ones first, then the newest receipts.
 const CREW_APPROVAL_ROWS = 100
+const HOST_APPROVAL_ROWS = 1000
 
 /** Each worker approval's newest report to this party, oldest first: receipts are the chat's
  *  history, so they stay. Only Knotport's own stop reports count, never a payload a worker sent itself. */
@@ -195,11 +196,11 @@ function readWorkerApprovalReports(
           COALESCE(d.completed_at, reports.created_at) AS ended_at
         FROM reports JOIN newest ON newest.sequence = reports.sequence
         LEFT JOIN dispatch_contexts d ON d.id = json_extract(reports.payload, '$.approval.worker.dispatchId')
-        -- The bound never hides one still waiting on an answer.
+        -- Prioritize unanswered approvals within the bounded result.
         ORDER BY (json_extract(reports.payload, '$.approval.state') = 'open'
             AND (d.status IS NULL OR d.status IN ('pending', 'dispatched'))) DESC,
           reports.sequence DESC
-        LIMIT ${aliases === null ? -1 : CREW_APPROVAL_ROWS}`)
+        LIMIT ${aliases === null ? HOST_APPROVAL_ROWS : CREW_APPROVAL_ROWS}`)
         .all(...(aliases === null ? [] : [JSON.stringify(aliases)]))
     )
     .toSorted((a, b) => a.asked_sequence - b.asked_sequence)

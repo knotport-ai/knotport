@@ -1,3 +1,9 @@
+import {
+  availableDefaultAgent,
+  isProviderRateLimited
+} from '../../../../shared/bots/provider-failover'
+import { isBotAgent } from '../../../../shared/bot-types'
+import type { RateLimitState } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { prepareWorktreeModelStartupInputs } from './runtime-worktree-model-startup'
 import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
@@ -50,6 +56,7 @@ type AttributedWorktreeStartupLaunch = WorktreeStartupLaunch & {
 }
 
 type StartupEnvironment = {
+  usage?: () => Promise<RateLimitState | null> | undefined
   repo: Pick<Repo, 'path' | 'connectionId' | 'executionHostId'>
   settings: ReturnType<RuntimeStore['getSettings']>
   /** Resolve the execution host's quoting/spawn fact, or the repair error that refuses startup. */
@@ -67,7 +74,9 @@ type StartupEnvironment = {
 
 /** Choose requested, default or execution-host-detected agent; null means no agent. */
 export async function resolveWorktreeStartupDraftAgent(
-  environment: Pick<StartupEnvironment, 'repo' | 'settings'> & { requestedAgent?: TuiAgent }
+  environment: Pick<StartupEnvironment, 'repo' | 'settings' | 'usage'> & {
+    requestedAgent?: TuiAgent
+  }
 ): Promise<TuiAgent | null> {
   const { repo, settings } = environment
   const preferredAgent = environment.requestedAgent ?? settings.defaultTuiAgent
@@ -75,8 +84,18 @@ export async function resolveWorktreeStartupDraftAgent(
   if (preferredAgent === 'blank') {
     return null
   }
-  if (isTuiAgent(preferredAgent) && isTuiAgentEnabled(preferredAgent, settings.disabledTuiAgents)) {
-    return preferredAgent
+  const preferred =
+    isTuiAgent(preferredAgent) && isTuiAgentEnabled(preferredAgent, settings.disabledTuiAgents)
+      ? preferredAgent
+      : null
+  const limits =
+    !environment.requestedAgent &&
+    settings.autoSwitchProviderOnLimit !== false &&
+    !getRepoSshConnectionId(repo)
+      ? await environment.usage?.()?.catch(() => null)
+      : null
+  if (preferred && (!isBotAgent(preferred) || !isProviderRateLimited(preferred, limits))) {
+    return preferred
   }
   let detected: string[] = []
   // Detect on the execution host; raw connectionId misses executionHostId-only SSH repos.
@@ -94,7 +113,13 @@ export async function resolveWorktreeStartupDraftAgent(
   } catch {
     detected = []
   }
-  return pickTuiAgent(null, detected.filter(isTuiAgent), settings.disabledTuiAgents)
+  const ready = detected
+    .filter(isTuiAgent)
+    .filter((agent) => isTuiAgentEnabled(agent, settings.disabledTuiAgents))
+  const initial = preferred ?? pickTuiAgent(null, ready)
+  return initial && isBotAgent(initial)
+    ? (availableDefaultAgent(initial, ready.filter(isBotAgent), limits, true) ?? initial)
+    : initial
 }
 
 export async function buildWorktreeStartupForDraft(

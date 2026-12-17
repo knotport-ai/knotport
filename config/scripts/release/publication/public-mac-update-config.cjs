@@ -20,6 +20,16 @@ function publicMacUpdateConfig() {
     },
     dmg: {
       artifactName: '${productName}-${version}-${arch}.${ext}',
+      title: '${productName} ${version}',
+      icon: null,
+      // The builder derives the window bounds from the 1x image and combines its @2x sibling.
+      background: 'resources/dmg/installer.png',
+      iconSize: 128,
+      iconTextSize: 13,
+      contents: [
+        { type: 'file', name: 'Knotport.app', x: 170, y: 190 },
+        { type: 'link', path: '/Applications', x: 490, y: 190 }
+      ],
       // The disk image is the manual download. Only the signed app ZIP belongs in latest-mac.yml.
       writeUpdateInfo: false
     }

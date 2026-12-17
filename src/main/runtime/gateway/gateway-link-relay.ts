@@ -88,7 +88,10 @@ export class GatewayLinkRelay {
       )
     }
     const state = await this.options.store.read()
-    if (state.relay.filter((entry) => !entry.open).length >= GATEWAY_LINK_MAX_LINKS) {
+    const activeLinks = state.relay.filter(
+      (entry) => !entry.open && (!entry.released || this.sessions.has(entry.linkId))
+    )
+    if (activeLinks.length >= GATEWAY_LINK_MAX_LINKS) {
       throw new GatewayNetworkRefusal(
         'gateway_invalid_request',
         'This gateway already carries as many computers as it allows. Remove one first.'

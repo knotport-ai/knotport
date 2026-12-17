@@ -18,7 +18,7 @@ import type {
   RemoteTrackingBase
 } from '../../repositories/runtime-remote-fetch-controller'
 import type { RuntimeLocalWorktreeCreateBase } from './runtime-local-worktree-create-base'
-import { isGeneratedWorktreeCreateName } from '../../../../shared/new-workspace/worktree-create-retry-policy'
+import { isGeneratedWorktreeName } from '../../../../shared/worktree/naming/generated-worktree-name'
 import {
   consumePreparedWorktreeCreate,
   type PreparationRearmHolder
@@ -134,7 +134,7 @@ export async function createRuntimeLocalGitWorktree(args: {
   const shouldRetireGeneratedName =
     args.request.nameWasGenerated === true &&
     Boolean(args.effectiveSanitizedName) &&
-    isGeneratedWorktreeCreateName(args.effectiveSanitizedName!)
+    isGeneratedWorktreeName(args.effectiveSanitizedName!)
   const exactName = args.request.branchIntent === 'create-exact'
   let addResult: AddWorktreeResult
   try {

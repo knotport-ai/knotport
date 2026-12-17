@@ -1,4 +1,7 @@
-import type { FormerCloudGateway } from '../../../shared/gateway/gateway-link-v1'
+import type {
+  FormerCloudGateway,
+  GatewayLinkFailureReason
+} from '../../../shared/gateway/gateway-link-v1'
 import type {
   CloudGatewayInstallArgs,
   CloudGatewayInstallResult,
@@ -12,12 +15,15 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { RuntimeAccessGrant } from '../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 
 export type MobileApi = {
+  canPair?: boolean
   listNetworkInterfaces: () => Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
   }>
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    lanCode?: boolean
+    gatewayRoutes?: boolean
     rotate?: boolean
   }) => Promise<
     | {
@@ -122,12 +128,14 @@ export type MobileApi = {
           open: boolean
         } | null
         publicAccess: boolean
+        publicRelayConfigured: boolean
+        offlineAlertsEnrolled: boolean
         /** The gateway address the owner entered for internet access. */
         publicUrl: string | null
         /** Cloud gateways this computer left and still has saved. */
         former: FormerCloudGateway[]
       }
-    | { ok: false; message?: string }
+    | { ok: false; message?: string; reason?: GatewayLinkFailureReason }
   >
   setOwnerBotExecution: (args: {
     deviceId: string

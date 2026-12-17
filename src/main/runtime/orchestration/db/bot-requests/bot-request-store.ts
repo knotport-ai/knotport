@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS bot_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_bot_requests_pair
   ON bot_requests(from_bot_id, to_bot_id, created_at);
+CREATE TABLE IF NOT EXISTS bot_request_title_backfill (id INTEGER PRIMARY KEY CHECK(id = 1));
 `
 
 export type BotRequestRow = {

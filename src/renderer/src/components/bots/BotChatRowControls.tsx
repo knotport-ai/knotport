@@ -1,5 +1,5 @@
 // A bot chat row's fold and paging controls, the same in the sidebar and the Activity panel.
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -123,16 +123,20 @@ export function BotChatRowEnd({
 export function BotChatPaging({
   more,
   onFewer,
+  fixed = false,
   className,
   contextLabel
 }: {
   more: readonly { label: string; onClick: () => void }[]
   /** Set once a step is open. */
   onFewer: (() => void) | null
+  /** A single anchored disclosure. Its additional rows animate below the control. */
+  fixed?: boolean
   className?: string
   contextLabel?: string | null
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const primary = useRef<HTMLButtonElement>(null)
   const links = onFewer
     ? [...more, { label: t('bots.chats.showFewer', 'Show fewer'), onClick: onFewer }]
     : more
@@ -147,13 +151,28 @@ export function BotChatPaging({
       )}
     >
       {links.map((link, index) => (
-        <Fragment key={link.label}>
+        <Fragment key={fixed && index === 0 ? 'disclosure' : link.label}>
           {index > 0 ? <span aria-hidden>·</span> : null}
           <button
             type="button"
+            ref={fixed && index === 0 ? primary : undefined}
             aria-label={contextLabel ? `${link.label} · ${contextLabel}` : undefined}
-            className="cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            onClick={(event) => animateBotDisclosure(event.currentTarget, link.onClick)}
+            aria-expanded={fixed && index === 0 ? Boolean(onFewer) : undefined}
+            className={cn(
+              'cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              fixed && links.length === 1 && 'flex-1 text-left'
+            )}
+            onClick={(event) => {
+              if (!fixed) {
+                animateBotDisclosure(event.currentTarget, link.onClick)
+                return
+              }
+              // With another page available, the secondary "Show fewer" disappears on collapse.
+              if (index > 0 && event.currentTarget === document.activeElement) {
+                primary.current?.focus({ preventScroll: true })
+              }
+              link.onClick()
+            }}
           >
             {link.label}
           </button>

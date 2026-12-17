@@ -170,6 +170,9 @@ export async function attemptStructuredAgentSessionSend(args: {
     clientOperationId: entry.clientMessageId,
     expectedRuntimeFence: fence,
     body,
+    ...(entry.steerIntoTurnItemId
+      ? { steerIntoTurnItemId: entry.steerIntoTurnItemId, botTurnEpoch: entry.botTurnEpoch }
+      : {}),
     ...(entry.delivery ? { delivery: entry.delivery } : {}),
     ...(entry.options ? { options: entry.options } : {}),
     ...(entry.selection !== undefined ? { selection: entry.selection } : {}),

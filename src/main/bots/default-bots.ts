@@ -1,3 +1,4 @@
+import { syncDefaultBotHomePermissions } from './bot-home-permission-sync'
 // Gives this profile the default bots (`DEFAULT_BOTS`) it has not had yet, on the agent New bot would
 // pick here. The desktop runs it at startup, when onboarding closes and when bots are turned on.
 import { BOT_NEW_AGENT_PRIORITY, type BotAgent } from '../../shared/bot-types'
@@ -38,6 +39,7 @@ export async function defaultBotAgent(
     const fallback = selectHealthyFallbackProvider({
       currentAgent: initial,
       readyAgents: botAgentChoices(model, undefined, true),
+      authenticatedAgents: model.cloudReadyAgents,
       rateLimits
     })
     if (fallback) {
@@ -89,7 +91,15 @@ export function installDefaultBots(
   store: { onSettingsChanged: Store['onSettingsChanged'] }
 ): void {
   void ensureDefaultBots(runtime)
+  void syncDefaultBotHomePermissions(runtime)
   store.onSettingsChanged((updates) => {
+    if (
+      'agentPermissionDefault' in updates ||
+      'agentPermissionOverrides' in updates ||
+      'nativeChatPermissionMode' in updates
+    ) {
+      void syncDefaultBotHomePermissions(runtime)
+    }
     if (updates.botsEnabled === true) {
       void ensureDefaultBots(runtime)
     }

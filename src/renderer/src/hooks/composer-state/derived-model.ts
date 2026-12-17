@@ -31,7 +31,7 @@ export type ComposerDerivedModel = {
   shouldWaitForSetupCheck: boolean
   retiredNamesRefreshKey: string
   retiredWorktreeNames: RetiredNameRegistry
-  fallbackCreatureName: string
+  getFallbackWorktreeName: () => string
   workspaceSeedName: string
   shouldApplyLinkedOnlyTemplate: boolean
   linkedOnlyTemplatePrompt: string

@@ -1,3 +1,5 @@
+import { BOT_TURN_STEERING_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { botTurnIntent } from '../../../../../../shared/bots/bot-turn-intent'
 import { useQueuedMessageEditTransport } from '../../queue/editing/use-queued-message-edit-transport'
 import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
@@ -125,7 +127,21 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   const prompts = pendingStructuredSessionPrompts(transportState)
   const isWorking = transportState.isWorking || transportState.queueSendsNext
   // Resolved per send, so a send's alternate flips the setting before the queue's own rules.
+  const supportsBinding =
+    HostCapability.useStructuredAgentSessionHostCapabilityState(
+      target,
+      BOT_TURN_STEERING_CAPABILITY
+    ) === 'supported'
   const queue = {
+    botChat: args.botChat,
+    ...(args.botChat && supportsBinding && !stopControl.stopping
+      ? botTurnIntent(
+          state.items,
+          state.cursor?.epoch,
+          transportState.turnId,
+          transportState.submissions
+        )
+      : {}),
     capability: queueCapability,
     followUpsQueue: queueFollowUps,
     isWorking,

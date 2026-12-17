@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -34,3 +34,26 @@ it.skipIf(process.platform === 'win32')(
     }
   }
 )
+
+it.skipIf(process.platform !== 'darwin')('checks the staged resource telemetry capability', () => {
+  const root = mkdtempSync(join(tmpdir(), 'packaged-resources-'))
+  try {
+    const bin = join(root, 'bin')
+    mkdirSync(bin)
+    for (const [name] of [...runtime.nativeRuntimeFiles('darwin'), ['knotport']]) {
+      writeFileSync(join(bin, name), '', { mode: 0o755 })
+    }
+    const daemon = join(bin, 'knotportd-rs')
+    const verify = () =>
+      runtime.verifyPackagedNativeRuntime(root, 'darwin', { verifySignature: false })
+    writeFileSync(daemon, '#!/bin/sh\necho \'{"v":1}\'\n')
+    expect(verify).toThrow(/lacks resource telemetry/)
+    writeFileSync(
+      daemon,
+      '#!/bin/sh\n[ "$*" = "resources --capabilities" ] || exit 1\necho \'{"v":1,"resourceTelemetry":"supported"}\'\n'
+    )
+    expect(verify()).toContain(realpathSync(daemon))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

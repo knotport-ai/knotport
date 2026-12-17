@@ -11,12 +11,7 @@ import { nameNewHome } from './bot-home-chat-name'
 export function botHomeLifecycle(
   deps: Pick<
     BotChatDependencies,
-    | 'bots'
-    | 'createChat'
-    | 'closeChat'
-    | 'dropUnreadMail'
-    | 'switchHome'
-    | 'reconcilePermissionMode'
+    'bots' | 'createChat' | 'closeChat' | 'dropUnreadMail' | 'switchHome'
   >
 ) {
   /** Retired first, so a failure leaves the agent pointing at its old Home for the retry. */
@@ -70,9 +65,6 @@ export function botHomeLifecycle(
     }
     if (of === 'owner' && bot.homeSwitchOwed) {
       await settleOwedSwitch(host, bot, record.sessionId)
-    }
-    if (of === 'owner') {
-      await deps.reconcilePermissionMode?.(host, bot, record.sessionId).catch(() => undefined)
     }
     return record.sessionId
   }

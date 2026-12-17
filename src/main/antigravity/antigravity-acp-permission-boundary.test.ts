@@ -1,3 +1,7 @@
+import {
+  acpPermissionModeRequiresAcquisition,
+  applyAcpPermissionModeWithDeferral
+} from '../acp/options/acp-deferred-permission-mode'
 import { expect, it } from 'vitest'
 import type { RequestPermissionRequest } from '../acp/generated/acp-protocol.generated'
 import { acpLaunchPermission } from '../acp/launch/acp-launch-permission-modes'
@@ -49,6 +53,14 @@ it('auto-approves only unclaimed agy permissions while running in full-access', 
     const onPermission = acpStructuredPermissionHandler(() => child as never, spec, prompts)
 
     expect(await onPermission(baseRequest, context)).toEqual(AUTO)
+    const persistent = { optionId: 'always', kind: 'allow_always' as const, name: 'Allow always' }
+    expect(await onPermission({ ...baseRequest, options: [persistent] }, context)).toEqual(PROMPTED)
+    expect(
+      await onPermission({ ...baseRequest, options: [persistent, ...baseRequest.options] }, context)
+    ).toEqual(AUTO)
+    child.launchArgsGrantFullAccess = false
+    expect(await onPermission(baseRequest, context)).toEqual(PROMPTED)
+    child.launchArgsGrantFullAccess = true
     expect(
       await onPermission(
         {
@@ -80,7 +92,7 @@ it('auto-approves only unclaimed agy permissions while running in full-access', 
     options.adoptConfigOptions(modeConfig('plan'))
     expect(await onPermission(baseRequest, context)).toEqual(PROMPTED)
 
-    // Own mode backed by host always-proceed (launchArgsGrantFullAccess) auto-approves on shared server except in plan mode.
+    // Own mode backed by host always-proceed (launchArgsGrantFullAccess) requires a real process grant outside plan mode.
     const ownOptions = new AcpStructuredOptions(spec.dialect)
     ownOptions.adoptConfigOptions(modeConfig('default'))
     const ownChild = {
@@ -140,3 +152,35 @@ it('auto-approves only unclaimed agy permissions while running in full-access', 
   )
   expect(await onHermes(baseRequest, context)).toEqual(PROMPTED)
 })
+
+it.each([
+  ['full-access', 'own'],
+  ['own', 'ask'],
+  ['full-access', 'ask']
+] as const)(
+  'withdraws automatic answers synchronously while %s awaits a new %s launch',
+  async (from, to) => {
+    const spec = ANTIGRAVITY_LAUNCH_SPEC
+    const options = new AcpStructuredOptions(spec.dialect)
+    options.adoptConfigOptions(modeConfig('default'))
+    const child = {
+      spec,
+      options,
+      lane: {},
+      turns: { acceptsRequests: true, running: false },
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no live write is possible across this launch boundary.
+      connection: {} as never,
+      ...acpLaunchPermission(spec, true, from)
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only the fields above.
+    const respond = acpStructuredPermissionHandler(() => child as never, spec, prompts)
+    expect(await respond(baseRequest, context)).toEqual(AUTO)
+    const changed = applyAcpPermissionModeWithDeferral(child, to, { timeoutMs: 1000 })
+    const immediate = respond(baseRequest, context)
+    await changed
+    expect(await immediate).toEqual(PROMPTED)
+    expect(await respond(baseRequest, context)).toEqual(PROMPTED)
+    expect(child.permission).toBe(from)
+    expect(acpPermissionModeRequiresAcquisition(child, to)).toBe(true)
+  }
+)

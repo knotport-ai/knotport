@@ -219,13 +219,33 @@ export async function beginSubmissionHandover(
                       queued,
                       ownsChild,
                       prepareFresh,
-                      attempt?.signal
+                      attempt?.signal,
+                      submission.ownerBotId || submission.botIdleOnly
+                        ? turnScope.kind === 'turn'
+                          ? (submission.steerIntoTurnItemId ?? null)
+                          : null
+                        : undefined
                     )
                   : null
               break
             } catch (error) {
               if (!(error instanceof StructuredAgentSessionInputNotAdmitted)) {
                 throw error
+              }
+              if (
+                (submission.ownerBotId || submission.botIdleOnly) &&
+                !error.outcome &&
+                (turnScope.kind === 'turn' || (error.reason === 'auto' && queued))
+              ) {
+                unwritten = true
+                outcome = {
+                  state: 'rejected',
+                  ...agentSessionFailureWords(
+                    agentSessionFailureFact('notDelivered', { neverReachedAgent: true }),
+                    { surface: 'rejection' }
+                  )
+                }
+                break
               }
               if (error.outcome) {
                 unwritten = true

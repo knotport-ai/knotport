@@ -7,7 +7,6 @@ export function watchListeningChild(
 ) {
   let stopping = false
   let failed = false
-  let stderr = ''
   const fail = (): void => {
     if (!stopping && !failed) {
       failed = true
@@ -15,9 +14,8 @@ export function watchListeningChild(
     }
   }
   if (role === 'speech') {
-    child.stderr?.setEncoding('utf8').on('data', (chunk: string) => {
-      stderr = (stderr + chunk).slice(-2048)
-    })
+    // Drain diagnostic output without retaining speech, paths or native error details.
+    child.stderr?.resume()
   }
   // close follows exit and stdio drainage, including spawn failures with no pid.
   const closed = new Promise<void>((resolve) => {
@@ -25,7 +23,7 @@ export function watchListeningChild(
       resolve()
       fail()
       if (role === 'speech' && failed) {
-        console.error('[listening] Local speech exited unexpectedly', { code, signal, stderr })
+        console.error('[listening] Local speech exited unexpectedly', { code, signal })
       }
     })
   })

@@ -94,6 +94,8 @@ For version `VERSION`, the release needs `Knotport-VERSION-arm64.dmg`, `Knotport
 
 Run `bun test ./config/scripts/release/publication/verify-public-mac-update.mjs` for the offline naming, release-selection, and restart fixtures.
 
+Release finalization also mounts the DMG read-only without opening Finder. It checks the Applications link, both background resolutions and Finder layout, then detaches the volume. To check an existing installer on Apple silicon, run `node config/scripts/release/publication/verify-public-mac-artifacts.mjs --dmg dist/public-mac-release/Knotport-VERSION-arm64.dmg`. The check uses the Python runtime and Finder metadata libraries bundled with the pinned DMG builder.
+
 Run the updater and draft checkpoint fixtures serially with Node 22. They use fake Electron and storage APIs.
 
 ```bash

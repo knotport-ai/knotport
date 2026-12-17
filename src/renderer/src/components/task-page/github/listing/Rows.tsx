@@ -44,7 +44,7 @@ export function TaskPageGitHubRows({
   const {
     repos,
     allWorktrees,
-    openGitHubDetailPage,
+    setDialogWorkItem,
     githubWorkItemMutation,
     filteredWorkItems,
     showGitHubTaskSkeletons,
@@ -113,13 +113,14 @@ export function TaskPageGitHubRows({
             <div
               // Scope React keys by repo, host and item because twins and shared upstreams repeat item IDs.
               key={`${item.repoId}:${item.repoHostId ?? ''}:${item.id}`}
+              data-task-detail-trigger=""
               role="button"
               tabIndex={0}
-              onClick={() => openGitHubDetailPage(item)}
+              onClick={() => setDialogWorkItem(item)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  openGitHubDetailPage(item)
+                  setDialogWorkItem(item)
                 }
               }}
               className={cn(
@@ -222,7 +223,7 @@ export function TaskPageGitHubRows({
                   <div className="flex min-w-0 items-center">
                     <PRChecksCell
                       item={item}
-                      onOpen={() => openGitHubDetailPage(item, 'checks')}
+                      onOpen={() => setDialogWorkItem(item, 'checks')}
                       onLoadChecks={() => ensurePRChecksLoaded(item)}
                     />
                   </div>

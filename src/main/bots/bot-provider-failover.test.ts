@@ -1,3 +1,8 @@
+import {
+  clearExplicitAgent,
+  explicitSessionAgent,
+  rememberExplicitAgent
+} from './bot-explicit-agent'
 import { describe, expect, it, vi } from 'vitest'
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
@@ -10,7 +15,10 @@ import {
   executeBotTurnWithFailover,
   resolveBotFailoverProvider
 } from './bot-provider-failover'
-import { preflightBotSessionSend } from './bot-session-provider-failover'
+import {
+  handleBotSessionUsageLimitTurnEnd,
+  preflightBotSessionSend
+} from './bot-session-provider-failover'
 
 const menuMock = vi.hoisted(() => ({
   rows: [
@@ -362,6 +370,47 @@ describe('direct Bot chat pre-flight and reactive failover', () => {
     clearReadyBotAgentsCache(runtime)
     return { runtime, host, sessionRecord, appendedNotes, updateBot, getBot: () => savedBot }
   }
+
+  it('respects a chat menu pick and an explicit send target despite exhausted usage', async () => {
+    const { runtime, host, sessionRecord, updateBot } = createDirectBotFixture({ claudeUsed: 100 })
+    expect(await preflightBotSessionSend(runtime, host, 'session_home_1', true)).toEqual({
+      switched: false
+    })
+    rememberExplicitAgent(runtime, 'session_home_1', 'claude')
+    expect(await preflightBotSessionSend(runtime, host, 'session_home_1', false)).toEqual({
+      switched: false
+    })
+    expect(sessionRecord.provider).toBe('claude')
+    expect(updateBot).not.toHaveBeenCalled()
+  })
+
+  it('keeps an explicit staged provider switch when the previous provider turn ends', async () => {
+    const { runtime, host, sessionRecord, updateBot } = createDirectBotFixture({ claudeUsed: 100 })
+    // User explicitly staged a switch to Claude while Codex was finishing its turn.
+    rememberExplicitAgent(runtime, 'session_home_1', 'claude')
+    await handleBotSessionUsageLimitTurnEnd(runtime, 'session_home_1', 'success', {
+      provider: 'codex',
+      hasPendingProviderSwitch: true
+    })
+    expect(explicitSessionAgent(runtime, 'session_home_1')).toBe('claude')
+    // Even if the pending flag already cleared on commit, a finished Codex turn must not clear Claude.
+    clearExplicitAgent(runtime, 'session_home_1', 'codex')
+    expect(explicitSessionAgent(runtime, 'session_home_1')).toBe('claude')
+
+    // After the switch commits to Claude, the user's next send stays on Claude instead of failing back.
+    expect(await preflightBotSessionSend(runtime, host, 'session_home_1', false)).toEqual({
+      switched: false
+    })
+    expect(sessionRecord.provider).toBe('claude')
+    expect(updateBot).not.toHaveBeenCalled()
+
+    // Once Claude itself finishes its turn, the explicit-agent override clears cleanly.
+    await handleBotSessionUsageLimitTurnEnd(runtime, 'session_home_1', 'success', {
+      provider: 'claude',
+      hasPendingProviderSwitch: false
+    })
+    expect(explicitSessionAgent(runtime, 'session_home_1')).toBeUndefined()
+  })
 
   it('switches Bot and session pre-flight before sending and appends a subtle status notice', async () => {
     const { runtime, host, sessionRecord, appendedNotes, updateBot, getBot } =

@@ -43,7 +43,7 @@ export type NativeChatComposerActionsProps = {
   /** Storage refused this draft; it is held in memory only. */
   draftNotSaved?: boolean
   isWorking: boolean
-  /** The draft holds text or images: while the agent works, Send takes Stop's place. */
+  /** A draft keeps Send available alongside Stop while the agent works. */
   hasDraft?: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
   alternateSend?: NativeChatFollowUpBehavior
@@ -122,11 +122,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
-  // Like Enter, a typed draft sends while the agent works; Esc still stops.
+  // Keep Stop reachable beside Send without clearing or submitting the draft.
+  const stopLabel = isStopping
+    ? t('components.native-chat.status.stopping', 'Stopping…')
+    : t('components.native-chat.stop', 'Stop the agent')
   const stops = isWorking && !hasDraft
   const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
     // Ignore a double-click’s second press after Send becomes Stop so it cannot cancel the newly started turn.
-    if (event.detail > 1) {
+    if (event.detail > 1 && (stops || editSession)) {
       return
     }
     if (stops) {
@@ -188,11 +191,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       data-native-chat-critical-action={stops ? 'stop' : undefined}
       focusComposer={focusComposer}
       aria-label={
-        stops
-          ? isStopping
-            ? t('components.native-chat.status.stopping', 'Stopping…')
-            : t('components.native-chat.stop', 'Stop the agent')
-          : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
+        stops ? stopLabel : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
       }
       disabled={sendDisabled || (stops && isStopping)}
       onClick={handleCriticalAction}
@@ -313,6 +312,27 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : [])
   ]
+  if (isWorking && hasDraft && onStop && !editSession) {
+    right.push({
+      id: 'stop',
+      content: (
+        <NativeChatComposerPrimaryButton
+          data-native-chat-critical-action="stop"
+          focusComposer={focusComposer}
+          aria-label={stopLabel}
+          disabled={isStopping}
+          onClick={(event) => {
+            if (event.detail <= 1) {
+              onStop()
+            }
+          }}
+          variant="secondary"
+        >
+          <Square className="size-3.5 fill-current" />
+        </NativeChatComposerPrimaryButton>
+      )
+    })
+  }
   const toolbar = (
     <NativeChatComposerToolbar
       left={left}

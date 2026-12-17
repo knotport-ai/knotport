@@ -238,6 +238,17 @@ function hiddenAtRest(element: HTMLElement): boolean {
   return false
 }
 
+it('omits Steer on a blocked draft without removing edit, delete or a live neighbor’s action', () => {
+  const queue = controller([card(1, { waitsForAgent: true }), card(2)], { isWorking: true })
+  renderQueue(queue)
+  const [blocked, ready] = screen.getAllByRole('listitem')
+  expect(within(blocked).queryByRole('button', { name: /^(Steer|Interrupt|Send)$/ })).toBeNull()
+  expect(within(blocked).getByRole('button', { name: 'Edit message' })).toBeTruthy()
+  expect(within(blocked).getByRole('button', { name: 'Delete' })).toBeTruthy()
+  fireEvent.click(within(ready).getByRole('button', { name: 'Steer' }))
+  expect(queue.steer).toHaveBeenCalledExactlyOnceWith('m2')
+})
+
 it('gives every queued row its own Steer at rest, with Edit and Delete hidden until hover or focus', () => {
   const queue = controller([card(1), card(2), card(3)], { isWorking: true })
   renderQueue(queue)

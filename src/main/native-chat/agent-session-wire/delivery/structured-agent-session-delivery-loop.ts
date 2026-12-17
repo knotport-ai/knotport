@@ -1,3 +1,5 @@
+import * as BotInput from './bot-input-isolation'
+import { brokerReconnectRejection } from './structured-agent-session-fresh-input-admission'
 import * as Delivery from './structured-agent-session-delivery-loop-deps'
 // Accept sends separately, then derive each delivery step from journal/child state. Wait outside
 // serialization for startup/readiness/provider calls so acceptance and Stop stay responsive.
@@ -5,14 +7,12 @@ import * as Delivery from './structured-agent-session-delivery-loop-deps'
 
 import { beginStructuredAgentSessionInputHandover } from './structured-agent-session-input-handover'
 import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
-import type { StructuredAgentSessionProviderChildIdentity } from '../host/structured-agent-session-host-types'
 import * as StartFailure from '../startup/structured-agent-session-start-failure-row'
 import type { StructuredAgentSessionPendingHandover } from './structured-agent-session-handover'
 import * as Opening from './structured-agent-session-opening-send'
 import { structuredAgentSessionCommandRunning } from '../operations/structured-agent-session-command-turn'
 import { holdRestartedStructuredAgentSessionSends } from '../termination/structured-agent-session-host-lifetime'
 import { structuredAgentSessionEndedChildFailure } from '../termination/structured-agent-session-ended-child-failure'
-import { waitsForCodexTurnOptions } from '../options/structured-agent-session-message-options'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { DeliveryProgress } from './structured-agent-session-delivery-progress'
 import * as Selection from './structured-agent-session-input-selection'
@@ -20,6 +20,7 @@ import * as Selection from './structured-agent-session-input-selection'
 export class StructuredAgentSessionDeliveryLoop {
   private readonly running = new Map<string, DeliveryProgress>()
   private readonly runs = new Map<string, Promise<void>>()
+  private readonly brokerWaits = new Map<string, NodeJS.Timeout>()
   private disposed = false
 
   constructor(private readonly deps: Delivery.StructuredAgentSessionDeliveryLoopDeps) {}
@@ -30,6 +31,13 @@ export class StructuredAgentSessionDeliveryLoop {
 
   dispose(): void {
     this.disposed = true
+    for (const { journal } of this.deps.sessions.values()) {
+      BotInput.clearBotInput(journal)
+    }
+    for (const timer of this.brokerWaits.values()) {
+      clearTimeout(timer)
+    }
+    this.brokerWaits.clear()
     const ids = [...this.running.keys()]
     this.running.clear()
     ids.forEach((id) => this.deps.activityChanged?.(id))
@@ -41,6 +49,8 @@ export class StructuredAgentSessionDeliveryLoop {
     if (this.disposed) {
       return Promise.resolve()
     }
+    clearTimeout(this.brokerWaits.get(sessionId))
+    this.brokerWaits.delete(sessionId)
     this.running.get(sessionId)?.woke()
     if (this.running.has(sessionId)) {
       return this.runs.get(sessionId) ?? Promise.resolve()
@@ -105,14 +115,7 @@ export class StructuredAgentSessionDeliveryLoop {
           await prepared.readiness.wait()
         }
         await prepared.before
-        const handed = await owned(() =>
-          this.handOver(
-            sessionId,
-            prepared.awaited,
-            prepared.clientMessageId,
-            prepared.readiness !== null
-          )
-        )
+        const handed = await owned(() => this.handOver(sessionId, prepared))
         if (handed === 'stop') {
           return
         }
@@ -196,30 +199,53 @@ export class StructuredAgentSessionDeliveryLoop {
     ) {
       return this.stop(sessionId)
     }
-    if ((await this.deps.enforceQueuedPermission?.(sessionId, oldest)) === false) {
+    const turnItemId = work?.activeTurn()?.item.itemId ?? null
+    if ((await this.deps.enforceQueuedPermission?.(sessionId, oldest, turnItemId)) === false) {
       return this.stop(sessionId)
     }
+    await BotInput.selectBotInput(this.deps, sessionId, session, oldest, turnItemId)
     if (this.deps.startFlights?.get(sessionId)) {
       return { start: await progress.claim(sessionId, this.deps, oldest.clientMessageId) }
+    }
+    if (session.child && !session.child.close && this.deps.adapter.brokerRefresh?.(sessionId)) {
+      const refresh = await this.deps.launchToolsRefreshDue?.(sessionId, oldest.clientMessageId)
+      if (refresh === 'reconnect' || oldest.steerIntoTurnItemId) {
+        await session.journal.resolveDispatch({
+          clientMessageId: oldest.clientMessageId,
+          fence: session.child.fence,
+          ...brokerReconnectRejection()
+        })
+        return 'continue'
+      }
+      if (refresh === 'busy') {
+        // Leave the submission on disk, before handover. Journal wakes resume immediately.
+        // Some providers finish background work without committing a journal event.
+        const timer = setTimeout(() => void this.wake(sessionId), 500)
+        timer.unref()
+        this.brokerWaits.set(sessionId, timer)
+        return this.stop(sessionId)
+      }
     }
     await this.deps.retireOutgrownChild(sessionId, undefined, oldest)
     const child = this.deps.sessions.get(sessionId)?.child
     if (!child || child.close) {
       return { start: await progress.claim(sessionId, this.deps, oldest.clientMessageId) }
     }
+    if (child.phase === 'ready' && BotInput.needsTaintedLaunch(sessionId, child)) {
+      return this.stop(sessionId)
+    }
     return Opening.preparedStructuredSessionHandover(this.deps, sessionId, child, oldest)
   }
 
   private async handOver(
     sessionId: string,
-    awaited: StructuredAgentSessionProviderChildIdentity,
-    clientMessageId: string,
-    waited: boolean
+    prepared: Extract<Delivery.StructuredAgentSessionPreparedDelivery, { ok: true }>
   ): Promise<'continue' | 'stop' | StructuredAgentSessionPendingHandover> {
     const session = this.deps.sessions.get(sessionId)
     if (!session || this.disposed) {
       return this.stop(sessionId)
     }
+    const { awaited, clientMessageId, readiness } = prepared
     // Child identity may change during external readiness waits.
     const { child } = session
     const awaitedChild = child && sameProviderChild(child, awaited) ? child : null
@@ -265,29 +291,17 @@ export class StructuredAgentSessionDeliveryLoop {
     if (!next) {
       return this.stop(sessionId)
     }
-    if ((await this.deps.enforceQueuedPermission?.(sessionId, next)) === false) {
-      return this.stop(sessionId)
-    }
-    if (waited || (await this.deps.childOnOtherAccount?.(sessionId))) {
-      // Verify awaited-child identity before rechecking launch permissions or account selection.
-      await this.deps.retireOutgrownChild(sessionId, undefined, next)
-      if (session.child !== awaitedChild || awaitedChild.close) {
-        return 'continue'
-      }
-    }
-    if (
-      await waitsForCodexTurnOptions(
-        this.deps.record(sessionId),
-        session.journal,
-        next,
-        awaitedChild,
-        this.deps.adapter
-      )
-    ) {
-      return this.stop(sessionId)
-    }
-    if (session.child !== awaitedChild || awaitedChild.close) {
-      return 'continue'
+    const ready = await BotInput.checkBotInputHandover(
+      this.deps,
+      sessionId,
+      session,
+      next,
+      awaitedChild,
+      readiness !== null,
+      work?.activeTurn()?.item.itemId ?? null
+    )
+    if (ready !== 'ready') {
+      return ready === 'stop' ? this.stop(sessionId) : ready
     }
     const pending = await beginStructuredAgentSessionInputHandover(
       this.deps,

@@ -21,7 +21,10 @@ import { botGroupRoomOfSession, isPeopleBotSession } from '../../../../../bots/b
 import { getActivePeopleOwnerTurn } from '../../../../../bots/shared-groups/people-owner-turn-context'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
-import { currentRunCoordinatorKnotportSessionId } from '../../../../orchestration/db/runs/run-coordinator-knotport-session'
+import {
+  currentRunCoordinatorKnotportSessionId,
+  type RunRecipient
+} from '../../../../orchestration/db/runs/run-coordinator-knotport-session'
 import { readAgentSessionRecordStore } from '../../../../orchestration/addressing/session-lineage/structured-session-lineage'
 import type { KnotportRuntimeService } from '../../../../knotport-runtime'
 import { mayNameSession, readSessionRecipient } from './session-recipient'
@@ -43,6 +46,7 @@ export type ReceivingBot = {
   via: 'alias' | 'address'
   chat: KnotportSessionId | null
   newChat?: boolean
+  runRecipient?: RunRecipient
 }
 
 export function refuse(refusal: BotRequestRefusal): never {
@@ -84,7 +88,17 @@ export function botAddressReach(
     const coordinator = run ? currentRunCoordinatorKnotportSessionId(run) : null
     const bot = coordinator ? botOfSession(runtime.bots, coordinator) : null
     const chat = coordinator && isKnotportSessionId(coordinator) ? coordinator : null
-    return bot ? { kind: 'bot', receiving: { bot, via: 'address', chat } } : { kind: 'none' }
+    return bot && chat && run
+      ? {
+          kind: 'bot',
+          receiving: {
+            bot,
+            via: 'address',
+            chat,
+            runRecipient: { runId, sessionId: chat, generation: run.consumer_generation }
+          }
+        }
+      : { kind: 'none' }
   }
   return mayNameSession(to) ? { kind: 'session' } : { kind: 'none' }
 }
@@ -143,21 +157,34 @@ const MAX_CREATOR_HOPS = 8
 export function creatorSession(
   db: OrchestrationDb,
   sender: OrchestrationCallerIdentity
-): { sessionId: string | null; dispatchId: string | null; terminalCreated: boolean } {
+): {
+  sessionId: string | null
+  dispatchId: string | null
+  terminalCreated: boolean
+  requestIds?: string[]
+} {
   let dispatch = db.getActiveDispatchForIdentity(sender.address, sender.paneKey ?? undefined)
   if (!dispatch) {
     return { sessionId: null, dispatchId: null, terminalCreated: false }
   }
   const dispatchId = dispatch.id
+  const requestIds: string[] = []
+  if (dispatch.for_message_id) {
+    requestIds.push(dispatch.for_message_id)
+  }
   for (let hop = 0; hop < MAX_CREATOR_HOPS && dispatch.creator_dispatch_id; hop += 1) {
     const creator = db.getDispatchContextById(dispatch.creator_dispatch_id)
     if (!creator) {
       break
     }
     dispatch = creator
+    if (creator.for_message_id) {
+      requestIds.push(creator.for_message_id)
+    }
   }
   return {
     sessionId: dispatch.creator_knotport_session_id,
+    ...(requestIds.length ? { requestIds } : {}),
     dispatchId,
     terminalCreated:
       dispatch.creator_knotport_session_id === null && dispatch.creator_handle !== null
@@ -233,28 +260,37 @@ async function readOwnActingSender(
     ) {
       return null
     }
-    if (creatorBot && creator.sessionId) {
-      if (receiving && botGroupRoomOfSession(runtime, creator.sessionId) !== null) {
+    if (creator.sessionId) {
+      if (creatorBot && receiving && botGroupRoomOfSession(runtime, creator.sessionId) !== null) {
         return refuse(BOT_REQUEST_GROUP_WORKER_REFUSAL)
       }
       const read = await readBotTurn(runtime, db, creator.sessionId)
+      const requestIds = [...new Set([...(creator.requestIds ?? []), ...read.turn.requestIds])]
+      const turn = creatorBot
+        ? { ...read.turn, askers: read.actsFor, askedBy: read.actsFor }
+        : read.turn
       return {
         sessionId: creator.sessionId,
         bot: creatorBot,
-        turn: { ...OWNER_TURN, askers: read.actsFor, askedBy: read.actsFor },
+        turn: { ...turn, requestIds },
         conversation: read.conversation,
         triggeredBy: read.triggeredBy,
         worker: creator.dispatchId
       }
     }
     // The owner's own orchestration; a worker whose starter Knotport can't name is no one's.
-    const known = creator.sessionId !== null || creator.terminalCreated
+    const known = creator.terminalCreated
     return {
-      sessionId: null,
+      sessionId: creator.sessionId,
+      worker: creator.dispatchId,
       bot: null,
-      turn: known
-        ? OWNER_TURN
-        : { ...OWNER_TURN, askers: [{ kind: 'unknown' }], askedBy: [{ kind: 'unknown' }] },
+      turn: {
+        ...OWNER_TURN,
+        requestIds: creator.requestIds ?? [],
+        ...(known
+          ? {}
+          : { askers: [{ kind: 'unknown' as const }], askedBy: [{ kind: 'unknown' as const }] })
+      },
       conversation: null
     }
   }
@@ -285,7 +321,7 @@ async function readOwnActingSender(
     : {
         sessionId: callerSessionId,
         bot: null,
-        turn: { ...OWNER_TURN, rootItemId: turn.rootItemId },
+        turn,
         conversation: null
       }
 }

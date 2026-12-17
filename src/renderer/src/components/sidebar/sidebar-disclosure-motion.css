@@ -31,52 +31,6 @@
   animation: none;
 }
 
-[data-sidebar-motion='sidebar-pane']::view-transition-group(root),
-[data-sidebar-motion='sidebar-pane']::view-transition-group-children(root) {
-  animation: none;
-}
-
-:is(
-    [data-sidebar-motion='sidebar-pane']:active-view-transition-type(sidebar-pane),
-    [data-sidebar-motion-settling]
-  )
-  :is([data-sidebar-content-shell], [data-sidebar-content-rows]) {
-  transition: none;
-}
-
-[data-workspace-fold-key='workbench'] {
-  view-transition-class: sidebar-workbench;
-}
-
-[data-workspace-fold-key='workspaces'] {
-  view-transition-class: sidebar-list-pane;
-}
-
-[data-sidebar-motion]::view-transition-image-pair(*.sidebar-workbench),
-[data-sidebar-motion]::view-transition-image-pair(*.sidebar-list-pane) {
-  overflow: clip;
-}
-
-[data-sidebar-motion]::view-transition-old(*.sidebar-workbench),
-[data-sidebar-motion]::view-transition-new(*.sidebar-workbench) {
-  mix-blend-mode: normal;
-}
-
-[data-sidebar-motion]::view-transition-old(*.sidebar-workbench),
-[data-sidebar-motion]::view-transition-new(*.sidebar-workbench) {
-  object-fit: none;
-  object-position: right;
-  height: 100%;
-}
-
-[data-sidebar-motion]::view-transition-old(*.sidebar-list-pane):only-child {
-  animation: sidebar-slide-out 170ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-[data-sidebar-motion]::view-transition-new(*.sidebar-list-pane):only-child {
-  animation: sidebar-slide-in 170ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
 :is(
     [data-sidebar-motion='sidebar-rows'],
     [data-sidebar-motion='sidebar-section'],
@@ -91,18 +45,6 @@
     [data-sidebar-motion='sidebar-chat']
   )::view-transition-new(*):only-child {
   animation: sidebar-reveal-in 170ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-@keyframes sidebar-slide-out {
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes sidebar-slide-in {
-  from {
-    transform: translateX(-100%);
-  }
 }
 
 @keyframes sidebar-reveal-out {
@@ -126,5 +68,30 @@
   [data-sidebar-motion]::view-transition-old(*),
   [data-sidebar-motion]::view-transition-new(*) {
     animation: none;
+  }
+}
+
+/* Keep older chats in the same keyed list as recent ones, so an arriving reply
+   can promote a focused row without remounting it. Include the 4px list gap. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-bot-sidebar-ordinary-chat][data-bot-sidebar-older-chat] {
+    min-height: 0;
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    transition:
+      height 170ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      margin-top 170ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  @starting-style {
+    [data-bot-sidebar-ordinary-chat][data-bot-sidebar-older-chat] {
+      height: 0;
+      margin-top: -4px;
+    }
+  }
+
+  [data-bot-sidebar-ordinary-chat][data-bot-sidebar-older-chat][data-hiding] {
+    height: 0;
+    margin-top: -4px;
   }
 }

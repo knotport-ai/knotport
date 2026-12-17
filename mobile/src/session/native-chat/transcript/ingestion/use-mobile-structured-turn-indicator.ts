@@ -19,6 +19,7 @@ export function useMobileStructuredTurnIndicator(input: {
   hostStopping: boolean
   stopPressed: boolean
   queueCapable: boolean
+  botChat?: boolean
   queueFollowUps: boolean
   /** The send's own working test counts a queued card about to send. */
   queueSendsNext: boolean
@@ -39,7 +40,11 @@ export function useMobileStructuredTurnIndicator(input: {
   const stopping = agentStopDisplayStatus({ working, hostStopping, stopPressed }) === 'stopping'
   const stopRequestInFlight = working && stopPressed
   const afterStop = stopping
-    ? mobileStructuredSendQueues(queueCapable, queueFollowUps, state)
+    ? mobileStructuredSendQueues(queueCapable, queueFollowUps, state, {
+        botChat: input.botChat,
+        isWorking: working,
+        stopping
+      })
       ? ('queue' as const)
       : ('send' as const)
     : undefined
@@ -48,6 +53,7 @@ export function useMobileStructuredTurnIndicator(input: {
     queueCapable && working && !stopping
       ? nativeChatSendFollowUp((alternate) =>
           mobileStructuredSendQueues(queueCapable, queueFollowUps, state, {
+            botChat: input.botChat,
             alternate,
             isWorking,
             stopping

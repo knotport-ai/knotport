@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -10,7 +11,8 @@ import type {
 } from '../../../../../shared/bots/shared-task-approval'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
 import { BotItemActivityCard, BotItemActorAvatar } from './BotItemActivityCard'
-import { SharedTaskLink } from './SharedTaskLink'
+import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { openSharedTask, SharedTaskLink } from './SharedTaskLink'
 import {
   answerSharedTaskQuestion,
   decideSharedConnectorApproval,
@@ -84,7 +86,7 @@ function QuestionLineControls({
   return (
     <div className="space-y-1.5">
       <div className="text-[13px] font-medium text-foreground [overflow-wrap:anywhere]">
-        {line.question}
+        {ask.lines.length > 1 ? `${lineIndex + 1}. ${line.question}` : line.question}
       </div>
       {line.answered ? (
         <div role="status" className="text-xs text-muted-foreground">
@@ -180,21 +182,22 @@ function RequestStatusPill({ ask }: { ask: TaskQuestionSnapshot }): React.JSX.El
 
 function MirroredTaskCard({
   view,
-  bot
+  bot,
+  reciprocal
 }: {
   view: SharedTaskView
   bot: Bot
+  reciprocal: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const label = reciprocal
+    ? t('sharedTask.relatedTask', 'Related task')
+    : t('sharedTask.originalTask', 'Original task')
   const ask = view.question
   if (!ask) {
     return (
       <div className="py-1">
-        <SharedTaskLink
-          view={view}
-          side="origin"
-          labelPrefix={t('sharedTask.originalTask', 'Original task')}
-        />
+        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
       </div>
     )
   }
@@ -217,11 +220,7 @@ function MirroredTaskCard({
         data-shared-origin-uid={view.origin.uid}
         className="space-y-2 text-sm [overflow-wrap:anywhere]"
       >
-        <SharedTaskLink
-          view={view}
-          side="origin"
-          labelPrefix={t('sharedTask.originalTask', 'Original task')}
-        />
+        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
         {ask.context ? (
           <p className="text-xs whitespace-pre-line text-muted-foreground">{ask.context}</p>
         ) : null}
@@ -239,44 +238,43 @@ function MirroredTaskCard({
   )
 }
 
-function MirroredChatRequestCard({ view }: { view: SharedTaskView }): React.JSX.Element | null {
+function PendingDecisionRow({
+  first,
+  count
+}: {
+  first: SharedTaskView
+  count: number
+}): React.JSX.Element {
   const t = useTranslate()
-  const ask = view.question
-  if (!ask) {
-    return null
+  const [unavailable, setUnavailable] = useState(false)
+
+  const review = async (): Promise<void> => {
+    // A chat-only mirror has no task of its own. The origin owns the pending question.
+    const opened = await openSharedTask(first, 'origin').catch(() => false)
+    setUnavailable(!opened)
   }
+
   return (
-    <div
-      data-shared-chat-request={view.origin.uid}
-      data-shared-question={ask.event}
-      className={
-        ask.waiting
-          ? 'my-1.5 rounded-xl bg-status-warning-background px-3 py-2.5 text-sm [overflow-wrap:anywhere]'
-          : 'my-1.5 rounded-xl border border-border/60 bg-muted/40 px-3 py-2.5 text-sm [overflow-wrap:anywhere]'
-      }
-    >
-      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <RequestStatusPill ask={ask} />
-        <SharedTaskLink
-          view={view}
-          side="origin"
-          labelPrefix={t('sharedTask.originalTask', 'Original task')}
-        />
-      </div>
-      {ask.context ? (
-        <p className="mb-1.5 text-xs whitespace-pre-line text-muted-foreground">{ask.context}</p>
-      ) : null}
-      <div className="space-y-2">
-        {ask.lines.map((line, lineIndex) => (
-          <QuestionLineControls
-            key={`${ask.event}:${lineIndex}`}
-            view={view}
-            ask={ask}
-            lineIndex={lineIndex}
-            line={line}
-          />
-        ))}
-      </div>
+    <div className="shrink-0 px-3 pb-2 sm:px-4">
+      <button
+        type="button"
+        className="mx-auto flex h-8 w-full max-w-(--chat-content-max-width) items-center gap-2 rounded-lg bg-agent-question/8 px-2.5 text-xs font-medium whitespace-nowrap text-agent-question-text hover:bg-agent-question/15 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        onClick={() => void review()}
+      >
+        <BotItemStatusGlyph status="needs_you" size="menu" />
+        <span className="truncate" aria-live="polite">
+          {t('sharedTask.decisionsNeeded', '{{count}} decisions needed', {
+            count,
+            defaultValue_one: '{{count}} decision needed'
+          })}
+        </span>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-0.5">
+          {unavailable
+            ? t('sharedTask.unavailable', 'Task unavailable')
+            : t('sharedTask.review', 'Review')}
+          <ChevronRight className="size-3.5" aria-hidden />
+        </span>
+      </button>
     </div>
   )
 }
@@ -357,9 +355,7 @@ export function usePendingConnectorApprovals(bot?: Bot | null): WriteApprovalReq
   if (bot && !isLocalOwnerUiBot(bot)) {
     return []
   }
-  return approvals.filter(
-    (entry) => entry.status === 'pending' && (!bot || entry.botId === bot.id)
-  )
+  return approvals.filter((entry) => entry.status === 'pending' && (!bot || entry.botId === bot.id))
 }
 
 export function SharedTaskRequests(place: Place): React.JSX.Element | null {
@@ -400,50 +396,61 @@ export function SharedTaskRequests(place: Place): React.JSX.Element | null {
         view.origin.botId === place.bot.id &&
         Boolean(view.mirror.uid)
     )
+    // Keep the incoming question and its controls even when the same pair also links back.
+    const incoming = new Set(mirroredHere.map((view) => view.origin.uid))
+    const outgoing = new Set(mirroredElsewhere.map((view) => view.mirror.uid))
     if (mirroredHere.length === 0 && mirroredElsewhere.length === 0) {
       return null
     }
     return (
       <>
-        {mirroredElsewhere.map((view) => (
-          <div key={`back:${view.id}`} className="py-1">
-            <SharedTaskLink
-              view={view}
-              side="mirror"
-              labelPrefix={t('sharedTask.mirroredIn', 'Mirrored in')}
-            />
-          </div>
-        ))}
+        {mirroredElsewhere
+          .filter((view) => !incoming.has(view.mirror.uid))
+          .map((view) => (
+            <div key={`back:${view.id}`} className="py-1">
+              <SharedTaskLink
+                view={view}
+                side="mirror"
+                labelPrefix={t('sharedTask.mirroredIn', 'Mirrored in')}
+              />
+            </div>
+          ))}
         {mirroredHere.map((view) => (
-          <MirroredTaskCard key={view.id} view={view} bot={place.bot} />
+          <MirroredTaskCard
+            key={view.id}
+            view={view}
+            bot={place.bot}
+            reciprocal={outgoing.has(view.origin.uid)}
+          />
         ))}
       </>
     )
   }
 
-  // Coordinator chat surface: deduplicate by canonical origin uid + question event
-  const seenOrigins = new Set<string>()
-  const matchingChatViews = chatViews.filter((view) => {
+  // Handoffs and chat references can point to the same question.
+  const seen = new Set<string>()
+  let first: SharedTaskView | undefined
+  let count = 0
+  for (const view of chatViews) {
     const matchesChat =
       view.mirror.chatId === place.sessionId || view.mirror.sessionId === place.sessionId
-    if (!matchesChat || !view.question) {
-      return false
+    const ask = view.question
+    if (!matchesChat || !ask?.waiting) {
+      continue
     }
-    const key = `${view.origin.uid}:${view.question.event}`
-    if (seenOrigins.has(key)) {
-      return false
+    const key = `${view.origin.uid}:${ask.event}`
+    if (seen.has(key)) {
+      continue
     }
-    seenOrigins.add(key)
-    return true
-  })
-  if (matchingChatViews.length === 0) {
-    return null
+    seen.add(key)
+    for (const line of ask.lines) {
+      if (!line.answered) {
+        first ??= view
+        count++
+      }
+    }
   }
-  return (
-    <>
-      {matchingChatViews.map((view) => (
-        <MirroredChatRequestCard key={view.id} view={view} />
-      ))}
-    </>
-  )
+  return first ? (
+    <PendingDecisionRow key={`${first.id}:${first.question?.event}`} first={first} count={count} />
+  ) : null
 }

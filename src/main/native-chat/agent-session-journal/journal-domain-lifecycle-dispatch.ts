@@ -79,6 +79,11 @@ export function applyJournalDomainLifecycleDispatches(
           consumedAs: null,
           queuedAt: { epoch: target.epoch, sequence: attempt.submission.acceptedSequence ?? 0 },
           deliveryMode: 'queue' as const,
+          ...(attempt.submission.botIdleOnly ? { botIdleOnly: true as const } : {}),
+          ...(attempt.submission.ownerBotId ? { ownerBotId: attempt.submission.ownerBotId } : {}),
+          ...(attempt.submission.steerIntoTurnItemId
+            ? { steerIntoTurnItemId: attempt.submission.steerIntoTurnItemId }
+            : {}),
           unattended: body.origin === 'automation-run' || !attempt.admittedPersonal,
           ...(attempt.admission.options ? { options: attempt.admission.options } : {})
         }

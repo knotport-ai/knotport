@@ -9,10 +9,13 @@ import { publishHostDescriptor } from '../../hosts/platform-probe/host-descripto
 import type { KnotportRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
-import { registerGatewayQueueHost } from '../../gateway/gateway-queue-binding'
+import {
+  clearGatewayRoute,
+  registerGatewayQueueHost,
+  gatewayGrantsChanged
+} from '../../gateway/gateway-queue-binding'
 import { directEndpointsReader } from './pairing/network/direct-endpoints'
 import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
-import { stopGatewayAccountRuntime } from '../../gateway/gateway-account-runtime'
 import {
   KNOTPORTD_IDLE_STOP_CLOSE_CODE,
   KNOTPORTD_IDLE_STOP_CLOSE_REASON
@@ -86,6 +89,11 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
     })
   }
 
+  protected override announcePairedDevicesChanged(): void {
+    super.announcePairedDevicesChanged()
+    gatewayGrantsChanged(this.runtime)
+  }
+
   protected override loadPairingIdentity(): ReturnType<
     RuntimeRpcMobilePairing['loadPairingIdentity']
   > {
@@ -151,7 +159,7 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
     this.stopFollowingSharing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true
-    stopGatewayAccountRuntime(this.runtime)
+    clearGatewayRoute(this.runtime)
     const pendingExposure = this.networkExposurePromise
     if (pendingExposure) {
       await pendingExposure.catch(() => {

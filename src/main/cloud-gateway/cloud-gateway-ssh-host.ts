@@ -1,3 +1,4 @@
+import { validGatewayTarget } from '../../shared/gateway/cloud-gateway-install'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type {
@@ -43,7 +44,7 @@ export async function installCloudGatewayOnSshHost(args: {
   try {
     const manager = connectionManager
     const target = getSshTargetRegistryStore()?.getTarget(args.targetId)
-    if (!manager || !target) {
+    if (!manager || !target || target.owner !== undefined || !validGatewayTarget(target)) {
       throw new CloudGatewayInstallError('ssh')
     }
     return await runSshTestConnectionProbe(args.targetId, async () => {
@@ -54,14 +55,9 @@ export async function installCloudGatewayOnSshHost(args: {
       assertSshConnectsNotFenced()
       const connection =
         live ??
-        (await manager
-          .connect(target, {
-            probe: true,
-            ...(args.password ? { password: args.password } : {})
-          })
-          .catch((error: unknown) => {
-            throw signInFailure(error)
-          }))
+        (await manager.connectForGateway(target, args.password).catch((error: unknown) => {
+          throw signInFailure(error)
+        }))
       try {
         const done = await installCloudGateway({
           connection,
@@ -70,6 +66,14 @@ export async function installCloudGatewayOnSshHost(args: {
           // Most accounts use the same password for sudo.
           sudoPassword: args.sudoPassword || args.password,
           resources: cloudGatewayResources(),
+          ...(!getAppEnvironment().isPackaged()
+            ? {
+                scriptPath: join(
+                  getAppEnvironment().getAppPath(),
+                  'config/scripts/knotportd-distribution/cloud-gateway/cloud-gateway-remote-install.sh'
+                )
+              }
+            : {}),
           progress: args.progress,
           link: args.link
         })
@@ -77,7 +81,7 @@ export async function installCloudGatewayOnSshHost(args: {
       } finally {
         // A host the owner already had connected stays connected.
         if (!live) {
-          await manager.disconnectConnection(target.id, connection, { quiet: true })
+          await connection.disconnect({ quiet: true })
         }
       }
     })
@@ -108,7 +112,7 @@ function signInFailure(error: unknown): CloudGatewayInstallError {
     : /cancel|declined/i.test(error.message)
       ? 'ssh-cancelled'
       : 'ssh'
-  return new CloudGatewayInstallError(reason, error.message.slice(0, 300))
+  return new CloudGatewayInstallError(reason)
 }
 
 /** A saved alias says nothing about the network; ssh's own configuration names the real host. */

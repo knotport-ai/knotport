@@ -15,7 +15,6 @@ import {
   applyBotProviderFailover,
   switchBotSessionProviderInPlace
 } from '../../bots/bot-provider-failover'
-import { reconcileResumedBotSessionPermissionMode } from '../../bots/bot-session-permission-mode'
 import type { SessionFailoverRole } from './session-provider-failover'
 
 const WORKER_CALLER_KEY = 'trusted-local:provider-failover'
@@ -124,12 +123,6 @@ export async function moveSession(
     host,
     whenBusy: 'after-turn'
   })
-  // An owner's bot keeps the access it was given; the switch alone would narrow it to Ask.
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
   return switched
 }
 
@@ -137,7 +130,8 @@ export async function moveSession(
 export async function continueSession(
   host: FailoverHost,
   sessionId: string,
-  text: string
+  text: string,
+  operationId = mintAgentSessionOperationId(Date.now())
 ): Promise<void> {
   const record = host.deps.store.getRecord(sessionId)
   if (!record) {
@@ -150,7 +144,7 @@ export async function continueSession(
     callerKey: WORKER_CALLER_KEY,
     turn: {
       body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
-      operationId: mintAgentSessionOperationId(Date.now()),
+      operationId,
       expectedRuntimeFence: record.lease.runtimeFence,
       delivery: 'queue'
     },

@@ -21,6 +21,7 @@ export type WorkerThreadRole =
   | 'knotport-opencode-sqlite-reader'
   | 'knotport-orchestration-checkpoint'
   | 'knotport-orchestration-reader'
+  | 'knotport-scheduler'
   | 'knotport-people-chat-store'
   | 'knotport-plugin-transpile'
   | 'knotport-port-scan'

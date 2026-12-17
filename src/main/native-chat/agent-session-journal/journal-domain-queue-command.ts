@@ -136,6 +136,9 @@ export function applyJournalDomainQueueCommand(
         queuedAt: cursor,
         ...(options ? { options } : {}),
         ...(input.targetSelection ? { targetSelection: input.targetSelection } : {}),
+        ...(input.botIdleOnly ? { botIdleOnly: true as const } : {}),
+        ...(input.ownerBotId ? { ownerBotId: input.ownerBotId } : {}),
+        ...(input.steerIntoTurnItemId ? { steerIntoTurnItemId: input.steerIntoTurnItemId } : {}),
         ...(input.deliveryMode !== undefined ? { deliveryMode: input.deliveryMode } : {}),
         ...(input.unattended !== undefined ? { unattended: input.unattended } : {})
       }
@@ -207,7 +210,10 @@ export function applyJournalDomainQueueCommand(
     }
     case 'queue-steer': {
       const prior = current(operation.messageId)
-      const deliveryMode = operation.keepQueued ? prior?.card.deliveryMode : 'steer'
+      const deliveryMode =
+        operation.keepQueued || prior?.card.ownerBotId || prior?.card.botIdleOnly
+          ? prior?.card.deliveryMode
+          : 'steer'
       if (
         prior?.card.state === 'waiting' &&
         !prior.card.body.command &&

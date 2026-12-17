@@ -4,10 +4,16 @@ import {
   CHAT_IPC_CHANNELS,
   type ChatChangedEvent
 } from '../../../shared/conversations/chat-view'
+import {
+  PRIVATE_COPILOT_CHANGED_CHANNEL,
+  PRIVATE_COPILOT_IPC_CHANNELS,
+  type PrivateCopilotChangedEvent
+} from '../../../shared/conversations/private-copilot'
 import type { PreloadApi } from '../../api-types'
 
 export const chatApi = {
   snapshot: () => ipcRenderer.invoke(CHAT_IPC_CHANNELS.snapshot),
+  refreshBotDirectory: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.refreshBotDirectory, args),
   onChanged: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, event: ChatChangedEvent) => callback(event)
     ipcRenderer.on(CHAT_CHANGED_CHANNEL, listener)
@@ -50,5 +56,28 @@ export const chatApi = {
     ipcRenderer.invoke(CHAT_IPC_CHANNELS.passToPersonDelegation, args),
   failDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.failDelegation, args),
   withdrawDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.withdrawDelegation, args),
-  ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args)
+  ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args),
+  privateCopilotSnapshot: () => ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.snapshot),
+  onPrivateCopilotChanged: (callback) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      event: PrivateCopilotChangedEvent
+    ) => callback(event)
+    ipcRenderer.on(PRIVATE_COPILOT_CHANGED_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(PRIVATE_COPILOT_CHANGED_CHANNEL, listener)
+  },
+  privateCopilotSetConfig: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.setConfig, args),
+  privateCopilotDismissSuggestion: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.dismissSuggestion, args),
+  privateCopilotDismissAllSuggestions: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.dismissAllSuggestions, args),
+  privateCopilotSaveTask: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.saveTask, args),
+  privateCopilotDelegateTask: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.delegateTask, args),
+  privateCopilotCancelTask: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.cancelTask, args),
+  privateCopilotMarkNotificationsRead: (args) =>
+    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.markNotificationsRead, args)
 } satisfies PreloadApi['chat']

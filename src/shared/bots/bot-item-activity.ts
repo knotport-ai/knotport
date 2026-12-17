@@ -2,7 +2,7 @@
 // from the worker's own record (never stored on the item). A worker's link event is its start.
 // A Needs you question and its status move come in one write: the comment carries both.
 // The owner's reply quotes the question line it answers (bot-item-question-answers.ts); the move the
-// first one caused (`cause: 'answer'`) is not shown while the question is loaded. Answers recorded by
+// answer caused (`cause: 'answer'`) is not shown while the question is loaded. Answers recorded by
 // older hosts are replies like any other.
 import { itemWaitEnded } from '../automations/item-wait-events'
 import { botItemWordsBesideAnswers } from './bot-item-answer-lines'

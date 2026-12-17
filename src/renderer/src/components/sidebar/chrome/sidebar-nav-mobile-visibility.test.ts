@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { shouldShowMobileButton } from './SidebarNav'
 
 describe('sidebar Mobile item visibility', () => {
@@ -12,4 +12,13 @@ describe('sidebar Mobile item visibility', () => {
     expect(shouldShowMobileButton({ showMobileButton: true })).toBe(true)
     expect(shouldShowMobileButton({ showMobileButton: false })).toBe(false)
   })
+})
+
+it('ignores desktop opt-in on a web host', () => {
+  vi.stubGlobal('window', { __KNOTPORT_WEB_CLIENT__: true, api: { mobile: { canPair: false } } })
+  try {
+    expect(shouldShowMobileButton({ showMobileButton: true })).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

@@ -1,7 +1,5 @@
-// The owner's writes from the panel (desktop or phone): comments, which move a Needs you item to In
-// progress (one written while the bot asks is the answer; a plain one while an ask is open leaves it
-// waiting), and any status on any number of items, each
-// owing the item's chat a mail; and snoozes, which mail nobody. A comment or status move brings a snoozed item back.
+// Owner writes from the panel. Each answer owes its own mail, even while other lines wait.
+// A comment or status move brings a snoozed item back.
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../shared/agent-session/agent-session-attachments'
 import {
   BOT_ITEM_LIMITS,
@@ -229,9 +227,9 @@ export class BotItemsOwner extends BotItemsWrites {
       questionLine
     )
     this.endSnooze(uid, actor, now)
-    // A reply hands the item back to the bot. A plain one leaves an open ask waiting; with none open
-    // (a Needs you comment in prose, or an ask already answered) there is no answer to wait on.
-    if (item.status === 'needs_you' && !(waitingAsk !== null && plain)) {
+    // Pair again inside the write transaction, after this answer and any explicit skips.
+    // Leave the original question event in place until the last line is answered.
+    if (item.status === 'needs_you' && this.waitingAsk(item) === null) {
       this.writeStatus(uid, 'working', null, actor, now)
       const moved = { from: item.status, to: 'working', ...(answers ? { cause: 'answer' } : {}) }
       this.appendEvent(uid, 'status', actor, moved, true, now)

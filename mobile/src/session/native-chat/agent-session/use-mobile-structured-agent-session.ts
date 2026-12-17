@@ -1,3 +1,4 @@
+import { botTurnIntent } from '../../../../../src/shared/bots/bot-turn-intent'
 import { useMobileStructuredAsyncQuestions } from './use-mobile-structured-async-questions'
 import { useMobileStructuredReadError } from './use-mobile-structured-read-error'
 import { useMobileUnresolvedFailureRows } from '../status/use-mobile-unresolved-failure-rows'
@@ -67,7 +68,7 @@ export function useMobileStructuredAgentSession(
   } = args
   // Gate queueing by capability while accepting published cards from every host.
   const queueCapable = hostSupport?.queuedMessages === true
-  const queueFollowUps = useQueueFollowUps(client, connected && enabled, sessionId, paired, enabled)
+  const preference = useQueueFollowUps(client, connected && enabled, sessionId, paired, enabled)
   const sessionKey = structuredChatTranscriptIdentity(sourceIdentity, agent, sessionId)
   const commandPendingRef = useRef(false)
   const stateArgs = { client, sessionId, sessionKey, enabled, connected, onCommandsChanged }
@@ -84,6 +85,11 @@ export function useMobileStructuredAgentSession(
   })
 
   const turnId = runningStructuredAgentSessionTurnId(state)
+  const botTarget =
+    args.botChat && hostSupport?.botTurnSteering
+      ? botTurnIntent(state.items, state.cursor?.epoch, turnId, state.submissions)
+      : {}
+  const queueFollowUps = args.botChat ? !botTarget.steerIntoTurnItemId : preference
   const options = useMobileStructuredAgentOptions({
     agent,
     modelCatalogCache: useHostModelCatalogCache({ hostId: args.hostId, client, agent, enabled }),
@@ -152,6 +158,7 @@ export function useMobileStructuredAgentSession(
     hostStopping,
     stopPressed: stopPress.pressed,
     queueCapable,
+    botChat: args.botChat,
     queueFollowUps,
     queueSendsNext
   })
@@ -171,7 +178,9 @@ export function useMobileStructuredAgentSession(
     sessionId,
     enabled,
     queueCapable,
+    botChat: args.botChat,
     queueFollowUps,
+    botTarget,
     commandsWait: queueCapable && hostSupport?.queuedCommands === true,
     stateRef,
     stopping: turnIndicator.stopping,

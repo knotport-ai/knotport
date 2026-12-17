@@ -1,3 +1,5 @@
+import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import { recordStructuredAgentSessionOptionIntent } from '../options/structured-agent-session-option-intent'
 import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 import type { AgentSessionAttachParams } from './structured-agent-session-attach'
 import type {
@@ -38,7 +40,7 @@ export async function prepareStructuredAgentSessionAttach(
     lock.wait(context.runtimeState.probeOwner(sessionId))
   )
   const { priorRecord, priorDeathEvidence, opened } = await lock.commit(async () => {
-    const priorRecord = context.deps.store.getRecord(sessionId)
+    let priorRecord = context.deps.store.getRecord(sessionId)
     const priorDeathEvidence = priorRecord?.lease.deathEvidence ?? null
     const opened =
       priorRecord && !context.sessions.has(sessionId)
@@ -50,6 +52,28 @@ export async function prepareStructuredAgentSessionAttach(
         : { ok: true as const }
     if (opened.ok && priorRecord && fenceBefore === null) {
       fenceBefore = structuredAgentSessionConversationFence(context.deps.store, sessionId)
+    }
+    // Retry missed Home updates inside the acquisition lane, before the child reads its mode.
+    const { homePermission, toolFreeSession, store } = context.deps
+    if (opened.ok && priorRecord && homePermission && !toolFreeSession?.(sessionId)) {
+      const value = homePermission(priorRecord, priorRecord.provider)
+      if (value && (value !== priorRecord.permissionMode || priorRecord.permissionPickId)) {
+        const result = await recordStructuredAgentSessionOptionIntent(
+          context.deps,
+          {
+            sessionId,
+            fence: priorRecord.lease.runtimeFence,
+            now: context.now,
+            publish: () => context.publishStatus(sessionId)
+          },
+          { key: AGENT_CHAT_PERMISSION_MODE_OPTION_ID, value },
+          { homePermissionCurrent: (latest) => homePermission(latest, latest.provider) === value }
+        )
+        if (!result.ok) {
+          return { priorRecord, priorDeathEvidence, opened: result }
+        }
+        priorRecord = store.getRecord(sessionId)
+      }
     }
     return { priorRecord, priorDeathEvidence, opened }
   })

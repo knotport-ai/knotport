@@ -45,6 +45,7 @@ export function UnifiedGroupComposer({
   canSend,
   mentionHints,
   mentionOpen,
+  mentionStatus,
   mentionCandidates,
   activeMentionIndex,
   quotedMessage,
@@ -79,6 +80,7 @@ export function UnifiedGroupComposer({
   canSend: boolean
   mentionHints: readonly MentionLabelHint[]
   mentionOpen: boolean
+  mentionStatus?: React.ReactNode
   mentionCandidates: readonly UnifiedGroupMentionCandidate[]
   activeMentionIndex: number
   quotedMessage: MessageQuoteReference | null
@@ -136,6 +138,7 @@ export function UnifiedGroupComposer({
         {aboveComposer}
         {mentionOpen ? (
           <UnifiedGroupMentionPicker
+            status={mentionStatus}
             candidates={mentionCandidates}
             activeIndex={activeMentionIndex}
             localBots={localBots}

@@ -23,7 +23,19 @@ export type PreviewBotDirectoryInspection = {
   sameHostIds: readonly z.infer<typeof BotIdSchema>[]
   accountHostedBots: readonly { botId: z.infer<typeof BotIdSchema>; displayName: string }[]
 }
+export type BotDirectorySyncState = 'idle' | 'syncing' | 'ready' | 'failed'
+export type BotDirectoryFailure =
+  | 'network'
+  | 'auth'
+  | 'host_mismatch'
+  | 'activation_required'
+  | 'server_error'
+  | 'sync_disabled'
+  | 'unknown'
+
 export type BotDirectoryView = {
+  syncState: BotDirectorySyncState
+  failure: BotDirectoryFailure | null
   registeredLocalIds: readonly z.infer<typeof BotIdSchema>[]
   off: boolean
   blockedBy: BotDirectoryBlock | null

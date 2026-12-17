@@ -524,7 +524,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       checkHostBroker = true
       fetchFixtureGithub.mockImplementation(async (url, init) => {
         const { pathname } = new URL(url)
-        calls.push({ path: pathname, method: init.method })
+        calls.push({ path: pathname, method: init.method, body: init.body })
         return Response.json(pathname.endsWith('/issues') ? [{ number: 1 }] : { name: 'repo' })
       })
       const hostBin = join(root, 'host-bin')

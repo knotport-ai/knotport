@@ -31,11 +31,8 @@ describe('LAN pairing code', () => {
     expect(answer?.status).toBe(200)
     const sealed = Buffer.from((answer as { body: { sealed: string } }).body.sealed, 'base64')
     const opener = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, 12))
-    opener.setAuthTag(sealed.subarray(sealed.length - 16))
-    const opened = Buffer.concat([
-      opener.update(sealed.subarray(12, sealed.length - 16)),
-      opener.final()
-    ])
+    opener.setAuthTag(sealed.subarray(-16))
+    const opened = Buffer.concat([opener.update(sealed.subarray(12, -16)), opener.final()])
     expect(opened.toString('utf8')).toBe(url)
 
     expect(answerLanPairingClaim(`/pair/lan/${'0'.repeat(32)}`)).toEqual({ status: 404 })

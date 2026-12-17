@@ -294,7 +294,7 @@ export async function endExitedStructuredAgentSessionChildUnderSerialize<
         sessionId,
         journal: session.journal,
         exit: settlement,
-        ended: { fence: child.fence, rootGone: true }
+        ended: session.lastEndedChild
       })
       if (!settled.ok) {
         logExitFailure(context, sessionId, 'exit-settlement', settled.error)

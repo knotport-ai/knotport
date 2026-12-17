@@ -25,7 +25,6 @@ import { structuredAgentSessionConversationFence } from '../host/structured-agen
 import { readStructuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
 import { settleInterruptedStructuredAgentSessionCommands } from '../rewind/structured-rewind-recovery'
 import { structuredAgentSessionChildOwesWork } from '../recovery/structured-agent-session-outgrown-child'
-import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
 import {
   createStructuredAgentSessionOutgrownRetirement,
   retireStructuredAgentSessionChildOnOtherAccount,
@@ -41,7 +40,7 @@ import { settleStructuredAgentSessionLeftovers } from '../termination/structured
 import { createStructuredAgentSessionRanRecorder } from '../options/structured-agent-session-ran-options'
 import { createHostProviderSwitchHooks } from '../operations/structured-agent-session-provider-switch'
 import { createHostDeliveryAfterCommit } from './structured-agent-session-delivery-after-commit'
-import { queuedPermissionCheck } from './structured-agent-session-queued-admission'
+import * as Permissions from './structured-agent-session-queued-admission'
 
 export type StructuredAgentSessionConversationDelivery = {
   loop: StructuredAgentSessionDeliveryLoop
@@ -111,11 +110,15 @@ export function createStructuredAgentSessionConversationDelivery(input: {
   }
   const retainedWork = (sessionId: string, continuingId?: string) =>
     retainedStructuredAgentSessionWork(workSources, sessionId, continuingId)
-  const owesWork = async (sessionId: string, id: string): Promise<boolean> =>
+  const owesWork = async (sessionId: string, id: string, liveOnly = false): Promise<boolean> =>
     sessions.has(sessionId) &&
-    (await structuredAgentSessionChildOwesWork(retainedWork(sessionId, id)))
-  const toolsRefreshDue = launchToolsRefreshDue(launchTools, owesWork, (id, outdated, owes) =>
-    deps.adapter.keptLaunchOutgrown?.(id, outdated, owes)
+    ((await structuredAgentSessionChildOwesWork(retainedWork(sessionId, id), liveOnly)) ||
+      (liveOnly && ((await deps.adapter.confirmIdle?.(sessionId)) ?? 'idle') !== 'idle'))
+  const toolsRefreshDue = launchToolsRefreshDue(
+    launchTools,
+    owesWork,
+    (id, outdated, owes) => deps.adapter.keptLaunchOutgrown?.(id, outdated, owes),
+    (id) => deps.adapter.brokerRefresh?.(id)
   )
   const retireOutgrownChild = createStructuredAgentSessionOutgrownRetirement({
     deps,
@@ -155,11 +158,8 @@ export function createStructuredAgentSessionConversationDelivery(input: {
       )
     },
     clearProviderHandoff,
-    enforceQueuedPermission: queuedPermissionCheck(deps, sessions),
-    immediatePermission: (sessionId) => {
-      const record = deps.store.getRecord(sessionId)
-      return record ? structuredAgentSessionImmediatePermission(deps, record) : null
-    },
+    enforceQueuedPermission: Permissions.queuedPermissionCheck(deps, sessions),
+    immediatePermission: (sessionId) => Permissions.deliveryPermission(deps, sessionId),
     retainedWork: owesWork,
     ...(toolsRefreshDue ? { launchToolsRefreshDue: toolsRefreshDue } : {}),
     readiness: input.readiness,
@@ -260,6 +260,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     deliveryOrder,
     commitPendingProviderSwitch: (sessionId) =>
       commitPendingProviderSwitch(sessionId, { reconcile: true }),
+    retireLimitedChild: (sessionId) => retireOutgrownChild(sessionId, undefined, undefined),
     wakeLoop: (sessionId) => void loop.wake(sessionId)
   })
   // Queue death-proof revisions without awaiting: the writer may already hold session serialization.

@@ -1,3 +1,5 @@
+import { clearExplicitAgent, explicitSessionAgent } from './bot-explicit-agent'
+import { botFailoverReservation } from '../providers/failover/bot-failover-reservation'
 // Direct Bot chat pre-flight failover on send; a failed turn fails over through failOverBotRequest.
 import type { Bot } from '../../shared/bot-types'
 import { isBotAgent } from '../../shared/bot-types'
@@ -8,7 +10,6 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { resolveAndApplyBotProviderFailover } from './bot-provider-failover'
 import { noteSessionTurnSucceeded } from '../providers/failover/session-provider-failover'
 import { requireStructuredHost } from './bot-structured-host'
-import { reconcileResumedBotSessionPermissionMode } from './bot-session-permission-mode'
 
 function botOwningWorkspace(runtime: KnotportRuntimeService, workspaceId: string): Bot | undefined {
   return runtime.bots
@@ -34,13 +35,13 @@ export async function preflightBotSessionSend(
   if (!bot) {
     return { switched: false }
   }
-  // Preserve the saved mode and recheck confinement before and after provider failover.
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
-  if (hasExplicitTargetSelection) {
+  // Respect explicit agent choices, an already queued switch, or an in-flight failed-request move.
+  if (
+    hasExplicitTargetSelection ||
+    record.pendingProviderSwitch ||
+    explicitSessionAgent(runtime, sessionId) === record.provider ||
+    botFailoverReservation(sessionId)
+  ) {
     return { switched: false }
   }
   const applied = await resolveAndApplyBotProviderFailover(runtime, {
@@ -53,11 +54,6 @@ export async function preflightBotSessionSend(
   if (!applied) {
     return { switched: false }
   }
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
   const nextRecord = host.deps.store.getRecord(sessionId)
   return { switched: true, runtimeFence: nextRecord?.lease.runtimeFence }
 }
@@ -75,11 +71,19 @@ export function createRuntimeBotSessionPreflight(runtime: KnotportRuntimeService
 export async function handleBotSessionUsageLimitTurnEnd(
   runtime: KnotportRuntimeService,
   sessionId: string,
-  outcome: TurnEndedVerdict['outcome'] | undefined
+  outcome: TurnEndedVerdict['outcome'] | undefined,
+  endedTurn?: { provider?: string; hasPendingProviderSwitch?: boolean }
 ): Promise<boolean> {
+  const host = await requireStructuredHost(runtime).catch(() => null)
+  const record = host?.deps.store.getRecord(sessionId)
+  const provider = endedTurn?.provider ?? record?.provider
+  const hasPendingSwitch =
+    endedTurn?.hasPendingProviderSwitch ?? Boolean(record?.pendingProviderSwitch)
+  if (!hasPendingSwitch) {
+    clearExplicitAgent(runtime, sessionId, provider)
+  }
   if (outcome === 'success') {
-    const host = await requireStructuredHost(runtime).catch(() => null)
-    noteSessionTurnSucceeded(sessionId, host?.deps.store.getRecord(sessionId)?.provider)
+    noteSessionTurnSucceeded(sessionId, provider)
   }
   return false
 }

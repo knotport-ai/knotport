@@ -1,3 +1,4 @@
+import { rememberExplicitAgent } from './bot-explicit-agent'
 // Switch Home Chat and future chats: the owner's Home moves in place to the bot's default agent and
 // model, keeping its address, transcript, coordinator role, workers, waits and mail. A running turn
 // finishes first; the switch commits behind it.
@@ -48,6 +49,9 @@ export async function switchBotHomeToDefault(
         }
       }
     )
+    if (switched.ok) {
+      rememberExplicitAgent(runtime, sessionId, fields.agent)
+    }
     // A refusal names why (an unsettled turn, an agent not installed); the Home stays as it is.
     if (!switched.ok) {
       console.warn(`[bots] the Home Chat stays on its agent: ${switched.refusal.message}`, {

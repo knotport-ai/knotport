@@ -37,6 +37,7 @@ export type StructuredMailboxPointerHost = {
     expectedRuntimeFence: number
     /** Names its senders as `from`. */
     body: AgentJournalMessageItem
+    turnLimit?: AgentJournalMessageItem['queuedPermissionCeiling']
     /** Rechecked at admission: the mail may have been taken, or its owner changed, while the send waited. */
     stillOwed: () => boolean
     /** Restored mail to it is refused at admission unless an agent is attached and answering. */

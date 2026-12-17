@@ -5,6 +5,11 @@ import type { JournalContinuationLaunch } from '../../agent-session-journal/jour
 import type { AgentSessionTurnContext } from '../operations/structured-agent-session-turns'
 
 export type StructuredSendAdmissionParams = {
+  botChat?: true
+  botTurnEpoch?: string
+  ownerBotId?: string
+  steerIntoTurnItemId?: string
+
   envelope: { clientOperationId: string; expectedRuntimeFence?: number | null }
   body: AgentJournalMessageItem
   delivery?: 'queue-if-active'
@@ -15,6 +20,8 @@ export type StructuredSendAdmissionParams = {
   targetSelection?: StructuredAgentSessionTargetSelection
   userSend?: true
   personsMessage?: true
+  automationTaint?: AgentJournalMessageItem['automationTaint']
+  turnLimit?: AgentJournalMessageItem['queuedPermissionCeiling']
   usageLimitContinuationOfTurnItemId?: string
   failedTurnContinuationOfTurnItemId?: string
   usageLimitContinuation?: { turnItemId: string; resetsAt: number; resetFromSwitch: true }
@@ -28,6 +35,12 @@ export type StructuredSendHostParams = Pick<
   StructuredSendAdmissionParams,
   | 'expectedContinuationLaunch'
   | 'expectedEpoch'
+  | 'ownerBotId'
+  | 'steerIntoTurnItemId'
+  | 'botTurnEpoch'
+  | 'botChat'
+  | 'automationTaint'
+  | 'turnLimit'
   | 'admitting'
   | 'failedTurnContinuationOfTurnItemId'
 >

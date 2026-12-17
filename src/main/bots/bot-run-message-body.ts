@@ -8,6 +8,12 @@ import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-sess
 /** What Knotport writes on an automation run's message: where what the bot learns came from, who did
  *  the event, and the run itself for the chat's row. */
 export type BotRunFields = {
+  automationTaint?: 'untrusted_webhook' | 'external_connector'
+  ownerChat?: {
+    verify: (sessionId: string) => boolean
+    botTurnEpoch?: string
+    steerIntoTurnItemId?: string
+  }
   memorySource?: string
   triggeredBy?: AutomationTriggeredBy
   automationRun?: AutomationRunMessage

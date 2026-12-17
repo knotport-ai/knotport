@@ -4,7 +4,7 @@ import type { ProviderTimelineEvent } from '../../native-chat/agent-session-time
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
 import { OMP_ACP_DIALECT } from '../acp-dialects/omp-dialect'
 import { AcpStructuredLane } from '../journal/acp-structured-lane'
-import { ACP_PROMPT_REQUIRED_GRACE_MS } from './acp-pending-steers'
+import { ACP_PROMPT_REQUIRED_GRACE_MS, AcpPendingSteers } from './acp-pending-steers'
 import { AcpStructuredTurns } from './acp-structured-turns'
 
 it('injects mail when journal backpressure releases the already running prompt turn', async () => {
@@ -576,3 +576,48 @@ it('keeps a permission-mode cancel as stop on a promoted prompt steer across a c
     }
   }
 })
+
+it.each(['failed', 'promptRequired', 'unsupported'])(
+  'never cancels a prompt after a bound %s steer',
+  async (outcome) => {
+    const cancel = vi.fn()
+    const settle = vi.fn()
+    const start = vi.fn()
+    const pending = new AcpPendingSteers(
+      {
+        connection: { prompt: vi.fn(), cancel, requestExtension: async () => ({ outcome }) },
+        agentName: 'OMP',
+        settle,
+        steeringSessionId: outcome === 'unsupported' ? undefined : 'active'
+      },
+      {
+        busy: () => true,
+        joinableTurn: () => ({ provider: 'knotport', clientMessageId: 'original' }),
+        start,
+        cancel,
+        onSettled: () => {}
+      }
+    )
+    pending.unsettled.add('correction')
+    pending.submit(
+      {
+        clientMessageId: 'correction',
+        requestedAt: 1,
+        prompt: [],
+        botTurnItemId: 'knotport:original'
+      },
+      'steer'
+    )
+    await vi.waitFor(() =>
+      expect(settle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: 'rejected',
+          rejection: expect.objectContaining({ neverReachedAgent: true })
+        })
+      )
+    )
+    expect(cancel).not.toHaveBeenCalled()
+    expect(start).not.toHaveBeenCalled()
+    expect(pending.held).toBe(false)
+  }
+)

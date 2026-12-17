@@ -141,6 +141,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields &
     options?: Record<string, string>
     /** The permission mode the user chose; Knotport's, so a provider's options answer never replaces it. */
     permissionMode?: string
+    /** The last local pick, including a pick equal to the default. A Bot edit clears it. */
+    permissionPickId?: string
     usageLimitContinueCancel?: { turnItemId: string; resetsAt: number }
     /** The newest async question row the person skipped; it and every earlier question stop
      *  waiting on them, on every device. A malformed one is dropped on read. */
@@ -175,7 +177,7 @@ const MAX_LAUNCH_ENV_ENTRIES = 256
 const MAX_LAUNCH_ENV_VALUE_LENGTH = 65_536
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/
 
-const isBoundedString = (value: unknown, max: number): value is string =>
+const isBoundedString = (value: unknown, max = MAX_ID_LENGTH): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= max
 
 export const isAgentSessionId = (value: unknown): value is string =>
@@ -321,8 +323,8 @@ export function isPersistedAgentSessionObservationRecord(
       (record.launchDirectory === undefined ||
         isBoundedString(record.launchDirectory, MAX_PATH_LENGTH)) &&
       (record.options === undefined || isAgentSessionOptions(record.options)) &&
-      (record.permissionMode === undefined ||
-        isBoundedString(record.permissionMode, MAX_ID_LENGTH)) &&
+      (record.permissionPickId === undefined || isBoundedString(record.permissionPickId)) &&
+      (record.permissionMode === undefined || isBoundedString(record.permissionMode)) &&
       isOptionalUsageLimitContinueCancel(record.usageLimitContinueCancel) &&
       (record.rewind === undefined || isAgentSessionRewindRecord(record.rewind)) &&
       (record.providerContextBoundary === undefined ||

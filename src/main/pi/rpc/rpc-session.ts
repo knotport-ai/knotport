@@ -159,11 +159,17 @@ export class PiRpcSession {
   }
 
   async submit(...args: Parameters<PiRpcTurns['submit']>): ReturnType<PiRpcTurns['submit']> {
-    const [clientMessageId, requestedAt, frame, before] = args
+    const [clientMessageId, requestedAt, frame, before, targetMatches] = args
     this.heldSends.add(clientMessageId)
     let outcome: AgentSessionDispatchOutcome | undefined
     try {
-      return (outcome = await this.turns.submit(clientMessageId, requestedAt, frame, before))
+      return (outcome = await this.turns.submit(
+        clientMessageId,
+        requestedAt,
+        frame,
+        before,
+        targetMatches
+      ))
     } finally {
       if (outcome?.state !== 'admitted') {
         this.heldSends.delete(clientMessageId)

@@ -31,7 +31,8 @@ export async function dispatchSafely(
   queued: boolean,
   isCurrent: () => boolean,
   prepare: (fence: number) => Promise<AgentJournalMessageItem>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  botTurnItemId?: string | null
 ): Promise<AgentSessionDispatchOutcome> {
   const { admitFreshInput } = ctx
   const record = ctx.record()
@@ -64,6 +65,7 @@ export async function dispatchSafely(
       sessionId: ctx.sessionId,
       clientMessageId,
       body,
+      ...(botTurnItemId !== undefined ? { botTurnItemId } : {}),
       ...(captured ? { executionOptions: captured } : {}),
       ...(codexEffort ? { codexEffort } : {}),
       ...(signal ? { signal } : {}),

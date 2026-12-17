@@ -61,7 +61,12 @@ export function useBotStartSideChat(bot: Bot, workspaceId?: string): (agent: Bot
   return (agent) => {
     const resolved = resolveWorkspaceAction(bot, workspaceId)
     openResolvedBotChat(
-      () => startWorkspaceAgentSession(resolved.agent, { agent }, resolved.workspaceId),
+      () =>
+        startWorkspaceAgentSession(
+          resolved.agent,
+          agent === bot.agent ? {} : { agent },
+          resolved.workspaceId
+        ),
       resolved
     )
   }

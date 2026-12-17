@@ -1,3 +1,4 @@
+import { journalItemProvider } from '../../../agent-session/journal/agent-session-journal-item-key'
 // Derive usage-limit cuts from journal rows on each read for Continue; never store derived state.
 
 import { readAgentJournalTurn } from '../../../agent-session/lifecycle/records/agent-session-turn-record'
@@ -51,11 +52,34 @@ export function isNativeChatUsageLimitCutSchedulable(
   )
 }
 
+function providerSwitchedSince(
+  items: readonly AgentJournalRenderItem[],
+  turnItemId: string
+): boolean {
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index]
+    if (item.itemId === turnItemId) {
+      break
+    }
+    if (
+      item.body.kind === 'status' &&
+      item.body.harnessSwitch &&
+      item.body.harnessSwitch.fromAgent !== item.body.harnessSwitch.toAgent
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
 function usageLimitCutFromLatest(
   items: readonly AgentJournalRenderItem[],
   latest: ReturnType<typeof latestNativeChatTurnSinceRequest>
 ): NativeChatUsageLimitCut | null {
   if (!latest || latest.verdict !== 'failure') {
+    return null
+  }
+  if (providerSwitchedSince(items, latest.turnItem.itemId)) {
     return null
   }
   const limit = findInNativeChatTurn(items, latest.turnItem.itemId, nativeChatUsageLimitOfRow)
@@ -102,13 +126,17 @@ export function latestUnresolvedNativeChatUsageLimitCut(
  *  usage-limit notice is still current even when no cut takes it (a command, or a Stop's verdict). */
 export function latestNativeChatTurnItemIdSinceSend(
   items: readonly AgentJournalRenderItem[],
-  submissions: readonly AgentJournalCardSubmission[]
+  submissions: readonly AgentJournalCardSubmission[],
+  activeAgent?: string
 ): string | null {
-  return (
-    latestNativeChatTurnSinceRequest(items, submissions, undefined, undefined, {
-      countCommandTurns: true
-    })?.turnItem.itemId ?? null
-  )
+  const turn = latestNativeChatTurnSinceRequest(items, submissions, undefined, undefined, {
+    countCommandTurns: true
+  })?.turnItem.itemId
+  if (!turn || providerSwitchedSince(items, turn)) {
+    return null
+  }
+  const source = journalItemProvider(turn)
+  return activeAgent && source && source !== activeAgent ? null : turn
 }
 
 /** The latest cut's automatic-continue identity, when its reset time is known. */

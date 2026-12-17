@@ -16,6 +16,7 @@ import {
   hostTestOperationId
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 import { QUEUED_MESSAGE_HELD_DELIVERY_UNCONFIRMED } from '../native-chat/agent-session-journal/queued-messages/queued-message-table'
+import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { replyEventsOf } from '../connector-cloud/connector-reply-outbox'
 import { outcomeSentence } from '../connector-cloud/connector-reply-outcome-sentence'
 import { botChatSessions } from './bot-chat-session'
@@ -67,14 +68,15 @@ describe('replacing a chat carries its unsent queued messages', () => {
   async function setup(
     createChat?: (sessionId: string) => Promise<void>,
     newChatAgent: 'codex' | 'claude' = 'codex',
-    agents?: StructuredAgentRegistry
+    agents?: StructuredAgentRegistry,
+    initialAgent: 'claude' | 'codex' = 'codex'
   ) {
-    rig = await createQueuedMessageTestRig()
+    rig = await createQueuedMessageTestRig(initialAgent === 'claude' ? { agent: initialAgent } : {})
     const current = rig
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: replace reads only these fields.
     let bot = {
       id: 'bot-1',
-      agent: 'codex',
+      agent: initialAgent,
       chatSessionId: HOST_TEST_SESSION,
       folderWorkspaceId: 'home'
     } as Bot
@@ -124,7 +126,7 @@ describe('replacing a chat carries its unsent queued messages', () => {
       },
       dropUnreadMail: async () => {}
     })
-    await current.workingSend()
+    const workingId = await current.workingSend()
     expect(await current.send('owner text', 'queue-if-active').result).toMatchObject({ ok: true })
     const { queuedMessages } = (await current.host.conversation(HOST_TEST_SESSION)).journal
     const message = (text: string) => hostTestMessage(text)
@@ -155,7 +157,7 @@ describe('replacing a chat carries its unsent queued messages', () => {
       deliveryMode: 'steer'
     })
     await queuedMessages.insert({ messageId: 'editing', body: message('editing') })
-    return { chats }
+    return { chats, workingId }
   }
 
   async function queuedTexts(sessionId: string) {
@@ -220,9 +222,44 @@ describe('replacing a chat carries its unsent queued messages', () => {
     })
   })
 
+  it('leaves send_failed and returned queue cards in the old chat instead of polluting a new Home Chat', async () => {
+    const { chats, workingId } = await setup()
+    const { queuedMessages } = (await rig!.host.conversation(HOST_TEST_SESSION)).journal
+    await queuedMessages.insert({
+      messageId: 'failed-hold',
+      body: hostTestMessage('failed before reset'),
+      holdReason: QUEUED_MESSAGE_PAUSED_SEND_FAILED
+    })
+    await queuedMessages.insert({
+      messageId: 'returned-send',
+      body: hostTestMessage('returned before reset')
+    })
+    // End the active turn, send the queued card, and settle its submission as rejected -> state='returned'.
+    await rig!.settleRejected(workingId, 'ended active turn')
+    expect(await rig!.sendNow('returned-send')).toMatchObject({ ok: true })
+    let consumedAs: string | null | undefined
+    await eventually(async () => {
+      consumedAs = (await queuedMessages.get('returned-send'))?.consumedAs
+      expect(consumedAs).toBeTruthy()
+    })
+    await rig!.settleRejected(consumedAs!, 'provider failed')
+    expect(await queuedMessages.get('returned-send')).toMatchObject({ state: 'returned' })
+
+    const next = await chats.reset('bot-1', 'owner')
+    expect((await received(next)).map(textOf)).not.toContain('failed before reset')
+    expect((await received(next)).map(textOf)).not.toContain('returned before reset')
+    expect((await queuedTexts(HOST_TEST_SESSION)).map(textOf)).toEqual(
+      expect.arrayContaining(['failed before reset', 'returned before reset'])
+    )
+  })
+
   /** Replaces the chat with only the Plan card left to move, and resolves to what it sent there. */
-  async function sendsPlanCard(newChatAgent: 'codex' | 'claude', agents?: StructuredAgentRegistry) {
-    const { chats } = await setup(undefined, newChatAgent, agents)
+  async function sendsPlanCard(
+    newChatAgent: 'codex' | 'claude',
+    agents?: StructuredAgentRegistry,
+    initialAgent: 'codex' | 'claude' = 'codex'
+  ) {
+    const { chats } = await setup(undefined, newChatAgent, agents, initialAgent)
     const { queuedMessages } = (await rig!.host.conversation(HOST_TEST_SESSION)).journal
     const others = (await queuedMessages.list()).filter(
       (card) => card.messageId !== 'plan' && card.messageId !== 'editing'
@@ -241,11 +278,17 @@ describe('replacing a chat carries its unsent queued messages', () => {
   }
 
   it('sends a moved card with the mode, model and effort it was queued with', async () => {
-    expect(await sendsPlanCard('codex')).toMatchObject({
+    expect(await sendsPlanCard('claude', undefined, 'claude')).toMatchObject({
       interactionMode: 'plan',
       model: 'gpt-fixture',
       effort: 'high'
     })
+  })
+
+  it('keeps the model and mode but cannot authorize raw Codex effort in a replacement chat', async () => {
+    const options = await sendsPlanCard('codex')
+    expect(options).toMatchObject({ model: 'gpt-fixture', interactionMode: 'plan' })
+    expect(options?.effort).toBeUndefined()
   })
 
   it('keeps only Plan or Build when the new chat runs another agent', async () => {

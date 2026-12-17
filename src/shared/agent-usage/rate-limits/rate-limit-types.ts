@@ -116,6 +116,8 @@ export type UsageRateLimitMetadata = {
 }
 
 export type ProviderRateLimits = {
+  /** Account usage scoped to a host with an active request refusal. */
+  liveLimit?: { until: number; resetsAt?: number }
   provider:
     | 'claude'
     | 'codex'
@@ -230,6 +232,9 @@ export type CopilotAccountStatus = {
 }
 
 export type RateLimitState = {
+  /** Request refusals can precede a usage refresh. A retry deadline is not a measured reset. */
+  recentLimitSwitch?: { from: string; at: number }
+  liveLimits?: Record<string, { until: number; resetsAt?: number }>
   claude: ProviderRateLimits | null
   codex: ProviderRateLimits | null
   gemini: ProviderRateLimits | null

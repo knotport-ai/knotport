@@ -1,3 +1,4 @@
+import { useUsageLimitRetry } from '../usage/use-usage-limit-retry'
 import { useNativeChatUsageLimitAutoContinue } from '@/components/native-chat/usage/use-native-chat-usage-limit-auto-continue'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
@@ -97,16 +98,16 @@ export function useNativeChatInterruptedContinuation(input: {
     () => latestNativeChatUsageLimitCut(structureRows, input.submissions),
     [structureRows, input.submissions]
   )
-  // Retains the dock card (with controls disabled) and its schedule/account metadata across
+  // Retains recovery actions (with controls disabled) and its schedule/account metadata across
   // unconfirmed pending/held submissions until an accepted send or newer turn supersedes it.
   const unresolvedUsageLimitCut = useMemo(
     () => latestUnresolvedNativeChatUsageLimitCut(structureRows, input.submissions),
     [structureRows, input.submissions]
   )
-  // The transcript keeps this turn's usage-limit notice when the dock's card is not saying it.
+  // Suppress notices from a previous provider even before its switch divider arrives.
   const currentTurnItemId = useMemo(
-    () => latestNativeChatTurnItemIdSinceSend(structureRows, input.submissions),
-    [structureRows, input.submissions]
+    () => latestNativeChatTurnItemIdSinceSend(structureRows, input.submissions, agent),
+    [structureRows, input.submissions, agent]
   )
   const {
     auto: usageLimitAutoContinue,
@@ -134,6 +135,12 @@ export function useNativeChatInterruptedContinuation(input: {
     resuming,
     attempt
   })
+  const usageLimitRetry = useUsageLimitRetry(
+    structureRows,
+    input.submissions,
+    transport,
+    input.isWorking || resuming || input.pending.length > 0
+  )
   const usageLimitTurnItemId =
     usageLimitCut &&
     !input.isWorking &&
@@ -211,6 +218,7 @@ export function useNativeChatInterruptedContinuation(input: {
       continueAvailable,
       offeredTurnItemId: offered,
       continueNow,
+      usageLimitRetry,
       usageLimitCut: unresolvedUsageLimitCut,
       usageLimitTurnItemId,
       currentTurnItemId,
@@ -230,6 +238,7 @@ export function useNativeChatInterruptedContinuation(input: {
       continueAvailable,
       offered,
       continueNow,
+      usageLimitRetry,
       unresolvedUsageLimitCut,
       usageLimitTurnItemId,
       currentTurnItemId,

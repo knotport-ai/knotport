@@ -85,12 +85,13 @@ function readFileHoldIndex(db: SyncDatabase): ReadonlySet<string> {
   return ancestorKeys
 }
 
+const SEED_FILE_LINKS_META_SQL =
+  'INSERT OR IGNORE INTO active_file_links_meta(id, generation) VALUES (1, 0);'
 const ACTIVE_FILE_LINKS_META_SQL = `
   CREATE TABLE IF NOT EXISTS active_file_links_meta (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     generation INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID;
-  INSERT OR IGNORE INTO active_file_links_meta(id, generation) VALUES (1, 0);
 
   CREATE TRIGGER IF NOT EXISTS trg_active_file_links_meta_insert
   AFTER INSERT ON active_item_links
@@ -140,6 +141,7 @@ export function ensureActiveItemLinksTable(db: SyncDatabase, triggersSql: string
           ) AS active
           CROSS JOIN item_links AS l ON l.item_uid = active.uid;
         ${ACTIVE_FILE_LINKS_META_SQL}
+        ${SEED_FILE_LINKS_META_SQL}
         ${triggersSql}
       `)
       db.exec('COMMIT')
@@ -150,6 +152,10 @@ export function ensureActiveItemLinksTable(db: SyncDatabase, triggersSql: string
     return
   }
   db.exec(`${ACTIVE_FILE_LINKS_META_SQL}\n${triggersSql}`)
+  // Even an ignored insert takes the writer lock.
+  if (!db.prepare('SELECT 1 FROM active_file_links_meta WHERE id = 1').get()) {
+    db.exec(SEED_FILE_LINKS_META_SQL)
+  }
 }
 
 export function readActiveBotItemCleanupHolds(

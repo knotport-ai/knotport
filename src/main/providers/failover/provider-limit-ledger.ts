@@ -13,11 +13,42 @@ export type ProviderUnavailability = {
 
 /** A spent quota whose agent named no reset is tried again after this. */
 const QUOTA_UNKNOWN_RESET_MS = 60 * 60_000
-/** Throttling that outlasted its retries keeps new work off that account for this long. */
+/** Keep new work off a throttled account while its current turn retries. */
 const THROTTLE_COOLDOWN_MS = 5 * 60_000
 const START_FAILURE_COOLDOWN_MS = 10 * 60_000
 
 export class ProviderLimitLedger {
+  private lastSwitch?: { from: string; at: number }
+
+  switched(from: string): void {
+    this.lastSwitch = { from, at: this.clock() }
+    for (const listener of this.listeners) {
+      listener()
+    }
+  }
+
+  recentSwitch() {
+    return this.lastSwitch
+  }
+
+  private readonly listeners = new Set<() => void>()
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  liveLimits(): Record<string, { until: number; resetsAt?: number }> {
+    const limits: Record<string, { until: number; resetsAt?: number }> = {}
+    for (const agent of this.entries.keys()) {
+      const entry = this.get(agent)
+      if (entry && entry.reason !== 'start-failed') {
+        limits[agent] = { until: entry.until, resetsAt: entry.resetsAt }
+      }
+    }
+    return limits
+  }
+
   private readonly entries = new Map<string, ProviderUnavailability>()
 
   constructor(private readonly clock: () => number = Date.now) {}
@@ -30,7 +61,7 @@ export class ProviderLimitLedger {
     const now = this.clock()
     const until =
       reason === 'quota'
-        ? resetsAt !== undefined && resetsAt > now
+        ? resetsAt !== undefined && Number.isFinite(resetsAt)
           ? resetsAt
           : now + QUOTA_UNKNOWN_RESET_MS
         : now + (reason === 'throttle' ? THROTTLE_COOLDOWN_MS : START_FAILURE_COOLDOWN_MS)
@@ -40,7 +71,12 @@ export class ProviderLimitLedger {
       previous && previous.until > until
         ? previous
         : { reason, until, ...(reason === 'quota' && resetsAt !== undefined ? { resetsAt } : {}) }
-    this.entries.set(agent, entry)
+    if (entry.until > now && entry !== previous) {
+      this.entries.set(agent, entry)
+      for (const listener of this.listeners) {
+        listener()
+      }
+    }
     return entry
   }
 
@@ -49,6 +85,9 @@ export class ProviderLimitLedger {
     const entry = this.entries.get(agent)
     if (entry && entry.reason !== 'quota') {
       this.entries.delete(agent)
+      for (const listener of this.listeners) {
+        listener()
+      }
     }
   }
 

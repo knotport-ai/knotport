@@ -1,6 +1,10 @@
 import type { AgentSessionIdleConfirmation } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ACP_UNKNOWN_WORK, acpRelayOpenWork } from '../process/acp-relay-work-markers'
 import { isAcpReadySession, type AcpStructuredChild } from './children/acp-structured-child'
+import {
+  brokerLaunchOutgrown,
+  directBrokerRefresh
+} from '../../provider-relay/provider-relay-broker-key'
 
 /**
  * The open work a detached agent's idle stop counts. OMP's, like its open-app idle, is unknown.
@@ -57,27 +61,44 @@ export function acpChildConfirmIdle(
     : undefined
 }
 
+export function acpBrokerRefresh(session: AcpStructuredChild | undefined) {
+  if (!isAcpReadySession(session)) {
+    return undefined
+  }
+  return directBrokerRefresh(session.connection, session.spec.agent !== 'omp')
+}
+
 /** See `StructuredAgentSessionAdapter.keptLaunchOutgrown`; only a ready chat's kept agent answers. */
 export async function acpChildKeptLaunchOutgrown(
   session: AcpStructuredChild | undefined,
   toolsOutdated: boolean,
   owesWork: () => Promise<boolean>
 ): Promise<boolean | 'pending' | undefined> {
-  const kept = isAcpReadySession(session) ? session.connection.kept : null
+  if (!isAcpReadySession(session)) {
+    return undefined
+  }
+  const kept = session.connection.kept
   // OMP's background work is invisible here (above), so no tools refresh, this one or Knotport's
-  // ordinary comparison, ends its kept agent: it keeps the tools it has.
+  // ordinary comparison, ends its kept agent. The broker gate requests a controlled reconnect.
   if (session?.spec.agent === 'omp') {
     return kept ? false : undefined
   }
   // A kept agent waits for its replay only when a tools refresh could follow (one owing a fresh
   // agent, or the host's tools changed since launch) and it owes no work that would keep it.
-  if (kept && (kept.freshOwed || toolsOutdated)) {
-    if (await owesWork()) {
-      return false
+  return brokerLaunchOutgrown(
+    session.connection,
+    toolsOutdated,
+    owesWork,
+    async (outdated, owes) => {
+      if (kept && (kept.freshOwed || outdated)) {
+        if (await owes()) {
+          return false
+        }
+        await kept.replaySettled()
+      }
+      return kept?.launchOutgrown
     }
-    await kept.replaySettled()
-  }
-  return kept?.launchOutgrown
+  )
 }
 
 /** Account key a running ACP child should match: forces a replacement at idle or next send once
@@ -90,7 +111,8 @@ export function acpChildLaunchAccountKey(
   if (target === null) {
     return null
   }
-  return isAcpReadySession(session) && session.connection.sharedServerLoginInvalidated
+  return isAcpReadySession(session) &&
+    (session.loginInvalidated || session.connection.sharedServerLoginInvalidated)
     ? `${target}\0retired`
     : target
 }

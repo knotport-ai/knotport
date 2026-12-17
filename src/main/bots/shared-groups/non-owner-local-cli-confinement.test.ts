@@ -262,7 +262,7 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
     expect(launch.env.OWNER_SECRET).toBeUndefined()
   })
 
-  it('hard-confines Antigravity (agy acp) non-owner launches with --sandbox, zero MCP, isolated cwd, no shared server pooling, and hard ACP permission denial while leaving owner launches unchanged', async () => {
+  it('hard-confines Antigravity (agy acp) non-owner launches with --sandbox, zero MCP, isolated cwd, no shared server pooling, and hard ACP permission denial while preserving owner grants', async () => {
     const root = makeTempRoot()
     const ownerBotHome = join(root, 'owner-bot-home')
     const sandboxRoot = join(root, 'sandboxes')
@@ -448,7 +448,7 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
       await ucpHandlers.onPermission(shellPerm, { id: 6, signal: new AbortController().signal })
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'deny' } })
 
-    // Unconfined owner Antigravity sessions remain unchanged (owner cwd, full-access, shared server intact).
+    // Owner launches preserve the requested grant on a dedicated process.
     const ownerSessionId = 'bot-group-member-agy-owner-1'
     const ownerRecord = {
       ...agentSessionRecordFixture(),
@@ -486,8 +486,10 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
     expect(ownerLaunch.args).toEqual(['acp', '--dangerously-skip-permissions'])
     expect(ownerLaunch.fullAccess).toBe(true)
     expect(ownerLaunch.confinedPolicy).toBeUndefined()
-    expect(ownerLaunch.spec.sharedServer).toBeDefined()
-    expect(ownerLaunch.spec.sharedToolProcess).toBeDefined()
+    expect(ownerLaunch.spec.sharedServer).toBeUndefined()
+    expect(ownerLaunch.spec.sharedToolProcess).toBeUndefined()
+    expect(ownerLaunch.spec.prepareSessionStore).toBeDefined()
+    expect(launch.spec.prepareSessionStore).toBe(ownerLaunch.spec.prepareSessionStore)
   })
 
   it('fails closed for unsupported local CLI backends (ACP / Gemini / OpenCode / Qwen / Goose / Copilot / Pi / Kimi) instead of launching unconfined', async () => {

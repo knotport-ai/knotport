@@ -13,6 +13,9 @@ export function admittedStructuredSubmission(
     ...submission,
     dispatchState: 'unknown',
     recovered: true,
+    ...(!generationEnded && submission.ownerBotId && submission.steerIntoTurnItemId
+      ? { awaitingSteerReceipt: true as const }
+      : {}),
     reason:
       submission.reason ??
       (generationEnded

@@ -19,9 +19,6 @@ export function useTaskPageComposerActions(model: TaskPageLinearCollectionEffect
     checkLinearConnection,
     selectedLinearWorkspaceId,
     taskSource,
-    gitlabDialogItem,
-    dialogWorkItem,
-    selectedLinearIssue,
     clearSelectedLinearIssue,
     linearMode,
     setLinearIssues,
@@ -184,9 +181,6 @@ export function useTaskPageComposerActions(model: TaskPageLinearCollectionEffect
   }, [setLinearTeamRefreshNonce, setLinearRefreshNonce])
   const taskPageListChromeHidden = shouldHideTaskPageListChrome({
     taskSource,
-    hasGitHubDetail: Boolean(dialogWorkItem),
-    hasGitLabDetail: Boolean(gitlabDialogItem),
-    hasLinearIssueDetail: Boolean(selectedLinearIssue),
     hasLinearProjectContext: Boolean(selectedLinearProject),
     hasLinearViewContext: Boolean(selectedLinearCustomView)
   })

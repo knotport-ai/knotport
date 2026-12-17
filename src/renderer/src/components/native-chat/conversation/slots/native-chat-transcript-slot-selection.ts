@@ -1,3 +1,4 @@
+import { agentJournalSubmissionKey } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
@@ -15,7 +16,12 @@ import {
 export function nativeChatSlotKey(slot: NativeChatTranscriptSlot): string {
   switch (slot.kind) {
     case 'message':
-      return slot.botUpdateKey ?? slot.message.id
+      return (
+        slot.botUpdateKey ??
+        (slot.message.botFollowUp
+          ? agentJournalSubmissionKey(slot.message.botFollowUp.operationId)
+          : slot.message.id)
+      )
     case 'subagent':
       return `subagent-head:${slot.agentId}`
   }
@@ -144,6 +150,8 @@ export function splitNativeChatSlotsWaitingBehindLiveTurn(
         .filter(
           (slot) =>
             slot.kind === 'message' &&
+            // Keep owner corrections in the same React list while startup hands off.
+            !slot.message.botFollowUp &&
             (waiting.has(slot.message.id) ||
               (slot.message.unsent === true && slot.message.journalPosition === undefined))
         )

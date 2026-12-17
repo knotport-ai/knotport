@@ -102,7 +102,6 @@ export function seedBrowserCohortDefaults(
       settings.experimentalActivityCenter = false
     }
   }
-  if (existing && typeof settings.showMobileButton !== 'boolean') {
-    settings.showMobileButton = true
-  }
+  // This client has no local pairing service.
+  settings.showMobileButton = false
 }

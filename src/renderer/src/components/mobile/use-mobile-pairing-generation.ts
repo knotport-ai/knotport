@@ -71,6 +71,8 @@ export function useMobilePairingGeneration(params: {
         const result = await window.api.mobile.getPairingQR({
           ...(address ? { address } : {}),
           connectionMode: preferredMode,
+          lanCode: true,
+          gatewayRoutes: true,
           ...(rotate ? { rotate: true } : {})
         })
         if (requestId !== pairingRequestIdRef.current) {

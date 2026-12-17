@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "檢視修訂",
+    "correction": "補充",
+    "preview": "預覽中",
+    "previewConsent": "也將尚未說完的內容以文字傳送，以便更快收到回覆"
+  },
   "startupAttachment": {
     "continue": "繼續",
     "signIn": "登入 Knotport",
@@ -9247,7 +9253,6 @@
           "e90c5d745a": "視窗和側邊欄"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "放棄",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "分支名稱命令範本",
@@ -11395,7 +11400,6 @@
                 "f41833025e": "產生",
                 "ed677944cc": "工作樹",
                 "3ef3cbe98c": "代理程式",
-                "f0acf64301": "生物名稱",
                 "7803423877": "自動",
                 "55a1860e47": "重新命名",
                 "9319bd9827": "分支",
@@ -20759,6 +20763,7 @@
         "writeFailed": "Knotport 無法將此訊息交給代理程式，因此訊息未傳送。",
         "cancelled": "此訊息在代理程式開始處理前已撤回。",
         "chatClosed": "此訊息傳送前聊天已關閉。",
+        "brokerReconnect": "訊息未送出。請等背景工作完成後停止代理程式，再重新傳送以恢復連線。",
         "hostRestarted": "此訊息傳送前 Knotport 已重新啟動。",
         "unconfirmed": "無法確認此訊息是否已傳送，且尚未重新傳送。",
         "notDelivered": "此訊息未送達。",
@@ -21346,6 +21351,10 @@
         "expand": "展開"
       },
       "question": {
+        "answerDraft": "使用草稿回答",
+        "customAnswer": "自訂回答",
+        "showDetails": "查看變更",
+        "hideDetails": "收合詳情",
         "otherPlaceholder": "輸入你的回答",
         "cancel": "取消",
         "send": "送出",
@@ -21578,6 +21587,7 @@
         "folderUnavailable": "這台電腦無法開啟資料夾 {{value0}}"
       },
       "contextUsage": {
+        "remaining": "上下文已用 {{percent}}% · 剩餘 {{remaining}}",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "percentLabel": "已使用 {{percent}}% 的上下文",
         "title": "上下文",
@@ -27826,6 +27836,14 @@
         },
         "verify": "待你驗收"
       },
+      "review": {
+        "changed": "提交後任務說明已更新。",
+        "confirm": "任務說明可能有變動，請先核對待審版本。",
+        "missing": "未附待審正文，任務說明也為空。",
+        "noText": "未附待審正文，請先核對版本。",
+        "reference": "目前任務說明 · 僅供參考",
+        "submitted": "提交時正文"
+      },
       "view": {
         "activity": "活動",
         "canceledNote": "已取消：",
@@ -27996,6 +28014,7 @@
         "cancel": "取消",
         "done": "完成",
         "more": "更多",
+        "reviewPending": "待檢閱",
         "select": "選取 {{title}}"
       },
       "selected": "已選取 {{count}} 個",
@@ -28825,6 +28844,13 @@
       "until": "直到 {{time}}"
     },
     "groups": {
+      "inviteMentionScope": "要邀請 {{bot}} 加入「{{group}}」嗎？所有成員都能看到它的回覆。請選擇誰可以提及它。",
+      "onlyICanMention": "只有我可以提及",
+      "bringABotSection": "新增機器人",
+      "mentionPickerLabel": "提及成員",
+      "inviteMention": "邀請並提及",
+      "hostLastOffline": "上次顯示為離線",
+      "allowEveryone": "所有成員",
       "needsYou": "· 需要你",
       "stopCouldNotBeConfirmed": "無法確認是否已停止。",
       "useEachBotSNativeSessionForCommands": "指令請使用各機器人的原生工作階段。",
@@ -30480,6 +30506,14 @@
       "useMyAgents": "可使用我的代理程式"
     },
     "chat": {
+      "botSyncServer": "伺服器未能同步所有機器人。請重試。",
+      "botNotRegistered": "此機器人尚未同步。請在連線後重試。",
+      "botSyncing": "正在同步你的機器人…",
+      "botCatalogLoading": "正在載入機器人…",
+      "botCatalogFailed": "無法載入此電腦上的機器人。",
+      "botSyncOffline": "無法同步機器人，請檢查網路連線。",
+      "botSyncFailed": "無法將機器人同步至聯絡人。",
+      "retry": "重試",
       "accountSettings": "帳號設定",
       "botApproval": {
         "approve": "核准",

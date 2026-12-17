@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { createEmptyRateLimitState } from '../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type * as BotAgentChoices from '../../runtime/rpc/methods/bots-agent-choices'
@@ -34,6 +35,20 @@ it('a scoped social turn can fail over without modifying the Bot or stopping its
   let savedBot = bot
   const runtime = {
     requireStore: () => ({ getSettings: () => ({ autoSwitchProviderOnLimit: true }) }),
+    // The menu establishes installation. A successful usage reading establishes sign-in.
+    getUsageRateLimits: () => ({
+      getState: async () =>
+        createEmptyRateLimitState({
+          codex: {
+            provider: 'codex',
+            status: 'ok',
+            session: null,
+            weekly: null,
+            updatedAt: Date.now(),
+            error: null
+          }
+        })
+    }),
     bots: {
       update: async () => {
         savedBot = { ...bot, agent: 'codex' }

@@ -234,7 +234,7 @@ export function ConversationTab({
 
   const rightPanel =
     item.type === 'pr' ? (
-      <div className="flex h-fit flex-col gap-5 xl:sticky xl:top-4">
+      <div className="grid h-fit min-w-0 gap-5 @max-3xl:order-first @min-[420px]:@max-3xl:grid-cols-2 @3xl:sticky @3xl:top-4">
         <PRAssigneesPanel
           item={item}
           repoPath={repoPath}
@@ -251,7 +251,7 @@ export function ConversationTab({
           onReviewersRequested={onReviewersRequested}
           onMutated={onMutated}
         />
-        <aside className="overflow-hidden rounded-lg border border-border/50 bg-card shadow-xs">
+        <aside className="col-span-full overflow-hidden rounded-lg border border-border/50 bg-card shadow-xs">
           <ChecksTab
             item={item}
             repoPath={repoPath}
@@ -270,8 +270,8 @@ export function ConversationTab({
     <div
       className={cn(
         'grid min-w-0 gap-5 px-6 py-4',
-        // Why: on narrow windows the drawer is near full-width, so keep PR controls beside the conversation, not below long threads.
-        item.type === 'pr' && 'grid-cols-[minmax(0,1fr)_300px]'
+        // Keep controls above long threads when the panel is too narrow for a sidebar.
+        item.type === 'pr' && '@3xl:grid-cols-[minmax(0,1fr)_300px]'
       )}
     >
       <div className="flex min-w-0 flex-col gap-4">

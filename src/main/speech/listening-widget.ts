@@ -24,7 +24,10 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
     clearInterval(captureCheck)
     captureCheck = undefined
   }
+  let terminal: ReturnType<typeof setTimeout> | undefined
   const hide = (): void => {
+    clearTimeout(terminal)
+    terminal = undefined
     resetExpansion()
     const old = panel
     panel = null
@@ -33,8 +36,10 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       old.destroy()
     }
   }
-  const render = (): void => {
-    if (!state || !panel || !loaded || owner.isDestroyed()) {
+  // Content updates can arrive mid-drag, before Electron emits "moved".
+  // Only initial placement, display changes and expansion own window geometry.
+  const place = (): void => {
+    if (!panel || !loaded || owner.isDestroyed()) {
       return
     }
     const area = (
@@ -49,10 +54,23 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       Math.min(position?.x ?? area.x + area.width - width - 24, area.x + area.width - width)
     )
     const y = Math.max(area.y, Math.min(position?.y ?? area.y + 38, area.y + area.height - height))
-    panel.setBounds({ x, y, width, height })
+    const current = panel.getBounds()
+    if (
+      current.x !== x ||
+      current.y !== y ||
+      current.width !== width ||
+      current.height !== height
+    ) {
+      panel.setBounds({ x, y, width, height })
+    }
+  }
+  const render = (): void => {
+    if (!state || !panel || !loaded || owner.isDestroyed()) {
+      return
+    }
     panel.webContents.send('listening:render', {
       ...state,
-      latest: expanded ? state.latest : '',
+      latest: expanded && state.stage !== 'provisional' ? state.latest : '',
       expanded
     })
     if (!panel.isVisible()) {
@@ -108,6 +126,7 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
     const collapse = (): void => {
       if (widget === panel && expanded) {
         resetExpansion()
+        place()
         render()
       }
     }
@@ -141,6 +160,7 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
           return
         }
         expanded = true
+        place()
         // Chromium reports capture of its own web contents, not all third-party streams.
         captureCheck = setInterval(() => {
           if (captured()) {
@@ -150,7 +170,13 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
         render()
       }
       if (command === 'draft' || command === 'save' || command === 'dismiss') {
-        if (!expanded || !state.latest || typeof rowId !== 'string' || rowId !== state.rowId) {
+        if (
+          state.stage === 'provisional' ||
+          !expanded ||
+          !state.latest ||
+          typeof rowId !== 'string' ||
+          rowId !== state.rowId
+        ) {
           return
         }
         action(command, rowId)
@@ -161,12 +187,22 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
           collapse()
         }
       }
+      if (command === 'evaluation' && !state.paused) {
+        if (state.stage === 'delayed') {
+          action('cancel')
+        }
+        if (state.stage === 'timeout' || state.stage === 'unavailable') {
+          action('retry')
+        }
+      }
       if (command === 'pause') {
         action(state.paused ? 'resume' : 'pause')
       }
       if (command === 'stop') {
         action('stop')
-        hide()
+        if (!terminal) {
+          hide()
+        }
       }
       if (command === 'return') {
         hide()
@@ -179,6 +215,7 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       .then(() => {
         if (panel === widget) {
           loaded = true
+          place()
           render()
         }
       })
@@ -212,6 +249,8 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       hide()
     }
   }
+  screen.on('display-metrics-changed', place)
+  screen.on('display-removed', place)
   owner.on('minimize', background)
   owner.on('hide', background)
   owner.on('blur', background)
@@ -221,6 +260,8 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
   function dispose(): void {
     state = null
     hide()
+    screen.off('display-metrics-changed', place)
+    screen.off('display-removed', place)
     owner.off('minimize', background)
     owner.off('hide', background)
     owner.off('blur', background)
@@ -236,6 +277,20 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
       }
     },
     update(value: ListeningWidget | null): void {
+      if (!value && terminal) {
+        return
+      }
+      if (!value && state?.stoppedLabel && panel && loaded) {
+        // Clear private content and controls immediately. Only a short,
+        // localized terminal outcome survives the capture lease.
+        const label = state.stoppedLabel
+        state = null
+        resetExpansion()
+        place()
+        panel.webContents.send('listening:finished', label)
+        terminal = setTimeout(hide, 2000)
+        return
+      }
       if (value?.id !== state?.id) {
         hide()
         position = undefined

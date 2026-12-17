@@ -41,6 +41,7 @@ export type BotItemListQuery = {
   link?: { kind: BotItemLinkKind; ref: string }
   /** Only these items; the counts stay the whole scope's. */
   uids?: readonly string[]
+  reviewsOnly?: boolean
   limit: number
   /** The last row of the previous page. */
   cursor?: { at: number; number: number }
@@ -162,7 +163,11 @@ export class BotItemsReads extends BotItemsTables {
       ? ' AND uid IN (SELECT item_uid FROM item_links WHERE kind = ? AND ref = ?)'
       : ''
     const person = peopleScope(query)
-    const scope = `owner_bot_id = ?${chat}${person.sql}${link}`
+    if (query.reviewsOnly && this.readOnly) {
+      return { items: [], counts: {} }
+    }
+    const reviews = query.reviewsOnly ? ' AND uid IN (SELECT item_uid FROM item_reviews)' : ''
+    const scope = `owner_bot_id = ?${chat}${person.sql}${link}${reviews}`
     const scopeArgs = [
       query.botId,
       ...(query.chatIds ? [JSON.stringify(query.chatIds)] : []),

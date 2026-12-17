@@ -17,6 +17,7 @@ import { botGroupPickOrder, botGroupUnchanged } from '../../../../shared/bots/bo
 import type { GroupConversationView } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { GroupBotAvailability } from './GroupBotAvailability'
 import { GroupBotDirectoryNotice } from '../people/BotDirectoryNotice'
 import { getChatClientStore } from '../people/chat-client-store'
 import type { ContactView } from '../people/people-view-model'
@@ -156,11 +157,13 @@ export function BotGroupMembersDialog({
       botGroupUnchanged({ name: group.name, botIds: savedKeys }, effectiveName, order)
   const directory = chatSnapshot.status === 'ready' ? chatSnapshot.botDirectory : null
   const cloudRoster = unifiedGroup !== undefined || selectedPeople.length > 0
-  const offeredBots = cloudRoster
-    ? allBots.filter(
-        (bot) => selected.includes(botRefKey(bot)) || !botUnavailableInCloudGroup(bot, chatSnapshot)
-      )
-    : allBots
+  const offeredBots =
+    cloudRoster && directory?.previewEnrollment
+      ? allBots.filter(
+          (bot) =>
+            selected.includes(botRefKey(bot)) || !botUnavailableInCloudGroup(bot, chatSnapshot)
+        )
+      : allBots
   const shownBots = filterByName(offeredBots, query, (bot) => bot.name)
   const showFilter = allBots.length > FILTER_FROM || (!group && (query !== '' || filterUsed))
   const shownByHost = group ? null : Map.groupBy(shownBots, (bot) => bot.hostId)
@@ -190,7 +193,9 @@ export function BotGroupMembersDialog({
   const otherInvitedBots = otherGroupBotMembers(unifiedGroup, selfAccountId, allBots)
   const renderMember = (bot: Bot, hostLabel?: string) => {
     const key = botRefKey(bot)
-    const unavailable = elsewhere(bot)
+    const unsynced =
+      cloudRoster && !selected.includes(key) && botUnavailableInCloudGroup(bot, chatSnapshot)
+    const unavailable = elsewhere(bot) || unsynced
     const isPicked = !unavailable && selected.includes(key)
     const mentionControl =
       isPicked && isUnifiedMode ? (
@@ -205,11 +210,18 @@ export function BotGroupMembersDialog({
       <BotGroupMemberRow
         key={key}
         bot={bot}
-        purpose={purposes.get(key) ?? null}
+        purpose={
+          unsynced
+            ? t(
+                'people.chat.botNotRegistered',
+                'This bot hasn’t synced yet. Try again after it connects.'
+              )
+            : (purposes.get(key) ?? null)
+        }
         on={isPicked}
         pop={!unavailable && popped === key}
         disabled={saving || unavailable || Boolean(unifiedGroup?.closedAt)}
-        describedBy={unavailable ? 'bot-group-same-computer' : undefined}
+        describedBy={elsewhere(bot) ? 'bot-group-same-computer' : undefined}
         showHost={group !== undefined && manyHosts}
         hostLabel={hostLabel}
         compact={!isEditing}
@@ -358,7 +370,20 @@ export function BotGroupMembersDialog({
               ) : null}
             </div>
           </BotPickRows>
-          {cloudRoster ? (
+          {!group &&
+          directory &&
+          chatSnapshot.status === 'ready' &&
+          !(peopleSnapshot.kind !== 'off' && peopleSnapshot.devicePendingReview) ? (
+            <GroupBotAvailability
+              directory={directory}
+              accountId={chatSnapshot.accountId}
+              bots={allBots}
+            >
+              {cloudRoster && directory.previewEnrollment ? (
+                <GroupBotDirectoryNotice directory={directory} empty={allBots.length === 0} />
+              ) : null}
+            </GroupBotAvailability>
+          ) : cloudRoster ? (
             <GroupBotDirectoryNotice
               directory={directory ?? null}
               devicePending={peopleSnapshot.kind !== 'off' && peopleSnapshot.devicePendingReview}

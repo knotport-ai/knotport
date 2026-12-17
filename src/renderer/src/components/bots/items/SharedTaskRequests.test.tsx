@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NativeChatMessageList } from '@/components/native-chat/NativeChatMessageList'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import * as catalog from '@/lib/bot-catalog'
 import * as catalogSnapshot from '@/lib/bot-catalog-snapshot'
@@ -64,10 +65,7 @@ function makeSharedView(overrides?: {
       lines: [
         {
           question: 'Approve pushing cover-fix?',
-          options: [
-            { label: 'Approve push', recommended: true },
-            { label: 'Decline' }
-          ],
+          options: [{ label: 'Approve push', recommended: true }, { label: 'Decline' }],
           answered: overrides?.answered ?? false,
           ...(overrides?.answerText ? { answerText: overrides.answerText } : {})
         }
@@ -87,6 +85,25 @@ afterEach(() => {
 })
 
 describe('SharedTaskRequests cross-surface sync', () => {
+  it('groups reciprocal task links without losing the pending question', async () => {
+    const view = makeSharedView()
+    const reverse: SharedTaskView = {
+      id: 'reverse',
+      kind: 'reference',
+      origin: view.mirror,
+      mirror: view.origin
+    }
+    vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [reverse, view], approvals: [] })
+    const screen = render(
+      <TooltipProvider>
+        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+      </TooltipProvider>
+    )
+    expect(await screen.findByRole('button', { name: 'Approve push' })).toBeTruthy()
+    expect(screen.getAllByText(/Related task/)).toHaveLength(1)
+    expect(screen.queryByText(/Original task|Mirrored in/)).toBeNull()
+  })
+
   it('answers a mirrored request from coordinator task and immediately syncs coordinator chat', async () => {
     let currentView = makeSharedView({ waiting: true, answered: false })
     const answerCalls: unknown[] = []
@@ -110,7 +127,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
       }) as typeof rpc.callRuntimeRpc
     )
 
-    const { getAllByRole, findAllByText } = render(
+    const { getByTestId } = render(
       <TooltipProvider>
         <div>
           <div data-testid="coord-task">
@@ -126,13 +143,12 @@ describe('SharedTaskRequests cross-surface sync', () => {
       </TooltipProvider>
     )
 
-    // Both coordinator task and coordinator chat render the live mirrored question and buttons.
-    await waitFor(() => {
-      expect(getAllByRole('button', { name: 'Approve push' })).toHaveLength(2)
-    })
-
-    // Click "Approve push" in the coordinator task surface.
-    fireEvent.click(getAllByRole('button', { name: 'Approve push' })[0]!)
+    const task = within(getByTestId('coord-task'))
+    const chat = within(getByTestId('coord-chat'))
+    await chat.findByRole('button', { name: '1 decision needed Review' })
+    expect(chat.queryByText('Approve pushing cover-fix?')).toBeNull()
+    expect(chat.queryByRole('textbox')).toBeNull()
+    fireEvent.click(task.getByRole('button', { name: 'Approve push' }))
 
     await waitFor(() => {
       expect(answerCalls).toEqual([
@@ -145,12 +161,154 @@ describe('SharedTaskRequests cross-surface sync', () => {
       ])
     })
 
-    // Both surfaces immediately sync to show "Answered · Approve push" with buttons gone.
-    const settledStatuses = await findAllByText('Answered · Approve push')
-    expect(settledStatuses).toHaveLength(2)
-    expect(document.querySelectorAll('button')).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ textContent: 'Approve push' })])
+    expect(await task.findByText('Answered · Approve push')).toBeTruthy()
+    expect(task.queryByRole('button', { name: 'Approve push' })).toBeNull()
+    await waitFor(() => expect(getByTestId('coord-chat').childElementCount).toBe(0))
+  })
+
+  it('docks one entry outside the live transcript and follows the first unanswered task', async () => {
+    const first = makeSharedView()
+    first.question?.lines.push({ question: 'Use the draft?', answered: true, options: [] })
+    const second = makeSharedView()
+    second.id = 'chat:second'
+    second.origin = { ...second.origin, uid: 'second', number: 19 }
+    second.mirror = { ...second.mirror, uid: '', number: 0 }
+    const unrelated = makeSharedView()
+    unrelated.id = 'other-chat'
+    unrelated.origin = { ...unrelated.origin, uid: 'other' }
+    unrelated.mirror = { ...unrelated.mirror, chatId: 'other', sessionId: 'other' }
+    const closed = makeSharedView({ waiting: false, ended: 'closed' })
+    closed.id = 'closed'
+    closed.origin = { ...closed.origin, uid: 'closed' }
+    const openItem = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+    vi.spyOn(catalog, 'openBotHome').mockReturnValue(true)
+    vi.spyOn(catalogSnapshot, 'readHostBots').mockReturnValue([coordinatorBot, specialistBot])
+    vi.spyOn(rpc, 'callRuntimeRpc').mockImplementation(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the two RPCs used by this chat and task navigation are stubbed.
+      (async (_target, method, params) => {
+        if (method === 'bots.items.owner.sharedRequests') {
+          return {
+            tasks: [unrelated, closed, first, { ...first, id: 'duplicate' }, second],
+            approvals: []
+          }
+        }
+        if (
+          method === 'bots.items.owner.show' &&
+          typeof params === 'object' &&
+          params &&
+          'item' in params
+        ) {
+          return { item: { uid: params.item, owner: { botId: specialistBot.id } } }
+        }
+        throw new Error(`Unexpected RPC: ${method}`)
+      }) as typeof rpc.callRuntimeRpc
     )
+
+    const sessionId = coordinatorBot.chatSessionId!
+    const { container, findByRole, queryByText } = render(
+      <TooltipProvider>
+        <NativeChatMessageList
+          botHome={{
+            bot: coordinatorBot,
+            sessionId,
+            live: false,
+            firstScreen: null,
+            firstKickoffId: null,
+            send: async () => false,
+            sendBlockedReason: () => undefined
+          }}
+          runtimeContext={{ target: { kind: 'local' }, worktreeId: null, worktreePath: null }}
+          session={{
+            sessionId,
+            agent: coordinatorBot.agent,
+            status: 'ready',
+            readPhase: 'ready',
+            hasMore: false,
+            loadingEarlier: false,
+            olderHistoryGeneration: 0,
+            loadEarlier: async () => 'applied',
+            messages: [
+              {
+                id: 'plan',
+                role: 'assistant',
+                source: 'transcript',
+                timestamp: 0,
+                blocks: [
+                  {
+                    type: 'tool-call',
+                    name: 'update_plan',
+                    input: { plan: [{ step: 'Review the changes', status: 'in_progress' }] }
+                  }
+                ]
+              },
+              {
+                id: 'latest',
+                role: 'user',
+                source: 'transcript',
+                timestamp: 1,
+                blocks: [{ type: 'text', text: 'What changed?' }]
+              }
+            ]
+          }}
+          isWorking
+          expandSignal={false}
+          turnActivity={{ kind: 'description', text: 'Drafting a response' }}
+        />
+      </TooltipProvider>
+    )
+    const entry = await findByRole('button', { name: '2 decisions needed Review' })
+    const transcript = container.querySelector('[data-native-chat-scroll]')!
+    expect(transcript.contains(entry)).toBe(false)
+    expect(
+      container.querySelector('[data-worker-dock-chip], [data-native-chat-background-tasks]')
+    ).toBeNull()
+    expect(within(container).queryByRole('button', { name: /Tasks/ })).toBeNull()
+    expect(transcript.querySelector('[data-native-chat-window]')).toBeTruthy()
+    expect(transcript.textContent).toContain('Drafting a response')
+    expect(container.querySelector('[data-shared-chat-request], [data-shared-question]')).toBeNull()
+    fireEvent.click(entry)
+    await waitFor(() => expect(openItem).toHaveBeenCalledWith(specialistBot, 'uid-origin'))
+
+    first.question = makeSharedView({ waiting: false, answered: true }).question
+    emitBotsChangedWindowEvent('local', { kinds: ['items'] })
+    fireEvent.click(await findByRole('button', { name: '1 decision needed Review' }))
+    await waitFor(() => expect(openItem).toHaveBeenLastCalledWith(specialistBot, 'second'))
+    second.question = makeSharedView({ waiting: false, answered: true }).question
+    emitBotsChangedWindowEvent('local', { kinds: ['items'] })
+    await waitFor(() => expect(queryByText(/decisions? needed/i)).toBeNull())
+    expect(queryByText(/Answered/)).toBeNull()
+    expect(container.querySelector('[data-shared-chat-request], [data-shared-question]')).toBeNull()
+  })
+
+  it('keeps connector approval cards in Activity and Tasks without adding a chat decision', async () => {
+    vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({
+      tasks: [makeSharedView({ answered: true, waiting: false })],
+      approvals: [
+        {
+          id: 'approval',
+          botId: coordinatorBot.id,
+          connectorId: 'github',
+          action: 'comment',
+          payload: {},
+          summary: 'Post a release note',
+          status: 'pending',
+          createdAt: 1
+        }
+      ]
+    })
+
+    const { findAllByRole, getAllByRole, getByTestId } = render(
+      <>
+        <SharedTaskRequests pendingFor={null} />
+        <SharedTaskRequests pendingFor={coordinatorBot.id} />
+        <div data-testid="chat">
+          <SharedTaskRequests sessionId={coordinatorBot.chatSessionId!} />
+        </div>
+      </>
+    )
+    expect(await findAllByRole('button', { name: 'Approve once' })).toHaveLength(2)
+    expect(getAllByRole('button', { name: 'Decline' })).toHaveLength(2)
+    expect(getByTestId('chat').childElementCount).toBe(0)
   })
 
   it('syncs immediately when the specialist task is answered elsewhere (via bots:changed)', async () => {
@@ -179,8 +337,8 @@ describe('SharedTaskRequests cross-surface sync', () => {
       answerText: 'Decline'
     })
     emitBotsChangedWindowEvent('local', {
-      kind: 'items',
-      byBot: { [specialistBot.id]: ['uid-origin'] }
+      kinds: ['items'],
+      itemUids: { [specialistBot.id]: ['uid-origin'] }
     })
 
     expect(await findByText('Answered · Decline')).toBeTruthy()

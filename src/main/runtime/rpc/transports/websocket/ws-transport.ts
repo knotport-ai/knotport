@@ -1,3 +1,5 @@
+import { PinnedPortUnavailableError, isPortListenFallbackError } from './ws-port-errors'
+export { PinnedPortUnavailableError } from './ws-port-errors'
 // WebSocket transport letting mobile clients reach the Knotport runtime over LAN (ws://); auth is per-device tokens, and E2EE runs above this layer.
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import type { Socket } from 'node:net'
@@ -338,33 +340,4 @@ export class WebSocketTransport implements RpcTransport {
       getConnectionCloseHandler: () => this.connectionCloseHandler
     })
   }
-}
-
-export class PinnedPortUnavailableError extends Error {
-  readonly code = 'pinned_port_unavailable'
-
-  constructor(host: string, port: number, cause: unknown) {
-    const reason = cause instanceof Error && 'code' in cause ? String(cause.code) : 'unavailable'
-    super(
-      `Port ${port} on ${host} is unavailable (${reason}). Stop whatever is using it, or pass a different --port.`,
-      { cause }
-    )
-    this.name = 'PinnedPortUnavailableError'
-  }
-}
-
-function isPortListenFallbackError(error: unknown, port: number): boolean {
-  if (!(error instanceof Error) || !('code' in error)) {
-    return false
-  }
-  if (error.code === 'EADDRINUSE') {
-    return true
-  }
-  return (
-    error.code === 'EACCES' &&
-    'syscall' in error &&
-    error.syscall === 'listen' &&
-    'port' in error &&
-    error.port === port
-  )
 }

@@ -22,7 +22,8 @@ export function buildDesktopNativeRuntime(platform, arch) {
           dependencies: [
             'native/knotport-fs-watch',
             'native/knotport-git',
-            'native/knotport-journal'
+            'native/knotport-journal',
+            'native/knotport-resource'
           ],
           staticWindowsCrt: true,
           wrapperScript

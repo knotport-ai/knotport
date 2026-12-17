@@ -59,7 +59,6 @@ export function useComposerSubmitOrchestration(
     disabledTuiAgents: target.workspaceIdentityState.disabledTuiAgents,
     effectiveLinkedPR: target.derivedComposerState.effectiveLinkedPR,
     decisions: target.composerTargetStore.decisions,
-    fallbackCreatureName: target.derivedComposerState.fallbackCreatureName,
     lastAutoNameRef: target.asyncComposerState.lastAutoNameRef,
     linkedGitLabMR: target.workspaceIdentityState.linkedGitLabMR,
     linkedWorkItem: target.sourceContextState.linkedWorkItem,
@@ -127,7 +126,7 @@ export function useComposerSubmitOrchestration(
   const quickSubmitAction = useQuickSubmitAction({
     effectiveLinkedPR: target.derivedComposerState.effectiveLinkedPR,
     executeQuickCreation: quickCreationExecution.executeQuickCreation,
-    fallbackCreatureName: target.derivedComposerState.fallbackCreatureName,
+    getFallbackWorktreeName: target.derivedComposerState.getFallbackWorktreeName,
     isProjectGroupTarget: target.runtimeTargetSelection.isProjectGroupTarget,
     isSubmissionCancelled: target.composerTargetStore.isSubmissionCancelled,
     linkedPR: target.workspaceIdentityState.linkedPR,

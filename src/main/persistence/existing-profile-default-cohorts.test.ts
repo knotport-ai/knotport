@@ -182,7 +182,7 @@ describe('existing-profile default cohorts', () => {
     expect(railAndActivity(createStore())).toEqual([true, true])
   })
 
-  it('keeps the sidebar Mobile item shown for an existing profile without a choice and keeps a saved choice', async () => {
+  it('shows the sidebar Mobile item for an existing profile without a choice and keeps a saved choice', async () => {
     writeDataFile(legacyProfile({ theme: 'dark' }))
     const existing = createStore()
     expect(existing.getSettings().showMobileButton).toBe(true)
@@ -718,7 +718,7 @@ describe('existing-profile default cohorts', () => {
     expect(nativeChatMarksNewMessages(createStore().getSettings())).toBe(false)
   })
 
-  it('keeps the sidebar Mobile item shown for an existing profile after an offline write that spreads defaults', () => {
+  it('shows the sidebar Mobile item for an existing profile after an offline write that spreads defaults', () => {
     writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
     updateAgentHookSettingsInProfileState(
       {

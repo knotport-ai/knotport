@@ -39,13 +39,14 @@ type ItemRead = Pick<
   | 'status'
   | 'lastActivityAt'
   | 'lastEventId'
+  | 'review'
   | 'snoozedUntil'
   | 'links'
   | 'wait'
 > &
   Partial<Pick<BotItem, 'chat' | 'question'>>
 
-type BotItemInChat = { number: number; key: string; chatId: string }
+type BotItemInChat = { number: number; key: string; chatId: string; review?: BotItem['review'] }
 
 /** A Needs you item, with its row as that chat's note lists it. */
 export type BotNeedsYouItem = BotItemInChat & { line: string }
@@ -84,16 +85,25 @@ export function botIdleItemsNote(
 ): BotTurnNote | null {
   const own = idle.filter((item) => sessionForChat(item.chatId) === sessionId)
   const said = memo.get(sessionId) ?? new Map<number, string>()
-  const fresh = own.filter((item) => said.get(item.number) !== item.key).map((item) => item.number)
-  if (fresh.length === 0) {
+  // Delivery is not resolution. Repeat these decisions until the owning bot acts on them.
+  const reviews = own.filter((item) => item.review)
+  const fresh = own
+    .filter((item) => !item.review && said.get(item.number) !== item.key)
+    .map((item) => item.number)
+  if (fresh.length === 0 && !reviews.length) {
     return null
   }
   const itemArg = fresh.length === 1 ? String(fresh[0]) : '<n>'
   const fix = `start the work, set Waiting with what wakes you, or set Needs you. If an agent already running in a terminal is doing it, hand it over with \`worker-start --terminal <handle> --item ${itemArg} --spec '...'\` so it counts.`
-  const text =
-    fresh.length === 1
-      ? `[Knotport: Item ${fresh[0]} is In progress but nothing is running for it: ${fix}]`
-      : `[Knotport: Items ${fresh.join(', ')} are In progress but nothing is running for them: ${fix}]`
+  const reviewNote = reviews.length
+    ? `[Knotport: Review ${reviews.map((item) => `#${item.number} (${item.review?.kind === 'answer' ? 'owner answered' : 'worker finished'})`).join(', ')}. Read each item and check its completion criteria. Mark it done only if met. Otherwise start the next worker or wait, set Waiting or Needs you, or cancel dropped work with a reason.]`
+    : ''
+  const idleNote =
+    fresh.length === 0
+      ? ''
+      : fresh.length === 1
+        ? `[Knotport: Item ${fresh[0]} is In progress but nothing is running for it: ${fix}]`
+        : `[Knotport: Items ${fresh.join(', ')} are In progress but nothing is running for them: ${fix}]`
   const given = (): void => {
     memo.delete(sessionId)
     memo.set(sessionId, new Map(own.map((item) => [item.number, item.key])))
@@ -101,7 +111,7 @@ export function botIdleItemsNote(
       memo.delete(memo.keys().next().value ?? '')
     }
   }
-  return { text, given }
+  return { text: [reviewNote, idleNote].filter(Boolean).join('\n'), given }
 }
 
 /** In progress with no live worker and no wait linked: nothing will move it on. */
@@ -152,7 +162,7 @@ export function botActiveWorkSection(
   const items = all.filter((item) => !isBotItemSnoozed(item, now))
   const itemRow = (item: (typeof items)[number], label: string): Row => ({
     id: `#${item.number}`,
-    state: item.status + itemPrs(item),
+    state: item.status + (item.review?.revision ?? '') + itemPrs(item),
     line: `#${item.number} ${label}: ${title(item.title)}${itemPrs(item)}`
   })
   const workerRow = (worker: BotWorkerSummary, label: string): Row => ({
@@ -189,7 +199,7 @@ export function botActiveWorkSection(
     ...items
       .filter((item) => item.status === 'working')
       .toSorted((a, b) => b.lastActivityAt - a.lastActivityAt)
-      .map((item) => itemRow(item, 'in progress')),
+      .map((item) => itemRow(item, item.review ? 'review needed' : 'in progress')),
     ...items
       .filter((item) => item.status === 'waiting')
       .toSorted((a, b) => a.lastActivityAt - b.lastActivityAt)
@@ -214,7 +224,12 @@ export function botActiveWorkSection(
     if (!item.chat || !nothingRuns(item)) {
       continue
     }
-    idle.push({ number: item.number, key: item.lastEventId, chatId: item.chat.id })
+    idle.push({
+      number: item.number,
+      key: item.review?.revision ?? item.lastEventId,
+      chatId: item.chat.id,
+      ...(item.review ? { review: item.review } : {})
+    })
     if (workingItemNumbers?.has(item.number)) {
       idleLookItems.push({ number: item.number, title: item.title, chat: item.chat })
     }

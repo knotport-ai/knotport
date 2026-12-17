@@ -30,6 +30,10 @@ export {
 export const BotGroupTurnSchema = lazyZodSchema(() =>
   z.object({
     operationId: z.string(),
+    ownerPost: z.literal(true).optional(),
+    botTurnEpoch: z.string().optional(),
+    steerIntoTurnItemId: z.string().optional(),
+    continuedBy: z.string().optional(),
     botId: z.string(),
     botName: z.string(),
     avatar: z.string().nullable(),
@@ -144,6 +148,7 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     mailFollowUp: z.literal(true).optional(),
     /** On a post an automation's run made, served as its owner's: the run, shown as its run row. */
     automationRun: AutomationRunMessageSchema.optional().catch(undefined),
+    automationTaint: z.enum(['untrusted_webhook', 'external_connector']).optional(),
     /** Beside `automationRun`: where the run's words came from and who did its event, so a hand-off
      *  or a replay of the post keeps them out of the owner's own words. */
     memorySource: z.string().min(1).optional().catch(undefined),

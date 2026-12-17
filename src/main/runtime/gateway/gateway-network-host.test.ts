@@ -167,7 +167,7 @@ async function fixture() {
 
 it('advertises a cloud route without exposing task access on the relay', async () => {
   const { build, registry, phone, makePhone, probe } = await fixture()
-  const cloudGateway = { gatewayId: randomUUID(), label: 'lambda-dual', connected: true }
+  const cloudGateway = { gatewayId: randomUUID(), label: 'office-gateway', connected: true }
   const host = build(registry, { cloudGateways: () => ({ cloudGateway }) })
   const request = (method: string, connection = phone.connection) =>
     host.phone(method, { schemaVersion: 1 }, connection, () => {})

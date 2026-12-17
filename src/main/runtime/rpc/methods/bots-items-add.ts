@@ -2,7 +2,8 @@
 // its own chats. The second goes as ordinary bot request mail from the calling chat; the item is made
 // in the chat the request landed in, right after it is stored and before that chat is woken. A crash
 // between the two leaves mail naming an item never made.
-import { randomUUID } from 'node:crypto'
+import { listeningTrace } from '../../../speech/listening/trace'
+import { createHash, randomUUID } from 'node:crypto'
 import type { BotItemsAddParams } from '../../../../shared/rpc-contract/bots-items-params'
 import { BotItemError } from '../../../bots/bot-item-error'
 import { BOT_ITEM_LIMITS } from '../../../../shared/bots/bot-items'
@@ -38,6 +39,13 @@ import {
 } from './bots-items-write-support'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
 
+// Claim the key synchronously before admission can open a new chat. The same
+// deterministic primary key in the Item store also survives a lost receipt.
+const admissions = new WeakMap<
+  RpcContext['runtime'],
+  Map<string, { scope: string; result: Promise<BotItemWriteResult> }>
+>()
+
 export async function addItem(
   params: BotItemsAddParams,
   context: RpcContext
@@ -51,12 +59,78 @@ export async function addItem(
       params.chat !== BOT_NEW_CHAT ||
       !origin ||
       !actsForOwner(origin.actsFor) ||
+      writer.peopleOrigin ||
+      params.links?.length ||
       writer.actsForAccounts
     ) {
       throw new BotItemError('invalid_argument', 'Start the task from your own Bot chat.')
     }
   }
+  const review = params.listeningReview
+  if (listening && !review) {
+    throw new BotItemError('invalid_argument', 'Review this task in the owner chat.')
+  }
+  if (!review) {
+    return createItem(params, context, writer, listening)
+  }
+  if (!listening) {
+    throw new BotItemError('invalid_argument', 'Review this task in the owner chat.')
+  }
+  const digest = createHash('sha256')
+    .update(JSON.stringify([writer.actor.chatId, review.intentId, review.reviewedScopeVersion]))
+    .digest('hex')
+  const uid = [
+    digest.slice(0, 8),
+    digest.slice(8, 12),
+    `8${digest.slice(13, 16)}`,
+    `a${digest.slice(17, 20)}`,
+    digest.slice(20, 32)
+  ].join('-')
+  const claims = admissions.get(runtime) ?? new Map()
+  admissions.set(runtime, claims)
+  const scope = JSON.stringify([params.forBot, params.description, params.title])
+  const existing = claims.get(uid)
+  if (existing) {
+    if (existing.scope !== scope) {
+      throw new BotItemError('invalid_argument', 'This scope has already been reviewed.')
+    }
+    listeningTrace()('idempotency-hit')
+    return existing.result
+  }
+  const result = createItem(params, context, writer, true, uid)
+  claims.set(uid, { scope, result })
+  try {
+    return await result
+  } finally {
+    claims.delete(uid)
+  }
+}
+
+async function createItem(
+  params: BotItemsAddParams,
+  context: RpcContext,
+  writer: BotItemWriter,
+  listening: boolean,
+  reviewUid?: string
+): Promise<BotItemWriteResult> {
+  const { runtime } = context
   const store = runtime.botItems.store()
+  if (reviewUid) {
+    const previous = await store.get(reviewUid)
+    if (previous) {
+      if (
+        previous.madeBy?.chatId !== writer.actor.chatId ||
+        previous.ownerBotId !== params.forBot ||
+        previous.description !== params.description ||
+        previous.actsForAccounts
+      ) {
+        throw new BotItemError('invalid_argument', 'This scope has already been reviewed.')
+      }
+      listeningTrace()('idempotency-hit')
+      const [item] = await runtime.botItems.views([previous])
+      return { item: item!, eventId: null, unchanged: true }
+    }
+  }
   const typed = (params.links ?? []).map((ref) => parseWritableItemLink(ref, '<n>'))
   const peopleOriginLink: BotItemLinkInput | null = writer.peopleOrigin
     ? {
@@ -64,9 +138,11 @@ export async function addItem(
         ref: `knotport://people/${peopleOwnerTurnOriginRef(writer.peopleOrigin).replace(':', '/')}`
       }
     : null
-  const { startedIn, actsFor } = writer.peopleOrigin
+  const { startedIn: turnOrigin, actsFor } = writer.peopleOrigin
     ? { startedIn: null, actsFor: [...OWNER_ACTS_FOR] }
     : await turnStart(context, writer)
+  // A reviewed task is independent of the last turn in the owner chat.
+  const startedIn = listening ? null : turnOrigin
   const withPeopleLink =
     peopleOriginLink && typed.length < BOT_ITEM_LIMITS.links ? [...typed, peopleOriginLink] : typed
   const links = uniqueBotItemLinks(
@@ -119,7 +195,7 @@ export async function addItem(
     return writeResult(context, outcome, writer)
   }
   assertBotItemAddable(fields)
-  const uid = randomUUID()
+  const uid = reviewUid ?? randomUUID()
   if (listening) {
     assertBotAllowsMultiChat(target, 'extra')
   }
@@ -127,7 +203,13 @@ export async function addItem(
     params.chat && !listening
       ? await botChatAddress(runtime, `bot:${target.name}`, params.chat)
       : `bot:${listening ? target.id : target.name}`
+  let publish: (() => void) | undefined
   const sent = await sendItemRequest(context, {
+    afterReceipt: listening
+      ? (write) => {
+          publish = write
+        }
+      : undefined,
     type: 'handoff',
     newChat: listening,
     listeningModel: listening ? params.listeningModel : undefined,
@@ -156,6 +238,7 @@ export async function addItem(
       },
       writer.actor
     )
+    publish?.()
     return await writeResult(context, outcome, writer)
   } finally {
     sent.nudge()
@@ -211,6 +294,7 @@ export async function sendItemRequest(
     chatPicked?: boolean
     newChat?: boolean
     listeningModel?: string | null
+    afterReceipt?: (write: () => void) => void
   }
 ): Promise<{ landed: string; nudge: () => void }> {
   const { runtime } = context
@@ -231,6 +315,7 @@ export async function sendItemRequest(
       holdNudge: true,
       newChat: mail.newChat,
       listeningModel: mail.listeningModel,
+      afterReceipt: mail.afterReceipt,
       chatPicked: mail.chatPicked
     }
   )

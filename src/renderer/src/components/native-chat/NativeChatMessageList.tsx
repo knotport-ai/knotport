@@ -17,7 +17,6 @@ import { nativeChatShowsTurnDiffSummary } from '../../../../shared/native-chat/s
 import { useNativeChatTranscriptProjection } from './conversation/projection/use-native-chat-transcript-projection'
 import { useNativeChatQuestionReceipts } from './conversation/projection/use-native-chat-question-receipts'
 import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-list-predecessors'
-import { NativeChatDockedTaskList } from './tools/tasks/NativeChatDockedTaskList'
 import { useNativeChatTurnStatus } from './conversation/turns/use-native-chat-turn-status'
 import { useNativeChatTranscriptThinking } from './conversation/turns/use-native-chat-transcript-thinking'
 import { NativeChatAwaitingInputRow } from './prompts/NativeChatAwaitingInputRow'
@@ -83,8 +82,7 @@ export function NativeChatMessageList({
   runtimeContext,
   botHome,
   turnBot,
-  structuredAttachments = false,
-  workerChip
+  structuredAttachments = false
 }: NativeChatMessageListProps): React.JSX.Element {
   const receipts = useNativeChatQuestionReceipts(journalItems)
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -401,23 +399,21 @@ export function NativeChatMessageList({
                   ) : tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
                   ) : null}
-                  {botHome &&
-                  isVisible &&
-                  subagentId === null &&
-                  runtimeContext?.target.kind === 'local' &&
-                  session.sessionId ? (
-                    <SharedTaskRequests
-                      sessionId={session.sessionId}
-                      referencedNumbers={referencedItemNumbers}
-                    />
-                  ) : null}
                   <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
                 </NativeChatBotFindUnfoldedContext>
               </NativeChatTranscriptColumn>
             </div>
           </NativeChatTranscriptViewport>
-          {workerChip}
-          <NativeChatDockedTaskList key={session.sessionId} messages={messages} />
+          {botHome &&
+          isVisible &&
+          subagentId === null &&
+          runtimeContext?.target.kind === 'local' &&
+          session.sessionId ? (
+            <SharedTaskRequests
+              sessionId={session.sessionId}
+              referencedNumbers={referencedItemNumbers}
+            />
+          ) : null}
         </div>
       </NativeChatPullRequestChangeContext.Provider>
     </NativeChatBotHomeScope>

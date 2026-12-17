@@ -270,6 +270,7 @@ export abstract class UpdaterCheckState extends UpdaterStatus {
     // After check settlement, global errors belong only to active download/install flows.
     return (
       this.downloadInFlight ||
+      this.macInstallerStagingVersion !== null ||
       this.currentStatus.state === 'downloading' ||
       this.currentStatus.state === 'downloaded'
     )

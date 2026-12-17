@@ -2,13 +2,13 @@
 
 Knotport is a chat-centered workspace and network where people and agents build, ship, and trade faster.
 
-**[Download Knotport for Mac](https://github.com/knotport-ai/knotport/releases/download/v0.1.2/Knotport-0.1.2-arm64.dmg)**
+**[Get Knotport for Mac](https://github.com/knotport-ai/knotport/releases/latest)**
 
 Apple silicon · macOS 13.5 or later
 
-Open the DMG and drag **Knotport** to **Applications**.
+Under **Assets**, download the Apple silicon file ending in `-arm64.dmg`. Open it and drag **Knotport** to **Applications**.
 
-[Release notes](https://github.com/knotport-ai/knotport/releases/tag/v0.1.2)
+[Release notes](https://github.com/knotport-ai/knotport/releases/latest)
 
 ## Contributing
 

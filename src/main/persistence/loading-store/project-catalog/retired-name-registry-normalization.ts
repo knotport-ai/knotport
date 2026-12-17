@@ -1,7 +1,5 @@
-import { normalizeRetirableGeneratedName } from '../../../workspaces/removal/retirement/retirable-generated-name'
 import {
   clampExhaustedTiers,
-  compactRetiredNames,
   isEmptyRetiredNameRegistry,
   type RetiredNameRegistry
 } from '../../../../shared/worktree/naming/retired-name-registry'
@@ -15,15 +13,16 @@ function normalizeRetiredNameRegistry(row: unknown): RetiredNameRegistry {
     if (typeof entry !== 'string') {
       continue
     }
-    const normalized = normalizeRetirableGeneratedName(entry)
-    if (normalized) {
+    // Keep legacy names on disk even though new creates only retire date IDs.
+    const normalized = entry.trim().toLowerCase()
+    if (/^[a-z0-9-]{1,256}$/.test(normalized)) {
       names.add(normalized)
     }
   }
-  return compactRetiredNames({
+  return {
     exhaustedTiers: isPlainArray ? 0 : clampExhaustedTiers(rawRow?.exhaustedTiers),
     names: [...names]
-  })
+  }
 }
 
 export function normalizeRetiredNameRegistryMap(

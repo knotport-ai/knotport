@@ -198,7 +198,7 @@ export function buildDefaultSettings(args: {
     showArtifactsButton: false,
     showSkillsButton: false,
     showPluginsButton: false,
-    // New profiles only; saved profiles without a choice keep it shown (keepMobileButtonForExistingProfiles).
+    // Desktop profiles show Mobile until the owner hides it. The browser cohort disables it.
     showMobileButton: true,
     showPinnedWorktreesInGroups: false,
     ctrlTabOrderMode: 'mru',
@@ -237,6 +237,7 @@ export function buildDefaultSettings(args: {
     browserGuestWorktreeRetentionBudget: true,
     browserMemorySaverHours: DEFAULT_BROWSER_MEMORY_SAVER_HOURS,
     agentBrowserUseEnabled: true,
+    agentComputerUseEnabled: true,
     giteaApiBaseUrl: null,
     terminalMainSideEffectAuthority: true,
     terminalHiddenDeliveryGate: true,
@@ -294,7 +295,6 @@ export function buildDefaultSettings(args: {
     terminalMacOptionAsAlt: 'auto',
     terminalMacOptionAsAltMigrated: false,
     terminalJISYenToBackslash: false,
-    experimentalMobile: false,
     mobileEmulatorEnabled: true,
     botsEnabled: true,
     autoSwitchProviderOnLimit: true,

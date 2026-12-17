@@ -137,7 +137,7 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     }
 
     let canInstall = false
-    if (release.zip && this.autoUpdaterInitialized && !this.publicMacNativeInstallFailed) {
+    if (release.zip && this.autoUpdaterInitialized) {
       try {
         // Pin to the exact release before asking Electron to parse its manifest. No download on check.
         const updater = this.getAutoUpdater()

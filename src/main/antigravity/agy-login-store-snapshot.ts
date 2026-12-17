@@ -1,3 +1,4 @@
+import { watchFile, unwatchFile } from 'node:fs'
 import { hmacProvenanceDigest } from '../rate-limits/ephemeral-provenance-hmac'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -317,4 +318,27 @@ export async function publishAgyLoginStoreChange(
     }
   }
   return true
+}
+
+const polledLogins = new WeakMap<AbortSignal, Set<string>>()
+
+// macOS can coalesce consecutive directory events. Check file metadata while following a
+// file-backed login so an account switch cannot leave dedicated children on an old grant.
+export function followAgyFileStore(
+  stores: AgyLoginStore[],
+  store: AgyLoginStore,
+  signal: AbortSignal,
+  notify: () => void
+) {
+  if (process.platform === 'darwin' && !stores.some((item) => item.keychain)) {
+    const path = join(store.dir, store.file)
+    const paths = polledLogins.get(signal) ?? new Set<string>()
+    if (paths.has(path)) {
+      return
+    }
+    polledLogins.set(signal, paths)
+    watchFile(path, { persistent: false, interval: 1000 }, notify)
+    paths.add(path)
+    signal.addEventListener('abort', () => unwatchFile(path, notify), { once: true })
+  }
 }

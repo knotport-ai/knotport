@@ -40,6 +40,7 @@ export type AcpStructuredChild = Pick<
   ensureSharedToolsPublished?: () => Promise<void>
   open: (signal: AbortSignal) => Promise<StructuredAgentSessionProviderOpenResult>
   resumed?: boolean
+  loginInvalidated?: boolean
   closing?: Promise<boolean>
   releaseSpawnWindow?: () => void
   dispose: () => void

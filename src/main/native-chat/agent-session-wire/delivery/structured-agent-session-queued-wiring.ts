@@ -96,6 +96,14 @@ export function wireStructuredAgentSessionQueuedMessages(
                 }) ?? { kind: 'codex-unavailable' })
               : { kind: 'codex-unavailable' },
         // A provider that takes input mid-turn only by cancelling its prompt gets mail after the turn.
+        ownerInject:
+          !!child &&
+          !!record &&
+          !record.pendingProviderSwitch &&
+          ctx.deps.adapter.steeringMode?.(sessionId) === 'inject' &&
+          (!record.permissionMode ||
+            record.permissionMode ===
+              (ctx.deps.adapter.runningPermissionMode?.(sessionId) ?? child.permissionMode)),
         mailJoinsTurn:
           !record ||
           (ctx.deps.adapter.steeringMode?.(sessionId) ??

@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { writeFileSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -16,6 +17,7 @@ import { spawnAcpStructuredConnection } from '../acp/session/start/acp-structure
 import { createStructuredAgentSessionLogger } from '../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { ANTIGRAVITY_LAUNCH_SPEC } from './antigravity-acp-launch-spec'
 import { resolveAntigravityUserLaunchArgs } from './antigravity-cli-settings'
+import { antigravitySessionSlot } from './antigravity-session-store'
 import { resolveAntigravityProcessCwd } from './antigravity-process-cwd'
 
 function readParamCwd(params: unknown): unknown {
@@ -450,7 +452,10 @@ describe('Antigravity Windows WSL UNC process cwd', () => {
     const spawnedCwds: (string | undefined)[] = []
     const forkCwds: unknown[] = []
     const launch: AcpStructuredLaunch = {
-      spec: ANTIGRAVITY_LAUNCH_SPEC,
+      spec: {
+        ...ANTIGRAVITY_LAUNCH_SPEC,
+        account: { ...ANTIGRAVITY_LAUNCH_SPEC.account, prepare: undefined }
+      },
       command: 'C:\\Users\\tester\\AppData\\Local\\agy\\bin\\agy.exe',
       prefixArgs: [],
       args: ['acp'],
@@ -461,6 +466,9 @@ describe('Antigravity Windows WSL UNC process cwd', () => {
       resume: null
     }
 
+    const source = join(antigravitySessionSlot(dataDirectory, 'chat-1').store, 'conversations')
+    await mkdir(source, { recursive: true })
+    await writeFile(join(source, 'sess-orig.db'), 'original')
     const copied = await copyAcpConversation(
       {
         spec: { ...ANTIGRAVITY_LAUNCH_SPEC, minimumVersions: undefined },
@@ -477,6 +485,16 @@ describe('Antigravity Windows WSL UNC process cwd', () => {
           )
           child.agent.on('session/fork', (frame) => {
             forkCwds.push(readParamCwd(frame.params))
+            const args = processLaunch.args
+            writeFileSync(
+              join(
+                args[args.indexOf('--gemini-dir') + 1]!,
+                args[args.indexOf('--app-data-dir') + 1]!,
+                'conversations',
+                'sess-forked.db'
+              ),
+              'copied'
+            )
             child.agent.reply(frame, { sessionId: 'sess-forked' })
           })
           return child
@@ -491,12 +509,14 @@ describe('Antigravity Windows WSL UNC process cwd', () => {
           providerHandle: null
         },
         providerSessionId: 'sess-orig',
-        accountHome: { variable: 'GEMINI_HOME', path: 'C:\\Users\\tester\\.gemini' }
+        accountHome: { variable: 'GEMINI_HOME', path: join(dataDirectory, 'antigravity-agy-chat') }
       },
       { track: () => {} }
     )
 
     expect(copied.sessionId).toBe('sess-forked')
+    const target = join(dataDirectory, 'antigravity-agy-chat', 'antigravity-acp')
+    expect(await readFile(join(target, 'conversations', 'sess-forked.db'), 'utf8')).toBe('copied')
     expect(spawnedCwds).toEqual([userProfile])
     expect(forkCwds).toEqual([wslPath])
   })

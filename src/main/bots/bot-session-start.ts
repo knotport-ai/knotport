@@ -14,6 +14,7 @@ export type BotOpenAiDotsLaunchOptions = {
 
 export type BotSessionStart = {
   sessionId?: string
+  explicitAgent?: boolean
   /** Ignore model choices remembered from unrelated chats. */
   useBotDefaults?: boolean
   /** Listening already checked the provider and resolved the entire session launch. */

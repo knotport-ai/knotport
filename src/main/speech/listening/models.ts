@@ -20,17 +20,23 @@ export async function prepareListeningModels(
 ): Promise<void> {
   await mkdir(dir, { recursive: true, mode: 0o700 })
   const total = models.reduce((sum, model) => sum + model.size, 0)
+  report({ kind: 'progress', stage: 'checking', bytes: 0, total })
   let complete = 0
-  const missing: typeof models = []
-  for (const model of models) {
-    signal.throwIfAborted()
-    report({ kind: 'progress', stage: 'checking', bytes: complete, total })
-    if ((await digest(join(dir, model.file), signal).catch(() => null)) === model.sha) {
-      complete += model.size
-    } else {
-      missing.push(model)
-    }
-  }
+  // Verify independent cached files concurrently. A cold install still downloads
+  // one file at a time to bound memory and keep byte progress monotonic.
+  const checked = await Promise.all(
+    models.map(async (model) => {
+      const actual = await digest(join(dir, model.file), signal).catch(() => null)
+      signal.throwIfAborted()
+      if (actual === model.sha) {
+        complete += model.size
+        report({ kind: 'progress', stage: 'checking', bytes: complete, total })
+        return true
+      }
+      return false
+    })
+  )
+  const missing = models.filter((_, i) => !checked[i])
   for (const { file, size, sha, url } of missing) {
     const path = join(dir, file)
     signal.throwIfAborted()

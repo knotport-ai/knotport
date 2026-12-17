@@ -7,6 +7,7 @@ import type { ListeningEvent } from '../../shared/speech/listening-protocol'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleListener } from './lazy-ipc-handle-group'
+import { createIntentLoop } from '../speech/listening/intent-loop'
 import { registerListeningCapture } from './listening-capture'
 import type { ListeningBotContext } from '../speech/listening/bot-context'
 import { listeningGeneration, resetListeningAccount } from '../speech/listening/account'
@@ -67,7 +68,10 @@ vi.mock('../speech/listening/pipeline', () => ({
   }
 }))
 
-function setup(initialize?: Parameters<typeof registerListeningCapture>[5]) {
+function setup(
+  initialize?: Parameters<typeof registerListeningCapture>[4],
+  createLoop?: Parameters<typeof registerListeningCapture>[5]
+) {
   vi.clearAllMocks()
   const sender = Object.assign(new EventEmitter(), { send: mocks.send, isDestroyed: () => false })
   const win = Object.assign(new EventEmitter(), { id: 42 })
@@ -79,9 +83,9 @@ function setup(initialize?: Parameters<typeof registerListeningCapture>[5]) {
     { handle: (name, fn) => handlers.set(name, fn) },
     owner,
     hide,
-    vi.fn(),
     undefined,
-    initialize
+    initialize,
+    createLoop
   )
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: This handler only reads sender and uses the injected owner callback.
   const event = { sender } as unknown as IpcMainInvokeEvent
@@ -278,7 +282,7 @@ it.skipIf(process.platform !== 'darwin')(
     expect(capture.sessions.get(42)?.host?.snapshot).toBe('owner work')
     await command('pause')
     await command('resume', 'listening-2')
-    expect(initialize).toHaveBeenCalledOnce()
+    expect(initialize).toHaveBeenCalledTimes(2)
     await command('stop')
     expect(capture.sessions.size).toBe(0)
   }
@@ -298,5 +302,75 @@ it.skipIf(process.platform !== 'darwin')(
     await pending
     expect(mocks.start).not.toHaveBeenCalled()
     expect(capture.sessions.size).toBe(0)
+  }
+)
+
+it.skipIf(process.platform !== 'darwin')(
+  'ignores resumed host initialization after stop',
+  async () => {
+    const host = { snapshot: 'Host', topics: new Map() }
+    const ready = Promise.withResolvers<typeof host>()
+    const initialize = vi.fn().mockResolvedValueOnce(host).mockReturnValueOnce(ready.promise)
+    const { input, start, command, capture } = setup(initialize)
+    input.ai = 'Test'
+    await start()
+    await command('pause')
+    const resume = command('resume', 'listening-2')
+    await command('stop')
+    ready.resolve(host)
+    await resume
+    expect(capture.sessions.size).toBe(0)
+    expect(mocks.resume).not.toHaveBeenCalled()
+  }
+)
+
+it.skipIf(process.platform !== 'darwin')(
+  'fences provisional jobs and disposes each consent lease on pause, account reset and stop',
+  async () => {
+    const signals: AbortSignal[] = []
+    const stopped = vi.fn()
+    const { input, start, command } = setup(
+      async () => ({ snapshot: 'Demo', topics: new Map() }),
+      (_id, _model, _host, provisional, _trace, emit) => {
+        const loop = createIntentLoop({
+          provisional,
+          emit,
+          trace: vi.fn(),
+          evaluate: async (_context, signal) => {
+            signals.push(signal)
+            return new Promise(() => {})
+          }
+        })
+        const close = loop.dispose
+        loop.dispose = () => {
+          stopped()
+          close()
+        }
+        return loop
+      }
+    )
+    input.ai = 'model'
+    input.provisional = true
+    const partial = {
+      kind: 'utterance',
+      segment: 1,
+      revision: 1,
+      speaker: 'remote',
+      text: 'Private',
+      final: false
+    } as const
+    await start()
+    mocks.emit(input.run, partial)
+    await command('pause')
+    expect(signals[0]?.aborted).toBe(true)
+    await command('resume', 'listening-resume')
+    mocks.emit('listening-resume', partial)
+    await command('stop', 'listening-resume')
+    expect(signals[1]?.aborted).toBe(true)
+    await start()
+    mocks.emit(input.run, partial)
+    await resetListeningAccount()
+    expect(signals[2]?.aborted).toBe(true)
+    expect(stopped).toHaveBeenCalledTimes(3)
   }
 )

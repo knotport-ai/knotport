@@ -39,11 +39,23 @@ export class SshConnectionManager {
     }
   }
 
-  /** `probe`: a user's connection test, which a Disconnect does not refuse. `password`: typed beforehand. */
-  async connect(
-    target: SshTarget,
-    options?: { probe?: boolean; password?: string }
-  ): Promise<SshConnection> {
+  /** A one-shot installer connection must never enter the workspace pool or its sign-in cache. */
+  async connectForGateway(target: SshTarget, password?: string): Promise<SshConnection> {
+    const connection = new SshConnection(target, { ...this.callbacks, onStateChange: () => {} })
+    if (password) {
+      connection.offerPassword(password)
+    }
+    try {
+      await connection.connect()
+      return connection
+    } catch (error) {
+      await connection.disconnect({ quiet: true })
+      throw error
+    }
+  }
+
+  /** `probe`: a user's connection test, which a Disconnect does not refuse. */
+  async connect(target: SshTarget, options?: { probe?: boolean }): Promise<SshConnection> {
     try {
       return await this.openSession(target, options)
     } catch (error) {
@@ -53,7 +65,7 @@ export class SshConnectionManager {
 
   private async openSession(
     target: SshTarget,
-    options?: { probe?: boolean; password?: string }
+    options?: { probe?: boolean }
   ): Promise<SshConnection> {
     // Refuse user-disconnected hosts before pool reuse, including transports opened by connection tests (#30086).
     if (!options?.probe && isSshUserDisconnected(target.id)) {
@@ -93,9 +105,6 @@ export class SshConnectionManager {
       }
 
       const conn = new SshConnection(target, this.callbacks, this.takeRetainedSignIn(target))
-      if (options?.password) {
-        conn.offerPassword(options.password)
-      }
       recordSshConnectionOpened(conn)
       this.connections.set(target.id, conn)
 

@@ -1,3 +1,4 @@
+import { switchPermission } from './structured-agent-session-switch-permission'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { StructuredAgentSessionTargetSelection } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import {
@@ -23,6 +24,16 @@ export async function resolveQueuedStructuredAgentSessionTarget(
   if (!hostSupportsTargetAgent(context.deps, record, target.agent)) {
     throw new Error(`Could not resolve ${target.agent} for this queued message.`)
   }
+  const { refusal, permissionMode } = switchPermission(
+    context.deps,
+    record,
+    target.agent,
+    undefined,
+    target.permissionMode
+  )
+  if (refusal) {
+    throw new Error(refusal)
+  }
   if (!context.deps.resolveSwitchAccountHome) {
     throw new Error(`Could not resolve an account for ${target.agent}.`)
   }
@@ -30,7 +41,7 @@ export async function resolveQueuedStructuredAgentSessionTarget(
     return await context.deps.resolveSwitchAccountHome(
       target.agent,
       record,
-      queuedPickPermissionMode(target.agent, target.permissionMode, record.permissionMode)
+      queuedPickPermissionMode(target.agent, target.permissionMode, permissionMode)
     )
   } catch {
     throw new Error(`Could not resolve an account for ${target.agent}.`)
@@ -55,12 +66,17 @@ export async function stageResolvedStructuredAgentSessionTarget(
     // The chat moved off this pick's agent while it resolved; the account must be read again.
     throw new Error(`Could not resolve an account for ${target.agent}.`)
   }
-  const options = filterSupportedSwitchOptions(context.deps.agents, target.agent, target.options)
-  const permissionMode = queuedPickPermissionMode(
+  const { refusal } = switchPermission(
+    context.deps,
+    latest,
     target.agent,
-    target.permissionMode,
-    latest.permissionMode
+    undefined,
+    target.permissionMode
   )
+  if (refusal) {
+    throw new Error(refusal)
+  }
+  const options = filterSupportedSwitchOptions(context.deps.agents, target.agent, target.options)
   const now = context.now()
   await context.deps.store.updateRecord(sessionId, {
     kind: 'stage-provider-switch',
@@ -68,7 +84,6 @@ export async function stageResolvedStructuredAgentSessionTarget(
       provider: target.agent,
       accountHome,
       ...(options ? { options } : {}),
-      ...(permissionMode ? { permissionMode } : {}),
       fromProvider: latest.provider,
       requestedAt: now,
       forSubmission: clientMessageId

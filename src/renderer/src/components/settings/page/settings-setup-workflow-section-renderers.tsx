@@ -1,4 +1,5 @@
 import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
+import { canPairMobile } from '../../mobile/mobile-availability'
 import { useAppStore } from '@/store'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
@@ -153,23 +154,25 @@ export function renderIntegrationsSettingsSection(
 }
 
 export function renderMobileSettingsSection(
-  context: SettingsRenderContext,
+  { model, navigation, view }: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
-  const { model, navigation, view } = context
-  return model.showDesktopOnlySettings ? (
+  if (model.settings?.showMobileButton === false || !canPairMobile()) {
+    return null
+  }
+  return (
     <SettingsSection
       id="mobile"
       title={t('settings.phoneAndGateways.title', 'Phone & Gateways')}
       description={t(
-        'settings.phoneAndGateways.description',
-        'Pair your phone, and choose how it reaches this computer and your cloud gateway.'
+        'auto.components.settings.MobileSettingsPane.174f4a3c6d',
+        'Control terminals and agents from your phone.'
       )}
       searchEntries={navigation.getSectionSearchEntries('mobile')}
     >
       {view.isSectionMounted('mobile') ? <MobileSettingsPane /> : null}
     </SettingsSection>
-  ) : null
+  )
 }
 
 export function renderAutomationsSettingsSection(

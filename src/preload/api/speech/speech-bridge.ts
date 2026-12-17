@@ -45,9 +45,7 @@ export const speechApi = {
             return () => ipcRenderer.removeListener('listening:reset', listener)
           },
           models: (botId) => ipcRenderer.invoke('listening:models', botId),
-          suggest: (id, model, context) =>
-            ipcRenderer.invoke('listening:suggest', id, model, context),
-          cancel: (id) => ipcRenderer.invoke('listening:cancel', id),
+          history: (run, history) => ipcRenderer.invoke('listening:history', run, history),
           transcript: (id, mode) => ipcRenderer.invoke('listening:transcript', id, mode),
           widget: (state) => ipcRenderer.invoke('listening:widget', state),
           onAction: (callback) => {

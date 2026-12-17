@@ -1,3 +1,4 @@
+import { StructuredAgentSessionInputNotAdmitted } from '../../native-chat/agent-session-wire/delivery/structured-agent-session-input-admission'
 import * as sharedPool from '../shared-server/acp-shared-server-pool-resolve'
 import { startAcpStructuredSession } from './start/acp-structured-start'
 import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
@@ -142,6 +143,28 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
     }
     signal?.throwIfAborted()
     input.onInputPreparation?.()
+    if (input.botTurnItemId) {
+      await Promise.all([input.beforeDispatch?.(), session.ensureSharedToolsPublished?.()])
+      return admitAcpDispatch(
+        session,
+        input.admitFreshInput,
+        isCurrent,
+        () =>
+          session.turns.dispatch(
+            {
+              clientMessageId: input.clientMessageId,
+              prompt,
+              requestedAt: input.requestedAt ?? this.now(),
+              botTurnItemId: input.botTurnItemId
+            },
+            'steer'
+          ),
+        signal
+      )
+    }
+    if (input.botTurnItemId === null && (session.turns.running || session.turns.holdsSteers)) {
+      throw new StructuredAgentSessionInputNotAdmitted()
+    }
     return withAcpModelFallback(session, this.writeBound(session, signal), async (fallback) => {
       const optionsApplied = await applyAcpMessageOptions(
         session,
@@ -151,7 +174,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
         signal,
         mailModelCommand(
           fallback.command,
-          mail && session.turns.steersMail,
+          input.botTurnItemId === null || (mail && session.turns.steersMail),
           session.turns
         ),
         input.admitFreshInput
@@ -174,6 +197,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
           {
             clientMessageId: input.clientMessageId,
             prompt,
+            ...(input.botTurnItemId === null ? { botTurnItemId: null } : {}),
             requestedAt: input.requestedAt ?? this.now()
           },
           mail ? 'mail' : input.body.from === undefined ? 'steer' : 'cancel'
@@ -303,6 +327,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
     relayWork.acpChildConfirmIdle(this.children.sessions.get(sessionId))
 
   relayOpenWork = (id: string) => relayWork.acpChildRelayOpenWork(this.children.sessions.get(id))
+  brokerRefresh = (id: string) => relayWork.acpBrokerRefresh(this.children.sessions.get(id))
   keptLaunchOutgrown = (id: string, toolsOutdated: boolean, owesWork: () => Promise<boolean>) =>
     relayWork.acpChildKeptLaunchOutgrown(this.children.sessions.get(id), toolsOutdated, owesWork)
 

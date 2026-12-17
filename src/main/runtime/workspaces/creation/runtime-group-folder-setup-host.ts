@@ -66,6 +66,7 @@ export abstract class KnotportRuntimeWithGroupFolderSetup extends KnotportRuntim
           }),
         draft: (draft, requestedAgent, launchSource, inputs) =>
           buildWorktreeStartupForDraft({
+            usage: () => this.getUsageRateLimits?.()?.getState(),
             repo: owner ?? {
               path: workspace.folderPath,
               connectionId: workspace.connectionId,

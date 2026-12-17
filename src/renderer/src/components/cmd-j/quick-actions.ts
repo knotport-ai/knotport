@@ -14,6 +14,7 @@ import {
 import type { LucideProps } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { useAppStore } from '@/store'
+import { canPairMobile } from '@/components/mobile/mobile-availability'
 import type { CmdJQuickActionAvailability, CmdJQuickActionContext } from './quick-action-context'
 import {
   getCurrentWorkspaceActionAvailability,
@@ -103,7 +104,10 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
       'qr',
       'phone'
     ],
-    isAvailable: () => ({ available: true }),
+    isAvailable: () =>
+      canPairMobile()
+        ? { available: true }
+        : { available: false, reason: 'client-action-unsupported' },
     run: async () => {
       useAppStore.getState().openMobilePage()
       return { status: 'ok' }

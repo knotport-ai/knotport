@@ -1,5 +1,5 @@
 import React from 'react'
-import { Kanban, List } from 'lucide-react'
+import { ChartScatter, Kanban, List } from 'lucide-react'
 import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsSegmentedControl'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -20,11 +20,11 @@ export function TaskPageViewToggle(): React.JSX.Element {
         onChange={(next) => updateTaskBoardPreferences({ view: next })}
         options={[
           {
-            value: 'list',
+            value: 'quadrant',
             label: (
               <span className="inline-flex items-center gap-1.5">
-                <List className="size-3.5" aria-hidden />
-                {t('taskBoard.view.list', 'List')}
+                <ChartScatter className="size-3.5" aria-hidden />
+                {t('taskBoard.view.quadrant', 'Quadrant')}
               </span>
             )
           },
@@ -34,6 +34,15 @@ export function TaskPageViewToggle(): React.JSX.Element {
               <span className="inline-flex items-center gap-1.5">
                 <Kanban className="size-3.5" aria-hidden />
                 {t('taskBoard.view.board', 'Board')}
+              </span>
+            )
+          },
+          {
+            value: 'list',
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <List className="size-3.5" aria-hidden />
+                {t('taskBoard.view.list', 'List')}
               </span>
             )
           }

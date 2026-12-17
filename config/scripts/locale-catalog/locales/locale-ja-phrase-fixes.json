@@ -1086,13 +1086,6 @@
     },
     {
       "pattern": {
-        "expression": 46
-      },
-      "replacement": "Nautilus",
-      "whenEnIncludes": "Nautilus"
-    },
-    {
-      "pattern": {
         "expression": 47
       },
       "replacement": "Kimi サブスクリプション",

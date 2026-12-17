@@ -1,3 +1,4 @@
+import { providerLimitLedger } from '../../providers/failover/provider-limit-ledger'
 import type { BrowserWindow } from 'electron'
 import { hasMiniMaxSessionCookie } from '../../minimax/minimax-cookie-store'
 import { hasMiniMaxApiKey } from '../../minimax/minimax-api-key-store'
@@ -256,7 +257,10 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
     }
   }
 
+  private unsubscribeLimits?: () => void
+
   start(options: { fetchImmediately?: boolean } = {}): void {
+    this.unsubscribeLimits ??= providerLimitLedger.subscribe(() => this.pushToRenderer())
     this.publicationStopped = false
     if (options.fetchImmediately !== false) {
       this.clearDeferredStartupRefresh()
@@ -272,6 +276,8 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
   }
 
   stop(): void {
+    this.unsubscribeLimits?.()
+    this.unsubscribeLimits = undefined
     this.publicationStopped = true
     this.usagePublication.clear()
     this.abortActiveFetchCycle()
@@ -308,6 +314,8 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
       usageRevision: this.usagePublication.revision,
       rateLimits: {
         ...this.state,
+        liveLimits: providerLimitLedger.liveLimits(),
+        recentLimitSwitch: providerLimitLedger.recentSwitch(),
         // Filesystem-stored cookie presence keeps MiniMax visible across renderer reloads.
         minimaxCookieConfigured,
         minimaxApiKeyConfigured,

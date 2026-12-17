@@ -1,3 +1,9 @@
+import { exitChild } from './structured-agent-session-leftover-settlement.test-fixture'
+import { agentJournalSubmissionKey } from '../../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { AGENT_JOURNAL_THREAD_SCOPE } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
+import { structuredAgentSessionImmediatePermission } from '../../options/structured-agent-session-launch-permission'
+import { snapshotCoordinatorChatPermission } from '../../../../runtime/rpc/methods/orchestration/worker/start/worker-chat-permission'
+import { setStructuredAgentSessionHost } from '../structured-agent-session-registry'
 import { afterEach, expect, it, vi } from 'vitest'
 import { agentSessionRefusalNotice } from '../../../../../shared/agent-session/failures/agent-session-refusal-notice'
 import {
@@ -15,6 +21,7 @@ vi.mock(
 
 let rig: QueuedMessageTestRig | undefined
 afterEach(async () => {
+  setStructuredAgentSessionHost(null)
   gate.released = true
   await rig?.dispose()
   rig = undefined
@@ -105,11 +112,7 @@ it('resolves the target account under the permission mode the switch commits', a
 })
 
 // Composed on Opus, then picked Sonnet for the same agent while switching was on.
-async function queueSonnetPick(released = true): Promise<{
-  current: QueuedMessageTestRig
-  running: string
-  messageId: string
-}> {
+async function queueSonnetPick(released = true) {
   const current = await switchingRig()
   const running = await current.workingSend()
   gate.released = released
@@ -220,18 +223,116 @@ it.each([undefined, 'ask', 'full-access'] as const)(
   }
 )
 
-it.each([true, false])(
-  'preserves the lower same-provider pick with switching on=%s',
-  async (released) => {
-    const current = await rigOn('full-access')
-    const running = await current.workingSend()
-    gate.released = released
-    const sent = await current.send('Keep this message limited', 'queue-if-active', {
-      targetSelection: { agent: 'claude', permissionMode: 'ask' }
-    }).result
-    expect(sent).toMatchObject({ ok: true, value: { queued: {} } })
-    await current.settleAccepted(running, 'running')
-    await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(2))
-    expect(current.store.getRecord(SESSION)?.permissionMode).toBe('ask')
+async function limitedTurn(agent: 'claude' | 'codex' = 'claude', released = true, unknown = false) {
+  const current = await rigOn('full-access')
+  const { host, store, dispatch } = current
+  const running = await current.workingSend()
+  gate.released = released
+  const sent = current.send('Keep this message limited', 'queue-if-active', {
+    targetSelection: { agent, permissionMode: 'ask' }
+  })
+  expect(await sent.result).toMatchObject({ ok: true, value: { queued: {} } })
+  if (unknown) {
+    dispatch.mockResolvedValueOnce({ state: 'unknown', reason: 'Acknowledgement lost' })
+  }
+  await current.settleAccepted(running, 'running')
+  await eventually(() => expect(dispatch).toHaveBeenCalledTimes(2))
+  const id = dispatch.mock.calls[1]![0].clientMessageId
+  const journal = current.journal()
+  const fence = store.getRecord(SESSION)!.lease.runtimeFence
+  const read = () => structuredAgentSessionImmediatePermission(host.deps, store.getRecord(SESSION)!)
+  const turn = (state: 'running' | 'completed') =>
+    journal.appendItem(
+      { provider: 'claude', sessionId: SESSION, uuid: 'bounded' },
+      {
+        kind: 'turn',
+        turnId: 'bounded',
+        userItemId: agentJournalSubmissionKey(id),
+        state,
+        ...(state === 'completed' ? { outcome: 'success' as const, completedAt: Date.now() } : {})
+      },
+      { fence, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
+    )
+  expect(store.getRecord(SESSION)?.permissionMode).toBe('full-access')
+  expect(host.reads.childLaunchPermissionMode(SESSION)).toBe('ask')
+  return { current, id, journal, read, turn, fence }
+}
+
+it.each([
+  [true, 'claude'],
+  [false, 'claude'],
+  [true, 'codex']
+] as const)(
+  'preserves a queued Ask pick with switching on=%s and target %s',
+  async (released, agent) => {
+    const { current, id, turn, fence } = await limitedTurn(agent, released)
+    await current.settleAccepted(id, 'limited')
+    await turn('completed')
+    await current.workingSend({ fence })
+    expect(current.host.reads.childLaunchPermissionMode(SESSION)).toBe('full-access')
+  }
+)
+
+it.each(['accepted first', 'running first', 'steer before running'])(
+  'keeps Ask until completion across late rejection and an uncapped steer (%s)',
+  async (order) => {
+    const { current, id, journal, read, turn, fence } = await limitedTurn()
+    setStructuredAgentSessionHost(current.host)
+    if (order === 'running first') {
+      await turn('running')
+    }
+    await current.settleAccepted(id, 'bounded')
+    expect(read()).toBe('ask')
+    if (order === 'accepted first') {
+      await turn('running')
+    }
+    const steer = current.send('Uncapped steer', undefined, { fence })
+    expect(await steer.result).toMatchObject({ ok: true })
+    await eventually(() => expect(current.dispatch).toHaveBeenCalledTimes(3))
+    const joined = current.dispatch.mock.calls[2]![0].clientMessageId
+    expect((await journal.reads.submissionBody(joined))?.queuedPermissionCeiling).toBeUndefined()
+    if (order === 'steer before running') {
+      await turn('running')
+    }
+    expect(read()).toBe('ask')
+    await current.settleRejected(id, 'Stale opener rejection')
+    expect((await current.submission(id))?.dispatchState).toBe('accepted')
+    expect(read()).toBe('ask')
+    await current.settleRejected(joined, 'Steer rejected')
+    expect(read()).toBe('ask')
+    await turn('completed')
+    expect(read()).toBe('full-access')
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this snapshot reads only the session id of a local caller.
+    const caller = { sessionId: SESSION } as never
+    await eventually(() =>
+      expect(snapshotCoordinatorChatPermission(caller)?.mode).toBe('full-access')
+    )
+  }
+)
+
+it.each(['accepted', 'unknown'])(
+  'releases a limited %s handover on child death before the first turn row',
+  async (state) => {
+    const { current, id, journal, read } =
+      state === 'accepted' ? await limitedTurn() : await limitedTurn('claude', true, true)
+    if (state === 'accepted') {
+      await current.settleAccepted(id, 'accepted-without-turn')
+    } else {
+      await eventually(async () =>
+        expect((await current.submission(id))?.dispatchState).toBe('unknown')
+      )
+      expect((await current.submission(id))?.recovered).not.toBe(true)
+    }
+    expect(read()).toBe('ask')
+    await exitChild(current)
+    expect(read()).toBe('full-access')
+    expect(await current.submission(id)).toMatchObject(
+      state === 'accepted'
+        ? { dispatchState: 'accepted' }
+        : { dispatchState: 'unknown', recovered: true }
+    )
+    await current.workingSend({ fence: current.store.getRecord(SESSION)!.lease.runtimeFence })
+    expect(current.journal()).toBe(journal)
+    expect(current.host.reads.childLaunchPermissionMode(SESSION)).toBe('full-access')
   }
 )

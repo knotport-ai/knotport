@@ -52,15 +52,6 @@ function settleListFold(viewport: HTMLElement, state: ActiveTransitionState): vo
   clearTaggedNames(state.tagged)
   activeListFolds.delete(viewport)
   if (state.restore && state.reversals % 2 === 1) {
-    if (viewport.dataset.sidebarMotion === 'sidebar-pane') {
-      // Keep the legacy close delay out of the frame that commits a reversed pane.
-      viewport.dataset.sidebarMotionSettling = ''
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          delete viewport.dataset.sidebarMotionSettling
-        })
-      })
-    }
     flushSync(state.restore)
   }
 }

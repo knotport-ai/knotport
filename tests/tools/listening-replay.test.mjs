@@ -9,6 +9,8 @@ import { createElement } from 'react'
 import { createRequire } from 'node:module'
 import { act, cleanup, render } from '@testing-library/react'
 import { it, vi, expect } from 'vitest'
+import { createIntentLoop } from '../../src/main/speech/listening/intent-loop'
+import { SegmentEvidence, Suppressor } from '../../native/listening/suppression'
 import { recordAllSource } from '../../src/shared/speech/listening'
 import { backgroundHelper } from '../../src/main/speech/listening/speech-child'
 import { ListeningPipeline } from '../../src/main/speech/listening/pipeline'
@@ -95,6 +97,7 @@ it
     const cache = resolve(process.env.LISTENING_REPLAY_CACHE)
     const dir = mkdtempSync(join(tmpdir(), 'listening-replay-'))
     const events = []
+    const timings = []
     const captions = []
     const handles = []
     let tap, child, deliver, pipeline, exit
@@ -131,6 +134,11 @@ it
               serialization: 'json',
               execArgv: [],
               stdio: ['ignore', 'ignore', 'pipe', 'ipc']
+            })
+            child.on('message', (message) => {
+              if (message.kind === 'decoded') {
+                timings.push(message)
+              }
             })
             handles.push(child)
             return child
@@ -186,6 +194,15 @@ it
           const header = Buffer.alloc(8)
           header.writeUInt32LE(room ? 2 : 1)
           header.writeUInt32LE(frame.length, 4)
+          if (host === 'room-zh' && offset === 12 * 2048) {
+            const app = Buffer.alloc(8 + 2048)
+            app.writeUInt32LE(1)
+            app.writeUInt32LE(2048, 4)
+            for (let i = 0; i < 512; i++) {
+              app.writeFloatLE(0.001 * Math.sin(i * i * 0.007), 8 + i * 4)
+            }
+            tap.stdin.write(app)
+          }
           if (host === 'room-en') {
             const silence = Buffer.alloc(8 + frame.length)
             silence.writeUInt32LE(1)
@@ -212,12 +229,40 @@ it
       ).toBe(true)
       expect(events.some((e) => e.kind === 'progress' && e.stage === 'downloading')).toBe(false)
       const finals = events.filter((e) => e.kind === 'utterance' && e.final)
+      const previews = events.filter((event) => event.kind === 'utterance' && !event.final)
+      const durations = previews.map((event) => event.evidence.endMs - event.evidence.startMs)
+      expect(previews.every((event) => event.text.trim())).toBe(true)
+      expect(durations[0]).toBeGreaterThanOrEqual(480)
+      for (const [index, event] of previews.entries()) {
+        const previous = previews[index - 1]
+        if (previous?.segment === event.segment) {
+          expect(event.text).not.toBe(previous.text)
+          expect(event.evidence.endMs - previous.evidence.endMs).toBeGreaterThanOrEqual(320)
+        }
+      }
+      if (process.env.LISTENING_BENCH) {
+        console.info(
+          'Offline timing (ms)',
+          JSON.stringify({
+            host,
+            durations,
+            decodes: timings.length,
+            maxDecode: Math.max(...timings.map((event) => event.decodeMs)),
+            maxFinalQueue: Math.max(
+              ...timings.filter((event) => event.final).map((event) => event.queueMs)
+            )
+          })
+        )
+      }
       expect(captions[0]).toBeTruthy()
       expect(new Set(captions).size).toBeGreaterThan(1)
       expect(useListening.getState().active.preview).toBe(captions.at(-1))
       const tip = useListening.getState().threads.chat.rows.at(-1).tip
       if (host === 'room-zh') {
         expect(captions.at(-1)).toMatch(/修复|问题/)
+        expect(
+          finals.some((event) => event.evidence?.overlapFraction > 0 && !event.evidence.echo)
+        ).toBe(true)
         expect(tip.reason).toContain('复现')
         expect(tip.draft).toContain('修复')
       } else if (host === 'room-en') {
@@ -233,9 +278,18 @@ it
       if (room) {
         expect(finals.every((event) => event.speaker === 'unassigned' && event.roomMic)).toBe(true)
         expect(tip.reason).not.toContain('Speaker unassigned')
-        expect(tip.task).toBeUndefined()
+        if (host === 'room') {
+          expect(tip.task).toContain('action list')
+        } else {
+          expect(tip.task).toBeUndefined()
+        }
         expect(widget).toHaveBeenCalledWith(expect.objectContaining({ source: 'Record all' }))
-        expect(useListening.getState().active.status).toContain('Room microphone on')
+        if (host === 'room-zh') {
+          // The injected nonzero app frame clears the waiting-for-system-audio caption.
+          expect(useListening.getState().active.status).toBeUndefined()
+        } else {
+          expect(useListening.getState().active.status).toContain('Room microphone on')
+        }
         expect(useListening.getState().active.settings).toBeUndefined()
         act(() => {
           tap.stderr.emit('data', Buffer.from('AudioPermissionError\n'))
@@ -295,3 +349,56 @@ it
   },
   45000
 )
+
+it('dispatches a synthetic Mandarin lookup under faint unrelated sound and preserves context', async () => {
+  vi.useFakeTimers()
+  try {
+    const filter = new Suppressor()
+    const segment = new SegmentEvidence()
+    const app = Float32Array.from({ length: 512 }, (_, i) => 0.001 * Math.sin(i * i * 0.007))
+    filter.push(app)
+    for (let i = 0; i < 32; i++) {
+      segment.add(filter.clean(app.map((_, n) => 0.12 * Math.sin(n * 0.21))))
+      filter.push(new Float32Array(512))
+    }
+    const evidence = { ...segment.summary(), track: 'mic', startMs: 0, endMs: 1024 }
+    const suggest = vi.fn(async () => ({
+      action: 'answer',
+      evidence: [suggest.mock.calls.length, suggest.mock.calls.length],
+      tip: { direct: true, reason: 'Review the sources.', draft: '', task: 'Do not assign' }
+    }))
+    const emit = vi.fn()
+    const loop = createIntentLoop({ evaluate: suggest, emit, trace: vi.fn(), provisional: false })
+    let segmentId = 0
+    const hear = (text, evidence) =>
+      loop.hear({
+        kind: 'utterance',
+        speaker: 'unassigned',
+        roomMic: true,
+        final: true,
+        segment: ++segmentId,
+        revision: 1,
+        text,
+        evidence
+      })
+    // Mandarin fixtures ask for the Moon's diameter, then compare it with Earth's.
+    const first = '\u5e2e\u6211\u67e5\u4e00\u4e0b\u6708\u7403\u7684\u76f4\u5f84'
+    hear(first, evidence)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(suggest).toHaveBeenCalledOnce()
+    expect(suggest.mock.calls[0][0].queueMs).toBeLessThanOrEqual(150)
+    await vi.advanceTimersByTimeAsync(9200)
+    hear('\u548c\u5730\u7403\u76f8\u6bd4\u5462')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(suggest.mock.calls[1][0]).toMatchObject({
+      newCount: 1,
+      transcript: [{ text: first, uncertain: true, source: 'room-mic' }, { source: 'room-mic' }]
+    })
+    const commits = emit.mock.calls.flatMap(([event]) => (event.commit ? [event.commit] : []))
+    expect(commits).toHaveLength(2)
+    expect(commits.every(({ tip }) => !tip.task)).toBe(true)
+    loop.dispose()
+  } finally {
+    vi.useRealTimers()
+  }
+})

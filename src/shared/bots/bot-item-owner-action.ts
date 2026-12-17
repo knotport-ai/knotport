@@ -21,6 +21,7 @@ export type BotItemQuestionViewBase = {
 }
 
 export type BotItemOwnerActionDecision = {
+  line?: number
   question: string
   replies: readonly { label: string }[]
 }
@@ -75,8 +76,10 @@ function firstQuestionLine(text: string | null | undefined): string {
   return ''
 }
 
-const LEADING_INTENT_PREFIX =
-  new RegExp(String.raw`^(?:ready\s+for\s+verification|decision\s+needed|${recognition.botOwnerAction.leadingIntent})\s*[:\uFF1A\u00B7\u2014-]\s*`, 'i')
+const LEADING_INTENT_PREFIX = new RegExp(
+  String.raw`^(?:ready\s+for\s+verification|decision\s+needed|${recognition.botOwnerAction.leadingIntent})\s*[:\uFF1A\u00B7\u2014-]\s*`,
+  'i'
+)
 const BULLET_OPTION_LINE = /^\s*-\s+(.+)$/
 
 function cleanDetail(line: string): string {
@@ -104,8 +107,10 @@ function extractLegacyBulletOptions(text: string): { contextLines: string[]; opt
   return { contextLines, options }
 }
 
-const GENERIC_VERIFY_PROMPT =
-  new RegExp(String.raw`^(?:does\s+(?:it|this)\s+(?:pass(?:\s+verification)?|work|look\s+(?:good|right|ok|okay))|looks?\s+(?:good|right|ok|okay)|verified|pass(?:\s+verification)?|pass\s+or\s+(?:needs?\s+)?changes?|ready\s+to\s+close|did\s+(?:it|this)\s+pass|${recognition.botOwnerAction.genericVerifyPrompt})\s*[?\uFF1F]?$`, 'i')
+const GENERIC_VERIFY_PROMPT = new RegExp(
+  String.raw`^(?:does\s+(?:it|this)\s+(?:pass(?:\s+verification)?|work|look\s+(?:good|right|ok|okay))|looks?\s+(?:good|right|ok|okay)|verified|pass(?:\s+verification)?|pass\s+or\s+(?:needs?\s+)?changes?|ready\s+to\s+close|did\s+(?:it|this)\s+pass|${recognition.botOwnerAction.genericVerifyPrompt})\s*[?\uFF1F]?$`,
+  'i'
+)
 
 /** Classifies an owner-action request and resolves its concrete check or actual question. */
 export function resolveBotItemOwnerAction(input: BotItemOwnerActionInput): BotItemOwnerAction {
@@ -167,6 +172,11 @@ export function resolveBotItemOwnerActionFromQuestion(question: {
   decisions?: readonly BotItemOwnerActionDecision[]
   intent?: BotItemOwnerActionKind
 }): BotItemOwnerAction {
+  const first = question.decisions?.[0]
+  // Partial views already carry the whole ask's classification, including an unknown kind.
+  if (first?.line !== undefined) {
+    return { intent: question.intent ?? null, detail: firstPlainLine(first.question) }
+  }
   return resolveBotItemOwnerAction({
     explicitIntent: question.intent,
     context: question.gist,

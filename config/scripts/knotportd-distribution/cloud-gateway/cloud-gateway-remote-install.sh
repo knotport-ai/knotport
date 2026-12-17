@@ -26,27 +26,36 @@ SERVICE=knotport-serve.service
 
 say() { printf '[cloud-gateway] %s\n' "$1" >&2; }
 fail() { printf 'failure=%s\n' "$1"; say "$2"; exit 1; }
-# Servers that are signed in to as root often have no sudo at all.
+case "$PORT" in ''|*[!0-9]*) fail address 'Invalid gateway port.' ;; esac
+[ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || fail address 'Invalid gateway port.'
+case "$HTTPS_HOST" in *[!a-zA-Z0-9.-]*|-*) fail address 'Invalid HTTPS host.' ;; esac
+case "$FUNNEL" in ''|443|8443|10000) ;; *) fail address 'Invalid Funnel port.' ;; esac
+if [ -n "$PRIVATE_HOST" ]; then
+  case "$PRIVATE_HOST" in *[!0-9.]*) fail address 'Invalid private host.' ;; esac
+  awk -v ip="$PRIVATE_HOST" 'BEGIN {
+    if (split(ip, octet, "[.]") != 4) exit 1
+    for (i=1; i<=4; i++) if (octet[i] !~ /^(0|[1-9][0-9]?[0-9]?)$/ || octet[i]+0 > 255) exit 1
+    a=octet[1]+0; b=octet[2]+0
+    exit !(a==10 || (a==172 && b>=16 && b<=31) || (a==192 && b==168) || (a==100 && b>=64 && b<=127))
+  }' || fail address 'Expected a private or Tailscale address.'
+fi
+
+# Use an unexported shell variable. Only sudo reads the password, through its standard input.
+unset gateway_password
+gateway_password=
+if [ "${KNOTPORT_CLOUD_GATEWAY_SUDO_STDIN:-}" = 1 ]; then
+  IFS= read -r gateway_password || fail sudo 'Missing administrator password.'
+fi
 as_root() {
   if [ "$(id -u)" = 0 ]; then "$@"
-  elif [ -n "$SUDO_ASKPASS_FILE" ]; then sudo -A -p '' "$@"
-  else sudo -n "$@"; fi
+  elif [ -n "$gateway_password" ]; then
+    printf '%s\n' "$gateway_password" | sudo -S -p '' -- sh -c 'exec "$@" </dev/null' sh "$@"
+  else sudo -n -- "$@"; fi
 }
 need_root() {
   as_root true </dev/null 2>/dev/null ||
     fail sudo "$1 needs administrator rights (sudo), and this account has to give its password for that."
 }
-# The password stays in this process's environment; the helper sudo calls only prints it.
-SUDO_ASKPASS_FILE=
-if [ "${KNOTPORT_CLOUD_GATEWAY_SUDO_STDIN:-}" = 1 ]; then
-  IFS= read -r KNOTPORT_SUDO_PASSWORD || true
-  SUDO_ASKPASS_FILE="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/knotport-askpass.XXXXXX")"
-  trap 'rm -f "$SUDO_ASKPASS_FILE"' EXIT
-  printf '#!/bin/sh\nprintf "%%s\\n" "$KNOTPORT_SUDO_PASSWORD"\n' >"$SUDO_ASKPASS_FILE"
-  chmod 700 "$SUDO_ASKPASS_FILE"
-  SUDO_ASKPASS="$SUDO_ASKPASS_FILE"
-  export KNOTPORT_SUDO_PASSWORD SUDO_ASKPASS
-fi
 install_package() {
   command -v apt-get >/dev/null ||
     fail packages "This server has no apt-get. Install $1 yourself, then try again."
@@ -94,6 +103,8 @@ elif command -v ss >/dev/null; then
   done
 fi
 
+[ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || fail busy 'No available gateway port.'
+
 # A user service only outlives the SSH session when the account may linger.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ "$(loginctl show-user "$(id -un)" --property=Linger --value 2>/dev/null)" != yes ]; then
@@ -136,8 +147,12 @@ if [ -n "$HTTPS_HOST" ]; then
     say "Add this to $CADDYFILE and pass --address $ADDRESS: $HTTPS_HOST { reverse_proxy 127.0.0.1:$PORT }"
     fail web-server 'Caddy already serves other sites here.'
   fi
-  printf '%s\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$MARK" "$HTTPS_HOST" "$PORT" |
-    as_root tee "$CADDYFILE" >/dev/null
+  caddy_config="$(mktemp)"
+  trap 'rm -f "$caddy_config"' EXIT
+  printf '%s\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$MARK" "$HTTPS_HOST" "$PORT" >"$caddy_config"
+  as_root install -m 0644 "$caddy_config" "$CADDYFILE"
+  rm -f "$caddy_config"
+  trap - EXIT
   as_root systemctl enable caddy >/dev/null 2>&1 || true
   as_root systemctl reload-or-restart caddy
 fi
@@ -160,7 +175,7 @@ ls -1dt "$ROOT"/releases/*/ 2>/dev/null | tail -n +3 | xargs -r rm -rf
 BIN="$ROOT/current/bin/knotport-ide"
 
 say "Installing the service for $ADDRESS"
-env -u KNOTPORT_SUDO_PASSWORD "$BIN" serve service install --port "$PORT" --bind "$BIND" --pairing-address "$ADDRESS" \
+"$BIN" serve service install --port "$PORT" --bind "$BIND" --pairing-address "$ADDRESS" \
   --command "$BIN" >/dev/null
 # The sandbox itself is Bubblewrap; without it no agent starts.
 if ! command -v bwrap >/dev/null; then
@@ -207,7 +222,7 @@ if [ -n "$FUNNEL" ]; then
   as_root tailscale funnel --bg --https="$FUNNEL" "http://127.0.0.1:$PORT" >/dev/null
 fi
 
-unset KNOTPORT_SUDO_PASSWORD
+gateway_password=
 say 'Waiting for the gateway to answer'
 TRIES=0
 until timeout 10 "$BIN" pair devices >/dev/null 2>&1; do
@@ -218,7 +233,6 @@ until timeout 10 "$BIN" pair devices >/dev/null 2>&1; do
     if [ -n "$FUNNEL" ]; then
       as_root tailscale funnel --https="$FUNNEL" off >/dev/null 2>&1 || true
     fi
-    journalctl --user -u "$SERVICE" -n 30 --no-pager >&2 || true
     fail start 'The gateway did not start, so its service was turned off again.'
   fi
   sleep 2

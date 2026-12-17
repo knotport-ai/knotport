@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Examiner la modification",
+    "correction": "Suivi",
+    "preview": "Aperçu",
+    "previewConsent": "Envoyer aussi les phrases inachevées sous forme de texte pour accélérer les réponses"
+  },
   "startupAttachment": {
     "continue": "Continuer",
     "signIn": "Se connecter à Knotport",
@@ -9068,7 +9074,6 @@
           "e90c5d745a": "Fenêtre & barre latérale"
         },
         "AutoRenameBranchFromWorkSetting": {
-          "1626524572": "Nautilus",
           "0de9fda203": "Abandonner",
           "c71770c455": "{basePrompt}",
           "a869d0edd8": "Modèle de commande de nom de branche",
@@ -11210,7 +11215,6 @@
                 "f41833025e": "générer",
                 "ed677944cc": "worktree",
                 "3ef3cbe98c": "agent",
-                "f0acf64301": "nom de créature",
                 "7803423877": "auto",
                 "55a1860e47": "renommer",
                 "9319bd9827": "branche",
@@ -20740,6 +20744,7 @@
         "writeFailed": "Knotport n'a pas pu transmettre ce message à l'agent, il n'a donc pas été envoyé.",
         "cancelled": "Ce message a été retiré avant que l'agent ne commence à le traiter.",
         "chatClosed": "Le chat s'est fermé avant l'envoi de ce message.",
+        "brokerReconnect": "Message non envoyé. Une fois les tâches en arrière-plan terminées, arrêtez l’agent et renvoyez le message pour vous reconnecter.",
         "hostRestarted": "Knotport a redémarré avant l'envoi de ce message.",
         "unconfirmed": "Impossible de confirmer l’envoi. Le message n’a pas été renvoyé.",
         "notDelivered": "Ce message n'a pas été remis.",
@@ -21236,6 +21241,10 @@
         "expand": "Développer"
       },
       "question": {
+        "answerDraft": "Répondre avec le brouillon",
+        "customAnswer": "Réponse libre",
+        "showDetails": "Voir les détails",
+        "hideDetails": "Masquer les détails",
         "otherPlaceholder": "Saisissez votre réponse",
         "cancel": "Annuler",
         "send": "Valider",
@@ -21636,6 +21645,7 @@
         "folderUnavailable": "Cet ordinateur ne peut pas ouvrir le dossier {{value0}}"
       },
       "contextUsage": {
+        "remaining": "Contexte utilisé à {{percent}} % · reste {{remaining}}",
         "label": "Contexte : {{used}} tokens sur {{window}}, {{percent}} % utilisés",
         "percentLabel": "Contexte utilisé à {{percent}} %",
         "title": "Contexte",
@@ -28497,6 +28507,14 @@
         },
         "verify": "Prêt pour vérification"
       },
+      "review": {
+        "changed": "La description de la tâche a changé depuis cette demande.",
+        "confirm": "La description peut changer. Vérifiez la version avant de décider.",
+        "missing": "Aucun détail fourni et aucune description de la tâche.",
+        "noText": "Aucun texte à examiner. Confirmez la version avant de décider.",
+        "reference": "Description actuelle de la tâche · Pour référence uniquement",
+        "submitted": "Texte soumis"
+      },
       "view": {
         "activity": "Activité",
         "canceledNote": "Annulé :",
@@ -28646,6 +28664,7 @@
         "cancel": "Annuler",
         "done": "Marquer comme terminé",
         "more": "Plus",
+        "reviewPending": "À vérifier",
         "select": "Sélectionner {{title}}"
       },
       "selected": "Sélection : {{count}}",
@@ -29348,6 +29367,13 @@
       "until": "Jusqu’à {{time}}"
     },
     "groups": {
+      "inviteMentionScope": "Inviter {{bot}} dans {{group}} ? Tout le monde verra ses réponses. Choisissez qui peut le mentionner.",
+      "onlyICanMention": "Moi uniquement",
+      "bringABotSection": "Ajouter un bot",
+      "mentionPickerLabel": "Mentionner un membre",
+      "inviteMention": "Inviter et mentionner",
+      "hostLastOffline": "Dernier état hors ligne",
+      "allowEveryone": "Tous les membres",
       "needsYou": "· A besoin de vous",
       "stopCouldNotBeConfirmed": "L’arrêt n’a pas pu être confirmé.",
       "useEachBotSNativeSessionForCommands": "Utiliser la session native de chaque bot pour les commandes.",
@@ -31142,6 +31168,14 @@
       "removeFailed": "Impossible de retirer ce contact."
     },
     "chat": {
+      "botSyncServer": "Le serveur n’a pas pu synchroniser tous vos bots. Réessayez.",
+      "botNotRegistered": "Ce bot n’est pas encore synchronisé. Réessayez une fois connecté.",
+      "botSyncing": "Synchronisation de vos bots…",
+      "botCatalogLoading": "Chargement des bots…",
+      "botCatalogFailed": "Impossible de charger les bots sur cet ordinateur.",
+      "botSyncOffline": "Impossible de synchroniser les bots. Vérifiez votre connexion.",
+      "botSyncFailed": "Impossible de synchroniser les bots avec vos contacts.",
+      "retry": "Réessayer",
       "placeholder": "Écrire à {{name}}",
       "send": "Envoyer le message"
     },

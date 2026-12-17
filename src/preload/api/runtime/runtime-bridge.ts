@@ -1,4 +1,8 @@
 import type {
+  ResourceTelemetryRequest,
+  ResourceTelemetrySnapshot
+} from '../../../shared/orchestration/resource-telemetry'
+import type {
   RendererStatusPublication,
   RendererStatusAck
 } from '../../../shared/agent-status/renderer-status-publication'
@@ -15,6 +19,32 @@ import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runt
 import type { RuntimeEnvironmentSubscriptionHandle } from '../../runtime/runtime-environment-subscriptions'
 import type { PreloadApi } from '../../api-types'
 
+async function subscribe<T>(
+  args: { method: string; params?: unknown },
+  callback: (response: RuntimeRpcResponse<T>) => void
+): Promise<RuntimeEnvironmentSubscriptionHandle> {
+  const subscriptionId = `desktop-${crypto.randomUUID()}`
+  const channel = `runtime:subscription:${subscriptionId}`
+  const listener = (_event: Electron.IpcRendererEvent, response: RuntimeRpcResponse<T>) =>
+    callback(response)
+  ipcRenderer.on(channel, listener)
+  try {
+    await ipcRenderer.invoke('runtime:subscribe', { subscriptionId, ...args })
+  } catch (error) {
+    ipcRenderer.removeListener(channel, listener)
+    throw error
+  }
+  return {
+    unsubscribe: () => {
+      ipcRenderer.removeListener(channel, listener)
+      ipcRenderer.send('runtime:unsubscribe', { subscriptionId })
+    },
+    sendBinary: () => {
+      throw new Error('Local runtime subscriptions do not accept binary input')
+    }
+  }
+}
+
 export const runtimeApi = {
   syncAgentStatus: (batch: RendererStatusPublication): Promise<RendererStatusAck> =>
     ipcRenderer.invoke('runtime:syncAgentStatus', batch),
@@ -26,31 +56,18 @@ export const runtimeApi = {
     params?: unknown
     orchestration?: { contractVersion: number; requestId: string }
   }): Promise<RuntimeRpcResponse<unknown>> => ipcRenderer.invoke('runtime:call', args),
-  subscribe: async (
-    args: { method: string; params?: unknown },
-    callback: (response: RuntimeRpcResponse<unknown>) => void
-  ): Promise<RuntimeEnvironmentSubscriptionHandle> => {
-    const subscriptionId = `desktop-${crypto.randomUUID()}`
-    const channel = `runtime:subscription:${subscriptionId}`
-    const listener = (_event: Electron.IpcRendererEvent, response: RuntimeRpcResponse<unknown>) =>
-      callback(response)
-    ipcRenderer.on(channel, listener)
-    try {
-      await ipcRenderer.invoke('runtime:subscribe', { subscriptionId, ...args })
-    } catch (error) {
-      ipcRenderer.removeListener(channel, listener)
-      throw error
-    }
-    return {
-      unsubscribe: () => {
-        ipcRenderer.removeListener(channel, listener)
-        ipcRenderer.send('runtime:unsubscribe', { subscriptionId })
-      },
-      sendBinary: () => {
-        throw new Error('Local runtime subscriptions do not accept binary input')
-      }
-    }
-  },
+  subscribe: subscribe<unknown>,
+  resourceTelemetrySnapshot: (
+    params?: ResourceTelemetryRequest
+  ): Promise<RuntimeRpcResponse<ResourceTelemetrySnapshot>> =>
+    ipcRenderer.invoke('runtime:call', {
+      method: 'orchestration.resourceTelemetrySnapshot',
+      params
+    }),
+  resourceTelemetrySubscribe: (
+    callback: (response: RuntimeRpcResponse<ResourceTelemetrySnapshot>) => void,
+    params?: ResourceTelemetryRequest
+  ) => subscribe({ method: 'orchestration.resourceTelemetrySubscribe', params }, callback),
   getTerminalFitOverrides: (): Promise<
     { ptyId: string; mode: 'mobile-fit' | 'remote-desktop-fit'; cols: number; rows: number }[]
   > => ipcRenderer.invoke('runtime:getTerminalFitOverrides'),

@@ -22,7 +22,15 @@ import type { RpcContext } from '../../../core'
 import { ORCHESTRATION_METHODS } from '../orchestration'
 import { PAIRED_SERVER_ASKS_METHODS } from '../../paired-server-asks/paired-server-asks-methods'
 import { makeTestBot } from '../../../../../bots/bot.test-fixture'
-import { DOCS_CHAT, RANGER_THREAD, withChat } from '../messaging/bot-recipient.test-fixture'
+import {
+  DOCS_CHAT,
+  installBotMailSettings,
+  installBotMailHost,
+  journals,
+  RANGER_THREAD,
+  withChat
+} from '../messaging/bot-recipient.test-fixture'
+import { ownerTurnItems } from './sending-bot-turn.test-fixture'
 
 const PullParams = lazyZodSchema(() => z.record(z.string(), z.unknown()))
 // The asker is a chat on the server; Docs is a bot on this computer.
@@ -92,6 +100,7 @@ export function usePairedServerRig() {
     const runtime = new KnotportRuntimeService(null, undefined, {
       orchestrationEnvironmentTransport: transport
     })
+    installBotMailSettings(runtime)
     vi.spyOn(runtime, 'readMachineName').mockReturnValue(machine)
     vi.spyOn(runtime, 'getTerminalHandleForPaneKey').mockReturnValue(null)
     vi.spyOn(runtime.bots, 'list').mockReturnValue(bots)
@@ -198,6 +207,7 @@ export function usePairedServerRig() {
     verified.clear()
     ready.clear()
     dir = mkdtempSync(join(tmpdir(), 'knotport-paired-server-asks-'))
+    journals[RANGER_THREAD] = ownerTurnItems('Ask Docs for the install guide')
     withChat.mockReset()
     withChat.mockImplementation((_botId, _of, work) => work(DOCS_CHAT))
     server = openSide('server', 'Build Box', [makeTestBot({ id: 'ranger', name: 'Ranger' })])
@@ -207,11 +217,13 @@ export function usePairedServerRig() {
       [makeTestBot({ id: 'docs', name: 'Docs' }), makeTestBot({ id: 'notes', name: 'Notes' })],
       transport
     )
+    installBotMailHost([...server.runtime.bots.list(), ...computer.runtime.bots.list()])
   })
 
   afterEach(() => {
     computer.runtime.stopOrchestrationFederationRelay()
     server.runtime.stopOrchestrationFederationRelay()
+    delete journals[RANGER_THREAD]
     computer.db.close()
     server.db.close()
     rmSync(dir, { recursive: true, force: true })

@@ -2,6 +2,7 @@ import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
 import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
 
 export type GitLabItemDialogProps = {
+  embedded?: boolean
   item: GitLabWorkItem | null
   repoPath: string | null
   repoId?: string | null

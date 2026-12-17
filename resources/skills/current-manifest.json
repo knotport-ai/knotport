@@ -148,16 +148,16 @@
     {
       "name": "listening-copilot",
       "sourcePath": "skills/listening-copilot",
-      "packageDigest": "920e5a00f3a7c573630d0aed120e3e3d31ee746a03c111af6fd8098ec879426f",
+      "packageDigest": "3ffb4f37ae20800b5f4276459dbb9a44182958c141cbcb58959d5b2032ae90ba",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 5141,
+          "size": 1566,
           "executable": false,
           "classification": "text",
-          "exactSha256": "ba9fc78d8c9966d1fe3fdfe2e664f9074e3c9cd0775c183be8a79193bdf88578",
-          "textNormalizedSha256": "ba9fc78d8c9966d1fe3fdfe2e664f9074e3c9cd0775c183be8a79193bdf88578",
-          "identitySha256": "ba9fc78d8c9966d1fe3fdfe2e664f9074e3c9cd0775c183be8a79193bdf88578"
+          "exactSha256": "dd3a5ff0ce9917768cb7363c31ab2c3f02da7c3aec59fb74fc1bd45fe6bdde57",
+          "textNormalizedSha256": "dd3a5ff0ce9917768cb7363c31ab2c3f02da7c3aec59fb74fc1bd45fe6bdde57",
+          "identitySha256": "dd3a5ff0ce9917768cb7363c31ab2c3f02da7c3aec59fb74fc1bd45fe6bdde57"
         }
       ]
     }

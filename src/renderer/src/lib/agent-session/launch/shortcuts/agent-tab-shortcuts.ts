@@ -1,3 +1,7 @@
+import { isBotAgent } from '../../../../../../shared/bot-types'
+import { availableDefaultAgent } from '../../../../../../shared/bots/provider-failover'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { resolveAgentLaunchOwner } from '../routing/agent-launch-route-input'
 import { acquireAgentLaunchChoices } from '../inventory/host-chat-program-acquisition'
 import { agentTabActionId } from '../../../../../../shared/keybindings/definitions'
 import type {
@@ -6,6 +10,7 @@ import type {
 } from '../../../../../../shared/keybindings/types'
 import { ALL_TUI_AGENTS } from '../../../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import {
+  isTuiAgentEnabled,
   normalizeDisabledTuiAgents,
   pickTuiAgent
 } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
@@ -76,11 +81,49 @@ export function resolveDefaultAgentForWorkspace(args: {
   const chosenUsable = (agent: TuiAgent): boolean =>
     !!chatIn &&
     agentChoiceMayOpenAsChat(chatIn.store, agent, chatIn.workspace, args.detectedAgentIds ?? null)
-  return pickTuiAgent(
+  const preferred = pickTuiAgent(
     args.defaultTuiAgent,
     args.detectedAgentIds ?? [],
     args.disabledTuiAgents,
     chosenUsable
+  )
+  return chatIn
+    ? availableWorkspaceAgent(
+        preferred,
+        chatIn.store,
+        chatIn.workspace,
+        args.detectedAgentIds,
+        args.disabledTuiAgents
+      )
+    : preferred
+}
+
+export function availableWorkspaceAgent(
+  preferred: TuiAgent | null,
+  store: AgentLaunchRouteStore & Partial<Pick<AppState, 'rateLimits'>>,
+  workspace: ProspectiveWorkspace,
+  detected: readonly TuiAgent[] | null | undefined,
+  disabled: readonly TuiAgent[] | null | undefined
+): TuiAgent | null {
+  if (
+    !preferred ||
+    !isBotAgent(preferred) ||
+    !store.rateLimits ||
+    !detected ||
+    resolveAgentLaunchOwner(store, workspace).executionHostId !== LOCAL_EXECUTION_HOST_ID
+  ) {
+    return preferred
+  }
+  const ready = detected.filter(isBotAgent).filter((agent) => isTuiAgentEnabled(agent, disabled))
+  return (
+    availableDefaultAgent(
+      preferred,
+      ready,
+      store.rateLimits,
+      !store.settings ||
+        !('autoSwitchProviderOnLimit' in store.settings) ||
+        store.settings.autoSwitchProviderOnLimit !== false
+    ) ?? preferred
   )
 }
 

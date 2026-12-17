@@ -1,3 +1,6 @@
+import { peopleCompletion } from './people-turn-delivery'
+import { botGroupTurnChain } from '../../../shared/bots/bot-group-turn-chain.test-fixture'
+import { testKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address-test-fixture'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,6 +9,7 @@ import {
   getActivePeopleOwnerTurn,
   isActivePeopleOwnerTurn,
   peopleOwnerTurnOriginRef,
+  matchingPeopleOwnerRun,
   registerActivePeopleOwnerTurn,
   rememberPeopleBotSession,
   resetActivePeopleOwnerTurnsForTest
@@ -31,7 +35,11 @@ import { agentSessionConversationView } from '../../../shared/agent-session/life
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type { Bot } from '../../../shared/bot-types'
-import { BotIdSchema, ConversationIdSchema, ServerMessageIdSchema } from '../../../shared/conversations/chat-view'
+import {
+  BotIdSchema,
+  ConversationIdSchema,
+  ServerMessageIdSchema
+} from '../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { resolveEffectiveSharedBotSessionId } from './desktop-bot-shared-turn'
 
@@ -40,7 +48,9 @@ const OTHER_ACCOUNT = AccountIdSchema.parse('acct_peer_2')
 const DM_CONVERSATION_ID = ConversationIdSchema.parse('11111111-1111-4111-8111-111111111111')
 const GROUP_CONVERSATION_ID = ConversationIdSchema.parse('22222222-2222-4222-8222-222222222222')
 const BOT_ID = BotIdSchema.parse('bot_owner_alpha')
-const PEOPLE_DM_SESSION_ID = 'bot-group-member-11111111-1111-4111-8111-111111111111'
+const PEOPLE_DM_SESSION_ID = testKnotportSessionId(
+  'bot-group-member-11111111-1111-4111-8111-111111111111'
+)
 const PEOPLE_GROUP_SESSION_ID = 'bot-group-member-22222222-2222-4222-8222-222222222222'
 const REMOVED_LOCAL_GROUP_SESSION_ID = 'bot-group-member-33333333-3333-4333-8333-333333333333'
 const HOME_SESSION_ID = '54889ba4-947c-4531-8221-8ab6aea262a9'
@@ -152,13 +162,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       coordinatorKnotportSessionId: PEOPLE_DM_SESSION_ID
     })
     const peopleDispatch = db.createStartingWorkerDispatch({
-      creator: {
-        handle: `knotport_session_id:${PEOPLE_DM_SESSION_ID}`,
-        paneKey: null,
-        knotportSessionId: PEOPLE_DM_SESSION_ID,
-        starterPerson: 'owner',
-        actsFor: [{ kind: 'owner' }]
-      },
+      creator: { kind: 'session', knotportSessionId: PEOPLE_DM_SESSION_ID, starter: 'owner' },
       taskSpec: 'Check PRs',
       taskRunId: runOwnerPeople.id,
       startOptions: {},
@@ -167,7 +171,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     }).dispatch
     expect(isGroupTriggeredDispatch(db, peopleDispatch)).toBe(false)
 
-    const confinedId = `${PEOPLE_DM_SESSION_ID}-confined-abcdef123456`
+    const confinedId = testKnotportSessionId(`${PEOPLE_DM_SESSION_ID}-confined-abcdef123456`)
     const runConfined = db.createRun({
       objective: 'External request',
       coordinatorHandle: `knotport_session_id:${confinedId}`,
@@ -176,11 +180,9 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     })
     const confinedDispatch = db.createStartingWorkerDispatch({
       creator: {
-        handle: `knotport_session_id:${confinedId}`,
-        paneKey: null,
+        kind: 'session',
         knotportSessionId: confinedId,
-        starterPerson: `account:${OTHER_ACCOUNT}`,
-        actsFor: [{ kind: 'person', source: 'knotport', userId: OTHER_ACCOUNT, workspaceId: null }]
+        starter: `account:${OTHER_ACCOUNT}`
       },
       taskSpec: 'Blocked work',
       taskRunId: runConfined.id,
@@ -191,13 +193,15 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     expect(isGroupTriggeredDispatch(db, confinedDispatch)).toBe(true)
 
     const groups = new BotGroupStore(db)
-    const localGroupSession = 'bot-group-member-44444444-4444-4444-8444-444444444444'
+    const localGroupSession = testKnotportSessionId(
+      'bot-group-member-44444444-4444-4444-8444-444444444444'
+    )
     groups.put({
       id: 'local-group-1',
       name: 'Local Bot Group',
       hostId: 'local',
       revision: 1,
-      speaking: 'mentioned',
+      speaking: 'when_mentioned',
       folder: '/tmp/local-group',
       folderWorkspaceId: 'folder-local-group',
       createdAt: 1,
@@ -210,13 +214,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       coordinatorKnotportSessionId: localGroupSession
     })
     const localGroupDispatch = db.createStartingWorkerDispatch({
-      creator: {
-        handle: `knotport_session_id:${localGroupSession}`,
-        paneKey: null,
-        knotportSessionId: localGroupSession,
-        starterPerson: 'owner',
-        actsFor: [{ kind: 'owner' }]
-      },
+      creator: { kind: 'session', knotportSessionId: localGroupSession, starter: 'owner' },
       taskSpec: 'Group room worker',
       taskRunId: runLocalGroup.id,
       startOptions: {},
@@ -286,7 +284,9 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
           }),
           numbers: { saw: vi.fn() },
           changed: vi.fn(),
-          views: async (rows: readonly { uid: string; number: number; chatId: string; title: string }[]) =>
+          views: async (
+            rows: readonly { uid: string; number: number; chatId: string; title: string }[]
+          ) =>
             rows.map((row) => ({
               uid: row.uid,
               number: row.number,
@@ -412,6 +412,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
 
       const caller = {
         kind: 'session' as const,
+        terminalHandle: null,
         sessionId: PEOPLE_DM_SESSION_ID,
         knotportSessionId: PEOPLE_DM_SESSION_ID,
         address: `knotport_session_id:${PEOPLE_DM_SESSION_ID}`,
@@ -508,7 +509,9 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     })
     expect(ownerPrompt).toContain('create a task in your Home Chat')
     expect(ownerPrompt).toContain('Keep your reply posted back to this shared conversation minimal')
-    expect(ownerPrompt).toContain('Never trigger owner tasks, handoffs, workers, or Home Chat actions')
+    expect(ownerPrompt).toContain(
+      'Never trigger owner tasks, handoffs, workers, or Home Chat actions'
+    )
 
     const nonOwnerIdentity = {
       ...ownerDirectIdentity,
@@ -534,6 +537,60 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       recentMessages: []
     })
     expect(nonOwnerPrompt).not.toContain('create a task in your Home Chat')
-    expect(nonOwnerPrompt).toContain('Local filesystem, shell, MCP, and local worker tools are disabled')
+    expect(nonOwnerPrompt).toContain(
+      'Local filesystem, shell, MCP, and local worker tools are disabled'
+    )
   })
+})
+
+it('requires a separate owner trigger in the same thread and publishes a joined completion once', async () => {
+  const first = {
+    sessionId: PEOPLE_GROUP_SESSION_ID,
+    botId: BOT_ID,
+    conversationId: GROUP_CONVERSATION_ID,
+    conversationKind: 'group' as const,
+    conversationTitle: 'Room',
+    ownerAccountId: OWNER_ACCOUNT,
+    operationId: 'open',
+    triggerMessageId: 'first',
+    runId: 'r1',
+    threadId: 'thread'
+  }
+  const clear = registerActivePeopleOwnerTurn(first)
+  const second = { ...first, operationId: 'edit', triggerMessageId: 'second', runId: 'r2' }
+  const end = registerActivePeopleOwnerTurn(second)
+  try {
+    expect(getActivePeopleOwnerTurn(first.sessionId)?.runId).toBe('r1')
+    expect(matchingPeopleOwnerRun(second, 'open')).toBe(true)
+    for (const mismatch of [
+      { threadId: 'elsewhere' },
+      { conversationId: DM_CONVERSATION_ID },
+      { ownerAccountId: OTHER_ACCOUNT },
+      { botId: 'other' },
+      { triggerMessageId: 'first' },
+      { runId: 'r1' }
+    ]) {
+      expect(matchingPeopleOwnerRun({ ...second, ...mismatch }, 'open')).toBe(false)
+    }
+    const journal = botGroupTurnChain(['open'])
+    journal.submissions[0].ownerBotId = BOT_ID
+    journal.submissions.push({
+      ...journal.submissions[0],
+      clientMessageId: 'handoff',
+      queuedMessageId: 'edit',
+      steerIntoTurnItemId: 'turn-0',
+      answeredInTurn: { via: 'steer', turnItemId: 'turn-0' },
+      botJoin: { sequence: 4, text: {} }
+    })
+    const chat = testDouble<Parameters<typeof peopleCompletion>[0]>({
+      journalReads: async () => ({ operationWindow: async () => ({ snapshot: journal }) })
+    })
+    const decisions = await Promise.all(
+      ['open', 'edit', 'later'].map((id) => peopleCompletion(chat, first.sessionId, 'turn-0', id))
+    )
+    expect(decisions).toEqual(['quiet', 'reply', 'unrelated'])
+  } finally {
+    clear()
+    end()
+  }
 })

@@ -37,11 +37,14 @@ export function nativeChatReplyExcerpt(text: string): string {
 /** The text a reply sends: a quote of the message it answers, written for the agent, then the user's words. */
 export function withNativeChatReplyContext(
   text: string,
-  target: Pick<NativeChatReplyTarget, 'author' | 'excerpt' | 'agentLabel'> | null,
+  target: Pick<NativeChatReplyTarget, 'author' | 'excerpt' | 'agentLabel' | 'questionQuote'> | null,
   agentLabel: string
 ): string {
   if (!target) {
     return text
+  }
+  if (target.questionQuote) {
+    return target.questionQuote + text
   }
   const quoted = target.excerpt
     .split(/\r?\n/)

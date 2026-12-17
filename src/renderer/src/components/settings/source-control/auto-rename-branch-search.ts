@@ -27,10 +27,6 @@ export const getAutoRenameBranchParentSearchEntry = createLocalizedCatalog(
         'auto'
       ),
       ...translateSearchKeyword(
-        'auto.components.settings.auto.rename.branch.search.f0acf64301',
-        'creature name'
-      ),
-      ...translateSearchKeyword(
         'auto.components.settings.auto.rename.branch.search.3ef3cbe98c',
         'agent'
       ),

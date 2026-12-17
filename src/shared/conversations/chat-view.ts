@@ -297,6 +297,7 @@ export const CHAT_CHANGED_CHANNEL = 'chat:changed'
 
 export const CHAT_IPC_CHANNELS = {
   snapshot: 'chat:snapshot',
+  refreshBotDirectory: 'chat:refreshBotDirectory',
   open: 'chat:open',
   history: 'chat:history',
   send: 'chat:send',

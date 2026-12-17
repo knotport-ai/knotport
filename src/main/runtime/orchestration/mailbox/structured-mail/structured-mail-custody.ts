@@ -1,3 +1,4 @@
+import { botRequestsStillAddressed } from '../../../rpc/methods/orchestration/messaging/bot-request-record'
 /** Whether a chat still owes an orchestration message it was sent, and what became of each send. */
 
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -64,6 +65,9 @@ export function structuredMailOwed(input: {
         (id) => !held?.includes(id) && db.areUnreadMessages(mailboxHandle, [id])
       )
     if (!here || input.ended(mailboxHandle)) {
+      return 'stale'
+    }
+    if (!botRequestsStillAddressed(db, mailboxHandle, input.sessionId, input.messageIds)) {
       return 'stale'
     }
     const target = input.resolve(mailboxHandle)

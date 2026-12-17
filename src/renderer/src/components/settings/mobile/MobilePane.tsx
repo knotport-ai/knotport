@@ -120,15 +120,10 @@ export function MobilePane(): React.JSX.Element {
   useEffect(() => {
     const wasSignedIn = wasSignedInRef.current
     wasSignedInRef.current = signedIn
-    if (connectionMode !== 'automatic' || wasSignedIn === signedIn) {
-      return
-    }
-    if (!signedIn) {
+    if (wasSignedIn !== signedIn) {
       invalidatePairing()
-    } else {
-      setRelayMintFailure(null)
     }
-  }, [signedIn, connectionMode, invalidatePairing])
+  }, [signedIn, invalidatePairing])
 
   const clearCodeCopiedResetTimer = useCallback((): void => {
     if (codeCopiedResetTimerRef.current !== null) {
@@ -192,6 +187,7 @@ export function MobilePane(): React.JSX.Element {
         const result = await window.api.mobile.getPairingQR({
           ...(selectedAddress ? { address: selectedAddress } : {}),
           connectionMode: preferredMode,
+          gatewayRoutes: true,
           ...(opts.rotate || rotateNextQr ? { rotate: true } : {})
         })
         // Ignore superseded responses whose policy/address selection is no longer current.
@@ -352,19 +348,16 @@ export function MobilePane(): React.JSX.Element {
           addressDisclosureForcedOpen={shouldOpenMobilePairingAddress(settingsSearchQuery)}
           gatewayManaged={gatewayManaged}
           connectionPathControl={
-            <div id={MOBILE_SETTING_ANCHORS.gateways} className="space-y-4">
-              {gatewayManaged ? null : (
-                <MobilePairingConnectionOptions
-                  value={connectionMode}
-                  onChange={changeConnectionMode}
-                  relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
-                  relayMintRetrying={
-                    relayMintFailure != null && connectionMode === 'automatic' && loading
-                  }
-                />
-              )}
-              <MobileGatewayPanel onChanged={() => void generateQR({ rotate: true })} />
-            </div>
+            gatewayManaged ? null : (
+              <MobilePairingConnectionOptions
+                value={connectionMode}
+                onChange={changeConnectionMode}
+                relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
+                relayMintRetrying={
+                  relayMintFailure != null && connectionMode === 'automatic' && loading
+                }
+              />
+            )
           }
           networkInterfaces={networkInterfaces}
           customAddresses={customAddresses}
@@ -416,6 +409,10 @@ export function MobilePane(): React.JSX.Element {
           address={selectedAddress}
           usingRelay={connectionMode === 'automatic'}
         />
+      </div>
+
+      <div id={MOBILE_SETTING_ANCHORS.gateways} data-settings-row="" className="py-4">
+        <MobileGatewayPanel onChanged={invalidatePairingAddress} />
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">

@@ -1,8 +1,9 @@
 // A comment in an item's Activity: one quiet surface for every author, with avatar, name and time, then
 // the text as Markdown, its images and its file links. An agent's Needs you question is a comment too:
 // its body and attachments, then its question footer (BotItemQuestionLines). A reply to a question quotes it, and leads back to it.
-// Older plain comments clamp to 3 lines behind an Underlined Show more control; the latest bot comment shows whole. Asks always show whole:
-// an open ask's context reads muted over the bold question and its reply rows, a Needs you tag by its name.
+// Older plain comments clamp to 3 lines behind an Underlined Show more control; the latest bot comment shows whole.
+// Open decisions separate submitted text from the current task description. Other open asks show their
+// context over the question and reply rows.
 // Answered, a one-question ask folds to "Answered <question>", which opens the whole comment again;
 // the owner's answer stays its own card.
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -18,6 +19,7 @@ import { BotItemAttachments } from './BotItemAttachments'
 import { stripSentImagePromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { BotItemActivityCard, BotItemActorAvatar, isViewerOwnerActor } from './BotItemActivityCard'
 import { BotItemClampedText } from './BotItemClampedText'
+import { BotItemDecisionDetails } from './BotItemDecisionDetails'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import type { BotItemActivityEntry } from '../../../../../shared/bots/bot-item-activity'
@@ -63,6 +65,7 @@ export function BotItemCommentCard({
   liveAskId,
   failed,
   quickReplies,
+  descriptionChanged = false,
   latest = false
 }: {
   bot: Bot
@@ -78,6 +81,7 @@ export function BotItemCommentCard({
   quickReplies?: BotItemQuickReplyActions
   /** The newest bot comment in the Activity: shows in full without clamping. */
   latest?: boolean
+  descriptionChanged?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const { event, replyTo } = entry
@@ -213,7 +217,14 @@ export function BotItemCommentCard({
         </button>
       ) : null}
       <div ref={body} className={folded ? 'hidden' : undefined}>
-        {words.trim() ? (
+        {ownerActionIntent === 'decision' && total > 0 && !done ? (
+          <BotItemDecisionDetails
+            key={event.id}
+            context={words}
+            description={item.description}
+            descriptionChanged={descriptionChanged}
+          />
+        ) : words.trim() ? (
           total === 0 && !waiting && !latest ? (
             <BotItemClampedText text={words} clampClassName="max-h-[57px]" variant="underlined" />
           ) : (
