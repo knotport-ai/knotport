@@ -67,18 +67,24 @@ function isPublicIpv4(parts: number[]): boolean {
 
 /**
  * The host name a certificate can be issued for, or null when phones could not reach the value.
- * A bare public address gets a name from sslip.io, which answers with the address inside the name.
+ * Use the address as supplied. Public endpoints need a trusted certificate for that host.
  */
 export function cloudGatewayHttpsHost(value: string): string | null {
   const host = value.trim().toLowerCase().replace(/\.$/, '')
   const ip = IPV4.exec(host)
   if (ip) {
     const parts = ip.slice(1).map(Number)
-    return isPublicIpv4(parts) ? `${parts.join('-')}.sslip.io` : null
+    return isPublicIpv4(parts) ? parts.join('.') : null
   }
   return HOST_NAME.test(host) && !/\.(local|internal|lan|home|localhost|arpa|ts\.net)$/.test(host)
     ? host
     : null
+}
+
+/** Offer a DNS name for certificate setup only when the owner chooses one. */
+export function cloudGatewayDnsAlias(value: string): string | null {
+  const host = cloudGatewayHttpsHost(value)
+  return host && IPV4.test(host) ? `${host.replaceAll('.', '-')}.sslip.io` : null
 }
 
 /** True when the server was never signed in to, so nothing about it is worth keeping. */
@@ -91,7 +97,10 @@ export function isCloudGatewaySignInFailure(reason: CloudGatewayInstallFailure):
  * network reach it without a certificate; their sessions are end-to-end encrypted either way.
  */
 export function cloudGatewayPrivateHost(value: string): string | null {
-  const host = value.trim()
+  const host = value.trim().toLowerCase()
+  if (host.endsWith('.ts.net') && HOST_NAME.test(host)) {
+    return host
+  }
   const parts = IPV4.exec(host)?.slice(1).map(Number)
   if (!parts || isPublicIpv4(parts) || parts.some((part) => part > 255)) {
     return null
@@ -105,7 +114,11 @@ export type GatewayReach = 'internet' | 'tailscale' | 'private'
 /** Which network a phone has to be on to reach a gateway address. */
 export function gatewayReach(url: string): GatewayReach {
   const host = cloudGatewayPrivateHost(url.replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''))
-  return host === null ? 'internet' : host.startsWith('100.') ? 'tailscale' : 'private'
+  return host === null
+    ? 'internet'
+    : host.startsWith('100.') || host.endsWith('.ts.net')
+      ? 'tailscale'
+      : 'private'
 }
 
 /** Reads what people paste for a server: a host, user@host, host:port, or a whole ssh command. */
@@ -132,7 +145,7 @@ export function parseSshServer(input: string): { host: string; username?: string
     rest = withPort[1]
     port = Number(withPort[2])
   }
-  return { host: rest, ...(username ? { username } : {}), ...(port ? { port } : {}) }
+  return { host: rest, ...(username ? { username } : {}), ...(port !== undefined ? { port } : {}) }
 }
 
 /** Only plain host names, users and key paths are accepted for a gateway target. */
