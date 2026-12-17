@@ -24,7 +24,8 @@ import {
   type ProviderProcessTeardownVerdict
 } from './provider-process-teardown'
 import type { DescendantTreeVerdict } from '../pty/process-retirement/pty-descendant-exit-verification'
-import { providerSpawnAbsence, type ProviderSpawnAbsence } from './provider-executable-missing'
+import type { ProviderSpawnAbsence } from './provider-executable-missing'
+import { reportProviderLaunchFailure } from './provider-launch-failure'
 import {
   acceptProviderWriterClose,
   closeProviderProcess,
@@ -132,7 +133,8 @@ export function spawnManagedProviderProcess(
   const listeners = new Set<(exit: ProviderProcessExit) => void>()
   let observed: ProviderProcessExit | null = null
   let spawnFailed = false
-  let spawnError: unknown = null
+  let absence: ProviderSpawnAbsence | null = null
+  let checking: Promise<Error> | undefined
   let lastCloseResult: ProviderProcessCloseResult | null = null
   const exitProof = new RetryableProcessExitProof(options.acceptClose ?? acceptProviderWriterClose)
   let stderrDetached = false
@@ -158,12 +160,28 @@ export function spawnManagedProviderProcess(
     })
   const onChildError = (error: unknown): void => {
     spawnFailed ||= child.pid === undefined
-    spawnError ??= error
+    if (!(error instanceof Error)) {
+      return
+    }
+    if ('providerSpawnAbsence' in error) {
+      const kind = error.providerSpawnAbsence
+      if (kind === 'launchFolder' || kind === 'executable') {
+        absence = kind
+      }
+    } else if (spawnFailed && 'code' in error && error.code === 'ENOENT') {
+      // Unsupervised spawns have no owner to classify ENOENT before reporting it.
+      checking ??= reportProviderLaunchFailure(error, spec, onChildError)
+    }
   }
   const onChildClose = (code: number | null, signal: NodeJS.Signals | null): void => {
     retireAgentMemory()
     if (spawnFailed && child.pid === undefined) {
-      observeExit({ code, signal, processless: true })
+      const finish = () => observeExit({ code, signal, processless: true })
+      if (checking) {
+        void checking.then(finish, finish)
+      } else {
+        finish()
+      }
     }
   }
   const releaseChildErrorListener = (): void => {
@@ -215,18 +233,6 @@ export function spawnManagedProviderProcess(
   })
   const rootVerdict = (): DescendantTreeVerdict =>
     observed ? 'exited' : child.pid === undefined ? 'unverifiable' : 'live'
-  // Settled once a failure exists, so the cwd is stat'd at most once and only on failure.
-  let absence: ProviderSpawnAbsence | null | undefined
-  const spawnAbsence = (): ProviderSpawnAbsence | null => {
-    if (absence !== undefined) {
-      return absence
-    }
-    if (spawnError) {
-      absence = providerSpawnAbsence(spawnError, launch.command, launch.cwd)
-      return absence
-    }
-    return null
-  }
   const terminateTree = (): Promise<ProviderProcessTeardownVerdict> =>
     terminateProviderProcessTree(child, {
       site: options.site,
@@ -291,10 +297,10 @@ export function spawnManagedProviderProcess(
       return observed !== null && !observed.processless && !observed.outcomeLost
     },
     get executableMissing() {
-      return spawnAbsence() === 'executable'
+      return absence === 'executable'
     },
     get spawnAbsence() {
-      return spawnAbsence()
+      return absence
     },
     stderrTail: () => {
       const tail = stderr.read()

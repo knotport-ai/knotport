@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import { createHash } from 'node:crypto'
 import type { RpcContext } from '../../../rpc/core'
 import type { RuntimeStore } from '../../../construction/runtime-store-contract'
@@ -15,11 +16,13 @@ import { sessionCapabilityTokens } from '../../../../security/session-capability
 import { isSessionTainted } from '../../../../security/taint-policy'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 
-const recordedScope = z.object({
-  source: z.enum(['desktop', 'delegated']),
-  repoId: z.string().min(1),
-  binding: z.string().regex(/^[a-f0-9]{64}$/)
-})
+const recordedScope = lazyZodSchema(() =>
+  z.object({
+    source: z.enum(['desktop', 'delegated']),
+    repoId: z.string().min(1),
+    binding: z.string().regex(/^[a-f0-9]{64}$/)
+  })
+)
 type RecordedScope = z.infer<typeof recordedScope>
 
 export type GithubWorkerInitiator =

@@ -72,7 +72,8 @@ export const governorTiming = { cadence: 1000, rise: 12000, fall: 5000, cooldown
 
 /** Admission only reads state. Sampling, timer evaluation and queue wakeups are independent of completions. */
 export class ConcurrencyGovernor {
-  private timer?: ReturnType<typeof setInterval>
+  private timer?: ReturnType<typeof setTimeout>
+  private tick?: () => void
   private latest?: ResourceTelemetrySnapshot
   private status: GovernorState
   private eligibleSince?: number
@@ -122,26 +123,40 @@ export class ConcurrencyGovernor {
 
   observe(sample: ResourceTelemetrySnapshot) {
     this.latest = sample
+    this.schedule()
+  }
+
+  private schedule() {
+    if (this.tick && !this.timer) {
+      this.timer = setTimeout(this.tick, this.timing.cadence)
+      this.timer.unref?.()
+    }
   }
 
   start(depth: (now: number) => number, onChange: () => void, clock = Date.now) {
-    if (this.timer || !this.config.adaptive) {
+    if (this.tick || !this.config.adaptive) {
       return
     }
-    this.timer = setInterval(() => {
+    this.tick = () => {
       const before = this.state.effectiveLimit
       const now = clock()
       this.evaluate(now, depth(now))
+      this.timer = undefined
+      // Only a fresh sample can sustain a hold. Stop once it expires until telemetry resumes.
+      if (this.state.lastDecisionReason !== 'waiting') {
+        this.schedule()
+      }
       if (this.state.effectiveLimit !== before) {
         onChange()
       }
-    }, this.timing.cadence)
-    this.timer.unref?.()
+    }
+    this.schedule()
   }
 
   stop() {
-    clearInterval(this.timer)
+    clearTimeout(this.timer)
     this.timer = undefined
+    this.tick = undefined
   }
 
   private evaluate(now: number, queueDepth: number) {

@@ -1,47 +1,52 @@
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { z } from 'zod'
 
-const id = z.string().min(1).max(2048)
-const count = z.number().int().nonnegative()
-const priority = count.max(100)
-const lane = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
-const fraction = z.number().min(0).max(1)
-export const GovernorState = z.object({
-  effectiveLimit: count.positive(),
-  configuredMax: count.positive(),
-  policyMode: z.enum(['static', 'adaptive']),
-  pressureState: z.enum(['off', 'unknown', 'steady', 'headroom', 'pressure', 'urgent']),
-  holdRemainingMs: count,
-  lastDecisionReason: z.enum([
-    'waiting',
-    'serious',
-    'critical',
-    'memoryCritical',
-    'lowPower',
-    'memory',
-    'cpu',
-    'battery',
-    'headroom',
-    'incomplete',
-    'steady',
-    'fixed',
-    'maximum',
-    'idle'
-  ]),
-  queueDepth: count
-})
+const id = lazyZodSchema(() => z.string().min(1).max(2048))
+const count = lazyZodSchema(() => z.number().int().nonnegative())
+const priority = lazyZodSchema(() => count.max(100))
+const lane = lazyZodSchema(() => z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]))
+const fraction = lazyZodSchema(() => z.number().min(0).max(1))
+export const GovernorState = lazyZodSchema(() =>
+  z.object({
+    effectiveLimit: count.positive(),
+    configuredMax: count.positive(),
+    policyMode: z.enum(['static', 'adaptive']),
+    pressureState: z.enum(['off', 'unknown', 'steady', 'headroom', 'pressure', 'urgent']),
+    holdRemainingMs: count,
+    lastDecisionReason: z.enum([
+      'waiting',
+      'serious',
+      'critical',
+      'memoryCritical',
+      'lowPower',
+      'memory',
+      'cpu',
+      'battery',
+      'headroom',
+      'incomplete',
+      'steady',
+      'fixed',
+      'maximum',
+      'idle'
+    ]),
+    queueDepth: count
+  })
+)
 export type GovernorState = z.infer<typeof GovernorState>
 
-export const Pool = z.object({
-  id,
-  host: id,
-  capacity: count,
-  hostThreads: count.optional(),
-  governor: GovernorState.optional(),
-  memoryMiB: count,
-  scratchMiB: count,
-  accountCap: count,
-  revision: count
-})
+export const Pool = lazyZodSchema(() =>
+  z.object({
+    id,
+    host: id,
+    capacity: count,
+    hostThreads: count.optional(),
+    governor: GovernorState.optional(),
+    memoryMiB: count,
+    scratchMiB: count,
+    accountCap: count,
+    revision: count
+  })
+)
 export type Pool = z.infer<typeof Pool>
 
 /** The root is the host's shared repository or worktree identity. "." covers the root. */
@@ -64,85 +69,101 @@ export function normalizeScope(path: string): string | null {
   }
   return parts.join('/') || '.'
 }
-export const Touch = z
-  .object({
-    root: id,
-    path: id.transform(normalizeScope).pipe(id),
-    kind: z.enum(['file', 'dir'])
-  })
-  .refine((t) => t.kind === 'dir' || t.path !== '.')
+export const Touch = lazyZodSchema(() =>
+  z
+    .object({
+      root: id,
+      path: id.transform(normalizeScope).pipe(id),
+      kind: z.enum(['file', 'dir'])
+    })
+    .refine((t) => t.kind === 'dir' || t.path !== '.')
+)
 export type Touch = z.infer<typeof Touch>
-export const Guard = z.object({ after: z.array(id), touches: z.array(Touch) })
+export const Guard = lazyZodSchema(() => z.object({ after: z.array(id), touches: z.array(Touch) }))
 export type Guard = z.infer<typeof Guard>
-export const Coord = z.object({
-  priority,
-  estimateMs: count.positive(),
-  checkpointable: z.boolean()
-})
+export const Coord = lazyZodSchema(() =>
+  z.object({
+    priority,
+    estimateMs: count.positive(),
+    checkpointable: z.boolean()
+  })
+)
 export type Coord = z.infer<typeof Coord>
 
-export const Preference = z.object({
-  priority,
-  preferredLane: lane,
-  pin: z.object({ x: fraction, y: fraction }).nullable()
-})
-export type Preference = z.infer<typeof Preference>
-export const Propose = z.object({
-  verb: z.literal('propose'),
-  key: id,
-  revision: count,
-  preference: Preference.nullable()
-})
-export type Propose = z.infer<typeof Propose>
-export const Mutation = z.discriminatedUnion('verb', [
-  Propose,
-  z.object({ verb: z.literal('heartbeat'), key: id, remainingMs: count }),
+export const Preference = lazyZodSchema(() =>
   z.object({
-    verb: z.literal('settle'),
-    key: id,
-    outcome: z.enum(['succeeded', 'failed', 'blocked', 'yield'])
+    priority,
+    preferredLane: lane,
+    pin: z.object({ x: fraction, y: fraction }).nullable()
   })
-])
+)
+export type Preference = z.infer<typeof Preference>
+export const Propose = lazyZodSchema(() =>
+  z.object({
+    verb: z.literal('propose'),
+    key: id,
+    revision: count,
+    preference: Preference.nullable()
+  })
+)
+export type Propose = z.infer<typeof Propose>
+export const Mutation = lazyZodSchema(() =>
+  z.discriminatedUnion('verb', [
+    Propose,
+    z.object({ verb: z.literal('heartbeat'), key: id, remainingMs: count }),
+    z.object({
+      verb: z.literal('settle'),
+      key: id,
+      outcome: z.enum(['succeeded', 'failed', 'blocked', 'yield'])
+    })
+  ])
+)
 export type Mutation = z.infer<typeof Mutation>
 
-const measurement = z.number().nonnegative().nullable()
-export const ScheduleScan = z.object({
-  preference: Preference,
-  after: z.array(id).max(8),
-  modules: z.array(z.string().min(1).max(120)).max(8),
-  minutes: count.min(1).max(1440),
-  tier: z.enum(['L1', 'L2', 'L3']),
-  rationale: z.string().min(1).max(240)
-})
+const measurement = lazyZodSchema(() => z.number().nonnegative().nullable())
+export const ScheduleScan = lazyZodSchema(() =>
+  z.object({
+    preference: Preference,
+    after: z.array(id).max(8),
+    modules: z.array(z.string().min(1).max(120)).max(8),
+    minutes: count.min(1).max(1440),
+    tier: z.enum(['L1', 'L2', 'L3']),
+    rationale: z.string().min(1).max(240)
+  })
+)
 export type ScheduleScan = z.infer<typeof ScheduleScan>
-const scanStatus = z.enum(['scanning', 'deferred', 'paused'])
+const scanStatus = lazyZodSchema(() => z.enum(['scanning', 'deferred', 'paused']))
 export type ScanStatus = z.infer<typeof scanStatus>
 
-export const BoardSeed = z.object({
-  key: id,
-  status: z.enum(['queued', 'running', 'blocked']),
-  dispatchIds: z.array(id),
-  botUid: id.optional(),
-  workspace: id.optional(),
-  context: z
-    .object({
-      title: z.string().max(512),
-      description: z.string().max(2000).optional(),
-      state: z.string().max(160),
-      labels: z.array(z.string().max(120)).max(32),
-      ref: z.string().max(512),
-      url: z.string().max(2048),
-      links: z.array(z.string().max(512)).max(16),
-      repository: z.string().max(512).optional()
-    })
-    .optional(),
-  updatedAt: count
-})
+export const BoardSeed = lazyZodSchema(() =>
+  z.object({
+    key: id,
+    status: z.enum(['queued', 'running', 'blocked']),
+    dispatchIds: z.array(id),
+    botUid: id.optional(),
+    workspace: id.optional(),
+    context: z
+      .object({
+        title: z.string().max(512),
+        description: z.string().max(2000).optional(),
+        state: z.string().max(160),
+        labels: z.array(z.string().max(120)).max(32),
+        ref: z.string().max(512),
+        url: z.string().max(2048),
+        links: z.array(z.string().max(512)).max(16),
+        repository: z.string().max(512).optional()
+      })
+      .optional(),
+    updatedAt: count
+  })
+)
 export type BoardSeed = z.infer<typeof BoardSeed>
-export const ScheduleSubscribe = z.object({
-  cards: z.array(BoardSeed).max(5000),
-  since: count.optional()
-})
+export const ScheduleSubscribe = lazyZodSchema(() =>
+  z.object({
+    cards: z.array(BoardSeed).max(5000),
+    since: count.optional()
+  })
+)
 export const SchedulePropose = Propose.extend({ stream: id })
 export type ProposalResult = { revision: number; rejected?: 'stale' | 'superseded' | 'unknown' }
 export type ScheduleTask = Guard &
@@ -205,40 +226,46 @@ export function replay(previous: Frame | undefined, event: ScheduleEvent): Frame
   return { ...event, rows: [...rows.values()] }
 }
 
-const rowSchema = z.object({
-  key: id,
-  ready: z.boolean(),
-  startMs: measurement,
-  finishMs: measurement,
-  effectivePriority: priority,
-  conflicts: z.array(id),
-  after: z.array(id),
-  priority,
-  preference: Preference.optional(),
-  scan: ScheduleScan.optional(),
-  status: z.enum(['queued', 'running', 'blocked', 'failed', 'succeeded']),
-  work: z
-    .object({
-      runId: id,
-      objective: z.string(),
-      taskId: id,
-      dispatchId: id.nullable(),
-      title: z.string()
-    })
-    .optional()
-})
-const frameSchema = z.object({
-  stream: id,
-  seq: count,
-  revision: count,
-  pool: Pool,
-  scanStatus: scanStatus.optional(),
-  active: count,
-  slots: z.array(z.object({ name: id, running: count })),
-  quotas: z.array(z.object({ name: id, usedPercent: z.number() })),
-  rows: z.array(rowSchema)
-})
-export const ScheduleEvent = z.discriminatedUnion('type', [
-  frameSchema.extend({ type: z.literal('snapshot') }),
-  frameSchema.extend({ type: z.literal('delta'), base: count, removed: z.array(id) })
-])
+const rowSchema = lazyZodSchema(() =>
+  z.object({
+    key: id,
+    ready: z.boolean(),
+    startMs: measurement,
+    finishMs: measurement,
+    effectivePriority: priority,
+    conflicts: z.array(id),
+    after: z.array(id),
+    priority,
+    preference: Preference.optional(),
+    scan: ScheduleScan.optional(),
+    status: z.enum(['queued', 'running', 'blocked', 'failed', 'succeeded']),
+    work: z
+      .object({
+        runId: id,
+        objective: z.string(),
+        taskId: id,
+        dispatchId: id.nullable(),
+        title: z.string()
+      })
+      .optional()
+  })
+)
+const frameSchema = lazyZodSchema(() =>
+  z.object({
+    stream: id,
+    seq: count,
+    revision: count,
+    pool: Pool,
+    scanStatus: scanStatus.optional(),
+    active: count,
+    slots: z.array(z.object({ name: id, running: count })),
+    quotas: z.array(z.object({ name: id, usedPercent: z.number() })),
+    rows: z.array(rowSchema)
+  })
+)
+export const ScheduleEvent = lazyZodSchema(() =>
+  z.discriminatedUnion('type', [
+    frameSchema.extend({ type: z.literal('snapshot') }),
+    frameSchema.extend({ type: z.literal('delta'), base: count, removed: z.array(id) })
+  ])
+)

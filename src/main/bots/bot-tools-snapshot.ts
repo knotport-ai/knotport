@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { BotToolServerSchema, type BotToolServer } from '../../shared/bot-tools'
-import { botToolCredentialFingerprints } from './bot-tool-credentials'
+import { readBotToolCredentialFingerprints } from './bot-tool-credential-fingerprints'
+import { botToolCredentialsPath } from './bot-tool-credentials'
 import { botToolEntryExtras, type BotToolEntry } from './bot-tool-entry-extras'
 import { botToolsPath } from './bot-tools-path'
 
@@ -18,7 +19,7 @@ export type BotToolsSnapshot = {
   file: z.infer<typeof BotToolsFile>
   servers: BotToolServer[]
   version: string
-  /** Each credential the servers name, by id, as `version` counts it (`botToolCredentialFingerprints`). */
+  /** Each credential the servers name, by id, as `version` counts it (`readBotToolCredentialFingerprints`). */
   credentials: ReadonlyMap<string, unknown>
 }
 
@@ -52,7 +53,11 @@ export async function readRawBotToolsSnapshot(folder: string): Promise<BotToolsS
   }
   const servers = parsed.data.servers.map((server) => BotToolServerSchema.parse(server))
   // Of the store as read now, opened only when asked: a switch or a list never needs them.
-  const credentials = botToolCredentialFingerprints(folder, credentialsOf(servers))
+  const credentials = await readBotToolCredentialFingerprints(
+    folder,
+    botToolCredentialsPath(folder),
+    credentialsOf(servers)
+  )
   let version: string | undefined
   return {
     text,

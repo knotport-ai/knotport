@@ -11,7 +11,10 @@ import type { SyncAuth } from '../people-sync-client'
 import { getActivePeopleService } from './chat-service-slot'
 
 export type AutoOwnerCommandSignerOptions = {
-  ownerCommandSigner?: Pick<OwnerCommandSigner, 'signOwnerCommand'> | null
+  ownerCommandSigner?:
+    | (Pick<OwnerCommandSigner, 'signOwnerCommand'> &
+        Partial<Pick<OwnerCommandSigner, 'ensurePersisted'>>)
+    | null
   getAccountId?: (auth: SyncAuth) => string | null
   getSignerDeviceId?: () => string | null
   requireSignatureForBot?: (botId: BotId) => boolean
@@ -91,12 +94,12 @@ export function createAutoOwnerCommandSigner(options?: AutoOwnerCommandSignerOpt
     rejectedAutoSigners.add(signerKey(accountId, signerDeviceId))
   }
 
-  const signForBot = (
+  const signForBot = async (
     auth: SyncAuth,
     conversationId: ConversationId,
     botId: BotId,
     promptOrPayload: string
-  ): AttachedAutoSignature | null => {
+  ): Promise<AttachedAutoSignature | null> => {
     const accountId =
       signer &&
       (options?.getAccountId?.(auth)?.trim() ||
@@ -118,6 +121,7 @@ export function createAutoOwnerCommandSigner(options?: AutoOwnerCommandSignerOpt
       explicitDeviceId = resolvedDeviceId
     }
     try {
+      await signer.ensurePersisted?.()
       const signed = signer.signOwnerCommand({
         accountId,
         signerDeviceId: explicitDeviceId,

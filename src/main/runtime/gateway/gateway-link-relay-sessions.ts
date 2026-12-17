@@ -38,14 +38,17 @@ export type OriginSession = {
 export abstract class GatewayRelaySessions {
   protected readonly server: WebSocketServer
   protected readonly sessions = new Map<string, OriginSession>()
-  private readonly keepalive: ReturnType<typeof setInterval>
+  private keepalive?: ReturnType<typeof setInterval>
   protected closed = false
 
   constructor(protected readonly options: Options) {
     // Link frames carry a five byte header on top of the largest frame a phone may send.
     this.server = new WebSocketServer({ noServer: true, maxPayload: options.maxPayload + 5 })
-    this.keepalive = setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS)
-    this.keepalive.unref()
+  }
+
+  protected register(session: OriginSession): void {
+    this.sessions.set(session.entry.linkId, session)
+    this.keepalive ??= setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS).unref()
   }
 
   close(): void {
@@ -193,6 +196,10 @@ export abstract class GatewayRelaySessions {
   protected end(session: OriginSession): void {
     if (this.sessions.get(session.entry.linkId) === session) {
       this.sessions.delete(session.entry.linkId)
+      if (this.sessions.size === 0) {
+        clearInterval(this.keepalive)
+        this.keepalive = undefined
+      }
     }
     for (const phone of session.phones.values()) {
       phone.terminate()

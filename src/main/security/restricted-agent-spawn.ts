@@ -81,10 +81,7 @@ export function restrictedAgentSpawn(
     return passthroughAgentSpawn(input, baseEnv, profile, writableRoots, deniedReadPaths)
   }
 
-  const guardBinaryPath = WorkspaceGuard.resolveWorkspaceSandboxGuard(platform, input.binaryPath, {
-    ...process.env,
-    ...baseEnv
-  })
+  const guardBinaryPath = WorkspaceGuard.resolveWorkspaceSandboxGuard(platform, input.binaryPath)
   if (!guardBinaryPath) {
     if (platform === 'linux') {
       throw new Error('The Linux workspace sandbox requires knotport-guard on the execution host')
@@ -101,7 +98,7 @@ export function restrictedAgentSpawn(
   const shimResult =
     input.enableRuntimeShims === false && !input.githubProjectUnattended
       ? null
-      : Shims.ensureRuntimeShimsDir({ shimDir: input.shimDir, homeDir: input.homeDir, platform })
+      : { dir: Shims.resolveRuntimeShimsDir({ shimDir: input.shimDir, homeDir: input.homeDir }) }
   const scope = resolveSandboxSessionScope(input, baseEnv)
   const ownerSession = input.actsFor === 'owner' && !input.tainted && profile !== 'confined-chat'
   const ownerWrites = allowsOwnerHostWrites({ ...input, profile }) ? input.hostWrites?.owner : null
@@ -222,7 +219,7 @@ export function restrictedAgentSpawn(
     envAllowlist: buildSandboxEnvAllowlist(finalEnv, input.envAllowlist),
     ...(input.cwd ? { cwd: input.cwd } : {})
   }
-  const spawn = Guard.buildSandboxedSpawnArgs(input.command, input.args, sandboxPolicy, {
+  const spawn = Guard.buildPreparedSandboxArgs(input.command, input.args, sandboxPolicy, {
     binaryPath: guardBinaryPath,
     platform
   })

@@ -59,10 +59,8 @@ export class OwnerCommandSigner {
   private readonly nowUnixSecs: () => number
   private cached: LoadedKey | null = null
   private canonicalKey: LoadedKey | null = null
-  private canonicalCheck: object | null = null
-  private unsaved: string | null = null
-  private persisted: Promise<void> = Promise.resolve()
-  private pendingWrite: Promise<void> = Promise.resolve()
+  private canonicalCheck: symbol | null = null
+  private loading?: Promise<void>
 
   constructor(options: OwnerCommandSignerOptions = {}) {
     this.configuredFilePath = options.filePath
@@ -84,54 +82,61 @@ export class OwnerCommandSigner {
     return hasSecretStore() ? getSecretStore() : null
   }
 
-  private loadOrCreate(): LoadedKey {
+  private loaded(): LoadedKey {
+    const filePath = this.configuredFilePath ?? installationDeviceSigningKeyPath()
+    if (this.cached?.filePath !== filePath) {
+      throw new OwnerCommandSigningKeyError('The installation signing key is not ready')
+    }
+    return this.cached
+  }
+
+  flush(): Promise<void> {
+    return this.loading ?? Promise.resolve()
+  }
+
+  /** Coalesce first use. Synchronous signing only sees a durable identity. */
+  async ensurePersisted(): Promise<void> {
     const filePath = this.configuredFilePath ?? installationDeviceSigningKeyPath()
     if (this.cached?.filePath === filePath) {
-      return this.cached
+      return
     }
-    const { payload, unsaved } = readOwnerSigningKey(
+    if (this.loading) {
+      await this.loading
+      this.loaded()
+      return
+    }
+    const pending = readOwnerSigningKey(
       filePath,
       this.legacyFilePath,
       () => this.secretStore(),
       this.configuredDeviceId,
       this.nowUnixSecs
-    )
-    this.cached = loadDeviceKey(filePath, payload, this.configuredDeviceId)
-    this.unsaved = unsaved
-    if (unsaved !== null) {
-      this.persist(filePath, unsaved)
-    }
-    return this.cached
-  }
-
-  private persist(filePath: string, sealed: string): void {
-    this.persisted = writeAtomicPrivateFileAsync(filePath, sealed).then(() => {
-      if (this.cached?.filePath === filePath) {
-        this.unsaved = null
+    ).then(async ({ payload, unsaved }) => {
+      if (this.loading !== pending) {
+        throw new OwnerCommandSigningKeyError('The signing key load was cancelled')
       }
+      const key = loadDeviceKey(filePath, payload, this.configuredDeviceId)
+      if (unsaved !== null) {
+        await writeAtomicPrivateFileAsync(filePath, unsaved)
+      }
+      if (this.loading !== pending) {
+        throw new OwnerCommandSigningKeyError('The signing key load was cancelled')
+      }
+      this.cached = key
     })
-    this.pendingWrite = this.persisted.catch((error) => {
-      console.warn('[security] Failed to persist device signing key:', error)
-    })
-  }
-
-  flush(): Promise<void> {
-    return this.pendingWrite
-  }
-
-  /** Rejects unless the key is on disk: a key that would not survive a restart is not an identity. */
-  async ensurePersisted(): Promise<void> {
-    const key = this.loadOrCreate()
-    await this.pendingWrite
-    if (this.unsaved !== null) {
-      this.persist(key.filePath, this.unsaved)
-      await this.persisted
+    this.loading = pending
+    try {
+      await pending
+    } finally {
+      if (this.loading === pending) {
+        this.loading = undefined
+      }
     }
   }
 
   /** Proves to the cloud that this installation holds the key it registers for one sign-in. */
   signDeviceKeyProof(binding: { codeChallenge: string; redirectUri: string }): string {
-    const { privateKey } = this.loadOrCreate()
+    const { privateKey } = this.loaded()
     return cryptoSign(null, deviceKeyProofMessage(binding), privateKey).toString('base64')
   }
 
@@ -143,20 +148,20 @@ export class OwnerCommandSigner {
   }
 
   signNearbyProof(payload: NearbySignedPayload): string {
-    const { privateKey } = this.loadOrCreate()
+    const { privateKey } = this.loaded()
     return cryptoSign(null, Buffer.from(JSON.stringify(payload)), privateKey).toString('base64url')
   }
 
   getOrCreateBotHostKeyId(): string {
-    return botHostKeyId(this.loadOrCreate().publicKeyRaw)
+    return botHostKeyId(this.loaded().publicKeyRaw)
   }
 
   async requireBotHostKey(expected: string): Promise<void> {
-    const check = {}
+    const check = Symbol()
     this.canonicalCheck = check
     this.canonicalKey = null
     const filePath = this.configuredFilePath ?? installationDeviceSigningKeyPath()
-    if (this.cached?.filePath === filePath && this.unsaved !== null) {
+    if (this.loading) {
       throw new OwnerCommandSigningKeyError('The installation signing key has not been saved')
     }
     const payload = await loadCanonicalInstallationSigningKey(filePath, this.secretStore())
@@ -204,7 +209,7 @@ export class OwnerCommandSigner {
     payload: string,
     options?: { canonicalOnly: true }
   ) {
-    const key = options?.canonicalOnly ? this.canonicalKey : this.loadOrCreate()
+    const key = options?.canonicalOnly ? this.canonicalKey : this.loaded()
     if (!key || challenge.host_key_id !== botHostKeyId(key.publicKeyRaw)) {
       throw new OwnerCommandSigningKeyError('The bot host challenge belongs to a different key')
     }
@@ -216,15 +221,15 @@ export class OwnerCommandSigner {
   }
 
   previewBotAdmissionSigner() {
-    return previewBotAdmissionSigner(this.loadOrCreate().privateKey)
+    return previewBotAdmissionSigner(this.loaded().privateKey)
   }
 
   getOrCreateDeviceSigningPublicKey(): string {
-    return this.loadOrCreate().publicKeyRaw.toString('base64')
+    return this.loaded().publicKeyRaw.toString('base64')
   }
 
   getOrCreateDeviceSigningKeyInfo(): DeviceSigningKeyInfo {
-    const key = this.loadOrCreate()
+    const key = this.loaded()
     return {
       deviceId: key.deviceId,
       publicKey: key.publicKeyRaw.toString('base64'),
@@ -234,7 +239,7 @@ export class OwnerCommandSigner {
   }
 
   signOwnerCommand(input: SignOwnerCommandInput, mode?: 'original'): SignedOwnerCommand {
-    const key = mode === 'original' ? this.canonicalKey : this.loadOrCreate()
+    const key = mode === 'original' ? this.canonicalKey : this.loaded()
     if (!key) {
       throw new OwnerCommandSigningKeyError('The original Bot host signing key is unavailable')
     }
@@ -301,11 +306,12 @@ export class OwnerCommandSigner {
   }
 
   signGuardRemoteCommand(input: SignGuardRemoteCommandInput) {
-    const key = this.loadOrCreate()
+    const key = this.loaded()
     return signGuardRemoteCommand(input, key.deviceId, key.privateKey, this.nowUnixSecs)
   }
 
   clearCache(): void {
+    this.loading = undefined
     this.cached = null
     this.canonicalKey = null
     this.canonicalCheck = null

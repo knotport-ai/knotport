@@ -1,19 +1,13 @@
 // Account-isolated SQLite store for Group/People Private Copilot configs, dedupe ledger,
 // private suggestions, private task links, notifications, and daily cost budget.
 import { createHash } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import {
-  ConversationIdSchema,
-  type ConversationId
-} from '../../../shared/conversations/chat-view'
+import { join } from 'node:path'
+import { ConversationIdSchema, type ConversationId } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { PrivateCopilotConversationConfig } from '../../../shared/conversations/private-copilot'
-import { hardenSqliteDatabaseFiles } from '../../sqlite/harden-database-files'
-import { ensureIncrementalAutoVacuum } from '../../sqlite/incremental-auto-vacuum'
 import SyncDatabase from '../../sqlite/sync-database'
 import { PrivateCopilotStoreRecords } from './private-copilot-store-records'
-import { mapConfigRow, PRIVATE_COPILOT_DDL } from './private-copilot-store-rows'
+import { mapConfigRow } from './private-copilot-store-rows'
 
 export function privateCopilotStoreFile(profilePath: string, accountId: AccountId): string {
   const digest = createHash('sha256').update(accountId).digest('hex')
@@ -32,25 +26,7 @@ export class PrivateCopilotStore extends PrivateCopilotStoreRecords {
   }
 
   static open(path: string): PrivateCopilotStore {
-    if (path !== ':memory:') {
-      mkdirSync(dirname(path), { recursive: true })
-    }
-    const db = new SyncDatabase(path)
-    try {
-      ensureIncrementalAutoVacuum(db, { allowVacuumConversion: false })
-      db.pragma('busy_timeout = 5000')
-      if (path !== ':memory:') {
-        db.pragma('journal_mode = WAL')
-      }
-      db.exec(PRIVATE_COPILOT_DDL)
-      if (path !== ':memory:') {
-        hardenSqliteDatabaseFiles(path)
-      }
-      return new PrivateCopilotStore(db)
-    } catch (error) {
-      db.close()
-      throw error
-    }
+    return new PrivateCopilotStore(new SyncDatabase(path, { timeout: 5000 }))
   }
 
   dispose(): void {
@@ -175,7 +151,10 @@ export class PrivateCopilotStore extends PrivateCopilotStoreRecords {
       .run(outcome, conversationId, sourceMessageKey)
   }
 
-  getDailySpend(dayKey: string, conversationId?: ConversationId): {
+  getDailySpend(
+    dayKey: string,
+    conversationId?: ConversationId
+  ): {
     evalCount: number
     spentMicroUsd: number
   } {

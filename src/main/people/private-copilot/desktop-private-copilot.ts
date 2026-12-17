@@ -42,7 +42,9 @@ function createRuntimePrivateItemsPort(
       if (!host) {
         return
       }
-      await host.people.store(scope).close(uid, 'canceled', reason, actor, [...OWNER_ACTS_FOR], Date.now())
+      await host.people
+        .store(scope)
+        .close(uid, 'canceled', reason, actor, [...OWNER_ACTS_FOR], Date.now())
       host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
     }
   }
@@ -74,6 +76,7 @@ function createRuntimeDelegatePort(
 }
 
 export function createDesktopPrivateCopilot(deps: {
+  prepareStore: (account: AccountId, path: string) => Promise<void>
   people: PeopleService
   getChat: () => ChatService | null
   listBots: () => readonly Bot[]
@@ -91,6 +94,7 @@ export function createDesktopPrivateCopilot(deps: {
   return new GroupPrivateCopilotService({
     account: () => deps.people.currentAccount(),
     profilePath: getProfileUserDataPath,
+    prepareStore: deps.prepareStore,
     chatSnapshot: (): ChatSnapshot => deps.getChat()?.snapshot() ?? { status: 'off' },
     listLocalBots: deps.listBots,
     evaluator: createDefaultPrivateCopilotEvaluator({

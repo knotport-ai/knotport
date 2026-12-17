@@ -256,7 +256,7 @@ export class GatewayLinkRelay extends GatewayRelaySessions {
       alive: true,
       carrying: !entry.released
     }
-    this.sessions.set(entry.linkId, session)
+    this.register(session)
     socket.on('pong', () => {
       session.alive = true
     })

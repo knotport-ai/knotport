@@ -18,6 +18,7 @@ import {
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
 import { botItemsPeopleStoreFile } from '../../bots/bot-items-people-scope'
 import { BotItemsStore } from '../../bots/bot-items-store'
+import { preparePrivateCopilotDatabase } from './private-copilot-database-init'
 import type { PrivateCopilotEvaluator } from './private-copilot-evaluator'
 import type { PrivateCopilotLimits } from './private-copilot-guards'
 import {
@@ -34,7 +35,11 @@ export const BOT_LOCAL_ID = BotIdSchema.parse('bot-local-ops')
 
 export function makeGroupView(args: {
   id?: ConversationId
-  members: readonly { accountId: AccountId; displayName: string; membershipState?: 'active' | 'left' | 'removed' }[]
+  members: readonly {
+    accountId: AccountId
+    displayName: string
+    membershipState?: 'active' | 'left' | 'removed'
+  }[]
   closedAt?: string | null
   latestSequence?: number
 }): GroupConversationView {
@@ -59,7 +64,10 @@ export function makeGroupView(args: {
       lastDeliveredSequence: args.latestSequence ?? 5,
       lastReadSequence: args.latestSequence ?? 5,
       joinedAt: '2026-01-01T00:00:00.000Z',
-      leftAt: member.membershipState && member.membershipState !== 'active' ? '2026-01-02T00:00:00.000Z' : null
+      leftAt:
+        member.membershipState && member.membershipState !== 'active'
+          ? '2026-01-02T00:00:00.000Z'
+          : null
     })),
     botMembers: [],
     latestSequence: args.latestSequence ?? 5,
@@ -147,6 +155,7 @@ export function makeIncomingMessage(overrides: {
 }
 
 export function createPrivateCopilotHarness(options?: {
+  prepareStore?: (accountId: AccountId, path: string) => Promise<void>
   evaluator?: PrivateCopilotEvaluator
   delegatePort?: PrivateCopilotDelegatePort
   limits?: Partial<PrivateCopilotLimits>
@@ -207,11 +216,15 @@ export function createPrivateCopilotHarness(options?: {
       }))
   )
   const cancelSessionSpy = vi.fn(options?.delegatePort?.cancelSession ?? (async () => undefined))
-  const emittedEvents: Parameters<NonNullable<ConstructorParameters<typeof GroupPrivateCopilotService>[0]['onChanged']>>[0][] = []
+  const emittedEvents: Parameters<
+    NonNullable<ConstructorParameters<typeof GroupPrivateCopilotService>[0]['onChanged']>
+  >[0][] = []
 
   const service = new GroupPrivateCopilotService({
     account: () => activeAccount,
     profilePath: () => dir,
+    prepareStore:
+      options?.prepareStore ?? ((_account, path) => preparePrivateCopilotDatabase(path)),
     chatSnapshot: () => activeSnapshot,
     listLocalBots: () => [localBot],
     evaluator: evaluatorSpy,

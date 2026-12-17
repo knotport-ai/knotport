@@ -1,23 +1,21 @@
-import { lstatSync, realpathSync } from 'node:fs'
+import { constants } from 'node:fs'
+import { copyFile, link, lstat, mkdir, realpath, unlink } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { botItemCommentImages, type BotItemEvent } from '../../../../shared/bots/bot-items'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
 import { parseAgentSessionAttachmentStorePath } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
-import {
-  materializeSessionScopedAttachmentPath,
-  resolveSessionAttachmentScopeDir
-} from '../../../security/session-attachment-scope'
+import { resolveSessionAttachmentScopeDir } from '../../../security/session-attachment-scope'
 import type { RpcContext } from '../core'
 
 // Only a host-authenticated bot reading this specific local owner's task. A guessed path,
 // a quoted @reference or a --bot selector must never grant access to another upload.
-export function scopeItemAttachments(
+export async function scopeItemAttachments(
   context: RpcContext,
   item: BotItemRecord,
   events: BotItemEvent[]
-): BotItemEvent[] {
+): Promise<BotItemEvent[]> {
   const principal = context.agentPrincipal
   if (
     !principal ||
@@ -52,7 +50,7 @@ export function scopeItemAttachments(
   if (!scope) {
     return events
   }
-  const project = (path: string) => {
+  const project = async (path: string) => {
     const ref = parseAgentSessionAttachmentStorePath(root, path)
     if (!ref || path !== join(root, ref.uploadId, ref.name)) {
       return path
@@ -60,58 +58,103 @@ export function scopeItemAttachments(
     try {
       // The store and the read-only session scope have host-owned parents. Reject
       // redirected upload directories on either side, including a stale link.
-      const canonical = realpathSync(state)
+      const canonical = await realpath(state)
       if (
-        realpathSync(path) !== join(canonical, relative(state, root), ref.uploadId, ref.name) ||
-        realpathSync(scope) !== join(canonical, relative(state, scope))
+        (await realpath(path)) !== join(canonical, relative(state, root), ref.uploadId, ref.name) ||
+        (await realpath(scope)) !== join(canonical, relative(state, scope))
       ) {
         return path
       }
       const upload = join(scope, ref.uploadId)
-      if (lstatSync(upload, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const source = await lstat(path)
+      if (!source.isFile()) {
         return path
       }
-      return materializeSessionScopedAttachmentPath(principal.sessionId, path, state)
+      await mkdir(upload, { recursive: true, mode: 0o700 })
+      if (!(await lstat(upload)).isDirectory()) {
+        return path
+      }
+      const target = join(upload, ref.name)
+      const existing = await lstat(target).catch((error: unknown) => {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+          return null
+        }
+        throw error
+      })
+      if (existing) {
+        if (!existing.isFile()) {
+          return path
+        }
+        if (existing.dev === source.dev && existing.ino === source.ino) {
+          return target
+        }
+        await unlink(target)
+      }
+      try {
+        await link(path, target)
+      } catch (error) {
+        if (
+          !(
+            error instanceof Error &&
+            'code' in error &&
+            (error.code === 'EXDEV' || error.code === 'EPERM' || error.code === 'EACCES')
+          )
+        ) {
+          return path
+        }
+        await copyFile(path, target, constants.COPYFILE_EXCL)
+      }
+      return target
     } catch {
       return path
     }
   }
-  return events.map((event) => {
+  const result: BotItemEvent[] = []
+  for (const event of events) {
     if (
       event.kind !== 'commented' ||
       event.actor.kind !== 'bot' ||
       event.actor.botId !== item.ownerBotId
     ) {
-      return event
+      result.push(event)
+      continue
     }
     const images = botItemCommentImages(event.data)
     const files = Array.isArray(event.data.admittedFiles)
       ? event.data.admittedFiles.filter((v): v is string => typeof v === 'string')
       : []
     if (!images.length && !files.length) {
-      return event
+      result.push(event)
+      continue
     }
     const data = { ...event.data }
     if (images.length) {
-      data.images = images.map((image) => ({ ...image, path: project(image.path) }))
+      const projected: typeof images = []
+      for (const image of images) {
+        projected.push({ ...image, path: await project(image.path) })
+      }
+      data.images = projected
     }
     if (files.length) {
       const ask =
         data.ask && typeof data.ask === 'object' && 'context' in data.ask ? { ...data.ask } : null
-      data.admittedFiles = files.map((path) => {
-        const scoped = project(path)
+      const projected: string[] = []
+      for (const path of files) {
+        const scoped = await project(path)
         if (typeof data.text === 'string') {
           data.text = data.text.replaceAll(path, () => scoped)
         }
         if (ask && typeof ask.context === 'string') {
           ask.context = ask.context.replaceAll(path, () => scoped)
         }
-        return scoped
-      })
+        projected.push(scoped)
+      }
+      data.admittedFiles = projected
       if (ask) {
         data.ask = ask
       }
     }
-    return { ...event, data }
-  })
+    result.push({ ...event, data })
+  }
+  return result
 }

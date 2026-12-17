@@ -3,8 +3,10 @@ import type { Bot } from '../../shared/bot-types'
 import { ConnectorAsker } from '../../shared/connector-asker-contract'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
 import { botConversations } from './bot-conversations'
-import { UnsupportedConfinedBotAgentError } from './shared-groups/non-owner-confinement-enforcement'
-import { applyBotSessionStartConfinement } from './shared-groups/non-owner-confinement-enforcement'
+import {
+  UnsupportedConfinedBotAgentError,
+  applyBotSessionStartConfinement
+} from './shared-groups/non-owner-confinement-enforcement'
 import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
 import { startBotShareSession } from './team-share/bot-share-session-start'
 import { answerConversation } from '../external-conversations/external-conversation-answer'
@@ -134,7 +136,10 @@ describe('non-owner external connector & team-shared bot confinement (P0-4)', ()
       bots: { enabled: () => true, list: () => [bot] },
       ensureChat: async () => 'owner-home',
       startSession: async (target, _actsFor, turnPolicy) => {
-        applyBotSessionStartConfinement(target.agent, 'sess-1', { confined: true, turnPolicy })
+        await applyBotSessionStartConfinement(target.agent, 'sess-1', {
+          confined: true,
+          turnPolicy
+        })
         return 'sess-1'
       },
       botWork: { pullRequests: async () => [] }

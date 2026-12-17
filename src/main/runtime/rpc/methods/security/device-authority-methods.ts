@@ -19,12 +19,14 @@ function resolveAuthorityAccountId(explicit?: string): string | null {
   return getActivePeopleService()?.currentAccount() ?? null
 }
 
-function safeLocalDeviceInfo() {
+async function safeLocalDeviceInfo() {
   if (!hasAppEnvironment()) {
     return null
   }
   try {
-    return getDesktopOwnerCommandSigner().getOrCreateDeviceSigningKeyInfo()
+    const signer = getDesktopOwnerCommandSigner()
+    await signer.ensurePersisted()
+    return signer.getOrCreateDeviceSigningKeyInfo()
   } catch {
     return null
   }
@@ -37,14 +39,15 @@ export const SECURITY_DEVICE_AUTHORITY_METHODS = [
     permission: 'pairing-admin',
     share: 'not-shared',
     params: SecurityDeviceAuthorityListParams,
-    handler: (params) => {
+    handler: async (params) => {
+      const localDevice = await safeLocalDeviceInfo()
       const store = getDesktopOwnerDeviceAuthorityStore()
       const accountId = resolveAuthorityAccountId(params.accountId)
       const pinnedDevices = store.listPinnedOwnerDevices(accountId ?? undefined)
       const activePinnedKeys = store.getActivePinnedKeys(accountId ?? undefined)
       return {
         accountId,
-        localDevice: safeLocalDeviceInfo(),
+        localDevice,
         pinnedDevices,
         activePinnedKeys
       }

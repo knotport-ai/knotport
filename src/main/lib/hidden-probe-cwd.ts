@@ -49,6 +49,17 @@ export function resolveHiddenProbeCwd(options?: { userDataPath?: string | null }
   return realCwd
 }
 
+export async function resolveHiddenProbeCwdAsync(): Promise<string> {
+  const cwd = targetHiddenProbeCwd()
+  const cached = cachedHiddenProbeCwds.get(cwd)
+  if (cached) {
+    return cached.realCwd
+  }
+  const realCwd = await ensureSafeHiddenProbeCwdAsync(cwd)
+  cachedHiddenProbeCwds.set(cwd, { realCwd, recoveredAt: null })
+  return realCwd
+}
+
 export function invalidateHiddenProbeCwd(options?: { userDataPath?: string | null }): void {
   if (options === undefined) {
     cachedHiddenProbeCwds.clear()
@@ -57,11 +68,12 @@ export function invalidateHiddenProbeCwd(options?: { userDataPath?: string | nul
   cachedHiddenProbeCwds.delete(targetHiddenProbeCwd(options))
 }
 
-function isSpawnEnoentError(error: unknown): boolean {
+function isProbeLaunchFailure(error: unknown): boolean {
   let current: unknown = error
   for (let depth = 0; depth < 4 && typeof current === 'object' && current !== null; depth++) {
     if (
-      ('code' in current && current.code === 'ENOENT') ||
+      // A supervisor's stdin can close before its missing-directory error arrives.
+      ('code' in current && (current.code === 'ENOENT' || current.code === 'EPIPE')) ||
       ('providerLaunchFolderMissing' in current && current.providerLaunchFolderMissing === true)
     ) {
       return true
@@ -99,12 +111,12 @@ async function ensureSafeHiddenProbeCwdAsync(cwd: string): Promise<string> {
   return realCwd
 }
 
-/** Recreates a cached hidden probe folder after a spawn ENOENT if it vanished (e.g. tmpdir cleanup). */
+/** Recreates a cached hidden probe folder after a launch failure only if it vanished (e.g. tmpdir cleanup). */
 export async function recoverHiddenProbeCwd(
   cwd: string | undefined,
   error: unknown
 ): Promise<string | null> {
-  if (!cwd || !isSpawnEnoentError(error)) {
+  if (!cwd || !isProbeLaunchFailure(error)) {
     return null
   }
   const existingInFlight = inFlightRecoveries.get(cwd)
