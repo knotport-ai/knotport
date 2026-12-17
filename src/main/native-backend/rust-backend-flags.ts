@@ -37,3 +37,8 @@ export function isRustGitEnabled(env: NodeJS.ProcessEnv = process.env): boolean 
 export function isRustJournalEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return parseBooleanEnvFlag(env[RUST_JOURNAL_ENV_VAR], true)
 }
+
+/** Observe only. There is no enforcing mode. */
+export function orchestrationShadowSupervisor(env: NodeJS.ProcessEnv = process.env): boolean {
+  return parseBooleanEnvFlag(env.KNOTPORT_ORCHESTRATION_SHADOW_SUPERVISOR, true)
+}

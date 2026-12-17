@@ -1,4 +1,6 @@
+mod lease_socket;
 use knotport_resource::{disk, process_tree, Host, Monitor, Power};
+use lease_socket::{LeaseService, Request};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
@@ -24,6 +26,7 @@ struct Hello {
     #[serde(default)]
     active: bool,
     workspace: Option<PathBuf>,
+    request: Option<Request>,
 }
 
 #[derive(Default, Serialize, Clone)]
@@ -107,7 +110,11 @@ async fn handshake(stream: &mut UnixStream) -> io::Result<Hello> {
         return Err(io::Error::other("invalid frame"));
     }
     let hello: Hello = serde_json::from_slice(&line)?;
-    if hello.v != 1
+    if hello.v == 1 && hello.capability == "resourceLeases" && hello.request.is_some() {
+        return Ok(hello);
+    }
+    if hello.request.is_some()
+        || hello.v != 1
         || hello.capability != CAPABILITY
         || hello.workspace.as_ref().is_some_and(|p| !p.is_absolute())
     {
@@ -124,8 +131,12 @@ async fn stream_samples(
     mut samples: watch::Receiver<Sample>,
     active: Arc<Semaphore>,
     workspace: PathBuf,
+    leases: LeaseService,
 ) -> io::Result<()> {
     let hello = timeout(IO_TIMEOUT, handshake(&mut stream)).await??;
+    if let Some(request) = hello.request {
+        return leases.serve(stream, request).await;
+    }
     let _active = if hello.active {
         Some(active.try_acquire().map_err(io::Error::other)?)
     } else {
@@ -169,6 +180,7 @@ async fn accept(
     clients: Arc<Semaphore>,
     active: Arc<Semaphore>,
     workspace: PathBuf,
+    leases: LeaseService,
 ) -> io::Result<()> {
     loop {
         let (stream, _) = listener.accept().await?;
@@ -180,7 +192,13 @@ async fn accept(
         let Ok(slot) = clients.clone().try_acquire_owned() else {
             continue;
         };
-        let client = stream_samples(stream, samples.clone(), active.clone(), workspace.clone());
+        let client = stream_samples(
+            stream,
+            samples.clone(),
+            active.clone(),
+            workspace.clone(),
+            leases.clone(),
+        );
         tokio::spawn(async move {
             let _slot = slot;
             let _ = client.await;
@@ -190,19 +208,23 @@ async fn accept(
 
 pub fn serve(args: &[String]) -> io::Result<()> {
     let mut path = None;
+    let mut lease_dir = None;
     let mut workspace = std::env::current_dir()?;
     for pair in args.chunks(2) {
         match pair {
             [key, value] if key == "--socket" => path = Some(PathBuf::from(value)),
+            [key, value] if key == "--lease-dir" => lease_dir = Some(PathBuf::from(value)),
             [key, value] if key == "--workspace" => workspace = PathBuf::from(value),
             _ => {
                 return Err(io::Error::other(
-                    "expected --socket <path> [--workspace <path>]",
+                    "expected --socket <path> [--workspace <path>] [--lease-dir <path>]",
                 ))
             }
         }
     }
-    let (_endpoint, listener) = bind(path.ok_or_else(|| io::Error::other("missing --socket"))?)?;
+    let (endpoint, listener) = bind(path.ok_or_else(|| io::Error::other("missing --socket"))?)?;
+    let leases =
+        LeaseService::new(lease_dir.unwrap_or_else(|| endpoint.path.with_file_name("leases")));
     let mut monitor = Monitor::start().map_err(io::Error::other)?;
     let clients = Arc::new(Semaphore::new(MAX_CLIENTS));
     let active = Arc::new(Semaphore::new(MAX_CLIENTS));
@@ -218,6 +240,7 @@ pub fn serve(args: &[String]) -> io::Result<()> {
         clients.clone(),
         active.clone(),
         workspace,
+        leases,
     ));
     let mut last_client = Instant::now();
     loop {

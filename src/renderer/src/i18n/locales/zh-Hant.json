@@ -1,4 +1,14 @@
 {
+  "shadowLeases": {
+    "label": "租約",
+    "connecting": "正在連線",
+    "live": "即時",
+    "replaying": "正在重播",
+    "reconnecting": "正在重新連線",
+    "fenced": "另一個控制器正在執行",
+    "reset": "重播出現缺口，已從快照還原",
+    "summary": "影子租約 · 活躍 {{active}} · 已離開 {{departed}} · 受保護 {{ambiguous}} · 疑似孤立 {{orphaned}} · 缺少 {{missing}} · 不相符 {{mismatched}} · {{status}} · 游標 {{cursor}}"
+  },
   "listeningCopilot": {
     "amendment": "檢視修訂",
     "correction": "補充",
