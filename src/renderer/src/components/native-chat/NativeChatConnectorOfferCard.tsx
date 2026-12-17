@@ -145,6 +145,12 @@ function OfferCard({
   )
   return (
     <NativeChatCardFrame
+      connector
+      receipt={
+        connected && !paused && !note && !offer.addAccess
+          ? [label, offer.workspace ?? names.join(', ')].filter(Boolean).join(' · ')
+          : undefined
+      }
       avatar={
         <span className="mt-0.5">
           <BotAppBrandLogo app={connector ?? { id: offer.source }} />
@@ -262,10 +268,14 @@ export function NativeChatConnectorOfferCard({
   }
   if (offer.signIn || offer.source === 'webhook') {
     // Sign in here signs in only this desktop; another host's bot keeps the host's own line.
-    return bot.hostId === LOCAL_EXECUTION_HOST_ID ? (
-      <SignInOffer bot={bot} offer={offer} messageId={messageId} />
-    ) : (
-      <ServerSignInOffer bot={bot} offer={offer} messageId={messageId} fallback={fallback} />
+    return (
+      <NativeChatCardFrame connector>
+        {bot.hostId === LOCAL_EXECUTION_HOST_ID ? (
+          <SignInOffer bot={bot} offer={offer} messageId={messageId} />
+        ) : (
+          <ServerSignInOffer bot={bot} offer={offer} messageId={messageId} fallback={fallback} />
+        )}
+      </NativeChatCardFrame>
     )
   }
   const source = offer.source

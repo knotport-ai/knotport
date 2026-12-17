@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Globe, LoaderCircle, RefreshCw } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { IntegrationIconBadge } from '../../integrations/presentation/IntegrationIconBadge'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
@@ -89,23 +87,14 @@ function ConnectionStatusPill({ state }: { state: ConnectionProbeState }): React
           ? t('settings.remoteMcp.status.checking', 'Checking…')
           : t('settings.remoteMcp.status.oauth', 'OAuth 2.1')
 
-  const dotClass =
-    state === 'ready'
-      ? 'bg-workspace-status-review'
-      : state === 'unreachable'
-        ? 'bg-destructive'
-        : state === 'checking'
-          ? 'bg-annotation-highlight'
-          : 'bg-muted-foreground/50'
-
   return (
-    <Badge
-      variant={state === 'ready' ? 'dot' : 'compactMuted'}
+    <StatusBadge
+      tone={state === 'ready' ? 'success' : state === 'unreachable' ? 'error' : 'neutral'}
+      busy={state === 'checking'}
       data-testid="remote-mcp-status-pill"
     >
-      <span className={cn('size-1.5 rounded-full', dotClass)} aria-hidden="true" />
       {label}
-    </Badge>
+    </StatusBadge>
   )
 }
 
@@ -188,7 +177,7 @@ export function RemoteMcpIntegrationCard({
       <ConnectionStatusPill state={probeState} />
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="xs"
         disabled={probeState === 'checking'}
         onClick={() => void handleTestConnection()}
@@ -218,14 +207,14 @@ export function RemoteMcpIntegrationCard({
               </StatusBadge>
             ) : null}
           </div>
-          <Button type="button" variant="outline" size="xs" onClick={() => void copyText()}>
+          <Button type="button" variant="ghost" size="xs" onClick={() => void copyText()}>
             {copyStatus === 'copied' ? <Check className="size-3" /> : <Copy className="size-3" />}
             {copyStatus === 'copied'
               ? t('settings.remoteMcp.copied', 'Copied')
               : t('settings.remoteMcp.copyUrl', 'Copy URL')}
           </Button>
         </div>
-        <div className="flex items-center rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5">
+        <div className="flex items-center py-1">
           <code
             data-testid="remote-mcp-url"
             className="min-w-0 flex-1 truncate font-mono text-xs text-foreground select-all"
@@ -318,7 +307,7 @@ export function RemoteMcpIntegrationCard({
         <ul className="space-y-1.5">
           {exposedTools.map((tool) => (
             <li key={tool.name} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-              <code className="shrink-0 rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 font-mono text-2xs text-foreground">
+              <code className="min-w-0 wrap-anywhere font-mono text-2xs text-foreground">
                 {tool.name}
               </code>
               <span className="text-muted-foreground">{tool.description}</span>
@@ -350,7 +339,7 @@ export function RemoteMcpIntegrationCard({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <IntegrationIconBadge id="remote-mcp" />
+            <IntegrationIconBadge bare id="remote-mcp" />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-medium text-foreground">{titleText}</p>
               <p className="text-xs text-muted-foreground">{descriptionText}</p>
@@ -358,17 +347,18 @@ export function RemoteMcpIntegrationCard({
           </div>
           {headerControls}
         </div>
-        <div className="mt-2 ml-11 divide-y divide-settings-divider">{bodyRows}</div>
+        <div className="mt-2 ml-8 divide-y divide-settings-divider">{bodyRows}</div>
       </div>
     )
   }
 
   return (
     <SettingsGroup
+      openList
       id={INTEGRATION_SETTING_TARGET_IDS.remoteMcp}
       title={
         <span className="inline-flex items-center gap-2.5">
-          <IntegrationIconBadge id="remote-mcp" />
+          <IntegrationIconBadge bare id="remote-mcp" />
           <span>{titleText}</span>
         </span>
       }

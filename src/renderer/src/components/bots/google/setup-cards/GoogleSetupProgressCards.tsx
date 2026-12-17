@@ -276,6 +276,7 @@ export function GoogleSetupStepCard({
     step,
     newest
   )
+  const capture = useSetupKeyCapture(bot, run, newest && step === 'client' && acts)
   const locked = !acts || busy
   const url = run.mode === 'guide-browser' ? stepUrl(run, step) : null
   const lead = run.steps[step]?.note
@@ -307,6 +308,12 @@ export function GoogleSetupStepCard({
         <div className="mt-0.5 text-sm font-medium text-foreground">
           {googleSetupStepTitle(step, run.services ?? [])}
         </div>
+        {capture.error ? (
+          <p role="alert" className="text-xs text-destructive">
+            {capture.error}
+          </p>
+        ) : null}
+        {step === 'client' && acts ? <GoogleSetupKeyImport bot={bot} /> : null}
         {lead ? <p className="mt-0.5 text-xs text-muted-foreground">{lead}</p> : null}
         {!newest && !done && !ended ? (
           <p className="mt-0.5 text-xs text-muted-foreground">

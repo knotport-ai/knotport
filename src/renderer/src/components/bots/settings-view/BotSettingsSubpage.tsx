@@ -41,12 +41,14 @@ function NoHome({ bot }: { bot: Bot }): React.JSX.Element {
 }
 
 export function BotSettingsSubpage({
+  settingsPage,
   bot,
   home,
   place,
   update
 }: {
   bot: Bot
+  settingsPage: boolean
   home: BotHome | null
   place: BotSettingsPlace & { page: NonNullable<BotSettingsPlace['page']> }
   update: Update
@@ -80,7 +82,7 @@ export function BotSettingsSubpage({
         <NoHome bot={bot} />
       )
     case 'connectors':
-      return <BotConnectorsSection bot={bot} />
+      return <BotConnectorsSection bot={bot} settingsPage={settingsPage} />
     case 'who-can-ask':
       return (
         <>

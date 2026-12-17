@@ -183,6 +183,12 @@ describe('RemoteMcpIntegrationCard', () => {
     )
 
     expect(container.querySelector('[data-settings-group]')).toBeNull()
+    expect(screen.getByTestId('remote-mcp-url').parentElement?.classList.contains('border')).toBe(
+      false
+    )
+    expect(screen.getByTestId('remote-mcp-status-pill').getAttribute('data-slot')).toBe(
+      'status-badge'
+    )
     expect(container.querySelector('[data-integration-icon-badge="remote-mcp"]')).not.toBeNull()
     expect(screen.getByText('Remote MCP Server (ChatGPT / Claude)')).toBeTruthy()
     expect(screen.getByTestId('remote-mcp-url').textContent).toBe('https://api.knotport.com/mcp')

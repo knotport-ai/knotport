@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ChevronRight, LoaderCircle, Terminal } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Collapse } from '@/components/ui/collapse'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -21,14 +21,8 @@ export function GitHubCliEmbeddedDetails(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const revealRef = useSettingsTargetReveal<HTMLDivElement>(() => setOpen(true))
 
-  const dotClass = connected
-    ? 'bg-workspace-status-review'
-    : status === 'checking'
-      ? 'bg-annotation-highlight'
-      : 'bg-muted-foreground/50'
-
   return (
-    <div ref={revealRef} data-testid="github-cli-subrow" className="mt-1.5 ml-10.5">
+    <div ref={revealRef} data-testid="github-cli-subrow" className="mt-2 ml-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -48,10 +42,9 @@ export function GitHubCliEmbeddedDetails(): React.JSX.Element {
         {status === 'checking' ? (
           <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
         ) : (
-          <Badge variant={connected ? 'dot' : 'compactMuted'}>
-            <span className={cn('size-1.5 rounded-full', dotClass)} aria-hidden="true" />
+          <StatusBadge tone={connected ? 'success' : 'neutral'}>
             {cliIntegrationStatusLabel(status, t)}
-          </Badge>
+          </StatusBadge>
         )}
       </div>
 

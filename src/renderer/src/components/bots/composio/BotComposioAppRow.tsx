@@ -19,6 +19,8 @@ import { botToolErrorMessage } from '../bot-tools-client'
 import { ComposioAppLogo } from './ComposioAppLogo'
 import { composioSlugLine } from '../../../../../shared/bots/bot-app-lines'
 import {
+  useComposioBot,
+  checkComposioLimit,
   connectComposioApp,
   disconnectComposioApp,
   openBotToolsSettings,
@@ -135,6 +137,8 @@ export function BotComposioAppRow({
   }
   const via = t('bots.composio.viaComposio', 'via Composio')
   const problemFace = useComposioProblemFace(bot, problem ?? 'unread')
+  const limit = useComposioBot(bot).status?.limit
+  const limited = limit && !problem && working
   return (
     <BotConnectorRowFrame
       icon={null}
@@ -150,13 +154,28 @@ export function BotComposioAppRow({
               : via
             : t('bots.composio.signedOut', 'Signed out · {{via}}', { via })
       }
-      status={null}
+      status={
+        limited
+          ? {
+              tone: 'attention',
+              label:
+                limit.retryAt === null
+                  ? t('bots.composio.planLimit', 'Composio’s plan limit reached')
+                  : t('bots.composio.rateLimit', 'Composio is limiting calls for now')
+            }
+          : null
+      }
       fix={
-        problem
-          ? problemFace.fix
-          : working
-            ? null
-            : { label: t('bots.composio.signIn', 'Sign in'), onClick: signIn }
+        limited
+          ? {
+              label: t('bots.composio.checkLimit', 'Check again'),
+              onClick: () => run(() => checkComposioLimit(bot))
+            }
+          : problem
+            ? problemFace.fix
+            : working
+              ? null
+              : { label: t('bots.composio.signIn', 'Sign in'), onClick: signIn }
       }
       actions={{
         link: working

@@ -4,6 +4,12 @@ import { findCommandSpec, isCommandGroup } from '../arguments/args'
 import { COMMAND_SPECS } from '../specs'
 import { formatGroupHelp } from './help'
 
+it('lists the host-gated GitHub offer in connector usage', () => {
+  expect(findCommandSpec(COMMAND_SPECS, ['bot', 'connectors'])?.usage).toContain(
+    'slack|linear|github|google|webhook'
+  )
+})
+
 describe('formatGroupHelp', () => {
   it('reaches every command, hidden ones included, from its group typed by name', () => {
     for (const spec of COMMAND_SPECS) {

@@ -1,5 +1,8 @@
 import React from 'react'
-import { Plus } from 'lucide-react'
+import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
+import { useBotHostOffline } from '@/lib/bot-host-views'
+import { ComposioIcon } from '@/components/icons/ComposioIcon'
+import { Server, Plus } from 'lucide-react'
 import { AddConnectorButton } from '@/components/bots/AddConnectorButton'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
 import { BotToolAppRow } from '@/components/bots/apps/BotToolAppRow'
@@ -128,44 +131,54 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
   )
 }
 
-/** A list built like Connectors: its title with Add, then its rows on one rounded card; a row's page
+/** A list built like Connectors: its title with Add, then its rows on an open list; a row's page
  *  (`page`) takes the list's place, so the title steps aside and the card goes flat. */
 export function BotConnectorList({
   title,
   onAdd,
   page = null,
+  settingsPage = false,
   notices,
   children
 }: {
   title: string
   onAdd: (() => void) | null
+  settingsPage?: boolean
   page?: string | null
   /** Between the title and the card. */
   notices?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const add = onAdd ? (
+    <Button variant="ghost" size="xs" onClick={onAdd}>
+      <Plus />
+      {t('bots.connectors.add', 'Add')}
+    </Button>
+  ) : null
   return (
     <>
       {page === null ? (
         <>
-          {/* pl-3.25: the rows' logos sit 13 px in (the list's 1 px border, p-1 and a row's px-2). */}
-          <div className="flex items-center justify-between gap-2 pr-1 pb-1 pl-3.25">
-            <h3 className="text-sm font-semibold">{title}</h3>
-            {onAdd ? (
-              <Button variant="ghost" size="xs" onClick={onAdd}>
-                <Plus />
-                {t('bots.connectors.add', 'Add')}
-              </Button>
-            ) : null}
-          </div>
+          {settingsPage ? (
+            <SettingsGroupHeader
+              title={title}
+              action={add}
+              className="items-center border-b border-settings-divider pb-2"
+            />
+          ) : (
+            <div className="flex items-center justify-between gap-2 pr-1 pb-1 pl-3.25">
+              <h3 className="text-sm font-semibold">{title}</h3>
+              {add}
+            </div>
+          )}
           {notices}
         </>
       ) : null}
       {/* The same rows either way, so a page and its dialogs keep their state. */}
       <div
         data-page={page !== null}
-        className="rounded-settings-group border border-border bg-settings-surface p-1 data-[page=true]:rounded-none data-[page=true]:border-0 data-[page=true]:bg-transparent data-[page=true]:p-0"
+        className={settingsPage && page === null ? '-mx-2' : 'px-1 data-[page=true]:px-0'}
       >
         {children}
       </div>
@@ -179,14 +192,17 @@ export function BotConnectorList({
  */
 export function BotConnectorsSection({
   bot,
-  readOnly = false
+  readOnly = false,
+  settingsPage = false
 }: {
   bot: Bot
+  settingsPage?: boolean
   /** A shared agent seen by a teammate: the list without Add. */
   readOnly?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const webhooks = useWebhooksConnector(bot)
+  const offline = useBotHostOffline(bot.hostId)
   const inventory = useBotConnectorInventory(bot, 'apps')
   const entries = inventory.entries.filter(
     (entry) => entry.kind !== 'webhooks' || webhooks === 'added'
@@ -197,9 +213,29 @@ export function BotConnectorsSection({
     webhooks === null ? [...inventory.unresolved, 'webhooks'] : inventory.unresolved
   )
   // Keyed by host and bot too, so showing another bot gives each of its rows a fresh mount.
-  const rows = entries.map((entry) => (
-    <BotConnectorEntryRow key={botConnectorRowKey(bot, entry.key)} bot={bot} entry={entry} />
-  ))
+  // A flat keyed list preserves mounted dialogs and focus even when a fix moves a row.
+  const rows: React.ReactNode[] = []
+  const labels = {
+    attention: t('bots.connectors.attention', 'Needs attention'),
+    connected: t('bots.connectors.connectedGroup', 'Connected'),
+    tools: t('bots.connectors.toolsGroup', 'Tools (MCP)')
+  }
+  const groups = connectorGroups(entries)
+  const firstGroup = settingsPage ? groups[0]?.group : undefined
+  for (const { group, entries: members } of groups) {
+    if (page === null && group !== firstGroup) {
+      rows.push(
+        <h4 key={group} className={settingsPage ? settingsCaption : caption}>
+          {labels[group]}
+        </h4>
+      )
+    }
+    for (const entry of members) {
+      rows.push(
+        <BotConnectorEntryRow key={botConnectorRowKey(bot, entry.key)} bot={bot} entry={entry} />
+      )
+    }
+  }
   const onKeyDown = (event: React.KeyboardEvent): void => {
     // Esc from within the page (not a menu or dialog it opened, which take their own) goes back.
     if (
@@ -216,32 +252,89 @@ export function BotConnectorsSection({
   return (
     <AddConnectorButton
       bot={bot}
-      trigger={(open) =>
+      trigger={(open, shortcut) =>
         entries.length === 0 ? (
           <section className="flex flex-col gap-0.5">
+            {offline ? <OfflineNotice /> : null}
             <BotConnectorsHostNotice bot={bot} />
-            <BotContextAccessSection bot={bot} readOnly={readOnly} />
+            <BotContextAccessSection bot={bot} readOnly={readOnly} settingsPage={settingsPage} />
             <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
           </section>
         ) : (
           <section className="flex flex-col gap-0.5" onKeyDown={onKeyDown}>
             <BotConnectorList
-              title={t('settings.bots.connectors', 'Connectors')}
+              settingsPage={settingsPage}
+              title={firstGroup ? labels[firstGroup] : t('settings.bots.connectors', 'Connectors')}
               onAdd={readOnly ? null : open}
               page={page}
               notices={
                 <>
+                  {offline ? <OfflineNotice /> : null}
                   <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
                   <BotConnectorsHostNotice bot={bot} />
                 </>
               }
             >
               <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
+              {page === null && !readOnly && !offline ? (
+                <>
+                  <h4 className={settingsPage ? settingsCaption : caption}>
+                    {t('bots.connectors.addMore', 'Add more')}
+                  </h4>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => shortcut('composio')}
+                  >
+                    <ComposioIcon className="size-5 text-status-warning-text" />
+                    {t('bots.composio.toolName', 'Composio apps')}
+                    <Plus className="ml-auto size-4 text-muted-foreground" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => shortcut('custom')}
+                  >
+                    <Server className="size-5 text-theme-accent" />
+                    {t('bots.connectors.customServer', 'Custom MCP server')}
+                    <Plus className="ml-auto size-4 text-muted-foreground" />
+                  </Button>
+                </>
+              ) : null}
             </BotConnectorList>
-            {page === null ? <BotContextAccessSection bot={bot} readOnly={readOnly} /> : null}
+            {page === null ? (
+              <BotContextAccessSection bot={bot} readOnly={readOnly} settingsPage={settingsPage} />
+            ) : null}
           </section>
         )
       }
     />
+  )
+}
+
+const settingsCaption =
+  'mx-2 mt-6 mb-1 border-b border-settings-divider pb-2 text-settings-heading font-semibold'
+const caption =
+  'mx-2 mt-3 mb-1 border-t border-border/70 pt-4 text-xs font-medium text-muted-foreground first:mt-1 first:border-0 first:pt-1'
+
+export function connectorGroups(entries: readonly BotConnectorEntry[]) {
+  const groups = ['attention', 'connected', 'tools'] as const
+  return groups
+    .map((group) => ({
+      group,
+      entries: entries.filter(
+        (entry) =>
+          (entry.needsOwner ? 'attention' : entry.kind === 'app' ? 'tools' : 'connected') === group
+      )
+    }))
+    .filter((section) => section.entries.length > 0)
+}
+
+function OfflineNotice(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <p role="status" className="px-3 py-2 text-xs text-status-warning-text">
+      {t('bots.connectors.offline', 'Host offline. Reconnect the host to manage connectors.')}
+    </p>
   )
 }

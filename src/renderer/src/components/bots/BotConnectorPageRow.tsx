@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { AttentionDot } from './AttentionDot'
 import { BARE_LOGO_BOX, BotLogoBare } from './apps/BotAppRow'
 import {
   BotConnectorPageSections,
@@ -157,23 +156,35 @@ export function BotConnectorPageRow({
                 <RowName name={name} />
               </span>
             )}
-            {/* What needs the owner takes the line; its fix waits on the page. */}
-            {props.fix || props.status ? (
+            {/* Keep the identity and the problem visible together. */}
+            {props.description ? (
+              <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                {props.description}
+              </div>
+            ) : null}
+            {props.status ? (
               <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                {props.fix ? (
-                  <AttentionDot />
-                ) : (
-                  <span
-                    className={STATUS_DOT_CLASSES[props.status?.tone ?? 'neutral']}
-                    aria-hidden
-                  />
-                )}
-                <span className="truncate">{props.fix?.label ?? props.status?.label}</span>
+                <span className={STATUS_DOT_CLASSES[props.status.tone]} aria-hidden />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{props.status.label}</span>
               </p>
-            ) : props.description ? (
-              <p className="truncate text-xs text-muted-foreground">{props.description}</p>
             ) : null}
           </div>
+          {props.fix ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="relative h-auto max-w-[42%] whitespace-normal [overflow-wrap:anywhere]"
+              disabled={props.fix.disabled}
+              onClick={() => {
+                if (props.fix?.opensRow || props.fix?.listOnly) {
+                  openRow?.()
+                }
+                props.fix?.onClick()
+              }}
+            >
+              {props.fix.label}
+            </Button>
+          ) : null}
           {props.notice}
           {props.checking ? (
             <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground" />

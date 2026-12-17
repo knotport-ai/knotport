@@ -19,7 +19,7 @@ export function googleChoiceLabel(choice: GoogleServiceChoice): string {
     case 'calendar':
       return translate('bots.google.choice.calendar', 'Calendar')
     case 'files':
-      return translate('bots.google.choice.files', 'Drive, Docs and Sheets')
+      return translate('bots.google.choice.fileGroup', 'Drive, Docs & Sheets')
   }
 }
 

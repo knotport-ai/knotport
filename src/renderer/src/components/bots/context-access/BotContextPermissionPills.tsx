@@ -81,7 +81,7 @@ export function BotContextPermissionPills({
           name: connectorName
         })}
         className={cn(
-          'flex items-center gap-0.5 rounded-lg border border-border bg-muted/60 p-0.5',
+          'flex flex-wrap items-center gap-0.5 rounded-lg bg-muted/60 p-0.5',
           disabled && 'opacity-60'
         )}
       >

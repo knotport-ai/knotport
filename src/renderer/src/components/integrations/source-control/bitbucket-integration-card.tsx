@@ -10,7 +10,10 @@ import {
   IntegrationCardDetails,
   IntegrationCardShell
 } from '../presentation/integration-card-shell'
-import { useIntegrationSubordinateRowClass } from '../presentation/integration-card-presentation'
+import {
+  useIntegrationCardPresentation,
+  useIntegrationSubordinateRowClass
+} from '../presentation/integration-card-presentation'
 import {
   usePreflightCardStatuses,
   type PreflightCardStatuses
@@ -48,6 +51,7 @@ function BitbucketHostIntegrationCard({
   card: PreflightCardStatuses
 }): React.JSX.Element {
   const t = useTranslate()
+  const hub = useIntegrationCardPresentation() === 'hub'
   // Why the preflight host: the badge comes from it, so saves and status reads must go there too.
   // Why only the target frozen: the key pins it, while the scope copy follows live focus changes.
   const [target] = useState(card.host?.target ?? null)
@@ -181,8 +185,8 @@ function BitbucketHostIntegrationCard({
       actions={
         status !== 'checking' && !envManaged && (credentialStatusKnown || connectionLoadFailed) ? (
           <Button
-            variant={storedCredential ? 'outline' : 'default'}
-            size="sm"
+            variant={hub ? 'ghost' : storedCredential ? 'outline' : 'default'}
+            size={hub ? 'xs' : 'sm'}
             onClick={() => setDialogOpen(true)}
           >
             {connectionLoadFailed

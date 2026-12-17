@@ -177,16 +177,28 @@ export function useGoogleSetupBlocker(bot: BotRef): GoogleSetupBlocker | null {
   return useSyncExternalStore(subscribe, () => entries.get(key)?.blocker ?? null)
 }
 
-/** Records the owner's answer and tells the bot, with no message in the chat. */
-export async function answerGoogleSetup(
+// Two copies may briefly coexist as the virtual list swaps rows. Coalesce repeated clicks.
+const pendingAnswers = new Map<string, Promise<void>>()
+export function answerGoogleSetup(
   bot: BotRef,
   card: GoogleSetupCard,
   values: string[]
 ): Promise<void> {
-  await call(bot, {
+  const key = JSON.stringify([botRefKey(bot), entries.get(botRefKey(bot))?.run?.id, card])
+  const pending = pendingAnswers.get(key)
+  if (pending) {
+    return pending
+  }
+  const write = call(bot, {
     method: 'bots.googleSetup.answer',
     params: { botId: bot.id, card, values }
   })
+    .then(() => undefined)
+    .finally(() => {
+      pendingAnswers.delete(key)
+    })
+  pendingAnswers.set(key, write)
+  return write
 }
 
 /** The owner's Stop setup: the run ends; what's done in Google Cloud and any account signed in stay. */
@@ -229,8 +241,17 @@ export async function importGoogleSetupKeyOnHost(
 export async function startGoogleSetupInChat(
   bot: Pick<Bot, 'id'> & Parameters<typeof openBotHomeTab>[0],
   from: (typeof GOOGLE_SETUP_STARTED_FROM)[number],
-  options?: { newApp?: true }
+  options?: { newApp?: true } | { signInOnly: true }
 ): Promise<void> {
-  await callBotRpc(bot, 'bots.googleSetup.start', { botId: bot.id, from, ...options })
+  const reuse = options && 'signInOnly' in options
+  const { run } = await callBotRpc<{ run: GoogleSetupRun }>(bot, 'bots.googleSetup.start', {
+    botId: bot.id,
+    from,
+    ...(reuse ? {} : options)
+  })
   await openBotHomeTab(bot)
+  // Start may have resumed a setup. Never skip an existing choice or an explicit new app.
+  if (reuse && run.mode === 'unchosen' && !run.newApp && !run.answers.path) {
+    await answerGoogleSetup(bot, 'path', ['import'])
+  }
 }
