@@ -1,3 +1,5 @@
+import { hasConversation } from './antigravity-session-migration'
+import { antigravitySessionSlot } from './antigravity-session-store'
 // Discovers and validates agy transcript sources (monolithic and chunked) with hard bounds.
 
 import { readdir, stat } from 'node:fs/promises'
@@ -160,9 +162,15 @@ async function probeLogsDir(
 export async function findAntigravityTranscriptSource(
   record: StructuredAgentSessionGoneRun['record'],
   providerSessionId: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  dataDirectory?: string
 ): Promise<FindAntigravityTranscriptResult> {
   const logDirs: string[] = []
+  const slot = dataDirectory ? antigravitySessionSlot(dataDirectory, record.sessionId).store : null
+  const committed = slot && (await hasConversation(slot, providerSessionId))
+  if (slot && committed) {
+    logDirs.push(join(slot, 'brain', providerSessionId, '.system_generated', 'logs'))
+  }
   const seenHomes = new Set<string>()
   const addHome = (home: StructuredAgentSessionGoneRun['record']['accountHome'] | undefined) => {
     if (!home || !isLegacyAgentSessionAccountHome(home)) {
@@ -181,8 +189,11 @@ export async function findAntigravityTranscriptSource(
       )
     }
   }
-  addHome(record.launchedAccount?.accountHome)
-  addHome(record.accountHome)
+  // Once the chat owns its database, a terminal's older full transcript cannot override it.
+  if (!committed) {
+    addHome(record.launchedAccount?.accountHome)
+    addHome(record.accountHome)
+  }
 
   // Prefer full transcripts across all candidate dirs; keep probing past an oversized full candidate
   // before falling back, and never let a compact source override an oversized full transcript.

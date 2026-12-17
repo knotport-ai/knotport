@@ -33,12 +33,18 @@ async function isSourceStillCurrent(
   record: StructuredAgentSessionGoneRun['record'],
   providerSessionId: string,
   source: Awaited<ReturnType<typeof findAntigravityTranscriptSource>> & { kind: 'found' },
-  signal: AbortSignal
+  signal: AbortSignal,
+  dataDirectory?: string
 ): Promise<boolean> {
-  if (source.source.isTopPriority) {
+  if (!dataDirectory && source.source.isTopPriority) {
     return (await revalidateAntigravitySourceStamp(source.source, signal)) === source.source.stamp
   }
-  const latest = await findAntigravityTranscriptSource(record, providerSessionId, signal)
+  const latest = await findAntigravityTranscriptSource(
+    record,
+    providerSessionId,
+    signal,
+    dataDirectory
+  )
   return (
     latest.kind === 'found' &&
     latest.source.cacheKey === source.source.cacheKey &&
@@ -109,7 +115,7 @@ async function runReconcile(
     const cached = getReconcileCacheEntry(record.sessionId)
 
     // Fast path: revalidate only when no higher-priority source could mask the cached entry.
-    if (cached && cached.providerSessionId === providerSessionId) {
+    if (!journal.stateDirectory && cached && cached.providerSessionId === providerSessionId) {
       if (cached.outcome === 'cooldown' && !cached.source && (cached.expiresAt ?? 0) > now) {
         return
       }
@@ -127,7 +133,8 @@ async function runReconcile(
     const found = await findAntigravityTranscriptSource(
       record,
       providerSessionId,
-      controller.signal
+      controller.signal,
+      journal.stateDirectory
     )
     if (found.kind === 'missing') {
       return
@@ -174,7 +181,13 @@ async function runReconcile(
       scope: 'antigravity-transcript-reconcile',
       sessionId: record.sessionId,
       sink: createAtRestHistorySink(journal, record.currentFence, () =>
-        isSourceStillCurrent(record, providerSessionId, found, controller.signal)
+        isSourceStillCurrent(
+          record,
+          providerSessionId,
+          found,
+          controller.signal,
+          journal.stateDirectory
+        )
       ),
       signal: controller.signal,
       ...(input.assertCurrent ? { assertCurrent: input.assertCurrent } : {}),
@@ -240,7 +253,15 @@ async function runReconcile(
           cacheOutcome = 'ok'
           return null
         }
-        if (!(await isSourceStillCurrent(record, providerSessionId, found, signal))) {
+        if (
+          !(await isSourceStillCurrent(
+            record,
+            providerSessionId,
+            found,
+            signal,
+            journal.stateDirectory
+          ))
+        ) {
           warn('file-changed')
           return null
         }

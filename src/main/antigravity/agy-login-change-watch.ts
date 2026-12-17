@@ -6,6 +6,7 @@ import { watchedDirectoryDeletionCheck } from '../../shared/file-watch/windows-d
 import {
   agyLoginHome,
   agyLoginStores,
+  followAgyFileStore,
   publishAgyLoginStoreChange,
   readAgyLoginStoreSnapshot,
   reconcileInAppAgyDirectLogin,
@@ -132,9 +133,7 @@ function changed(store: AgyLoginStore): void {
     return
   }
   pending.set(store.dir, store)
-  if (settle) {
-    clearTimeout(settle)
-  }
+  clearTimeout(settle ?? undefined)
   const keychain = [...pending.values()].some((pended) => pended.keychain)
   const wait =
     keychain && keychainReadAt !== null
@@ -293,6 +292,7 @@ export function followAgyLoginChanges(follower: (loginRevision: number) => void)
   for (const store of stores) {
     if (!watchers.has(store.dir) && attaching.get(store.dir) !== generation) {
       newlyAttached.add(store.dir)
+      followAgyFileStore(stores, store, watchSignal, () => changed(store))
       setups.push(
         attach(store, home),
         readAgyLoginStoreSnapshot(store, { signal: watchSignal }).then((contents) => {

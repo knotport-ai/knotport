@@ -1,3 +1,6 @@
+import { watchAcpStoreAccount } from '../session/start/acp-spawn-storage'
+import { trackStorageCleanup } from '../session/start/acp-storage-cleanup'
+import type { AcpCopyStore } from '../launch/acp-launch-contract'
 import { agentConversationCopyRefusal } from '../../native-chat/conversation-adoption/agent-conversation-copy-error'
 import type { StructuredAgentSessionConversationCopyInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-conversation-copy-input'
 import { readOpenCodeForkCoverageViaWorker } from '../../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
@@ -51,6 +54,8 @@ export async function copyAcpConversation(
   const timeout = AbortSignal.timeout(options.timeoutMs ?? ACP_CONVERSATION_COPY_TIMEOUT_MS)
   const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
   let connection: AcpStructuredConnection | null = null
+  let store: AcpCopyStore | undefined
+  let watch: Awaited<ReturnType<typeof watchAcpStoreAccount>> | undefined
   let result: AiVaultConversationCopy
   let launchEnv: Record<string, string>
   let release: (() => Promise<void>) | undefined
@@ -84,10 +89,38 @@ export async function copyAcpConversation(
       signal.throwIfAborted()
       const processCwd = await waitForPromiseWithSignal(acpProcessCwd(launch), signal)
       signal.throwIfAborted()
+      if (launch.spec.prepareCopyStore) {
+        const prepared = await launch.spec.account.prepare?.(
+          launch.env,
+          launch.antigravityChatAuth,
+          () => signal.throwIfAborted(),
+          'chat',
+          launch.envToDelete
+        )
+        watch = await watchAcpStoreAccount({
+          ...launch,
+          preparedAccount: prepared || launch.preparedAccount
+        })
+        const assertCurrent = () => {
+          signal.throwIfAborted()
+          if (watch?.expired()) {
+            throw new Error('Antigravity login changed during copy')
+          }
+        }
+        store = await launch.spec.prepareCopyStore({
+          ...launch,
+          accountHome: input.accountHome,
+          dataDirectory: deps.dataDirectory,
+          sessionId: input.identity.sessionId,
+          providerSessionId: input.providerSessionId,
+          assertCurrent
+        })
+        assertCurrent()
+      }
       connection = acpReleaseWithChild(deps.connect, launch.release)(
         {
           command: launch.command,
-          args: launch.args,
+          args: store?.args ?? launch.args,
           cwd: processCwd,
           env: launch.env,
           envToDelete: launch.envToDelete
@@ -95,8 +128,21 @@ export async function copyAcpConversation(
         { clientInfo: acpClientInfo(launch.spec) }
       )
       options.track(connection)
+      if (store?.recordChild) {
+        await waitForPromiseWithSignal(connection.spawned, signal)
+        if (connection.pid === undefined) {
+          throw new Error('Copy process has not started')
+        }
+        await store.recordChild(connection.pid)
+      }
       const sessionId = await waitForPromiseWithSignal(
-        forkAdvertised(connection, input.providerSessionId, launch.cwd, deps.spec.agent),
+        forkAdvertised(
+          connection,
+          input.providerSessionId,
+          launch.cwd,
+          deps.spec.agent,
+          store ? launch : undefined
+        ),
         signal
       )
       await assertCopyAccountSelected(deps, input.accountHome, launch.env, signal)
@@ -106,6 +152,13 @@ export async function copyAcpConversation(
       }
       if (sessionId === input.providerSessionId) {
         throw new Error('The agent returned the original conversation instead of a copy.')
+      }
+      if (store) {
+        if (!(await connection.close()) || !connection.exited) {
+          throw new Error('Copy process has not exited')
+        }
+        signal.throwIfAborted()
+        await store.finalize(sessionId)
       }
       const filePath =
         deps.spec.agent === 'omp'
@@ -174,13 +227,24 @@ export async function copyAcpConversation(
     }
     return result
   } finally {
+    watch?.stopWatching()
     if (!connection) {
+      await store?.cleanup()
       await release?.().catch(() => undefined)
-    } else if (!(await connection.close().catch(() => false))) {
+    } else if (
+      !connection.exited &&
+      (!(await connection.close().catch(() => false)) || (store && !connection.exited))
+    ) {
+      if (store) {
+        const cleanup = store.cleanup
+        connection.onExit(() => trackStorageCleanup(deps, input.identity.sessionId, cleanup()))
+      }
       deps.logger?.warn('ACP conversation copy child exit is unproven; retained for cleanup', {
         scope: 'acp-conversation-copy',
         sessionId: input.identity.sessionId
       })
+    } else if (store) {
+      await store.cleanup()
     }
   }
 }
@@ -189,13 +253,24 @@ async function forkAdvertised(
   connection: AcpStructuredConnection,
   sessionId: string,
   cwd: string,
-  agent: string
+  agent: string,
+  launch?: AcpStructuredLaunch
 ): Promise<string> {
   const initialized = await connection.initialize()
   observeAcpForkSupport(agent, initialized)
   const { agentCapabilities } = initialized
   if (agentCapabilities?.sessionCapabilities?.fork == null) {
     throw new AcpRpcError(-32601, 'session/fork is not advertised')
+  }
+  if (launch?.spec.authMethodBeforeSession) {
+    const method = launch.spec.authMethod?.({
+      advertised: (initialized.authMethods ?? []).map((item) => item.id),
+      env: launch.env,
+      antigravityChatAuth: launch.antigravityChatAuth
+    })
+    if (method) {
+      await connection.authenticate(method)
+    }
   }
   return connection.forkSession(sessionId, cwd)
 }

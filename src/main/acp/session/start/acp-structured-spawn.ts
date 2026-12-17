@@ -1,3 +1,5 @@
+import { createAcpAgentConnection } from '../../process/acp-agent-connection'
+import { acpSpawnStorage } from './acp-spawn-storage'
 import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
 import { directProviderSpawnAdmission } from '../../../provider-relay/provider-relay-route'
@@ -36,6 +38,16 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
   const { spec } = launch
   const accountHome =
     launch.accountHome ?? launch.launchedAccountHome ?? acquire.launch?.accountHome
+  const storage = acpSpawnStorage(input)
+  // An explicitly injected pool supplies its own transport for shared-server tests.
+  const injected =
+    !spec.sharedServer &&
+    deps.sharedServerPool &&
+    deps.connect !== createAcpAgentConnection &&
+    !launch.fullAccess
+  const useSharedServer = Boolean(
+    input.sharedServers && !launch.confinedPolicy && (spec.sharedServer || injected)
+  )
   return withAcpSpawnWindow(
     spec.launchGate,
     accountHome,
@@ -48,6 +60,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       if (!isVerifiedLocalOwnerExecution(launch.sandbox)) {
         await prepareWorkspaceSandbox()
       }
+      const store = useSharedServer ? undefined : await storage.prepare(accountHome)
       const admit = directProviderSpawnAdmission()
       const resolveProcessCwd = () =>
         acpProcessCwd(launch).catch(async (error: unknown) => {
@@ -56,9 +69,6 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
         })
       // Relay candidates need their cwd for routing. Direct-only launches can wait for admission.
       const processCwd = admit && !acpSpecRelays(deps.spec) ? undefined : await resolveProcessCwd()
-      const useSharedServer = Boolean(
-        input.sharedServers && !launch.confinedPolicy && spec.sharedServer
-      )
       const preflighted =
         admit || useSharedServer
           ? undefined
@@ -73,14 +83,18 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
         sandbox: {
           ...launch.sandbox,
           sessionId,
-          writableRoots: [...(launch.sandbox?.writableRoots ?? []), launch.cwd]
+          writableRoots: [
+            ...(launch.sandbox?.writableRoots ?? []),
+            launch.cwd,
+            ...(store ? [store.writableRoot] : [])
+          ]
         },
         command,
         args,
         cwd: processCwd ?? launch.cwd,
         ...acpProcessEnvironment(toolLaunch)
       }
-      // Shared servers (e.g. pooled `agy acp`) finalize args/provider env inside `sharedServers.open()`
+      // Shared servers finalize args/provider env inside `sharedServers.open()`
       // and serve multiple workspaces, so only dedicated single-session spawns wrap here.
       const processLaunch = useSharedServer
         ? rawProcessLaunch
@@ -154,7 +168,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
           connectAcpWithSpawnAdmission(relayed ? undefined : admit, launch.release, async () => {
             const cwd = processCwd ?? (await resolveProcessCwd())
             // The last wait before the spawn.
-            let spawning = await currentAcpLaunchAccount(launch, closedBeforeSpawn)
+            let spawning = await storage.current()
             let opened: AcpStructuredConnection
             if (useSharedServer && input.sharedServers && !relayed) {
               let accountKey = sharedLaunchAccountKey(spawning)
@@ -167,7 +181,11 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
               const pendingRefresh: { current: Promise<unknown> | null } = { current: null }
               try {
                 opened = await input.sharedServers.open({
-                  launch: { ...processLaunch, cwd },
+                  launch: {
+                    ...processLaunch,
+                    cwd,
+                    ...(injected && !launch.sandbox ? { sandbox: undefined } : {})
+                  },
                   sessionId,
                   resumeSessionId: spawning.resume?.sessionId,
                   kept: spawning.kept,
@@ -205,7 +223,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
                         loginRevision: () => (accountKey === '' ? directLoginRevision() : undefined)
                       }
                     : {}),
-                  sharedToolProvider: spec.sharedToolProcess ? spec.agent : undefined,
+                  sharedToolProvider: spec.sharedToolProcess || injected ? spec.agent : undefined,
                   privateTempDirectory: spec.privateTempDirectory,
                   agent: spec.agent,
                   dataDirectory: deps.dataDirectory,
@@ -243,6 +261,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
               const connect =
                 preflighted ?? (await acpLaunchConnect(deps, launch, closedBeforeSpawn))
               opened = shared.connecting(connect)({ ...processLaunch, cwd }, connectionOptions)
+              storage.track(opened)
             }
             if (!spec.permissionModeConfig) {
               input.options.applied.set('permissionMode', fullAccess ? 'full-access' : 'ask')
@@ -275,6 +294,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
           relayed,
           sharedTools,
           launchPermission,
+          store,
           releaseSpawnWindow: releaseWindow
         }
       } catch (error) {
@@ -287,5 +307,5 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
         throw error
       }
     }
-  )
+  ).catch(storage.failed)
 }

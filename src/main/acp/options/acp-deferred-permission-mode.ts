@@ -1,3 +1,4 @@
+import { isAutoPermissionUnavailable } from '../launch/acp-launch-permission-modes'
 import type {
   AgentChatPermissionChoice,
   AgentChatPermissionMode
@@ -207,7 +208,9 @@ export async function flushDeferredAcpPermissionMode(
     }
     const failed = failedModes.get(session)
     if (failed) {
-      if (failed.version !== version || acpRunningPermission(session) === failed.mode) {
+      // A stale currentValue cannot confirm an Auto choice absent from the offered list.
+      const matched = acpRunningPermission(session) === failed.mode
+      if (failed.version !== version || (matched && !isAutoPermissionUnavailable(failed.error))) {
         failedModes.delete(session)
         continue
       }
