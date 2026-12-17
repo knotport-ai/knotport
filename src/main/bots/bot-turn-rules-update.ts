@@ -4,21 +4,47 @@
 
 import type { StructuredAgentSessionTurnContextPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import { botTurnFingerprint as fingerprint } from './bot-turn-memory-update'
+import { BOT_RULES_VERSION } from './bot-mail-rule'
 import { botNameLine } from './bot-preamble'
 
-// Bumped when stored keys stop vouching for contexts; v2: resumed Claude kept its first prompt.
-const KEY_VERSION = 'v2'
+// The persisted key is bounded to 128 characters. Three 128-bit fingerprints fit
+// without storing prompt text or the bot's name in the session record.
+type Rules = Pick<BotTurnRules, 'block' | 'name'>
+const RULES_SEPARATOR = '\n\n## Rules\n'
 
-/** What an update sends: the launch prompt's name line, then the block. */
-const rulesText = ({ block, name }: { block: string; name: string }): string =>
-  `${botNameLine(name)}\n\n${block}`
+function sections({ block, name }: Rules): string[] {
+  const split = block.indexOf(RULES_SEPARATOR)
+  return [
+    botNameLine(name),
+    split === -1 ? block : block.slice(0, split),
+    split === -1 ? '' : block.slice(split + 2)
+  ]
+}
 
-/** The key a session's receipt stores for what an update sends. */
-export const botRulesKey = (rules: { block: string; name: string }): string =>
-  fingerprint(`${KEY_VERSION}\n${rulesText(rules)}`)
+export function botRulesKey(rules: Rules): string {
+  return [BOT_RULES_VERSION, ...sections(rules).map((text) => fingerprint(text).slice(0, 32))].join(
+    ':'
+  )
+}
 
-const COPY =
-  '[Knotport rules update: your name and the Tools and Rules below replace the earlier ones in your instructions; nothing else changes.]'
+function rulesDelta(rules: BotTurnRules, key: string): string {
+  const previous = rules.held?.split(':') ?? []
+  const current = key.split(':')
+  const parts = sections(rules)
+  const full =
+    previous[0] !== BOT_RULES_VERSION ||
+    previous.length !== current.length ||
+    previous.slice(1).some((value) => !/^[a-f0-9]{32}$/.test(value)) ||
+    !parts[2]
+  const changed = parts.filter(
+    (text, index) => text && (full || current[index + 1] !== previous[index + 1])
+  )
+  const scope = full ? 'your name, Tools and Rules' : 'only the entries below'
+  return [
+    `[Knotport rules update] Replace ${scope}. Everything else stays in effect.`,
+    ...changed
+  ].join('\n\n')
+}
 
 /** What a launch knows of the block. */
 export type BotLaunchedRules = {
@@ -78,10 +104,9 @@ export function withBotRulesUpdate(
   }
   return {
     ...plan,
-    text: [
-      ...(send ? [`${COPY}\n\n${rulesText(rules)}`] : []),
-      ...(plan?.text ? [plan.text] : [])
-    ].join('\n\n'),
+    text: [...(send ? [rulesDelta(rules, key)] : []), ...(plan?.text ? [plan.text] : [])].join(
+      '\n\n'
+    ),
     instructionsKey: key,
     given: (receipt) => {
       plan?.given(receipt)

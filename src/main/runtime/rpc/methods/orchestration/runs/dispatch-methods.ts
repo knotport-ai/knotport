@@ -189,6 +189,8 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         try {
           if (chatAssignee) {
             const from = dispatchTaskSource({
+              preamble,
+              taskSpec: task.spec,
               db,
               dispatch: ctx,
               from: params.from,

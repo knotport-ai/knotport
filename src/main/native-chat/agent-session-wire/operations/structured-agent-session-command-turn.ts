@@ -1,3 +1,4 @@
+import { forgetWorkerProtocol } from '../../../runtime/orchestration/workers/launch/worker-protocol'
 import { isStructuredAgentSessionStopNote } from '../../../../shared/agent-session/view/structured-agent-session-stop-note-identity'
 export {
   isStructuredAgentSessionStopNote,
@@ -179,6 +180,7 @@ export async function handOverStructuredAgentSessionCommand(
   const instructions = body.command?.instructions
   let admission: AgentSessionCommandAdmission
   try {
+    forgetWorkerProtocol(ctx.sessionId)
     admission = await ctx.adapter.compact!({
       sessionId: ctx.sessionId,
       fence: ctx.fence,

@@ -29,7 +29,10 @@ import {
   isWorkerStartTimeoutWithinTimerLimit,
   resolveWorkerStartReadinessTimeoutMs
 } from '../../../../shared/orchestration/orchestration-timing-budgets'
-import { assertWorkerStartTaskSpecWithinPromptBudget } from '../../rpc/methods/orchestration/worker/start/admission/worker-start-prompt-budget'
+import {
+  assertWorkerStartTaskSpecWithinPromptBudget,
+  assertWorkerStartPromptWithinBudget
+} from '../../rpc/methods/orchestration/worker/start/admission/worker-start-prompt-budget'
 import { prepareFederatedAttachmentAuthority } from './federation-attachment-authority'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../rpc/callers/workspace-creator-context'
 import { claimTerminalForRemoteAttach } from '../db/worker-dispatch/worker-terminal-claim'
@@ -238,6 +241,23 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
         })
         failedStage = 'dispatch_input'
         // A shell back at its prompt also reads as ready, so the brief needs the agent found in front.
+        const target = await resolveDeliveryDispatchCliTarget(runtime, terminalHandle, {
+          recheckLiveForeground: Boolean(params.terminal),
+          fallbackAgent: params.terminal ? null : agent
+        })
+        const preamble = buildDispatchPreamble({
+          taskId: params.taskId,
+          dispatchId: params.dispatchId,
+          taskSpec: params.taskSpec,
+          coordinatorHandle: 'Run home (relayed by Knotport)',
+          workerHandle: terminalHandle,
+          devMode: params.devMode,
+          // Enforce the execution host's nesting cap using its own setting.
+          canDispatchSubWorkers: (params.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
+          subWorkersInOwnRun: true,
+          ...target
+        })
+        assertWorkerStartPromptWithinBudget(preamble, { agent: target.agent })
         const briefGuard = createWorkerBriefWriteGuard(runtime, agent, !params.terminal)
         const prompt = await sendAgentTurn({
           kind: 'terminal',
@@ -247,21 +267,7 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
           turn: {
             purpose: 'dispatch-preamble',
             operationId: orchestrationMutation.requestId,
-            body: buildDispatchPreamble({
-              taskId: params.taskId,
-              dispatchId: params.dispatchId,
-              taskSpec: params.taskSpec,
-              coordinatorHandle: 'Run home (relayed by Knotport)',
-              workerHandle: terminalHandle,
-              devMode: params.devMode,
-              // Enforce the execution host's nesting cap using its own setting.
-              canDispatchSubWorkers: (params.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
-              subWorkersInOwnRun: true,
-              ...(await resolveDeliveryDispatchCliTarget(runtime, terminalHandle, {
-                recheckLiveForeground: Boolean(params.terminal),
-                fallbackAgent: params.terminal ? null : agent
-              }))
-            })
+            body: preamble
           }
         }).finally(() => briefGuard?.dispose())
         effects.push({

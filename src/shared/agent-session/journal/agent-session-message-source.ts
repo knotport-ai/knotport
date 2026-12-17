@@ -66,6 +66,9 @@ export type OrchestrationTaskMessage = Readonly<{
   runId: string
   taskId: string
   dispatchId: string
+  /** UTF-16 offsets into the original single text block. Older entries have neither field. */
+  protocolVersion?: number
+  taskRange?: readonly [number, number]
 }>
 
 /** What Knotport delivers for other agents, one shape per message kind. */
@@ -138,7 +141,9 @@ const taskSchema = lazyZodSchema(() =>
     message: z.literal('task'),
     runId: z.string(),
     taskId: z.string(),
-    dispatchId: z.string()
+    dispatchId: z.string(),
+    protocolVersion: z.number().int().positive().optional(),
+    taskRange: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional()
   })
 )
 
