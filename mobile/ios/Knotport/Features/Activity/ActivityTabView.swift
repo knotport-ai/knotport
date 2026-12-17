@@ -28,6 +28,7 @@ struct ActivityView: View {
                                                 .foregroundStyle(.secondary).knotportFont(.rowSubtitle)
                                         }
                                     }
+                                    .accessibilityIdentifier("gateway-attention-\(attention.id)")
                                     .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
                                     .listRowBackground(KnotportTheme.canvas)
                                 }

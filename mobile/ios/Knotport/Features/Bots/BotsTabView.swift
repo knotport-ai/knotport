@@ -128,11 +128,12 @@ struct DashboardTabView: View {
                                 NavigationLink(value: Destination.task(gateway.id, task.id)) {
                                     GatewayTaskRow(task: task)
                                 }
+                                .accessibilityIdentifier("gateway-task-\(task.id)")
                                 .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
                                 .listRowBackground(KnotportTheme.canvas)
                             }
                             if gateway.tasks.isEmpty {
-                                Text(gateway.profileId == nil ? "Pair this iPhone to see tasks." : "No tasks")
+                                Text(gateway.accessError ?? (gateway.profileId == nil ? "Pair this iPhone to see tasks." : "No tasks"))
                                     .knotportFont(.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                     .listRowBackground(KnotportTheme.canvas)
@@ -181,6 +182,7 @@ struct DashboardTabView: View {
                         } label: {
                             Image(systemName: "plus").accessibilityLabel("Start task")
                         }
+                        .accessibilityIdentifier("gateway-new-task")
                     }
                 }
                 ToolbarItem(placement: .principal) {
@@ -211,9 +213,11 @@ struct DashboardTabView: View {
     private var attentionSummary: String {
         let approvals = model.pendingApprovalCount
         let requests = model.pendingRequestCount
-        guard approvals + requests > 0 else { return "Approvals, requests, and mentions" }
+        let questions = model.pendingQuestionCount
+        guard approvals + questions + requests > 0 else { return "Approvals, requests, and mentions" }
         let labels = [
             approvals > 0 ? "\(approvals) \(approvals == 1 ? "approval" : "approvals")" : nil,
+            questions > 0 ? "\(questions) \(questions == 1 ? "question" : "questions")" : nil,
             requests > 0 ? "\(requests) \(requests == 1 ? "request" : "requests")" : nil,
         ]
         return labels.compactMap { $0 }.joined(separator: " · ")

@@ -87,6 +87,7 @@ public actor HostTransportSupervisor {
         profile: PairedHostProfile,
         transport: any WebSocketTransport = URLSessionWebSocketTransport(),
         configuration: HostTransportConfiguration = HostTransportConfiguration(),
+        registeringDeviceKey: Bool = false,
         backoff: ReconnectBackoffPolicy? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -101,7 +102,8 @@ public actor HostTransportSupervisor {
         self.clockNow = now
         self.authSession = DeviceKeyAuthSession(
             profile: profile,
-            clientCapabilities: configuration.clientCapabilities
+            clientCapabilities: configuration.clientCapabilities,
+            bearerFallbackLatched: registeringDeviceKey
         )
     }
 
@@ -458,7 +460,10 @@ public actor HostTransportSupervisor {
         let connection = try await transport.connect(to: url)
         do {
             let tunnel: RelayTunnelContext?
-            if configuration.useRelayV1Framing {
+            if let relay = profile.relay, relay.isMobileRelay {
+                try await relay.authenticateMobileSocket(connection)
+                tunnel = nil
+            } else if configuration.useRelayV1Framing {
                 tunnel = try await performRelayV1Handshake(
                     connection: connection,
                     hostRouteIdHex: routeIdHex

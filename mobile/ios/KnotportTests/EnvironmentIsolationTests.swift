@@ -10,11 +10,11 @@ struct EnvironmentIsolationTests {
             infoDictionary: [
                 "KnotportDistributionChannel": "dev",
                 "KnotportCloudBaseURL": "http://127.0.0.1:27081",
-                "KnotportOAuthCallbackScheme": "knotport-dev",
-                "KnotportShareAppGroup": "group.ai.knotport.dev.share",
-                "KnotportShareCredentialService": "ai.knotport.dev.share-session",
+                "KnotportOAuthCallbackScheme": "knotport-gateway-dev",
+                "KnotportShareAppGroup": "group.ai.knotport.gatewaydev.share",
+                "KnotportShareCredentialService": "ai.knotport.gatewaydev.share-session",
             ],
-            bundleIdentifier: "ai.knotport.ios.dev"
+            bundleIdentifier: "ai.knotport.ios.gatewaydev"
         )
 
         let prod = try KnotportAppEnvironment.configured(
@@ -31,7 +31,7 @@ struct EnvironmentIsolationTests {
         #expect(dev.bundleIdentifier != prod.bundleIdentifier)
         #expect(dev.keychainService != prod.keychainService)
         #expect(dev.swiftDataStoreName != prod.swiftDataStoreName)
-        #expect(dev.oauthCallbackURL.absoluteString == "knotport-dev://oauth/callback")
+        #expect(dev.oauthCallbackURL.absoluteString == "knotport-gateway-dev://oauth/callback")
         #expect(prod.oauthCallbackURL.absoluteString == "knotport://oauth/callback")
         #expect(dev.shareAppGroup != prod.shareAppGroup)
     }

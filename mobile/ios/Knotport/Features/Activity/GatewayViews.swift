@@ -53,6 +53,12 @@ struct GatewayTaskDetail: View {
             if let node = model.gateways.node(gatewayId), let task = node.tasks.first(where: { $0.id == taskId }) {
                 if !node.online { GatewayOfflineBanner(gateway: node) }
                 GatewayTaskRow(task: task)
+                if let botId = task.botId, let conversationId = task.conversationId {
+                    NavigationLink("Open bot chat") {
+                        GatewayBotChatView(botId: botId, host: gatewayId, conversation: conversationId)
+                    }
+                    .accessibilityIdentifier("gateway-open-bot-chat")
+                }
                 Text("On \(node.name)").knotportFont(.rowSubtitle)
             } else {
                 Text("This task is no longer available.").knotportFont(.rowSubtitle)
@@ -126,7 +132,7 @@ struct GatewayActionsSection: View {
         case .conflict: action.answeredBy.map { "Already answered by \($0)" } ?? "Already answered on \(mac)"
         case .expired: "Expired"
         case .refused: "Refused by \(mac)"
-        case .outcomeUnknown: "Couldn't confirm whether this ran. Check on \(mac)."
+        case .outcomeUnknown: action.guidance ?? "Couldn't confirm whether this ran. Check on \(mac)."
         }
     }
 }
@@ -151,6 +157,7 @@ struct StartGatewayTaskView: View {
                 ForEach(model.bots) { Text($0.name).tag($0.id) }
             }
             TextField("What should the bot do?", text: $instruction, axis: .vertical)
+                .accessibilityIdentifier("gateway-instruction")
                 .lineLimit(3...8)
             if let error { Text(error).foregroundStyle(KnotportTheme.destructiveText) }
             Button("Start task") {
@@ -166,6 +173,7 @@ struct StartGatewayTaskView: View {
                     } catch { self.error = error.localizedDescription }
                 }
             }
+            .accessibilityIdentifier("gateway-start-task")
             .disabled(submitting || gatewayId.isEmpty || botId.isEmpty || instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .navigationTitle("Start task")
@@ -212,6 +220,11 @@ struct GatewayAttentionDetail: View {
             }
         }
         .listStyle(.plain)
+        .onChange(of: model.gateways.node(gatewayId)?.projection.attention[attentionId]?.revision) {
+            selected.removeAll()
+            otherText.removeAll()
+            freeText = ""
+        }
         .navigationTitle("Activity")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -251,13 +264,14 @@ struct GatewayAttentionDetail: View {
                 )
             }
             Button("Send answer") { submit(GatewayAnswer(kind: .questions, answers: answers), record: record) }
-                .disabled(answers.contains { $0.values.isEmpty && $0.other == nil })
+                .disabled(!GatewayAnswer(kind: .questions, answers: answers).isValid(for: item))
         } else if let choices = item.choices, !choices.isEmpty {
             ForEach(choices) { choice in
                 Button(choice.label) { submit(GatewayAnswer(kind: .choice, choiceId: choice.id), record: record) }
             }
         } else {
             TextField("Write an answer", text: $freeText, axis: .vertical)
+                .accessibilityIdentifier("gateway-free-text")
             Button("Send answer") {
                 submit(GatewayAnswer(kind: .text, text: freeText.trimmingCharacters(in: .whitespacesAndNewlines)), record: record)
             }

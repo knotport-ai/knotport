@@ -20,6 +20,87 @@ struct PairingCodeParserTests {
         return useFragment ? "knotport://pair#\(b64url)" : "knotport://pair?code=\(b64url)"
     }
 
+    @Test("Desktop mobile relays use the host-bound connect path and reject a different key")
+    func desktopRelay() throws {
+        let host = Data(SHA256.hash(data: validServerKey).prefix(12)).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+        var offer: [String: Any] = [
+            "v": 2, "scope": "mobile", "endpoint": "ws://127.0.0.1:1234",
+            "deviceToken": "synthetic", "publicKeyB64": validServerKey.base64EncodedString(),
+            "relay": [
+                "v": 1, "cellUrl": "https://cell.example.invalid", "directorUrl": "https://director.example.invalid",
+                "assignmentEpoch": 1, "e2eeFraming": 2, "relayHostId": host,
+                "inviteToken": String(repeating: "A", count: 43),
+                "inviteExpiresAt": Int64(Date.now.addingTimeInterval(60).timeIntervalSince1970 * 1_000)
+            ] as [String: Any]
+        ]
+        let parsed = try parser.parse(encodeOffer(offer))
+        #expect(parsed.lanEndpoints.isEmpty)
+        #expect(parsed.relay?.relayURL.absoluteString == "wss://cell.example.invalid/v1/connect/\(host)")
+        offer["publicKeyB64"] = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
+        #expect(throws: PairingParseError.self) { try parser.parse(encodeOffer(offer)) }
+    }
+
+    @Test("Only the committed relay credential is used to resume through the mobile cell")
+    func resumeRelay() async throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let desktop = SimulatedDesktopEnvironment(expectedDevicePublicKey: key.publicKey.rawRepresentation)
+        let profile = await desktop.makeProfile(identityKey: key)
+        let relay = try #require(profile.relay)
+        let host = try #require(relay.relayHostId)
+        let expires = Int64(Date.now.addingTimeInterval(90).timeIntervalSince1970 * 1_000)
+        await desktop.setCustomRPCHandler { method, params, _ in
+            let id = params?["reqId"] as? String ?? params?["installReqId"] as? String ?? ""
+            let installed: [String: Any] = [
+                "reqId": id, "v": 1, "authorizationMode": "authenticated-direct",
+                "currentVersion": 1, "resumeExpiresAt": expires
+            ]
+            if method == "pairing.provisionRelay" {
+                #expect((params?["newResumeTokenHash"] as? String)?.count == 43)
+                return (true, installed, false)
+            }
+            let endpoint: [String: Any] = [
+                "cellUrl": "https://cell.example.invalid", "relayHostId": host, "v": 1, "e2eeFraming": 2
+            ]
+            let status: [String: Any] = ["v": 1, "reqId": id, "state": "committed", "result": installed]
+            return (true, ["v": 1, "relay": endpoint, "installStatus": status] as [String: Any], false)
+        }
+        let supervisor = HostTransportSupervisor(profile: profile, transport: desktop)
+        await supervisor.start()
+        let result = try await supervisor.provisionMobileRelay(relay)
+        await supervisor.stop()
+        let saved = try #require(result)
+        #expect(saved.resumeToken?.count == 43)
+        #expect(saved.inviteToken == nil && saved.isMobileRelay)
+        let socket = MockWebSocketConnection { message, socket in
+            guard case .text(let text) = message else { return socket.simulateDrop() }
+            let input = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+            #expect(input?["type"] as? String == "relay-auth")
+            #expect(input?["credential"] as? String == saved.resumeToken)
+            socket.enqueueInbound(.text("""
+                {"type":"relay-hello","ok":true,"credentialKind":"resume","leaseExpiresAt":\(expires)}
+                """))
+        }
+        try await saved.authenticateMobileSocket(socket)
+    }
+
+    @Test("Extended mobile offers retain other networks and the linked Mac tunnel")
+    func extendedRoutes() throws {
+        var payload: [String: Any] = [
+            "v": 2, "scope": "mobile", "endpoint": "ws://192.168.1.20:1234",
+            "deviceToken": "synthetic", "publicKeyB64": validServerKey.base64EncodedString(),
+            "addresses": ["ws://192.168.1.20:1234", "ws://100.80.1.20:1234"],
+            "link": "wss://example.invalid/gateway/tunnel/fixture"
+        ]
+        let offer = try parser.parse(encodeOffer(payload))
+        #expect(offer.lanEndpoints.map(\.absoluteString) == [
+            "ws://192.168.1.20:1234", "ws://100.80.1.20:1234", "wss://example.invalid/gateway/tunnel/fixture"
+        ])
+        payload["addresses"] = 4
+        payload["link"] = ["invalid"]
+        #expect(try parser.parse(encodeOffer(payload)).lanEndpoints.count == 1)
+    }
+
     @Test("Parses knotport://pair?code URI with LAN endpoint and stateless relay metadata")
     func parsesQueryURIWithLANAndRelay() throws {
         let now = Date(timeIntervalSince1970: 1_765_000_000)

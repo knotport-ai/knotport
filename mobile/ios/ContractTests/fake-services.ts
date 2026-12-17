@@ -4,7 +4,16 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import nacl from 'tweetnacl'
 import { WebSocket, WebSocketServer } from 'ws'
 import { DesktopMobileE2EEV2Session } from '../../../src/main/runtime/rpc/mobile/e2ee/mobile-e2ee-v2-desktop-session'
-import { GatewayHeldEnvelopeSchema } from '../../../src/shared/gateway/gateway-network-v1'
+import { PairingOfferSchema } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
+import { RegisterDeviceKeyParamsSchema } from '../../../src/shared/remote-runtime/pairing/device-key-registration-contract'
+import { classifyE2EEAuth } from '../../../src/main/runtime/rpc/mobile/e2ee/mobile-e2ee-auth-validation'
+import { GatewayEventSchema, GatewaySnapshotSchema, GatewayCommandSchema, type GatewayRecord } from '../../../src/shared/gateway/gateway-v1'
+import { GatewayAccountDirectorySchema, GatewayAccountQueueReceiptSchema, GatewayAccountReachabilitySchema } from '../../../src/shared/gateway/gateway-account-v1'
+import {
+  GatewayHeldEnvelopeSchema, GatewayGrantSchema, GatewayProbeSchema, GatewayReadRequestSchema,
+  GatewayEventsRequestSchema, GatewaySubmitRequestSchema, GatewayNetworkReceiptSchema,
+  GatewayThreadRequestSchema, GatewayThreadsRequestSchema, GatewaySettleRequestSchema
+} from '../../../src/shared/gateway/gateway-network-v1'
 import { openGatewayHeldCommand } from '../../../src/shared/gateway/gateway-held-seal'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../src/shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import { verifyDeviceProof } from '../../../src/shared/remote-runtime/pairing/device-key-proof'
@@ -88,21 +97,41 @@ function gateway(id: string, name: string, taskTitle: string) {
   const encryption = nacl.box.keyPair()
   const signing = nacl.sign.keyPair()
   const task = {
-    kind: 'task', revision: 1,
-    task: { id: randomUUID(), title: taskTitle, status: 'running',
+    kind: 'task' as const, revision: 1,
+    task: { id: name === 'Cedar Mac' ? 'checklist' : 'notes', title: taskTitle, status: 'running' as const, conversationId: randomUUID(),
       createdAt: Date.now(), botId: bot.bot_id }
   }
-  const attention = {
+  const attention: GatewayRecord = {
     kind: 'attention', revision: 1, attentionEventId: randomUUID(),
-    attention: { kind: 'decision', id: randomUUID(), taskId: task.task.id,
+    attention: { kind: 'decision', id: 'approval', taskId: task.task.id,
       summary: 'Approve the release checklist', occurredAt: Date.now(), status: 'open',
       sourceRevision: 'checklist-v1', decisionType: 'approval',
+      target: { kind: 'structured', sessionId: task.task.conversationId, itemId: 'checklist' },
       choices: [{ id: 'approve', label: 'Approve release' }, { id: 'hold', label: 'Hold release' }]
     }
   }
   return {
-    id, name, encryption, signing, grantId: randomUUID(), reachable: true, snapshotCount: 0,
-    events: [] as Array<Record<string, unknown>>, records: [task, attention],
+    id, name, encryption, signing, grantId: randomUUID(), reachable: true, snapshotCount: 0, subscriptions: 0,
+    events: [] as Array<Record<string, unknown>>, records: [task, ...(name === 'Cedar Mac' ? [attention] : [{
+      kind: 'attention', revision: 3, attentionEventId: randomUUID(),
+      attention: { kind: 'decision', id: 'format', taskId: task.task.id,
+        summary: 'Choose a format for the notes', occurredAt: Date.now(), status: 'open',
+        sourceRevision: 'notes-v3', decisionType: 'question',
+        target: { kind: 'structured', sessionId: task.task.conversationId, itemId: 'notes' },
+        questions: [
+          { id: 'format', summary: 'Format', choices: [{ id: 'brief', label: 'Brief' }], multiSelect: false, freeText: false },
+          { id: 'scope', summary: 'Include', choices: [{ id: 'tests', label: 'Tests' }, { id: 'fixes', label: 'Fixes' }], multiSelect: true, freeText: true }
+        ]
+      }
+    }, ...[0, 1].map((line) => ({
+      kind: 'attention', revision: line + 4, attentionEventId: randomUUID(),
+      attention: { kind: 'decision', id: 'bot-item-attention:notes:7:line:' + line, taskId: task.task.id,
+        summary: ['Which branch?', 'Who reviews the notes?'][line], occurredAt: Date.now(), status: 'open',
+        sourceRevision: 'ask-7-line-' + line, decisionType: 'needsYou',
+        target: { kind: 'botItem', botId: bot.bot_id, itemUid: 'notes', questionId: 'event-7', questionLine: line } }
+    }))])] as GatewayRecord[], conversationId: task.task.conversationId, taskTitle,
+    transcript: [{ id: randomUUID(), role: 'assistant', text: 'The first draft is ready.', at: Date.now() }],
+    formerState: 'asking' as 'asking' | 'kept' | 'removed',
     receipts: new Map<string, object>(), sockets: new Set<WebSocket>(),
     streams: new Set<(frame: object) => void>()
   }
@@ -113,24 +142,28 @@ const gateways = [mac, studio]
 const publicEncryptionKey = (gw: Gateway) => Buffer.from(gw.encryption.publicKey).toString('base64')
 const publicAlertKey = (gw: Gateway) => Buffer.from(gw.signing.publicKey).toString('base64')
 const cursor = (gw: Gateway) => ({ schemaVersion: 1, sourceGatewayId: gw.id, sequence: gw.events.length })
-const probe = (gw: Gateway) => ({
+const endpoint = (gw: Gateway) => `ws://127.0.0.1:${port}/gateway/${gw.id}`
+const probe = (gw: Gateway) => GatewayProbeSchema.parse({
+  directEndpoints: [endpoint(gw)], cloudGateway: null,
+  formerGateways: gw === mac ? [{ gatewayId: 'a29aa228-ab55-4559-aac5-ae05eb7007fe', label: 'Old route', state: gw.formerState }] : [],
   schemaVersion: 1, gatewayId: gw.id, displayName: gw.name, gatewayKind: 'mac',
   authorityEpoch: 1, leaseExpiresAt: Date.now() + 45_000, grantId: gw.grantId,
   encryptionKey: publicEncryptionKey(gw), alertSigningKey: publicAlertKey(gw)
 })
-const offer = (gw: Gateway) => Buffer.from(JSON.stringify({
-  v: 2, hostId: gw.id, displayName: gw.name, endpoint: `ws://127.0.0.1:${port}/gateway/${gw.id}`,
+const offer = (gw: Gateway) => Buffer.from(JSON.stringify(PairingOfferSchema.parse({
+  v: 2, scope: 'mobile', endpoint: endpoint(gw), addresses: [endpoint(gw)],
   deviceToken: pairingToken, publicKeyB64: publicEncryptionKey(gw)
-})).toString('base64url')
+}))).toString('base64url')
 
 function project(gw: Gateway, change: object) {
   const event = { ...cursor(gw), sequence: gw.events.length + 1, eventId: randomUUID(), authorityEpoch: 1, change }
-  gw.events.push(event)
+  gw.events.push(GatewayEventSchema.parse(event))
   for (const emit of gw.streams) emit({ type: 'event', event })
   return event.eventId
 }
 
 function applyCommand(gw: Gateway, command: Record<string, unknown>) {
+  GatewayCommandSchema.parse(command)
   assert.equal(command.targetGatewayId, gw.id)
   assert.equal(command.authorityEpoch, 1)
   const operation = String(command.clientOperationKey)
@@ -140,13 +173,33 @@ function applyCommand(gw: Gateway, command: Record<string, unknown>) {
   let resourceId = randomUUID()
   if (command.type === 'answerDecision') {
     const record = gw.records.find((value) => 'attention' in value && value.attention?.id === command.attentionId)
-    assert(record && 'attention' in record && record.attention)
+    assert(record?.kind === 'attention' && record.attention.kind === 'decision')
+    assert.equal(command.expectedRevision, record.revision)
+    if (record.attention.questions) {
+      assert.deepEqual(command.answer, { kind: 'questions', answers: [
+        { questionId: 'format', values: ['brief'] }, { questionId: 'scope', values: ['fixes', 'tests'] }
+      ] })
+    }
+    if (record.attention.target?.kind === 'botItem') {
+      assert.equal(record.attention.target.questionLine, 1)
+      assert.deepEqual(command.answer, { kind: 'text', text: 'Riley' })
+    }
     resourceId = record.attention.id
     record.revision++
     Object.assign(record.attention, { status: 'resolved', recordedResolution: { actor, answer: command.answer } })
     project(gw, { type: 'upsert', record })
+  } else if (command.type === 'messageBot') {
+    assert.equal(command.botId, bot.bot_id)
+    assert.equal(command.conversationId, gw.conversationId)
+    assert.equal(command.botTurnEpoch, 'epoch-7')
+    assert.equal(command.steerIntoTurnItemId, 'active-turn')
+    resourceId = gw.conversationId
+    gw.transcript.push({ id: randomUUID(), role: 'user', text: String(command.text), at: Date.now() })
   } else if (command.type === 'startTask') {
-    const record = {
+    assert.equal(command.instruction, 'Prepare the release summary')
+    assert.equal(command.botId, bot.bot_id)
+    resourceId = 'release-summary'
+    const record: GatewayRecord = {
       kind: 'task', revision: 1,
       task: { id: resourceId, title: String(command.instruction), status: 'running', createdAt: Date.now(), botId: bot.bot_id }
     }
@@ -158,6 +211,7 @@ function applyCommand(gw: Gateway, command: Record<string, unknown>) {
     schemaVersion: 1, clientOperationKey: operation, targetGatewayId: gw.id, authorityEpoch: 1,
     expiresAt: command.expiresAt, actor, status: 'applied', eventId, resourceId
   }
+  GatewayNetworkReceiptSchema.parse(result)
   gw.receipts.set(operation, result)
   project(gw, { type: 'commandReceipt', clientOperationKey: operation, deviceId: pairedDevice,
     status: 'applied', appliedEventId: eventId, resourceId })
@@ -191,8 +245,10 @@ async function read(req: IncomingMessage) {
 }
 
 function queueReceipt(item: NonNullable<ReturnType<typeof queue.get>>) {
-  return { envelopeId: item.id, expiresAt: item.command.expiresAt,
-    held: item.disposition === undefined, begun: item.begun, disposition: item.disposition }
+  const receipt = GatewayAccountQueueReceiptSchema.parse({
+    envelopeId: item.id, expiresAt: item.command.expiresAt, held: item.disposition === undefined
+  })
+  return { ...receipt, begun: item.begun, disposition: item.disposition }
 }
 
 async function http(req: IncomingMessage, res: ServerResponse) {
@@ -203,26 +259,30 @@ async function http(req: IncomingMessage, res: ServerResponse) {
   if (path === '/test/state') return reply(res, {
     sent: operations.size, queued: queue.size, cancelled: [...queue.values()].filter((item) => item.disposition === 'cancelled').length,
     begun: [...queue.values()].filter((item) => item.begun).length,
-    snapshots: gateways.map((gw) => gw.snapshotCount), applied: gateways.map((gw) => gw.receipts.size),
+    subscriptions: gateways.map((gw) => gw.subscriptions), streams: gateways.map((gw) => gw.streams.size), snapshots: gateways.map((gw) => gw.snapshotCount), applied: gateways.map((gw) => gw.receipts.size),
     read: direct.members[0].last_read_sequence, chatConnections,
   })
   if (path === '/test/mac-offline') {
     mac.reachable = false
     for (const ws of mac.sockets) ws.close()
-    accountEvent('gateway.reachability.changed', { gatewayId: mac.id, reachable: false, routeId: null, revoked: false })
+    accountEvent('gateway.reachability.changed', GatewayAccountReachabilitySchema.parse({ gatewayId: mac.id, reachable: false, routeId: null, lastSeenAt: Date.now(), revoked: false }))
     return reply(res, {})
   }
   if (path === '/test/mac-online') {
     mac.reachable = true
     for (const item of queue.values()) release(mac, item)
-    accountEvent('gateway.reachability.changed', { gatewayId: mac.id, reachable: true, routeId: null, revoked: false })
+    accountEvent('gateway.reachability.changed', GatewayAccountReachabilitySchema.parse({ gatewayId: mac.id, reachable: true, routeId: mac.id, lastSeenAt: Date.now(), revoked: false }))
+    return reply(res, {})
+  }
+  if (path === '/test/reset') {
+    for (const emit of mac.streams) emit({ type: 'reset', reason: 'historyGap', cursor: cursor(mac) })
     return reply(res, {})
   }
   if (path === '/test/gap') {
-    for (const emit of mac.streams) emit({ type: 'event', event: {
+    for (const emit of mac.streams) emit({ type: 'event', event: GatewayEventSchema.parse({
       ...cursor(mac), sequence: mac.events.length + 2, authorityEpoch: 1, eventId: randomUUID(),
       change: { type: 'remove', kind: 'task', id: 'nonexistent' }
-    } })
+    }) })
     return reply(res, {})
   }
   if (path === '/test/incoming') {
@@ -247,12 +307,16 @@ async function http(req: IncomingMessage, res: ServerResponse) {
   if (path === '/v1/cloud/contacts') return reply(res, { contacts: people })
   if (path === '/v1/cloud/contacts/requests') return reply(res, { requests: [] })
   if (path === '/v1/cloud/bots') return reply(res, { bots: [bot] })
-  if (path === '/v1/cloud/phone/gateways') return reply(res, gateways.map((gw) => ({
+  if (path === '/v1/cloud/account/gateway-routes') {
+    assert.equal(method, 'GET')
+    return reply(res, [{ hostId: mac.id, hostLabel: mac.name, route: null }])
+  }
+  if (path === '/v1/cloud/phone/gateways') return reply(res, GatewayAccountDirectorySchema.parse([mac].map((gw) => ({
     gatewayId: gw.id, publicKey: publicAlertKey(gw), displayLabel: gw.name, reachable: gw.reachable,
     routeId: gw.reachable ? gw.id : null, lastSeenAt: Date.now(),
     leaseUntil: gw.reachable ? Date.now() + 45_000 : null, installationKind: 'mac',
     reachableTransports: gw.reachable ? ['direct'] : []
-  })))
+  }))))
   if (path === '/v1/cloud/phone/envelopes' && method === 'POST') {
     const command = GatewayHeldEnvelopeSchema.parse(await read(req))
     const original = [...queue.values()].find((entry) => entry.command.dedupId === command.dedupId)
@@ -379,6 +443,7 @@ function connectGateway(gw: Gateway, ws: WebSocket) {
         transcriptHashB64: session!.transcriptHashB64
       })
       if (!authenticated) {
+        assert.notEqual(classifyE2EEAuth(plain, session, true).kind, 'invalid')
         keyed = input.deviceId === pairedDevice && proof('auth', phoneKeys.get(gw.id) ?? '')
         authenticated = keyed || input.deviceToken === pairingToken
         if (authenticated) send({ type: 'e2ee_authenticated', v: 2, transcriptHashB64: session.transcriptHashB64 })
@@ -387,30 +452,60 @@ function connectGateway(gw: Gateway, ws: WebSocket) {
       }
       const response = (result: object, streaming = false) => send({ id: input.id, ok: true, result, streaming })
       if (input.method === 'pairing.registerDeviceKey') {
+        RegisterDeviceKeyParamsSchema.parse(input.params)
         assert(proof('register', input.params.devicePublicKeyB64))
         assert.equal(input.params.deviceLabel, 'iPhone')
-        phoneKeys.set(gw.id, input.params.devicePublicKeyB64)
+        // Simulate the desktop owner granting Task access to the registered key.
+        const grant = GatewayGrantSchema.parse({
+          schemaVersion: 1, policy: 'owner-phone-v1', grantId: gw.grantId, gatewayId: gw.id,
+          gatewayKey: publicEncryptionKey(gw), phoneKey: input.params.devicePublicKeyB64,
+          ownerPrincipal: account.accountId, credentialRevision: 1, firstSequence: 0, grantedAt: Date.now()
+        })
+        phoneKeys.set(gw.id, grant.phoneKey)
         response({ deviceId: pairedDevice, credentialRevision: 1 })
       } else if (input.method === 'gateway.probe') {
         assert(keyed)
+        GatewayReadRequestSchema.parse(input.params)
         response(probe(gw))
       } else if (input.method === 'gateway.snapshot') {
         assert(keyed)
+        GatewayReadRequestSchema.parse(input.params)
         gw.snapshotCount++
-        response({ cursor: cursor(gw), authorityEpoch: 1, records: gw.records })
+        response(GatewaySnapshotSchema.parse({ cursor: cursor(gw), authorityEpoch: 1, records: gw.records }))
       } else if (input.method === 'gateway.events') {
         assert(keyed)
-        const after = input.params.after
+        const { after } = GatewayEventsRequestSchema.parse(input.params)
         assert.equal(after.sourceGatewayId, gw.id)
         for (const event of gw.events.slice(after.sequence)) response({ type: 'event', event }, true)
         stream = (frame) => response(frame, true)
+        gw.subscriptions++
         gw.streams.add(stream)
         stream({ type: 'lease', probe: probe(gw) })
       } else if (input.method === 'gateway.submit' && input.params.delivery === 'live') {
         assert(keyed)
-        response(applyCommand(gw, input.params.command))
+        const request = GatewaySubmitRequestSchema.parse(input.params)
+        assert(request.delivery === 'live')
+        response(applyCommand(gw, request.command))
+      } else if (input.method === 'gateway.threads') {
+        assert(keyed)
+        const query = GatewayThreadsRequestSchema.parse(input.params)
+        assert.equal(query.botId, bot.bot_id)
+        response({ items: [{ id: gw.conversationId, botId: bot.bot_id, title: gw.taskTitle, status: 'running',
+          conversationId: gw.conversationId, activityAt: Date.now() }] })
+      } else if (input.method === 'gateway.thread') {
+        assert(keyed)
+        const query = GatewayThreadRequestSchema.parse(input.params)
+        assert.equal(query.conversationId, gw.conversationId)
+        response({ conversationId: gw.conversationId, messages: gw.transcript,
+          running: true, botTurnEpoch: 'epoch-7', steerIntoTurnItemId: 'active-turn' })
+      } else if (input.method === 'gateway.settleGateway') {
+        assert(keyed)
+        const request = GatewaySettleRequestSchema.parse(input.params)
+        assert.equal(request.gatewayId, probe(gw).formerGateways?.[0].gatewayId)
+        gw.formerState = request.choice === 'keep' ? 'kept' : 'removed'
+        response(probe(gw))
       } else {
-        response({})
+        send({ id: input.id, ok: false, error: { code: 'gateway_invalid_request' } })
       }
     } catch (error) {
       console.error(error)

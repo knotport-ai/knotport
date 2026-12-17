@@ -66,10 +66,10 @@ struct ProfileAndVoiceTests {
         #expect(await p2p.sessionState(for: "acct_peer") == .standard)
     }
 
-    @Test("Tab 5 is named Settings and supports signed-out Direct Mac Mode over LAN / Tailscale")
+    @Test("Chat is centered between Dashboard and Settings, and the signed-out preview supports direct mode")
     @MainActor
     func settingsTabAndSignedOutDirectMode() async throws {
-        #expect(MainTab.allCases.map(\.rawValue) == ["Chats", "Bots", "Network", "Activity", "Settings"])
+        #expect(MainTab.allCases.map(\.rawValue) == ["Dashboard", "Chat", "Settings"])
         #expect(MainTab.settings.rawValue == "Settings")
         #expect(MacNodeTransport.tailscale.pillTitle == "Mac · Tailscale")
 

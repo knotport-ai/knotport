@@ -8,6 +8,10 @@ protocol GatewayConnection: Sendable {
     func path() async -> HostConnectionPath
     func probe() async throws -> GatewayProbe
     func snapshot() async throws -> GatewaySnapshot
+    func threads(_ query: GatewayThreadQuery) async throws -> GatewayThreadPage
+    func thread(_ query: GatewayThreadRequest) async throws -> GatewayThread
+    func settle(_ input: GatewaySettleRequest) async throws -> GatewayProbe
+    func forward(_ input: GatewayForwardRequest) async throws -> GatewayForwardReceipt
     func events(after cursor: GatewayCursor) async -> AsyncThrowingStream<GatewayFrame, Error>
     func submit(_ request: GatewaySubmission) async throws -> GatewayReceipt
 }
@@ -28,6 +32,19 @@ struct PairedGatewayConnection: GatewayConnection {
     func snapshot() async throws -> GatewaySnapshot { try await request("gateway.snapshot", GatewayRead()) }
     func submit(_ request: GatewaySubmission) async throws -> GatewayReceipt {
         try await self.request("gateway.submit", request)
+    }
+
+    func threads(_ query: GatewayThreadQuery) async throws -> GatewayThreadPage {
+        try await request("gateway.threads", query)
+    }
+    func thread(_ query: GatewayThreadRequest) async throws -> GatewayThread {
+        try await request("gateway.thread", query)
+    }
+    func settle(_ input: GatewaySettleRequest) async throws -> GatewayProbe {
+        try await request("gateway.settleGateway", input)
+    }
+    func forward(_ input: GatewayForwardRequest) async throws -> GatewayForwardReceipt {
+        try await request("gateway.forward", input)
     }
 
     func events(after cursor: GatewayCursor) async -> AsyncThrowingStream<GatewayFrame, Error> {

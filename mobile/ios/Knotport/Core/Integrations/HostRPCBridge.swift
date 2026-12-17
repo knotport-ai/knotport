@@ -175,7 +175,16 @@ actor LiveHostRPCBridge: KnotportHostRPCBridge {
             self.hostStore = InMemoryPairedHostStore(initialHosts: Self.makePreviewHostProfiles())
             self.offlineQueue = PendingBotCommandQueue(store: InMemoryPendingBotCommandStore())
         } else {
+            #if DEV && targetEnvironment(simulator)
+            if environment.cloudBaseURL.host() == "127.0.0.1",
+               ProcessInfo.processInfo.environment["KNOTPORT_CONTRACT_PAIRINGS"] != nil {
+                self.hostStore = InMemoryPairedHostStore()
+            } else {
+                self.hostStore = KeychainPairedHostStore(service: "\(environment.keychainService).paired-hosts")
+            }
+            #else
             self.hostStore = KeychainPairedHostStore(service: "\(environment.keychainService).paired-hosts")
+            #endif
             let queueURL = Self.defaultOfflineQueueURL(for: environment)
             self.offlineQueue = PendingBotCommandQueue(store: FilePendingBotCommandStore(fileURL: queueURL))
         }
@@ -447,10 +456,14 @@ actor LiveHostRPCBridge: KnotportHostRPCBridge {
         let pairingConnection = HostTransportSupervisor(
             profile: temporary,
             transport: transportFactory(),
-            configuration: transportConfiguration
+            configuration: transportConfiguration,
+            registeringDeviceKey: true
         )
         await pairingConnection.start()
         do {
+            if let relay = temporary.relay, relay.isMobileRelay {
+                profile.relay = try await pairingConnection.provisionMobileRelay(relay)
+            }
             profile.deviceId = try await pairingConnection.registerPairedDeviceKey(label: "iPhone")
         } catch {
             await pairingConnection.stop()

@@ -7,9 +7,13 @@ struct GatewayProjection: Codable, Sendable {
     var tasks: [String: GatewayRecord] = [:]
     var attention: [String: GatewayRecord] = [:]
     var lastUpdatedAt: Int64?
+    var needsSnapshot: Bool?
 
     mutating func replace(with snapshot: GatewaySnapshot, verifiedBy probe: GatewayProbe, now: Int64) throws {
-        guard snapshot.cursor.schemaVersion == 1, snapshot.cursor.sequence >= 0,
+        guard probe.schemaVersion == 1, snapshot.authorityEpoch > 0,
+              registeredKey == probe.alertSigningKey,
+              snapshot.cursor.schemaVersion == 1, snapshot.cursor.sequence >= 0,
+              self.probe?.authorityEpoch != probe.authorityEpoch || (cursor?.sequence ?? 0) <= snapshot.cursor.sequence,
               snapshot.cursor.sourceGatewayId == probe.gatewayId,
               snapshot.authorityEpoch == probe.authorityEpoch,
               snapshot.records.allSatisfy(\.isValid) else {
@@ -28,7 +32,7 @@ struct GatewayProjection: Codable, Sendable {
               event.authorityEpoch == probe?.authorityEpoch, event.sequence >= 0,
               UUID(uuidString: event.eventId) != nil else { throw GatewayClientError.reset }
         if event.sequence <= cursor.sequence { return false }
-        guard event.sequence - 1 == cursor.sequence else { throw GatewayClientError.reset }
+        guard event.sequence - 1 == cursor.sequence else { throw GatewayClientError.replay }
 
         switch event.change.type {
         case .upsert:
@@ -45,11 +49,12 @@ struct GatewayProjection: Codable, Sendable {
             case .attention: attention.removeValue(forKey: id)
             }
         case .commandReceipt:
-            guard event.change.clientOperationKey != nil, event.change.deviceId != nil, event.change.status != nil else {
+            guard event.change.clientOperationKey.flatMap(UUID.init(uuidString:)) != nil, event.change.deviceId != nil, event.change.status != nil else {
                 throw GatewayClientError.invalidData
             }
         case .commandApplied:
-            guard event.change.clientOperationKey != nil, event.change.actor != nil else {
+            guard event.change.clientOperationKey.flatMap(UUID.init(uuidString:)) != nil,
+                  event.change.command != nil, event.change.resourceId != nil, event.change.actor != nil else {
                 throw GatewayClientError.invalidData
             }
         }
@@ -81,13 +86,16 @@ struct GatewayPendingAction: Codable, Identifiable, Sendable {
     var begun: Bool?
     var attemptedEnqueue: Bool?
     var answeredBy: String?
+    var authorityEpoch: Int64?
+    var guidance: String?
+    var resourceId: String?
 
-    enum Delivery: String, Codable, Sendable { case unsent, live, queued, released }
+    enum Delivery: String, Codable, Sendable { case unsent, live, queued, forwarding, released }
 
     var id: String { envelope.clientOperationKey }
     var gatewayId: String { envelope.gatewayId }
     var expiresAt: Int64 { envelope.expiresAt }
-    var isCancellable: Bool { !status.isTerminal && delivery != .live && begun != true }
+    var isCancellable: Bool { !status.isTerminal && (delivery == .unsent || delivery == .queued) && begun != true }
 }
 
 struct GatewayCache: Codable {

@@ -118,9 +118,9 @@ struct LiveIntegrationsTests {
             channel: .dev,
             bundleIdentifier: KnotportAppEnvironment.devBundleIdentifier,
             cloudBaseURL: URL(string: "http://127.0.0.1:27081")!,
-            oauthCallbackURL: URL(string: "knotport-dev://oauth/callback")!,
-            shareAppGroup: "group.ai.knotport.dev.share",
-            shareCredentialService: "ai.knotport.dev.share-session"
+            oauthCallbackURL: URL(string: "knotport-gateway-dev://oauth/callback")!,
+            shareAppGroup: "group.ai.knotport.gatewaydev.share",
+            shareCredentialService: "ai.knotport.gatewaydev.share-session"
         )
 
         let aliceBridge = LivePrivateP2PBridge(

@@ -7,9 +7,9 @@ public enum PairingScope: String, Codable, Equatable, Sendable {
     case runtime
 }
 
-/// Stateless `knotport-relay` route metadata carried in a pairing offer or host profile.
+/// Desktop mobile relay or stateless relay metadata carried by a paired host.
 public struct PairingRelayMetadata: Codable, Equatable, Hashable, Sendable {
-    /// WebSocket endpoint for stateless `knotport-relay` (e.g. `wss://relay.knotport.com/v1/p2p`).
+    /// A mobile relay uses the phone-connect path. A stateless relay uses its own framing.
     public let relayURL: URL
     /// Canonical destination endpoint ID for the paired Mac (e.g. `person:<acct>:<host>` or `host:<id>`).
     public let hostEndpointId: String
@@ -21,6 +21,8 @@ public struct PairingRelayMetadata: Codable, Equatable, Hashable, Sendable {
     public let inviteToken: String?
     /// Optional invite expiration timestamp.
     public let inviteExpiresAt: Date?
+    public var resumeToken: String?
+    public var isMobileRelay: Bool { relayURL.path.hasPrefix("/v1/connect/") }
 
     public init(
         relayURL: URL,
@@ -200,6 +202,14 @@ public struct PairingCodeParser: Sendable {
             rawEndpointStrings.append(contentsOf: additional)
         }
 
+        if case let .some(addresses) = rawOffer.addresses?.value, addresses.count <= 8,
+           addresses.allSatisfy({ (1...256).contains($0.utf16.count) }) {
+            rawEndpointStrings.append(contentsOf: addresses)
+        }
+        if let link = rawOffer.link?.value, link.utf16.count <= 1_024 {
+            rawEndpointStrings.append(link)
+        }
+
         var usableEndpoints: [URL] = []
         var skippedLoopbacks: [URL] = []
         var seenEndpointStrings: Set<String> = []
@@ -368,8 +378,15 @@ public struct PairingCodeParser: Sendable {
             }
             resolvedRelayURL = url
         } else if let cellUrlString = rawRelay.cellUrl {
-            guard PairingEndpointClassifier.isCanonicalHTTPSOrigin(cellUrlString),
-                  let wsURL = httpsOriginToRelayWebSocketURL(cellUrlString)
+            guard rawRelay.v == 1, rawRelay.e2eeFraming == 2,
+                  let id = rawRelay.relayHostId, isValidBase64URL16(id),
+                  let key = Data(base64Encoded: offer.publicKeyB64),
+                  id == Data(SHA256.hash(data: key).prefix(12)).base64EncodedString()
+                    .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_"),
+                  let epoch = rawRelay.assignmentEpoch, (0...9_007_199_254_740_991).contains(epoch),
+                  rawRelay.inviteExpiresAt != nil, rawRelay.inviteToken != nil, rawRelay.directorUrl != nil,
+                  PairingEndpointClassifier.isCanonicalHTTPSOrigin(cellUrlString),
+                  let wsURL = httpsOriginToRelayWebSocketURL(cellUrlString, hostId: id)
             else {
                 throw PairingParseError.invalidRelayMetadata("Invalid relay origin URL.")
             }
@@ -448,14 +465,14 @@ public struct PairingCodeParser: Sendable {
         )
     }
 
-    private func httpsOriginToRelayWebSocketURL(_ origin: String) -> URL? {
+    private func httpsOriginToRelayWebSocketURL(_ origin: String, hostId: String) -> URL? {
         guard var components = URLComponents(string: origin),
               components.scheme?.lowercased() == "https"
         else {
             return nil
         }
         components.scheme = "wss"
-        components.path = "/v1/p2p"
+        components.path = "/v1/connect/\(hostId)"
         return components.url
     }
 
@@ -518,12 +535,23 @@ public struct PairingCodeParser: Sendable {
     }
 }
 
+// Extended routes are optional in a v2 offer. A malformed hint must not break the primary route.
+private struct OptionalRoute<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) throws {
+        value = try? Value(from: decoder)
+    }
+}
+
 private struct RawPairingOffer: Decodable {
     let v: Int
     let hostId: String?
     let displayName: String?
     let hostName: String?
     let endpoint: String?
+    let addresses: OptionalRoute<[String]>?
+    let link: OptionalRoute<String>?
     let lanEndpoints: [String]?
     let deviceToken: String
     let publicKeyB64: String

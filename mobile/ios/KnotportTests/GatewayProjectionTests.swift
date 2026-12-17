@@ -60,6 +60,13 @@ struct GatewayProjectionTests {
         #expect(envelope.clientOperationKey == key)
         #expect(envelope.grantId == grant)
         #expect(envelope.dedupId.count == 64)
+        let invalid = GatewayCommand(
+            clientOperationKey: "E0AD7931-A8AF-4510-A114-33940F915B75", targetGatewayId: gateway,
+            authorityEpoch: 1, expiresAt: now + 60_000, type: .messageBot, botId: "super", text: "Example"
+        )
+        #expect(throws: GatewayClientError.self) {
+            try GatewaySeal.command(invalid, probe: probe, profile: profile, now: now)
+        }
         #expect(!String(decoding: try JSONEncoder().encode(envelope), as: UTF8.self).contains(secretText))
 
         let frame = try #require(Data(base64Encoded: envelope.ciphertext))
@@ -77,6 +84,107 @@ struct GatewayProjectionTests {
         #expect(decoded["dedupId"] as? String == envelope.dedupId)
         #expect(decoded["deviceId"] as? String == profile.deviceId)
         #expect(inner["text"] as? String == secretText)
+    }
+
+    @Test("Only a matching v1 authority may advance a snapshot")
+    func preventsRollback() throws {
+        let probe = makeProbe(key: "test-key")
+        var projection = GatewayProjection(registeredKey: probe.alertSigningKey)
+        func snapshot(_ sequence: Int64, version: Int = 1, epoch: Int64 = 1) -> GatewaySnapshot {
+            GatewaySnapshot(cursor: GatewayCursor(schemaVersion: version, sourceGatewayId: gateway, sequence: sequence),
+                            authorityEpoch: epoch, records: [])
+        }
+        try projection.replace(with: snapshot(10), verifiedBy: probe, now: 0)
+        for invalid in [snapshot(9), snapshot(11, version: 2), snapshot(11, epoch: 2)] {
+            #expect(throws: GatewayClientError.self) { try projection.replace(with: invalid, verifiedBy: probe, now: 1) }
+        }
+        #expect(projection.cursor?.sequence == 10)
+    }
+
+    @Test("A separate bot item question uses text and keeps its question identity")
+    func botItemQuestion() throws {
+        let item = try decodeAttention([
+            "kind": "decision", "decisionType": "needsYou", "status": "open", "sourceRevision": "5",
+            "target": ["kind": "botItem", "botId": "super", "itemUid": "item", "questionId": "question-2", "questionLine": 1]
+        ])
+        #expect(item.target?.questionId == "question-2")
+        #expect(item.target?.questionLine == 1)
+        #expect(GatewayAnswer(kind: .text, text: "Continue").isValid(for: item))
+        #expect(!GatewayAnswer(kind: .text, text: " ").isValid(for: item))
+        #expect(!GatewayAnswer(kind: .choice, choiceId: "approve").isValid(for: item))
+    }
+
+    @Test("Only an active turn on the same bot chat can steer a message")
+    func activeTurn() {
+        let thread = GatewayThread(conversationId: "chat", botTurnEpoch: "epoch", steerIntoTurnItemId: "turn",
+                                   running: true, messages: [])
+        var command = GatewayCommand(clientOperationKey: UUID().uuidString.lowercased(), targetGatewayId: gateway,
+                                     authorityEpoch: 1, expiresAt: 1234, type: .messageBot, botId: "super",
+                                     text: "Update", conversationId: "other")
+        thread.attachActiveTurn(to: &command)
+        #expect(command.botTurnEpoch == nil && command.steerIntoTurnItemId == nil)
+        command.conversationId = "chat"
+        thread.attachActiveTurn(to: &command)
+        #expect(command.botTurnEpoch == "epoch" && command.steerIntoTurnItemId == "turn")
+    }
+
+    @Test("A bot chat answer belongs to its owner session and a stale prompt cannot be answered")
+    func chatQuestion() throws {
+        var fields: [String: Any] = [
+            "kind": "decision", "decisionType": "question", "status": "open", "sourceRevision": "7",
+            "target": ["kind": "chat", "botId": "super", "sessionId": "session"]
+        ]
+        let item = try decodeAttention(fields)
+        #expect(item.target?.kind == .chat && item.target?.sessionId == "session")
+        #expect(GatewayAnswer(kind: .text, text: "Approved").isValid(for: item))
+        fields["status"] = "resolved"
+        let resolved = try decodeAttention(fields)
+        #expect(!resolved.isOpen)
+        #expect(resolved.alertDeadline == nil)
+    }
+
+    @Test("Completion and failure use the attention occurrence and a fifteen-minute deadline")
+    func completionAlerts() throws {
+        for outcome in ["completed", "failed"] {
+            let item = try decodeAttention(["kind": "information", "outcome": outcome])
+            #expect(!item.isOpen)
+            #expect(item.alertDeadline == 901_000)
+        }
+        let unavailable = try decodeAttention([
+            "kind": "decision", "decisionType": "needsYou", "status": "unavailable", "sourceRevision": "9"
+        ])
+        #expect(unavailable.alertDeadline == nil)
+    }
+
+    @MainActor
+    @Test("APNs and realtime occurrences deduplicate across launches and respect freshness")
+    func duplicatePresentation() {
+        let account = UUID().uuidString
+        defer { UserDefaults.standard.removeObject(forKey: "knotport-delivered-notices." + account) }
+        let id = UUID().uuidString
+        let notifications = PhoneNotifications()
+        notifications.changeAccount(account)
+        #expect(!notifications.claim(PhoneNotice(eventId: id, kind: .gateway, freshUntil: 0)))
+        let active = PhoneNotice(eventId: id, kind: .gateway, freshUntil: GatewayClock.now + 60_000)
+        #expect(notifications.claim(active))
+        let restored = PhoneNotifications()
+        restored.changeAccount(account)
+        #expect(!restored.claim(active))
+    }
+
+    @Test("An expired account lease cannot change a paired route")
+    func lease() {
+        let registration = GatewayRegistration(
+            gatewayId: gateway, publicKey: "key", displayLabel: "Mac", reachable: true,
+            routeId: "opaque", lastSeenAt: 0, leaseUntil: GatewayClock.now - 1
+        )
+        #expect(registration.activeRoute == nil)
+    }
+
+    private func decodeAttention(_ fields: [String: Any]) throws -> GatewayAttention {
+        let base: [String: Any] = ["id": "item", "summary": "Review", "occurredAt": 1_000]
+        let data = try JSONSerialization.data(withJSONObject: base.merging(fields) { _, value in value })
+        return try JSONDecoder().decode(GatewayAttention.self, from: data)
     }
 
     private func makeProbe(key: String) -> GatewayProbe {

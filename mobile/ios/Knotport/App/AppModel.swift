@@ -196,7 +196,11 @@ final class AppModel {
     }
 
     var pendingApprovalCount: Int {
-        if !isPreviewMode { return gateways.openAttentionCount }
+        if !isPreviewMode {
+            return gateways.nodes.reduce(0) { count, node in
+                count + node.attention.filter { $0.attention?.isOpen == true && $0.attention?.decisionType == "approval" }.count
+            }
+        }
         return botDecisions.count { $0.resolvedOptionLabel == nil }
     }
 
@@ -204,8 +208,12 @@ final class AppModel {
         activityItems.count { !$0.isResolved && ($0.kind == .contactRequest || $0.kind == .groupInvite) }
     }
 
+    var pendingQuestionCount: Int {
+        isPreviewMode ? 0 : max(0, gateways.openAttentionCount - pendingApprovalCount)
+    }
+
     var unresolvedActivityCount: Int {
-        pendingApprovalCount + pendingRequestCount
+        pendingApprovalCount + pendingQuestionCount + pendingRequestCount
     }
 
     var inviteLinkString: String {
@@ -864,7 +872,7 @@ final class AppModel {
         var peopleChanged = false
         var readVisible = false
         for event in events where event.streamSeq > syncState.lastStreamSequence {
-            if event.type == "gateway.reachability.changed" { gateways.wakeDirectory() }
+            if event.type == "gateway.reachability.changed" || event.type == "gateway.forwarding.revoked" { gateways.wakeDirectory() }
             if event.type.hasPrefix("contact.") || event.type.hasPrefix("relationship.") { peopleChanged = true }
             if let snapshot = event.payload.conversation {
                 upsertConversation(snapshot, ownAccountId: ownAccountId)
@@ -1575,7 +1583,7 @@ final class AppModel {
                 )
                 guard activeSession?.accountId == own else { return false }
                 gateways.recover()
-                dashboardAlert = "Approve gateway access for this iPhone on your Mac."
+                dashboardAlert = "Paired. If tasks don’t appear, check Task access in Mobile settings on your Mac."
                 return true
             } catch {
                 statusBanner = error.localizedDescription
@@ -1887,7 +1895,8 @@ extension AppModel {
             deadline = Int64(message.createdAt.timeIntervalSince1970 * 1_000) + GatewayClock.alertFreshness
         case .gateway:
             guard let match = attentionMatching(notice.eventId), let attention = match.record.attention else { return nil }
-            deadline = min(attention.occurredAt + GatewayClock.alertFreshness, attention.expiresAt ?? .max)
+            guard let freshUntil = attention.alertDeadline else { return nil }
+            deadline = freshUntil
         }
         let verified = PhoneNotice(eventId: notice.eventId, kind: notice.kind, freshUntil: min(deadline, notice.freshUntil ?? .max))
         return verified.isFresh ? verified : nil

@@ -292,6 +292,10 @@ final class CloudAPIClient: Sendable {
 
     // MARK: - Phone delivery
 
+    func gatewayRoutes(token: String) async throws -> [GatewayRouteReport] {
+        try await sendJSON(method: "GET", path: "/v1/cloud/account/gateway-routes", token: token)
+    }
+
     func listGateways(token: String) async throws -> [GatewayRegistration] {
         try await sendJSON(method: "GET", path: "/v1/cloud/phone/gateways", token: token)
     }

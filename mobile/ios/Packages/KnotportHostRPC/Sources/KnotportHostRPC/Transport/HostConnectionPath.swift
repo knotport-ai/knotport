@@ -136,7 +136,7 @@ public struct HostTransportConfiguration: Equatable, Sendable {
     }
 }
 
-/// Full-jitter exponential backoff calculator matching Orca's `RelayRetryDelays` discipline.
+/// Full-jitter exponential backoff calculator for relay reconnects.
 public struct ReconnectBackoffPolicy: Sendable {
     public let baseSeconds: Double
     public let floorSeconds: Double

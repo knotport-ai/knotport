@@ -16,6 +16,13 @@ struct SettingsTabView: View {
         ProfilePrivacySanitizer.sanitizeTopics(model.myCardTopics)
     }
 
+    private func settle(_ host: String, _ former: String, _ choice: GatewaySettleRequest.Choice) {
+        Task {
+            do { try await model.gateways.settleRoute(on: host, former: former, choice: choice) }
+            catch { model.dashboardAlert = error.localizedDescription }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             settingsList
@@ -95,6 +102,30 @@ struct SettingsTabView: View {
                         .knotportFont(.timestamp)
                 }
                 .id("mac-connection")
+
+                ForEach(model.gateways.nodes) { node in
+                    if !node.online, let report = model.gateways.routeReports.first(where: { $0.hostId == node.id }),
+                       let route = report.route {
+                        LabeledContent("Last route for \(report.hostLabel)", value: route.label)
+                    } else if let probe = node.projection.probe {
+                        let asking = probe.formerGateways?.filter { $0.state == .asking } ?? []
+                        if probe.cloudGateway != nil || !asking.isEmpty {
+                            Section {
+                                if let cloud = probe.cloudGateway {
+                                    LabeledContent(cloud.label, value: cloud.connected.map { $0 ? "Connected" : "Offline" } ?? "Linked")
+                                }
+                                ForEach(asking) { former in
+                                    Text("Keep using \(former.label ?? "the previous gateway") for \(node.name)?")
+                                    Button("Keep") { settle(node.id, former.id, .keep) }
+                                    Button("Remove", role: .destructive) { settle(node.id, former.id, .remove) }
+                                }
+                                .disabled(!node.online)
+                            } header: {
+                                KnotportSectionHeader(title: "Cloud route for \(node.name)")
+                            }
+                        }
+                    }
+                }
 
                 if !model.savedMacStatuses.isEmpty {
                     Section {
