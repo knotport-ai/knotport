@@ -31186,6 +31186,12 @@
       "useMyAgents": "可使用我的智能体"
     },
     "chat": {
+      "botSyncing": "正在同步你的机器人…",
+      "botCatalogLoading": "正在加载机器人…",
+      "botCatalogFailed": "无法加载此电脑上的机器人。",
+      "botSyncOffline": "无法同步机器人，请检查网络连接。",
+      "botSyncFailed": "无法将机器人同步到联系人。",
+      "retry": "重试",
       "accountSettings": "账号设置",
       "botApproval": {
         "approve": "批准",

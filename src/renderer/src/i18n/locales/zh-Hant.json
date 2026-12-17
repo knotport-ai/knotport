@@ -30487,6 +30487,12 @@
       "useMyAgents": "可使用我的代理程式"
     },
     "chat": {
+      "botSyncing": "正在同步你的機器人…",
+      "botCatalogLoading": "正在載入機器人…",
+      "botCatalogFailed": "無法載入此電腦上的機器人。",
+      "botSyncOffline": "無法同步機器人，請檢查網路連線。",
+      "botSyncFailed": "無法將機器人同步至聯絡人。",
+      "retry": "重試",
       "accountSettings": "帳號設定",
       "botApproval": {
         "approve": "核准",

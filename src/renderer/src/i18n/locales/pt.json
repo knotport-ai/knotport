@@ -31580,6 +31580,12 @@
       "removeFailed": "Não foi possível remover este contato."
     },
     "chat": {
+      "botSyncing": "Sincronizando seus bots…",
+      "botCatalogLoading": "Carregando bots…",
+      "botCatalogFailed": "Não foi possível carregar os bots deste computador.",
+      "botSyncOffline": "Não foi possível sincronizar os bots. Verifique sua conexão.",
+      "botSyncFailed": "Não foi possível sincronizar os bots com Pessoas.",
+      "retry": "Tentar novamente",
       "placeholder": "Mensagem para {{name}}",
       "send": "Enviar mensagem"
     },

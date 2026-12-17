@@ -212,6 +212,21 @@ export function refreshBotHost(hostId: ExecutionHostId): Promise<void> {
   return state.queued
 }
 
+let nextPickerRead = 0
+
+/** A picker can join a pending local read without queuing another one behind it. */
+export function refreshLocalBotsForMention(manual: boolean): Promise<void> {
+  const local = hostRefresh(LOCAL_EXECUTION_HOST_ID)
+  if (local.reading) {
+    return local.reading
+  }
+  if (!manual && Date.now() < nextPickerRead) {
+    return Promise.resolve()
+  }
+  nextPickerRead = Date.now() + 15_000
+  return refreshBotHost(LOCAL_EXECUTION_HOST_ID)
+}
+
 /** Re-reads every connected host's bots. */
 export async function refreshBots(): Promise<void> {
   await Promise.all(readLiveBotHostIds().map((hostId) => refreshBotHost(hostId)))

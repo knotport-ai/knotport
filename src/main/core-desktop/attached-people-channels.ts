@@ -6,6 +6,7 @@ export const attachedPeopleChannels = [
   'people:snapshot',
   'people:refresh',
   chat.snapshot,
+  chat.refreshBotDirectory,
   chat.open,
   chat.history,
   chat.groupHistory,

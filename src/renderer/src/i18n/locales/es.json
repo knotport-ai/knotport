@@ -31160,6 +31160,12 @@
       "removeFailed": "No se pudo eliminar este contacto."
     },
     "chat": {
+      "botSyncing": "Sincronizando tus bots…",
+      "botCatalogLoading": "Cargando bots…",
+      "botCatalogFailed": "No se pudieron cargar los bots de este equipo.",
+      "botSyncOffline": "No se pudieron sincronizar los bots. Comprueba tu conexión.",
+      "botSyncFailed": "No se pudieron sincronizar los bots con Personas.",
+      "retry": "Reintentar",
       "placeholder": "Mensaje para {{name}}",
       "send": "Enviar mensaje"
     },
