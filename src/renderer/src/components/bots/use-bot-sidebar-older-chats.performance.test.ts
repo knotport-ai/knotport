@@ -83,5 +83,6 @@ afterEach(() => {
 it('holds no clock without a fold time ahead, and one while a fold time is ahead', () => {
   expect(timersFor([chat('home', { origin: 'home' })])).toBe(0)
   expect(timersFor([chat('old', { lastActiveAt: NOW - 48 * HOUR })])).toBe(0)
-  expect(timersFor([chat('recent', {})])).toBe(1)
+  expect(timersFor([chat('recent', {})])).toBe(0)
+  expect(timersFor([chat('thread', { origin: 'slack' })])).toBe(1)
 })

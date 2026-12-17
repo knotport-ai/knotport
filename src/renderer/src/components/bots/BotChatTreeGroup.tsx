@@ -9,7 +9,6 @@ import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
-import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useBotUsageLimitStopIndex } from './use-bot-usage-limit-stops'
@@ -36,7 +35,12 @@ import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-c
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
-import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
+import {
+  BotChatPinButton,
+  BotChatContextMenu,
+  BotChatMoreButton,
+  botChatHasMenu
+} from './BotChatRowMenu'
 import { openWorkspaceChatRow } from './bot-session-open'
 
 /** A chat row's second line, as the Chats tab shows it (the `@` list's chat rows too). With
@@ -362,7 +366,7 @@ export function BotChatTreeGroup({
                 </span>
               ) : null}
               <span className="flex-1" />
-              {pinned ? <SidebarPinnedIndicator /> : null}
+              {!renaming ? <BotChatPinButton chat={chat} pinned={pinned} /> : null}
               {/* The ⋯ takes the time's place on hover, flush to the same edge, so nothing moves. */}
               <span className="group/chat-end relative flex h-5 min-w-6 shrink-0 items-center justify-end">
                 {chat.lastActiveAt > 0 ? (

@@ -28,6 +28,7 @@ import {
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatPaging } from './BotChatRowControls'
+import { botChatViewer } from './bot-chat-viewer'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotForWorkspace } from './bot-workspace'
 import { BotPanelHeader } from './BotPanelHeader'
@@ -76,7 +77,14 @@ function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
 export default function BotChatsPanel(): React.JSX.Element | null {
   const workspaceId = useAppStore((s) => s.activeWorktreeId)
   const bot = useBotForWorkspace(workspaceId)
-  return bot ? <BotChatsTab key={bot.id} bot={bot} workspaceId={workspaceId ?? undefined} /> : null
+  const viewer = useAppStore(botChatViewer)
+  return bot ? (
+    <BotChatsTab
+      key={JSON.stringify([viewer, bot.hostId, bot.id])}
+      bot={bot}
+      workspaceId={workspaceId ?? undefined}
+    />
+  ) : null
 }
 
 export function BotChatsTab({

@@ -149,6 +149,52 @@ function renderSidebarChats(chats: BotChatTreeChat[]) {
   )
 }
 
+it('keeps 18 read chats with no tabs plus Home and a waiting chat without opening or sending', () => {
+  const quiet = Array.from({ length: 18 }, (_, i) => ({
+    ...TOPIC_CHAT,
+    chatId: `quiet-${i}`,
+    liveSessionId: undefined,
+    tab: false
+  }))
+  const waiting: BotChatTreeChat = {
+    ...TOPIC_CHAT,
+    tab: false,
+    tasks: [
+      {
+        uid: 'item',
+        number: 1,
+        title: 'Review',
+        state: { kind: 'waiting', on: null },
+        workerKeys: []
+      }
+    ]
+  }
+  const { container } = renderSidebarChats([HOME_CHAT, ...quiet, waiting])
+  const rows = container.querySelectorAll('[data-bot-sidebar-chat]')
+  expect(rows).toHaveLength(20)
+  expect(rows[1].getAttribute('data-bot-sidebar-chat')).toBe(waiting.chatId)
+  expect(container.querySelector('[data-bot-sidebar-older-toggle]')).toBeNull()
+  fireEvent.pointerEnter(rows[4])
+  const button = rows[4].querySelector('button[aria-label="Pin"]')
+  if (!button) {
+    throw new Error('No pin action')
+  }
+  fireEvent.focus(button)
+  fireEvent.keyDown(button, { key: 'Enter' })
+  fireEvent.click(button)
+  expect(useAppStore.getState().pinnedBotChatIds).toContain('quiet-2')
+  expect(button.getAttribute('aria-pressed')).toBe('true')
+  expect(
+    container.querySelectorAll('[data-bot-sidebar-chat]')[1].getAttribute('data-bot-sidebar-chat')
+  ).toBe('quiet-2')
+  fireEvent.click(button)
+  expect(useAppStore.getState().pinnedBotChatIds).not.toContain('quiet-2')
+  expect(
+    useAppStore.getState().unifiedTabsByWorktree[folderWorkspaceKey(BOT.folderWorkspaceId)]
+  ).toEqual([])
+  expect(rpcCalls.filter(({ method }) => /send|open|start/.test(method))).toEqual([])
+})
+
 describe('BotSidebarChats Rename chat', () => {
   it('lists only former Homes under the History peer and keeps worker folds independent', async () => {
     const archived = {

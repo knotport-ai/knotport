@@ -117,12 +117,13 @@ describe('BotRow context menu', () => {
     const items = screen.getAllByRole('menuitem')
     expect(items[0]?.textContent).toContain('New chat')
     expect(items[1]?.textContent).toContain('New Home Chat')
-    expect(items[2]?.textContent).toContain('Rename')
+    expect(items[2]?.textContent).toBe('All chats')
+    expect(items[3]?.textContent).toContain('Rename')
     fireEvent.click(items[0]!)
     await vi.waitFor(() =>
       expect(calls).toContainEqual({
         method: 'bots.session.start',
-        params: { agent: 'claude', botId: 'ada' }
+        params: { botId: 'ada' }
       })
     )
   })
@@ -247,7 +248,7 @@ describe('BotRow context menu', () => {
     await vi.waitFor(() =>
       expect(calls).toContainEqual({
         method: 'bots.session.start',
-        params: { agent: 'claude', botId: 'tomorrow' }
+        params: { botId: 'tomorrow' }
       })
     )
   })

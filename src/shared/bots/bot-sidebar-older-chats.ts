@@ -1,8 +1,12 @@
-// Which of a bot's sidebar chats fold under its "Show N older" toggle: presentation only, nothing closes.
+// Ordinary side chats use a capacity, external sources retain their age-based fold.
+import { isOrdinaryBotChat } from './bot-sidebar-chat-groups'
+import { isPinnedKey } from '../sidebar-pins'
 import { chatIsGoing, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
 import type { BotSidebarChatView } from './bot-sidebar-tree'
 
-/** A settled chat this long unmoved, unchanged and unfocused, folds. */
+export const QUIET_CHAT_LIMIT = 20
+
+/** Age applies only to other sources. */
 export const OLDER_BOT_CHAT_AGE_MS = 24 * 60 * 60 * 1000
 
 /** Fewer than this due, nothing folds: a toggle in place of one row saves nothing. */
@@ -48,9 +52,8 @@ export type OlderBotChatHolds<T> = {
   identityOf: (line: T) => string
 }
 
-/** When each listed chat may fold: Infinity while something holds it (Home, going or waiting on the owner,
- *  no dated outcome, a held workspace in its tree, in front or revealed), else a day after its dated
- *  outcome or its tab's last focus, whichever is later. Needs no clock, so a tick only compares. */
+/** Infinity holds a priority row. Zero admits a quiet side chat to count-based paging.
+ * Other sources keep the day after last activity or last focus as their deadline. */
 export function botSidebarChatFoldTimes<T extends { id: string }>(
   chats: readonly BotChatTreeChat[],
   holds: OlderBotChatHolds<T>
@@ -125,19 +128,25 @@ export function botSidebarChatFoldTimes<T extends { id: string }>(
   const times = new Map<string, number>()
   for (const chat of chats) {
     const ids = chat.liveSessionId ? [chat.chatId, chat.liveSessionId] : [chat.chatId]
-    const datedAt = settledChatDatedAt(chat)
+    const ordinary = isOrdinaryBotChat(chat)
+    const datedAt = ordinary ? 0 : settledChatDatedAt(chat)
     const focusedAt = Math.max(0, ...ids.map((id) => knownTime(holds.focusedAt.get(id))))
     const held =
       chat.origin === 'home' ||
       chatIsGoing(chat) ||
       (chat.tasks?.length ?? 0) > 0 ||
       (chat.requests?.length ?? 0) > 0 ||
-      datedAt === 0 ||
+      (ordinary ? chat.unread || chat.unseen || chat.running.length > 0 : datedAt === 0) ||
+      chat.negotiation !== undefined ||
       heldChats.has(chat.chatId) ||
       ids.some((id) => holds.heldSessionIds.has(id))
     times.set(
       chat.chatId,
-      held ? Number.POSITIVE_INFINITY : Math.max(datedAt, focusedAt) + OLDER_BOT_CHAT_AGE_MS
+      held
+        ? Number.POSITIVE_INFINITY
+        : ordinary
+          ? 0
+          : Math.max(datedAt, focusedAt) + OLDER_BOT_CHAT_AGE_MS
     )
   }
   return times
@@ -182,23 +191,81 @@ export type OlderBotSidebarChats<T> = {
   older: BotSidebarChatView<T>[]
 }
 
-/** The sidebar's chats split into those that list and those folded as older, each in the given order:
- *  a chat folds once its fold time is at or before `now`, and only when two or more do. */
+export type BotChatPositions = {
+  recent: readonly string[]
+  older: readonly string[]
+}
+
+/** Keep the same keyed rows in place while the list holds focus or the pointer. Always take
+ * fresh row contents and drop missing IDs immediately, even while a menu is open. */
+function keepPositions<T>(
+  split: OlderBotSidebarChats<T>,
+  previous: BotChatPositions,
+  expanded: boolean
+): OlderBotSidebarChats<T> {
+  const remaining = new Map([...split.recent, ...split.older].map((v) => [v.chat.chatId, v]))
+  const take = (id: string) => {
+    const view = remaining.get(id)
+    remaining.delete(id)
+    return view ? [view] : []
+  }
+  const recent = previous.recent.flatMap(take)
+  const older = expanded ? previous.older.flatMap(take) : []
+  for (const view of split.recent) {
+    recent.push(...take(view.chat.chatId))
+  }
+  for (const view of split.older) {
+    older.push(...take(view.chat.chatId))
+  }
+  return older.length === 1 ? { recent: [...recent, ...older], older: [] } : { recent, older }
+}
+
+/** Home, pins and attention never consume the quiet budget. Preserve the host's order
+ * inside priority tiers. Exactly one excess row costs as much space as the toggle. */
 export function splitOlderBotSidebarChats<T>(
   views: readonly BotSidebarChatView<T>[],
   foldTimes: ReadonlyMap<string, number>,
   now: number,
-  /** While set, only these may stay folded and nothing new folds (owner over or in the list, no fresh read). */
-  keepFoldedOnly: ReadonlySet<string> | null
+  keepFoldedOnly: ReadonlySet<string> | null,
+  pins?: ReadonlySet<string>,
+  positions?: BotChatPositions,
+  expanded = false
 ): OlderBotSidebarChats<T> {
-  const due = (view: BotSidebarChatView<T>): boolean =>
-    Number.isFinite(now) &&
-    (foldTimes.get(view.chat.chatId) ?? Number.POSITIVE_INFINITY) <= now &&
-    (keepFoldedOnly === null || keepFoldedOnly.has(view.chat.chatId))
-  const older = views.filter(due)
-  if (older.length < OLDER_BOT_CHATS_MIN) {
-    return { recent: [...views], older: [] }
+  const front: BotSidebarChatView<T>[] = []
+  const priority: BotSidebarChatView<T>[] = []
+  const quiet: BotSidebarChatView<T>[] = []
+  const due = new Set<string>()
+  for (const view of views) {
+    const chat = view.chat
+    const at = foldTimes.get(chat.chatId) ?? Number.POSITIVE_INFINITY
+    if (chat.origin === 'home' || (pins && isPinnedKey(pins, chat.chatId, [chat.liveSessionId]))) {
+      front.push(view)
+    } else if (isOrdinaryBotChat(chat) && Number.isFinite(at)) {
+      quiet.push(view)
+    } else {
+      priority.push(view)
+      if (
+        Number.isFinite(now) &&
+        at <= now &&
+        (!keepFoldedOnly || keepFoldedOnly.has(chat.chatId))
+      ) {
+        due.add(chat.chatId)
+      }
+    }
   }
-  const olderIds = new Set(older.map((view) => view.chat.chatId))
-  return { recent: views.filter((view) => !olderIds.has(view.chat.chatId)), older }
+  quiet.sort((a, b) => knownTime(b.chat.lastActiveAt) - knownTime(a.chat.lastActiveAt))
+  for (const view of quiet.slice(QUIET_CHAT_LIMIT)) {
+    if (!keepFoldedOnly || keepFoldedOnly.has(view.chat.chatId)) {
+      due.add(view.chat.chatId)
+    }
+  }
+  const ordered = [...front, ...priority, ...quiet]
+  const split =
+    due.size < OLDER_BOT_CHATS_MIN
+      ? { recent: ordered, older: [] }
+      : {
+          recent: ordered.filter((v) => !due.has(v.chat.chatId)),
+          older: ordered.filter((v) => due.has(v.chat.chatId))
+        }
+  return positions ? keepPositions(split, positions, expanded) : split
 }
