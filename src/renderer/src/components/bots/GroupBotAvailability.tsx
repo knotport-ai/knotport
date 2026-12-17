@@ -1,0 +1,44 @@
+import { useTranslate } from '@/i18n/use-translate'
+import type { Bot } from '../../../../shared/bot-types'
+import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
+import type { AccountId } from '../../../../shared/conversations/people'
+import { getChatClientStore } from '../people/chat-client-store'
+import { BotAvailabilityStatus } from '../people/DirectBotMentionStatus'
+
+export function GroupBotAvailability({
+  directory,
+  accountId,
+  bots,
+  empty,
+  children
+}: {
+  directory: BotDirectoryView
+  accountId: AccountId
+  bots: readonly Bot[]
+  empty?: boolean
+  children?: React.ReactNode
+}) {
+  const t = useTranslate()
+  return (
+    <BotAvailabilityStatus
+      bots={bots}
+      preview={Boolean(directory.previewEnrollment)}
+      directory={{
+        registeredLocalBotIds: directory.registeredLocalIds,
+        botDirectorySync: directory.syncState,
+        botDirectoryFailure: directory.failure,
+        botDirectoryBlock: directory.blockedBy,
+        botDirectoryOff: directory.off,
+        refreshBotDirectory: (manual) => getChatClientStore().refreshBotDirectory(accountId, manual)
+      }}
+    >
+      {empty ? (
+        <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
+          {t('bots.search.noMatches', 'No matches')}
+        </p>
+      ) : (
+        children
+      )}
+    </BotAvailabilityStatus>
+  )
+}

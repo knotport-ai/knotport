@@ -28932,6 +28932,13 @@
       "until": "{{time}} まで"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}} を {{group}} に招待しますか？返信は全員に表示されます。メンションできる人を選んでください。",
+      "onlyICanMention": "自分だけがメンション可能",
+      "bringABotSection": "ボットを追加",
+      "mentionPickerLabel": "メンバーをメンション",
+      "inviteMention": "招待してメンション",
+      "hostLastOffline": "前回はオフライン",
+      "allowEveryone": "すべてのメンバー",
       "needsYou": "· 対応が必要",
       "stopCouldNotBeConfirmed": "停止を確認できませんでした。",
       "useEachBotSNativeSessionForCommands": "コマンドには各ボットのネイティブセッションを使用します。",
@@ -30247,6 +30254,8 @@
       "removeFailed": "この連絡先を削除できませんでした。"
     },
     "chat": {
+      "botSyncServer": "サーバーですべてのボットを同期できませんでした。もう一度お試しください。",
+      "botNotRegistered": "このボットはまだ同期されていません。接続後にもう一度お試しください。",
       "botSyncing": "ボットを同期中…",
       "botCatalogLoading": "ボットを読み込み中…",
       "botCatalogFailed": "このコンピュータのボットを読み込めませんでした。",

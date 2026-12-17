@@ -335,6 +335,14 @@ it('shows empty only after both reads succeeded, without re-registering', () => 
   expect(catalog.refresh).not.toHaveBeenCalled()
 })
 
+it('refreshes when a ready directory omits local bots', () => {
+  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
+  openBareMention()
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+})
+
 it('shows progress while a sync is in flight without requesting another one', () => {
   mockDirectChatState.botDirectorySync = 'syncing'
   openBareMention()

@@ -29619,6 +29619,13 @@
       "until": "{{time}}까지"
     },
     "groups": {
+      "inviteMentionScope": "{{bot}}을(를) {{group}}에 초대할까요? 모두가 답변을 볼 수 있습니다. 멘션할 수 있는 사람을 선택하세요.",
+      "onlyICanMention": "나만 멘션 가능",
+      "bringABotSection": "봇 추가",
+      "mentionPickerLabel": "멤버 멘션",
+      "inviteMention": "초대하고 멘션하기",
+      "hostLastOffline": "마지막 상태는 오프라인",
+      "allowEveryone": "모든 멤버",
       "needsYou": "· 확인 필요",
       "stopCouldNotBeConfirmed": "중지를 확인할 수 없습니다.",
       "useEachBotSNativeSessionForCommands": "명령은 각 봇의 자체 세션에서 사용하세요.",
@@ -31021,6 +31028,8 @@
       "removeFailed": "이 연락처를 제거하지 못했습니다."
     },
     "chat": {
+      "botSyncServer": "서버에서 일부 봇을 동기화하지 못했습니다. 다시 시도하세요.",
+      "botNotRegistered": "이 봇은 아직 동기화되지 않았습니다. 연결 후 다시 시도하세요.",
       "botSyncing": "봇 동기화 중…",
       "botCatalogLoading": "봇 불러오는 중…",
       "botCatalogFailed": "이 컴퓨터에서 봇을 불러올 수 없습니다.",

@@ -20631,6 +20631,7 @@
       "takeOver": "Take over from here"
     },
     "groups": {
+      "allowEveryone": "All members",
       "attachmentsHostTooOld": "{{host}} needs an update to attach files in group chats.",
       "botOfflineNotice": "{{bot}} is offline — it will answer when {{owner}}’s Knotport is back.",
       "botOfflineNoticeOwn": "{{bot}} is offline — it will answer when your Knotport is back.",
@@ -20668,7 +20669,10 @@
       "filter": "Filter bots",
       "handoffsPaused": "Paused after {{count}} hand-offs. Reply to continue.",
       "homeUnavailable": "The home workspace for “{{name}}” on {{host}} is unavailable.",
+      "hostLastOffline": "Last seen offline",
       "inviteCopied": "Invite link copied",
+      "inviteMention": "Invite & mention",
+      "inviteMentionScope": "Invite {{bot}} to {{group}}? Everyone can see its replies. Choose who can mention it.",
       "items": {
         "emptyBots": "No items from {{names}}",
         "emptyBotsNeedsYou": "Nothing from {{names}} needs you",
@@ -28844,6 +28848,7 @@
       "useMyAgents": "Use my agents"
     },
     "chat": {
+      "botSyncServer": "The server couldn’t sync all your bots. Try again.",
       "botSyncing": "Syncing your bots…",
       "botCatalogLoading": "Loading bots…",
       "botCatalogFailed": "Couldn’t load bots on this computer.",

@@ -1,6 +1,6 @@
 // Unified group chat room surface: compact top-right member header, configurable-width transcript
 // with Today/date dividers, human & bot message rows, system event lines,
-// pixel-aligned live working/offline status, and strict invited-only `@` composer.
+// pixel-aligned live working/offline status, and invitation-aware `@` composer.
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
@@ -51,6 +51,8 @@ import {
 } from '../conversations/private-copilot/PrivateCopilotTray'
 import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
 import { usePrivateCopilotTrayState } from '../conversations/private-copilot/use-private-copilot-tray-state'
+import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
+import { GroupBotAvailability } from './GroupBotAvailability'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
 import { buildGroupMentionHints } from './unified-group-mentions'
 import { useUnifiedGroupMentions } from './use-unified-group-mentions'
@@ -211,8 +213,11 @@ export function UnifiedGroupChatView({
     (hasDraftText || composerImages.images.length > 0 || documents.files.length > 0) &&
     !documents.busy
 
-  const mentionHints = useMemo(() => buildGroupMentionHints(group, localBots), [group, localBots])
+  const mentionHints = useMemo(() => buildGroupMentionHints(group, accountId), [group, accountId])
   const {
+    invitation,
+    setInvitation,
+    directory,
     mentionTrigger,
     mentionCandidates,
     activeMentionIndex,
@@ -222,6 +227,7 @@ export function UnifiedGroupChatView({
     insertAtMention,
     consumeMentionsForSend
   } = useUnifiedGroupMentions({
+    localBots,
     group,
     accountId,
     draft,
@@ -430,6 +436,16 @@ export function UnifiedGroupChatView({
           canSend={canSend}
           mentionHints={mentionHints}
           mentionOpen={Boolean(mentionTrigger)}
+          mentionStatus={
+            directory ? (
+              <GroupBotAvailability
+                directory={directory}
+                accountId={accountId}
+                bots={localBots}
+                empty={mentionCandidates.length === 0}
+              />
+            ) : null
+          }
           mentionCandidates={mentionCandidates}
           activeMentionIndex={activeMentionIndex}
           quotedMessage={interactions.quotedMessage}
@@ -476,6 +492,16 @@ export function UnifiedGroupChatView({
           onDraftReply={insertPrivateDraftReply}
           onOpenDelegatedThread={openDelegatedThread}
           actions={privateCopilotActions}
+        />
+      ) : null}
+      {invitation && !isClosed && mentionTrigger ? (
+        <GroupMentionInviteDialog
+          group={group}
+          accountId={accountId}
+          candidate={invitation}
+          eligible={mentionCandidates.some((item) => item.key === invitation.key)}
+          onDismiss={() => setInvitation(null)}
+          onConfirmed={pickMention}
         />
       ) : null}
       {contextMenu.menu}

@@ -28844,6 +28844,13 @@
       "until": "直到 {{time}}"
     },
     "groups": {
+      "inviteMentionScope": "要邀請 {{bot}} 加入「{{group}}」嗎？所有成員都能看到它的回覆。請選擇誰可以提及它。",
+      "onlyICanMention": "只有我可以提及",
+      "bringABotSection": "新增機器人",
+      "mentionPickerLabel": "提及成員",
+      "inviteMention": "邀請並提及",
+      "hostLastOffline": "上次顯示為離線",
+      "allowEveryone": "所有成員",
       "needsYou": "· 需要你",
       "stopCouldNotBeConfirmed": "無法確認是否已停止。",
       "useEachBotSNativeSessionForCommands": "指令請使用各機器人的原生工作階段。",
@@ -30499,6 +30506,8 @@
       "useMyAgents": "可使用我的代理程式"
     },
     "chat": {
+      "botSyncServer": "伺服器未能同步所有機器人。請重試。",
+      "botNotRegistered": "此機器人尚未同步。請在連線後重試。",
       "botSyncing": "正在同步你的機器人…",
       "botCatalogLoading": "正在載入機器人…",
       "botCatalogFailed": "無法載入此電腦上的機器人。",

@@ -7,6 +7,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import {
   BotIdSchema,
   ConversationIdSchema,
+  type ChatSnapshot,
   type GroupConversationView
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
@@ -83,11 +84,22 @@ vi.mock('../people/use-people', () => ({
   })
 }))
 
-const OFF_CHAT_SNAPSHOT = { status: 'off' } as const
+let chatSnapshot: ChatSnapshot = { status: 'off' }
+const refreshDirectory = vi.fn(async () => true)
+const catalog = vi.hoisted(() => ({ state: 'ready', refresh: vi.fn(async () => {}) }))
+vi.mock(import('@/lib/bot-catalog-snapshot'), async (original) => ({
+  ...(await original()),
+  readLocalBotCatalogStatus: () => (catalog.state === 'failed' ? 'failed' : 'ready')
+}))
+vi.mock(import('@/lib/bot-host-refresh'), async (original) => ({
+  ...(await original()),
+  refreshLocalBotsForMention: catalog.refresh
+}))
 
 vi.mock('../people/chat-client-store', () => ({
   getChatClientStore: () => ({
-    getSnapshot: () => OFF_CHAT_SNAPSHOT,
+    getSnapshot: () => chatSnapshot,
+    refreshBotDirectory: refreshDirectory,
     subscribe: () => () => {},
     api: {
       createGroup: createGroupMock,
@@ -107,6 +119,10 @@ import { BotGroupMembersDialog } from './BotGroupMembersDialog'
 
 afterEach(() => {
   cleanup()
+  chatSnapshot = { status: 'off' }
+  catalog.state = 'ready'
+  catalog.refresh.mockClear()
+  refreshDirectory.mockClear()
   createGroupMock.mockClear()
   leaveGroupMock.mockClear()
   useAppStore.setState(useAppStore.getInitialState(), true)
@@ -268,80 +284,7 @@ describe('BotGroupMembersDialog eligibility and auto-suggested name', () => {
   })
 
   it('drops departed member and their bots immediately when unifiedGroup updates while dialog is open', () => {
-    const groupId = ConversationIdSchema.parse('cd0fb549-750c-4fb0-82f4-04b5fba19f99')
-    const linBotId = BotIdSchema.parse('bot_lin_remote')
-    const initialGroup: GroupConversationView = {
-      id: groupId,
-      kind: 'group',
-      title: 'Live Sync Group',
-      groupAvatarAsset: null,
-      origin: 'native',
-      syncState: 'synced',
-      folderWorkspaceId: null,
-      speakingMode: 'when_mentioned',
-      closedAt: null,
-      closedByAccountId: null,
-      members: [
-        {
-          kind: 'person',
-          accountId: SHU,
-          displayName: 'Shu',
-          avatarUrl: null,
-          role: 'owner',
-          membershipState: 'active',
-          lastDeliveredSequence: 0,
-          lastReadSequence: 0,
-          joinedAt: '2026-12-09T04:05:10Z',
-          leftAt: null
-        },
-        {
-          kind: 'person',
-          accountId: LIN,
-          displayName: 'Lin',
-          avatarUrl: null,
-          role: 'member',
-          membershipState: 'active',
-          lastDeliveredSequence: 0,
-          lastReadSequence: 0,
-          joinedAt: '2026-12-09T04:05:11Z',
-          leftAt: null
-        }
-      ],
-      botMembers: [
-        {
-          kind: 'bot',
-          botId: linBotId,
-          ownerAccountId: LIN,
-          invitedByAccountId: LIN,
-          displayName: 'Lin Helper',
-          avatarDescriptor: {
-            source: 'generated',
-            style: 'gaze-3d',
-            seed: 'lin-seed',
-            rendererVersion: null,
-            uploadedAsset: null,
-            version: 1
-          },
-          agentKind: 'claude',
-          accessScope: 'participant_conversations',
-          mentionableBy: 'members',
-          speakingMode: 'conversation',
-          membershipState: 'active',
-          hostOnline: true,
-          joinedAt: '2026-12-09T04:05:12Z',
-          leftAt: null
-        }
-      ],
-      latestSequence: 0,
-      deliveredSequence: 0,
-      readSequence: 0,
-      unreadCount: 0,
-      needsYouCount: 0,
-      lastMessage: null,
-      sidebarOrder: null,
-      updatedAt: '2026-12-09T04:05:12Z'
-    }
-
+    const { initialGroup, linBotId } = liveGroup()
     const afterLinLeftGroup: GroupConversationView = {
       ...initialGroup,
       members: initialGroup.members.map((m) =>
@@ -370,4 +313,151 @@ describe('BotGroupMembersDialog eligibility and auto-suggested name', () => {
     expect(queryByText('Lin Helper')).toBeNull()
     expect(queryByText('1 picked')).toBeNull()
   })
+})
+
+function liveGroup() {
+  const groupId = ConversationIdSchema.parse('cd0fb549-750c-4fb0-82f4-04b5fba19f99')
+  const linBotId = BotIdSchema.parse('bot_lin_remote')
+  const initialGroup: GroupConversationView = {
+    id: groupId,
+    kind: 'group',
+    title: 'Live Sync Group',
+    groupAvatarAsset: null,
+    origin: 'native',
+    syncState: 'synced',
+    folderWorkspaceId: null,
+    speakingMode: 'when_mentioned',
+    closedAt: null,
+    closedByAccountId: null,
+    members: [
+      {
+        kind: 'person',
+        accountId: SHU,
+        displayName: 'Shu',
+        avatarUrl: null,
+        role: 'owner',
+        membershipState: 'active',
+        lastDeliveredSequence: 0,
+        lastReadSequence: 0,
+        joinedAt: '2026-12-09T04:05:10Z',
+        leftAt: null
+      },
+      {
+        kind: 'person',
+        accountId: LIN,
+        displayName: 'Lin',
+        avatarUrl: null,
+        role: 'member',
+        membershipState: 'active',
+        lastDeliveredSequence: 0,
+        lastReadSequence: 0,
+        joinedAt: '2026-12-09T04:05:11Z',
+        leftAt: null
+      }
+    ],
+    botMembers: [
+      {
+        kind: 'bot',
+        botId: linBotId,
+        ownerAccountId: LIN,
+        invitedByAccountId: LIN,
+        displayName: 'Lin Helper',
+        avatarDescriptor: {
+          source: 'generated',
+          style: 'gaze-3d',
+          seed: 'lin-seed',
+          rendererVersion: null,
+          uploadedAsset: null,
+          version: 1
+        },
+        agentKind: 'claude',
+        accessScope: 'participant_conversations',
+        mentionableBy: 'members',
+        speakingMode: 'conversation',
+        membershipState: 'active',
+        hostOnline: true,
+        joinedAt: '2026-12-09T04:05:12Z',
+        leftAt: null
+      }
+    ],
+    latestSequence: 0,
+    deliveredSequence: 0,
+    readSequence: 0,
+    unreadCount: 0,
+    needsYouCount: 0,
+    lastMessage: null,
+    sidebarOrder: null,
+    updatedAt: '2026-12-09T04:05:12Z'
+  }
+
+  return { initialGroup, linBotId }
+}
+
+function directoryState(state: 'ready' | 'failed' | 'syncing'): ChatSnapshot {
+  return {
+    status: 'ready',
+    accountId: SHU,
+    conversationsByPeer: {},
+    reachable: true,
+    realtimeConnected: true,
+    revision: 1,
+    botDirectory: {
+      syncState: state,
+      failure: state === 'failed' ? 'network' : null,
+      off: false,
+      blockedBy: null,
+      registeredLocalIds: state === 'ready' ? [BotIdSchema.parse(TEST_BOTS[0]!.id)] : []
+    }
+  }
+}
+
+it.each(['create', 'manage'])(
+  'recovers the %s dialog from a directory failure without losing members',
+  async (mode) => {
+    const group = mode === 'manage' ? liveGroup().initialGroup : undefined
+    const view = () => (
+      <ConfirmationDialogProvider>
+        <BotGroupMembersDialog unifiedGroup={group} onClose={vi.fn()} />
+      </ConfirmationDialogProvider>
+    )
+    chatSnapshot = directoryState('syncing')
+    const { getByText, rerender, getByRole } = render(view())
+    if (!group) {
+      fireEvent.click(getByText('Lin'))
+    }
+    expect(getByText('Syncing your bots…')).toBeTruthy()
+    expect(refreshDirectory).not.toHaveBeenCalled()
+    chatSnapshot = directoryState('failed')
+    rerender(view())
+    expect(getByText(/Check your connection/)).toBeTruthy()
+    expect(refreshDirectory).toHaveBeenCalledWith(SHU, false)
+    expect(getByRole('checkbox', { name: /Remember anything/ }).hasAttribute('disabled')).toBe(true)
+    if (group) {
+      expect(getByText('Lin Helper')).toBeTruthy()
+    }
+    fireEvent.click(getByText('Retry'))
+    expect(refreshDirectory).toHaveBeenCalledWith(SHU, true)
+    chatSnapshot = directoryState('ready')
+    rerender(view())
+    await waitFor(() =>
+      expect(getByRole('checkbox', { name: /Remember anything/ }).hasAttribute('disabled')).toBe(
+        false
+      )
+    )
+  }
+)
+
+it('retries a failed local catalog read when opening group creation', () => {
+  catalog.state = 'failed'
+  chatSnapshot = directoryState('ready')
+  const { getByText } = render(
+    <ConfirmationDialogProvider>
+      <BotGroupMembersDialog onClose={vi.fn()} />
+    </ConfirmationDialogProvider>
+  )
+  expect(catalog.refresh).toHaveBeenCalledWith(false)
+  expect(getByText('Couldn’t load bots on this computer.')).toBeTruthy()
+  fireEvent.click(getByText('Retry'))
+  expect(catalog.refresh).toHaveBeenCalledWith(true)
+  expect(refreshDirectory).not.toHaveBeenCalled()
 })

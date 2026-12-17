@@ -4,6 +4,9 @@ import type {
   GroupConversationView,
   MessageMentionView
 } from '../../../../shared/conversations/chat-view'
+import type { Bot } from '../../../../shared/bot-types'
+import { registeredDirectChatBots } from '../people/direct-chat-bot-mention-resolve'
+import { useChatStoreSelection } from '../people/use-chat-store-selection'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
   reconcileTrackedMentionsOnEdit,
@@ -21,6 +24,7 @@ import {
 } from './unified-group-mentions'
 
 export function useUnifiedGroupMentions(args: {
+  localBots: readonly Bot[]
   group: GroupConversationView
   accountId: AccountId
   draft: string
@@ -46,12 +50,33 @@ export function useUnifiedGroupMentions(args: {
   const mentionTrigger: MentionTrigger | null = isClosed
     ? null
     : extractMentionQuery(draft, caret, tracked)
+  const { directory } = useChatStoreSelection((snapshot) => ({
+    directory:
+      mentionTrigger && snapshot.status === 'ready' && snapshot.accountId === accountId
+        ? snapshot.botDirectory
+        : undefined
+  }))
+  const available = useMemo(
+    () =>
+      directory && !directory.off && group.syncState === 'synced'
+        ? registeredDirectChatBots(
+            args.localBots,
+            directory.registeredLocalIds,
+            directory.previewEnrollment?.inspection?.accountHostedBots
+          )
+        : [],
+    [args.localBots, directory, group.syncState]
+  )
+  const [invitation, setInvitation] = useState<Extract<
+    UnifiedGroupMentionCandidate,
+    { kind: 'bot' }
+  > | null>(null)
   const mentionCandidates = useMemo(
     () =>
       mentionTrigger
-        ? buildUnifiedGroupMentionCandidates(group, accountId, mentionTrigger.query)
+        ? buildUnifiedGroupMentionCandidates(group, accountId, mentionTrigger.query, available)
         : [],
-    [group, accountId, mentionTrigger]
+    [group, accountId, mentionTrigger, available]
   )
   const activeMentionIndex =
     mentionCandidates.length > 0 ? Math.min(mentionIndex, mentionCandidates.length - 1) : 0
@@ -71,6 +96,10 @@ export function useUnifiedGroupMentions(args: {
   const pickMention = useCallback(
     (candidate: UnifiedGroupMentionCandidate) => {
       if (!mentionTrigger || candidate.disabled) {
+        return
+      }
+      if (candidate.kind === 'bot' && candidate.needsInvite) {
+        setInvitation(candidate)
         return
       }
       const prevText = draft
@@ -129,6 +158,9 @@ export function useUnifiedGroupMentions(args: {
   )
 
   return {
+    invitation,
+    setInvitation,
+    directory,
     mentionTrigger,
     mentionCandidates,
     activeMentionIndex,

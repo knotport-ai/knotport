@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { Bot } from '../../../../shared/bot-types'
+import { useBots } from '@/lib/bot-catalog'
+import { usePreviewBotEnrollment } from '../bots/PreviewBotPeopleAccess'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { readLocalBotCatalogStatus, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
@@ -7,14 +10,15 @@ import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
 import { botDirectoryMessage } from './BotDirectoryNotice'
 import type { DirectChatState } from './use-direct-chat'
 
-export type MentionDirectory = Pick<
-  DirectChatState,
-  | 'botDirectorySync'
-  | 'botDirectoryFailure'
-  | 'botDirectoryBlock'
-  | 'botDirectoryOff'
-  | 'refreshBotDirectory'
->
+export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBotIds'>> &
+  Pick<
+    DirectChatState,
+    | 'botDirectorySync'
+    | 'botDirectoryFailure'
+    | 'botDirectoryBlock'
+    | 'botDirectoryOff'
+    | 'refreshBotDirectory'
+  >
 
 const NO_EXCLUSIONS = new Set<string>()
 
@@ -25,6 +29,31 @@ export function DirectBotMentionStatus({
   query?: string
   directory: MentionDirectory
 }) {
+  const bots = useBots()
+  const preview = usePreviewBotEnrollment()
+  return (
+    <BotAvailabilityStatus directory={directory} bots={bots} preview={Boolean(preview)}>
+      <PreviewBotAvailabilityRows
+        query={query}
+        excludedIds={NO_EXCLUSIONS}
+        confirmedEmpty
+        retainFocus
+      />
+    </BotAvailabilityStatus>
+  )
+}
+
+export function BotAvailabilityStatus({
+  directory,
+  bots,
+  preview,
+  children
+}: {
+  directory: MentionDirectory
+  bots: readonly Pick<Bot, 'id' | 'hostId'>[]
+  preview: boolean
+  children?: React.ReactNode
+}) {
   const t = useTranslate()
   const catalog = useSyncExternalStore(subscribeToBotChanges, readLocalBotCatalogStatus)
   const {
@@ -34,11 +63,21 @@ export function DirectBotMentionStatus({
     botDirectoryBlock: blockedBy,
     refreshBotDirectory
   } = directory
+  const registered = directory.registeredLocalBotIds
+  const local = bots.filter((bot) => bot.hostId === 'local')
+  const missingRegistration = Boolean(
+    !preview &&
+    sync === 'ready' &&
+    registered &&
+    local.some((bot) => !registered.some((id) => id === bot.id))
+  )
+  const missingCatalog =
+    !preview && catalog === 'ready' && Boolean(registered?.length) && local.length === 0
   const [retrying, setRetrying] = useState(false)
   const [unreachable, setUnreachable] = useState(false)
   const triedDirectory = useRef(false)
   const triedCatalog = useRef(false)
-  const needsSync = !off && (sync === 'idle' || sync === 'failed')
+  const needsSync = !off && (sync === 'idle' || sync === 'failed' || missingRegistration)
 
   // One automatic attempt per open picker. A failed response must not start a loop.
   useEffect(() => {
@@ -46,18 +85,20 @@ export function DirectBotMentionStatus({
       triedDirectory.current = true
       void refreshBotDirectory(false).then((ok) => setUnreachable(!ok))
     }
-    if (catalog !== 'ready' && !triedCatalog.current) {
+    if ((catalog !== 'ready' || missingCatalog) && !triedCatalog.current) {
       triedCatalog.current = true
       void refreshLocalBotsForMention(false)
     }
-  }, [needsSync, catalog, refreshBotDirectory])
+  }, [needsSync, catalog, missingCatalog, refreshBotDirectory])
 
   const retry = async () => {
     setRetrying(true)
     try {
       const [ok] = await Promise.all([
-        off || (sync === 'ready' && !blockedBy) ? true : refreshBotDirectory(true),
-        catalog === 'ready' ? undefined : refreshLocalBotsForMention(true)
+        off || (sync === 'ready' && !blockedBy && !missingRegistration)
+          ? true
+          : refreshBotDirectory(true),
+        catalog === 'ready' && !missingCatalog ? undefined : refreshLocalBotsForMention(true)
       ])
       setUnreachable(!ok)
     } finally {
@@ -68,7 +109,10 @@ export function DirectBotMentionStatus({
   const block = botDirectoryMessage(t, { off, blockedBy })
   const failed = sync === 'failed' || (unreachable && sync === 'idle')
   const busy = retrying || sync === 'syncing'
-  const canRetry = !off && !busy && (failed || block || catalog === 'failed')
+  const canRetry =
+    !off &&
+    !busy &&
+    (failed || missingRegistration || missingCatalog || block || catalog === 'failed')
   function message() {
     if (busy) {
       return t('people.chat.botSyncing', 'Syncing your bots…')
@@ -76,8 +120,11 @@ export function DirectBotMentionStatus({
     if (block) {
       return block
     }
-    if (catalog === 'failed') {
+    if (catalog === 'failed' || missingCatalog) {
       return t('people.chat.botCatalogFailed', 'Couldn’t load bots on this computer.')
+    }
+    if (failed && failure === 'server_error') {
+      return t('people.chat.botSyncServer', 'The server couldn’t sync all your bots. Try again.')
     }
     if (failed) {
       return failure === 'network'
@@ -86,6 +133,12 @@ export function DirectBotMentionStatus({
     }
     if (catalog !== 'ready') {
       return t('people.chat.botCatalogLoading', 'Loading bots…')
+    }
+    if (missingRegistration) {
+      return t(
+        'people.chat.botNotRegistered',
+        'This bot hasn’t synced yet. Try again after it connects.'
+      )
     }
     if (sync !== 'ready') {
       return t('people.chat.botSyncing', 'Syncing your bots…')
@@ -116,12 +169,7 @@ export function DirectBotMentionStatus({
           ) : null}
         </div>
       ) : null}
-      <PreviewBotAvailabilityRows
-        query={query}
-        excludedIds={NO_EXCLUSIONS}
-        confirmedEmpty={!status}
-        retainFocus
-      />
+      {!status ? children : null}
     </>
   )
 }
