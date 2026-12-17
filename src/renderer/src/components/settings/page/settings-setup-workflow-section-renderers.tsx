@@ -157,7 +157,7 @@ export function renderMobileSettingsSection(
   { model, navigation, view }: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
-  if (!model.settings?.showMobileButton || !canPairMobile()) {
+  if (model.settings?.showMobileButton === false || !canPairMobile()) {
     return null
   }
   return (

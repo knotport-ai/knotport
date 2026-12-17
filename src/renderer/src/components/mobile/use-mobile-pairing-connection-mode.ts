@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAppStore } from '@/store'
+import { useGatewayManagesPairing } from './use-gateway-manages-pairing'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import {
@@ -16,6 +17,7 @@ export function useMobilePairingConnectionMode(): [
   const savedConnectionMode = useAppStore((s) => s.settings?.mobilePairingConnectionMode)
   const signedIn = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'connected')
   const relayBlocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.mobileRelay)
+  const gatewayManaged = useGatewayManagesPairing()
   const [connectionMode, setConnectionMode] = useState<MobilePairingConnectionMode>(() =>
     resolveMobilePairingConnectionMode(savedConnectionMode, { signedIn })
   )
@@ -35,5 +37,6 @@ export function useMobilePairingConnectionMode(): [
       })
     )
   }
-  return [relayBlocked ? 'local-only' : connectionMode, setConnectionMode]
+  // A code without Relay still carries the gateway's internet route.
+  return [relayBlocked || gatewayManaged ? 'local-only' : connectionMode, setConnectionMode]
 }

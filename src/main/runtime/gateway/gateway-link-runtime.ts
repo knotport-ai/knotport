@@ -95,9 +95,8 @@ export function gatewayLinkRuntime(
 }
 
 export function stopGatewayLinkRuntime(runtime: KnotportRuntimeService): void {
-  const current = links.get(runtime)
+  links.get(runtime)?.close()
   links.delete(runtime)
-  current?.close()
 }
 
 const invalid = (): GatewayNetworkRefusal =>
@@ -141,7 +140,6 @@ class GatewayLinkRuntime {
       localEndpoint: host.localEndpoint,
       maxPayload: host.maxPayload,
       now: Date.now,
-      publicUrl: () => gatewayLinkBaseUrl(process.env.KNOTPORT_GATEWAY_PUBLIC_RELAY_URL ?? ''),
       changed: () => {
         host.changed()
         this.publisher.changed()
@@ -165,10 +163,7 @@ class GatewayLinkRuntime {
     void this.origin.start().then(
       () => this.publisher.start(),
       (error: unknown) => {
-        console.warn(
-          '[gateway-link] The link could not start.',
-          error instanceof Error ? error.name : undefined
-        )
+        console.warn('[gateway-link] The link could not start:', error)
       }
     )
   }

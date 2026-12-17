@@ -102,6 +102,7 @@ export function registerMobileHandlers(
         address?: string
         connectionMode?: MobilePairingConnectionMode
         lanCode?: boolean
+        gatewayRoutes?: boolean
         rotate?: boolean
       }
     ) => {
@@ -110,6 +111,7 @@ export function registerMobileHandlers(
         {
           address: args?.address,
           connectionMode: args?.connectionMode,
+          gatewayRoutes: args?.gatewayRoutes,
           rotate: args?.rotate,
           offerTtlMs: MOBILE_PAIRING_OFFER_TTL_MS
         },

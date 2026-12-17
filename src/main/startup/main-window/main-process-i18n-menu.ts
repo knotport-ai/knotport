@@ -83,11 +83,8 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
         return
       }
       const current = store.getSettings()
-      // Missing default-on values must toggle from visible to hidden; the Mobile item is default-off.
-      const next =
-        key === 'showMobileButton'
-          ? current.showMobileButton !== true
-          : getNextDefaultOnAppearanceSettingValue(current[key])
+      // Missing default-on values must toggle from visible to hidden.
+      const next = getNextDefaultOnAppearanceSettingValue(current[key])
       store.updateSettings({ [key]: next }, { notifyListeners: true })
       rebuildAppMenu()
     },
@@ -97,7 +94,7 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
       return {
         showTasksButton: settings.showTasksButton !== false,
         showAutomationsButton: settings.showAutomationsButton !== false,
-        showMobileButton: settings.showMobileButton === true,
+        showMobileButton: settings.showMobileButton !== false,
         showTitlebarAppName: settings.showTitlebarAppName !== false,
         statusBarVisible: ui.statusBarVisible !== false
       }

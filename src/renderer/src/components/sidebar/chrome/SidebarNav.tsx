@@ -21,8 +21,7 @@ import { useActivityPopoverOpen } from '@/components/activity/activity-popover-s
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
-  // Both an explicit choice and a host with pairing support are required.
-  return settings?.showMobileButton === true && canPairMobile()
+  return settings?.showMobileButton !== false && canPairMobile()
 }
 
 export function shouldShowAutomationsButton(

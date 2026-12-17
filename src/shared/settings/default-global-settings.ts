@@ -198,8 +198,8 @@ export function buildDefaultSettings(args: {
     showArtifactsButton: false,
     showSkillsButton: false,
     showPluginsButton: false,
-    // New profiles only; saved profiles without a choice keep it shown (keepMobileButtonForExistingProfiles).
-    showMobileButton: false,
+    // Desktop profiles show Mobile until the owner hides it. The browser cohort disables it.
+    showMobileButton: true,
     showPinnedWorktreesInGroups: false,
     ctrlTabOrderMode: 'mru',
     // Why: Knotport-first keeps core shortcuts working from a focused terminal; TUI-ownership users opt in.

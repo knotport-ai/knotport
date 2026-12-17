@@ -1,4 +1,3 @@
-import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-network-v1'
 import type { KnotportRuntimeService } from '../knotport-runtime'
@@ -20,8 +19,6 @@ export type GatewayThreadMessage = {
 
 export type GatewayThread = {
   conversationId: string
-  botTurnEpoch?: string
-  steerIntoTurnItemId?: string
   running: boolean
   messages: GatewayThreadMessage[]
 }
@@ -80,8 +77,6 @@ export async function readGatewayThread(
   if (!record || !bot || !gatewayMayMessageBotChat(runtime, bot, conversationId)) {
     throw gatewayGrantRefusal()
   }
-  const work = await getStructuredAgentSessionHost()?.currentWork?.(conversationId)
-  const observed = work?.activeTurn()
   let dispatcher = dispatchers.get(runtime)
   if (!dispatcher) {
     // The one typed history route, as the desktop's own attached window reads it.
@@ -126,9 +121,6 @@ export async function readGatewayThread(
   }
   return {
     conversationId,
-    ...(observed && work
-      ? { botTurnEpoch: work.cursor.epoch, steerIntoTurnItemId: observed.item.itemId }
-      : {}),
     running: record.lastTurn?.state === 'open',
     messages: items.flatMap((item) => messageOf(item) ?? [])
   }

@@ -189,7 +189,7 @@ export class LoadedCohortMigrationOperations {
     return { ...state, settings: { ...state.settings, ...off } }
   }
 
-  /** Mobile stays hidden until the owner explicitly opts in, including on legacy profiles. */
+  /** Keep the desktop Mobile entry visible when a saved profile never chose a preference. */
   keepMobileButtonForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
@@ -202,7 +202,7 @@ export class LoadedCohortMigrationOperations {
       return state
     }
     this.runtime.loadNeedsSave = true
-    return { ...state, settings: { ...state.settings, showMobileButton: false } }
+    return { ...state, settings: { ...state.settings, showMobileButton: true } }
   }
 
   /** Knotport chats follow a deleted workspace on new profiles; saved ones keep the older combined switch's choice. */

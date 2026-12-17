@@ -1,5 +1,7 @@
-import { prepareGatewayShadowPaths } from './gateway-shadow-paths'
 import { createHash } from 'node:crypto'
+import { mkdir, open } from 'node:fs/promises'
+import { join } from 'node:path'
+import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { botItemsStoreFile } from '../../bots/bot-items-input'
 import { botWorkStoreFile } from '../../bots/bot-work-ops'
@@ -77,7 +79,13 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   if (isHostShuttingDown() || shadows.has(runtime)) {
     return
   }
-  const { userData, profile, path } = await prepareGatewayShadowPaths()
+  const userData = getAppEnvironment().getPath('userData')
+  const profile = getProfileUserDataPath()
+  const directory = join(userData, 'gateway-shadow')
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const path = join(directory, 'projection.sqlite')
+  const file = await open(path, 'a', 0o600)
+  await file.close()
   if (isHostShuttingDown() || shadows.has(runtime)) {
     return
   }

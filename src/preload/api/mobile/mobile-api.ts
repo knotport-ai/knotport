@@ -23,6 +23,7 @@ export type MobileApi = {
     address?: string
     connectionMode?: MobilePairingConnectionMode
     lanCode?: boolean
+    gatewayRoutes?: boolean
     rotate?: boolean
   }) => Promise<
     | {

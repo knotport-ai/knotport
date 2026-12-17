@@ -1,5 +1,5 @@
 import { ChevronDown, Cloud, Monitor } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isTailnetIPv4Address } from '../../../../shared/network/tailnet-address'
@@ -24,42 +24,16 @@ export function MobileGatewayPanel({
   const [networks, setNetworks] = useState<PairingNetworkInterface[]>()
   const [busy, setBusy] = useState(false)
 
-  const previousRoute = useRef<string | undefined>(undefined)
-  const revision = useRef(0)
-  const route =
-    status &&
-    JSON.stringify([
-      status.publicAccess,
-      status.link?.relayGatewayId,
-      status.link?.url,
-      status.link?.connected
-    ])
-  useEffect(() => {
-    if (previousRoute.current !== undefined && route !== previousRoute.current) {
-      onChanged?.()
-    }
-    previousRoute.current = route
-  }, [route, onChanged])
-
   useEffect(() => {
     if (busy) {
       return
     }
     let live = true
     const refresh = (): void => {
-      const request = ++revision.current
       void window.api.mobile
         .gatewayLink({ action: 'status' })
-        .then((result) => {
-          if (live && request === revision.current) {
-            setStatus(result.ok ? result : undefined)
-          }
-        })
-        .catch(() => {
-          if (live && request === revision.current) {
-            setStatus(undefined)
-          }
-        })
+        .then((result) => live && result.ok && setStatus(result))
+        .catch(() => undefined)
       void window.api.mobile
         .listNetworkInterfaces()
         .then(({ interfaces }) => live && setNetworks(reachablePairingInterfaces(interfaces)))
@@ -82,7 +56,7 @@ export function MobileGatewayPanel({
       <h3 className="mb-2 text-sm font-medium">
         {t('components.mobile.gateways.title', 'Gateways')}
       </h3>
-      <div className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-start gap-3 p-3.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <Monitor className="size-4" aria-hidden="true" />
@@ -139,21 +113,16 @@ export function MobileGatewayPanel({
           <MobileCloudGatewayManager
             status={status}
             busy={busy}
-            onBusyChange={(active) => {
-              if (active) {
-                revision.current += 1
+            onBusyChange={setBusy}
+            onStatus={(next, routeChanged) => {
+              setStatus(next)
+              if (routeChanged) {
+                onChanged?.()
               }
-              setBusy(active)
             }}
-            onStatus={setStatus}
           />
         </div>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {status.offlineAlertsEnrolled
-          ? t('components.mobile.gateways.alertsOn', 'Offline alerts are enrolled.')
-          : t('components.mobile.gateways.alertsOff', 'Offline alerts are not enrolled.')}
-      </p>
     </section>
   )
 }

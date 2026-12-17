@@ -21,7 +21,7 @@ export type GatewayBotChatRuntime = BotChatRuntime
 /** A reply that ends by asking is the agent handing the turn back for an answer. The saved reply
  *  is a preview, so a long reply whose question falls past its cut reads as a plain reply. */
 export function gatewayReplyAsks(reply: string): boolean {
-  return /[?\uFF1F]$/.test(reply.trimEnd())
+  return /[?\uFF1F]/.test(reply.trim().slice(-160))
 }
 
 export function gatewayBotChatTaskId(root: string): string {
@@ -73,7 +73,6 @@ function chatFacts(
           kind: 'attention',
           attention: {
             kind: 'decision',
-            // The stable root identifies the question. Its target names the live delivery journal.
             id: `bot-chat-question:${root}:${turn.at}`,
             taskId,
             decisionType: 'question',

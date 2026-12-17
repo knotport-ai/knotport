@@ -112,7 +112,7 @@ export function MobileCloudGatewayList({
       <DropdownMenuContent align="end">{items}</DropdownMenuContent>
     </DropdownMenu>
   )
-  const renderUseButton = (id: string, name: string, action: () => void): React.JSX.Element => (
+  const useButton = (id: string, name: string, action: () => void): React.JSX.Element => (
     <Button
       type="button"
       variant="outline"
@@ -131,7 +131,7 @@ export function MobileCloudGatewayList({
   return (
     <>
       {current || saved.length || hasAddress ? (
-        <ul className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {current ? (
             <GatewayRow
               name={current.relayLabel}
@@ -202,7 +202,7 @@ export function MobileCloudGatewayList({
                     : displayAddress(url)
               }
             >
-              {renderUseButton(
+              {useButton(
                 gatewayId,
                 label,
                 () =>
@@ -222,7 +222,9 @@ export function MobileCloudGatewayList({
                   {state === 'asking' ? (
                     <DropdownMenuItem
                       onSelect={() =>
-                        void run({ action: 'settle', gatewayId, choice: 'keep' }, settleFailure)
+                        void run({ action: 'settle', gatewayId, choice: 'keep' }, settleFailure, {
+                          routeChanged: false
+                        })
                       }
                     >
                       {t('components.mobile.gateways.management.keepSaved', 'Keep saved')}
@@ -246,7 +248,7 @@ export function MobileCloudGatewayList({
               leading={dialingAddress ? indicator : undefined}
             >
               {!dialingAddress
-                ? renderUseButton(
+                ? useButton(
                     'address',
                     addressMethod,
                     () =>
@@ -274,12 +276,12 @@ export function MobileCloudGatewayList({
           ) : null}
         </ul>
       ) : (
-        <p className="py-2 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
           {t(
             'components.mobile.gateways.design.empty',
             'Add a gateway for access from another network.'
           )}
-        </p>
+        </div>
       )}
     </>
   )

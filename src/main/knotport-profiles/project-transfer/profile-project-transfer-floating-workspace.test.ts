@@ -147,7 +147,7 @@ describe('project transfer into a profile keeps its floating workspace choice', 
       worktreeCardStyleInSettings: false,
       experimentalAppRail: true,
       experimentalActivityCenter: true,
-      showMobileButton: false,
+      showMobileButton: true,
       nativeChatMarkNewMessages: false,
       floatingWorkspaceInSettings: false,
       floatingTerminalEnabled: false

@@ -1,6 +1,6 @@
 // One connection from this computer to one cloud gateway: dials, resumes, keeps alive, and gives each
 // phone that arrives over it an ordinary loopback connection to this computer's own listener.
-import WebSocket from 'ws'
+import WebSocket, { type RawData } from 'ws'
 import {
   GATEWAY_LINK_HELLO_TIMEOUT_MS,
   GATEWAY_LINK_KEEPALIVE_MS,
@@ -16,13 +16,9 @@ import {
   type GatewayLinkFailureReason,
   type GatewayLinkHello
 } from '../../../shared/gateway/gateway-link-v1'
-import {
-  GatewayNetworkRefusal,
-  gatewayLinkRefusalMessage,
-  gatewayLinkRefusalReason
-} from './gateway-network-error'
+import { GatewayNetworkRefusal, gatewayLinkRefusalReason } from './gateway-network-error'
 import type { GatewayLinkOriginEntry } from './gateway-link-store'
-import { gatewayLinkBuffer, gatewayLinkLocalHeaders } from './gateway-link-upgrade'
+import { gatewayLinkLocalHeaders } from './gateway-link-upgrade'
 
 type Options = {
   /** This computer's own listener, such as ws://127.0.0.1:7768; null while it is not listening. */
@@ -39,6 +35,8 @@ type Answer = Extract<GatewayLinkControl, { type: 'usage' }>
 
 const RETRY_MIN_MS = 1_000
 const RETRY_MAX_MS = 30_000
+const toBuffer = (data: RawData): Buffer =>
+  Buffer.isBuffer(data) ? data : Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data)
 
 export function gatewayLinkHandshake(
   url: string,
@@ -67,7 +65,7 @@ export function gatewayLinkHandshake(
       let control
       try {
         control = GatewayLinkControlSchema.safeParse(
-          binary ? null : JSON.parse(gatewayLinkBuffer(data).toString('utf8'))
+          binary ? null : JSON.parse(toBuffer(data).toString('utf8'))
         )
       } catch {
         control = undefined
@@ -79,7 +77,13 @@ export function gatewayLinkHandshake(
         resolve({ socket, control: control.data })
       } else if (control?.success && control.data.type === 'refused') {
         fail(
-          gatewayLinkRefusalMessage(control.data.reason),
+          control.data.reason === 'expired'
+            ? 'That code has expired or was already used. Ask the cloud gateway for a new one.'
+            : control.data.reason === 'closed'
+              ? 'That gateway only takes computers with a link code. Use its link code instead.'
+              : control.data.reason === 'full'
+                ? 'That gateway is carrying as many computers as it can.'
+                : 'The cloud gateway no longer recognizes this link. Link the two again.',
           gatewayLinkRefusalReason(control.data.reason)
         )
       } else {
@@ -241,7 +245,7 @@ export class GatewayLinkConnection {
     socket.on('pong', () => {
       this.alive = true
     })
-    socket.on('message', (data, binary) => this.fromRelay(socket, gatewayLinkBuffer(data), binary))
+    socket.on('message', (data, binary) => this.fromRelay(socket, toBuffer(data), binary))
     socket.on('close', () => {
       if (this.socket !== socket) {
         return
@@ -334,7 +338,7 @@ export class GatewayLinkConnection {
         local.terminate()
         return
       }
-      socket.send(encodeGatewayLinkFrame(id, gatewayLinkBuffer(data), !binary), { binary: true })
+      socket.send(encodeGatewayLinkFrame(id, toBuffer(data), !binary), { binary: true })
     })
     local.on('close', () => {
       if (this.streams.get(id) === stream) {

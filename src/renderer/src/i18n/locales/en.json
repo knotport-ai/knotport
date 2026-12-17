@@ -23586,9 +23586,13 @@
         "openNetwork": "open network",
         "pauseWorkspace": "pause workspace",
         "sleepWorkspace": "sleep workspace",
-        "sleepWorktree": "sleep worktree"
+        "sleepWorktree": "sleep worktree",
+        "pairPhone": "pair phone",
+        "mobile": "mobile"
       },
-      "viewChangedFilesDescription": "Open a unified diff of uncommitted or branch changes."
+      "viewChangedFilesDescription": "Open a unified diff of uncommitted or branch changes.",
+      "pairPhone": "Pair a phone",
+      "pairPhoneDescription": "Scan a QR code or type a short code in Knotport Mobile to reach this computer."
     }
   },
   "codeHost": {
@@ -27307,23 +27311,23 @@
         "address": "Gateway address",
         "addressFailed": "Could not connect through that gateway. Check the address. If the gateway needs a link code, open Add gateway and choose Use a link code.",
         "addressHint": "Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.",
-        "computerViaCloud": "Connected to your cloud gateway.",
-        "computerLocal": "Public relay is off.",
-        "computerPublic": "Connected to the public relay.",
+        "computerViaCloud": "Reachable from any network through your cloud gateway.",
+        "computerLocal": "On. Your phone connects when it is on the same network as this computer: the same Wi‑Fi, or the same private network such as Tailscale.",
+        "computerPublic": "Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.",
         "connecting": "Connecting…",
         "title": "Gateways",
-        "subtitle": "Manage gateway connections separately from phone pairing.",
+        "subtitle": "Choose how your phone reaches this computer and its tasks.",
         "computer": "This computer",
         "internet": "Internet access",
         "internetFailed": "Could not change internet access. Check this computer’s connection and try again.",
         "cloudLinked": "Cloud gateway: {{value0}}",
-        "cloudConnected": "Connected.",
+        "cloudConnected": "Connected. Your phone can reach this host through the gateway when direct access is unavailable.",
         "cloudReconnecting": "Not connected. Reconnecting…",
         "leaveFailed": "Could not unlink the cloud gateway.",
         "leave": "Unlink",
         "cloud": "Cloud gateway (optional)",
-        "cloudHint": "Set up a gateway on your server or use a link code.",
-        "joinFailed": "Could not link to the cloud gateway. Check the code and try again.",
+        "cloudHint": "Adds another route to this host. Tasks keep running on their own computers or servers.",
+        "joinFailed": "Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.",
         "setup": {
           "connecting": "Connecting to the server…",
           "checking": "Checking the server…",
@@ -27374,7 +27378,7 @@
           "unreachable": "The gateway is running but can’t be reached. Open TCP ports 80 and 443 in the server’s firewall and in your cloud provider’s console, then try again.",
           "unreachablePrivate": "The gateway is running, but this computer can’t reach the address below. Check that both are on the same Tailscale or private network and that the server’s firewall allows this port, then try again.",
           "busy": "Another installation is running, or the server already runs its own Knotport service. Wait a moment and try again, or use a different server or account.",
-          "failed": "Installation did not finish. Check the server and try again.",
+          "failed": "The installation did not finish. Try again; if it repeats, send us the details below.",
           "invalidCode": "That is not a valid gateway link code. Copy the whole code the cloud gateway printed.",
           "expiredCode": "That link code has expired or was already used. Ask the cloud gateway for a new one.",
           "selfLink": "A gateway cannot be linked to itself.",
@@ -27395,7 +27399,17 @@
         "alertsOff": "Offline alerts are not enrolled.",
         "former": {
           "remove": "Remove",
-          "settleFailed": "Could not update that gateway. Try again."
+          "settleFailed": "Could not update that gateway. Try again.",
+          "asking": "This computer no longer uses “{{value0}}”",
+          "kept": "Saved gateway: {{value0}}",
+          "keep": "Disconnect only",
+          "use": "Use again",
+          "keptShared": "Disconnected from this computer. Other devices still use it.",
+          "keptIdle": "Disconnected from this host. The route is saved for later.",
+          "unknown": "Could not check whether other devices still use it.",
+          "unused": "No other device is using it.",
+          "choice": "Remove deletes this host’s link to the gateway. Disconnect only keeps the route saved for later.",
+          "useFailed": "Could not reconnect to that gateway, so nothing was changed. Check that its server is on, or link it again with a new code."
         },
         "networkLocal": "Wi‑Fi or cable",
         "networkPrivate": "Private network",
@@ -27449,8 +27463,25 @@
           "keepSaved": "Keep saved",
           "removeTitle": "Remove “{{name}}”?",
           "removeSaved": "This computer will forget the gateway. Other devices can keep using it.",
-          "editAddress": "Edit address"
-        }
+          "editAddress": "Edit address",
+          "change": "Change gateway",
+          "choose": "Choose gateway",
+          "current": "Current: {{name}}",
+          "saved": "Saved gateways",
+          "selectSaved": "Select a saved gateway",
+          "use": "Use gateway",
+          "addAndConnect": "Add and connect",
+          "saveHint": "The new gateway will be saved for later. Your current connection stays active.",
+          "reviewSaved": "This computer switched away. No other device is using the gateway.",
+          "removeNamed": "Remove {{name}}",
+          "removeCurrent": "This computer will disconnect from the gateway and forget it. Phones can still connect directly when the computer is reachable, and other devices can keep using the gateway."
+        },
+        "computerOffline": "This computer is not on a network yet. Connect it to Wi‑Fi, a cable or Tailscale, and your phone can reach it.",
+        "computerElsewhere": "To connect from any other network, turn on internet access or set up a cloud gateway below.",
+        "networks": "Same-network addresses: {{value0}}"
+      },
+      "lanCode": {
+        "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
       }
     }
   },

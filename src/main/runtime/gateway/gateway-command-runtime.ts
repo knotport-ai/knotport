@@ -130,8 +130,7 @@ async function answerDecision(
   if (
     !item ||
     item.actsForAccounts !== null ||
-    item.ownerBotId !== target.botId ||
-    (target.questionLine === undefined && String(item.version) !== context.decision?.sourceRevision)
+    String(item.version) !== context.decision?.sourceRevision
   ) {
     return { status: 'conflict' }
   }
@@ -139,7 +138,6 @@ async function answerDecision(
     botId: target.botId,
     item: target.itemUid,
     questionId: target.questionId,
-    questionLine: target.questionLine,
     requestId: context.operationId,
     text: answer.text
   })
@@ -225,14 +223,7 @@ export function createGatewayCommandEffect(
     const sessionId = command.conversationId
     const run = {
       messageId: gatewayChatMessageId(context.operationId, context.admittedAt),
-      beforeDelivery,
-      ownerChat: {
-        verify: (id: string) =>
-          (!sessionId || sessionId === id) && gatewayMayMessageBotChat(runtime, bot, id),
-        ...(sessionId && command.botTurnEpoch && command.steerIntoTurnItemId
-          ? { botTurnEpoch: command.botTurnEpoch, steerIntoTurnItemId: command.steerIntoTurnItemId }
-          : {})
-      }
+      beforeDelivery
     }
     const checkChat = (id: string | undefined) => {
       requireCurrentAdmission(context)

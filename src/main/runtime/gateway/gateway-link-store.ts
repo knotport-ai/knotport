@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import * as z from 'zod'
+import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { writeAtomicSecureJsonAsync } from '../../knotport-profiles/cloud-session/saved-knotport-accounts-files'
 

@@ -1,4 +1,3 @@
-import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -10,6 +9,8 @@ import {
 import { useMobilePairingDevicePolling } from '../../mobile/pairing/mobile-pairing-device-polling'
 import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-device-revocation'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
+import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
+import { useGatewayManagesPairing } from '../../mobile/use-gateway-manages-pairing'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
@@ -50,6 +51,7 @@ export function MobilePane(): React.JSX.Element {
   const [codeCopied, setCodeCopied] = useState(false)
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
+  const gatewayManaged = useGatewayManagesPairing()
   const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
   const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
   const [rotateNextQr, setRotateNextQr] = useState(false)
@@ -185,6 +187,7 @@ export function MobilePane(): React.JSX.Element {
         const result = await window.api.mobile.getPairingQR({
           ...(selectedAddress ? { address: selectedAddress } : {}),
           connectionMode: preferredMode,
+          gatewayRoutes: true,
           ...(opts.rotate || rotateNextQr ? { rotate: true } : {})
         })
         // Ignore superseded responses whose policy/address selection is no longer current.
@@ -343,15 +346,18 @@ export function MobilePane(): React.JSX.Element {
           connectionMode={connectionMode}
           canGenerate={canGenerate}
           addressDisclosureForcedOpen={shouldOpenMobilePairingAddress(settingsSearchQuery)}
+          gatewayManaged={gatewayManaged}
           connectionPathControl={
-            <MobilePairingConnectionOptions
-              value={connectionMode}
-              onChange={changeConnectionMode}
-              relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
-              relayMintRetrying={
-                relayMintFailure != null && connectionMode === 'automatic' && loading
-              }
-            />
+            gatewayManaged ? null : (
+              <MobilePairingConnectionOptions
+                value={connectionMode}
+                onChange={changeConnectionMode}
+                relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
+                relayMintRetrying={
+                  relayMintFailure != null && connectionMode === 'automatic' && loading
+                }
+              />
+            )
           }
           networkInterfaces={networkInterfaces}
           customAddresses={customAddresses}
