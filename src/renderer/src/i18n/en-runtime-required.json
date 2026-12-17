@@ -150,6 +150,7 @@
         "filesFound_other": "{{count}} files found"
       },
       "TaskPage": {
+        "backToGitHubList": "GitHub list",
         "changedFileCount_one": "{{count}} file",
         "changedFileCount_other": "{{count}} files",
         "labelCount_one": "{{count}} label",
@@ -400,6 +401,9 @@
           "ProjectPicker": {
             "b787682111": "Browse all",
             "ba0ab9a117": "Browse all (loading…)"
+          },
+          "ProjectViewWrapper": {
+            "1aa7c952b9": "Project view"
           }
         }
       },
@@ -711,7 +715,7 @@
       },
       "settings": {
         "ComputerUsePane": {
-          "07bbe4c4cb": "Screenshots",
+          "07bbe4c4cb": "Screen Recording",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "4d03dec2d0": "Let agents read and control apps on this computer.",
           "6b5a2cd3a5": "Accessibility"
@@ -719,6 +723,9 @@
         "McpConfigSection": {
           "detectedServers_one": "{{detected}} detected · {{count}} server",
           "detectedServers_other": "{{detected}} detected · {{count}} servers"
+        },
+        "MobileSettingsPane": {
+          "e7a3ae8c4e": "Mobile"
         },
         "OrchestrationPane": {
           "coordinatorApprovalsKeywordApprove": "approve",
@@ -919,6 +926,13 @@
             "c450244ad7": "integration",
             "ed63380247": "azure repos",
             "faa0b5a0d9": "api key"
+          }
+        },
+        "mobile": {
+          "settings": {
+            "search": {
+              "ffd52a96e4": "Mobile"
+            }
           }
         },
         "privacy": {
@@ -2670,6 +2684,36 @@
       "keywordProfile": "browser profile",
       "keywordSignIn": "sign in"
     },
+    "mobile": {
+      "gateways": {
+        "addressFailed": "Could not connect through that gateway. Check the address. If the gateway needs a link code, open Add gateway and choose Use a link code.",
+        "addressHint": "Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.",
+        "addressIs": "Gateway: {{value0}}",
+        "change": "Change",
+        "cloudConnected": "Connected.",
+        "cloudHint": "Set up a gateway on your server or use a link code.",
+        "cloudLinked": "Cloud gateway: {{value0}}",
+        "cloudReconnecting": "Not connected. Reconnecting…",
+        "computer": "This computer",
+        "computerLocal": "Public relay is off.",
+        "computerPrivate": "Reachable through your gateway while your phone is on the same private network.",
+        "computerPublic": "Connected to the public relay.",
+        "computerTailscale": "Reachable through your gateway while your phone is connected to the same Tailscale network.",
+        "computerViaCloud": "Connected to your cloud gateway.",
+        "internetFailed": "Could not change internet access. Check this computer’s connection and try again.",
+        "join": "Link",
+        "joinFailed": "Could not link to the cloud gateway. Check the code and try again.",
+        "leave": "Unlink",
+        "leaveFailed": "Could not unlink the cloud gateway.",
+        "setup": {
+          "addressNote": "A public server works from any network. A Tailscale or private server works while your phone is on that network. A gateway already running there is linked as it is.",
+          "details": "Details: {{value0}}",
+          "newServer": "Another server…",
+          "server": "Set up on my server"
+        },
+        "unconfigured": "No public relay is configured. You can link your own cloud gateway below."
+      }
+    },
     "native-chat": {
       "agentMessage": {
         "foldedCount_one": "{{count}} messages",
@@ -2953,6 +2997,10 @@
         "earlierMessages": "{{count}} earlier messages in the thread",
         "earlierMessages_one": "{{count}} earlier message in the thread",
         "earlierMessages_other": "{{count}} earlier messages in the thread"
+      },
+      "contextUsage": {
+        "deferredNote": "Loaded on demand. Not counted in the used total.",
+        "title": "Context"
       },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
@@ -4114,6 +4162,12 @@
         "unsupportedProtocol": "Use an http, https, socks, socks4, or socks5 proxy URL."
       }
     },
+    "phoneAndGateways": {
+      "description": "Pair your phone, and choose how it reaches this computer and your cloud gateway.",
+      "keywordCloud": "cloud",
+      "keywordGateway": "gateway",
+      "keywordInternet": "internet"
+    },
     "project": {
       "hub": {
         "memberCount_one": "{{count}} member",
@@ -4467,8 +4521,15 @@
       }
     }
   },
+  "taskBoard": {
+    "knotport": {
+      "intentDecision": "Decision",
+      "intentVerify": "Verify"
+    }
+  },
   "taskProviders": {
     "linear": {
+      "listLabel": "Linear list",
       "truncated": {
         "issues_one": "Showing the first {{count}} issue. Search or open Linear for the full set.",
         "issues_other": "Showing the first {{count}} issues. Search or open Linear for the full set.",

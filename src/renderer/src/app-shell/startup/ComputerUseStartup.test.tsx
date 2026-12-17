@@ -7,6 +7,7 @@ import type { GlobalSettings } from '../../../../shared/settings/global-settings
 import type { ComputerUsePermissionStatusResult } from '../../../../shared/computer/computer-use-permissions-types'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { i18n } from '@/i18n/i18n'
 import { ComputerUsePane } from '@/components/settings/computer-use/ComputerUsePane'
 import { useAppStore } from '@/store/index'
 import { ComputerUseStartup } from './ComputerUseStartup'
@@ -189,6 +190,13 @@ it('does not overwrite edited skills or attempt a repair', async () => {
   await initializeComputerUseSkill(startup(), { kind: 'local' })
   expect(bundledExecute).not.toHaveBeenCalled()
   expect(save).not.toHaveBeenCalled()
+})
+
+it('ships the macOS Screen Recording name in the English runtime catalog and Settings', () => {
+  const key = 'auto.components.settings.ComputerUsePane.07bbe4c4cb'
+  expect(i18n.t(key, { lng: 'en' })).toBe('Screen Recording')
+  render(<ComputerUsePane />)
+  expect(screen.getByText('Screen Recording')).toBeTruthy()
 })
 
 it('explains Computer Use in Settings and honors the off switch on later launches', async () => {

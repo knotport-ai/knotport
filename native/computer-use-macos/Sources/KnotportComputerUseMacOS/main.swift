@@ -4015,11 +4015,12 @@ private final class PermissionWindowController: NSWindowController, NSWindowDele
         terminateWhenDragAssistantCloses: Bool = false
     ) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 370, height: 360),
+            contentRect: NSRect(origin: .zero, size: PermissionWindowLayout.size),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        window.contentMaxSize = PermissionWindowLayout.size
         window.title = copy.windowTitle
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -4248,7 +4249,7 @@ private final class PermissionView: NSView {
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 10
+        stack.spacing = PermissionWindowLayout.stackSpacing
         stack.distribution = .gravityAreas
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
@@ -4257,42 +4258,19 @@ private final class PermissionView: NSView {
         let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: appURL.path))
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 58),
-            icon.heightAnchor.constraint(equalToConstant: 58)
-        ])
-
         let missingPermissions = permissionStatus.map { snapshot in
             PermissionKind.allCases.filter { !$0.isGranted(in: snapshot) }
         } ?? []
         let checking = permissionStatus == nil
         let ready = !checking && missingPermissions.isEmpty
 
-        let titleText = checking
-            ? copy.checkingTitle
-            : (ready ? copy.readyTitle : copy.enableTitle)
-        let title = label(titleText, size: 22, weight: .bold)
-        let subtitle = label(
-            checking
-                ? copy.checkingSubtitle
-                : (ready
-                    ? copy.readySubtitle
-                    : copy.permissionSubtitle),
-            size: 12,
-            weight: .regular
+        let header = PermissionWindowLayout.header(
+            icon: icon,
+            title: checking ? copy.checkingTitle : (ready ? copy.readyTitle : copy.enableTitle),
+            subtitle: checking ? copy.checkingSubtitle : (ready ? copy.readySubtitle : copy.permissionSubtitle)
         )
-        subtitle.textColor = .secondaryLabelColor
-        subtitle.alignment = .center
-        subtitle.maximumNumberOfLines = 3
-
-        let header = NSStackView(views: [icon, title, subtitle])
-        header.orientation = .vertical
-        header.alignment = .centerX
-        header.spacing = 6
-        header.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(header)
         header.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        subtitle.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -10).isActive = true
 
         if checking {
             let progress = NSProgressIndicator()
@@ -4318,8 +4296,8 @@ private final class PermissionView: NSView {
         }
 
         contentConstraints = [
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PermissionWindowLayout.sideInset),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PermissionWindowLayout.sideInset),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 22),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -20)
         ]
@@ -4364,7 +4342,7 @@ private final class PermissionView: NSView {
         row.addSubview(textStack)
         row.addSubview(button)
         NSLayoutConstraint.activate([
-            row.heightAnchor.constraint(equalToConstant: 62),
+            row.heightAnchor.constraint(equalToConstant: PermissionWindowLayout.rowHeight),
             iconView.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 12),
             iconView.centerYAnchor.constraint(equalTo: row.centerYAnchor),
             iconView.widthAnchor.constraint(equalToConstant: 34),
