@@ -1,3 +1,4 @@
+import { readScanBatch } from '../schedule-scans'
 import { readScheduleSource } from '../schedule-source'
 // Read-only orchestration queries on their own thread: a contended or slow database waits there, not on
 // the runtime's loop. Started on first use, released when idle. A database with no file (tests) reads
@@ -51,6 +52,7 @@ const IN_PLACE: {
     args: OrchestrationReads[K]['args']
   ) => OrchestrationReads[K]['value']
 } = {
+  scanBatch: readScanBatch,
   schedule: readScheduleSource,
   connectorWorkerCandidates: (connection, args) =>
     readConnectorWorkerCandidates(connection, args.sessionIds, args.now),

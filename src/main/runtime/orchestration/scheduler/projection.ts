@@ -11,7 +11,11 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
   const byDispatch = new Map<string, string>()
   const byBot = new Map<string, string>()
   const tasks = new Map<string, ScheduleTask>()
+  const repositories = new Map<string, string>()
   for (const card of cards) {
+    if (card.context?.repository) {
+      repositories.set(card.key, card.context.repository)
+    }
     if (card.botUid) {
       byBot.set(card.botUid, card.key)
     }
@@ -23,7 +27,7 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
       status: card.status,
       after: [],
       touches: scopes(card.workspace),
-      preference: source.preferences.get(card.key),
+      scan: source.scans.get(card.key)?.placement,
       queuedAt: card.updatedAt,
       estimateMs,
       priority: card.status === 'queued' ? 40 : 75,
@@ -37,6 +41,22 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
       (row.botUid && byBot.get(row.botUid)) ||
       `task:${row.taskId}`
     keys.set(row.taskId, key)
+  }
+  // A card can absorb multiple dispatches. Choose one inherited pin by the user revision clock.
+  const inherited = new Map<string, string>()
+  for (const [taskId, key] of keys) {
+    if (source.preferences.has(key) || source.resetKeys.has(key)) {
+      continue
+    }
+    const candidate = `task:${taskId}`
+    const revision = source.preferenceRevisions.get(candidate)
+    const previous = inherited.get(key)
+    if (
+      revision !== undefined &&
+      (!previous || revision > source.preferenceRevisions.get(previous)!)
+    ) {
+      inherited.set(key, candidate)
+    }
   }
   for (const row of source.rows) {
     const key = keys.get(row.taskId)!
@@ -64,7 +84,7 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
       priority: running ? 80 : blocked ? 70 : 45,
       checkpointable: false,
       status: running ? 'running' : blocked ? 'blocked' : 'queued',
-      preference: source.preferences.get(key),
+      scan: existing?.scan ?? source.scans.get(`task:${row.taskId}`)?.placement,
       work: existing?.work ?? {
         runId: row.runId,
         objective: row.objective,
@@ -74,5 +94,43 @@ export function projectTasks(source: ScheduleSource, cards: BoardSeed[]) {
       }
     })
   }
+  for (const task of tasks.values()) {
+    task.preference = source.preferences.get(inherited.get(task.key) ?? task.key)
+    const scan = task.scan
+    if (!scan) {
+      continue
+    }
+    task.estimateMs = scan.minutes * 60000
+    const scope = repositories.get(task.key) ?? task.touches[0]?.root ?? task.work?.runId
+    if (scope && scope.length <= 2039) {
+      for (const path of scan.modules) {
+        task.touches.push({ root: `inferred:${scope}`, path, kind: 'dir' })
+      }
+    }
+    for (const id of scan.after) {
+      const dep = id.startsWith('task:') ? keys.get(id.slice(5)) : id
+      if (dep && tasks.has(dep) && !task.after.includes(dep) && !wouldCycle(tasks, task.key, dep)) {
+        task.after.push(dep)
+      }
+    }
+  }
   return [...tasks.values()]
+}
+
+// A suggestion can never replace a real prerequisite or make the scheduler reject the graph.
+function wouldCycle(tasks: Map<string, ScheduleTask>, key: string, dep: string) {
+  const seen = new Set<string>()
+  const pending = [dep]
+  while (pending.length) {
+    const current = pending.pop()!
+    if (current === key) {
+      return true
+    }
+    if (seen.has(current)) {
+      continue
+    }
+    seen.add(current)
+    pending.push(...(tasks.get(current)?.after ?? []))
+  }
+  return false
 }

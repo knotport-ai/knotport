@@ -1,3 +1,4 @@
+import { isQuadrantSession } from '../../bots/quadrant-session'
 import {
   LOOK_AROUND_REFUSAL,
   lookAroundOrchestrationAllowed,
@@ -24,7 +25,11 @@ export function assertLookAroundMayCall(
       ? params.callerSessionId
       : undefined
   for (const id of [sessionId, caller]) {
-    if (typeof id === 'string' && id && runtime.lookAround?.botOfTidyUp(id)) {
+    if (
+      typeof id === 'string' &&
+      id &&
+      (isQuadrantSession(id) || runtime.lookAround?.botOfTidyUp(id))
+    ) {
       throw new InvalidArgumentError(REPLY_ONLY_REFUSAL)
     }
   }

@@ -1,3 +1,5 @@
+import { scannerFor } from './scan/scanner'
+import { boardInput } from './scan/contract'
 import { randomUUID } from 'node:crypto'
 import type {
   BoardSeed,
@@ -34,6 +36,7 @@ export class ScheduleSession {
   readonly stream = randomUUID()
   private frame?: Frame
   private tasks: ScheduleTask[] = []
+  private readonly inputs = new Map<string, NonNullable<ReturnType<typeof boardInput>>>()
   private closed = false
   private busy = Promise.resolve()
   private pending = new Map<string, Propose>()
@@ -44,7 +47,17 @@ export class ScheduleSession {
     private resources: (agents: string[]) => Promise<Resources>,
     private emit: (event: ScheduleEvent) => void,
     private worker = new SchedulerClient()
-  ) {}
+  ) {
+    for (const card of cards) {
+      if (card.botUid || card.key.startsWith('knotport:item:')) {
+        continue
+      }
+      const input = boardInput(card)
+      if (input) {
+        this.inputs.set(card.key, input)
+      }
+    }
+  }
 
   private enqueue<T>(fn: () => Promise<T>) {
     const result = this.busy.then(() => {
@@ -63,7 +76,11 @@ export class ScheduleSession {
     return this.enqueue(() => this.load())
   }
   private async load() {
-    const source = await orchestrationReader().read(this.db, 'schedule', null)
+    const source = await orchestrationReader().read(
+      this.db,
+      'schedule',
+      this.cards.map((card) => card.key)
+    )
     const agents = new Set<string>()
     for (const row of source.rows) {
       if (row.agent) {
@@ -75,7 +92,35 @@ export class ScheduleSession {
       return
     }
     const pool = { ...info, revision: source.revision }
+    const scanner = scannerFor(this.db)
+    for (const { key, botUid } of this.cards) {
+      const input = this.inputs.get(key)
+      const stored = source.scans.get(key)
+      // Only the host reads complete bot items. Suppress an old placement even before
+      // the first host snapshot, when the board has only an item summary.
+      const hostFingerprint = scanner?.itemFingerprint(key)
+      if (scanner && (hostFingerprint || botUid || key.startsWith('knotport:item:'))) {
+        if (stored?.fingerprint !== hostFingerprint) {
+          source.scans.delete(key)
+        }
+      } else if (input) {
+        const latest = scanner?.observe(input) ?? input.fingerprint
+        if (stored?.fingerprint !== latest) {
+          source.scans.delete(key)
+        }
+      }
+    }
     const tasks = projectTasks(source, this.cards)
+    for (const task of tasks) {
+      const input = this.inputs.get(task.key)
+      if (
+        input &&
+        !source.scans.has(task.key) &&
+        !(task.work && task.key.startsWith('knotport:worker:'))
+      ) {
+        scanner?.offer(input)
+      }
+    }
     const plan = await this.worker.send({ verb: 'load', tasks, pool, history: source.durations })
     if (!plan.ok) {
       throw new Error(plan.error)
@@ -96,11 +141,12 @@ export class ScheduleSession {
       revision: plan.revision,
       pool: { ...meta.pool, revision: plan.revision },
       active: meta.active,
+      scanStatus: scannerFor(this.db)?.status,
       slots: meta.slots,
       quotas: meta.quotas,
       rows: plan.rows.map((row, i) => {
-        const { status, work, after, priority, preference } = this.tasks[i]
-        return { ...row, status, work, after, priority, preference }
+        const { status, work, after, priority, preference, scan } = this.tasks[i]
+        return { ...row, status, work, after, priority, preference, scan }
       })
     }
     const event = diff(this.frame, frame)
@@ -140,7 +186,7 @@ export class ScheduleSession {
         return result
       }
       const task = this.tasks.find((t) => t.key === change.key)!
-      task.preference = change.preference
+      task.preference = change.preference ?? undefined
       this.publish(plan, frame)
       return result
     })
