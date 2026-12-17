@@ -71,6 +71,26 @@ const APPROVALS: WriteApprovalRequest[] = [
 ]
 
 describe('UnifiedContextConnectorsView', () => {
+  it('links problems to existing account actions without moving other providers', () => {
+    const reconnect = vi.fn()
+    const { container } = render(
+      <UnifiedContextConnectorsView
+        connections={[{ ...CONNECTIONS[0]!, status: 'needs_reauth' }]}
+        pendingApprovals={[]}
+        onConnect={reconnect}
+      />
+    )
+    const attention = screen.getByText('Needs attention').closest('section')
+    const action = screen.getByRole('button', { name: 'Reconnect' })
+    fireEvent.click(attention!.querySelector('button')!)
+    expect(document.activeElement).toBe(action)
+    fireEvent.click(action)
+    expect(reconnect).toHaveBeenCalledWith('gmail')
+    expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy()
+    expect(container.querySelector('[data-integration-icon-badge="gmail"] img')).toBeTruthy()
+  })
+
   it('renders Connect buttons and unified icon badges for every unconnected row and invokes onConnect', () => {
     const onConnect = vi.fn()
     const { container } = render(
@@ -81,9 +101,9 @@ describe('UnifiedContextConnectorsView', () => {
     const badges = container.querySelectorAll('[data-integration-icon-badge]')
     expect(badges).toHaveLength(5)
     for (const badge of badges) {
-      expect(badge.className).toContain('size-8')
-      expect(badge.className).toContain('rounded-lg')
-      expect(badge.querySelector('svg')).not.toBeNull()
+      expect(badge.className).toContain('size-5')
+      expect(badge.className).not.toContain('ring-1')
+      expect(badge.querySelector('img,svg')).not.toBeNull()
     }
 
     const connectButtons = screen.getAllByRole('button', { name: 'Connect' })

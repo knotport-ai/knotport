@@ -73,7 +73,7 @@ export function linearCardFace(
     status: workspace.installed
       ? null
       : {
-          label: translate('settings.bots.linearStatus.notInstalled', 'Knotport not installed'),
+          label: translate('bots.linear.installRequired', 'Workspace admin installation required'),
           tone: 'attention'
         },
     linked: true

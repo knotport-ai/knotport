@@ -20066,7 +20066,13 @@
       "signInChanged": "This computer’s Knotport sign-in changed. Sign in again to reconnect.",
       "slack": "Chat with the bot from Slack channels and direct messages.",
       "tab": "Connectors",
-      "webhooks": "Let any tool or script start the bot with a web request. Set up in chat."
+      "webhooks": "Let any tool or script start the bot with a web request. Set up in chat.",
+      "attention": "Needs attention",
+      "connectedGroup": "Connected",
+      "toolsGroup": "Tools (MCP)",
+      "addMore": "Add more",
+      "customServer": "Custom MCP server",
+      "offline": "Host offline. Reconnect the host to manage connectors."
     },
     "deepLink": {
       "itemMissing": "That item isn't on this computer.",
@@ -20390,7 +20396,8 @@
         "files": "Drive, Docs and Sheets",
         "filesDescription": "Find, read and edit files",
         "gmail": "Gmail",
-        "gmailDescription": "Search and read mail, write drafts, send when you say so"
+        "gmailDescription": "Search and read mail, write drafts, send when you say so",
+        "fileGroup": "Drive, Docs & Sheets"
       },
       "connect": "Connect Google",
       "connectDescription": "Give your bots access to Gmail, Calendar and Drive. Your sign-in stays on {{host}}.",
@@ -20537,7 +20544,9 @@
       "useAnotherSignInDetail": "Uses your current Google app",
       "waiting": "Finish connecting Google in your browser.",
       "waitingHow": "Pick your account and click Allow.",
-      "waitingHowPersonal": "Pick your account and click Allow. Google asks you to confirm first: click Continue."
+      "waitingHowPersonal": "Pick your account and click Allow. Google asks you to confirm first: click Continue.",
+      "readFailed": "Could not read Google status.",
+      "retryRead": "Try again"
     },
     "googleSetup": {
       "account": {
@@ -20642,7 +20651,9 @@
         "watching": "Watching the page"
       },
       "stop": "Stop setup",
-      "takeOver": "Take over from here"
+      "takeOver": "Take over from here",
+      "pathComplete": "Step 1 complete",
+      "autoSetup": "Auto setup"
     },
     "groups": {
       "allowEveryone": "All members",
@@ -21290,7 +21301,8 @@
         "needsSetup": "Finish setup to link your Linear account in {{workspace}}, then pick people here.",
         "noMatchDetail": "Members and guests of {{workspace}}’s Linear can be added. Anyone else gets a public reply to ask you.",
         "outsiders": "Everyone else in {{workspace}} gets a public reply to ask you."
-      }
+      },
+      "installRequired": "Workspace admin installation required"
     },
     "lookAroundEvery": {
       "every2h": "Every 2 hours, 8 AM to 8 PM",
@@ -21894,7 +21906,9 @@
         "unfinished": "Slack setup did not finish.",
         "update": "Update in Slack",
         "updatePermissions": "Update Slack permissions…",
-        "waiting": "Waiting for the install in Slack."
+        "waiting": "Waiting for the install in Slack.",
+        "expired": "The Slack installation grant expired.",
+        "expiredLabel": "Authorization expired"
       },
       "errors": {
         "grantExpired": "Slack no longer accepts this workspace’s token. Generate a new one and paste it.",
@@ -22905,7 +22919,9 @@
         "missing": "is missing",
         "subject": "it’s about {{subject}}",
         "text": "the body contains “{{text}}”"
-      }
+      },
+      "setupPending": "Setup in progress",
+      "notEnabled": "Waiting for setup. This webhook is not active yet."
     },
     "whoCanAsk": {
       "add": "Add",

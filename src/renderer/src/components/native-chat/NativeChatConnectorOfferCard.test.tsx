@@ -47,7 +47,9 @@ it('hides a previously saved GitHub setup offer while the connector is off', () 
       fallback="Open Knotport to connect GitHub."
     />
   )
-  expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: 'Connect GitHub' }).closest('[data-connector-card]')
+  ).toBeTruthy()
 })
 
 it('keeps a Slack setup offer visible while GitHub is off', () => {

@@ -33,6 +33,15 @@ function rowFace(
     lastAt > 0
       ? `${count} · ${translate('bots.webhooks.lastCallLower', 'last call {{ago}}', { ago: formatUiRelativeTime(lastAt - now) })}`
       : `${count} · ${translate('bots.webhooks.noCallsLower', 'no calls yet')}`
+  if (hooks.some((hook) => hook.state === 'pending')) {
+    return {
+      description,
+      status: {
+        label: translate('bots.webhooks.setupPending', 'Setup in progress'),
+        tone: 'neutral'
+      }
+    }
+  }
   if (hooks.every((hook) => hook.state === 'paused')) {
     return {
       description,

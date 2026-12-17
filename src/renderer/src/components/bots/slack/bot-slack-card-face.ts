@@ -90,8 +90,19 @@ function slackStateFace(
         status: notInstalled,
         next: 'add'
       }
-    case 'uncertain':
     case 'grant_expired':
+      return {
+        description: translate(
+          'bots.slack.connection.expired',
+          'The Slack installation grant expired.'
+        ),
+        status: {
+          label: translate('bots.slack.connection.expiredLabel', 'Authorization expired'),
+          tone: 'attention'
+        },
+        next: 'finish'
+      }
+    case 'uncertain':
       return {
         description: translate('bots.slack.connection.unfinished', 'Slack setup did not finish.'),
         status: notInstalled,

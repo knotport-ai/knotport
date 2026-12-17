@@ -15,7 +15,7 @@ import { UnifiedContextConnectorsSection } from './UnifiedContextConnectorsSecti
 import { useTranslate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 
-// Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
+// Keep provider controls and search anchors in place. The group supplies the only row divider.
 function ProviderRow({
   id,
   children
@@ -24,7 +24,7 @@ function ProviderRow({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div id={id} data-settings-row="" className="scroll-mt-6 [&_.border-t]:border-t-0 [&>*]:-mx-4">
+    <div id={id} data-settings-row="" className="scroll-mt-6 [&_.border-t]:border-t-0">
       {children}
     </div>
   )
@@ -40,7 +40,7 @@ export function IntegrationsPane({
   useIntegrationProviderStatusRefresh()
 
   return (
-    <IntegrationCardPresentationProvider value="setup-guide">
+    <IntegrationCardPresentationProvider value="hub">
       <div className="space-y-7">
         <UnifiedContextConnectorsSection
           hostScope={hostScope}
@@ -51,6 +51,7 @@ export function IntegrationsPane({
         />
 
         <SettingsGroup
+          openList
           title={t('settings.integrations.moreGitHostsTitle', 'More Git hosts')}
           description={t(
             'settings.integrations.moreGitHostsDescription',

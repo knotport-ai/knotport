@@ -1,8 +1,12 @@
+import { Check, ChevronRight } from 'lucide-react'
+import { BotLogoBare } from '../bots/apps/BotAppRow'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 
 /** A transcript card with optional avatar, heading, state, title, body and action slots. */
 export function NativeChatCardFrame({
+  connector = false,
+  receipt,
   avatar,
   heading,
   status,
@@ -12,6 +16,8 @@ export function NativeChatCardFrame({
   label,
   children
 }: {
+  connector?: boolean
+  receipt?: ReactNode
   avatar?: ReactNode
   /** What kind of card and where it acts; wraps, never truncates. */
   heading?: ReactNode
@@ -25,6 +31,50 @@ export function NativeChatCardFrame({
   label?: string
   children?: ReactNode
 }): React.JSX.Element {
+  if (connector) {
+    const body = (
+      <div className="flex min-w-0 flex-col gap-2 p-4 @sm/card:px-5">
+        {avatar || heading || status || trailing ? (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {avatar}
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{heading}</div>
+            {status}
+            {trailing}
+          </div>
+        ) : null}
+        {title ? <div className="font-semibold [overflow-wrap:anywhere]">{title}</div> : null}
+        {children}
+        {footer ? <div className="mt-1 border-t border-border/70 pt-3">{footer}</div> : null}
+      </div>
+    )
+    return (
+      <BotLogoBare.Provider value={true}>
+        <div
+          role="group"
+          aria-label={label ?? (typeof title === 'string' ? title : undefined)}
+          data-connector-card=""
+          className="@container/card min-w-0 w-full rounded-2xl bg-card text-sm text-card-foreground [--card:color-mix(in_srgb,var(--chat-source-foreground)_var(--chat-user-mix),var(--chat-canvas))] [&_button[data-variant=outline]]:border-transparent [&_button[data-variant=outline]]:shadow-none"
+        >
+          {receipt ? (
+            <details className="group/receipt">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-2.5 text-xs focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                {avatar}
+                <span className="min-w-0 flex-1 truncate font-medium">{receipt}</span>
+                {status ?? <Check className="size-4 text-status-success" aria-hidden />}
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 text-muted-foreground group-open/receipt:rotate-90"
+                />
+              </summary>
+              {body}
+            </details>
+          ) : (
+            body
+          )}
+        </div>
+      </BotLogoBare.Provider>
+    )
+  }
   return (
     <div
       role="group"

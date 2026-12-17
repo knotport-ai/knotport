@@ -31,7 +31,31 @@ export function createNativeChatConversationProjection() {
     const goals = new NativeChatGoalRows()
     const next = goals.messages
     const outputAt: number[] = []
+    // A projection belongs to one host session. Keep only the newest anchor of each setup,
+    // including when an older page is prepended. Never drop mixed prose or legacy text rows.
+    const anchors = new Map<string, number>()
+    const hidden = new Set<number>()
+    for (const [index, source] of messages.entries()) {
+      if (source.role !== 'system' || source.blocks.length !== 1) {
+        continue
+      }
+      const block = source.blocks[0]
+      const ref = block?.type === 'text' && block.googleSetup
+      if (!ref) {
+        continue
+      }
+      const key = JSON.stringify([ref.botId, ref.runId])
+      const earlier = anchors.get(key)
+      if (earlier !== undefined) {
+        hidden.add(earlier)
+      }
+      anchors.set(key, index)
+    }
     for (const source of messages) {
+      if (hidden.has(outputAt.length)) {
+        outputAt.push(-1)
+        continue
+      }
       let message = source
       if (source.role === 'system') {
         let row = rows.get(source)

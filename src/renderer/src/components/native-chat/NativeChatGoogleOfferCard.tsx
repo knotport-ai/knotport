@@ -160,6 +160,12 @@ export function NativeChatGoogleOfferCard({
   const label = connector?.label
   return (
     <NativeChatCardFrame
+      connector
+      receipt={
+        face.kind === 'connected' && !waiting && signIn.state.kind === 'idle'
+          ? [label, shown].filter(Boolean).join(' · ')
+          : undefined
+      }
       avatar={
         <span className="mt-0.5">
           <BotAppBrandLogo app={connector ?? { id: 'google' }} />

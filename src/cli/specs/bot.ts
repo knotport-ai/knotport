@@ -142,7 +142,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     summary:
       'Show, per service, which tool to use, who it acts as, whether it is signed in, and where this bot is',
     usage:
-      'knotport bot connectors [--offer <slack|linear|google|webhook> [--workspace <name>]] [--json]',
+      'knotport bot connectors [--offer <slack|linear|github|google|webhook> [--workspace <name>]] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'offer', 'workspace'],
     notes: [
       "Run it from a bot's chat. GitHub and Linear act as the bot's owner (gh, knotport linear); Slack is the bot itself (knotport slack). A service that isn't signed in prints the one line to tell its owner.",

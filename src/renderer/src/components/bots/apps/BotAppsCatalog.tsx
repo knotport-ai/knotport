@@ -58,6 +58,7 @@ export type BotAppsStep =
 
 /** Mounted only while the dialog shows, so each opening starts on All apps with an empty search. */
 export function BotAppsCatalog({
+  initialView = 'all',
   bot,
   title,
   onOpenChange,
@@ -67,6 +68,7 @@ export function BotAppsCatalog({
   setStep
 }: {
   bot: Bot
+  initialView?: BotAppsView
   title: string
   onOpenChange: (open: boolean) => void
   /** Closes the dialog for the bot's Connectors tab, where every app it has is a row. */
@@ -78,7 +80,7 @@ export function BotAppsCatalog({
   const t = useTranslate()
   const state = useBotConnectorState(bot)
   const composio = useComposioBot(bot)
-  const [view, setView] = useState<BotAppsView>('all')
+  const [view, setView] = useState<BotAppsView>(initialView)
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)

@@ -143,6 +143,7 @@ export function BotSettingsView({
   useResetOtherBotConnectorPage(bot)
   const place = useBotSettingsPlace(host, bot.id)
   const page = place?.page ?? null
+  const connectorsPage = host === 'page' && page === 'connectors'
   const home = useBotHome(bot)
   const offline = useBotHostOffline(bot.hostId)
   const computer = useBotComputerName(bot)
@@ -247,7 +248,11 @@ export function BotSettingsView({
         }}
         className={cn(
           '@container/settings-view flex min-w-0 flex-col',
-          host === 'panel' ? 'min-h-0 flex-1' : 'mx-auto w-full max-w-[680px]'
+          host === 'panel'
+            ? 'min-h-0 flex-1'
+            : connectorsPage
+              ? 'w-full'
+              : 'mx-auto w-full max-w-[680px]'
         )}
       >
         <Crumb bot={bot} page={page} host={host} go={(to) => void go(to)} />
@@ -273,7 +278,9 @@ export function BotSettingsView({
             host === 'page' ? 'gap-3' : 'gap-[18px]',
             host === 'panel'
               ? 'scrollbar-sleek min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-3.5 pb-6'
-              : 'pt-2 pb-6'
+              : connectorsPage
+                ? 'pb-6'
+                : 'pt-2 pb-6'
           )}
         >
           {offline ? (
@@ -294,6 +301,7 @@ export function BotSettingsView({
                 )}
               >
                 <BotSettingsSubpage
+                  settingsPage={connectorsPage}
                   bot={bot}
                   home={home}
                   place={{ ...place, page: place.page }}

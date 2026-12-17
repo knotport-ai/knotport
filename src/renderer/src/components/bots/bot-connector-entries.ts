@@ -1,5 +1,6 @@
 // The desktop's reads of a bot's connectors, as the shared list (src/shared/bots/bot-connector-entries). Settings
 // and the bot page's Connectors tab list these rows; Needs you and the tab count the ones that need the owner.
+import { botGoogleConnectState } from '../../../../shared/google/google-bot-connect-state'
 import { useMemo } from 'react'
 import { botTarget, ownBotHost } from '@/lib/bot-hosts'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -105,13 +106,14 @@ export function botConnectorEntries(
   { slack, linear, github, google, composio, tools }: BotConnectorSources,
   t: Translate = translate
 ): BotConnectorEntry[] {
+  const accounts =
+    google.status === 'ready' ? botGoogleConnectState(bot, google.google).accounts : []
   const entries = sharedBotConnectorEntries(bot, {
     slack: (teamId) => {
       const face = slackCardFace(slack, teamId, null)
       return {
         workspace: face.workspace,
-        // Can't check (signed in elsewhere aside) is not the owner's to fix.
-        needsOwner: face.next !== null && face.next !== 'retry',
+        needsOwner: face.next !== null || face.status?.tone === 'attention',
         updateNeeded: face.next === 'update'
       }
     },
@@ -123,9 +125,7 @@ export function botConnectorEntries(
       needsOwner: gitHubCardFace(github, null).status?.tone === 'attention'
     },
     google:
-      google.status === 'ready'
-        ? { emails: google.google.accounts.map((account) => account.email) }
-        : null,
+      google.status === 'loading' ? null : { emails: accounts.map((account) => account.email) },
     composio: {
       key: composio.status?.key,
       added: composio.status?.added === true,
@@ -143,5 +143,22 @@ export function botConnectorEntries(
       titleSeparator: botConnectorTitleSeparator()
     }
   })
+  for (const entry of entries) {
+    if (entry.kind === 'google' && google.status === 'ready') {
+      entry.needsOwner =
+        accounts.length === 0 ||
+        accounts.some(
+          (account) =>
+            account.status !== 'connected' ||
+            account.services.some((service) => service.state !== 'ready')
+        )
+    }
+    if (entry.kind === 'app' && entry.problem?.kind === 'unconfirmed' && entry.problem.detail) {
+      entry.needsOwner = true
+    }
+    if (entry.kind === 'composio' && composio.status?.limit) {
+      entry.needsOwner = true
+    }
+  }
   return github.status === 'off' ? entries.filter((entry) => entry.kind !== 'github') : entries
 }

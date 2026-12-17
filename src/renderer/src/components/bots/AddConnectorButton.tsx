@@ -11,8 +11,9 @@ export function AddConnectorButton({
   trigger
 }: {
   bot: Bot
-  trigger: (open: () => void) => React.ReactNode
+  trigger: (open: () => void, shortcut: (target: 'composio' | 'custom') => void) => React.ReactNode
 }): React.JSX.Element {
+  const [initial, setInitial] = useState<'composio' | 'custom' | undefined>()
   const [open, setOpen] = useState(false)
   const setup = useConnectorSetup(bot)
   // A setup started in Settings for this bot continues here, on its page.
@@ -28,9 +29,19 @@ export function AddConnectorButton({
   }, [handedOff, inSettings, bot, start])
   return (
     <>
-      {trigger(() => setOpen(true))}
+      {trigger(
+        () => {
+          setInitial(undefined)
+          setOpen(true)
+        },
+        (target) => {
+          setInitial(target)
+          setOpen(true)
+        }
+      )}
       {open ? (
         <LazyAddConnectorDialog
+          initial={initial}
           bot={bot}
           open={open}
           onOpenChange={setOpen}

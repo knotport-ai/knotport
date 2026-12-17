@@ -16,12 +16,13 @@ import {
 } from './setup-cards/google-setup-run-store'
 import { googleSetupRunActive } from '../../../../../shared/google/google-setup-run'
 import { botTarget } from '@/lib/bot-hosts'
-import { googleServiceLabel } from './google-copy'
+import { googleAccountApp } from '../../../../../shared/google/google-account-app'
+import { googleReadinessFixer, googleSignInChoices } from './google-account-readiness'
+import { googleFixLabel, googleReadinessFace, googleServiceLabel } from './google-copy'
 import { useBotHostLabel } from '../use-bot-host-label'
-import { useGoogleHost } from './google-connect-client'
+import { refreshGoogle, useGoogleHost } from './google-connect-client'
 import { setBotGoogle } from './set-bot-google'
 import { Button } from '@/components/ui/button'
-import { googleSignInChoices } from './google-account-readiness'
 import {
   botGoogleConnectState,
   botGoogleSettingUp
@@ -54,6 +55,33 @@ export function BotGoogleCard({
   const signIn = useGoogleSignIn(botTarget(bot), bot)
   const setupRun = useGoogleSetupRun(bot)
   const [choosing, setChoosing] = useState(false)
+  if (bot.google && (view.status === 'failed' || view.status === 'update-server')) {
+    const retry = (): void => {
+      void refreshGoogle(botTarget(bot))
+    }
+    return (
+      <BotConnectorRowFrame
+        icon={null}
+        logo={<BotAppBrandLogo app={{ id: 'google', Icon: GoogleIcon }} />}
+        name={title ?? 'Google'}
+        description={bot.googleAccounts?.join(', ')}
+        status={{
+          label:
+            view.status === 'update-server'
+              ? t('bots.google.updateServer', 'Update this server to connect Google.')
+              : t('bots.google.readFailed', 'Could not read Google status.'),
+          tone: 'attention'
+        }}
+        fix={{ label: t('bots.google.retryRead', 'Try again'), onClick: retry }}
+      >
+        {view.status === 'failed' ? (
+          <p role="alert" className="text-xs text-muted-foreground">
+            {view.error}
+          </p>
+        ) : null}
+      </BotConnectorRowFrame>
+    )
+  }
   if (view.status !== 'ready' || bot.google !== true) {
     return null
   }
@@ -61,7 +89,29 @@ export function BotGoogleCard({
   const state = botGoogleConnectState(bot, view.google)
   const { accounts } = state
   const settingUp = botGoogleSettingUp(state, setupRun)
-  const connected = view.google.accounts.length > 0
+  const connected = accounts.length > 0
+  const chooseExisting = !connected && view.google.accounts.length > 0
+  const affected = accounts.find((account) =>
+    account.services.some((service) => service.state !== 'ready')
+  )
+  const issue = affected?.services.find((service) => service.state !== 'ready')
+  const face = issue && googleReadinessFace(issue)
+  const app = affected && googleAccountApp(affected, view.google.client)
+  const fixService =
+    affected && issue && face?.fix && (face.fix !== 'copy-for-admin' || app?.clientId)
+      ? {
+          label: googleFixLabel(face.fix),
+          opensRow: true,
+          onClick: () =>
+            googleReadinessFixer({
+              target: botTarget(bot),
+              account: affected,
+              clientId: app?.clientId ?? null,
+              projectId: app?.projectId ?? null,
+              onAllowAgain: (choices) => void signIn.connect(choices, affected.email)
+            })(issue)
+        }
+      : null
   const signedOut = accounts.find((account) => account.status !== 'connected')
   const reconnect = (account: GoogleAccountView): void =>
     void signIn.connect(googleSignInChoices(account), account.email)
@@ -76,9 +126,11 @@ export function BotGoogleCard({
   ]
   // Added, but nobody is signed in on this computer: the bot sets Google up in its own chat.
   const setUp = (): void => {
-    void startGoogleSetupInChat(bot, 'settings').catch((error: unknown) =>
-      toast.error(botErrorMessage(error))
-    )
+    void startGoogleSetupInChat(
+      bot,
+      'settings',
+      view.google.client ? { signInOnly: true } : undefined
+    ).catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
   const stop = (): void => {
     if (!setupRun) {
@@ -118,33 +170,48 @@ export function BotGoogleCard({
       name={title ?? 'Google'}
       defaultOpen={defaultOpen}
       description={
-        connected
-          ? accounts.map((account) => account.email).join(', ')
-          : host
-            ? t('bots.google.bot.signedOutOnHost', 'Not connected on {{host}}', { host })
-            : t('bots.google.bot.signedOut', 'Not connected on this computer')
+        connected ? (
+          <>
+            {accounts.map((account) => account.email).join(', ')}
+            {ready.length ? <span className="block truncate">{ready.join(' · ')}</span> : null}
+          </>
+        ) : host ? (
+          t('bots.google.bot.signedOutOnHost', 'Not connected on {{host}}', { host })
+        ) : (
+          t('bots.google.bot.signedOut', 'Not connected on this computer')
+        )
       }
       status={
-        settingUp ? { label: t('bots.google.bot.settingUp', 'Setting up'), tone: 'neutral' } : null
+        settingUp
+          ? { label: t('bots.google.bot.settingUp', 'Setting up'), tone: 'neutral' }
+          : signedOut
+            ? { label: t('bots.google.row.signedOut', 'Signed out by Google'), tone: 'attention' }
+            : face && issue
+              ? { label: `${googleServiceLabel(issue.service)} · ${face.label}`, tone: 'attention' }
+              : null
       }
       fix={
         settingUp
           ? null
-          : !connected
-            ? { label: t('bots.google.connect', 'Connect Google'), onClick: setUp }
-            : signedOut
-              ? {
-                  label: t('bots.google.bot.reconnectAccount', 'Reconnect {{email}}', {
-                    email: signedOut.email
-                  }),
-                  onClick: () => reconnect(signedOut),
-                  // The sign-in's waiting and Cancel show in the row's panel.
-                  opensRow: true
-                }
-              : null
+          : chooseExisting
+            ? {
+                label: t('bots.google.bot.chooseAccounts', 'Choose accounts…'),
+                opensRow: true,
+                onClick: () => setChoosing(true)
+              }
+            : !connected
+              ? { label: t('bots.google.connect', 'Connect Google'), onClick: setUp }
+              : signedOut
+                ? {
+                    label: t('bots.google.reconnect', 'Reconnect'),
+                    onClick: () => reconnect(signedOut),
+                    // The sign-in's waiting and Cancel show in the row's panel.
+                    opensRow: true
+                  }
+                : fixService
       }
       actions={{
-        ...(connected
+        ...(connected || chooseExisting
           ? {
               accounts: {
                 label: t('bots.google.bot.chooseAccounts', 'Choose accounts…'),

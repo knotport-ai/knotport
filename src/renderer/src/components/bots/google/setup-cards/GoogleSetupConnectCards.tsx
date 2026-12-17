@@ -213,7 +213,9 @@ export function GoogleSetupConnectedCard({
   const signIn = useGoogleSignIn(botTarget(bot), bot, `setup-ready:${run.id}`)
   const google = host.status === 'ready' ? host.google : null
   const account =
-    google?.accounts.find((entry) => entry.email === run.account) ?? google?.accounts[0] ?? null
+    (run.account
+      ? google?.accounts.find((entry) => entry.email === run.account)
+      : google?.accounts[0]) ?? null
   const rows = account ? googleReadinessRows(account).filter((row) => row.key !== 'contacts') : []
   const ready = account ? googleReadyChoices(account) : (run.services ?? [])
   const app = account ? googleAccountApp(account, google?.client ?? null) : null
@@ -229,7 +231,19 @@ export function GoogleSetupConnectedCard({
   const problems = rows.filter((row) => row.readiness.state !== 'ready')
   const [adding, setAdding] = useState(false)
   return (
-    <GoogleSetupCardFrame heading={t('bots.googleSetup.connected.heading', 'Google connected')}>
+    <GoogleSetupCardFrame
+      heading={t('bots.googleSetup.connected.heading', 'Google connected')}
+      receipt={
+        problems.length || signIn.state.kind !== 'idle'
+          ? undefined
+          : [
+              t('bots.googleSetup.connected.heading', 'Google connected'),
+              account?.email ?? run.account
+            ]
+              .filter(Boolean)
+              .join(' · ')
+      }
+    >
       <div className="mt-0.5 text-sm font-medium text-foreground">
         {account?.email ?? run.account}
       </div>
