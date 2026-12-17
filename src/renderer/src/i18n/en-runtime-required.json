@@ -150,7 +150,6 @@
         "filesFound_other": "{{count}} files found"
       },
       "TaskPage": {
-        "backToGitHubList": "GitHub list",
         "changedFileCount_one": "{{count}} file",
         "changedFileCount_other": "{{count}} files",
         "labelCount_one": "{{count}} label",
@@ -401,9 +400,6 @@
           "ProjectPicker": {
             "b787682111": "Browse all",
             "ba0ab9a117": "Browse all (loading…)"
-          },
-          "ProjectViewWrapper": {
-            "1aa7c952b9": "Project view"
           }
         }
       },
@@ -724,9 +720,6 @@
           "detectedServers_one": "{{detected}} detected · {{count}} server",
           "detectedServers_other": "{{detected}} detected · {{count}} servers"
         },
-        "MobileSettingsPane": {
-          "e7a3ae8c4e": "Mobile"
-        },
         "OrchestrationPane": {
           "coordinatorApprovalsKeywordApprove": "approve",
           "coordinatorApprovalsKeywordPermission": "permission",
@@ -926,13 +919,6 @@
             "c450244ad7": "integration",
             "ed63380247": "azure repos",
             "faa0b5a0d9": "api key"
-          }
-        },
-        "mobile": {
-          "settings": {
-            "search": {
-              "ffd52a96e4": "Mobile"
-            }
           }
         },
         "privacy": {
@@ -1259,29 +1245,17 @@
             "resumedLabelCount_one": "{{count}} agent resumed",
             "resumedLabelCount_other": "{{count}} agents resumed"
           },
-          "PortsStatusSegment": {
-            "portsAria_one": "Ports, {{count}} workspace port",
-            "portsAria_other": "Ports, {{count}} workspace ports",
-            "portsTooltipWithExternal_one": "Ports — {{count}} workspace port · {{externalCount}} external",
-            "portsTooltipWithExternal_other": "Ports — {{count}} workspace ports · {{externalCount}} external",
-            "portsTooltip_one": "Ports — {{count}} workspace port",
-            "portsTooltip_other": "Ports — {{count}} workspace ports"
-          },
           "RemoteServerUpdateStatusSegment": {
             "failedCount_one": "{{count}} server update failed",
             "failedCount_other": "{{count}} server updates failed",
             "updatedCount_one": "{{count}} server updated",
             "updatedCount_other": "{{count}} servers updated"
           },
-          "ResourceUsageStatusSegment": {
-            "59f178fe11": "{{value0}}, daemon unreachable"
-          },
           "SkillUpdateStatusSegment": {
             "runningSkills_one": "Updating {{count}} skill…",
             "runningSkills_other": "Updating {{count}} skills…"
           },
           "SshStatusSegment": {
-            "fdc57e9970": "Remote host connection status",
             "moreSshHostMatches_one": "{{count}} more match. Keep typing to narrow it down.",
             "moreSshHostMatches_other": "{{count}} more matches. Keep typing to narrow them down.",
             "moreSshHosts_one": "Find {{count}} more SSH host…",
@@ -1308,7 +1282,6 @@
             "manager": {
               "terminal": {
                 "copy": {
-                  "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}",
                   "terminalSessionCount_one": "{{count}} terminal session",
                   "terminalSessionCount_other": "{{count}} terminal sessions"
                 }
@@ -1729,7 +1702,6 @@
       "reviewButton": "Review…"
     },
     "activity": {
-      "requestFrom": "From {{name}}: {{subject}}",
       "taskNeedsYou_one": "Needs you: {{count}} question",
       "taskNeedsYou_other": "Needs you: {{count}} questions",
       "taskWorkers_one": "{{count}} worker",
@@ -1787,12 +1759,10 @@
     "chats": {
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
-      "personMainChat": "{{name}}’s chat",
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers"
     },
     "chiefOfStaff": {
-      "emptyBadge": "Personal Chief of Staff",
       "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools."
     },
     "connectors": {
@@ -1943,13 +1913,6 @@
         "waitWoke": "Wait {{name}} woke",
         "waitWokeAtDeadline": "Wait {{name}} woke at its deadline",
         "waitWokeOn": "Wait {{name}} woke when {{event}}"
-      },
-      "ask": {
-        "change": "Change",
-        "changeAnswer": "{{question}}: {{answer}}. Change answer",
-        "heldImagesLimit": "Your answers go as one comment, which takes up to {{max}} images. Send the answers held so far first, or remove some.",
-        "heldSkillsLimit": "Your answers go as one comment, which takes up to {{max}} skills. Send the answers held so far first, or remove some.",
-        "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again."
       },
       "link": {
         "automation": "Automation",
@@ -2684,36 +2647,6 @@
       "keywordProfile": "browser profile",
       "keywordSignIn": "sign in"
     },
-    "mobile": {
-      "gateways": {
-        "addressFailed": "Could not connect through that gateway. Check the address. If the gateway needs a link code, open Add gateway and choose Use a link code.",
-        "addressHint": "Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.",
-        "addressIs": "Gateway: {{value0}}",
-        "change": "Change",
-        "cloudConnected": "Connected.",
-        "cloudHint": "Set up a gateway on your server or use a link code.",
-        "cloudLinked": "Cloud gateway: {{value0}}",
-        "cloudReconnecting": "Not connected. Reconnecting…",
-        "computer": "This computer",
-        "computerLocal": "Public relay is off.",
-        "computerPrivate": "Reachable through your gateway while your phone is on the same private network.",
-        "computerPublic": "Connected to the public relay.",
-        "computerTailscale": "Reachable through your gateway while your phone is connected to the same Tailscale network.",
-        "computerViaCloud": "Connected to your cloud gateway.",
-        "internetFailed": "Could not change internet access. Check this computer’s connection and try again.",
-        "join": "Link",
-        "joinFailed": "Could not link to the cloud gateway. Check the code and try again.",
-        "leave": "Unlink",
-        "leaveFailed": "Could not unlink the cloud gateway.",
-        "setup": {
-          "addressNote": "A public server works from any network. A Tailscale or private server works while your phone is on that network. A gateway already running there is linked as it is.",
-          "details": "Details: {{value0}}",
-          "newServer": "Another server…",
-          "server": "Set up on my server"
-        },
-        "unconfigured": "No public relay is configured. You can link your own cloud gateway below."
-      }
-    },
     "native-chat": {
       "agentMessage": {
         "foldedCount_one": "{{count}} messages",
@@ -2998,10 +2931,6 @@
         "earlierMessages_one": "{{count}} earlier message in the thread",
         "earlierMessages_other": "{{count}} earlier messages in the thread"
       },
-      "contextUsage": {
-        "deferredNote": "Loaded on demand. Not counted in the used total.",
-        "title": "Context"
-      },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
         "agentCommandFailed": "{{agent}}'s Command in Settings → Agents didn't start {{agent}}: {{detail}}. Change it or reset it.",
@@ -3033,6 +2962,7 @@
         "backgroundTasksNotStopped": "The background tasks weren't stopped.",
         "botToolsGatewayOutdated": "{{agent}}'s gateway is still running an older copy of Knotport's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
         "botToolsNeedStatusHooks": "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
+        "brokerReconnect": "This message was not sent. After background work finishes, stop the agent and send again to reconnect.",
         "cancelUnconfirmed": "Cancellation was not confirmed.",
         "cancelled": "This message was withdrawn before the agent started it.",
         "chatClosed": "The chat closed before this message was sent.",
@@ -3077,7 +3007,6 @@
         "historyTooLarge": "This conversation's history is too large to restore here.",
         "hostFault": "Knotport ran into a problem, so this didn't go through.",
         "hostFaultTryAgain": "Knotport ran into a problem, so this didn't go through. Try again.",
-        "brokerReconnect": "This message was not sent. After background work finishes, stop the agent and send again to reconnect.",
         "hostRestarted": "Knotport restarted before this message was sent.",
         "hostStopped": "{{agent}} never finished starting, so Knotport stopped it.",
         "interactiveAgentNotSignedIn": "Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.",
@@ -3218,11 +3147,6 @@
       "providerFrame": {
         "byteCount_one": "{{count}} byte",
         "byteCount_other": "{{count}} bytes"
-      },
-      "question": {
-        "answerImagesLimit": "One answer can contain up to {{max}} images.",
-        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
-        "answerTextLimit": "One answer can contain up to {{max}} characters."
       },
       "queuedMessages": {
         "editChanged": "This message changed while you were editing. Your edit is in the chat box.",
@@ -4163,12 +4087,6 @@
         "unsupportedProtocol": "Use an http, https, socks, socks4, or socks5 proxy URL."
       }
     },
-    "phoneAndGateways": {
-      "description": "Pair your phone, and choose how it reaches this computer and your cloud gateway.",
-      "keywordCloud": "cloud",
-      "keywordGateway": "gateway",
-      "keywordInternet": "internet"
-    },
     "project": {
       "hub": {
         "memberCount_one": "{{count}} member",
@@ -4522,15 +4440,8 @@
       }
     }
   },
-  "taskBoard": {
-    "knotport": {
-      "intentDecision": "Decision",
-      "intentVerify": "Verify"
-    }
-  },
   "taskProviders": {
     "linear": {
-      "listLabel": "Linear list",
       "truncated": {
         "issues_one": "Showing the first {{count}} issue. Search or open Linear for the full set.",
         "issues_other": "Showing the first {{count}} issues. Search or open Linear for the full set.",

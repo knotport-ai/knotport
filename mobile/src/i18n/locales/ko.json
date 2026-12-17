@@ -2602,21 +2602,10 @@
   },
   "host": {
     "edit": {
-      "address": "주소",
-      "connectionPreview": "{{endpoint}}에 연결",
       "updateStepsServiceManager": "패키지 관리자 또는 서비스 관리자로 업데이트하세요.",
       "updateStepsSourceCheckout": "소스 체크아웃에서 업데이트하세요.",
       "updateStepsServer": "서버에서 Knotport를 업데이트한 뒤 다시 시작하세요.",
       "knotportVersion": "Knotport 버전",
-      "computerNotFound": "이 휴대폰에서 이 호스트를 찾을 수 없습니다.",
-      "goBack": "돌아가기",
-      "name": "이름",
-      "editComputer": "호스트 편집",
-      "computerRemoved": "이 호스트는 이 휴대폰에서 제거되었습니다.",
-      "couldNotLoad": "호스트 정보를 불러오지 못했습니다.",
-      "couldNotSave": "호스트를 저장하지 못했습니다.",
-      "save": "저장",
-      "removeComputer": "호스트 제거",
       "updateStepsDesktop": "컴퓨터에서 Knotport를 열고 업데이트를 확인하세요."
     },
     "updates": {
@@ -6402,8 +6391,7 @@
       "taskAsked": "{{names}}에게 질문함",
       "taskWorking": "진행 중",
       "taskWaitingOn": "대기 중: {{on}}",
-      "taskWaiting": "대기 중",
-      "requestFrom": "{{name}}의 요청: {{subject}}"
+      "taskWaiting": "대기 중"
     },
     "slack": {
       "errors": {

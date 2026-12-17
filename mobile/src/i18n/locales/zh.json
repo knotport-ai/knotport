@@ -2577,22 +2577,11 @@
   },
   "host": {
     "edit": {
-      "address": "地址",
-      "connectionPreview": "连接到 {{endpoint}}",
       "updateStepsServiceManager": "请使用其包管理器或服务管理器进行更新",
       "updateStepsSourceCheckout": "请在其源码目录中更新",
       "updateStepsServer": "请更新服务器上的 Knotport，然后重新启动",
       "knotportVersion": "Knotport 版本",
-      "computerNotFound": "此手机上没有这台电脑",
-      "goBack": "返回",
-      "name": "名称",
-      "editComputer": "编辑主机",
-      "removeComputer": "移除主机",
-      "updateStepsDesktop": "在电脑上打开 Knotport 并检查更新",
-      "computerRemoved": "此主机已从这部手机上移除",
-      "couldNotLoad": "加载主机失败",
-      "couldNotSave": "保存主机失败",
-      "save": "保存"
+      "updateStepsDesktop": "在电脑上打开 Knotport 并检查更新"
     },
     "updates": {
       "cliFailedTitle": "{{product}} 更新失败",
@@ -6026,6 +6015,9 @@
           },
           "StatusBar": {
             "c676918adc": "系统默认"
+          },
+          "UsageRosterPanel": {
+            "updatesOnNextSession": "下次会话时更新"
           }
         }
       }
@@ -6113,7 +6105,8 @@
           "noSubscriptionApiKeyBilling": "无订阅套餐 — API key 计费",
           "claudeWaitingCredentialRotate": "Claude 用量刷新正在等待实时 Claude 终端轮换凭据",
           "unknown": "未知错误",
-          "opencodeInvalidWorkspaceId": "工作区 ID 格式无效"
+          "opencodeInvalidWorkspaceId": "工作区 ID 格式无效",
+          "claudeUsageAppearsOnSession": "运行 Claude 会话后会显示用量。"
         }
       },
       "codex": {
@@ -6178,7 +6171,7 @@
       "taskWorking": "进行中",
       "taskWaitingOn": "等待中：{{on}}",
       "taskWaiting": "等待中",
-      "requestFrom": "来自 {{name}}：{{subject}}"
+      "worker": "工作代理"
     },
     "automations": {
       "couldNotFinish": "无法完成",

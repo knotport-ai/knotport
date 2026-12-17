@@ -18,7 +18,23 @@ import {
 const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 
 // Mirror literals must appear in runner sources; list manual rows each run so their lack of CI remains visible.
+const MAC_NODE_TESTS = [
+  'config/scripts/desktop-distribution/runtime-verification/verify-packaged-macos-node-pty.test.cjs',
+  'config/scripts/release/publication/verify-public-mac-artifacts.mjs',
+  'config/scripts/release/publication/verify-public-mac-update-lifecycle.mjs'
+]
+const MAC_BUN_TEST = 'config/scripts/release/publication/verify-public-mac-update.mjs'
+
 const NON_UNIT_TEST_RUNNERS = [
+  {
+    name: 'public macOS packaging and updates (pnpm test:public-mac)',
+    manual: true,
+    include: [...MAC_NODE_TESTS, MAC_BUN_TEST],
+    sources: ['package.json'],
+    mirrors: [
+      `"test:public-mac": "node --experimental-transform-types --test --test-concurrency=1 ${MAC_NODE_TESTS.join(' ')} && bun test ./${MAC_BUN_TEST}"`
+    ]
+  },
   {
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],

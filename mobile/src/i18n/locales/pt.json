@@ -2673,22 +2673,11 @@
   },
   "host": {
     "edit": {
-      "address": "Endereço",
-      "connectionPreview": "Conecta a {{endpoint}}",
       "updateStepsServiceManager": "Atualize-o pelo gerenciador de pacotes ou pelo gerenciador de serviços.",
       "updateStepsSourceCheckout": "Atualize-o a partir do seu checkout de origem.",
       "updateStepsServer": "Atualize o Knotport no servidor e depois reinicie-o.",
       "knotportVersion": "Versão do Knotport",
-      "computerNotFound": "Este computador não está na lista deste celular.",
-      "goBack": "Voltar",
-      "name": "Nome",
-      "editComputer": "Editar host",
-      "removeComputer": "Remover host",
-      "updateStepsDesktop": "No computador, abra o Knotport e verifique se há atualizações.",
-      "computerRemoved": "Este host foi removido deste celular.",
-      "couldNotLoad": "Falha ao carregar o host.",
-      "couldNotSave": "Falha ao salvar o host.",
-      "save": "Salvar"
+      "updateStepsDesktop": "No computador, abra o Knotport e verifique se há atualizações."
     },
     "updates": {
       "cliFailedTitle": "Falha ao atualizar {{product}}",
@@ -6446,8 +6435,7 @@
       "taskAsked": "Perguntou a {{names}}",
       "taskWorking": "Em andamento",
       "taskWaitingOn": "Aguardando: {{on}}",
-      "taskWaiting": "Aguardando",
-      "requestFrom": "De {{name}}: {{subject}}"
+      "taskWaiting": "Aguardando"
     },
     "settings": {
       "remove": "Remover",

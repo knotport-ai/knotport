@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/i18n'
+import type { Translate } from '@/i18n/use-translate'
 import type { TaskBoardProvider } from '../board/task-board-items'
 
 /** Normalized Cartesian coordinates. Higher means more urgent, further right starts sooner. */
@@ -6,14 +8,16 @@ export type QuadrantCoord = {
   y: number
 }
 
-export const quadrants = {
-  1: ['Do Now', 'Critical Path'],
-  2: ['Unblock', 'Needs You'],
-  3: ['Quick Wins', 'Concurrent'],
-  4: ['Defer', 'Off-Peak']
-} as const
+export type Quadrant = 1 | 2 | 3 | 4
 
-export type Quadrant = keyof typeof quadrants
+export function quadrantLabels(t: Translate) {
+  return {
+    1: [t('taskQuadrant.doNow', 'Do Now'), t('taskQuadrant.critical', 'Critical Path')],
+    2: [t('taskQuadrant.unblock', 'Unblock'), t('taskQuadrant.needsYouTitle', 'Needs You')],
+    3: [t('taskQuadrant.quickWins', 'Quick Wins'), t('taskQuadrant.concurrent', 'Concurrent')],
+    4: [t('taskQuadrant.defer', 'Defer'), t('taskQuadrant.offPeakTitle', 'Off-Peak')]
+  } as const
+}
 
 export type TaskGuard = {
   key: string
@@ -54,18 +58,27 @@ export function schedule(coord: QuadrantCoord, now: number) {
   return { coord, priority, scheduledAt: now + queueMinutes * 60_000, quadrant: quadrantOf(coord) }
 }
 
-export function estimate(guard: TaskGuard, now: number, yielded: boolean) {
+export function remainingTime(t: Translate, minutes: number) {
+  return minutes
+    ? t('taskQuadrant.minutes', '~{{minutes}}m', { minutes })
+    : t('taskQuadrant.due', 'Due')
+}
+
+export function estimate(
+  guard: TaskGuard,
+  now: number,
+  yielded: boolean,
+  t: Translate = translate
+) {
   const wait = Math.max(0, Math.ceil((guard.scheduledAt - now) / 60_000))
   const minutes = Math.max(0, Math.ceil((guard.scheduledAt - now) / 60_000 + guard.runMinutes))
   const label = yielded
-    ? 'Yielded'
+    ? t('taskQuadrant.yielded', 'Yielded')
     : guard.quadrant === 2
-      ? 'Needs you'
+      ? t('taskQuadrant.needsYou', 'Needs you')
       : guard.quadrant === 4
-        ? 'Off-peak'
-        : minutes
-          ? `~${minutes}m`
-          : 'Due'
+        ? t('taskQuadrant.offPeak', 'Off-peak')
+        : remainingTime(t, minutes)
   return { label, minutes, wait, run: minutes - wait }
 }
 

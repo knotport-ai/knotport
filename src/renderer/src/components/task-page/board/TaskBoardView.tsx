@@ -268,7 +268,7 @@ export function TaskBoardView({
                   disabled={feed.loadingMore}
                   onClick={feed.loadMore}
                 >
-                  Load more
+                  {t('taskBoard.loadMore', 'Load more')}
                 </Button>
               )
             }

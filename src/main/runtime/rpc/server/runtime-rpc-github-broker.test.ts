@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  GITHUB_BROKER_BOT_TURN_UNAVAILABLE,
   GITHUB_BROKER_METHOD,
   GITHUB_BROKER_WARMUP_COMMAND
 } from '../../../../shared/security/github-broker-contract'
@@ -102,7 +101,11 @@ describe('GitHub issue access at the host broker', () => {
     for (const reply of replies) {
       expect(reply).toMatchObject({
         ok: false,
-        error: { code: 'github_broker_refused', message: GITHUB_BROKER_BOT_TURN_UNAVAILABLE }
+        error: {
+          code: 'github_broker_refused',
+          message:
+            'GitHub issue access for this bot changed. Check its Project settings and start a new chat.'
+        }
       })
     }
     expect(requestUpstream).not.toHaveBeenCalled()

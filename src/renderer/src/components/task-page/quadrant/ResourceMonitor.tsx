@@ -4,7 +4,7 @@ import { sourceLabel, levelLabel } from './monitor-copy'
 import { governorCopy } from './governor-copy'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { DismissableLayer } from 'radix-ui/internal'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Activity, Check, ChevronDown, ChevronUp, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -74,6 +74,7 @@ type MonitorProps = {
 }
 
 export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClose: () => void }) {
+  const intlLocale = useIntlLocale()
   const t = useTranslate()
   const governor = pool.governor && governorCopy(t, pool.governor)
   const sample = pool.telemetry
@@ -167,10 +168,13 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
                     <p>
                       {sample.host.diskFreeGiB !== null &&
                         t('settings.orchestration.diskFree', '{{free}} GiB free ·', {
-                          free: sample.host.diskFreeGiB.toFixed(1)
+                          free: sample.host.diskFreeGiB.toLocaleString(intlLocale, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1
+                          })
                         })}{' '}
                       {t('settings.orchestration.sampled', 'Sampled {{time}}', {
-                        time: new Date(sample.sampledAtMs).toLocaleTimeString()
+                        time: new Date(sample.sampledAtMs).toLocaleTimeString(intlLocale)
                       })}
                     </p>
                   </>
@@ -239,7 +243,7 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
               {state.events.map((event) => (
                 <li key={event.time} className="flex gap-2">
                   <time className="shrink-0 tabular-nums text-muted-foreground">
-                    {new Date(event.time).toLocaleTimeString('en-GB')}
+                    {new Date(event.time).toLocaleTimeString(intlLocale)}
                   </time>
                   {event.message}
                 </li>
