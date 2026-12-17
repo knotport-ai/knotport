@@ -155,33 +155,46 @@ export function MobileHeroPairingStep({
   }, [pairLoading, pairingUrl])
 
   const networkRow = (
-    <div className="mp-network-row">
-      <span className="mp-network-label">
-        {t('auto.components.mobile.MobileHero.dfd2aa9d5d', 'Network')}
-      </span>
-      <NetworkInterfacePicker
-        networkInterfaces={networkInterfaces}
-        customAddresses={customAddresses}
-        selectedAddress={selectedAddress}
-        selectedAddressIsCustom={selectedAddressIsCustom}
-        onSelectedAddressChange={onSelectedAddressChange}
-        onCustomAddressSelect={onCustomAddressSelect}
-        onCustomAddressRemove={onCustomAddressRemove}
-        beforeCustomAddressChange={beforeCustomAddressChange}
-        disabled={false}
-        className="mp-network-select"
-      />
-      <button
-        type="button"
-        className={cn('mp-network-refresh', refreshingNetworkInterfaces && 'is-spinning')}
-        onClick={onRefreshNetworkInterfaces}
-        disabled={refreshingNetworkInterfaces}
-        aria-label={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
-        title={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
-      >
-        <RefreshCw className="size-3.5" />
-      </button>
-    </div>
+    <>
+      <div className="mp-network-row">
+        <span className="mp-network-label">
+          {t('auto.components.mobile.MobileHero.dfd2aa9d5d', 'Network')}
+        </span>
+        <NetworkInterfacePicker
+          networkInterfaces={networkInterfaces}
+          customAddresses={customAddresses}
+          selectedAddress={selectedAddress}
+          selectedAddressIsCustom={selectedAddressIsCustom}
+          onSelectedAddressChange={onSelectedAddressChange}
+          onCustomAddressSelect={onCustomAddressSelect}
+          onCustomAddressRemove={onCustomAddressRemove}
+          beforeCustomAddressChange={beforeCustomAddressChange}
+          disabled={false}
+          className="mp-network-select"
+        />
+        <button
+          type="button"
+          className={cn('mp-network-refresh', refreshingNetworkInterfaces && 'is-spinning')}
+          onClick={onRefreshNetworkInterfaces}
+          disabled={refreshingNetworkInterfaces}
+          aria-label={t(
+            'auto.components.mobile.MobileHero.85067b9e06',
+            'Refresh network interfaces'
+          )}
+          title={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
+        >
+          <RefreshCw className="size-3.5" />
+        </button>
+      </div>
+      {gatewayManaged ? (
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {t(
+            'components.mobile.gateways.addressHint',
+            'Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.'
+          )}
+        </p>
+      ) : null}
+    </>
   )
 
   return (

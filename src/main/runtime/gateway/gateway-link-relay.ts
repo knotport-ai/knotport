@@ -38,8 +38,7 @@ type Options = {
   descriptor: () => Promise<{ gatewayId: string; displayLabel: string }>
   maxPayload: number
   now: () => number
-  /** A phone pairing code for this gateway at the address a linked computer reaches it by. */
-  phoneOffer?: (address: string) => Promise<string | null>
+  connectedPhones?: () => number
   /** Carry any computer that asks, without a code. Such computers get no rights on this gateway. */
   publicLinks?: boolean
 }
@@ -50,6 +49,7 @@ type OriginSession = {
   phones: Map<number, WebSocket>
   nextStream: number
   alive: boolean
+  carrying: boolean
 }
 
 const toBuffer = (data: RawData): Buffer =>
@@ -138,21 +138,22 @@ export class GatewayLinkRelay {
 
   /** Forgets one computer, or all of them, and drops its connection. */
   async remove(linkId: string | undefined): Promise<{ removed: number }> {
-    const before = (await this.options.store.read()).relay
-    const gone = before.filter((entry) =>
-      linkId === undefined ? !entry.open : entry.linkId === linkId
-    )
-    await this.options.store.update((state) => ({
-      ...state,
-      relay: state.relay.filter((entry) => !gone.includes(entry))
-    }))
-    for (const entry of gone) {
-      const session = this.sessions.get(entry.linkId)
+    const gone = new Set<string>()
+    await this.options.store.update((state) => {
+      for (const entry of state.relay) {
+        if (linkId === undefined ? !entry.open : entry.linkId === linkId) {
+          gone.add(entry.linkId)
+        }
+      }
+      return { ...state, relay: state.relay.filter((entry) => !gone.has(entry.linkId)) }
+    })
+    for (const id of gone) {
+      const session = this.sessions.get(id)
       if (session) {
         this.end(session)
       }
     }
-    return { removed: gone.length }
+    return { removed: gone.size }
   }
 
   handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
@@ -280,7 +281,8 @@ export class GatewayLinkRelay {
       entry,
       phones: new Map(),
       nextStream: 1,
-      alive: true
+      alive: true,
+      carrying: !entry.released
     }
     this.sessions.set(entry.linkId, session)
     socket.on('pong', () => {
@@ -313,11 +315,11 @@ export class GatewayLinkRelay {
     if (!entry) {
       return refuseGatewayLinkUpgrade(socket, 404)
     }
-    if (!session || session.phones.size >= GATEWAY_LINK_MAX_STREAMS) {
+    if (!session?.carrying || session.phones.size >= GATEWAY_LINK_MAX_STREAMS) {
       return refuseGatewayLinkUpgrade(socket, 503)
     }
     this.server.handleUpgrade(request, socket, head, (phone) => {
-      if (this.sessions.get(entry.linkId) !== session) {
+      if (this.sessions.get(entry.linkId) !== session || !session.carrying) {
         phone.terminate()
         return
       }
@@ -358,15 +360,9 @@ export class GatewayLinkRelay {
         phone?.close()
         return
       }
-      const asked = GatewayLinkControlSchema.safeParse(message)
-      if (asked.success && asked.data.type === 'phoneOffer') {
-        const { id, address } = asked.data
-        // Only the owner's own computers may ask for a way into this gateway.
-        void Promise.resolve(
-          session.entry.open ? null : (this.options.phoneOffer?.(address) ?? null)
-        )
-          .catch(() => null)
-          .then((code) => this.control(session.socket, { type: 'phoneOffered', id, code }))
+      const control = GatewayLinkControlSchema.safeParse(message)
+      if (control.success) {
+        void this.answer(session, control.data).catch(() => {})
       }
       return
     }
@@ -380,6 +376,45 @@ export class GatewayLinkRelay {
       return
     }
     phone.send(frame.text ? frame.data.toString('utf8') : frame.data, { binary: !frame.text })
+  }
+
+  private async answer(session: OriginSession, message: GatewayLinkControl): Promise<void> {
+    const { linkId, open } = session.entry
+    // Older peers asked the relay for its own task credentials while pairing a computer.
+    if (message.type === 'phoneOffer') {
+      this.control(session.socket, { type: 'phoneOffered', id: message.id, code: null })
+    } else if (message.type === 'usageAsked' && !open) {
+      const { relay } = await this.options.store.read()
+      const computers = relay.filter((other) => {
+        if (other.linkId === linkId) {
+          return false
+        }
+        const session = this.sessions.get(other.linkId)
+        return (
+          (!other.open && !other.released) ||
+          !!session?.phones.size ||
+          (other.open && !other.released && session !== undefined)
+        )
+      }).length
+      const phones = this.options.connectedPhones?.()
+      this.control(session.socket, { type: 'usage', id: message.id, computers, phones })
+    } else if (message.type === 'release' || message.type === 'claim') {
+      const released = message.type === 'release' ? true : undefined
+      session.carrying = message.type === 'claim' || message.carry !== false
+      if (!session.carrying) {
+        for (const phone of session.phones.values()) {
+          phone.terminate()
+        }
+      }
+      await this.options.store.update((state) => ({
+        ...state,
+        relay: state.relay.map((entry) =>
+          entry.linkId === linkId ? { ...entry, released } : entry
+        )
+      }))
+    } else if (message.type === 'leave') {
+      await this.remove(linkId)
+    }
   }
 
   private control(socket: WebSocket, message: GatewayLinkControl): void {

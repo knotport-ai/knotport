@@ -118,7 +118,7 @@ export function MobilePairingSetupSection({
           : gatewayManaged
             ? t(
                 'components.mobile.gateways.addressHint',
-                'Your phone uses this address when it is on the same network.'
+                'Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.'
               )
             : t(
                 'auto.components.settings.MobilePairingSetupSection.step2LocalDescription',

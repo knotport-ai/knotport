@@ -12,6 +12,7 @@ import { GatewayLinkRelay } from './gateway-link-relay'
 import { GatewayLinkStore } from './gateway-link-store'
 import { setGatewayLinkUpgradeHandler } from './gateway-link-upgrade'
 import { GatewayNetworkRefusal } from './gateway-network-error'
+import { GatewayRoutePublisher } from './gateway-route-publisher'
 
 /** How long showing a pairing code waits for the internet route before going without it. */
 const PAIRING_ROUTE_TIMEOUT_MS = 5_000
@@ -24,8 +25,7 @@ type LinkHost = {
   localEndpoint: () => string | null
   maxPayload: number
   changed: () => void
-  /** Mints this gateway's own phone pairing code for an address; its device row is returned too. */
-  mintPhoneOffer: (address: string) => Promise<{ code: string; deviceId: string } | null>
+  connectedPhones: () => number
 }
 
 const offerParams = lazyZodSchema(() =>
@@ -38,7 +38,11 @@ const offerParams = lazyZodSchema(() =>
 )
 const joinParams = lazyZodSchema(() =>
   z
-    .object({ schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION), code: z.string().min(1).max(4096) })
+    .object({
+      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
+      code: z.string().min(1).max(4096),
+      activate: z.boolean().optional()
+    })
     .strict()
 )
 const publicParams = lazyZodSchema(() =>
@@ -52,7 +56,24 @@ const publicParams = lazyZodSchema(() =>
 )
 const leaveParams = lazyZodSchema(() =>
   z
-    .object({ schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION), linkId: z.uuid().optional() })
+    .object({
+      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
+      linkId: z.uuid().optional(),
+      upstream: z.boolean().optional()
+    })
+    .strict()
+)
+
+const gatewayParams = lazyZodSchema(() =>
+  z.object({ schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION), gatewayId: z.uuid() }).strict()
+)
+const settleParams = lazyZodSchema(() =>
+  z
+    .object({
+      schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
+      gatewayId: z.uuid(),
+      choice: z.enum(['remove', 'keep'])
+    })
     .strict()
 )
 
@@ -83,7 +104,8 @@ const invalid = (): GatewayNetworkRefusal =>
 
 class GatewayLinkRuntime {
   private readonly relay: GatewayLinkRelay | undefined
-  private readonly origin: GatewayLinkOrigin | undefined
+  private readonly origin: GatewayLinkOrigin
+  private readonly publisher: GatewayRoutePublisher
   private readonly upgrade:
     | ((...args: Parameters<GatewayLinkRelay['handleUpgrade']>) => void)
     | undefined
@@ -106,36 +128,44 @@ class GatewayLinkRuntime {
         descriptor,
         maxPayload: host.maxPayload,
         now: Date.now,
-        phoneOffer: async (address) => {
-          const offer = await host.mintPhoneOffer(address)
-          if (!offer) {
-            return null
-          }
-          return offer.code
-        },
+        connectedPhones: host.connectedPhones,
         publicLinks: process.env.KNOTPORT_GATEWAY_PUBLIC_LINKS === '1'
       })
       this.relay = relay
       this.upgrade = (request, socket, head) => relay.handleUpgrade(request, socket, head)
-    } else {
-      this.origin = new GatewayLinkOrigin({
-        store,
-        descriptor,
-        localEndpoint: host.localEndpoint,
-        maxPayload: host.maxPayload,
-        now: Date.now,
-        changed: host.changed
-      })
     }
+    this.origin = new GatewayLinkOrigin({
+      store,
+      descriptor,
+      localEndpoint: host.localEndpoint,
+      maxPayload: host.maxPayload,
+      now: Date.now,
+      changed: () => {
+        host.changed()
+        this.publisher.changed()
+      }
+    })
+    this.publisher = new GatewayRoutePublisher(host.userDataPath, async () => {
+      const { gatewayId, displayLabel } = await descriptor()
+      const cloud = this.origin.forPhones().cloudGateway
+      return {
+        hostId: gatewayId,
+        hostLabel: displayLabel,
+        route: cloud ? { ...cloud, connected: cloud.connected === true } : null
+      }
+    })
   }
 
   start(): void {
     if (this.upgrade) {
       setGatewayLinkUpgradeHandler(this.upgrade)
     }
-    void this.origin?.start().catch((error: unknown) => {
-      console.warn('[gateway-link] The link could not start:', error)
-    })
+    void this.origin.start().then(
+      () => this.publisher.start(),
+      (error: unknown) => {
+        console.warn('[gateway-link] The link could not start:', error)
+      }
+    )
   }
 
   close(): void {
@@ -143,27 +173,41 @@ class GatewayLinkRuntime {
       setGatewayLinkUpgradeHandler(undefined)
     }
     this.relay?.close()
-    this.origin?.close()
+    this.origin.close()
+    this.publisher.close()
   }
 
-  /** What a pairing code minted on this computer adds so one scan covers both gateways. */
-  async pairingExtras(): Promise<{ link?: string; cloud?: string }> {
-    await this.origin?.ensureRoute(PAIRING_ROUTE_TIMEOUT_MS)
-    const link = this.origin?.tunnelEndpoint()
-    if (!this.origin || !link) {
-      return {}
-    }
-    const cloud = await this.origin.phoneOffer()
-    return { link, ...(cloud ? { cloud } : {}) }
+  /** The alternate route in a pairing code for this host. */
+  async pairingExtras(): Promise<{ link?: string }> {
+    await this.origin.ensureRoute(PAIRING_ROUTE_TIMEOUT_MS)
+    return { link: this.origin.tunnelEndpoint() }
   }
 
   /** Where a phone reaches this computer through the cloud gateway; undefined when not linked. */
   tunnelEndpoint(): string | undefined {
-    return this.origin?.tunnelEndpoint()
+    return this.origin.tunnelEndpoint()
+  }
+
+  forPhones(): ReturnType<GatewayLinkOrigin['forPhones']> {
+    return this.origin.forPhones()
+  }
+
+  async settle(
+    gatewayId: string,
+    choice: 'remove' | 'keep',
+    admit?: () => boolean
+  ): Promise<GatewayLinkStatus> {
+    return this.origin.settle(gatewayId, choice, { admit })
   }
 
   async status(): Promise<GatewayLinkStatus> {
-    return this.relay ? this.relay.status() : this.origin!.status()
+    const origin = this.origin.status()
+    if (!this.relay) {
+      return origin
+    }
+    const relay = await this.relay.status()
+    const upstream = this.origin.forPhones().cloudGateway
+    return upstream && relay.role === 'relay' ? { ...relay, upstream } : relay
   }
 
   async admin(method: string, params: unknown): Promise<unknown> {
@@ -188,17 +232,11 @@ class GatewayLinkRuntime {
         if (!input.success) {
           throw invalid()
         }
-        if (!this.origin) {
-          throw new GatewayNetworkRefusal(
-            'gateway_invalid_request',
-            'A served gateway carries computers; it does not link to another gateway. Run this on your computer.'
-          )
-        }
-        return this.origin.join(input.data.code)
+        return this.origin.join(input.data.code, input.data.activate)
       }
       case 'gateway.admin.linkPublic': {
         const input = publicParams.safeParse(params)
-        if (!input.success || !this.origin) {
+        if (!input.success) {
           throw invalid()
         }
         const { enabled, address } = input.data
@@ -213,10 +251,26 @@ class GatewayLinkRuntime {
       }
       case 'gateway.admin.linkLeave': {
         const input = leaveParams.safeParse(params)
+        if (!input.success || (input.data.upstream && input.data.linkId)) {
+          throw invalid()
+        }
+        return this.relay && !input.data.upstream
+          ? this.relay.remove(input.data.linkId)
+          : this.origin.leave()
+      }
+      case 'gateway.admin.linkSettle': {
+        const input = settleParams.safeParse(params)
         if (!input.success) {
           throw invalid()
         }
-        return this.relay ? this.relay.remove(input.data.linkId) : this.origin!.leave()
+        return this.origin.settle(input.data.gatewayId, input.data.choice, { includeCurrent: true })
+      }
+      case 'gateway.admin.linkUse': {
+        const input = gatewayParams.safeParse(params)
+        if (!input.success) {
+          throw invalid()
+        }
+        return this.origin.use(input.data.gatewayId)
       }
     }
     throw invalid()

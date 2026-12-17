@@ -226,5 +226,4 @@ done
 
 # The installer reads these lines; everything else goes to stderr.
 printf 'address=%s\n' "$ADDRESS"
-printf 'phone=%s\n' "$("$BIN" pair --mobile --address "$ADDRESS" --json | tr -d '\n')"
 printf 'link=%s\n' "$("$BIN" pair gateway --offer --address "$ADDRESS" --json | tr -d '\n')"

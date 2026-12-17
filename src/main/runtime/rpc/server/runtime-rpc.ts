@@ -10,6 +10,7 @@ import type { KnotportRuntimeRpcServerOptions } from './runtime-rpc-pairing-type
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
 import { registerGatewayQueueHost } from '../../gateway/gateway-queue-binding'
+import { directEndpointsReader } from './pairing/network/direct-endpoints'
 import { gatewayNetworkEnabled } from '../../gateway/gateway-switches'
 import { stopGatewayAccountRuntime } from '../../gateway/gateway-account-runtime'
 import {
@@ -25,8 +26,7 @@ export type RuntimeRpcClientActivity = {
 
 export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
   private readonly stopFollowingSharing: () => void
-  private readonly linkedPhoneOffers = new Set<string>()
-  gatewayLinkPairing: () => Promise<{ link?: string; cloud?: string }> = async () => ({})
+  gatewayLinkPairing: () => Promise<{ link?: string }> = async () => ({})
 
   constructor(options: KnotportRuntimeRpcServerOptions) {
     super(options)
@@ -58,30 +58,11 @@ export class KnotportRuntimeRpcServer extends RuntimeRpcMobilePairing {
             const host = bound === '0.0.0.0' || bound === '::' ? '127.0.0.1' : bound
             return `ws://${host.includes(':') ? `[${host}]` : host}:${transport.resolvedPort}`
           },
-          mintPhoneOffer: async (address) => {
-            const { requestMobilePairingOffer } = await import('./pairing/pairing-offer-requests')
-            const offer = await requestMobilePairingOffer(this, {
-              address,
-              connectionMode: 'local-only',
-              offerTtlMs: 10 * 60_000
-            })
-            if (!offer.available) {
-              return null
-            }
-            // Asked for by the owner's own linked computer: the phone that pairs with this code
-            // gets task access here without a second step.
-            this.linkedPhoneOffers.add(offer.deviceId)
-            return { code: offer.pairingUrl, deviceId: offer.deviceId }
-          }
+          directEndpoints: directEndpointsReader(this)
         }
       )
     }
-    this.onDeviceKeyRegistered = (offerDeviceId, deviceId) => {
-      if (this.linkedPhoneOffers.delete(offerDeviceId)) {
-        void this.setGatewayTaskAccess(deviceId, true)
-      }
-    }
-    // A pairing code minted here also carries the linked cloud gateway, so one scan covers both.
+    // The alternate address in this host’s offer still connects to this host.
     this.gatewayLinkPairing = async () => {
       const { gatewayLinkRuntime } = await import('../../gateway/gateway-link-runtime')
       return (await gatewayLinkRuntime(this.runtime)?.pairingExtras()) ?? {}
