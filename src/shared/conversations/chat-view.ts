@@ -42,6 +42,7 @@ export type MessageFailureReason =
   | 'bot-not-in-group'
   | 'bot-not-registered'
   | 'bot-host-unavailable'
+  | 'bot-signature-rejected'
   | 'bot-ownership-forbidden'
   | 'bot-mention-owner-only'
   | 'bot-unavailable'

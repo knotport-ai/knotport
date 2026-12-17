@@ -13,11 +13,13 @@ import {
   type Mention
 } from '../../../shared/conversations/chat-wire'
 import type { WithSyncAuth } from '../people-service'
+import { traceChatSendFailure } from './chat-send-failure'
 import { flushPendingGroupCreateRow } from './chat-outbox-group-create'
 import type { ChatStoreSession } from './chat-store-ops'
 import type { StoredGroupCreateOutboxRow, StoredOutboxRow } from './chat-store-schema'
 import { ChatRequestError, type ChatSyncClient } from './chat-sync-client'
 
+const RECOVERY_USED = 'bot_host_recovery_used'
 const RETRY_BASE_MS = 1_000
 const RETRY_MAX_MS = 30_000
 const MAX_RETRY_AFTER_MS = 10 * 60_000
@@ -209,6 +211,8 @@ export class ChatOutbox {
   }
 
   private async sendHead(head: StoredOutboxRow): Promise<void> {
+    // Persist a spent recovery across network backoff. A manual retry starts a new attempt.
+    let recovered = head.lastError === RECOVERY_USED
     try {
       if (this.stopped) {
         return
@@ -224,29 +228,65 @@ export class ChatOutbox {
           ? { kind: 'person', account_id: m.accountId, ...(m.label ? { label: m.label } : {}) }
           : { kind: 'bot', bot_id: m.botId, ...(m.label ? { label: m.label } : {}) }
       )
+      const direct =
+        wireMentions.some((m) => m.kind === 'bot') &&
+        this.ports.store.getConversationView(head.convId)
+      // Keep one recovery budget across any authentication refresh of this send.
       const result = await this.ports.withAuth((auth) =>
-        this.ports.client.sendMessage(auth, {
-          conversationId: head.convId,
-          clientMessageId: head.clientId,
-          body: head.body,
-          mentions: wireMentions,
-          metadata: head.metadata,
-          kind: head.kind,
-          senderBotId: head.senderBotId
-        })
+        this.ports.client
+          .sendMessage(auth, {
+            conversationId: head.convId,
+            clientMessageId: head.clientId,
+            body: head.body,
+            mentions: wireMentions,
+            metadata: head.metadata,
+            kind: head.kind,
+            senderBotId: head.senderBotId,
+            direct: direct
+              ? {
+                  claimRecovery: () => {
+                    const allowed = !recovered && !this.stopped
+                    recovered = true
+                    return allowed
+                  },
+                  isCurrent: () => !this.stopped
+                }
+              : undefined
+          })
+          .catch((error: unknown) => {
+            // A rejected command signature is not an expired account session. Keep its
+            // 401 out of WithSyncAuth's token refresh and replay path.
+            if (
+              direct &&
+              error instanceof ChatRequestError &&
+              error.statusCode === 401 &&
+              messageFailureReasonOf(401, error.errorCode ?? null) === 'bot-signature-rejected'
+            ) {
+              return error
+            }
+            throw error
+          })
       )
       if (this.stopped) {
         return
       }
       if (result.status === 'off') {
         const nextAt = this.now() + RETRY_MAX_MS
-        await this.ports.store.recordOutboxRetry(head.clientId, head.attempts, nextAt, 'signed_out')
+        await this.ports.store.recordOutboxRetry(
+          head.clientId,
+          head.attempts,
+          nextAt,
+          recovered ? RECOVERY_USED : 'signed_out'
+        )
         if (!this.stopped) {
           this.ports.onTouched([head.convId])
         }
         return
       }
 
+      if (result.value instanceof ChatRequestError) {
+        throw result.value
+      }
       this.ports.onReachable(true)
       await this.ports.store.acknowledgeSentMessage(result.value)
       if (!this.stopped) {
@@ -256,10 +296,14 @@ export class ChatOutbox {
       if (this.stopped) {
         return
       }
+      traceChatSendFailure('outbox', error)
       if (error instanceof ChatRequestError) {
         this.ports.onReachable(true)
-        if (isTerminalChatSendStatus(error.statusCode)) {
-          const reason = messageFailureReasonOf(error.statusCode, error.errorCode ?? null)
+        const reason = messageFailureReasonOf(error.statusCode, error.errorCode ?? null)
+        if (
+          isTerminalChatSendStatus(error.statusCode) ||
+          (error.statusCode === 401 && reason === 'bot-signature-rejected')
+        ) {
           await this.ports.store.markOutboxTerminalFailed(head.clientId, reason).catch(() => null)
           if (!this.stopped) {
             this.ports.onTouched([head.convId])
@@ -273,7 +317,7 @@ export class ChatOutbox {
             head.clientId,
             attempts,
             this.now() + delay,
-            error.errorCode ?? error.message
+            recovered ? RECOVERY_USED : reason
           )
           .catch(() => null)
         if (!this.stopped) {
@@ -290,7 +334,7 @@ export class ChatOutbox {
           head.clientId,
           attempts,
           this.now() + delay,
-          error instanceof Error ? error.message : 'network_error'
+          recovered ? RECOVERY_USED : 'network_error'
         )
         .catch(() => null)
       if (!this.stopped) {

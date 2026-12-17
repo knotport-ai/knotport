@@ -68,7 +68,11 @@ export async function installDesktopPeople({
   let stopPeopleIpc: (() => void) | undefined
   const peopleClient = peopleSyncClient(mainSessionFetch)
   const chatClient = chatSyncClient(mainSessionFetch, {
-    getSignerDeviceId: () => chat?.agentRuns.currentDeviceId() ?? null
+    getSignerDeviceId: () => chat?.agentRuns.currentDeviceId() ?? null,
+    prepareBotHostRecovery: (ids): (() => Promise<boolean>) | undefined =>
+      directory.prepareBotHostRecovery(ids, () =>
+        getDesktopOwnerCommandSigner().getOrCreateBotHostKeyId()
+      )
   })
   const { withAuth, withdraw } = desktopPeopleAuth(
     signIn,

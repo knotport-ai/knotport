@@ -133,8 +133,7 @@ export function createAutoOwnerCommandSigner(options?: AutoOwnerCommandSignerOpt
         signerDeviceId: signed.wire.signer_device_id,
         wire: signed.wire
       }
-    } catch (error) {
-      console.warn('[security:owner-command-signer] Failed to sign outgoing owner command:', error)
+    } catch {
       return null
     }
   }
