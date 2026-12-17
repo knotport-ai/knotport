@@ -28875,8 +28875,6 @@
       "statusUnknown": "상태 알 수 없음",
       "onHost": "{{host}}에서",
       "title": "채팅",
-      "search": "채팅 및 워커 검색",
-      "empty": "사이드 채팅, Slack 및 Linear 스레드, 자동화 실행이 각각 시작한 워커와 함께 여기에 표시됩니다.",
       "searchRetry": "다시 시도하세요",
       "showMoreWorkers_other": "워커 {{count}}개 더 보기",
       "runningCount": "{{count}}개 실행 중",
@@ -28896,8 +28894,6 @@
       "noMessages": "아직 메시지가 없습니다",
       "searchPerson": "{{name}}님의 채팅 검색",
       "searchOwn": "내 채팅 검색",
-      "noneFromPerson": "{{name}}님의 채팅이 없습니다.",
-      "noneFromYou": "내 채팅이 없습니다.",
       "filter": {
         "label": "사람으로 필터링",
         "you": "나",

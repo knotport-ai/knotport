@@ -28282,8 +28282,6 @@
       "statusUnknown": "Durum bilinmiyor",
       "onHost": "{{host}} üzerinde",
       "title": "Sohbetler",
-      "search": "Sohbetlerde ve çalışanlarda ara",
-      "empty": "Yan sohbetler, Slack ve Linear yazışmaları ve otomasyon çalıştırmaları burada listelenir. Her birinin altında başlattığı çalışanları görebilirsiniz.",
       "handedOverInline": "devredildi",
       "fromClosedChatInline": "kapalı sohbetten",
       "newTag": "Yeni",
@@ -28305,8 +28303,6 @@
       "noMessages": "Henüz mesaj yok",
       "searchPerson": "{{name}} adlı kişinin sohbetlerinde ara",
       "searchOwn": "Sohbetlerinde ara",
-      "noneFromPerson": "{{name}} adlı kişiden sohbet yok.",
-      "noneFromYou": "Senden sohbet yok.",
       "filter": {
         "label": "Kişiye göre filtrele",
         "you": "Sen",

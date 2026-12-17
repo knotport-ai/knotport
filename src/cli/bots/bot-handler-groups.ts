@@ -1,6 +1,12 @@
+import { groupCommandNames } from './bot-chat-group-commands'
 import type { HandlerGroup } from '../dispatch/handler-group-manifest'
 
 export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
+  {
+    name: 'bot-chat-groups',
+    keys: groupCommandNames.map((name) => `bot chats group ${name}`),
+    load: async () => (await import('./bot-chat-groups.js')).BOT_CHAT_GROUP_HANDLERS
+  },
   {
     name: 'bot',
     keys: ['bot list', 'bot chats', 'bot chats open', 'bot new-chat', 'bot memory forget'],

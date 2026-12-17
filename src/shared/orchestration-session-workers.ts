@@ -50,6 +50,8 @@ export type OrchestrationSessionWorker = {
   /** The worker's chat session, when it runs in a native chat. */
   chatSessionId: string | null
   /** The Task's recorded result, clipped; absent from older hosts. */
+  /** Display names only, from the worker report. */
+  files?: string[]
   summary?: string | null
   /** Passive live status recorded via `orchestration task-update --note`; absent when unset or on older hosts. */
   progressNote?: string | null
