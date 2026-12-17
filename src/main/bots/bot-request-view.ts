@@ -187,7 +187,7 @@ export function botRequestChatTitle(subject: string): string {
 /** What the receiving bot reads beside the message. */
 export function botRequestView(
   record: BotRequestRecord,
-  messageId: string,
+  _messageId: string,
   from: string
 ): Record<string, string> {
   const sender = senderOf(record, from)
@@ -201,7 +201,6 @@ export function botRequestView(
       next: `Use it in your own work if it bears on it. If it needs nothing from you, stay silent with ${BOT_QUIET_MARKER}.`
     }
   }
-  const reply = (body: string) => `knotport orchestration reply --id ${messageId} --body '${body}'`
   const kind =
     record.purpose === 'handoff'
       ? 'handoff: the job is yours now'
@@ -213,9 +212,9 @@ export function botRequestView(
       for: askers,
       ...originLine(record),
       kind,
-      answer: `knotport slack post ${ref} '<your answer>', then ${reply('Posted in the thread.')}`,
+      answer: `knotport slack post ${ref} '<your answer>', then use Reply below to confirm the post`,
       answerAppears: `the Slack thread where ${askers} asked, as you`,
-      ifThePostIsRefused: `${reply('<your answer>')}; ${sender} passes it on`
+      ifThePostIsRefused: `Use Reply below with your answer. ${sender} passes it on`
     }
   }
   return {
@@ -223,7 +222,6 @@ export function botRequestView(
     for: askers,
     ...originLine(record),
     kind,
-    answer: reply('<your answer>'),
     answerAppears:
       record.purpose === 'question'
         ? `${sender}'s conversation, waking it to finish the job`

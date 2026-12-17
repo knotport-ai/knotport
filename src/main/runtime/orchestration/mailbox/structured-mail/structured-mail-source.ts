@@ -1,6 +1,6 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
-import { AGENT_STATUS_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
+import { AGENT_MAIL_NOTE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -140,6 +140,6 @@ export function withConversationNotes(
   if (sender === BOT_ITEM_MAIL_SENDER || bound?.answersThere) {
     return [placed]
   }
-  const rule = `[Agent mail. ${AGENT_STATUS_RULE}]`
-  return [[{ type: 'text', text: `${text}\n\n${place ? `${rule}\n${place}` : rule}` }], placed]
+  // Keep the complete fallback on queued cards until the receiving context is known.
+  return [[{ type: 'text', text: placed[0]!.text + AGENT_MAIL_NOTE }], placed]
 }

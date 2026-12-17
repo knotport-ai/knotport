@@ -1,3 +1,5 @@
+import { withoutHeldMailRule } from '../../bots/bot-mail-rule'
+import { firstWorkerTurn } from '../../runtime/orchestration/workers/launch/worker-protocol'
 // What rides ahead of a person's words, once: the host's turn context, then unread automation results.
 // Ahead of all that, what this message alone needs said, on every send of a person's message.
 
@@ -141,7 +143,23 @@ export function structuredAgentSessionRideAlong(
       replacementPreparedLinkId = target.linkId
       catchUp = prepared
     },
-    outgoing: (sent) => {
+    outgoing: (input) => {
+      const record = ctx.record?.()
+      let sent = record ? firstWorkerTurn(record, input) : input
+      if (
+        sent.from?.orchestration?.message === 'mail-notice' &&
+        record &&
+        record.lease.claimStatus === 'live' &&
+        held &&
+        record.instructionsKey === held &&
+        context === agentSessionInstructionsContext(record)
+      ) {
+        sent = withoutHeldMailRule(
+          sent,
+          held,
+          ctx.turnContext?.launchedInstructions?.(ctx.sessionId)?.key
+        )
+      }
       // A plan may only vouch for what the launch gave, with nothing to say.
       const text = plan?.text || null
       let own =
