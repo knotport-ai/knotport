@@ -20834,6 +20834,10 @@
         "expand": "Expandir"
       },
       "question": {
+        "answerDraft": "Responder con el borrador",
+        "customAnswer": "Otra respuesta",
+        "showDetails": "Ver detalles",
+        "hideDetails": "Ocultar detalles",
         "otherPlaceholder": "Escribe tu respuesta",
         "cancel": "Cancelar",
         "send": "Enviar",

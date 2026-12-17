@@ -21344,6 +21344,10 @@
         "expand": "展開"
       },
       "question": {
+        "answerDraft": "使用草稿回答",
+        "customAnswer": "自訂回答",
+        "showDetails": "查看變更",
+        "hideDetails": "收合詳情",
         "otherPlaceholder": "輸入你的回答",
         "cancel": "取消",
         "send": "送出",

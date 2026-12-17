@@ -21234,6 +21234,10 @@
         "expand": "Développer"
       },
       "question": {
+        "answerDraft": "Répondre avec le brouillon",
+        "customAnswer": "Réponse libre",
+        "showDetails": "Voir les détails",
+        "hideDetails": "Masquer les détails",
         "otherPlaceholder": "Saisissez votre réponse",
         "cancel": "Annuler",
         "send": "Valider",

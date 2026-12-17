@@ -25205,6 +25205,10 @@
         "byteCount_other": "{{count}} bytes"
       },
       "question": {
+        "answerDraft": "Use draft as answer",
+        "customAnswer": "Custom answer",
+        "showDetails": "View details",
+        "hideDetails": "Hide details",
         "answered": "Answered",
         "attach": "Attach files",
         "attachFolded": "Open the question to attach files to its answer.",

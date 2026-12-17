@@ -22770,6 +22770,10 @@
         "expand": "Развернуть"
       },
       "question": {
+        "answerDraft": "Ответить черновиком",
+        "customAnswer": "Свой ответ",
+        "showDetails": "Показать подробности",
+        "hideDetails": "Скрыть подробности",
         "otherPlaceholder": "Введите ответ",
         "cancel": "Отмена",
         "send": "Ответить",

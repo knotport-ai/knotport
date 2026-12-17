@@ -20,7 +20,7 @@ import { useStructuredNativeChatSubagents } from './subagents/use-structured-nat
 import { NativeChatContextClearFade } from './conversation/projection/NativeChatContextClearFade'
 import { useStructuredNativeChatSubmitReveal as useSubmitReveal } from './pane/actions/use-structured-native-chat-submit-reveal'
 import { useStructuredPromptResponseHold } from './prompts/use-structured-prompt-response-hold'
-import { nativeChatStructuredAsyncQuestion } from './prompts/NativeChatStructuredAsyncQuestion'
+import { nativeChatStructuredAsyncQuestion as asyncCard } from './prompts/NativeChatStructuredAsyncQuestion'
 import {
   selectNativeChatViewState,
   structuredChatHistoryPhase
@@ -222,6 +222,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     hostNotice: botServerDown ? null : hostNotice,
     kickoffSignIn: bot.signInOwed
   })
+  const canAnswer = composerShown && !install.unavailableHint && !transport.sendBlockedReason
   const usageDock = {
     shown: !readFailure?.final,
     composerShown,
@@ -364,7 +365,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   }}
                 />
               )}
-              {nativeChatStructuredAsyncQuestion(activeProps, controller, base, transport, submits)}
+              {asyncCard(activeProps, controller, base, transport, submits, canAnswer)}
               <NativeChatQueuedMessageList
                 controller={submits.queuedMessages}
                 chatWorktreeId={ownerWorktreeId ?? null}

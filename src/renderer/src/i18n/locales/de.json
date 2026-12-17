@@ -21501,6 +21501,10 @@
         "expand": "Ausklappen"
       },
       "question": {
+        "answerDraft": "Mit Entwurf antworten",
+        "customAnswer": "Eigene Antwort",
+        "showDetails": "Details ansehen",
+        "hideDetails": "Details ausblenden",
         "otherPlaceholder": "Antwort eingeben",
         "cancel": "Abbrechen",
         "send": "Absenden",
