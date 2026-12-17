@@ -21,7 +21,6 @@ async function requestConversation(
   runtime: KnotportRuntimeService,
   bot: Bot,
   record: BotRequestRecord,
-  from: string,
   subject: string,
   listeningLaunch: boolean
 ): Promise<string> {
@@ -34,7 +33,7 @@ async function requestConversation(
     },
     ...(record.callerCeiling ? { permissionCeiling: record.callerCeiling } : {})
   })
-  const title = botRequestChatTitle(record, from, bot.id, subject)
+  const title = botRequestChatTitle(subject)
   await (
     await requireStructuredHost(runtime)
   )
@@ -50,7 +49,7 @@ export async function admitInNewChat(
   runtime: KnotportRuntimeService,
   bot: Bot,
   record: BotRequestRecord,
-  from: string,
+  _from: string,
   subject: string,
   reservation: {
     listeningModel?: string | null
@@ -68,7 +67,6 @@ export async function admitInNewChat(
       runtime,
       selected,
       record,
-      from,
       subject,
       reservation.listeningModel !== undefined
     )
