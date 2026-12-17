@@ -230,7 +230,7 @@ export function TaskBoardDetail({
           }
           onClick={() => onOpenWorkspace(card)}
         >
-          Open workspace
+          {t('taskBoard.menu.openWorkspace', 'Open workspace')}
         </Button>
       </div>
     )

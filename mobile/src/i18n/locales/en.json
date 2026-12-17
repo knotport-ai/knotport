@@ -280,21 +280,10 @@
   },
   "host": {
     "edit": {
-      "goBack": "Go back",
-      "name": "Name",
-      "address": "Address",
-      "connectionPreview": "Connects to {{endpoint}}",
       "updateStepsServiceManager": "Update it with its package manager or service manager.",
       "updateStepsSourceCheckout": "Update it from its source checkout.",
       "updateStepsServer": "Update Knotport on the server, then restart it.",
       "knotportVersion": "Knotport version",
-      "computerNotFound": "This computer isn’t on this phone.",
-      "computerRemoved": "This computer was removed.",
-      "couldNotLoad": "Couldn’t load this computer.",
-      "couldNotSave": "Couldn’t save this computer.",
-      "editComputer": "Edit computer",
-      "save": "Save",
-      "removeComputer": "Remove computer",
       "updateStepsDesktop": "On the computer, open Knotport and check for updates."
     },
     "updates": {
@@ -5892,7 +5881,7 @@
       "taskWorking": "In progress",
       "taskWaitingOn": "Waiting: {{on}}",
       "taskWaiting": "Waiting",
-      "requestFrom": "From {{name}}: {{subject}}"
+      "worker": "Worker"
     },
     "automations": {
       "couldNotFinish": "Couldn’t finish",
@@ -8799,6 +8788,9 @@
           },
           "StatusBar": {
             "c676918adc": "System default"
+          },
+          "UsageRosterPanel": {
+            "updatesOnNextSession": "Updates on next session"
           }
         }
       }
@@ -8886,7 +8878,8 @@
           "codexResetIdempotencyRequired": "Codex reset idempotency key is required",
           "noSubscriptionApiKeyBilling": "No subscription plan — API key billing",
           "claudeWaitingCredentialRotate": "Claude usage refresh is waiting for the live Claude terminal to rotate its credentials.",
-          "unknown": "Unknown error"
+          "unknown": "Unknown error",
+          "claudeUsageAppearsOnSession": "Usage appears when a Claude session runs."
         }
       },
       "codex": {

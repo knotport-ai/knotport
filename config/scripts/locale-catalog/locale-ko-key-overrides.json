@@ -1034,9 +1034,6 @@
   "auto.components.github.project.ProjectViewWrapper.1850fceac8": {
     "ko": "{{value0}}/{{value1}}이(가) Knotport에 추가되어 있지 않습니다. 작업을 시작하려면 추가하거나 GitHub에서 여세요."
   },
-  "auto.components.github.project.ProjectViewWrapper.1aa7c952b9": {
-    "ko": "프로젝트 보기"
-  },
   "auto.components.github.project.ProjectViewWrapper.4d2a77a119": {
     "ko": "기능 요청 제출"
   },
@@ -3625,9 +3622,6 @@
   },
   "auto.components.status.bar.SshStatusSegment.6e8a9a4242": {
     "ko": "원격 호스트"
-  },
-  "auto.components.status.bar.SshStatusSegment.fdc57e9970": {
-    "ko": "원격 호스트 연결 상태"
   },
   "auto.components.status.bar.SshStatusSegment.remote_server": {
     "ko": "원격 서버"

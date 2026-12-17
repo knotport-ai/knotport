@@ -1,21 +1,27 @@
+import { useTranslate } from '@/i18n/use-translate'
 import { useId, useState, useLayoutEffect, useRef } from 'react'
 import { TaskNode, type NodeData } from './TaskNode'
-import { quadrants, type QuadrantCoord, type TaskEdge } from './schedule'
+import { quadrantLabels, type QuadrantCoord, type TaskEdge } from './schedule'
 
 function Axes() {
+  const t = useTranslate()
   return (
     <div className="pointer-events-none absolute inset-0 text-2xs font-medium text-muted-foreground">
       <div className="absolute inset-x-6 top-1/2 h-px bg-muted-foreground/55">
         <span className="absolute right-0 -top-[3px] size-[7px] rotate-45 border-t border-r border-muted-foreground" />
-        <span className="absolute right-1 top-2">Sooner</span>
-        <span className="absolute left-1 top-2">Later</span>
+        <span className="absolute right-1 top-2">{t('taskQuadrant.sooner', 'Sooner')}</span>
+        <span className="absolute left-1 top-2">{t('taskQuadrant.later', 'Later')}</span>
       </div>
       <div className="absolute inset-y-6 left-1/2 w-px bg-muted-foreground/55">
         <span className="absolute -left-[3px] size-[7px] rotate-45 border-l border-t border-muted-foreground" />
-        <span className="absolute top-0 left-3 whitespace-nowrap">High priority</span>
-        <span className="absolute bottom-0 left-3 whitespace-nowrap">Low priority</span>
+        <span className="absolute top-0 left-3 whitespace-nowrap">
+          {t('taskQuadrant.high', 'High priority')}
+        </span>
+        <span className="absolute bottom-0 left-3 whitespace-nowrap">
+          {t('taskQuadrant.low', 'Low priority')}
+        </span>
       </div>
-      {Object.entries(quadrants).map(([id, [name, subtitle]], index) => (
+      {Object.entries(quadrantLabels(t)).map(([id, [name, subtitle]], index) => (
         <div
           key={id}
           className="absolute flex items-baseline gap-2"

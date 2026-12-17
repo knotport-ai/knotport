@@ -121,7 +121,7 @@ export function MobileGatewayPanel({
                     >
                       <span>
                         {isTailnetIPv4Address(address)
-                          ? 'Tailscale'
+                          ? t('components.mobile.gateways.networkTailscale', 'Tailscale')
                           : PRIVATE_NETWORK_INTERFACE.test(name)
                             ? t('components.mobile.gateways.networkPrivate', 'Private network')
                             : t('components.mobile.gateways.networkLocal', 'Wi‑Fi or cable')}

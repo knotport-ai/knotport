@@ -955,8 +955,7 @@
       "linearStatus": {
         "checking": "확인 중",
         "unknown": "확인할 수 없음",
-        "unlinked": "연결되지 않음",
-        "notInstalled": "Knotport가 설치되지 않음"
+        "unlinked": "연결되지 않음"
       },
       "githubStatus": {
         "checking": "확인 중",
@@ -3935,7 +3934,6 @@
         "loadPageFailed": "GitHub에서 {{value0}} 페이지를 불러오지 못했습니다.",
         "loadPageNoMoreResults": "{{value0}} 페이지에 더 이상 결과가 없습니다.",
         "backToPullRequests": "PR",
-        "backToGitHubList": "GitHub 목록",
         "noGitHubRepositoryContext": "이 이슈에 사용할 GitHub 저장소 컨텍스트가 없습니다.",
         "filingInTarget": "{{target}}에 생성",
         "filingInThisRepository": "이 저장소에 생성",
@@ -4237,7 +4235,6 @@
             "22df63c393": "토큰에 대한 하위 이슈 데이터를 사용할 수 없습니다.",
             "067119985c": "GitHub 검색, 예: assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}}이(가) Knotport에 추가되어 있지 않습니다. 작업을 시작하려면 추가하거나 GitHub에서 여세요.",
-            "1aa7c952b9": "프로젝트 보기",
             "f352abf7c3": "저장소 목록을 업데이트 중입니다.",
             "1ce21b8cff": "이 항목은 선택한 저장소 밖에 있습니다.",
             "030de75bc5": "이 항목은 선택한 여러 저장소와 일치합니다."
@@ -5306,13 +5303,7 @@
             "c22ea609fd": "포트",
             "3a87d54dfb": "워크스페이스 포트가 감지되지 않았습니다.",
             "c174bbbfed": "워크스페이스 포트를 검색하는 중...",
-            "2b84c4d11f": "{{value0}} 워크스페이스 · {{value1}} 외부",
-            "portsAria_one": "포트, 워크스페이스 포트 {{count}}개",
-            "portsAria_other": "포트, 워크스페이스 포트 {{count}}개",
-            "portsTooltipWithExternal_one": "포트 — 워크스페이스 포트 {{count}}개 · 외부 {{externalCount}}개",
-            "portsTooltipWithExternal_other": "포트 — 워크스페이스 포트 {{count}}개 · 외부 {{externalCount}}개",
-            "portsTooltip_one": "포트 — 워크스페이스 포트 {{count}}개",
-            "portsTooltip_other": "포트 — 워크스페이스 포트 {{count}}개"
+            "2b84c4d11f": "{{value0}} 워크스페이스 · {{value1}} 외부"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "취소",
@@ -5324,7 +5315,6 @@
             "93b0de3c21": "다시 시작",
             "f85af9cda6": "리소스 스냅샷과 터미널 세션을 사용할 수 없습니다.",
             "f8e0d794b4": "데몬이 응답하지 않습니다",
-            "59f178fe11": "{{value0}}, 데몬에 연결할 수 없습니다.",
             "21cacb16d1": "· 원격",
             "73a3fd68a9": "저장소 축소",
             "b12e31dfcb": "저장소 확장",
@@ -5352,7 +5342,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "원격 호스트 관리…",
             "6e8a9a4242": "원격 호스트",
-            "fdc57e9970": "원격 호스트 연결 상태",
             "59b553e2aa": "연결 해제",
             "63f36455cc": "연결",
             "bf07aee59e": "연결 해제 실패",
@@ -5718,8 +5707,7 @@
                   "spaceScanReady": "저장 공간 스캔 준비됨",
                   "sessionsGroupedByWorkspace": "터미널 세션은 워크스페이스별로 그룹화됩니다.",
                   "noTerminalSessions": "아직 터미널 세션이 없습니다.",
-                  "ariaLabel": "리소스 관리자, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "리소스 관리자, {{sessions}}, {{spaceScan}}"
+                  "ariaLabel": "리소스 관리자, {{sessions}}"
                 }
               }
             }
@@ -9141,14 +9129,9 @@
           "5f539ff331": "페어링된 기기"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "앱스토어",
-          "e7a3ae8c4e": "모바일",
           "174f4a3c6d": "휴대폰에서 터미널과 에이전트를 제어하세요.",
           "682293cadf": "왼쪽 사이드바 상단에 Knotport Mobile 버튼을 표시합니다.",
           "d4f2b65f30": "사이드바에 Knotport Mobile 바로가기를 표시합니다.",
-          "installIntro": "다음 스토어에서 Knotport Mobile 설치",
-          "installOutro": "하고 아래에서 페어링하세요.",
-          "androidApkLabel": "Android APK",
           "49089c92b3": "Knotport Mobile 버튼 표시"
         },
         "NotificationsPane": {
@@ -11284,7 +11267,6 @@
               "f4ed142753": "핸드폰",
               "f213400800": "모바일",
               "671eb4173c": "휴대폰에서 터미널과 에이전트를 제어하세요.",
-              "ffd52a96e4": "모바일",
               "682293cadf": "왼쪽 사이드바 상단에 Knotport Mobile 버튼을 표시합니다.",
               "e4f4daea0e": "릴레이",
               "5d5af8e041": "iPhone",
@@ -20963,9 +20945,7 @@
         "remaining": "컨텍스트 {{percent}}% 사용 · {{remaining}} 남음",
         "label": "컨텍스트 {{used}}/{{window}} 토큰, {{percent}}% 사용",
         "percentLabel": "컨텍스트 {{percent}}% 사용",
-        "title": "컨텍스트",
-        "estimated": "마지막 응답 기준 추정치입니다.",
-        "deferredNote": "필요할 때 불러옵니다. 사용량에 포함되지 않습니다."
+        "estimated": "마지막 응답 기준 추정치입니다."
       },
       "dismissDeliveryNotice": "닫기",
       "editDeliveryNotice": "편집",
@@ -26401,7 +26381,6 @@
       "addAccess": "Linear 액세스 추가",
       "fetchMore": "더 불러오기",
       "connectionFailed": "연결 실패",
-      "listLabel": "Linear 목록",
       "projectNotFound": "프로젝트를 찾을 수 없습니다.",
       "issuesLoadFailed": "Linear 이슈를 불러오지 못했습니다.",
       "apiKeyHint": "Knotport에서 사용할 Linear 워크스페이스의 개인 API 키를 붙여넣으세요. 이미 연결된 워크스페이스라면 저장된 키가 교체됩니다.",
@@ -27344,8 +27323,7 @@
       "taskAsked": "{{names}}에게 질문함",
       "taskWorking": "진행 중",
       "taskWaitingOn": "대기 중: {{on}}",
-      "taskWaiting": "대기 중",
-      "requestFrom": "{{name}}의 요청: {{subject}}"
+      "taskWaiting": "대기 중"
     },
     "workspaces": {
       "hideBotWorkspaces": "봇 워크스페이스 숨기기",
@@ -28811,10 +28789,6 @@
         "skipped": "건너뜀",
         "send": "보내기",
         "sending": "보내는 중…",
-        "changeAnswer": "{{question}}: {{answer}}. 답변 변경",
-        "heldImagesLimit": "답변은 댓글 하나로 보내지며, 이미지는 최대 {{max}}개까지 담을 수 있어요. 지금까지 보류된 답변을 먼저 보내거나 일부를 빼 주세요.",
-        "heldSkillsLimit": "답변은 댓글 하나로 보내지며, 스킬은 최대 {{max}}개까지 담을 수 있어요. 지금까지 보류된 답변을 먼저 보내거나 일부를 빼 주세요.",
-        "heldTextLimit": "답변은 댓글 하나로 보내지며, 최대 {{max}}자까지 담을 수 있어요. 답변을 줄이고 다시 시도해 주세요.",
         "suggested": "추천",
         "other": "기타…",
         "yourAnswer": "내 답변…",
@@ -28822,8 +28796,7 @@
         "otherToBox": "Shift+Enter를 누르면 댓글 입력란에서 파일을 첨부하여 답변할 수 있습니다",
         "sendOther": "답변 보내기",
         "answered": "답변함",
-        "answeredCount": "{{total}}개 중 {{count}}개 답변함",
-        "change": "변경"
+        "answeredCount": "{{total}}개 중 {{count}}개 답변함"
       },
       "readMoreClosedFailed": "닫힌 항목을 더 읽지 못했습니다",
       "wait": {
@@ -30363,7 +30336,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "캘린더",
-        "files": "드라이브, 문서, 스프레드시트",
         "gmailDescription": "메일 검색 및 읽기, 초안 작성, 요청할 때 보내기",
         "calendarDescription": "일정 보기, 만들기, 옮기기",
         "filesDescription": "파일 찾기, 읽기, 편집"
@@ -30389,12 +30361,6 @@
       "setUpTime": "약 10분",
       "haveSetupFile": "팀에서 받은 설정 파일이 있나요?",
       "importSetupFile": "파일 가져오기",
-      "hostChoice": {
-        "description": "{{bot}}이(가) 내 Gmail, 캘린더, 드라이브에 로그인할 방식을 선택하세요.",
-        "self": "직접 호스팅",
-        "selfNote": "내 Google 앱을 사용합니다.",
-        "continue": "계속"
-      },
       "connectDescription": "봇에 Gmail, 캘린더, 드라이브 접근 권한을 부여하세요. 로그인 정보는 {{host}}에 남습니다.",
       "links": {
         "homePage": "애플리케이션 홈페이지",

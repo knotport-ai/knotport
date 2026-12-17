@@ -71,7 +71,6 @@
     "taskLabel": "Task",
     "taskBot": "Task Bot",
     "delegateFailed": "Could not start the follow-up. Check that a provider is signed in and available, then try again.",
-    "question": "Prepare a follow-up task?",
     "restart": "Stop and start new",
     "restartListening": "Restart listening",
     "switch": "Stop and restart listening",
@@ -91,7 +90,8 @@
     "amendment": "Review amendment",
     "correction": "Follow-up",
     "preview": "Previewing",
-    "previewConsent": "Also send unfinished speech as text for faster replies"
+    "previewConsent": "Also send unfinished speech as text for faster replies",
+    "privateFiles": "Private chat files"
   },
   "startupAttachment": {
     "continue": "Continue",
@@ -1696,7 +1696,6 @@
         "b73717af92": "Next",
         "b797bdd7c3": "Clear search",
         "backToCloseReasons": "Back",
-        "backToGitHubList": "GitHub list",
         "backToPullRequests": "Pull requests",
         "bb63046423": "Assigned to {{value0}}",
         "bc06ed0fb0": "Back to views",
@@ -5212,7 +5211,6 @@
             "030de75bc5": "This item matches multiple selected repositories.",
             "067119985c": "GitHub search, e.g. assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} isn't added to Knotport. Add it to start work, or open in GitHub.",
-            "1aa7c952b9": "Project view",
             "1ce21b8cff": "This item is outside the selected repositories.",
             "22df63c393": "Sub-issue data is unavailable for your token.",
             "23b87ba9f7": "Open in GitHub",
@@ -9088,12 +9086,7 @@
           "174f4a3c6d": "Control terminals and agents from your phone.",
           "49089c92b3": "Show Knotport Mobile button",
           "682293cadf": "Show the Knotport Mobile button at the top of the left sidebar.",
-          "androidApkLabel": "Android APK",
-          "b5a2ed83ff": "App Store",
-          "d4f2b65f30": "Show the Knotport Mobile shortcut in the sidebar.",
-          "e7a3ae8c4e": "Mobile",
-          "installIntro": "Install Knotport Mobile from the",
-          "installOutro": ", then pair below."
+          "d4f2b65f30": "Show the Knotport Mobile shortcut in the sidebar."
         },
         "NotificationHostToggles": {
           "machines": "Machines",
@@ -12808,8 +12801,7 @@
               "cf2c93b479": "pair",
               "e4f4daea0e": "relay",
               "f213400800": "mobile",
-              "f4ed142753": "phone",
-              "ffd52a96e4": "Mobile"
+              "f4ed142753": "phone"
             }
           }
         },
@@ -16409,13 +16401,7 @@
             "7dac3ecc9d": "External ports",
             "95495019ed": "Port scan unavailable on {{value0}}: {{value1}}",
             "c174bbbfed": "Scanning for workspace ports...",
-            "c22ea609fd": "Ports",
-            "portsAria_one": "Ports, {{count}} workspace port",
-            "portsAria_other": "Ports, {{count}} workspace ports",
-            "portsTooltipWithExternal_one": "Ports — {{count}} workspace port · {{externalCount}} external",
-            "portsTooltipWithExternal_other": "Ports — {{count}} workspace ports · {{externalCount}} external",
-            "portsTooltip_one": "Ports — {{count}} workspace port",
-            "portsTooltip_other": "Ports — {{count}} workspace ports"
+            "c22ea609fd": "Ports"
           },
           "RemoteServerUpdateStatusSegment": {
             "failedCount_one": "{{count}} server update failed",
@@ -16438,7 +16424,6 @@
             "2aa2de6cb9": "Name",
             "41ae4fa725": "Killing…",
             "53dd5560ae": "Collapse Knotport",
-            "59f178fe11": "{{value0}}, daemon unreachable",
             "67c4ecda49": "Force-quits this terminal. Any unsaved work in the pane is lost. This can't be undone.",
             "73a3fd68a9": "Collapse repo",
             "81cd37af99": "Main",
@@ -16502,7 +16487,6 @@
             "63f36455cc": "Connect",
             "6e8a9a4242": "Remote hosts",
             "bf07aee59e": "Disconnect failed",
-            "fdc57e9970": "Remote host connection status",
             "moreSshHostMatches_one": "{{count}} more match. Keep typing to narrow it down.",
             "moreSshHostMatches_other": "{{count}} more matches. Keep typing to narrow them down.",
             "moreSshHosts_one": "Find {{count}} more SSH host…",
@@ -16778,7 +16762,6 @@
               "terminal": {
                 "copy": {
                   "ariaLabel": "Resource Manager, {{sessions}}",
-                  "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}",
                   "noTerminalSessions": "No terminal sessions yet.",
                   "sessionsGroupedByWorkspace": "Terminal sessions are grouped by workspace.",
                   "spaceScanReady": "Space scan ready",
@@ -19508,8 +19491,7 @@
       "workers": "Workers",
       "workingCount": "{{count}} working",
       "workingOn": "Working on {{work}}",
-      "workspace": "Workspace",
-      "requestFrom": "From {{name}}: {{subject}}"
+      "workspace": "Workspace"
     },
     "apps": {
       "accessNotAllowed": "Access wasn’t allowed.",
@@ -19822,7 +19804,6 @@
       "onHost": "on {{host}}",
       "open": "Open",
       "personHome": "{{name}}’s Home",
-      "personMainChat": "{{name}}’s chat",
       "readFailed": "Couldn't read this bot's chats.",
       "rename": "Rename chat",
       "replying": "Replying…",
@@ -20393,7 +20374,6 @@
       "choice": {
         "calendar": "Calendar",
         "calendarDescription": "See, create and move events",
-        "files": "Drive, Docs and Sheets",
         "filesDescription": "Find, read and edit files",
         "gmail": "Gmail",
         "gmailDescription": "Search and read mail, write drafts, send when you say so",
@@ -20425,12 +20405,6 @@
         "turnOn": "Turn on"
       },
       "haveSetupFile": "Have a setup file from your team?",
-      "hostChoice": {
-        "continue": "Continue",
-        "description": "Choose how {{bot}} signs in to your Gmail, Calendar and Drive.",
-        "self": "Self hosted",
-        "selfNote": "Your own Google app."
-      },
       "importSetupFile": "Import file",
       "links": {
         "authorizedDomain": "Authorized domain",
@@ -20976,11 +20950,6 @@
         "answerTextLimit": "One answer can contain up to {{max}} characters.",
         "answered": "Answered",
         "answeredCount": "{{count}} of {{total}} answered",
-        "change": "Change",
-        "changeAnswer": "{{question}}: {{answer}}. Change answer",
-        "heldImagesLimit": "Your answers go as one comment, which takes up to {{max}} images. Send the answers held so far first, or remove some.",
-        "heldSkillsLimit": "Your answers go as one comment, which takes up to {{max}} skills. Send the answers held so far first, or remove some.",
-        "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again.",
         "notSentYet": "not sent yet",
         "other": "Other…",
         "otherLabel": "Other answer",
@@ -20993,7 +20962,8 @@
         "sending": "Sending…",
         "skipped": "Skipped",
         "suggested": "Suggested",
-        "yourAnswer": "Your answer…"
+        "yourAnswer": "Your answer…",
+        "missingIdentity": "Missing question identity"
       },
       "assignee": {
         "paused": "Paused",
@@ -21589,7 +21559,8 @@
       "share": "Share…",
       "waitingCount": "Waiting on {{count}} events",
       "waitingFor": "Waiting for {{label}}",
-      "waitingForUntil": "Waiting for {{label}} · until {{time}}"
+      "waitingForUntil": "Waiting for {{label}} · until {{time}}",
+      "super": "Super"
     },
     "search": {
       "announcement": "{{matches}}. {{paused}}",
@@ -22083,7 +22054,8 @@
       "topicChatDetail": "Separate chat topic with this bot."
     },
     "tasks": {
-      "createBotFirst": "Create a bot first to start working on this task."
+      "createBotFirst": "Create a bot first to start working on this task.",
+      "reviewFirst": "Choose an available Bot and review the task first."
     },
     "teamShare": {
       "accessWarning": "People you share with use {{host}} and your accounts through {{name}}, with the same access you have.",
@@ -22992,8 +22964,7 @@
     "chiefOfStaff": {
       "roleHint": "Ask me to create a bot, delegate a task, or summarize what needs your decision.",
       "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools.",
-      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools.",
-      "emptyBadge": "Personal Chief of Staff"
+      "emptySubtitle": "Shows what needs your decision and delegates work across your bots, chats, and connected tools."
     },
     "cloudBadge": "Cloud",
     "openaiDots": {
@@ -24672,11 +24643,9 @@
       },
       "contextUsage": {
         "remaining": "Context {{percent}}% used · {{remaining}} left",
-        "deferredNote": "Loaded on demand. Not counted in the used total.",
         "estimated": "Estimated from the last response.",
         "label": "Context {{used}} of {{window}} tokens, {{percent}}% used",
-        "percentLabel": "Context {{percent}}% used",
-        "title": "Context"
+        "percentLabel": "Context {{percent}}% used"
       },
       "copyCode": "Copy code",
       "copyMessage": {
@@ -25278,10 +25247,7 @@
         "skipAndSubmit": "Skip and submit",
         "stepOf": "{{value0}} of {{value1}}",
         "terminalRequired": "Answer this OMP question in the terminal.",
-        "tooManyAttachments": "An answer takes up to {{count}} files.",
-        "answerImagesLimit": "One answer can contain up to {{max}} images.",
-        "answerSkillsLimit": "One answer can contain up to {{max}} skills.",
-        "answerTextLimit": "One answer can contain up to {{max}} characters."
+        "tooManyAttachments": "An answer takes up to {{count}} files."
       },
       "queuedMessages": {
         "stillQueued": "The chat changed. Your message is still queued.",
@@ -27336,27 +27302,13 @@
         "failed": "Could not change task access. Open Knotport Mobile on that phone once, then try again."
       },
       "gateways": {
-        "change": "Change",
-        "addressIs": "Gateway: {{value0}}",
         "address": "Gateway address",
-        "addressFailed": "Could not connect through that gateway. Check the address. If the gateway needs a link code, open Add gateway and choose Use a link code.",
         "addressHint": "Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.",
-        "computerViaCloud": "Reachable from any network through your cloud gateway.",
-        "computerLocal": "On. Your phone connects when it is on the same network as this computer: the same Wi‑Fi, or the same private network such as Tailscale.",
-        "computerPublic": "Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.",
         "connecting": "Connecting…",
         "title": "Gateways",
         "subtitle": "Choose how your phone reaches this computer and its tasks.",
-        "computer": "This computer",
         "internet": "Internet access",
-        "internetFailed": "Could not change internet access. Check this computer’s connection and try again.",
-        "cloudLinked": "Cloud gateway: {{value0}}",
-        "cloudConnected": "Connected. Your phone can reach this host through the gateway when direct access is unavailable.",
-        "cloudReconnecting": "Not connected. Reconnecting…",
-        "leaveFailed": "Could not unlink the cloud gateway.",
-        "leave": "Unlink",
         "cloud": "Cloud gateway (optional)",
-        "cloudHint": "Adds another route to this host. Tasks keep running on their own computers or servers.",
         "joinFailed": "Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.",
         "setup": {
           "connecting": "Connecting to the server…",
@@ -27364,11 +27316,9 @@
           "uploading": "Uploading the gateway…",
           "installing": "Installing and starting. This can take a few minutes…",
           "linking": "Linking this computer…",
-          "server": "Set up on my server",
           "existing": "Use a link code",
           "cancel": "Cancel",
           "choose": "Server",
-          "newServer": "Another server…",
           "host": "Server address",
           "username": "User name",
           "port": "SSH port",
@@ -27385,7 +27335,6 @@
           "gatewayAddress": "Gateway address (optional)",
           "useDnsAlias": "Use {{name}} for HTTPS",
           "gatewayAddressAuto": "Chosen automatically",
-          "addressNote": "A public server works from any network. A Tailscale or private server works while your phone is on that network. A gateway already running there is linked as it is.",
           "details": "Details: {{value0}}"
         },
         "failure": {
@@ -27422,10 +27371,6 @@
           "notSaved": "That gateway is no longer saved on this computer."
         },
         "code": "Link code",
-        "join": "Link",
-        "computerTailscale": "Reachable through your gateway while your phone is connected to the same Tailscale network.",
-        "computerPrivate": "Reachable through your gateway while your phone is on the same private network.",
-        "unconfigured": "No public relay is configured. You can link your own cloud gateway below.",
         "alertsOn": "Offline alerts are enrolled.",
         "alertsOff": "Offline alerts are not enrolled.",
         "former": {
@@ -27485,7 +27430,10 @@
           "removeTitle": "Remove “{{name}}”?",
           "removeSaved": "This computer will forget the gateway. Other devices can keep using it.",
           "editAddress": "Edit address"
-        }
+        },
+        "codeExample": "knotport-gateway-link:…",
+        "hostExample": "gateway.example.com",
+        "networkTailscale": "Tailscale"
       },
       "lanCode": {
         "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
@@ -29941,11 +29889,7 @@
       "reasonIdle": "No queued workers"
     },
     "phoneAndGateways": {
-      "title": "Phone & Gateways",
-      "description": "Pair your phone, and choose how it reaches this computer and your cloud gateway.",
-      "keywordGateway": "gateway",
-      "keywordCloud": "cloud",
-      "keywordInternet": "internet"
+      "title": "Phone & Gateways"
     },
     "about": {
       "action": {
@@ -30328,7 +30272,6 @@
       "keepMine": "Keep mine",
       "linearStatus": {
         "checking": "Checking",
-        "notInstalled": "Knotport not installed",
         "unknown": "Can’t check",
         "unlinked": "Not linked"
       },
@@ -31586,7 +31529,9 @@
     },
     "navigation": {
       "accounts": {
-        "description": "Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok."
+        "description": "Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.",
+        "providerKeyword": "AI Provider Accounts",
+        "keyword": "accounts"
       }
     },
     "network": {
@@ -33267,7 +33212,6 @@
       "fetchMore": "Fetch more",
       "hostKeyStorage": "This key is stored on {{host}}.",
       "issuesLoadFailed": "Failed to load Linear issues.",
-      "listLabel": "Linear list",
       "localKeyStorage": "Local runtime keys are stored on this device using Electron encrypted storage when available.",
       "projectNotFound": "Project was not found.",
       "remoteKeyStorage": "This key is stored by the active remote runtime.",
@@ -34697,8 +34641,6 @@
       "checksPending": "Checks pending",
       "completed": "Completed",
       "failed": "Failed",
-      "intentDecision": "Decision",
-      "intentVerify": "Verify",
       "queued": "Queued",
       "startFailed": "Could not start the item.",
       "waitingOnPr": "Waiting on PR",
@@ -34706,7 +34648,8 @@
       "workerKind": "worker",
       "workerStartsItself": "A worker starts on its own.",
       "agentWorking": "{{value0}} working"
-    }
+    },
+    "loadMore": "Load more"
   },
   "collaboration": {
     "files": {
@@ -35155,6 +35098,63 @@
     "showAll": "Show all {{count}}",
     "dismissingAll": "Dismissing…",
     "dismissAll": "Dismiss all",
-    "collapse": "Collapse Your Copilot"
+    "collapse": "Collapse Your Copilot",
+    "delegationUnavailable": "Private Copilot delegation is unavailable.",
+    "draftAdded": "Added draft reply to composer",
+    "desktopOnly": "Private Copilot is only available on desktop."
+  },
+  "taskQuadrant": {
+    "running": "Running",
+    "blocked": "Blocked",
+    "succeeded": "Succeeded",
+    "priority": "Priority {{priority}}",
+    "effective": "{{status}} · Effective priority {{priority}}",
+    "rationale": "Superagent · {{reason}}",
+    "eta": "ETA {{label}} · {{wait}}m queue + {{run}}m work",
+    "noConflicts": "No write conflicts",
+    "sooner": "Sooner",
+    "later": "Later",
+    "high": "High priority",
+    "low": "Low priority",
+    "sharedWrite": "Shared write · {{target}}",
+    "workspace": "workspace",
+    "sharedFile": "Shared write · {{target}} · {{file}}",
+    "dragAgain": "Schedule changed. Drag again to reschedule.",
+    "saveFailed": "Could not save the schedule.",
+    "rescheduled": "{{ref}} · {{quadrant}} · Priority {{priority}} · {{eta}}",
+    "scanning": "Superagent is organizing tasks…",
+    "deferred": "Scan deferred · No model quota available",
+    "paused": "Superagent scan paused",
+    "loading": "Loading tasks…",
+    "empty": "No open tasks in this view",
+    "orchestration": "Orchestration",
+    "preview": "Preview",
+    "live": "Live",
+    "retry": "Schedule changed. Try again.",
+    "resetFailed": "Could not reset the position.",
+    "reset": "Reset position",
+    "open": "{{total}} open",
+    "simulated": "Simulated schedule",
+    "unavailable": "Schedule unavailable",
+    "connecting": "Connecting…",
+    "liveSchedule": "Live schedule",
+    "drag": "Drag to reschedule",
+    "previous": "Previous tasks",
+    "next": "Next tasks",
+    "dependencies": "Dependencies",
+    "conflicts": "Conflicts",
+    "doNow": "Do Now",
+    "critical": "Critical Path",
+    "unblock": "Unblock",
+    "needsYouTitle": "Needs You",
+    "quickWins": "Quick Wins",
+    "concurrent": "Concurrent",
+    "defer": "Defer",
+    "offPeakTitle": "Off-Peak",
+    "minutes": "~{{minutes}}m",
+    "due": "Due",
+    "yielded": "Yielded",
+    "needsYou": "Needs you",
+    "offPeak": "Off-peak"
   }
 }

@@ -13,7 +13,8 @@
     "amendment": "查看修改",
     "correction": "补充",
     "preview": "预览中",
-    "previewConsent": "也将尚未说完的内容以文字发送，以便更快收到回复"
+    "previewConsent": "也将尚未说完的内容以文字发送，以便更快收到回复",
+    "privateFiles": "私聊文件"
   },
   "startupAttachment": {
     "continue": "继续",
@@ -149,11 +150,7 @@
       "reasonIdle": "没有排队的工作进程"
     },
     "phoneAndGateways": {
-      "title": "手机与网关",
-      "description": "配对手机，并选择手机如何连到这台电脑和你的云端网关。",
-      "keywordGateway": "网关",
-      "keywordCloud": "云端",
-      "keywordInternet": "公网"
+      "title": "手机与网关"
     },
     "chat": {
       "permissionsAgentsLink": "设置 → 智能体",
@@ -1288,8 +1285,7 @@
       "linearStatus": {
         "checking": "检查中",
         "unknown": "无法检查",
-        "unlinked": "未关联",
-        "notInstalled": "未安装 Knotport"
+        "unlinked": "未关联"
       },
       "githubStatus": {
         "checking": "检查中",
@@ -1666,7 +1662,9 @@
     },
     "navigation": {
       "accounts": {
-        "description": "可以选择为 Claude、Codex、Antigravity、OpenCode Go、MiniMax 和 Grok 配置账户切换和用量"
+        "description": "可以选择为 Claude、Codex、Antigravity、OpenCode Go、MiniMax 和 Grok 配置账户切换和用量",
+        "providerKeyword": "AI 提供商账户",
+        "keyword": "账户"
       }
     },
     "pairedServerAccess": {
@@ -4128,7 +4126,6 @@
         "loadPageFailed": "无法从 GitHub 加载第 {{value0}} 页",
         "loadPageNoMoreResults": "第 {{value0}} 页没有更多结果",
         "backToPullRequests": "拉取请求",
-        "backToGitHubList": "GitHub 列表",
         "noGitHubRepositoryContext": "此议题没有可用的 GitHub 仓库上下文",
         "filingInTarget": "将在 {{target}} 中创建",
         "filingInThisRepository": "将在此仓库中创建",
@@ -4424,7 +4421,6 @@
             "22df63c393": "你的 Token 无法获取子议题数据",
             "067119985c": "GitHub 搜索，例如 assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} 未添加到 Knotport，添加它以开始工作，或在 GitHub 中打开",
-            "1aa7c952b9": "项目视图",
             "f352abf7c3": "仓库列表正在更新",
             "1ce21b8cff": "此事项不在所选仓库中",
             "030de75bc5": "此事项与多个所选仓库匹配"
@@ -5484,10 +5480,7 @@
             "c22ea609fd": "端口",
             "3a87d54dfb": "未检测到工作区端口",
             "c174bbbfed": "正在扫描工作区端口...",
-            "2b84c4d11f": "{{value0}} 个工作区 · {{value1}} 个外部",
-            "portsAria_other": "端口，{{count}} 个工作区端口",
-            "portsTooltipWithExternal_other": "端口 — {{count}} 个工作区端口 · {{externalCount}} 个外部端口",
-            "portsTooltip_other": "端口 — {{count}} 个工作区端口"
+            "2b84c4d11f": "{{value0}} 个工作区 · {{value1}} 个外部"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "取消",
@@ -5499,7 +5492,6 @@
             "93b0de3c21": "重新启动",
             "f85af9cda6": "资源快照和终端会话不可用",
             "f8e0d794b4": "守护进程没有响应",
-            "59f178fe11": "{{value0}}，守护进程无法访问",
             "21cacb16d1": "· 远程",
             "73a3fd68a9": "折叠仓库",
             "b12e31dfcb": "展开仓库",
@@ -5527,7 +5519,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "管理远程主机",
             "6e8a9a4242": "远程主机",
-            "fdc57e9970": "远程主机连接状态",
             "59b553e2aa": "断开连接",
             "63f36455cc": "连接",
             "bf07aee59e": "断开连接失败",
@@ -5891,8 +5882,7 @@
                   "spaceScanReady": "空间扫描已就绪",
                   "sessionsGroupedByWorkspace": "终端会话按工作区分组",
                   "noTerminalSessions": "暂无终端会话",
-                  "ariaLabel": "资源管理器，{{sessions}}",
-                  "ariaLabelWithSpaceScan": "资源管理器，{{sessions}}，{{spaceScan}}"
+                  "ariaLabel": "资源管理器，{{sessions}}"
                 }
               }
             }
@@ -9251,14 +9241,9 @@
           "5f539ff331": "配对设备"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "Apple Store",
-          "e7a3ae8c4e": "移动端",
           "174f4a3c6d": "用手机控制终端和代理",
           "682293cadf": "在左侧边栏顶部显示 Knotport 手机端按钮",
           "d4f2b65f30": "在边栏中显示 Knotport 手机端 快捷入口",
-          "installIntro": "从",
-          "installOutro": " 安装 Knotport Mobile，然后在下方配对",
-          "androidApkLabel": "Android APK",
           "49089c92b3": "显示 Knotport 手机端按钮"
         },
         "NotificationsPane": {
@@ -11423,7 +11408,6 @@
               "f4ed142753": "手机",
               "f213400800": "移动端",
               "671eb4173c": "通过手机控制终端和代理",
-              "ffd52a96e4": "移动端",
               "682293cadf": "在左侧边栏顶部显示 Knotport Mobile 按钮",
               "e4f4daea0e": "中继",
               "5d5af8e041": "iPhone",
@@ -20593,9 +20577,6 @@
         "openTerminal": "在终端中回答",
         "recommended": "推荐",
         "stepOf": "第 {{value0}} 个，共 {{value1}} 个",
-        "answerImagesLimit": "每条回答最多可包含 {{max}} 张图片。",
-        "answerSkillsLimit": "每条回答最多可包含 {{max}} 个技能。",
-        "answerTextLimit": "每条回答最多可包含 {{max}} 个字符。",
         "answered": "已回答",
         "previous": "上一个问题",
         "nextQuestion": "下一个问题",
@@ -20950,9 +20931,7 @@
         "percentLabel": "上下文已用 {{percent}}%",
         "remaining": "上下文已用 {{percent}}% · 剩余 {{remaining}}",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
-        "title": "上下文",
-        "estimated": "根据上一次响应的估算值",
-        "deferredNote": "按需加载，不计入已用总量"
+        "estimated": "根据上一次响应的估算值"
       },
       "dismissDeliveryNotice": "关闭",
       "addSelectionToChat": "添加到聊天",
@@ -23327,27 +23306,13 @@
         "failed": "无法更改任务访问权限。请先在那台手机上打开一次 Knotport 手机端，然后重试。"
       },
       "gateways": {
-        "change": "更改",
-        "addressIs": "网关：{{value0}}",
         "address": "网关地址",
-        "addressFailed": "无法通过这个网关连接，请检查地址。如果网关需要连接码，请在「新增网关」中选择「使用连接码」。",
         "addressHint": "手机会先试这个地址，连不上再自动换这台电脑的其他地址，一般不需要改。",
-        "computerViaCloud": "已通过你的云端网关，在任何网络下都能连到。",
-        "computerLocal": "已开启。手机和这台电脑在同一个网络就能连上：同一个 Wi‑Fi，或同一个 Tailscale 等专用网络。",
-        "computerPublic": "只要这台电脑在线，在任何网络下都能连到，会话全程端到端加密。",
         "connecting": "正在连接…",
         "title": "网关",
         "subtitle": "选择手机访问这台电脑及其任务的方式。",
-        "computer": "这台电脑",
         "internet": "公网访问",
-        "internetFailed": "无法更改公网访问，请检查这台电脑的网络后重试。",
-        "cloudLinked": "云端网关：{{value0}}",
-        "cloudConnected": "已连接。手机无法直连时，可通过该网关连接这台主机。",
-        "cloudReconnecting": "未连接，正在重连…",
-        "leaveFailed": "无法断开云端网关。",
-        "leave": "断开",
         "cloud": "云端网关（可选）",
-        "cloudHint": "为这台主机增加一条连接通道。任务仍在原来的电脑或服务器上运行。",
         "joinFailed": "无法连接到云端网关。连接码只能用一次，10 分钟内有效，请重新获取后再试。",
         "setup": {
           "connecting": "正在连接服务器…",
@@ -23355,11 +23320,9 @@
           "uploading": "正在上传网关程序…",
           "installing": "正在安装并启动，可能需要几分钟…",
           "linking": "正在连接这台电脑…",
-          "server": "装到我的服务器",
           "existing": "使用连接码",
           "cancel": "取消",
           "choose": "服务器",
-          "newServer": "其他服务器…",
           "host": "服务器地址",
           "username": "用户名",
           "port": "SSH 端口",
@@ -23376,7 +23339,6 @@
           "gatewayAddress": "网关地址（可选）",
           "useDnsAlias": "使用 {{name}} 进行 HTTPS 连接",
           "gatewayAddressAuto": "自动选择",
-          "addressNote": "公网服务器在任何网络下都能用；Tailscale 或内网服务器需要手机也连上同一网络。如果上面已有网关，会直接连接，不做改动。",
           "details": "详情：{{value0}}"
         },
         "failure": {
@@ -23413,10 +23375,6 @@
           "notSaved": "这台电脑上已不再保存该网关。"
         },
         "code": "连接码",
-        "join": "连接",
-        "computerTailscale": "已通过你的网关，手机连上同一个 Tailscale 网络时就能连到。",
-        "computerPrivate": "已通过你的网关，手机在同一内网时就能连到。",
-        "unconfigured": "尚未配置公共中继。你可以在下方连接自己的云网关。",
         "alertsOn": "已注册离线提醒。",
         "alertsOff": "未注册离线提醒。",
         "former": {
@@ -26536,7 +26494,6 @@
       "addAccess": "添加 Linear 访问",
       "fetchMore": "加载更多",
       "connectionFailed": "连接失败",
-      "listLabel": "Linear 列表",
       "projectNotFound": "未找到项目",
       "issuesLoadFailed": "无法加载 Linear 议题",
       "apiKeyHint": "粘贴你希望 Knotport 使用的 Linear 工作区的个人 API 密钥。如果该工作区已连接，Knotport 会替换其已存储的密钥",
@@ -27510,8 +27467,7 @@
       "taskAsked": "已询问 {{names}}",
       "taskWorking": "进行中",
       "taskWaitingOn": "等待中：{{on}}",
-      "taskWaiting": "等待中",
-      "requestFrom": "来自 {{name}}：{{subject}}"
+      "taskWaiting": "等待中"
     },
     "connectors": {
       "tab": "连接器",
@@ -28414,7 +28370,8 @@
       "delete": "删除 bot",
       "settings": "Bot 设置…",
       "share": "共享…",
-      "permissionNeeded": "需要权限"
+      "permissionNeeded": "需要权限",
+      "super": "超级"
     },
     "panel": {
       "needYou_other": "{{count}} 个需要你",
@@ -28775,10 +28732,7 @@
         "skipped": "已跳过",
         "send": "发送",
         "sending": "正在发送…",
-        "changeAnswer": "{{question}}：{{answer}}。更改回答",
-        "heldImagesLimit": "你的回答会作为一条评论发送，一条评论最多包含 {{max}} 张图片。请先发送目前保留的回答，或移除一些",
-        "heldSkillsLimit": "你的回答会作为一条评论发送，一条评论最多包含 {{max}} 个技能。请先发送目前保留的回答，或移除一些",
-        "heldTextLimit": "你的回答会作为一条评论发送，一条评论最多包含 {{max}} 个字符。请缩短某个回答后重试"
+        "missingIdentity": "缺少问题标识"
       },
       "readMoreClosedFailed": "无法读取更多已关闭的条目",
       "wait": {
@@ -29025,7 +28979,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "Google 日历",
-        "files": "云端硬盘、文档和表格",
         "gmailDescription": "搜索和阅读邮件、撰写草稿，经你同意后发送",
         "calendarDescription": "查看、创建和调整日程",
         "filesDescription": "查找、阅读和编辑文件"
@@ -29051,12 +29004,6 @@
       "setUpTime": "大约 10 分钟",
       "haveSetupFile": "有团队提供的配置文件吗？",
       "importSetupFile": "导入文件",
-      "hostChoice": {
-        "description": "选择 {{bot}} 登录你的 Gmail、日历和云端硬盘的方式",
-        "self": "自行托管",
-        "selfNote": "使用你自己的 Google 应用",
-        "continue": "继续"
-      },
       "connectDescription": "让你的 bots 能够访问 Gmail、日历和云端硬盘。你的登录信息会保留在 {{host}} 上",
       "links": {
         "homePage": "应用首页",
@@ -30822,7 +30769,6 @@
     "chiefOfStaff": {
       "roleHint": "试试让我创建 Bot、分派任务，或汇总需要你决定的事项。",
       "sidebarDescription": "跟踪你的机器人、任务、会话和已连接工具。",
-      "emptyBadge": "个人总管 Bot",
       "emptySubtitle": "统筹你的所有 Bot、待办事项、对话与已连接工具，提炼需要你拍板的事项，并将执行任务委派给专业 Bot。"
     },
     "cloudBadge": "云端",
@@ -30876,6 +30822,9 @@
       "settingsSaved": "已保存 OpenAI Dot 设置",
       "settingsSaveFailed": "无法保存 OpenAI Dot 设置。",
       "saveChanges": "保存更改"
+    },
+    "tasks": {
+      "reviewFirst": "请先选择可用的 Bot 并检查任务。"
     }
   },
   "speechModelUpdate": {
@@ -32104,5 +32053,67 @@
     "reply": "回复",
     "replyPlaceholder": "输入回复…",
     "checkTask": "此请求已变更，请先查看原任务。"
+  },
+  "taskBoard": {
+    "loadMore": "加载更多"
+  },
+  "privateCopilot": {
+    "delegationUnavailable": "暂时无法通过 Private Copilot 委派任务。",
+    "draftAdded": "已将回复草稿添加到输入框",
+    "desktopOnly": "Private Copilot 仅在桌面端可用。"
+  },
+  "taskQuadrant": {
+    "running": "运行中",
+    "blocked": "受阻",
+    "succeeded": "已成功",
+    "priority": "优先级 {{priority}}",
+    "effective": "{{status}} · 实际优先级 {{priority}}",
+    "rationale": "Superagent · {{reason}}",
+    "eta": "预计 {{label}} · 排队 {{wait}} 分钟 + 执行 {{run}} 分钟",
+    "noConflicts": "无写入冲突",
+    "sooner": "较早",
+    "later": "较晚",
+    "high": "高优先级",
+    "low": "低优先级",
+    "sharedWrite": "共同写入 · {{target}}",
+    "workspace": "工作区",
+    "sharedFile": "共同写入 · {{target}} · {{file}}",
+    "dragAgain": "排期已更改，请重新拖动调整。",
+    "saveFailed": "无法保存排期。",
+    "rescheduled": "{{ref}} · {{quadrant}} · 优先级 {{priority}} · {{eta}}",
+    "scanning": "Superagent 正在整理任务…",
+    "deferred": "模型额度不足，已推迟扫描",
+    "paused": "Superagent 已暂停扫描",
+    "loading": "正在加载任务…",
+    "empty": "当前视图中没有待处理任务",
+    "orchestration": "编排",
+    "preview": "预览",
+    "live": "实时",
+    "retry": "排期已更改，请重试。",
+    "resetFailed": "无法重置位置。",
+    "reset": "重置位置",
+    "open": "{{total}} 项待处理",
+    "simulated": "模拟排期",
+    "unavailable": "排期不可用",
+    "connecting": "正在连接…",
+    "liveSchedule": "实时排期",
+    "drag": "拖动以调整排期",
+    "previous": "上一页任务",
+    "next": "下一页任务",
+    "dependencies": "依赖关系",
+    "conflicts": "冲突",
+    "doNow": "立即执行",
+    "critical": "关键路径",
+    "unblock": "解除阻塞",
+    "needsYouTitle": "需要你处理",
+    "quickWins": "快速完成",
+    "concurrent": "并行",
+    "defer": "延后",
+    "offPeakTitle": "非高峰时段",
+    "minutes": "约 {{minutes}} 分钟",
+    "due": "已到期",
+    "yielded": "已让出资源",
+    "needsYou": "需要你处理",
+    "offPeak": "非高峰时段"
   }
 }

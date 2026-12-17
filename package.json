@@ -45,6 +45,7 @@
     "test:changed": "node config/scripts/workspace-package-build/build-workspace-packages.mjs && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --changed=HEAD",
     "test:node": "pnpm run build:packages && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && vitest run --config config/vitest.config.ts",
     "test:hosted-workflow-contracts": "vitest run --config config/vitest.hosted-workflow-contracts.config.mjs",
+    "test:public-mac": "node --experimental-transform-types --test --test-concurrency=1 config/scripts/desktop-distribution/runtime-verification/verify-packaged-macos-node-pty.test.cjs config/scripts/release/publication/verify-public-mac-artifacts.mjs config/scripts/release/publication/verify-public-mac-update-lifecycle.mjs && bun test ./config/scripts/release/publication/verify-public-mac-update.mjs",
     "test:cross-version-wire": "vitest run --config config/vitest.cross-version-wire.config.mjs",
     "test:node-server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/ci/unit-selection/run-node-server-tests.mjs",
     "test:skill-sharing:release": "vitest run --config config/vitest.config.ts src/main/skills",

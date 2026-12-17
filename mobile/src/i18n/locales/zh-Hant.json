@@ -2597,21 +2597,10 @@
   },
   "host": {
     "edit": {
-      "address": "位址",
-      "connectionPreview": "將連線至 {{endpoint}}",
       "updateStepsServiceManager": "請使用其套件管理員或服務管理員更新。",
       "updateStepsSourceCheckout": "請在其原始碼檢出目錄中更新。",
       "updateStepsServer": "請更新伺服器上的 Knotport，然後重新啟動。",
       "knotportVersion": "Knotport 版本",
-      "computerNotFound": "這支手機上沒有此主機。",
-      "goBack": "返回",
-      "name": "名稱",
-      "editComputer": "編輯主機",
-      "computerRemoved": "此主機已從這支手機移除。",
-      "couldNotLoad": "無法載入主機資料。",
-      "couldNotSave": "無法儲存主機資料。",
-      "save": "儲存",
-      "removeComputer": "移除主機",
       "updateStepsDesktop": "請在電腦上開啟 Knotport 並檢查更新。"
     },
     "updates": {
@@ -6038,6 +6027,9 @@
           },
           "StatusBar": {
             "c676918adc": "系統預設"
+          },
+          "UsageRosterPanel": {
+            "updatesOnNextSession": "下次工作階段時更新"
           }
         }
       }
@@ -6118,7 +6110,8 @@
           "codexResetIdempotencyRequired": "Codex 重設請求缺少防止重複兌換的識別碼",
           "noSubscriptionApiKeyBilling": "沒有訂閱方案：使用 API 金鑰計費",
           "claudeWaitingCredentialRotate": "正在等待執行中的 Claude 終端機輪替憑證，之後才會重新整理 Claude 用量。",
-          "unknown": "不明錯誤"
+          "unknown": "不明錯誤",
+          "claudeUsageAppearsOnSession": "執行 Claude 工作階段後會顯示用量。"
         }
       },
       "codex": {
@@ -6266,7 +6259,7 @@
       "taskWorking": "進行中",
       "taskWaitingOn": "等待中：{{on}}",
       "taskWaiting": "等待中",
-      "requestFrom": "來自 {{name}}：{{subject}}"
+      "worker": "工作代理"
     },
     "settings": {
       "remove": "移除",

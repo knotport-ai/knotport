@@ -44,7 +44,10 @@ export function useBotItemPendingComments(
       // An older host that accepts questionId can still read the canonical question → words.
       // Without even that guard, keep the answer for recovery rather than answer a newer ask.
       if (index !== undefined && (!entry.questionId || entry.questionId !== entry.intent?.askId)) {
-        throw Object.assign(new Error('Missing question identity'), { code: 'item_changed' })
+        throw Object.assign(
+          new Error(t('bots.items.ask.missingIdentity', 'Missing question identity')),
+          { code: 'item_changed' }
+        )
       }
       return commentOnBotItem(
         bot,

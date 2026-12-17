@@ -13,7 +13,8 @@
     "amendment": "檢視修訂",
     "correction": "補充",
     "preview": "預覽中",
-    "previewConsent": "也將尚未說完的內容以文字傳送，以便更快收到回覆"
+    "previewConsent": "也將尚未說完的內容以文字傳送，以便更快收到回覆",
+    "privateFiles": "私人聊天檔案"
   },
   "startupAttachment": {
     "continue": "繼續",
@@ -1690,8 +1691,7 @@
       "linearStatus": {
         "checking": "檢查中",
         "unknown": "無法檢查",
-        "unlinked": "未連結",
-        "notInstalled": "未安裝 Knotport"
+        "unlinked": "未連結"
       },
       "githubStatus": {
         "checking": "檢查中",
@@ -2244,7 +2244,9 @@
     },
     "navigation": {
       "accounts": {
-        "description": "選用的 Claude、Codex、Antigravity、OpenCode Go、MiniMax 與 Grok 帳戶切換及用量設定。"
+        "description": "選用的 Claude、Codex、Antigravity、OpenCode Go、MiniMax 與 Grok 帳戶切換及用量設定。",
+        "providerKeyword": "AI 供應商帳號",
+        "keyword": "帳號"
       }
     },
     "general": {
@@ -4886,7 +4888,6 @@
         "linearOpenAttachedWorkspace": "開啟關聯到 {{value0}} 的工作區",
         "linearWorktreesColumn": "工作區",
         "backToPullRequests": "PR",
-        "backToGitHubList": "GitHub 清單",
         "noGitHubRepositoryContext": "此議題沒有可用的 GitHub 存放庫上下文。",
         "filingInTarget": "將在 {{target}} 中建立",
         "filingInThisRepository": "將在此存放庫中建立",
@@ -5181,7 +5182,6 @@
             "22df63c393": "你的權杖無法取得子議題資料。",
             "067119985c": "GitHub 搜尋，例如 assignee:@me is:open",
             "1850fceac8": "{{value0}}/{{value1}} 未新增到 Knotport。新增它以開始工作，或在 GitHub 中開啟。",
-            "1aa7c952b9": "專案檢視",
             "f352abf7c3": "存放庫清單正在更新。",
             "1ce21b8cff": "此項目不在選取的存放庫中。",
             "030de75bc5": "此項目與多個選取的存放庫相符。"
@@ -6241,10 +6241,7 @@
             "c22ea609fd": "連接埠",
             "3a87d54dfb": "未偵測到工作區連接埠",
             "c174bbbfed": "正在掃描工作區連接埠...",
-            "2b84c4d11f": "工作區連接埠：{{value0}} · 外部連接埠：{{value1}}",
-            "portsAria_other": "連接埠，{{count}} 個工作區連接埠",
-            "portsTooltipWithExternal_other": "連接埠 — {{count}} 個工作區連接埠 · {{externalCount}} 個外部連接埠",
-            "portsTooltip_other": "連接埠 — {{count}} 個工作區連接埠"
+            "2b84c4d11f": "工作區連接埠：{{value0}} · 外部連接埠：{{value1}}"
           },
           "ResourceUsageStatusSegment": {
             "946d9f94d0": "取消",
@@ -6256,7 +6253,6 @@
             "93b0de3c21": "重新啟動",
             "f85af9cda6": "資源快照和終端機工作階段不可用。",
             "f8e0d794b4": "常駐程式沒有回應",
-            "59f178fe11": "{{value0}}，常駐程式無法存取",
             "21cacb16d1": "· 遠端",
             "8a0472ab54": "無法連線至 {{value0}}；無法取得其資源資訊。",
             "1ea066b73f": "更新 {{value0}} 以檢視其資源。",
@@ -6284,7 +6280,6 @@
           "SshStatusSegment": {
             "3ad70e0365": "管理遠端主機…",
             "6e8a9a4242": "遠端主機",
-            "fdc57e9970": "遠端主機連線狀態",
             "59b553e2aa": "中斷連線",
             "63f36455cc": "連線",
             "bf07aee59e": "中斷連線失敗",
@@ -6642,8 +6637,7 @@
                   "spaceScanReady": "空間掃描已就緒",
                   "sessionsGroupedByWorkspace": "終端機工作階段依工作區分組。",
                   "noTerminalSessions": "暫無終端機工作階段。",
-                  "ariaLabel": "資源管理員，{{sessions}}",
-                  "ariaLabelWithSpaceScan": "資源管理員，{{sessions}}，{{spaceScan}}"
+                  "ariaLabel": "資源管理員，{{sessions}}"
                 }
               }
             }
@@ -10047,11 +10041,6 @@
           "5f539ff331": "配對裝置"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "安裝 Knotport Mobile，請前往",
-          "installOutro": "，然後在下方配對。",
-          "androidApkLabel": "Android APK",
-          "e7a3ae8c4e": "行動版",
           "174f4a3c6d": "透過手機控制終端機和代理程式。",
           "682293cadf": "在左側邊欄頂部顯示 Knotport Mobile 按鈕。",
           "d4f2b65f30": "在側邊欄中顯示 Knotport Mobile 按鈕。",
@@ -12206,7 +12195,6 @@
               "f4ed142753": "手機",
               "f213400800": "行動版",
               "671eb4173c": "透過手機控制終端機和代理程式。",
-              "ffd52a96e4": "行動版",
               "682293cadf": "在左側邊欄頂部顯示 Knotport Mobile 按鈕。",
               "e4f4daea0e": "中繼",
               "5d5af8e041": "iPhone",
@@ -21461,9 +21449,6 @@
         "openTerminal": "在終端機中回答",
         "recommended": "推薦",
         "stepOf": "第 {{value0}} 個，共 {{value1}} 個",
-        "answerImagesLimit": "每則回答最多可包含 {{max}} 張圖片。",
-        "answerSkillsLimit": "每則回答最多可包含 {{max}} 個技能。",
-        "answerTextLimit": "每則回答最多可包含 {{max}} 個字元。",
         "answered": "已回答",
         "previous": "上一個問題",
         "nextQuestion": "下一個問題",
@@ -21686,9 +21671,7 @@
         "remaining": "上下文已用 {{percent}}% · 剩餘 {{remaining}}",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "percentLabel": "已使用 {{percent}}% 的上下文",
-        "title": "上下文",
-        "estimated": "根據上一次回應的估算值。",
-        "deferredNote": "按需載入，不計入已用總量。"
+        "estimated": "根據上一次回應的估算值。"
       },
       "contextMenu": {
         "copyKnotportSessionId": "複製 Knotport 工作階段 ID",
@@ -26331,7 +26314,6 @@
       "descriptionUpdateFailed": "無法更新描述",
       "fetchMore": "載入更多",
       "issuesLoadFailed": "無法載入 Linear 議題。",
-      "listLabel": "Linear 清單",
       "localKeyStorage": "本機執行環境的金鑰會儲存在此裝置上，並在可用時使用 Electron 的加密儲存功能。",
       "projectNotFound": "找不到專案。",
       "remoteKeyStorage": "此金鑰由目前使用中的遠端執行環境儲存。",
@@ -27170,8 +27152,7 @@
       "taskAsked": "已詢問 {{names}}",
       "taskWorking": "進行中",
       "taskWaitingOn": "等待中：{{on}}",
-      "taskWaiting": "等待中",
-      "requestFrom": "來自 {{name}}：{{subject}}"
+      "taskWaiting": "等待中"
     },
     "workspaces": {
       "hideBotWorkspaces": "隱藏機器人的工作區",
@@ -27920,7 +27901,8 @@
       "waitingForUntil": "正在等待 {{label}} · 直到 {{time}}",
       "connecting": "正在連線…",
       "share": "共享…",
-      "permissionNeeded": "需要權限"
+      "permissionNeeded": "需要權限",
+      "super": "超級"
     },
     "items": {
       "ownerAction": {
@@ -28158,10 +28140,6 @@
         "skipped": "已略過",
         "send": "傳送",
         "sending": "正在傳送…",
-        "changeAnswer": "{{question}}：{{answer}}。變更回答",
-        "heldImagesLimit": "你的回答會作為一則留言送出，一則留言最多包含 {{max}} 張圖片。請先送出目前保留的回答，或移除一些。",
-        "heldSkillsLimit": "你的回答會作為一則留言送出，一則留言最多包含 {{max}} 個技能。請先送出目前保留的回答，或移除一些。",
-        "heldTextLimit": "你的回答會作為一則留言送出，一則留言最多 {{max}} 個字元。請縮短某則回答後再試一次。",
         "suggested": "建議",
         "other": "其他…",
         "yourAnswer": "你的回答…",
@@ -28170,7 +28148,7 @@
         "sendOther": "傳送回答",
         "answered": "已回答",
         "answeredCount": "已回答 {{count}}/{{total}}",
-        "change": "變更"
+        "missingIdentity": "缺少問題識別碼"
       },
       "readMoreClosedFailed": "無法讀取更多已關閉的項目",
       "wait": {
@@ -29799,7 +29777,6 @@
       "choice": {
         "gmail": "Gmail",
         "calendar": "日曆",
-        "files": "雲端硬碟、Google 文件和 Google 試算表",
         "gmailDescription": "搜尋和閱讀郵件、撰寫草稿，經你同意後傳送",
         "calendarDescription": "檢視、建立和調整行程",
         "filesDescription": "查詢、閱讀和編輯檔案"
@@ -29825,12 +29802,6 @@
       "setUpTime": "約 10 分鐘",
       "haveSetupFile": "你的團隊有提供設定檔嗎？",
       "importSetupFile": "匯入檔案",
-      "hostChoice": {
-        "description": "選擇 {{bot}} 登入你的 Gmail、日曆和雲端硬碟的方式。",
-        "self": "自行託管",
-        "selfNote": "使用你自己的 Google 應用程式。",
-        "continue": "繼續"
-      },
       "connectDescription": "讓你的機器人存取 Gmail、日曆和雲端硬碟。你的登入資訊會保留在 {{host}} 上。",
       "links": {
         "homePage": "應用程式首頁",
@@ -30013,7 +29984,6 @@
     "chiefOfStaff": {
       "roleHint": "試試讓我建立 Bot、分派任務，或彙整需要你決定的事項。",
       "sidebarDescription": "你的個人總管 Bot，統籌所有 Bot、任務、對話與已連線工具。",
-      "emptyBadge": "個人總管 Bot",
       "emptySubtitle": "統籌你的所有 Bot、待辦事項、對話與已連線工具，提煉需要你拍板的事項，並將執行任務委派給專業 Bot。"
     },
     "cloudBadge": "雲端",
@@ -30067,6 +30037,9 @@
       "settingsSaved": "已儲存 OpenAI Dot 設定",
       "settingsSaveFailed": "無法儲存 OpenAI Dot 設定。",
       "saveChanges": "儲存變更"
+    },
+    "tasks": {
+      "reviewFirst": "請先選擇可用的 Bot 並檢查任務。"
     }
   },
   "plugins": {
@@ -31367,5 +31340,67 @@
       "playbackUnavailable": "無法播放",
       "transcriptionFailed": "無法將此語音轉為文字。"
     }
+  },
+  "taskBoard": {
+    "loadMore": "載入更多"
+  },
+  "privateCopilot": {
+    "delegationUnavailable": "暫時無法透過 Private Copilot 委派任務。",
+    "draftAdded": "已將回覆草稿加入輸入框",
+    "desktopOnly": "Private Copilot 僅可在桌面版使用。"
+  },
+  "taskQuadrant": {
+    "running": "執行中",
+    "blocked": "受阻",
+    "succeeded": "已成功",
+    "priority": "優先順序 {{priority}}",
+    "effective": "{{status}} · 實際優先順序 {{priority}}",
+    "rationale": "Superagent · {{reason}}",
+    "eta": "預計 {{label}} · 排隊 {{wait}} 分鐘 + 執行 {{run}} 分鐘",
+    "noConflicts": "無寫入衝突",
+    "sooner": "較早",
+    "later": "較晚",
+    "high": "高優先順序",
+    "low": "低優先順序",
+    "sharedWrite": "共同寫入 · {{target}}",
+    "workspace": "工作區",
+    "sharedFile": "共同寫入 · {{target}} · {{file}}",
+    "dragAgain": "排程已變更，請重新拖曳調整。",
+    "saveFailed": "無法儲存排程。",
+    "rescheduled": "{{ref}} · {{quadrant}} · 優先順序 {{priority}} · {{eta}}",
+    "scanning": "Superagent 正在整理任務…",
+    "deferred": "模型額度不足，已延後掃描",
+    "paused": "Superagent 已暫停掃描",
+    "loading": "正在載入任務…",
+    "empty": "目前檢視中沒有待處理任務",
+    "orchestration": "編排",
+    "preview": "預覽",
+    "live": "即時",
+    "retry": "排程已變更，請再試一次。",
+    "resetFailed": "無法重設位置。",
+    "reset": "重設位置",
+    "open": "{{total}} 項待處理",
+    "simulated": "模擬排程",
+    "unavailable": "排程無法使用",
+    "connecting": "正在連線…",
+    "liveSchedule": "即時排程",
+    "drag": "拖曳以調整排程",
+    "previous": "上一頁任務",
+    "next": "下一頁任務",
+    "dependencies": "相依性",
+    "conflicts": "衝突",
+    "doNow": "立即執行",
+    "critical": "關鍵路徑",
+    "unblock": "解除阻礙",
+    "needsYouTitle": "需要你處理",
+    "quickWins": "快速完成",
+    "concurrent": "並行",
+    "defer": "延後",
+    "offPeakTitle": "離峰時段",
+    "minutes": "約 {{minutes}} 分鐘",
+    "due": "已到期",
+    "yielded": "已讓出資源",
+    "needsYou": "需要你處理",
+    "offPeak": "離峰時段"
   }
 }
