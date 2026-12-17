@@ -1,3 +1,4 @@
+import type { LeaseHealth } from '../../../../../shared/orchestration/resource-telemetry'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { DismissableLayer } from 'radix-ui/internal'
 import { useTranslate } from '@/i18n/use-translate'
@@ -56,6 +57,55 @@ function Metric({ name, value, level }: { name: string; value: number | null; le
         />
       </span>
       <Percent name={name} value={value} />
+    </span>
+  )
+}
+
+function LeaseIndicator({ health, detail = false }: { health?: LeaseHealth; detail?: boolean }) {
+  const t = useTranslate()
+  const style = detail
+    ? 'h-12 min-w-0 overflow-hidden text-ellipsis tabular-nums leading-4'
+    : 'inline-flex h-5 w-28 shrink-0 items-center gap-1.5 overflow-hidden tabular-nums'
+  if (!health) {
+    return <span data-lease-slot="" aria-hidden="true" className={cn(style, detail && 'block')} />
+  }
+  const status = {
+    connecting: t('shadowLeases.connecting', 'Connecting'),
+    live: t('shadowLeases.live', 'Live'),
+    replaying: t('shadowLeases.replaying', 'Replaying'),
+    reconnecting: t('shadowLeases.reconnecting', 'Reconnecting'),
+    fenced: t('shadowLeases.fenced', 'Another controller is active')
+  }[health.connection]
+  const summary = t(
+    'shadowLeases.summary',
+    'Shadow leases · {{active}} active · {{departed}} departed · {{ambiguous}} protected · {{orphaned}} possible orphans · {{missing}} missing · {{mismatched}} mismatched · {{status}} · Cursor {{cursor}}',
+    { ...health, status }
+  )
+  const label = health.resynced
+    ? `${summary} · ${t('shadowLeases.reset', 'Snapshot restored after a replay gap')}`
+    : summary
+  if (detail) {
+    return (
+      <p data-lease-slot="" className={style} title={label}>
+        {label}
+      </p>
+    )
+  }
+  const caution =
+    health.connection !== 'live' ||
+    health.resynced ||
+    health.ambiguous + health.orphaned + health.missing + health.mismatched > 0
+  return (
+    <span
+      data-lease-slot=""
+      data-lease-health={health.connection}
+      title={label}
+      aria-label={label}
+      className={cn(style, caution && 'text-amber-700 dark:text-amber-300')}
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {t('shadowLeases.label', 'Leases')}
+      <span className="w-[4ch] text-right">{health.active}</span>
     </span>
   )
 }
@@ -122,6 +172,7 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
                 <p>
                   {pool.active ?? '—'} active workers · {pool.threads || '—'} host threads
                 </p>
+                <LeaseIndicator health={sample?.leases} detail />
                 {sample && (
                   <>
                     <p>
@@ -330,6 +381,7 @@ export function ResourceMonitor({
           </span>{' '}
           running
         </span>
+        {pool.source && <LeaseIndicator health={pool.telemetry?.leases} />}
         {onSimulate && (
           <Button
             type="button"

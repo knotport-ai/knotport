@@ -77,7 +77,11 @@ export async function openResourceSocket(
     return null
   }
   signal.throwIfAborted()
-  const child = spawn(binary, ['resources', '--socket', path], { detached: true, stdio: 'ignore' })
+  const child = spawn(
+    binary,
+    ['resources', '--socket', path, '--lease-dir', join(profile, 'resource-leases')],
+    { detached: true, stdio: 'ignore' }
+  )
   child.unref()
   await new Promise<void>((resolve, reject) => {
     child.once('error', reject)

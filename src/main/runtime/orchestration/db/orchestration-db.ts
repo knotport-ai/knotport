@@ -81,7 +81,11 @@ class OrchestrationDbCore {
   /** In-memory listeners woken when `orchestration.brief` stamps `brief_fetched_at`. */
   readonly briefFetchedListeners = new Map<string, Set<(fetchedAt: string) => void>>()
 
+  /** Known at open, so observers need no PRAGMA on the writer to locate the reader file. */
+  readonly readerPath: string
+
   constructor(dbPath: (string & {}) | ':memory:') {
+    this.readerPath = dbPath === ':memory:' ? '' : dbPath
     this.db = new Database(dbPath)
     // First, so opening beside another connection's checkpoint waits rather than failing.
     // auto_vacuum before WAL and any table so a new file returns free pages in bounded steps.

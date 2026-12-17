@@ -1,4 +1,5 @@
 //! Observation only. No process control, scheduling or admission decisions.
+pub mod identity;
 use serde::Serialize;
 #[cfg(any(test, not(target_os = "macos")))]
 use std::path::Path;

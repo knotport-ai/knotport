@@ -1,3 +1,4 @@
+import type { OrchestrationDb } from '../../db/orchestration-db'
 import { watchScheduleItems } from './items'
 import type { Store } from '../../../../persistence/loading-store/store'
 import type { KnotportRuntimeService } from '../../../knotport-runtime'
@@ -6,8 +7,10 @@ import { ScheduleScanner } from './scanner'
 export function installScheduleScanner(
   runtime: KnotportRuntimeService,
   store: Store,
-  rates = runtime.getUsageRateLimits()
+  rates = runtime.getUsageRateLimits(),
+  observe?: (db: OrchestrationDb) => (() => void) | undefined
 ) {
+  let stopObserving: (() => void) | undefined
   let scanner: ScheduleScanner | undefined
   const refresh = () => scanner?.quotaChanged()
   const unsubscribeBots = runtime.onBotsWritten(() => {
@@ -35,6 +38,8 @@ export function installScheduleScanner(
   })
   runtime.onScheduleDatabase = (db) => {
     scanner?.dispose()
+    stopObserving?.()
+    stopObserving = observe?.(db)
     scanner = new ScheduleScanner(db, async (prompt, signal) => {
       const { generateScan } = await import('./generation')
       signal.throwIfAborted()
@@ -67,6 +72,7 @@ export function installScheduleScanner(
   return () => {
     clearTimeout(startup)
     stopItems()
+    stopObserving?.()
     runtime.onScheduleDatabase = undefined
     scanner?.dispose()
     unsubscribeBots()

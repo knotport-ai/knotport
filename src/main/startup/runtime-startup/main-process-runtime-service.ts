@@ -1,3 +1,4 @@
+import { installShadowLeases } from '../../runtime/orchestration/scheduler/shadow-leases'
 import { installScheduleScanner } from '../../runtime/orchestration/scheduler/scan/install'
 import { nativeTheme } from 'electron'
 import {
@@ -151,7 +152,11 @@ export function initializeMainProcessRuntime(
   // Each host titles its own workspaces' untitled GitHub issue links once, when they are linked.
   const disposeIssueLinkTitleFill = wireGitHubIssueLinkTitleFill(store, runtime)
   deps.registerCleanup(disposeIssueLinkTitleFill)
-  deps.registerCleanup(installScheduleScanner(runtime, store, core.rateLimits))
+  deps.registerCleanup(
+    installScheduleScanner(runtime, store, core.rateLimits, (db) =>
+      installShadowLeases(runtime, db, getCanonicalUserDataPath())
+    )
+  )
   bindTerminalPaneStatusLifecycle(runtime, store)
   core.runtime = runtime
   providePairedDesktopComputerName(() => runtime.readMachineName())

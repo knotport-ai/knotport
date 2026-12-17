@@ -1,3 +1,4 @@
+import { readShadowDispatches } from '../shadow-dispatches'
 import { readScanBatch } from '../schedule-scans'
 import { readScheduleSource } from '../schedule-source'
 // Read-only orchestration queries on their own thread: a contended or slow database waits there, not on
@@ -52,6 +53,7 @@ const IN_PLACE: {
     args: OrchestrationReads[K]['args']
   ) => OrchestrationReads[K]['value']
 } = {
+  shadowDispatches: readShadowDispatches,
   scanBatch: readScanBatch,
   schedule: readScheduleSource,
   connectorWorkerCandidates: (connection, args) =>
@@ -121,7 +123,10 @@ export class OrchestrationReaderClient {
   ): Promise<OrchestrationReads[K]['value']> {
     let path = this.files.get(connection)
     if (path === undefined) {
-      path = orchestrationDbFile(connection)
+      path =
+        'readerPath' in connection && typeof connection.readerPath === 'string'
+          ? connection.readerPath
+          : orchestrationDbFile(connection)
       this.files.set(connection, path)
     }
     if (!path) {

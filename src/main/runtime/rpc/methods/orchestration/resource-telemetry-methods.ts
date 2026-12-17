@@ -1,3 +1,4 @@
+import { withLeaseHealth } from '../../../orchestration/scheduler/shadow-leases'
 import { ResourceTelemetryParams } from '../../../../../shared/orchestration/resource-telemetry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { ResourceTelemetryClient } from '../../../../native-backend/resource-telemetry'
@@ -43,7 +44,7 @@ export const RESOURCE_TELEMETRY_METHODS = [
       const path = await target(ctx, worktreeId)
       const client =
         streams.get(path)?.client ?? new ResourceTelemetryClient(getCanonicalUserDataPath(), path)
-      return client.snapshot()
+      return withLeaseHealth(ctx.runtime, await client.snapshot())
     }
   }),
   defineOrchestrationStreamingMethod({
@@ -66,7 +67,7 @@ export const RESOURCE_TELEMETRY_METHODS = [
         }
         entry.readers++
         streams.set(path, entry)
-        const stop = entry.client.subscribe(emit)
+        const stop = entry.client.subscribe((sample) => emit(withLeaseHealth(runtime, sample)))
         const close = () => runtime.cleanupSubscription(key)
         runtime.registerSubscriptionCleanup(
           key,

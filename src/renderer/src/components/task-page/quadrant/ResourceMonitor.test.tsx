@@ -60,6 +60,26 @@ describe('Quadrant resource controls', () => {
       <ResourceMonitor open={false} pool={current} state={initialRecovery} onOpenChange={vi.fn()} />
     )
     const { rerender } = render(bar(resourcePool(sample)))
+    const leases = {
+      active: 2,
+      departed: 3,
+      ambiguous: 1,
+      orphaned: 1,
+      missing: 0,
+      mismatched: 0,
+      cursor: 42,
+      connection: 'reconnecting',
+      resynced: true
+    } as const
+    rerender(bar(resourcePool({ ...sample, leases })))
+    const indicator = screen.getByTitle(
+      /2 active.*3 departed.*1 protected.*Reconnecting.*Cursor 42.*replay gap/
+    )
+    expect(indicator.classList.contains('w-28')).toBe(true)
+    rerender(
+      bar(resourcePool({ ...sample, leases: { ...leases, active: 100, connection: 'live' } }))
+    )
+    expect(screen.getByTitle(/100 active.*Live/).className).toBe(indicator.className)
     expect(screen.getByText(/Native · Stale/)).toBeTruthy()
     for (const value of ['26%', '80%', '70%', '14%', 'Thermal · fair', '19%', '· Low']) {
       expect(screen.getByText(value)).toBeTruthy()
