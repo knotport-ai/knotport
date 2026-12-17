@@ -38,7 +38,12 @@ import { PeopleService, type WithSyncAuth } from '../people/people-service'
 import { peopleSyncClient } from '../people/people-sync-client'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { getDesktopOwnerCommandSigner } from '../security/owner-command-signer'
-import { attachedPeopleChat, attachedPeopleFetch, membershipRequired } from './attached-people-chat'
+import {
+  attachedBotHostRecovery,
+  attachedPeopleChat,
+  attachedPeopleFetch,
+  membershipRequired
+} from './attached-people-chat'
 import { AttachedPeopleRequest } from './attached-people-channels'
 import type { ConfirmedDesktopWindowAccess } from './desktop-window-authority'
 
@@ -128,22 +133,10 @@ export function openAttachedPeopleWindow(options: {
   )
   const signer = getDesktopOwnerCommandSigner()
   const botList = () =>
-    runtime.bots.enabled() ? runtime.bots.list().filter((bot) => !bot.paused) : []
+    runtime.bots.enabled()
+      ? runtime.bots.list().filter((bot) => !bot.paused && (!bot.hostId || bot.hostId === 'local'))
+      : []
   const registeredBots = () => botList().filter((bot) => registered.has(BotIdSchema.parse(bot.id)))
-  const cloud = chatSyncClient(scopedFetch, {
-    ownerCommandSigner: {
-      signOwnerCommand(input) {
-        assertCurrent()
-        if (signer.canonicalBotHostKeyId() !== hostKeyId) {
-          throw unavailable()
-        }
-        return signer.signOwnerCommand(input, 'original')
-      }
-    },
-    getAccountId: () => accountId,
-    getSignerDeviceId: () => deviceId,
-    requireSignatureForBot: (botId) => registered.has(botId)
-  })
   const renew = async (route: EnrolledRoute) => {
     const access = assertCurrent()
     if (!botList().some((bot) => bot.id === route.botId)) {
@@ -164,11 +157,27 @@ export function openAttachedPeopleWindow(options: {
     }
     await renew(route)
   }
+  const isRegistered = (id: BotId) => registered.has(id)
+  const cloud = chatSyncClient(scopedFetch, {
+    ownerCommandSigner: {
+      signOwnerCommand(input) {
+        assertCurrent()
+        if (signer.canonicalBotHostKeyId() !== hostKeyId) {
+          throw unavailable()
+        }
+        return signer.signOwnerCommand(input, 'original')
+      }
+    },
+    getAccountId: () => accountId,
+    getSignerDeviceId: () => deviceId,
+    requireSignatureForBot: isRegistered,
+    prepareBotHostRecovery: attachedBotHostRecovery(isRegistered, requireBot, assertCurrent)
+  })
   const { client, requireMember } = attachedPeopleChat({
     cloud,
     accountId,
     assertCurrent,
-    isRegistered: (botId) => registered.has(botId),
+    isRegistered,
     requireBot,
     onOwnTrigger: () => {
       if (options.primaryJoin) {

@@ -28939,6 +28939,7 @@
       "failedChooseAvailableBot": "This bot is unavailable. Choose another bot.",
       "failedBotNotInGroup": "Not sent — that bot is not in this group",
       "failedClosed": "Not sent — this group is closed",
+      "failedBotSignature": "Not sent. The bot command signature could not be verified.",
       "failedDevicePendingReview": "Not sent — this device is pending review",
       "failedForbidden": "Not sent — you don’t have permission to send here",
       "failedGeneric": "Not sent",

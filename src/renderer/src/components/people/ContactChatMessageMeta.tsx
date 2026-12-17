@@ -205,14 +205,15 @@ function UnsentActionDot(): React.JSX.Element {
   return <span aria-hidden>·</span>
 }
 
-/** One quiet line under an unsent bubble: Not sent · Retry · Edit · Discard. */
 export function OutgoingFailedLine({
   message,
+  isGroup = false,
   onRetry,
   onEdit,
   onDiscard
 }: {
   message: MessageView
+  isGroup?: boolean
   onRetry: (clientId: ClientMessageId) => void
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
@@ -225,55 +226,63 @@ export function OutgoingFailedLine({
   }
   return (
     <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-1 px-1 text-2xs leading-4 text-chat-foreground-faint">
-      <span className="font-medium text-destructive">{t('people.chat.notSent', 'Not sent')}</span>
-      {message.failureReason === 'device-pending-review' ? (
-        <>
-          <UnsentActionDot />
-          <Button
-            type="button"
-            variant="link-muted"
-            size="inlineInherit"
-            data-message-account-settings={message.clientId}
-            onClick={openAccountSettings}
-          >
-            {t('people.chat.accountSettings', 'Account Settings')}
-          </Button>
-        </>
-      ) : null}
-      <UnsentActionDot />
-      <Button
-        type="button"
-        variant="link-muted"
-        size="inlineInherit"
-        data-message-retry={message.clientId}
-        onClick={() => onRetry(message.clientId)}
-      >
-        {t('people.chat.retry', 'Retry')}
-      </Button>
-      {onEdit ? (
-        <>
-          <UnsentActionDot />
-          <Button
-            type="button"
-            variant="link-muted"
-            size="inlineInherit"
-            data-message-edit={message.clientId}
-            onClick={() => onEdit(message)}
-          >
-            {t('people.chat.editUnsent', 'Edit')}
-          </Button>
-        </>
-      ) : null}
-      <UnsentActionDot />
-      <Button
-        type="button"
-        variant="link-muted"
-        size="inlineInherit"
-        data-message-discard={message.clientId}
-        onClick={() => onDiscard(message.clientId)}
-      >
-        {t('people.chat.discard', 'Discard')}
-      </Button>
+      <span className="min-w-0 text-end font-medium wrap-break-word text-destructive">
+        {message.failureReason?.startsWith('bot-') &&
+        message.failureReason !== 'bot-signature-rejected' &&
+        !(isGroup && message.failureReason === 'bot-not-in-group') ? (
+          <>{t('people.chat.notSent', 'Not sent')} · </>
+        ) : null}
+        {failureReasonLabel(message.failureReason, t, isGroup)}
+      </span>
+      <span className="inline-flex flex-wrap items-center justify-end gap-x-1">
+        {message.failureReason === 'device-pending-review' ? (
+          <>
+            <Button
+              type="button"
+              variant="link-muted"
+              size="inlineInherit"
+              data-message-account-settings={message.clientId}
+              onClick={openAccountSettings}
+            >
+              {t('people.chat.accountSettings', 'Account Settings')}
+            </Button>
+            <UnsentActionDot />
+          </>
+        ) : null}
+        <Button
+          type="button"
+          variant="link-muted"
+          size="inlineInherit"
+          data-message-retry={message.clientId}
+          onClick={() => onRetry(message.clientId)}
+        >
+          {t('people.chat.retry', 'Retry')}
+        </Button>
+        {onEdit ? (
+          <>
+            <UnsentActionDot />
+            <Button
+              type="button"
+              variant="link-muted"
+              size="inlineInherit"
+              data-message-edit={message.clientId}
+              onClick={() => onEdit(message)}
+            >
+              {t('people.chat.editUnsent', 'Edit')}
+            </Button>
+          </>
+        ) : null}
+        <UnsentActionDot />
+        <Button
+          type="button"
+          variant="link-muted"
+          size="inlineInherit"
+          data-message-discard={message.clientId}
+          onClick={() => onDiscard(message.clientId)}
+        >
+          {t('people.chat.discard', 'Discard')}
+        </Button>
+      </span>
     </div>
   )
 }
@@ -311,6 +320,11 @@ function failureReasonLabel(
             'people.chat.failedBotNotInDirectChat',
             'That bot is unavailable in this chat. Choose a bot from the mention list.'
           )
+    case 'bot-signature-rejected':
+      return t(
+        'people.chat.failedBotSignature',
+        'Not sent. The bot command signature could not be verified.'
+      )
     case 'bot-host-unavailable':
       return t(
         'people.chat.botHostUnavailable',

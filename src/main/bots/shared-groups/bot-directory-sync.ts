@@ -55,6 +55,7 @@ export type BotDirectorySyncDeps = {
 
 export class BotDirectorySync {
   private registeredLocalIds: readonly BotId[] = []
+  private renewedIds: readonly BotId[] = []
   private blockedBy: BotDirectoryBlock | null = null
   private canActivateHost = true
   private readonly knownBotIds = new Set<BotId>()
@@ -105,6 +106,7 @@ export class BotDirectorySync {
   /** Call on sign-out to clear timers and reset local registration state. */
   onSignedOut(): void {
     this.accountGeneration += 1
+    this.renewedIds = []
     this.skipUnownedBots = false
     this.canActivateHost = true
     this.clearTimers()
@@ -179,6 +181,56 @@ export class BotDirectorySync {
     this.debounceTimer.unref?.()
   }
 
+  /** Capture the host before posting. A picker refresh may be throttled or use cached IDs. */
+  prepareBotHostRecovery(
+    ids: readonly BotId[],
+    hostKey: () => string
+  ): (() => Promise<boolean>) | undefined {
+    const account = this.deps.getAccountId?.()
+    const generation = this.accountGeneration
+    const ownsAll = () => {
+      const registered = this.snapshot().registeredLocalIds
+      const bots = this.deps.listBots()
+      return ids.every(
+        (id) =>
+          registered.includes(id) &&
+          bots.some(
+            (bot) => bot.id === id && !bot.paused && (!bot.hostId || bot.hostId === 'local')
+          )
+      )
+    }
+    if (
+      !account ||
+      this.syncingAccount !== account ||
+      !ids.length ||
+      this.blockedBy ||
+      !ownsAll()
+    ) {
+      return undefined
+    }
+    let originalHost: string
+    try {
+      originalHost = hostKey()
+    } catch {
+      // Recovery is optional. A key lookup failure must not keep the outbox retrying.
+      return undefined
+    }
+    const current = () =>
+      !this.disposed &&
+      generation === this.accountGeneration &&
+      this.deps.isSignedIn() &&
+      account === this.deps.getAccountId?.() &&
+      originalHost === hostKey() &&
+      ownsAll()
+    return async () => {
+      if (!current()) {
+        return false
+      }
+      await this.syncNow()
+      return current() && this.state === 'ready' && ids.every((id) => this.renewedIds.includes(id))
+    }
+  }
+
   /** Picker requests join existing work. Writes still queue a fresh pass after it. */
   refresh(manual: boolean): Promise<void> {
     if (this.inFlight) {
@@ -213,6 +265,7 @@ export class BotDirectorySync {
       }
       this.clearKeepalive()
       let ownershipRefused = false
+      let renewed: readonly BotId[] = []
       try {
         this.syncingAccount = this.deps.getAccountId?.() ?? null
         const { request, currentBotIds } = buildRegisterBotsRequest({
@@ -251,6 +304,7 @@ export class BotDirectorySync {
               isCurrent
             )
             if (isCurrent()) {
+              renewed = registration.ids
               this.canActivateHost &&= !this.deps.preview.hasPendingWork(request)
             }
             return registration
@@ -265,6 +319,9 @@ export class BotDirectorySync {
             )
             if (signed) {
               if (isCurrent()) {
+                renewed = signed.bots
+                  .filter((bot) => bot.owner_account_id === account.data && bot.host_online)
+                  .map((bot) => bot.bot_id)
                 this.canActivateHost = false
               }
               return {
@@ -299,6 +356,8 @@ export class BotDirectorySync {
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
         }
+        // Legacy registration cannot prove a signed host lease.
+        this.renewedIds = renewed
         const { ids, blockedBy } = result.value
         // A successful HTTP response can still omit requested cards. Preview has its own admission rules.
         if (
