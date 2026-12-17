@@ -92,6 +92,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   const worker = new GatewayShadowWorkerClient(path)
   const taskFile = orchestrationDbFile(userData)
   const launchingSessions = new Set<string>()
+  const tracks = (sessionId: string) => worker.call('tracksSession', sessionId)
   const shadow = new GatewayShadow(
     {
       reconcile: (...args) => worker.call('reconcile', ...args),
@@ -100,7 +101,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         // session or pane, including the announcement that arrives after it reports completion.
         if (
           origin &&
-          ((origin.kind === 'session' && (await worker.call('tracksSession', origin.id))) ||
+          ((origin.kind === 'session' && (await tracks(origin.id))) ||
             (await worker.call('dispatchAnnouncement', taskFile, origin)))
         ) {
           return
@@ -116,13 +117,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
       structuredPrompts: () => readGatewayOwnerPrompts(runtime),
       botChats: () =>
-        readGatewayBotChats(
-          runtime,
-          Date.now(),
-          // A phone's task already has its chat while it is still being recorded. Listing that chat
-          // too would show the phone the same task twice.
-          (root) => launchingSessions.has(root) || worker.call('tracksSession', root)
-        )
+        // A phone's task is still being recorded while its session launches; never list it twice.
+        readGatewayBotChats(runtime, Date.now(), (id) => launchingSessions.has(id) || tracks(id))
     },
     reportFailure
   )
