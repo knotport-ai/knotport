@@ -20949,6 +20949,7 @@
         "folderUnavailable": "이 컴퓨터에서 {{value0}} 폴더를 열 수 없습니다"
       },
       "contextUsage": {
+        "remaining": "컨텍스트 {{percent}}% 사용 · {{remaining}} 남음",
         "label": "컨텍스트 {{used}}/{{window}} 토큰, {{percent}}% 사용",
         "percentLabel": "컨텍스트 {{percent}}% 사용",
         "title": "컨텍스트",

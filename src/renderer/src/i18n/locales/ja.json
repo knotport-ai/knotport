@@ -20688,6 +20688,7 @@
         "folderUnavailable": "このコンピュータではフォルダー {{value0}} を開けません"
       },
       "contextUsage": {
+        "remaining": "コンテキスト {{percent}}% 使用 · 残り {{remaining}}",
         "label": "コンテキスト {{used}} / {{window}} トークン、{{percent}}% 使用済み",
         "percentLabel": "コンテキストを {{percent}}% 使用",
         "title": "コンテキスト",

@@ -20833,6 +20833,8 @@
         "folderUnavailable": "这台计算机无法打开文件夹 {{value0}}"
       },
       "contextUsage": {
+        "percentLabel": "上下文已用 {{percent}}%",
+        "remaining": "上下文已用 {{percent}}% · 剩余 {{remaining}}",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "title": "上下文",
         "estimated": "根据上一次响应的估算值",

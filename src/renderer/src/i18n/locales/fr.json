@@ -21634,6 +21634,7 @@
         "folderUnavailable": "Cet ordinateur ne peut pas ouvrir le dossier {{value0}}"
       },
       "contextUsage": {
+        "remaining": "Contexte utilisé à {{percent}} % · reste {{remaining}}",
         "label": "Contexte : {{used}} tokens sur {{window}}, {{percent}} % utilisés",
         "percentLabel": "Contexte utilisé à {{percent}} %",
         "title": "Contexte",

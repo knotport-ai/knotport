@@ -22855,6 +22855,7 @@
         "folderUnavailable": "Este computador não consegue abrir a pasta {{value0}}"
       },
       "contextUsage": {
+        "remaining": "Contexto {{percent}}% usado · restam {{remaining}}",
         "label": "Contexto: {{used}} de {{window}} tokens, {{percent}}% usado",
         "percentLabel": "Contexto: {{percent}}% usado",
         "title": "Contexto",
