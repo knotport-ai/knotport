@@ -1,3 +1,4 @@
+import { deleteAntigravitySessionSlot } from '../../antigravity/antigravity-session-store'
 // The user's Delete chat: stop the chat, then one locked store commit forgets every session of its
 // /clear lineage and writes its tombstone. From then on nothing opens, sends to, lists or adopts it;
 // its journal rows page out in the background. Workers it started, memory, items, connector threads
@@ -287,6 +288,12 @@ export async function deleteKnotportChat(
     dropListedProviderRelay(record.sessionId)
     // Drop hidden Git checkpoint refs and kept capture indexes owned by this chat.
     void host.deleteSessionCheckpoints(record.sessionId)
+    if (record.provider === 'antigravity') {
+      await deleteAntigravitySessionSlot(
+        host.deps.journalDatabase.stateDirectory,
+        record.sessionId
+      ).catch(() => console.warn('[chat-delete] Antigravity session storage cleanup failed'))
+    }
   }
   if (bot) {
     for (const record of chat.records) {

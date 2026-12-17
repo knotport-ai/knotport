@@ -145,7 +145,7 @@ describe('deferred ACP permission mode lifecycle', () => {
     vi.useRealTimers()
   })
 
-  function sharedAntigravitySession(
+  function antigravitySession(
     launchedFullAccess: boolean,
     initialNativeMode = 'default',
     selector = ANTIGRAVITY_SELECTOR
@@ -156,28 +156,24 @@ describe('deferred ACP permission mode lifecycle', () => {
       fake.session,
       acpLaunchPermission(ANTIGRAVITY_LAUNCH_SPEC, launchedFullAccess, launch)
     )
-    Object.assign(fake.session.connection, { shared: true })
     fake.setBusy(false)
     return fake
   }
 
-  it('confirms Auto on a shared Antigravity session whose process-wide full-access flag was stripped', async () => {
-    const fake = sharedAntigravitySession(true)
+  it('requires a new process to leave an Antigravity Full grant', async () => {
+    const fake = antigravitySession(true)
     expect(acpRunningPermission(fake.session)).toBe('full-access')
-    expect(acpModeTakesLive(fake.session, 'auto')).toBe(true)
-    await applyAcpPermissionModeWithDeferral(fake.session, 'auto', { timeoutMs: 5000 })
-    expect(fake.writes).toEqual(['auto'])
-    expect(acpRunningPermission(fake.session)).toBe('auto')
-    expect(fake.session.permission).toBe('auto')
-    await applyAcpPermissionModeWithDeferral(fake.session, 'full-access', { timeoutMs: 5000 })
-    expect(fake.writes).toEqual(['auto', 'default'])
-    expect(acpRunningPermission(fake.session)).toBe('full-access')
-    Object.assign(fake.session.connection, { shared: undefined })
-    expect(acpModeTakesLive(fake.session, 'auto')).toBe(false)
+    for (const mode of ['ask', 'auto', 'accept-edits'] as const) {
+      expect(acpModeTakesLive(fake.session, mode)).toBe(false)
+      await applyAcpPermissionModeWithDeferral(fake.session, mode, { timeoutMs: 5000 })
+      expect(fake.writes).toEqual([])
+      expect(acpRunningPermission(fake.session)).toBe('full-access')
+      expect(fake.session.permission).toBe('full-access')
+    }
   })
 
-  it('keeps a shared Antigravity session launched in Ask from taking Full access live', async () => {
-    const fake = sharedAntigravitySession(false)
+  it('keeps an Antigravity session launched in Ask from taking Full access live', async () => {
+    const fake = antigravitySession(false)
     expect(acpRunningPermission(fake.session)).toBe('ask')
     expect(acpModeTakesLive(fake.session, 'full-access')).toBe(false)
     await applyAcpPermissionModeWithDeferral(fake.session, 'full-access', { timeoutMs: 5000 })
@@ -186,16 +182,20 @@ describe('deferred ACP permission mode lifecycle', () => {
     expect(fake.session.permission).toBe('ask')
   })
 
-  it('refuses shared Auto when the selector omits it, including a matching cached value', async () => {
+  it('refuses Antigravity Auto when the selector omits it, including a matching cached value', async () => {
     for (const initialMode of ['default', 'auto']) {
-      const fake = sharedAntigravitySession(true, initialMode, ANTIGRAVITY_SELECTOR_WITHOUT_AUTO)
+      const fake = antigravitySession(false, initialMode, ANTIGRAVITY_SELECTOR_WITHOUT_AUTO)
       await expect(
         applyAcpPermissionModeWithDeferral(fake.session, 'auto', { timeoutMs: 5000 })
       ).rejects.toThrow('did not offer auto')
       await expect(
         flushDeferredAcpPermissionMode(fake.session, { timeoutMs: 5000 })
       ).rejects.toThrow('did not offer auto')
-      expect(fake.session.permissionModes).toEqual({ 'full-access': 'default' })
+      expect(fake.session.permissionModes).toEqual({
+        ask: 'default',
+        auto: 'auto',
+        'accept-edits': 'accept-edits'
+      })
       expect(fake.writes).toEqual([])
     }
   })

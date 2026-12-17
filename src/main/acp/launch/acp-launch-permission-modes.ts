@@ -1,3 +1,7 @@
+import type { StructuredAgentSessionAcquireInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import { isVerifiedLocalOwnerExecution } from '../../security/ordinary-owner-authority'
+import { AGY_SKIP_PERMISSIONS_FLAG } from '../../antigravity/antigravity-host-acp'
+import type { AcpStructuredLaunch } from './acp-structured-launch-resolution'
 import {
   hasReachedAppVersion,
   isValidAppVersion
@@ -11,6 +15,12 @@ import type { AcpLaunchSpec } from './acp-launch-contract'
 import type { SessionConfigOption } from '../generated/acp-protocol.generated'
 import { acpSelectChoices } from '../options/acp-select-choices'
 import { AgentSessionAcquisitionRefusal } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
+
+export function isAutoPermissionUnavailable(error: unknown): boolean {
+  return (
+    error instanceof AgentSessionAcquisitionRefusal && error.reason === 'autoPermissionUnavailable'
+  )
+}
 
 /** Some accounts or org policies omit Auto from the session's permission selector. */
 export function assertAutoPermissionOffered(
@@ -222,4 +232,35 @@ export function resolveAcpTextTaskAskWrite(
     configId: option?.id ?? spec.dialect.permissionConfig?.defaultId ?? 'mode',
     value: config.values.ask
   }
+}
+
+/** Check the sealed launch and the actual grant together before handing off to the process. */
+export function confirmAcpLaunchPermission(
+  prepared: AcpStructuredLaunch,
+  acquire: StructuredAgentSessionAcquireInput
+) {
+  const launch = { ...prepared }
+  let run = acquire
+  if (launch.spec.agent === 'antigravity') {
+    const verified =
+      !launch.confinedPolicy &&
+      !launch.toolFree &&
+      launch.sandbox?.profile !== 'read-only' &&
+      isVerifiedLocalOwnerExecution({ ...launch.sandbox, sessionId: acquire.identity.sessionId })
+    const granted =
+      verified &&
+      launch.fullAccess &&
+      (run.permissionMode === 'full-access' || run.permissionMode === 'own') &&
+      launch.args.includes(AGY_SKIP_PERMISSIONS_FLAG)
+    if (!granted) {
+      launch.fullAccess = false
+      launch.args = launch.args.filter(
+        (arg) => !/^--?dangerously[-_]skip[-_]permissions(?:=|$)/.test(arg)
+      )
+      if (run.permissionMode === 'full-access' || (!verified && run.permissionMode === 'own')) {
+        run = { ...run, permissionMode: 'ask' }
+      }
+    }
+  }
+  return { launch, run }
 }

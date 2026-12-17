@@ -32,7 +32,7 @@ export function acpStructuredAgentDefinition(spec: AcpLaunchSpec): StructuredAge
       // ACP has no stable rewind or goal methods: Knotport rewinds into a fresh session.
       rewind: true,
       portableRewind: true,
-      // Imported tips need native terminal evidence; Grok's importer does not observe it yet.
+      // Antigravity forks use portable journal history. Its ACP copy is for terminal export.
       ...(spec.transcriptImport && ['omp', 'opencode', 'opencode2'].includes(spec.agent)
         ? { fork: 'tip' as const, portableFork: true as const }
         : { fork: 'portable' as const }),

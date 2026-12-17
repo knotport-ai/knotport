@@ -1,3 +1,4 @@
+import { drainStorageCleanup, trackStorageCleanup } from '../start/acp-storage-cleanup'
 import '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionAdapter } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRootExitObservedError } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-acquisition-errors'
@@ -6,13 +7,7 @@ import { BoundedMap } from '../../../../shared/collections/bounded-map'
 import { isAcpReadySession, type AcpStructuredChild } from './acp-structured-child'
 import type { AcpStructuredConnection } from '../../process/acp-structured-connection'
 import { closeAcpSessionJournal, endAcpStructuredSession } from '../acp-session-ending'
-import {
-  agentSessionFailureFact,
-  providerDiagnostic,
-  type SubmissionRejectionFact
-} from '../../../../shared/agent-session/failures/agent-session-failure'
 import { withProviderSpawnAbsence } from '../../../provider-process/provider-executable-missing'
-import { providerStartupFailureFact } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-failure-text'
 import { withLostProviderOutcome } from '../../../provider-process/provider-process-exit-status'
 import {
   ACP_STOP_GRACE_MS,
@@ -25,24 +20,13 @@ import {
 import { windDownAcpTurn } from '../../turns/acp-structured-stop'
 import { AcpAgentExitedError } from '../../transport/acp-errors'
 import { AgentSessionStartEndings } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
-import { acpRefusedStart, acpStartFailure } from '../start/acp-startup-outcome'
+import {
+  acpRefusedStart,
+  acpStartFailure,
+  acpStartupEndFailure
+} from '../start/acp-startup-outcome'
 import { acpPoisonedSessionRow } from '../start/acp-session-reopen-failure'
 import * as resumeCursor from '../../options/acp-resume-cursor-sync'
-
-/** An agent that never ran names its missing CLI or folder; any other end while starting is its exit. */
-function acpStartupEndFailure(session: AcpStructuredChild): SubmissionRejectionFact {
-  const stderr = session.connection.stderrTail()
-  if (session.closeRequested) {
-    return agentSessionFailureFact('hostStopped', { detail: providerDiagnostic(stderr, 'person') })
-  }
-  const absence = session.connection.spawnAbsence
-  if (session.connection.exitStatus?.outcomeLost) {
-    return agentSessionFailureFact('hostFault')
-  }
-  return absence
-    ? providerStartupFailureFact(withProviderSpawnAbsence(new Error(stderr), absence))
-    : agentSessionFailureFact('providerExited', { detail: providerDiagnostic(stderr, 'person') })
-}
 
 export class AcpStructuredChildren {
   readonly sessions = new Map<string, AcpStructuredChild>()
@@ -55,7 +39,11 @@ export class AcpStructuredChildren {
   private readonly poisonedProviderSessions = new BoundedMap<string, true>({ maxEntries: 2_048 })
   private readonly staleModelRetried = new BoundedMap<string, true>({ maxEntries: 2_048 })
   readonly pendingBackgroundWrites = new Set<Promise<void>>()
-  constructor(private readonly deps: AcpStructuredSessionAdapterDeps) {}
+  constructor(private readonly deps: AcpStructuredSessionAdapterDeps) {
+    if (deps.spec.recoverSessionStores) {
+      trackStorageCleanup(deps, '', deps.spec.recoverSessionStores(deps.dataDirectory))
+    }
+  }
   drainPendingWrites = () =>
     resumeCursor.drainAcpPendingWrites(this.pendingBackgroundWrites, this.sessions)
 
@@ -175,6 +163,7 @@ export class AcpStructuredChildren {
       this.starts.stopFailed(sessionId),
       this.stopSession(sessionId, requested)
     ])
+    await drainStorageCleanup(this.deps, sessionId)
     return failedStart && session
   }
 
@@ -187,6 +176,7 @@ export class AcpStructuredChildren {
       ...[...ids].map((sessionId) => this.stop(sessionId, true)),
       ...tasks
     ])
+    await drainStorageCleanup(this.deps)
     const failure = results.find((result) => result.status === 'rejected')
     if (failure?.status === 'rejected') {
       throw failure.reason

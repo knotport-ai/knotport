@@ -3,7 +3,7 @@ import type { AcpPermissionHandler } from '../protocol/acp-permission-requests'
 import { acpAnswersRequests } from '../launch/acp-launch-permission-modes'
 import { resolveConfinedAcpPermission } from '../launch/acp-confinement'
 import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
-import { acpRunningPermission } from '../options/acp-live-permission-mode'
+import { acpPermissionPickMatches, acpRunningPermission } from '../options/acp-live-permission-mode'
 import * as childState from '../session/children/acp-structured-child'
 import type { AcpStructuredPrompts } from './acp-structured-prompts'
 
@@ -27,7 +27,10 @@ export function acpStructuredPermissionHandler(
       (option) => option.id === child.options.modeConfigId()
     )?.currentValue
     const fullAccessConfirmed =
-      (child.permission === 'full-access' && running === 'full-access') ||
+      (child.permission === 'full-access' &&
+        running === 'full-access' &&
+        (!child.spec.permissionModeConfig?.fullAccessAtLaunch ||
+          child.launchArgsGrantFullAccess)) ||
       (child.permission === 'own' &&
         child.launchArgsGrantFullAccess &&
         running === 'own' &&
@@ -36,6 +39,7 @@ export function acpStructuredPermissionHandler(
     // Do not auto-approve questions or permissions outside a confirmed full-access mode.
     if (
       fullAccessConfirmed &&
+      acpPermissionPickMatches(child) &&
       acpAnswersRequests(child.spec) &&
       !child.spec.dialect.request?.('session/request_permission', request)
     ) {
