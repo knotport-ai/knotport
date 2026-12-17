@@ -1,9 +1,6 @@
+import type { AgentSessionRecordStore } from '../runtime/agent-session/records/agent-session-record-store'
 import { isBotAgent } from '../../shared/bot-types'
 import type { Bot } from '../../shared/bot-types'
-import {
-  createBotHomePermissionReconciler,
-  type PermissionReconcileHost
-} from './bot-session-permission-mode'
 import { botHomeRootOf, type BotHomeHost } from './bot-home-chat-name'
 import { botHome, botHomeActsFor, botHomeKey, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import { botHomeLifecycle } from './bot-home-lifecycle'
@@ -42,8 +39,7 @@ export { botMessageBody, type BotChatSender, type BotRunFields } from './bot-cha
 export type BotChatHost = StructuredAgentTurnHost &
   BotHomeHost &
   QueuedCarryHost &
-  PermissionReconcileHost &
-  BotSessionTabHost
+  BotSessionTabHost & { deps: { store: Partial<Pick<AgentSessionRecordStore, 'getRecord'>> } }
 
 export type BotChatDependencies = {
   bots: Pick<BotController, 'list' | 'setHome'>
@@ -66,8 +62,6 @@ export type BotChatDependencies = {
   switchHome?: (host: BotChatHost, bot: Bot, sessionId: string | null) => Promise<void>
   /** Pre-flight provider failover before sending a message into an existing Bot session. */
   preflightSession?: (sessionId: string) => Promise<void>
-  /** Reconciles stale permission mode when resuming an owner Bot Home Chat. */
-  reconcilePermissionMode?: (host: BotChatHost, bot: Bot, sessionId: string) => Promise<void>
 }
 
 // One change per Home at a time, so two first messages cannot each create one; two people's Homes
@@ -253,7 +247,6 @@ export function runtimeBotChats(runtime: KnotportRuntimeService) {
     closeChat: (sessionId) => closeReplacedBotChat(runtime, sessionId),
     dropUnreadMail: (bot, replaced) => dropReplacedChatMail(runtime, bot.id, replaced),
     switchHome: (host, bot, sessionId) => switchBotHomeToDefault(runtime, host, bot, sessionId),
-    preflightSession: createRuntimeBotSessionPreflight(runtime),
-    reconcilePermissionMode: createBotHomePermissionReconciler(runtime)
+    preflightSession: createRuntimeBotSessionPreflight(runtime)
   })
 }

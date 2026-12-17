@@ -6,7 +6,6 @@ import type { Bot } from '../../../shared/bot-types'
 import type { ConversationChat } from '../../external-conversations/external-conversation-chat'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { startBotSession } from '../bot-chat-session'
-import { reconcileResumedBotSessionPermissionMode } from '../bot-session-permission-mode'
 import { switchBotSessionProviderInPlace } from '../bot-provider-failover'
 import { requireStructuredHost } from '../bot-structured-host'
 import {
@@ -117,14 +116,6 @@ export async function ensureSharedBotTurnSession(args: {
       targetAgent: input.bot.agent,
       whenBusy: 'stop'
     })
-  }
-  if (fullHost && existingRecord) {
-    await reconcileResumedBotSessionPermissionMode({
-      runtime,
-      host: fullHost,
-      sessionId: effectiveSessionId,
-      confined: Boolean(confinedPolicy || dotLaunch.confined)
-    }).catch(() => undefined)
   }
   if (fullHost && existingRecord && !sanitizeChatDisplayTitle(existingRecord.conversationName)) {
     await fullHost

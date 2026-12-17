@@ -10,7 +10,6 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { resolveAndApplyBotProviderFailover } from './bot-provider-failover'
 import { noteSessionTurnSucceeded } from '../providers/failover/session-provider-failover'
 import { requireStructuredHost } from './bot-structured-host'
-import { reconcileResumedBotSessionPermissionMode } from './bot-session-permission-mode'
 
 function botOwningWorkspace(runtime: KnotportRuntimeService, workspaceId: string): Bot | undefined {
   return runtime.bots
@@ -36,12 +35,6 @@ export async function preflightBotSessionSend(
   if (!bot) {
     return { switched: false }
   }
-  // Preserve the saved mode and recheck confinement before and after provider failover.
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
   // Respect explicit agent choices, an already queued switch, or an in-flight failed-request move.
   if (
     hasExplicitTargetSelection ||
@@ -61,11 +54,6 @@ export async function preflightBotSessionSend(
   if (!applied) {
     return { switched: false }
   }
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
   const nextRecord = host.deps.store.getRecord(sessionId)
   return { switched: true, runtimeFence: nextRecord?.lease.runtimeFence }
 }

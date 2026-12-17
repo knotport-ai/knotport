@@ -1,7 +1,4 @@
-import {
-  IN_PROCESS_OPTIONS_READER,
-  type StructuredAgentSessionOptionsReader
-} from './structured-agent-session-resting-options'
+import type { StructuredAgentSessionCaller } from '../host/structured-agent-session-host-types'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionOptionResult } from '../../../../shared/agent-session/agent-session-wire'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
@@ -61,11 +58,11 @@ export async function recordStructuredAgentSessionOptionIntent(
   } & Parameters<typeof savedAgentSessionCatalogModels>[0],
   ctx: Pick<AgentSessionTurnContext, 'sessionId' | 'fence' | 'publish' | 'now'>,
   input: {
-    envelope?: { expectedRuntimeFence?: number | null }
+    envelope?: { expectedRuntimeFence?: number | null; clientOperationId?: string }
     key: string
     value: string
   },
-  reader: StructuredAgentSessionOptionsReader = IN_PROCESS_OPTIONS_READER
+  caller: Pick<StructuredAgentSessionCaller, 'readsOptionsWithoutModel' | 'homePermissionCurrent'>
 ): Promise<TurnOutcome<AgentSessionOptionResult>> {
   const { sessionId, fence } = ctx
   const record = deps.store.getRecord(sessionId)
@@ -94,13 +91,29 @@ export async function recordStructuredAgentSessionOptionIntent(
       )
     }
   }
-  if (!reader.readsWithoutModel && input.key === 'model' && input.value === '') {
+  if (caller.readsOptionsWithoutModel === false && input.key === 'model' && input.value === '') {
     return { ok: true, value: { key: input.key, value: input.value, options: {} } }
   }
   let options: Readonly<Record<string, string>>
   if (input.key === AGENT_CHAT_PERMISSION_MODE_OPTION_ID) {
     const permissionMode = input.value
-    await deps.store.replaceSessionOptions({ sessionId, fence, permissionMode, now: ctx.now() })
+    if (caller.homePermissionCurrent && !caller.homePermissionCurrent(record)) {
+      return {
+        ok: false,
+        refusal: refuse(
+          'agent_session_checkpoint_stale',
+          { reason: 'fenceStale', currentFence: record.lease.runtimeFence },
+          'The Home permission changed.'
+        )
+      }
+    }
+    await deps.store.replaceSessionOptions({
+      sessionId,
+      fence,
+      permissionMode,
+      permissionPickId: caller.homePermissionCurrent ? null : input.envelope?.clientOperationId,
+      now: ctx.now()
+    })
     // Preserve the wire’s permission mode within options.
     options = { ...record.options, [input.key]: input.value }
   } else {

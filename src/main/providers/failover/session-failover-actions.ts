@@ -15,7 +15,6 @@ import {
   applyBotProviderFailover,
   switchBotSessionProviderInPlace
 } from '../../bots/bot-provider-failover'
-import { reconcileResumedBotSessionPermissionMode } from '../../bots/bot-session-permission-mode'
 import type { SessionFailoverRole } from './session-provider-failover'
 
 const WORKER_CALLER_KEY = 'trusted-local:provider-failover'
@@ -124,12 +123,6 @@ export async function moveSession(
     host,
     whenBusy: 'after-turn'
   })
-  // An owner's bot keeps the access it was given; the switch alone would narrow it to Ask.
-  await reconcileResumedBotSessionPermissionMode({
-    runtime,
-    host,
-    sessionId
-  }).catch(() => undefined)
   return switched
 }
 

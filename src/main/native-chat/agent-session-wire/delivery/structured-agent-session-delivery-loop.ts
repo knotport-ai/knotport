@@ -6,7 +6,6 @@ import * as Delivery from './structured-agent-session-delivery-loop-deps'
 
 import { beginStructuredAgentSessionInputHandover } from './structured-agent-session-input-handover'
 import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
-import type { StructuredAgentSessionProviderChildIdentity } from '../host/structured-agent-session-host-types'
 import * as StartFailure from '../startup/structured-agent-session-start-failure-row'
 import type { StructuredAgentSessionPendingHandover } from './structured-agent-session-handover'
 import * as Opening from './structured-agent-session-opening-send'
@@ -113,14 +112,7 @@ export class StructuredAgentSessionDeliveryLoop {
           await prepared.readiness.wait()
         }
         await prepared.before
-        const handed = await owned(() =>
-          this.handOver(
-            sessionId,
-            prepared.awaited,
-            prepared.clientMessageId,
-            prepared.readiness !== null
-          )
-        )
+        const handed = await owned(() => this.handOver(sessionId, prepared))
         if (handed === 'stop') {
           return
         }
@@ -204,7 +196,8 @@ export class StructuredAgentSessionDeliveryLoop {
     ) {
       return this.stop(sessionId)
     }
-    if ((await this.deps.enforceQueuedPermission?.(sessionId, oldest)) === false) {
+    const turnItemId = work?.activeTurn()?.item.itemId ?? null
+    if ((await this.deps.enforceQueuedPermission?.(sessionId, oldest, turnItemId)) === false) {
       return this.stop(sessionId)
     }
     if (this.deps.startFlights?.get(sessionId)) {
@@ -239,14 +232,13 @@ export class StructuredAgentSessionDeliveryLoop {
 
   private async handOver(
     sessionId: string,
-    awaited: StructuredAgentSessionProviderChildIdentity,
-    clientMessageId: string,
-    waited: boolean
+    prepared: Extract<Delivery.StructuredAgentSessionPreparedDelivery, { ok: true }>
   ): Promise<'continue' | 'stop' | StructuredAgentSessionPendingHandover> {
     const session = this.deps.sessions.get(sessionId)
     if (!session || this.disposed) {
       return this.stop(sessionId)
     }
+    const { awaited, clientMessageId, readiness } = prepared
     // Child identity may change during external readiness waits.
     const { child } = session
     const awaitedChild = child && sameProviderChild(child, awaited) ? child : null
@@ -292,10 +284,11 @@ export class StructuredAgentSessionDeliveryLoop {
     if (!next) {
       return this.stop(sessionId)
     }
-    if ((await this.deps.enforceQueuedPermission?.(sessionId, next)) === false) {
+    const turnItemId = work?.activeTurn()?.item.itemId ?? null
+    if ((await this.deps.enforceQueuedPermission?.(sessionId, next, turnItemId)) === false) {
       return this.stop(sessionId)
     }
-    if (waited || (await this.deps.childOnOtherAccount?.(sessionId))) {
+    if (readiness !== null || (await this.deps.childOnOtherAccount?.(sessionId))) {
       // Verify awaited-child identity before rechecking launch permissions or account selection.
       await this.deps.retireOutgrownChild(sessionId, undefined, next)
       if (session.child !== awaitedChild || awaitedChild.close) {
