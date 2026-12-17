@@ -124,7 +124,13 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
       structuredPrompts: () => readGatewayOwnerPrompts(runtime),
       botChats: () =>
-        readGatewayBotChats(runtime, Date.now(), (root) => worker.call('tracksSession', root))
+        readGatewayBotChats(
+          runtime,
+          Date.now(),
+          // A phone's task already has its chat while it is still being recorded. Listing that chat
+          // too would show the phone the same task twice.
+          (root) => launchingSessions.has(root) || worker.call('tracksSession', root)
+        )
     },
     reportFailure
   )
