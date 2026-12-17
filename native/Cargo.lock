@@ -1600,6 +1600,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "knotport-resource"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libc",
+ "serde",
+ "thiserror",
+]
+
+[[package]]
 name = "knotport-secrets"
 version = "0.1.0"
 dependencies = [
@@ -1646,6 +1656,7 @@ dependencies = [
  "knotport-fs-watch",
  "knotport-git",
  "knotport-journal",
+ "knotport-resource",
  "libc",
  "rayon",
  "rusqlite",

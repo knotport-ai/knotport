@@ -6,6 +6,7 @@ members = [
   "knotport-sidecar",
   "knotport-git",
   "knotport-journal",
+  "knotport-resource",
   "knotport-secrets",
   "knotportd-rs"
 ]

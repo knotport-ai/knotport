@@ -69,6 +69,7 @@ import {
   WorkerApprovalsUnsubscribeParams
 } from '../orchestration/orchestration-crew'
 import { PeerRunCancelParams } from '../orchestration/remote-owned-wire'
+import { ResourceTelemetryParams } from '../orchestration/resource-telemetry'
 import {
   KnotportdDeclareClientParamsSchema,
   KnotportdPeerDesktopsParamsSchema
@@ -2236,6 +2237,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.reply': ReplyParams,
   'orchestration.requestShow': RequestShowParams,
   'orchestration.reset': ResetParams,
+  'orchestration.resourceTelemetrySnapshot': ResourceTelemetryParams,
+  'orchestration.resourceTelemetrySubscribe': ResourceTelemetryParams,
   'orchestration.run': RunParams,
   'orchestration.runCreate': RunCreateParams,
   'orchestration.runCurrent': RunCurrentParams,

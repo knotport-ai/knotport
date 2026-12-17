@@ -58,6 +58,17 @@ function verifyPackagedNativeRuntime(resourcesDir, platform, { verifySignature =
       execFileSync('/usr/bin/codesign', ['--verify', '--strict', file], { stdio: 'inherit' })
     }
   }
+  if (platform === 'darwin' && process.platform === 'darwin') {
+    const reply = execFileSync(join(binDir, 'knotportd-rs'), ['resources', '--capabilities'], {
+      encoding: 'utf8',
+      timeout: 5000,
+      maxBuffer: 4096
+    })
+    const capabilities = JSON.parse(reply)
+    if (capabilities.v !== 1 || capabilities.resourceTelemetry !== 'supported') {
+      throw new Error('Packaged knotportd-rs lacks resource telemetry v1')
+    }
+  }
   return helperPaths
 }
 

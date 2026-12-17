@@ -1,3 +1,4 @@
+import { RESOURCE_TELEMETRY_METHODS } from './resource-telemetry-methods'
 import { requiringKnotportdFeature } from '../../startup/knotportd-readiness'
 import { ORCHESTRATION_CREW_METHODS } from './crew-methods'
 import { ORCHESTRATION_WORKER_DOCK_METHODS } from './worker-dock-methods'
@@ -19,6 +20,7 @@ import type { OrchestrationMethodAccessDeclaration } from './access/orchestratio
 export const ORCHESTRATION_METHODS = requiringKnotportdFeature('orchestration', [
   ...ORCHESTRATION_CREW_METHODS,
   ...ORCHESTRATION_WORKER_DOCK_METHODS,
+  ...RESOURCE_TELEMETRY_METHODS,
   ...ORCHESTRATION_RUN_METHODS,
   ...ORCHESTRATION_WORKER_METHODS,
   ...ORCHESTRATION_FEDERATION_METHODS,

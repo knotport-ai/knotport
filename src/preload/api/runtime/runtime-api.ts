@@ -1,3 +1,7 @@
+import type {
+  ResourceTelemetryRequest,
+  ResourceTelemetrySnapshot
+} from '../../../shared/orchestration/resource-telemetry'
 import type { RelayedWslHostMachine } from '../../../shared/remote-runtime/relay/relayed-wsl-host-view'
 import type {
   RendererStatusPublication,
@@ -53,6 +57,14 @@ export type RuntimeApi = {
     subscribe: (
       args: { method: string; params?: unknown },
       callback: (response: RuntimeRpcResponse<unknown>) => void
+    ) => Promise<RuntimeEnvironmentSubscriptionHandle>
+    /** Only the local Electron desktop publishes host observations. */
+    resourceTelemetrySnapshot?: (
+      params?: ResourceTelemetryRequest
+    ) => Promise<RuntimeRpcResponse<ResourceTelemetrySnapshot>>
+    resourceTelemetrySubscribe?: (
+      callback: (response: RuntimeRpcResponse<ResourceTelemetrySnapshot>) => void,
+      params?: ResourceTelemetryRequest
     ) => Promise<RuntimeEnvironmentSubscriptionHandle>
     getTerminalFitOverrides: () => Promise<
       { ptyId: string; mode: 'mobile-fit' | 'remote-desktop-fit'; cols: number; rows: number }[]

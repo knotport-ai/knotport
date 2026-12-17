@@ -1080,6 +1080,8 @@
     "orchestration.reply",
     "orchestration.requestShow",
     "orchestration.reset",
+    "orchestration.resourceTelemetrySnapshot",
+    "orchestration.resourceTelemetrySubscribe",
     "orchestration.runCreate",
     "orchestration.runCurrent",
     "orchestration.runList",
