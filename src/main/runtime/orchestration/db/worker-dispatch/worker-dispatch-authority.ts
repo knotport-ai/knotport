@@ -32,7 +32,12 @@ export function prepareStartingWorkerAuthority(
     // Read under the transaction so guarded updates cannot race another state change.
     const dispatch = this.getDispatchContextById(params.dispatchId)
     const worker = this.getWorkerDispatch(params.dispatchId)
-    if (!dispatch || dispatch.status !== 'pending' || worker?.state !== 'starting') {
+    if (
+      !dispatch ||
+      dispatch.status !== 'pending' ||
+      dispatch.capability_revoked_at !== null ||
+      worker?.state !== 'starting'
+    ) {
       throw new OrchestrationError(
         'dispatch_inactive',
         `Dispatch ${params.dispatchId} is not starting.`
@@ -66,16 +71,15 @@ export function prepareStartingWorkerAuthority(
         `Terminal ${params.handle} already has an active dispatch (${existing.id} for task ${existing.task_id})`
       )
     }
-    const endpointId = this.getWorkerDispatch(params.dispatchId)?.runtime_epoch ?? null
+    const endpointId = worker.runtime_epoch ?? null
     const contextUpdate = this.db
       .prepare(
         `UPDATE dispatch_contexts
          SET assignee_handle = ?, assignee_pane_key = ?, assignee_knotport_session_id = ?,
              process_incarnation = ?, host_scope = ?,
              launch_token_hash = COALESCE(launch_token_hash, ?),
-             capability_revoked_at = NULL,
              consumer_generation = consumer_generation + 1
-         WHERE id = ? AND status = 'pending'`
+         WHERE id = ? AND status = 'pending' AND capability_revoked_at IS NULL`
       )
       .run(
         params.handle,
@@ -208,7 +212,12 @@ export function recordCreatedWorkerTerminalCustody(
     // Recheck under the writer transaction: a Dispatch stopped during creation cannot acquire ownership.
     const dispatch = this.getDispatchContextById(params.dispatchId)
     const worker = this.getWorkerDispatch(params.dispatchId)
-    if (!dispatch || dispatch.status !== 'pending' || worker?.state !== 'starting') {
+    if (
+      !dispatch ||
+      dispatch.status !== 'pending' ||
+      dispatch.capability_revoked_at !== null ||
+      worker?.state !== 'starting'
+    ) {
       throw new OrchestrationError(
         'dispatch_inactive',
         `Dispatch ${params.dispatchId} is not starting.`

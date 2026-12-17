@@ -1,3 +1,9 @@
+import { KnotportRuntimeService } from '../../../knotport-runtime'
+import type { RuntimeTerminalCreate } from '../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import { setStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { readWorkerResumeSession } from '../../db/dispatch-context/worker-follow-up-lineage'
+import { seedLostWorker } from './lost-worker.test-fixture'
+import { agentPermissionArgs } from '../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OrchestrationDb } from '../../db/orchestration-db'
 import { TerminalWorkerRestartResume } from './terminal-worker-restart-resume'
@@ -13,49 +19,15 @@ function lostWorker(presence: 'working' | 'resting' | 'prompt', index = 0): stri
   if (index === 0) {
     db = new OrchestrationDb(':memory:')
   }
-  const d = db!
-  const suffix = index === 0 ? '' : String(index)
-  const run = d.createRun({
-    objective: 'reboot',
-    coordinatorHandle: 'term_coordinator',
-    coordinatorPaneKey: 'tab_c:leaf_c'
-  })
-  const task = d.createTask({ spec: 'keep working', runId: run.id })
-  const { dispatch } = d.createStartingWorkerDispatch({
-    creator: { kind: 'system' },
-    maxDepth: Number.MAX_SAFE_INTEGER,
-    taskId: task.id,
-    startOptions: { topology: 'current', agent: 'codex' }
-  })
-  d.prepareStartingWorkerAuthority({
-    dispatchId: dispatch.id,
-    handle: `term_lost${suffix}`,
-    paneKey: `tab_lost:leaf_lost${suffix}`,
-    processIncarnation: 'pty-lost:11111111-1111-4111-8111-111111111111',
-    worktreeId: 'repo::/tmp/repo',
-    setupState: 'not_applicable',
-    effects: [],
-    terminalOwnership: 'created'
-  })
-  d.markWorkerDispatchReady(dispatch.id)
-  d.db
-    .prepare('UPDATE worker_terminal_resources SET resume_session = ? WHERE owner_dispatch_id = ?')
-    .run(
-      JSON.stringify({
-        agent: 'codex',
-        providerSession: { key: 'session_id', id: 'thread-1' },
-        connectionId: null
-      }),
-      dispatch.id
-    )
-  d.db
-    .prepare('INSERT INTO worker_presence (dispatch_id, presence, generation) VALUES (?, ?, 1)')
-    .run(dispatch.id, presence)
-  return dispatch.id
+  return seedLostWorker(db!, presence, index)
 }
 
 function owner(
   overrides: {
+    incarnation?: () => string
+    agent?: 'claude' | 'codex'
+    paneKey?: string
+    mode?: 'ask' | 'full-access' | 'saved-thread'
     reopen?: () => Promise<{ handle: string } | null>
     handleForPane?: () => string
     sendPrompt?: () => Promise<boolean | { withheldFor: 'terminal-input' }>
@@ -70,25 +42,52 @@ function owner(
     setTimer?: (run: () => void, delayMs: number) => { cancel: () => void }
   } = {}
 ) {
+  const incarnation =
+    overrides.incarnation ?? (() => 'pty-new:22222222-2222-4222-8222-222222222222')
+  let livePane = overrides.paneKey ?? 'tab_new:leaf_new'
   const sendPrompt = vi.fn(overrides.sendPrompt ?? (async () => true))
   const resume = new TerminalWorkerRestartResume({
+    runtime: {
+      ensureStructuredAgentSessionHost: async () => {},
+      getLaunchStatementForPaneKey: () => ({
+        workerPermission: overrides.mode ?? 'ask',
+        agentArgs:
+          overrides.mode === 'saved-thread'
+            ? ''
+            : agentPermissionArgs(overrides.agent ?? 'codex', overrides.mode ?? 'ask'),
+        agentEnv: {}
+      })
+    },
     getDb: () => db ?? null,
     resumeWorkOnRestart: () =>
       typeof overrides.resumeWorkOnRestart === 'function'
         ? overrides.resumeWorkOnRestart()
         : (overrides.resumeWorkOnRestart ?? true),
-    reopen: overrides.reopen ?? (async () => ({ handle: 'term_resumed' })),
+    reopen: async () => {
+      const result = overrides.reopen ? await overrides.reopen() : { handle: 'term_resumed' }
+      livePane = 'tab_new:leaf_new'
+      return (
+        result && {
+          ...result,
+          resumedPane: { paneKey: livePane, processIncarnation: incarnation() }
+        }
+      )
+    },
     closeTerminal: overrides.closeTerminal ?? (async () => undefined),
     reportResting: overrides.reportResting ?? (async () => undefined),
     reportContinueWithheld: async () => undefined,
     decideHeldRest: overrides.decideHeldRest ?? (() => {}),
     offersChanged: overrides.offersChanged ?? (() => {}),
-    terminalAuthority: () => ({
-      paneKey: 'tab_new:leaf_new',
-      processIncarnation: 'pty-new:22222222-2222-4222-8222-222222222222'
+    terminalAuthority: (handle) => ({
+      paneKey: handle === 'term_reopened' ? 'tab_new:leaf_new' : livePane,
+      processIncarnation: incarnation()
     }),
-    handleForPane: overrides.handleForPane ?? (() => 'term_resumed'),
-    paneConversation: () => overrides.paneConversation ?? 'unknown',
+    handleForPane: (paneKey) => {
+      livePane = paneKey
+      return overrides.handleForPane?.() ?? 'term_resumed'
+    },
+    paneConversation: (key) =>
+      key === 'tab_new:leaf_new' ? 'unknown' : (overrides.paneConversation ?? 'unknown'),
     paneSessions: overrides.paneSessions ?? (() => []),
     waitForAgentReady: overrides.waitForAgentReady ?? (async () => true),
     sendPrompt,
@@ -428,3 +427,346 @@ describe('TerminalWorkerRestartResume', () => {
     expect(waitForAgentReady).toHaveBeenCalledTimes(2)
   })
 })
+
+it.each(['mismatch', 'revocation'] as const)(
+  'closes a cold restart on %s before sending a prompt',
+  async (reason) => {
+    const id = lostWorker('working')
+    const closeTerminal = vi.fn(async () => undefined)
+    const fail = vi.fn()
+    const { resume, sendPrompt } = owner({
+      closeTerminal,
+      mode: reason === 'mismatch' ? 'full-access' : 'ask',
+      waitForAgentReady: async () => {
+        if (reason === 'revocation') {
+          db!.db
+            .prepare("UPDATE dispatch_contexts SET capability_revoked_at='revoked' WHERE id=?")
+            .run(id)
+        }
+        return true
+      }
+    })
+    expect(resume.holdForReopen(id, fail)).toBe(true)
+    resume.settleStartup()
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce())
+    expect(closeTerminal).toHaveBeenCalledWith('term_resumed')
+    expect(sendPrompt).not.toHaveBeenCalled()
+    expect(db!.getDispatchContextById(id)?.assignee_handle).toBe('term_lost')
+  }
+)
+
+it('resumes a Full Codex launch with its saved thread policy on a cold restart', async () => {
+  const id = lostWorker('working')
+  db!.db
+    .prepare(
+      "UPDATE worker_terminal_resources SET resume_session=json_set(resume_session,'$.launchConfig.workerPermission','full-access','$.launchConfig.agentArgs',?) WHERE owner_dispatch_id=?"
+    )
+    .run(agentPermissionArgs('codex', 'full-access'), id)
+  const { resume, sendPrompt } = owner({ mode: 'saved-thread' })
+  expect(resume.holdForReopen(id, vi.fn())).toBe(true)
+  resume.settleStartup()
+  await vi.waitFor(() => expect(sendPrompt).toHaveBeenCalledOnce())
+})
+
+it.each(['explicit', 'fresh'] as const)(
+  'makes a legacy offer %s according to its recorded preset',
+  async (recovery) => {
+    const id = lostWorker('working')
+    const field = recovery === 'explicit' ? '$.launchConfig.workerPermission' : '$.launchConfig'
+    db!.db
+      .prepare(
+        'UPDATE worker_terminal_resources SET resume_session=json_remove(resume_session,?) WHERE owner_dispatch_id=?'
+      )
+      .run(field, id)
+    const reopen = vi.fn(async () => ({ handle: 'term_resumed' }))
+    const { resume, sendPrompt } = owner({ reopen })
+    const offers = new TerminalWorkerRestartOffers({ getDb: () => db!, resume, failLost: vi.fn() })
+    expect(resume.holdForReopen(id, vi.fn())).toBe(true)
+    resume.settleStartup()
+    expect(offers.list()).toMatchObject([{ sessionId: id, workerRecovery: recovery }])
+    expect(reopen).not.toHaveBeenCalled()
+    const allowed = recovery === 'explicit'
+    expect(await offers.continue([id])).toEqual([
+      { sessionId: id, outcome: allowed ? 'continued' : 'refused' }
+    ])
+    expect(sendPrompt).toHaveBeenCalledTimes(allowed ? 1 : 0)
+    expect(reopen).toHaveBeenCalledTimes(allowed ? 1 : 0)
+    if (!allowed) {
+      expect(offers.dismiss([id])).toBe(1)
+    }
+  }
+)
+
+it.each([
+  "starter_person='account:other'",
+  "creator_turn_source='connector',acts_for=NULL",
+  "capability_revoked_at='revoked'",
+  "creator_knotport_session_id='bot-group-member-x-confined-a'",
+  `acts_for='[{"kind":"owner"},{"kind":"unknown"}]'`
+])('does not offer a worker without custody (%s)', (change) => {
+  const id = lostWorker('working')
+  db!.db.prepare(`UPDATE dispatch_contexts SET ${change} WHERE id=?`).run(id)
+  const { resume } = owner({ resumeWorkOnRestart: false })
+  expect(resume.holdForReopen(id, vi.fn())).toBe(false)
+  expect(resume.holdInPlace(id, 'tab_lost:leaf_lost', null, vi.fn())).toBe(false)
+})
+
+it('refuses a different live permission when the in-place agent reports and closes it once', async () => {
+  const id = lostWorker('working')
+  const closeTerminal = vi.fn(async () => undefined)
+  const { resume, sendPrompt } = owner({ mode: 'full-access', closeTerminal })
+  const fail = vi.fn()
+  expect(resume.holdInPlace(id, 'tab_lost:leaf_lost', 'old', fail)).toBe(true)
+  resume.observePaneAgents([{ paneKey: 'tab_lost:leaf_lost', sessionId: 'thread-1' }])
+  await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce())
+  expect(closeTerminal).toHaveBeenCalledExactlyOnceWith('term_resumed')
+  expect(sendPrompt).not.toHaveBeenCalled()
+})
+
+it('does not bind or close a replacement that appears during cold readiness with identical flags', async () => {
+  const id = lostWorker('working')
+  let process = 'spawned'
+  const fail = vi.fn()
+  const closeTerminal = vi.fn(async () => undefined)
+  const { resume, sendPrompt } = owner({
+    incarnation: () => process,
+    closeTerminal,
+    waitForAgentReady: async () => {
+      process = 'replacement'
+      return true
+    }
+  })
+  expect(resume.holdForReopen(id, fail)).toBe(true)
+  resume.settleStartup()
+  await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce())
+  expect(db!.getDispatchContextById(id)?.assignee_handle).toBe('term_lost')
+  expect(sendPrompt).not.toHaveBeenCalled()
+  expect(closeTerminal).not.toHaveBeenCalled()
+})
+
+it.each([
+  'downgrade',
+  'replacement',
+  'revocation',
+  'downgrade during readiness',
+  'replacement during readiness',
+  'changed launch during readiness'
+] as const)('rechecks a verified in-place Full pane after %s', async (change) => {
+  const id = lostWorker('working')
+  const database = db!
+  const tab = {
+    parentTabId: 'tab_lost',
+    leafId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    terminal: 'term_resumed'
+  }
+  const paneKey = `${tab.parentTabId}:${tab.leafId}`
+  database.db
+    .prepare(
+      "UPDATE dispatch_contexts SET creator_knotport_session_id='parent',assignee_pane_key=? WHERE id=?"
+    )
+    .run(paneKey, id)
+  database.db
+    .prepare(
+      "UPDATE worker_terminal_resources SET pane_key=?,resume_session=json_set(resume_session,'$.agent','claude','$.launchConfig.workerPermission','full-access','$.launchConfig.agentArgs',?) WHERE owner_dispatch_id=?"
+    )
+    .run(paneKey, agentPermissionArgs('claude', 'full-access'), id)
+  const session = readWorkerResumeSession(database.getWorkerTerminalResourceByOwner(id))!
+  let process = 'spawned'
+  let permissionMode = 'full-access'
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only local creator identity and live permission reads are used.
+  setStructuredAgentSessionHost({
+    deps: {
+      agents: { definition: () => ({}) },
+      adapter: {},
+      store: {
+        getRecord: () => ({
+          sessionId: 'parent',
+          provider: 'claude',
+          permissionMode,
+          location: { executionHostId: 'local', wslDistro: null }
+        })
+      }
+    },
+    reads: { childLaunchPermissionMode: () => permissionMode }
+  } as never)
+  try {
+    const closeTerminal = vi.fn(async () => undefined)
+    const fail = vi.fn()
+    let launch: 'ask' | 'full-access' = 'full-access'
+    const ready = vi.fn(async () => {
+      if (change === 'downgrade during readiness') {
+        permissionMode = 'ask'
+      }
+      if (change === 'replacement during readiness') {
+        process = 'another'
+      }
+      if (change === 'changed launch during readiness') {
+        launch = 'ask'
+      }
+      return true
+    })
+    const { resume, sendPrompt } = owner({
+      agent: 'claude',
+      get mode() {
+        return launch
+      },
+      paneKey,
+      incarnation: () => process,
+      waitForAgentReady: ready,
+      closeTerminal
+    })
+    expect(resume.holdInPlace(id, paneKey, 'old', fail)).toBe(true)
+    await resume.checkRestoredPane(
+      {
+        db: database,
+        dispatchId: id,
+        kind: 'restart',
+        signal: new AbortController().signal,
+        session
+      },
+      paneKey,
+      tab
+    )
+    if (change === 'downgrade') {
+      permissionMode = 'ask'
+    }
+    if (change === 'replacement') {
+      process = 'another'
+    }
+    if (change === 'revocation') {
+      database.db
+        .prepare("UPDATE dispatch_contexts SET capability_revoked_at='revoked' WHERE id=?")
+        .run(id)
+    }
+    resume.observePaneAgents([{ paneKey, sessionId: session.providerSession.id }])
+    if (change.endsWith('during readiness')) {
+      expect(ready).toHaveBeenCalledOnce()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(database.getDispatchContextById(id)?.assignee_handle).toBe(tab.terminal)
+      expect(sendPrompt).not.toHaveBeenCalled()
+      expect(closeTerminal).not.toHaveBeenCalled()
+      return
+    }
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce())
+    expect(database.getDispatchContextById(id)?.assignee_handle).toBe('term_lost')
+    expect(sendPrompt).not.toHaveBeenCalled()
+    expect(closeTerminal).toHaveBeenCalledTimes(change === 'replacement' ? 0 : 1)
+  } finally {
+    setStructuredAgentSessionHost(null)
+  }
+})
+
+it.each([
+  'during creation',
+  'after pinning',
+  'replacement after pinning',
+  'replacement during creation',
+  'reattached',
+  'adopted',
+  'user owned'
+] as const)(
+  'dismissal closes only a freshly spawned matching worker once (%s)',
+  async (scenario) => {
+    const id = lostWorker('working')
+    const database = db!
+    const worktreeId = 'repo::/tmp/repo'
+    const tab = {
+      parentTabId: 'tab_lost',
+      leafId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      terminal: 'term_resumed',
+      ptyId: 'pty-new'
+    }
+    const paneKey = `${tab.parentTabId}:${tab.leafId}`
+    database.db
+      .prepare('UPDATE worker_terminal_resources SET pane_key=? WHERE owner_dispatch_id=?')
+      .run(paneKey, id)
+    const session = readWorkerResumeSession(database.getWorkerTerminalResourceByOwner(id))!
+    let incarnation = 'pty-new:original'
+    const closeTerminal = vi.fn(async () => undefined)
+    const { resume, sendPrompt } = owner({
+      resumeWorkOnRestart: false,
+      paneKey,
+      incarnation: () => incarnation,
+      closeTerminal
+    })
+    const offers = new TerminalWorkerRestartOffers({
+      getDb: () => database,
+      resume,
+      failLost: vi.fn()
+    })
+    expect(resume.holdInPlace(id, paneKey, 'old', vi.fn())).toBe(true)
+    const worker = await resume.paneCustody(paneKey, worktreeId, {
+      ...session,
+      agent: 'codex',
+      origin: 'live',
+      worktreeId,
+      paneKey,
+      prompt: '',
+      state: 'done',
+      capturedAt: 1,
+      updatedAt: 1
+    })
+    const result: RuntimeTerminalCreate = {
+      handle: tab.terminal,
+      ptyId: tab.ptyId,
+      incarnationId: 'original',
+      worktreeId,
+      paneKey,
+      title: null,
+      ...(scenario === 'reattached' ? { isReattach: true as const } : {}),
+      ...(scenario === 'adopted' ? { agentSessionDisposition: 'adopted' as const } : {})
+    }
+    const during = scenario.includes('during creation') || scenario === 'user owned'
+    const dismiss = () => expect(offers.dismiss([id])).toBe(1)
+    const host = Object.assign(Object.create(KnotportRuntimeService.prototype), {
+      terminalWorkerRestartResume: resume,
+      resolvePaneOwnedResumeStartup: async () => ({
+        worker,
+        resumeClaim: { bind: vi.fn(), settleFailure: vi.fn() }
+      }),
+      createRuntimeOwnedMobileSessionTerminal: async (
+        _id: string,
+        _active: boolean,
+        _after: unknown,
+        opts: { onPtyCreated: (id: string, result: RuntimeTerminalCreate) => void }
+      ) => {
+        if (during) {
+          dismiss()
+        }
+        if (scenario === 'replacement during creation') {
+          incarnation = 'pty-new:replacement'
+        }
+        if (scenario === 'user owned') {
+          database.db
+            .prepare(
+              "UPDATE worker_terminal_resources SET ownership_state='user_owned' WHERE owner_dispatch_id=?"
+            )
+            .run(id)
+        }
+        opts.onPtyCreated(tab.ptyId, result)
+        return { tab }
+      }
+    })
+    const creating = host.materializePendingMobileSessionTerminal(worktreeId, tab, {
+      sessionId: 'resume'
+    })
+    if (during) {
+      await expect(creating).rejects.toThrow('worker_pane_changed')
+    } else {
+      await creating
+      if (scenario === 'replacement after pinning') {
+        incarnation = 'pty-new:replacement'
+      }
+      dismiss()
+    }
+    resume.observePaneAgents([{ paneKey, sessionId: session.providerSession.id }])
+    resume.forget(id)
+    expect(database.getDispatchContextById(id)?.assignee_handle).toBe('term_lost')
+    expect(sendPrompt).not.toHaveBeenCalled()
+    if (scenario === 'during creation' || scenario === 'after pinning') {
+      expect(closeTerminal).toHaveBeenCalledExactlyOnceWith(tab.terminal)
+    } else {
+      expect(closeTerminal).not.toHaveBeenCalled()
+    }
+  }
+)

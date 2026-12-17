@@ -1,5 +1,10 @@
 // A terminal worker whose terminal a daemon loss or reboot took, resumed once in its own conversation.
 
+import { ordinaryOwnerBuild } from '../../../../security/ordinary-owner-authority'
+import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { effectiveChatPermission } from '../../../rpc/methods/orchestration/worker/start/worker-chat-permission'
+import { localTerminalCreator, ownerWorkerDispatch } from '../../workers/launch/worker-owner-access'
+import { workerResumeRecipe } from '../../workers/launch/worker-resume-recipe'
 import { isResumableTuiAgent } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -22,6 +27,7 @@ export type WorkerRestartResumeClaim = {
   dispatchId: string
   worktreeId: string
   session: WorkerResumeSession
+  recovery: 'automatic' | 'explicit' | 'fresh'
   /** What the worker was doing when its terminal went: only `working` is asked to continue. */
   presence: Exclude<WorkerPresence, 'gone'> | null
 }
@@ -34,22 +40,32 @@ export type WorkerRestartResumeClaim = {
 export function claimWorkerRestartResume(
   db: OrchestrationDb,
   dispatchId: string,
-  stage: WorkerRestartStage = WORKER_RESTART_RESUMED_STAGE
-): WorkerRestartResumeClaim | null {
+  request: WorkerRestartStage | 'accept' = WORKER_RESTART_RESUMED_STAGE
+) {
   db.db.exec('BEGIN IMMEDIATE')
   try {
-    const claim = readClaimable(db, dispatchId)
-    if (claim) {
-      // Claimed again at the same stage, it keeps the time it was first offered.
-      db.db
-        .prepare(
-          `UPDATE worker_dispatches SET stage = ?, updated_at = datetime('now')
-            WHERE dispatch_id = ? AND state = 'ready' AND stage IS NOT ?`
-        )
-        .run(stage, dispatchId, stage)
+    const open = readOpenWorkerRestart(db, dispatchId)
+    const claim = open && readClaimable(db, open)
+    const previouslyOffered = open?.worker.stage === WORKER_RESTART_OFFERED_STAGE
+    if (!claim || (request === 'accept' && (!previouslyOffered || claim.recovery === 'fresh'))) {
+      db.db.exec('COMMIT')
+      return null
     }
+    const offered =
+      request !== 'accept' &&
+      (previouslyOffered ||
+        request === WORKER_RESTART_OFFERED_STAGE ||
+        claim.recovery !== 'automatic')
+    const stage = offered ? WORKER_RESTART_OFFERED_STAGE : WORKER_RESTART_RESUMED_STAGE
+    // Claimed again at the same stage, it keeps the time it was first offered.
+    db.db
+      .prepare(
+        `UPDATE worker_dispatches SET stage = ?, updated_at = datetime('now')
+            WHERE dispatch_id = ? AND state = 'ready' AND stage IS NOT ?`
+      )
+      .run(stage, dispatchId, stage)
     db.db.exec('COMMIT')
-    return claim
+    return { ...claim, offered, previouslyOffered }
   } catch (error) {
     db.db.exec('ROLLBACK')
     throw error
@@ -61,14 +77,14 @@ export function claimLostWorkerRestart(
   db: OrchestrationDb | null,
   dispatchId: string,
   stage: WorkerRestartStage
-): WorkerRestartResumeClaim | null {
+) {
   try {
     const claim = db ? claimWorkerRestartResume(db, dispatchId, stage) : null
     if (claim) {
       console.info('[orchestration] holding a terminal worker for its restart resume', {
         dispatchId,
         presence: claim.presence,
-        stage
+        offered: claim.offered
       })
     }
     return claim
@@ -78,20 +94,18 @@ export function claimLostWorkerRestart(
   }
 }
 
-function readClaimable(db: OrchestrationDb, dispatchId: string): WorkerRestartResumeClaim | null {
-  const dispatch = db.getDispatchContextById(dispatchId)
-  const worker = db.getWorkerDispatch(dispatchId)
-  const resource = db.getWorkerTerminalResourceByOwner(dispatchId)
+function readClaimable(
+  db: OrchestrationDb,
+  open: NonNullable<ReturnType<typeof readOpenWorkerRestart>>
+): WorkerRestartResumeClaim | null {
+  const { dispatch, resource, worker } = open
+  const dispatchId = dispatch.id
+  if (worker.stage === WORKER_RESTART_RESUMED_STAGE || !resource.worktree_id) {
+    return null
+  }
   const session = readWorkerResumeSession(resource)
   const presence = readWorkerPresence(db, dispatchId)?.presence ?? null
   if (
-    !dispatch ||
-    (dispatch.status !== 'pending' && dispatch.status !== 'dispatched') ||
-    worker?.state !== 'ready' ||
-    worker.stage === WORKER_RESTART_RESUMED_STAGE ||
-    !resource?.worktree_id ||
-    resource.ownership_state !== 'owned' ||
-    resource.release_state !== 'not_requested' ||
     !session ||
     !isResumableTuiAgent(session.agent) ||
     // A transcript is readable only on the host that recorded it.
@@ -100,22 +114,23 @@ function readClaimable(db: OrchestrationDb, dispatchId: string): WorkerRestartRe
   ) {
     return null
   }
-  return { dispatchId, worktreeId: resource.worktree_id, session, presence }
+  return {
+    dispatchId,
+    worktreeId: resource.worktree_id,
+    session,
+    presence,
+    recovery: workerRecovery(session, dispatch.creator_knotport_session_id)
+  }
 }
 
 /** The restart stage of an open Dispatch still waiting on, or resumed after, a restart. */
 export function openWorkerRestartStage(db: OrchestrationDb, dispatchId: string): string | null {
-  return isWorkerRestartResumeOpen(db, dispatchId)
-    ? (db.getWorkerDispatch(dispatchId)?.stage ?? null)
-    : null
+  return readOpenWorkerRestart(db, dispatchId)?.worker.stage ?? null
 }
 
 /** An offered resume no person has taken or dismissed yet. */
 export function isWorkerRestartOffered(db: OrchestrationDb, dispatchId: string): boolean {
-  return (
-    db.getWorkerDispatch(dispatchId)?.stage === WORKER_RESTART_OFFERED_STAGE &&
-    isWorkerRestartResumeOpen(db, dispatchId)
-  )
+  return openWorkerRestartStage(db, dispatchId) === WORKER_RESTART_OFFERED_STAGE
 }
 
 export type WorkerRestartOffer = WorkerRestartResumeClaim & {
@@ -124,42 +139,26 @@ export type WorkerRestartOffer = WorkerRestartResumeClaim & {
   offeredAt: number
 }
 
-/** Every open Dispatch whose lost worker waits on a person's Resume or dismissal, in one read. */
+// Only visit the indexed offer set. Reuse the claim checks so a later revocation also removes the offer.
 export function listWorkerRestartOffers(db: OrchestrationDb): WorkerRestartOffer[] {
   return db.db
     .prepare(
-      `SELECT w.dispatch_id AS dispatch_id, w.updated_at AS updated_at,
-              COALESCE(NULLIF(t.display_name, ''), NULLIF(t.task_title, ''), t.spec) AS name,
-              r.worktree_id AS worktree_id, r.resume_session AS resume_session,
-              p.presence AS presence
-         FROM worker_dispatches w
-         CROSS JOIN dispatch_contexts c ON c.id = w.dispatch_id
-         CROSS JOIN tasks t ON t.id = c.task_id
-         CROSS JOIN worker_terminal_resources r ON r.owner_dispatch_id = w.dispatch_id
-         LEFT JOIN worker_presence p ON p.dispatch_id = w.dispatch_id
-        -- The IN list names idx_worker_dispatches_recoverable, so only live workers are read.
-        WHERE w.state IN ('starting', 'ready', 'start_unknown', 'stopping', 'stop_unknown')
-          AND w.state = 'ready' AND w.stage = ?
-          AND c.status IN ('pending', 'dispatched')
-          AND r.ownership_state = 'owned' AND r.release_state = 'not_requested'
-          AND (p.presence IS NULL OR p.presence != 'gone')`
+      `SELECT w.dispatch_id, w.updated_at,
+            COALESCE(NULLIF(t.display_name, ''), NULLIF(t.task_title, ''), t.spec) AS name
+       FROM worker_dispatches w
+       CROSS JOIN dispatch_contexts c ON c.id = w.dispatch_id
+       CROSS JOIN tasks t ON t.id = c.task_id
+      WHERE w.state IN ('starting', 'ready', 'start_unknown', 'stopping', 'stop_unknown')
+        AND w.state='ready' AND w.stage=?`
     )
     .all(WORKER_RESTART_OFFERED_STAGE)
     .flatMap((row) => {
-      const session = readWorkerResumeSession({
-        resume_session: typeof row.resume_session === 'string' ? row.resume_session : null
-      })
-      const presence =
-        row.presence === 'working' || row.presence === 'resting' || row.presence === 'prompt'
-          ? row.presence
-          : null
-      return typeof row.dispatch_id === 'string' && typeof row.worktree_id === 'string' && session
+      const open = readOpenWorkerRestart(db, String(row.dispatch_id))
+      const claim = open && readClaimable(db, open)
+      return claim
         ? [
             {
-              dispatchId: row.dispatch_id,
-              worktreeId: row.worktree_id,
-              session,
-              presence,
+              ...claim,
               taskName: typeof row.name === 'string' ? row.name : '',
               offeredAt: Date.parse(`${String(row.updated_at)}Z`) || Date.now()
             }
@@ -170,14 +169,41 @@ export function listWorkerRestartOffers(db: OrchestrationDb): WorkerRestartOffer
 
 /** A claimed resume may still start: its coordinator has not stopped or released the Dispatch since. */
 export function isWorkerRestartResumeOpen(db: OrchestrationDb, dispatchId: string): boolean {
+  return !!readOpenWorkerRestart(db, dispatchId)
+}
+
+function workerRecovery(
+  session: WorkerResumeSession,
+  creator: string | null
+): WorkerRestartResumeClaim['recovery'] {
+  const recipe = workerResumeRecipe(session)
+  if (!recipe || !ordinaryOwnerBuild()) {
+    return 'fresh'
+  }
+  // Early cold startup may still be installing the chat host. Spawn always requires its live evidence.
+  if (
+    creator &&
+    getStructuredAgentSessionHost() &&
+    (!localTerminalCreator(creator) ||
+      (recipe.workerPermission !== 'ask' &&
+        effectiveChatPermission(creator)?.mode !== 'full-access'))
+  ) {
+    return 'fresh'
+  }
+  return session.launchConfig?.workerPermission ? 'automatic' : 'explicit'
+}
+
+export function readOpenWorkerRestart(db: OrchestrationDb, dispatchId: string) {
   const dispatch = db.getDispatchContextById(dispatchId)
+  const worker = db.getWorkerDispatch(dispatchId)
   const resource = db.getWorkerTerminalResourceByOwner(dispatchId)
-  return (
-    (dispatch?.status === 'pending' || dispatch?.status === 'dispatched') &&
-    db.getWorkerDispatch(dispatchId)?.state === 'ready' &&
+  return (dispatch?.status === 'pending' || dispatch?.status === 'dispatched') &&
+    worker?.state === 'ready' &&
     resource?.ownership_state === 'owned' &&
-    resource.release_state === 'not_requested'
-  )
+    resource.release_state === 'not_requested' &&
+    ownerWorkerDispatch(db, dispatch)
+    ? { dispatch, worker, resource }
+    : null
 }
 
 /** Points the Dispatch, its worker and its terminal resource at the terminal its agent resumed in. */
@@ -193,13 +219,7 @@ export function rebindRestartedWorkerTerminal(
 ): boolean {
   db.db.exec('BEGIN IMMEDIATE')
   try {
-    const dispatch = db.getDispatchContextById(params.dispatchId)
-    const worker = db.getWorkerDispatch(params.dispatchId)
-    if (
-      !dispatch ||
-      (dispatch.status !== 'pending' && dispatch.status !== 'dispatched') ||
-      worker?.state !== 'ready'
-    ) {
+    if (!readOpenWorkerRestart(db, params.dispatchId)) {
       db.db.exec('COMMIT')
       return false
     }

@@ -1,3 +1,12 @@
+import type { RuntimeTerminalCreate } from '../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import { matchesProcessIncarnation } from '../../terminal-authority/release/worker-terminal-process-liveness'
+import type { RuntimeMobileSessionCreateTerminalResult } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import {
+  sameWorkerPane,
+  verifyWorkerPane,
+  type WorkerCustody
+} from '../launch/worker-resume-custody'
 // A terminal worker whose terminal a reboot or a terminal daemon crash took keeps its Dispatch, as a cut
 // chat worker does. Under "Resume work on restart" its agent resumes once in its own conversation and the
 // Dispatch follows it; without it, the resume is offered to a person beside the cut chats. Only a failed
@@ -44,12 +53,9 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
     if (this.held.get(dispatchId)?.inPlace) {
       return true
     }
-    // Offered already, maybe before the setting was turned on: only the person's Resume takes it.
-    if (!this.deps.resumeWorkOnRestart() || this.isOffered(dispatchId)) {
-      return this.offer(dispatchId)
-    }
-    if (!this.hold(dispatchId, fail)) {
-      return false
+    const held = this.hold(dispatchId, fail, false)
+    if (!held || !this.held.has(dispatchId)) {
+      return held
     }
     if (this.startupSettled) {
       void this.reopen(dispatchId)
@@ -74,13 +80,15 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
     if (this.held.has(dispatchId)) {
       return true
     }
-    const offered = !this.deps.resumeWorkOnRestart() || this.isOffered(dispatchId)
-    if (!this.hold(dispatchId, fail, offered)) {
+    if (!this.hold(dispatchId, fail, true)) {
       return false
     }
-    const worker = this.held.get(dispatchId)!
+    const worker = this.held.get(dispatchId)
+    if (!worker) {
+      return true
+    }
     // An offer outlives a pane that never shows its agent: Resume then reopens it in a new terminal.
-    const expire = () => (worker.offered ? this.held.delete(dispatchId) : this.giveUp(dispatchId))
+    const expire = () => (worker.offered ? this.forget(dispatchId) : this.giveUp(dispatchId))
     worker.inPlace = {
       paneKey,
       lostIncarnation,
@@ -89,6 +97,92 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
     // Its agent may have reported before this hold began.
     this.recheckHeldPanes()
     return true
+  }
+
+  /** The create can finish after dismissal. Its signal survives removal of the hold.
+   * Only a fresh PTY belongs to this launch, even when a reattachment has the same handle. */
+  trackRestoredPty(custody: WorkerCustody, paneKey: string, result: RuntimeTerminalCreate) {
+    if (
+      custody.kind !== 'restart' ||
+      result.isReattach ||
+      result.agentSessionDisposition === 'adopted' ||
+      !result.ptyId
+    ) {
+      return
+    }
+    const { signal, db, dispatchId } = custody
+    const { handle } = result
+    const pane = this.deps.terminalAuthority(handle)
+    if (
+      pane?.paneKey !== paneKey ||
+      (result.paneKey && result.paneKey !== paneKey) ||
+      (result.incarnationId &&
+        !matchesProcessIncarnation(result.ptyId, result.incarnationId, pane.processIncarnation))
+    ) {
+      return
+    }
+    const worker = this.held.get(dispatchId)
+    if (worker?.controller.signal === signal) {
+      if (worker.inPlace?.lostIncarnation === pane.processIncarnation) {
+        return
+      }
+      worker.pinnedPane ??= pane
+    }
+    const discard = () => {
+      if (this.deps.getDb() !== db) {
+        return
+      }
+      void this.closeOwnedPane(dispatchId, handle, pane)
+    }
+    if (signal.aborted) {
+      discard()
+    } else {
+      signal.addEventListener('abort', discard, { once: true })
+    }
+  }
+
+  /** A hook may bind before the create resolves. Otherwise check the exact live process here,
+   * then fence the later hook to that process so it cannot claim a replacement. */
+  async checkRestoredPane(
+    custody: WorkerCustody,
+    paneKey: string,
+    tab: Pick<
+      RuntimeMobileSessionCreateTerminalResult['tab'],
+      'terminal' | 'parentTabId' | 'leafId'
+    >
+  ) {
+    const worker = this.held.get(custody.dispatchId)
+    const handle = tab.terminal
+    try {
+      if (
+        custody.kind !== 'restart' ||
+        custody.signal.aborted ||
+        !handle ||
+        makePaneKey(tab.parentTabId, tab.leafId) !== paneKey
+      ) {
+        throw new Error('worker_pane_changed')
+      }
+      if (worker?.inPlace) {
+        const authority = this.deps.terminalAuthority(handle)
+        if (
+          authority?.paneKey !== paneKey ||
+          authority.processIncarnation === worker.inPlace.lostIncarnation
+        ) {
+          throw new Error('worker_pane_changed')
+        }
+        worker.pinnedPane ??= authority
+        if (!sameWorkerPane(worker.pinnedPane, authority)) {
+          throw new Error('worker_pane_changed')
+        }
+        verifyWorkerPane(this.deps.runtime, custody, worker.claim.worktreeId, paneKey)
+      }
+    } catch (error) {
+      this.giveUp(custody.dispatchId)
+      if (handle && worker) {
+        await this.closePinned(worker, handle)
+      }
+      throw error
+    }
   }
 
   /** A person chose Resume on an offered worker: the same once-only resume Resume work on restart runs.
@@ -100,11 +194,9 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
     if (!db || (pending && !pending.offered)) {
       return pending?.answer ?? pending !== undefined
     }
-    const stage = openWorkerRestartStage(db, dispatchId)
-    // Resumed already from another client: that resume stands.
-    const claim = stage === WORKER_RESTART_OFFERED_STAGE && claimWorkerRestartResume(db, dispatchId)
+    const claim = claimWorkerRestartResume(db, dispatchId, 'accept')
     if (!claim) {
-      return stage === WORKER_RESTART_RESUMED_STAGE
+      return openWorkerRestartStage(db, dispatchId) === WORKER_RESTART_RESUMED_STAGE
     }
     if (pending) {
       // Its pane has not shown the agent yet: the answer waits until it does, or it is reported lost.
@@ -112,7 +204,7 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
       pending.answer = new Promise((resolve) => (pending.settled = resolve))
       return pending.answer
     }
-    const worker: HeldWorker = { claim, fail }
+    const worker: HeldWorker = { claim, fail, controller: new AbortController() }
     this.held.set(dispatchId, worker)
     const dispatch = db.getDispatchContextById(dispatchId)
     const paneKey = dispatch?.assignee_pane_key ?? ''
@@ -182,7 +274,13 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
         continue
       }
       inPlace.timer.cancel()
-      void this.bind(dispatchId, worker, handle).catch(() => this.giveUp(dispatchId))
+      if (authority.paneKey === inPlace.paneKey) {
+        worker.pinnedPane ??= authority
+      }
+      void this.bind(dispatchId, worker, handle).catch(() => {
+        this.giveUp(dispatchId)
+        void this.closePinned(worker, handle)
+      })
     }
   }
 
@@ -191,37 +289,28 @@ export class TerminalWorkerRestartResume extends RestartResumeHolds {
     return db !== null && isWorkerRestartOffered(db, dispatchId)
   }
 
-  /** Resume work on restart is off: the resume waits on a person, durably, and nothing happens meanwhile. */
-  private offer(dispatchId: string): boolean {
-    // Offered before: still offered, and no news that would bring a closed toast back.
-    if (this.isOffered(dispatchId)) {
-      return true
-    }
-    const claim = claimLostWorkerRestart(
-      this.deps.getDb(),
-      dispatchId,
-      WORKER_RESTART_OFFERED_STAGE
-    )
-    if (claim) {
-      this.deps.offersChanged()
-    }
-    return claim !== null
-  }
-
-  private hold(dispatchId: string, fail: () => void, offered = false): boolean {
+  private hold(dispatchId: string, fail: () => void, inPlace: boolean): boolean {
     if (this.held.has(dispatchId)) {
       return true
     }
-    const stage = offered ? WORKER_RESTART_OFFERED_STAGE : WORKER_RESTART_RESUMED_STAGE
-    // Offered before: held again without news that would bring a closed toast back.
-    const raise = offered && !this.isOffered(dispatchId)
+    const stage = this.deps.resumeWorkOnRestart()
+      ? WORKER_RESTART_RESUMED_STAGE
+      : WORKER_RESTART_OFFERED_STAGE
     const claim = claimLostWorkerRestart(this.deps.getDb(), dispatchId, stage)
     if (!claim) {
       return false
     }
-    this.held.set(dispatchId, { claim, fail, ...(offered ? { offered: true as const } : {}) })
-    if (raise) {
+    if (claim.offered && !claim.previouslyOffered) {
       this.deps.offersChanged()
+    }
+    // Historical transcripts wait for explicit recovery, even when the old pane rematerializes.
+    if (!claim.offered || (inPlace && claim.recovery === 'automatic')) {
+      this.held.set(dispatchId, {
+        claim,
+        fail,
+        controller: new AbortController(),
+        ...(claim.offered ? { offered: true as const } : {})
+      })
     }
     return true
   }

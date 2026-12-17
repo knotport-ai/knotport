@@ -1,10 +1,15 @@
-import { resolveResumeLaunchRecipe } from '../../../../../../../shared/agent-launch/choices/resume-launch-recipe'
+import {
+  workerTerminalAuthority,
+  sameWorkerPane,
+  type WorkerPane,
+  verifyWorkerPane,
+  type WorkerCustody
+} from '../../../../../orchestration/workers/launch/worker-resume-custody'
 import type { KnotportRuntimeService } from '../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
 import type { OrchestrationPartyIdentity as OrchestrationParty } from '../../../../../../../shared/orchestration/mailbox/orchestration-party-identity'
 import { CHAT_WORKER_AUTHORITY } from '../../chat-assignee-admission'
-import type { WorkerResumeSession } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import { getStructuredAgentSessionHost } from '../../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   requireRunningStructuredWorker,
@@ -40,35 +45,73 @@ export type WorkerFollowUp = {
   earlierWork?: string
 }
 
+type ResumedWorkerPane = WorkerPane & { custody: WorkerCustody }
+
 /** `userOpened`: the user's own tab, which stays theirs and is never closed by Knotport. */
 export type ReopenedWorker = {
   handle: string
   chat: boolean
   userOpened: boolean
+  resumedPane?: ResumedWorkerPane
   /** A reopened chat's custody identity; a resumed terminal's comes from its new pane. */
   authority?: { paneKey: string; processIncarnation: string; hostScope: string }
 }
 
 /** Resume a closed terminal worker's conversation in a new background tab; never a shell. Null: start a fresh agent. */
 export async function reopenWorkerTerminal(
-  runtime: Pick<KnotportRuntimeService, 'resumeAgentSessionInWorkspace'>,
+  runtime: Pick<
+    KnotportRuntimeService,
+    | 'resumeAgentSessionInWorkspace'
+    | 'ensureStructuredAgentSessionHost'
+    | 'getLaunchStatementForPaneKey'
+    | 'closeTerminal'
+    | 'getTerminalPaneKey'
+    | 'getTerminalProcessIncarnation'
+    | 'getOrchestrationDispatchAuthority'
+  >,
   worktreeId: string,
-  session: WorkerResumeSession,
-  dispatchId: string
-): Promise<ReopenedWorker | null> {
+  custody: WorkerCustody,
+  mutationId: string
+): Promise<(ReopenedWorker & { resumedPane: ResumedWorkerPane }) | null> {
+  const { db, dispatchId, session } = custody
+  const current = db.getDispatchContextById(dispatchId)
+  const origin = custody.kind === 'follow-up' ? db.getDispatchContextById(custody.ownerId) : current
+  const worker =
+    origin && custody.kind !== 'restart'
+      ? {
+          ...custody,
+          settlement: {
+            creator: origin.creator_knotport_session_id,
+            revokedAt: origin.capability_revoked_at
+          }
+        }
+      : custody
+  if (current?.creator_knotport_session_id || origin?.creator_knotport_session_id) {
+    await runtime.ensureStructuredAgentSessionHost()
+  }
   const resumed = await runtime.resumeAgentSessionInWorkspace(worktreeId, {
     ...session,
-    // Why always a recipe: without its own note the worker resumes unrecorded, never with another pane's.
-    launchConfig: resolveResumeLaunchRecipe(
-      session.launchConfig,
-      session.agent,
-      session.providerSession
-    ),
-    // A retry of this follow-up reconciles the pane it may have started.
-    mutationId: dispatchId
+    worker,
+    mutationId
   })
   if (resumed.ok) {
-    return { handle: resumed.handle, chat: false, userOpened: false }
+    const reopened = { handle: resumed.handle, chat: false, userOpened: false }
+    const authority = workerTerminalAuthority(runtime, resumed.handle)
+    if (authority?.paneKey !== resumed.paneKey) {
+      throw new Error('worker_pane_changed')
+    }
+    // Pin the incarnation at spawn. Restart checks its recipe at bind after readiness.
+    if (worker.kind !== 'restart') {
+      try {
+        verifyWorkerPane(runtime, worker, worktreeId, resumed.paneKey)
+      } catch (error) {
+        if (sameWorkerPane(authority, workerTerminalAuthority(runtime, resumed.handle))) {
+          await runtime.closeTerminal(resumed.handle).catch(() => undefined)
+        }
+        throw error
+      }
+    }
+    return { ...reopened, resumedPane: { ...authority, custody: worker } }
   }
   switch (resumed.reason) {
     case 'window_owns_wake':

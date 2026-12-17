@@ -10,6 +10,7 @@ export function launchConfigsEqual(
     return a === b
   }
   if (
+    a.workerPermission !== b.workerPermission ||
     a.agentCommand !== b.agentCommand ||
     a.agentArgs !== b.agentArgs ||
     a.ompResumeFilePath !== b.ompResumeFilePath
