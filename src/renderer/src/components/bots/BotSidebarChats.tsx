@@ -1,12 +1,7 @@
-import React, {
-  Fragment,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import { useOlderChatFocus } from './use-older-chat-focus'
+import { useSidebarTopics } from './use-chat-topics'
+import { matchesFilter, topicRows } from './BotTopicRows'
+import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
@@ -144,13 +139,6 @@ export function BotSidebarChats({
   }, [revealNonce, holder, setBotChatFold, bot.hostId, bot.id])
   const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
   const front = useBotHomeFrontTab(bot.folderWorkspaceId)
-  // The older chat whose row (or portaled menu, through React's tree) holds focus, so Hide can take
-  // focus first; checked against the chats listed as older now, so a row that lifted out never counts.
-  const focusedOlderChat = useRef<string | null>(null)
-  const olderChatIds = useRef<ReadonlySet<string>>(new Set())
-  const setOlderFocused = useCallback((chatId: string | null) => {
-    focusedOlderChat.current = chatId
-  }, [])
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats), [chats])
   const revealHeld = useMemo(
     () =>
@@ -181,45 +169,10 @@ export function BotSidebarChats({
     expanded: showOlder,
     held
   })
-  useLayoutEffect(() => {
-    const ids = new Set(older.map((chatView) => chatView.chat.chatId))
-    // A chat that leaves the older list no longer counts as a focused older row, even if it folds again.
-    if (focusedOlderChat.current !== null && !ids.has(focusedOlderChat.current)) {
-      focusedOlderChat.current = null
-    }
-    olderChatIds.current = ids
-  }, [older])
-  // Focus is in one of this list's older rows: its own DOM, or a portal its row opened while it is still
-  // listed as older. Another bot's list, an outside input or a lifted row never counts.
-  const olderFocused = useCallback((): boolean => {
-    const active = document.activeElement
-    if (!active || active === document.body) {
-      return false
-    }
-    const owned = [
-      ...(holdRef.current?.querySelectorAll('[data-bot-sidebar-older-chat]') ?? [])
-    ].some((row) => row.contains(active))
-    const chatId = focusedOlderChat.current
-    return owned || (chatId !== null && olderChatIds.current.has(chatId))
-  }, [holdRef])
-  // The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the last chat
-  // row; focus anywhere else is left alone.
-  const toggleLeftWithFocus = useRef(false)
-  const markToggleLeftWithFocus = useCallback(() => {
-    toggleLeftWithFocus.current = true
-  }, [])
-  useLayoutEffect(() => {
-    if (!toggleLeftWithFocus.current) {
-      return
-    }
-    toggleLeftWithFocus.current = false
-    if (document.activeElement === null || document.activeElement === document.body) {
-      const rows = [
-        ...(holdRef.current?.querySelectorAll<HTMLElement>('[data-bot-sidebar-chat]') ?? [])
-      ]
-      rows.at(-1)?.focus()
-    }
-  }, [older.length, holdRef])
+  const { setOlderFocused, olderFocused, markToggleLeftWithFocus } = useOlderChatFocus(
+    older,
+    holdRef
+  )
   const notes = useMemo(() => {
     const labels = new Map<string, string>()
     for (const [worktreeId, note] of view.notes) {
@@ -252,42 +205,59 @@ export function BotSidebarChats({
   // open menu) instead of mounting again under another parent.
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
   // negotiations under their header, so neither the toggle nor a group reads as a negotiation.
-  const rows = botSidebarRowsBySide(
-    recent,
-    (chatView) =>
-      chatView.chat.origin === 'home' && history.length > 0 ? (
-        <Fragment key={chatView.chat.chatId}>
-          {chatRow(chatView, false)}
-          <BotSidebarHomeHistory
-            open={showHistory}
-            onToggle={() => setShowHistory((open) => !open)}
-          >
-            {showHistory ? history.map((archive) => chatRow(archive, false)) : null}
-          </BotSidebarHomeHistory>
-        </Fragment>
-      ) : (
-        chatRow(chatView, false)
-      ),
-    [
-      ...(older.length > 0
-        ? [
-            <BotSidebarOlderToggle
-              key={OLDER_TOGGLE_KEY}
-              earlierChats
-              count={older.length}
-              open={showOlder}
-              onToggle={onToggleOlder}
-              onRemovedWithFocus={markToggleLeftWithFocus}
-              olderFocused={olderFocused}
-            />
-          ]
-        : []),
-      ...(older.length > 0 && keepOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
-      ...(tree.groups.length > 0
-        ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
-        : [])
-    ]
+  const { data, filter } = useSidebarTopics()
+  const [ungroupedClosed, setUngroupedClosed] = useState(false)
+  const visible = regularViews.filter(
+    ({ chat }) =>
+      matchesFilter(chat, filter, pinnedBotChatIds) || chat.chatId === reveal?.target.chatId
   )
+  const rooms = tree.groups.length
+    ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
+    : []
+  const row = (v: BotSidebarChatView<Worktree>) => chatRow(v, false)
+  const rows =
+    data.viewMode === 'topic'
+      ? topicRows(bot, visible, row, data, rooms, reveal?.target.chatId, ungroupedClosed, () =>
+          setUngroupedClosed(!ungroupedClosed)
+        )
+      : filter !== 'all'
+        ? botSidebarRowsBySide(visible, row, rooms)
+        : botSidebarRowsBySide(
+            recent,
+            (chatView) =>
+              chatView.chat.origin === 'home' && history.length > 0 ? (
+                <Fragment key={chatView.chat.chatId}>
+                  {chatRow(chatView, false)}
+                  <BotSidebarHomeHistory
+                    open={showHistory}
+                    onToggle={() => setShowHistory((open) => !open)}
+                  >
+                    {showHistory ? history.map((archive) => chatRow(archive, false)) : null}
+                  </BotSidebarHomeHistory>
+                </Fragment>
+              ) : (
+                chatRow(chatView, false)
+              ),
+            [
+              ...(older.length > 0
+                ? [
+                    <BotSidebarOlderToggle
+                      key={OLDER_TOGGLE_KEY}
+                      earlierChats
+                      count={older.length}
+                      open={showOlder}
+                      onToggle={onToggleOlder}
+                      onRemovedWithFocus={markToggleLeftWithFocus}
+                      olderFocused={olderFocused}
+                    />
+                  ]
+                : []),
+              ...(older.length > 0 && keepOlder
+                ? older.map((chatView) => chatRow(chatView, true))
+                : []),
+              ...rooms
+            ]
+          )
   const [virtualized, setVirtualized] = useState(rows.length > 40)
   if (!virtualized && rows.length > 40) {
     setVirtualized(true)

@@ -29029,8 +29029,6 @@
       "statusUnknown": "Estado desconocido",
       "onHost": "en {{host}}",
       "title": "Chats",
-      "search": "Buscar chats y trabajadores",
-      "empty": "Aquí aparecen los chats laterales, los hilos de Slack y Linear y las ejecuciones de automatizaciones, cada uno con los trabajadores que inicia.",
       "searchRetry": "Probar de nuevo",
       "showMoreWorkers_one": "Mostrar {{count}} trabajador más",
       "showMoreWorkers_other": "Mostrar {{count}} trabajadores más",
@@ -29054,8 +29052,6 @@
       "noMessages": "Aún no hay mensajes",
       "searchPerson": "Buscar en los chats de {{name}}",
       "searchOwn": "Buscar en tus chats",
-      "noneFromPerson": "No hay chats de {{name}}.",
-      "noneFromYou": "No hay chats tuyos.",
       "filter": {
         "label": "Filtrar por persona",
         "you": "Tú",

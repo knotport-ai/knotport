@@ -84,6 +84,7 @@ export function projectSessionWorker(
     address: durable.agentTerminalHandle ?? null,
     paneKey: structured ? null : durable.paneKey,
     chatSessionId,
+    ...workerFileNames(task?.result),
     summary: task?.result ? workerResultSummary(task.result) : null,
     ...(dispatch?.progress_note
       ? {
@@ -132,4 +133,29 @@ export function workerResultSummary(result: string): string | null {
 function epochMs(timestamp: string | null): number | null {
   const parsed = timestamp ? Date.parse(exposeUtcTimestamp(timestamp) ?? timestamp) : Number.NaN
   return Number.isFinite(parsed) ? parsed : null
+}
+
+/** Keep paths local. A topic may link back to the chat, never to an unverified path. */
+export function workerFileNames(result?: string | null): { files?: string[] } {
+  if (!result?.startsWith('{')) {
+    return {}
+  }
+  try {
+    const report = JSON.parse(result)
+    if (report.provenance !== 'worker_report') {
+      return {}
+    }
+    const paths = [
+      report.reportPath,
+      ...(Array.isArray(report.filesModified) ? report.filesModified : [])
+    ]
+    const names = paths
+      .flatMap((path: unknown) =>
+        typeof path === 'string' ? [path.replaceAll('\\', '/').split('/').at(-1) ?? ''] : []
+      )
+      .filter(Boolean)
+    return names.length ? { files: [...new Set(names)].slice(0, 20) } : {}
+  } catch {
+    return {}
+  }
 }

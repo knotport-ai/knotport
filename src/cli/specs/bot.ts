@@ -3,6 +3,7 @@ import {
   CONNECTOR_REPLY_MAX_CHOICES,
   CONNECTOR_REPLY_MAX_FILES
 } from '../../shared/connector-action-contract'
+import { BOT_CHAT_GROUP_SPECS } from './bot-chat-group-specs'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
@@ -10,6 +11,7 @@ import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.knotport/bots/<name>.']
 
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
+  ...BOT_CHAT_GROUP_SPECS,
   {
     path: ['bot', 'create'],
     summary:
