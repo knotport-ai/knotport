@@ -2,6 +2,7 @@ import { ConversationIdSchema } from '../../../../../../shared/conversations/cha
 import { AccountIdSchema } from '../../../../../../shared/conversations/people'
 import * as turnOrigin from './bot-turn-origin'
 import { readBotRequests } from '../../../../../bots/bot-chat-activity-reads'
+import { admitInNewChat } from './bot-request-conversation'
 import { botRequestRecord } from './bot-request-record'
 import { listeningProvider } from '../../../../../bots/listening-provider'
 import { addItem } from '../../bots-items-add'
@@ -22,6 +23,7 @@ import {
   DOCS_REQUEST,
   RANGER_CHAT,
   startBotSession,
+  setUserConversationName,
   caller,
   cards,
   memoryBotItemsRemote,
@@ -111,6 +113,51 @@ describe('tasks for incoming requests', () => {
       ])
     )
   const recover = () => recoverBotRequestTasks(mail.runtime, mail.db, () => true)
+
+  it.each([
+    { fromBotId: 'chief', fromBotName: 'Superagent' },
+    { fromBotId: 'ranger', fromBotName: 'Ranger' },
+    { fromBotId: 'docs', fromBotName: 'Docs' },
+    { fromBotId: 'ranger', fromBotName: 'Ranger', fromWorker: true },
+    { fromBotId: null, fromBotName: 'Remote', fromPairedComputer: 'Office' },
+    { fromBotId: null, fromBotName: null }
+  ])('protects only the subject when starting a request chat from %o', async (sender) => {
+    const subject = `API: ${'x'.repeat(75)}`
+    const bot = mail.bots[1]!
+    await admitInNewChat(
+      mail.runtime,
+      bot,
+      {
+        ...sender,
+        toBotId: bot.id,
+        toBotName: bot.name,
+        purpose: 'question',
+        depth: 1,
+        askers: [{ kind: 'owner' }],
+        request: null,
+        conversation: null
+      },
+      sender.fromBotName ?? 'qa-gate',
+      subject,
+      {
+        admit: () => ({ sent: true, receipt: {} }),
+        release: vi.fn()
+      }
+    )
+    expect(setUserConversationName).toHaveBeenCalledWith(DOCS_REQUEST, subject, 'rename')
+  })
+
+  it('keeps sender attribution in the handoff while naming the new chat from its subject', async () => {
+    const subject = 'Compare models'
+    await mail.sent(RANGER_THREAD, { to: 'bot:Docs', type: 'handoff', chat: 'new', subject })
+    expect(setUserConversationName).toHaveBeenCalledWith(DOCS_REQUEST, subject, 'rename')
+    const sent = mail.db.getUnreadMessages(caller(DOCS_REQUEST).address)[0]!
+    expect(sent).toMatchObject({ subject, from_handle: caller(RANGER_THREAD).address })
+    expect(botRequestRecord(mail.db, sent.id)).toMatchObject({
+      fromBotId: 'ranger',
+      fromBotName: 'Ranger'
+    })
+  })
 
   it('refuses a group caller, a shared writer or source links before reviewed task dispatch', async () => {
     const { runtime, db, bots } = mail

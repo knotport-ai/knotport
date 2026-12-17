@@ -1,3 +1,4 @@
+import { backfillBotRequestTitles } from '../../../bots/bot-request-title-backfill'
 import { crewChatStatusChange } from '../../orchestration/crew/crew-changes'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
 import {
@@ -238,9 +239,19 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         null,
       autoVersionFallback: acpAutoVersionFallbackAllowed
     }
-  }, request).then(() => {
+  }, request).then(async (host) => {
     if (installs) {
       context.redriveRestoredStructuredMail()
+      await backfillBotRequestTitles(
+        host,
+        context.requireStore().getBots?.() ?? [],
+        context.getExistingOrchestrationDb
+      ).catch((error: unknown) =>
+        host.deps.logger.warn('bot request title backfill failed', {
+          scope: 'bot-request-title-backfill',
+          error
+        })
+      )
     }
     return context.backfillBotBackgroundChats()
   })
