@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { gatewayAccountId, gatewayAccountTime } from './gateway-account-v1'
 import { GatewayHeldEnvelopeSchema, GatewayRouteAdvertisementSchema } from './gateway-network-v1'

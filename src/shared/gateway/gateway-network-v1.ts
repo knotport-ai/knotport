@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   GATEWAY_SCHEMA_VERSION,
@@ -145,7 +145,11 @@ export type GatewayNetworkFrame =
   | { type: 'lease'; probe: GatewayProbe }
   | { type: 'end' }
 export const GatewayNetworkReceiptSchema = lazyZodSchema(() =>
-  GatewayCommandReceiptSchema.omit({ admittedAt: true, workerApproval: true }).extend({
+  GatewayCommandReceiptSchema.omit({
+    deliverySessionId: true,
+    admittedAt: true,
+    workerApproval: true
+  }).extend({
     guidance: z.string().max(240).optional()
   })
 )

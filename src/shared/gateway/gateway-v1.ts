@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const GATEWAY_SCHEMA_VERSION = 1
@@ -81,7 +81,13 @@ const attention = () =>
         .discriminatedUnion('kind', [
           z.object({ kind: z.literal('worker'), dispatchId: id(), promptId: id() }),
           z.object({ kind: z.literal('structured'), sessionId: id(), itemId: id() }),
-          z.object({ kind: z.literal('botItem'), botId: id(), itemUid: id(), questionId: id() }),
+          z.object({
+            kind: z.literal('botItem'),
+            botId: id(),
+            itemUid: id(),
+            questionId: id(),
+            questionLine: z.number().int().nonnegative().optional()
+          }),
           z.object({ kind: z.literal('gate'), gateId: id() }),
           z.object({ kind: z.literal('mail'), messageId: id() }),
           z.object({ kind: z.literal('chat'), botId: id(), sessionId: id() })
@@ -212,6 +218,8 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
     z.object({
       ...commandEnvelope(),
       type: z.literal('messageBot'),
+      botTurnEpoch: id().optional(),
+      steerIntoTurnItemId: z.string().min(1).max(8192).optional(),
       botId: id(),
       conversationId: id().optional(),
       text: z.string().min(1).max(16_000)
@@ -238,6 +246,7 @@ export const GatewayCommandReceiptSchema = lazyZodSchema(() =>
     expiresAt: time(),
     actor: actor(),
     admittedAt: time().optional(),
+    deliverySessionId: id().optional(),
     status: commandStatus(),
     eventId: z.uuid().optional(),
     currentRevision: epoch().optional(),

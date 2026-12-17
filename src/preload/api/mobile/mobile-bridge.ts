@@ -25,6 +25,7 @@ export const mobileApi = {
     address?: string
     connectionMode?: MobilePairingConnectionMode
     lanCode?: boolean
+    gatewayRoutes?: boolean
     rotate?: boolean
   }): Promise<
     | {

@@ -1,5 +1,6 @@
 // Where the WebSocket listener hands link connections to the gateway link, without importing it.
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import type { RawData } from 'ws'
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import {
@@ -52,3 +53,6 @@ export function isGatewayLinkLocalConnection(request: IncomingMessage): boolean 
   }
   return timingSafeEqual(Buffer.from(value), Buffer.from(localSecret))
 }
+
+export const gatewayLinkBuffer = (data: RawData): Buffer =>
+  Buffer.isBuffer(data) ? data : Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data)

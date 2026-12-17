@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { GatewayAttention } from '../../../shared/gateway/gateway-v1'
 import type { TaskStatus } from '../orchestration/db/orchestration-records'

@@ -5,15 +5,19 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket, { WebSocketServer } from 'ws'
-import { afterEach, describe, expect, it } from 'vitest'
-import { GATEWAY_LINK_LOCAL_HEADER } from '../../../shared/gateway/gateway-link-v1'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  GATEWAY_LINK_KEEPALIVE_MS,
+  GATEWAY_LINK_LOCAL_HEADER,
+  gatewayLinkBaseUrl
+} from '../../../shared/gateway/gateway-link-v1'
 import { GatewayLinkOrigin } from './gateway-link-origin'
 import { GatewayLinkRelay } from './gateway-link-relay'
 import { GatewayLinkStore } from './gateway-link-store'
 
 const cleanups: (() => Promise<void> | void)[] = []
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) {
+  for (const cleanup of cleanups.splice(0).toReversed()) {
     await cleanup()
   }
 })
@@ -74,7 +78,7 @@ async function setup(connectedPhones: () => number = () => 0) {
     local.close()
   })
 
-  const newOrigin = (gatewayId = originGatewayId): GatewayLinkOrigin => {
+  const newOrigin = (gatewayId = originGatewayId, publicUrl?: () => string): GatewayLinkOrigin => {
     const origin = new GatewayLinkOrigin({
       store: new GatewayLinkStore(
         join(dir, gatewayId === originGatewayId ? 'origin.json' : gatewayId)
@@ -83,7 +87,8 @@ async function setup(connectedPhones: () => number = () => 0) {
       localEndpoint: () => `ws://127.0.0.1:${(local.address() as AddressInfo).port}`,
       maxPayload: 1024 * 1024,
       now: Date.now,
-      changed: () => {}
+      changed: () => {},
+      publicUrl
     })
     cleanups.push(() => origin.close())
     return origin
@@ -92,6 +97,7 @@ async function setup(connectedPhones: () => number = () => 0) {
   return {
     address: `ws://127.0.0.1:${cloudPort}`,
     relay: () => relay,
+    relayStore: () => relayStore,
     openToPublic: () => {
       publicRelay.open = true
       relay.close()
@@ -102,9 +108,24 @@ async function setup(connectedPhones: () => number = () => 0) {
       relay.close()
       relay = newRelay()
     },
-    restartRelay: () => {
+    restartRelay: (nextGatewayId?: string) => {
       relay.close()
-      relay = newRelay()
+      relay = new GatewayLinkRelay({
+        store: relayStore,
+        descriptor: async () => ({
+          gatewayId: nextGatewayId ?? relayGatewayId,
+          displayLabel: 'Cloud'
+        }),
+        maxPayload: 1024 * 1024,
+        now: Date.now,
+        connectedPhones,
+        publicLinks: publicRelay.open
+      })
+    },
+    stopRelay: () => {
+      relay.close()
+      cloud.closeAllConnections()
+      cloud.close()
     },
     newOrigin,
     originStore: () => new GatewayLinkStore(join(dir, 'origin.json')),
@@ -377,7 +398,7 @@ describe('gateway link', () => {
   })
 
   it('stops carrying phones once the computer leaves the link', async () => {
-    const { address, relay, newOrigin } = await setup()
+    const { address, relay, newOrigin, originStore } = await setup()
     const origin = newOrigin()
     await origin.join((await relay().offer(address)).code)
     const endpoint = origin.tunnelEndpoint()!
@@ -388,7 +409,206 @@ describe('gateway link', () => {
     await closed
     expect(origin.tunnelEndpoint()).toBeUndefined()
     await expect(phone(endpoint)).rejects.toThrow()
-    expect(await relay().remove(undefined)).toEqual({ removed: 1 })
+    expect(await originStore().read()).toMatchObject({ origin: null, former: [] })
+    for (let tries = 0; tries < 50; tries++) {
+      const status = await relay().status()
+      if (status.role === 'relay' && status.links.length === 0) {
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    expect(await relay().status()).toEqual({ role: 'relay', links: [] })
+    expect(await relay().remove(undefined)).toEqual({ removed: 0 })
     await expect(phone(endpoint)).rejects.toThrow()
   })
+
+  it('resynchronizes claim on reconnect so phones are not refused with 503', async () => {
+    const { address, relay, relayStore, restartRelay, newOrigin } = await setup()
+    const origin = newOrigin()
+    await origin.join((await relay().offer(address)).code)
+    const endpoint = origin.tunnelEndpoint()!
+
+    // Simulate a relay whose persisted entry stayed released across a restart while origin is active.
+    await relayStore().update((state) => ({
+      ...state,
+      relay: state.relay.map((entry) => ({ ...entry, released: true }))
+    }))
+    restartRelay()
+    await until(() => {
+      const status = origin.status()
+      return status.role === 'origin' && status.link?.connected === true
+    })
+
+    // Wait briefly for the post-adopt claim control frame to be processed by the relay.
+    let socket: WebSocket | undefined
+    for (let tries = 0; tries < 40 && !socket; tries++) {
+      try {
+        socket = await phone(endpoint)
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+    }
+    expect(socket).toBeDefined()
+    socket!.send('after-reclaim')
+    expect((await reply(socket!)).data.toString()).toBe('after-reclaim')
+  })
+
+  it('serializes setPublic with join and refuses post-close handshake commits', async () => {
+    const pub = await setup()
+    const managed = await setup()
+    pub.openToPublic()
+    const origin = managed.newOrigin()
+    const managedCode = (await managed.relay().offer(managed.address)).code
+
+    const [pubResult, joinResult] = await Promise.allSettled([
+      origin.setPublic(true, pub.address),
+      origin.join(managedCode)
+    ])
+    expect(pubResult.status).toBe('fulfilled')
+    expect(joinResult.status).toBe('fulfilled')
+    // Managed link stays authoritative and saved cleanly without leaked state.
+    expect(origin.forPhones().cloudGateway?.connected).toBe(true)
+    const persisted = await managed.originStore().read()
+    expect(persisted.origin?.url).toBe(managed.address)
+
+    // Closing mid-join does not leave a live connection behind.
+    const closingOrigin = managed.newOrigin(randomUUID())
+    const secondCode = (await managed.relay().offer(managed.address)).code
+    const joining = closingOrigin.join(secondCode)
+    closingOrigin.close()
+    await expect(joining).rejects.toThrow(/closed/)
+    expect(closingOrigin.status()).toMatchObject({ link: null })
+  })
+
+  it('disables hidden public fallback on explicit disconnect or remove of a managed gateway', async () => {
+    const pub = await setup()
+    const managed = await setup()
+    pub.openToPublic()
+    const origin = managed.newOrigin()
+    await origin.setPublic(true, pub.address)
+    await origin.join((await managed.relay().offer(managed.address)).code)
+    const managedId = origin.forPhones().cloudGateway!.gatewayId
+
+    await origin.settle(managedId, 'keep', { includeCurrent: true })
+    expect(origin.status()).toMatchObject({
+      link: null,
+      publicAccess: false,
+      publicUrl: pub.address,
+      former: [{ gatewayId: managedId, state: 'kept' }]
+    })
+  })
+
+  it('saves a managed link code for the same server while on an open address route', async () => {
+    const { address, relay, openToPublic, newOrigin } = await setup()
+    openToPublic()
+    const origin = newOrigin()
+    await origin.setPublic(true, address)
+    const openId = origin.forPhones().cloudGateway!.gatewayId
+
+    await origin.join((await relay().offer(address)).code, false)
+    expect(origin.status()).toMatchObject({
+      link: { relayGatewayId: openId, open: true },
+      former: [{ gatewayId: openId, state: 'kept' }]
+    })
+  })
+
+  it('removes an unreachable former gateway without blocking and reclaims disconnected released relay slots', async () => {
+    const old = await setup()
+    const next = await setup()
+    const origin = old.newOrigin()
+    await origin.join((await old.relay().offer(old.address)).code)
+    const oldId = origin.forPhones().cloudGateway!.gatewayId
+    await origin.settle(oldId, 'keep', { includeCurrent: true })
+    old.stopRelay()
+
+    const started = Date.now()
+    await origin.settle(oldId, 'remove')
+    expect(Date.now() - started).toBeLessThan(2_000)
+    expect(origin.forPhones().formerGateways).toEqual([{ gatewayId: oldId, state: 'removed' }])
+
+    // Fill next relay with 8 released disconnected entries; a 9th offer/join still succeeds by reclaiming one.
+    const peers: GatewayLinkOrigin[] = []
+    for (let i = 0; i < 8; i++) {
+      const peer = next.newOrigin(randomUUID())
+      await peer.join((await next.relay().offer(next.address)).code, false)
+      peers.push(peer)
+    }
+    const ninth = next.newOrigin(randomUUID())
+    const ninthCode = (await next.relay().offer(next.address)).code
+    await expect(ninth.join(ninthCode)).resolves.toMatchObject({ link: { connected: true } })
+    expect(peers).toHaveLength(8)
+  })
+
+  it('refuses switching back to a saved gateway whose identity changed', async () => {
+    const { address, relay, restartRelay, newOrigin } = await setup()
+    const origin = newOrigin()
+    await origin.join((await relay().offer(address)).code)
+    const savedId = origin.forPhones().cloudGateway!.gatewayId
+    await origin.settle(savedId, 'keep', { includeCurrent: true })
+
+    restartRelay(randomUUID())
+    await expect(origin.use(savedId)).rejects.toThrow(/not the saved gateway/)
+  })
+})
+
+it('requires secure remote gateway addresses and accepts loopback development servers', () => {
+  expect(gatewayLinkBaseUrl('ws://gateway.example.com')).toBeNull()
+  expect(gatewayLinkBaseUrl('gateway.example.com')).toBe('wss://gateway.example.com')
+  for (const address of ['ws://localhost', 'ws://127.0.0.1', 'ws://[::1]']) {
+    expect(gatewayLinkBaseUrl(address)).toBe(address)
+  }
+})
+
+it('keeps custom linking available without a configured public relay', async () => {
+  const { relay, address, newOrigin } = await setup()
+  const origin = newOrigin()
+  await expect(origin.setPublic(true)).rejects.toThrow(/address of a gateway/)
+  expect(origin.status()).toMatchObject({ publicAccess: false, link: null })
+  await expect(origin.join((await relay().offer(address)).code)).resolves.toMatchObject({
+    link: { connected: true }
+  })
+})
+
+it('reserves remote plain WebSockets for private networks and Tailscale', () => {
+  for (const host of [
+    '10.0.0.1',
+    '172.16.0.1',
+    '172.31.255.254',
+    '192.168.0.2',
+    '100.64.1.2',
+    '100.127.255.254',
+    'node.example.ts.net'
+  ]) {
+    expect(gatewayLinkBaseUrl(`ws://${host}:8787`)).toBe(`ws://${host}:8787`)
+  }
+  for (const host of [
+    '172.15.0.1',
+    '172.32.0.1',
+    '100.63.0.1',
+    '100.128.0.1',
+    'ts.net',
+    'node.ts.net.example.com',
+    '169.254.0.1',
+    'example.com'
+  ]) {
+    expect(gatewayLinkBaseUrl(`ws://${host}`)).toBeNull()
+    expect(gatewayLinkBaseUrl(`wss://${host}`)).toBe(`wss://${host}`)
+  }
+})
+
+it('starts no desktop probe until an owner enables the configured gateway', async () => {
+  const { address, openToPublic, newOrigin } = await setup()
+  openToPublic()
+  const intervals = vi.spyOn(globalThis, 'setInterval')
+  try {
+    const origin = newOrigin(undefined, () => address)
+    await origin.start()
+    expect(origin.status()).toMatchObject({ publicUrl: address, publicAccess: false, link: null })
+    expect(intervals).not.toHaveBeenCalledWith(expect.any(Function), GATEWAY_LINK_KEEPALIVE_MS)
+    await origin.setPublic(true)
+    expect(intervals).toHaveBeenCalledWith(expect.any(Function), GATEWAY_LINK_KEEPALIVE_MS)
+    origin.close()
+  } finally {
+    intervals.mockRestore()
+  }
 })
