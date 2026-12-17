@@ -7,7 +7,15 @@ import { UnreadMessagePill } from './UnreadMessagePill'
 import { conversationUnreadTotal } from './message-counts'
 import { unreadMessageLabel } from '../../../../shared/notifications/unread-messages'
 import { createConversationNotices, openConversationNotice } from './conversation-notifications'
-import type { ChatSnapshot, MessageView } from '../../../../shared/conversations/chat-view'
+import {
+  ClientMessageIdSchema,
+  ConversationIdSchema,
+  type ChatSnapshot,
+  type DirectConversationView,
+  type GroupConversationView,
+  type MessageView
+} from '../../../../shared/conversations/chat-view'
+import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { fixtureContacts, readySnapshot } from '@/component-fixtures/fixture-people'
 import { useAppStore } from '@/store'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -16,37 +24,76 @@ import { PersonSidebarRow } from '@/components/people/PersonSidebarRow'
 const contacts = fixtureContacts(2)
 const people = readySnapshot(contacts)
 const peer = contacts[0]!
-const accountId = 'acct_fixture_self'
+const accountId = AccountIdSchema.parse('acct_fixture_self')
+const directId = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445566')
+const groupId = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445567')
 const viewer = useAppStore.getState()
+
+function applied(seq: number): [MessageView, MessageView] {
+  const message = (conversationId: MessageView['conversationId'], body: string): MessageView => ({
+    conversationId,
+    body,
+    clientId: ClientMessageIdSchema.parse(
+      `550e8400-e29b-41d4-${conversationId === directId ? 'a716' : 'a717'}-${String(seq).padStart(12, '0')}`
+    ),
+    serverId: null,
+    senderId: peer.id,
+    serverSeq: seq,
+    createdAt: '2026-12-16T12:00:00Z',
+    state: 'delivered',
+    failureReason: null
+  })
+  return [message(directId, 'Lunch by the harbor?'), message(groupId, 'Train tickets')]
+}
+
 function snapshot(seq: number, unread = 1, muted = false): ChatSnapshot {
-  const conv = {
-    id: 'direct',
+  const [directMessage, groupMessage] = applied(seq)
+  const conv: DirectConversationView = {
+    id: directId,
     peerAccountId: peer.id,
+    peerActive: true,
+    peerDeliveredSequence: 0,
+    peerReadSequence: 0,
+    readOutboxSequence: 0,
+    latestSequence: seq,
+    deliveredSequence: seq,
     readSequence: seq - unread,
     unreadCount: unread,
-    mutedUntil: muted ? '2099-01-01' : null,
-    lastMessage: { senderId: peer.id, serverSeq: seq, body: 'Lunch by the harbor?' }
+    mutedUntil: muted ? '2099-01-01' : undefined,
+    lastMessage: directMessage,
+    updatedAt: directMessage.createdAt
   }
-  const group = {
-    id: 'group',
+  const group: GroupConversationView = {
+    id: groupId,
+    kind: 'group',
     title: 'Weekend',
+    groupAvatarAsset: null,
+    origin: 'native',
+    syncState: 'synced',
+    folderWorkspaceId: null,
+    speakingMode: 'when_mentioned',
+    closedAt: null,
+    closedByAccountId: null,
     members: [],
+    botMembers: [],
+    needsYouCount: 0,
+    sidebarOrder: null,
+    latestSequence: seq,
+    deliveredSequence: seq,
     readSequence: 0,
     unreadCount: 3,
-    lastMessage: { senderId: peer.id, serverSeq: seq, body: 'Train tickets' }
+    lastMessage: groupMessage,
+    updatedAt: groupMessage.createdAt
   }
   return {
     status: 'ready',
     accountId,
+    reachable: true,
+    realtimeConnected: true,
+    revision: seq,
     conversationsByPeer: { [peer.id]: conv },
     groups: [group, group]
-  } as unknown as ChatSnapshot
-}
-function applied(seq: number): MessageView[] {
-  return [
-    { conversationId: 'direct', body: 'Lunch by the harbor?' },
-    { conversationId: 'group', body: 'Train tickets' }
-  ].map((entry) => ({ ...entry, senderId: peer.id, serverSeq: seq })) as unknown as MessageView[]
+  }
 }
 afterEach(cleanup)
 
@@ -113,7 +160,7 @@ it('suppresses the focused conversation, skips replays and muted alerts, and rou
     openConversationNotice(notice.conversation!.target, snapshot(4), actions)
   }
   expect(actions.openContactChat).toHaveBeenCalledWith({ accountId, personId: peer.id })
-  expect(actions.openGroupChat).toHaveBeenCalledWith({ accountId, conversationId: 'group' })
+  expect(actions.openGroupChat).toHaveBeenCalledWith({ accountId, conversationId: groupId })
   openConversationNotice(away[0]!.conversation!.target, { status: 'off' }, actions)
   expect(actions.openContactChat).toHaveBeenCalledTimes(1)
   openConversationNotice(

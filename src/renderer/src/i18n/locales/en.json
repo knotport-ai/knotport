@@ -28747,7 +28747,8 @@
     },
     "messageTime": {
       "yesterday": "Yesterday {{time}}"
-    }
+    },
+    "workerFreshReason": "Previous permissions could not be verified. Dismiss this worker and start a new one."
   },
   "nestedImport": {
     "error": {
