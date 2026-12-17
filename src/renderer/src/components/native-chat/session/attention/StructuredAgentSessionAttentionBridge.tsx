@@ -59,7 +59,9 @@ function StructuredAgentSessionOwnedAttention({
   const paneKey = chatPaneKey(tab.entityId)
   const readFrontier = useRef<StructuredSubjectRead | undefined>(undefined)
   // Where the newest edge this tab was handed sits in the journal: what lit its row.
-  const surfaced = useRef<AgentJournalCursor | undefined>(undefined)
+  const surfaced = useRef<
+    { cursor: AgentJournalCursor; observedTurnId?: string; observedTurnAt?: number } | undefined
+  >(undefined)
   // A remote prompt this desktop relayed to its phones, until the host says none is pending.
   const relayedPrompt = useRef<
     { scope: AgentSessionExecutionLocation; raisedAt: number } | undefined
@@ -70,15 +72,15 @@ function StructuredAgentSessionOwnedAttention({
     const stopCapture = registerAgentSubjectReadCapture(paneKey, (intent) => {
       const state = findStructuredAgentSessionReadOwner(tab.entityId, target)?.getSnapshot().state
       const viewed = state?.cursor
-        ? { cursor: state.cursor, observationKey: structuredAttentionReadObservation(state) }
+        ? { cursor: state.cursor, ...structuredAttentionReadObservation(state) }
         : undefined
       // Marking the row read covers what lit it, even unmounted or hidden; never a later edge.
       const edge = intent === 'explicit' ? surfaced.current : undefined
       const boundary =
-        edge && (!viewed || isLaterCursor(edge, viewed.cursor))
+        edge && (!viewed || isLaterCursor(edge.cursor, viewed.cursor))
           ? {
-              cursor: edge,
-              observationKey: `${viewed?.observationKey ?? ''}|edge:${edge.epoch}:${edge.sequence}`
+              ...edge,
+              observationKey: `${viewed?.observationKey ?? ''}|edge:${edge.cursor.epoch}:${edge.cursor.sequence}`
             }
           : viewed
       if (!boundary) {
@@ -88,6 +90,8 @@ function StructuredAgentSessionOwnedAttention({
         target,
         sessionId: tab.entityId,
         observedCursor: { ...boundary.cursor },
+        observedTurnId: boundary.observedTurnId,
+        observedTurnAt: boundary.observedTurnAt,
         observationKey: boundary.observationKey
       }
     })
@@ -159,8 +163,17 @@ function StructuredAgentSessionOwnedAttention({
       feed.subscribe((edge) => {
         const payload = edge.type === 'prompt' ? edge.prompt : edge.completion
         const cursor = payload.sessionId === tab.entityId ? payload.journalCursor : undefined
-        if (cursor && (!surfaced.current || isLaterCursor(cursor, surfaced.current))) {
-          surfaced.current = { ...cursor }
+        if (cursor && (!surfaced.current || isLaterCursor(cursor, surfaced.current.cursor))) {
+          surfaced.current = {
+            cursor: { ...cursor },
+            observedTurnAt: edge.type === 'completion' ? edge.completion.completedAt : undefined,
+            observedTurnId:
+              edge.type === 'completion' &&
+              edge.completion.outcome === 'success' &&
+              !edge.completion.quiet
+                ? edge.completion.turnId
+                : undefined
+          }
         }
         if (edge.type === 'prompt') {
           if (edge.prompt.sessionId === tab.entityId) {

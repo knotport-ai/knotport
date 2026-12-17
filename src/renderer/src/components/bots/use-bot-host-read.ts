@@ -55,7 +55,8 @@ export function useBotHostRead<T, S = T>(
   bot: Bot | null,
   select?: (value: T) => S,
   kinds?: readonly BotChangeKind[],
-  rereadHeld = true
+  rereadHeld = true,
+  refreshWhileHidden = false
 ): S | null {
   const observedKinds = kinds ?? read.kinds
   const botId = bot?.id ?? null
@@ -128,7 +129,7 @@ export function useBotHostRead<T, S = T>(
     }
   }, [read, botId, hostId, chatsKey, threadsKey, chatState, rereadHeld])
 
-  // The host says when the bot's work changes; a hidden window reads once it shows again.
+  // Badge readers need fresh changes while hidden. Other surfaces can wait for reveal.
   useEffect(() => {
     if (!botId || !hostId) {
       return
@@ -136,7 +137,7 @@ export function useBotHostRead<T, S = T>(
     const ref = { hostId, id: botId }
     let missed = false
     const onChanged = (_host: unknown, scope: BotChangeScope | undefined): void => {
-      if (document.visibilityState === 'visible') {
+      if (refreshWhileHidden || document.visibilityState === 'visible') {
         read.request(ref, read.partsOf(scope, ref))
       } else {
         missed = true
@@ -156,7 +157,7 @@ export function useBotHostRead<T, S = T>(
       stopListening()
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [read, botId, hostId, observedKinds])
+  }, [read, botId, hostId, observedKinds, refreshWhileHidden])
 
   const refresh = useCallback(() => {
     if (botId && hostId) {

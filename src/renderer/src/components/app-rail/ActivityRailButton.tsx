@@ -1,3 +1,5 @@
+import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
+import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { Suspense, useId } from 'react'
 import { Bell } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -22,7 +24,15 @@ const renderNothing = (): null => null
 /** Activity's rail button, right under Workspaces: toggles an anchored floating Activity popover without replacing the left sidebar. */
 export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const label = t('appRail.activity', 'Activity')
+  const count = useMessageCounts((s) => s.total)
+  const activity = t('appRail.activity', 'Activity')
+  const label = count
+    ? `${activity}, ${
+        count === 1
+          ? t('people.chat.unreadOne', '1 unread message')
+          : t('people.chat.unreadMany', '{{count}} unread messages', { count })
+      }`
+    : activity
   const dotId = useId()
   const open = useActivityPopoverOpen()
   return (
@@ -32,8 +42,19 @@ export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX
         className="relative"
         icon={
           <>
-            <Bell size={APP_RAIL_ICON_SIZE} strokeWidth={APP_RAIL_ICON_STROKE_WIDTH} aria-hidden />
-            <ActivityRailDot id={dotId} />
+            <Bell
+              className={
+                count > 9
+                  ? 'translate-y-1.5 text-foreground opacity-100!'
+                  : count
+                    ? 'translate-y-0.5 -translate-x-0.5 text-foreground opacity-100!'
+                    : undefined
+              }
+              size={APP_RAIL_ICON_SIZE}
+              strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
+              aria-hidden
+            />
+            <ActivityRailDot id={dotId} count={count} />
           </>
         }
         label={label}
@@ -49,8 +70,10 @@ export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX
 
 /** Its own leaf, so a change in what needs you re-renders only the dot and never the rail. */
 const ActivityRailDot = React.memo(function ActivityRailDot({
-  id
+  id,
+  count
 }: {
+  count: number
   id: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -75,7 +98,9 @@ const ActivityRailDot = React.memo(function ActivityRailDot({
       <span id={id} className="sr-only">
         {hasActivity ? t('appRail.activityNew', 'New activity') : ''}
       </span>
-      {hasActivity ? (
+      {count ? (
+        <UnreadMessagePill count={count} rail />
+      ) : hasActivity ? (
         <span
           aria-hidden
           className="pointer-events-none absolute top-[5px] right-[5px] size-[5px] rounded-full bg-activity-bell-dot"

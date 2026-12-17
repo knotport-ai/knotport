@@ -1,6 +1,8 @@
 import { ipcRenderer } from 'electron'
 import { TASK_NOTICE_OPEN, type TaskNotice } from '../../../shared/bots/shared-task-approval'
 import {
+  CONVERSATION_NOTICE_OPEN,
+  type ConversationNoticeTarget,
   NOTIFICATION_PLAY_SOUND_REQUESTED_CHANNEL,
   type NotificationAttentionAcknowledgement,
   type NotificationDispatchRequest,
@@ -58,8 +60,17 @@ export const notificationsApi = {
   openSystemSettings: (): Promise<void> => ipcRenderer.invoke('notifications:openSystemSettings'),
   getPermissionStatus: (): Promise<NotificationPermissionStatusResult> =>
     ipcRenderer.invoke('notifications:getPermissionStatus'),
-  probeDelivery: (args?: { force?: boolean }): Promise<NotificationDeliveryProbeResult> =>
+  probeDelivery: (args?: {
+    force?: boolean
+    observeOnly?: boolean
+  }): Promise<NotificationDeliveryProbeResult> =>
     ipcRenderer.invoke('notifications:probeDelivery', args),
+  onConversationOpen: (callback: (target: ConversationNoticeTarget) => void): (() => void) => {
+    const listener = (_event: unknown, target: ConversationNoticeTarget): void => callback(target)
+    ipcRenderer.on(CONVERSATION_NOTICE_OPEN, listener)
+    void ipcRenderer.invoke('notifications:conversationReady').catch(() => {})
+    return () => ipcRenderer.removeListener(CONVERSATION_NOTICE_OPEN, listener)
+  },
   onTaskOpen: (callback: (task: TaskNotice) => void): (() => void) => {
     const listener = (_event: unknown, task: TaskNotice): void => callback(task)
     ipcRenderer.on(TASK_NOTICE_OPEN, listener)

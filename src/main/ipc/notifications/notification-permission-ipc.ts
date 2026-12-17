@@ -35,13 +35,16 @@ export function registerNotificationPermissionHandlers(
 
   ipc.handle(
     'notifications:probeDelivery',
-    async (_event, args?: { force?: boolean }): Promise<NotificationDeliveryProbeResult> => {
+    async (
+      _event,
+      args?: { force?: boolean; observeOnly?: boolean }
+    ): Promise<NotificationDeliveryProbeResult> => {
       // First-use permission onboarding is macOS-only.
       if (process.platform !== 'darwin' || !Notification.isSupported()) {
         return { state: 'unsupported', authoritative: false }
       }
       // Record prompting intent so startup registration cannot trigger a second prompt.
-      if (store.getUI().notificationPermissionRequested !== true) {
+      if (!args?.observeOnly && store.getUI().notificationPermissionRequested !== true) {
         store.updateUI({ notificationPermissionRequested: true })
       }
       // Prefer silent native reads so System Settings changes are visible without probe banners.
@@ -55,11 +58,17 @@ export function registerNotificationPermissionHandlers(
         return { state: 'blocked', authoritative: true }
       }
       if (authorization === 'not-determined') {
+        if (args?.observeOnly && !hasTriggeredPermissionDialogThisSession()) {
+          return { state: 'unknown', authoritative: true }
+        }
         // Trigger the first-use presenter once, then report awaiting-decision.
         if (!hasTriggeredPermissionDialogThisSession()) {
           void probeNotificationDelivery()
         }
         return { state: 'awaiting-decision', authoritative: true }
+      }
+      if (args?.observeOnly) {
+        return { state: 'unknown', authoritative: false }
       }
       // Without native evidence, cache scheduling probes within the session to avoid repeat banners.
       const lastObservedDeliveryOutcome = getLastObservedDeliveryOutcome()

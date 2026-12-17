@@ -16,11 +16,11 @@ export function resolveChosenNotificationSound(
   platform: NodeJS.Platform = process.platform,
   readAuthorization: typeof readNotificationAuthorizationStatus = readNotificationAuthorizationStatus
 ): ChosenNotificationSound | Promise<ChosenNotificationSound> {
+  if (sound?.id === 'none') {
+    return { silent: true }
+  }
   if (!sound || platform !== 'darwin' || sound.id === 'system') {
     return OS_TONE
-  }
-  if (sound.id === 'none') {
-    return { silent: true }
   }
   // macOS swallows denied or undecided banners; an unreadable status keeps the banner's own tone.
   return readAuthorization().then(

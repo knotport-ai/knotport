@@ -164,24 +164,27 @@ export function isBotInviteRequestMessage(
   return false
 }
 
-export type DirectConversationView = {
+type ConversationSummary = {
   id: ConversationId
-  peerAccountId: AccountId
-  peerActive: boolean
-  botMembers?: GroupBotMemberView[]
   latestSequence: number
   deliveredSequence: number
   readSequence: number
-  peerDeliveredSequence: number
-  peerReadSequence: number
-  readOutboxSequence: number
+  mutedUntil?: string
   unreadCount: number
   lastMessage: LastMessagePreview | null
   updatedAt: string
 }
 
-export type GroupConversationView = {
-  id: ConversationId
+export type DirectConversationView = ConversationSummary & {
+  peerAccountId: AccountId
+  peerActive: boolean
+  botMembers?: GroupBotMemberView[]
+  peerDeliveredSequence: number
+  peerReadSequence: number
+  readOutboxSequence: number
+}
+
+export type GroupConversationView = ConversationSummary & {
   kind: 'group'
   title: string
   groupAvatarAsset: string | null
@@ -193,14 +196,8 @@ export type GroupConversationView = {
   closedByAccountId: AccountId | null
   members: GroupPersonMemberView[]
   botMembers: GroupBotMemberView[]
-  latestSequence: number
-  deliveredSequence: number
-  readSequence: number
-  unreadCount: number
   needsYouCount: number
-  lastMessage: LastMessagePreview | null
   sidebarOrder: number | null
-  updatedAt: string
 }
 
 export type ChatHistoryPage<Conversation = DirectConversationView> = {

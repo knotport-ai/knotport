@@ -72,7 +72,9 @@ export function savedStructuredAgentSessionStatus(
 }
 
 function savedTurnEdge(turn: AgentSessionLastTurn | undefined): string | null {
-  return turn ? JSON.stringify([turn.state, turn.outcome, turn.at, turn.failureKind]) : null
+  return turn
+    ? JSON.stringify([turn.state, turn.outcome, turn.at, turn.failureKind, turn.replyId])
+    : null
 }
 
 /** Only turn edges write; streamed prose and synthetic startup rows never reach this observer.
@@ -85,7 +87,7 @@ export class StructuredAgentSessionSavedStatus {
     private readonly deps: () => Pick<StructuredAgentSessionHostDeps, 'store' | 'logger'>
   ) {}
 
-  observe = (summary: AgentSessionStatusSummary): void => {
+  observe = (summary: AgentSessionStatusSummary, replyId?: string): void => {
     const { sessionId } = summary
     const state =
       summary.status === 'working' || summary.status === 'attention' ? 'open' : 'settled'
@@ -114,7 +116,8 @@ export class StructuredAgentSessionSavedStatus {
               stripInternalTurnXml(summary.latestPrompt),
               AGENT_SESSION_TURN_PREVIEW_CHARS
             ),
-            ...(reply ? { reply } : {})
+            ...(reply ? { reply } : {}),
+            ...(replyId && reply && state === 'settled' ? { replyId } : {})
           }
     const edge = savedTurnEdge(lastTurn)
     const latest = this.queued.get(sessionId)

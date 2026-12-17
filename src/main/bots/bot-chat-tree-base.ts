@@ -54,6 +54,7 @@ export type BotChatBaseChat = Pick<
   | 'originLabel'
   | 'lastActiveAt'
   | 'preview'
+  | 'replyHistory'
   | 'liveSessionId'
   | 'closed'
   | 'formerHomeAt'
@@ -152,6 +153,9 @@ function botChatBaseChatOfRow(
   const ownerHome = row.homeOf === 'owner'
   const formerHome = row.homeOf ? undefined : build.formerHomeRoots.get(row.id)
   const origin = ownerHome ? { origin: 'home' as const } : build.originBySessionId.get(row.id)
+  const turn = (live ?? record).lastTurn
+  const replies = turn?.replies
+  const paneKey = chatPaneKey(live?.sessionId ?? row.id)
   const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
   return {
     chatId: row.id,
@@ -177,7 +181,12 @@ function botChatBaseChatOfRow(
     ...(origin && 'label' in origin && origin.label ? { originLabel: origin.label } : {}),
     lastActiveAt: row.lastActivityAt,
     ...(preview ? { preview } : {}),
-    paneKey: chatPaneKey(live?.sessionId ?? row.id),
+    paneKey,
+    ...(replies?.length
+      ? {
+          replyHistory: { paneKey, sequence: turn?.replySequence ?? replies.length, turns: replies }
+        }
+      : {}),
     ...(live && live.sessionId !== row.id ? { liveSessionId: live.sessionId } : {}),
     closed,
     empty:

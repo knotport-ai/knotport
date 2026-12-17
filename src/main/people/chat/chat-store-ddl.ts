@@ -1,7 +1,7 @@
-// SQLite v2 DDL and v1 -> v2 schema migration for per-account direct and unified group chat.
+// SQLite schema and migrations for per-account direct and unified group chat.
 import type SyncDatabase from '../../sqlite/sync-database'
 
-export const CHAT_STORE_SCHEMA_VERSION = 3
+export const CHAT_STORE_SCHEMA_VERSION = 4
 
 export const CHAT_STORE_DDL = `
 CREATE TABLE IF NOT EXISTS sync_head (
@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS conversation (
   folder_workspace_id TEXT,
   closed_at TEXT,
   closed_by_account_id TEXT,
-  sidebar_order INTEGER
+  sidebar_order INTEGER,
+  muted_until TEXT,
+  preferences_version INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_conversation_direct_peer
@@ -251,5 +253,19 @@ export function migrateChatStoreSchema(db: SyncDatabase): void {
     }
   }
   db.exec(CHAT_STORE_DDL)
+  if (hasConversation && currentVersion < 4) {
+    const columns = new Set(
+      db
+        .prepare('PRAGMA table_info(conversation)')
+        .all()
+        .map((row) => row.name)
+    )
+    if (!columns.has('muted_until')) {
+      db.exec('ALTER TABLE conversation ADD COLUMN muted_until TEXT')
+    }
+    if (!columns.has('preferences_version')) {
+      db.exec('ALTER TABLE conversation ADD COLUMN preferences_version INTEGER NOT NULL DEFAULT 0')
+    }
+  }
   db.pragma(`user_version = ${CHAT_STORE_SCHEMA_VERSION}`)
 }

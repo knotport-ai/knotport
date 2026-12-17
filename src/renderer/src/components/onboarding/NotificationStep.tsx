@@ -36,9 +36,8 @@ export function NotificationStep({
   const notificationSettings = settings?.notifications
   const notificationSettingsRef = useRef(notificationSettings)
   // Unloaded settings use enabled’s default so fresh-install permission checks can start immediately.
-  const [macPermissionState, setMacPermissionState] = useMacNotificationPermissionState(
-    notificationSettings?.enabled !== false
-  )
+  const [macPermissionState, refreshPermission, requestPermission] =
+    useMacNotificationPermissionState(notificationSettings?.enabled !== false)
   const [isPickingSound, setIsPickingSound] = useState(false)
   const [selectPortalRoot, setSelectPortalRoot] = useState<HTMLElement | null>(null)
   const syncedNotificationSettingsRef = useRef(notificationSettings)
@@ -146,11 +145,8 @@ export function NotificationStep({
     if (!mountedRef.current || !showsMacPermissionCard) {
       return
     }
-    // The test outcome is fresher permission evidence than the mount-time probe.
-    if (outcome === 'delivered') {
-      setMacPermissionState('enabled')
-    } else if (outcome === 'not-displayed') {
-      setMacPermissionState('blocked')
+    if (outcome === 'delivered' || outcome === 'not-displayed') {
+      refreshPermission()
     }
   }
 
@@ -166,12 +162,18 @@ export function NotificationStep({
   }
 
   const customPath = notificationSettings.customSoundPath
-  const selectedSoundId = notificationSettings.customSoundId
-  const soundOptions = getNotificationSoundOptions(customPath)
+  const filePlayback = window.api.notifications.supportsSoundFiles !== false
+  const selectedSoundId =
+    !filePlayback && usesCustomNotificationSound(notificationSettings.customSoundId)
+      ? 'system'
+      : notificationSettings.customSoundId
+  const soundOptions = getNotificationSoundOptions(customPath).filter(
+    (option) => filePlayback || !usesCustomNotificationSound(option.id)
+  )
 
   return (
     <div ref={setSelectPortalHost} className="space-y-6">
-      <MacNotificationPermissionCard state={macPermissionState} />
+      <MacNotificationPermissionCard state={macPermissionState} onRequest={requestPermission} />
 
       <section className="space-y-3">
         <div className="space-y-1">
@@ -179,10 +181,15 @@ export function NotificationStep({
             {t('auto.components.onboarding.NotificationStep.0af746e41f', 'Choose a sound')}
           </h2>
           <p className="text-[13px] leading-relaxed text-muted-foreground">
-            {t(
-              'auto.components.onboarding.NotificationStep.0fe570690c',
-              'Pick the alert Knotport plays after a desktop notification is delivered.'
-            )}
+            {!filePlayback
+              ? t(
+                  'settings.notifications.systemSoundsOnly',
+                  'This client supports System Default and Silent only.'
+                )
+              : t(
+                  'auto.components.onboarding.NotificationStep.0fe570690c',
+                  'Pick the alert Knotport plays after a desktop notification is delivered.'
+                )}
           </p>
         </div>
 
@@ -214,21 +221,25 @@ export function NotificationStep({
                   </SelectItem>
                 )
               })}
-              <SelectSeparator />
-              <SelectItem value={CHOOSE_CUSTOM_SOUND_VALUE}>
-                <Upload className="size-4" />
-                <span>
-                  {customPath
-                    ? t(
-                        'auto.components.onboarding.NotificationStep.ac80d97e02',
-                        'Change custom file'
-                      )
-                    : t(
-                        'auto.components.onboarding.NotificationStep.c0692baa52',
-                        'Choose custom file'
-                      )}
-                </span>
-              </SelectItem>
+              {filePlayback ? (
+                <>
+                  <SelectSeparator />
+                  <SelectItem value={CHOOSE_CUSTOM_SOUND_VALUE}>
+                    <Upload className="size-4" />
+                    <span>
+                      {customPath
+                        ? t(
+                            'auto.components.onboarding.NotificationStep.ac80d97e02',
+                            'Change custom file'
+                          )
+                        : t(
+                            'auto.components.onboarding.NotificationStep.c0692baa52',
+                            'Choose custom file'
+                          )}
+                    </span>
+                  </SelectItem>
+                </>
+              ) : null}
             </SelectContent>
           </Select>
           <Button

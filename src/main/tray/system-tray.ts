@@ -1,3 +1,7 @@
+import {
+  normalizeUnreadCount,
+  unreadMessageLabel
+} from '../../shared/notifications/unread-messages'
 import { Menu, Tray, type NativeImage } from 'electron'
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
@@ -49,7 +53,8 @@ let trayOptions: SystemTrayOptions | null = null
 let baseTrayImage: NativeImage | null = null
 
 // Remember attention before deferred tray creation so its first image is current.
-let attentionCount = 0
+let attentionActive = false
+let messageCount = 0
 
 // Keep dev identity across attention-triggered tooltip rebuilds.
 let devIndicator: { label: string | null } | null = null
@@ -74,15 +79,17 @@ function applyTrayImage(): void {
     // Keep the icon a template so AppKit handles contrast on every menu bar background.
     baseTrayImage.setTemplateImage(true)
     tray.setImage(baseTrayImage)
-    tray.setTitle(attentionCount === 0 ? '' : attentionCount > 99 ? '99+' : String(attentionCount))
+    tray.setTitle(unreadMessageLabel(messageCount))
     const waiting = devIndicator
       ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
       : translateMain('tray.activityWaiting', 'Knotport - activity waiting')
-    tray.setToolTip(attentionCount > 0 ? `${waiting} (${attentionCount})` : baseTooltip())
+    tray.setToolTip(
+      messageCount ? `${waiting} (${messageCount})` : attentionActive ? waiting : baseTooltip()
+    )
     return
   }
 
-  tray.setImage(attentionCount > 0 ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage)
+  tray.setImage(attentionActive ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage)
 }
 
 // Coalesce repaint bursts and read current state in the deferred turn so dropped schedules cannot apply stale icons.
@@ -285,12 +292,19 @@ export function setMacMenuBarIconVisible(
 
 /** Bell/completion attention survives pre-creation calls; notification/visibility flow clears it on reveal. Safe without a tray. */
 export function setTrayAttention(active: boolean): void {
-  // Each hidden-window bell or completion adds one. Windows only needs the presence bit.
-  const next = !active ? 0 : process.platform === 'darwin' ? attentionCount + 1 : 1
-  if (next === attentionCount) {
+  if (active === attentionActive) {
     return
   }
-  attentionCount = next
+  attentionActive = active
+  scheduleTrayImage()
+}
+
+export function setTrayUnreadCount(count: number): void {
+  const next = normalizeUnreadCount(count)
+  if (messageCount === next) {
+    return
+  }
+  messageCount = next
   scheduleTrayImage()
 }
 

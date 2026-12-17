@@ -3,6 +3,7 @@ import { getBrowserPlatform } from '../web-storage'
 
 export function createNotificationsApi(): NonNullable<Partial<PreloadApi>['notifications']> {
   return {
+    supportsSoundFiles: false,
     getDesktopAwayState: async () => undefined,
     dispatch: () => Promise.resolve({ delivered: false, reason: 'not-supported' }),
     acknowledgeAttention: () => Promise.resolve({ dismissed: 0 }),
@@ -13,7 +14,7 @@ export function createNotificationsApi(): NonNullable<Partial<PreloadApi>['notif
     getPermissionStatus: () =>
       Promise.resolve({ supported: false, platform: getBrowserPlatform(), requested: false }),
     probeDelivery: () => Promise.resolve({ state: 'unsupported' as const, authoritative: false }),
-    playSound: () => Promise.resolve({ played: false, reason: 'missing-path' }),
+    playSound: () => Promise.resolve({ played: false, reason: 'unsupported-type' }),
     // The browser client's host never shows a native banner, so nothing asks it to play a sound.
     onPlayRequested: () => () => {}
   }

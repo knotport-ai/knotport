@@ -5,6 +5,10 @@ export type StructuredSubjectRead = {
   sessionId: string
   target: RuntimeClientTarget
   observedCursor: AgentJournalCursor
+  /** Completed turn shown by the transcript. Journal sequence is not a reply count. */
+  observedTurnId?: string
+  /** Host time for legacy trees without retained reply IDs. */
+  observedTurnAt?: number
   observationKey: string
 }
 export type AgentSubjectRead = { subjectKey: string; structured?: StructuredSubjectRead }
@@ -13,7 +17,8 @@ export type AgentSubjectReadIntent = 'view' | 'explicit'
 
 type AgentSubjectReadListener = (
   reads: readonly AgentSubjectRead[],
-  readsBySubjectKey: ReadonlyMap<string, AgentSubjectRead>
+  readsBySubjectKey: ReadonlyMap<string, AgentSubjectRead>,
+  intent: AgentSubjectReadIntent
 ) => void
 
 const captures = new Map<string, (intent: AgentSubjectReadIntent) => StructuredSubjectRead | null>()
@@ -68,7 +73,7 @@ export function emitAgentSubjectReads(
   }
   for (const listener of listeners) {
     try {
-      listener(reads, readsBySubjectKey)
+      listener(reads, readsBySubjectKey, intent)
     } catch (error) {
       console.warn('[agent-subject-read] retirement failed', error)
     }
