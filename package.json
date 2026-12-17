@@ -195,6 +195,7 @@
     "reclaim-space": "node config/scripts/worktree-storage/reclaim-worktree-space.mjs",
     "rebuild:node": "node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node --force",
     "prepare:contributor": "pnpm run generate:bundled-skill-guides && pnpm run verify:bundled-skill-guides",
+    "release:mac": "node config/scripts/release/publication/release-mac.mjs",
     "build:contributor:mac": "node config/scripts/desktop-distribution/macos/contributor-unsigned.mjs",
     "build:unpack": "node config/scripts/desktop-distribution/contributor-distribution-unavailable.mjs build:unpack",
     "build:win": "node config/scripts/desktop-distribution/contributor-distribution-unavailable.mjs build:win",

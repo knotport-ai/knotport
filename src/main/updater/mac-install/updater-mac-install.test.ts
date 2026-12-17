@@ -5,10 +5,12 @@ import type * as Os from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { app, autoUpdater, powerMonitor } from 'electron'
+import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import * as recovery from './shipit-leftover-recovery'
 import { releaseSessionsForInstaller } from '../lifecycle/updater-installer-session-release'
 import { UpdaterSetup } from '../lifecycle/updater-setup'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS } from '../lifecycle/updater-state'
+import { MacStagingReservations } from './mac-staging-reservations'
 import { beginMacUpdateDownload, isMacInstallerReady } from './updater-mac-install'
 import type * as ShipItProcesses from '../../../shared/desktop-distribution/macos/shipit-process-listing'
 import type * as UpstreamServices from '../../../shared/upstream-services/upstream-services'
@@ -103,7 +105,11 @@ it.runIf(process.platform === 'darwin')(
     updater.downloadUpdate()
     jsUpdater.emit('update-downloaded', { version })
     vi.advanceTimersByTime(MAC_DEFERRED_STAGING_TIMEOUT_MS)
-    expect(updater.getUpdateStatus()).toMatchObject({ state: 'error', version, retryable: false })
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'error',
+      version,
+      retryAction: 'install'
+    })
 
     updater.downloadUpdate()
     expect(updater.getUpdateStatus().state).toBe('error')
@@ -224,17 +230,24 @@ it('keeps the app open on a manual install timeout and permits retry after nativ
   updater.downloadUpdate()
   jsUpdater.emit('update-downloaded', { version })
   updater.quitAndInstall('manual')
-  await vi.advanceTimersByTimeAsync(MAC_DEFERRED_STAGING_TIMEOUT_MS)
+  await vi.advanceTimersByTimeAsync(15_000)
+  expect(recordUpdaterLifecycle).toHaveBeenCalledWith(
+    'macos_staging_timeout',
+    { version, timeoutMs: 15_000, trigger: 'manual', retryable: true },
+    { level: 'warn' }
+  )
   expect(app.quit).not.toHaveBeenCalled()
   expect(updater.getUpdateStatus()).toMatchObject({
     messageCode: 'macStagingTimeout',
-    retryable: false
+    retryAction: 'install'
   })
   updater.downloadUpdate()
   updater.quitAndInstall('manual')
   await vi.advanceTimersByTimeAsync(500)
   expect(jsUpdater.downloadUpdate).toHaveBeenCalledOnce()
   expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+  expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloading', percent: 100 })
+  expect(autoUpdater.checkForUpdates).toHaveBeenCalledOnce()
   const failure = new Error('Native staging failed')
   jsUpdater.emit('error', failure)
   autoUpdater.emit('error', failure)
@@ -245,4 +258,33 @@ it('keeps the app open on a manual install timeout and permits retry after nativ
   autoUpdater.emit('update-downloaded')
   expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version })
   expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+})
+
+it('requires a distinct current ZIP origin after an interrupted retry fails', () => {
+  const waits = new MacStagingReservations()
+  const old = 'http://127.0.0.1:40001'
+  const current = 'http://127.0.0.1:40002'
+  waits.begin('0.1.10', old)
+  waits.rejectRetry()
+  waits.begin('0.2.0', current)
+  expect(waits.accepts('0.2.0', undefined, undefined)).toBe(false)
+  expect(waits.accepts('0.2.0', '0.2.0', undefined)).toBe(false)
+  expect(waits.accepts('0.2.0', '0.2.0', `${old}/previous.zip`)).toBe(false)
+  expect(waits.accepts('0.2.0', 'v0.1.10', `${current}/update.zip`)).toBe(false)
+  expect(waits.accepts('0.2.0', '', `${current}/update.zip`)).toBe(true)
+  waits.rejectRetry()
+  waits.begin('0.2.1', old)
+  expect(waits.accepts('0.2.1', '0.2.1', `${old}/reused.zip`)).toBe(false)
+})
+
+it('keeps an unknown prior feed isolated until the updater restarts', () => {
+  const waits = new MacStagingReservations()
+  const feed = 'http://127.0.0.1:40003'
+  waits.begin('0.1.10', undefined)
+  waits.rejectRetry()
+  waits.begin('0.2.0', feed)
+  expect(waits.accepts('0.2.0', '', `${feed}/update.zip`)).toBe(false)
+  const restarted = new MacStagingReservations()
+  restarted.begin('0.2.0', feed)
+  expect(restarted.accepts('0.2.0', '', `${feed}/update.zip`)).toBe(true)
 })
