@@ -7,6 +7,7 @@ const {
 const {
   verifyPackagedMacNodePtySpawnHelper
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-macos-node-pty.cjs')
+const emojibaseLicense = require('./scripts/desktop-distribution/macos/unsigned-emojibase-license.cjs')
 const notificationTones = require('./scripts/desktop-distribution/macos/unsigned-notification-tones.cjs')
 const notificationToneHashes = new Set(Object.values(notificationTones))
 
@@ -91,7 +92,7 @@ const appEntries = [
   'out/package.json',
   'LICENSE',
   'NOTICE',
-  'resources/licenses/emojibase-data/LICENSE',
+  emojibaseLicense.file,
   'out/main/index.js',
   'out/main/daemon-entry.js',
   'out/preload/index.js',
@@ -270,7 +271,13 @@ async function verifyInputTree(directory, entries, prefix = '') {
 }
 
 function resourceFileSets() {
-  const nested = ['node_modules', 'knotportd-template/node_modules', templateTargetNodeModules]
+  // Builder skips nested node_modules unless its files have a dedicated root.
+  const nested = [
+    'node_modules/bcrypt-pbkdf/node_modules',
+    'node_modules',
+    'knotportd-template/node_modules',
+    templateTargetNodeModules
+  ]
   const files = [...resources.keys()]
   return [
     {
@@ -279,7 +286,9 @@ function resourceFileSets() {
       filter: files.filter((file) => !nested.some((parent) => file.startsWith(`${parent}/`)))
     },
     ...nested.flatMap((parent) => {
-      const selected = files.filter((file) => file.startsWith(`${parent}/`))
+      const selected = files.filter(
+        (file) => nested.find((dir) => file.startsWith(`${dir}/`)) === parent
+      )
       return selected.length === 0
         ? []
         : [
@@ -320,7 +329,8 @@ module.exports = {
   publish: null,
   asar: true,
   asarUnpack: unpackedRuntime,
-  files: [...app.keys()],
+  // Keep automatic project dependencies from shadowing the staged Resources tree.
+  files: [...app.keys(), '!**/node_modules/**/*'],
   extraResources: [...resourceFileSets(), ...cloudGatewayFileSets()],
   extraFiles: [{ from: join(input, 'macos'), to: 'MacOS', filter: [...extraFiles.keys()] }],
   npmRebuild: false,
@@ -354,6 +364,7 @@ module.exports = {
         throw new Error(`Missing staged unsigned packaging files in ${name}`)
       }
     }
+    emojibaseLicense.verify(join(input, 'app'))
     const manifest = JSON.parse(readFileSync(join(input, 'app', 'package.json'), 'utf8'))
     if (manifest.main !== './out/main/index.js') {
       throw new Error('Staged app package must use the reviewed desktop entry')
@@ -381,6 +392,7 @@ module.exports = {
   },
   afterPack(context) {
     const resourcesDir = join(context.appOutDir, 'Knotport.app', 'Contents', 'Resources')
+    emojibaseLicense.verify(join(resourcesDir, 'app.asar.unpacked'))
     const packagedDaemon = join(resourcesDir, 'app.asar.unpacked', 'out', 'main', 'daemon-entry.js')
     if (!lstatSync(packagedDaemon, { throwIfNoEntry: false })?.isFile()) {
       throw new Error('Missing unpacked unsigned desktop daemon')

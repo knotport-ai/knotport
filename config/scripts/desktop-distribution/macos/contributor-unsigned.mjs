@@ -12,6 +12,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import runtime from '../runtime-verification/packaged-native-runtime.cjs'
+import emojibaseLicense from './unsigned-emojibase-license.cjs'
 import notificationTones from './unsigned-notification-tones.cjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
@@ -23,7 +24,7 @@ const coreApp = [
   'out/package.json',
   'LICENSE',
   'NOTICE',
-  'resources/licenses/emojibase-data/LICENSE',
+  emojibaseLicense.file,
   'out/main/index.js',
   'out/main/daemon-entry.js',
   'out/preload/index.js',
@@ -326,6 +327,7 @@ export async function runBuild(root, recipe, inventory, execute) {
       throw new Error(`Missing required contributor source or dependency: ${file}`)
     }
   }
+  emojibaseLicense.verify(root)
   for (const [program, ...args] of recipe.commands) {
     execute(program, args)
   }

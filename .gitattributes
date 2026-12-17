@@ -82,3 +82,6 @@
 **/__snapshots__/*.snap text eol=lf
 # Generated, minified bundles (config/scripts/build-plugin-declarative-runtime.mjs).
 /resources/plugins/declarative/knotport-test*.mjs linguist-generated=true -diff
+
+# Preserve the pinned upstream license bytes across checkouts.
+/resources/licenses/emojibase-data/LICENSE -text
