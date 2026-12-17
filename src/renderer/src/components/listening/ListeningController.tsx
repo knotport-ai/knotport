@@ -1,3 +1,4 @@
+import { watchListeningItems } from './listening-items'
 import { translate } from '@/i18n/i18n'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
@@ -9,16 +10,18 @@ import {
   appendListening,
   changeListening,
   handleTipAction,
-  listeningHistory,
+  commitListening,
   updateListeningThread,
   useListening,
   useListeningLevel
 } from './listening-store'
 import { evaluationLabel, evaluationControlLabel, stoppedStage } from './listening-stage'
-import { createCoach } from './listening-coach'
+import { localPrompt } from './listening-coach'
+import { speechSegmentKey } from '../../../../shared/speech/listening-protocol'
 
 /** Lives above the tabs so switching chats never opens a second microphone. */
 export default function ListeningController(): null {
+  useEffect(watchListeningItems, [])
   const active = useListening((s) => s.active)
   const thread = useListening((s) => (s.active ? s.threads[s.active.id] : undefined))
   const enabled = useAppStore((s) => {
@@ -73,7 +76,8 @@ export default function ListeningController(): null {
       return
     }
     const { id, source, phase } = active
-    const last = thread.rows.at(-1)
+    const latest = thread.rows.at(-1)
+    const last = latest && !thread.withdrawn?.includes(latest.message.id) ? latest : undefined
     const sync = (): void => {
       void bridge
         .widget({
@@ -124,7 +128,6 @@ export default function ListeningController(): null {
     let run = session.run
     let disposed = false
     let started = false
-    let coach: ReturnType<typeof createCoach> | undefined
     const current = (): boolean => !disposed && useListening.getState().active?.run === run
     const fail = (message: string, settings?: 'microphone' | 'screen'): void => {
       if (current()) {
@@ -137,7 +140,8 @@ export default function ListeningController(): null {
       fail(
         'Listening stopped. Check the selected app, Audio Capture permission and local speech runtime.'
       )
-    const revisions = new Map<number, number>()
+    const revisions = new Map<string, number>()
+    let epoch = 0
     const offSpeech = bridge.onSpeech((token, event) => {
       if (!current() || token !== run) {
         return
@@ -200,13 +204,27 @@ export default function ListeningController(): null {
         })
         return
       }
+      if (event.kind === 'intent' && ai && (state.phase === 'live' || state.phase === 'waiting')) {
+        useListening.setState({
+          active: { ...state, stage: event.stage, evaluationControl: undefined }
+        })
+        if (event.commit) {
+          commitListening(run, event.commit)
+        }
+        return
+      }
       if (event.kind !== 'utterance' || state.phase !== 'live') {
         return
       }
-      if (event.revision <= (revisions.get(event.segment) ?? 0)) {
+      const key = speechSegmentKey(event)
+      if ((event.epoch ?? 0) < epoch) {
         return
       }
-      revisions.set(event.segment, event.final ? Infinity : event.revision)
+      epoch = event.epoch ?? 0
+      if (event.revision <= (revisions.get(key) ?? 0)) {
+        return
+      }
+      revisions.set(key, event.final ? Infinity : event.revision)
       if (revisions.size > 128) {
         revisions.delete(revisions.keys().next().value!)
       }
@@ -220,8 +238,15 @@ export default function ListeningController(): null {
           state.stage === 'accepted' || state.stage === 'canceled' ? undefined : state.stage
         useListening.setState({ active: { ...state, preview, stage } })
       }
-      if (event.final) {
-        coach?.hear(text, event.roomMic ? 'room-mic' : event.speaker, event.evidence)
+      // Offline suggestions are local only. They never gate a model evaluation.
+      if (!ai && event.final && !event.evidence?.echo) {
+        const tip = localPrompt(text)
+        if (tip) {
+          if (event.roomMic || event.speaker === 'unassigned') {
+            delete tip.task
+          }
+          appendListening(run, tip)
+        }
       }
     })
     const listen = (resume: boolean): void => {
@@ -229,24 +254,10 @@ export default function ListeningController(): null {
         return fail('Finish dictation before listening.')
       }
       const token = run
-      coach = createCoach(
-        token,
-        ai,
-        bridge,
-        (tip, targetId) => appendListening(token, tip, targetId),
-        (stage) => {
-          const active = useListening.getState().active
-          if (active?.run !== token || active.phase !== 'live') {
-            return
-          }
-          useListening.setState({ active: { ...active, stage, evaluationControl: undefined } })
-        },
-        () => listeningHistory(token)
-      )
       started = true
       const task = resume
         ? bridge.control(id, 'resume', run)
-        : bridge.start({ id, run, bundle, mic, generation, ai })
+        : bridge.start({ id, run, bundle, mic, generation, ai, provisional: session.provisional })
       void task.catch(unavailable)
       // Register the widget after the start IPC, even before a permission
       // prompt or the first model progress event finishes.
@@ -270,7 +281,6 @@ export default function ListeningController(): null {
       }
       disposed = true
       offSpeech()
-      coach?.dispose()
       unsubscribe()
       if (started) {
         void bridge
@@ -286,22 +296,40 @@ export default function ListeningController(): null {
       }
       void bridge.widget(null).catch(() => undefined)
     }
-    const unsubscribe = useListening.subscribe(({ active: next }, { active: prev }) => {
-      if (next?.id !== id) {
-        return release()
+    const unsubscribe = useListening.subscribe(
+      ({ active: next, threads }, { active: prev, threads: before }) => {
+        if (next?.id !== id) {
+          return release()
+        }
+        if (next.evaluationControl && next.evaluationControl !== prev?.evaluationControl) {
+          void bridge.control(id, next.evaluationControl, run).catch(unavailable)
+        }
+        if (
+          ai &&
+          next.phase === 'live' &&
+          (prev?.phase !== 'live' ||
+            next.userMessages !== prev.userMessages ||
+            threads[id]?.rows !== before[id]?.rows)
+        ) {
+          const delegated = threads[id]!.rows.flatMap((row) =>
+            row.intentId && row.answer?.delegation && row.answer.delegation !== 'pending'
+              ? [row.intentId]
+              : []
+          ).slice(-5)
+          void bridge
+            .history(run, { userMessages: next.userMessages, delegated })
+            .catch(unavailable)
+        }
+        if (next.phase === 'paused' && prev?.phase !== 'paused') {
+          void bridge.control(id, 'pause', run).catch(unavailable)
+        } else if (next.run !== run) {
+          run = next.run
+          revisions.clear()
+          epoch = 0
+          listen(true)
+        }
       }
-      if (next.evaluationControl && next.evaluationControl !== prev?.evaluationControl) {
-        coach?.[next.evaluationControl]()
-      }
-      if (next.phase === 'paused' && prev?.phase !== 'paused') {
-        coach?.dispose()
-        void bridge.control(id, 'pause', run).catch(unavailable)
-      } else if (next.run !== run) {
-        run = next.run
-        revisions.clear()
-        listen(true)
-      }
-    })
+    )
     // Strict Mode retires its probe before any audio or model access.
     queueMicrotask(() => {
       if (current() && !started) {

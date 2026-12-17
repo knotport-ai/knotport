@@ -77,7 +77,11 @@
     "task": "Draft task",
     "undo": "Undo",
     "voice": "Enable Voice to use Listening Copilot.",
-    "widget": "Widget unavailable. Listening stopped."
+    "widget": "Widget unavailable. Listening stopped.",
+    "amendment": "Review amendment",
+    "correction": "Follow-up",
+    "preview": "Previewing",
+    "previewConsent": "Also send unfinished speech as text for faster replies"
   },
   "startupAttachment": {
     "continue": "Continue",

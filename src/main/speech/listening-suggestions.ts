@@ -95,7 +95,8 @@ export async function generateListeningTip(
   host: ListeningBotContext,
   context: ListeningContext,
   signal: AbortSignal,
-  trace?: ReturnType<typeof listeningTrace>
+  trace?: ReturnType<typeof listeningTrace>,
+  heard?: number
 ): Promise<ListeningDecision> {
   const params = listeningModels(store).get(model)
   if (!params || signal.aborted) {
@@ -112,7 +113,14 @@ export async function generateListeningTip(
   try {
     signal.throwIfAborted()
     const prompt = listeningPrompt(host, context)
-    trace?.('dispatch', { bytes: Buffer.byteLength(prompt), queueMs: context.queueMs ?? 0 })
+    trace?.('dispatch', {
+      mode: 'cold',
+      ...(heard !== undefined && !context.provisional
+        ? { finalToDispatchMs: Math.round(performance.now() - heard) }
+        : {}),
+      bytes: Buffer.byteLength(prompt),
+      queueMs: context.queueMs ?? 0
+    })
     const result = await runGenerationRequest({
       params,
       target: { kind: 'local', cwd, laneId, env: ready.env },

@@ -1,3 +1,4 @@
+import { evaluationLabel } from './listening-stage'
 import { useNow } from '@/lib/window-activity/use-now'
 import { LoaderCircle, Pause, Play, Square } from 'lucide-react'
 import {
@@ -127,7 +128,7 @@ export function ListeningStatus({ session }: { session: ActiveListening }): Reac
         <button
           type="button"
           aria-label={label}
-          title={label}
+          title={evaluationLabel(session.stage) ?? label}
           data-hearing={phase}
           className="flex size-3.5 shrink-0 items-center justify-center"
           onClick={(e) => e.stopPropagation()}

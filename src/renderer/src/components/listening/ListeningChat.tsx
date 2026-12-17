@@ -12,7 +12,7 @@ import { openBotSession } from '../bots/bot-session-open'
 import { NativeChatAgentControls } from '../native-chat/messages/actions/NativeChatAgentControls'
 import { NativeChatBotNeedsYouCard } from '../native-chat/bot-items/NativeChatBotNeedsYouCard'
 import { BotAvatar } from '../bots/BotAvatar'
-import { changeListening, useListening, updateListeningThread } from './listening-store'
+import { reviewable, changeListening, useListening, updateListeningThread } from './listening-store'
 
 export { ListeningReview } from './ListeningReview'
 
@@ -30,7 +30,7 @@ export function useListeningChat(
 ) {
   const base = useStructuredChatLiveSession(controller, phase, props.sessionId, agent, online)
   const id = props.target.kind === 'local' ? base.sessionId : null
-  const visible = props.isVisible
+  const visible = props.isVisible && !base.returnToLive
   const thread = useListening((s) => (id ? s.threads[id] : undefined))
   const rows = thread?.rows
   const run = useListening((s) => (s.active?.id === id && s.active.ai ? s.active.run : null))
@@ -134,7 +134,8 @@ export function ListeningMessage({
   }
   const { bot } = thread.session
   const { tip, text, message } = row
-  const task = tip.task
+  const current = reviewable(thread.rows, row, thread.withdrawn)
+  const task = row.answer?.delegation || current ? tip.task : undefined
   const delegation = row.answer?.delegation
   const open = (): void => {
     if (!task) {
@@ -161,6 +162,13 @@ export function ListeningMessage({
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         <BotAvatar bot={bot} className="size-4.5" />
         {bot.name}
+        {row.follows && (
+          <span>
+            {row.amendment
+              ? translate('listeningCopilot.amendment', 'Review amendment')
+              : translate('listeningCopilot.correction', 'Follow-up')}
+          </span>
+        )}
         {row.saved && <span>{translate('listeningCopilot.saved', '· Saved in this session')}</span>}
       </div>
       <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>
@@ -169,7 +177,7 @@ export function ListeningMessage({
         timestamp={message.timestamp}
         onScrollToTop={scrollToTop}
         action={
-          tip.draft ? (
+          tip.draft && current ? (
             <button
               type="button"
               className="px-1 text-xs text-muted-foreground hover:text-foreground"

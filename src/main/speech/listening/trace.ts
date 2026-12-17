@@ -1,5 +1,5 @@
 import { startSpan } from '../../observability/tracer'
-import type { ListeningStage } from '../../../shared/speech/listening'
+import type { ListeningStage, ListeningDecision } from '../../../shared/speech/listening'
 
 let sequence = 0
 type Stage =
@@ -13,6 +13,11 @@ type Stage =
   | 'parsed'
   | 'append'
   | 'abort'
+  | 'preview'
+  | 'preview-drop'
+  | 'idempotency-hit'
+  | 'evaluator'
+  | 'confirmed'
 type Metrics = {
   gate?:
     | 'echo'
@@ -28,7 +33,10 @@ type Metrics = {
   overlap?: number
   queueMs?: number
   bytes?: number
-  action?: 'create' | 'update' | 'skip' | 'unavailable' | 'timeout' | 'canceled' | 'superseded'
+  mode?: 'warm' | 'cold'
+  cadenceMs?: number
+  finalToDispatchMs?: number
+  action?: ListeningDecision['action']
 }
 
 /** Process-local correlation only. Never pass application objects or exception text. */
@@ -43,7 +51,43 @@ export function listeningTrace() {
         seq: ++seq,
         elapsedMs: Math.round(performance.now() - start),
         stage,
-        ...metrics
+        ...Object.fromEntries(
+          Object.entries(metrics).filter(
+            ([key, value]) =>
+              (['overlap', 'queueMs', 'bytes', 'cadenceMs', 'finalToDispatchMs'].includes(key) &&
+                typeof value === 'number' &&
+                Number.isFinite(value)) ||
+              (key === 'mode' && (value === 'cold' || value === 'warm')) ||
+              (key === 'gate' &&
+                typeof value === 'string' &&
+                [
+                  'echo',
+                  'overlap',
+                  'clean',
+                  'isolated',
+                  'stop',
+                  'pause',
+                  'control',
+                  'renderer',
+                  'timeout',
+                  'duplicate'
+                ].includes(value)) ||
+              (key === 'action' &&
+                typeof value === 'string' &&
+                [
+                  'timeout',
+                  'canceled',
+                  'superseded',
+                  'wait',
+                  'ignore',
+                  'answer',
+                  'clarify',
+                  'propose',
+                  'refine',
+                  'cancel-proposal'
+                ].includes(value))
+          )
+        )
       }
     }).end()
   }

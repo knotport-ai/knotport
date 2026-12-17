@@ -93,6 +93,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const historyPhase = structuredChatHistoryPhase(provisionalLaunch, controller)
   const hostOutage = useNativeChatHostOutage(props.target)
   const hostNotice = useNativeChatHostOutageNotice(hostOutage)
+  // Only the live display merges private tail messages. Keep journal actions on the base session.
   const { session, base, listening } = useListeningChat(props, composerRef, [
     controller,
     historyPhase,
@@ -280,7 +281,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     }}
                   />
                 ) : (
-                  <ListeningChatContext.Provider value={listening}>
+                  <ListeningChatContext.Provider value={base.returnToLive ? null : listening}>
                     <NativeChatRowActionsProvider
                       pane={activeProps}
                       chat={submits.rows}

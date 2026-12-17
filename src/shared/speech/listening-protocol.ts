@@ -17,6 +17,7 @@ export type SpeechEvidence = {
 
 export type ListeningUtterance = {
   kind: 'utterance'
+  epoch?: number
   segment: number
   revision: number
   final: boolean
@@ -28,6 +29,8 @@ export type ListeningUtterance = {
 }
 export type SpeechResult =
   | { kind: 'ready' | 'decoding' | 'processed' }
+  | { kind: 'preview-drop'; epoch: number }
+  | { kind: 'decoded'; final: boolean; decodeMs: number; queueMs: number }
   | (ListeningUtterance & { epoch: number })
 
 export type ListeningProgress = {
@@ -43,3 +46,7 @@ export type ListeningEvent =
   | { kind: 'level'; level: number; hearing: boolean }
   | { kind: 'live' | 'waiting' }
   | { kind: 'error' | 'status'; message: string; settings?: 'microphone' | 'screen' }
+
+export function speechSegmentKey(speech: ListeningUtterance): string {
+  return [speech.epoch ?? 0, speech.evidence?.track ?? speech.speaker, speech.segment].join('/')
+}

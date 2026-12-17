@@ -6,6 +6,7 @@ import type { ConfirmationDialogOptions } from '@/components/dismiss/confirmatio
 import {
   beginListening,
   appendListening,
+  commitListening,
   useListening,
   useListeningLevel,
   updateListeningThread,
@@ -404,6 +405,7 @@ it.each([false, true])(
       forBot: target.id,
       chat: 'new',
       listeningModel: 'Gemini 4 Neon',
+      listeningReview: { intentId: rowId, reviewedScopeVersion: 1 },
       status: 'working',
       title: 'Compare worker permissions',
       description:
@@ -439,4 +441,46 @@ it('appends a clarification without replacing the original assistant message', (
   const rows = useListening.getState().threads.chat!.rows
   expect(rows.map((row) => row.text)).toEqual(['First answer', 'Clarification'])
   expect(rows[0]).toBe(first)
+})
+
+it('keeps owner edits private when the goal is refined and closes the withdrawn review', () => {
+  const id = 'chat'
+  const bot = makeTestBot({ id: 'owner' })
+  task.catalog.mockReturnValue([bot])
+  beginListening({
+    id,
+    bot,
+    bundle: 'demo',
+    mic: false,
+    generation: 0,
+    ai: 'chosen',
+    source: 'Demo'
+  })
+  const run = useListening.getState().active!.run
+  appendListening(run)
+  const tip = { reason: 'Compare options', draft: 'Compare', task: 'Compare the two options' }
+  commitListening(run, { intentId: 'goal', version: 1, action: 'propose', tip })
+  const row = useListening.getState().threads.chat!.rows[0]!
+  const context = Object.freeze({ id, composer: { current: null } })
+  const page = render(
+    <ListeningChatContext.Provider value={context}>
+      <ListeningMessage id={row.message.id} scrollToTop={vi.fn()} />
+      <ListeningReview bot={bot} />
+    </ListeningChatContext.Provider>
+  )
+  fireEvent.click(page.getByText('Open'))
+  fireEvent.change(page.getByRole('textbox'), { target: { value: 'Keep this scope' } })
+  act(() =>
+    commitListening(run, {
+      intentId: 'goal',
+      version: 2,
+      action: 'refine',
+      tip: { ...tip, task: 'Include costs' }
+    })
+  )
+  expect(page.getByRole('textbox')).toHaveProperty('value', 'Keep this scope')
+  act(() => commitListening(run, { intentId: 'goal', version: 3, action: 'cancel-proposal' }))
+  expect(page.queryByRole('textbox')).toBeNull()
+  expect(task.add).not.toHaveBeenCalled()
+  expect(useListening.getState().threads.chat!.rows[0]).toBe(row)
 })

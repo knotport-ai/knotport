@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Değişikliği incele",
+    "correction": "Ek bilgi",
+    "preview": "Önizleme",
+    "previewConsent": "Daha hızlı yanıt almak için tamamlanmamış ifadeleri de metin olarak gönder"
+  },
   "startupAttachment": {
     "continue": "Devam et",
     "signIn": "Knotport’ta oturum aç",

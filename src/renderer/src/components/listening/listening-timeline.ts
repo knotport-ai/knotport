@@ -24,8 +24,8 @@ export function listeningTimeline(
   }
   // A paged-in prefix of the journal is older history, never a new turn.
   const first = previous.find(({ id }) => available.get(id)?.journalPosition)
-  const boundary = first && native.findIndex(({ id }) => id === first.id)
-  if (boundary && boundary > 0) {
+  const boundary = first ? native.findIndex(({ id }) => id === first.id) : -1
+  if (boundary > 0) {
     const oldest = native[boundary]!.journalPosition!
     for (const message of native.slice(0, boundary)) {
       if (message.journalPosition && message.journalPosition.sequence < oldest.sequence) {
@@ -37,8 +37,13 @@ export function listeningTimeline(
     const message = available.get(id)
     if (message) {
       append(message, timestamp)
+    } else {
+      // Retain positions alone for evicted pages. Rehydration must not move
+      // an older native turn behind a newer private response.
+      placements.push({ id, timestamp })
     }
   }
+  // New native turns precede private replies committed during the same render.
   for (const message of available.values()) {
     append(message, message.timestamp)
   }

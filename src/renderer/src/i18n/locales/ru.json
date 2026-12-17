@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "Проверить изменение",
+    "correction": "Дополнение",
+    "preview": "Предпросмотр",
+    "previewConsent": "Для более быстрых ответов отправлять и незаконченные фразы в виде текста"
+  },
   "startupAttachment": {
     "continue": "Продолжить",
     "signIn": "Войти в Knotport",

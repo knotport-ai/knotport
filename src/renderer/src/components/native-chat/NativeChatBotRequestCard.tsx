@@ -1,5 +1,6 @@
 // The row Knotport leaves in the chat that asked or handed work to a bot: who it went
 // to, which kind, and its answer or why it wasn't sent, read from Knotport's record as that bot's chat changes.
+import { useListening } from '../listening/listening-store'
 import { cn } from '@/lib/class-names'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useEffect, useState } from 'react'
@@ -141,6 +142,23 @@ function KnownBotRequestCard({
   const openChat = () =>
     chatId && chatId !== bot.chatSessionId ? openBotSession(bot, chatId) : void openBotHomeTab(bot)
   const view = botRequestCardView(card, reading, status, say)
+  // The owner thread appends its reviewed Item takeaway at the live tail.
+  // Keep the receipt as navigation and fold its mail only once.
+  const hasListeningReceipt = useListening(
+    (state) =>
+      !!card.messageId?.startsWith('msg_item_') &&
+      Object.values(state.threads).some((thread) =>
+        thread.rows.some((row) => {
+          const receipt = row.answer?.delegation
+          return (
+            receipt &&
+            receipt !== 'pending' &&
+            receipt.uid &&
+            `msg_item_${receipt.uid.replaceAll('-', '')}` === card.messageId
+          )
+        })
+      )
+  )
   const subject = view.sent ? card.subject : ''
   return (
     <NativeChatEventRow
@@ -149,10 +167,10 @@ function KnownBotRequestCard({
       label={[`${view.heading} ${bot.name}`, subject].filter(Boolean).join(' · ')}
       timestamp={timestamp}
       disclosureKey={cardId ? `bot-request:${cardId}` : undefined}
-      defaultOpen={reading.opens}
+      defaultOpen={!hasListeningReceipt && reading.opens}
       details={
         view.sent ? (
-          view.answer ? (
+          view.answer && !hasListeningReceipt ? (
             <p className="whitespace-pre-wrap">{view.answer}</p>
           ) : null
         ) : (

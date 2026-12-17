@@ -211,7 +211,7 @@ it.each([
     let speech!: Parameters<ListeningBridge['onSpeech']>[0]
     const start = vi.fn(async () => {})
     const tip = { reason: '要找之前的文章吗？', draft: '帮我查找以前写过的 alignment 文章。' }
-    const suggest = vi.fn<ListeningBridge['suggest']>().mockResolvedValue({ action: 'create', tip })
+    const history = vi.fn<ListeningBridge['history']>().mockResolvedValue(undefined)
     const listening: Partial<ListeningBridge> = {
       models: async () => ({ models: ['Gemini 4 Neon', 'Codex · gpt-5.6-sol'], selected }),
       sources: async () => ({ generation: 1, sources: [] }),
@@ -224,7 +224,7 @@ it.each([
       widget: async () => {},
       control: async () => {},
       start,
-      suggest
+      history
     }
     vi.stubGlobal('api', { speech: { listening } })
     deps.confirm.mockImplementationOnce(async ({ details }) => {
@@ -234,6 +234,9 @@ it.each([
       })
       const consent = dialog.getByLabelText(`Send recent transcript text to ${selected}`)
       expect(consent).toHaveProperty('checked', true)
+      const preview = dialog.getByLabelText(/Also send unfinished/)
+      expect(preview).toHaveProperty('checked', false)
+      fireEvent.click(preview)
       if (optOut) {
         fireEvent.click(consent)
         expect(dialog.getByText(/On device uses local rules/)).toBeTruthy()
@@ -250,6 +253,7 @@ it.each([
     expect(start).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         ai: optOut ? null : selected,
+        provisional: !optOut,
         bundle: recordAllSource,
         mic: true,
         run
@@ -267,22 +271,21 @@ it.each([
         final: true,
         text
       })
+      speech(run, {
+        kind: 'intent',
+        stage: 'accepted',
+        commit: { action: 'answer', intentId: 'answer', version: 1, tip }
+      })
       await vi.advanceTimersByTimeAsync(2500)
     })
     const rows = useListening.getState().threads[id]!.rows
     expect(rows).toHaveLength(1)
     expect(rows[0]?.text).not.toContain('A question came up.')
     if (optOut) {
-      expect(suggest).not.toHaveBeenCalled()
+      expect(history).not.toHaveBeenCalled()
       expect(rows[0]?.tip?.draft).toContain('关于“alignment”的文章')
     } else {
-      expect(suggest).toHaveBeenCalledExactlyOnceWith(
-        run,
-        selected,
-        expect.objectContaining({
-          transcript: [expect.objectContaining({ text, source: 'room-mic' })]
-        })
-      )
+      expect(history).toHaveBeenCalled()
       expect(rows[0]?.tip).toEqual(tip)
     }
   }

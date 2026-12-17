@@ -13,7 +13,7 @@ function shutdown(error?: Error | null): void {
     return
   }
   if (error) {
-    console.error(error)
+    console.error('Local speech engine stopped')
     process.exitCode = 1
   }
   // Let Node clean up the ONNX binding before the native runtime's static destructors run.
@@ -31,7 +31,8 @@ const bench = process.argv.includes('--bench')
 const turnPause = 7
 const silenceLimit = 25
 const segmentLimit = 224
-const previewInterval = 48
+const firstPreview = 18
+const previewInterval = 12
 const options = { intraOpNumThreads: 1, interOpNumThreads: 1, executionProviders: ['cpu'] }
 const rate = new ort.Tensor('int64', BigInt64Array.of(16000n), [])
 
@@ -48,6 +49,32 @@ async function start() {
     }
   })
 
+  // Only one native decode at a time. VAD continues while inference runs.
+  // Finals jump ahead of the single replaceable preview slot.
+  type Decode = () => Promise<void>
+  const finals: Decode[] = []
+  let speculative: Decode | undefined
+  let busy = false
+  function drop(): void {
+    send({ kind: 'preview-drop', epoch })
+  }
+  async function decode(): Promise<void> {
+    if (busy) {
+      return
+    }
+    busy = true
+    try {
+      while (process.connected && (finals.length || speculative)) {
+        const next = finals.shift() ?? speculative!
+        if (next === speculative) {
+          speculative = undefined
+        }
+        await next()
+      }
+    } finally {
+      busy = false
+    }
+  }
   class Segmenter {
     private state: ort.Tensor = new ort.Tensor('float32', new Float32Array(256), [2, 1, 128])
     private input = new Float32Array(64 + frameSize)
@@ -58,6 +85,9 @@ async function start() {
     private elapsed = 0
     private segment = ++sequence
     private revision = 0
+    private lastText = ''
+    private lastPreview = 0
+    private previewToken = 0
     constructor(private track: 'app' | 'mic') {}
 
     async push(frame: Float32Array, match?: ReturnType<Suppressor['clean']>) {
@@ -87,8 +117,22 @@ async function start() {
       const checkTurn = !limit && this.quiet === turnPause
       const preview = !limit && !checkTurn
       // When decoding falls behind, spend inference time on finals instead of stale previews.
-      if (preview && (pending > speechAckBatch || this.frames.length % previewInterval !== 0)) {
-        return
+      if (preview) {
+        if (
+          !speech ||
+          this.frames.length <
+            (this.lastPreview ? this.lastPreview + previewInterval : firstPreview)
+        ) {
+          return
+        }
+        this.lastPreview = this.frames.length
+        if (
+          pending > speechAckBatch ||
+          finals.length ||
+          segmentLimit - this.frames.length < previewInterval
+        ) {
+          return drop()
+        }
       }
       const audio = new Float32Array(this.frames.length * frameSize)
       this.frames.forEach((x, i) => audio.set(x, i * frameSize))
@@ -104,36 +148,72 @@ async function start() {
           return
         }
       }
-      const stream = asr.createStream()
-      stream.acceptWaveform({ sampleRate: 16000, samples: audio })
-      if (bench) {
-        send({ kind: 'decoding' })
-      }
-      asr.decode(stream)
+      const segment = this.segment
+      const generation = epoch
       const evidence = this.evidence.summary()
-      send({
-        kind: 'utterance',
-        epoch,
-        segment: this.segment,
-        revision: ++this.revision,
-        final: !preview,
-        speaker:
-          this.track === 'app'
-            ? 'remote'
-            : evidence.overlapFraction > 0
-              ? 'unassigned'
-              : 'local-mic',
-        evidence: {
-          ...evidence,
-          track: this.track,
-          startMs: this.elapsed - this.frames.length * 32,
-          endMs: this.elapsed
-        },
-        text: asr.getResult(stream).text
-      })
+      const endMs = this.elapsed
+      const revision = ++this.revision
+      const token = ++this.previewToken
+      const stale = (): boolean => generation !== epoch || (preview && token !== this.previewToken)
+      const queued = performance.now()
+      const run = async (): Promise<void> => {
+        if (stale()) {
+          return drop()
+        }
+        const stream = asr.createStream()
+        stream.acceptWaveform({ sampleRate: 16000, samples: audio })
+        if (bench) {
+          send({ kind: 'decoding' })
+        }
+        const started = performance.now()
+        const result = await asr.decodeAsync(stream)
+        if (bench) {
+          send({
+            kind: 'decoded',
+            final: !preview,
+            decodeMs: performance.now() - started,
+            queueMs: started - queued
+          })
+        }
+        if (stale()) {
+          return drop()
+        }
+        const text: string = result.text.trim()
+        if (preview) {
+          if (!text || text === this.lastText) {
+            return
+          }
+          this.lastText = text
+        }
+        send({
+          kind: 'utterance',
+          epoch: generation,
+          segment,
+          revision,
+          final: !preview,
+          speaker:
+            this.track === 'app'
+              ? 'remote'
+              : evidence.overlapFraction > 0
+                ? 'unassigned'
+                : 'local-mic',
+          evidence: { ...evidence, track: this.track, startMs: endMs - audio.length / 16, endMs },
+          text
+        })
+      }
+      if (speculative) {
+        speculative = undefined
+        drop()
+      }
       if (preview) {
+        speculative = run
+        void decode().catch(shutdown)
         return
       }
+      finals.push(run)
+      void decode().catch(shutdown)
+      this.lastText = ''
+      this.lastPreview = 0
       this.segment = ++sequence
       this.revision = 0
       this.frames = []
@@ -151,6 +231,8 @@ async function start() {
   let tracks = fresh()
   async function handle(message: Exclude<Input, { kind: 'stop' }>) {
     if (message.kind === 'reset') {
+      speculative = undefined
+      finals.length = 0
       tracks = fresh()
       epoch = message.epoch
     } else if (message.epoch === epoch) {

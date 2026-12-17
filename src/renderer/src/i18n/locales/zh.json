@@ -1,4 +1,10 @@
 {
+  "listeningCopilot": {
+    "amendment": "查看修改",
+    "correction": "补充",
+    "preview": "预览中",
+    "previewConsent": "也将尚未说完的内容以文字发送，以便更快收到回复"
+  },
   "startupAttachment": {
     "continue": "继续",
     "signIn": "登录 Knotport",

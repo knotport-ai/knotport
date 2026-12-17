@@ -70,7 +70,7 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
     }
     panel.webContents.send('listening:render', {
       ...state,
-      latest: expanded ? state.latest : '',
+      latest: expanded && state.stage !== 'provisional' ? state.latest : '',
       expanded
     })
     if (!panel.isVisible()) {
@@ -170,7 +170,13 @@ export function createListeningWidget(owner: BrowserWindow, onStop?: () => void)
         render()
       }
       if (command === 'draft' || command === 'save' || command === 'dismiss') {
-        if (!expanded || !state.latest || typeof rowId !== 'string' || rowId !== state.rowId) {
+        if (
+          state.stage === 'provisional' ||
+          !expanded ||
+          !state.latest ||
+          typeof rowId !== 'string' ||
+          rowId !== state.rowId
+        ) {
           return
         }
         action(command, rowId)

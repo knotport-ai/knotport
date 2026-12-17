@@ -13,7 +13,7 @@ const mocked = vi.hoisted(() => ({
   settings: vi.fn(() => ({})),
   run: vi.fn(async (_request: { prompt: string }) => ({
     success: true,
-    rawOutput: '{"action":"create","reason":"Time","draft":"When?"}'
+    rawOutput: '{"action":"propose","evidence":[1,1],"reason":"Time","draft":"When?"}'
   }))
 }))
 vi.mock('../text-generation/agent-generation-request', () => ({ runGenerationRequest: mocked.run }))
@@ -128,9 +128,12 @@ describe('listening boundary', () => {
         new AbortController().signal
       )
     mocked.run.mockResolvedValueOnce({ success: true, rawOutput: 'null' })
-    await expect(run()).resolves.toEqual({ action: 'skip' })
-    mocked.run.mockResolvedValueOnce({ success: true, rawOutput: '{"action":"skip"}' })
-    await expect(run()).resolves.toEqual({ action: 'skip' })
+    await expect(run()).rejects.toThrow('Invalid listening suggestion')
+    mocked.run.mockResolvedValueOnce({
+      success: true,
+      rawOutput: '{"action":"ignore","evidence":[1,1]}'
+    })
+    await expect(run()).resolves.toEqual({ action: 'ignore', evidence: [1, 1] })
     mocked.run.mockResolvedValueOnce({ success: true, rawOutput: 'not a suggestion' })
     await expect(run()).rejects.toThrow('Invalid listening suggestion')
     mocked.run.mockClear()
@@ -165,7 +168,8 @@ describe('listening boundary', () => {
     expect(
       await generateListeningTip(store, undefined, model, host, context, abort.signal)
     ).toEqual({
-      action: 'create',
+      action: 'propose',
+      evidence: [1, 1],
       tip: { reason: 'Time', draft: 'When?' }
     })
     expect(mocked.run).toHaveBeenCalledWith(
@@ -199,14 +203,19 @@ describe('listening boundary', () => {
     mocked.run.mockResolvedValueOnce({
       success: true,
       rawOutput: JSON.stringify({
-        action: 'update',
-        targetId: 'first',
+        action: 'refine',
+        evidence: [4, 5],
+        priorIntentId: 'first',
         kind: 'lookup',
-        ...tip,
-        task: 'Assign this'
+        ...tip
       })
     })
-    await expect(run(context)).resolves.toEqual({ action: 'update', targetId: 'first', tip })
+    await expect(run(context)).resolves.toEqual({
+      action: 'refine',
+      evidence: [4, 5],
+      priorIntentId: 'first',
+      tip: { ...tip, direct: true }
+    })
     const prompt = mocked.run.mock.calls.at(-1)![0].prompt
     expect(JSON.parse(prompt.split('\n').at(-1)!)).toEqual(context)
     expect(prompt).toContain('bilingual ASR')
@@ -219,10 +228,10 @@ describe('listening boundary', () => {
     mocked.run.mockResolvedValueOnce({
       success: true,
       rawOutput: JSON.stringify({
-        action: 'create',
+        action: 'propose',
+        evidence: [1, 1],
         kind: 'lookup',
-        ...lookup,
-        task: 'Ask a colleague'
+        ...lookup
       })
     })
     await expect(
@@ -234,7 +243,7 @@ describe('listening boundary', () => {
         newCount: 1,
         canCreate: true
       })
-    ).resolves.toEqual({ action: 'create', tip: lookup })
+    ).resolves.toEqual({ action: 'propose', evidence: [1, 1], tip: lookup })
   })
 })
 
@@ -246,7 +255,7 @@ it('connects podcast ideas with inherited project work and returns a private res
   }
   mocked.run.mockResolvedValueOnce({
     success: true,
-    rawOutput: JSON.stringify({ action: 'create', kind: 'resonance', ...tip })
+    rawOutput: JSON.stringify({ action: 'propose', evidence: [1, 1], kind: 'resonance', ...tip })
   })
   const owner = {
     snapshot: 'MEMORY.md: Building Knotport. Active task: review worker permissions.',
@@ -272,7 +281,7 @@ it('connects podcast ideas with inherited project work and returns a private res
       podcast,
       new AbortController().signal
     )
-  ).resolves.toEqual({ action: 'create', tip: { ...tip, resonance: true } })
+  ).resolves.toEqual({ action: 'propose', evidence: [1, 1], tip: { ...tip, resonance: true } })
   const prompt = mocked.run.mock.calls.at(-1)![0].prompt
   expect(prompt).toContain(owner.snapshot)
   expect(prompt).toContain('Expire worker grants after cancellation.')
