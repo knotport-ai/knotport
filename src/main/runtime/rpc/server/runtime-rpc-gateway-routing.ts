@@ -110,7 +110,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
         },
         publicAccess: status.publicAccess === true,
         publicUrl: status.publicUrl ?? null,
-        publicRelayConfigured: status.publicUrl != null,
+        publicRelayConfigured: status.publicRelayConfigured === true,
         offlineAlertsEnrolled:
           gatewayAccountRuntime(this.runtime)?.offlineAlertsEnrolled() ?? false,
         former: status.former ?? []

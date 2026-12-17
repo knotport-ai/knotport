@@ -1,3 +1,4 @@
+import { hasStartedReply, projectChatReply } from './gateway-started-task-replies'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
@@ -134,7 +135,7 @@ export class GatewayShadowStore {
       }
       const task = GatewayTaskSchema.parse(JSON.parse(String(row.task)))
       this.put('startedTask', { kind: 'task', task: { ...task, status, completedAt: at } })
-      if (status !== 'cancelled') {
+      if (status !== 'cancelled' && !hasStartedReply(this.db, sessionId)) {
         this.put('startedTask', {
           kind: 'attention',
           attention: {
@@ -166,7 +167,15 @@ export class GatewayShadowStore {
             return [factKey(fact), fact] as const
           })
       )
-      const current = new Map(facts.map((fact) => [factKey(fact), fact]))
+      const current = new Map(
+        facts
+          .filter(
+            (fact) =>
+              scope !== 'botChats' ||
+              !projectChatReply(this.db, (reply) => this.put('startedTask', reply), fact)
+          )
+          .map((fact) => [factKey(fact), fact])
+      )
       for (const key of [...new Set([...current.keys(), ...prior.keys()])].sort()) {
         const before = prior.get(key)
         const after = current.get(key)

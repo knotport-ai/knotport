@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { getSecretStore, type SecretStore } from '../../../shared/secure-storage/secret-store'
 import { GatewayAccountCredentialSchema } from '../../../shared/gateway/gateway-account-v1'

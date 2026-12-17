@@ -2,10 +2,14 @@
 // left. A gateway it left is never dropped in silence: the owner chooses whether to remove it, and
 // until phones have heard of the change they can still arrive through it.
 import { randomBytes, randomUUID } from 'node:crypto'
+import type WebSocket from 'ws'
 import {
   GATEWAY_LINK_SCHEMA_VERSION,
   GATEWAY_LINK_TUNNEL_PATH,
   decodeGatewayLinkOffer,
+  gatewayLinkBaseUrl,
+  type GatewayLinkControl,
+  type GatewayLinkFailureReason,
   type GatewayLinkStatus
 } from '../../../shared/gateway/gateway-link-v1'
 import type { GatewayProbe } from '../../../shared/gateway/gateway-network-v1'
@@ -25,6 +29,7 @@ type Options = {
   maxPayload: number
   now: () => number
   changed: () => void
+  publicUrl?: () => string | null
 }
 
 type Former = {
@@ -41,8 +46,21 @@ const SETTLED_CARRY_MS = 45_000
 const MAX_REMOVED = 16
 type LinkChoice = 'remove' | 'keep'
 
-const invalid = (message: string): GatewayNetworkRefusal =>
-  new GatewayNetworkRefusal('gateway_invalid_request', message)
+const invalid = (message: string, reason?: GatewayLinkFailureReason): GatewayNetworkRefusal =>
+  new GatewayNetworkRefusal('gateway_invalid_request', message, reason ? { reason } : undefined)
+
+function sendAndClose(socket: WebSocket, message: GatewayLinkControl): void {
+  socket.on('error', () => {})
+  const finish = (): void => {
+    socket.close()
+    setTimeout(() => socket.terminate(), 2_000).unref()
+  }
+  if (socket.readyState === socket.OPEN) {
+    socket.send(JSON.stringify(message), finish)
+  } else {
+    socket.terminate()
+  }
+}
 
 export class GatewayLinkOrigin {
   private current: GatewayLinkConnection | null = null
@@ -64,14 +82,16 @@ export class GatewayLinkOrigin {
     if (this.closed) {
       return
     }
-    this.publicUrl = state.publicUrl ?? null
+    this.publicUrl = gatewayLinkBaseUrl(state.publicUrl ?? this.options.publicUrl?.() ?? '')
     this.publicAccess = state.publicAccess === true && this.publicUrl !== null
     this.removed = state.removed ?? []
-    let entry = state.origin
-    if (entry?.open && !this.publicAccess) {
+    const saved = state.origin
+    let entry = saved && gatewayLinkBaseUrl(saved.url) === saved.url ? saved : null
+    if (entry?.open && (!this.publicAccess || entry.url !== this.publicUrl || !state.publicUrl)) {
       // Enrolled by an early build at an address the owner never chose.
       await this.options.store.update((current) => ({ ...current, origin: null }))
       entry = null
+      this.publicAccess = false
     }
     if (entry) {
       this.current = this.connection(entry)
@@ -80,6 +100,9 @@ export class GatewayLinkOrigin {
       this.enrollPublicSoon(0)
     }
     for (const left of state.former ?? []) {
+      if (gatewayLinkBaseUrl(left.url) !== left.url) {
+        continue
+      }
       const former: Former = { entry: left, connection: null }
       this.former.push(former)
       if (left.state === 'removing' || left.carryUntil > this.options.now()) {
@@ -134,7 +157,7 @@ export class GatewayLinkOrigin {
     if (this.current || !this.publicAccess || this.closed) {
       return
     }
-    this.enrolling ??= this.enrollPublic().finally(() => {
+    this.enrolling ??= this.enrollPublicBackground().finally(() => {
       this.enrolling = undefined
     })
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -148,33 +171,42 @@ export class GatewayLinkOrigin {
   }
 
   /** The owner's switch: reach this computer from the internet through the gateway at `url`. */
-  async setPublic(enabled: boolean, url?: string): Promise<GatewayLinkStatus> {
-    const before = { publicAccess: this.publicAccess, publicUrl: this.publicUrl }
-    const next = { publicAccess: enabled, publicUrl: url ?? this.publicUrl }
-    if (enabled && next.publicUrl === null) {
-      throw invalid('Internet access needs the address of a gateway. Enter one, or link your own.')
-    }
-    await this.savePublic(next)
-    clearTimeout(this.retry)
-    const moved = next.publicUrl !== before.publicUrl
-    if (this.current?.entry.open && (!enabled || moved)) {
-      await this.leaveCurrent()
-      clearTimeout(this.retry)
-    }
-    if (enabled && !this.current) {
-      try {
-        await this.enrollPublic()
-      } catch (error) {
-        // A switch that could not be turned on goes back to what it was, with the reason shown once.
-        await this.savePublic(before)
-        if (before.publicAccess) {
-          this.enrollPublicSoon(0)
-        }
-        throw error
+  setPublic(enabled: boolean, url?: string): Promise<GatewayLinkStatus> {
+    return this.exclusive(async () => {
+      const before = { publicAccess: this.publicAccess, publicUrl: this.publicUrl }
+      const normalized = url === undefined ? this.publicUrl : gatewayLinkBaseUrl(url)
+      if (url !== undefined && normalized === null) {
+        throw invalid('Use a secure gateway address for public hosts.', 'insecure_address')
       }
-    }
-    this.options.changed()
-    return this.status()
+      const next = { publicAccess: enabled, publicUrl: normalized }
+      if (enabled && next.publicUrl === null) {
+        throw invalid(
+          'Internet access needs the address of a gateway. Enter one, or link your own.',
+          'address_required'
+        )
+      }
+      await this.savePublic(next)
+      clearTimeout(this.retry)
+      const moved = next.publicUrl !== before.publicUrl
+      if (this.current?.entry.open && (!enabled || moved)) {
+        await this.leaveCurrent()
+        clearTimeout(this.retry)
+      }
+      if (enabled && !this.current && next.publicUrl) {
+        try {
+          await this.enrollPublicExclusive(next.publicUrl)
+        } catch (error) {
+          // A switch that could not be turned on goes back to what it was, with the reason shown once.
+          await this.savePublic(before)
+          if (before.publicAccess) {
+            this.enrollPublicSoon(0)
+          }
+          throw error
+        }
+      }
+      this.options.changed()
+      return this.status()
+    })
   }
 
   private async savePublic(next: {
@@ -190,11 +222,10 @@ export class GatewayLinkOrigin {
     this.publicUrl = next.publicUrl
   }
 
-  private async enrollPublic(): Promise<void> {
-    const url = this.publicUrl
-    if (!url) {
-      return
-    }
+  private async handshakePublic(url: string): Promise<{
+    socket: WebSocket
+    entry: GatewayLinkOriginEntry
+  }> {
     const { gatewayId, displayLabel } = await this.options.descriptor()
     const linkId = randomUUID()
     const secret = randomBytes(32).toString('base64url')
@@ -210,23 +241,49 @@ export class GatewayLinkOrigin {
       },
       this.options.maxPayload
     )
+    return {
+      socket: ready.socket,
+      entry: {
+        linkId,
+        url,
+        secret,
+        relayGatewayId: ready.control.relayGatewayId,
+        relayLabel: ready.control.relayLabel,
+        tunnelToken: ready.control.tunnelToken,
+        linkedAt: this.options.now(),
+        open: true
+      }
+    }
+  }
+
+  private async commitPublic(url: string, socket: WebSocket, entry: GatewayLinkOriginEntry): Promise<void> {
     if (this.current || !this.publicAccess || this.publicUrl !== url || this.closed) {
-      ready.socket.terminate()
+      socket.terminate()
       return
     }
-    const entry: GatewayLinkOriginEntry = {
-      linkId,
-      url,
-      secret,
-      relayGatewayId: ready.control.relayGatewayId,
-      relayLabel: ready.control.relayLabel,
-      tunnelToken: ready.control.tunnelToken,
-      linkedAt: this.options.now(),
-      open: true
-    }
     await this.options.store.update((state) => ({ ...state, origin: entry }))
+    if (this.current || !this.publicAccess || this.publicUrl !== url || this.closed) {
+      socket.terminate()
+      return
+    }
     this.current = this.connection(entry)
-    this.current.start(ready.socket)
+    this.current.start(socket)
+  }
+
+  /** Runs inside `this.exclusive()` during explicit `setPublic(true)`. */
+  private async enrollPublicExclusive(url: string): Promise<void> {
+    const { socket, entry } = await this.handshakePublic(url)
+    await this.commitPublic(url, socket, entry)
+  }
+
+  /** Handshakes off-lock so slow public relays never stall user actions, then commits exclusively. */
+  private async enrollPublicBackground(): Promise<void> {
+    const url = this.publicUrl
+    if (!url || this.current || !this.publicAccess || this.closed) {
+      return
+    }
+    const { socket, entry } = await this.handshakePublic(url)
+    await this.exclusive(() => this.commitPublic(url, socket, entry))
   }
 
   /** Keeps trying in the background: the switch stays on through a relay that is briefly away. */
@@ -236,7 +293,7 @@ export class GatewayLinkOrigin {
       if (this.closed || this.current || !this.publicAccess) {
         return
       }
-      void this.enrollPublic().catch((error: unknown) => {
+      void this.enrollPublicBackground().catch((error: unknown) => {
         this.lastError = error instanceof Error ? error.message : 'The link failed.'
         this.options.changed()
         this.enrollPublicSoon(RETRY_MS)
@@ -284,6 +341,7 @@ export class GatewayLinkOrigin {
           : null,
       publicAccess: this.publicAccess,
       publicUrl: this.publicUrl,
+      publicRelayConfigured: this.publicUrl !== null,
       former: this.former.flatMap(({ entry: left }) =>
         left.state === 'removing'
           ? []
@@ -335,18 +393,19 @@ export class GatewayLinkOrigin {
       const offer = decodeGatewayLinkOffer(code)
       if (!offer) {
         throw invalid(
-          'That is not a gateway link code. Copy the whole code the cloud gateway printed.'
+          'That is not a gateway link code. Copy the whole code the cloud gateway printed.',
+          'invalid_code'
         )
       }
       if (offer.expiresAt <= this.options.now()) {
-        throw invalid('That code has expired. Ask the cloud gateway for a new one.')
+        throw invalid('That code has expired. Ask the cloud gateway for a new one.', 'expired_code')
       }
-      if (!activate && this.current?.entry.relayGatewayId === offer.gatewayId) {
+      if (!activate && this.current?.entry.relayGatewayId === offer.gatewayId && !this.current.entry.open) {
         return this.status()
       }
       const { gatewayId, displayLabel } = await this.options.descriptor()
       if (offer.gatewayId === gatewayId) {
-        throw invalid('A gateway cannot be linked to itself.')
+        throw invalid('A gateway cannot be linked to itself.', 'self_link')
       }
       const linkId = randomUUID()
       const secret = randomBytes(32).toString('base64url')
@@ -363,9 +422,16 @@ export class GatewayLinkOrigin {
         },
         this.options.maxPayload
       )
+      if (this.closed) {
+        ready.socket.terminate()
+        throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway link is closed.')
+      }
       if (ready.control.relayGatewayId !== offer.gatewayId) {
         ready.socket.terminate()
-        throw invalid('The cloud gateway that answered is not the one that issued this code.')
+        throw invalid(
+          'The cloud gateway that answered is not the one that issued this code.',
+          'wrong_gateway'
+        )
       }
       const entry: GatewayLinkOriginEntry = {
         linkId,
@@ -381,9 +447,7 @@ export class GatewayLinkOrigin {
         await this.replaceCurrent(next, () => next.start(ready.socket))
       } else {
         // Mark the new enrollment idle on the relay, even though it has not carried any phones.
-        const { socket } = ready
-        socket.on('error', () => {})
-        socket.send(JSON.stringify({ type: 'release', carry: false }), () => socket.close())
+        sendAndClose(ready.socket, { type: 'release', carry: false })
         await this.saveInactive(entry)
       }
       return this.status()
@@ -435,6 +499,14 @@ export class GatewayLinkOrigin {
           },
           this.options.maxPayload
         )
+        if (this.closed) {
+          ready.socket.terminate()
+          throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway link is closed.')
+        }
+        if (ready.control.relayGatewayId !== entry.relayGatewayId) {
+          ready.socket.terminate()
+          throw invalid('The cloud gateway that answered is not the saved gateway.', 'wrong_gateway')
+        }
         next?.close()
         const { tunnelToken, relayLabel } = ready.control
         const fresh = this.connection({ ...entry, tunnelToken, relayLabel })
@@ -452,7 +524,7 @@ export class GatewayLinkOrigin {
   }
 
   leave(): Promise<{ left: boolean }> {
-    return this.exclusive(() => this.leaveCurrent())
+    return this.exclusive(() => this.leaveCurrent('remove'))
   }
 
   /** The owner's answer about a gateway this computer left, given here or on a phone. */
@@ -470,7 +542,7 @@ export class GatewayLinkOrigin {
         this.current?.entry.relayGatewayId === gatewayId &&
         !this.current.entry.open
       ) {
-        await this.leaveCurrent(choice)
+        await this.leaveCurrent(choice, { disablePublicFallback: true })
         return this.status()
       }
       if (choice === 'remove' && this.removed.includes(gatewayId)) {
@@ -509,7 +581,7 @@ export class GatewayLinkOrigin {
       ({ entry }) => entry.relayGatewayId === gatewayId && entry.state !== 'removing'
     )
     if (!former) {
-      throw invalid('That gateway is no longer saved on this computer.')
+      throw invalid('That gateway is no longer saved on this computer.', 'not_saved')
     }
     return former
   }
@@ -538,11 +610,17 @@ export class GatewayLinkOrigin {
     }
   }
 
-  private async leaveCurrent(choice?: LinkChoice): Promise<{ left: boolean }> {
+  private async leaveCurrent(
+    choice?: LinkChoice,
+    { disablePublicFallback = false }: { disablePublicFallback?: boolean } = {}
+  ): Promise<{ left: boolean }> {
     const before = this.current
     this.current = null
     clearTimeout(this.retry)
     this.lastError = undefined
+    if (disablePublicFallback && this.publicAccess) {
+      await this.savePublic({ publicAccess: false, publicUrl: this.publicUrl })
+    }
     // Unlinking means now: the phones it carried are let go before anything else happens.
     before?.stopCarrying()
     const left = before && this.leaveBehind(before, 0)
@@ -556,7 +634,7 @@ export class GatewayLinkOrigin {
       }
     }
     this.options.changed()
-    // Internet access outlives the owner's gateway: fall back to the address they entered.
+    // Internet access outlives the owner's gateway unless explicitly turned off on disconnect/remove.
     if (this.publicAccess) {
       this.enrollPublicSoon(0)
     }
@@ -618,21 +696,37 @@ export class GatewayLinkOrigin {
       this.stopFormer(former)
       return
     }
-    if (former.connection?.connected) {
-      former.connection.send({ type: 'leave' })
-    } else {
-      const { url, linkId, secret } = former.entry
-      const ready = await gatewayLinkHandshake(
-        url,
-        { type: 'resume', schemaVersion: GATEWAY_LINK_SCHEMA_VERSION, linkId, secret },
-        this.options.maxPayload
-      ).catch(() => null)
-      ready?.socket.on('error', () => {})
-      ready?.socket.send(JSON.stringify({ type: 'leave' }), () => ready.socket.close())
+    const connected = former.connection?.connected === true
+    if (connected) {
+      former.connection?.send({ type: 'leave' })
     }
+    const { url, linkId, secret } = former.entry
     this.discard(former)
     await this.save()
     this.options.changed()
+    if (!connected) {
+      // Notify the relay off-lock so an offline gateway never stalls other link actions for 10s.
+      void this.notifyRelayLeave(url, linkId, secret)
+    }
+  }
+
+  private async notifyRelayLeave(url: string, linkId: string, secret: string): Promise<void> {
+    if (this.closed) {
+      return
+    }
+    const ready = await gatewayLinkHandshake(
+      url,
+      { type: 'resume', schemaVersion: GATEWAY_LINK_SCHEMA_VERSION, linkId, secret },
+      this.options.maxPayload
+    ).catch(() => null)
+    if (!ready) {
+      return
+    }
+    if (this.closed) {
+      ready.socket.terminate()
+      return
+    }
+    sendAndClose(ready.socket, { type: 'leave' })
   }
 
   private stopFormer(former: Former): void {

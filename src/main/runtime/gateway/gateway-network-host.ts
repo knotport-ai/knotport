@@ -1,7 +1,8 @@
+import type { GatewayNetworkHostOptions } from './gateway-network-host-options'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import { openGatewayHeldCommand } from '../../../shared/gateway/gateway-held-seal'
 import { GatewayForwardRequestSchema } from '../../../shared/gateway/gateway-cloud-v1'
-import { GATEWAY_SCHEMA_VERSION, type GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
+import { GATEWAY_SCHEMA_VERSION } from '../../../shared/gateway/gateway-v1'
 import {
   GATEWAY_LEASE_MS,
   GATEWAY_MAX_HELD_AGE_MS,
@@ -19,10 +20,8 @@ import {
   type GatewayRouteAdvertisement
 } from '../../../shared/gateway/gateway-network-v1'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
-import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
 import type { E2EEAuthenticatedDevice } from '../rpc/server/mobile-e2ee-authenticated-device'
 import type { GatewayCommandAuthority, GatewayCommandPrincipal } from './gateway-command-authority'
-import type { GatewayShadowReader } from './gateway-shadow'
 import { gatewayAlertSigner } from './gateway-alert-signature'
 import {
   GatewayNetworkRefusal,
@@ -30,45 +29,15 @@ import {
   verifyGatewayVersion
 } from './gateway-network-error'
 import { GatewayPhoneStreams } from './gateway-phone-streams'
-import type { GatewayThreadQuery } from './gateway-thread-list'
 import { gatewayOwnerAdmin } from './gateway-network-admin'
 import {
   currentGatewayPhone,
   gatewayOwnerPrincipal,
-  gatewayPhoneLabel,
-  type GatewayPhoneRegistry
+  gatewayPhoneLabel
 } from './gateway-phone-grant'
 
 const invalid = () =>
   new GatewayNetworkRefusal('gateway_invalid_request', 'The gateway request is invalid.')
-
-export type GatewayNetworkHostOptions = {
-  keypair: E2EEKeypair
-  registry: GatewayPhoneRegistry
-  reader: GatewayShadowReader
-  authority: GatewayCommandAuthority
-  currentAccount: () => string | null
-  gatewayKind?: () => 'mac' | 'cloud' | undefined
-  forwardingGatewayId?: () => string | undefined
-  directEndpoints?: () => string[] | undefined
-  linkEndpoint?: () => string | undefined
-  /** The cloud gateways this computer uses and has left, which phones follow. */
-  cloudGateways?: () => Pick<GatewayProbe, 'cloudGateway' | 'formerGateways'>
-  settleGateway?: (
-    gatewayId: string,
-    choice: 'remove' | 'keep',
-    admit: () => boolean
-  ) => Promise<unknown>
-  linkAdmin?: (method: string, params: unknown) => Promise<unknown>
-  displayName: () => string
-  isServing: () => boolean
-  selectSnapshot?: (snapshot: GatewaySnapshot) => GatewaySnapshot
-  accountAdmin?: (method: string, params: unknown) => Promise<unknown>
-  forward?: (envelope: GatewayHeldEnvelope, admit: () => boolean) => Promise<unknown>
-  thread?: (conversationId: string, limit: number) => Promise<unknown>
-  threads?: (snapshot: GatewaySnapshot, query: GatewayThreadQuery) => unknown
-  now?: () => number
-}
 
 type PhoneConnection = { device: E2EEAuthenticatedDevice; browser: boolean; signal: AbortSignal }
 
@@ -168,14 +137,7 @@ export class GatewayNetworkHost {
           throw invalid()
         }
         this.assertServing()
-        try {
-          return await this.options.thread(input.data.conversationId, input.data.limit ?? 40)
-        } catch (error) {
-          if (!(error instanceof GatewayNetworkRefusal)) {
-            console.warn('[gateway] Reading a chat for a phone failed:', error)
-          }
-          throw error
-        }
+        return this.options.thread(input.data.conversationId, input.data.limit ?? 40)
       }
       case 'gateway.threads': {
         const input = GatewayThreadsRequestSchema.safeParse(params)
@@ -347,3 +309,5 @@ export class GatewayNetworkHost {
     }
   }
 }
+
+export type { GatewayNetworkHostOptions } from './gateway-network-host-options'

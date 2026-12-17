@@ -9,6 +9,7 @@ import {
 import { useMobilePairingDevicePolling } from '../../mobile/pairing/mobile-pairing-device-polling'
 import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-device-revocation'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
+import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { useGatewayManagesPairing } from '../../mobile/use-gateway-manages-pairing'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
@@ -349,14 +350,17 @@ export function MobilePane(): React.JSX.Element {
           gatewayManaged={gatewayManaged}
           connectionPathControl={
             gatewayManaged ? null : (
-              <MobilePairingConnectionOptions
-                value={connectionMode}
-                onChange={changeConnectionMode}
-                relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
-                relayMintRetrying={
-                  relayMintFailure != null && connectionMode === 'automatic' && loading
-                }
-              />
+              <>
+                <MobilePairingConnectionOptions
+                  value={connectionMode}
+                  onChange={changeConnectionMode}
+                  relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
+                  relayMintRetrying={
+                    relayMintFailure != null && connectionMode === 'automatic' && loading
+                  }
+                />
+                <MobileRelayBetaNotice className="mt-1.5" />
+              </>
             )
           }
           networkInterfaces={networkInterfaces}
