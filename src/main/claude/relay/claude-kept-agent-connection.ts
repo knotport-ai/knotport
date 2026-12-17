@@ -24,6 +24,7 @@ import { claudeKeptLaunchOutgrown, feedClaudeKeptModeLines } from './claude-rela
 import { createClaudeKeptLinePump } from './claude-kept-line-pump'
 import { DaemonProtocolError } from '../../daemon/protocol/daemon-errors'
 import type { ClaudeKeptAgentConnection } from './claude-kept-agent-relay'
+import { trackDirectBroker } from '../../provider-relay/provider-relay-broker-key'
 export {
   type ClaudeKeptAgentRelay,
   type ClaudeKeptAgentConnection,
@@ -82,10 +83,12 @@ export function claudeChatConnectionOpener(
       sandbox: { ...sandbox, ...launch.sandbox, sessionId: chatKey }
     }
     // A kept agent is reattached whatever this launch's grants: it carries the ones it started with.
-    return (
-      (await openKeptClaudeAgentConnection(chatKey, scopedLaunch, handlers, appBound)) ??
-      open(appBound ? scopedLaunch : { ...scopedLaunch, relayChatKey: chatKey }, handlers)
-    )
+    const kept = await openKeptClaudeAgentConnection(chatKey, scopedLaunch, handlers, appBound)
+    const connection =
+      kept ??
+      (await open(appBound ? scopedLaunch : { ...scopedLaunch, relayChatKey: chatKey }, handlers))
+    trackDirectBroker(connection, chatKey, kept !== null, launch.env)
+    return connection
   }
 }
 
@@ -129,7 +132,7 @@ export async function openKeptClaudeAgentConnection(
     return null
   }
   const { managed, child } = relayed
-  const launchOutgrown = await claudeKeptLaunchOutgrown(child, launch.options, appBound)
+  const launchOutgrown = await claudeKeptLaunchOutgrown(child, launch.options, appBound, launch.env)
   const reattachedStdout = handlers.onReattach?.()
   // Ahead of every replayed or pending line, so a waiting request reads the mode Claude confirmed.
   const mode = feedClaudeKeptModeLines(child, handlers.onStdout)

@@ -189,7 +189,7 @@ export function createClaudeCodeProcessSpawn(
               markers: CLAUDE_RELAY_WORK_MARKERS,
               keep: claudeRelayKeepFor(
                 args,
-                await claudeLaunchToolsKey(launch?.options?.mcpServers).catch(() => '')
+                await claudeLaunchToolsKey(launch?.options?.mcpServers, rawEnv).catch(() => '')
               ),
               inheritedEnv,
               only: 'spawn',
