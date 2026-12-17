@@ -151,7 +151,19 @@ export async function admitStructuredAgentSessionSend(
     record?.provider === 'codex' &&
     requestedEffort &&
     codexSubmissionEffortForDispatch(record, options, false)?.effort !== requestedEffort
-  const { queuedPermissionCeiling: _untrustedCeiling, ...message } = params.body
+  const {
+    queuedPermissionCeiling: _untrustedCeiling,
+    automationTaint: _untrustedTaint,
+    botTurnLimit: _untrustedLimit,
+    ...content
+  } = params.body
+  const message: StructuredSendAdmissionParams['body'] = content
+  if (!params.userSend && (params.turnLimit || params.automationTaint)) {
+    message.botTurnLimit = params.automationTaint ? 'ask' : params.turnLimit
+    if (params.automationTaint) {
+      message.automationTaint = params.automationTaint
+    }
+  }
   const ceiling = queuedPermissionCeiling(
     record
       ? structuredAgentSessionImmediatePermission(context.deps, record, 'submission')

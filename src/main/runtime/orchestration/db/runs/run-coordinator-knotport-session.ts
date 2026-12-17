@@ -28,3 +28,14 @@ export function currentRunCoordinatorKnotportSessionIdSql(row: string): string {
 export function currentRunCoordinatorSessionAddressSql(row: string): string {
   return knotportSessionAddressSql(currentRunCoordinatorKnotportSessionIdSql(row))
 }
+
+export type RunRecipient = { runId: string; sessionId: string; generation: number }
+
+/** Run mail remains scoped to the coordinator and consumer generation that admitted it. */
+export function matchesRunRecipient(run: RunRow | undefined, binding: RunRecipient): boolean {
+  return (
+    run?.id === binding.runId &&
+    run.consumer_generation === binding.generation &&
+    currentRunCoordinatorKnotportSessionId(run) === binding.sessionId
+  )
+}

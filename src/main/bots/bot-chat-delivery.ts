@@ -65,6 +65,8 @@ export const deliver = async (
     sessionId,
     callerKey: `bot-chat:${botId}`,
     turn: {
+      automationTaint: run?.automationTaint,
+      turnLimit: run?.automationTaint ? 'ask' : undefined,
       body,
       ...(from ? {} : { personsMessage: true }),
       ...(owner

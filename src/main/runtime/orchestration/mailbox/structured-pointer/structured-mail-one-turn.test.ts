@@ -35,6 +35,7 @@ const SESSION = testKnotportSessionId('00000000-0000-4000-8000-000000000001')
 const MAILBOX = `knotport_session_id:${SESSION}`
 
 type Card = {
+  turnLimit?: AgentJournalMessageItem['queuedPermissionCeiling']
   operationId: string
   body: AgentJournalMessageItem
   /** 'handing-over': handed to the agent, with no answer yet. */
@@ -84,6 +85,7 @@ class Chat {
           this.cards.set(input.operationId, {
             operationId: input.operationId,
             body: input.body,
+            turnLimit: input.turnLimit,
             state: this.inDoubt ? 'unknown' : this.queues ? 'waiting' : 'accepted'
           })
         }
@@ -225,6 +227,44 @@ describe('structured mail: one turn per wake', () => {
     vi.useRealTimers()
   })
 
+  it.each([
+    { levels: [['status', 'ask']], expected: undefined },
+    { levels: [['question', 'ask']], expected: 'ask' },
+    { levels: [['handoff', 'ask']], expected: 'ask' },
+    { levels: [['handoff', 'full-access']], expected: undefined },
+    {
+      levels: [
+        ['question', 'auto'],
+        ['status', 'ask']
+      ],
+      expected: 'auto'
+    },
+    {
+      levels: [
+        ['question', 'auto'],
+        ['question', 'accept-edits']
+      ],
+      expected: 'ask'
+    }
+  ] as const)(
+    'applies held work limits and excludes informational notes ($expected)',
+    async ({ levels, expected }) => {
+      const delivery = lane(db, chat)
+      for (const [purpose, level] of levels) {
+        const id = send(level, purpose)
+        db.db
+          .prepare(
+            'INSERT INTO bot_requests(message_id,root_key,to_bot_id,purpose,depth,record) VALUES(?,?,?,?,?,?)'
+          )
+          .run(id, id, 'reader', purpose, 1, JSON.stringify({ purpose, callerCeiling: { level } }))
+      }
+      chat.queues = true
+      delivery.deliverForHandle(MAILBOX)
+      await drain(STRUCTURED_MAIL_COALESCE_MS + 1)
+      expect(chat.cards.size).toBe(1)
+      expect([...chat.cards.values()][0]!.turnLimit).toBe(expected)
+    }
+  )
   it('folds a burst into one card, oldest first, and every message is read once', async () => {
     const delivery = lane(db, chat)
     const ids = [send('a'), send('b', 'question'), send('c'), send('d', 'escalation'), send('e')]

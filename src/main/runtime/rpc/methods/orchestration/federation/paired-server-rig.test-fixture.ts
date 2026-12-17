@@ -25,6 +25,7 @@ import { makeTestBot } from '../../../../../bots/bot.test-fixture'
 import {
   DOCS_CHAT,
   installBotMailSettings,
+  installBotMailHost,
   journals,
   RANGER_THREAD,
   withChat
@@ -216,6 +217,7 @@ export function usePairedServerRig() {
       [makeTestBot({ id: 'docs', name: 'Docs' }), makeTestBot({ id: 'notes', name: 'Notes' })],
       transport
     )
+    installBotMailHost([...server.runtime.bots.list(), ...computer.runtime.bots.list()])
   })
 
   afterEach(() => {

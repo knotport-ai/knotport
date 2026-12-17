@@ -50,6 +50,7 @@ import type * as SharedHostKeys from '../../../../../../shared/remote-runtime/pa
 import {
   DOCS_CHAT,
   installBotMailSettings,
+  installBotMailHost,
   journals,
   RANGER_CHAT,
   RANGER_THREAD,
@@ -317,6 +318,7 @@ describe("a teammate's bots and the agent shared with them", () => {
         call: (selector, method, params) => callOwner(selector, method, params)
       }
     })
+    installBotMailHost([...owner.runtime.bots.list(), ...dana.runtime.bots.list()])
   })
 
   /** Dana's desktop says which shares it keeps, as its shared-agents owner does at startup. */
@@ -433,7 +435,11 @@ describe("a teammate's bots and the agent shared with them", () => {
       expect(owner.db.getUnreadMessages(RANGER_ASKS)).toEqual([])
       expect(owner.db.getUnreadMessages(DANA_HOME_OF_RANGER)).toEqual([])
       expect(startBotSession).not.toHaveBeenCalled()
-      expect(withChat).not.toHaveBeenCalled()
+      if ('chat' in params) {
+        expect(withChat).not.toHaveBeenCalled()
+      } else {
+        expect(withChat).toHaveBeenCalledWith('ranger', { accountId: DANA }, expect.any(Function))
+      }
     }
   )
 

@@ -178,9 +178,7 @@ export type BotRequestCheck = {
   fromWorker?: boolean
   /** Sender's effective privilege ceiling (including confined/tainted flags). */
   callerCeiling?: CallerPrivilegeCeiling
-  /** Receiver's configured privilege level. */
-  targetPermission?: PrivilegeLevel
-  /** True when the receiving turn will start in a new attenuated chat honoring callerCeiling. */
+  /** The destination can enforce the restriction, including isolation when required. */
   canAttenuate?: boolean
 }
 
@@ -217,22 +215,16 @@ export function botRequestRefusal(check: BotRequestCheck): BotRequestRefusal | n
   if (check.fromWorker && check.type === 'handoff') {
     return BOT_REQUEST_WORKER_HANDOFF_REFUSAL
   }
-  if (check.callerCeiling && check.targetPermission && !check.canAttenuate) {
-    const caller = check.callerCeiling
-    if (caller.confined && check.type !== 'status') {
+  if (check.type !== 'status' && check.callerCeiling && !check.canAttenuate) {
+    if (check.callerCeiling.confined) {
       return {
         code: 'bot_privilege_escalation',
-        message: `Refused ${check.type} to ${target.name}: a confined or non-owner session cannot escalate into an unconfined bot chat. Use --chat new so ${target.name} stays confined.`
+        message: `Refused ${check.type} to ${target.name}: a confined or non-owner session cannot escalate into an unconfined bot chat. Use --chat new with an Ask-capable agent.`
       }
     }
-    if (
-      (check.type === 'handoff' || caller.tainted) &&
-      privilegeRank(caller.level) < privilegeRank(check.targetPermission)
-    ) {
-      return {
-        code: 'bot_privilege_escalation',
-        message: `Refused ${check.type} to ${target.name} (${check.targetPermission}): sender privilege ceiling is ${caller.level}. Use --chat new so ${target.name} runs attenuated at ${caller.level}.`
-      }
+    return {
+      code: 'bot_privilege_escalation',
+      message: `Refused ${check.type} to ${target.name}: this chat cannot enforce the sender's ${check.callerCeiling.level} ceiling. Use an Ask-capable new chat.`
     }
   }
   return null

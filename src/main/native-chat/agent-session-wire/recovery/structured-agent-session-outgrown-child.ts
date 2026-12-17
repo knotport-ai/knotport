@@ -1,3 +1,4 @@
+import { needsTaintedLaunch } from '../delivery/bot-input-isolation'
 // Replace an outgrown child only when its provider needs acquisition to apply the current choice.
 
 import type {
@@ -173,27 +174,29 @@ export async function retireOutgrownStructuredAgentSessionChild(
     ...(deps.next ? { nextClientMessageId: deps.next.clientMessageId } : {})
   })
   const reason =
-    child.phase !== 'starting' && !child.close && facts.signedOut
-      ? 'signed-out'
-      : child.phase !== 'starting' && !child.close && facts.usageLimited
-        ? 'usage-limit'
-        : picksNewLaunchModel(facts.nextMessage, deps.next, deps.requiresModelTransitionRestart)
-          ? 'model'
-          : (await launchedWithOtherPermissionMode(
-                session.child,
-                deps.launchPermission,
-                deps.permissionRequiresAcquisition
-              ))
-            ? 'permission-mode'
-            : (await launchedUnderOtherAccount(
+    child.phase !== 'starting' && !child.close && needsTaintedLaunch(sessionId, child)
+      ? 'isolation'
+      : child.phase !== 'starting' && !child.close && facts.signedOut
+        ? 'signed-out'
+        : child.phase !== 'starting' && !child.close && facts.usageLimited
+          ? 'usage-limit'
+          : picksNewLaunchModel(facts.nextMessage, deps.next, deps.requiresModelTransitionRestart)
+            ? 'model'
+            : (await launchedWithOtherPermissionMode(
                   session.child,
-                  deps.launchAccountHome,
-                  deps.launchAccountKey
+                  deps.launchPermission,
+                  deps.permissionRequiresAcquisition
                 ))
-              ? 'account'
-              : (await launchedWithOtherTools(session.child, deps.launchToolsChanged))
-                ? 'tools'
-                : null
+              ? 'permission-mode'
+              : (await launchedUnderOtherAccount(
+                    session.child,
+                    deps.launchAccountHome,
+                    deps.launchAccountKey
+                  ))
+                ? 'account'
+                : (await launchedWithOtherTools(session.child, deps.launchToolsChanged))
+                  ? 'tools'
+                  : null
   if (
     reason === null ||
     structuredAgentSessionChildHasOpenWork(deps.work, await deps.work.currentWork()) ||

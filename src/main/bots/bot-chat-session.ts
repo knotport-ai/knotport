@@ -1,4 +1,5 @@
 import type { AgentSessionRecordStore } from '../runtime/agent-session/records/agent-session-record-store'
+import { prepareAutomationInput } from '../security/taint-policy'
 import { isBotAgent } from '../../shared/bot-types'
 import type { Bot } from '../../shared/bot-types'
 import { botHomeRootOf, type BotHomeHost } from './bot-home-chat-name'
@@ -176,9 +177,22 @@ export function botChatSessions(deps: BotChatDependencies) {
     beforeOpen?: (sessionId: string | undefined) => void
   ): Promise<Delivered> =>
     deliverUnderLock(homeLockKey(botId, of), botId, async (host, bot, admitting) => {
-      const sessionId = await open(host, bot, of, beforeOpen)
-      await deps.preflightSession?.(sessionId).catch(() => undefined)
-      return deliver(host, admitting, botId, sessionId, text, from, run)
+      let release: (() => void) | undefined
+      try {
+        const sessionId = await open(host, bot, of, (id) => {
+          beforeOpen?.(id)
+          if (id && run?.automationTaint) {
+            release = prepareAutomationInput(id, run.automationTaint)
+          }
+        })
+        if (!release && run?.automationTaint) {
+          release = prepareAutomationInput(sessionId, run.automationTaint)
+        }
+        await deps.preflightSession?.(sessionId).catch(() => undefined)
+        return await deliver(host, admitting, botId, sessionId, text, from, run)
+      } finally {
+        release?.()
+      }
     })
 
   /** As `sendToChat`, into another of the bot's chats the caller already checked takes mail. */
@@ -191,8 +205,13 @@ export function botChatSessions(deps: BotChatDependencies) {
   ): Promise<Delivered> => {
     const root = botHomeRootOf(await deps.host())(sessionId)
     return deliverUnderLock(sessionLockKey(botId, root), botId, async (host, _bot, admitting) => {
-      await deps.preflightSession?.(sessionId).catch(() => undefined)
-      return deliver(host, admitting, botId, sessionId, text, from, run)
+      const release = run?.automationTaint && prepareAutomationInput(sessionId, run.automationTaint)
+      try {
+        await deps.preflightSession?.(sessionId).catch(() => undefined)
+        return await deliver(host, admitting, botId, sessionId, text, from, run)
+      } finally {
+        release?.()
+      }
     })
   }
 

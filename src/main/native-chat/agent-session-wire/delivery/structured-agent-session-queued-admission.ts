@@ -1,3 +1,4 @@
+import { botInputLimit, takeSettledBotInput } from './bot-input-isolation'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { continuingStructuredAgentSessionInput } from './structured-agent-session-handing-over'
@@ -106,7 +107,9 @@ export function retireExitedQueuedPermissions(journal: Journal, ended: ChildIden
 // Retirement runs outside the synchronous journal observer, under the delivery lane.
 export function takeSettledPermission(journal: Journal) {
   const pending = inputs.get(journal)
-  return pending?.size === 0 && inputs.delete(journal)
+  const queuedSettled = pending?.size === 0 && inputs.delete(journal)
+  const botSettled = takeSettledBotInput(journal)
+  return (queuedSettled || botSettled) && !pending?.size && !botInputLimit(journal)
 }
 
 export function deliveryPermission(deps: StructuredAgentSessionHostDeps, sessionId: string) {
@@ -118,7 +121,10 @@ export function queuedPermissionCheck(
   deps: StructuredAgentSessionHostDeps,
   sessions: Map<string, StructuredAgentSessionHostSession>
 ): NonNullable<StructuredAgentSessionDeliveryLoopDeps['enforceQueuedPermission']> {
-  deps.turnCeiling = (id) => activeLimit(sessions.get(id)?.journal)
+  deps.turnCeiling = (id) => {
+    const journal = sessions.get(id)?.journal
+    return queuedPermissionCeiling(activeLimit(journal), botInputLimit(journal))
+  }
   return async (sessionId, submission, turnItemId) => {
     const journal = sessions.get(sessionId)?.journal
     const record = deps.store.getRecord(sessionId)

@@ -1,4 +1,5 @@
 import { observeQueuedPermissions } from '../delivery/structured-agent-session-queued-admission'
+import { clearBotInput, observeBotInputs } from '../delivery/bot-input-isolation'
 import type { AgentJournalCursor } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import {
   isDisplayOnlySentRequest,
@@ -86,6 +87,7 @@ export class StructuredAgentSessionConversations extends Map<
     const source = {
       journal,
       release: () => {
+        clearBotInput(journal)
         releaseCommit()
         releaseReplacing()
         releaseSettle()
@@ -96,8 +98,10 @@ export class StructuredAgentSessionConversations extends Map<
       if (!current()) {
         return
       }
-      inputChanged =
-        observeQueuedPermissions(journal, commit, this.get(sessionId)?.child) || inputChanged
+      const child = this.get(sessionId)?.child
+      const queuedChanged = observeQueuedPermissions(journal, commit, child)
+      const botChanged = observeBotInputs(journal, commit, child)
+      inputChanged ||= queuedChanged || botChanged
       if (!isDisplayOnlySentRequest(commit)) {
         operational = true
         this.publish(sessionId, 'commit', commit)

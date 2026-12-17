@@ -93,7 +93,11 @@ const TARGET = (runsIn: AutomationBotTarget['runsIn']): AutomationBotTarget => (
 })
 
 /** What the dispatcher sent where, for one automation's run. */
-async function launch(target: AutomationBotTarget) {
+async function launch(
+  target: AutomationBotTarget,
+  trigger: AutomationRun['trigger'] = 'manual',
+  event?: AutomationRun['event']
+) {
   const sent: {
     actsFor?: BotRequestAsker[]
     home?: BotHomeOf
@@ -131,7 +135,7 @@ async function launch(target: AutomationBotTarget) {
     bot: target
   } as Automation
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a manual run reads only these fields.
-  const run = { id: 'r-1', trigger: 'manual', title: 'Morning check' } as AutomationRun
+  const run = { id: 'r-1', trigger, event, title: 'Morning check' } as AutomationRun
   await dispatch({
     automation,
     run,
@@ -284,4 +288,19 @@ describe('a teammate’s automation results land in their Home', () => {
     expect(completion.status).toBe('completed')
     expect(homes).toEqual([{ accountId: ALICE_ID }])
   })
+})
+
+it('keeps owner schedules clean and isolates webhooks even when autonomous writes are requested', async () => {
+  const scheduled = await launch(TARGET('chat'), 'scheduled')
+  expect(scheduled.home).toBe('owner')
+  expect(scheduled.run).not.toHaveProperty('automationTaint')
+  const webhook = await launch(TARGET('chat'), 'event', {
+    triggerId: 'hook',
+    key: 'call',
+    source: 'webhook',
+    event: 'call',
+    occurredAt: 100,
+    allowAutonomousWrites: true
+  })
+  expect(webhook.run?.automationTaint).toBe('untrusted_webhook')
 })

@@ -1,4 +1,8 @@
-import { isOrdinaryOwnerHome, isVerifiedLocalOwnerExecution } from '../security/ordinary-owner-authority'
+import { dispatchActsForOwnerOnly, localOwnerOrigin } from '../../shared/bots/bot-acts-for'
+import {
+  isOrdinaryOwnerHome,
+  isVerifiedLocalOwnerExecution
+} from '../security/ordinary-owner-authority'
 import { isBackgroundSharedBotSession } from '../../shared/bots/bot-group'
 import { BotGroupStore } from '../bots/bot-group-store'
 import { isActivePeopleOwnerTurn } from '../bots/shared-groups/people-owner-turn-context'
@@ -34,25 +38,6 @@ import {
   type ResolvedTurnToolPolicy
 } from '../bots/shared-groups/non-owner-tool-policy'
 
-function dispatchActsForOwnerOnly(actsForJson: string | null | undefined): boolean {
-  if (!actsForJson) {
-    return true
-  }
-  try {
-    const parsed: unknown = JSON.parse(actsForJson)
-    return (
-      Array.isArray(parsed) &&
-      parsed.length > 0 &&
-      parsed.every(
-        (entry: unknown) =>
-          entry !== null && typeof entry === 'object' && 'kind' in entry && entry.kind === 'owner'
-      )
-    )
-  } catch {
-    return false
-  }
-}
-
 export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWithBots {
   protected readonly wiredBotLookup = createBotLookupIndex(() => this.wiredBots())
   /** The bots on this host's store, read per call. */
@@ -61,10 +46,7 @@ export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWi
   }
 
   abstract getSessionConfinementPolicy(sessionId: string): ResolvedTurnToolPolicy | null
-  protected async resolveSessionSandbox(
-    store: () => RuntimeStore,
-    record: AgentSessionRecord
-  ): Promise<AgentSandboxLaunchOptions> {
+  private sessionAuthority(record: AgentSessionRecord) {
     const bot = this.wiredBotLookup.byHome(record.location.workspaceId)
     const policy = this.getSessionConfinementPolicy(record.sessionId)
     const db = this.getOrchestrationDb()
@@ -79,12 +61,13 @@ export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWi
     const dispatch = worker && db.getLatestDispatchForTerminal(worker.handle, worker.paneKey)
     const dispatchRevokedOrNonOwner = Boolean(
       managedWorker &&
-        (!dispatch ||
-          dispatch.capability_revoked_at !== null ||
-          (dispatch.starter_person !== null && dispatch.starter_person !== 'owner') ||
-          !dispatchActsForOwnerOnly(dispatch.acts_for) ||
-          db.isWorkerStopRequested(dispatch.id) ||
-          isGroupTriggeredDispatch(db, dispatch))
+      (!dispatch ||
+        dispatch.capability_revoked_at !== null ||
+        (dispatch.starter_person !== null && dispatch.starter_person !== 'owner') ||
+        !dispatchActsForOwnerOnly(dispatch.acts_for) ||
+        (dispatch.creator_turn_source === 'connector' && !dispatch.acts_for) ||
+        db.isWorkerStopRequested(dispatch.id) ||
+        isGroupTriggeredDispatch(db, dispatch))
     )
     const botOwnedByLocalOwner = !bot || isOrdinaryOwnerHome(bot)
     const localExecution =
@@ -104,7 +87,26 @@ export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWi
       botOwnedByLocalOwner &&
       !dispatchRevokedOrNonOwner &&
       chatPersonOf(this, this.wiredBots(), record.sessionId).starter === 'owner' &&
-      (asks === undefined || (asks.length > 0 && asks.every((asker) => asker.kind === 'owner')))
+      (localOwnerOrigin(asks) === 'owner' ||
+        (asks === undefined &&
+          ((!bot && !isBackgroundSharedBotSession(record.sessionId)) ||
+            bot?.chatSessionId === record.sessionId ||
+            isActivePeopleOwnerTurn(record.sessionId, bot?.id))))
+    return { bot, managedWorker, dispatch, dispatchRevokedOrNonOwner, confined, owner }
+  }
+
+  isLocalOwnerChat(record: AgentSessionRecord): boolean {
+    const { owner, managedWorker } = this.sessionAuthority(record)
+    return owner && !managedWorker && !isSessionTainted(record.sessionId)
+  }
+
+  protected async resolveSessionSandbox(
+    store: () => RuntimeStore,
+    record: AgentSessionRecord
+  ): Promise<AgentSandboxLaunchOptions> {
+    const { bot, managedWorker, dispatch, dispatchRevokedOrNonOwner, confined, owner } =
+      this.sessionAuthority(record)
+    const db = this.getOrchestrationDb()
     const homes = await Promise.all(
       this.wiredBots()
         .filter((other) => !other.hostId || other.hostId === LOCAL_EXECUTION_HOST_ID)

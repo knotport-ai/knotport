@@ -14,8 +14,7 @@ import {
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
 import type { GuardExecPolicy } from '../../../security/knotport-guard-bridge'
-import { isNightlyOwnerHardeningEnabled } from '../../../security/ordinary-owner-authority'
-import { isSessionTainted } from '../../../security/taint-policy'
+import { requiresShellGuard } from '../../../security/ordinary-owner-authority'
 import { createClaudeShellGuardPreToolUseHook } from '../../../security/shell-command-guard'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
@@ -47,11 +46,7 @@ export async function claudeBotSessionOptions(
         .filter(Boolean)
         .join('\n\n')
     : own
-  const enforceShellGuard = Boolean(
-    basis.shellGuardPolicy ||
-      isNightlyOwnerHardeningEnabled() ||
-      (shellContext?.sessionId && isSessionTainted(shellContext.sessionId))
-  )
+  const enforceShellGuard = basis.shellGuardPolicy || requiresShellGuard(shellContext?.sessionId)
   const restrictionOptions: ClaudeReadOnlyOptions = basis.confinedPolicy
     ? claudeConfinedNonOwnerOptions(basis.confinedPolicy)
     : basis.readOnly

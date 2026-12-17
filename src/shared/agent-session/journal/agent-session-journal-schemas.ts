@@ -156,6 +156,8 @@ const MessageBody = z.object({
   skills: z.array(z.object({ name: z.string().min(1), path: z.string().min(1) })).optional(),
   // Open like `sentAs`: a state a newer host writes reads as completed, never malformed.
   state: z.string().min(1).optional(),
+  botTurnLimit: z.enum(['ask', 'accept-edits', 'auto']).optional(),
+  automationTaint: z.enum(['untrusted_webhook', 'external_connector']).optional(),
   queuedPermissionCeiling: z.enum(['ask', 'accept-edits', 'auto']).optional(),
   completedAt: z.number().finite().optional()
 })

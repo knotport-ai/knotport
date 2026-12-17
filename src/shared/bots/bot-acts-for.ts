@@ -105,3 +105,24 @@ export type AutomationTriggeredBy = {
   actorId?: string
   place?: string
 }
+
+/** A cloud owner role allows messaging. Only a local owner stamp authorizes native execution. */
+export function localOwnerOrigin(askers: unknown) {
+  if (askers == null) {
+    return 'legacy'
+  }
+  return Array.isArray(askers) && askers.length && askers.every((entry) => entry?.kind === 'owner')
+    ? 'owner'
+    : 'restricted'
+}
+
+export function dispatchActsForOwnerOnly(actsForJson: string | null | undefined): boolean {
+  if (!actsForJson) {
+    return true
+  }
+  try {
+    return localOwnerOrigin(JSON.parse(actsForJson)) === 'owner'
+  } catch {
+    return false
+  }
+}
