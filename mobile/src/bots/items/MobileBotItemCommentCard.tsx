@@ -5,7 +5,10 @@ import { useEffect, useRef, type Ref } from 'react'
 import { Animated, Pressable, Text, View, type HostInstance } from 'react-native'
 import { CircleAlert, UserRound } from 'lucide-react-native'
 import type { BotItemActivityEntry } from '../../../../src/shared/bots/bot-item-activity'
-import { botItemActorName } from '../../../../src/shared/bots/bot-item-actor-name'
+import {
+  botItemActorName,
+  botItemCommentActor
+} from '../../../../src/shared/bots/bot-item-actor-name'
 import { botItemQuestionShape } from '../../../../src/shared/bots/bot-item-ask'
 import type { BotItem, BotItemEvent } from '../../../../src/shared/bots/bot-items'
 import type { Bot } from '../../../../src/shared/bot-types'
@@ -13,7 +16,8 @@ import { botInitial } from '../../../../src/shared/bots/bot-avatar-fallback'
 import type { BotItemSentAnswers } from '../../../../src/shared/bots/use-bot-item-question-steps'
 import { PrCommentAvatar } from '../../source-control/review/pull-request/comments/PrCommentAvatar'
 import { MobileBotAvatar } from '../MobileBotAvatar'
-import type { MobileBotAvatarSource } from '../host-bot-row-facts'
+import type { PhoneBot } from '../host-bots-operations'
+import { mobileBotAvatarSource, type MobileBotAvatarSource } from '../host-bot-row-facts'
 import { MobileNativeChatMarkdown } from '../../session/native-chat/transcript/message-content/MobileNativeChatMarkdown'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { INLINE_TEXT_SELECTION } from '../../platform/text-selection/inline-text-selection'
@@ -42,18 +46,24 @@ function CommentFace({
   event,
   item,
   name,
-  botAvatar
+  botAvatar,
+  directory
 }: {
   event: BotItemEvent
   item: BotItem
   name: string
+  directory?: ReadonlyMap<string, PhoneBot>
   botAvatar: MobileBotAvatarSource
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const { actor } = event
+  const actor = botItemCommentActor(event)
   if (actor.kind === 'bot' && actor.botId === item.owner.botId) {
     return <MobileBotAvatar avatar={botAvatar} size={FACE} circular />
+  }
+  const peer = actor.kind === 'bot' && actor.botId && directory?.get(actor.botId)
+  if (peer) {
+    return <MobileBotAvatar avatar={mobileBotAvatarSource(peer)} size={FACE} circular />
   }
   if (actor.kind === 'owner') {
     return (
@@ -66,6 +76,7 @@ function CommentFace({
 }
 
 export function MobileBotItemCommentCard({
+  directory,
   viewer,
   item,
   entry,
@@ -91,6 +102,7 @@ export function MobileBotItemCommentCard({
     >
   attachments: MobileBotItemAttachmentSource
   /** The item's bot's picture, beside its own comments. */
+  directory?: ReadonlyMap<string, PhoneBot>
   botAvatar: MobileBotAvatarSource
   /** A comment sent from the box that didn't reach the host; no Retry when it may have. */
   failed?: { retry: (() => void) | null; discard: () => void }
@@ -114,7 +126,7 @@ export function MobileBotItemCommentCard({
   const prose = useBotItemProse()
   const shape = botItemQuestionShape(event.data)
   const text = mobileBotItemCommentWords({ ...event.data, text: entry.beside ?? shape.body })
-  const name = botItemActorName(event, item, t, viewer)
+  const name = botItemActorName(event, item, t, viewer, directory)
   return (
     <View ref={ref} style={styles.card}>
       {flash ? <CommentFlash key={flash.at} still={flash.still} end={flash.end} /> : null}
@@ -125,7 +137,13 @@ export function MobileBotItemCommentCard({
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
           >
-            <CommentFace event={event} item={item} name={name} botAvatar={botAvatar} />
+            <CommentFace
+              directory={directory}
+              event={event}
+              item={item}
+              name={name}
+              botAvatar={botAvatar}
+            />
           </View>
           {/* The time right after the name, on its baseline; a long name gives way first. */}
           <View style={styles.byline}>

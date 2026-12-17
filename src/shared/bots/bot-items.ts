@@ -140,6 +140,8 @@ export type BotItemLinkView =
       latest: string | null
       title: string | null
       state: BotItemWorkerState
+      /** Only a verified worker start identifies the initiator. A manual link does not. */
+      starterBotId?: string
       /** The worker's agent, when the host knows it. */
       agent?: string
       /** Its start failed before an agent ran, so there is no worker to open. Absent from older hosts. */
@@ -257,7 +259,13 @@ export function botItemCommentSkills(data: Record<string, unknown>): BotItemComm
     : []
 }
 
+// Host-recorded display attribution only. It never grants the sender item access.
+export type BotItemMailSender = { botId: string; name: string; fromWorker: boolean }
+
 export type BotItemEvent = {
+  /** The first event of this write. Older hosts omit this. */
+  actionId?: string
+  sender?: BotItemMailSender
   id: string
   kind: BotItemEventKind
   actor: BotItemActor

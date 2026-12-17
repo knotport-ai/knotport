@@ -4,7 +4,7 @@ import { resolveBotItemOwnerActionFromQuestion } from '../../shared/bots/bot-ite
 import { botItemQuestionView } from '../../shared/bots/bot-item-ask'
 import { botItemEventId } from '../../shared/bots/bot-items'
 import { partialQuestionLines } from './bot-items-view-rows'
-import { text } from './bot-items-rows'
+import { ITEM_DISPLAY_STATUS, text } from './bot-items-rows'
 
 /** The bot's Needs you, In progress and Waiting items in sight, newest activity first, for its
  *  chats' task rows: open rows only, so a long history of closed items costs nothing. Each carries
@@ -12,7 +12,7 @@ import { text } from './bot-items-rows'
 export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: number) {
   const rows = db
     .prepare(
-      `SELECT i.uid, i.number, i.chat_id, i.status, i.title, i.question_event,
+      `SELECT i.uid, i.number, i.chat_id, ${ITEM_DISPLAY_STATUS} AS status, i.title, i.question_event,
           (SELECT MAX(e.id) FROM item_events e WHERE e.item_uid=i.uid
             AND json_extract(e.data, '$.botMailId') IS NOT NULL) AS mail_event,
           (SELECT json_array_length(e.data, '$.ask.questions') FROM item_events e

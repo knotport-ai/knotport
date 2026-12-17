@@ -90,8 +90,8 @@ function asksWith(comment?: BotItemEvent, status?: BotItemEvent): boolean {
     status?.kind === 'status' &&
     status.data.to === 'needs_you' &&
     !status.data.note &&
-    comment.at === status.at &&
-    JSON.stringify(comment.actor) === JSON.stringify(status.actor)
+    comment.actionId !== undefined &&
+    comment.actionId === status.actionId
   )
 }
 
@@ -158,7 +158,11 @@ function eventEntries(
       // Its reply is the owner's comment of the same write (an early unsnooze can come between),
       // which quotes the question; with the question on an earlier page the move stays.
       const reply = prev(event)
-      if (reply?.at === event.at && comments.has(answeredQuestion(reply) ?? '')) {
+      if (
+        reply &&
+        comments.has(answeredQuestion(reply) ?? '') &&
+        (!event.actionId || event.actionId === reply.actionId)
+      ) {
         continue
       }
     }
@@ -177,7 +181,10 @@ function eventEntries(
       // A question asked in prose waits while it is the item's question and no ask waits before it.
       waiting: asked
         ? asked.waiting
-        : event.id === item.question?.eventId && event.actor.kind !== 'owner' && !askWaiting,
+        : event.id === item.question?.eventId &&
+          !event.data.botMailId &&
+          event.actor.kind !== 'owner' &&
+          !askWaiting,
       ...(asked ? { answers: asked.answers, byOrder: asked.byOrder } : {}),
       ...(asked?.ended ? { ended: asked.ended } : {}),
       ...(replyTo ? { replyTo } : {}),

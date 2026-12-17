@@ -108,6 +108,15 @@ function accountsOf(value: unknown): readonly string[] | null {
   return accounts
 }
 
+// Older builds pointed question_event at incoming peer mail. Treat only that exact
+// legacy shape as active work, without rewriting history or overriding a later owner ask.
+export const ITEM_DISPLAY_STATUS = `CASE WHEN status = 'needs_you' AND question_event IS NOT NULL
+  AND EXISTS (SELECT 1 FROM item_events q WHERE q.id = question_event AND q.item_uid = uid
+    AND q.kind = 'commented' AND json_valid(q.data)
+    AND json_extract(q.data, '$.purpose') = 'question'
+    AND json_type(q.data, '$.botMailId') = 'text')
+  THEN 'working' ELSE status END`
+
 export function itemRecordOf(row: SqliteRow): BotItemRecord {
   return {
     uid: text(row, 'uid'),
@@ -122,8 +131,11 @@ export function itemRecordOf(row: SqliteRow): BotItemRecord {
     title: text(row, 'title'),
     description: optionalText(row, 'description'),
     doneMeans: optionalText(row, 'done_means'),
-    status: statusOf(row.status),
-    questionEvent: optionalInteger(row, 'question_event'),
+    status: statusOf(row.display_status ?? row.status),
+    questionEvent:
+      row.status === 'needs_you' && row.display_status === 'working'
+        ? null
+        : optionalInteger(row, 'question_event'),
     waitEvent: optionalInteger(row, 'wait_event'),
     closeNote: optionalText(row, 'close_note'),
     snoozedUntil: optionalInteger(row, 'snoozed_until'),
@@ -145,12 +157,14 @@ export function linkRecordOf(row: SqliteRow): BotItemLinkRecord | null {
     itemUid: text(row, 'item_uid'),
     kind,
     ref: text(row, 'ref'),
+    ...(typeof row.starter_bot_id === 'string' ? { starterBotId: row.starter_bot_id } : {}),
     addedEvent: integer(row, 'added_event')
   }
 }
 
 export function eventRecordOf(row: SqliteRow): BotItemEventRecord {
   return {
+    action: integer(row, 'action'),
     id: integer(row, 'id'),
     itemUid: text(row, 'item_uid'),
     kind: text(row, 'kind'),
@@ -162,7 +176,24 @@ export function eventRecordOf(row: SqliteRow): BotItemEventRecord {
 
 /** An event as clients read it. */
 export function eventViewOf(event: BotItemEventRecord): BotItemEvent {
+  const sender =
+    event.kind === 'commented' &&
+    event.actor.kind === 'knotport' &&
+    typeof event.data.purpose === 'string' &&
+    event.actor.why === `bot-${event.data.purpose}`
+      ? record(event.data.sender)
+      : null
+  const verified =
+    sender &&
+    typeof sender.botId === 'string' &&
+    sender.botId &&
+    typeof sender.name === 'string' &&
+    typeof sender.fromWorker === 'boolean'
+      ? { botId: sender.botId, name: sender.name, fromWorker: sender.fromWorker }
+      : undefined
   return {
+    ...(verified ? { sender: verified } : {}),
+    ...(event.action ? { actionId: botItemEventId(event.action) } : {}),
     id: botItemEventId(event.id),
     kind: BOT_ITEM_EVENT_KINDS.find((kind) => kind === event.kind) ?? 'edited',
     actor: event.actor,

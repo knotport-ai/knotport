@@ -5,6 +5,7 @@ import { isBackgroundSharedBotSession } from '../../shared/bots/bot-group'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BOT_ITEM_EVENT_NOT_BY_VIEWER, BOT_ITEM_OWNER_VIEWER } from './bot-item-author'
 import {
+  ITEM_DISPLAY_STATUS,
   eventRecordOf,
   eventViewOf,
   integer,
@@ -75,7 +76,9 @@ export function readBotItemViewRows(
 ): BotItemViewRows {
   const ids = JSON.stringify(uids)
   const rows = db
-    .prepare('SELECT * FROM items WHERE uid IN (SELECT value FROM json_each(?))')
+    .prepare(
+      `SELECT *, ${ITEM_DISPLAY_STATUS} AS display_status FROM items WHERE uid IN (SELECT value FROM json_each(?))`
+    )
     .all(ids)
   const items = rows.map(itemRecordOf)
   const othersLast: Record<string, number> = {}
@@ -98,7 +101,10 @@ export function readBotItemViewRows(
   const links: Record<string, BotItemLinkRecord[]> = {}
   for (const row of db
     .prepare(
-      `SELECT * FROM item_links WHERE item_uid IN (SELECT value FROM json_each(?))
+      `SELECT l.*, CASE WHEN l.kind = 'dispatch' THEN
+          (SELECT json_extract(e.data, '$.starterBotId') FROM item_events e
+            WHERE e.id = l.added_event AND e.item_uid = l.item_uid AND e.kind = 'linked')
+          END AS starter_bot_id FROM item_links l WHERE l.item_uid IN (SELECT value FROM json_each(?))
         ORDER BY added_event, ref`
     )
     .all(ids)) {

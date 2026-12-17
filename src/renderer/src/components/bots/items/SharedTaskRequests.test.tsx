@@ -85,6 +85,20 @@ afterEach(() => {
 })
 
 describe('SharedTaskRequests cross-surface sync', () => {
+  it('keeps peer mail navigable without presenting an owner answer', async () => {
+    const view = makeSharedView()
+    delete view.question
+    vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [view], approvals: [] })
+    const screen = render(
+      <TooltipProvider>
+        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+      </TooltipProvider>
+    )
+    expect(await screen.findByRole('button', { name: /Specialist.*#18/ })).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toHaveLength(1)
+    expect(screen.container.querySelector('[data-shared-question]')).toBeNull()
+  })
+
   it('groups reciprocal task links without losing the pending question', async () => {
     const view = makeSharedView()
     const reverse: SharedTaskView = {
