@@ -1,3 +1,4 @@
+import { isQuadrantSession } from '../../bots/quadrant-session'
 import { providerLimitLedger } from './provider-limit-ledger'
 import { classifyProviderLimit } from './provider-limit-classification'
 // The two ways a failed chat request reaches failover: an orchestration worker's, and a bot chat's
@@ -47,6 +48,7 @@ export async function failOverBotRequest(
   if (
     request.outcome !== 'failure' ||
     sessionId.startsWith('bot-group-member-') ||
+    isQuadrantSession(sessionId) ||
     sessionId.startsWith('private-bot-')
   ) {
     return false

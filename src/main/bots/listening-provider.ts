@@ -19,7 +19,7 @@ import { botStartOptions } from './bot-start-options'
 
 // Check the program and account a new native chat will use. A CLI on PATH or a
 // remembered account label alone is not evidence of a current sign-in.
-async function chatSignedIn(
+export async function chatSignedIn(
   runtime: KnotportRuntimeService,
   agent: 'claude' | 'codex' | 'antigravity'
 ) {
@@ -49,7 +49,7 @@ async function chatSignedIn(
   return agent === 'codex' || JSON.parse(stdout)?.loggedIn === true
 }
 
-function chatSetup(agent: BotAgent, model: string): BotAgentSetup {
+export function chatSetup(agent: BotAgent, model: string): BotAgentSetup {
   const level = agent === 'antigravity' && parseAntigravityLevelModelId(model)
   return {
     agent,

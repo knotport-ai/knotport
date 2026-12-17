@@ -1,3 +1,4 @@
+import { isQuadrantSession } from './quadrant-session'
 // Whom a bot chat's turns are for, from Knotport's acting-for record: the one place that decides what of
 // the owner's a turn hears, and who it is told is asking.
 import { isKnotportSessionId } from '../../shared/agent-session/identity/knotport-session-address'
@@ -138,7 +139,8 @@ export function createBotTurnAudience(
   return (sessionId) => {
     // A read failure counts as nobody's, never the owner's.
     try {
-      return sources.lookAround.botOfLook(sessionId) === null &&
+      return !isQuadrantSession(sessionId) &&
+        sources.lookAround.botOfLook(sessionId) === null &&
         sources.lookAround.botOfTidyUp(sessionId) === null
         ? recorded(sessionId)
         : { kind: 'other' }

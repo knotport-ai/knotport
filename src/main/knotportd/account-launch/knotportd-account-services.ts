@@ -1,3 +1,4 @@
+import { installScheduleScanner } from '../../runtime/orchestration/scheduler/scan/install'
 import { knotportdDesktopHostHooks } from '../desktop-host/desktop-host-hooks'
 import type { Store } from '../../persistence/loading-store/store'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
@@ -111,6 +112,7 @@ export function createKnotportdAccountServices(args: {
         rateLimits: services.rateLimits
       }
       runtime.setAccountServices(accountServices)
+      args.registerCleanup(installScheduleScanner(runtime, store))
       knotportdDesktopHostHooks()?.accounts(accountServices, runtime, store)
       runtime.setCommitMessageAgentEnvironmentResolvers({
         prepareForCodexLaunch: prepareCodexHome,

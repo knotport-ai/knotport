@@ -141,7 +141,7 @@ export function botAutomationSessions(
  *  the app or server is shutting down (Tidy-up's). */
 export function runtimeBotAutomationSessions(
   runtime: KnotportRuntimeService,
-  options: { refuseDuringShutdown?: true } = {}
+  options: { refuseDuringShutdown?: true; explicitAgent?: true } = {}
 ): BotAutomationSessions {
   const chats = runtimeBotChats(runtime)
   const sessions = botAutomationSessions({

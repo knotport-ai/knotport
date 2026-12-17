@@ -11,9 +11,10 @@ function run({ id, action, now }: Request): Answer {
       if (action.history) {
         const estimate = action.history.reduce(ewma, action.history[0] ?? 300000)
         for (const task of action.tasks) {
+          const duration = task.scan ? task.estimateMs : estimate
           task.estimateMs = task.startedAt
-            ? Math.max(estimate, now - task.startedAt + 15000)
-            : estimate
+            ? Math.max(duration, now - task.startedAt + 15000)
+            : duration
         }
       }
       kernel = new Kernel(action.tasks, action.pool)

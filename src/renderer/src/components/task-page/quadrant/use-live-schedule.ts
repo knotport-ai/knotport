@@ -67,7 +67,39 @@ export function useLiveSchedule(
         continue
       }
       const group = result.get(host) ?? { target, cards: [] }
+      const description = source.provider === 'linear' ? source.item.description : undefined
+      const links =
+        source.provider === 'linear'
+          ? (source.item.subIssues ?? []).map(
+              (child) => `${child.identifier} ${child.title} ${child.url}`
+            )
+          : source.provider === 'github' || source.provider === 'gitlab'
+            ? [source.item.branchName, source.item.baseRefName].filter(
+                (value): value is string => !!value
+              )
+            : []
       group.cards.push({
+        context: bot
+          ? undefined
+          : {
+              title: item.title.slice(0, 512),
+              description: description?.slice(0, 2000),
+              state: [
+                item.state,
+                item.providerStateName,
+                item.providerStateType,
+                item.reviewDecision,
+                source.provider === 'linear' ? source.item.dueDate : null
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .slice(0, 160),
+              labels: item.labels.slice(0, 32).map((label) => label.slice(0, 120)),
+              ref: item.ref.slice(0, 512),
+              url: item.url.slice(0, 2048),
+              links: links.slice(0, 16).map((link) => link.slice(0, 512)),
+              repository: repo?.displayName.slice(0, 512)
+            },
         key: item.key,
         dispatchIds: bot ? botItemDispatchIds(bot.item) : worker ? [worker.dispatchId] : [],
         botUid: bot?.item.uid,
@@ -156,35 +188,39 @@ export function useLiveSchedule(
   const frame = frames.get([...groups.keys()][0])
   return {
     rows,
+    scanStatus: [...frames.values()].find((entry) => entry?.scanStatus)?.scanStatus,
     pool: { ...readings, ...workerUsage(frame) },
     loading: frames.size < groups.size,
     offline: [...frames.values()].some((f) => !f)
   }
 }
 
-export async function propose(live: LiveRow, pin: QuadrantCoord) {
+export async function propose(live: LiveRow, pin: QuadrantCoord | null) {
   const { frame, row, target } = live
   return callRuntimeRpc<ProposalResult>(target, 'orchestration.schedulePropose', {
     stream: frame.stream,
     verb: 'propose',
     revision: frame.revision,
     key: live.standalone ? `task:${row.work!.taskId}` : row.key,
-    preference: { pin, priority: Math.round(pin.y * 100), preferredLane: quadrantOf(pin) }
+    preference: pin
+      ? { pin, priority: Math.round(pin.y * 100), preferredLane: quadrantOf(pin) }
+      : null
   })
 }
 
 export function liveGuard({ item, row }: LiveRow, index: number): TaskGuard {
-  const priority = row.preference?.priority ?? row.priority
+  const preference = row.preference ?? row.scan?.preference
+  const priority = preference?.priority ?? row.priority
   const soon = row.status === 'running' || row.ready
-  const lane = row.preference?.preferredLane ?? (priority >= 50 ? (soon ? 1 : 2) : soon ? 3 : 4)
-  const coord = row.preference?.pin ?? {
+  const lane = preference?.preferredLane ?? (priority >= 50 ? (soon ? 1 : 2) : soon ? 3 : 4)
+  const coord = preference?.pin ?? {
     x: (lane === 1 || lane === 3 ? 0.6 : 0.03) + (index % 3) * 0.18,
     y: (lane <= 2 ? 0.95 : 0.42) - Math.floor(index / 3) * 0.125
   }
   return {
     key: item.key,
     provider: item.provider,
-    tier: priority >= 75 ? 'L3' : priority >= 50 ? 'L2' : 'L1',
+    tier: row.scan?.tier ?? (priority >= 75 ? 'L3' : priority >= 50 ? 'L2' : 'L1'),
     after: row.after,
     writes: [],
     priority,

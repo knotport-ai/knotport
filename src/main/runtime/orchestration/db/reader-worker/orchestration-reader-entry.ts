@@ -1,3 +1,4 @@
+import { readScanBatch } from '../schedule-scans'
 import { readScheduleSource } from '../schedule-source'
 // The orchestration reader thread: read-only queries over the orchestration database, off the runtime's
 // thread. One request at a time (the client serializes them); each read's snapshot begins when it
@@ -71,8 +72,10 @@ function runRead(
   request: OrchestrationReaderRequest
 ): unknown {
   switch (request.read) {
+    case 'scanBatch':
+      return readScanBatch(connection, request.args)
     case 'schedule':
-      return readScheduleSource(connection)
+      return readScheduleSource(connection, request.args)
     case 'connectorWorkerCandidates':
       return readConnectorWorkerCandidates(connection, request.args.sessionIds, request.args.now)
     case 'workerTerminalListPage':
