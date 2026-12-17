@@ -11,6 +11,11 @@ import {
 export function createRetryStartFixture() {
   const base: WorkerReleaseFixture = createWorkerReleaseFixture()
   const { db, runtime, activeRunId } = base
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the local repository lookup and launch defaults are needed here.
+  vi.spyOn(runtime, 'requireStore').mockReturnValue({
+    getRepoForHost: () => undefined,
+    getSettings: () => ({})
+  } as never)
   let seq = 0
 
   vi.spyOn(runtime, 'createTerminal').mockImplementation(async (_target, options) => {

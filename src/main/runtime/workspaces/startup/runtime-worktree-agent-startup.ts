@@ -285,7 +285,12 @@ export async function buildWorktreeStartupForAgent(
       environment.workerSandbox,
       planInputs.nativePermissionChoice
     )
-    return { ...startup, command: wrapped.command, env: wrapped.env }
+    return {
+      ...startup,
+      command: wrapped.command,
+      env: wrapped.env,
+      launchConfig: wrapped.launchConfig
+    }
   }
   const rawStartup: AttributedWorktreeStartupLaunch = {
     command: startupPlan.launchCommand,

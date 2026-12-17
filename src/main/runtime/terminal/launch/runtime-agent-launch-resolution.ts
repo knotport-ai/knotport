@@ -47,6 +47,7 @@ export function copySleepingAgentLaunchConfig(
 ): SleepingAgentLaunchConfig {
   return {
     ...(config.agentCommand ? { agentCommand: config.agentCommand } : {}),
+    ...(config.workerPermission ? { workerPermission: config.workerPermission } : {}),
     agentArgs: config.agentArgs,
     agentEnv: { ...config.agentEnv },
     ...(config.ompResumeFilePath ? { ompResumeFilePath: config.ompResumeFilePath } : {})

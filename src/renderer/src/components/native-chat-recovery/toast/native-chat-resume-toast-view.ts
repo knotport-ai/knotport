@@ -73,6 +73,9 @@ export function resumeToastView(
   // One pass over the run, so a large settled run stays linear.
   const refused = refusedWithoutRecord(run)
   const rows = (view?.rows ?? listed).map((candidate): ResumeToastRow => {
+    if (candidate.workerRecovery === 'fresh') {
+      return { candidate, state: 'needs-you' }
+    }
     const failure = failureFor(candidate.sessionId)
     if (!failure && refused.has(candidate.sessionId)) {
       return { candidate, state: 'needs-you', openOnly: true }
@@ -124,6 +127,7 @@ export function resumeToastView(
       .filter(
         (row) =>
           (row.state === 'stopped' || row.state === 'needs-you') &&
+          row.candidate.workerRecovery !== 'fresh' &&
           !row.openOnly &&
           resumableByDefault(row.failure)
       )
@@ -133,6 +137,7 @@ export function resumeToastView(
         (row) =>
           row.state === 'needs-you' &&
           row.failure !== undefined &&
+          row.candidate.workerRecovery !== 'fresh' &&
           !row.openOnly &&
           resumableByDefault(row.failure)
       )

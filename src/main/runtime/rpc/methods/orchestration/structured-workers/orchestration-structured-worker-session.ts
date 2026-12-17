@@ -105,6 +105,7 @@ export async function createStructuredWorkerSession(args: {
   agent: TuiAgent
   dispatchId: string
   assertCheckout?: () => void
+  resolvePermission: () => string | undefined
   /** The dispatch's model, effort and inherited chat permission seeds. */
   options?: Readonly<Record<string, string>>
   person: NewChatTabPerson
@@ -150,6 +151,7 @@ export async function createStructuredWorkerSession(args: {
       worktree: `id:${args.worktreeId}`,
       agent: args.agent,
       person: args.person,
+      resolvePermission: args.resolvePermission,
       // Absent, the host seeds the user's saved selection — the same fallback a chat gets.
       ...(args.options ? { options: args.options } : {}),
       // A named model replaces the saved selection so another model's options cannot ride along.

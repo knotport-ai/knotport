@@ -1,7 +1,8 @@
 import { getAgentForkArgv, getAgentResumeArgv } from './agent-resume-argv'
 import type {
   AgentProviderSessionMetadata,
-  ResumableTuiAgent
+  ResumableTuiAgent,
+  SleepingAgentLaunchConfig
 } from '../../agent-session/lifecycle/agent-session-resume'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import { buildSleepingAgentLaunchConfig } from '../../agent-session/lifecycle/resume/sleeping-agent-launch-config'
@@ -27,6 +28,7 @@ export function buildAgentResumeStartupPlan(args: {
   cmdOverrides: Partial<Record<TuiAgent, string>>
   platform: NodeJS.Platform
   shell?: AgentStartupShell
+  workerPermission?: SleepingAgentLaunchConfig['workerPermission']
   agentArgs?: string | null
   agentEnv?: Record<string, string> | null
   agentCommand?: string | null
@@ -58,7 +60,7 @@ export function buildAgentResumeStartupPlan(args: {
   // Why: Codex restores a resumed thread's saved permissions unless the launch passes one, so
   // replaying Knotport's launch-time flag would undo a change made inside the session (#10886).
   const recorded =
-    args.agent === 'codex' && !args.fork
+    args.agent === 'codex' && !args.fork && args.workerPermission !== 'ask'
       ? dropRecordedAgentPermissionArgs(args.agent, args, shell)
       : args
   const resolvedAgentCommand = recorded.agentCommand?.trim()

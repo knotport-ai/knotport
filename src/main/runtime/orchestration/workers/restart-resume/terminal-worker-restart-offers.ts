@@ -33,6 +33,7 @@ export class TerminalWorkerRestartOffers {
       trigger: 'crash',
       recordedAt: offer.offeredAt,
       latestPrompt: offer.taskName,
+      ...(offer.recovery === 'automatic' ? {} : { workerRecovery: offer.recovery }),
       executionHostId: LOCAL_EXECUTION_HOST_ID,
       workspaceKind:
         parseWorkspaceKey(offer.worktreeId)?.type === 'folder' ? 'folder' : 'git-worktree',

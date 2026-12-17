@@ -1,11 +1,10 @@
 import { workerSessionSandbox } from '../../../../../../terminal/launch/terminal-create-options'
 import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
 import { workerRepositoryScope } from '../../../../../../../security/github-broker-scope'
-import { isSessionTainted } from '../../../../../../../security/taint-policy'
 import {
-  isGroupTriggeredDispatch,
-  runStarter
-} from '../../../../../../../bots/team-share/chat-tab-person'
+  planWorkerLaunch,
+  type WorkerLaunchBinding
+} from '../../../../../../orchestration/workers/launch/worker-launch-plan'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 /** Create PTY worktrees agent-first; structured workers create sessions afterwards without startup agents. Setup/default tabs/lineage stay identical. */
 
@@ -151,21 +150,22 @@ export async function createWorkerWorktree(args: {
   worktree: Awaited<ReturnType<KnotportRuntimeService['showManagedWorktree']>>
   terminalHandle: string | undefined
   terminalCreation?: RuntimeTerminalCreate
+  binding?: WorkerLaunchBinding
   setupReceipt: WorkerSetupReceipt
 }> {
   const { runtime, db, dispatchId, requestedWorktree, target, params, effects } = args
   const repo = await runtime.showRepo(target.repoSelector)
   const setupDecision = resolveUnattendedSetupDecision(repo, params.setup)
-  const dispatch = db.getDispatchContextById(dispatchId)
-  const ownerWorker =
-    runStarter(dispatch) === 'owner' &&
-    !(
-      dispatch?.creator_knotport_session_id &&
-      isSessionTainted(dispatch.creator_knotport_session_id)
-    )
-  const authority = args.withAgentTerminal
-    ? githubWorkerAuthority(runtime, db, dispatch, repo.id)
-    : undefined
+  const name = await resolveWorkerWorktreeName(runtime, target.repoSelector, params.name)
+  // Reject impossible chat placements before the worktree or its recovery shell exists.
+  // A chat samples again after the host finishes preparing the workspace.
+  const preflight = planWorkerLaunch(
+    { ...args, launch: { preferences: args.launchPreferences } },
+    args.agent,
+    !args.withAgentTerminal
+  )
+  const plan = args.withAgentTerminal ? preflight : undefined
+  const authority = plan ? githubWorkerAuthority(runtime, db, plan.dispatch, repo.id) : undefined
   let terminalCreation: RuntimeTerminalCreate | undefined
   db.recordWorkerStage({ dispatchId, stage: 'worktree_creating', effects })
   const created = await runtime.createManagedWorktree({
@@ -173,7 +173,7 @@ export async function createWorkerWorktree(args: {
       terminalCreation = terminal
     },
     repoSelector: target.repoSelector,
-    ...(await resolveWorkerWorktreeName(runtime, target.repoSelector, params.name)),
+    ...name,
     baseBranch: params.baseBranch,
     displayName: params.displayName,
     ...(params.displayName !== undefined ? { displayNameKind: 'user' as const } : {}),
@@ -186,15 +186,11 @@ export async function createWorkerWorktree(args: {
     createdWithAgent: args.agent,
     ...(args.promisedAgentChat ? { promisedAgentChat: true } : {}),
     ...(args.onWorkspaceCreated ? { onWorkspaceCreated: args.onWorkspaceCreated } : {}),
-    ...(args.withAgentTerminal
+    ...(plan
       ? {
           startupAgent: args.agent,
           [workerSessionSandbox]: {
-            sessionId: dispatchId,
-            principalKind: 'worker' as const,
-            actsFor: ownerWorker ? ('owner' as const) : ('non_owner' as const),
-            blockOwnerHostWrites: ownerWorker && isGroupTriggeredDispatch(db, dispatch),
-            githubWorkerDispatch: true as const,
+            ...plan.sandbox,
             githubWorkerAuthority: authority,
             githubBrokerScope: workerRepositoryScope(
               runtime.requireStore().getRepoForHost?.(repo.id, 'local'),
@@ -205,7 +201,7 @@ export async function createWorkerWorktree(args: {
           startupSuppressUpdatePrompt: true,
           ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
           ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
-          ...(args.launchPreferences ? { startupLaunchPreferences: args.launchPreferences } : {})
+          ...(plan.preferences ? { startupLaunchPreferences: plan.preferences } : {})
         }
       : {}),
     activate: false,
@@ -296,6 +292,7 @@ export async function createWorkerWorktree(args: {
     >,
     terminalHandle,
     terminalCreation,
+    binding: plan?.binding,
     setupReceipt
   }
 }

@@ -2,7 +2,10 @@
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ResumeCandidate } from '../tree/native-chat-resume-on-restart-grouping'
+import {
+  launchResumeSessionIds,
+  type ResumeCandidate
+} from '../tree/native-chat-resume-on-restart-grouping'
 import type { ResumeRun } from '../runs/native-chat-resume-run'
 import { resumeToastView } from './native-chat-resume-toast-view'
 import { NativeChatResumeToast } from './NativeChatResumeToast'
@@ -91,4 +94,34 @@ describe('NativeChatResumeToast', () => {
     expect(screen.queryByText(/frozen_turn_identity/i)).toBeNull()
     expect(screen.queryByText(/conversation_id:/i)).toBeNull()
   })
+})
+
+it('only resumes historical workers explicitly and excludes unverified recipes from Resume', () => {
+  const explicit = makeCandidate({
+    surface: 'terminal',
+    sessionId: 'legacy',
+    workerRecovery: 'explicit'
+  })
+  const fresh = makeCandidate({
+    surface: 'terminal',
+    sessionId: 'unknown',
+    workerRecovery: 'fresh'
+  })
+  expect(launchResumeSessionIds([fresh, explicit])).toEqual([])
+  const view = resumeToastView(null, [fresh, explicit], new Map())
+  expect(view.resumable).toEqual(['legacy'])
+  expect(view.retryable).toEqual([])
+  render(
+    <NativeChatResumeToast
+      view={view}
+      listedAt={NOW}
+      defaultExpanded
+      nameFor={(_id, fallback) => fallback}
+      onResume={vi.fn()}
+      onRowAction={vi.fn()}
+      onOpenSettings={vi.fn()}
+      onClose={vi.fn()}
+    />
+  )
+  expect(screen.getByText(/Previous permissions could not be verified/)).toBeTruthy()
 })

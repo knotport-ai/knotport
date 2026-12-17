@@ -35,6 +35,8 @@ export type StructuredAgentSessionResumeCandidate = {
   activity?: AgentSessionRestartActivity
   /** A terminal worker offered beside the chats: its id names a Dispatch, not a chat to open. */
   surface?: 'terminal'
+  /** Historical transcripts require a person. Unverified ones can only start fresh. */
+  workerRecovery?: 'explicit' | 'fresh'
 }
 
 export type StructuredAgentSessionResumeFailure = StructuredAgentSessionResumeCandidate & {

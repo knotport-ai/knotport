@@ -28,6 +28,8 @@ export type ResumeCandidate = {
   activity?: AgentSessionRestartActivity
   /** A terminal worker offered beside the chats: there is no chat to open. */
   surface?: 'terminal'
+  /** Historical transcripts require a person. Unverified ones can only start fresh. */
+  workerRecovery?: 'explicit' | 'fresh'
 }
 
 /** Keep refused/unconfirmed offers until manual continuation, successful retry, dismissal or chat closure. */
@@ -229,6 +231,9 @@ export function allResumeSessionIds(candidates: readonly ResumeCandidate[]): str
 /** Chats that were working; chats waiting on the person stay offered until they choose. */
 export function launchResumeSessionIds(candidates: readonly ResumeCandidate[]): string[] {
   return allResumeSessionIds(
-    candidates.filter((candidate) => !restartActivityOnlyWaitsOnPerson(candidate.activity))
+    candidates.filter(
+      (candidate) =>
+        !candidate.workerRecovery && !restartActivityOnlyWaitsOnPerson(candidate.activity)
+    )
   )
 }
