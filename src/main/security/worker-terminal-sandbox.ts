@@ -107,20 +107,18 @@ export async function withOrchestrationWorkerTerminalSandbox<
     return launch
   }
   if (isVerifiedLocalOwnerExecution(sandbox)) {
-    if (choice === 'ask') {
-      const mode = ordinaryWorkerTerminalPermission(
-        agent,
-        launch.launchConfig,
-        launch.command,
-        launch.env,
-        platform,
-        choice
+    const mode = ordinaryWorkerTerminalPermission(
+      agent,
+      launch.launchConfig,
+      launch.command,
+      launch.env,
+      platform,
+      choice
+    )
+    if (choice === 'ask' && mode !== 'ask') {
+      throw new Error(
+        'This terminal launch cannot enforce native Ask. Use a chat or a stock terminal preset that supports Ask.'
       )
-      if (mode !== 'ask') {
-        throw new Error(
-          'This terminal launch cannot enforce native Ask. Use a chat or a stock terminal preset that supports Ask.'
-        )
-      }
     }
     const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
       launchCommand: launch.command,
@@ -129,7 +127,14 @@ export async function withOrchestrationWorkerTerminalSandbox<
       env: launch.env,
       platform
     })
-    return { ...launch, command: wrapped.launchCommand, env: wrapped.env }
+    return {
+      ...launch,
+      command: wrapped.launchCommand,
+      env: wrapped.env,
+      ...(mode && launch.launchConfig
+        ? { launchConfig: { ...launch.launchConfig, workerPermission: mode } }
+        : {})
+    }
   }
   await prepareWorkspaceSandbox(platform)
   const program =

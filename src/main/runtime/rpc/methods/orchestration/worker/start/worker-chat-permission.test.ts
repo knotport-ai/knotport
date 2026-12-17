@@ -29,16 +29,52 @@ type Case = {
   running?: AgentChatPermissionChoice
   launched?: AgentChatPermissionChoice
   requiresAcquisition?: boolean
+  turnCeiling?: 'ask' | 'accept-edits'
+  confined?: boolean
   global: 'ask' | 'full-access'
   expected: AgentChatPermissionChoice | undefined
-  coordinator?: 'claude'
-  worker?: 'claude' | 'codex' | 'pi'
+  coordinator?: 'claude' | 'pi'
+  worker?: 'claude' | 'codex' | 'pi' | 'aug' | 'aider'
+  target?: AgentChatPermissionChoice
+  refused?: boolean
+  newWorktree?: boolean
+  terminalSurface?: boolean
   terminalCaller?: boolean
   switchAfterStart?: boolean
   followUp?: boolean
 }
 
 it.each<Case>([
+  {
+    name: 'a queued Ask limit while the parent still runs Full',
+    saved: 'full-access',
+    turnCeiling: 'ask',
+    running: 'full-access',
+    global: 'full-access',
+    expected: 'ask'
+  },
+  {
+    name: 'a bounded parent running Accept Edits',
+    saved: 'full-access',
+    turnCeiling: 'accept-edits',
+    running: 'accept-edits',
+    global: 'full-access',
+    expected: 'accept-edits'
+  },
+  {
+    name: 'a confined parent with a Full preference',
+    saved: 'full-access',
+    confined: true,
+    global: 'full-access',
+    expected: 'ask'
+  },
+  {
+    name: 'a fixed-Full parent with a temporary Ask limit',
+    coordinator: 'pi',
+    turnCeiling: 'ask',
+    global: 'full-access',
+    expected: 'ask'
+  },
   { name: 'Full access', saved: 'full-access', global: 'ask', expected: 'full-access' },
   { name: 'Ask under global Full access', saved: 'ask', global: 'full-access', expected: 'ask' },
   {
@@ -157,7 +193,7 @@ it.each<Case>([
     saved: 'full-access',
     running: 'full-access',
     global: 'ask',
-    expected: 'full-access',
+    expected: 'ask',
     switchAfterStart: true
   },
   {
@@ -169,7 +205,62 @@ it.each<Case>([
   },
   { name: 'a chat with no saved mode', global: 'full-access', expected: 'ask' },
   {
-    name: 'a worker with no permission modes',
+    name: 'a narrower cross-provider target',
+    saved: 'full-access',
+    global: 'full-access',
+    worker: 'codex',
+    target: 'ask',
+    expected: 'ask'
+  },
+  {
+    name: 'a narrower Codex terminal preset in an existing workspace',
+    saved: 'full-access',
+    global: 'full-access',
+    coordinator: 'claude',
+    worker: 'codex',
+    target: 'ask',
+    terminalSurface: true,
+    expected: 'ask'
+  },
+  {
+    name: 'a narrower Codex terminal preset in a new worktree',
+    saved: 'full-access',
+    global: 'full-access',
+    coordinator: 'claude',
+    worker: 'codex',
+    target: 'ask',
+    terminalSurface: true,
+    newWorktree: true,
+    expected: 'ask'
+  },
+  ...(['pi', 'aug', 'aider'] as const).map((worker): Case => ({
+    name: `an Ask-bounded ${worker} before new worktree creation`,
+    saved: 'ask',
+    global: 'full-access',
+    worker,
+    refused: true,
+    newWorktree: true,
+    expected: undefined
+  })),
+  {
+    name: 'a terminal target without a native Ask recipe',
+    worker: 'aider',
+    saved: 'ask',
+    global: 'full-access',
+    refused: true,
+    expected: undefined
+  },
+  {
+    name: 'a fixed-Full Auggie worker',
+    saved: 'ask',
+    global: 'full-access',
+    worker: 'aug',
+    refused: true,
+    expected: undefined
+  },
+  {
+    name: 'a fixed-Full Pi worker',
+    refused: true,
     saved: 'ask',
     worker: 'pi',
     global: 'full-access',
@@ -203,21 +294,38 @@ it.each<Case>([
   vi.spyOn(runtime, 'requireStore').mockReturnValue({
     getSettings: () => ({
       nativeChatPermissionMode: scenario.global,
-      nativeChatProviders: { [agent]: true }
+      ...(scenario.target
+        ? {
+            agentPermissionDefault: scenario.global,
+            agentPermissionOverrides: { [agent]: scenario.target }
+          }
+        : {}),
+      ...(scenario.terminalSurface ? { agentDefaultSurface: 'terminal' } : {}),
+      nativeChatProviders: { [agent]: !scenario.terminalSurface }
     })
   } as never)
+  const createWorktree = vi
+    .spyOn(runtime, 'createManagedWorktree')
+    .mockRejectedValue(new Error('Stop at workspace creation.'))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worktree launch reads only repository identity and setup defaults.
+  vi.spyOn(runtime, 'showRepo').mockResolvedValue({ id: 'repo' } as never)
   vi.spyOn(runtime, 'getStructuredAgentSessionCreateSupport').mockResolvedValue({ supported: true })
   vi.spyOn(runtime, 'ensureStructuredAgentSessionHost').mockResolvedValue()
   vi.spyOn(runtime, 'resolveStructuredAgentSessionCreateIntent').mockImplementation(
-    async ({ envelope, agent: provider }) => ({
-      envelope: { ...envelope, expectedRuntimeFence: null, payloadFingerprint: '' },
-      provider,
-      agent: provider,
-      runtimeKind: 'native',
-      location: { ...record.location, workspaceId: WORKSPACE },
-      accountHome: record.accountHome,
-      options: runtime.structuredAgentSessionLaunchSeedOptions(provider)
-    })
+    async ({ envelope, agent: provider }) => {
+      if (scenario.switchAfterStart) {
+        record.permissionMode = 'ask'
+      }
+      return {
+        envelope: { ...envelope, expectedRuntimeFence: null, payloadFingerprint: '' },
+        provider,
+        agent: provider,
+        runtimeKind: 'native',
+        location: { ...record.location, workspaceId: WORKSPACE },
+        accountHome: record.accountHome,
+        options: runtime.structuredAgentSessionLaunchSeedOptions(provider)
+      }
+    }
   )
   const host = {
     create,
@@ -225,6 +333,8 @@ it.each<Case>([
     publishBackgroundTasks: () => {},
     reads: { childLaunchPermissionMode: () => scenario.launched },
     deps: {
+      turnCeiling: () => scenario.turnCeiling,
+      confinedSession: () => scenario.confined,
       adapter: {
         runningPermissionMode: () => scenario.running,
         permissionModeRequiresAcquisition: () => scenario.requiresAcquisition
@@ -243,13 +353,40 @@ it.each<Case>([
   setStructuredAgentSessionHost(host as never)
   try {
     const started = startWorker(
-      { from: scenario.terminalCaller ? 'term_coord' : ADDRESS, spec: 'Do work', agent },
+      {
+        from: scenario.terminalCaller ? 'term_coord' : ADDRESS,
+        spec: 'Do work',
+        agent,
+        ...(scenario.newWorktree
+          ? {
+              worktree: 'new-top-level',
+              repo: 'repo',
+              name: 'worker-check',
+              setup: 'skip' as const
+            }
+          : {})
+      },
       { runtime, orchestrationCaller: scenario.terminalCaller ? undefined : caller }
     )
-    if (scenario.switchAfterStart) {
-      record.permissionMode = 'ask'
-    }
     const receipt = await started
+    if (scenario.refused) {
+      expect(receipt).toMatchObject({ state: 'failed' })
+      if (scenario.newWorktree) {
+        expect(receipt).toMatchObject({ lastError: expect.stringContaining('cannot enforce') })
+      }
+      expect(createWorktree).not.toHaveBeenCalled()
+      expect(create).not.toHaveBeenCalled()
+      expect(runtime.createTerminal).not.toHaveBeenCalled()
+      return
+    }
+    if (scenario.terminalSurface) {
+      const options = scenario.newWorktree
+        ? createWorktree.mock.calls[0]?.[0].startupLaunchPreferences
+        : vi.mocked(runtime.createTerminal).mock.calls[0]?.[1]?.launchPreferences
+      expect(options?.mode).toBe(scenario.expected)
+      expect(create).not.toHaveBeenCalled()
+      return
+    }
     expect(receipt).toMatchObject({ mode: { mode: 'structured' } })
     if (scenario.followUp) {
       // The refused create leaves a settled Dispatch without a conversation to reopen.

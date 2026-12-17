@@ -124,7 +124,7 @@ export async function chooseWorkerFollowUpPlacement(
   }
   // Read after any close above, which saves the conversation the pane last reported.
   const session = readWorkerResumeSession(resource && db.getWorkerTerminalResource(resource.id))
-  if (session && isResumableTuiAgent(session.agent)) {
+  if (resource && session && isResumableTuiAgent(session.agent)) {
     const userTab = await userTabHoldingSession(runtime, session)
     return userTab
       ? { delivery: 'follow_up', worktreeId, terminal: userTab }
@@ -133,7 +133,21 @@ export async function chooseWorkerFollowUpPlacement(
           worktreeId,
           agent: session.agent,
           earlierWork: earlierWork(db, latest),
-          reopen: (dispatchId) => reopenWorkerTerminal(runtime, worktreeId, session, dispatchId)
+          reopen: (dispatchId) =>
+            reopenWorkerTerminal(
+              runtime,
+              worktreeId,
+              {
+                kind: 'follow-up',
+                db,
+                dispatchId,
+                ownerId: resource.owner_dispatch_id,
+                session,
+                // openWorkerTerminal proved this process exited even if its retained row remains.
+                exitedIncarnation: resource.process_incarnation ?? undefined
+              },
+              dispatchId
+            )
         }
   }
   if (!options.agent) {

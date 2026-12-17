@@ -72,6 +72,7 @@ const sleepingAgentLaunchEnvSchema = lazyZodSchema(() =>
 
 export const sleepingAgentLaunchConfigBaseSchema = lazyZodSchema(() =>
   z.object({
+    workerPermission: z.enum(['ask', 'full-access', 'saved-thread']).optional(),
     agentCommand: z.string().optional(),
     agentArgs: z.string(),
     agentEnv: sleepingAgentLaunchEnvSchema,

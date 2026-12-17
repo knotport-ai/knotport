@@ -1,3 +1,9 @@
+import {
+  AGENT_BROKER_SESSION_ENV,
+  CALLER_IDENTITY_ENV,
+  KNOTPORT_AGENT_SESSION_TOOL_TOKEN_ENV,
+  KNOTPORT_AGENT_SESSION_SPAWN_TOKEN_ENV
+} from '../../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { sleepingAgentLaunchConfigSchema } from '../../../../../shared/workspace-session/workspace-session-sleeping-agents'
 import { resolveWorkerLineageFacts, FOLLOW_UP_MESSAGE_TYPES } from './worker-follow-up-plan'
 
@@ -8,6 +14,7 @@ import {
 } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import {
   getConnectionExecutionHostId,
+  getSshTargetIdForExecutionHost,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import type { ExactWorkerProviderSession } from '../../../../../shared/orchestration/workers/orchestration-worker-output'
@@ -117,6 +124,20 @@ export function resolveWorkerLineage(
   )
 }
 
+// Process identity must never follow a transcript, including captures from older builds.
+function workerLaunchInputs(config: SleepingAgentLaunchConfig): SleepingAgentLaunchConfig {
+  const agentEnv = { ...config.agentEnv }
+  for (const name of [
+    ...AGENT_BROKER_SESSION_ENV,
+    ...CALLER_IDENTITY_ENV,
+    KNOTPORT_AGENT_SESSION_TOOL_TOKEN_ENV,
+    KNOTPORT_AGENT_SESSION_SPAWN_TOKEN_ENV
+  ]) {
+    delete agentEnv[name]
+  }
+  return { ...config, agentEnv }
+}
+
 export function readWorkerResumeSession(
   resource: Pick<WorkerTerminalResourceRow, 'resume_session'> | undefined
 ): WorkerResumeSession | null {
@@ -143,7 +164,7 @@ export function readWorkerResumeSession(
           agent,
           providerSession,
           captureHostId: getConnectionExecutionHostId(connectionId),
-          ...(launchConfig ? { launchConfig } : {})
+          ...(launchConfig ? { launchConfig: workerLaunchInputs(launchConfig) } : {})
         }
       : null
   } catch {
@@ -164,13 +185,18 @@ export function recordWorkerResumeSession(
   const connectionId = isLocalHookConnectionId(session.connectionId)
     ? null
     : (session.connectionId ?? null)
-  const launchConfig =
-    session.launchConfig ?? recordedLaunchConfigOf(db, resourceId, session, connectionId)
+  const previous = recordedConversation(db, resourceId, session, connectionId)
+  const launchConfig = session.launchConfig ?? previous?.launchConfig
+  // A later exit event can lose the hook detail, never undo a reported manual downgrade.
+  const permissionMode =
+    session.providerSession.permissionMode ?? previous?.providerSession.permissionMode
   const value = JSON.stringify({
     agent: session.agent,
-    providerSession: session.providerSession,
+    providerSession: permissionMode
+      ? { ...session.providerSession, permissionMode }
+      : session.providerSession,
     connectionId,
-    ...(launchConfig ? { launchConfig } : {})
+    ...(launchConfig ? { launchConfig: workerLaunchInputs(launchConfig) } : {})
   })
   // A repeat of the stored conversation writes nothing.
   db.db
@@ -182,18 +208,18 @@ export function recordWorkerResumeSession(
 
 /** The recipe this row already holds for the same conversation: a capture after the agent exited no
  *  longer reads its launch, but the conversation it reports is still the one that launch started. */
-function recordedLaunchConfigOf(
+function recordedConversation(
   db: OrchestrationDb,
   resourceId: string,
   session: ExactWorkerProviderSession,
   connectionId: string | null
-): SleepingAgentLaunchConfig | undefined {
+): WorkerResumeSession | undefined {
   const stored = readWorkerResumeSession(db.getWorkerTerminalResource(resourceId))
   return stored &&
     stored.agent === session.agent &&
     stored.captureHostId === getConnectionExecutionHostId(connectionId) &&
     agentProviderSessionsEqual(session.agent, stored.providerSession, session.providerSession)
-    ? stored.launchConfig
+    ? stored
     : undefined
 }
 
@@ -203,12 +229,21 @@ export function carryWorkerResumeSession(
   toDispatchId: string,
   from: Pick<WorkerTerminalResourceRow, 'resume_session'>
 ): void {
+  const session = readWorkerResumeSession(from)
+  if (!session) {
+    return
+  }
+  const { captureHostId, ...inputs } = session
+  const value = JSON.stringify({
+    ...inputs,
+    connectionId: getSshTargetIdForExecutionHost(captureHostId) ?? null
+  })
   db.db
     .prepare(
       `UPDATE worker_terminal_resources SET resume_session = COALESCE(resume_session, ?)
         WHERE owner_dispatch_id = ?`
     )
-    .run(from.resume_session, toDispatchId)
+    .run(value, toDispatchId)
 }
 
 /** Mail a coordinator sends a working worker, and so what continues one once it has reported. */

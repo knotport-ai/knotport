@@ -2,19 +2,17 @@ import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/wor
 import { githubWorkerAuthority } from '../../../../../../orchestration/workers/launch/worker-github-authority'
 import type { WorkerRetryCheckout } from '../../../../../../workspaces/startup/worker-retry-checkout-instance'
 import { sandboxBotHome } from '../../../../../../../bots/bot-home'
-import { isSessionTainted } from '../../../../../../../security/taint-policy'
+import {
+  planWorkerLaunch,
+  type WorkerLaunchBinding
+} from '../../../../../../orchestration/workers/launch/worker-launch-plan'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import {
-  isGroupTriggeredDispatch,
-  runStarter,
-  workerTabPerson
-} from '../../../../../../../bots/team-share/chat-tab-person'
+import { workerTabPerson } from '../../../../../../../bots/team-share/chat-tab-person'
 import type { AgentLaunchSurfaceFactory } from '../../../../../../../agent-launch/agent-launch-surface-factories'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
-import type { CoordinatorChatPermission } from '../worker-chat-permission'
 import {
   createExistingWorktreeWorkerTerminal,
   createStructuredWorkerSessionForWorktree,
@@ -30,7 +28,6 @@ type WorkerSurfaceFactoryArgs = {
   db: OrchestrationDb
   dispatchId: string
   taskId: string
-  parentPermission?: CoordinatorChatPermission
   launch: { preferences?: AgentLaunchPreferences }
   effects: WorkerEffect[]
   checkout?: WorkerRetryCheckout
@@ -41,7 +38,7 @@ type WorkerSurfaceFactoryArgs = {
 export function workerSurfaceFactory(
   args: WorkerSurfaceFactoryArgs,
   agent: TuiAgent,
-  onTerminalCreation: (terminal: RuntimeTerminalCreate) => void,
+  onTerminalCreation: (terminal: RuntimeTerminalCreate, binding: WorkerLaunchBinding) => void,
   onStructuredSession: (session: WorkerStructuredSession) => void,
   startupPrompt: string | undefined,
   onStartupPromptCarry: ((carried: boolean) => void) | undefined
@@ -64,8 +61,7 @@ export function workerSurfaceFactory(
         worktreeId,
         agent,
         dispatchId: args.dispatchId,
-        parentPermission: args.parentPermission,
-        ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
+        launchPreferences: args.launch.preferences,
         effects: args.effects,
         assertCheckout: args.assertCheckout,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
@@ -79,13 +75,6 @@ export function workerSurfaceFactory(
     },
     createTerminalAgent: async ({ worktreeId }) => {
       recordSurfaceStage(worktreeId)
-      const dispatch = args.db.getDispatchContextById(args.dispatchId)
-      const ownerWorker =
-        runStarter(dispatch) === 'owner' &&
-        !(
-          dispatch?.creator_knotport_session_id &&
-          isSessionTainted(dispatch.creator_knotport_session_id)
-        )
       const botHomes = (
         await Promise.all(
           args.runtime.bots
@@ -95,19 +84,16 @@ export function workerSurfaceFactory(
         )
       ).filter((home): home is string => home !== null)
       args.assertCheckout?.()
+      const { dispatch, sandbox, preferences, binding } = planWorkerLaunch(args, agent, false)
       const terminal = await createExistingWorktreeWorkerTerminal({
         sandbox: {
-          sessionId: args.dispatchId,
-          principalKind: 'worker',
-          githubWorkerDispatch: true,
+          ...sandbox,
           githubWorkerAuthority: githubWorkerAuthority(
             args.runtime,
             args.db,
             dispatch,
             splitWorktreeIdForFilesystem(worktreeId)?.repoId
           ),
-          actsFor: ownerWorker ? 'owner' : 'non_owner',
-          blockOwnerHostWrites: ownerWorker && isGroupTriggeredDispatch(args.db, dispatch),
           botHomeDir: null,
           botHomes
         },
@@ -115,15 +101,14 @@ export function workerSurfaceFactory(
         worktreeId,
         workerRetryCheckout: args.checkout,
         agent,
-        parentPermission: args.parentPermission,
-        ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
+        launchPreferences: preferences,
         ...(startupPrompt ? { startupPrompt } : {}),
         ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
         taskId: args.taskId,
         effects: args.effects,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })
-      onTerminalCreation(terminal)
+      onTerminalCreation(terminal, binding)
       return {
         handle: terminal.handle,
         terminalCreation: terminal,

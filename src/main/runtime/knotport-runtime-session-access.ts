@@ -1,4 +1,4 @@
-import { dispatchActsForOwnerOnly, localOwnerOrigin } from '../../shared/bots/bot-acts-for'
+import { localOwnerOrigin } from '../../shared/bots/bot-acts-for'
 import {
   isOrdinaryOwnerHome,
   isVerifiedLocalOwnerExecution
@@ -17,7 +17,8 @@ import {
 } from '../security/github-broker-scope'
 import { splitWorktreeIdForFilesystem } from '../../shared/worktree/id'
 import { isFloatingWorkspaceId } from '../../shared/workspace/identity/floating-workspace-worktree'
-import { chatPersonOf, isGroupTriggeredDispatch } from '../bots/team-share/chat-tab-person'
+import { ownerWorkerDispatch } from './orchestration/workers/launch/worker-owner-access'
+import { chatPersonOf } from '../bots/team-share/chat-tab-person'
 import { sandboxBotHome } from '../bots/bot-home'
 import { isSessionTainted } from '../security/taint-policy'
 import { isKnotportSessionId } from '../../shared/agent-session/identity/knotport-session-address'
@@ -59,16 +60,8 @@ export abstract class KnotportRuntimeWithSessionAccess extends KnotportRuntimeWi
       (isKnotportSessionId(record.sessionId) &&
         isRecordedStructuredWorkerSession(canonicalKnotportSessionId(record.sessionId), db))
     const dispatch = worker && db.getLatestDispatchForTerminal(worker.handle, worker.paneKey)
-    const dispatchRevokedOrNonOwner = Boolean(
-      managedWorker &&
-      (!dispatch ||
-        dispatch.capability_revoked_at !== null ||
-        (dispatch.starter_person !== null && dispatch.starter_person !== 'owner') ||
-        !dispatchActsForOwnerOnly(dispatch.acts_for) ||
-        (dispatch.creator_turn_source === 'connector' && !dispatch.acts_for) ||
-        db.isWorkerStopRequested(dispatch.id) ||
-        isGroupTriggeredDispatch(db, dispatch))
-    )
+    const dispatchRevokedOrNonOwner =
+      managedWorker && !ownerWorkerDispatch(db, dispatch || undefined)
     const botOwnedByLocalOwner = !bot || isOrdinaryOwnerHome(bot)
     const localExecution =
       record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&

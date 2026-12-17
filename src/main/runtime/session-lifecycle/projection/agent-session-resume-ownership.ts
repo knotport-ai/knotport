@@ -1,3 +1,9 @@
+import {
+  workerResume,
+  type WorkerCustody
+} from '../../orchestration/workers/launch/worker-resume-custody'
+import { wrapWorkerTerminalCommandWithWorkspaceSandbox } from '../../../security/worker-terminal-sandbox'
+import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 // Share recorded-session ownership checks and in-flight claims between pane reopen and targeted resume.
 
 import { findPaneSleepingRecord } from './pane-sleeping-record'
@@ -25,6 +31,7 @@ import {
 /** A pane's resume launch, holding the conversation until the pane's spawn binds or releases it. */
 export type PaneResumeStartup = MobileTerminalResumeCommand & {
   resumeClaim: AgentSessionResumeClaim
+  worker?: WorkerCustody
 }
 export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends KnotportRuntimeWithApplyMobileSessionTabNavigation {
   protected abstract resolveMobileSessionResumeCommand(
@@ -92,11 +99,16 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
             (candidate) => candidate.id === tab.parentTabId
           )
         })
+    const worker = await this.terminalWorkerRestartResume.paneCustody(
+      makePaneKey(tab.parentTabId, tab.leafId),
+      worktreeId,
+      record
+    )
     if (!record) {
       return undefined
     }
     const stablePaneKey = makePaneKey(tab.parentTabId, tab.leafId)
-    const vetoed = stored ? {} : undefined
+    const vetoed = stored || worker ? {} : undefined
     // Records are unspent here; exclude aliases to prevent duplicate transcript writers.
     const records = this.getWorkspaceSessionForWorktree(worktreeId)?.sleepingAgentSessionsByPaneKey
     const aliasSet = new Set(this.findPaneSleepingAgentRecord(worktreeId, tab)?.aliases ?? [])
@@ -119,20 +131,28 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
       worktreeId,
       stablePaneKey,
       record,
-      !stored
-    ).catch(() => null)
+      !stored,
+      worker
+    ).catch((error: unknown) => {
+      if (worker) {
+        resumeClaim.settleFailure(false, error)
+        throw error
+      }
+      return null
+    })
     if (!resume) {
       resumeClaim.settleFailure(false)
       return vetoed
     }
-    return { ...resume, resumeClaim }
+    return { ...resume, resumeClaim, worker }
   }
 
   private async preparePaneOwnedResume(
     worktreeId: string,
     stablePaneKey: string,
     record: SleepingAgentSessionRecord,
-    fromHookRows: boolean
+    fromHookRows: boolean,
+    worker?: WorkerCustody
   ): Promise<MobileTerminalResumeCommand | null> {
     if (
       (await this.isProviderSessionLiveInAnotherPane(record, stablePaneKey, record.paneKey)) ||
@@ -141,17 +161,44 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
       return null
     }
     const workspace = await this.resolveTerminalWorkspaceLaunchScope(`id:${worktreeId}`)
-    const resume = this.resolveMobileSessionResumeCommand(workspace, record)
-    if (!resume) {
-      return null
-    }
     if (
       isUnclaimedRunningSleepRecord(record) &&
       !(await this.claimSleepRecord(worktreeId, record))
     ) {
       return null
     }
-    return resume
+    return worker
+      ? this.resolveWorkerResumeCommand(workspace, worktreeId, worker, record)
+      : this.resolveMobileSessionResumeCommand(workspace, record)
+  }
+
+  protected resolveWorkerResumeCommand(
+    workspace: TerminalWorkspaceLaunchScope,
+    worktreeId: string,
+    worker: WorkerCustody,
+    record?: SleepingAgentSessionRecord
+  ) {
+    const launchConfig = workerResume(worker, worktreeId, record)
+    const resume = this.resolveMobileSessionResumeCommand(workspace, {
+      ...worker.session,
+      connectionId: null,
+      launchConfig
+    })
+    if (!resume) {
+      throw new Error('worker_resume_unavailable')
+    }
+    const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
+      launchCommand: resume.command,
+      env: resume.env,
+      cwd: workspace.path,
+      sandbox: {
+        sessionId: worker.dispatchId,
+        principalKind: 'worker',
+        actsFor: 'owner',
+        githubWorkerDispatch: true
+      }
+    })
+    return { ...resume, command: wrapped.launchCommand, env: wrapped.env }
   }
 
   protected claimSleepRecord(

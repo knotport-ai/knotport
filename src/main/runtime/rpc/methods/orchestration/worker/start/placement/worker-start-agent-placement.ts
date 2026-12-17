@@ -1,3 +1,7 @@
+import {
+  planWorkerLaunch,
+  type WorkerLaunchBinding
+} from '../../../../../../orchestration/workers/launch/worker-launch-plan'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 /** Use the shared executor for new workers; structured worktrees omit startup agent, then resolve host support before chat creation.
  * Keep worker lineage/effects and background presentation in factories; caller passes the pre-decided mode.
@@ -5,7 +9,6 @@ import type { RuntimeTerminalCreate } from '../../../../../../../../shared/termi
 
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import type { CoordinatorChatPermission } from '../worker-chat-permission'
 import { executeAgentLaunch } from '../../../../../../../agent-launch/agent-launch-executor'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
@@ -36,6 +39,7 @@ export type WorkerAgentPlacement = {
   worktree: PlacedWorktree
   terminalHandle: string
   terminalCreation?: RuntimeTerminalCreate
+  binding?: WorkerLaunchBinding
   structuredSession: WorkerStructuredSession | null
   setupReceipt: WorkerSetupReceipt
   warning?: string
@@ -61,7 +65,6 @@ type WorkerAgentPlacementArgs = {
   resolvedWorktree: PlacedWorktree | undefined
   /** Decided before the dispatch record; for an existing worktree, already settled on its host. */
   mode: WorkerStartModeReceipt
-  parentPermission: CoordinatorChatPermission | undefined
   agent: TuiAgent | undefined
   launch: {
     preferences: AgentLaunchPreferences | undefined
@@ -146,6 +149,7 @@ async function launchWorkerAgent(
   let created: Awaited<ReturnType<typeof createWorkerWorktree>> | undefined
   let structuredSession: WorkerStructuredSession | null = null
   let terminalCreation: RuntimeTerminalCreate | undefined
+  let binding: WorkerLaunchBinding
   let startupPromptCarried = false
   const onStartupPromptCarry = startupPrompt
     ? (carried: boolean) => void (startupPromptCarried = carried)
@@ -169,6 +173,8 @@ async function launchWorkerAgent(
         args.onStage(stage === 'worktree_create' ? 'worktree_create' : 'terminal_create'),
       workspaces: {
         createRecoveryShell: async (worktreeId) => {
+          // A restriction may have arrived while the workspace was being created.
+          planWorkerLaunch(args, agent, false)
           const shell = await args.runtime.createTerminal(`id:${worktreeId}`, {
             surfaceOwner: false
           })
@@ -212,7 +218,8 @@ async function launchWorkerAgent(
       surfaces: workerSurfaceFactory(
         args,
         agent,
-        (terminal) => {
+        (terminal, expected) => {
+          binding = expected
           terminalCreation = terminal
         },
         (session) => {
@@ -238,6 +245,7 @@ async function launchWorkerAgent(
     worktree: existing ?? requirePlacement(created?.worktree),
     terminalHandle: launched.outcome.handle,
     terminalCreation: created?.terminalCreation ?? terminalCreation,
+    binding: created?.binding ?? binding,
     structuredSession,
     setupReceipt: created?.setupReceipt ?? EXISTING_WORKTREE_SETUP,
     ...(startupPromptCarried ? { startupPromptCarried: true } : {}),

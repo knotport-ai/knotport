@@ -84,8 +84,6 @@ export async function startWorker(
     )
   }
   assertCallerMayDispatchWorker(runtime, orchestrationCaller)
-  // Propagate parent permission to ALL workers (structured chat, terminal, and remote).
-  const parentPermission = snapshotCoordinatorChatPermission(orchestrationCaller)
   const checked =
     startParams.origin !== undefined
       ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
@@ -112,6 +110,7 @@ export async function startWorker(
   const { mode, chatLineage } = decideStartMode(runtime, db, params, orchestrationCaller, followUp)
   if (params.on) {
     // Remote workers are terminal-only; carry the mode receipt to explain structured-preference fallback.
+    const parentPermission = snapshotCoordinatorChatPermission(orchestrationCaller)
     const receipt = await startFederatedWorker({
       params: linkedParams,
       runtime,
@@ -143,7 +142,6 @@ export async function startWorker(
     existingTask,
     orchestrationMutation,
     mode,
-    parentPermission,
     chatLineage,
     helperCreator,
     followUp
