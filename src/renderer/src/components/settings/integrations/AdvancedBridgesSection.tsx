@@ -1,12 +1,11 @@
 import React, { useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
 import {
   useComposioEventsHolder,
   useComposioKey
 } from '@/components/bots/composio/composio-key-client'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStore } from '@/store'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
@@ -51,17 +50,13 @@ function ComposioStatusBadge({
         ? t('settings.contextConnectors.status.needsReauth', 'Needs reconnect')
         : t('settings.integrations.composio.notConfigured', 'Not configured')
 
-  const dotClass = ok
-    ? 'bg-workspace-status-review'
-    : rejected
-      ? 'bg-destructive'
-      : 'bg-muted-foreground/50'
-
   return (
-    <Badge variant={ok ? 'dot' : 'compactMuted'} data-testid="composio-status-pill">
-      <span className={cn('size-1.5 rounded-full', dotClass)} aria-hidden="true" />
+    <StatusBadge
+      tone={ok ? 'success' : rejected ? 'warning' : 'neutral'}
+      data-testid="composio-status-pill"
+    >
       {label}
-    </Badge>
+    </StatusBadge>
   )
 }
 
@@ -102,7 +97,7 @@ function ComposioApiKeyRow({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <IntegrationIconBadge id="composio" />
+          <IntegrationIconBadge bare id="composio" />
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-medium text-foreground">
               {t('settings.integrations.composio.title', 'Composio API key')}
@@ -113,7 +108,7 @@ function ComposioApiKeyRow({
         <ComposioStatusBadge composioKey={composioKey} available={hostScope.available} />
       </div>
 
-      <div className="ml-11 space-y-2">
+      <div className="ml-8 space-y-2">
         {hostScope.available ? (
           <>
             <ComposioKeyControl hostId={hostId} />
@@ -165,7 +160,7 @@ function AdvancedBridgesContent({
   const open = userChoice ?? composioConfigured
 
   return (
-    <SettingsGroup id={INTEGRATION_SETTING_TARGET_IDS.advancedBridges}>
+    <SettingsGroup openList id={INTEGRATION_SETTING_TARGET_IDS.advancedBridges}>
       <SettingsGroupDisclosure
         label={t('settings.integrations.advancedBridges.title', 'Advanced bridges')}
         summary={t(

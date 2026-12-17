@@ -1,6 +1,5 @@
-import React from 'react'
-import { Check, LoaderCircle, Plug, RefreshCw, Unlink, X } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import React, { useRef } from 'react'
+import { Check, ChevronRight, LoaderCircle, Plug, RefreshCw, Unlink, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getIntlLocale } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -188,6 +187,11 @@ export function UnifiedContextConnectorsView({
 }: UnifiedContextConnectorsViewProps): React.JSX.Element {
   const t = useTranslate()
   const rows = buildConnectorRows(connections)
+  // Jump to the existing account controls without reordering the providers or remounting an editor.
+  const targets = useRef(new Map<ContextConnectionSummary, HTMLDivElement>())
+  const issues = connections.filter(
+    (connection) => connection.status === 'needs_reauth' || connection.status === 'error'
+  )
 
   const headerAction =
     pendingApprovals.length > 0 ? (
@@ -205,8 +209,35 @@ export function UnifiedContextConnectorsView({
     ) : undefined
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-7">
+      {issues.length ? (
+        <SettingsGroup openList title={t('bots.connectors.attention', 'Needs attention')}>
+          {issues.map((connection) => (
+            <button
+              key={JSON.stringify([connection.connectorId, connection.accountId])}
+              type="button"
+              data-settings-row=""
+              className="flex w-full flex-wrap items-center gap-3 py-2.5 text-left text-sm font-medium hover:text-theme-accent focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={() => {
+                const target = targets.current.get(connection)
+                target?.scrollIntoView({ block: 'center' })
+                target
+                  ?.querySelector<HTMLButtonElement>('button:not([disabled])')
+                  ?.focus({ preventScroll: true })
+              }}
+            >
+              <IntegrationIconBadge bare id={connection.connectorId} />
+              <span className="min-w-0 flex-1 wrap-anywhere">
+                {connection.displayName} · {connection.accountLabel}
+              </span>
+              <ConnectionStatusBadge status={connection.status} />
+              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            </button>
+          ))}
+        </SettingsGroup>
+      ) : null}
       <SettingsGroup
+        openList
         id={INTEGRATION_SETTING_TARGET_IDS.contextConnectors}
         title={t('settings.contextConnectors.connectedAppsTitle', 'Connected apps')}
         description={t(
@@ -226,24 +257,24 @@ export function UnifiedContextConnectorsView({
                 data-settings-row=""
                 className="scroll-mt-6 py-3"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <IntegrationIconBadge id={entry.meta.id} />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+                    <IntegrationIconBadge bare id={entry.meta.id} />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="truncate text-sm font-medium text-foreground">
                           {entry.meta.displayName}
                         </span>
                         <ConnectionStatusBadge status="disconnected" />
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                      <div className="mt-0.5 wrap-anywhere text-settings-detail text-muted-foreground">
                         {t(entry.meta.subtitleKey, entry.meta.subtitleFallback)}
                       </div>
                     </div>
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="xs"
                     disabled={isConnecting}
                     onClick={() => onConnect?.(entry.meta.id)}
@@ -271,12 +302,24 @@ export function UnifiedContextConnectorsView({
           const extraDetails = entry.showDetails ? connectorDetails?.[connection.connectorId] : null
 
           return (
-            <div key={rowKey} id={entry.anchorId} data-settings-row="" className="scroll-mt-6 py-3">
+            <div
+              key={rowKey}
+              ref={(node) => {
+                if (node) {
+                  targets.current.set(connection, node)
+                } else {
+                  targets.current.delete(connection)
+                }
+              }}
+              id={entry.anchorId}
+              data-settings-row=""
+              className="scroll-mt-6 py-3"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <IntegrationIconBadge id={connection.connectorId} />
+                <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+                  <IntegrationIconBadge bare id={connection.connectorId} />
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="truncate text-sm font-medium text-foreground">
                         {connection.displayName}
                       </span>
@@ -294,17 +337,31 @@ export function UnifiedContextConnectorsView({
                       <span>{formatSyncTimestamp(connection.lastSyncedAt, t)}</span>
                     </div>
                     {connection.lastError ? (
-                      <div className="mt-0.5 truncate text-xs text-destructive">
+                      <div className="mt-0.5 wrap-anywhere text-settings-detail text-destructive">
                         {connection.lastError}
                       </div>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {connection.status === 'needs_reauth' && onConnect ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={
+                        isSyncing ||
+                        isDisconnecting ||
+                        connectingConnectorId === connection.connectorId
+                      }
+                      onClick={() => onConnect(connection.connectorId)}
+                    >
+                      {t('bots.google.reconnect', 'Reconnect')}
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="xs"
                     disabled={isSyncing || isDisconnecting}
                     onClick={() => onSync?.(connection.connectorId, connection.accountId)}
@@ -336,6 +393,7 @@ export function UnifiedContextConnectorsView({
 
       {pendingApprovals.length > 0 ? (
         <SettingsGroup
+          openList
           title={t('settings.contextConnectors.pendingApprovalsTitle', 'Pending write approvals')}
           description={t(
             'settings.contextConnectors.pendingApprovalsDescription',
@@ -352,14 +410,14 @@ export function UnifiedContextConnectorsView({
               >
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   <div className="mt-0.5">
-                    <IntegrationIconBadge id={request.connectorId} size="sm" />
+                    <IntegrationIconBadge bare id={request.connectorId} size="sm" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-medium text-foreground">
                         {connectorDisplayName(request.connectorId)}
                       </span>
-                      <Badge variant="compactOutline">{request.action}</Badge>
+                      <StatusBadge variant="tag">{request.action}</StatusBadge>
                       <span className="text-xs text-muted-foreground">
                         {t('settings.contextConnectors.approvalBotLabel', 'Bot {{botId}}', {
                           botId: request.botId
@@ -370,7 +428,7 @@ export function UnifiedContextConnectorsView({
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
                     variant="default"
@@ -387,7 +445,7 @@ export function UnifiedContextConnectorsView({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="xs"
                     disabled={isBusy}
                     onClick={() => onRejectWrite?.(request.id)}
@@ -402,7 +460,7 @@ export function UnifiedContextConnectorsView({
         </SettingsGroup>
       ) : null}
 
-      <p className="px-1 text-xs leading-5 text-muted-foreground">
+      <p className="text-settings-detail leading-5 text-muted-foreground">
         {t(
           'settings.contextConnectors.perBotCrossLinkNote',
           'Individual bot access levels (Off, Read, Ask on write, Auto write) are configured per bot in the bot right panel.'

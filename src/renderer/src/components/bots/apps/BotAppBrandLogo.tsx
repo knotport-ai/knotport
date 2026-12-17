@@ -135,7 +135,9 @@ export function BotAppBrandLogo({
         ) : null}
       </>
     ) : Icon ? (
-      <Icon className={cn(box, 'text-foreground')} />
+      <Icon
+        className={cn(box, bare && app.id === 'linear' ? 'text-theme-accent' : 'text-foreground')}
+      />
     ) : (
       <span className={box} />
     )

@@ -142,3 +142,10 @@ it('offers no key panel when the hook cannot be read', async () => {
   expect(copyButton()).toBeDefined()
   expect(container.textContent).not.toContain('Key and signing secret')
 })
+
+it('marks an unconfirmed webhook as setup in progress on the shared connector surface', () => {
+  renderSaved(HOOK)
+  expect(container.querySelector('[data-connector-card]')).toBeTruthy()
+  expect(container.textContent).toContain('Setup in progress')
+  expect(container.textContent).not.toContain('Receiving')
+})

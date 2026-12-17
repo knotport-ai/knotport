@@ -8,7 +8,7 @@ import {
   LoaderCircle,
   Unlink
 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -118,18 +118,12 @@ export function LinearTaskProviderEmbeddedDetails({
           'auto.components.settings.task.tracker.integration.cards.statusNotConnected',
           'Not connected'
         )
-  const dotClass = connected
-    ? 'bg-workspace-status-review'
-    : checking
-      ? 'bg-annotation-highlight'
-      : 'bg-muted-foreground/50'
-
   return (
     <div
       ref={revealRef}
       data-testid="linear-task-provider-subrow"
       data-settings-section={LINEAR_INTEGRATION_SECTION_ID}
-      className="mt-1.5 ml-10.5"
+      className="mt-2 ml-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
@@ -166,7 +160,7 @@ export function LinearTaskProviderEmbeddedDetails({
           {!checking && !unreachableNote ? (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="xs"
               disabled={writeBlockedNote !== null}
               onClick={() => setDialogOpen(true)}
@@ -185,10 +179,7 @@ export function LinearTaskProviderEmbeddedDetails({
           {checking ? (
             <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
           ) : (
-            <Badge variant={connected ? 'dot' : 'compactMuted'}>
-              <span className={cn('size-1.5 rounded-full', dotClass)} aria-hidden="true" />
-              {statusLabel}
-            </Badge>
+            <StatusBadge tone={connected ? 'success' : 'neutral'}>{statusLabel}</StatusBadge>
           )}
         </div>
       </div>
@@ -242,7 +233,7 @@ export function LinearTaskProviderEmbeddedDetails({
                     ) : null}
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="xs"
                       onClick={() => void handleTest(workspace.id)}
                       disabled={testing || writeBlockedNote !== null}

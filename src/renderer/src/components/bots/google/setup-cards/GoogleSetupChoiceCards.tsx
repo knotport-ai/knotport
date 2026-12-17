@@ -1,5 +1,6 @@
 // The setup's choice cards: how to do it, which Google account, which services. A click records the
 // answer and tells the bot without a chat message; the card locks and shows a receipt instead.
+import { CheckCircle2 } from 'lucide-react'
 import type React from 'react'
 import { useNativeChatViewState } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
 import { toast } from 'sonner'
@@ -66,17 +67,19 @@ const HEADING = (): string => translate('bots.googleSetup.heading', 'Connect Goo
 export function GoogleSetupPathCard({
   bot,
   botName,
+  editing = false,
   run
 }: {
   bot: BotRef
   botName: string
+  editing?: boolean
   run: GoogleSetupRun
 }): React.JSX.Element {
   const t = useTranslate()
   const { reopened, reopen, busy, answer } = useAnswer(bot, 'path', run.id)
   const answered = run.answers.path?.values[0]
   const chosen = GOOGLE_SETUP_MODES.find((mode) => mode === answered)
-  const locked = googleSetupChoiceLocked(run, answered !== undefined, reopened)
+  const locked = googleSetupChoiceLocked(run, answered !== undefined, reopened || editing)
   const file = useGoogleClientFile(
     async (text) => {
       await importGoogleApp(botTarget(bot), text)
@@ -131,14 +134,14 @@ export function GoogleSetupPathCard({
             'You create your own Google app, so your sign-in stays on your computer.'
           )}
         </p>
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 divide-y divide-border/70">
           {GOOGLE_SETUP_MODES.map((mode) => (
             <GoogleSetupChoiceRow
               key={mode}
               title={googleSetupPathTitle(mode)}
               note={googleSetupPathNote(mode, botName)}
               chosen={locked && chosen === mode}
-              locked={locked || busy}
+              locked={locked || busy || file.busy}
               onChoose={() => void answer([mode])}
             />
           ))}
@@ -178,7 +181,7 @@ export function GoogleSetupAccountCard({
         <div className="mt-0.5 text-sm font-medium text-foreground">
           {t('bots.googleSetup.account.title', 'Which Google account should I use?')}
         </div>
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 divide-y divide-border/70">
           {accounts.map((email) => (
             <GoogleSetupChoiceRow
               key={email}
@@ -221,8 +224,10 @@ export function GoogleSetupAccountCard({
 
 export function GoogleSetupServicesCard({
   bot,
+  onChangePath,
   run
 }: {
+  onChangePath?: () => void
   bot: BotRef
   run: GoogleSetupRun
 }): React.JSX.Element {
@@ -240,29 +245,52 @@ export function GoogleSetupServicesCard({
   return (
     <div>
       <GoogleSetupCardFrame heading={HEADING()} trailing={googleSetupOwnerStep(2)}>
-        <div className="mt-0.5 text-sm font-medium text-foreground">
-          {t('bots.googleSetup.services.title', 'Which Google services should I use?')}
-        </div>
-        <fieldset disabled={locked || busy} className="mt-2 disabled:opacity-60">
+        {run.mode !== 'unchosen' ? (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <CheckCircle2 className="size-4 text-status-success" aria-hidden />
+            {t('bots.googleSetup.pathComplete', 'Step 1 complete')} ·{' '}
+            {run.mode === 'do-it-for-me'
+              ? t('bots.googleSetup.autoSetup', 'Auto setup')
+              : googleSetupPathTitle(run.mode)}
+            {onChangePath ? (
+              <Button
+                className="ml-auto"
+                size="inlineText"
+                variant="link"
+                disabled={busy}
+                onClick={onChangePath}
+              >
+                {t('bots.googleSetup.receipt.change', 'Change')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        <fieldset
+          disabled={locked || busy}
+          className="mt-4 border-y border-border/70 disabled:opacity-60"
+        >
+          <legend className="sr-only">
+            {t('bots.googleSetup.services.title', 'Which Google services should I use?')}
+          </legend>
           <GoogleServicePicker value={shown} onChange={setPicked} />
         </fieldset>
-        <p className="mt-2 text-2xs text-muted-foreground">
-          {t(
-            'bots.googleSetup.services.note',
-            'With any of these, I can find people by name. You can add more later.'
-          )}
-        </p>
-        {locked ? null : (
-          <div className="mt-2">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <p className="min-w-32 flex-1 text-xs text-muted-foreground">
+            {t(
+              'bots.googleSetup.services.note',
+              'With any of these, I can find people by name. You can add more later.'
+            )}
+          </p>
+          {locked ? null : (
             <Button
-              size="xs"
+              size="sm"
               disabled={picked.length === 0 || busy}
               onClick={() => void answer(picked)}
             >
               {t('bots.googleSetup.continue', 'Continue')}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </GoogleSetupCardFrame>
       {locked && answered ? (
         <GoogleSetupReceipt

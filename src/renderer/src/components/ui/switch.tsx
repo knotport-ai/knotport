@@ -13,6 +13,7 @@ const compactThumbClassName = 'size-2.5 data-[state=checked]:translate-x-2.5'
 
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
   size?: 'default' | 'compact'
+  tone?: 'default' | 'accent'
   thumbClassName?: string
   /**
    * A change waiting to finish: a spinner in the thumb. `turning-on` also shows the track half on,
@@ -24,6 +25,7 @@ type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
 function Switch({
   className,
   size = 'default',
+  tone = 'default',
   thumbClassName: thumbClasses,
   pending,
   ...props
@@ -33,6 +35,7 @@ function Switch({
       data-slot="switch"
       className={cn(
         trackClassName,
+        tone === 'accent' && 'data-[state=checked]:bg-theme-accent-fill',
         size === 'compact' && compactTrackClassName,
         'cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed',
         // A pending switch is unavailable but stays at full strength; its spinner says why.
@@ -47,6 +50,7 @@ function Switch({
         data-slot="switch-thumb"
         className={cn(
           thumbClassName,
+          tone === 'accent' && 'bg-brand-mark',
           size === 'compact' && compactThumbClassName,
           pending && 'flex items-center justify-center',
           thumbClasses

@@ -6,7 +6,7 @@ export const settingsConnectPanel = defineFixture({
   render: () => (
     <div className="space-y-3 bg-background p-4">
       <p className="text-sm font-medium">Your team’s Google app is added</p>
-      <GoogleServicePicker value={['gmail']} onChange={() => {}} ringClassName="ring-background" />
+      <GoogleServicePicker value={['gmail']} onChange={() => {}} />
     </div>
   )
 })

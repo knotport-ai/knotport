@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Brain, Calendar, Github, HardDrive, Mail, MessageSquare, Plug } from 'lucide-react'
+import { IntegrationIconBadge } from '../../integrations/presentation/IntegrationIconBadge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from 'sonner'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useTranslate } from '@/i18n/use-translate'
@@ -19,28 +20,6 @@ export type BotContextAccessRowData = {
   mode: BotConnectorPermissionMode
 }
 
-function ConnectorIcon({ connectorId }: { connectorId: ContextConnectorId }): React.JSX.Element {
-  const iconClass = 'size-4 shrink-0 text-muted-foreground'
-  switch (connectorId) {
-    case 'gmail':
-      return <Mail className={iconClass} />
-    case 'google_calendar':
-      return <Calendar className={iconClass} />
-    case 'google_drive':
-      return <HardDrive className={iconClass} />
-    case 'github':
-      return <Github className={iconClass} />
-    case 'slack':
-      return <MessageSquare className={iconClass} />
-    case 'timneh':
-      return <Brain className={iconClass} />
-    case 'linear':
-      return <Plug className={iconClass} />
-    default:
-      return <Plug className={iconClass} />
-  }
-}
-
 function StatusIndicator({
   status
 }: {
@@ -54,20 +33,16 @@ function StatusIndicator({
     syncing: t('bots.contextAccess.status.syncing', 'Syncing'),
     error: t('bots.contextAccess.status.error', 'Sync error')
   }
-  const dotClass =
+  const tone =
     status === 'connected'
-      ? 'bg-workspace-status-review'
-      : status === 'syncing'
-        ? 'bg-annotation-highlight'
-        : status === 'needs_reauth' || status === 'error'
-          ? 'bg-destructive'
-          : 'bg-muted-foreground/50'
-
+      ? 'success'
+      : status === 'needs_reauth' || status === 'error'
+        ? 'error'
+        : 'neutral'
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
-      <span className={cn('size-1.5 rounded-full', dotClass)} aria-hidden="true" />
+    <StatusBadge tone={tone} busy={status === 'syncing'}>
       {statusLabel[status]}
-    </span>
+    </StatusBadge>
   )
 }
 
@@ -75,56 +50,68 @@ export function BotContextAccessCard({
   rows,
   onChangeMode,
   disabled = false,
+  settingsPage = false,
   pendingConnectorId = null
 }: {
   rows: readonly BotContextAccessRowData[]
   onChangeMode: (connectorId: ContextConnectorId, mode: BotConnectorPermissionMode) => void
   disabled?: boolean
+  settingsPage?: boolean
   pendingConnectorId?: ContextConnectorId | null
 }): React.JSX.Element | null {
   const t = useTranslate()
 
+  const accounts = Map.groupBy(rows, (row) => row.connection.connectorId)
   if (rows.length === 0) {
     return null
   }
 
   return (
-    <section className="flex flex-col gap-1 pt-2">
-      <div className="flex items-center justify-between gap-2 pr-1 pb-0.5 pl-3.25">
-        <h3 className="text-sm font-semibold">
+    <section className={cn('flex flex-col gap-1', settingsPage ? 'mt-6 -mx-3' : 'pt-2')}>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2',
+          settingsPage ? 'mx-3 border-b border-settings-divider pb-2' : 'pr-1 pb-0.5 pl-3.25'
+        )}
+      >
+        <h3
+          className={settingsPage ? 'text-settings-heading font-semibold' : 'text-sm font-semibold'}
+        >
           {t('bots.contextAccess.heading', 'Context access')}
         </h3>
       </div>
-      <div className="divide-y divide-border rounded-[10px] border border-border bg-card">
-        {rows.map(({ connection, mode }) => (
-          <div
-            key={`${String(connection.connectorId)}:${connection.accountId}`}
-            className="flex flex-col gap-2 px-3 py-2.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <ConnectorIcon connectorId={connection.connectorId} />
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-medium text-foreground">
-                    {connection.displayName}
+      <div className="divide-y divide-border/70">
+        {Array.from(accounts.values()).map((group) => {
+          const { connection, mode } = group[0]!
+          return (
+            <div key={connection.connectorId} className="flex flex-col gap-2 px-3 py-2.5">
+              {group.map(({ connection: account }) => (
+                <div key={account.accountId} className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <IntegrationIconBadge bare id={connection.connectorId} />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium text-foreground">
+                        {connection.displayName}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {account.accountLabel}
+                      </div>
+                    </div>
                   </div>
-                  <div className="truncate text-2xs text-muted-foreground">
-                    {connection.accountLabel}
-                  </div>
+                  <StatusIndicator status={account.status} />
                 </div>
-              </div>
-              <StatusIndicator status={connection.status} />
+              ))}
+              <BotContextPermissionPills
+                connectorName={connection.displayName}
+                value={mode}
+                disabled={disabled || pendingConnectorId === connection.connectorId}
+                onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
+              />
             </div>
-            <BotContextPermissionPills
-              connectorName={connection.displayName}
-              value={mode}
-              disabled={disabled || pendingConnectorId === connection.connectorId}
-              onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
-            />
-          </div>
-        ))}
+          )
+        })}
       </div>
-      <p className="px-3.25 pt-0.5 text-2xs leading-4 text-muted-foreground">
+      <p className="px-3 pt-0.5 text-xs leading-4 text-muted-foreground">
         {t(
           'bots.contextAccess.ownerOnlyNote',
           'Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.'
@@ -136,9 +123,11 @@ export function BotContextAccessCard({
 
 export function BotContextAccessSection({
   bot,
+  settingsPage = false,
   readOnly = false
 }: {
   bot: Bot
+  settingsPage?: boolean
   readOnly?: boolean
 }): React.JSX.Element | null {
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
@@ -210,6 +199,7 @@ export function BotContextAccessSection({
 
   return (
     <BotContextAccessCard
+      settingsPage={settingsPage}
       rows={rows}
       disabled={readOnly}
       pendingConnectorId={pendingConnectorId}

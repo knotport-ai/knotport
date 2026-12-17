@@ -120,6 +120,12 @@ describe('IntegrationsPane', () => {
 
     expect(screen.getByText('Connected apps')).toBeTruthy()
     expect(screen.getByText('More Git hosts')).toBeTruthy()
+    const groups = container.querySelectorAll('[data-settings-group-card]')
+    expect(groups).toHaveLength(3)
+    for (const group of groups) {
+      expect(group.classList.contains('border')).toBe(false)
+      expect(group.classList.contains('bg-settings-surface')).toBe(false)
+    }
     expect(screen.getByText('Advanced bridges')).toBeTruthy()
     expect(screen.queryByText('Review providers')).toBeNull()
     expect(screen.queryByText('Task providers')).toBeNull()
@@ -130,12 +136,18 @@ describe('IntegrationsPane', () => {
 
     // Embedded GitHub CLI & Linear task-provider controls stay accessible under their unified entries.
     expect(screen.getByTestId('github-cli-subrow')).toBeTruthy()
+    expect(screen.getByTestId('composio-status-pill').getAttribute('data-slot')).toBe(
+      'status-badge'
+    )
+    expect(screen.getByTestId('remote-mcp-status-pill').getAttribute('data-slot')).toBe(
+      'status-badge'
+    )
     expect(screen.getByText('PR reviews and checks (gh CLI)')).toBeTruthy()
     expect(screen.getByTestId('linear-task-provider-subrow')).toBeTruthy()
     expect(screen.getByText('Issue tracker')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add Linear access' })).toBeTruthy()
 
-    // All 11 integrations share the unified size-8 rounded-lg SVG icon badge container.
+    // All 11 integrations share the unified bare 20 px brand column.
     const expectedBadges = [
       'gmail',
       'github',
@@ -152,9 +164,9 @@ describe('IntegrationsPane', () => {
     for (const id of expectedBadges) {
       const badge = container.querySelector(`[data-integration-icon-badge="${id}"]`)
       expect(badge).not.toBeNull()
-      expect(badge?.className).toContain('size-8')
-      expect(badge?.className).toContain('rounded-lg')
-      expect(badge?.querySelector('svg')).not.toBeNull()
+      expect(badge?.className).toContain('size-5')
+      expect(badge?.className).not.toContain('ring-1')
+      expect(badge?.querySelector('img,svg')).not.toBeNull()
     }
   })
 

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { BotContextPermissionPills } from './BotContextPermissionPills'
+import { BotContextAccessCard } from './BotContextAccessSection'
 
 afterEach(() => {
   cleanup()
@@ -43,4 +44,25 @@ describe('BotContextPermissionPills', () => {
     fireEvent.keyDown(screen.getByRole('radio', { name: 'Read' }), { key: 'ArrowLeft' })
     expect(onChange).toHaveBeenCalledWith('off')
   })
+})
+
+it('shows both identities with one permission choice for the connector', () => {
+  const rows = ['Research', 'Personal'].map((accountId) => ({
+    connection: {
+      connectorId: 'gmail',
+      accountId,
+      displayName: 'Gmail',
+      accountLabel: accountId,
+      status: 'connected' as const,
+      capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true }
+    },
+    mode: 'read' as const
+  }))
+  const save = vi.fn()
+  render(<BotContextAccessCard rows={rows} onChangeMode={save} />)
+  expect(screen.getByText('Research')).toBeTruthy()
+  expect(screen.getByText('Personal')).toBeTruthy()
+  expect(screen.getAllByRole('radio')).toHaveLength(4)
+  fireEvent.click(screen.getByRole('radio', { name: 'Ask on write' }))
+  expect(save).toHaveBeenCalledWith('gmail', 'ask_on_write')
 })

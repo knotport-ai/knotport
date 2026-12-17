@@ -14,6 +14,8 @@ export const SETTINGS_GROUP_NESTED_INSET_CLASS = 'pl-5'
 export const SETTINGS_CARD_CLASS = 'rounded-settings-group border border-border bg-settings-surface'
 
 type SettingsGroupProps = {
+  /** Keep row dividers and the shared Settings inset without a surrounding surface. */
+  openList?: boolean
   title?: React.ReactNode
   description?: React.ReactNode
   action?: React.ReactNode
@@ -30,6 +32,7 @@ type SettingsGroupProps = {
 
 // Title sits outside the card so each group's start and end read at a glance.
 export function SettingsGroup({
+  openList = false,
   id,
   title,
   description,
@@ -58,7 +61,7 @@ export function SettingsGroup({
       className={cn(
         // Search can filter out every row; hide the empty card but keep the header and its action.
         'overflow-hidden has-[>[data-settings-group-body]:empty]:hidden',
-        SETTINGS_CARD_CLASS,
+        !openList && SETTINGS_CARD_CLASS,
         SETTINGS_GROUP_INSET_CLASS,
         bodyClassName
       )}

@@ -3,7 +3,7 @@
 import type { Bot } from '../../../../../shared/bot-types'
 import { type BotRef, useStableBotRef } from '@/lib/bot-hosts'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Check, ExternalLink, KeyRound } from 'lucide-react'
+import { ExternalLink, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -61,6 +61,7 @@ function KeyCard({ card, bot }: { card: ComposioSetupCardRef; bot: Bot }): React
   return (
     <div>
       <NativeChatCardFrame
+        connector
         avatar={
           <NativeChatCardAvatar>
             <KeyRound className="size-4 text-muted-foreground" />
@@ -201,11 +202,8 @@ function ConnectCard({
   const needsSetUp = signIn.signIn === 'own' && !connected && !pending && !keyMissing
   return (
     <NativeChatCardFrame
-      avatar={
-        <NativeChatCardAvatar>
-          <ComposioAppLogo slug={app.slug} size="sm" />
-        </NativeChatCardAvatar>
-      }
+      connector
+      avatar={<ComposioAppLogo slug={app.slug} size="sm" />}
       heading={COMPOSIO()}
       trailing={stepLabel(card.step)}
     >
@@ -344,11 +342,11 @@ function ReadyCard({
     (view.status.key !== 'ok' || !view.status.added || (signIns.length > 0 && !connection))
   return (
     <NativeChatCardFrame
-      avatar={
-        <NativeChatCardAvatar>
-          <Check className="size-4 text-muted-foreground" />
-        </NativeChatCardAvatar>
+      connector
+      receipt={
+        !gone && connection ? [app.name, connection.label].filter(Boolean).join(' · ') : undefined
       }
+      avatar={<ComposioAppLogo slug={app.slug} size="sm" />}
       heading={
         gone
           ? t('bots.composio.card.goneHeading', 'Needs setup')

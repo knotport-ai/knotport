@@ -59,6 +59,7 @@ export function ComposioEventsCardView({
   return (
     <div>
       <NativeChatCardFrame
+        connector
         avatar={
           <NativeChatCardAvatar>
             <Webhook className="size-4 text-muted-foreground" />

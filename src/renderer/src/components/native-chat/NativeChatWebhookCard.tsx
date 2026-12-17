@@ -1,3 +1,4 @@
+import { NativeChatCardFrame } from './NativeChatCardFrame'
 // The ::knotport-webhook{hook="…"} card: a hook's URL and key controls, read from the bot's execution host.
 import React, { useState } from 'react'
 import { Webhook } from 'lucide-react'
@@ -106,22 +107,16 @@ function WebhookCardFrame({
   status?: React.ReactNode
   children?: React.ReactNode
 }): React.JSX.Element {
-  // The code block's own shell: its border, surface and header row.
   return (
-    <div
-      {...NATIVE_CHAT_SECRET_PROPS}
-      className="my-3 min-w-0 max-w-full overflow-hidden rounded-lg border border-chat-code-border bg-chat-code-surface select-none"
-    >
-      <div className="flex h-7.5 items-center justify-between gap-3 px-3">
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-chat-foreground-faint">
-          <Webhook className="size-3.5 shrink-0" />
-          <span className="truncate">{title}</span>
-        </span>
-        {status}
-      </div>
-      {children ? (
-        <div className="border-t border-chat-code-border px-3 pt-0.5 pb-3">{children}</div>
-      ) : null}
+    <div {...NATIVE_CHAT_SECRET_PROPS} className="my-3 min-w-0 select-none">
+      <NativeChatCardFrame
+        connector
+        heading={title}
+        avatar={<Webhook className="size-4" />}
+        status={status}
+      >
+        {children ? <div className="border-t border-border/70 pt-2">{children}</div> : null}
+      </NativeChatCardFrame>
     </div>
   )
 }

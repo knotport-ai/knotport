@@ -1,4 +1,5 @@
 import { useCardBot } from '@/lib/bot-catalog'
+import { NativeChatCardFrame } from './NativeChatCardFrame'
 import { Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -73,7 +74,7 @@ export function NativeChatToolAddedCard({
   const actionClass =
     'rounded-sm text-xs font-medium text-chat-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
   return (
-    <div>
+    <NativeChatCardFrame connector>
       <NativeChatEventRow
         icon={<Wrench aria-hidden className="size-3.5" />}
         timestamp={timestamp}
@@ -117,6 +118,6 @@ export function NativeChatToolAddedCard({
           <BotToolFinishSignIn bot={bot} name={tool.name} openAgain />
         </div>
       ) : null}
-    </div>
+    </NativeChatCardFrame>
   )
 }

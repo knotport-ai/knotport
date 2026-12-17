@@ -1,23 +1,22 @@
 import React from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Trans } from 'react-i18next'
-import { GoogleIcon } from '@/components/icons/GoogleIcon'
+import googleLogo from '@/assets/connector-brands/google.svg'
 import { Button } from '@/components/ui/button'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  NativeChatCardAvatar,
-  NativeChatCardFrame
-} from '@/components/native-chat/NativeChatCardFrame'
+import { NativeChatCardFrame } from '@/components/native-chat/NativeChatCardFrame'
 
 /** A setup card's frame: the Google mark, a heading, an optional right-hand state, title and action bar. */
 export function GoogleSetupCardFrame({
   heading,
+  receipt,
   trailing,
   title,
   footer,
   children
 }: {
+  receipt?: React.ReactNode
   heading: string
   trailing?: React.ReactNode
   title?: React.ReactNode
@@ -26,12 +25,21 @@ export function GoogleSetupCardFrame({
 }): React.JSX.Element {
   return (
     <NativeChatCardFrame
-      avatar={
-        <NativeChatCardAvatar>
-          <GoogleIcon className="size-4" />
-        </NativeChatCardAvatar>
+      connector
+      receipt={
+        receipt ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <img src={googleLogo} alt="" className="size-5" />
+            <span className="truncate">{receipt}</span>
+          </span>
+        ) : undefined
       }
-      heading={heading}
+      heading={
+        <span className="flex items-center gap-2.5 text-base font-semibold text-foreground">
+          <img src={googleLogo} alt="" className="size-6" />
+          {heading}
+        </span>
+      }
       trailing={trailing}
       title={title}
       footer={footer}
@@ -87,7 +95,7 @@ export function GoogleSetupChoiceRow({
       disabled={locked}
       data-chosen={chosen}
       onClick={onChoose}
-      className="flex w-full items-center gap-3 rounded-md border border-border p-3 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent data-[chosen=true]:border-input data-[chosen=true]:disabled:opacity-100"
+      className="flex w-full items-center gap-3 py-3 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent data-[chosen=true]:disabled:opacity-100"
     >
       {leading}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

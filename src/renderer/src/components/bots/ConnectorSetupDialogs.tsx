@@ -7,11 +7,9 @@ import { addGitHubAccess, openGitHubInstall } from '@/lib/bot-github-install-rec
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { BotConnectorId } from './AddConnectorDialog'
 import { openGitHubInstallPage } from './github/github-install-page'
-import { refreshGoogle } from './google/google-connect-client'
-import {
-  answerGoogleSetup,
-  startGoogleSetupInChat
-} from './google/setup-cards/google-setup-run-store'
+import { translate } from '@/i18n/i18n'
+import { refreshGoogle, type GoogleHostView } from './google/google-connect-client'
+import { startGoogleSetupInChat } from './google/setup-cards/google-setup-run-store'
 import { botErrorMessage } from './bot-presentation'
 import { handOffConnectorSetup } from './connector-setup-handoff'
 import { useOwnedSlackSetup } from './slack/slack-setup-request'
@@ -28,11 +26,19 @@ const GoogleAccountsDialog = lazy(() =>
     default: module.GoogleAccountsDialog
   }))
 )
-const GoogleHostChoiceDialog = lazy(() =>
-  import('./google/GoogleHostChoiceDialog').then((module) => ({
-    default: module.GoogleHostChoiceDialog
-  }))
-)
+export function googleSetupRoute(
+  view: GoogleHostView
+): 'retry' | 'accounts' | 'create' | 'sign-in' {
+  if (view.status !== 'ready') {
+    return 'retry'
+  }
+  const { client, accounts } = view.google
+  const { host } = googleBotConnectState({ allowed: false, client, accounts })
+  if (host === 'connected') {
+    return 'accounts'
+  }
+  return host === 'no-app' ? 'create' : 'sign-in'
+}
 
 /** Each account connector's own setup, as Add connector opens it; `start` opens one. `workspace`:
  *  the org or workspace asked for, e.g. by a chat card. */
@@ -51,26 +57,36 @@ export function useConnectorSetup(bot: Bot): {
       return
     }
     if (connector === 'google') {
-      void refreshGoogle(botTarget(bot)).then((view) => {
-        const host =
-          view.status === 'ready'
-            ? googleBotConnectState({
-                allowed: bot.google === true,
-                client: view.google.client,
-                accounts: view.google.accounts
-              }).host
-            : 'no-app'
-        if (host === 'connected') {
-          setSetupOpen('google-accounts')
-        } else if (host === 'no-app') {
-          setSetupOpen('google')
-        } else {
-          // The app is here: only the owner's sign-in is left, on the setup's own sign-in card.
-          void startGoogleSetupInChat(bot, 'add-connector')
-            .then(() => answerGoogleSetup(bot, 'path', ['import']))
-            .catch((error: unknown) => toast.error(botErrorMessage(error)))
-        }
-      })
+      const retry = (): void => {
+        void refreshGoogle(botTarget(bot))
+          .then(async (view) => {
+            const route = googleSetupRoute(view)
+            if (route === 'retry') {
+              toast.error(
+                view.status === 'update-server'
+                  ? translate('bots.google.updateServer', 'Update this server to connect Google.')
+                  : view.status === 'failed'
+                    ? view.error
+                    : translate('bots.google.readFailed', 'Could not read Google status.'),
+                {
+                  action: { label: translate('bots.google.retryRead', 'Try again'), onClick: retry }
+                }
+              )
+              return
+            }
+            if (route === 'accounts') {
+              setSetupOpen('google-accounts')
+              return
+            }
+            await startGoogleSetupInChat(
+              bot,
+              'add-connector',
+              route === 'sign-in' ? { signInOnly: true } : undefined
+            )
+          })
+          .catch((error: unknown) => toast.error(botErrorMessage(error)))
+      }
+      retry()
       return
     }
     // Another org: a GitHub sign-in reads what the login picked reaches, and GitHub's install page
@@ -109,13 +125,6 @@ export function useConnectorSetup(bot: Bot): {
           bot={bot}
           open
           onOpenChange={(next) => setSetupOpen(next ? 'google-accounts' : null)}
-        />
-      ) : null}
-      {setupOpen === 'google' ? (
-        <GoogleHostChoiceDialog
-          bot={bot}
-          open
-          onOpenChange={(next) => setSetupOpen(next ? 'google' : null)}
         />
       ) : null}
     </Suspense>

@@ -56,10 +56,11 @@ export function NativeChatWebhookSetupCard({
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const pending = read.status === 'loading' || summary?.state === 'pending'
-  const state = summary && summary.state !== 'live' ? webhookStateStatus(summary) : null
+  const state = summary ? webhookStateStatus(summary) : null
   return (
     <div>
       <NativeChatCardFrame
+        connector
         label={name}
         avatar={
           <NativeChatCardAvatar>
@@ -72,6 +73,10 @@ export function NativeChatWebhookSetupCard({
             <NativeChatCardStatus tone="success">
               {webhookStateStatus(summary).label}
             </NativeChatCardStatus>
+          ) : pending ? (
+            <NativeChatCardStatus tone="muted">
+              {t('bots.webhooks.setupPending', 'Setup in progress')}
+            </NativeChatCardStatus>
           ) : state ? (
             <NativeChatCardStatus tone="muted">{state.label}</NativeChatCardStatus>
           ) : null
@@ -81,12 +86,14 @@ export function NativeChatWebhookSetupCard({
           {name}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {called
-            ? webhookStatus(summary, now).label
-            : t(
-                'components.native-chat.automationSaved.webhookHint',
-                'Point your service at this URL'
-              )}
+          {pending
+            ? t('bots.webhooks.notEnabled', 'Waiting for setup. This webhook is not active yet.')
+            : called
+              ? webhookStatus(summary, now).label
+              : t(
+                  'components.native-chat.automationSaved.webhookHint',
+                  'Point your service at this URL'
+                )}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <WebhookCopyUrlButton

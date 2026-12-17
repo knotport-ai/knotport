@@ -1,4 +1,10 @@
 import React from 'react'
+import { useIntegrationCardPresentation } from './integration-card-presentation'
+import googleMark from '@/assets/connector-brands/google.svg'
+import slackMark from '@/assets/connector-brands/slack.svg'
+import gitlabMark from '@/assets/connector-brands/gitlab.svg'
+import calendarMark from '@/assets/google-products/calendar.svg'
+import driveMark from '@/assets/google-products/drive.svg'
 import { Plug } from 'lucide-react'
 import { AzureDevOpsIcon } from '@/components/icons/AzureDevOpsIcon'
 import { BitbucketIcon } from '@/components/icons/BitbucketIcon'
@@ -68,30 +74,71 @@ export function IntegrationGlyph({
   }
 }
 
-/** Uniform soft surface container + centered brand vector icon shared across Settings -> Integrations. */
+const marks: Partial<Record<IntegrationIconId, string>> = {
+  google: googleMark,
+  gmail: googleMark,
+  google_calendar: calendarMark,
+  google_drive: driveMark,
+  slack: slackMark,
+  gitlab: gitlabMark
+}
+const colors: Partial<Record<IntegrationIconId, string>> = {
+  linear: 'text-theme-accent',
+  bitbucket: 'text-theme-accent',
+  azuredevops: 'text-theme-accent',
+  gitea: 'text-status-success',
+  composio: 'text-status-warning-text',
+  'remote-mcp': 'text-theme-accent'
+}
+
+/** A single brand mark in the same icon column as the bot's connector rows. */
 export function IntegrationIconBadge({
   id,
+  bare,
   size = 'md',
   className
 }: {
   id: IntegrationIconId
+  bare?: boolean
   size?: 'sm' | 'md'
   className?: string
 }): React.JSX.Element {
+  const presentation = useIntegrationCardPresentation()
+  if (!bare && presentation !== 'hub') {
+    return (
+      <span
+        data-integration-icon-badge={String(id)}
+        aria-hidden="true"
+        className={cn(
+          'flex shrink-0 items-center justify-center bg-settings-control text-foreground ring-1 ring-inset ring-border/50',
+          size === 'sm' ? 'size-6 rounded-md' : 'size-8 rounded-lg',
+          className
+        )}
+      >
+        <IntegrationGlyph
+          id={id}
+          className={size === 'sm' ? 'size-3.5 shrink-0' : 'size-4 shrink-0'}
+        />
+      </span>
+    )
+  }
+  const logo = marks[id]
   return (
     <span
       data-integration-icon-badge={String(id)}
       aria-hidden="true"
       className={cn(
-        'flex shrink-0 items-center justify-center bg-settings-control text-foreground ring-1 ring-inset ring-border/50',
-        size === 'sm' ? 'size-6 rounded-md' : 'size-8 rounded-lg',
+        'flex shrink-0 items-center justify-center',
+        size === 'sm' ? 'size-4' : 'size-5',
+        colors[id] ?? 'text-foreground',
         className
       )}
     >
-      <IntegrationGlyph
-        id={id}
-        className={size === 'sm' ? 'size-3.5 shrink-0' : 'size-4 shrink-0'}
-      />
+      {logo ? (
+        <img src={logo} alt="" className="size-full object-contain" draggable={false} />
+      ) : (
+        <IntegrationGlyph id={id} className="size-full" />
+      )}
     </span>
   )
 }
