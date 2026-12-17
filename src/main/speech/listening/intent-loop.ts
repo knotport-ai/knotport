@@ -95,6 +95,7 @@ export function createIntentLoop({ evaluate, emit, trace, provisional }: Options
     const input = { ...context(entry, heard), transcript: job.transcript }
     const controller = new AbortController()
     final = controller
+    const started = performance.now()
     const delayed = setTimeout(() => stage('delayed'), 2000)
     const timeout = setTimeout(
       () => controller.abort('timeout'),
@@ -109,7 +110,18 @@ export function createIntentLoop({ evaluate, emit, trace, provisional }: Options
     try {
       const decision =
         job.decision ??
-        (await Promise.race([evaluate(input, controller.signal, heard), interruption.promise]))
+        (await Promise.race([
+          evaluate(input, controller.signal, heard, (replyPreview) => {
+            if (!disposed && final === controller && !controller.signal.aborted) {
+              emit({
+                kind: 'intent',
+                stage: performance.now() - started >= 2000 ? 'delayed' : 'evaluating',
+                replyPreview
+              })
+            }
+          }),
+          interruption.promise
+        ]))
       controller.signal.throwIfAborted()
       if (decision.action === 'timeout') {
         outcome = 'timeout'

@@ -140,9 +140,9 @@ export async function readListeningBotContext(
         priorities = [
           bot.name,
           'SOUL.md',
-          files.soul?.slice(0, 2400),
+          files.soul?.slice(0, 360),
           'MEMORY.md',
-          files.memory?.slice(0, 1400)
+          files.memory?.slice(0, 260)
         ]
           .filter(Boolean)
           .join('\n')
@@ -169,12 +169,12 @@ export async function readListeningBotContext(
       priorities,
       JSON.stringify({
         skills: skills
-          .slice(0, 24)
-          .map((skill) => [skill.name.slice(0, 48), skill.description.slice(0, 60)]),
-        tools: tools.slice(0, 20).map((name) => name.slice(0, 48))
+          .slice(0, 6)
+          .map((skill) => [skill.name.slice(0, 48), skill.description.slice(0, 28)]),
+        tools: tools.slice(0, 6).map((name) => name.slice(0, 48))
       }),
-      work?.text.slice(0, 1400),
-      chats?.text.slice(0, 600)
+      work?.text.split('\n').slice(1).join('\n').slice(0, 600),
+      chats?.text.slice(0, 200)
     ]
       .filter(Boolean)
       .join('\n'),

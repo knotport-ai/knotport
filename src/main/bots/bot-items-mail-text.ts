@@ -281,7 +281,7 @@ export function botItemRequestMail(item: {
 }): { subject: string; body: string } {
   const doneMeans = item.doneMeans ? `\nDone means: ${inlineUntrusted(item.doneMeans, 400)}` : ''
   return {
-    subject: `New item: ${inlineUntrusted(item.title)}`,
+    subject: inlineUntrusted(item.title),
     body: `An item was added for you: "${inlineUntrusted(item.title)}".${doneMeans}\nRead it with \`knotport bot item show ${item.uid}\`, then do it and keep the item current. If show says it was never made, add it yourself if it is still wanted.`
   }
 }

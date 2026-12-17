@@ -48,6 +48,7 @@ const widgetSchema = lazyZodSchema(() =>
         'accepted'
       ])
       .optional(),
+    caption: z.string().max(240).optional(),
     stageLabel: z.string().max(120).optional(),
     stoppedLabel: z.string().max(120).optional(),
     controlLabel: z.string().max(80).optional(),
@@ -142,13 +143,17 @@ export function registerListeningHandlers(
       }
     }
   })
-  ipc.handle('listening:models', (event, botId: unknown) => {
+  ipc.handle('listening:models', async (event, botId: unknown) => {
     requireOwner(event)
     const bot = runtime.bots.list().find((candidate) => candidate.id === botId)
     if (!bot || bot.paused || bot.hostId !== 'local') {
       throw new Error('Listening requires an active local Bot')
     }
-    return listeningModelPicker(store, bot)
+    const limits = await runtime
+      .getUsageRateLimits()
+      ?.getState()
+      .catch(() => null)
+    return listeningModelPicker(store, bot, limits)
   })
   ipc.handle('listening:widget', (event, input: unknown) => {
     const win = requireOwner(event)

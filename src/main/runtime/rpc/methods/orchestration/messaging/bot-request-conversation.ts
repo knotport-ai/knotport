@@ -33,7 +33,8 @@ async function requestConversation(
     },
     ...(record.callerCeiling ? { permissionCeiling: record.callerCeiling } : {})
   })
-  const title = botRequestChatTitle(subject)
+  // The owner already reviewed the task title, even when delegating to a different Bot.
+  const title = listeningLaunch ? subject : botRequestChatTitle(subject)
   await (
     await requireStructuredHost(runtime)
   )

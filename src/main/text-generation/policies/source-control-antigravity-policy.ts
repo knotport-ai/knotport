@@ -65,6 +65,19 @@ function insertAntigravitySettings(
   return [...args.slice(0, start), ...agyArgs]
 }
 
+export function antigravityToolFreeSettings(
+  supportsMode: boolean,
+  supportsDisableSlashCommands: boolean
+) {
+  return {
+    ...(supportsMode ? { agentMode: '' } : {}),
+    toolPermission: 'strict',
+    allowNonWorkspaceAccess: false,
+    ...(supportsDisableSlashCommands ? { disableSlashCommands: true } : {}),
+    permissions: { allow: [], ask: [], deny: [...AG_TOOL_FREE_DENIES] }
+  }
+}
+
 export async function prepareAntigravityTextTaskPolicy(
   plan: CommitMessagePlan<GenerationArgument>,
   readRecipe: (file: string) => Promise<string>,
@@ -73,13 +86,10 @@ export async function prepareAntigravityTextTaskPolicy(
   if (options.toolFree) {
     return {
       ...plan,
-      args: insertAntigravitySettings(plan.args, {
-        ...(options.supportsMode ? { agentMode: '' } : {}),
-        toolPermission: 'strict',
-        allowNonWorkspaceAccess: false,
-        ...(options.supportsDisableSlashCommands ? { disableSlashCommands: true } : {}),
-        permissions: { allow: [], ask: [], deny: [...AG_TOOL_FREE_DENIES] }
-      })
+      args: insertAntigravitySettings(
+        plan.args,
+        antigravityToolFreeSettings(options.supportsMode, options.supportsDisableSlashCommands)
+      )
     }
   }
   let settings: Record<string, unknown> = {}

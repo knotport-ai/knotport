@@ -85,9 +85,8 @@ it('opens the real decision row into a private scope edit and only appends to th
       <ListeningReview bot={bot} />
     </ListeningChatContext.Provider>
   )
-  expect(page.getByText('Decision needed')).toBeTruthy()
-  fireEvent.click(page.getByText('Open'))
-  expect(sidebar.setRightSidebarTab).toHaveBeenCalledWith('bot-activity')
+  expect(page.getByText('Delegate')).toBeTruthy()
+  expect(sidebar.setRightSidebarTab).not.toHaveBeenCalled()
   fireEvent.change(page.getByRole('textbox'), { target: { value: 'Edited task' } })
   fireEvent.click(page.getByText('Draft task'))
   expect(appendReversible).toHaveBeenCalledWith(expect.stringContaining('Edited task'))
@@ -99,7 +98,7 @@ it('opens the real decision row into a private scope edit and only appends to th
   expect(action.label).toBe('Undo')
   act(() => action.onClick())
   expect(undo).toHaveBeenCalledOnce()
-  expect(page.getByText('Decision needed')).toBeTruthy()
+  expect(page.getByText('Delegate')).toBeTruthy()
   expect(submit).not.toHaveBeenCalled()
 })
 
@@ -371,8 +370,8 @@ it.each([false, true])(
       </ListeningChatContext.Provider>
     )
     expect(page.getByText('New idea')).toBeTruthy()
-    expect(page.queryByText(/Raw draft|Proposed task/)).toBeNull()
-    fireEvent.click(page.getByText('Open'))
+    expect(page.queryByText('Raw draft')).toBeNull()
+    expect(page.getByRole('textbox')).toHaveProperty('value', 'Proposed task')
     const scope = page.getByRole('textbox')
     fireEvent.change(scope, { target: { value: '  ' } })
     expect(page.getByText('Delegate')).toHaveProperty('disabled', true)
@@ -397,8 +396,9 @@ it.each([false, true])(
       })
     )
     fireEvent.click(page.getByText('Delegate'))
-    expect(picker).toHaveProperty('disabled', true)
-    fireEvent.click(page.getByRole('button', { name: 'Delegating…' }))
+    expect(page.queryByRole('combobox')).toBeNull()
+    expect(page.getByText('Delegating…')).toBeTruthy()
+    expect(page.queryByText('Delegate')).toBeNull()
     expect(task.add).toHaveBeenCalledTimes(2)
     expect(task.add).toHaveBeenLastCalledWith(target, 'bots.items.add', {
       callerSessionId: id,
@@ -468,7 +468,8 @@ it('keeps owner edits private when the goal is refined and closes the withdrawn 
       <ListeningReview bot={bot} />
     </ListeningChatContext.Provider>
   )
-  fireEvent.click(page.getByText('Open'))
+  expect(page.getByRole('textbox')).toHaveProperty('value', tip.task)
+  expect(page.getByRole('button', { name: 'Delegate' })).toBeTruthy()
   fireEvent.change(page.getByRole('textbox'), { target: { value: 'Keep this scope' } })
   act(() =>
     commitListening(run, {
@@ -478,9 +479,17 @@ it('keeps owner edits private when the goal is refined and closes the withdrawn 
       tip: { ...tip, task: 'Include costs' }
     })
   )
+  const rows = useListening.getState().threads.chat!.rows
+  page.rerender(
+    <ListeningChatContext.Provider value={context}>
+      {rows.map((entry) => (
+        <ListeningMessage key={entry.message.id} id={entry.message.id} scrollToTop={vi.fn()} />
+      ))}
+    </ListeningChatContext.Provider>
+  )
   expect(page.getByRole('textbox')).toHaveProperty('value', 'Keep this scope')
   act(() => commitListening(run, { intentId: 'goal', version: 3, action: 'cancel-proposal' }))
   expect(page.queryByRole('textbox')).toBeNull()
   expect(task.add).not.toHaveBeenCalled()
-  expect(useListening.getState().threads.chat!.rows[0]).toBe(row)
+  expect(useListening.getState().threads.chat!.rows[0]!.message).toBe(row.message)
 })

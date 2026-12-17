@@ -50,7 +50,12 @@ export type ListeningCommit = {
   action: IntentOutcome
   tip?: ListeningTip
 }
-export type ListeningLoopEvent = { kind: 'intent'; stage: ListeningStage; commit?: ListeningCommit }
+export type ListeningLoopEvent = {
+  kind: 'intent'
+  stage: ListeningStage
+  commit?: ListeningCommit
+  replyPreview?: string
+}
 export type ListeningHistory = Pick<ListeningContext, 'userMessages'> & { delegated: string[] }
 export type ListeningDecision = IntentDecision | { action: 'canceled' | 'timeout' }
 
@@ -102,6 +107,7 @@ export type ListeningWidget = {
   run?: string
   stage?: ListeningStage
   stageLabel?: string
+  caption?: string
   stoppedLabel?: string
   controlLabel?: string
   hasDraft?: boolean

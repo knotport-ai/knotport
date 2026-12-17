@@ -278,6 +278,11 @@ describe('tasks for incoming requests', () => {
       expect(JSON.stringify(item)).not.toContain('example.org/unrelated')
       expect(listeningProvider).toHaveBeenLastCalledWith(runtime, 'Gemini 4 Neon', target)
       expect(startBotSession).toHaveBeenCalledExactlyOnceWith({ ...target, ...selected })
+      expect(setUserConversationName).toHaveBeenCalledExactlyOnceWith(
+        destination,
+        input.title,
+        'rename'
+      )
       expect(target.agent).toBe('claude')
       expect(item).toMatchObject({
         status: 'working',

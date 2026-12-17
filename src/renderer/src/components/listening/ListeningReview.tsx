@@ -80,7 +80,7 @@ function answer(id: string, rowId: string, answer: ListeningRow['answer']): void
   }))
 }
 
-async function delegate(review: Review, target: Bot): Promise<void> {
+async function delegate(review: Review, target: Bot, inline?: ListeningRow): Promise<void> {
   const { id, rowId, scope } = review
   const thread = useListening.getState().threads[id]
   const row = thread?.rows.find((item) => item.message.id === rowId)
@@ -89,7 +89,11 @@ async function delegate(review: Review, target: Bot): Promise<void> {
     !reviewable(thread.rows, row, thread.withdrawn) ||
     row.answer?.delegation ||
     !scope.trim() ||
-    useReview.getState().open !== review
+    (inline ? row !== inline : useReview.getState().open !== review) ||
+    thread.rows.some(
+      (other) =>
+        other.intentId && other.intentId === row.intentId && other.answer?.delegation === 'pending'
+    )
   ) {
     return
   }
@@ -123,8 +127,22 @@ async function delegate(review: Review, target: Bot): Promise<void> {
   }
 }
 
-export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null {
-  const review = useReview((s) => s.open)
+export function ListeningReview({
+  bot,
+  inline
+}: {
+  bot: Bot
+  inline?: { chat: Chat; row: ListeningRow }
+}): React.JSX.Element | null {
+  const panel = useReview((s) => s.open)
+  const review: Review | null = inline
+    ? {
+        ...inline.chat,
+        rowId: inline.row.message.id,
+        targetId: inline.row.reviewDraft?.targetId,
+        scope: inline.row.reviewDraft?.scope ?? inline.row.tip.task ?? ''
+      }
+    : panel
   const bots = useBots(!!review)
   const thread = useListening((s) => (review ? s.threads[review.id] : undefined))
   const row = thread?.rows.find((item) => item.message.id === review?.rowId)
@@ -140,7 +158,24 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
   const { scope } = review
   const targets = [bot, ...bots.filter((b) => b.id !== bot.id)].filter(canDelegateTask)
   const target = targets.find((b) => b.id === (review.targetId ?? bot.id))
-  const sending = !!row.answer?.delegation
+  const sending =
+    !!row.answer?.delegation ||
+    thread.rows.some(
+      (other) =>
+        other.intentId && other.intentId === row.intentId && other.answer?.delegation === 'pending'
+    )
+  const change = (patch: { scope?: string; targetId?: string }): void => {
+    if (!inline) {
+      useReview.setState({ open: { ...review, ...patch } })
+      return
+    }
+    updateListeningThread(review.id, (current) => ({
+      ...current,
+      rows: current.rows.map((item) =>
+        item === row ? { ...item, reviewDraft: { ...item.reviewDraft, ...patch } } : item
+      )
+    }))
+  }
   const finish = (drafted: boolean): void => {
     if (drafted) {
       const undo = insert(review, taskMessage(scope))
@@ -158,10 +193,18 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
       })
     }
     answer(review.id, review.rowId, { scope, drafted })
-    useReview.setState({ open: null })
+    if (!inline) {
+      useReview.setState({ open: null })
+    }
   }
   return (
-    <section className="mx-1 flex flex-col gap-2.5 text-sm">
+    <section
+      className={
+        inline
+          ? 'mt-1 flex min-w-0 flex-col gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 text-sm'
+          : 'mx-1 flex flex-col gap-2.5 text-sm'
+      }
+    >
       <label className="flex min-w-0 items-center gap-2 text-xs font-medium">
         {translate('listeningCopilot.taskLabel', 'Task')}
         <span className="relative inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border/60 px-2 py-1 hover:bg-muted focus-within:ring-1 focus-within:ring-ring">
@@ -175,7 +218,7 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
             className="absolute inset-0 size-full cursor-pointer opacity-0"
             disabled={sending}
             value={target?.id ?? ''}
-            onChange={(e) => useReview.setState({ open: { ...review, targetId: e.target.value } })}
+            onChange={(e) => change({ targetId: e.target.value })}
           >
             {!target && (
               <option disabled value="">
@@ -197,11 +240,12 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
             : translate('listeningCopilot.scope', 'Follow-up scope')}
         </span>
         <textarea
-          className="min-h-28 rounded-lg border border-border/60 bg-background p-2.5 text-sm leading-relaxed focus-visible:outline-ring"
+          rows={inline ? 3 : 5}
+          className="w-full resize-y rounded-lg border border-border/60 bg-background p-2.5 text-sm leading-relaxed focus-visible:outline-ring"
           value={scope}
           maxLength={1200}
           disabled={sending}
-          onChange={(e) => useReview.setState({ open: { ...review, scope: e.target.value } })}
+          onChange={(e) => change({ scope: e.target.value })}
         />
       </label>
       <p className="text-xs text-muted-foreground">
@@ -215,7 +259,7 @@ export function ListeningReview({ bot }: { bot: Bot }): React.JSX.Element | null
           type="button"
           size="xs"
           disabled={sending || !target || !scope.trim()}
-          onClick={() => target && void delegate(review, target)}
+          onClick={() => target && void delegate(review, target, inline?.row)}
         >
           {sending
             ? translate('listeningCopilot.sending', 'Delegating…')

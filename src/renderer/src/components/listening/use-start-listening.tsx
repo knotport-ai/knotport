@@ -197,7 +197,8 @@ export function useStartListening(): (target: Target) => Promise<void> {
           sources.some((source) => source.bundle === previous.bundle))
       let bundle = available ? previous.bundle : ''
       let mic = available ? previous.mic : false
-      const model = models.find((name) => name === initialModel) ?? ''
+      const preferred = initialModel ? (previous?.ai ?? initialModel) : null
+      const model = models.find((name) => name === preferred) ?? ''
       let provisional = false
       let ai = model && previous?.ai !== null ? model : null
       const replacement = current

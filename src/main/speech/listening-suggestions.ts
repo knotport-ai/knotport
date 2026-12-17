@@ -1,3 +1,9 @@
+import {
+  isProviderAuthenticated,
+  providerRemainingHeadroomPercent,
+  isProviderRateLimited
+} from '../../shared/bots/provider-health'
+import type { RateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-types'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, rmdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -31,7 +37,8 @@ export function listeningModels(store: Store) {
 
 export function listeningModelPicker(
   store: { getSettings(): Parameters<typeof listeningCatalog>[0] },
-  bot: Pick<Bot, 'agent' | 'launch'>
+  bot: Pick<Bot, 'agent' | 'launch'>,
+  limits?: RateLimitState | null
 ): ListeningModelPicker {
   const settings = store.getSettings()
   const catalog = listeningCatalog(settings)
@@ -54,10 +61,21 @@ export function listeningModelPicker(
       !hidden.has(requested) &&
       !/(?:^|-)haiku(?:-|$)|^gemini-[123]\b|^gpt-5\.[0-4](?:-|$)/i.test(requested)
   )
+  // Only preselect a fast alternative before consent. A live lease never changes provider.
+  const fast = [...catalog].find(
+    ([, entry]) =>
+      entry.agentId === 'codex' &&
+      entry.model === 'gpt-5.6-luna' &&
+      isProviderAuthenticated('codex', limits) &&
+      (providerRemainingHeadroomPercent('codex', limits) ?? 0) > 0
+  )
+  const fallback =
+    catalog.has(fallbackListeningModel) && !isProviderRateLimited('antigravity', limits)
+      ? fallbackListeningModel
+      : null
   return {
     models: [...catalog.keys()],
-    selected:
-      inherited?.[0] ?? (catalog.has(fallbackListeningModel) ? fallbackListeningModel : null)
+    selected: inherited?.[0] ?? fast?.[0] ?? fallback
   }
 }
 

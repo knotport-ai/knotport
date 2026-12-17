@@ -4,15 +4,25 @@ const byId = (id) => document.getElementById(id)
 let visibleRow
 let timer
 let hearing = false
+let caption = ''
 ipcRenderer.on('listening:level', (_event, level, active) => {
   byId('wave').style.setProperty('--amplitude', String(0.4 + 0.6 * Math.sqrt(level)))
   if (active !== hearing) {
     hearing = active
-    byId('activity').textContent = hearing ? 'Hearing audio…' : 'Waiting for speech'
+    byId('activity').textContent = caption ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
   }
 })
 
-function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source, stageLabel }) {
+function renderStatus({
+  paused,
+  startup,
+  elapsedMs = 0,
+  startedAt,
+  source,
+  stageLabel,
+  caption: text
+}) {
+  caption = paused || startup ? '' : text || ''
   clearInterval(timer)
   byId('wave').hidden = paused || !!startup
   byId('paused').toggleAttribute('hidden', !paused)
@@ -24,8 +34,8 @@ function renderStatus({ paused, startup, elapsedMs = 0, startedAt, source, stage
     byId('wave').style.removeProperty('--amplitude')
   }
   byId('activity').textContent =
-    paused || startup ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
-  byId('source').textContent = startup ? startup.detail : source
+    paused || startup || caption ? '' : hearing ? 'Hearing audio…' : 'Waiting for speech'
+  byId('source').textContent = startup ? startup.detail : caption || source
   if (startup) {
     byId('status').textContent = startup.label
     byId('progress').value = startup.percent
