@@ -292,8 +292,8 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
 
   registerMacSymbolicHotkeysProbeHandler(readCommandStdout)
 
-  ipcMain.handle('app:setUnreadDockBadgeCount', (_event, count: number) => {
-    setUnreadDockBadgeCount(Number.isFinite(count) ? count : 0)
+  ipcMain.handle('app:setUnreadDockBadgeCount', (_event, count: number, dockEnabled = true) => {
+    setUnreadDockBadgeCount(count, dockEnabled === true)
   })
 
   ipcMain.handle(

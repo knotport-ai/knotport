@@ -1,3 +1,4 @@
+import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import React, { useState } from 'react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
@@ -34,6 +35,7 @@ export type BotSidebarRowProps = {
   status: WorktreeStatus | null
   /** Its chat, worker or run stopped on a usage limit while the row is quiet: the corner's tooltip. */
   stopTip?: UsageLimitStopBadgeTip | null
+  unreadCount?: number
   isUnread: boolean
   isActive: boolean
   /** True when an expanded child row under this parent owns the active highlight. */
@@ -106,6 +108,7 @@ export function BotSidebarRow({
   hostId,
   status,
   stopTip = null,
+  unreadCount = 0,
   isUnread,
   isActive,
   hasActiveChild = false,
@@ -145,6 +148,7 @@ export function BotSidebarRow({
       <ContextMenuTrigger asChild>
         <div
           data-worktree-card-surface="true"
+          data-message-unread={unreadCount > 0 || undefined}
           data-sidebar-interactive-row=""
           data-sidebar-active-row={showRowActive ? 'true' : undefined}
           aria-current={showRowActive ? 'true' : undefined}
@@ -206,7 +210,9 @@ export function BotSidebarRow({
                       dimReadTitle={!titleActive}
                       className={cn(
                         'text-[13px] leading-5',
-                        titleActive && 'font-semibold text-sidebar-foreground'
+                        unreadCount > 0
+                          ? 'font-bold text-foreground'
+                          : titleActive && 'font-semibold text-sidebar-foreground'
                       )}
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
@@ -244,6 +250,11 @@ export function BotSidebarRow({
                   <SidebarActiveDot className={cn('self-center', trailing ? 'mr-0.5' : 'mr-1.5')} />
                 ) : null}
                 {trailing ?? (status === 'working' ? <BotRowWorkingMark /> : null)}
+                {!renaming && unreadCount > 0 ? (
+                  <span className="ml-1 self-center pr-px">
+                    <UnreadMessagePill count={unreadCount} />
+                  </span>
+                ) : null}
               </div>
             }
           >

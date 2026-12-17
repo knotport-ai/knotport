@@ -37,7 +37,9 @@ export function useStructuredAgentSessionRead(args: {
   const { owner, snapshot } = useReadOwnerSnapshot(sessionId, target)
   const isViewed = args.isViewed ?? isVisible
   const environmentId = target.kind === 'environment' ? target.environmentId : null
-  const observationKey = structuredAttentionReadObservation(snapshot.state)
+  const { observationKey, observedTurnId, observedTurnAt } = structuredAttentionReadObservation(
+    snapshot.state
+  )
   const lastView = useRef<{ owner: typeof owner; observationKey: string } | null>(null)
   // Read at start; a change re-runs the read so the host learns whether this reader shows them.
   const showsPromptSuggestions = useAppStore((state) =>
@@ -72,9 +74,20 @@ export function useStructuredAgentSessionRead(args: {
       sessionId,
       target,
       observedCursor: { ...observedCursor },
+      observedTurnId,
+      observedTurnAt,
       observationKey
     })
-  }, [isViewed, observationKey, owner, sessionId, snapshot.state.cursor, target])
+  }, [
+    isViewed,
+    observationKey,
+    observedTurnId,
+    observedTurnAt,
+    owner,
+    sessionId,
+    snapshot.state.cursor,
+    target
+  ])
 
   return {
     state: snapshot.state,

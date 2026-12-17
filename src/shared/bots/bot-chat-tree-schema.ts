@@ -197,6 +197,14 @@ const chatSchema = lazyZodSchema(() =>
     live: openEnum(LIVE, 'idle'),
     lastActiveAt: z.number(),
     unread: z.boolean(),
+    replyHistory: salvagedOptional(
+      'replyHistory',
+      z.object({
+        paneKey: z.string(),
+        sequence: z.number().int().nonnegative().optional(),
+        turns: z.array(z.object({ id: z.string(), at: z.number() }))
+      })
+    ),
     turnDone: salvagedOptional('turnDone', z.looseObject({ paneKey: z.string(), at: z.number() })),
     closed: z.boolean(),
     closedAt: salvagedOptional('closedAt', z.number()),

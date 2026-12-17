@@ -1,22 +1,15 @@
 import { app } from 'electron'
+import {
+  normalizeUnreadCount,
+  unreadMessageLabel
+} from '../../shared/notifications/unread-messages'
+import { setTrayUnreadCount } from '../tray/system-tray'
 
-let unreadCount = 0
-
-function applyDockBadge(): void {
+export function setUnreadDockBadgeCount(count: number, dockEnabled = true): void {
   if (process.platform !== 'darwin') {
     return
   }
-
-  const label = unreadCount === 0 ? '' : unreadCount > 99 ? '99+' : String(unreadCount)
-  app.dock?.setBadge(label)
-}
-
-export function setUnreadDockBadgeCount(count: number): void {
-  if (process.platform !== 'darwin') {
-    return
-  }
-
-  unreadCount = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0
-
-  applyDockBadge()
+  const unread = normalizeUnreadCount(count)
+  setTrayUnreadCount(unread)
+  app.dock?.setBadge(dockEnabled ? unreadMessageLabel(unread) : '')
 }

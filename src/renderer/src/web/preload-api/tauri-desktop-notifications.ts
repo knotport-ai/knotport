@@ -2,6 +2,7 @@
 // main process), delivered by the shell's UNUserNotificationCenter, with click-to-focus routing.
 import type { PreloadApi } from '../../../../preload/api-types'
 import type {
+  ConversationNoticeTarget,
   NotificationDispatchRequest,
   NotificationDispatchResult
 } from '../../../../shared/notifications/notification-settings-types'
@@ -54,11 +55,19 @@ export function createTauriNotificationsApi(emit: {
   const focusTerminal = { emit: emit.focusTerminal }
   const focusEditorTab = { emit: emit.focusEditorTab }
   const recentNotifications = new Map<string, number>()
+  const conversations = channel<ConversationNoticeTarget>()
+  const targets = new Map<string, ConversationNoticeTarget>()
   const notificationTargets = new Map<string, NotificationTarget>()
   let notificationSeq = 0
 
   // A notification click reveals its workspace, then the chat or terminal pane it was about.
   tauriNativeShell.onNotificationClicked((id) => {
+    const conversation = targets.get(id)
+    if (conversation) {
+      targets.delete(id)
+      conversations.emit(conversation)
+      return
+    }
     const target = notificationTargets.get(id)
     notificationTargets.delete(id)
     if (!target) {
@@ -124,6 +133,12 @@ export function createTauriNotificationsApi(emit: {
     const options = buildNotificationOptions(request, (key, fallback) => translate(key, fallback))
     notificationSeq += 1
     const id = request.notificationId ?? `knotport-${Date.now()}-${notificationSeq}`
+    if (request.conversation) {
+      targets.set(id, request.conversation.target)
+      if (targets.size > 256) {
+        targets.delete(targets.keys().next().value!)
+      }
+    }
     if (request.worktreeId) {
       notificationTargets.set(id, {
         worktreeId: request.worktreeId,
@@ -132,12 +147,19 @@ export function createTauriNotificationsApi(emit: {
       })
     }
     const delivered = await tauriNativeShell
-      .showNotification({ id, title: options.title, body: options.body, sound: !options.silent })
+      .showNotification({
+        id,
+        title: options.title,
+        body: options.body,
+        sound: !options.silent && settings.customSoundId !== 'none'
+      })
       .catch(() => false)
     return delivered ? { delivered: true } : { delivered: false, reason: 'not-displayed' }
   }
 
   return {
+    supportsSoundFiles: false,
+    onConversationOpen: conversations.on,
     dispatch: dispatchNotification,
     getPermissionStatus: async () => ({
       supported: true,
@@ -146,17 +168,21 @@ export function createTauriNotificationsApi(emit: {
         (await tauriNativeShell.notificationPermission().catch(() => 'notDetermined')) !==
         'notDetermined'
     }),
-    probeDelivery: async () => {
-      const permission = await tauriNativeShell
-        .notificationPermission()
-        .catch(() => 'notDetermined' as const)
+    probeDelivery: async (args) => {
+      const permission = await (
+        args?.observeOnly
+          ? tauriNativeShell.notificationPermission()
+          : tauriNativeShell.requestNotificationPermission()
+      ).catch(() => 'notDetermined' as const)
       return {
         state:
           permission === 'granted'
             ? 'delivered'
             : permission === 'denied'
               ? 'blocked'
-              : 'awaiting-decision',
+              : args?.observeOnly
+                ? 'unknown'
+                : 'awaiting-decision',
         authoritative: true
       }
     },

@@ -1,4 +1,8 @@
 // Row shapes and parsers for per-account direct and unified group chat.
+import type {
+  Mention,
+  ConversationPreferencesSnapshot
+} from '../../../shared/conversations/chat-wire'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
 import {
   BotIdSchema,
@@ -50,6 +54,8 @@ export type StoredConversationRow = {
   folderWorkspaceId: string | null
   closedAt: string | null
   closedByAccountId: AccountId | null
+  mutedUntil?: string | null
+  preferencesVersion?: number
   sidebarOrder: number | null
 }
 
@@ -137,6 +143,8 @@ export function parseConversationRow(row: Record<string, unknown>): StoredConver
     closedByAccountId: row.closed_by_account_id
       ? AccountIdSchema.parse(String(row.closed_by_account_id))
       : null,
+    mutedUntil: typeof row.muted_until === 'string' ? row.muted_until : null,
+    preferencesVersion: Number(row.preferences_version ?? 0),
     sidebarOrder:
       row.sidebar_order !== null && row.sidebar_order !== undefined
         ? Number(row.sidebar_order)
@@ -252,4 +260,22 @@ export function parseBotMemberRow(row: Record<string, unknown>): GroupBotMemberV
     joinedAt: String(row.joined_at),
     leftAt: row.left_at ? String(row.left_at) : null
   }
+}
+
+export function wireMentionsToView(mentions: readonly Mention[]): MessageMentionView[] {
+  return mentions.map((m) =>
+    m.kind === 'person'
+      ? { kind: 'person', accountId: m.account_id, ...(m.label ? { label: m.label } : {}) }
+      : { kind: 'bot', botId: m.bot_id, ...(m.label ? { label: m.label } : {}) }
+  )
+}
+
+export function mergeConversationPreferences(
+  existing: StoredConversationRow | null,
+  preferences: ConversationPreferencesSnapshot
+): { mutedUntil: string | null; preferencesVersion: number } {
+  const version = existing?.preferencesVersion ?? 0
+  return preferences.version >= version
+    ? { mutedUntil: preferences.muted_until, preferencesVersion: preferences.version }
+    : { mutedUntil: existing?.mutedUntil ?? null, preferencesVersion: version }
 }

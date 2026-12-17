@@ -1,4 +1,5 @@
 import { BrowserWindow, Notification, ipcMain, powerMonitor } from 'electron'
+import { isTrustedUIRendererMainFrame } from '../ui'
 import { readDesktopAwayState } from '../../notifications/desktop-away-state'
 import { closeDesktopNotification } from '../../notifications/desktop-notification'
 import type { Store } from '../../persistence/loading-store/store'
@@ -33,6 +34,16 @@ const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
 let stopRuntimeAttentionEvents: (() => void) | undefined
 
 export function registerNotificationHandlers(store: Store, runtime?: KnotportRuntimeService): void {
+  ipcMain.removeHandler('notifications:conversationReady')
+  ipcMain.handle('notifications:conversationReady', async (event) => {
+    if (!isTrustedUIRendererMainFrame(event)) {
+      return
+    }
+    const { flushConversationOpens } = await import('./native-notification-delivery')
+    if (isTrustedUIRendererMainFrame(event)) {
+      flushConversationOpens(event.senderFrame)
+    }
+  })
   ipcMain.removeHandler('notifications:getDesktopAwayState')
   ipcMain.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(powerMonitor))
 

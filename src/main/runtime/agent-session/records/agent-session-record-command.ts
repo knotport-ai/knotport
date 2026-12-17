@@ -7,7 +7,10 @@ import {
 } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-usage-limit-continue'
 import type { AgentSessionRewindRecord } from '../../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import { withEndedPooledRunPart } from '../../../../shared/agent-session/lifecycle/agent-session-run-placement'
-import type { AgentSessionLastTurn } from '../../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
+import {
+  withReplyHistory,
+  type AgentSessionLastTurn
+} from '../../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
 import {
   launchedAgentSessionAccount,
   withMovedAccountHome,
@@ -203,7 +206,11 @@ export function applyAgentSessionRecordCommand(
       break
     case 'last-turn': {
       const { lastTurn: previous, ...rest } = record
-      next = command.lastTurn ? { ...rest, lastTurn: command.lastTurn } : previous ? rest : record
+      next = command.lastTurn
+        ? { ...rest, lastTurn: withReplyHistory(previous, command.lastTurn) }
+        : previous
+          ? rest
+          : record
       break
     }
     case 'rewind':

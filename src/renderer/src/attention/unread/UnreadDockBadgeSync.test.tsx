@@ -2,104 +2,46 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
 import { getDefaultNotificationSettings } from '../../../../shared/notifications/notification-settings-defaults'
 import { UnreadDockBadgeSync } from './UnreadDockBadgeSync'
-
-const originalApi = window.api
+import { publishMessageCount, useMessageCounts } from './message-counts'
 
 afterEach(() => {
   cleanup()
-  Object.defineProperty(window, 'api', {
-    value: originalApi,
-    configurable: true,
-    writable: true
-  })
-  useAppStore.setState({ settings: null, worktreesByRepo: {} })
+  vi.unstubAllGlobals()
+  useMessageCounts.setState({ rows: new Map(), total: 0 })
+  useAppStore.setState({ settings: null })
 })
 
-it('defaults off with no badge IPC and no counting work until enabled, then clears when disabled', () => {
-  expect(getDefaultNotificationSettings().dockUnreadBadge).toBe(false)
-
+it('sends a single absolute total independently of the Dock opt-in and clears on read', () => {
   const setUnreadDockBadgeCount = vi.fn().mockResolvedValue(undefined)
-  Object.defineProperty(window, 'api', {
-    value: {
-      ...originalApi,
-      app: {
-        ...originalApi?.app,
-        setUnreadDockBadgeCount
-      }
-    },
-    configurable: true,
-    writable: true
-  })
-
-  let unreadReads = 0
-  const trackedUnreadRow = (id: string) => {
-    const row = makeWorktree({ id, repoId: 'repo-1', isUnread: true })
-    Object.defineProperty(row, 'isUnread', {
-      get() {
-        unreadReads += 1
-        return true
-      },
-      enumerable: true
-    })
-    return row
-  }
-
-  const defaultSettings = createGlobalSettingsFixture()
-  useAppStore.setState({
-    settings: defaultSettings,
-    worktreesByRepo: { 'repo-1': [trackedUnreadRow('repo-1::/a')] }
-  })
-
-  render(<UnreadDockBadgeSync floatingTerminalOpen={false} />)
-
-  // Default off: no badge call and zero row reads, even across store updates.
-  expect(setUnreadDockBadgeCount).not.toHaveBeenCalled()
-  expect(unreadReads).toBe(0)
-
+  vi.stubGlobal('api', { app: { setUnreadDockBadgeCount } })
+  const settings = createGlobalSettingsFixture()
+  expect(getDefaultNotificationSettings().dockUnreadBadge).toBe(false)
+  useAppStore.setState({ settings })
+  render(<UnreadDockBadgeSync />)
+  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(0, false)
   act(() => {
-    useAppStore.setState({
-      worktreesByRepo: {
-        'repo-1': [trackedUnreadRow('repo-1::/a'), trackedUnreadRow('repo-1::/b')]
-      }
-    })
+    publishMessageCount('conversations', 4)
+    publishMessageCount('local/bot', 2)
   })
-  expect(setUnreadDockBadgeCount).not.toHaveBeenCalled()
-  expect(unreadReads).toBe(0)
-
-  // Turning the setting on mounts the selector, counts, and publishes the badge.
+  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(6, false)
+  const calls = setUnreadDockBadgeCount.mock.calls.length
   act(() => {
-    useAppStore.setState({
-      settings: {
-        ...defaultSettings,
-        notifications: { ...defaultSettings.notifications, dockUnreadBadge: true }
-      }
-    })
+    publishMessageCount('local/bot', 2)
+    window.dispatchEvent(new Event('focus'))
   })
-  expect(unreadReads).toBeGreaterThan(0)
-  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(2)
-
-  // Turning it back off clears the badge to 0 and drops the subscription so further writes do no work.
+  expect(setUnreadDockBadgeCount).toHaveBeenCalledTimes(calls)
+  act(() =>
+    useAppStore.setState({
+      settings: { ...settings, notifications: { ...settings.notifications, dockUnreadBadge: true } }
+    })
+  )
+  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(6, true)
   act(() => {
-    useAppStore.setState({
-      settings: {
-        ...defaultSettings,
-        notifications: { ...defaultSettings.notifications, dockUnreadBadge: false }
-      }
-    })
+    publishMessageCount('conversations', 0)
+    publishMessageCount('local/bot', 0)
   })
-  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(0)
-
-  const readsAfterOff = unreadReads
-  const callsAfterOff = setUnreadDockBadgeCount.mock.calls.length
-  act(() => {
-    useAppStore.setState({
-      worktreesByRepo: { 'repo-1': [trackedUnreadRow('repo-1::/c')] }
-    })
-  })
-  expect(unreadReads).toBe(readsAfterOff)
-  expect(setUnreadDockBadgeCount.mock.calls.length).toBe(callsAfterOff)
+  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(0, true)
 })

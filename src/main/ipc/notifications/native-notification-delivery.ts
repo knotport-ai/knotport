@@ -1,6 +1,8 @@
-import { app, Notification } from 'electron'
+import { app, Notification, type WebFrameMain } from 'electron'
 import {
+  CONVERSATION_NOTICE_OPEN,
   getEffectiveNotificationSoundId,
+  type ConversationNoticeTarget,
   type NotificationDispatchRequest,
   type NotificationDispatchResult,
   type NotificationSettings
@@ -24,6 +26,49 @@ import {
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+
+// An activated banner may outlive its window. Keep the bounded target until the trusted
+// renderer has installed its listener, even if the OS closes the banner after the click.
+const pendingOpens = new Map<
+  Notification,
+  { target: ConversationNoticeTarget; release: () => void }
+>()
+let listeningFrame: WebFrameMain | null = null
+// A loaded document can still be mounting the chat listener. Wait for its IPC registration.
+export function flushConversationOpens(readyFrame?: WebFrameMain | null): void {
+  if (readyFrame) {
+    listeningFrame = readyFrame
+  }
+  if (!pendingOpens.size) {
+    return
+  }
+  const win = getTrustedUIRendererWindow()
+  if (
+    !win ||
+    win.isDestroyed() ||
+    !listeningFrame ||
+    win.webContents.mainFrame !== listeningFrame
+  ) {
+    return
+  }
+  if (win.webContents.isLoading?.()) {
+    win.webContents.once('did-finish-load', () => flushConversationOpens())
+    return
+  }
+  if (process.platform === 'darwin' && !isBackgroundLaunch()) {
+    app.focus({ steal: true })
+  }
+  safelyRevealWindow(win)
+  for (const [notice, entry] of pendingOpens) {
+    try {
+      win.webContents.send(CONVERSATION_NOTICE_OPEN, entry.target)
+    } catch {
+      return
+    }
+    pendingOpens.delete(notice)
+    entry.release()
+  }
+}
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
@@ -75,7 +120,7 @@ export function deliverNativeNotification(
   }
 
   failedHandler = (_event, error) => {
-    // Release immediately on macOS delivery/signing failure instead of waiting for retention expiry.
+    // A failed notification has no remaining activation target.
     logNativeNotificationFailure(args.source, error)
     // Feed permission-card fallback evidence.
     recordNotificationDeliveryOutcome('failed')
@@ -89,13 +134,24 @@ export function deliverNativeNotification(
   const chatTarget = args.surface === 'agent-session' ? paneTarget : null
   // Repo-less folder/floating workspaces still bind clicks through their pane target.
   const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
-  if (worktreeId && (repoId !== null || paneTarget)) {
+  const conversation = args.source === 'conversation' ? args.conversation?.target : undefined
+  if (conversation || (worktreeId && (repoId !== null || paneTarget))) {
     clickHandler = () => {
-      release()
+      if (conversation) {
+        pendingOpens.set(notification, { target: conversation, release })
+        if (pendingOpens.size > 256) {
+          const oldest = pendingOpens.keys().next().value!
+          pendingOpens.get(oldest)?.release()
+          pendingOpens.delete(oldest)
+        }
+        flushConversationOpens()
+        return
+      }
       const win = getTrustedUIRendererWindow()
       if (!win || win.isDestroyed()) {
         return
       }
+      release()
       if (process.platform === 'darwin' && !isBackgroundLaunch()) {
         app.focus({ steal: true })
       }
