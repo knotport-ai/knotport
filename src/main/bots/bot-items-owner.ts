@@ -241,7 +241,7 @@ export class BotItemsOwner extends BotItemsWrites {
   private botQuestion(eventId: number): BotItemEventRecord | null {
     const row = this.db.prepare('SELECT * FROM item_events WHERE id = ?').get(eventId)
     const event = row === undefined ? null : eventRecordOf(row)
-    return event?.actor.kind === 'bot' ? event : null
+    return event?.actor.kind === 'bot' && !event.data.botMailId ? event : null
   }
 
   ownerCommentByRequest(uid: string, requestId: string): number | null {

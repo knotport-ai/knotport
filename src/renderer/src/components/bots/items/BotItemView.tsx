@@ -39,6 +39,7 @@ import { NativeChatLinkClickContext } from '../../native-chat/links/actions/nati
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
 import { BotItemLinkHomeContext } from './bot-item-link-resolution'
+import { BotItemDirectory } from './BotItemActivityCard'
 import { BotItemActivityList } from './BotItemActivityList'
 import { SharedTaskRequests } from './SharedTaskRequests'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
@@ -57,7 +58,6 @@ import { BotItemLoading, BotItemUnread } from './BotItemLoading'
 import { BotItemCloseNote } from './BotItemCloseNote'
 import {
   BotItemAssigneeRow,
-  BotItemBotNamesContext,
   useBotItemHostOwnership,
   useFollowReassignedItem
 } from './BotItemAssigneeMenu'
@@ -178,7 +178,7 @@ export function BotItemBody({
   nav?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const { botNames, owningBot } = useBotItemHostOwnership(viewBot, item.owner.botId)
+  const { directory, owningBot } = useBotItemHostOwnership(viewBot, item.owner.botId)
   const bot = viewBot.itemsPeopleScope ? viewBot : owningBot
   const snoozing = useBotItemSnoozing(bot)
   const pane = useRef<HTMLDivElement | null>(null)
@@ -380,7 +380,7 @@ export function BotItemBody({
                           ) : null}
                           {/* From the list's row, the Activity shows once read: never a false "No comments". */}
                           {view.eventsRead && activityMounted ? (
-                            <BotItemBotNamesContext value={botNames}>
+                            <BotItemDirectory value={directory}>
                               <BotItemActivityList
                                 bot={bot}
                                 item={item}
@@ -393,7 +393,7 @@ export function BotItemBody({
                               !item.chat.startedIn ? (
                                 <SharedTaskRequests bot={bot} itemUid={item.uid} />
                               ) : null}
-                            </BotItemBotNamesContext>
+                            </BotItemDirectory>
                           ) : null}
                         </section>
                       </div>

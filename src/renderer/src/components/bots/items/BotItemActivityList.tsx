@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useContext } from 'react'
 import { Play } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -25,7 +25,7 @@ import {
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 import {
   BotItemActivityCard,
-  BotItemActorAvatar,
+  BotItemDirectory,
   BotItemOwnFaceProvider
 } from './BotItemActivityCard'
 import { BOT_ITEM_ACTOR, BOT_ITEM_EVENT_BODY, BotItemEventCard } from './BotItemEventCard'
@@ -49,7 +49,7 @@ function workerAgentMonogram(agent: string): string {
   return word.slice(0, 2).toUpperCase() || '?'
 }
 
-function WorkerStartIcon({ agent }: { agent: unknown }): React.JSX.Element {
+function WorkerProviderIcon({ agent }: { agent: unknown }): React.JSX.Element {
   // The desktop renderer does not parse the schema, so a non-string agent must be handled here.
   const trimmed = typeof agent === 'string' ? agent.trim() : undefined
   const knownOrCustom = trimmed && trimmed !== 'unknown' ? trimmed : null
@@ -104,7 +104,7 @@ function WorkerStartRow({
       title={`${actor} ${started} ${title}`}
     >
       <div className="group/worker-start relative grid min-h-6 grid-cols-[20px_minmax(0,1fr)] items-start gap-x-2 rounded-md px-3 py-1 text-xs leading-[18px] text-muted-foreground transition-colors hover:bg-foreground/[0.04] @min-[380px]/worker-start:grid-cols-[20px_minmax(0,1fr)_auto]">
-        <WorkerStartIcon agent={entry.link.agent} />
+        <WorkerProviderIcon agent={entry.link.agent} />
         <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
           <b className={BOT_ITEM_ACTOR}>{actor}</b> {started}{' '}
           <b className={BOT_ITEM_ACTOR}>{title}</b>
@@ -163,6 +163,7 @@ export function BotItemActivityList({
   quickReplies?: BotItemQuickReplyActions
 }): React.JSX.Element {
   const t = useTranslate()
+  const directory = useContext(BotItemDirectory)
   const entries = botItemActivity(item, events)
   const waitKey = botItemWaitEntryKey(item, entries)
   const waitEntry = waitKey === null ? undefined : entries.find((entry) => entry.key === waitKey)
@@ -176,8 +177,10 @@ export function BotItemActivityList({
       'description' in data.fields
   )
   const latestBotCommentKey =
-    entries.findLast((entry) => entry.kind === 'comment' && entry.event.actor.kind === 'bot')
-      ?.key ?? null
+    entries.findLast(
+      (entry) =>
+        entry.kind === 'comment' && (entry.event.sender || entry.event.actor.kind === 'bot')
+    )?.key ?? null
   // The waiting entry shows last, as its card.
   const shown = entries.filter((entry) => entry.kind === 'comment' || entry.key !== waitKey)
   const askId = item.waitingAsk ?? item.question?.eventId
@@ -221,15 +224,21 @@ export function BotItemActivityList({
       )
     }
     if (entry.kind === 'worker') {
+      const { starterBotId, agent } = entry.link
+      const starter =
+        starterBotId === bot.id ? bot : starterBotId ? directory.get(starterBotId) : null
+      const provider =
+        typeof agent === 'string' && agent.trim() && agent !== 'unknown'
+          ? formatAgentTypeLabel(agent)
+          : t('bots.activity.worker', 'Worker')
+      const actor = starter ? `${starter.name} · ${provider}` : provider
       if (entry.phase === 'started') {
-        return <WorkerStartRow entry={entry} actor={bot.name} />
+        return <WorkerStartRow entry={entry} actor={actor} />
       }
       return (
         <BotItemActivityCard
-          avatar={
-            <BotItemActorAvatar bot={bot} actor={{ kind: 'bot', botId: bot.id }} name={bot.name} />
-          }
-          name={bot.name}
+          avatar={<WorkerProviderIcon agent={agent} />}
+          name={actor}
           at={entry.at}
         >
           <div className={BOT_ITEM_EVENT_BODY}>

@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Check, ChevronDown, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -27,7 +27,7 @@ import { botHostTakes } from '../bot-host-capability'
 import { botErrorMessage } from '../bot-presentation'
 import { rereadBotItemView } from './use-bot-item-view'
 
-type HostIndex = { byId: Map<string, Bot>; names: Map<string, string> }
+type HostIndex = ReadonlyMap<string, Bot>
 type Choice = { kind: 'bot'; botId: string } | { kind: 'owner' }
 const hostIndexCache = new WeakMap<readonly Bot[], HostIndex>()
 const VIEW_KINDS = ['items', 'workers', 'automations'] as const
@@ -35,23 +35,17 @@ function hostIndex(hostId: Bot['hostId']): HostIndex {
   const bots = readHostBots(hostId)
   let idx = hostIndexCache.get(bots)
   if (!idx) {
-    idx = {
-      byId: new Map(bots.map((e) => [e.id, e])),
-      names: new Map(bots.map((e) => [e.id, e.name]))
-    }
+    idx = new Map(bots.map((entry) => [entry.id, entry]))
     hostIndexCache.set(bots, idx)
   }
   return idx
 }
-export const BotItemBotNamesContext = createContext<ReadonlyMap<string, string>>(new Map())
 export function useBotItemHostOwnership(viewBot: Bot, ownerBotId: string) {
-  const { hostId, id } = viewBot
-  const owner = () =>
-    ownerBotId === id ? viewBot : (hostIndex(hostId).byId.get(ownerBotId) ?? viewBot)
-  const names = () => hostIndex(hostId).names
+  const read = () => hostIndex(viewBot.hostId)
+  const directory = useSyncExternalStore(subscribeToBotChanges, read, read)
   return {
-    owningBot: useSyncExternalStore(subscribeToBotChanges, owner, owner),
-    botNames: useSyncExternalStore(subscribeToBotChanges, names, names)
+    owningBot: ownerBotId === viewBot.id ? viewBot : (directory.get(ownerBotId) ?? viewBot),
+    directory
   }
 }
 export function useFollowReassignedItem(

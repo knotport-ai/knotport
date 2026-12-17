@@ -7,7 +7,8 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem, BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
 import { BotAvatarTile } from '../BotAvatar'
-import { BotItemActivityCard, BotItemActorAvatar } from './BotItemActivityCard'
+import { useContext } from 'react'
+import { BotItemActivityCard, BotItemDirectory, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 
 export function BotItemWaitCard({
@@ -26,7 +27,8 @@ export function BotItemWaitCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const title = t('bots.items.activity.waitingOn', 'Waiting on')
-  const name = event ? botItemActorName(event, item, t, bot) : title
+  const directory = useContext(BotItemDirectory)
+  const name = event ? botItemActorName(event, item, t, bot, directory) : title
   return (
     <BotItemActivityCard
       role="article"

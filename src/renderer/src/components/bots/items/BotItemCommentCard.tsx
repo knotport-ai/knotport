@@ -6,7 +6,7 @@
 // context over the question and reply rows.
 // Answered, a one-question ask folds to "Answered <question>", which opens the whole comment again;
 // the owner's answer stays its own card.
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, CornerDownRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -17,13 +17,21 @@ import { sliceAtCodeUnitLimit } from '../../../../../shared/text/surrogate-safe-
 import { useNativeChatMessageTimeLabel } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { BotItemAttachments } from './BotItemAttachments'
 import { stripSentImagePromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
-import { BotItemActivityCard, BotItemActorAvatar, isViewerOwnerActor } from './BotItemActivityCard'
+import {
+  BotItemActivityCard,
+  BotItemDirectory,
+  BotItemActorAvatar,
+  isViewerOwnerActor
+} from './BotItemActivityCard'
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemDecisionDetails } from './BotItemDecisionDetails'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import type { BotItemActivityEntry } from '../../../../../shared/bots/bot-item-activity'
-import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
+import {
+  botItemActorName,
+  botItemCommentActor
+} from '../../../../../shared/bots/bot-item-actor-name'
 import { botItemQuestionLine, botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
   botItemOwnerActionLabel,
@@ -134,7 +142,7 @@ export function BotItemCommentCard({
   const attachments =
     images.length || files.length ? <BotItemAttachments images={images} paths={files} /> : null
   const besideQuestion = waiting && total === 1 && !done
-  const name = botItemActorName(event, item, t, bot)
+  const name = botItemActorName(event, item, t, bot, useContext(BotItemDirectory))
   const fullTime = useNativeChatMessageTimeLabel(event.at)
   const jump =
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50'
@@ -151,7 +159,7 @@ export function BotItemCommentCard({
   return (
     <BotItemActivityCard
       ref={article}
-      avatar={<BotItemActorAvatar bot={bot} actor={event.actor} name={name} />}
+      avatar={<BotItemActorAvatar bot={bot} actor={botItemCommentActor(event)} name={name} />}
       name={name}
       at={event.at}
       tag={waiting ? <NeedsYouTag intent={ownerActionIntent} /> : null}

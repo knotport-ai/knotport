@@ -87,6 +87,7 @@ const linkSchema: z.ZodType<BotItemLinkView, unknown> = lazyZodSchema(() =>
       // A newer worker state reads as unknown: never claimed as finished.
       state: openEnum(WORKER_STATES, 'unknown'),
       // Optional and salvaged so an older or newer host cannot drop dispatch rows.
+      starterBotId: salvagedOptional('starterBotId', z.string()),
       agent: salvagedOptional('agent', z.string()),
       host: z.string().nullable(),
       startedAt: z.number().nullable(),
@@ -138,6 +139,11 @@ export const BotItemEventSchema: z.ZodType<BotItemEvent, unknown> = lazyZodSchem
     id: z.string(),
     kind: z.enum(EVENT_KINDS),
     actor: actorSchema,
+    actionId: salvagedOptional('actionId', z.string()),
+    sender: salvagedOptional(
+      'sender',
+      z.object({ botId: z.string().min(1), name: z.string(), fromWorker: z.boolean() })
+    ),
     data: z.record(z.string(), z.unknown()),
     at: z.number()
   })
