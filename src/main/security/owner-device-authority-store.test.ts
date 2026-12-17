@@ -63,7 +63,9 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
       nowUnixSecs: () => nowSec
     })
 
+    await desktopSigner.ensurePersisted()
     const desktopInfo = desktopSigner.getOrCreateDeviceSigningKeyInfo()
+    await iphoneSigner.ensurePersisted()
     const iphoneInfo = iphoneSigner.getOrCreateDeviceSigningKeyInfo()
 
     const store = new OwnerDeviceAuthorityStore({
@@ -171,7 +173,7 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
     expect(reloaded.listPinnedOwnerDevices('acct-owner-1')).toHaveLength(2)
   })
 
-  it('defaults requireSignedOwnerRuns to false and enforces fail-closed mode when true while always rejecting invalid signatures', () => {
+  it('defaults requireSignedOwnerRuns to false and enforces fail-closed mode when true while always rejecting invalid signatures', async () => {
     expect(createGlobalSettingsFixture().requireSignedOwnerRuns).toBe(false)
     expect(resolveHostOwnedSetting({}, 'requireSignedOwnerRuns')).toBe(false)
     expect(
@@ -188,6 +190,7 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
       secretStore: null,
       nowUnixSecs: () => nowSec
     })
+    await signer.ensurePersisted()
     const keyInfo = signer.getOrCreateDeviceSigningKeyInfo()
     const verifier = new OwnerCommandVerifier({
       initialPinnedKeys: { [keyInfo.deviceId]: keyInfo.publicKey },
@@ -265,24 +268,17 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
       secretStore: null,
       nowUnixSecs: () => nowSec
     })
+    await iphoneSigner.ensurePersisted()
     const iphoneInfo = iphoneSigner.getOrCreateDeviceSigningKeyInfo()
     const { publicKeyBase64: secondKey } = makeRawPublicKeyBase64()
 
-    const pinHandler = byName.get('security.deviceAuthority.pin')!.handler as (
-      params: { accountId?: string; deviceId: string; ed25519Pub: string; label?: string },
-      ctx: unknown
-    ) => Promise<{ device: { deviceId: string }; activePinnedKeys: Record<string, string> }>
-    const listHandler = byName.get('security.deviceAuthority.list')!.handler as (
-      params: { accountId?: string },
-      ctx: unknown
-    ) => {
-      pinnedDevices: { deviceId: string; revokedAt?: number }[]
-      activePinnedKeys: Record<string, string>
+    const [{ handler: listHandler }, { handler: pinHandler }, { handler: revokeHandler }] =
+      SECURITY_DEVICE_AUTHORITY_METHODS
+    const context = {
+      get runtime(): never {
+        throw new Error('Device authority methods must not require a running agent runtime')
+      }
     }
-    const revokeHandler = byName.get('security.deviceAuthority.revoke')!.handler as (
-      params: { accountId?: string; deviceId: string },
-      ctx: unknown
-    ) => Promise<{ revoked: boolean; activePinnedKeys: Record<string, string> }>
 
     const pinned = await pinHandler(
       {
@@ -291,15 +287,15 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
         ed25519Pub: iphoneInfo.publicKey,
         label: 'Paired iPhone'
       },
-      {}
+      context
     )
     expect(pinned.device.deviceId).toBe('dev-iphone-qr')
     await pinHandler(
       { accountId: 'acct-rpc', deviceId: 'dev-ipad-qr', ed25519Pub: secondKey, label: 'iPad' },
-      {}
+      context
     )
 
-    const listed = listHandler({ accountId: 'acct-rpc' }, {})
+    const listed = await listHandler({ accountId: 'acct-rpc' }, context)
     expect(listed.pinnedDevices.map((d) => d.deviceId).sort()).toEqual([
       'dev-ipad-qr',
       'dev-iphone-qr'
@@ -329,7 +325,10 @@ describe('OwnerDeviceAuthorityStore & strict Tailnet-Lock rollout policy', () =>
     ).toMatchObject({ ok: true, verified: true })
 
     // Revoking via RPC immediately invalidates subsequent runs on desktopOwnerCommandVerifier.
-    const revoked = await revokeHandler({ accountId: 'acct-rpc', deviceId: 'dev-iphone-qr' }, {})
+    const revoked = await revokeHandler(
+      { accountId: 'acct-rpc', deviceId: 'dev-iphone-qr' },
+      context
+    )
     expect(revoked.revoked).toBe(true)
     expect(revoked.activePinnedKeys).toEqual({ 'dev-ipad-qr': secondKey })
 

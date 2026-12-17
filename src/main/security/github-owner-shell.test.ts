@@ -17,6 +17,7 @@ import {
   GITHUB_BROKER_TOKEN_ENV
 } from '../../shared/security/github-broker-contract'
 import {
+  ensureRuntimeShimsDirAsync,
   KNOTPORT_GUARD_BIN_ENV,
   KNOTPORT_GUARD_POLICY_JSON_ENV,
   KNOTPORT_RUNTIME_SHIM_DIR_ENV
@@ -200,6 +201,7 @@ it.runIf(process.platform === 'darwin' && Boolean(guard))(
       const cwd = join(root, 'workspace')
       const customBin = join(root, 'custom-bin')
       const shimDir = join(root, 'shims')
+      await ensureRuntimeShimsDirAsync({ shimDir })
       const config = join(home, '.config', 'gh')
       await Promise.all([mkdir(cwd), mkdir(customBin), mkdir(config, { recursive: true })])
       await Promise.all([

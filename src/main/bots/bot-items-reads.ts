@@ -13,6 +13,7 @@ import {
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { readBotChatActivityItems } from './bot-chat-activity-items'
 import type { BotItemEventRecord, BotItemLinkRecord, BotItemRecord } from './bot-items-schema'
+import { peopleScope } from './bot-item-people-scope'
 import { BotItemsTables } from './bot-items-tables'
 import { BOT_ITEM_OWNER_VIEWER } from './bot-item-author'
 import { readBotItemViewRows, type BotItemViewRows } from './bot-items-view-rows'
@@ -49,23 +50,6 @@ export type BotItemListQuery = {
 }
 
 export type BotItemClose = { actor: BotItemActor; actsFor: readonly BotRequestAsker[] | null }
-
-/** The list's people part: the owner's own (null), any of these teammates', or everyone's (absent). */
-export function peopleScope(query: Pick<BotItemListQuery, 'actsForAccounts'>): {
-  sql: string
-  args: string[]
-} {
-  const accounts = query.actsForAccounts
-  if (accounts === undefined) {
-    return { sql: '', args: [] }
-  }
-  return accounts === null
-    ? { sql: ' AND items.acts_for_accounts IS NULL', args: [] }
-    : {
-        sql: ' AND EXISTS (SELECT 1 FROM json_each(items.acts_for_accounts) WHERE value IN (SELECT value FROM json_each(?)))',
-        args: [JSON.stringify(accounts)]
-      }
-}
 
 export class BotItemsReads extends BotItemsTables {
   /** Links of a kind to any of these refs, across items. */

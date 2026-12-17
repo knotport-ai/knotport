@@ -44,7 +44,7 @@ export async function startBotSession(
         }).catch(() => null)
   const effectiveBot = failover ? failover.bot : bot
   const sessionId = input.sessionId ?? randomUUID()
-  const isConfined = prepareBotSessionGuardrails(runtime, effectiveBot, sessionId, input)
+  const isConfined = await prepareBotSessionGuardrails(runtime, effectiveBot, sessionId, input)
   if (input.actsFor) {
     runtime.getOrchestrationDb().recordBotConversationActsFor(sessionId, input.actsFor)
   }

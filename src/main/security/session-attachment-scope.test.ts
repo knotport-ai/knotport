@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import {
   ensureSessionAttachmentScopeDir,
@@ -11,6 +11,7 @@ import {
   scopeMessageAttachmentsForSession
 } from './session-attachment-scope'
 import { wrapAgentSpawnWithWorkspaceSandbox } from './universal-agent-sandbox'
+import { prepareWorkspaceSandbox } from './workspace-sandbox-guard'
 import { resolveKnotportGuardBinary } from './knotport-guard-bridge'
 import { recordedSessionReadScope, sessionScopeAllows } from './session-read-scope'
 import {
@@ -25,6 +26,10 @@ function makeTempDir(prefix: string): string {
   tempDirs.push(dir)
   return dir
 }
+
+beforeAll(async () => {
+  await prepareWorkspaceSandbox(process.platform, makeTempDir('sandbox-shims-'))
+})
 
 afterEach(() => {
   while (tempDirs.length > 0) {

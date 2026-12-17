@@ -23,7 +23,7 @@ function renderStatus({
   caption: text
 }) {
   caption = paused || startup ? '' : text || ''
-  clearInterval(timer)
+  clearTimeout(timer)
   byId('wave').hidden = paused || !!startup
   byId('paused').toggleAttribute('hidden', !paused)
   byId('progress').hidden = !startup
@@ -49,11 +49,11 @@ function renderStatus({
       .map((n) => String(n).padStart(2, '0'))
       .join(':')
     byId('status').textContent = `${paused ? 'Paused' : stageLabel || 'Listening'} · ${clock}`
+    if (!paused && startedAt !== undefined) {
+      timer = setTimeout(tick, 1000 - (millis % 1000))
+    }
   }
   tick()
-  if (!paused) {
-    timer = setInterval(tick, 1000)
-  }
 }
 ipcRenderer.on('listening:render', (_event, state) => {
   const { paused, unread, expanded, latest, dark, saved } = state
@@ -78,7 +78,7 @@ ipcRenderer.on('listening:render', (_event, state) => {
   byId('pause-label').textContent = paused ? 'Resume' : 'Pause'
 })
 ipcRenderer.on('listening:finished', (_event, label) => {
-  clearInterval(timer)
+  clearTimeout(timer)
   const message = document.createElement('strong')
   message.textContent = label
   message.setAttribute('role', 'status')

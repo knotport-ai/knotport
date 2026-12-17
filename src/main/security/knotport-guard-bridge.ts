@@ -144,12 +144,22 @@ export function buildSandboxedSpawnArgs(
   options?: { binaryPath?: string | null; platform?: NodeJS.Platform }
 ): SandboxedSpawnArgs {
   const platform = options?.platform ?? process.platform
+  const binaryPath =
+    options?.binaryPath !== undefined ? options.binaryPath : resolveKnotportGuardBinary()
+  return buildPreparedSandboxArgs(command, args, policy, { binaryPath, platform })
+}
+
+/** Spawn callbacks consume the binary selected during asynchronous launch preparation. */
+export function buildPreparedSandboxArgs(
+  command: string,
+  args: readonly string[],
+  policy: GuardSandboxPolicy,
+  { binaryPath, platform }: { binaryPath: string | null; platform: NodeJS.Platform }
+): SandboxedSpawnArgs {
   const policyJson = serializeSandboxConfig(policy)
   if (policy.profile === 'host-admin' || (platform !== 'darwin' && platform !== 'linux')) {
     return { sandboxed: false, program: command, args: [...args], binaryPath: null, policyJson }
   }
-  const binaryPath =
-    options?.binaryPath !== undefined ? options.binaryPath : resolveKnotportGuardBinary()
   if (!binaryPath) {
     return { sandboxed: false, program: command, args: [...args], binaryPath: null, policyJson }
   }

@@ -81,7 +81,7 @@ export async function ensureSharedBotTurnSession(args: {
   const confinedPolicy = isConfinedTurnPolicy(input.policy) ? input.policy : null
   if (confinedPolicy) {
     assertConfinedBotAgentSupported(input.bot.agent, confinedPolicy)
-    ensureConfinedSandboxCwd(confinedPolicy)
+    await ensureConfinedSandboxCwd(confinedPolicy)
     runtime.setSessionConfinementPolicy?.(effectiveSessionId, confinedPolicy)
   }
   const openAiDotsLaunch = {

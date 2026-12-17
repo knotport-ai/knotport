@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { ChevronDown, Cloud, Monitor } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -67,11 +68,14 @@ export function MobileGatewayPanel({
         .then(({ interfaces }) => live && setNetworks(reachablePairingInterfaces(interfaces)))
         .catch(() => undefined)
     }
-    refresh()
-    const timer = window.setInterval(refresh, 5_000)
+    const stop = installWindowVisibilityInterval({
+      run: refresh,
+      intervalMs: 5_000,
+      slowWhileUnfocused: true
+    })
     return () => {
       live = false
-      window.clearInterval(timer)
+      stop()
     }
   }, [busy])
 

@@ -2,6 +2,8 @@ import {
   workerResume,
   type WorkerCustody
 } from '../../orchestration/workers/launch/worker-resume-custody'
+import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
+import { prepareSandboxDirectories } from '../../../security/owner-host-writable-roots'
 import { wrapWorkerTerminalCommandWithWorkspaceSandbox } from '../../../security/worker-terminal-sandbox'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 // Share recorded-session ownership checks and in-flight claims between pane reopen and targeted resume.
@@ -172,7 +174,7 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
       : this.resolveMobileSessionResumeCommand(workspace, record)
   }
 
-  protected resolveWorkerResumeCommand(
+  protected async resolveWorkerResumeCommand(
     workspace: TerminalWorkspaceLaunchScope,
     worktreeId: string,
     worker: WorkerCustody,
@@ -187,16 +189,19 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
     if (!resume) {
       throw new Error('worker_resume_unavailable')
     }
+    const sandbox = {
+      sessionId: worker.dispatchId,
+      principalKind: 'worker',
+      actsFor: 'owner',
+      githubWorkerDispatch: true
+    } as const
+    await prepareWorkspaceSandbox()
+    await prepareSandboxDirectories(sandbox, resume.env ?? {})
     const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
       launchCommand: resume.command,
       env: resume.env,
       cwd: workspace.path,
-      sandbox: {
-        sessionId: worker.dispatchId,
-        principalKind: 'worker',
-        actsFor: 'owner',
-        githubWorkerDispatch: true
-      }
+      sandbox
     })
     return { ...resume, command: wrapped.launchCommand, env: wrapped.env }
   }

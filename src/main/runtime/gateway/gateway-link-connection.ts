@@ -2,25 +2,18 @@
 // phone that arrives over it an ordinary loopback connection to this computer's own listener.
 import WebSocket from 'ws'
 import {
-  GATEWAY_LINK_HELLO_TIMEOUT_MS,
   GATEWAY_LINK_KEEPALIVE_MS,
   GATEWAY_LINK_MAX_BUFFERED_BYTES,
   GATEWAY_LINK_MAX_STREAMS,
-  GATEWAY_LINK_ORIGIN_PATH,
   GATEWAY_LINK_PHONE_OFFER_TIMEOUT_MS,
   GATEWAY_LINK_SCHEMA_VERSION,
   GatewayLinkControlSchema,
   decodeGatewayLinkFrame,
   encodeGatewayLinkFrame,
-  type GatewayLinkControl,
-  type GatewayLinkFailureReason,
-  type GatewayLinkHello
+  type GatewayLinkControl
 } from '../../../shared/gateway/gateway-link-v1'
-import {
-  GatewayNetworkRefusal,
-  gatewayLinkRefusalMessage,
-  gatewayLinkRefusalReason
-} from './gateway-network-error'
+import { gatewayLinkHandshake } from './gateway-link-handshake'
+export { gatewayLinkHandshake }
 import type { GatewayLinkOriginEntry } from './gateway-link-store'
 import { gatewayLinkBuffer, gatewayLinkLocalHeaders } from './gateway-link-upgrade'
 
@@ -33,61 +26,11 @@ type Options = {
   renamed: (entry: GatewayLinkOriginEntry) => void
 }
 
-type Ready = { socket: WebSocket; control: Extract<GatewayLinkControl, { type: 'ready' }> }
 type Stream = { local: WebSocket; pending: { data: Buffer; text: boolean }[] | null }
 type Answer = Extract<GatewayLinkControl, { type: 'usage' }>
 
 const RETRY_MIN_MS = 1_000
 const RETRY_MAX_MS = 30_000
-
-export function gatewayLinkHandshake(
-  url: string,
-  hello: GatewayLinkHello,
-  maxPayload: number
-): Promise<Ready> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(`${url}${GATEWAY_LINK_ORIGIN_PATH}`, {
-      maxPayload: maxPayload + 5,
-      handshakeTimeout: GATEWAY_LINK_HELLO_TIMEOUT_MS
-    })
-    const fail = (message: string, reason: GatewayLinkFailureReason = 'unreachable'): void => {
-      clearTimeout(timer)
-      socket.terminate()
-      reject(new GatewayNetworkRefusal('gateway_unavailable', message, { reason }))
-    }
-    const timer = setTimeout(
-      () => fail('The cloud gateway did not answer in time.'),
-      GATEWAY_LINK_HELLO_TIMEOUT_MS
-    )
-    timer.unref()
-    socket.once('error', () => fail('The cloud gateway could not be reached.'))
-    socket.once('close', () => fail('The cloud gateway closed the connection.'))
-    socket.once('open', () => socket.send(JSON.stringify(hello)))
-    socket.once('message', (data, binary) => {
-      let control
-      try {
-        control = GatewayLinkControlSchema.safeParse(
-          binary ? null : JSON.parse(gatewayLinkBuffer(data).toString('utf8'))
-        )
-      } catch {
-        control = undefined
-      }
-      if (control?.success && control.data.type === 'ready') {
-        clearTimeout(timer)
-        socket.removeAllListeners('error')
-        socket.removeAllListeners('close')
-        resolve({ socket, control: control.data })
-      } else if (control?.success && control.data.type === 'refused') {
-        fail(
-          gatewayLinkRefusalMessage(control.data.reason),
-          gatewayLinkRefusalReason(control.data.reason)
-        )
-      } else {
-        fail('The cloud gateway sent an unexpected answer.')
-      }
-    })
-  })
-}
 
 export class GatewayLinkConnection {
   private socket: WebSocket | null = null
@@ -98,7 +41,7 @@ export class GatewayLinkConnection {
   private error: string | undefined
   private retryMs = RETRY_MIN_MS
   private retry: ReturnType<typeof setTimeout> | undefined
-  private readonly keepalive: ReturnType<typeof setInterval>
+  private keepalive?: ReturnType<typeof setInterval>
   private readonly streams = new Map<number, Stream>()
   private nextAsk = 1
   private readonly asks = new Map<number, (answer: Answer | null) => void>()
@@ -106,10 +49,7 @@ export class GatewayLinkConnection {
   constructor(
     public entry: GatewayLinkOriginEntry,
     private readonly options: Options
-  ) {
-    this.keepalive = setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS)
-    this.keepalive.unref()
-  }
+  ) {}
 
   get connected(): boolean {
     return this.socket !== null
@@ -134,7 +74,6 @@ export class GatewayLinkConnection {
 
   close(): void {
     this.closed = true
-    clearInterval(this.keepalive)
     clearTimeout(this.retry)
     this.drop()
   }
@@ -233,6 +172,8 @@ export class GatewayLinkConnection {
   }
 
   private adopt(socket: WebSocket): void {
+    clearInterval(this.keepalive)
+    this.keepalive = setInterval(() => this.probe(), GATEWAY_LINK_KEEPALIVE_MS).unref()
     this.socket = socket
     this.alive = true
     this.error = undefined
@@ -350,6 +291,7 @@ export class GatewayLinkConnection {
       finish(null)
     }
     const socket = this.socket
+    clearInterval(this.keepalive)
     this.socket = null
     for (const stream of this.streams.values()) {
       stream.local.terminate()

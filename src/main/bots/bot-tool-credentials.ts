@@ -4,6 +4,7 @@
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
+import { fingerprintReader } from './bot-tool-credential-fingerprints'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { writeSecureFile } from '../../shared/secure-storage/secure-file'
@@ -200,28 +201,7 @@ export function botToolCredentialFingerprints(
   if (ids.size === 0) {
     return () => new Map()
   }
-  // Let go of once the answer is made, so no opened entry outlives it.
-  let sealed: Stored | undefined = readSealed(folder)
-  let fingerprints: Map<string, unknown> | undefined
-  return () => {
-    if (!fingerprints) {
-      const store = sealed!
-      fingerprints = new Map(
-        [...ids].sort().map((id) => {
-          const slot = store[id]
-          const entry = slot?.entry
-          return [
-            id,
-            entry?.kind === 'oauth'
-              ? [entry.kind, entry.url, entry.grant]
-              : (slot?.envelope ?? null)
-          ]
-        })
-      )
-      sealed = undefined
-    }
-    return fingerprints
-  }
+  return fingerprintReader(readSealed(folder), ids)
 }
 
 /** Header names only, for an editor that shows which values are saved. */

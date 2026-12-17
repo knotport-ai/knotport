@@ -1,4 +1,6 @@
-import { realpath } from 'node:fs/promises'
+import { ensureRuntimeShimsDirAsync } from './runtime-shims'
+import { resolveSandboxSessionScope } from './session-attachment-scope'
+import { mkdir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, parse, relative, resolve } from 'node:path'
 import { isPathInsideOrEqual } from '../../shared/file-access/cross-platform-path'
@@ -78,6 +80,27 @@ export function allowsOwnerHostWrites(session: AgentSandboxLaunchOptions): boole
   )
 }
 
+export async function prepareSandboxDirectories(
+  session: AgentSandboxLaunchOptions,
+  env: Readonly<Record<string, string | undefined>>,
+  platform = process.platform
+): Promise<void> {
+  const { sessionAttachmentScopeDir } = resolveSandboxSessionScope(session, env)
+  if (sessionAttachmentScopeDir) {
+    await mkdir(sessionAttachmentScopeDir, { recursive: true, mode: 0o700 })
+  }
+  if (
+    (session.shimDir || session.homeDir) &&
+    (session.enableRuntimeShims !== false || session.githubProjectUnattended)
+  ) {
+    await ensureRuntimeShimsDirAsync({
+      shimDir: session.shimDir,
+      homeDir: session.homeDir,
+      platform
+    })
+  }
+}
+
 export async function prepareSandboxHostWrites(
   session: AgentSandboxLaunchOptions,
   env: Readonly<Record<string, string | undefined>>,
@@ -92,7 +115,8 @@ export async function prepareSandboxHostWrites(
   )
   const [hostConfig, owner] = await Promise.all([
     runtimeRoots.length ? realpath(join(home, '.config')).catch(() => null) : null,
-    allowsOwnerHostWrites(session) ? resolveOwnerHostWrites(home, env, platform, session) : null
+    allowsOwnerHostWrites(session) ? resolveOwnerHostWrites(home, env, platform, session) : null,
+    prepareSandboxDirectories(session, env, platform)
   ])
   const blockedRuntimeRoots = hostConfig
     ? (

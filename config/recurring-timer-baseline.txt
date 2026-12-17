@@ -34,16 +34,16 @@
 1 src/main/ipc/worktrees/git/worktree-git-common-narrow-watch.ts
 1 src/main/ipc/worktrees/git/worktree-git-common-native-upgrade-poll.ts
 1 src/main/ipc/wsl/wsl-host-automation-wake-wiring.ts
-1 src/main/native-chat/agent-session-attachments/agent-session-attachment-sweep.ts
-1 src/main/native-chat/agent-session-wire/host/structured-agent-session-lease-renewer.ts
-1 src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-continue.ts
-1 src/main/native-chat/agent-session-wire/termination/structured-agent-session-idle-sweep.ts
-1 src/main/notifications/desktop-presence-reporter.ts
 1 src/main/knotport-profiles/knotport-server-sign-in.ts
 1 src/main/knotportd/browser-providers/knotportd-browser-install-park.ts
 1 src/main/knotportd/diagnostics/knotportd-event-loop-watchdog.ts
 1 src/main/knotportd/host-lifecycle/managed-stop/knotportd-stop-request-listener.ts
 1 src/main/knotportd/instance-lock/knotportd-lock-clone-machine.ts
+1 src/main/native-chat/agent-session-attachments/agent-session-attachment-sweep.ts
+1 src/main/native-chat/agent-session-wire/host/structured-agent-session-lease-renewer.ts
+1 src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-continue.ts
+1 src/main/native-chat/agent-session-wire/termination/structured-agent-session-idle-sweep.ts
+1 src/main/notifications/desktop-presence-reporter.ts
 1 src/main/plugins/catalog/plugin-auto-updater.ts
 1 src/main/plugins/catalog/plugin-kill-list-service.ts
 1 src/main/plugins/development/plugin-service-housekeeping.ts
@@ -51,6 +51,8 @@
 1 src/main/rate-limits/service/service-polling.ts
 1 src/main/remote-policies/release-asset-policy-live-update.ts
 1 src/main/runtime/agent-state-rules/agent-state-rules-live-update.ts
+1 src/main/runtime/gateway/gateway-link-connection.ts # why: WebSocket ping deadline detects a lost relay only while the origin socket is connected
+1 src/main/runtime/gateway/gateway-link-relay-sessions.ts # why: WebSocket ping deadline expires silent origins from first session through last disconnect
 3 src/main/runtime/mobile-cloud-relay/control-channel/relay-control-liveness.ts
 1 src/main/runtime/mobile-cloud-relay/desktop-relay-service.ts
 1 src/main/runtime/rpc/methods/orchestration/messaging/check-run.ts
@@ -62,6 +64,7 @@
 1 src/main/runtime/terminal/input/agent-prompt-permission-hold.ts
 1 src/main/runtime/terminal/output/terminal-derived-agent-facts.ts
 1 src/main/runtime/terminal/wait/terminal-idle-polls.ts
+1 src/main/speech/listening-widget.ts # why: Capture privacy watchdog must collapse private text within 250 ms while expanded. Electron exposes no capture-start event
 1 src/main/ssh/legacy-relay/bridge/legacy-relay-daily-activity.ts
 1 src/main/ssh/legacy-relay/cli/legacy-relay-cli-call-limits.ts
 1 src/main/ssh/port-forwarding/ssh-tcp-forwarding-probe.ts

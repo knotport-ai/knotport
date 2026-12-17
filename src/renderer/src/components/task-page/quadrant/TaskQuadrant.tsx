@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { liveGuard, PreviewSchedule, propose, useLiveSchedule } from './use-live-schedule'
@@ -171,8 +172,11 @@ export function TaskQuadrant({
     if (!active) {
       return
     }
-    const timer = setInterval(() => setNow(Date.now()), 1500)
-    return () => clearInterval(timer)
+    return installWindowVisibilityInterval({
+      run: () => setNow(Date.now()),
+      intervalMs: 1500,
+      slowWhileUnfocused: true
+    })
   }, [active])
   const advance = useEffectEvent(() =>
     setRecovery(advanceRecovery(recovery, Date.now(), allGuards))

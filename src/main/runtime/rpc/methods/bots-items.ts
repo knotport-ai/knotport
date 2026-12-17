@@ -21,7 +21,7 @@ import { noteBotItemWrite } from '../../../bots/bot-item-chat-notes'
 import { BotItemError } from '../../../bots/bot-item-error'
 import { botItemListScope } from '../../../bots/bot-item-access'
 import { botHomeFolder } from '../../../bots/bot-home'
-import { assertBotItemVersion } from '../../../bots/bot-items-edits'
+import { assertBotItemVersion } from '../../../bots/bot-item-edit-validation'
 import type { BotItemReassignTarget, BotItemRecord } from '../../../bots/bot-items-schema'
 import { assertBotItemOwnerWrite } from '../../../bots/bot-items-tables'
 import { botHomeMailSession } from '../../../bots/bot-mail-chat'
@@ -116,7 +116,7 @@ const SHOW = defineMethod({
     const last = page.at(-1)
     return {
       item: item!,
-      events: scopeItemAttachments(context, record, botItemEventsForClient(page, context)),
+      events: await scopeItemAttachments(context, record, botItemEventsForClient(page, context)),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }
   }

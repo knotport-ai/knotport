@@ -170,7 +170,7 @@ export abstract class KnotportRuntimeWithResumeAgentSessionInWorkspace extends K
     let resume
     try {
       resume = request.worker
-        ? this.resolveWorkerResumeCommand(workspace, worktreeId, request.worker, record)
+        ? await this.resolveWorkerResumeCommand(workspace, worktreeId, request.worker, record)
         : this.resolveMobileSessionResumeCommand(workspace, {
             ...session,
             launchConfig: request.launchConfig ?? record?.launchConfig

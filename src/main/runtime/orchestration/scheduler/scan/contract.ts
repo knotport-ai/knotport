@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { redactSecretLike } from '../../../../../shared/crash-reporting/crash-report-redaction'
@@ -73,7 +74,7 @@ export function scanPrompt(batch: ScanInput[]) {
   ].join('\n')
 }
 
-const index = z.number().int().nonnegative()
+const index = lazyZodSchema(() => z.number().int().nonnegative())
 const clean = (max: number) =>
   z
     .string()
@@ -82,17 +83,19 @@ const clean = (max: number) =>
     .max(max)
     .refine((value) => redactSecretLike(value) === value)
     .refine((value) => !Array.from(value).some((char) => char.charCodeAt(0) < 32))
-const answer = z.strictObject({
-  index,
-  quadrant: z.number().int().min(1).max(4),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  after: z.array(index).max(8),
-  modules: z.array(clean(120)).max(8),
-  minutes: z.number().int(),
-  tier: ScheduleScan.shape.tier,
-  rationale: clean(240)
-})
+const answer = lazyZodSchema(() =>
+  z.strictObject({
+    index,
+    quadrant: z.number().int().min(1).max(4),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    after: z.array(index).max(8),
+    modules: z.array(clean(120)).max(8),
+    minutes: z.number().int(),
+    tier: ScheduleScan.shape.tier,
+    rationale: clean(240)
+  })
+)
 
 export function parseScans(raw: string, batch: ScanInput[]) {
   if (raw.length > 24000) {

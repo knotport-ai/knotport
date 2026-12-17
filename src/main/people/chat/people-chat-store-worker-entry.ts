@@ -3,6 +3,7 @@
 import { parentPort } from 'node:worker_threads'
 import type { AccountId } from '../../../shared/conversations/people'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
+import { preparePrivateCopilotDatabase } from '../private-copilot/private-copilot-database-init'
 import { ChatStore } from './chat-store'
 import {
   isChatStoreMutatingOp,
@@ -56,6 +57,10 @@ export async function handleChatStoreWorkerRequest(
   request: ChatStoreWorkerRequest
 ): Promise<ChatStoreWorkerResponse> {
   try {
+    if (request.op === 'preparePrivateCopilot') {
+      preparePrivateCopilotDatabase(request.dbPath)
+      return { id: request.id, ok: true, value: null }
+    }
     if (request.op === 'open') {
       const store = await ensureStore(request.accountId, request.dbPath)
       return { id: request.id, ok: true, value: null, projection: readProjection(store) }

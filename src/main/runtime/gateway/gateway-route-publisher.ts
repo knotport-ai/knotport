@@ -1,8 +1,6 @@
 import type { GatewayRouteReport } from '../../../shared/gateway/gateway-account-v1'
-import {
-  connectorAccount,
-  connectorAccountCloudCall
-} from '../../connector-cloud/connector-token-mint'
+import { readExistingActiveKnotportProfile } from '../../knotport-profiles/profile-index-store'
+import { connectorAccountCloudCall } from '../../connector-cloud/connector-token-mint'
 import { getKnotportCloudAuthConfig } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
 import { GatewayAccountClient, GatewayAccountError } from './gateway-account-client'
 
@@ -13,7 +11,7 @@ const UNSUPPORTED_STATUSES = new Set([404, 405, 501])
 type AccountCloudCall = ReturnType<typeof connectorAccountCloudCall>
 
 export type GatewayRoutePublisherOptions = {
-  readAccount?: () => string | null
+  readAccount?: () => string | null | Promise<string | null>
   callWithAccount?: AccountCloudCall | null
   reportRoute?: (
     origin: string,
@@ -28,7 +26,7 @@ export type GatewayRoutePublisherOptions = {
 /** Publishes the host's configured route to its account. No endpoints, keys or task events. */
 export class GatewayRoutePublisher {
   private readonly abort = new AbortController()
-  private readonly readAccount: () => string | null
+  private readonly readAccount: () => string | null | Promise<string | null>
   private readonly callWithAccount: AccountCloudCall | null
   private readonly sendReport: (
     origin: string,
@@ -38,7 +36,9 @@ export class GatewayRoutePublisher {
   ) => Promise<void>
   private readonly heartbeatMs: number
   private readonly debounceMs: number
-  private heartbeat: ReturnType<typeof setInterval> | undefined
+  private started = false
+  private retry = 1
+  private heartbeat?: ReturnType<typeof setTimeout>
   private timer: ReturnType<typeof setTimeout> | undefined
   private active = false
   private pending = false
@@ -51,7 +51,10 @@ export class GatewayRoutePublisher {
     private readonly describe: () => Promise<GatewayRouteReport>,
     options: GatewayRoutePublisherOptions = {}
   ) {
-    this.readAccount = options.readAccount ?? (() => connectorAccount(userDataPath))
+    this.readAccount =
+      options.readAccount ??
+      (async () =>
+        (await readExistingActiveKnotportProfile(userDataPath))?.profile.cloud?.userId ?? null)
     if (options.callWithAccount !== undefined) {
       this.callWithAccount = options.callWithAccount
     } else {
@@ -69,18 +72,18 @@ export class GatewayRoutePublisher {
   }
 
   start(): void {
-    if (!this.callWithAccount || this.abort.signal.aborted || this.heartbeat) {
+    if (!this.callWithAccount || this.abort.signal.aborted || this.started) {
       return
     }
-    this.heartbeat = setInterval(() => this.changed(), this.heartbeatMs)
-    this.heartbeat.unref()
+    this.started = true
     this.changed()
   }
 
   changed(): void {
-    if (!this.heartbeat || this.timer || this.abort.signal.aborted) {
+    if (!this.started || this.timer || this.abort.signal.aborted) {
       return
     }
+    clearTimeout(this.heartbeat)
     this.timer = setTimeout(() => {
       this.timer = undefined
       void this.publish()
@@ -89,7 +92,7 @@ export class GatewayRoutePublisher {
 
   close(): void {
     this.abort.abort()
-    clearInterval(this.heartbeat)
+    clearTimeout(this.heartbeat)
     clearTimeout(this.timer)
   }
 
@@ -99,8 +102,9 @@ export class GatewayRoutePublisher {
       return
     }
     this.active = true
+    let renewed = false
     try {
-      const account = this.readAccount()
+      const account = await this.readAccount()
       if (!account) {
         this.publishedAccount = null
         this.clearedAccount = null
@@ -122,7 +126,7 @@ export class GatewayRoutePublisher {
       const result = await this.callWithAccount?.(async (token, origin, session) => {
         if (
           this.abort.signal.aborted ||
-          this.readAccount() !== account ||
+          (await this.readAccount()) !== account ||
           session.identity?.userId !== account
         ) {
           return false
@@ -144,6 +148,7 @@ export class GatewayRoutePublisher {
           this.publishedAccount = null
         } else {
           this.publishedAccount = account
+          renewed = true
         }
       }
     } catch {
@@ -153,6 +158,12 @@ export class GatewayRoutePublisher {
       if (this.pending) {
         this.pending = false
         this.changed()
+      } else if (!this.abort.signal.aborted && !this.timer) {
+        // Renew a live route on time. Signed-out, unsupported or failing accounts
+        // back off until a route change interrupts the delay.
+        const delay = renewed ? 1 : this.retry
+        this.retry = renewed ? 1 : Math.min(8, delay * 2)
+        this.heartbeat = setTimeout(() => this.changed(), this.heartbeatMs * delay).unref()
       }
     }
   }

@@ -8,7 +8,10 @@ import {
   refreshAfterRejectedAccessToken,
   runWithFreshKnotportCloudSession
 } from '../knotport-profiles/cloud-session/profile-cloud-session-refresh'
-import { ensureActiveKnotportProfile } from '../knotport-profiles/profile-index-store'
+import {
+  ensureActiveKnotportProfile,
+  readExistingActiveKnotportProfile
+} from '../knotport-profiles/profile-index-store'
 import type { KnotportCloudWakeToken } from '../knotport-profiles/cloud-session/profile-cloud-session-exchange'
 import { loadOrCreateHostInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 import {
@@ -116,13 +119,15 @@ export function connectorAccountCloudCall(
 ): <T>(
   operation: (accessToken: string, apiBaseUrl: string, session: KnotportCloudSession) => Promise<T>
 ) => Promise<{ status: 'ok'; value: T } | { status: 'reconnect-required' }> {
-  return (operation) =>
-    runWithFreshKnotportCloudSession(
-      authConfig,
-      ensureActiveKnotportProfile(userDataPath),
-      userDataPath,
-      (session) => operation(session.accessToken, authConfig.apiBaseUrl, session)
+  return async (operation) => {
+    const active = await readExistingActiveKnotportProfile(userDataPath)
+    if (!active) {
+      return { status: 'reconnect-required' }
+    }
+    return runWithFreshKnotportCloudSession(authConfig, active, userDataPath, (session) =>
+      operation(session.accessToken, authConfig.apiBaseUrl, session)
     )
+  }
 }
 
 function wakeTokenOf(session: KnotportCloudSession): KnotportCloudWakeToken | null {

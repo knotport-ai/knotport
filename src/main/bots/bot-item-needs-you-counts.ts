@@ -1,7 +1,8 @@
 import type { BotNeedsYouCounts } from '../../shared/bots/bot-change-scope'
 import type SyncDatabase from '../sqlite/sync-database'
 import { ITEM_DISPLAY_STATUS, optionalInteger } from './bot-items-rows'
-import { peopleScope, type BotItemListQuery } from './bot-items-reads'
+import { peopleScope } from './bot-item-people-scope'
+import type { BotItemListQuery } from './bot-items-reads'
 
 type BotCount = {
   at: number
