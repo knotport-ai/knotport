@@ -8,7 +8,7 @@ import {
   resolveAgainAfterRefreshOnMissingProgram,
   assertStructuredAgentResolutionCurrent,
   type StructuredAgentResolutionOperation,
-  resolveStructuredAgentCommand,
+  resolveStructuredAgentCommandAsync,
   type StructuredAgentCommand,
   type StructuredAgentCommandSettings
 } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
@@ -23,13 +23,13 @@ export function resolvePiRpcCommand(
   env: Readonly<Record<string, string>>,
   commandSettings: StructuredAgentCommandSettings = {},
   resolve?: typeof resolveCliCommand
-): StructuredAgentCommand {
+): Promise<StructuredAgentCommand> {
   const homePath = env.HOME ?? env.USERPROFILE
-  return resolveStructuredAgentCommand(
+  return resolveStructuredAgentCommandAsync(
     'pi',
     commandSettings,
     { pathEnv: env.PATH ?? env.Path ?? null, ...(homePath ? { homePath } : {}) },
-    resolve ? { resolve } : {}
+    resolve ? { command: resolve('pi', { pathEnv: env.PATH ?? env.Path ?? null, homePath }) } : {}
   )
 }
 
@@ -77,7 +77,7 @@ export function resolvePiRpcInvocation(deps: {
       }
       assertStructuredAgentResolutionCurrent(deps.operation)
       env.PI_CODING_AGENT_DIR = deps.accountDir
-      return { env, ...resolvePiRpcCommand(env, deps.commandSettings, deps.resolveCommand) }
+      return { env, ...(await resolvePiRpcCommand(env, deps.commandSettings, deps.resolveCommand)) }
     },
     deps.refreshEnvironmentAfterMiss,
     { env: ({ env }) => env, cwd: deps.resolveWorkingDirectory },

@@ -54,6 +54,16 @@ export class ChatStoreWorkerClient {
     })
   }
 
+  async preparePrivateCopilot(accountId: AccountId, dbPath: string): Promise<void> {
+    const response = await this.queue.dispatch(
+      (id) => ({ id, accountId, dbPath, op: 'preparePrivateCopilot', args: [] }),
+      this.timeoutMs
+    )
+    if (!response.ok) {
+      throw new Error(response.error)
+    }
+  }
+
   open(accountId: AccountId, dbPath: string): ChatStoreSession {
     const cache = new ChatStoreProjectionCache()
     let closed = false

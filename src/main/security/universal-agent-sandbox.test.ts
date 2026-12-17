@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ProviderProcessSpawner } from '../provider-process/provider-process-spawn'
 import * as providerOwnership from '../provider-process/provider-ownership-journal'
 import { createClaudeCodeProcessSpawn } from '../claude/child-process/claude-agent-sdk-process-spawn'
@@ -21,8 +21,10 @@ import {
 } from './owner-control-socket-slot'
 import { GITHUB_BROKER_TOKEN_ENV } from '../../shared/security/github-broker-contract'
 import { resolveAgentTerminalCreateOptions } from '../runtime/terminal/launch/runtime-agent-terminal-startup'
+import { prepareWorkspaceSandbox } from './workspace-sandbox-guard'
 import { resolveKnotportGuardBinary } from './knotport-guard-bridge'
 import {
+  ensureRuntimeShimsDirAsync,
   KNOTPORT_GUARD_BIN_ENV,
   KNOTPORT_GUARD_POLICY_JSON_ENV,
   KNOTPORT_RUNTIME_SHIM_DIR_ENV
@@ -68,6 +70,10 @@ function makeFakeChild() {
   })
   return child
 }
+
+beforeAll(async () => {
+  await prepareWorkspaceSandbox(process.platform, makeTempDir('sandbox-shims-'))
+})
 
 afterEach(() => {
   setGlobalWorkspaceSandboxEnabled(true)
@@ -500,6 +506,7 @@ describe('universal-agent-sandbox', () => {
       const sshDir = join(fakeHome, '.ssh')
       const knotportDir = join(workspace, '.knotport')
       const shimDir = join(root, 'shims')
+      await ensureRuntimeShimsDirAsync({ shimDir })
       const ownerSocket = join(root, 'o-9999-rt.sock')
 
       mkdirSync(workspace, { recursive: true })

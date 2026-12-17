@@ -7,12 +7,12 @@ import { applyBotSessionStartConfinement } from './shared-groups/non-owner-confi
 import { resolveNonOwnerExternalTurnPolicy } from './shared-groups/non-owner-external-turn-policy'
 
 /** Applies non-owner confinement, handoff ceiling confinement, taint tracking, and OpenAI Dots confinement before session creation. */
-export function prepareBotSessionGuardrails(
+export async function prepareBotSessionGuardrails(
   runtime: KnotportRuntimeService,
   effectiveBot: Bot,
   sessionId: string,
   input: BotSessionStart
-): boolean {
+): Promise<boolean> {
   // Failover can change the provider between reservation and creation.
   if (
     input.permissionCeiling &&
@@ -34,7 +34,7 @@ export function prepareBotSessionGuardrails(
           })
         }
       : input
-  const isConfined = applyBotSessionStartConfinement(
+  const isConfined = await applyBotSessionStartConfinement(
     effectiveBot.agent,
     sessionId,
     confinementInput,

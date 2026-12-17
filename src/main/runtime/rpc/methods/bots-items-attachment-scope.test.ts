@@ -71,9 +71,9 @@ afterEach(() => {
   rmSync(state, { recursive: true, force: true })
 })
 
-it('exposes only the named task uploads inside the verified caller scope without mutating history', () => {
+it('exposes only the named task uploads inside the verified caller scope without mutating history', async () => {
   const original = event()
-  const [shown] = scopeItemAttachments(context, item, [original])
+  const [shown] = await scopeItemAttachments(context, item, [original])
   const scoped = join(scope, id, 'preview.html')
   expect(shown?.data).toMatchObject({
     images: [{ path: join(scope, id, 'cover.png') }],
@@ -84,7 +84,7 @@ it('exposes only the named task uploads inside the verified caller scope without
   expect(readFileSync(join(scope, id, 'cover.png'), 'utf8')).toBe('cover')
   expect(original).toEqual(event())
 })
-it('denies peers, shared or foreign tasks, non-owner principals and wrong authors', () => {
+it('denies peers, shared or foreign tasks, non-owner principals and wrong authors', async () => {
   const original = event()
   for (const caller of [
     { actsFor: 'non_owner' },
@@ -93,28 +93,28 @@ it('denies peers, shared or foreign tasks, non-owner principals and wrong author
     { botId: 'unknown' },
     { principalKind: 'worker' }
   ]) {
-    scopeItemAttachments(
+    await scopeItemAttachments(
       { ...context, agentPrincipal: { ...context.agentPrincipal, ...caller } } as RpcContext,
       item,
       [original]
     )
   }
-  scopeItemAttachments({ ...context, pairedDeviceId: 'paired' }, item, [original])
-  scopeItemAttachments(context, { ...item, actsForAccounts: ['foreign'] }, [original])
-  scopeItemAttachments(context, { ...item, ownerBotId: 'reader' }, [original])
+  await scopeItemAttachments({ ...context, pairedDeviceId: 'paired' }, item, [original])
+  await scopeItemAttachments(context, { ...item, actsForAccounts: ['foreign'] }, [original])
+  await scopeItemAttachments(context, { ...item, ownerBotId: 'reader' }, [original])
   expect(existsSync(join(scope, id))).toBe(false)
 })
-it('does not promote a path typed into a comment, or follow a redirected upload directory', () => {
+it('does not promote a path typed into a comment, or follow a redirected upload directory', async () => {
   const quoted = event()
   quoted.data = { text: `@${page}` }
-  scopeItemAttachments(context, item, [quoted])
+  await scopeItemAttachments(context, item, [quoted])
   expect(existsSync(join(scope, id))).toBe(false)
   rmSync(dirname(image), { recursive: true })
   const other = join(state, 'other')
   mkdirSync(other)
   writeFileSync(join(other, 'cover.png'), 'private')
   symlinkSync(other, dirname(image), 'dir')
-  scopeItemAttachments(context, item, [event()])
+  await scopeItemAttachments(context, item, [event()])
   expect(existsSync(join(scope, id))).toBe(false)
 })
 
@@ -128,7 +128,7 @@ it('can reattach a projected file without permitting its raw store path', async 
     access: { readScope: { kind: 'roots' as const, roots: [scope], denied: [] } }
   }
   await expect(admitBotItemCommentAttachments(input, 'Example', [], [page])).rejects.toThrow()
-  scopeItemAttachments(context, item, [event()])
+  await scopeItemAttachments(context, item, [event()])
   const posted = await admitBotItemCommentAttachments(
     input,
     'Example',
@@ -138,4 +138,13 @@ it('can reattach a projected file without permitting its raw store path', async 
   expect(posted.admittedFiles).toHaveLength(1)
   expect(posted.admittedFiles![0]).not.toBe(page)
   expect(readFileSync(posted.admittedFiles![0]!, 'utf8')).toBe('preview')
+})
+
+it('leaves redirected destination uploads untouched', async () => {
+  const other = join(state, 'other')
+  mkdirSync(other)
+  symlinkSync(other, join(scope, id), 'dir')
+  expect(await scopeItemAttachments(context, item, [event()])).toEqual([event()])
+  expect(existsSync(join(other, 'preview.html'))).toBe(false)
+  expect(existsSync(join(other, 'cover.png'))).toBe(false)
 })

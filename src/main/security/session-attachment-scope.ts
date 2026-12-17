@@ -62,12 +62,12 @@ export function resolveSandboxSessionScope(
     cwd?: string | null
     actsFor?: 'owner' | 'non_owner'
   },
-  baseEnv: Readonly<Record<string, string>>
+  baseEnv: Readonly<Record<string, string | undefined>>
 ): { sessionAttachmentScopeDir: string | null; botHomeDir: string | null } {
   const effectiveSessionId = input.sessionId ?? baseEnv.KNOTPORT_SESSION_ID
   const stateDir = defaultStateDirectory(baseEnv)
   return {
-    sessionAttachmentScopeDir: ensureSessionAttachmentScopeDir(stateDir, effectiveSessionId),
+    sessionAttachmentScopeDir: resolveSessionAttachmentScopeDir(stateDir, effectiveSessionId),
     botHomeDir: input.actsFor === 'non_owner' ? null : (input.botHomeDir ?? null)
   }
 }

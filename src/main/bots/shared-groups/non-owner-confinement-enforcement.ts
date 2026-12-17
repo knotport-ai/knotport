@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 import { isAbsolute, resolve } from 'node:path'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 
@@ -59,12 +59,12 @@ export function assertConfinedBotAgentSupported(
 }
 
 /** Ensures the per-conversation isolated sandbox directory exists with owner-only permissions. */
-export function ensureConfinedSandboxCwd(policy: ResolvedTurnToolPolicy): string {
+export async function ensureConfinedSandboxCwd(policy: ResolvedTurnToolPolicy): Promise<string> {
   const dir = resolve(policy.cwd)
   if (!isAbsolute(dir)) {
     throw new Error('Confined sandbox cwd must be an absolute path.')
   }
-  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  await mkdir(dir, { recursive: true, mode: 0o700 })
   return dir
 }
 
@@ -105,7 +105,7 @@ export function formatSanitizedBotFailureReply(error: unknown): string {
 }
 
 /** Enforces non-owner confinement and records sandbox policy when starting a Bot session. */
-export function applyBotSessionStartConfinement(
+export async function applyBotSessionStartConfinement(
   agent: string,
   sessionId: string,
   input: {
@@ -116,14 +116,14 @@ export function applyBotSessionStartConfinement(
   runtime?: {
     setSessionConfinementPolicy?: (sessionId: string, policy: ResolvedTurnToolPolicy) => void
   }
-): boolean {
+): Promise<boolean> {
   const confinedPolicy = isConfinedTurnPolicy(input.turnPolicy) ? input.turnPolicy : null
   const isConfined =
     confinedPolicy !== null || input.confined === true || input.openAiDotsLaunch?.confined === true
   if (isConfined) {
     assertConfinedBotAgentSupported(agent)
     if (confinedPolicy) {
-      ensureConfinedSandboxCwd(confinedPolicy)
+      await ensureConfinedSandboxCwd(confinedPolicy)
       runtime?.setSessionConfinementPolicy?.(sessionId, confinedPolicy)
     }
   }

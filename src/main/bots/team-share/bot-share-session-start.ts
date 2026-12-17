@@ -115,7 +115,7 @@ async function startNewBotShareSession(
     return null
   })
   if (empty) {
-    applyBotSessionStartConfinement(bot.agent, empty, confinement, runtime)
+    await applyBotSessionStartConfinement(bot.agent, empty, confinement, runtime)
     return empty
   }
   return await startBotSession(runtime, bot, {

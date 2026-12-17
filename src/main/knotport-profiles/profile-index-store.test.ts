@@ -45,6 +45,24 @@ describe('profile index store', () => {
     removeTreeSync(testState.dir)
   })
 
+  it('reads the local default and backup asynchronously without writing a new index', async () => {
+    const { readActiveKnotportProfileSummaryAsync } = await loadProfileIndexStore()
+    const { getKnotportProfileIndexPath } = await import('./profile-storage-paths')
+    const file = getKnotportProfileIndexPath(testState.dir)
+    const read = () => readActiveKnotportProfileSummaryAsync(testState.dir)
+    expect((await read()).id).toBe(DEFAULT_LOCAL_KNOTPORT_PROFILE_ID)
+    expect(existsSync(file)).toBe(false)
+    writeFileSync(file, 'broken')
+    await expect(read()).rejects.toThrow('unreadable')
+    const profile = { ...createDefaultLocalKnotportProfile(10), id: 'backup' }
+    writeFileSync(
+      `${file}.bak`,
+      JSON.stringify({ activeProfileId: profile.id, profiles: [profile] })
+    )
+    expect((await read()).id).toBe(profile.id)
+    expect(readFileSync(file, 'utf8')).toBe('broken')
+  })
+
   it('uses an existing active profile data file without overwriting it from legacy state', async () => {
     const profileId = 'work-profile'
     const profileDirectory = join(testState.dir, 'profiles', profileId)

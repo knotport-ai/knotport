@@ -222,7 +222,7 @@ export function composeStructuredLaunch<L>(
       sandbox && process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
-            prepareSandboxHostWrites(sandbox, child.env)
+            prepareSandboxHostWrites({ ...sandbox, sessionId: identity.sessionId }, child.env)
           ])
         : [[], undefined]
     admittedRecord(definition, sources.store, identity.sessionId)

@@ -175,3 +175,13 @@ it('uses one clock value for observation and classification even across a millis
   expect(governor.state.effectiveLimit).toBe(5)
   governor.stop()
 })
+
+it('sleeps without telemetry and wakes on the next sample', () => {
+  const { governor, tick } = harness()
+  vi.advanceTimersByTime(60_000)
+  expect(vi.getTimerCount()).toBe(0)
+  expect(tick(1, {}, { thermal: 'serious' })).toBe(5)
+  vi.advanceTimersByTime(5_000)
+  expect(governor.state.pressureState).toBe('unknown')
+  expect(vi.getTimerCount()).toBe(0)
+})

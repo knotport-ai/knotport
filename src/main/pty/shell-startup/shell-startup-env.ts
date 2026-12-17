@@ -1,3 +1,4 @@
+import { readFile, readdir } from 'node:fs/promises'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { posix } from 'node:path'
 
@@ -214,6 +215,43 @@ export function readShellStartupEnvVar(
     : readStartupFilesEnvVar(name, home, shell, configHome)
 }
 
+export async function readShellStartupEnvVarAsync(name: string): Promise<string | undefined> {
+  const { HOME: home, SHELL: shell, XDG_CONFIG_HOME: configHome } = process.env
+  if (!home || process.platform === 'win32' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    return undefined
+  }
+  const key = `${name}\0${home}\0${shell ?? ''}\0${configHome ?? ''}`
+  if (cache.has(key)) {
+    return cache.get(key)
+  }
+  const read = (path: string) => readFile(path, 'utf8').catch(() => '')
+  const family = posix.basename(shell || 'zsh').toLowerCase()
+  let paths: string[]
+  if (family === 'zsh') {
+    const env = posix.join(home, ZSH_ENV_FILE)
+    const dir = parseExportedValue(await read(env), 'ZDOTDIR', home) ?? home
+    paths = [env, ...ZSH_AFTER_ENV_FILES.map((file) => posix.join(dir, file))]
+  } else if (family === 'fish') {
+    const dir = posix.join(configHome?.trim() || posix.join(home, '.config'), 'fish')
+    const snippets = posix.join(dir, FISH_SNIPPET_DIR)
+    paths = (await readdir(snippets).catch(() => []))
+      .filter((entry) => entry.endsWith(FISH_SNIPPET_SUFFIX))
+      .sort()
+      .map((entry) => posix.join(snippets, entry))
+    paths.push(posix.join(dir, FISH_CONFIG_FILE))
+  } else if (family === 'bash') {
+    paths = BASH_LOGIN_FILES.map((file) => posix.join(home, file))
+  } else {
+    return undefined
+  }
+  const syntax = family === 'fish' ? 'fish-set' : 'export'
+  let value: string | undefined
+  for (const path of paths) {
+    value = parseAssignedValue(await read(path), name, home, syntax) ?? value
+  }
+  return remember(key, value)
+}
+
 /** The same probe over bash login files, for a Windows pane running Git Bash. */
 export function readBashStartupEnvVar(name: string, home: string): string | undefined {
   return readStartupFilesEnvVar(name, home, 'bash', undefined)
@@ -257,6 +295,10 @@ function readStartupFilesEnvVar(
     }
   }
 
+  return remember(cacheKey, lastMatch)
+}
+
+function remember(cacheKey: string, lastMatch: string | undefined) {
   cache.set(cacheKey, lastMatch)
   while (cache.size > SHELL_STARTUP_ENV_CACHE_MAX_ENTRIES) {
     const oldest = cache.keys().next()

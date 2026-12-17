@@ -1,48 +1,68 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { openResourceSocket } from './resource-telemetry-socket'
 
-const count = z.number().int().nonnegative()
-const Reservation = z.object({
-  id: z.string(),
-  task: z.string(),
-  owner: z.string(),
-  resource: z.string(),
-  kind: z.string(),
-  slot: z.string(),
-  pid: z.number().int().positive().nullable(),
-  metadata: z.unknown()
-})
+const count = lazyZodSchema(() => z.number().int().nonnegative())
+const Reservation = lazyZodSchema(() =>
+  z.object({
+    id: z.string(),
+    task: z.string(),
+    owner: z.string(),
+    resource: z.string(),
+    kind: z.string(),
+    slot: z.string(),
+    pid: z.number().int().positive().nullable(),
+    metadata: z.unknown()
+  })
+)
 export type Reservation = z.infer<typeof Reservation>
-const Lease = z.object({
-  reservation: Reservation,
-  generation: z.number().int().positive(),
-  heartbeat: count,
-  state: z.enum(['active', 'ambiguous', 'departed', 'released', 'expired'])
-})
+const Lease = lazyZodSchema(() =>
+  z.object({
+    reservation: Reservation,
+    generation: z.number().int().positive(),
+    heartbeat: count,
+    state: z.enum(['active', 'ambiguous', 'departed', 'released', 'expired'])
+  })
+)
 export type Lease = z.infer<typeof Lease>
-const Claim = z.object({
-  generation: z.number().int().positive(),
-  ledgerId: z.string(),
-  cursor: count,
-  resynced: z.boolean()
-})
+const Claim = lazyZodSchema(() =>
+  z.object({
+    generation: z.number().int().positive(),
+    ledgerId: z.string(),
+    cursor: count,
+    resynced: z.boolean()
+  })
+)
 export type Fence = { ledgerId: string; controller: string; generation: number }
-const Boundary = z.object({
-  ledgerId: z.string(),
-  seq: count,
-  active: count,
-  ambiguous: count,
-  departed: count
-})
-const Row = z.object({ lease: Lease })
-const Event = z.union([Row.extend({ seq: count }), z.object({ through: count })])
-const Failure = z.object({ error: z.string() })
-const Receipt = z.object({ seq: count, changed: count, next: z.string().nullable().optional() })
+const Boundary = lazyZodSchema(() =>
+  z.object({
+    ledgerId: z.string(),
+    seq: count,
+    active: count,
+    ambiguous: count,
+    departed: count
+  })
+)
+const Row = lazyZodSchema(() => z.object({ lease: Lease }))
+const Event = lazyZodSchema(() =>
+  z.union([Row.extend({ seq: count }), z.object({ through: count })])
+)
+const Failure = lazyZodSchema(() => z.object({ error: z.string() }))
+const Receipt = lazyZodSchema(() =>
+  z.object({ seq: count, changed: count, next: z.string().nullable().optional() })
+)
 
 type Mutation =
   | { op: 'acquire_lease'; reservation: Reservation }
   | { op: 'renew_lease'; id: string; heartbeat: number }
   | { op: 'reconcile_leases'; after?: string }
+
+type LeaseRequest =
+  | { op: 'claim_controller'; controller: string }
+  | { op: 'list_leases'; ids: string[] }
+  | { op: 'checkpoint'; fence: Fence; seq: number; gap: boolean }
+  | { op: 'mutate'; fence: Fence; mutation: Mutation }
+  | { op: 'subscribe_events'; ledgerId: string; afterSeq: number }
 
 export class LeaseError extends Error {}
 
@@ -54,7 +74,7 @@ export class LeaseClient {
     private readonly open = openResourceSocket
   ) {}
 
-  private async *frames(request: object, signal = this.signal): AsyncGenerator<unknown> {
+  private async *frames(request: LeaseRequest, signal = this.signal): AsyncGenerator<unknown> {
     signal.throwIfAborted()
     const socket = await this.open(this.profile, signal)
     if (!socket) {

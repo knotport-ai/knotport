@@ -9,8 +9,7 @@ import type {
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
 import * as wire from '../../../shared/conversations/chat-wire'
-import { KnotportCloudRequestError } from '../../knotport-profiles/cloud-auth/profile-cloud-client'
-import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
+import { ChatRequestError, buildQuery, readJson } from './chat-http-request'
 import type { WireOwnerCommandSignature } from '../../security/owner-command-crypto'
 import type { SyncAuth } from '../people-sync-client'
 import {
@@ -23,42 +22,10 @@ import { chatSyncAgentRunRoutes } from './chat-sync-agent-run-routes'
 import { chatSyncDelegationRoutes } from './chat-sync-delegation-routes'
 import { chatSyncGroupRoutes } from './chat-sync-group-routes'
 
-export class ChatRequestError extends KnotportCloudRequestError {
-  constructor(
-    statusCode: number,
-    errorCode: string | undefined,
-    public readonly serverMessage: string | null,
-    public readonly bootstrapRequired: boolean,
-    public readonly retryAfterSeconds: number | null
-  ) {
-    super(statusCode, errorCode)
-    this.name = 'ChatRequestError'
-    if (serverMessage) {
-      this.message = serverMessage
-    }
-  }
-}
+export { ChatRequestError }
 
 const REQUEST_TIMEOUT_MS = 15_000
 const enc = encodeURIComponent
-
-const buildQuery = (entries: Record<string, string | number | null | undefined>): string => {
-  const params = new URLSearchParams()
-  for (const [k, v] of Object.entries(entries)) {
-    if (v !== undefined && v !== null && v !== '') {
-      params.set(k, String(v))
-    }
-  }
-  return params.size > 0 ? `?${params.toString()}` : ''
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
-    await cancelUnreadResponseBody(response)
-    return null
-  }
-  return response.json().catch(() => null)
-}
 
 export type ChatSyncClientOptions = AutoOwnerCommandSignerOptions & {
   prepareBotHostRecovery?: (ids: readonly BotId[]) => (() => Promise<boolean>) | undefined
@@ -124,7 +91,7 @@ export function chatSyncClient(
       if (args.ownerCommandSignature) {
         body.owner_command_signature = args.ownerCommandSignature
       } else if (args.to.kind === 'bot' && args.from?.kind !== 'bot') {
-        autoSigned = autoSigner.signForBot(
+        autoSigned = await autoSigner.signForBot(
           auth,
           args.conversationId,
           args.to.bot_id,
@@ -193,16 +160,30 @@ export function chatSyncClient(
         body.owner_command_signature = args.ownerCommandSignature
       } else if (args.kind !== 'bot_reply' && !args.senderBotId) {
         const bots = args.targetBotId ? [...new Set([args.targetBotId, ...mentioned])] : mentioned
-        const sigs = bots
-          .filter((botId) => options?.requireSignatureForBot?.(botId) ?? true)
-          .map((botId) => {
-            const signed = autoSigner.signForBot(auth, args.conversationId, botId, args.body)
-            if (!signed && options?.requireSignatureForBot) {
-              throw new ChatRequestError(403, 'OWNER_COMMAND_SIGNATURE_REQUIRED', null, false, null)
-            }
-            return [botId, signed] as const
-          })
-          .filter((entry): entry is readonly [BotId, AttachedAutoSignature] => entry[1] !== null)
+        const sigs = (
+          await Promise.all(
+            bots
+              .filter((botId) => options?.requireSignatureForBot?.(botId) ?? true)
+              .map(async (botId) => {
+                const signed = await autoSigner.signForBot(
+                  auth,
+                  args.conversationId,
+                  botId,
+                  args.body
+                )
+                if (!signed && options?.requireSignatureForBot) {
+                  throw new ChatRequestError(
+                    403,
+                    'OWNER_COMMAND_SIGNATURE_REQUIRED',
+                    null,
+                    false,
+                    null
+                  )
+                }
+                return [botId, signed] as const
+              })
+          )
+        ).filter((entry): entry is readonly [BotId, AttachedAutoSignature] => entry[1] !== null)
         if (sigs[0]) {
           autoSigned = sigs[0][1]
           body.owner_command_signature = sigs[0][1].wire

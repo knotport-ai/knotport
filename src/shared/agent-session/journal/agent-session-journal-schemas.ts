@@ -1,3 +1,7 @@
+import {
+  AgentJournalProducerLinkageFields,
+  AgentJournalTurnScopeSchema
+} from './agent-session-journal-producer-schemas'
 // Validate replayed JSON deeply before unguarded reducers/renderers read it; malformed rows fail load without deletion.
 // Extend with keys, open-union tags or a new row v; never tighten existing types/bounds/closed sets.
 // Unknown keys and string vocabularies survive; unknown bodies/blocks/goals/subjects remain undrawn and writable.
@@ -5,6 +9,7 @@
 // Older rewind replaces unknown turn/tool/resolution states with placeholders and blocks with raw-JSON text, retaining unknown bodies.
 // History pages lack row v: extensions must also remain safe for older clients.
 
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import * as compactionSchemas from '../conversation-context/agent-session-compaction'
 import { BOT_JOURNAL_ITEM_BODIES } from './agent-session-journal-bot-item-schemas'
 import { BoundedPayload, ProviderFrame } from './agent-session-journal-bounded-payload-schema'
@@ -274,35 +279,22 @@ const KnownItemBody = z.discriminatedUnion('kind', [
 export const AGENT_JOURNAL_ITEM_BODY_KINDS = knownTags(KnownItemBody)
 export const AgentJournalItemBodySchema = openDiscriminatedUnion(KnownItemBody)
 
-/** Keep producerKind open so newer producer types remain readable across the wire. */
-export const AgentJournalProducerLinkageFields = {
-  // Empty IDs count as present and would permanently hide a parent's own row from parent-scoped readers.
-  agentId: z.string().min(1).optional(),
-  parentAgentId: z.string().min(1).optional(),
-  providerParentRef: z.string().min(1).optional(),
-  producerKind: z.string().min(1).optional(),
-  attempt: z.number().int().optional()
-} as const
-
-/** Preserve unknown scope kinds from newer hosts without claiming a turn boundary or rejecting their content. */
-export const AgentJournalTurnScopeSchema = z.object({
-  kind: z.string().min(1),
-  turnItemId: z.string().min(1).optional()
-})
-
-export const AgentJournalRenderItemSchema = z.object({
-  itemId: z.string().min(1),
-  revision: z.number().int(),
-  body: AgentJournalItemBodySchema,
-  sequence: z.number().int(),
-  sequenceIndex: z.number().int().nonnegative().optional(),
-  observedAt: z.number(),
-  recovered: z.literal(true).optional(),
-  recoveredAt: z.number().optional(),
-  turnScope: AgentJournalTurnScopeSchema.optional(),
-  shortened: z.literal(true).optional(),
-  ...AgentJournalProducerLinkageFields
-})
+export { AgentJournalProducerLinkageFields, AgentJournalTurnScopeSchema }
+export const AgentJournalRenderItemSchema = lazyZodSchema(() =>
+  z.object({
+    itemId: z.string().min(1),
+    revision: z.number().int(),
+    body: AgentJournalItemBodySchema,
+    sequence: z.number().int(),
+    sequenceIndex: z.number().int().nonnegative().optional(),
+    observedAt: z.number(),
+    recovered: z.literal(true).optional(),
+    recoveredAt: z.number().optional(),
+    turnScope: AgentJournalTurnScopeSchema.optional(),
+    shortened: z.literal(true).optional(),
+    ...AgentJournalProducerLinkageFields
+  })
+)
 
 export function isAgentJournalResolution(value: unknown): value is AgentJournalResolution {
   return Resolution.safeParse(value).success

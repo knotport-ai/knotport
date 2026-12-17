@@ -5,7 +5,7 @@ import type {
 import { evaluateManagedAuthGate } from '../../../shared/knotport-profiles/knotport-managed-auth-gate'
 import { cleanCloudServiceUrl } from '../../../shared/network/cloud-service-url'
 import {
-  readActiveKnotportProfileSummary,
+  readActiveKnotportProfileSummaryAsync,
   type ActiveKnotportProfileState
 } from '../profile-index-store'
 import { getManagedPolicyState } from '../managed-policy/managed-policy-state'
@@ -66,10 +66,10 @@ export async function getKnotportProfileAuthStatusFromProfileAsync(
 export async function getKnotportProfileAuthStatusAsync(
   userDataPath: string
 ): Promise<KnotportProfileAuthStatus> {
-  let profile = readActiveKnotportProfileSummary(userDataPath)
+  let profile = await readActiveKnotportProfileSummaryAsync(userDataPath)
   while (profile.cloud) {
     const session = await readCloudSessionAsync(profile.id, userDataPath)
-    const current = readActiveKnotportProfileSummary(userDataPath)
+    const current = await readActiveKnotportProfileSummaryAsync(userDataPath)
     if (
       current.id === profile.id &&
       current.cloud?.userId === profile.cloud.userId &&

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { resolveSigningKey } from './device-signing-key-file'
 import {
   defaultDesktopSigningDeviceId,
@@ -7,7 +7,7 @@ import {
   type SigningSecretStore
 } from './owner-command-signer-storage'
 import type { LoadedKey } from './owner-command-signer-types'
-export function readOwnerSigningKey(
+export async function readOwnerSigningKey(
   filePath: string,
   legacyFilePath: string | null,
   store: () => SigningSecretStore | null,
@@ -22,7 +22,7 @@ export function readOwnerSigningKey(
       continue
     }
     try {
-      const text = readFileSync(candidate, 'utf8')
+      const text = await readFile(candidate, 'utf8')
       if (candidate === filePath) {
         sealed = text
       } else {

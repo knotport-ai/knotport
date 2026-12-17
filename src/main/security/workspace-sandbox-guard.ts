@@ -8,7 +8,8 @@ import {
   AgentSessionAcquisitionRefusal,
   launchPreparationFailure
 } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
-import { resolveKnotportGuardBinary, serializeSandboxConfig } from './knotport-guard-binary'
+import { ensureRuntimeShimsDirAsync, resolveRuntimeShimsDir } from './runtime-shims'
+import { resolveKnotportGuardBinaryAsync, serializeSandboxConfig } from './knotport-guard-binary'
 
 const CHECK_TIMEOUT_MS = 5_000
 const guardCheckArgs = [
@@ -20,6 +21,8 @@ const guardCheckArgs = [
 ]
 type GuardCheck = { path: string; signature: string; result: Promise<boolean> }
 let lastCheck: GuardCheck | undefined
+let developmentGuardPath: string | null = null
+let preparationFailed = false
 let checkedGuardPath: string | null = null
 
 export function requiresPackagedWorkspaceSandbox(platform = process.platform): boolean {
@@ -49,8 +52,45 @@ async function checkGuard(program: string): Promise<boolean> {
   return (await check()) || check()
 }
 
-export async function prepareWorkspaceSandbox(platform = process.platform): Promise<void> {
+// Synchronous provider callbacks must never perform directory setup. Share the
+// first installation across concurrent launches, and retry a failed installation.
+let preparedShims: { dir: string; ready: Promise<void> } | undefined
+function prepareShims(shimDir?: string) {
+  const dir = resolveRuntimeShimsDir({ shimDir })
+  if (preparedShims?.dir === dir) {
+    return preparedShims.ready
+  }
+  const ready = ensureRuntimeShimsDirAsync({ shimDir: dir })
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      if (preparedShims?.ready === ready) {
+        preparedShims = undefined
+      }
+      throw error
+    })
+  preparedShims = { dir, ready }
+  return ready
+}
+
+export async function prepareWorkspaceSandbox(
+  platform = process.platform,
+  shimDir?: string
+): Promise<void> {
+  if (platform !== 'darwin' && platform !== 'linux') {
+    return
+  }
   if (!requiresPackagedWorkspaceSandbox(platform)) {
+    const guard = await resolveKnotportGuardBinaryAsync()
+    try {
+      if (guard) {
+        await prepareShims(shimDir)
+      }
+      preparationFailed = false
+      developmentGuardPath = guard
+    } catch {
+      preparationFailed = true
+      developmentGuardPath = null
+    }
     return
   }
   const path = bundledGuardPath()
@@ -66,6 +106,9 @@ export async function prepareWorkspaceSandbox(platform = process.platform): Prom
         }
         const check = lastCheck
         const ok = await check.result
+        if (ok) {
+          await prepareShims(shimDir)
+        }
         if (lastCheck === check) {
           checkedGuardPath = ok ? path : null
         }
@@ -81,8 +124,7 @@ export async function prepareWorkspaceSandbox(platform = process.platform): Prom
 
 export function resolveWorkspaceSandboxGuard(
   platform: NodeJS.Platform,
-  binaryPath: string | null | undefined,
-  env: NodeJS.ProcessEnv
+  binaryPath: string | null | undefined
 ): string | null {
   if (requiresPackagedWorkspaceSandbox(platform)) {
     if (checkedGuardPath && checkedGuardPath === bundledGuardPath()) {
@@ -97,7 +139,10 @@ export function resolveWorkspaceSandboxGuard(
     )
   }
 
-  const guard = resolveKnotportGuardBinary({ binaryPath, env })
+  if (preparationFailed) {
+    throw launchPreparationFailure(new Error('Could not prepare the workspace sandbox shims.'))
+  }
+  const guard = binaryPath === undefined ? developmentGuardPath : binaryPath
   if (guard || !desktopResourcesPath() || isPackagedDesktop()) {
     return guard
   }

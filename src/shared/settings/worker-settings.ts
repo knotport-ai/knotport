@@ -1,17 +1,20 @@
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { z } from 'zod'
 import { MAX_CONCURRENT_WORKERS_PER_AGENT_DEFAULT } from '../orchestration/workers/worker-agent-concurrency'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 
 // Every worker limit and permission is host-owned and writable only by a paired desktop.
-const schema = z.object({
-  nestedWorkerMaxDepth: z.number().int().min(1),
-  maxConcurrentWorkersPerAgent: z.number().int().min(1),
-  adaptiveWorkerConcurrency: z.boolean(),
-  maxConcurrentWorkers: z.number().int().min(0).max(256),
-  orchestrationWorkerAutoReleaseEnabled: z.boolean(),
-  // The host that runs a worker answers its permission prompts, so the value must live there.
-  orchestrationCoordinatorApprovalsEnabled: z.boolean()
-})
+const schema = lazyZodSchema(() =>
+  z.object({
+    nestedWorkerMaxDepth: z.number().int().min(1),
+    maxConcurrentWorkersPerAgent: z.number().int().min(1),
+    adaptiveWorkerConcurrency: z.boolean(),
+    maxConcurrentWorkers: z.number().int().min(0).max(256),
+    orchestrationWorkerAutoReleaseEnabled: z.boolean(),
+    // The host that runs a worker answers its permission prompts, so the value must live there.
+    orchestrationCoordinatorApprovalsEnabled: z.boolean()
+  })
+)
 
 const defaults = {
   nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,

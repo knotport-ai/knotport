@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { spawnProcess } from '@knotport/process-host'
 import { createHash } from 'node:crypto'
 import { lstat, mkdir } from 'node:fs/promises'
 import { createConnection, type Socket } from 'node:net'
@@ -9,17 +10,21 @@ import { ResourceHost, ResourcePower } from '../../shared/orchestration/resource
 import { resolveRustDaemonBinaryPath } from './rust-daemon-binary'
 
 const MAX_FRAME = 256 * 1024
-const Hello = z.object({ v: z.literal(1), capability: z.literal('resourceTelemetry') })
-const Sample = z.object({
-  v: z.literal(1),
-  seq: z.number().int().positive(),
-  startedAtMs: z.number().int().nonnegative(),
-  sampledAtMs: z.number().int().nonnegative(),
-  stale: z.boolean(),
-  sleeping: z.boolean(),
-  host: ResourceHost,
-  power: ResourcePower
-})
+const Hello = lazyZodSchema(() =>
+  z.object({ v: z.literal(1), capability: z.literal('resourceTelemetry') })
+)
+const Sample = lazyZodSchema(() =>
+  z.object({
+    v: z.literal(1),
+    seq: z.number().int().positive(),
+    startedAtMs: z.number().int().nonnegative(),
+    sampledAtMs: z.number().int().nonnegative(),
+    stale: z.boolean(),
+    sleeping: z.boolean(),
+    host: ResourceHost,
+    power: ResourcePower
+  })
+)
 export type ResourceReading = z.infer<typeof Sample>
 
 export function resourceSocketPath(profile: string): string {
@@ -77,11 +82,12 @@ export async function openResourceSocket(
     return null
   }
   signal.throwIfAborted()
-  const child = spawn(
-    binary,
-    ['resources', '--socket', path, '--lease-dir', join(profile, 'resource-leases')],
-    { detached: true, stdio: 'ignore' }
-  )
+  const child = spawnProcess({
+    program: binary,
+    args: ['resources', '--socket', path, '--lease-dir', join(profile, 'resource-leases')],
+    detached: true,
+    stdio: 'ignore'
+  })
   child.unref()
   await new Promise<void>((resolve, reject) => {
     child.once('error', reject)

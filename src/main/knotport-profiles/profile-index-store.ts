@@ -1,3 +1,4 @@
+import { normalizeProfileIndex } from './profile-index-schema'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
@@ -39,54 +40,6 @@ export type ActiveKnotportProfileState = {
   dataFile: string
   stateDatabaseFile: string
   profileDirectory: string
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isProfileSummary(value: unknown): value is KnotportProfileSummary {
-  if (!isObject(value)) {
-    return false
-  }
-  const avatar = value.avatar
-  const cloud = value.cloud
-  return (
-    typeof value.id === 'string' &&
-    // Index IDs become path segments; reject traversal outside the profile directory.
-    /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value.id) &&
-    typeof value.name === 'string' &&
-    value.name.length > 0 &&
-    (value.kind === 'local' || value.kind === 'cloud-linked') &&
-    typeof value.createdAt === 'number' &&
-    typeof value.updatedAt === 'number' &&
-    typeof value.lastOpenedAt === 'number' &&
-    isObject(avatar) &&
-    avatar.kind === 'initials' &&
-    typeof avatar.initials === 'string' &&
-    avatar.color === 'neutral' &&
-    (cloud === undefined || isObject(cloud))
-  )
-}
-
-function normalizeProfileIndex(raw: unknown): KnotportProfileIndex | null {
-  if (!isObject(raw) || !Array.isArray(raw.profiles)) {
-    return null
-  }
-  const profiles = raw.profiles.filter(isProfileSummary)
-  const activeProfileId =
-    typeof raw.activeProfileId === 'string' &&
-    profiles.some((profile) => profile.id === raw.activeProfileId)
-      ? raw.activeProfileId
-      : profiles[0]?.id
-  if (!activeProfileId) {
-    return null
-  }
-  return {
-    schemaVersion: KNOTPORT_PROFILE_INDEX_SCHEMA_VERSION,
-    activeProfileId,
-    profiles
-  }
 }
 
 function sanitizeProfileName(value: unknown): string {
@@ -166,6 +119,31 @@ function getActiveProfile(index: KnotportProfileIndex): KnotportProfileSummary {
 
 export function readActiveKnotportProfileSummary(userDataPath: string): KnotportProfileSummary {
   return getActiveProfile(loadOrCreateProfileIndex(userDataPath))
+}
+
+// Status reads must recover the backup but never create or overwrite an index.
+export async function readActiveKnotportProfileSummaryAsync(
+  userDataPath: string
+): Promise<KnotportProfileSummary> {
+  const path = getKnotportProfileIndexPath(userDataPath)
+  let unreadable = false
+  for (const candidate of [path, `${path}.bak`]) {
+    try {
+      const index = normalizeProfileIndex(JSON.parse(await readFile(candidate, 'utf8')))
+      if (index) {
+        return getActiveProfile(index)
+      }
+      unreadable = true
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+        unreadable = true
+      }
+    }
+  }
+  if (unreadable) {
+    throw new Error('The active profile index is unreadable')
+  }
+  return createDefaultLocalKnotportProfile(Date.now())
 }
 
 export async function readExistingActiveKnotportProfile(

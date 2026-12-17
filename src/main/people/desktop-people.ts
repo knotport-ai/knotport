@@ -1,3 +1,4 @@
+import { nearbyDeviceSigner } from './nearby-device-signer'
 // The desktop's people and direct-chat services: signed in as the profile's Knotport account, whose
 // account API serves `/v1/cloud/*` and `/v2/chat/*`. A build with no account API configured, or in
 // development sign-in, requests nothing.
@@ -84,16 +85,7 @@ export async function installDesktopPeople({
     account: () => people.currentAccount(),
     withAuth,
     cloud: peopleClient.nearby,
-    signer: async () => {
-      const signer = getDesktopOwnerCommandSigner()
-      await signer.ensurePersisted()
-      return {
-        publicKey: Buffer.from(signer.getOrCreateDeviceSigningPublicKey(), 'base64').toString(
-          'base64url'
-        ),
-        sign: (payload) => signer.signNearbyProof(payload)
-      }
-    },
+    signer: nearbyDeviceSigner,
     isContact: (accountId) => {
       const snapshot = people.snapshot()
       return (
@@ -291,6 +283,7 @@ export async function installDesktopPeople({
     return runner
   }
   privateCopilot = createDesktopPrivateCopilot({
+    prepareStore: (account, path) => chatStoreWorker.preparePrivateCopilot(account, path),
     people,
     getChat: () => chat,
     listBots,
