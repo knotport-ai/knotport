@@ -155,9 +155,12 @@ export async function readBotChatTreeParts(
   if (!bot) {
     throw new Error('bot_not_found')
   }
-  const { inputs, build } = await readBotChatBase(host, bot)
+  const { store, inputs, build } = await readBotChatBase(host, bot)
   const { rootOf } = build
-  const tabs = await host.chatTabs(inputs.workspaceId).catch(() => [])
+  // A failed inventory is not evidence that every tab was closed.
+  const tabs = await Promise.resolve()
+    .then(() => host.chatTabs(inputs.workspaceId))
+    .catch(() => null)
   const handedWorkspaces =
     params.chatId !== undefined
       ? new Set<string>()
@@ -172,9 +175,12 @@ export async function readBotChatTreeParts(
     rowByPaneKey,
     readVerdicts: host.agentListVerdicts?.(),
     tabTitles: new Map(
-      tabs.flatMap((tab) => (tab.title ? [[rootOf(tab.sessionId), tab.title] as const] : []))
+      (tabs ?? []).flatMap((tab) =>
+        tab.title ? [[rootOf(tab.sessionId), tab.title] as const] : []
+      )
     ),
-    tabbed: new Set(tabs.map((tab) => rootOf(tab.sessionId))),
+    tabbed: tabs && new Set(tabs.map((tab) => rootOf(tab.sessionId))),
+    inBackground: (id) => store?.isSessionInBackground?.(id) === true,
     unseen: new Set(
       inputs.links.flatMap((link) =>
         link.bot?.kind === 'bot' && link.seenAt === null ? [rootOf(link.sessionId)] : []
@@ -260,7 +266,7 @@ export async function readBotChatTreeParts(
         )
       }
     : built
-  return { tree, placed, workerChats, rootOf }
+  return { tree: tabs ? tree : { ...tree, tabsUnavailable: true }, placed, workerChats, rootOf }
 }
 
 /** A worker started in the bot's home runs in a chat there too; it lists once, as the worker row under

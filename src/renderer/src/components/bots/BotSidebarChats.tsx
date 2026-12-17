@@ -42,8 +42,7 @@ import {
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 const GROUPS_KEY = '\u0000groups'
 
-/** The bot's open chat tabs in the panel's order, each with the workspaces its workers have, nested by
- *  indent; settled ones a day old fold under one "Show N older" link. */
+/** The bot's open chats, each with its workers and workspaces. */
 export function BotSidebarChats({
   bot,
   tree,
@@ -179,6 +178,7 @@ export function BotSidebarChats({
     front,
     pinnedChatIds: pinnedBotChatIds,
     fresh: tree.state === 'ready' && tree.landed && !tree.refreshFailed && !tree.changeUnread,
+    expanded: showOlder,
     held
   })
   useLayoutEffect(() => {
@@ -273,6 +273,7 @@ export function BotSidebarChats({
         ? [
             <BotSidebarOlderToggle
               key={OLDER_TOGGLE_KEY}
+              earlierChats
               count={older.length}
               open={showOlder}
               onToggle={onToggleOlder}

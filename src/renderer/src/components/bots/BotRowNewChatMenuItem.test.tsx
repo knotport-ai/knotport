@@ -159,7 +159,11 @@ describe('BotRowNewChatMenuItem', () => {
 
     fireEvent.contextMenu(screen.getByText('kordi'))
     const items = screen.getAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual(['New chat', 'New Home Chatstarts fresh'])
+    expect(items.map((item) => item.textContent)).toEqual([
+      'New chat',
+      'New Home Chatstarts fresh',
+      'All chats'
+    ])
 
     fireEvent.click(items[1]!)
     expect(mockState.newHomeChat).toHaveBeenCalledTimes(1)
@@ -176,7 +180,7 @@ describe('BotRowNewChatMenuItem', () => {
 
     fireEvent.contextMenu(screen.getByText('kordi'))
     const items = screen.getAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual(['New chat'])
+    expect(items.map((item) => item.textContent)).toEqual(['New chat', 'All chats'])
     expect(screen.queryByRole('menuitem', { name: /New Home Chat/ })).toBeNull()
   })
 

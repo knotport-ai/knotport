@@ -101,6 +101,38 @@ it('keeps a running dispatch under its former Home after two replacements and a 
     backgroundRuns: { botOfLook: () => null, botOfTidyUp: () => null }
   }
   const read = () => readBotChatTree(treeHost, { botId: bot.id })
+  // A tab may close before the first prompt. Only the explicitly backgrounded draft is open.
+  const draft = testKnotportSessionId('background-draft')
+  const retired = testKnotportSessionId('ended-draft')
+  const withDrafts = [...records, record(draft), record(retired)]
+  const backgroundTree = await readBotChatTree(
+    {
+      ...treeHost,
+      sessionRecords: async () => ({
+        getRecord: (id) => withDrafts.find((entry) => entry.sessionId === id) ?? null,
+        listRecords: () => withDrafts,
+        getVisibleSessionTabIndex: () => ({ present: true, sessionIds: [CHAT, side] }),
+        isSessionInBackground: (id) => id === draft
+      })
+    },
+    { botId: bot.id }
+  )
+  const visible = botSidebarListedChats(backgroundTree.chats).map((chat) => chat.chatId)
+  expect(visible).toContain(draft)
+  expect(visible).not.toContain(retired)
+  const unavailable = await readBotChatTree(
+    {
+      ...treeHost,
+      chatTabs: () => {
+        throw new Error('inventory unavailable')
+      }
+    },
+    { botId: bot.id }
+  )
+  expect(unavailable.tabsUnavailable).toBe(true)
+  expect(unavailable.chats.find((chat) => chat.chatId === side)?.title).toBe('Unrelated chat')
+  expect(unavailable.chats.find((chat) => chat.chatId === side)?.tab).toBeUndefined()
+  expect((await read()).chats.find((chat) => chat.chatId === side)?.tab).toBe(false)
   expect((await read()).chats.find((chat) => chat.chatId === CHAT)?.running).toEqual([
     expect.objectContaining({ dispatchId: worker.id })
   ])

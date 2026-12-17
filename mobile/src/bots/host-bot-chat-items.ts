@@ -48,6 +48,7 @@ export function hostBotChatItems(args: {
     chats: tree.chats,
     workspaces: args.branches,
     workspaceChats: tree.workspaceChats,
+    policy: 'mobile',
     includeChatBody: false,
     foldOf: (chatId) => args.folds[keyOf(chatId)],
     stepsOf: (chatId) => args.steps[keyOf(chatId)] ?? 0,

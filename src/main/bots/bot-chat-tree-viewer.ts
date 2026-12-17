@@ -141,6 +141,9 @@ export function botChatTreeForViewer(
         ]
   const shown = new Set(withHome.map((chat) => chat.chatId))
   return {
+    ...(tree.tabsUnavailable && viewer.person === 'owner' && !viewer.teammateReads
+      ? { tabsUnavailable: true }
+      : {}),
     chats: withHome,
     workspaceChats: Object.fromEntries(
       Object.entries(tree.workspaceChats).flatMap(([workspace, chatId]) => {

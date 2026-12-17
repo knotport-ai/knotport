@@ -196,7 +196,7 @@ describe('two teammates both named Alice', () => {
 })
 
 describe('a teammate’s chats on their own sidebar', () => {
-  it('list by the tabs on their computer, never the host’s, which has none for them', () => {
+  it('lists authorized side chats independently of the viewer and host tabs', () => {
     // As the host builds it: the chats Alice started have no tab there; the owner's has one.
     const chats = [
       chat('owner-home', { origin: 'home', title: HOME_CHAT_TITLE, whoseHome: 'owner', tab: true }),
@@ -222,18 +222,21 @@ describe('a teammate’s chats on their own sidebar', () => {
       botSidebarListedChats(withViewerChatTabs(alice.chats, new Set(['alice-home']))).map(
         (entry) => entry.chatId
       )
-    ).toEqual(['alice-home'])
+    ).toEqual(['alice-home', 'alice-new'])
   })
 
-  it('list Home always, owned or shared, made yet or not; other chats only with a tab', () => {
+  it('keeps open side chats but does not promote other viewers’ Home rows', () => {
     // Alice's Home not made yet (her placeholder row), and no tab of anything on her computer.
     const { alice, owner } = trees(false)
     expect(
       botSidebarListedChats(withViewerChatTabs(alice.chats, new Set())).map((e) => e.chatId)
-    ).toEqual([NO_HOME_CHAT_ID])
-    // The owner's own agent: its Home lists with its tab closed, a side chat with no tab does not.
+    ).toEqual(['owner-side', NO_HOME_CHAT_ID])
+    // The same open side chat remains listed for the owner.
     const ownerChats = owner.chats.map((entry) => ({ ...entry, tab: false }))
-    expect(botSidebarListedChats(ownerChats).map((e) => e.chatId)).toEqual(['owner-home'])
+    expect(botSidebarListedChats(ownerChats).map((e) => e.chatId)).toEqual([
+      'owner-home',
+      'owner-side'
+    ])
   })
 })
 

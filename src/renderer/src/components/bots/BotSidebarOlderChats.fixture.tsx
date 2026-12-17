@@ -36,7 +36,7 @@ function backlogDay(count: number, withRecent = true): BotChatTreeChat[] {
       { finished: [failed('dictation-c4', NOW - 20 * 60_000)] },
       { tab: true, unread: true, lastActiveAt: NOW - 20 * 60_000, failedTotal: 1 }
     ),
-    // Four minutes short of a day: it folds once the clock passes the day mark, unless held.
+    // Crossing the day mark does not displace a quiet side chat.
     chat(
       'near-day',
       'Relay docs C6 independent check',
@@ -57,7 +57,7 @@ function backlogDay(count: number, withRecent = true): BotChatTreeChat[] {
           ? { finished: [failed(`stale-worker-${index}`, NOW - (4 * 24 + index) * HOUR)] }
           : {},
         {
-          tab: true,
+          tab: index === 5,
           // A /clear moved this one on: its tab shows the successor session.
           ...(index === 5 ? { liveSessionId: 'stale-5-next' } : {}),
           unread: index % 3 === 0,
@@ -70,13 +70,13 @@ function backlogDay(count: number, withRecent = true): BotChatTreeChat[] {
 }
 
 /** A backlog of old settled chats folds under one link; the old chat waiting on you and today's failure stay. */
-export const olderFolded = fixtureFor(backlogDay(30))
+export const olderFolded = fixtureFor(backlogDay(45))
 
-/** The same backlog after "Show 30 older": the toggle stays put as "Hide older", every old chat below it. */
+/** Of 31 quiet rows, 20 stay above the toggle and 11 expand below it. */
 export const olderShown = defineFixture({
   ...olderFolded,
   interact: async (frame) => {
-    await clickText(frame, 'Show 30 older')
+    await clickText(frame, 'Show 11 earlier chats')
   }
 })
 
@@ -100,7 +100,7 @@ function homeTab(sessionId: string, focusedAt?: number) {
   }
 }
 
-/** One old chat's tab was focused an hour ago: it stays listed while the rest fold. */
+/** A previously focused tab does not change the activity-based order. */
 export const olderOneFocused = defineFixture({
   ...olderFolded,
   store: {
@@ -134,5 +134,5 @@ export const olderSuccessorInFront = defineFixture({
 /** Only one old chat: a link in its place would save nothing, so it lists. */
 export const olderOnlyOne = fixtureFor(backlogDay(1))
 
-/** Nothing but old chats: Home Chat, then the toggle. */
+/** A small backlog remains fully visible regardless of age. */
 export const olderAll = fixtureFor(backlogDay(12, false))

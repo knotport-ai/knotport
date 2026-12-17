@@ -115,6 +115,8 @@ export type BotChatTreeChat = {
 
 /** `bots.chatTree`'s full read. */
 export type BotChatTreeRead = {
+  /** The conversation list is authoritative but the host could not read the tab inventory. */
+  tabsUnavailable?: boolean
   chats: BotChatTreeChat[]
   /** Every workspace under the bot, by the chat it sits under (Home Chat when none has it). */
   workspaceChats: Record<string, string>
