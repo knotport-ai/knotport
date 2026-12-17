@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SidebarBotsSection } from '@/components/bots/SidebarBotsSection'
+import { SidebarGroupsSection } from '@/components/bots/SidebarGroupsSection'
+import { SidebarPeopleSection } from '@/components/people/SidebarPeopleSection'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { FixturePeople, fixtureContacts, readySnapshot } from '@/component-fixtures/fixture-people'
 import { useAppStore } from '@/store'
 import { createWebUiApi } from '@/web/preload-api/preferences/web-ui-api'
 import { readLocalWebUIState } from '@/web/preload-api/preferences/web-ui-state'
@@ -104,8 +110,8 @@ describe('SidebarPeopleGroupsSplit', () => {
     expect(groupsSeparator.getAttribute('aria-orientation')).toBe('horizontal')
   })
 
-  it('clamps People and Groups pointer drags between 80px and max available height', () => {
-    // container=700, splitters=16, botsMin=88 => max = min(490, 700 - 16 - sibling - 88)
+  it('clamps People and Groups pointer drags between 96px and max available height', () => {
+    // container=700, splitters=16, botsMin=96 => max = min(490, 700 - 16 - sibling - 96)
     const { peoplePane, groupsPane, peopleSeparator, groupsSeparator } = renderSplit({
       containerHeight: 700,
       peopleHeight: 200,
@@ -124,34 +130,99 @@ describe('SidebarPeopleGroupsSplit', () => {
     expect(peoplePane.style.height).toBe('260px')
     expect(peoplePane.style.maxHeight).toBe('70%')
 
-    // Drag People past max (min(490, 700 - 16 - 120 - 88 = 476) = 476)
+    // Drag People past max (min(490, 700 - 16 - 120 - 96 = 468) = 468)
     setBoxHeight(peoplePane, 260)
     dragSeparator(peopleSeparator, 260, 620, 2)
-    expect(useAppStore.getState().sidebarPeopleHeight).toBe(476)
+    expect(useAppStore.getState().sidebarPeopleHeight).toBe(468)
 
-    // Drag People below 80px min
-    setBoxHeight(peoplePane, 476)
-    dragSeparator(peopleSeparator, 476, 10, 3)
-    expect(useAppStore.getState().sidebarPeopleHeight).toBe(80)
-    expect(peoplePane.style.height).toBe('80px')
+    // Drag People below 96px min
+    setBoxHeight(peoplePane, 468)
+    dragSeparator(peopleSeparator, 468, 10, 3)
+    expect(useAppStore.getState().sidebarPeopleHeight).toBe(96)
+    expect(peoplePane.style.height).toBe('96px')
 
-    // Drag Groups in-bounds: 120 -> 220 (with people=80)
-    setBoxHeight(peoplePane, 80)
+    // Drag Groups in-bounds: 120 -> 220 (with people=96)
+    setBoxHeight(peoplePane, 96)
     dragSeparator(groupsSeparator, 200, 300, 4)
     expect(groupsCapture).toHaveBeenCalledWith(4)
     expect(useAppStore.getState().sidebarGroupsHeight).toBe(220)
     expect(groupsPane.style.height).toBe('220px')
     expect(groupsPane.style.maxHeight).toBe('70%')
 
-    // Drag Groups past 70% of 700 (490px; remaining space is 700 - 16 - 80 - 88 = 516)
+    // Drag Groups past 70% of 700 (490px; remaining space is 700 - 16 - 96 - 96 = 492)
     setBoxHeight(groupsPane, 220)
     dragSeparator(groupsSeparator, 300, 700, 5)
     expect(useAppStore.getState().sidebarGroupsHeight).toBe(490)
 
-    // Drag Groups below 80px min
+    // Drag Groups below 96px min
     setBoxHeight(groupsPane, 490)
     dragSeparator(groupsSeparator, 570, 40, 6)
-    expect(useAppStore.getState().sidebarGroupsHeight).toBe(80)
+    expect(useAppStore.getState().sidebarGroupsHeight).toBe(96)
+  })
+
+  it('keeps the header above a full row when restoring undersized panes', () => {
+    window.localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ sidebarPeopleHeight: 24, sidebarGroupsHeight: 80, sidebarBotsHeight: 88 })
+    )
+    useAppStore.getState().hydratePersistedUI(readLocalWebUIState(), 'sync')
+    const state = useAppStore.getState()
+    expect(state.sidebarPeopleHeight).toBe(96)
+    expect(state.sidebarGroupsHeight).toBe(96)
+    expect(state.sidebarBotsHeight).toBe(105)
+
+    const { container } = render(
+      <TooltipProvider>
+        <ConfirmationDialogProvider>
+          <FixturePeople snapshot={readySnapshot(fixtureContacts(1))}>
+            <SidebarPeopleGroupsSplit
+              people={<SidebarPeopleSection />}
+              groups={<SidebarGroupsSection onOpenGroup={vi.fn()} />}
+              bots={<SidebarBotsSection onOpenBot={vi.fn()} />}
+            />
+          </FixturePeople>
+        </ConfirmationDialogProvider>
+      </TooltipProvider>
+    )
+    for (const key of ['people', 'groups', 'bots']) {
+      const pane = container.querySelector<HTMLElement>(`[data-sidebar-${key}-pane]`)!
+      const header = pane.querySelector<HTMLElement>(`[data-sidebar-section-header="${key}"]`)!
+      const list = pane.querySelector<HTMLElement>(`[data-bot-sidebar-list="${key}"]`)!
+      expect(header.parentElement?.classList.contains('flex-col')).toBe(true)
+      expect(Array.from(header.classList)).toEqual(
+        expect.arrayContaining(['shrink-0', 'mt-2', 'h-8'])
+      )
+      expect(header.nextElementSibling?.contains(list)).toBe(true)
+      expect(Array.from(list.classList)).toEqual(
+        expect.arrayContaining(['min-h-0', 'overflow-y-auto'])
+      )
+      expect(list.className).not.toMatch(/(?:^| )(-mt-|absolute|sticky)/)
+      const viewport = Number.parseFloat(pane.style.minHeight) - 8 - 32
+      expect(viewport - 4).toBeGreaterThanOrEqual(52)
+    }
+  })
+
+  it('reserves the search field and one bot row during keyboard resizing', () => {
+    const { split, groupsSeparator } = renderSplit({ containerHeight: 475 })
+    const bots = split.lastElementChild!
+    bots.setAttribute('data-sidebar-bots-pane', '')
+    bots.setAttribute('style', 'min-height: 134px')
+    fireEvent.keyDown(groupsSeparator, { key: 'ArrowDown' })
+    expect(useAppStore.getState().sidebarGroupsHeight).toBe(125)
+  })
+
+  it('keeps all pane floors in a split shorter than their combined height', () => {
+    const { peoplePane, groupsPane, peopleSeparator, groupsSeparator } = renderSplit({
+      containerHeight: 200
+    })
+    for (const pane of [peoplePane, groupsPane]) {
+      expect(pane.style.minHeight).toBe('96px')
+      expect(pane.classList.contains('shrink-0')).toBe(false)
+    }
+    dragSeparator(peopleSeparator, 200, 20)
+    fireEvent.keyDown(groupsSeparator, { key: 'ArrowUp' })
+    expect(useAppStore.getState().sidebarPeopleHeight).toBe(96)
+    expect(useAppStore.getState().sidebarGroupsHeight).toBe(96)
   })
 
   it('persists both resized heights and hydrates them back from storage', () => {
