@@ -253,12 +253,11 @@ function install(options, packagePath) {
       .find((entry) => entry.startsWith(`${name}=`))
       ?.slice(name.length + 1)
   const address = line('address')
-  const phone = JSON.parse(line('phone') ?? 'null')?.result
   const link = JSON.parse(line('link') ?? 'null')?.result
   if (!address || !link?.code) {
     fail('The gateway installed, but did not report its address and link code.')
   }
-  return { address, phone, link }
+  return { address, link }
 }
 
 /** Phones get no task access by pairing alone; the gateway's owner grants it, here over SSH. */
@@ -295,13 +294,9 @@ if (options['build-only']) {
   console.log(packagePath)
   process.exit(0)
 }
-const { address, phone, link } = install(options, packagePath)
+const { address, link } = install(options, packagePath)
 
 console.log(`\nThe Knotport cloud gateway is running at ${address}\n`)
-if (phone?.available && phone.pairingUrl) {
-  console.log('Pair your phone with it (open on the phone, or scan as a QR code):')
-  console.log(`  ${phone.pairingUrl}\n`)
-}
 if (options.link) {
   run(options.knotport, ['pair', 'gateway', link.code])
   console.log(

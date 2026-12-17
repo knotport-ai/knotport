@@ -24,7 +24,8 @@ type HostRouting = {
   route: () => string | null
   /** This host's own listener on loopback, for phones arriving over the gateway link. */
   localEndpoint: () => string | null
-  mintPhoneOffer: (address: string) => Promise<{ code: string; deviceId: string } | null>
+  /** Where phones on one of this host's own networks dial it. */
+  directEndpoints: () => string[] | undefined
 }
 const identities = new WeakMap<
   GatewayShadowRuntime,
@@ -42,6 +43,10 @@ export function registerGatewayQueueHost(
     const current = identity()
     return current ? { ...current, ...routing, runtime } : null
   })
+}
+
+export function readDirectEndpoints(runtime: KnotportRuntimeService): string[] | undefined {
+  return identities.get(runtime)?.()?.directEndpoints()
 }
 
 export function readGatewayRoute(
@@ -83,7 +88,7 @@ export async function refreshGatewayRoute(runtime: GatewayShadowRuntime): Promis
     standalone: identity.standalone,
     gatewayId: async () => (await host.advertisement()).gatewayId,
     localEndpoint: identity.localEndpoint,
-    mintPhoneOffer: identity.mintPhoneOffer,
+    connectedPhones: () => host.connectedPhones(),
     maxPayload: REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES,
     changed: () => listeners.get(runtime)?.()
   })

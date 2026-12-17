@@ -24,6 +24,21 @@ export function isVirtualBridgeInterface(name: string, hasDefaultRoute?: boolean
   return VIRTUAL_BRIDGE_INTERFACE_PATTERN.test(name)
 }
 
+/** More than these would only make the pairing QR harder to scan. */
+const MAX_REACHABLE_INTERFACES = 4
+
+/** The networks a phone can share with this computer; host-local bridges such as Docker's are not. */
+export function reachablePairingInterfaces<T extends PairingNetworkInterface>(
+  interfaces: readonly T[]
+): T[] {
+  return interfaces
+    .filter(
+      (iface) =>
+        !iface.address.includes(':') && !isVirtualBridgeInterface(iface.name, iface.hasDefaultRoute)
+    )
+    .slice(0, MAX_REACHABLE_INTERFACES)
+}
+
 // Share QR and picker selection to avoid advertising a different address. Bridges remain manually selectable.
 // Undefined omits direct addressing: Relay carries its own invite, while LAN-only pairing refuses.
 export function selectAutoAdvertisedPairingAddress(

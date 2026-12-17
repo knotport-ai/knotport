@@ -1,3 +1,4 @@
+import type { FormerCloudGateway } from '../../../../shared/gateway/gateway-link-v1'
 import { registerPairedOwnerExecutionHost } from '../../../security/paired-owner-execution'
 import { botShareGivenName } from '../../../../shared/bots/bot-home-of'
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
@@ -66,12 +67,22 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
       | 'gateway.admin.linkStatus'
       | 'gateway.admin.linkJoin'
       | 'gateway.admin.linkLeave'
-      | 'gateway.admin.linkPublic',
-    params: { code?: string; enabled?: boolean; address?: string }
+      | 'gateway.admin.linkPublic'
+      | 'gateway.admin.linkSettle'
+      | 'gateway.admin.linkUse',
+    params: {
+      code?: string
+      activate?: boolean
+      enabled?: boolean
+      address?: string
+      gatewayId?: string
+      choice?: 'remove' | 'keep'
+    }
   ): Promise<
     | {
         ok: true
         link: {
+          relayGatewayId: string
           relayLabel: string
           url: string
           connected: boolean
@@ -80,6 +91,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
         } | null
         publicAccess: boolean
         publicUrl: string | null
+        former: FormerCloudGateway[]
       }
     | { ok: false; message?: string }
   > {
@@ -105,6 +117,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
       return {
         ok: true,
         link: link && {
+          relayGatewayId: link.relayGatewayId,
           relayLabel: link.relayLabel,
           url: link.url,
           connected: link.connected,
@@ -112,7 +125,8 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
           open: link.open === true
         },
         publicAccess: status.publicAccess === true,
-        publicUrl: status.publicUrl ?? null
+        publicUrl: status.publicUrl ?? null,
+        former: status.former ?? []
       }
     } catch (error) {
       // A gateway that is off has no link to show; a refused code carries its own reason.

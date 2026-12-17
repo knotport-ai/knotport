@@ -15,6 +15,10 @@ export class GatewayPhoneStreams {
     private readonly now: () => number
   ) {}
 
+  connectedPhones(): number {
+    return this.activeStreams.size
+  }
+
   async open(
     after: Parameters<GatewayShadowReader['events']>[0],
     connectionSignal: AbortSignal,

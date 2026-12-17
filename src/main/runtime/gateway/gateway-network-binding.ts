@@ -12,6 +12,7 @@ import { gatewayNetworkEnabled } from './gateway-switches'
 import { gatewayOwnerSession } from './gateway-bot-chat-access'
 import { gatewayAccountRuntime } from './gateway-account-runtime'
 import { gatewayLinkRuntime } from './gateway-link-runtime'
+import { readDirectEndpoints } from './gateway-queue-binding'
 import { readGatewayThread } from './gateway-thread-reader'
 import { listGatewayThreads } from './gateway-thread-list'
 
@@ -54,7 +55,16 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
     gatewayKind: () =>
       gatewayAccountRuntime(runtime)?.kind() ??
       (gatewayLinkRuntime(runtime)?.served ? 'cloud' : 'mac'),
+    directEndpoints: () => readDirectEndpoints(runtime),
     linkEndpoint: () => gatewayLinkRuntime(runtime)?.tunnelEndpoint(),
+    cloudGateways: () => gatewayLinkRuntime(runtime)?.forPhones() ?? {},
+    settleGateway: async (gatewayId, choice, admit) => {
+      const link = gatewayLinkRuntime(runtime)
+      if (!link) {
+        throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway link is unavailable.')
+      }
+      return link.settle(gatewayId, choice, admit)
+    },
     linkAdmin: (method, params) => {
       const link = gatewayLinkRuntime(runtime)
       if (!link) {

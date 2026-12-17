@@ -1,44 +1,42 @@
-import { Cloud, Monitor } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { ChevronDown, Cloud, Monitor } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { Switch } from '../ui/switch'
-import { gatewayReach } from '../../../../shared/gateway/cloud-gateway-install'
-import { MobileCloudGatewaySetup } from './MobileCloudGatewaySetup'
+import { isTailnetIPv4Address } from '../../../../shared/network/tailnet-address'
+import {
+  reachablePairingInterfaces,
+  type PairingNetworkInterface
+} from '../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
+import { MobileCloudGatewayManager, type MobileGatewayStatus } from './MobileCloudGatewayManager'
 
-type Result = Awaited<ReturnType<typeof window.api.mobile.gatewayLink>>
-const action =
-  'shrink-0 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-50'
-/** Addresses read without the usual wss://; another scheme stays visible. */
-const shown = (url: string): string => url.replace(/^wss:\/\//, '')
+const PRIVATE_NETWORK_INTERFACE =
+  /^(?:utun|tun|tap|wg|wt|zt|ppp|ipsec|feth)|wireguard|zerotier|vpn/i
 
-type Action = Parameters<typeof window.api.mobile.gatewayLink>[0]
-
-/** The one place gateways are managed: this computer's reach from the internet, and the owner's
- *  cloud gateway. Shown beside pairing codes and in Settings, and hidden while the gateway is off. */
 export function MobileGatewayPanel({
   onChanged,
   className
 }: {
-  /** A pairing code carries the routes chosen here, so a change needs a new code. */
   onChanged?: () => void
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [state, setState] = useState<Extract<Result, { ok: true }> | undefined>(undefined)
+  const [status, setStatus] = useState<MobileGatewayStatus>()
+  const [networks, setNetworks] = useState<PairingNetworkInterface[]>()
   const [busy, setBusy] = useState(false)
-  /** Choosing another cloud gateway; the linked one stays until the new one is linked. */
-  const [replacing, setReplacing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  /** The gateway address being entered; null while the form is closed. */
-  const [address, setAddress] = useState<string | null>(null)
 
   useEffect(() => {
+    if (busy) {
+      return
+    }
     let live = true
     const refresh = (): void => {
       void window.api.mobile
         .gatewayLink({ action: 'status' })
-        .then((result) => live && result.ok && setState(result))
+        .then((result) => live && result.ok && setStatus(result))
+        .catch(() => undefined)
+      void window.api.mobile
+        .listNetworkInterfaces()
+        .then(({ interfaces }) => live && setNetworks(reachablePairingInterfaces(interfaces)))
         .catch(() => undefined)
     }
     refresh()
@@ -47,285 +45,84 @@ export function MobileGatewayPanel({
       live = false
       window.clearInterval(timer)
     }
-  }, [])
+  }, [busy])
 
-  const run = useCallback(
-    (request: Action, failure: string): void => {
-      setBusy(true)
-      setError(null)
-      void window.api.mobile
-        .gatewayLink(request)
-        .then((result) => {
-          if (result.ok) {
-            setState(result)
-            setAddress(null)
-            setReplacing(false)
-            onChanged?.()
-          } else {
-            setError(failure)
-          }
-        })
-        .catch(() => setError(failure))
-        .finally(() => setBusy(false))
-    },
-    [onChanged]
-  )
-
-  if (state === undefined) {
+  if (!status) {
     return null
   }
-  // An address entered for internet access only carries this computer; a linked gateway is the
-  // owner's cloud gateway.
-  const cloud = state.link !== null && !state.link.open ? state.link : null
-  const internetOn = cloud !== null || state.publicAccess
-  const reach = gatewayReach((cloud ?? state.link)?.url ?? '')
-  const computerMeta =
-    reach === 'tailscale' && state.link
-      ? t(
-          'components.mobile.gateways.computerTailscale',
-          'Reachable through your gateway while your phone is connected to the same Tailscale network.'
-        )
-      : reach === 'private' && state.link
-        ? t(
-            'components.mobile.gateways.computerPrivate',
-            'Reachable through your gateway while your phone is on the same private network.'
-          )
-        : cloud
-          ? t(
-              'components.mobile.gateways.computerViaCloud',
-              'Reachable from any network through your cloud gateway.'
-            )
-          : !state.publicAccess
-            ? t(
-                'components.mobile.gateways.computerLocal',
-                'Built in and on. Your phone reaches it on the same network. To reach it from anywhere, turn on internet access with a gateway address, or set up a cloud gateway below.'
-              )
-            : state.link?.connected
-              ? t(
-                  'components.mobile.gateways.computerPublic',
-                  'Reachable from any network while this computer is online. Sessions stay end-to-end encrypted.'
-                )
-              : t('components.mobile.gateways.connecting', 'Connecting…')
-  const connectTo = (value: string): void =>
-    run(
-      { action: 'public', enabled: true, address: value },
-      t(
-        'components.mobile.gateways.addressFailed',
-        'Could not connect through that gateway. Check the address. If the gateway needs a link code, use “Use a link code” below.'
-      )
-    )
-  const row = 'flex items-start gap-3 px-3 py-2.5'
-  const icon = 'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted'
-  const dot = (on: boolean): React.JSX.Element => (
-    <span
-      aria-hidden
-      className={cn(
-        'mr-1.5 inline-block size-1.5 rounded-full align-middle',
-        on ? 'bg-emerald-500' : 'bg-muted-foreground/40'
-      )}
-    />
-  )
-
-  const setup = (
-    <MobileCloudGatewaySetup
-      busy={busy}
-      onJoin={(code) =>
-        run(
-          { action: 'join', code },
-          t(
-            'components.mobile.gateways.joinFailed',
-            'Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.'
-          )
-        )
-      }
-      onInstalled={() => {
-        setReplacing(false)
-        void window.api.mobile
-          .gatewayLink({ action: 'status' })
-          .then((result) => result.ok && setState(result))
-          .catch(() => undefined)
-        onChanged?.()
-      }}
-    />
-  )
 
   return (
     <section className={cn('text-left', className)}>
-      <h3 className="text-sm font-medium">{t('components.mobile.gateways.title', 'Gateways')}</h3>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {t(
-          'components.mobile.gateways.subtitle',
-          'How your phone reaches your tasks. One pairing code covers every gateway that is on.'
-        )}
-      </p>
-      <div className="mt-2 divide-y divide-border rounded-lg border border-border">
-        <div className={row}>
-          <div className={icon}>
-            <Monitor className="size-4" />
-          </div>
+      <h3 className="mb-2 text-sm font-medium">
+        {t('components.mobile.gateways.title', 'Gateways')}
+      </h3>
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex items-start gap-3 p-3.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <Monitor className="size-4" aria-hidden="true" />
+          </span>
           <div className="min-w-0 flex-1">
-            <div className="flex min-h-6 items-center justify-between gap-2">
-              <span className="text-sm">
-                {t('components.mobile.gateways.computer', 'This computer')}
-              </span>
-              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                {t('components.mobile.gateways.internet', 'Internet access')}
-                <Switch
-                  checked={internetOn}
-                  disabled={busy || cloud !== null}
-                  aria-label={t('components.mobile.gateways.internet', 'Internet access')}
-                  onCheckedChange={(enabled) => {
-                    if (!enabled) {
-                      run(
-                        { action: 'public', enabled },
-                        t(
-                          'components.mobile.gateways.internetFailed',
-                          'Could not change internet access. Check this computer’s connection and try again.'
-                        )
-                      )
-                    } else if (state.publicUrl) {
-                      connectTo(state.publicUrl)
-                    } else {
-                      setAddress('')
-                    }
-                  }}
-                />
-              </label>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {dot(internetOn && (cloud?.connected ?? state.link?.connected ?? false))}
-              {computerMeta}
+            <p className="text-sm font-medium">
+              {t('components.mobile.gateways.design.direct', 'Direct connection')}
             </p>
-            {cloud ? null : address !== null ? (
-              <form
-                className="mt-2 flex flex-wrap items-center gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  if (address.trim()) {
-                    connectTo(address.trim())
-                  }
-                }}
-              >
-                <input
-                  className="min-w-40 flex-1 rounded-md border border-border bg-transparent px-2 py-1 text-xs disabled:opacity-50"
-                  value={address}
-                  disabled={busy}
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoFocus
-                  placeholder="gateway.example.com"
-                  aria-label={t('components.mobile.gateways.address', 'Gateway address')}
-                  onChange={(event) => setAddress(event.target.value)}
-                />
-                <button type="submit" className={action} disabled={busy || address.trim() === ''}>
-                  {t('components.mobile.gateways.join', 'Link')}
-                </button>
-                <button
-                  type="button"
-                  className={action}
-                  disabled={busy}
-                  onClick={() => {
-                    setAddress(null)
-                    setError(null)
-                  }}
-                >
-                  {t('components.mobile.gateways.setup.cancel', 'Cancel')}
-                </button>
-              </form>
-            ) : state.publicUrl ? (
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="min-w-0 truncate" title={state.publicUrl}>
-                  {t('components.mobile.gateways.addressIs', 'Gateway: {{value0}}', {
-                    value0: shown(state.publicUrl)
-                  })}
-                </span>
-                <button
-                  type="button"
-                  className={action}
-                  disabled={busy}
-                  onClick={() => setAddress(shown(state.publicUrl ?? ''))}
-                >
-                  {t('components.mobile.gateways.change', 'Change')}
-                </button>
-              </div>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              {networks?.length === 0
+                ? t(
+                    'components.mobile.gateways.design.directOffline',
+                    'This computer has no network connection.'
+                  )
+                : t(
+                    'components.mobile.gateways.design.directHint',
+                    'Use the same Wi-Fi or private network to connect your phone.'
+                  )}
+            </p>
+            {networks?.length ? (
+              <details className="group mt-1.5 text-xs text-muted-foreground">
+                <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded text-foreground/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  {t('components.mobile.gateways.design.addresses', 'Network addresses')}
+                  <ChevronDown
+                    className="size-3 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ul className="mt-1.5 space-y-1">
+                  {networks.map(({ name, address }) => (
+                    <li
+                      key={`${name}/${address}`}
+                      className="flex flex-wrap items-baseline gap-x-2"
+                    >
+                      <span>
+                        {isTailnetIPv4Address(address)
+                          ? 'Tailscale'
+                          : PRIVATE_NETWORK_INTERFACE.test(name)
+                            ? t('components.mobile.gateways.networkPrivate', 'Private network')
+                            : t('components.mobile.gateways.networkLocal', 'Wi‑Fi or cable')}
+                      </span>
+                      <code className="text-[11px] text-foreground/80">{address}</code>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </div>
         </div>
-        <div className={row}>
-          <div className={icon}>
-            <Cloud className="size-4" />
-          </div>
-          {cloud ? (
-            <div className="min-w-0 flex-1">
-              <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span className="max-w-full truncate text-sm" title={cloud.relayLabel}>
-                  {t('components.mobile.gateways.cloudLinked', 'Cloud gateway: {{value0}}', {
-                    value0: cloud.relayLabel
-                  })}
-                </span>
-                <div className="flex shrink-0 gap-1.5">
-                  <button
-                    type="button"
-                    className={action}
-                    disabled={busy}
-                    aria-expanded={replacing}
-                    onClick={() => setReplacing((open) => !open)}
-                  >
-                    {t('components.mobile.gateways.change', 'Change')}
-                  </button>
-                  <button
-                    type="button"
-                    className={action}
-                    disabled={busy}
-                    onClick={() =>
-                      run(
-                        { action: 'leave' },
-                        t(
-                          'components.mobile.gateways.leaveFailed',
-                          'Could not unlink the cloud gateway.'
-                        )
-                      )
-                    }
-                  >
-                    {t('components.mobile.gateways.leave', 'Unlink')}
-                  </button>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {dot(cloud.connected)}
-                {cloud.connected
-                  ? t(
-                      'components.mobile.gateways.cloudConnected',
-                      'Connected. It keeps running cloud tasks and notifying your phone while this computer is offline.'
-                    )
-                  : t(
-                      'components.mobile.gateways.cloudReconnecting',
-                      'Not connected. Reconnecting…'
-                    )}
-              </p>
-              {replacing ? setup : null}
-            </div>
-          ) : (
-            <div className="min-w-0 flex-1">
-              <div className="text-sm">
-                {t('components.mobile.gateways.cloud', 'Cloud gateway (optional)')}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  'components.mobile.gateways.cloudHint',
-                  'Keeps cloud tasks and notifications working while this computer is offline. Knotport can set it up on your server for you.'
-                )}
-              </p>
-              {setup}
-            </div>
-          )}
+        <div className="flex items-start gap-3 p-3.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Cloud className="size-4" aria-hidden="true" />
+          </span>
+          <MobileCloudGatewayManager
+            status={status}
+            busy={busy}
+            onBusyChange={setBusy}
+            onStatus={(next, routeChanged) => {
+              setStatus(next)
+              if (routeChanged) {
+                onChanged?.()
+              }
+            }}
+          />
         </div>
       </div>
-      {error ? (
-        <p className="mt-2 text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
     </section>
   )
 }

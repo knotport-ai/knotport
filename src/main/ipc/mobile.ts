@@ -216,14 +216,25 @@ export function registerMobileHandlers(
     'mobile:gatewayLink',
     async (
       event,
-      args?: { action?: unknown; code?: unknown; enabled?: unknown; address?: unknown }
+      args?: {
+        action?: unknown
+        code?: unknown
+        activate?: unknown
+        enabled?: unknown
+        address?: unknown
+        gatewayId?: unknown
+        choice?: unknown
+      }
     ) => {
       if (event.senderFrame !== event.sender.mainFrame) {
         return { ok: false }
       }
       if (args?.action === 'join') {
         return typeof args.code === 'string' && args.code.length <= 4096
-          ? rpcServer.gatewayLink('gateway.admin.linkJoin', { code: args.code })
+          ? rpcServer.gatewayLink('gateway.admin.linkJoin', {
+              code: args.code,
+              ...(typeof args.activate === 'boolean' ? { activate: args.activate } : {})
+            })
           : { ok: false }
       }
       if (args?.action === 'public') {
@@ -232,6 +243,18 @@ export function registerMobileHandlers(
               enabled: args.enabled,
               ...(typeof args.address === 'string' ? { address: args.address } : {})
             })
+          : { ok: false }
+      }
+      if (args?.action === 'settle' || args?.action === 'use') {
+        const { gatewayId, choice } = args
+        if (typeof gatewayId !== 'string') {
+          return { ok: false }
+        }
+        if (args.action === 'use') {
+          return rpcServer.gatewayLink('gateway.admin.linkUse', { gatewayId })
+        }
+        return choice === 'remove' || choice === 'keep'
+          ? rpcServer.gatewayLink('gateway.admin.linkSettle', { gatewayId, choice })
           : { ok: false }
       }
       return rpcServer.gatewayLink(
@@ -247,6 +270,7 @@ export function registerMobileHandlers(
       event,
       args?: {
         targetId?: unknown
+        activate?: unknown
         publicHost?: unknown
         password?: unknown
         sudoPassword?: unknown
@@ -267,7 +291,11 @@ export function registerMobileHandlers(
             event.sender.send('mobile:cloudGatewayInstallStep', step)
           }
         },
-        link: (code) => rpcServer.gatewayLink('gateway.admin.linkJoin', { code })
+        link: (code) =>
+          rpcServer.gatewayLink('gateway.admin.linkJoin', {
+            code,
+            ...(typeof args.activate === 'boolean' ? { activate: args.activate } : {})
+          })
       })
     }
   )

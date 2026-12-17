@@ -33,6 +33,8 @@ export type CloudGatewayInstallFailure = (typeof CLOUD_GATEWAY_INSTALL_FAILURES)
 
 export type CloudGatewayInstallArgs = {
   targetId: string
+  /** Save the new gateway without changing the active route when false. */
+  activate?: boolean
   /** Where phones reach the gateway; worked out from the SSH server when left empty. */
   publicHost?: string
   /** Signs in with this instead of asking; used once and never saved. */
