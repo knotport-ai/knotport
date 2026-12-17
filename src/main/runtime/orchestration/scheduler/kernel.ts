@@ -38,7 +38,7 @@ export class Kernel {
     const task = this.tasks[i]
     switch (change.verb) {
       case 'propose':
-        task.preference = change.preference
+        task.preference = change.preference ?? undefined
         this.pool.revision++
         break
       case 'heartbeat':
@@ -85,7 +85,7 @@ export class Kernel {
     }
     for (let i = 0; i < n; i++) {
       const t = tasks[i],
-        pref = t.preference
+        pref = t.preference ?? t.scan?.preference
       const effectivePriority = agedPriority(
         pref?.priority ?? t.priority,
         t.status === 'queued' ? now - t.queuedAt : 0
@@ -118,8 +118,14 @@ export class Kernel {
     // capacity must leave this instant free for independent work on the same host.
     queued.sort((a, b) => rank[b] - rank[a] || a - b)
     let clock = now
+    let first = 0
     while (true) {
-      for (const i of queued) {
+      // A large backlog can take hundreds of slots. Never revisit a fully scheduled prefix.
+      while (first < queued.length && rows[queued[first]].startMs !== null) {
+        first++
+      }
+      for (let j = first; j < queued.length; j++) {
+        const i = queued[j]
         if (active.size >= pool.capacity) {
           break
         }

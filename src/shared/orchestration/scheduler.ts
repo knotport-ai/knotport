@@ -63,7 +63,7 @@ export const Propose = z.object({
   verb: z.literal('propose'),
   key: id,
   revision: count,
-  preference: Preference
+  preference: Preference.nullable()
 })
 export type Propose = z.infer<typeof Propose>
 export const Mutation = z.discriminatedUnion('verb', [
@@ -78,12 +78,36 @@ export const Mutation = z.discriminatedUnion('verb', [
 export type Mutation = z.infer<typeof Mutation>
 
 const measurement = z.number().nonnegative().nullable()
+export const ScheduleScan = z.object({
+  preference: Preference,
+  after: z.array(id).max(8),
+  modules: z.array(z.string().min(1).max(120)).max(8),
+  minutes: count.min(1).max(1440),
+  tier: z.enum(['L1', 'L2', 'L3']),
+  rationale: z.string().min(1).max(240)
+})
+export type ScheduleScan = z.infer<typeof ScheduleScan>
+const scanStatus = z.enum(['scanning', 'deferred', 'paused'])
+export type ScanStatus = z.infer<typeof scanStatus>
+
 export const BoardSeed = z.object({
   key: id,
   status: z.enum(['queued', 'running', 'blocked']),
   dispatchIds: z.array(id),
   botUid: id.optional(),
   workspace: id.optional(),
+  context: z
+    .object({
+      title: z.string().max(512),
+      description: z.string().max(2000).optional(),
+      state: z.string().max(160),
+      labels: z.array(z.string().max(120)).max(32),
+      ref: z.string().max(512),
+      url: z.string().max(2048),
+      links: z.array(z.string().max(512)).max(16),
+      repository: z.string().max(512).optional()
+    })
+    .optional(),
   updatedAt: count
 })
 export type BoardSeed = z.infer<typeof BoardSeed>
@@ -101,6 +125,7 @@ export type ScheduleTask = Guard &
     queuedAt: number
     startedAt?: number
     preference?: Preference
+    scan?: ScheduleScan
     work?: {
       runId: string
       objective: string
@@ -118,12 +143,13 @@ export type Placement = {
   conflicts: string[]
 }
 export type ScheduleRow = Placement &
-  Pick<ScheduleTask, 'status' | 'work' | 'after' | 'preference' | 'priority'>
+  Pick<ScheduleTask, 'status' | 'work' | 'after' | 'preference' | 'priority' | 'scan'>
 export type Frame = {
   stream: string
   seq: number
   revision: number
   pool: Pool
+  scanStatus?: ScanStatus
   active: number
   slots: { name: string; running: number }[]
   quotas: { name: string; usedPercent: number }[]
@@ -161,6 +187,7 @@ const rowSchema = z.object({
   after: z.array(id),
   priority,
   preference: Preference.optional(),
+  scan: ScheduleScan.optional(),
   status: z.enum(['queued', 'running', 'blocked', 'failed', 'succeeded']),
   work: z
     .object({
@@ -177,6 +204,7 @@ const frameSchema = z.object({
   seq: count,
   revision: count,
   pool: Pool,
+  scanStatus: scanStatus.optional(),
   active: count,
   slots: z.array(z.object({ name: id, running: count })),
   quotas: z.array(z.object({ name: id, usedPercent: z.number() })),

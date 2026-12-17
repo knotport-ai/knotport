@@ -1,3 +1,4 @@
+import { isQuadrantSession } from './quadrant-session'
 // Which of a bot's conversations are its own background runs (Look around, Tidy-up), never chats.
 import type { BotLookAroundStore } from './bot-look-around-store'
 import { LOOK_AROUND_PROMPT_OPENING } from './bot-look-around-prompt'
@@ -15,7 +16,11 @@ type RunRecord = {
 /** A run the store knows; or a run from before the store kept every run's session, known by the
  *  name Knotport gave it and the prompt it opens with. */
 export function isBotBackgroundRun(runs: BotBackgroundRuns, record: RunRecord): boolean {
-  if (runs.botOfLook(record.sessionId) !== null || runs.botOfTidyUp(record.sessionId) !== null) {
+  if (
+    isQuadrantSession(record.sessionId) ||
+    runs.botOfLook(record.sessionId) !== null ||
+    runs.botOfTidyUp(record.sessionId) !== null
+  ) {
     return true
   }
   if (record.conversationNameSource === 'user') {
