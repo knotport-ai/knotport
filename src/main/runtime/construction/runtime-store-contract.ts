@@ -234,6 +234,7 @@ export type RuntimeStore = {
     diffShowWhitespace?: GlobalSettings['diffShowWhitespace']
     newTabMenuLayout?: GlobalSettings['newTabMenuLayout']
     floatingTerminalNewTabMenuLayout?: GlobalSettings['floatingTerminalNewTabMenuLayout']
+    agentComputerUseEnabled?: GlobalSettings['agentComputerUseEnabled']
     artifactSharingEnabled?: GlobalSettings['artifactSharingEnabled']
     terminalQuickCommands?: GlobalSettings['terminalQuickCommands']
     gitlabProjects?: GlobalSettings['gitlabProjects']

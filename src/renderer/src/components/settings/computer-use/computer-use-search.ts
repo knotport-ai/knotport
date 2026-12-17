@@ -2,7 +2,7 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 
-// The pane overview lands on its first card: macOS permissions, else the skill setup.
+// The pane overview lands on its first card: the Computer Use switch.
 export const COMPUTER_USE_SETTINGS_TARGET_ID = 'computer-use-overview'
 
 export const getComputerUsePaneSearchEntries = createLocalizedCatalog(() => [
