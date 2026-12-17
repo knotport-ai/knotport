@@ -1,13 +1,11 @@
 import { bindOpeningBotCards } from './journal-bot-turn-binding'
 import { recordBotJoin } from './journal-domain-bot-join'
 import type Database from '../../sqlite/sync-database'
-import { JournalSqlScope } from './journal-sql-scope'
 import { withdrawStopRejectedConnectorReplies } from './connector-replies/journal-connector-stop-withdrawal'
 import {
   settleJournalDomainRejectedBatch,
   settleJournalDomainRejectedCard
 } from './journal-domain-rejected-card'
-import { journalDomainSubmission } from './journal-domain-status-inputs'
 import { refreshJournalDomainAcceptedHandover } from './journal-domain-input-ends'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalAcceptanceReceipt } from '../../../shared/agent-session/journal/agent-session-journal-types'
@@ -253,6 +251,15 @@ export function applyJournalDomainDispatch(
         result.value = { epoch: target.epoch, sequence: handover.sequence }
       }
     }
+    // Publish the applied transition only. Late receipts cannot change a terminal attempt.
+    result.promptDispatches = [
+      {
+        clientMessageId: next.clientMessageId,
+        state: next.dispatchState,
+        ...(next.queuedMessageId ? { queuedMessageId: next.queuedMessageId } : {}),
+        ...(next.recovered ? { recovered: true } : {})
+      }
+    ]
     result.inputChanged = true
     if (input.state === 'accepted') {
       result.acceptedInputs = readJournalSqlAcceptedInputs(db, prefix)
@@ -288,16 +295,5 @@ export function applyJournalDomainDispatch(
     observedAt: savedAt,
     clientMessageId: input.clientMessageId
   })
-  const current = journalDomainSubmission(
-    new JournalSqlScope(db, target.sessionId, target.epoch),
-    input.clientMessageId
-  )
-  result.promptDispatches = [
-    {
-      clientMessageId: input.clientMessageId,
-      state: input.state,
-      ...(current?.queuedMessageId ? { queuedMessageId: current.queuedMessageId } : {})
-    }
-  ]
   return result
 }

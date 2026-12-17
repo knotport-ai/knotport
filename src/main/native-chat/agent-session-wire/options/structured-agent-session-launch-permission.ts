@@ -1,3 +1,4 @@
+import { permissionWithinQueuedCeiling } from './structured-agent-session-queued-permission'
 import type { StructuredAgentSessionAttachContext } from '../acquisition/structured-agent-session-attach-context'
 import type { StructuredAgentSessionAttachLock } from '../acquisition/structured-agent-session-attach-lock'
 import { continuingStructuredAgentSessionCompilerPermission } from '../delivery/structured-agent-session-handing-over'
@@ -9,9 +10,34 @@ import {
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { StructuredAgentSessionHostDeps } from '../host/structured-agent-session-host-types'
 
+export type SessionPermissionPolicy = {
+  /** A tool-free run (`toolFreeSession`) launches asking, whatever its chat chose. */
+  toolFreeSession?: (sessionId: string) => boolean
+  confinedSession?: (sessionId: string) => boolean
+  homePermission?: (
+    record: AgentSessionRecord,
+    provider: string
+  ) => AgentChatPermissionChoice | null
+  turnCeiling?: (sessionId: string) => 'ask' | 'auto' | 'accept-edits' | undefined
+  /** Knotport chose this chat's first mode (a worker's): refused Auto then starts in Ask, not failing. */
+  autoFallsBackToAsk?: (sessionId: string) => boolean
+  /** True when the installed CLI meets the launch floor and failed only Auto's version gate. */
+  autoVersionFallback?: (agent: string, installed: string, minimum: string) => boolean
+}
+
+type PermissionReads = SessionPermissionPolicy & Pick<StructuredAgentSessionHostDeps, 'agents'>
+
+export function requiresAsk(deps: SessionPermissionPolicy, sessionId: string) {
+  return (
+    sessionId.includes('-confined-') ||
+    deps.confinedSession?.(sessionId) ||
+    deps.toolFreeSession?.(sessionId)
+  )
+}
+
 /** null for unregistered agents or agents without permission modes. */
 export async function structuredAgentSessionLaunchPermission(
-  deps: Pick<StructuredAgentSessionHostDeps, 'agents' | 'toolFreeSession'>,
+  deps: PermissionReads,
   record: Pick<AgentSessionRecord, 'sessionId' | 'provider' | 'permissionMode'>
 ): Promise<AgentChatPermissionChoice | null> {
   return structuredAgentSessionImmediatePermission(deps, record)
@@ -19,17 +45,20 @@ export async function structuredAgentSessionLaunchPermission(
 
 /** A synchronous admission read for providers whose modes need no model-catalog evidence. */
 export function structuredAgentSessionImmediatePermission(
-  deps: Pick<StructuredAgentSessionHostDeps, 'agents' | 'toolFreeSession'>,
-  record: Pick<AgentSessionRecord, 'sessionId' | 'provider' | 'permissionMode'>
+  deps: PermissionReads,
+  record: Pick<AgentSessionRecord, 'sessionId' | 'provider' | 'permissionMode'>,
+  purpose: 'execution' | 'submission' = 'execution'
 ): AgentChatPermissionChoice | null {
   const support = agentChatPermissionModes(record.provider)
   if (!support || !deps.agents.definition(record.provider)) {
     return null
   }
-  // A tool-free run's child asks whatever the chat chose; reading the chat's mode would replace it.
-  return deps.toolFreeSession?.(record.sessionId)
-    ? 'ask'
-    : savedChatPermissionMode(support, record.permissionMode)
+  if (requiresAsk(deps, record.sessionId)) {
+    return 'ask'
+  }
+  const saved = savedChatPermissionMode(support, record.permissionMode)
+  const ceiling = purpose === 'execution' && deps.turnCeiling?.(record.sessionId)
+  return ceiling ? permissionWithinQueuedCeiling(record.provider, saved, ceiling) : saved
 }
 
 /** Only the exact live, positively unwritten input pins its acquisition compiler to Auto. */
@@ -48,11 +77,19 @@ export function structuredAgentSessionAttachPermission(
   options: { startedFor?: string },
   lock: Pick<StructuredAgentSessionAttachLock, 'wait'>
 ): (record: AgentSessionRecord) => Promise<AgentChatPermissionChoice | undefined> {
-  return async (record) =>
-    structuredAgentSessionInputCompilerPermission(
+  return async (record) => {
+    const pinned = structuredAgentSessionInputCompilerPermission(
       context.sessions.get(record.sessionId)?.journal,
       options.startedFor
-    ) ??
-    (await lock.wait(structuredAgentSessionLaunchPermission(context.deps, record))) ??
-    undefined
+    )
+    if (pinned && !requiresAsk(context.deps, record.sessionId)) {
+      const ceiling = context.deps.turnCeiling?.(record.sessionId)
+      return ceiling
+        ? (permissionWithinQueuedCeiling(record.provider, pinned, ceiling) ?? undefined)
+        : pinned
+    }
+    return (
+      (await lock.wait(structuredAgentSessionLaunchPermission(context.deps, record))) ?? undefined
+    )
+  }
 }

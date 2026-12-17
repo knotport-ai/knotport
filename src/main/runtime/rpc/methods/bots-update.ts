@@ -1,3 +1,4 @@
+import { syncBotHomePermission } from '../../../bots/bot-home-permission-sync'
 // `bots.update`: the owner-only fields refused to anyone else, then the update and what follows it.
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
 import { ownerOnly } from './bots-caller-gates'
@@ -56,6 +57,13 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     ownerOnly(context, 'Only the owner can change what posts to Slack')
   }
   const u = params.updates
+  if (
+    u.permissionMode !== undefined &&
+    context.callerScope &&
+    context.callerScope.kind !== 'owner'
+  ) {
+    throw new InvalidArgumentError('Only the owner can change Bot permissions.')
+  }
   if (u.projectGitHubIssueRepo !== undefined) {
     const refusal = 'Only the owner can change GitHub issue access in Knotport.'
     ownerOnly(context, refusal)
@@ -92,10 +100,15 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const updates = normalizeBotProjectUpdate(existing?.projectId, params.updates)
   // Saved with the new default, so a restart before the Home commits still moves it.
   const homeMove = botHomeMoveOf(existing, params, context)
+  const changedProvider =
+    homeMove !== undefined && u.agent !== undefined && u.agent !== existing?.agent
   const bot = await context.runtime.bots.update(
     params.botId,
     homeMove === undefined ? updates : { ...updates, homeSwitchOwed: homeMove }
   )
+  if (u.permissionMode !== undefined || changedProvider) {
+    await syncBotHomePermission(context.runtime, bot.id, u.permissionMode === undefined)
+  }
   if (homeMove) {
     // Older clients send no scope and get the default: the Home moves in place, never replaced.
     await runtimeBotChats(context.runtime)

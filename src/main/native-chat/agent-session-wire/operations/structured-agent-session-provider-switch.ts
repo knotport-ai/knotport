@@ -1,3 +1,7 @@
+import {
+  resolveSwitchPermission,
+  switchPermissionRefusal
+} from './structured-agent-session-switch-permission'
 import { ensureCommittedProviderSwitchDivider } from './structured-agent-session-provider-switch-divider'
 import {
   finishWorkFirst,
@@ -19,21 +23,14 @@ import type {
   AgentSessionMutationEnvelope,
   AgentSessionMutationResult
 } from '../../../../shared/agent-session/agent-session-wire'
-import {
-  isAgentSessionRefusalError,
-  refuse
-} from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { StructuredAgentSessionCaller } from '../host/structured-agent-session-host-types'
 import {
   mutateStructuredAgentSession,
   type StructuredAgentSessionMutationContext
 } from './structured-agent-session-mutation-context'
 import { openForWrite } from './structured-agent-session-send-preparation'
-import {
-  filterSupportedSwitchOptions,
-  queuedPickPermissionMode,
-  resolveCompatiblePermissionMode
-} from './structured-agent-session-provider-handoff'
+import { filterSupportedSwitchOptions } from './structured-agent-session-provider-handoff'
 import {
   commitProviderSwitchOnRecord,
   hostSupportsTargetAgent,
@@ -157,13 +154,6 @@ export async function switchStructuredAgentSessionProvider(
           params.agent,
           params.options
         )
-        const permissionMode = params.idleOnly
-          ? queuedPickPermissionMode(params.agent, params.permissionMode, record.permissionMode)
-          : resolveCompatiblePermissionMode(
-              params.agent,
-              params.permissionMode,
-              record.permissionMode
-            )
         const now = context.now()
         const stagesWhenBusy = params.idleOnly === true && params.whenBusy !== undefined
         if (params.agent === record.provider) {
@@ -218,24 +208,17 @@ export async function switchStructuredAgentSessionProvider(
             return refusal
           }
         }
-        let accountHome: AgentSessionAccountHome
-        try {
-          accountHome =
-            typeof params.accountHome === 'function'
-              ? await params.accountHome(permissionMode)
-              : params.accountHome
-        } catch (error) {
-          if (isAgentSessionRefusalError(error)) {
-            return { ok: false, refusal: error.refusal }
-          }
-          throw error
+        const resolved = await resolveSwitchPermission(context.deps, record, params)
+        if (!resolved.ok) {
+          return resolved
         }
+        const { accountHome, explicit } = resolved
         const stagePending = async (latest: AgentSessionRecord) => {
           const pending: AgentSessionPendingProviderSwitch = {
             provider: params.agent,
             accountHome,
             ...(cleanOptions ? { options: cleanOptions } : {}),
-            ...(permissionMode ? { permissionMode } : {}),
+            ...(explicit ? { permissionMode: explicit } : {}),
             fromProvider: latest.provider,
             requestedAt: now,
             ...(stagesWhenBusy ? { operationId: params.envelope.clientOperationId } : {})
@@ -283,10 +266,13 @@ export async function switchStructuredAgentSessionProvider(
           provider: params.agent,
           accountHome,
           options: cleanOptions,
-          permissionMode,
+          permissionMode: explicit,
           ...(params.idleOnly ? { operationId: params.envelope.clientOperationId } : {}),
           ...(stagesWhenBusy ? { holdQueued: true as const } : {})
         })
+        if (typeof committed === 'string') {
+          return switchPermissionRefusal(committed)
+        }
         const { provider: agent, options = {} } = committed
         return { ok: true, value: { agent, applied: 'immediate', options } }
       }

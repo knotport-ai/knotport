@@ -1,3 +1,4 @@
+import { switchPermission } from '../operations/structured-agent-session-switch-permission'
 import { botFailoverReservation } from '../../../providers/failover/bot-failover-reservation'
 import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
 import { readAgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
@@ -21,10 +22,7 @@ import {
   agentSessionAdmissionWriteRefusal
 } from '../operations/structured-agent-session-turns'
 import { captureStructuredExecutionOptions } from '../options/structured-agent-session-execution-options'
-import {
-  filterSupportedSwitchOptions,
-  queuedPickApprovalRefusal
-} from '../operations/structured-agent-session-provider-handoff'
+import { filterSupportedSwitchOptions } from '../operations/structured-agent-session-provider-handoff'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { queuedPermissionCeiling } from '../options/structured-agent-session-queued-permission'
@@ -85,7 +83,13 @@ export async function admitStructuredAgentSessionSend(
   // Refused now, with a reason the composer words, rather than as a card that can never send.
   const approvalRefusal =
     targetSelection && record && targetSelection.agent !== record.provider
-      ? queuedPickApprovalRefusal(targetSelection.agent, record)
+      ? switchPermission(
+          context.deps,
+          record,
+          targetSelection.agent,
+          undefined,
+          targetSelection.permissionMode
+        ).refusal
       : undefined
   if (approvalRefusal) {
     return {
@@ -149,7 +153,9 @@ export async function admitStructuredAgentSessionSend(
     codexSubmissionEffortForDispatch(record, options, false)?.effort !== requestedEffort
   const { queuedPermissionCeiling: _untrustedCeiling, ...message } = params.body
   const ceiling = queuedPermissionCeiling(
-    record ? structuredAgentSessionImmediatePermission(context.deps, record) : undefined,
+    record
+      ? structuredAgentSessionImmediatePermission(context.deps, record, 'submission')
+      : undefined,
     params.targetSelection?.permissionMode
   )
   const body = ceiling ? { ...message, queuedPermissionCeiling: ceiling } : message

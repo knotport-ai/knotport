@@ -6,7 +6,8 @@ import { structuredAgentSessionFailureWordsContext } from '../operations/structu
 import { structuredAgentSessionLiveFence } from '../observations/structured-agent-session-work-policy'
 
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
-import type { StructuredAgentSessionWorkEvidence } from '../observations/structured-agent-session-work-evidence'
+import type { StructuredAgentSessionEndedChild } from '../host/structured-agent-session-host-types'
+import { retireExitedQueuedPermissions } from '../delivery/structured-agent-session-queued-admission'
 // Settle ended generations atomically at the current fence. Death/replacement proof interrupts;
 // absent proof marks unverifiable, revisable by later proof. Failed settlement holds no live work.
 
@@ -25,7 +26,7 @@ export type StructuredAgentSessionLeftoverSettlementInput = {
   journal: AgentSessionJournal
   exit?: StructuredAgentSessionExitSettlement
   /** Observed root exit ends the generation even if lease release failed. */
-  ended?: StructuredAgentSessionWorkEvidence['ended']
+  ended?: Pick<StructuredAgentSessionEndedChild, 'generation' | 'fence' | 'rootGone'>
   finalizingOwner?: () => void
 }
 
@@ -78,6 +79,9 @@ export async function settleStructuredAgentSessionLeftovers(
           : []
       )
     })
+    if (input.ended?.rootGone) {
+      retireExitedQueuedPermissions(journal, input.ended)
+    }
     return { ok: true, planned }
   } catch (error) {
     return { ok: false, error }

@@ -101,7 +101,9 @@ export function wireStructuredAgentSessionQueuedMessages(
           !!record &&
           !record.pendingProviderSwitch &&
           ctx.deps.adapter.steeringMode?.(sessionId) === 'inject' &&
-          (!record.permissionMode || record.permissionMode === child.permissionMode),
+          (!record.permissionMode ||
+            record.permissionMode ===
+              (ctx.deps.adapter.runningPermissionMode?.(sessionId) ?? child.permissionMode)),
         mailJoinsTurn:
           !record ||
           (ctx.deps.adapter.steeringMode?.(sessionId) ??

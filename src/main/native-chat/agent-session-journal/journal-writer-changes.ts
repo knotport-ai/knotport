@@ -17,6 +17,8 @@ export type JournalPromptDispatch = {
   clientMessageId: string
   queuedMessageId?: string
   state: 'pending' | 'accepted' | 'rejected' | 'unknown'
+  /** Recovery settled this attempt, even if the provider's answer is unknown. */
+  recovered?: true
 }
 
 export type JournalWriterPublication = {

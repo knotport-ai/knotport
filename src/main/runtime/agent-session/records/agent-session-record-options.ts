@@ -25,7 +25,21 @@ export function replaceAgentSessionRecordOptions(
         options: { ...replacement.options },
         updatedAt: replacement.now
       })
-    : { ...current, permissionMode: replacement.permissionMode, updatedAt: replacement.now }
+    : {
+        ...current,
+        // A permission written after staging supersedes a literal pick saved on the old target.
+        ...(current.pendingProviderSwitch?.permissionMode
+          ? {
+              pendingProviderSwitch: { ...current.pendingProviderSwitch, permissionMode: undefined }
+            }
+          : {}),
+        permissionMode: replacement.permissionMode,
+        permissionPickId:
+          replacement.permissionPickId === undefined
+            ? current.permissionPickId
+            : (replacement.permissionPickId ?? undefined),
+        updatedAt: replacement.now
+      }
 }
 
 /** Saved catalog only; missing model evidence permits options without starting discovery. */

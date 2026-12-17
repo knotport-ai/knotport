@@ -68,7 +68,8 @@ export type StructuredAgentSessionDeliveryLoopDeps = {
   /** Reapply only a restriction, under the same serialization as provider start and handover. */
   enforceQueuedPermission?: (
     sessionId: string,
-    submission: AgentJournalSubmission
+    submission: AgentJournalSubmission,
+    turnItemId?: string | null
   ) => Promise<boolean>
   stopPermissionTransitionChild?: (sessionId: string) => Promise<void>
   retainedWork?: (sessionId: string, continuingId: string) => Promise<boolean>

@@ -1,3 +1,4 @@
+import { observeQueuedPermissions } from '../delivery/structured-agent-session-queued-admission'
 import type { AgentJournalCursor } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import {
   isDisplayOnlySentRequest,
@@ -95,6 +96,8 @@ export class StructuredAgentSessionConversations extends Map<
       if (!current()) {
         return
       }
+      inputChanged =
+        observeQueuedPermissions(journal, commit, this.get(sessionId)?.child) || inputChanged
       if (!isDisplayOnlySentRequest(commit)) {
         operational = true
         this.publish(sessionId, 'commit', commit)

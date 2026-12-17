@@ -70,6 +70,9 @@ export function canSteerStructuredQueuedMessage(
   },
   card: QueuedMessageRow
 ): boolean {
+  const running =
+    input.record &&
+    (input.adapter.runningPermissionMode?.(input.record.sessionId) ?? input.child?.permissionMode)
   if (
     (card.botIdleOnly || card.ownerBotId || card.steerIntoTurnItemId) &&
     (!card.ownerBotId ||
@@ -80,7 +83,7 @@ export function canSteerStructuredQueuedMessage(
       !input.record ||
       input.work?.activeTurn()?.item.itemId !== card.steerIntoTurnItemId ||
       input.adapter.steeringMode?.(input.record.sessionId) !== 'inject' ||
-      (input.record.permissionMode && input.record.permissionMode !== input.child?.permissionMode))
+      (input.record.permissionMode && input.record.permissionMode !== running))
   ) {
     return false
   }
@@ -89,7 +92,6 @@ export function canSteerStructuredQueuedMessage(
     card.body.queuedPermissionCeiling,
     card.targetSelection?.permissionMode
   )
-  const running = input.child?.permissionMode
   if (
     limit &&
     input.record &&

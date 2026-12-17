@@ -1,3 +1,4 @@
+import type { SessionPermissionPolicy } from '../options/structured-agent-session-launch-permission'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { UsageLimitAccountSwitching } from '../recovery/structured-agent-session-usage-limit-account-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -81,6 +82,8 @@ export type StructuredAgentSessionCaller = {
   /** Consent-owning paired desktop, including the authenticated parent of a delegated phone. */
   telemetryOwnerKey?: string
   readsOptionsWithoutModel?: boolean
+  /** Recheck the Bot's request inside the session lane, before writing a Home default. */
+  homePermissionCurrent?: (record: AgentSessionRecord) => boolean
   /** Whether this client can use `agent`; absent means it can use any. */
   readsAgent?: (agent: string) => boolean
 }
@@ -181,7 +184,7 @@ export type StructuredAgentSessionHostSession = {
   restartResume?: NonNullable<AgentSessionStatusSummary['restartResume']> & { operationId: string }
 }
 
-export type StructuredAgentSessionHostDeps = {
+export type StructuredAgentSessionHostDeps = SessionPermissionPolicy & {
   readWorkerDockPresence?: (sessionId: string) => WorkerDockPresence | undefined
   /** The read gate's group membership, as a non-throwing predicate; absent means every session. */
   sessionMembershipCurrent?: (sessionId: string) => boolean
@@ -291,12 +294,6 @@ export type StructuredAgentSessionHostDeps = {
   statusSink?: StructuredAgentSessionStatusSink
   /** Absent catalog reads return unknown. */
   modelCatalog?: AgentModelCatalogService
-  /** A tool-free run (`toolFreeSession`) launches asking, whatever its chat chose. */
-  toolFreeSession?: (sessionId: string) => boolean
-  /** Knotport chose this chat's first mode (a worker's): refused Auto then starts in Ask, not failing. */
-  autoFallsBackToAsk?: (sessionId: string) => boolean
-  /** True when the installed CLI meets the launch floor and failed only Auto's version gate. */
-  autoVersionFallback?: (agent: string, installed: string, minimum: string) => boolean
   /** The account home a start of this chat would launch under now, read without side effects;
    *  null for an agent whose chats keep the account they were created on. The default read may
    *  throw while that account's folder is missing; `identity` names it regardless. */
