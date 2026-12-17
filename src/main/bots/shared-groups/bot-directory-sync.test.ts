@@ -1,0 +1,206 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { makeTestBot } from '../bot.test-fixture'
+import { AccountIdSchema } from '../../../shared/conversations/people'
+import { setActiveSink } from '../../observability/tracer'
+import { ChatRequestError } from '../../people/chat/chat-sync-client'
+import { BotDirectorySync, type BotDirectorySyncDeps } from './bot-directory-sync'
+
+const account = AccountIdSchema.parse('acct_testdirectory')
+const bot = makeTestBot({ id: 'sample-local-bot', name: 'Private display name' })
+
+const instances: BotDirectorySync[] = []
+function setup(overrides: Partial<BotDirectorySyncDeps> = {}) {
+  const registerBots = vi.fn<BotDirectorySyncDeps['registerBots']>(async (_, request) =>
+    request.bots.map((entry) => ({
+      ...entry,
+      owner_account_id: account,
+      host_online: true,
+      updated_at: '2026-01-01T00:00:00Z'
+    }))
+  )
+  const states: string[] = []
+  const directory: BotDirectorySync = new BotDirectorySync({
+    getAccountId: () => account,
+    isSignedIn: () => true,
+    withAuth: async (call) => ({
+      status: 'ok',
+      value: await call({ baseUrl: 'https://example.test', accessToken: 'synthetic-session' })
+    }),
+    listBots: () => [bot],
+    registerBots,
+    onRegisteredBotsChanged: () => states.push(directory.snapshot().syncState),
+    ...overrides
+  })
+  instances.push(directory)
+  return { directory, registerBots, states }
+}
+
+afterEach(() => {
+  setActiveSink(null)
+  for (const directory of instances.splice(0)) {
+    directory.dispose()
+  }
+  vi.useRealTimers()
+})
+
+it('publishes the initial sync, without flicker on keepalive, and clears on sign-out', async () => {
+  const { directory, states } = setup()
+  expect(directory.snapshot().syncState).toBe('idle')
+  await directory.onSignedIn()
+  expect(states).toEqual(['syncing', 'ready'])
+  expect(directory.snapshot()).toMatchObject({ registeredLocalIds: [bot.id], failure: null })
+  await directory.syncNow()
+  expect(states).toEqual(['syncing', 'ready'])
+  directory.onSignedOut()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'idle',
+    registeredLocalIds: [],
+    failure: null
+  })
+})
+
+it('reports an empty local list as ready without contacting the server', async () => {
+  const { directory, registerBots } = setup({ listBots: () => [] })
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', registeredLocalIds: [] })
+  expect(registerBots).not.toHaveBeenCalled()
+})
+
+it('shares work with sign-in, throttles automatic requests, and allows immediate manual recovery', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots, states } = setup()
+  registerBots
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+    .mockRejectedValueOnce(new Error('unknown'))
+  const first = directory.onSignedIn()
+  expect(directory.refresh(false)).toBe(first)
+  await first
+  expect(states).toEqual(['syncing', 'failed'])
+  expect(directory.snapshot().failure).toBe('network')
+  const retry = directory.refresh(false)
+  expect(directory.refresh(true)).toBe(retry)
+  await retry
+  await directory.refresh(false)
+  expect(registerBots).toHaveBeenCalledTimes(2)
+  expect(directory.snapshot().failure).toBe('unknown')
+  await directory.refresh(true)
+  await directory.refresh(true)
+  expect(registerBots).toHaveBeenCalledTimes(3)
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'ready',
+    registeredLocalIds: [bot.id],
+    failure: null
+  })
+  await vi.advanceTimersByTimeAsync(15_000)
+  await directory.refresh(false)
+  expect(registerBots).toHaveBeenCalledTimes(4)
+})
+
+it('keeps the automatic backoff after startup list errors and temporary auth withdrawal', async () => {
+  vi.useFakeTimers()
+  const listBots = vi
+    .fn(() => [bot])
+    .mockImplementationOnce(() => {
+      throw new Error('still opening')
+    })
+  let available = false
+  const { directory, registerBots } = setup({
+    keepaliveMs: 100,
+    listBots,
+    withAuth: async (call) =>
+      available
+        ? { status: 'ok', value: await call({ baseUrl: 'https://example.test', accessToken: '' }) }
+        : { status: 'off' }
+  })
+  await directory.onSignedIn()
+  expect(directory.snapshot().failure).toBe('unknown')
+  await vi.advanceTimersByTimeAsync(200)
+  expect(directory.snapshot()).toMatchObject({ failure: 'auth', registeredLocalIds: [] })
+  available = true
+  await vi.advanceTimersByTimeAsync(400)
+  expect(registerBots).toHaveBeenCalledOnce()
+  expect(directory.snapshot().syncState).toBe('ready')
+  directory.onSignedOut()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(registerBots).toHaveBeenCalledOnce()
+})
+
+it.each([
+  ['BOT_HOST_MISMATCH', 409, 'host_mismatch', 'host'],
+  ['BOT_HOST_ACTIVATION_REQUIRED', 409, 'activation_required', 'sign-in'],
+  ['BOT_REPRESENTATION_CHANGED', 409, 'activation_required', 'sign-in'],
+  ['UNAUTHORIZED', 401, 'auth', 'sign-in']
+] as const)(
+  'clears previously registered IDs after %s',
+  async (code, status, failure, blockedBy) => {
+    const { directory, registerBots } = setup()
+    await directory.onSignedIn()
+    registerBots.mockRejectedValueOnce(new ChatRequestError(status, code, null, false, null))
+    await directory.syncNow()
+    expect(directory.snapshot()).toMatchObject({
+      syncState: 'failed',
+      registeredLocalIds: [],
+      failure,
+      blockedBy
+    })
+  }
+)
+
+it('never publishes a registration completed after sign-out', async () => {
+  const { directory, registerBots } = setup()
+  registerBots.mockImplementationOnce(async () => {
+    directory.onSignedOut()
+    return []
+  })
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({ syncState: 'idle', registeredLocalIds: [] })
+})
+
+it('keeps disabled sync off even on manual retry', async () => {
+  const { directory, registerBots } = setup({ off: true })
+  await directory.refresh(true)
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'failed',
+    failure: 'sync_disabled',
+    off: true
+  })
+  expect(registerBots).not.toHaveBeenCalled()
+})
+
+it('records only safe categories and counts for a failed registration', async () => {
+  const records: unknown[] = []
+  setActiveSink({ push: (record) => records.push(record), flush() {}, close() {} })
+  const { directory, registerBots } = setup()
+  registerBots.mockRejectedValueOnce(
+    new ChatRequestError(503, 'PRIVATE_CODE', 'private@example.test body', false, null)
+  )
+  await directory.onSignedIn()
+  expect(records).toHaveLength(2)
+  expect(records[0]).toMatchObject({
+    name: 'people.botDirectory.sync',
+    attributes: { state: 'syncing' }
+  })
+  expect(records[1]).toMatchObject({
+    attributes: {
+      state: 'failed',
+      localCount: 1,
+      registeredCount: 0,
+      skippedCount: 1,
+      accountMatch: true,
+      failure: 'server_error',
+      status: 503
+    }
+  })
+  const serialized = JSON.stringify(records)
+  for (const value of [
+    account,
+    bot.id,
+    bot.name,
+    'synthetic-session',
+    'PRIVATE_CODE',
+    'example.test',
+    'body'
+  ]) {
+    expect(serialized).not.toContain(value)
+  }
+})

@@ -33,6 +33,9 @@ export type DirectChatState = {
   messages: readonly MessageView[]
   reachable: boolean
   registeredLocalBotIds: readonly BotId[]
+  botDirectorySync: BotDirectoryView['syncState']
+  botDirectoryFailure: BotDirectoryView['failure']
+  refreshBotDirectory: (manual: boolean) => Promise<boolean>
   botDirectoryOff: boolean
   botDirectoryBlock: BotDirectoryView['blockedBy']
   previewEnrollment?: BotDirectoryView['previewEnrollment']
@@ -64,6 +67,10 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
   })
   const windowFocused = useWindowForegroundFocused()
 
+  const refreshBotDirectory = useCallback(
+    (manual: boolean) => store.refreshBotDirectory(accountId, manual),
+    [store, accountId]
+  )
   const initialCached = summary ? store.getCachedHistory(summary.id) : null
   const [openedConv, setOpenedConv] = useState<DirectConversationView | null>(
     () => initialCached?.conversation ?? null
@@ -303,6 +310,9 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     messages,
     reachable,
     registeredLocalBotIds: botDirectory?.registeredLocalIds ?? NO_REGISTERED_BOTS,
+    botDirectorySync: botDirectory?.syncState ?? 'idle',
+    botDirectoryFailure: botDirectory?.failure ?? null,
+    refreshBotDirectory,
     botDirectoryOff: botDirectory?.off ?? false,
     botDirectoryBlock: botDirectory?.blockedBy ?? null,
     previewEnrollment: botDirectory?.previewEnrollment,

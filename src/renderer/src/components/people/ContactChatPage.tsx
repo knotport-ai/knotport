@@ -419,7 +419,7 @@ function ContactChat({
                       firstBringBot={botMentions.firstBringBot}
                       bringingBot={false}
                       invitesOnSend
-                      mentionOpen={Boolean(botMentions.mentionTrigger)}
+                      mentionOpen={botMentions.mentionOpen}
                       matchingBots={botMentions.matchingBots}
                       query={botMentions.mentionTrigger?.query}
                       directoryStatus={chat}

@@ -28828,6 +28828,11 @@
       "useMyAgents": "Use my agents"
     },
     "chat": {
+      "botSyncing": "Syncing your bots…",
+      "botCatalogLoading": "Loading bots…",
+      "botCatalogFailed": "Couldn’t load bots on this computer.",
+      "botSyncOffline": "Couldn’t sync bots. Check your connection.",
+      "botSyncFailed": "Couldn’t sync bots with People.",
       "allowPersonToMention": "Allow {{person}} to mention it",
       "allowPersonUseBot": "Allow {{person}} to mention/use {{bot}} in this chat?",
       "blocked": "You can’t message this person.",

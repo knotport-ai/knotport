@@ -19,6 +19,7 @@ import {
 import { inProcessWorker } from '../../worker-threads/in-process-worker.test-fixture'
 import type { ChatRealtimeSocketLike } from './chat-realtime'
 import { ChatService } from './chat-service'
+import { inProcessChatStoreSession } from './chat-store.test-fixture'
 import { ChatServiceAgentRunBridge } from './chat-service-agent-runs'
 import { ChatStoreWorkerClient } from './chat-store-worker-client'
 import { chatSyncClient } from './chat-sync-client'
@@ -346,6 +347,25 @@ describe('ChatService end-to-end orchestration', () => {
       close()
     }
     closeAllChatWorkerStores()
+  })
+
+  it('refuses directory refresh for an absent or different account', async () => {
+    const refreshBotDirectory = vi.fn(async () => {})
+    const service = new ChatService({
+      client: chatSyncClient(new FakeChatCloud().fetch),
+      account: () => AVA,
+      withAuth: async () => ({ status: 'off' }),
+      openStore: (account) => inProcessChatStoreSession(account),
+      onChanged: () => {},
+      refreshBotDirectory
+    })
+    closers.push(() => service.close())
+    expect(await service.refreshBotDirectory(AVA, false)).toBe(false)
+    service.accountChanged()
+    expect(await service.refreshBotDirectory(BEN, true)).toBe(false)
+    expect(refreshBotDirectory).not.toHaveBeenCalled()
+    expect(await service.refreshBotDirectory(AVA, true)).toBe(true)
+    expect(refreshBotDirectory).toHaveBeenCalledWith(true)
   })
 
   it('delivers realtime messages, advances monotonic delivered and read receipts, recovers expired cursors, and handles 4410 account deletion', async () => {

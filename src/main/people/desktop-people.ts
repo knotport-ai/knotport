@@ -244,6 +244,7 @@ export async function installDesktopPeople({
     },
     onCollaborationChanged: collaboration.onSync,
     botDirectory: directory.snapshot,
+    refreshBotDirectory: (manual) => directory.refresh(manual),
     onAccountDeleted: () => {
       void withAuth((auth) => peopleClient.me(auth)).catch(() => {})
     }

@@ -1,6 +1,15 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
+import type {
+  BotDirectoryFailure,
+  BotDirectorySyncState
+} from '../../shared/conversations/bot-host-wire'
+import {
+  blockForFailure,
+  directoryFailure,
+  traceDirectorySync
+} from '../bots/shared-groups/bot-directory-status'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import {
   BotIdSchema,
@@ -75,6 +84,8 @@ export function openAttachedPeopleWindow(options: {
   let registered = new Set<BotId>()
   let rosterRefresh: Promise<void> | undefined
   let rosterCheckedAt = 0
+  let rosterState: BotDirectorySyncState = 'idle'
+  let rosterFailure: BotDirectoryFailure | null = null
 
   const current = () => {
     const access = closed ? null : currentAccess()
@@ -186,10 +197,13 @@ export function openAttachedPeopleWindow(options: {
       options.openStore ??
       ((account) => worker!.open(account, chatStoreDatabasePath(databaseRoot, account))),
     socketFactory: options.socketFactory,
+    refreshBotDirectory: refreshRoster,
     botDirectory: () => ({
+      syncState: rosterState,
+      failure: rosterFailure,
       registeredLocalIds: registeredBots().map((bot) => BotIdSchema.parse(bot.id)),
       off: false,
-      blockedBy: null
+      blockedBy: blockForFailure(rosterFailure)
     }),
     onChanged: (event) => emit({ type: 'chatChanged', event }),
     onAccountDeleted: close
@@ -227,12 +241,35 @@ export function openAttachedPeopleWindow(options: {
     worker?.dispose()
   }
 
-  function refreshRoster(): Promise<void> {
-    if (Date.now() - rosterCheckedAt < 5_000) {
+  function publishRoster(
+    state: BotDirectorySyncState,
+    failure: BotDirectoryFailure | null,
+    error?: unknown
+  ) {
+    rosterState = state
+    rosterFailure = failure
+    traceDirectorySync(
+      state,
+      failure,
+      botList().length,
+      registeredBots().length,
+      Boolean(current()),
+      error
+    )
+    chat.notifyBotRegistrationChanged()
+  }
+
+  function refreshRoster(manual = false): Promise<void> {
+    if (rosterRefresh) {
+      return rosterRefresh
+    }
+    if (Date.now() - rosterCheckedAt < (manual ? 1_000 : 5_000)) {
       return Promise.resolve()
     }
-    rosterRefresh ??= (async () => {
+    rosterRefresh = (async () => {
       assertCurrent()
+      publishRoster('syncing', null)
+      let routeError: unknown
       const routes = await enrolledRoutes()
       const ids = new Set(botList().map((bot) => bot.id))
       const results = await Promise.all(
@@ -242,7 +279,8 @@ export function openAttachedPeopleWindow(options: {
             try {
               await renew(route)
               return route.botId
-            } catch {
+            } catch (error) {
+              routeError = error
               return null
             }
           })
@@ -250,11 +288,24 @@ export function openAttachedPeopleWindow(options: {
       assertCurrent()
       registered = new Set(results.filter((id) => id !== null))
       rosterCheckedAt = Date.now()
-      chat.notifyBotRegistrationChanged()
-      await runner?.onSignedIn()
-    })().finally(() => {
-      rosterRefresh = undefined
-    })
+      if (results.includes(null)) {
+        publishRoster('failed', directoryFailure(routeError), routeError)
+      } else {
+        publishRoster('ready', null)
+      }
+    })()
+      .catch((error) => {
+        if (!current()) {
+          return
+        }
+        rosterCheckedAt = Date.now()
+        registered.clear()
+        publishRoster('failed', directoryFailure(error), error)
+      })
+      .then(() => (current() ? runner?.onSignedIn() : undefined))
+      .finally(() => {
+        rosterRefresh = undefined
+      })
     return rosterRefresh
   }
 

@@ -16,12 +16,12 @@ import { usePreviewBotEnrollment } from './PreviewBotPeopleAccess'
 export function PreviewBotAvailabilityRows({
   query,
   excludedIds,
-  showEmpty,
+  confirmedEmpty,
   retainFocus
 }: {
   query?: string
   excludedIds: ReadonlySet<string>
-  showEmpty?: boolean
+  confirmedEmpty?: boolean
   retainFocus?: boolean
 }) {
   const t = useTranslate()
@@ -49,7 +49,7 @@ export function PreviewBotAvailabilityRows({
     }
   }
   if (!preview || candidates.length === 0) {
-    return showEmpty ? (
+    return confirmedEmpty ? (
       <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
         {search
           ? t('bots.search.noMatches', 'No matches')

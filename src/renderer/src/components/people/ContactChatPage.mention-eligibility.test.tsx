@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import type * as BotCatalogSnapshot from '@/lib/bot-catalog-snapshot'
+import type * as BotHostRefresh from '@/lib/bot-host-refresh'
 import type * as PreviewBotPeopleAccess from '../bots/PreviewBotPeopleAccess'
 import type {
   BotDirectoryBlock,
@@ -62,6 +64,9 @@ const mockDirectChatState: {
   messages: MessageView[]
   reachable: boolean
   registeredLocalBotIds: readonly BotId[]
+  botDirectorySync: BotDirectoryView['syncState']
+  botDirectoryFailure: BotDirectoryView['failure']
+  refreshBotDirectory: ReturnType<typeof vi.fn>
   botDirectoryOff: boolean
   botDirectoryBlock: BotDirectoryBlock | null
   loadingInitial: boolean
@@ -78,6 +83,9 @@ const mockDirectChatState: {
   messages: [],
   reachable: true,
   registeredLocalBotIds: [],
+  botDirectorySync: 'ready',
+  botDirectoryFailure: null,
+  refreshBotDirectory: vi.fn(async () => true),
   botDirectoryOff: false,
   botDirectoryBlock: null,
   loadingInitial: false,
@@ -151,6 +159,21 @@ vi.mock('./private-mode/use-private-mode-chat', () => ({
   })
 }))
 
+const catalog = vi.hoisted(() => ({
+  status: 'ready',
+  refresh: vi.fn(async () => {})
+}))
+
+vi.mock('@/lib/bot-catalog-snapshot', async (importOriginal) => ({
+  ...(await importOriginal<typeof BotCatalogSnapshot>()),
+  readLocalBotCatalogStatus: () => catalog.status
+}))
+
+vi.mock('@/lib/bot-host-refresh', async (importOriginal) => ({
+  ...(await importOriginal<typeof BotHostRefresh>()),
+  refreshLocalBotsForMention: catalog.refresh
+}))
+
 const mockOwnBots: { value: Bot[] } = { value: [] }
 let mockPreviewEnrollment: BotDirectoryView['previewEnrollment']
 
@@ -167,6 +190,13 @@ vi.mock('@/lib/bot-catalog', () => ({
 afterEach(() => {
   cleanup()
   mockDirectChatState.conversation = null
+  mockDirectChatState.botDirectorySync = 'ready'
+  mockDirectChatState.botDirectoryBlock = null
+  mockDirectChatState.botDirectoryOff = false
+  mockDirectChatState.botDirectoryFailure = null
+  mockDirectChatState.refreshBotDirectory.mockClear()
+  catalog.status = 'ready'
+  catalog.refresh.mockClear()
   mockDirectChatState.messages = []
   mockDirectChatState.registeredLocalBotIds = []
   mockDirectChatState.send.mockClear()
@@ -187,32 +217,7 @@ it('offers the original Bot in both mention popups only while its route is admit
     removableIds: [],
     inspection: { sameHostIds: [], accountHostedBots: [] }
   }
-  mockDirectChatState.conversation = {
-    id: CONV_ID,
-    peerAccountId: BASE_CONTACT.id,
-    peerActive: true,
-    botMembers: [],
-    latestSequence: 1,
-    deliveredSequence: 1,
-    readSequence: 1,
-    peerDeliveredSequence: 1,
-    peerReadSequence: 1,
-    readOutboxSequence: 1,
-    unreadCount: 0,
-    lastMessage: null,
-    updatedAt: '2026-12-08T18:05:00.000Z'
-  }
-  act(() =>
-    useAppStore.setState({
-      activeView: 'contact-chat',
-      activeContactChat: { accountId: ME_ID, personId: BASE_CONTACT.id }
-    })
-  )
-  const { container } = render(
-    <TooltipProvider>
-      <ContactChatPage />
-    </TooltipProvider>
-  )
+  const container = renderDirectChat()
   const getOption = () =>
     screen
       .getByTestId('direct-chat-bot-mention-picker')
@@ -275,4 +280,139 @@ it('offers the original Bot in both mention popups only while its route is admit
       'Unavailable here. Use its original installation or ask its owner to invite it.'
     )
   ).toBeTruthy()
+})
+
+function renderDirectChat() {
+  mockDirectChatState.conversation = {
+    id: CONV_ID,
+    peerAccountId: BASE_CONTACT.id,
+    peerActive: true,
+    botMembers: [],
+    latestSequence: 1,
+    deliveredSequence: 1,
+    readSequence: 1,
+    peerDeliveredSequence: 1,
+    peerReadSequence: 1,
+    readOutboxSequence: 1,
+    unreadCount: 0,
+    lastMessage: null,
+    updatedAt: '2026-12-08T18:05:00.000Z'
+  }
+  act(() =>
+    useAppStore.setState({
+      activeView: 'contact-chat',
+      activeContactChat: { accountId: ME_ID, personId: BASE_CONTACT.id }
+    })
+  )
+  const { container } = render(
+    <TooltipProvider>
+      <ContactChatPage />
+    </TooltipProvider>
+  )
+  return container
+}
+
+function openBareMention() {
+  renderDirectChat()
+  const textbox = screen.getByRole('textbox')
+  if (!('editor' in textbox) || !(textbox.editor instanceof Editor)) {
+    throw new Error('Missing composer')
+  }
+  const editor = textbox.editor
+  // The page retains drafts across mounts for the same contact.
+  act(() => {
+    editor.commands.clearContent()
+    editor.view.dispatch(editor.state.tr.insertText('@'))
+  })
+}
+
+const emptyMessage = 'No bots are available in this conversation.'
+
+it('shows empty only after both reads succeeded, without re-registering', () => {
+  openBareMention()
+  expect(screen.getByText(emptyMessage)).toBeTruthy()
+  expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
+  expect(catalog.refresh).not.toHaveBeenCalled()
+})
+
+it('shows progress while a sync is in flight without requesting another one', () => {
+  mockDirectChatState.botDirectorySync = 'syncing'
+  openBareMention()
+  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
+})
+
+it('requests one automatic refresh per open picker, offers retry and recovers without retyping', async () => {
+  const id = BotIdSchema.parse('test-bot')
+  mockOwnBots.value = [makeLocalBot(id, 'Test Bot')]
+  mockDirectChatState.botDirectorySync = 'idle'
+  openBareMention()
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  mockDirectChatState.botDirectorySync = 'syncing'
+  act(notifyDirectChatChange)
+  mockDirectChatState.botDirectorySync = 'failed'
+  mockDirectChatState.botDirectoryFailure = 'network'
+  act(notifyDirectChatChange)
+  expect(screen.getByText('Couldn’t sync bots. Check your connection.')).toBeTruthy()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(screen.queryByText('@Test Bot')).toBeNull()
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledOnce()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  })
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenLastCalledWith(true)
+  mockDirectChatState.registeredLocalBotIds = [id]
+  mockDirectChatState.botDirectorySync = 'ready'
+  mockDirectChatState.botDirectoryFailure = null
+  act(notifyDirectChatChange)
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+})
+
+it('preserves the host block and never offers an unregistered bot', async () => {
+  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
+  mockDirectChatState.botDirectorySync = 'failed'
+  mockDirectChatState.botDirectoryBlock = 'host'
+  mockDirectChatState.botDirectoryFailure = 'host_mismatch'
+  openBareMention()
+  expect(screen.getByText(/Some bots are linked to another computer/)).toBeTruthy()
+  expect(screen.queryByText('@Test Bot')).toBeNull()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  })
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(true)
+})
+
+it('shows a failed catalog read and retries just the local host', async () => {
+  catalog.status = 'failed'
+  openBareMention()
+  expect(screen.getByText('Couldn’t load bots on this computer.')).toBeTruthy()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(catalog.refresh).toHaveBeenCalledWith(false)
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  })
+  expect(catalog.refresh).toHaveBeenCalledWith(true)
+  expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
+})
+
+it('loads a pending catalog without claiming there are no bots', () => {
+  catalog.status = 'pending'
+  openBareMention()
+  expect(screen.getByText('Loading bots…')).toBeTruthy()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(catalog.refresh).toHaveBeenCalledWith(false)
+})
+
+it('does not attempt registration on a disabled host', () => {
+  mockDirectChatState.botDirectorySync = 'failed'
+  mockDirectChatState.botDirectoryOff = true
+  mockDirectChatState.botDirectoryFailure = 'sync_disabled'
+  openBareMention()
+  expect(screen.getByText(/This computer does not register its bots/)).toBeTruthy()
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
 })

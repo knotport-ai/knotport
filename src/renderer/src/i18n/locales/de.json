@@ -30648,6 +30648,12 @@
       "removeFailed": "Der Kontakt konnte nicht entfernt werden."
     },
     "chat": {
+      "botSyncing": "Deine Bots werden synchronisiert…",
+      "botCatalogLoading": "Bots werden geladen…",
+      "botCatalogFailed": "Bots auf diesem Computer konnten nicht geladen werden.",
+      "botSyncOffline": "Bots konnten nicht synchronisiert werden. Prüfe deine Verbindung.",
+      "botSyncFailed": "Bots konnten nicht mit deinen Kontakten synchronisiert werden.",
+      "retry": "Erneut versuchen",
       "placeholder": "Nachricht an {{name}}",
       "send": "Nachricht senden"
     },

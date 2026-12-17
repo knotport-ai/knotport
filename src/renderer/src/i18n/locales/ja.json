@@ -30235,6 +30235,12 @@
       "removeFailed": "この連絡先を削除できませんでした。"
     },
     "chat": {
+      "botSyncing": "ボットを同期中…",
+      "botCatalogLoading": "ボットを読み込み中…",
+      "botCatalogFailed": "このコンピュータのボットを読み込めませんでした。",
+      "botSyncOffline": "ボットを同期できませんでした。接続を確認してください。",
+      "botSyncFailed": "連絡先とボットを同期できませんでした。",
+      "retry": "再試行",
       "placeholder": "{{name}}にメッセージ",
       "send": "メッセージを送信"
     },

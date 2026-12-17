@@ -26,6 +26,9 @@ import { ensureAccountConversationScope } from '../conversations/conversation-sc
 import type { ChatService } from '../people/chat/chat-service'
 import { CHAT_OFF_RESULT } from '../people/chat/chat-session-runner'
 
+const RefreshDirectoryArgs = lazyZodSchema(() =>
+  z.strictObject({ expectedAccountId: AccountIdSchema, manual: z.boolean() })
+)
 const OpenArgs = lazyZodSchema(() =>
   z.object({ person: AccountIdSchema, expectedAccountId: AccountIdSchema.optional() })
 )
@@ -168,6 +171,10 @@ export function broadcastChatChanged(event: ChatChangedEvent): void {
 
 export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle(CHAT_IPC_CHANNELS.snapshot, () => chat.snapshotAsync())
+  ipc.handle(CHAT_IPC_CHANNELS.refreshBotDirectory, (_event, raw: unknown) => {
+    const { expectedAccountId, manual } = RefreshDirectoryArgs.parse(raw)
+    return chat.refreshBotDirectory(expectedAccountId, manual)
+  })
   ipc.handle(CHAT_IPC_CHANNELS.open, (_event, raw: unknown) => {
     const { person, expectedAccountId } = OpenArgs.parse(raw)
     if (expectedAccountId) {

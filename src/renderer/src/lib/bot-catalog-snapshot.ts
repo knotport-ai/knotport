@@ -308,6 +308,14 @@ export function readBots(): readonly Bot[] {
 
 const NO_HOST_BOTS: readonly Bot[] = []
 
+export function readLocalBotCatalogStatus(): 'pending' | 'failed' | 'ready' {
+  const entry = entryOf(LOCAL_EXECUTION_HOST_ID)
+  if (entry?.listed === 'failed') {
+    return 'failed'
+  }
+  return entry?.listed === 'read' && !entry.defaultBotsPending ? 'ready' : 'pending'
+}
+
 export function readLocalDefaultsPending(): boolean {
   const entry = entryOf(LOCAL_EXECUTION_HOST_ID)
   return entry?.state === 'live' && entry.listed === 'read' && entry.defaultBotsPending

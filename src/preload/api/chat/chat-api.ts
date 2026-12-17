@@ -43,6 +43,7 @@ import type {
 /** Direct 1:1 and unified group People messaging over the local per-account SQLite store and `/v2/chat/*` sync stream. */
 export type ChatApi = {
   snapshot: () => Promise<ChatSnapshot>
+  refreshBotDirectory: (args: { expectedAccountId: AccountId; manual: boolean }) => Promise<boolean>
   onChanged: (callback: (event: ChatChangedEvent) => void) => () => void
   open: (args: {
     person: AccountId

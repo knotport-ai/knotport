@@ -31079,6 +31079,12 @@
       "removeFailed": "Bu kişi kaldırılamadı."
     },
     "chat": {
+      "botSyncing": "Botlarınız eşitleniyor…",
+      "botCatalogLoading": "Botlar yükleniyor…",
+      "botCatalogFailed": "Bu bilgisayardaki botlar yüklenemedi.",
+      "botSyncOffline": "Botlar eşitlenemedi. Bağlantınızı kontrol edin.",
+      "botSyncFailed": "Botlar Kişiler ile eşitlenemedi.",
+      "retry": "Yeniden dene",
       "placeholder": "{{name}} kişisine mesaj",
       "send": "Mesaj gönder"
     },

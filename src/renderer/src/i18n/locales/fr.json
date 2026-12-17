@@ -31149,6 +31149,12 @@
       "removeFailed": "Impossible de retirer ce contact."
     },
     "chat": {
+      "botSyncing": "Synchronisation de vos bots…",
+      "botCatalogLoading": "Chargement des bots…",
+      "botCatalogFailed": "Impossible de charger les bots sur cet ordinateur.",
+      "botSyncOffline": "Impossible de synchroniser les bots. Vérifiez votre connexion.",
+      "botSyncFailed": "Impossible de synchroniser les bots avec vos contacts.",
+      "retry": "Réessayer",
       "placeholder": "Écrire à {{name}}",
       "send": "Envoyer le message"
     },

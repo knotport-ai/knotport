@@ -28,6 +28,7 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       confirmDeviceWithProof: () => Promise.resolve(OFF)
     },
     chat: {
+      refreshBotDirectory: () => Promise.resolve(false),
       snapshot: () => Promise.resolve({ status: 'off' }),
       onChanged: () => noopUnsubscribe,
       open: () => Promise.resolve(OFF),
