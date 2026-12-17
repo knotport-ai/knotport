@@ -1,7 +1,7 @@
 import { captureListeningMessages } from './listening-chat-context'
 import { translate } from '@/i18n/i18n'
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { insert, offerUndo, useReview, type Chat } from './ListeningReview'
+import { insert, offerUndo, useReview, ListeningReview, type Chat } from './ListeningReview'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { listeningTimeline } from './listening-timeline'
@@ -10,7 +10,6 @@ import type { NativeChatStructuredViewProps } from '../native-chat/native-chat-v
 import type { NativeChatLiveSession } from '../native-chat/session/terminal/read/native-chat-live-session-contract'
 import { openBotSession } from '../bots/bot-session-open'
 import { NativeChatAgentControls } from '../native-chat/messages/actions/NativeChatAgentControls'
-import { NativeChatBotNeedsYouCard } from '../native-chat/bot-items/NativeChatBotNeedsYouCard'
 import { BotAvatar } from '../bots/BotAvatar'
 import { reviewable, changeListening, useListening, updateListeningThread } from './listening-store'
 
@@ -214,14 +213,7 @@ export function ListeningMessage({
               : translate('listeningCopilot.again', 'Skipped · Review again')}
           </button>
         ) : (
-          <NativeChatBotNeedsYouCard
-            item={{
-              uid: id,
-              intent: 'decision',
-              question: translate('listeningCopilot.question', 'Prepare a follow-up task?')
-            }}
-            onOpen={open}
-          />
+          <ListeningReview bot={bot} inline={{ chat, row }} />
         ))}
     </div>
   )

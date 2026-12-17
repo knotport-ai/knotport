@@ -31,6 +31,7 @@ export type ActiveListening = ListeningSession & {
   run: string
   status?: string
   preview?: string
+  replyPreview?: string
   stage?: ListeningStage
   evaluationControl?: 'retry' | 'cancel'
   startup?: ListeningWidget['startup']
@@ -48,6 +49,7 @@ export type ListeningRow = {
   text: string
   saved?: boolean
   dismissed?: boolean
+  reviewDraft?: { scope?: string; targetId?: string }
   answer?: {
     scope: string
     drafted: boolean
@@ -168,6 +170,7 @@ export function changeListening(
           elapsedMs: listeningElapsed(active),
           startedAt: undefined,
           preview: undefined,
+          replyPreview: undefined,
           status: undefined,
           settings: undefined
         }
@@ -304,6 +307,9 @@ export function appendListening(
       row.intentId = commit.intentId
       row.version = commit.version
       row.follows = prior?.message.id
+      if (prior && !prior.answer && prior.reviewDraft) {
+        row.reviewDraft = prior.reviewDraft
+      }
       row.amendment = !!prior && (prior.amendment || !!prior.answer?.delegation)
     } else if (targetId) {
       row.follows = targetId

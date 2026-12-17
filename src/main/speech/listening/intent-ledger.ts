@@ -67,7 +67,8 @@ export function createIntentLedger(trace: ReturnType<typeof listeningTrace>) {
     }
     const intentId = id ?? randomUUID()
     const tip = decision.tip && { ...decision.tip }
-    if (tip && !tip.resonance && input.transcript.some((item) => item.source === 'room-mic')) {
+    // A proposed scope is private. Only the owner's review click may create an Item.
+    if (tip && decision.action !== 'propose' && decision.action !== 'refine') {
       delete tip.task
     }
     if (prior?.delegated && tip?.task && tip.task === prior.tip?.task) {

@@ -83,6 +83,11 @@ export default function ListeningController(): null {
         .widget({
           id,
           source,
+          caption:
+            active.floating && phase === 'live'
+              ? active.replyPreview ||
+                (!active.stage || active.stage === 'provisional' ? active.preview : undefined)
+              : undefined,
           run: active.run,
           stage: active.stage,
           stageLabel: evaluationLabel(active.stage),
@@ -206,7 +211,13 @@ export default function ListeningController(): null {
       }
       if (event.kind === 'intent' && ai && (state.phase === 'live' || state.phase === 'waiting')) {
         useListening.setState({
-          active: { ...state, stage: event.stage, evaluationControl: undefined }
+          active: {
+            ...state,
+            stage: event.stage,
+            replyPreview:
+              event.replyPreview ?? (event.stage === 'delayed' ? state.replyPreview : undefined),
+            evaluationControl: undefined
+          }
         })
         if (event.commit) {
           commitListening(run, event.commit)
@@ -242,7 +253,7 @@ export default function ListeningController(): null {
       if (!ai && event.final && !event.evidence?.echo) {
         const tip = localPrompt(text)
         if (tip) {
-          if (event.roomMic || event.speaker === 'unassigned') {
+          if (!event.roomMic && event.speaker === 'unassigned') {
             delete tip.task
           }
           appendListening(run, tip)

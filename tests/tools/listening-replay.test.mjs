@@ -278,7 +278,11 @@ it
       if (room) {
         expect(finals.every((event) => event.speaker === 'unassigned' && event.roomMic)).toBe(true)
         expect(tip.reason).not.toContain('Speaker unassigned')
-        expect(tip.task).toBeUndefined()
+        if (host === 'room') {
+          expect(tip.task).toContain('action list')
+        } else {
+          expect(tip.task).toBeUndefined()
+        }
         expect(widget).toHaveBeenCalledWith(expect.objectContaining({ source: 'Record all' }))
         if (host === 'room-zh') {
           // The injected nonzero app frame clears the waiting-for-system-audio caption.

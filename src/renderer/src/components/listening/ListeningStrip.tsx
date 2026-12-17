@@ -105,6 +105,8 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
   const paused = active?.phase === 'paused'
   const control = active?.phase === 'live' && evaluationControlLabel(active.stage)
   const label = evaluationLabel(active ? active.stage : thread.stoppedStage)
+  const liveText =
+    active?.replyPreview || (active?.stage === 'provisional' ? active.preview : undefined)
   const issue = thread.failure ?? (settings ? active?.status : undefined)
   return (
     <div data-listening-layer="">
@@ -121,7 +123,13 @@ export function ListeningStrip({ id }: { id: string }): React.JSX.Element | null
         <ListeningMeter session={active} stoppedElapsedMs={thread.stoppedElapsedMs} />
         <span data-listening-caption="" className="truncate text-muted-foreground" role="status">
           {label && (!active || !showSource) ? (
-            label
+            liveText ? (
+              <>
+                {label} · <bdi>{liveText}</bdi>
+              </>
+            ) : (
+              label
+            )
           ) : active && !paused && !showSource ? (
             <ListeningCaption session={active} />
           ) : (

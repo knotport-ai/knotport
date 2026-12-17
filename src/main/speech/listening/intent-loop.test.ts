@@ -256,3 +256,30 @@ it('does not resend canceled speech with a queued independent request', async ()
   ])
   expect(loop.offsets.evaluatedOffset).toBe(2)
 })
+
+it('preserves a reviewable room task through overlap and a later refinement', async () => {
+  const { loop, evaluate, commits, events } = fixture()
+  evaluate.mockImplementationOnce(async (_, __, ___, progress) => {
+    progress?.('Compare')
+    expect(commits()).toHaveLength(0)
+    return { action: 'propose', tip, evidence: [1, 1] }
+  })
+  loop.hear({ ...speech(1), roomMic: true, speaker: 'unassigned' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(events).toContainEqual({ kind: 'intent', stage: 'evaluating', replyPreview: 'Compare' })
+  const first = commits()[0]!
+  expect(first.tip?.task).toBe(tip.task)
+  evaluate.mockResolvedValueOnce({
+    action: 'refine',
+    tip: { ...tip, task: 'Compare both costs' },
+    evidence: [2, 2],
+    priorIntentId: first.intentId
+  })
+  loop.hear({ ...speech(2), roomMic: true, speaker: 'unassigned' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(commits()[1]).toMatchObject({
+    intentId: first.intentId,
+    version: 2,
+    tip: { task: 'Compare both costs' }
+  })
+})

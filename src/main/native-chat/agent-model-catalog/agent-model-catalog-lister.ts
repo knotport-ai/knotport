@@ -274,7 +274,8 @@ export function refreshAgentModelCatalogListing(input: {
       }
       span.end()
     } catch (error) {
-      span.fail(error instanceof Error ? error : String(error))
+      // Provider errors can include command output and absolute paths in their stacks.
+      span.fail(stopped.signal.aborted ? 'Discovery stopped' : 'Discovery failed')
       if (
         current() &&
         !stopped.signal.aborted &&
