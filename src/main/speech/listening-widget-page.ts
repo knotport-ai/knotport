@@ -11,6 +11,7 @@ header,footer,nav,button,.label{display:flex;align-items:center}
 header{height:62px;padding:0 13px 0 18px;gap:12px;-webkit-app-region:drag;user-select:none}
 section{min-width:0;flex:1}
 strong,small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main>strong{display:grid;place-items:center;height:100%}
 strong{font-weight:600;font-size:14px}
 small{color:var(--secondary);font-size:12px;margin-top:2px}
 svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -29,6 +30,7 @@ progress::-webkit-progress-value{background:var(--accent);border-radius:4px}
 button{font:inherit;padding:6px 9px;border:0;border-radius:8px;color:inherit;background:transparent;cursor:pointer;gap:6px;-webkit-app-region:no-drag}
 button:hover{background:var(--line)}
 button:disabled{cursor:default}
+#evaluation{color:var(--accent);background:var(--soft);max-width:90px;overflow:hidden}
 #toggle{padding:6px;background:var(--soft)}
 #toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 footer{height:46px;margin:0 12px;gap:3px;border-top:1px solid var(--line);box-sizing:border-box}
@@ -46,7 +48,7 @@ nav{margin:auto 0 12px;gap:5px}
 <div id="wave" aria-hidden="true">${[9, 14, 18, 13, 20, 17, 12, 19, 15, 10].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 290}ms"></i>`).join('')}</div>
 <svg hidden id="paused" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg>
 <section><strong id="status"></strong><small><span id="activity"></span><span id="source"></span></small><progress hidden id="progress" max="100"></progress></section>
-<span id="count"></span><button id="toggle"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<button hidden id="evaluation"></button><span id="count"></span><button id="toggle"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 </header>
 <div hidden id="body">
 <div class="label"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Private suggestion</div>

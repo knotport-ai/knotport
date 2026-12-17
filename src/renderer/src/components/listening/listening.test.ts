@@ -77,9 +77,9 @@ describe('private listening', () => {
     expect(emit.mock.calls[0]?.[0].draft).toContain('rollback')
     expect(emit.mock.calls[0]?.[0].task).toBeUndefined()
     coach.hear('follow up')
-    expect(emit).toHaveBeenCalledOnce()
+    expect(emit).toHaveBeenCalledTimes(2)
     await vi.advanceTimersByTimeAsync(30000)
-    expect(emit).toHaveBeenCalledOnce()
+    expect(emit).toHaveBeenCalledTimes(2)
     coach.hear('follow up')
     expect(emit.mock.calls[1]?.[0].task).toContain('action list')
     expect(suggest).not.toHaveBeenCalled()
@@ -173,9 +173,9 @@ describe('private listening', () => {
     coach.hear('明天再看')
     coach.hear('We should talk.')
     coach.hear('There is a bug.')
-    expect(emit).toHaveBeenCalledOnce()
+    expect(emit).toHaveBeenCalledTimes(3)
     await vi.advanceTimersByTimeAsync(30000)
-    expect(emit).toHaveBeenCalledOnce()
+    expect(emit).toHaveBeenCalledTimes(3)
     coach.hear('There is a bug.')
     expect(emit).toHaveBeenLastCalledWith(
       expect.objectContaining({ reason: 'Check how to reproduce the problem.' })
@@ -183,7 +183,7 @@ describe('private listening', () => {
     coach.hear('Can we go?')
     coach.dispose()
     await vi.advanceTimersByTimeAsync(6000)
-    expect(emit).toHaveBeenCalledTimes(2)
+    expect(emit).toHaveBeenCalledTimes(4)
   })
   it('rejects commands, invalid strings and oversized replies', () => {
     const create = { action: 'create', ...tip }
@@ -230,7 +230,7 @@ it('only acts on the visible tip and preserves saved suggestions beyond the live
   expect(thread().rows.at(-1)?.dismissed).toBe(true)
 })
 
-it('debounces finals, drains one bounded batch after a slow request and expires old speech', async () => {
+it('coalesces finals and drains every bounded batch after a slow request and expires old speech', async () => {
   const suggest = vi.fn<ListeningBridge['suggest']>().mockResolvedValue({ action: 'skip' })
   let finish!: (decision: ListeningDecision) => void
   suggest.mockImplementationOnce(
@@ -242,9 +242,9 @@ it('debounces finals, drains one bounded batch after a slow request and expires 
   const emit = vi.fn()
   const coach = createCoach('test', 'chosen', { suggest, cancel: vi.fn() }, emit, vi.fn())
   coach.hear('first')
-  await vi.advanceTimersByTimeAsync(2000)
+  await vi.advanceTimersByTimeAsync(90)
   coach.hear('second')
-  await vi.advanceTimersByTimeAsync(2499)
+  await vi.advanceTimersByTimeAsync(9)
   expect(suggest).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
   for (let i = 0; i < 24; i++) {
@@ -254,15 +254,17 @@ it('debounces finals, drains one bounded batch after a slow request and expires 
   expect(suggest).toHaveBeenCalledOnce()
   finish({ action: 'skip' })
   await vi.advanceTimersByTimeAsync(1)
-  expect(suggest).toHaveBeenCalledTimes(2)
+  expect(suggest).toHaveBeenCalledTimes(3)
   const context = suggest.mock.calls[1]![2]
   expect(context.transcript).toHaveLength(20)
   expect(context.newCount).toBe(20)
-  expect(context.transcript.at(-1)?.text).toBe('23')
+  expect(context.transcript.at(-1)?.text).toBe('19')
+  expect(suggest.mock.calls[2]![2].newCount).toBe(4)
+  expect(suggest.mock.calls[2]![2].transcript.at(-1)?.text).toBe('23')
   await vi.advanceTimersByTimeAsync(180000)
   coach.hear('fresh')
   await vi.advanceTimersByTimeAsync(2500)
-  expect(suggest.mock.calls[2]![2].transcript.map((item) => item.text)).toEqual(['fresh'])
+  expect(suggest.mock.calls[3]![2].transcript.map((item) => item.text)).toEqual(['fresh'])
   expect(emit).not.toHaveBeenCalled()
   coach.dispose()
 })
@@ -312,11 +314,12 @@ it('evaluates continuous narration, drains later finals and recovers after a tra
   expect(cancel).not.toHaveBeenCalled()
   first.resolve({ action: 'skip' })
   await vi.advanceTimersByTimeAsync(1000)
-  expect(suggest.mock.calls[1]![2].newCount).toBe(2)
-  expect(changed).toHaveBeenCalledWith(true)
-  coach.hear('New architecture')
+  expect(suggest.mock.calls[1]![2].newCount).toBe(5)
+  expect(changed).toHaveBeenCalledWith('unavailable')
+  coach.retry()
+
   await vi.advanceTimersByTimeAsync(2500)
-  expect(changed).toHaveBeenLastCalledWith(false)
+  expect(changed).toHaveBeenCalledWith('accepted')
   expect(emit).toHaveBeenCalledExactlyOnceWith(tip)
   coach.dispose()
 })
@@ -375,4 +378,53 @@ it('keeps new Bot turns and suggestions at the bottom across skewed clocks, stre
   changeListening(session.id, 'stop')
   beginListening(session)
   expect(read()).toEqual(ordered)
+})
+
+it('limits only voluntary topics after append and accepts new direct answers immediately', async () => {
+  const emit = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+  const suggest = vi
+    .fn<ListeningBridge['suggest']>()
+    .mockResolvedValue({ action: 'create', tip: { ...tip, topic: 'delivery' } })
+  const coach = createCoach('run', 'model', { suggest, cancel: vi.fn() }, emit, vi.fn())
+  for (const word of ['first', 'again', 'duplicate']) {
+    coach.hear(word)
+    await vi.advanceTimersByTimeAsync(100)
+  }
+  expect(emit).toHaveBeenCalledTimes(2)
+  for (const word of ['time', 'place']) {
+    suggest.mockResolvedValueOnce({
+      action: 'create',
+      tip: { reason: word, draft: '', direct: true, topic: 'delivery' }
+    })
+    coach.hear(word)
+    await vi.advanceTimersByTimeAsync(100)
+  }
+  expect(emit).toHaveBeenCalledTimes(4)
+  expect(parseListeningDecision('{"action":"create","direct":true,"reason":"Yes."}')).toEqual({
+    action: 'create',
+    tip: { direct: true, reason: 'Yes.', draft: '' }
+  })
+  coach.dispose()
+})
+
+it('keeps later speech moving during failure and cancels before the first transmission', async () => {
+  const first = Promise.withResolvers<ListeningDecision>()
+  const suggest = vi
+    .fn<ListeningBridge['suggest']>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValue({ action: 'skip' })
+  const stage = vi.fn()
+  const coach = createCoach('run', 'model', { suggest, cancel: vi.fn() }, vi.fn(), stage)
+  coach.hear('First')
+  await vi.advanceTimersByTimeAsync(100)
+  coach.hear('Second')
+  first.resolve({ action: 'timeout' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(suggest).toHaveBeenCalledTimes(2)
+  expect(suggest.mock.calls[1]![2].transcript.map((item) => item.text)).toEqual(['First', 'Second'])
+  expect(stage).toHaveBeenCalledWith('timeout')
+  coach.hear('Never transmit')
+  coach.dispose()
+  await vi.advanceTimersByTimeAsync(200)
+  expect(suggest).toHaveBeenCalledTimes(2)
 })

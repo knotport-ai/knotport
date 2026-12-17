@@ -2,6 +2,7 @@ import {
   listeningLimits,
   type ListeningBridge,
   type ListeningContext,
+  type ListeningStage,
   type ListeningTip
 } from '../../../../shared/speech/listening'
 import type { ListeningUtterance } from '../../../../shared/speech/listening-protocol'
@@ -147,137 +148,180 @@ export function localPrompt(words: string): ListeningTip | null {
   return null
 }
 
-/** Keep clean finals in memory only for this capture run. */
+type Entry = ListeningContext['transcript'][number]
+
+/** The unseen queue is independent of the bounded context sent with each batch. */
 export function createCoach(
   run: string,
   model: string | null,
   bridge: Pick<ListeningBridge, 'suggest' | 'cancel'>,
-  emit: (tip: ListeningTip, targetId?: string) => void,
-  onModelFailureChange: (failed: boolean) => void,
+  emit: (tip: ListeningTip, targetId?: string) => boolean | void,
+  stage: (value: ListeningStage) => void,
   history: () => Pick<ListeningContext, 'suggestions' | 'userMessages'> = () => ({
     suggestions: [],
     userMessages: []
   })
 ) {
-  let transcript: ListeningContext['transcript'] = []
-  let pending = 0
+  const pending: { entry: Entry; heard: number }[] = []
+  let recent: Entry[] = []
+  const topics = new Map<string, number>()
   let disposed = false
   let busy = false
+  let canceled = false
+  const retryable: typeof pending = []
   let timer: ReturnType<typeof setTimeout> | undefined
-  let failed = false
-  let flushBy = 0
-  let nextTipAt = 0
-  let settleAt = 0
+  let delayed: ReturnType<typeof setTimeout> | undefined
 
-  function offer(tip: ListeningTip, room: boolean, targetId?: string): void {
-    if (!targetId) {
-      if (Date.now() < nextTipAt) {
-        return
+  function offer(tip: ListeningTip, room: boolean, targetId?: string): ListeningStage {
+    const now = Date.now()
+    for (const [key, until] of topics) {
+      if (until <= now) {
+        topics.delete(key)
       }
-      nextTipAt = Date.now() + 30000
     }
-    // An unidentified room speaker cannot assign the owner work. A private
-    // project comparison remains a proposal until the owner reviews it.
-    const safe = room && !tip.resonance ? { reason: tip.reason, draft: tip.draft } : tip
-    if (targetId) {
-      emit(safe, targetId)
-    } else {
-      emit(safe)
+    const topic = (tip.topic || tip.draft || tip.reason).trim().toLowerCase()
+    if (!tip.direct && !targetId && topics.has(topic)) {
+      return 'skip'
     }
-  }
-
-  function schedule(): void {
-    if (!busy && pending && !disposed) {
-      clearTimeout(timer)
-      timer = setTimeout(() => void flush(), Math.max(0, settleAt - Date.now()))
+    const safe = { ...tip }
+    if (room && !safe.resonance) {
+      delete safe.task
     }
+    const appended = targetId ? emit(safe, targetId) : emit(safe)
+    if (appended === false) {
+      return 'superseded'
+    }
+    if (!tip.direct) {
+      topics.set(topic, now + 30000)
+    }
+    return 'accepted'
   }
 
   async function flush(): Promise<void> {
-    transcript = transcript.filter(
-      (entry) => Date.now() - entry.timestamp <= listeningLimits.windowMs
-    )
-    const newCount = Math.min(pending, transcript.length)
-    pending = 0
-    if (!newCount || disposed) {
+    if (disposed || busy || !model || !pending.length) {
       return
     }
-    const batch = transcript.slice(-newCount)
-    const room = transcript.some((entry) => entry.source === 'room-mic')
+    clearTimeout(timer)
+    timer = undefined
     busy = true
+    canceled = false
+    const batch = pending.splice(0, listeningLimits.finals)
+    const entries = batch.map(({ entry }) => entry)
+    recent = recent.filter((entry) => Date.now() - entry.timestamp <= listeningLimits.windowMs)
+    const transcript = [...recent, ...entries].slice(-listeningLimits.finals)
+    const context = {
+      ...history(),
+      transcript,
+      newCount: entries.length,
+      canCreate: true,
+      queueMs: Math.max(0, Math.round(performance.now() - batch[0]!.heard))
+    }
+    stage('evaluating')
+    delayed = setTimeout(() => stage('delayed'), 2000)
+    let result: ListeningStage = 'unavailable'
     try {
-      if (model) {
-        const context = { ...history(), transcript, newCount, canCreate: Date.now() >= nextTipAt }
-        const decision = await bridge.suggest(run, model, context)
-        if (decision.action === 'unavailable') {
-          throw new Error('Listening model unavailable')
-        }
-        if (!disposed && failed) {
-          failed = false
-          onModelFailureChange(false)
-        }
-        if (disposed || decision.action === 'skip') {
-          return
-        }
-        if (decision.action === 'update') {
-          const last = context.suggestions.at(-1)
-          if (last?.editable && last.id === decision.targetId) {
-            offer(decision.tip, room, last.id)
-          }
-        } else if (context.canCreate) {
-          offer(decision.tip, room)
-        }
+      const decision = await bridge.suggest(run, model, context)
+      if (disposed || canceled) {
         return
+      }
+      if (decision.action === 'create' || decision.action === 'update') {
+        const last = context.suggestions.at(-1)
+        const room = transcript.some((entry) => entry.source === 'room-mic')
+        result =
+          decision.action === 'update' && (!last?.editable || last.id !== decision.targetId)
+            ? 'superseded'
+            : offer(
+                decision.tip,
+                room,
+                decision.action === 'update' ? decision.targetId : undefined
+              )
+      } else {
+        result = decision.action
       }
     } catch {
-      if (disposed) {
-        return
-      }
-      if (!failed) {
-        failed = true
-        onModelFailureChange(true)
-      }
+      result = 'unavailable'
     } finally {
+      clearTimeout(delayed)
       busy = false
-      schedule()
-    }
-    const tip = localPrompt(batch.map((entry) => entry.text).join(' '))
-    if (tip) {
-      offer(tip, room)
+      if (!disposed) {
+        if (canceled) {
+          result = 'canceled'
+        }
+        if (result === 'unavailable' || result === 'timeout') {
+          retryable.push(...batch)
+        }
+        if (result !== 'canceled') {
+          recent = transcript
+        }
+        stage(retryable.length && result !== 'timeout' ? 'unavailable' : result)
+        if (pending.length) {
+          void flush()
+        }
+      }
     }
   }
+
   return {
-    hear(text: string, speaker: ListeningUtterance['speaker'] | 'room-mic' = 'remote'): void {
-      if (disposed || !text.trim()) {
+    hear(
+      text: string,
+      speaker: ListeningUtterance['speaker'] | 'room-mic' = 'remote',
+      evidence?: ListeningUtterance['evidence']
+    ): void {
+      if (disposed || !text.trim() || evidence?.echo) {
         return
       }
-      // Never feed overlapping speakers or local reactions to them into model history.
       if (!model) {
         const tip = localPrompt(text)
         if (tip) {
-          offer(tip, speaker === 'room-mic' || speaker === 'unassigned')
+          stage(offer(tip, speaker === 'room-mic' || speaker === 'unassigned'))
         }
         return
       }
       if (speaker === 'unassigned') {
         return
       }
-      const timestamp = Date.now()
-      const entry = { timestamp, source: speaker, text: text.trim().slice(-listeningLimits.text) }
-      transcript = [...transcript, entry].slice(-listeningLimits.finals)
-      // Continuous narration may never leave a 2.5-second gap.
-      if (!pending) {
-        flushBy = timestamp + 8000
+      const entry: Entry = {
+        timestamp: Date.now(),
+        source: speaker,
+        text: text.trim().slice(-listeningLimits.text)
       }
-      pending++
-      settleAt = Math.min(timestamp + 2500, flushBy)
-      schedule()
+      if (evidence) {
+        entry.evidence = evidence
+        if (evidence.overlapFraction > 0) {
+          entry.uncertain = true
+        }
+      }
+      pending.push({ entry, heard: performance.now() })
+      if (!busy && !timer) {
+        stage('heard')
+        timer = setTimeout(() => void flush(), 100)
+      }
     },
-    dispose(): void {
+    retry() {
+      if (!busy && retryable.length) {
+        const retried = new Set(retryable.map(({ entry }) => entry))
+        recent = recent.filter((entry) => !retried.has(entry))
+        pending.unshift(...retryable.splice(0))
+        void flush()
+      }
+    },
+    cancel() {
+      if (disposed || !busy || canceled) {
+        return
+      }
+      canceled = true
+      clearTimeout(delayed)
+      stage('canceled')
+      void bridge.cancel(run).catch(() => undefined)
+    },
+    dispose() {
       disposed = true
-      transcript = []
+      pending.length = 0
+      retryable.length = 0
+      recent = []
       clearTimeout(timer)
-      if (busy) {
+      clearTimeout(delayed)
+      if (busy && !canceled) {
         void bridge.cancel(run).catch(() => undefined)
       }
     }

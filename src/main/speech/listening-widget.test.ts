@@ -59,6 +59,8 @@ it('shows on minimize, hides the tip until expansion and keeps the drag position
   expect(windows.created).not.toHaveBeenCalled()
   widget.update({
     id: 'test',
+    stage: 'delayed',
+    controlLabel: 'Cancel',
     paused: false,
     source: 'Demo',
     unread: 1,
@@ -71,6 +73,8 @@ it('shows on minimize, hides the tip until expansion and keeps the drag position
   await Promise.resolve()
   const panel = windows.created.mock.calls[0]![0]
   expect(panel.showInactive).toHaveBeenCalledOnce()
+  panel.webContents.ipc.emit('listening:click', {}, 'evaluation')
+  expect(owner.webContents.send).toHaveBeenCalledWith('listening:control', 'test', 'cancel')
   if (process.platform === 'darwin') {
     expect(panel.setAlwaysOnTop).toHaveBeenCalledWith(true, 'floating')
     expect(panel.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(
@@ -173,6 +177,14 @@ it('toggles Float while focused and handles hide, blur, restore and a late page 
   await Promise.resolve()
   const automatic = windows.created.mock.calls[2]![0]
   expect(automatic.showInactive).toHaveBeenCalledOnce()
+  vi.useFakeTimers()
+  widget.update({ ...state, stage: 'delayed', stoppedLabel: 'Canceled' })
+  widget.update(null)
+  widget.update(null)
+  expect(automatic.webContents.send).toHaveBeenLastCalledWith('listening:finished', 'Canceled')
+  expect(automatic.destroy).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(2000)
+  vi.useRealTimers()
   owner.emit('focus')
   expect(automatic.destroy).toHaveBeenCalledOnce()
   widget.dispose()

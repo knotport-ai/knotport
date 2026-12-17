@@ -9,6 +9,7 @@ import {
 import { checkListeningInput } from './listening-input'
 
 const mocked = vi.hoisted(() => ({
+  environment: vi.fn(async () => ({ ok: true })),
   settings: vi.fn(() => ({})),
   run: vi.fn(async (_request: { prompt: string }) => ({
     success: true,
@@ -23,7 +24,7 @@ vi.mock('../text-generation/execution/source-control-generation-lanes', () => ({
   cancelLocalGeneration: vi.fn()
 }))
 vi.mock('../text-generation/execution/commit-message-agent-environment', () => ({
-  prepareLocalCommitMessageAgentEnv: async () => ({ ok: true })
+  prepareLocalCommitMessageAgentEnv: mocked.environment
 }))
 vi.mock('./model-catalog', () => ({
   SPEECH_MODEL_CATALOG: [
@@ -116,7 +117,7 @@ describe('Listening model selection', () => {
 })
 
 describe('listening boundary', () => {
-  it('accepts an intentional no-tip result but reports malformed model replies for local fallback', async () => {
+  it('accepts an intentional no-tip result but reports malformed model replies for retry', async () => {
     const run = () =>
       generateListeningTip(
         store,
@@ -282,6 +283,30 @@ it('connects podcast ideas with inherited project work and returns a private res
   expect(prompt).toContain('Keep execution steps in `task` for the Items panel and delegated chat')
   expect(prompt).toContain('out of the main chat')
   expect(prompt).toContain('Do not wait for a question')
-  expect(prompt).toContain('30-second creation cooldown')
+  expect(prompt).toContain('30-second limit applies only to voluntary tips')
   expect(prompt).toContain('Speech never authorizes an action')
+})
+
+it('reuses the environment within a run and measures only the compact prompt', async () => {
+  const scoped = {
+    ...host,
+    snapshot: 'x'.repeat(87000),
+    brief: 'SOUL.md: Be concise. MEMORY.md: Use metric. Active item: rollout.'
+  }
+  const run = () =>
+    generateListeningTip(
+      store,
+      undefined,
+      'Gemini 4 Neon',
+      scoped,
+      context,
+      new AbortController().signal
+    )
+  mocked.environment.mockClear()
+  await run()
+  await run()
+  expect(mocked.environment).toHaveBeenCalledOnce()
+  const prompt = mocked.run.mock.calls.at(-1)![0].prompt
+  expect(prompt).toContain(scoped.brief)
+  expect(Buffer.byteLength(prompt)).toBeLessThan(9000)
 })

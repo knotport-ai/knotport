@@ -72,7 +72,7 @@ function useStatusLabel(phase?: ActiveListening['phase']): string {
   return phase === 'paused'
     ? t('listeningCopilot.paused', 'Paused')
     : phase === 'starting'
-      ? t('listeningCopilot.starting', 'Starting')
+      ? t('listeningCopilot.prepareSpeech', 'Preparing speech')
       : t('listeningCopilot.listening', 'Listening')
 }
 

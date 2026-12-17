@@ -10,6 +10,7 @@ import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/
 import { createListeningWidget } from '../speech/listening-widget'
 import {
   generateListeningTip,
+  prepareListeningEnvironment,
   listeningModelPicker,
   listeningModels
 } from '../speech/listening-suggestions'
@@ -25,9 +26,26 @@ const contextSchema = lazyZodSchema(() => {
   return z
     .object({
       transcript: z
-        .array(timedText.extend({ source: z.enum(['remote', 'room-mic', 'local-mic']) }))
+        .array(
+          timedText.extend({
+            source: z.enum(['remote', 'room-mic', 'local-mic']),
+            uncertain: z.literal(true).optional(),
+            evidence: z
+              .object({
+                track: z.enum(['app', 'mic']),
+                startMs: z.number().int().nonnegative(),
+                endMs: z.number().int().positive(),
+                overlapFraction: z.number().min(0).max(1),
+                correlation: z.number().min(0).max(1),
+                residualFraction: z.number().min(0).max(1),
+                echo: z.literal(false)
+              })
+              .optional()
+          })
+        )
         .min(1)
         .max(listeningLimits.finals),
+      queueMs: z.number().int().nonnegative().optional(),
       newCount: z.number().int().positive(),
       suggestions: z
         .array(
@@ -49,6 +67,24 @@ const widgetSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1).max(256),
     source: z.string().max(180),
+    run: z.string().max(128).optional(),
+    stage: z
+      .enum([
+        'heard',
+        'evaluating',
+        'delayed',
+        'canceled',
+        'superseded',
+        'timeout',
+        'unavailable',
+        'skip',
+        'accepted'
+      ])
+      .optional(),
+    stageLabel: z.string().max(120).optional(),
+    stoppedLabel: z.string().max(120).optional(),
+    controlLabel: z.string().max(80).optional(),
+    hasDraft: z.boolean().optional(),
     paused: z.boolean(),
     floating: z.boolean().optional(),
     startup: z
@@ -97,11 +133,15 @@ export function registerListeningHandlers(
     cancel,
     (key, level, hearing) => widgets.get(key)?.level(level, hearing),
     async (id, model) => {
-      if (!listeningModels(store).has(model)) {
+      const params = listeningModels(store).get(model)
+      if (!params) {
         throw new Error('Listening model unavailable')
       }
       const { readListeningBotContext } = await import('../speech/listening/bot-context')
-      return readListeningBotContext(runtime, id)
+      const host = await readListeningBotContext(runtime, id)
+      // Overlap local launch setup with speech readiness. No model is invoked here.
+      void prepareListeningEnvironment(host, params.agentId, resolvers).catch(() => undefined)
+      return host
     }
   )
   ipc.handle('listening:models', (event, botId: unknown) => {
@@ -117,6 +157,14 @@ export function registerListeningHandlers(
     const state = widgetSchema.nullable().parse(input)
     if (state && capture.sessions.get(win.id)?.id !== state.id) {
       return
+    }
+    const lease = capture.sessions.get(win.id)
+    if (state?.run && lease?.run !== state.run) {
+      return
+    }
+    if (lease && state?.stage && state.stage !== lease.stage) {
+      lease.stage = state.stage
+      lease.pipeline.trace(state.stage === 'accepted' ? 'append' : state.stage)
     }
     let widget = widgets.get(win.id)
     if (!widget && state) {
@@ -139,6 +187,7 @@ export function registerListeningHandlers(
   ipc.handle('listening:cancel', (event, id: unknown) => {
     const request = requests.get(requireOwner(event).id)
     if (request && request.id === id) {
+      capture.sessions.get(requireOwner(event).id)?.pipeline?.trace('abort', { gate: 'control' })
       request.abort.abort()
     }
   })
@@ -161,19 +210,28 @@ export function registerListeningHandlers(
     // preempt its own run, even if the provider is still starting up.
     const previous = requests.get(key)
     if (previous?.id === id && !previous.abort.signal.aborted) {
-      return { action: 'skip' }
+      lease.pipeline?.trace('superseded', { gate: 'duplicate' })
+      return { action: 'superseded' }
     }
-    previous?.abort.abort()
+    previous?.abort.abort('superseded')
     const abort = new AbortController()
     const lifetime = abortWhenRendererGone(event.sender)
     // Allow the runner its full budget plus environment setup.
     let expired = false
     const timeout = setTimeout(() => {
       expired = true
+      lease.pipeline?.trace('abort', { gate: 'timeout' })
       abort.abort()
     }, SOURCE_CONTROL_GENERATION_TIMEOUT_MS + 5000)
     requests.set(key, { id, abort })
-    lifetime.signal.addEventListener('abort', () => abort.abort(), { once: true })
+    lifetime.signal.addEventListener(
+      'abort',
+      () => {
+        lease.pipeline?.trace('abort', { gate: 'renderer' })
+        abort.abort()
+      },
+      { once: true }
+    )
     try {
       const decision = await generateListeningTip(
         store,
@@ -181,9 +239,11 @@ export function registerListeningHandlers(
         model,
         lease.host,
         context,
-        abort.signal
+        abort.signal,
+        lease.pipeline?.trace
       )
       if (!abort.signal.aborted) {
+        lease.pipeline?.trace('parsed', { action: decision.action })
         return decision
       }
     } catch {
@@ -199,6 +259,8 @@ export function registerListeningHandlers(
         requests.delete(key)
       }
     }
-    return { action: expired ? 'unavailable' : 'skip' }
+    return {
+      action: expired ? 'timeout' : abort.signal.reason === 'superseded' ? 'superseded' : 'canceled'
+    }
   })
 }

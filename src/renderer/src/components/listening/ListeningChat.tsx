@@ -169,15 +169,17 @@ export function ListeningMessage({
         timestamp={message.timestamp}
         onScrollToTop={scrollToTop}
         action={
-          <button
-            type="button"
-            className="px-1 text-xs text-muted-foreground hover:text-foreground"
-            onClick={fill}
-          >
-            {undo
-              ? translate('listeningCopilot.undo', 'Undo')
-              : translate('listeningCopilot.draft', 'Add to draft')}
-          </button>
+          tip.draft ? (
+            <button
+              type="button"
+              className="px-1 text-xs text-muted-foreground hover:text-foreground"
+              onClick={fill}
+            >
+              {undo
+                ? translate('listeningCopilot.undo', 'Undo')
+                : translate('listeningCopilot.draft', 'Add to draft')}
+            </button>
+          ) : undefined
         }
       />
       {task &&

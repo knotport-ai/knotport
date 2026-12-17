@@ -23,7 +23,7 @@ export class Suppressor {
     const uncertain = this.hold > 0
     const power = energy(mic)
     if (!uncertain || power < 1e-8) {
-      return { samples: mic, uncertain }
+      return { samples: mic, uncertain, correlation: 0, power, residual: power }
     }
     let best = 0,
       lag = 0,
@@ -54,6 +54,40 @@ export class Suppressor {
     if (xy * xy > 0.36 * xx * power && xx > 1e-8) {
       gain = xy / xx
     }
-    return { samples: mic.map((v, i) => v - gain * this.ref[lag + i]), uncertain }
+    const samples = mic.map((v, i) => v - gain * this.ref[lag + i])
+    const correlation = xx > 1e-8 ? Math.min(1, Math.abs(xy) / Math.sqrt(xx * power)) : 0
+    return { samples, uncertain, correlation, power, residual: energy(samples) }
+  }
+}
+
+/** Aggregate aligned reference matches only during voiced frames. Quiet tails
+ * and unrelated system sounds must not veto a whole microphone segment. */
+export class SegmentEvidence {
+  private voiced = 0
+  private overlap = 0
+  private power = 0
+  private residual = 0
+  private correlated = 0
+
+  add(frame: ReturnType<Suppressor['clean']>) {
+    this.voiced++
+    if (frame.uncertain) {
+      this.overlap++
+    }
+    this.power += frame.power
+    this.residual += frame.residual
+    this.correlated += frame.correlation * frame.power
+  }
+
+  summary() {
+    const overlapFraction = this.overlap / Math.max(1, this.voiced)
+    const correlation = this.power ? this.correlated / this.power : 0
+    const residualFraction = this.power ? Math.min(1, this.residual / this.power) : 1
+    return {
+      overlapFraction,
+      correlation,
+      residualFraction,
+      echo: overlapFraction >= 0.85 && correlation >= 0.97 && residualFraction < 0.06
+    }
   }
 }

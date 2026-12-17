@@ -131,7 +131,7 @@ function ModelPicker({
         {enabled
           ? translate(
               'listeningCopilot.modelData',
-              'This includes room speech. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.'
+              'This includes room speech, even when voices overlap. The model also receives suggestions, messages you send here, and this Bot’s instructions, memory, relevant notes, skill and tool listings, live work and recent chat summaries. Text may be processed remotely. Audio stays on this Mac. Uncheck for On device only.'
             )
           : translate(
               'listeningCopilot.local',
