@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { gatewayReach } from '../../../../shared/gateway/cloud-gateway-install'
-import type { GatewayLinkFailureReason } from '../../../../shared/gateway/gateway-link-v1'
 import { Button } from '../ui/button'
 import {
   Dialog,
@@ -23,7 +22,7 @@ export type MobileGatewayStatus = Extract<Awaited<ReturnType<GatewayLink>>, { ok
 export type RunGatewayAction = (
   request: Parameters<GatewayLink>[0],
   failure: string,
-  options?: { row?: string; message?: string }
+  options?: { routeChanged?: boolean; row?: string; message?: string }
 ) => Promise<void>
 type View =
   | { kind: 'list' | 'add' | 'server' | 'code' }
@@ -39,7 +38,7 @@ export function MobileCloudGatewayManager({
   status: MobileGatewayStatus
   busy: boolean
   onBusyChange: (busy: boolean) => void
-  onStatus: (status: MobileGatewayStatus) => void
+  onStatus: (status: MobileGatewayStatus, routeChanged: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const fieldId = useId()
@@ -90,48 +89,6 @@ export function MobileCloudGatewayManager({
     'components.mobile.gateways.design.addressFailed',
     'Couldn’t connect. Check the address and that the gateway accepts connections without a link code.'
   )
-  const reasonMessages: Partial<Record<GatewayLinkFailureReason, string>> = {
-    invalid_code: t(
-      'components.mobile.gateways.failure.invalidCode',
-      'That is not a valid gateway link code. Copy the whole code the cloud gateway printed.'
-    ),
-    expired_code: t(
-      'components.mobile.gateways.failure.expiredCode',
-      'That link code has expired or was already used. Ask the cloud gateway for a new one.'
-    ),
-    self_link: t(
-      'components.mobile.gateways.failure.selfLink',
-      'A gateway cannot be linked to itself.'
-    ),
-    wrong_gateway: t(
-      'components.mobile.gateways.failure.wrongGateway',
-      'The cloud gateway that answered does not match this link.'
-    ),
-    insecure_address: t(
-      'components.mobile.gateways.failure.insecureAddress',
-      'Use a secure (wss://) address for public gateways.'
-    ),
-    address_required: t(
-      'components.mobile.gateways.failure.addressRequired',
-      'Enter the address of a gateway first.'
-    ),
-    requires_code: t(
-      'components.mobile.gateways.failure.requiresCode',
-      'That gateway requires a link code. Choose Use a link code instead.'
-    ),
-    relay_full: t(
-      'components.mobile.gateways.failure.relayFull',
-      'That gateway is carrying as many computers as it allows.'
-    ),
-    unknown_link: t(
-      'components.mobile.gateways.failure.unknownLink',
-      'The cloud gateway no longer recognizes this link. Add it again with a new code.'
-    ),
-    not_saved: t(
-      'components.mobile.gateways.failure.notSaved',
-      'That gateway is no longer saved on this computer.'
-    )
-  }
 
   const go = (next: View, initialEntry = ''): void => {
     setError(null)
@@ -144,7 +101,11 @@ export function MobileCloudGatewayManager({
       view.kind === 'code' || view.kind === 'server' || (view.kind === 'address' && !view.editing)
     go({ kind: fromSetup ? 'add' : 'list' })
   }
-  const run: RunGatewayAction = async (request, failure, { row, message } = {}) => {
+  const run: RunGatewayAction = async (
+    request,
+    failure,
+    { routeChanged = true, row, message } = {}
+  ) => {
     onBusyChange(true)
     setWorkingGateway(row ?? null)
     setError(null)
@@ -152,10 +113,10 @@ export function MobileCloudGatewayManager({
     try {
       const result = await window.api.mobile.gatewayLink(request)
       if (!result.ok) {
-        setError((result.reason && reasonMessages[result.reason]) || failure)
+        setError(failure)
         return
       }
-      onStatus(result)
+      onStatus(result, routeChanged)
       go({ kind: 'list' })
       setNotice(message ?? null)
     } catch {
@@ -176,9 +137,9 @@ export function MobileCloudGatewayManager({
       <span
         aria-hidden="true"
         className={cn(
-          'size-1.5 rounded-full bg-status-dot-neutral',
-          current?.connected && 'bg-status-dot-success',
-          !current?.connected && (current || dialingAddress) && 'bg-status-dot-warning'
+          'size-1.5 rounded-full bg-muted-foreground/45',
+          current?.connected && 'bg-emerald-500',
+          !current?.connected && (current || dialingAddress) && 'bg-amber-500'
         )}
       />
       {stateLabel}
@@ -303,7 +264,7 @@ export function MobileCloudGatewayManager({
         }}
       >
         <DialogHeader>
-          <DialogTitle ref={titleRef} tabIndex={-1}>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
             {title}
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -342,7 +303,7 @@ export function MobileCloudGatewayManager({
         ) : null}
         {view.kind === 'add' ? (
           <>
-            <div className="space-y-1">
+            <div className="space-y-1 rounded-xl border border-border bg-card p-1">
               {method(
                 codeMethod,
                 t(
@@ -395,7 +356,7 @@ export function MobileCloudGatewayManager({
                     'components.mobile.gateways.joinFailed',
                     'Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.'
                   ),
-                  { message: addedNote }
+                  { routeChanged: activateNew, message: addedNote }
                 )
               } else {
                 void run({ action: 'public', enabled: true, address: entry.trim() }, addressFailed)
@@ -453,7 +414,7 @@ export function MobileCloudGatewayManager({
                 .gatewayLink({ action: 'status' })
                 .catch(() => undefined)
               if (next?.ok) {
-                onStatus(next)
+                onStatus(next, activateNew)
               }
               go({ kind: 'list' })
               setNotice(addedNote)
@@ -469,7 +430,11 @@ export function MobileCloudGatewayManager({
               variant="destructive"
               disabled={busy}
               onClick={() =>
-                void run({ action: 'settle', gatewayId: view.id, choice: 'remove' }, settleFailure)
+                void run(
+                  { action: 'settle', gatewayId: view.id, choice: 'remove' },
+                  settleFailure,
+                  { routeChanged: current?.relayGatewayId === view.id }
+                )
               }
             >
               {busy ? t('components.mobile.gateways.design.removing', 'Removing…') : remove}

@@ -1,3 +1,6 @@
+import { useGatewayManagesPairing } from './use-gateway-manages-pairing'
+import { MobileGatewayPanel } from './MobileGatewayPanel'
+import { useLanPairingCode } from './lan-pairing-code-store'
 import { useEffect, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ChevronDown, CircleAlert, Copy, RefreshCw } from 'lucide-react'
@@ -120,8 +123,10 @@ export function MobileHeroPairingStep({
           '--mp-pairing-qr-image-size': `${pairQrSize}px`,
           '--mp-pairing-qr-frame-size': `${pairQrSize + 20}px`
         } as React.CSSProperties)
+  const lanCode = useLanPairingCode(pairingUrl)
   const copyPairingCodeRef = useRef<HTMLButtonElement | null>(null)
   const pairingWasReadyRef = useRef(pairingUrl != null && !pairLoading)
+  const gatewayManaged = useGatewayManagesPairing()
   const usingRelay = connectionMode === 'automatic'
   const [networkDisclosureOpen, setNetworkDisclosureOpen] = useState(false)
   // Show custom addresses directly; their pinned row cannot be collapsed by a disclosure trigger.
@@ -150,33 +155,46 @@ export function MobileHeroPairingStep({
   }, [pairLoading, pairingUrl])
 
   const networkRow = (
-    <div className="mp-network-row">
-      <span className="mp-network-label">
-        {t('auto.components.mobile.MobileHero.dfd2aa9d5d', 'Network')}
-      </span>
-      <NetworkInterfacePicker
-        networkInterfaces={networkInterfaces}
-        customAddresses={customAddresses}
-        selectedAddress={selectedAddress}
-        selectedAddressIsCustom={selectedAddressIsCustom}
-        onSelectedAddressChange={onSelectedAddressChange}
-        onCustomAddressSelect={onCustomAddressSelect}
-        onCustomAddressRemove={onCustomAddressRemove}
-        beforeCustomAddressChange={beforeCustomAddressChange}
-        disabled={false}
-        className="mp-network-select"
-      />
-      <button
-        type="button"
-        className={cn('mp-network-refresh', refreshingNetworkInterfaces && 'is-spinning')}
-        onClick={onRefreshNetworkInterfaces}
-        disabled={refreshingNetworkInterfaces}
-        aria-label={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
-        title={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
-      >
-        <RefreshCw className="size-3.5" />
-      </button>
-    </div>
+    <>
+      <div className="mp-network-row">
+        <span className="mp-network-label">
+          {t('auto.components.mobile.MobileHero.dfd2aa9d5d', 'Network')}
+        </span>
+        <NetworkInterfacePicker
+          networkInterfaces={networkInterfaces}
+          customAddresses={customAddresses}
+          selectedAddress={selectedAddress}
+          selectedAddressIsCustom={selectedAddressIsCustom}
+          onSelectedAddressChange={onSelectedAddressChange}
+          onCustomAddressSelect={onCustomAddressSelect}
+          onCustomAddressRemove={onCustomAddressRemove}
+          beforeCustomAddressChange={beforeCustomAddressChange}
+          disabled={false}
+          className="mp-network-select"
+        />
+        <button
+          type="button"
+          className={cn('mp-network-refresh', refreshingNetworkInterfaces && 'is-spinning')}
+          onClick={onRefreshNetworkInterfaces}
+          disabled={refreshingNetworkInterfaces}
+          aria-label={t(
+            'auto.components.mobile.MobileHero.85067b9e06',
+            'Refresh network interfaces'
+          )}
+          title={t('auto.components.mobile.MobileHero.85067b9e06', 'Refresh network interfaces')}
+        >
+          <RefreshCw className="size-3.5" />
+        </button>
+      </div>
+      {gatewayManaged ? (
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {t(
+            'components.mobile.gateways.addressHint',
+            'Your phone tries this address first, then this computer’s other addresses. You rarely need to change it.'
+          )}
+        </p>
+      ) : null}
+    </>
   )
 
   return (
@@ -205,14 +223,22 @@ export function MobileHeroPairingStep({
         <MachineNameField id="mobile-hero-machine-name" className="mp-pairing-machine" />
       </div>
       <div className="mp-pairing-relay">
-        <MobilePairingConnectionOptions
-          value={connectionMode}
-          onChange={onConnectionModeChange}
-          compact
-          relayMintFailed={relayMintFailure != null}
-          relayMintRetrying={relayMintFailure != null && pairLoading}
+        {gatewayManaged ? null : (
+          <>
+            <MobilePairingConnectionOptions
+              value={connectionMode}
+              onChange={onConnectionModeChange}
+              compact
+              relayMintFailed={relayMintFailure != null}
+              relayMintRetrying={relayMintFailure != null && pairLoading}
+            />
+            <MobileRelayBetaNotice className="mt-1.5" />
+          </>
+        )}
+        <MobileGatewayPanel
+          onChanged={onRegeneratePairing}
+          className={gatewayManaged ? undefined : 'mt-4'}
         />
-        <MobileRelayBetaNotice className="mt-1.5" />
       </div>
       {relayMintFailure != null ? (
         <MobileRelayMintFailureNotice
@@ -330,6 +356,22 @@ export function MobileHeroPairingStep({
             {t('auto.components.mobile.MobileHero.010dddcf27', 'Copy pairing code')}
           </button>
         </div>
+        {lanCode && !pairLoading ? (
+          <div className="mt-3 text-xs text-muted-foreground">
+            <div>
+              {t(
+                'components.mobile.lanCode.intro',
+                'On the same network? In Knotport Mobile choose “Enter a code” and type:'
+              )}
+            </div>
+            <div
+              className="mt-1 select-text font-mono text-lg tracking-widest text-foreground"
+              data-mobile-lan-pairing-code
+            >
+              {lanCode}
+            </div>
+          </div>
+        ) : null}
         <WindowsFirewallNotice
           pairingReady={pairQrDataUrl != null}
           address={selectedAddress}

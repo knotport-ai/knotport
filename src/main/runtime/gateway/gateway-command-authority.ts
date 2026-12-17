@@ -134,29 +134,12 @@ export class GatewayCommandAuthority {
           ? 'pending'
           : 'accepted')
     const fingerprint = createHash('sha256').update(JSON.stringify(command)).digest('hex')
-    // An interrupted answer must look up the journal that received it, even after /clear.
-    const target =
-      command.type === 'answerDecision'
-        ? snapshot.records.find(
-            (record) =>
-              record.kind === 'attention' &&
-              record.attention.id === command.attentionId &&
-              record.revision === command.expectedRevision
-          )
-        : undefined
-    const chat =
-      target?.kind === 'attention' && target.attention.kind === 'decision'
-        ? target.attention.target
-        : undefined
     const claim = await options.claim({
       ...key,
       fingerprint,
       receipt: {
         ...receipt,
         status,
-        ...(status === 'accepted' && chat?.kind === 'chat'
-          ? { deliverySessionId: chat.sessionId }
-          : {}),
         ...(status === 'accepted' ? { admittedAt: (options.now ?? Date.now)() } : {})
       }
     })
@@ -256,12 +239,6 @@ export class GatewayCommandAuthority {
           currentRevision: current?.revision,
           resolution
         }
-      }
-      if (
-        decision.target?.kind === 'chat' &&
-        decision.target.sessionId !== base.deliverySessionId
-      ) {
-        return { ...base, status: 'conflict' }
       }
       if (!decision.target) {
         return { ...base, status: 'refused' }

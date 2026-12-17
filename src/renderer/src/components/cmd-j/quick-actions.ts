@@ -7,12 +7,14 @@ import {
   Globe,
   PanelRightClose,
   Play,
+  Smartphone,
   SquareTerminal,
   Trash2
 } from 'lucide-react'
 import type { LucideProps } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { useAppStore } from '@/store'
+import { canPairMobile } from '@/components/mobile/mobile-availability'
 import type { CmdJQuickActionAvailability, CmdJQuickActionContext } from './quick-action-context'
 import {
   getCurrentWorkspaceActionAvailability,
@@ -87,6 +89,30 @@ export async function runBrowserWorkspaceAction(
 // Keep context-heavy imports in Settings, where explanatory UI and failure states fit.
 export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
   ...getWorkspaceCodeAndLifecycleQuickActions(),
+  {
+    id: 'pair-phone',
+    kind: 'action',
+    title: translate('cmdJ.quickActions.pairPhone', 'Pair a phone'),
+    description: translate(
+      'cmdJ.quickActions.pairPhoneDescription',
+      'Scan a QR code or type a short code in Knotport Mobile to reach this computer.'
+    ),
+    icon: Smartphone,
+    verbKeywords: [
+      translate('cmdJ.quickActions.verbs.pairPhone', 'pair phone'),
+      translate('cmdJ.quickActions.verbs.mobile', 'mobile'),
+      'qr',
+      'phone'
+    ],
+    isAvailable: () =>
+      canPairMobile()
+        ? { available: true }
+        : { available: false, reason: 'client-action-unsupported' },
+    run: async () => {
+      useAppStore.getState().openMobilePage()
+      return { status: 'ok' }
+    }
+  },
   {
     id: 'open-network',
     kind: 'action',

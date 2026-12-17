@@ -30,10 +30,8 @@ export async function observeGatewayStartedTask(
   if (!outcome) {
     return undefined
   }
-  // Use the same edge as the saved chat summary, including a recovered turn.
-  const item = observed.journal.items.find((entry) => entry.itemId === tracked.itemId)
   return {
     status: outcome === 'success' ? 'completed' : outcome === 'failure' ? 'failed' : 'cancelled',
-    at: item?.recoveredAt ?? tracked.turn.completedAt ?? item?.observedAt ?? task.task.createdAt
+    at: tracked.turn.completedAt ?? task.task.createdAt
   }
 }

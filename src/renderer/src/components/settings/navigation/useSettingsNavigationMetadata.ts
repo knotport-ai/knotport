@@ -200,7 +200,7 @@ export function useSettingsNavigationMetadata(
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
-  const mobilePairingEnabled = settings?.showMobileButton === true && canPairMobile()
+  const mobilePairingEnabled = settings?.showMobileButton !== false && canPairMobile()
   const isWebClient = isWebClientLocation()
   const isLocalDesktop = isLocalDesktopHost()
   const isLinearConnected = useLinearProviderConnected()

@@ -57,16 +57,3 @@ export function verifyGatewayVersion(params: unknown): void {
     )
   }
 }
-
-export function gatewayLinkRefusalMessage(reason: string): string {
-  switch (reason) {
-    case 'expired':
-      return 'That code has expired or was already used. Ask the cloud gateway for a new one.'
-    case 'closed':
-      return 'That gateway requires a link code.'
-    case 'full':
-      return 'That gateway is carrying as many computers as it can.'
-    default:
-      return 'The cloud gateway no longer recognizes this link. Link the two again.'
-  }
-}

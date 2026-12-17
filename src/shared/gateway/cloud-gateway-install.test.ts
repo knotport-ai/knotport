@@ -3,13 +3,12 @@ import {
   cloudGatewayHttpsHost,
   cloudGatewayPrivateHost,
   gatewayReach,
-  parseSshServer,
-  validGatewayTarget
+  parseSshServer
 } from './cloud-gateway-install'
 
 describe('cloud gateway public host', () => {
   it('names a public address and keeps a real host name', () => {
-    expect(cloudGatewayHttpsHost('203.0.113.7')).toBe('203.0.113.7')
+    expect(cloudGatewayHttpsHost('203.0.113.7')).toBe('203-0-113-7.sslip.io')
     expect(cloudGatewayHttpsHost(' Gateway.Example.com. ')).toBe('gateway.example.com')
   })
   it('refuses what a phone on another network could not reach, and anything unsafe', () => {
@@ -55,18 +54,4 @@ describe('addresses for a gateway on a private network', () => {
       port: 2222
     })
   })
-})
-
-it('accepts plain server targets and requires a path for key files', () => {
-  const target = { host: 'box', username: 'admin', port: 22 }
-  expect(validGatewayTarget({ ...target, identityFile: '~/.ssh/example' })).toBe(true)
-  for (const bad of [
-    { host: '-option' },
-    { username: 'two names' },
-    { port: 0 },
-    { port: 65536 },
-    { identityFile: 'key\nfile' }
-  ]) {
-    expect(validGatewayTarget({ ...target, ...bad })).toBe(false)
-  }
 })

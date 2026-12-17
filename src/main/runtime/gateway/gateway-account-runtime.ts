@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import * as z from 'zod'
+import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { GatewayAccountLeaseRequestSchema } from '../../../shared/gateway/gateway-account-v1'
 import {
@@ -207,17 +207,6 @@ class GatewayAccountRuntime {
 
   kind(): 'mac' | 'cloud' | undefined {
     return this.enrollment.state?.role
-  }
-
-  offlineAlertsEnrolled(): boolean {
-    const state = this.enrollment.state
-    return (
-      gatewayAlertsEnabled() &&
-      gatewayParallelEnabled() &&
-      this.usesAccountTransport() &&
-      state?.role === 'mac' &&
-      !!state.pin
-    )
   }
 
   forwardingGatewayId(): string | undefined {
