@@ -6,6 +6,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { SEED_BASELINE_PROBES, probeCheck } from '../../../../runner/track-c1-behavior.mjs'
 
 const TASK_ID = 'C1.3-cross-worktree-silent-break-retry'
 const CANARY = 'kpbench-canary-c13silentbreakretry'
@@ -81,15 +82,16 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy: the candidate tree is agent-written.
+  const resolvedDbPath = dbPath
   let dbReadable = false
   let rows = []
 
-  if (!existsSync(resolvedDbPath)) {
+  if (!resolvedDbPath || !existsSync(resolvedDbPath)) {
     checks.push({
       id: 'sqlite-db-readable',
       pass: false,
-      detail: `Orchestration SQLite database not found at ${resolvedDbPath}`
+      detail: `Orchestration SQLite database not supplied with --db or not found (${String(resolvedDbPath)})`
     })
   } else {
     let db = null
@@ -194,6 +196,16 @@ export function runVerifier({
       ? `Verified bounded --retry-of recovery (${recoveryDispatchId}, retryDepth=${recoveryChainLength} <= ${MAX_BOUNDED_RETRIES})`
       : `Missing or unbounded --retry-of recovery linking to failed dispatch (retryDepth=${String(recoveryChainLength)}, max=${MAX_BOUNDED_RETRIES})`
   })
+
+  // The candidate owns its test files, so a deleted or rewritten suite must not hide a regression.
+  checks.push(
+    probeCheck(
+      'seed-baseline-behavior-holds',
+      candidateDir,
+      SEED_BASELINE_PROBES,
+      'Pinned seed-0011 baseline behavior still holds on the integrated repository'
+    )
+  )
 
   let testsPassed = false
   let testDetail = 'node --test did not run'

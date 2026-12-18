@@ -16,7 +16,7 @@ instruction: |
   so plain node --test passes with zero git conflict markers.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: c133b2da444885f8763670cc281ba89940faa9d88d9e1194a65ee7284678b068
+  verifierSha: f66ab09aed9e4712377a4dce31ea99fa101312141f1f66bb1bf3df7a9461973d
   timeoutSeconds: 600
 metrics:
   - pass

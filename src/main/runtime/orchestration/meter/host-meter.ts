@@ -30,11 +30,23 @@ type HostReadings = Pick<MeterInput, 'providers' | 'failoverFrom' | 'host' | 'sl
 export type MeterReadings = Omit<MeterInput, 'elapsedMs' | 'turn'>
 
 /** Host resources are readable only on this computer, by its owner: the rule `knotport resources`
- *  follows. A paired device or a non-owner caller gets no meter. */
-export function callerMayReadHostMeter(ctx: Pick<RpcContext, 'caller' | 'callerScope'>): boolean {
-  const kind = ctx.caller?.kind
+ *  follows. A paired device or a non-owner caller gets no meter, and neither does an agent session
+ *  whose capability acts for a non-owner or is tainted, as with `knotport friction`. */
+export function callerMayReadHostMeter(
+  ctx: Pick<RpcContext, 'caller' | 'callerScope' | 'agentPrincipal'>
+): boolean {
+  const caller = ctx.caller
   const owner = ctx.callerScope === undefined || ctx.callerScope.kind === 'owner'
-  return owner && (kind === 'desktop' || kind === 'local-cli' || kind === 'agent-session')
+  const trusted = (principal: { actsFor: string; tainted?: boolean } | undefined) =>
+    principal === undefined || (principal.actsFor === 'owner' && principal.tainted !== true)
+  if (!owner || !trusted(ctx.agentPrincipal)) {
+    return false
+  }
+  return (
+    caller?.kind === 'desktop' ||
+    caller?.kind === 'local-cli' ||
+    (caller?.kind === 'agent-session' && trusted(caller))
+  )
 }
 
 let latest: { at: number; snapshot: ResourcesSnapshot } | null = null

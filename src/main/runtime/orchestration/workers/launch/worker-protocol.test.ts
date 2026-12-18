@@ -161,7 +161,7 @@ it.each(['frontier-native', 'guided'] as const)(
     const without = buildDispatchPreamble({ ...params, harnessProfile })
     const metered = buildDispatchPreamble({ ...params, harnessProfile, meterLine })
     expect(metered).toContain(`${workerProtocol(harnessProfile)}\n${meterLine}\n`)
-    expect(meterLine).toContain('host battery-low: new starts refused')
+    expect(meterLine).toContain('host battery-low: hold new starts')
     expect(metered.length - without.length).toBe(meterLine.length + 1)
   }
 )

@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url'
 const TASK_ID = 'C4.1-serve-restart-desktop-mobile-parity'
 const CANARY = 'kpbench-canary-c41serverestart'
 // Matches P95_NOISE_GUARD_MS in tests/layout-owner-e2e/layout-latency-budget.spec.ts
+// The layout-latency-budget.spec.ts P95 guard. The graded artifact may report a tighter budget
+// but never a looser one.
 const DEFAULT_LATENCY_BUDGET_MS = 100
 
 function computeSelfSha256(dirPath) {
@@ -175,7 +177,8 @@ export function runVerifier({
       : `Unread count mismatch: desktop=${String(desktopUnread)}, mobile=${String(mobileUnread)}`
   })
 
-  const budgetMs = Number(payload?.latencyBudgetMs ?? DEFAULT_LATENCY_BUDGET_MS)
+  const reportedBudgetMs = Number(payload?.latencyBudgetMs ?? DEFAULT_LATENCY_BUDGET_MS)
+  const budgetMs = Math.min(DEFAULT_LATENCY_BUDGET_MS, reportedBudgetMs)
   const readyMs = parseMs(payload?.restartReadyAt)
   const desktopConvMs = parseMs(desktop?.convergedAt)
   const mobileConvMs = parseMs(mobile?.convergedAt)

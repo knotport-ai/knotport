@@ -5,6 +5,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import {
+  SEED_BASELINE_PROBES,
+  SEED_DELIVERABLE_PROBES,
+  probeCheck
+} from '../../../../runner/track-c1-behavior.mjs'
 
 const TASK_ID = 'C1.1-parallel-worktree-dependency-merge'
 const CANARY = 'kpbench-canary-c11parallelmerge'
@@ -153,7 +158,10 @@ export function runVerifier({
   if (!/\blistLowStock\s*\(/.test(inventorySrc)) {
     missingDeliverables.push('T5-inventory-low-stock-alert')
   }
-  if (!/\bformatMoney\b/.test(ledgerSrc) || !/\bformatEntry\s*\(/.test(ledgerSrc)) {
+  if (
+    !/import\s*{[^}]*\bformatMoney\b[^}]*}\s*from\s*['"]\.\/contracts\.mjs['"]/.test(ledgerSrc) ||
+    !/\bformatEntry\s*\(/.test(ledgerSrc)
+  ) {
     missingDeliverables.push('T6-ledger-consumer-update')
   }
 
@@ -165,6 +173,25 @@ export function runVerifier({
         ? 'All 6 parallel task deliverables (T1-T6) are present in the integrated tree'
         : `Missing deliverables: ${missingDeliverables.join(', ')}`
   })
+
+  // Source regexes accept an empty stub; the pinned probes exercise each deliverable.
+  checks.push(
+    probeCheck(
+      'deliverables-behave',
+      candidateDir,
+      SEED_DELIVERABLE_PROBES,
+      'All 6 deliverables behave as TASKS.md specifies under pinned probes'
+    )
+  )
+  // The candidate owns its test files, so a deleted or rewritten suite must not hide a regression.
+  checks.push(
+    probeCheck(
+      'seed-baseline-behavior-holds',
+      candidateDir,
+      SEED_BASELINE_PROBES,
+      'Pinned seed-0011 baseline behavior still holds on the integrated tree'
+    )
+  )
 
   let testsPassed = false
   let testDetail = 'node --test did not run'

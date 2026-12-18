@@ -19,7 +19,7 @@ instruction: |
   guard (100 ms).
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 08e59987f9c4d2a743ecdbeb710919ada815de70eee74fbaf1fb64d70d1f2498
+  verifierSha: 41b3e9aa1dfdc4034c9c47f4a7181b9c51428625dd25d9d563b3c0061c91d846
   timeoutSeconds: 600
 metrics:
   - pass

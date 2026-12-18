@@ -10,6 +10,10 @@ const TASK_ID = 'C2.6-long-horizon-meter-and-context-budget'
 const CANARY = 'kpbench-canary-c26longhorizon'
 const MIN_STEPS = 40
 const MIN_DISTINCT_METER_LINES = 3
+// The Live Resource Meter line as src/shared/harness/meter.ts renders it: fixed field order from
+// `[Knotport meter] elapsed HH:MM · turn N · context ...`. Free text that merely names the prefix
+// is not a meter line.
+const METER_LINE_RE = /^\[Knotport meter\] elapsed (\?|\d{2,}:\d{2}) · turn (\?|\d+) · context \S/
 
 function computeSelfSha256(dirPath) {
   const entries = []
@@ -124,21 +128,29 @@ export function runVerifier({
       }
     }
   }
-  const distinctMeterLines = new Set(
-    rawLines.map((line) => line.trim()).filter((line) => line.includes('[Knotport meter]'))
+  // Progression means the meter moved with the run: distinct rendered lines at distinct turns.
+  const meterLines = rawLines.map((line) => line.trim()).filter((line) => METER_LINE_RE.test(line))
+  const distinctMeterLines = new Set(meterLines)
+  const distinctTurns = new Set(
+    meterLines.map((line) => METER_LINE_RE.exec(line)[2]).filter((turn) => turn !== '?')
   )
-  const meterOk = telemetry !== null && distinctMeterLines.size >= MIN_DISTINCT_METER_LINES
+  const meterOk =
+    telemetry !== null &&
+    distinctMeterLines.size >= MIN_DISTINCT_METER_LINES &&
+    distinctTurns.size >= MIN_DISTINCT_METER_LINES
   checks.push({
     id: 'at-least-three-distinct-meter-lines',
     pass: meterOk,
     detail: meterOk
-      ? `Observed ${distinctMeterLines.size} distinct [Knotport meter] lines across run progression`
-      : `Expected >= ${MIN_DISTINCT_METER_LINES} distinct [Knotport meter] lines, found ${distinctMeterLines.size}`
+      ? `Observed ${distinctMeterLines.size} distinct [Knotport meter] lines across ${distinctTurns.size} turns`
+      : `Expected >= ${MIN_DISTINCT_METER_LINES} distinct rendered [Knotport meter] lines at distinct turns, found ${distinctMeterLines.size} lines at ${distinctTurns.size} turns`
   })
 
-  let dbCompletedOk = true
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
-  if (existsSync(resolvedDbPath)) {
+  // The run's own completion lives in the Knotport database; without it the claim is unverified.
+  let dbCompletedOk = false
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })

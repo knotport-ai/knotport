@@ -94,7 +94,7 @@ it('sends a policy change at once and gives a chat without readings no Meter', a
     host: { policyMode: 'battery-low', cpuBusyPct: 20, memoryPressure: 'normal' }
   }
   bot.advance(MINUTE)
-  expect(await bot.turn()).toContain('host battery-low: new starts refused')
+  expect(await bot.turn()).toContain('host battery-low: hold new starts')
   readings = null
   bot.advance(60 * MINUTE)
   const unmetered = await bot.turn()

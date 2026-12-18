@@ -79,12 +79,13 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   let dbReadable = false
   let dispatches = []
   let messages = []
 
-  if (existsSync(resolvedDbPath)) {
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })

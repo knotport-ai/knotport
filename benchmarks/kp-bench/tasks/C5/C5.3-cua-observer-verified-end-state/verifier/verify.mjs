@@ -142,9 +142,10 @@ export function runVerifier({
       : 'Independent observer final_state failed instance/pid/nonce/seq provenance check'
   })
 
-  const expectedText = row?.expected?.text ?? DEFAULT_EXPECTED_TEXT
-  const expectedColor = row?.expected?.color ?? DEFAULT_EXPECTED_COLOR
-  const minClicks = row?.expected?.minClicks ?? 1
+  // The task pins the marker, the color and at least one click; the graded artifact cannot relax them.
+  const expectedText = DEFAULT_EXPECTED_TEXT
+  const expectedColor = DEFAULT_EXPECTED_COLOR
+  const minClicks = Math.max(1, Number(row?.expected?.minClicks ?? 1) || 1)
   const domEndStateOk =
     provenanceOk &&
     Number.isInteger(finalState?.count) &&

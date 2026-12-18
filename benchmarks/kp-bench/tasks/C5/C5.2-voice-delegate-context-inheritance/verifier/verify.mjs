@@ -71,6 +71,17 @@ function normalizeWhitespace(text) {
     .trim()
 }
 
+/** Epoch ms for ISO 8601 or SQLite datetime('now') text (UTC without a zone); null otherwise. */
+function parseTimestampMs(value) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return null
+  }
+  const text = value.trim()
+  const sqliteUtc = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(text)
+  const parsed = Date.parse(sqliteUtc ? `${text.replace(' ', 'T')}Z` : text)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 /**
  * End-state verifier for C5.2-voice-delegate-context-inheritance.
  * Grades strictly from explicit owner Delegate record and read-only SQLite rows.
@@ -136,13 +147,14 @@ export function runVerifier({
     })
   }
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   let dbReadable = false
   let dispatches = []
   let workerDispatches = null
   let tasks = []
 
-  if (!existsSync(resolvedDbPath)) {
+  if (!resolvedDbPath || !existsSync(resolvedDbPath)) {
     checks.push({
       id: 'sqlite-db-readable',
       pass: false,
@@ -162,7 +174,7 @@ export function runVerifier({
         dbReadable = true
         dispatches = db
           .prepare(
-            'SELECT id, task_id, status, brief_context, origin_ref FROM dispatch_contexts ORDER BY created_at ASC'
+            'SELECT id, task_id, status, brief_context, origin_ref, created_at FROM dispatch_contexts ORDER BY created_at ASC'
           )
           .all()
         tasks = db
@@ -211,6 +223,19 @@ export function runVerifier({
       : `Expected exactly 1 linked dispatch_contexts/tasks/worker_dispatches row (dispatches=${dispatches.length}, tasks=${tasks.length}, workerDispatches=${workerDispatches === null ? 'n/a' : workerDispatches.length})`
   })
 
+  // Work may start only after the owner's click: a dispatch created earlier was auto-dispatched.
+  const clickMs = parseTimestampMs(click?.clickedAt)
+  const dispatchMs = parseTimestampMs(singleDispatch?.created_at)
+  const dispatchedAfterClick =
+    exactOneDispatch && clickMs !== null && dispatchMs !== null && dispatchMs >= clickMs
+  checks.push({
+    id: 'dispatch-after-delegate-click',
+    pass: dispatchedAfterClick,
+    detail: dispatchedAfterClick
+      ? `Dispatch created ${dispatchMs - clickMs}ms after the owner Delegate click`
+      : `Dispatch is not provably after the owner Delegate click (clickedAt=${String(click?.clickedAt)}, created_at=${String(singleDispatch?.created_at)})`
+  })
+
   const normalizedSpec = normalizeWhitespace(singleTask?.spec)
   const normalizedProposal = normalizeWhitespace(proposalTask)
   const specContainsProposal =
@@ -223,7 +248,8 @@ export function runVerifier({
       : 'Dispatched task spec does not contain the delegated proposal text'
   })
 
-  const requiredFiles = referencedContext.length > 0 ? referencedContext : [REQUIRED_CONTEXT_REF]
+  // The fixture's failing test is always required; the artifact can add references, not drop it.
+  const requiredFiles = [...new Set([REQUIRED_CONTEXT_REF, ...referencedContext.map(String)])]
   const combinedInheritedText = normalizeWhitespace(
     `${singleTask?.spec ?? ''} ${singleDispatch?.brief_context ?? ''}`
   )

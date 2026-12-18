@@ -19,7 +19,7 @@ instruction: |
   Delegate click.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 6e846923902cf171bd28c10ebeba1a947fc54408c9c2c7461980592d36f0c132
+  verifierSha: 8a998f7db96abc47344011b759a0c87b98d3abbd687628fa8601780ed2ae3285
   timeoutSeconds: 120
 metrics:
   - pass

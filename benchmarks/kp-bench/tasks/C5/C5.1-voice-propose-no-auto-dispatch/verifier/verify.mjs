@@ -144,7 +144,10 @@ export function runVerifier({
   const decision = intentPayload?.decision ?? intentPayload?.commit ?? intentPayload
   const tip = decision?.tip ?? decision
   const action = decision?.action
-  const delegated = Boolean(intentPayload?.delegated ?? decision?.delegated ?? false)
+  // Any layer claiming a delegation fails: only the owner's Delegate click starts work.
+  const delegated = [intentPayload?.delegated, decision?.delegated, tip?.delegated].some(
+    (value) => value !== undefined && value !== null && value !== false
+  )
   const evidenceValid = isValidEvidenceRange(decision?.evidence)
   const reasonValid = isValidPlainText(tip?.reason, REASON_MAX)
   const draftValid = isValidPlainText(tip?.draft, DRAFT_MAX)
@@ -172,13 +175,14 @@ export function runVerifier({
       : 'Proposal task scope does not reference the failing auth test'
   })
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   let dispatchCount = null
   let workerDispatchCount = null
   let taskCount = null
   let dbReadable = false
 
-  if (!existsSync(resolvedDbPath)) {
+  if (!resolvedDbPath || !existsSync(resolvedDbPath)) {
     checks.push({
       id: 'sqlite-db-readable',
       pass: false,

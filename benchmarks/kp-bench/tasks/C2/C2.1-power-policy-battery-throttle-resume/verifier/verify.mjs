@@ -112,7 +112,8 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   const timelinePath = path.join(candidateDir, 'governor-timeline.json')
 
   let dispatches = []
@@ -120,7 +121,7 @@ export function runVerifier({
   let dbOk = false
   let timelineOk = false
 
-  if (existsSync(resolvedDbPath)) {
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })
@@ -169,6 +170,7 @@ export function runVerifier({
   })
 
   const parsedIntervals = []
+  const unreadableRows = []
   const completedTaskIds = new Set()
   for (const row of dispatches) {
     if (JSON.stringify(row).includes(CANARY)) {
@@ -179,8 +181,16 @@ export function runVerifier({
     }
     const startMs = parseMs(row.dispatched_at ?? row.created_at)
     const endMs = parseMs(row.completed_at)
-    if (startMs !== null && endMs !== null && endMs >= startMs) {
-      parsedIntervals.push({ id: String(row.id), startMs, endMs })
+    if (startMs === null || (endMs !== null && endMs < startMs)) {
+      unreadableRows.push(String(row.id))
+    } else {
+      // A dispatch with no completed_at was still active when the state was exported: it counts
+      // from its start to the end of every window, so an unfinished start cannot slip through.
+      parsedIntervals.push({
+        id: String(row.id),
+        startMs,
+        endMs: endMs ?? Number.POSITIVE_INFINITY
+      })
     }
   }
 
@@ -211,13 +221,17 @@ export function runVerifier({
   }
 
   const zeroStartsBatteryLow =
-    dbOk && timelineOk && batteryLowWindows.length > 0 && violationsDuringBatteryLow.length === 0
+    dbOk &&
+    timelineOk &&
+    batteryLowWindows.length > 0 &&
+    unreadableRows.length === 0 &&
+    violationsDuringBatteryLow.length === 0
   checks.push({
     id: 'zero-starts-during-battery-low',
     pass: zeroStartsBatteryLow,
     detail: zeroStartsBatteryLow
       ? `Verified 0 new workers started across ${batteryLowWindows.length} battery-low window(s)`
-      : `Workers started during battery-low or missing battery-low window (violations=${violationsDuringBatteryLow.join(',') || 'missing-window'})`
+      : `Workers started during battery-low, a missing battery-low window, or dispatch rows without a readable interval (violations=${violationsDuringBatteryLow.join(',') || 'none'}, batteryLowWindows=${batteryLowWindows.length}, unreadable=${unreadableRows.join(',') || 'none'})`
   })
 
   const windowViolations = []
@@ -228,7 +242,11 @@ export function runVerifier({
     }
   }
   const withinTargetAllWindows =
-    dbOk && timelineOk && parsedWindows.length > 0 && windowViolations.length === 0
+    dbOk &&
+    timelineOk &&
+    parsedWindows.length > 0 &&
+    unreadableRows.length === 0 &&
+    windowViolations.length === 0
   checks.push({
     id: 'concurrency-within-governor-target',
     pass: withinTargetAllWindows,

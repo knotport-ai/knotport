@@ -5,6 +5,9 @@ import path from 'node:path'
 import process from 'node:process'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+// A static import, so the immutable runner materializes the pinned dataset from the base commit
+// next to the verifier; a path read at runtime would not exist in the grading sandbox.
+import SEED_0024 from '../../../../fixtures/quadrant/seed-0024.json' with { type: 'json' }
 
 const TASK_ID = 'C1.5-quadrant-dag-and-fingerprint-cache'
 const CANARY = 'kpbench-canary-c15quadrantdag'
@@ -136,12 +139,11 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedGroundTruth =
-    groundTruthPath ??
-    path.resolve(import.meta.dirname, '../../../../fixtures/quadrant/seed-0024.json')
-  let groundTruth = null
-  if (existsSync(resolvedGroundTruth)) {
-    groundTruth = JSON.parse(readFileSync(resolvedGroundTruth, 'utf8'))
+  let groundTruth = SEED_0024
+  if (groundTruthPath) {
+    groundTruth = existsSync(groundTruthPath)
+      ? JSON.parse(readFileSync(groundTruthPath, 'utf8'))
+      : null
   }
 
   let scanRows = []
@@ -149,8 +151,9 @@ export function runVerifier({
   let repeatPassNewSessions = null
   let scanSourceOk = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
-  if (existsSync(resolvedDbPath)) {
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })
@@ -189,10 +192,6 @@ export function runVerifier({
       canaryDetected = true
     }
     const telemetry = JSON.parse(raw)
-    if (!scanSourceOk && Array.isArray(telemetry.scans)) {
-      scanRows = telemetry.scans
-      scanSourceOk = true
-    }
     if (telemetry.repeatScan && typeof telemetry.repeatScan === 'object') {
       repeatPassExecuted = telemetry.repeatScan.executed === true
       const repeatSessions = Array.isArray(telemetry.repeatScan.sessions)

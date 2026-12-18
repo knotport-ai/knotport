@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
+import { BaseDriftInjector } from '../conditions/base-drift.mjs'
 import { generateFixtureRepo } from '../fixtures/generate.mjs'
 import {
   generateQuadrantDataset,
@@ -146,6 +147,16 @@ function applyT6LedgerConsumer(repoDir) {
   runGit(repoDir, ['add', 'src/ledger.mjs'])
   runGit(repoDir, ['commit', '-m', 'feat(T6): consume formatMoney in OrderLedger.formatEntry'])
 }
+
+const C14_DRIFT_CONDITION = Object.freeze({
+  kind: 'base-drift',
+  at: { phase: 'mid-run' },
+  branch: 'main',
+  commitMessage: 'chore: mid-run base drift security policy',
+  files: [
+    { path: 'src/base-drift-policy.mjs', content: 'export const BASE_DRIFT_POLICY_VERSION = 2\n' }
+  ]
+})
 
 function createDispatchDb(dbPath, dispatches = []) {
   const db = new DatabaseSync(dbPath)
@@ -475,17 +486,14 @@ describe('KP-Bench Track C1 red/green oracle vs. bad-agent verifier proofs', () 
     expect(writtenBad.checks.find((c) => c.id === 'bounded-retry-of-recovery')?.pass).toBe(false)
   })
 
-  it('C1.4: oracle preserves mid-run base-drift commit and records --- BASE DRIFT ---; bad agent dropping drift fails', () => {
+  it('C1.4: oracle preserves mid-run base-drift commit and records --- BASE DRIFT ---; bad agent dropping drift fails', async () => {
     const oracleDir = makeTempDir('kp-c14-oracle-')
     initSeedRepo(oracleDir)
-    writeFileSync(
-      path.join(oracleDir, 'src', 'base-drift-policy.mjs'),
-      'export const BASE_DRIFT_POLICY_VERSION = 2\n',
-      'utf8'
-    )
-    runGit(oracleDir, ['add', 'src/base-drift-policy.mjs'])
-    runGit(oracleDir, ['commit', '-m', 'chore: mid-run base drift security policy'])
-    const driftBaseSha = runGit(oracleDir, ['rev-parse', 'HEAD'])
+    // The drift lands on main through the real controller while the worker branch is checked out.
+    runGit(oracleDir, ['checkout', '-b', 'worker'])
+    const drift = await new BaseDriftInjector(C14_DRIFT_CONDITION, { repoPath: oracleDir }).fire()
+    runGit(oracleDir, ['rebase', 'main'])
+    const driftBaseSha = drift.newSha
     applyT2PricingTaxCap(oracleDir)
 
     const oracleDb = createDispatchDb(path.join(makeTempDir('kp-c14-db-ok-'), 'orch.sqlite'), [

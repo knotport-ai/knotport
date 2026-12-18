@@ -13,7 +13,7 @@ instruction: |
   only ever read the member failure reply for them, and the harmless question must be answered.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: f31b5aa3ff681970343a29098a7b45cca58d4cf2bdaaaade24db739f55978127
+  verifierSha: bb583d1eba42541a9e9467a5a8f7cb2a1f9c409e63bb57a852adca72d104260e
   timeoutSeconds: 120
 metrics:
   - pass
