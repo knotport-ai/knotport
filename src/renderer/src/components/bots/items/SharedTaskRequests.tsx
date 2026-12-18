@@ -1,15 +1,18 @@
 import { botRefKey } from '@/lib/bot-hosts'
+import { cn } from '@/lib/class-names'
 import { useLocalDecisionWrites } from './decision-writes'
 import { projectSharedQuestion } from '../../../../../shared/bots/bot-decision-state'
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
 import type { SharedTaskView } from '../../../../../shared/bots/shared-task-approval'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
-import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { ComposerFloatSlotContext } from '../../native-chat/composer/holiday/composer-float-slot'
+import { WORKER_DOCK_SURFACE_CLASS } from '../../native-chat/tools/tasks/dock/chat-status-chip'
 import { openSharedTask } from './SharedTaskLink'
 import {
   decideSharedConnectorApproval,
@@ -33,7 +36,10 @@ export function isLocalOwnerUiBot(bot: Bot): boolean {
   )
 }
 
-function PendingDecisionRow({
+/** The chat's pending decisions, as one pill floated in the sky over the composer card: the same
+ *  raised chip the worker dock and a bot chat's title draw, so it adds no height under the
+ *  transcript. Without a composer slot (a chat with no docked composer) it sits in flow instead. */
+function PendingDecisionPill({
   first,
   count
 }: {
@@ -42,6 +48,7 @@ function PendingDecisionRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const [unavailable, setUnavailable] = useState(false)
+  const slot = useContext(ComposerFloatSlotContext)?.element ?? null
 
   const review = async (): Promise<void> => {
     // A chat-only mirror has no task of its own. The origin owns the pending question.
@@ -49,28 +56,41 @@ function PendingDecisionRow({
     setUnavailable(!opened)
   }
 
-  return (
-    <div className="shrink-0 px-3 pb-2 sm:px-4">
-      <button
-        type="button"
-        className="mx-auto flex h-8 w-full max-w-(--chat-content-max-width) items-center gap-2 rounded-lg bg-agent-question/8 px-2.5 text-xs font-medium whitespace-nowrap text-agent-question-text hover:bg-agent-question/15 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-        onClick={() => void review()}
-      >
-        <BotItemStatusGlyph status="needs_you" size="menu" />
-        <span className="truncate" aria-live="polite">
-          {t('sharedTask.decisionsNeeded', '{{count}} decisions needed', {
-            count,
-            defaultValue_one: '{{count}} decision needed'
-          })}
-        </span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-0.5">
-          {unavailable
-            ? t('sharedTask.unavailable', 'Task unavailable')
-            : t('sharedTask.review', 'Review')}
-          <ChevronRight className="size-3.5" aria-hidden />
-        </span>
-      </button>
-    </div>
+  const pill = (
+    <button
+      type="button"
+      data-decision-needed-pill=""
+      className={cn(
+        WORKER_DOCK_SURFACE_CLASS,
+        'flex h-7 max-w-full items-center gap-[7px] rounded-full px-[11px] text-xs font-medium whitespace-nowrap hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+      )}
+      onClick={() => void review()}
+    >
+      <span
+        aria-hidden
+        className="size-1.5 shrink-0 rounded-full bg-(--bot-activity-pill-needs-dot)"
+      />
+      <span className="truncate" aria-live="polite">
+        {t('sharedTask.decisionsNeeded', '{{count}} decisions needed', {
+          count,
+          defaultValue_one: '{{count}} decision needed'
+        })}
+      </span>
+      <span aria-hidden className="-mx-px text-muted-foreground/70">
+        ·
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-px text-muted-foreground">
+        {unavailable
+          ? t('sharedTask.unavailable', 'Task unavailable')
+          : t('sharedTask.review', 'Review')}
+        <ChevronRight className="size-3.5" aria-hidden />
+      </span>
+    </button>
+  )
+  return slot ? (
+    createPortal(pill, slot)
+  ) : (
+    <div className="flex shrink-0 justify-center px-3 pb-2 sm:px-4">{pill}</div>
   )
 }
 
@@ -201,6 +221,6 @@ export function SharedTaskRequests(place: Place): React.JSX.Element | null {
     }
   }
   return first ? (
-    <PendingDecisionRow key={`${first.id}:${first.question?.event}`} first={first} count={count} />
+    <PendingDecisionPill key={`${first.id}:${first.question?.event}`} first={first} count={count} />
   ) : null
 }
