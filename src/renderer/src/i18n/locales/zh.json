@@ -1186,7 +1186,9 @@
       "clear": "清除搜索",
       "results": "设置搜索结果",
       "noResults": "没有与“{{value0}}”匹配的设置",
-      "moreResults": "还有 {{value0}} 项 · 继续输入以缩小范围"
+      "moreResults": "还有 {{value0}} 项 · 继续输入以缩小范围",
+      "keywordArchive": "归档",
+      "keywordHistory": "历史"
     },
     "voice": {
       "cleanup": {
@@ -1503,6 +1505,12 @@
         "title": "应用连接",
         "description": "在集成中统一连接 Google、GitHub、Linear、Slack 和 Timneh，然后在每个机器人的面板中设置其访问权限。",
         "openIntegrations": "打开集成"
+      },
+      "autoArchive": {
+        "after": "{{days}} 天后",
+        "description": "把一段时间没有动静的支线聊天移到“历史 › 已归档”。已固定、有未读或正在忙的聊天会保留，有新消息时聊天会自动回到侧边栏。",
+        "off": "关闭",
+        "title": "自动归档不活跃的聊天"
       }
     },
     "automaticUpdates": {
@@ -27354,6 +27362,7 @@
       "actions": "「{{name}}」分组操作",
       "all": "全部",
       "archive": "已归档",
+      "archivedChats": "已归档的聊天",
       "attention": "需处理",
       "closed": "已结束的聊天",
       "delete": "删除分组并保留聊天",
@@ -28475,7 +28484,11 @@
         "label": "按人员筛选",
         "you": "你",
         "everyone": "所有人"
-      }
+      },
+      "archive": "归档",
+      "restore": "恢复到侧边栏",
+      "archived": "已移至“历史 › 已归档”。",
+      "archiveUndo": "撤销"
     },
     "items": {
       "decision": {

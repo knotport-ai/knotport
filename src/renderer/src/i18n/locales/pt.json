@@ -2485,7 +2485,9 @@
       "clear": "Limpar pesquisa",
       "results": "Resultados da pesquisa nas configurações",
       "noResults": "Nenhuma configuração corresponde a “{{value0}}”",
-      "moreResults": "Mais {{value0}} · continue digitando para refinar"
+      "moreResults": "Mais {{value0}} · continue digitando para refinar",
+      "keywordArchive": "arquivar",
+      "keywordHistory": "histórico"
     },
     "voice": {
       "cleanup": {
@@ -3041,7 +3043,13 @@
       "soulEdit": "Editar",
       "soulStats": "{{lines}} linhas · {{words}} palavras",
       "soulDoubleClickHint": "Clique duas vezes para editar",
-      "soulEmpty": "Nenhuma instrução ainda. Clique duas vezes ou selecione Editar para escrever."
+      "soulEmpty": "Nenhuma instrução ainda. Clique duas vezes ou selecione Editar para escrever.",
+      "autoArchive": {
+        "after": "Após {{days}} dias",
+        "description": "Move chats laterais sem atividade para History › Archived. Chats fixados, não lidos ou ocupados ficam, e qualquer mensagem nova traz o chat de volta.",
+        "off": "Desativado",
+        "title": "Arquivar chats inativos"
+      }
     },
     "automaticUpdates": {
       "title": "Atualizações automáticas",
@@ -29175,7 +29183,11 @@
         "label": "Filtrar por pessoa",
         "you": "Você",
         "everyone": "Todos"
-      }
+      },
+      "archive": "Arquivar",
+      "restore": "Restaurar na barra lateral",
+      "archived": "Movido para History › Archived.",
+      "archiveUndo": "Desfazer"
     },
     "needs": {
       "chat": "Seu chat com {{name}}",
@@ -31120,6 +31132,9 @@
       "settingsSaved": "Configurações do OpenAI Dot salvas",
       "settingsSaveFailed": "Não foi possível salvar as configurações do OpenAI Dot.",
       "saveChanges": "Salvar alterações"
+    },
+    "topics": {
+      "archivedChats": "Chats arquivados"
     }
   },
   "speechModelUpdate": {

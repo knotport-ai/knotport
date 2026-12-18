@@ -32,7 +32,8 @@ export function isOrdinaryBotChat(chat: BotChatTreeChat): boolean {
   )
 }
 
-/** The host already scoped the tree to its viewer. A tab is just one view of an open side chat. */
+/** The host already scoped the tree to its viewer. A tab is just one view of an open side chat; an
+ *  archived one (`archivedAt`) lists in History instead. */
 export function botSidebarListedChats(
   chats: readonly BotChatTreeChat[],
   pinnedChatIds?: ReadonlySet<string>,
@@ -43,6 +44,8 @@ export function botSidebarListedChats(
     chat.formerHomeAt !== undefined
       ? includeFormerHomes
       : !chat.closed &&
+        // Archived chats list in History › Archived; anything that holds one there already cleared it.
+        chat.archivedAt === undefined &&
         (chat.origin === 'home' ||
           (policy === 'desktop' && isOrdinaryBotChat(chat)) ||
           chat.tab !== false ||

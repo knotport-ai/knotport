@@ -41,6 +41,7 @@ import { isTaskViewPresetId } from '../../../../shared/work-items/task-preset-qu
 import { normalizeAllowedUncHosts } from '../../../../shared/file-access/unc-host'
 import { normalizePausedAccounts } from '../../../../shared/settings/paused-accounts'
 import { normalizeBotGroupSpeaking } from '../../../../shared/bots/bot-group-speaking'
+import { normalizeBotChatAutoArchiveDays } from '../../../../shared/bots/bot-chat-auto-archive-days'
 
 export function normalizeLoadedGlobalSettings(
   parsed: PersistedState,
@@ -112,6 +113,9 @@ export function normalizeLoadedGlobalSettings(
     appRailAutoHide: false,
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),
     botGroupSpeaking: normalizeBotGroupSpeaking(parsed.settings?.botGroupSpeaking),
+    botChatAutoArchiveDays: normalizeBotChatAutoArchiveDays(
+      parsed.settings?.botChatAutoArchiveDays
+    ),
     ...normalizeAgentDefaultSurfaceDefaultChat(parsed.settings),
     holidayDecorations: normalizeHolidayDecorations(parsed.settings?.holidayDecorations),
     nativeChatAppearance: normalizeNativeChatAppearanceSettings(

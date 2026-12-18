@@ -1,0 +1,103 @@
+// A chat archive edit checked against the bot's host: a client asks, the host decides. An automatic
+// archive only takes a chat that is still idle, untouched since its client looked, past the idle
+// period on this host's clock, without a tab here and without an open item, Planned and snoozed ones
+// included. What the host can't prove (no tab inventory, an items read that fails or is cut short)
+// archives nothing.
+import { BOT_ITEM_OPEN_STATUSES } from '../../shared/bots/bot-items'
+import type { BotChatHostTree } from '../../shared/bots/bot-chat-tree-model'
+import type { ChatGroupEdit } from '../../shared/rpc-contract/bot-chat-topic-params'
+import { InvalidArgumentError } from '../runtime/rpc/core'
+import type { BotItemsRemote } from './bot-items-ops'
+import type { ChatArchiveEdit } from './bot-chat-archive-edits'
+
+export type ChatArchiveChange = Extract<
+  ChatGroupEdit,
+  { action: 'archive' | 'unarchive' | 'autoArchive' }
+>
+
+export function isChatArchiveChange(change: ChatGroupEdit): change is ChatArchiveChange {
+  return (
+    change.action === 'archive' || change.action === 'unarchive' || change.action === 'autoArchive'
+  )
+}
+
+/** Open items read at most; a bot with more archives nothing automatically. */
+const OPEN_ITEMS_READ = 2000
+
+/** The chats (by /clear root) an open item of the bot names, its own chat or the one that made it;
+ *  null when that can't be told. */
+export async function botOpenItemChats(
+  store: Pick<BotItemsRemote, 'list'> | null,
+  botId: string,
+  rootOf: (sessionId: string) => string
+): Promise<ReadonlySet<string> | null> {
+  if (!store) {
+    // No items file: no items.
+    return new Set()
+  }
+  try {
+    const { items, counts } = await store.list({
+      botId,
+      statuses: BOT_ITEM_OPEN_STATUSES,
+      limit: OPEN_ITEMS_READ
+    })
+    const total = BOT_ITEM_OPEN_STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0)
+    if (total > items.length) {
+      return null
+    }
+    return new Set(
+      items.flatMap((item) =>
+        [item.chatId, item.madeBy?.chatId].flatMap((id) => (id ? [rootOf(id)] : []))
+      )
+    )
+  } catch (error) {
+    console.error('[bots] could not read open items before archiving chats:', error)
+    return null
+  }
+}
+
+export async function botChatArchiveEdit(input: {
+  change: ChatArchiveChange
+  tree: BotChatHostTree
+  rootOf: (sessionId: string) => string
+  /** The bot's open ordinary side chats, by root: the only ones an archive takes. */
+  archivable: ReadonlySet<string>
+  openItemChats: () => Promise<ReadonlySet<string> | null>
+  now: number
+}): Promise<ChatArchiveEdit> {
+  const { change, tree, rootOf, archivable, now } = input
+  const byRoot = new Map(tree.chats.map((chat) => [chat.chatId, chat]))
+  const root = (chatId: string): string => rootOf(chatId.replace(/^chat:/, ''))
+  if (change.action === 'unarchive') {
+    return { kind: 'unarchive', root: root(change.chatId) }
+  }
+  if (change.action === 'archive') {
+    const id = root(change.chatId)
+    const chat = byRoot.get(id)
+    if (!chat || !archivable.has(id)) {
+      throw new InvalidArgumentError('Expected an open side chat of this bot')
+    }
+    return { kind: 'archive', root: id, activeAt: chat.lastActiveAt }
+  }
+  const current = new Map(
+    tree.chats.map((chat) => [chat.chatId, archivable.has(chat.chatId) ? chat.lastActiveAt : null])
+  )
+  const open = tree.tabsUnavailable ? null : await input.openItemChats()
+  const chats = !open
+    ? []
+    : change.chats.flatMap(({ chatId, activeAt }) => {
+        const id = root(chatId)
+        const chat = byRoot.get(id)
+        return chat &&
+          archivable.has(id) &&
+          chat.live === 'idle' &&
+          chat.runningTotal === 0 &&
+          chat.tab !== true &&
+          chat.lastActiveAt <= activeAt &&
+          chat.lastActiveAt <= now - change.idleMs &&
+          !open.has(id)
+          ? [{ root: id, activeAt: chat.lastActiveAt }]
+          : []
+      })
+  return { kind: 'auto', idleMs: change.idleMs, chats, current }
+}

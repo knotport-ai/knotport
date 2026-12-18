@@ -55,6 +55,17 @@ export function buildBotsPageSettingsSections(
             ...translateSearchKeyword('settings.search.keywordSwitch', 'switch')
           ]
         },
+        {
+          title: translate('settings.bots.autoArchive.title', 'Archive inactive chats'),
+          description: translate(
+            'settings.bots.autoArchive.description',
+            'Move side chats that stay quiet to History › Archived. Pinned, unread and busy chats stay, and any new message brings a chat back.'
+          ),
+          keywords: [
+            ...translateSearchKeyword('settings.search.keywordArchive', 'archive'),
+            ...translateSearchKeyword('settings.search.keywordHistory', 'history')
+          ]
+        },
         getWorkspaceCleanupSettingsSearchParts().botWorkspaces
       ],
       group: 'setup'

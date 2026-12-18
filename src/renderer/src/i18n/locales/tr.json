@@ -2104,7 +2104,13 @@
       "memoryAlreadySaved": "Bu bilgi zaten bellekte.",
       "memoryNoFact": "Önce birkaç kelime yazın.",
       "askRemoveAccess": "Erişimi kaldırmadan önce sor",
-      "askRemoveAccessDescription": "Bir botu paylaştığınız biri erişimini kaybetmeden önce onay iste."
+      "askRemoveAccessDescription": "Bir botu paylaştığınız biri erişimini kaybetmeden önce onay iste.",
+      "autoArchive": {
+        "after": "{{days}} gün sonra",
+        "description": "Sessiz kalan yan sohbetleri History › Archived bölümüne taşır. Sabitlenmiş, okunmamış ve meşgul sohbetler kalır; yeni bir mesaj sohbeti geri getirir.",
+        "off": "Kapalı",
+        "title": "Etkin olmayan sohbetleri arşivle"
+      }
     },
     "automaticUpdates": {
       "title": "Otomatik güncellemeler",
@@ -2159,7 +2165,9 @@
       "clear": "Aramayı temizle",
       "results": "Ayar arama sonuçları",
       "noResults": "“{{value0}}” ile eşleşen ayar yok",
-      "moreResults": "{{value0}} sonuç daha var · daraltmak için yazmaya devam edin"
+      "moreResults": "{{value0}} sonuç daha var · daraltmak için yazmaya devam edin",
+      "keywordArchive": "arşiv",
+      "keywordHistory": "geçmiş"
     },
     "browserUse": {
       "teamDisabled": "Ekibiniz Tarayıcı Kullanımı özelliğini kapattı."
@@ -28316,7 +28324,11 @@
         "label": "Kişiye göre filtrele",
         "you": "Sen",
         "everyone": "Herkes"
-      }
+      },
+      "archive": "Arşivle",
+      "restore": "Kenar çubuğuna geri al",
+      "archived": "History › Archived bölümüne taşındı.",
+      "archiveUndo": "Geri al"
     },
     "needs": {
       "chat": "{{name}} ile sohbetiniz",
@@ -30499,6 +30511,9 @@
       "settingsSaved": "OpenAI Dot ayarları kaydedildi",
       "settingsSaveFailed": "OpenAI Dot ayarları kaydedilemedi.",
       "saveChanges": "Değişiklikleri kaydet"
+    },
+    "topics": {
+      "archivedChats": "Arşivlenmiş sohbetler"
     }
   },
   "plugins": {

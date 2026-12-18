@@ -1944,6 +1944,12 @@
         "title": "應用程式連線",
         "description": "在整合中統一連接 Google、GitHub、Linear、Slack 和 Timneh，然後在每個機器人的面板中設定其存取權限。",
         "openIntegrations": "開啟整合"
+      },
+      "autoArchive": {
+        "after": "{{days}} 天後",
+        "description": "將一段時間沒有動靜的旁支聊天移到「歷史 › 已封存」。已固定、有未讀或正在忙碌的聊天會保留，有新訊息時聊天會自動回到側邊欄。",
+        "off": "關閉",
+        "title": "自動封存不活躍的聊天"
       }
     },
     "windowMaterial": {
@@ -1976,7 +1982,9 @@
       "clear": "清除搜尋",
       "results": "設定搜尋結果",
       "noResults": "沒有符合「{{value0}}」的設定",
-      "moreResults": "還有 {{value0}} 項 · 繼續輸入以縮小範圍"
+      "moreResults": "還有 {{value0}} 項 · 繼續輸入以縮小範圍",
+      "keywordArchive": "封存",
+      "keywordHistory": "歷史"
     },
     "voice": {
       "cleanup": {
@@ -27022,6 +27030,7 @@
       "actions": "「{{name}}」群組操作",
       "all": "全部",
       "archive": "已封存",
+      "archivedChats": "已封存的聊天",
       "attention": "需處理",
       "closed": "已結束的聊天",
       "delete": "刪除群組並保留聊天",
@@ -28307,7 +28316,11 @@
         "label": "依人員篩選",
         "you": "你",
         "everyone": "所有人"
-      }
+      },
+      "archive": "封存",
+      "restore": "還原到側邊欄",
+      "archived": "已移至「歷史 › 已封存」。",
+      "archiveUndo": "復原"
     },
     "needs": {
       "access": "{{person}} 申請了存取權限",
