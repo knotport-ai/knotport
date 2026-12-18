@@ -20887,6 +20887,9 @@
         "changed": "changed {{field}}",
         "closed": "marked this done",
         "accepted": "accepted this and marked it done",
+        "acceptedRevision": "accepted {{rev}} and marked it done",
+        "requestedChanges": "requested changes on {{rev}}",
+        "requestedChangesPlain": "requested changes",
         "autoCloseGranted": "let the bot close this once its work clears",
         "autoCloseTakenBack": "took back letting the bot close this",
         "selfClosingDeclared": "declared this self-closing: nothing to hand over",
@@ -21081,6 +21084,23 @@
           "verify": "Verify"
         },
         "verify": "Ready for verification"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Local only",
+          "pushed": "Pushed",
+          "prOpen": "PR open",
+          "merged": "Merged"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Waiting for you",
+          "accepted": "Accepted",
+          "changesRequested": "Changes requested",
+          "answered": "Answered",
+          "superseded": "Superseded"
+        },
+        "trail": "Deliveries"
       },
       "review": {
         "changed": "The task description changed after this request.",

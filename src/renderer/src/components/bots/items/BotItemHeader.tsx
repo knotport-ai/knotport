@@ -37,6 +37,7 @@ import {
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { cn } from '@/lib/class-names'
 import { BOT_ITEM_GUTTER } from './bot-item-gutter'
+import { BotItemDeliveryTrail } from './BotItemDeliveryMark'
 
 export function BotItemHeader({
   bot,
@@ -115,6 +116,11 @@ export function BotItemHeader({
             />
           </p>
         </div>
+        {item.deliveries?.length ? (
+          <div className="mt-0.5">
+            <BotItemDeliveryTrail deliveries={item.deliveries} />
+          </div>
+        ) : null}
         {snoozed && item.snoozedUntil !== null ? (
           <div className="flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
             <BotItemStatusGlyph status="snoozed" />

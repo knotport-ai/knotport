@@ -105,12 +105,15 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     hidden: true,
     summary: "Hand an item's result to your owner for acceptance",
     usage:
-      'knotport bot item deliver <id> --summary <text> [--file <path>]... [--ask <question>] [--expected-version <n>] [--json]',
+      'knotport bot item deliver <id> --summary <text> [--maturity local-only|pushed|pr-open|merged|none] [--commit <sha>] [--branch <name>] [--file <path>]... [--ask <question>] [--expected-version <n>] [--json]',
     allowedFlags: [
       ...WRITE_FLAGS,
       'id',
       'summary',
       'summary-file',
+      'maturity',
+      'commit',
+      'branch',
       'file',
       'ask',
       'expected-version'
@@ -120,7 +123,9 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       ...ITEM_NOTES,
       'Posts your summary (what changed, where it is, how to check it against done means) with any --file attached, and sets the item to Needs you as Ready for your acceptance with two quick replies: Accept marks the item done as your owner\'s decision; Request changes returns it to In progress with their notes, and you deliver again once they are made. --ask replaces the default question line ("Accept this delivery?").',
-      'The one way a deliverable item (any worker, PR or attachment) closes from your side: `done` refuses it until your owner accepts, or lets you close it from the item. Deliver when the work is complete and checked, with PRs merged or named as open on purpose; a PR still open blocks a close after acceptance until it lands.'
+      'The one way a deliverable item (any worker, PR or attachment) closes from your side: `done` refuses it until your owner accepts, or lets you close it from the item. Deliver when the work is complete and checked, with PRs merged or named as open on purpose; a PR still open blocks a close after acceptance until it lands.',
+      "Each delivery is the item's next revision (v1, v2, ...), printed after the write and listed by `show`. Your owner's acceptance names the revision it accepted: once a newer revision, worker, PR or attachment lands on the item, that acceptance no longer closes it, and you deliver again for a fresh one.",
+      '--maturity says how far the work got, shown to your owner beside the delivery: local-only (nothing pushed yet; say so rather than leave it out), pushed (on a remote branch, no PR), pr-open (an open or draft PR), merged, or none (no code change: a document, an answer, a release). Without it, Knotport reads it from the PRs linked to the item. --commit <sha> and --branch <name> name what you hand over.'
     ]
   },
   {

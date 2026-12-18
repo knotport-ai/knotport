@@ -47,6 +47,7 @@ import { BOT_SCENARIOS } from './bot-orchestration-eval-bot-scenarios'
 import { IDENTITY_SCENARIOS } from './bot-orchestration-eval-identity-scenarios'
 import { ADOPTION_SCENARIOS } from './bot-orchestration-eval-adoption-scenarios'
 import { LOOK_AROUND_SCENARIOS } from './bot-orchestration-eval-look-around-scenarios'
+import { ACCEPTANCE_SCENARIOS } from './bot-orchestration-eval-acceptance-scenarios'
 
 export type OrchestrationScenario = {
   id: string
@@ -308,6 +309,7 @@ const FIRST_RUN_SCENARIOS: OrchestrationScenario[] = [
 /** Every scenario, the held-out ideal interactions and connector verbs last. */
 export const ALL_ORCHESTRATION_SCENARIOS = [
   ...ORCHESTRATION_SCENARIOS,
+  ...ACCEPTANCE_SCENARIOS,
   ...FIRST_RUN_SCENARIOS,
   ...BOT_SCENARIOS,
   ...IDEAL_SCENARIOS,

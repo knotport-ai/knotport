@@ -4,6 +4,11 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BOT_ITEM_COMMENT_FILE_MAX_COUNT, BOT_ITEM_STATUSES } from '../bots/bot-items'
 import { BotItemAskSchema } from '../bots/bot-item-ask'
 import { BOT_ITEM_OWNER_ACTION_KINDS } from '../bots/bot-item-owner-action'
+import {
+  BOT_ITEM_DELIVERY_COMMIT_PATTERN,
+  BOT_ITEM_DELIVERY_MATURITIES,
+  isBotItemDeliveryBranch
+} from '../bots/bot-item-delivery-revision'
 import { AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT } from '../agent-session/agent-session-attachments'
 import {
   OptionalBoolean,
@@ -110,7 +115,21 @@ export const BotItemsDeliver = lazyZodSchema(() =>
     summary: requiredString('Missing --summary'),
     /** The question line over the Accept / Request changes replies, in place of the default. */
     ask: OptionalString,
-    files: Files
+    files: Files,
+    /** How far the work got (`bots.item-acceptance.v2`); inferred from linked PRs when absent. */
+    maturity: z.enum(BOT_ITEM_DELIVERY_MATURITIES).optional(),
+    /** The commit it hands over (`bots.item-acceptance.v2`). */
+    commit: z
+      .string()
+      .trim()
+      .regex(BOT_ITEM_DELIVERY_COMMIT_PATTERN, '--commit takes a commit hash (7 to 64 hex digits).')
+      .optional(),
+    /** The branch it hands over (`bots.item-acceptance.v2`). */
+    branch: z
+      .string()
+      .trim()
+      .refine(isBotItemDeliveryBranch, '--branch takes a branch name.')
+      .optional()
   })
 )
 

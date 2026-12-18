@@ -3,7 +3,7 @@ import { botItemsChangeScope, type BotNeedsYouCounts } from '../../shared/bots/b
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
-import { isBotItemSelfClosing } from './bot-item-acceptance'
+import { botItemGateView } from './bot-item-gate-view'
 import { BotItemWorkerLinks } from './bot-item-worker-links'
 import { trackDispatchLinks, type TrackedBotItems } from './bot-item-dispatch-link-refs'
 import { dispatchStarter, dispatchStarterBotId } from './bot-item-dispatch-facts'
@@ -240,13 +240,8 @@ export class BotItemsHost extends BotItemChatSources {
   ): Promise<{ item: BotItem; events: BotItemEvent[] }> {
     const { rows, events, facts } = await this.store().showRows(item.uid, afterId, limit)
     const [view] = await botItemViewsFromRows(this.viewDeps(), [item], rows, false)
-    // What the owner's acceptance gate knows, for the item's own view: its menu offers the grant.
-    const gate = facts
-      ? {
-          ...(facts.autoClose ? { autoClose: true as const } : {}),
-          ...(isBotItemSelfClosing(facts) ? { selfClosing: true as const } : {})
-        }
-      : {}
+    // What the owner's acceptance gate knows, for the item's own view, with its delivery ledger.
+    const gate = facts ? botItemGateView(facts, view!.links) : {}
     return { item: { ...view!, ...gate }, events: events.map(eventViewOf) }
   }
 

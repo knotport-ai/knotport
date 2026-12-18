@@ -27921,6 +27921,23 @@
         },
         "verify": "待你驗收"
       },
+      "delivery": {
+        "maturity": {
+          "localOnly": "僅限本機",
+          "pushed": "已推送",
+          "prOpen": "PR 已開啟",
+          "merged": "已合併"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "等你驗收",
+          "accepted": "已接受",
+          "changesRequested": "已要求變更",
+          "answered": "已回覆",
+          "superseded": "已被取代"
+        },
+        "trail": "交付紀錄"
+      },
       "review": {
         "changed": "提交後任務說明已更新。",
         "confirm": "任務說明可能有變動，請先核對待審版本。",
@@ -27958,6 +27975,9 @@
         "changed": "變更了{{field}}",
         "closed": "將這個項目標為完成",
         "accepted": "接受了這次交付並將項目標為完成",
+        "acceptedRevision": "接受了 {{rev}} 並將項目標為完成",
+        "requestedChanges": "要求變更 {{rev}}",
+        "requestedChangesPlain": "要求變更",
         "autoCloseGranted": "允許機器人在工作結束後自行關閉這個項目",
         "autoCloseTakenBack": "收回了讓機器人自行關閉這個項目的許可",
         "selfClosingDeclared": "將這個項目宣告為可自行關閉：沒有需要交付的內容",

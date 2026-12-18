@@ -31,6 +31,7 @@ import {
 } from './MobileBotItemCommentAttachments'
 import { formatPhoneSnoozeTime } from './bot-item-snooze-time'
 import { fieldName, flagWords, statusWord, str } from './bot-item-activity-words'
+import { botItemDeliveryDecisionWords } from '../../../../src/shared/bots/bot-item-delivery-words'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -119,19 +120,20 @@ function EventLine({ event, item, viewer, directory }: EventLineProps) {
       const note = str(data.note)
       const closed = (value: unknown) => value === 'done' || value === 'canceled'
       const reopened = closed(data.from) && !closed(data.to)
+      // The owner's acceptance or Request changes, naming the delivery revision it decided.
+      const decided = botItemDeliveryDecisionWords(data, t)
       return (
         <Text style={styles.line}>
           <Text style={styles.actor}>{by}</Text>{' '}
-          {data.to === 'done' && data.cause === 'accept'
-            ? t('bots.items.activity.accepted', 'accepted this and marked it done')
-            : data.to === 'done'
+          {decided ??
+            (data.to === 'done'
               ? t('bots.items.activity.closed', 'marked this done')
               : data.to === 'canceled'
                 ? t('bots.items.activity.canceled', 'canceled this')
                 : reopened
                   ? t('bots.items.activity.reopened', 'reopened this')
-                  : t('bots.items.activity.moved', 'moved this to')}
-          {closed(data.to) || reopened ? null : (
+                  : t('bots.items.activity.moved', 'moved this to'))}
+          {closed(data.to) || reopened || decided ? null : (
             <>
               {' '}
               <Text style={styles.actor}>{statusWord(data.to, t)}</Text>

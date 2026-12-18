@@ -1,0 +1,81 @@
+// A delivery's revision and how far its work got, as people read them beside a delivery and in an item's
+// ledger: "Local only · v2", "v1 Changes requested". The desktop and the phone both say it here.
+import type {
+  BotItemDeliveryMaturity,
+  BotItemDeliveryRevision,
+  BotItemDeliveryRevisionMark
+} from './bot-item-delivery-revision'
+
+type Translate = (key: string, fallback: string, values?: Record<string, unknown>) => string
+
+/** Null for `none`: a delivery that is no code change has no git maturity to show. */
+export function botItemDeliveryMaturityName(
+  maturity: BotItemDeliveryMaturity,
+  t: Translate
+): string | null {
+  switch (maturity) {
+    case 'local-only':
+      return t('bots.items.delivery.maturity.localOnly', 'Local only')
+    case 'pushed':
+      return t('bots.items.delivery.maturity.pushed', 'Pushed')
+    case 'pr-open':
+      return t('bots.items.delivery.maturity.prOpen', 'PR open')
+    case 'merged':
+      return t('bots.items.delivery.maturity.merged', 'Merged')
+    case 'none':
+      return null
+  }
+}
+
+export function botItemDeliveryRevisionLabel(rev: number, t: Translate): string {
+  return t('bots.items.delivery.revision', 'v{{rev}}', { rev })
+}
+
+/** "Local only · v2", or "v2" when the delivery said nothing of its maturity or is no code change. */
+export function botItemDeliveryMarkText(mark: BotItemDeliveryRevisionMark, t: Translate): string {
+  const maturity = mark.maturity ? botItemDeliveryMaturityName(mark.maturity, t) : null
+  const rev = botItemDeliveryRevisionLabel(mark.rev, t)
+  return maturity ? `${maturity} · ${rev}` : rev
+}
+
+/** Where a revision stands, in a word or two: what the ledger shows after its `v1`. */
+export function botItemDeliveryOutcomeName(
+  revision: Pick<BotItemDeliveryRevision, 'outcome' | 'decision'>,
+  t: Translate
+): string {
+  switch (revision.outcome) {
+    case 'pending':
+      return t('bots.items.delivery.outcome.pending', 'Waiting for you')
+    case 'accepted':
+      return t('bots.items.delivery.outcome.accepted', 'Accepted')
+    case 'changes-requested':
+      return revision.decision === 'answer'
+        ? t('bots.items.delivery.outcome.answered', 'Answered')
+        : t('bots.items.delivery.outcome.changesRequested', 'Changes requested')
+    case 'superseded':
+      return t('bots.items.delivery.outcome.superseded', 'Superseded')
+  }
+}
+
+/** The owner's move on a revision, after their name in an item's activity: accepted it, or sent it back.
+ *  Null for a move that decided no delivery. */
+export function botItemDeliveryDecisionWords(
+  data: Record<string, unknown>,
+  t: Translate
+): string | null {
+  const rev =
+    typeof data.rev === 'number' && Number.isSafeInteger(data.rev) && data.rev > 0
+      ? botItemDeliveryRevisionLabel(data.rev, t)
+      : null
+  if (data.to === 'done' && data.cause === 'accept') {
+    return rev
+      ? t('bots.items.activity.acceptedRevision', 'accepted {{rev}} and marked it done', { rev })
+      : t('bots.items.activity.accepted', 'accepted this and marked it done')
+  }
+  if (data.effect === 'request_changes') {
+    return rev
+      ? t('bots.items.activity.requestedChanges', 'requested changes on {{rev}}', { rev })
+      : t('bots.items.activity.requestedChangesPlain', 'requested changes')
+  }
+  return null
+}

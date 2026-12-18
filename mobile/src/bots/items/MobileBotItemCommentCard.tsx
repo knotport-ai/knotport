@@ -10,6 +10,9 @@ import {
   botItemCommentActor
 } from '../../../../src/shared/bots/bot-item-actor-name'
 import { botItemQuestionShape } from '../../../../src/shared/bots/bot-item-ask'
+import { botItemAskIsDelivery } from '../../../../src/shared/bots/bot-item-owner-action'
+import { botItemDeliveryRevisionMarkOf } from '../../../../src/shared/bots/bot-item-delivery-revision'
+import { botItemDeliveryMarkText } from '../../../../src/shared/bots/bot-item-delivery-words'
 import type { BotItem, BotItemEvent } from '../../../../src/shared/bots/bot-items'
 import type { Bot } from '../../../../src/shared/bot-types'
 import { botInitial } from '../../../../src/shared/bots/bot-avatar-fallback'
@@ -127,6 +130,10 @@ export function MobileBotItemCommentCard({
   const shape = botItemQuestionShape(event.data)
   const text = mobileBotItemCommentWords({ ...event.data, text: entry.beside ?? shape.body })
   const name = botItemActorName(event, item, t, viewer, directory)
+  const deliveryMark =
+    event.actor.kind === 'bot' && botItemAskIsDelivery(event.data)
+      ? botItemDeliveryRevisionMarkOf(event.data)
+      : null
   return (
     <View ref={ref} style={styles.card}>
       {flash ? <CommentFlash key={flash.at} still={flash.still} end={flash.end} /> : null}
@@ -157,6 +164,27 @@ export function MobileBotItemCommentCard({
             <Text style={styles.meta} accessibilityLabel={time.full(event.at)}>
               {time.label(event.at)}
             </Text>
+            {/* A delivery keeps its revision and how far its work got, quiet beside the time. */}
+            {deliveryMark ? (
+              <>
+                <Text
+                  style={styles.meta}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                >
+                  ·
+                </Text>
+                <Text
+                  testID="bot-item-delivery-mark"
+                  style={[
+                    styles.meta,
+                    deliveryMark.maturity === 'local-only' ? styles.unpushed : null
+                  ]}
+                >
+                  {botItemDeliveryMarkText(deliveryMark, t)}
+                </Text>
+              </>
+            ) : null}
           </View>
         </View>
         {replyTo ? (
@@ -282,5 +310,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   notSent: { color: colors.statusRed },
   retry: { fontWeight: '600', color: colors.textPrimary },
   line: { ...type.footnote, color: colors.textMuted },
-  meta: { ...type.meta, flexShrink: 0, color: colors.textMuted }
+  meta: { ...type.meta, flexShrink: 0, color: colors.textMuted },
+  unpushed: { color: colors.statusAmberText }
 }))

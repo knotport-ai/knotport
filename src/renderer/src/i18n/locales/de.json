@@ -27948,6 +27948,23 @@
         },
         "verify": "Bereit zur Prüfung"
       },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Nur lokal",
+          "pushed": "Gepusht",
+          "prOpen": "PR offen",
+          "merged": "Gemergt"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Wartet auf dich",
+          "accepted": "Abgenommen",
+          "changesRequested": "Änderungen angefordert",
+          "answered": "Beantwortet",
+          "superseded": "Überholt"
+        },
+        "trail": "Lieferungen"
+      },
       "review": {
         "changed": "Die Aufgabenbeschreibung wurde nach dieser Anfrage geändert.",
         "confirm": "Die Beschreibung kann sich ändern. Prüfe vor der Entscheidung die Version.",
@@ -27985,6 +28002,9 @@
         "changed": "· Geändert: {{field}}",
         "closed": "· Als erledigt markiert",
         "accepted": "· Abgenommen und als erledigt markiert",
+        "acceptedRevision": "· {{rev}} abgenommen und als erledigt markiert",
+        "requestedChanges": "· Änderungen an {{rev}} angefordert",
+        "requestedChangesPlain": "· Änderungen angefordert",
         "autoCloseGranted": "· Dem Bot erlaubt, dies nach Abschluss seiner Arbeit zu schließen",
         "autoCloseTakenBack": "· Erlaubnis zum Schließen durch den Bot zurückgenommen",
         "selfClosingDeclared": "· Als selbstschließend erklärt: nichts zu übergeben",

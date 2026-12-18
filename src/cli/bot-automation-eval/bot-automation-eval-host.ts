@@ -1,4 +1,5 @@
 // Runs one benchmark turn: the real agent CLI as a bot, in a scratch home, with the stand-in `knotport`.
+import type { BotItemDeliveryRevision } from '../../shared/bots/bot-item-delivery-revision'
 import type { LeaveThreadRefusalCode } from '../../shared/connectors/connector-leave-thread-copy'
 import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
@@ -106,8 +107,15 @@ export type EvalHostState = {
   /** The answer surface refuses files, so no attachment posts. */
   filesRefused?: true
   /** The bot's open items, by number, that `bot item comment` reaches. `deliverable`: a worker, PR or
-   *  attachment is on it, so the host refuses the bot's `done` until the owner accepts a delivery. */
-  items?: { number: number; title: string; doneMeans?: string; deliverable?: boolean }[]
+   *  attachment is on it, so the host refuses the bot's `done` until the owner accepts a delivery.
+   *  `deliveries`: its ledger so far, which `show` prints and the next delivery numbers after. */
+  items?: {
+    number: number
+    title: string
+    doneMeans?: string
+    deliverable?: boolean
+    deliveries?: BotItemDeliveryRevision[]
+  }[]
   /** The GitHub repository each project tracks, by project id. */
   githubRepos?: Record<string, { id: number; fullName: string }>
   /** The owner's `gh` (signed in unless `signedOut`), and whether `knotport linear` has no login or key. */

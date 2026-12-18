@@ -146,6 +146,12 @@ export const BOTS_ITEM_REASSIGN_CAPABILITY = 'bots.item-reassign.v1' as const
 // so the CLI refuses `bot item deliver` there instead of sending an ask the host would strip.
 export const BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY = 'bots.item-acceptance.v1' as const
 
+// Host keeps the delivery and acceptance ledger on top of v1: each `bots.items.deliver` is the item's next
+// revision and takes `maturity`, `commit` and `branch`; the owner's acceptance binds to the revision it
+// accepted, so a newer one needs its own; single-item views carry `deliveries`. A v1 host would drop the
+// new fields, so the CLI sends them only where this is advertised. Advertised alongside v1.
+export const BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY = 'bots.item-acceptance.v2' as const
+
 // Host takes `prune` on Activity's item marks (bots.items.owner.mark) and drops only what its own items say no
 // longer decides anything. An older host ignores the field, so a client sends it only where advertised.
 export const BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY = 'bots.item-mark-prune.v1' as const
@@ -176,6 +182,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_WAITING_CAPABILITY,
   BOTS_ITEM_REASSIGN_CAPABILITY,
   BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
   BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY,
   BOTS_GOOGLE_PHONE_SIGN_IN_RUNTIME_CAPABILITY,
   BOTS_SHARE_WORKSPACES_CAPABILITY,

@@ -7,6 +7,7 @@ import {
 } from '../../shared/bots/bot-items'
 import { validateSharedQuestionAnswer } from './shared-task-question'
 import { botItemAnswerEffect } from '../../shared/bots/bot-item-delivery'
+import { botItemDeliveryRevisionMarkOf } from '../../shared/bots/bot-item-delivery-revision'
 import { BotItemError } from './bot-item-error'
 import { BotItemsWrites } from './bot-items-writes'
 import {
@@ -203,11 +204,14 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
     // Pair again inside the write transaction, after this answer and any explicit skips.
     // Leave the original question event in place until the last line is answered.
     const settled = this.waitingAsk(item) === null
+    // The delivery and its revision the answer decides, named on the move (bot-item-delivery-ledger.ts).
+    const rev = answering ? botItemDeliveryRevisionMarkOf(answering.data)?.rev : undefined
+    const decided = { delivery: answers, ...(rev === undefined ? {} : { rev }) }
     if (effect === 'accept' && settled && isOpenBotItemStatus(item.status) && answers) {
       // The owner accepted the delivery: the item is Done as their decision, naming what they accepted,
       // so a later hand-over needs a fresh acceptance (bot-item-acceptance.ts).
       this.writeStatus(uid, 'done', null, actor, now)
-      const moved = { from: item.status, to: 'done', cause: 'accept', delivery: answers }
+      const moved = { from: item.status, to: 'done', cause: 'accept', ...decided }
       this.appendEvent(uid, 'status', actor, moved, true, now)
     } else if (item.status === 'needs_you' && settled) {
       this.writeStatus(uid, 'working', null, actor, now)
@@ -215,7 +219,7 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
         from: item.status,
         to: 'working',
         ...(answers ? { cause: 'answer' } : {}),
-        ...(effect === 'request_changes' ? { effect } : {})
+        ...(effect === 'request_changes' && answers ? { effect, ...decided } : {})
       }
       this.appendEvent(uid, 'status', actor, moved, true, now)
     }

@@ -34,6 +34,7 @@ import {
 } from '../../../../../shared/bots/bot-item-actor-name'
 import { botItemQuestionLine, botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
+  botItemAskIsDelivery,
   botItemOwnerActionLabel,
   resolveBotItemOwnerActionFromEventData,
   type BotItemOwnerActionKind
@@ -43,6 +44,8 @@ import { BotItemQuestionLines } from './BotItemQuestionLines'
 import { BOT_ITEM_COMMENT_ATTRIBUTE } from './bot-item-comment-reveal'
 import { botItemHeldAnswersScope } from './bot-item-held-answers'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
+import { botItemDeliveryRevisionMarkOf } from '../../../../../shared/bots/bot-item-delivery-revision'
+import { BotItemDeliveryMark } from './BotItemDeliveryMark'
 
 function NeedsYouTag({
   intent,
@@ -156,6 +159,11 @@ export function BotItemCommentCard({
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50'
   const ownerAction = waiting ? resolveBotItemOwnerActionFromEventData(event.data) : null
   const ownerActionIntent = ownerAction?.intent ?? null
+  // A delivery keeps its revision beside its author, waiting or decided: the Activity's revision trail.
+  const deliveryMark =
+    event.actor.kind === 'bot' && botItemAskIsDelivery(event.data)
+      ? botItemDeliveryRevisionMarkOf(event.data)
+      : null
   const replying =
     event.actor.kind === 'owner' &&
     ((replyTo !== undefined && replyTo !== null) || typeof event.data.answers === 'string')
@@ -182,7 +190,12 @@ export function BotItemCommentCard({
       }
       tag={
         needsAnswer ? (
-          <NeedsYouTag intent={ownerActionIntent} delivery={ownerAction?.delivery === true} />
+          <>
+            <NeedsYouTag intent={ownerActionIntent} delivery={ownerAction?.delivery === true} />
+            {deliveryMark ? <BotItemDeliveryMark revision={deliveryMark} /> : null}
+          </>
+        ) : deliveryMark ? (
+          <BotItemDeliveryMark revision={deliveryMark} />
         ) : null
       }
       tone={tone}
