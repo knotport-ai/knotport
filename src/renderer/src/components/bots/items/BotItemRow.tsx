@@ -17,7 +17,6 @@ import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { botItemActivityAt, type BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemWaitLine, botItemWaitOf } from '../../../../../shared/bots/bot-item-wait-reason'
 import type { Bot } from '../../../../../shared/bot-types'
-import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
 import {
@@ -25,6 +24,7 @@ import {
   BotItemQuestionCard,
   BotItemDecisionPreview
 } from './BotItemOwnerAction'
+import { BotItemProgressPeek, BotItemTitleTip } from './BotItemHoverPreview'
 import { BotItemRowFace } from './BotItemRowFace'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { BOT_ITEM_ROW_ACTION_OVERLAY } from './bot-item-row-hover-actions'
@@ -32,6 +32,8 @@ import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { BotItemDiffChip } from './BotItemDiffChip'
 import { useBotItemWorktreeChanges } from './use-bot-item-worktree-changes'
+import { isRichBotItemPreview } from './bot-item-hover-tier'
+import { sameBotItemForRow } from './bot-item-row-equality'
 
 type BotItemRowProps = {
   item: BotItem
@@ -61,77 +63,6 @@ type BotItemRowProps = {
   listItem?: boolean
 }
 
-type ItemFieldEqual = (a: BotItem, b: BotItem) => boolean
-const skipped: ItemFieldEqual = () => true
-
-/** How each field compares when the version is unchanged. Only the item's own write bumps the version,
- *  so its long texts and links (which the row never shows) skip; its question by its event; joined
- *  parts (names, chat) compare by value. Typed per field, so a new field needs a rule. */
-const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
-  uid: (a, b) => a.uid === b.uid,
-  number: (a, b) => a.number === b.number,
-  owner: (a, b) => structuralValuesEqual(a.owner, b.owner),
-  assignee: (a, b) => structuralValuesEqual(a.assignee, b.assignee),
-  title: (a, b) => a.title === b.title,
-  description: skipped,
-  doneMeans: skipped,
-  status: (a, b) => a.status === b.status,
-  review: (a, b) => a.review?.revision === b.review?.revision,
-  chat: (a, b) => structuralValuesEqual(a.chat, b.chat),
-  madeBy: (a, b) => structuralValuesEqual(a.madeBy, b.madeBy),
-  people: (a, b) => structuralValuesEqual(a.people, b.people),
-  question: (a, b) => structuralValuesEqual(a.question, b.question),
-  // Read by the item's own view; the row never shows it.
-  waitingAsk: skipped,
-  // Shown only in the item's header menu, which reads the live item.
-  autoClose: skipped,
-  selfClosing: skipped,
-  // The delivery ledger: shown in the item's header, which reads the live item.
-  deliveries: skipped,
-  closeNote: (a, b) => a.closeNote === b.closeNote,
-  wait: (a, b) => a.wait?.text === b.wait?.text && a.wait?.at === b.wait?.at,
-  links: (a, b) =>
-    a.links.length === b.links.length &&
-    a.links.every((left, index) => {
-      const right = b.links[index]
-      if (!right || left.kind !== right.kind || left.ref !== right.ref) {
-        return false
-      }
-      if (left.kind === 'dispatch' && right.kind === 'dispatch') {
-        return (
-          left.latest === right.latest &&
-          left.state === right.state &&
-          (left.pr?.shown ? left.pr.worktreeId : null) ===
-            (right.pr?.shown ? right.pr.worktreeId : null)
-        )
-      }
-      if (left.kind === 'automation' && right.kind === 'automation') {
-        return structuralValuesEqual(left, right)
-      }
-      return true
-    }),
-  version: (a, b) => a.version === b.version,
-  lastEventId: (a, b) => a.lastEventId === b.lastEventId,
-  othersLastEventId: (a, b) => a.othersLastEventId === b.othersLastEventId,
-  snoozedUntil: (a, b) => a.snoozedUntil === b.snoozedUntil,
-  lastActivityAt: (a, b) => a.lastActivityAt === b.lastActivityAt,
-  createdAt: (a, b) => a.createdAt === b.createdAt,
-  updatedAt: (a, b) => a.updatedAt === b.updatedAt,
-  closedAt: (a, b) => a.closedAt === b.closedAt
-}
-const ITEM_FIELD_EQUALS = Object.values(ITEM_FIELD_RULES)
-
-/** Equal for the row: a fresh host read decodes every item anew. Constant work per item. */
-function sameItem(a: BotItem, b: BotItem): boolean {
-  if (a === b) {
-    return true
-  }
-  if (a.version !== b.version || a.updatedAt !== b.updatedAt) {
-    return false
-  }
-  return ITEM_FIELD_EQUALS.every((equal) => equal(a, b))
-}
-
 /** The item compares by value, as a fresh host read decodes it anew; every other prop by identity. */
 function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   // The minute clock changes every row's age at once: that render needs no comparison.
@@ -144,7 +75,7 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   return (
     keys.length === Object.keys(before).length &&
     keys.every((key) =>
-      key === 'item' ? sameItem(prev.item, next.item) : Object.is(before[key], after[key])
+      key === 'item' ? sameBotItemForRow(prev.item, next.item) : Object.is(before[key], after[key])
     )
   )
 }
@@ -179,7 +110,10 @@ function BotItemRowView({
   const viewChangedLabel = t('codeTools.viewChangedFiles', 'View changed files')
   const workerChanges = useBotItemWorktreeChanges(item, bot ?? face)
   const question = !stale && !snoozed && item.status === 'needs_you' ? item.question : null
-  const preview = bot && !stale && !snoozed && (question || item.status === 'working' || closed)
+  // In progress or closed: a peek when it links work, read from the list alone so the hover never
+  // changes shape when the item's full read lands; otherwise its whole title, with nothing read.
+  const progress = !stale && !snoozed && !question && (item.status === 'working' || closed)
+  const peekBot = progress && isRichBotItemPreview(item) ? bot : null
   const waitReason = item.status === 'waiting' ? botItemWaitOf(item) : null
   const waitTime = (at: number) => formatBotItemSnoozeTime(at, now)
   const fullWait =
@@ -231,12 +165,18 @@ function BotItemRowView({
       {face ? <BotItemRowFace bot={face} /> : null}
       <div className="relative min-w-0 flex-1">
         <BotRowHoverCard
-          decision={!!preview || !!question}
+          variant={question || peekBot ? 'peek' : progress ? 'row-title' : undefined}
           card={
-            preview ? (
-              <BotItemDecisionPreview bot={bot} item={item} />
-            ) : question ? (
-              <BotItemQuestionCard title={item.title} question={question} />
+            question ? (
+              bot ? (
+                <BotItemDecisionPreview bot={bot} item={item} />
+              ) : (
+                <BotItemQuestionCard title={item.title} question={question} />
+              )
+            ) : peekBot ? (
+              <BotItemProgressPeek bot={peekBot} item={item} now={now} />
+            ) : progress ? (
+              <BotItemTitleTip title={item.title} />
             ) : wait ? (
               <>
                 <p className="font-medium text-foreground">{item.title}</p>
@@ -249,7 +189,7 @@ function BotItemRowView({
             type="button"
             data-bot-item-open=""
             tabIndex={tabbable ? undefined : -1}
-            title={preview || question || wait ? undefined : item.title}
+            title={question || progress || wait ? undefined : item.title}
             aria-describedby={question || wait ? questionId : undefined}
             className="block w-full min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={() => onAction(item, { kind: 'open' })}

@@ -26,7 +26,9 @@ import { BOT_ITEM_ROW_HOVER_ACTIONS } from './items/bot-item-row-hover-actions'
 import { useBotRowCardPlacement } from './use-bot-row-card-placement'
 
 type BotRowHoverCardProps = {
-  decision?: boolean
+  /** `peek`: a Bot item's progress or question card; `row-title`: a row's whole title as a light tip,
+   *  centred on the row; a row's facts otherwise. */
+  variant?: 'peek' | 'row-title'
   card: React.ReactNode
   children: React.ReactElement
 }
@@ -35,14 +37,18 @@ export function BotRowHoverCard(props: BotRowHoverCardProps): React.JSX.Element 
   return props.card ? <BotRowPreview {...props} /> : props.children
 }
 
-function BotRowPreview({ card, children, decision }: BotRowHoverCardProps): React.JSX.Element {
+function BotRowPreview({ card, children, variant }: BotRowHoverCardProps): React.JSX.Element {
   const placement = useBotRowCardPlacement()
   return (
     <HoverCard openDelay={400} closeDelay={80} {...placement.root}>
       <HoverCardTrigger asChild {...placement.trigger}>
         {children}
       </HoverCardTrigger>
-      <HoverCardContent {...placement.content} variant={decision ? 'decision' : 'row-details'}>
+      <HoverCardContent
+        {...placement.content}
+        align={variant === 'row-title' ? 'center' : placement.content.align}
+        variant={variant ?? 'row-details'}
+      >
         {card}
       </HoverCardContent>
     </HoverCard>

@@ -33,8 +33,8 @@ export function BotItemOwnerActionLine({
   )
 }
 
-/** The row's hover card while it needs you: the title, owner-action tag when known, one line of
- *  the bot's words, then each question line with its quick replies (read-only here). */
+/** The row's hover card while it needs you: the 13px title, owner-action tag when known, one 12px line
+ *  of the bot's words, then each question line with its quick replies (read-only here). */
 export function BotItemQuestionCard({
   title,
   question,
@@ -54,7 +54,7 @@ export function BotItemQuestionCard({
   return (
     <>
       <div className="flex flex-col-reverse items-start gap-1.5">
-        <p className="min-w-0 text-[14px] leading-[21px] font-medium text-foreground [overflow-wrap:anywhere]">
+        <p className="min-w-0 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
           {title}
         </p>
         {intentLabel ? (
@@ -75,7 +75,7 @@ export function BotItemQuestionCard({
         ) : null}
       </div>
       {gist ? (
-        <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
+        <p className="mt-1 line-clamp-2 text-xs leading-normal text-muted-foreground">
           {decisionText(gist)}
         </p>
       ) : null}
@@ -90,7 +90,7 @@ export function BotItemQuestionCard({
               {decision.replies.map((reply) => (
                 <span
                   key={reply.label}
-                  className="rounded-[10px] bg-muted px-2 py-0.5 text-xs leading-4 text-foreground"
+                  className="rounded-[10px] bg-surface-peek-chip px-2 py-0.5 text-xs leading-4 text-foreground"
                 >
                   {decisionText(reply.label)}
                   {reply.recommended ? (
@@ -124,9 +124,9 @@ export function BotItemDecisionPreview({ bot, item: listed }: { bot: BotRef; ite
   return (
     <div className="space-y-1.5">
       <BotDecisionLabel status={item.status} number={item.number} />
-      <p className="text-[14px] font-medium leading-[21px]">{item.title}</p>
+      <p className="text-sm font-medium text-foreground">{item.title}</p>
       {item.closeNote || answer ? (
-        <p className="line-clamp-3 text-[13px] leading-5 text-muted-foreground">
+        <p className="line-clamp-3 text-xs leading-normal text-muted-foreground">
           {item.closeNote ? decisionText(item.closeNote) : <BotDecisionSummary answer={answer} />}
         </p>
       ) : null}

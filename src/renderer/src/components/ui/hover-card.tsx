@@ -100,9 +100,12 @@ const hoverCardContentVariants = cva('', {
         'flex max-h-(--radix-hover-card-content-available-height) w-96 max-w-[calc(100vw-1rem)] flex-col p-3.5 text-xs',
       'workspace-details':
         'w-[360px] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3 text-xs scrollbar-sleek',
-      // A list row's details beside its panel: compact, one short fact per line.
-      decision:
-        'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-[380px] max-w-[min(var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto bg-popover px-4 py-3.5 text-[13px] leading-5 shadow-[0_10px_32px_rgb(0_0_0/0.12)] [overflow-wrap:anywhere]',
+      // A Bot item row's peek beside its panel: a 13px title over 12px status, pills and progress, on
+      // a surface its tone alone sets apart from the chat (no edge; lifted in dark).
+      peek: 'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-max max-w-[min(360px,var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto bg-surface-peek px-3 py-2.5 text-xs leading-normal shadow-[0_10px_32px_rgb(0_0_0/0.12)] [overflow-wrap:anywhere]',
+      // A row's whole title as a light tip, for a row whose hover has nothing more to say.
+      'row-title':
+        'w-max max-w-[min(20rem,var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] rounded-lg px-2.5 py-1 text-xs leading-[17px] [overflow-wrap:anywhere]',
       'row-details':
         'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-64 max-w-[min(var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto p-2.5 text-xs leading-4 [overflow-wrap:anywhere]'
     },
@@ -136,7 +139,7 @@ function HoverCardContent({
         sideOffset={sideOffset}
         // Use the same floating layer as popovers and menus.
         className={cn(
-          variant !== 'decision' && variant !== 'status' && 'knotport-popover-glass',
+          variant !== 'peek' && variant !== 'status' && 'knotport-popover-glass',
           'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',
           // Opened from popover content (z-[60]): stack over it, on the menu layer.
           insidePopover && 'z-[70]',

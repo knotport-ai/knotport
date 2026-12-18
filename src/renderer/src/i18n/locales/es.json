@@ -28953,6 +28953,13 @@
         "placeholder": "En espera de",
         "keep": "Cancelar",
         "confirm": "Marcar como «En espera»"
+      },
+      "peek": {
+        "workerWorking": "Trabajador en curso",
+        "workerCompleted": "Trabajador finalizado",
+        "workerFailed": "Trabajador con error",
+        "workerStopped": "Trabajador detenido",
+        "workerUnknown": "Estado del trabajador desconocido"
       }
     },
     "search": {

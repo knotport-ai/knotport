@@ -29084,7 +29084,14 @@
       "readFailed": "Não foi possível ler os itens.",
       "readFailedStale": "Não foi possível atualizar os itens. Mostrando a última leitura.",
       "retry": "Tentar de novo",
-      "readFailedClosedPage": "Não foi possível ler mais itens fechados."
+      "readFailedClosedPage": "Não foi possível ler mais itens fechados.",
+      "peek": {
+        "workerWorking": "Worker em execução",
+        "workerCompleted": "Worker concluído",
+        "workerFailed": "Worker falhou",
+        "workerStopped": "Worker parado",
+        "workerUnknown": "Estado do worker desconhecido"
+      }
     },
     "hover": {
       "asksQuestion": "Aguardando sua resposta",

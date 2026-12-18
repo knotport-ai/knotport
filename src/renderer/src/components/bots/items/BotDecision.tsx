@@ -75,6 +75,8 @@ export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed
     item,
     question: q,
     answer: decisionText(answer),
+    /** The item's events as its live read has them; empty until it lands. */
+    events: view.events,
     intent: ownerAction?.intent ?? null,
     /** A delivery for the owner's acceptance: its label and its Accept differ. */
     delivery: ownerAction?.delivery === true,

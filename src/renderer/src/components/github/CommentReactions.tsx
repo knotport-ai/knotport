@@ -207,7 +207,10 @@ export function CommentReactions({
                     aria-pressed={reacted}
                     onClick={() => void changeReaction(content, !reacted, true)}
                   >
-                    <span aria-hidden="true">{REACTION_EMOJI[content]}</span>
+                    {/* Why px: the floating scale holds text-lg at 13px, and the reaction glyph reads at 18px. */}
+                    <span aria-hidden="true" className="text-[18px]">
+                      {REACTION_EMOJI[content]}
+                    </span>
                   </Button>
                 )
               })}

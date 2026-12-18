@@ -67,13 +67,13 @@ function SuggestionToastConfirmedCard({
         onClick={onDismiss}
       />
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold leading-[1.3] tracking-[-0.005em] text-popover-foreground [overflow-wrap:anywhere]">
+        <p className="text-sm font-medium text-popover-foreground [overflow-wrap:anywhere]">
           {t(
             'auto.components.sidebar.local.base.ref.suggestion.toast.confirmedTitle',
             'Auto-sync is on'
           )}
         </p>
-        <p className="mt-0.5 text-[13px] leading-[1.45] text-[var(--notice-description)] [overflow-wrap:anywhere]">
+        <p className="mt-0.5 text-xs text-[var(--notice-description)] [overflow-wrap:anywhere]">
           <Trans
             i18n={i18n}
             defaults={t(
@@ -86,7 +86,7 @@ function SuggestionToastConfirmedCard({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="cursor-pointer rounded-sm text-[13px] text-[var(--notice-description)] underline underline-offset-2 hover:text-popover-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="cursor-pointer rounded-sm text-[var(--notice-description)] underline underline-offset-2 hover:text-popover-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 />
               )
             }}
@@ -173,14 +173,14 @@ function SuggestionToastPromptCard({
         onClick={onDismiss}
       />
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold leading-[1.3] tracking-[-0.005em] text-popover-foreground [overflow-wrap:anywhere]">
+        <p className="text-sm font-medium text-popover-foreground [overflow-wrap:anywhere]">
           {t(
             'auto.components.sidebar.local.base.ref.suggestion.toast.promptTitle',
             'Keep {{branch}} up to date?',
             { branch: suggestion.localBranch }
           )}
         </p>
-        <p className="mt-0.5 text-[13px] leading-[1.45] text-[var(--notice-description)] [overflow-wrap:anywhere]">
+        <p className="mt-0.5 text-xs text-[var(--notice-description)] [overflow-wrap:anywhere]">
           <Trans
             i18n={i18n}
             defaults={t(
