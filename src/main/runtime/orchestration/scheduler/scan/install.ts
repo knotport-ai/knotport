@@ -40,10 +40,10 @@ export function installScheduleScanner(
     scanner?.dispose()
     stopObserving?.()
     stopObserving = observe?.(db)
-    scanner = new ScheduleScanner(db, async (prompt, signal) => {
+    scanner = new ScheduleScanner(db, async (prompt, signal, promptFor) => {
       const { generateScan } = await import('./generation')
       signal.throwIfAborted()
-      return generateScan(runtime, store, prompt, signal)
+      return generateScan(runtime, store, prompt, signal, promptFor)
     })
   }
   const stopItems = watchScheduleItems(runtime, (inputs) => {

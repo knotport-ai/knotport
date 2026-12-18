@@ -1,8 +1,9 @@
 // Harness profiles: how much process scaffolding Knotport wraps around an agent's work.
 // `frontier-native` trusts a model that plans, reasons and verifies natively; `guided` inlines
 // step-by-step process guidance. The profile picks how much process guidance bot and worker prompts
-// carry and the default nesting depth of helpers; toolOutputMaxChars is declared for later use. It
-// never changes a security boundary or a boundary rule; a unit test keeps it out of security and
+// carry and the default nesting depth of helpers; the Tasks Quadrant scan prompt also drops its
+// reasoning scaffold for `frontier-native` scan models; toolOutputMaxChars is declared for later use.
+// It never changes a security boundary or a boundary rule; a unit test keeps it out of security and
 // shared-group code.
 
 import { TOOL_OUTPUT_MAX_CHARS } from '../tool-output-limits'

@@ -5,7 +5,11 @@ import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-
 import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import type { BotAutomationSessions } from '../../../../automations/bot-automation-launch'
 import { UnsettledBotSessions } from '../../../../bots/bot-unsettled-sessions'
-import { isQuadrantSession, botBackgroundPolicy } from '../../../../bots/quadrant-session'
+import {
+  isQuadrantSession,
+  botBackgroundPolicy,
+  quadrantSessionPrefix
+} from '../../../../bots/quadrant-session'
 import type { KnotportRuntimeService } from '../../../knotport-runtime'
 import type { Store } from '../../../../persistence/loading-store/store'
 import { OrchestrationDb } from '../../db/orchestration-db'
@@ -13,6 +17,7 @@ import { readScheduleSource, saveProposal } from '../../db/schedule-source'
 import { ScheduleScanner } from './scanner'
 import { generateScan } from './generation'
 import { batchSize } from './contract'
+import type { HarnessProfile } from '../../../../../shared/harness/harness-profile'
 
 const transport = vi.hoisted(() => ({
   start: vi.fn<BotAutomationSessions['startConversation']>(),
@@ -56,6 +61,10 @@ vi.mock('../../../../bots/bot-structured-host', () => ({
 vi.mock('../../../../bots/bot-run-turn-watch', () => ({
   watchBotTurnEnds: () => ({ next: transport.watch, dispose: transport.dispose })
 }))
+const profiles = vi.hoisted(() => ({
+  scanProfile: vi.fn((_agent: string, _model: string): HarnessProfile => 'guided')
+}))
+vi.mock('./profile', () => ({ scanProfile: profiles.scanProfile }))
 vi.mock('../../../../bots/bot-own-skills', () => ({
   readBotOwnSkills: async () => ({ skills: [{ name: 'reports', description: 'Report standards' }] })
 }))
@@ -127,13 +136,89 @@ function rig() {
   return {
     state,
     getState,
-    generate: (prompt: string, signal: AbortSignal) => generateScan(runtime, store, prompt, signal),
+    generate: (
+      prompt: string,
+      signal: AbortSignal,
+      promptFor?: (profile: HarnessProfile) => string
+    ) => generateScan(runtime, store, prompt, signal, promptFor),
     run: (signal = new AbortController().signal) =>
       generateScan(runtime, store, 'Organize work', signal)
   }
 }
 
 afterEach(() => vi.clearAllMocks())
+
+it('reuses a cached answer for an unchanged task set without starting a quadrant-scan session', async () => {
+  vi.useFakeTimers()
+  const db = new OrchestrationDb(':memory:')
+  try {
+    const { generate } = rig()
+    const run = db.createRun({
+      objective: 'Release',
+      coordinatorHandle: 'owner',
+      coordinatorPaneKey: null
+    })
+    db.createTask({ runId: run.id, spec: 'Draft notes' })
+    db.createTask({ runId: run.id, spec: 'Review notes' })
+    const gate = Promise.withResolvers<void>()
+    transport.watch.mockImplementation(async () => {
+      await gate.promise
+      const prompt = transport.start.mock.calls.at(-1)![1].text
+      const inputs: unknown[] = JSON.parse(prompt.split('\n').at(-1)!)
+      return {
+        outcome: 'success',
+        message: JSON.stringify(
+          inputs.map((_, index) => ({
+            index,
+            quadrant: 3,
+            x: 0.7,
+            y: 0.2,
+            minutes: 12,
+            tier: 'L1',
+            modules: [],
+            after: [],
+            rationale: 'Quick win.'
+          }))
+        )
+      }
+    })
+    new ScheduleScanner(db, generate, 10)
+    await vi.advanceTimersByTimeAsync(50)
+    const sessions = () =>
+      transport.start.mock.calls.filter(([, input]) =>
+        input.sessionId?.startsWith(quadrantSessionPrefix)
+      ).length
+    expect(sessions()).toBe(1)
+    // An edit that reverts while the scan runs discards its answer; the identical rewalk reuses it.
+    const objective = db.db.prepare('UPDATE runs SET objective=? WHERE id=?')
+    objective.run('Interim', run.id)
+    objective.run('Release', run.id)
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(sessions()).toBe(1)
+    expect(transport.start).toHaveBeenCalledTimes(1)
+    expect(readScheduleSource(db).scans.size).toBe(2)
+  } finally {
+    db.close()
+    vi.useRealTimers()
+  }
+})
+
+it('builds the scan prompt for the harness profile of the model it launches', async () => {
+  const { generate } = rig()
+  profiles.scanProfile.mockReturnValueOnce('frontier-native')
+  const promptFor = (profile: HarnessProfile) => `prompt for ${profile}`
+  expect(await generate('guided text', new AbortController().signal, promptFor)).toEqual({
+    model: 'codex/gpt-5.6-luna',
+    raw: '[]'
+  })
+  expect(profiles.scanProfile).toHaveBeenCalledWith('codex', 'gpt-5.6-luna')
+  const text = transport.start.mock.calls[0][1].text
+  expect(text.split('\n').at(-1)).toBe('prompt for frontier-native')
+  // Without a builder the supplied prompt is sent unchanged.
+  await generate('guided text', new AbortController().signal)
+  expect(transport.start.mock.calls[1][1].text.split('\n').at(-1)).toBe('guided text')
+})
 
 it('dispatches the default Superagent in a dedicated background session with quota fallback and no Home Chat traffic', async () => {
   const { run, state } = rig()
