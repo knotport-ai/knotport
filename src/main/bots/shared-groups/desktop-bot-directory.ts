@@ -4,6 +4,7 @@ import type { chatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import { getDesktopOwnerCommandSigner } from '../../security/owner-command-signer'
 import { enrolledMacDesktopOwner } from '../../startup/mac-desktop-owner-admission'
+import { installBotDirectoryRecovery } from './bot-directory-recovery'
 import { BotDirectorySync } from './bot-directory-sync'
 import {
   BOT_DIRECTORY_SYNC_ENV,
@@ -94,6 +95,8 @@ export function createDesktopBotDirectory(options: {
   return {
     directory,
     hostRegistration,
+    /** Reconnects and OS wake re-register promptly instead of waiting for the retry timer. */
+    recovery: installBotDirectoryRecovery(directory),
     listBots: () => {
       const bots = listBots()
       if (!preview) {

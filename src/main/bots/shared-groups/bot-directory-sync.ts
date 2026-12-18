@@ -11,11 +11,25 @@ export {
 const DEBOUNCE_MS = 200
 
 export class BotDirectorySync extends BotDirectoryRegistrationState {
-  /** Call on sign-in or reconnect to immediately register all local Bots. */
+  /** Call on sign-in to immediately register all local Bots, activating this host if needed. */
   onSignedIn(): Promise<void> {
     this.canActivateHost = true
     this.failures = 0
     return this.syncNow()
+  }
+
+  /**
+   * Call when the environment that produced the last failure changed: the chat server became
+   * reachable again, the machine woke up, or the cloud session was refreshed. The backoff restarts
+   * and a pass runs now, joining any pass already in flight. Host activation stays as it was: only
+   * a sign-in may move bots away from another computer.
+   */
+  recover(): Promise<void> {
+    if (this.disposed || this.deps.off || !this.deps.isSignedIn()) {
+      return Promise.resolve()
+    }
+    this.failures = 0
+    return this.refresh(true)
   }
 
   /** Call on sign-out to clear timers and reset local registration state. */
@@ -27,6 +41,7 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
     this.clearTimers()
     this.knownBotIds.clear()
     this.inFlight = null
+    this.queued = null
     this.syncingAccount = null
     this.nextAutomaticRefresh = 0
     this.nextManualRefresh = 0

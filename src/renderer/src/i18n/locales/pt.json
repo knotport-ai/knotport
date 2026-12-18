@@ -31541,6 +31541,7 @@
       "botCatalogFailed": "Não foi possível carregar os bots deste computador.",
       "botSyncOffline": "Não foi possível sincronizar os bots. Verifique sua conexão.",
       "botSyncFailed": "Não foi possível sincronizar os bots com Pessoas.",
+      "botSyncRetrying": "Ainda não foi possível sincronizar os bots. Tentando novamente…",
       "retry": "Tentar novamente",
       "placeholder": "Mensagem para {{name}}",
       "send": "Enviar mensagem"

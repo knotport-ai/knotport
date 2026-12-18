@@ -127,6 +127,7 @@ export async function installDesktopPeople({
         stopPeopleIpc?.()
         stopBotWrites?.()
         stopInvalidation()
+        recovery.dispose()
         installActiveBotDirectory(null)
         installActiveChatService(null)
         installActivePeopleService(null)
@@ -212,7 +213,7 @@ export async function installDesktopPeople({
       }
     }
   })
-  const { directory, hostRegistration, listBots, onBotsWritten, preview } =
+  const { directory, hostRegistration, listBots, onBotsWritten, preview, recovery } =
     createDesktopBotDirectory({
       client: chatClient,
       profileDirectory,
@@ -237,13 +238,12 @@ export async function installDesktopPeople({
     onChanged: (event) => {
       privateCopilot?.handleChatEvent(event)
       broadcastDesktopChat(people, event)
+      recovery.observeChat(event.snapshot)
     },
     onCollaborationChanged: collaboration.onSync,
     botDirectory: directory.snapshot,
     refreshBotDirectory: (manual) => directory.refresh(manual),
-    onAccountDeleted: () => {
-      void withAuth((auth) => peopleClient.me(auth)).catch(() => {})
-    }
+    onAccountDeleted: () => void withAuth((auth) => peopleClient.me(auth)).catch(() => {})
   })
   installActiveChatService(
     chat,

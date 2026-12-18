@@ -113,16 +113,16 @@ export function openAttachedPeopleWindow(options: {
     options.fetch ?? mainSessionFetch
   )
   const signer = getDesktopOwnerCommandSigner()
-  const { refreshRoster, registeredBots, requireBot, isRegistered, botDirectory } =
-    attachedPeopleRoster({
-      runtime,
-      current,
-      assertCurrent,
-      enrolledRoutes,
-      registration: options.registration,
-      notify: () => chat.notifyBotRegistrationChanged(),
-      onSignedIn: () => runner?.onSignedIn()
-    })
+  const roster = attachedPeopleRoster({
+    runtime,
+    current,
+    assertCurrent,
+    enrolledRoutes,
+    registration: options.registration,
+    notify: () => chat.notifyBotRegistrationChanged(),
+    onSignedIn: () => runner?.onSignedIn()
+  })
+  const { refreshRoster, registeredBots, requireBot, isRegistered, botDirectory } = roster
   const cloud = chatSyncClient(scopedFetch, {
     ownerCommandSigner: {
       signOwnerCommand(input) {
@@ -203,6 +203,7 @@ export function openAttachedPeopleWindow(options: {
     stopped.abort()
     listeners.clear()
     windows.delete(windowKey)
+    roster.dispose()
     runner?.dispose()
     chat.close()
     void people.close().catch(() => {})

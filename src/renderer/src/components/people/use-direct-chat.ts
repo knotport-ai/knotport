@@ -288,6 +288,7 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     registeredLocalBotIds: botDirectory?.registeredLocalIds ?? NO_REGISTERED_BOTS,
     botDirectorySync: botDirectory?.syncState ?? 'idle',
     botDirectoryFailure: botDirectory?.failure ?? null,
+    botDirectoryRetryAt: botDirectory?.retryAt ?? null,
     refreshBotDirectory,
     botDirectoryOff: botDirectory?.off ?? false,
     botDirectoryBlock: botDirectory?.blockedBy ?? null,
