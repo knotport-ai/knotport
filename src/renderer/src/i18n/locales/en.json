@@ -26181,6 +26181,14 @@
         "waitForStart": "Wait for the agent to finish starting.",
         "waitForTurn": "Wait for the agent to finish responding, or stop it.",
         "waitMoment": "Wait a moment."
+      },
+      "resend": {
+        "action": "Edit and resend",
+        "queued": "Queues as a new message",
+        "note": "Sends as a new message",
+        "unconfirmed": "Delivery unconfirmed. Check the chat before sending again.",
+        "failed": "Could not send. Your edit is still here.",
+        "plain": "Use plain text to resend a message."
       }
     },
     "newWorkspace": {
