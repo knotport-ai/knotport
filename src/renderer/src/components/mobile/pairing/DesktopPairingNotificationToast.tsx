@@ -1,3 +1,4 @@
+import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { useState } from 'react'
 import { Check, Loader2, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -270,15 +271,17 @@ export function DesktopPairingNotificationCard({
             t('auto.components.mobile.DesktopPairingNotificationToast.revoke', 'Revoke')
           )}
         </Button>
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="sm-notice"
-          disabled={isRevoking}
-          onClick={onManage}
-        >
-          {t('auto.components.mobile.DesktopPairingNotificationToast.manage', 'Manage')}
-        </Button>
+        {notification.scope !== 'mobile' || !MOBILE_PHONE_COMING_SOON ? (
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="sm-notice"
+            disabled={isRevoking}
+            onClick={onManage}
+          >
+            {t('auto.components.mobile.DesktopPairingNotificationToast.manage', 'Manage')}
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="default"

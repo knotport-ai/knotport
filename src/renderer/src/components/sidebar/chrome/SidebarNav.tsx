@@ -1,5 +1,6 @@
 import React from 'react'
-import { canPairMobile } from '../../mobile/mobile-availability'
+import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
+import { supportsMobilePage } from '../../mobile/mobile-availability'
 import { Bell, CalendarClock, Search, Smartphone } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
@@ -21,7 +22,7 @@ import { useActivityPopoverOpen } from '@/components/activity/activity-popover-s
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
-  return settings?.showMobileButton !== false && canPairMobile()
+  return settings?.showMobileButton !== false && supportsMobilePage()
 }
 
 export function shouldShowAutomationsButton(
@@ -84,7 +85,7 @@ const SidebarNav = React.memo(function SidebarNav() {
   const artifactsActive = activeView === 'artifacts'
   const openMobilePage = useAppStore((s) => s.openMobilePage)
   const showMobileButton = useAppStore((s) => shouldShowMobileButton(s.settings))
-  const mobileActive = activeView === 'mobile'
+  const mobileActive = !MOBILE_PHONE_COMING_SOON && activeView === 'mobile'
   const skillsActive = activeView === 'skills'
   const hideAutomationsButton = React.useCallback(() => {
     void updateSettings({ showAutomationsButton: false })
@@ -159,13 +160,16 @@ const SidebarNav = React.memo(function SidebarNav() {
       {showMobileButton && !appRailVisible ? (
         <button
           type="button"
-          onClick={openMobilePage}
+          disabled={MOBILE_PHONE_COMING_SOON}
+          onClick={MOBILE_PHONE_COMING_SOON ? undefined : openMobilePage}
           aria-current={mobileActive ? 'page' : undefined}
           className={cn(
             'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
-            mobileActive
-              ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-              : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
+            MOBILE_PHONE_COMING_SOON
+              ? 'cursor-default text-worktree-sidebar-foreground/45'
+              : mobileActive
+                ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
           )}
         >
           <Smartphone
@@ -173,6 +177,11 @@ const SidebarNav = React.memo(function SidebarNav() {
             strokeWidth={mobileActive ? 2.25 : 1.75}
           />
           <span className="flex-1">{t('components.sidebar.SidebarNav.phone', 'Phone')}</span>
+          {MOBILE_PHONE_COMING_SOON ? (
+            <span className="shrink-0 rounded-full bg-worktree-sidebar-foreground/6 px-2 text-[11px] font-medium leading-[18px] text-worktree-sidebar-foreground/55">
+              {t('components.mobile.comingSoon', 'Coming soon')}
+            </span>
+          ) : null}
         </button>
       ) : null}
       {showArtifactsButton && !appRailVisible ? (

@@ -1,3 +1,4 @@
+import { isMobilePageDisabled } from '@/constants/mobile-phone'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import {
@@ -66,7 +67,7 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
 }
 
 export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null =>
-  isRailDestinationId(s.activeView) ? s.activeView : null
+  isRailDestinationId(s.activeView) && !isMobilePageDisabled(s.activeView) ? s.activeView : null
 
 /**
  * Open a rail destination. From Settings this runs only after its discard check approves, and Settings closes first so
@@ -74,6 +75,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
  * destination is left as it is: re-opening would reset its page state.
  */
 export function activateRailDestination(id: AppRailDestinationId): void {
+  if (isMobilePageDisabled(id)) {
+    return
+  }
   navigateFromRail(() => {
     if (useAppStore.getState().activeView === 'settings') {
       useAppStore.getState().closeSettingsPage()

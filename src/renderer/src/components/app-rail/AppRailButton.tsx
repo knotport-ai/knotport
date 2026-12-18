@@ -62,10 +62,13 @@ export function AppRailButton({
       className={cn(
         'flex size-7 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar [&>svg]:transition-opacity',
         // Why svg opacity, not an alpha color: per-stroke alpha brightens where strokes overlap.
-        active
-          ? 'text-foreground'
-          : 'text-muted-foreground data-[state=open]:text-foreground [&>svg]:opacity-80 hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 forced-colors:[&>svg]:opacity-100',
+        props.disabled
+          ? 'pointer-events-none cursor-default text-muted-foreground opacity-50'
+          : active
+            ? 'text-foreground'
+            : 'text-muted-foreground data-[state=open]:text-foreground [&>svg]:opacity-80 hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 forced-colors:[&>svg]:opacity-100',
         tile &&
+          !props.disabled &&
           (active
             ? 'bg-worktree-sidebar-foreground/10'
             : 'hover:bg-worktree-sidebar-foreground/6 data-[state=open]:bg-worktree-sidebar-foreground/10'),
@@ -83,11 +86,17 @@ export function RailItem({
   children
 }: {
   tooltip: React.ReactNode
-  children: React.ReactElement
+  children: React.ReactElement<{ disabled?: boolean }>
 }): React.JSX.Element {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        {children.props.disabled ? (
+          <span className="flex cursor-default">{children}</span>
+        ) : (
+          children
+        )}
+      </TooltipTrigger>
       <TooltipContent side="right" sideOffset={6}>
         <span className="flex items-center gap-1.5">{tooltip}</span>
       </TooltipContent>

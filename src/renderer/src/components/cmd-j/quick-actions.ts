@@ -14,6 +14,7 @@ import {
 import type { LucideProps } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { useAppStore } from '@/store'
+import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { canPairMobile } from '@/components/mobile/mobile-availability'
 import type { CmdJQuickActionAvailability, CmdJQuickActionContext } from './quick-action-context'
 import {
@@ -86,10 +87,8 @@ export async function runBrowserWorkspaceAction(
   return runWorkspaceAction(ctx, run)
 }
 
-// Keep context-heavy imports in Settings, where explanatory UI and failure states fit.
-export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
-  ...getWorkspaceCodeAndLifecycleQuickActions(),
-  {
+function getPhoneQuickAction(): CmdJQuickAction {
+  return {
     id: 'pair-phone',
     kind: 'action',
     title: translate('cmdJ.quickActions.pairPhone', 'Pair a phone'),
@@ -112,7 +111,13 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
       useAppStore.getState().openMobilePage()
       return { status: 'ok' }
     }
-  },
+  }
+}
+
+// Keep context-heavy imports in Settings, where explanatory UI and failure states fit.
+export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
+  ...getWorkspaceCodeAndLifecycleQuickActions(),
+  ...(MOBILE_PHONE_COMING_SOON ? [] : [getPhoneQuickAction()]),
   {
     id: 'open-network',
     kind: 'action',
