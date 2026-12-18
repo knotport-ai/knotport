@@ -18,6 +18,7 @@ export function buildDesktopNativeRuntime(platform, arch) {
       buildRustBinary(
         {
           crateName: 'knotportd-rs',
+          extraInputs: ['src/shared/file-watch/workspace-watch-exclusions.json'],
           workspaceDir: 'native',
           dependencies: [
             'native/knotport-fs-watch',

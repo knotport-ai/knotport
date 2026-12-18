@@ -185,7 +185,7 @@ async function flushBatch(root: WatchedRoot): Promise<void> {
       }
     )
 
-    if (root.batch.cancelled || root.listeners.size === 0) {
+    if (root.batch.cancelled || !root.batch.flushing || root.listeners.size === 0) {
       return
     }
 
@@ -329,8 +329,11 @@ export async function createLocalWatcher(
         }
 
         notifyLocalWatcherEvents(root, events)
-        queueWatcherEvents(root.batch, events)
-        scheduleLocalBatchFlush(root)
+        // Keep setup events, but do no batching while a retired root awaits grace teardown.
+        if (!watcherLifecycleState.pendingTeardowns.has(rootKey)) {
+          queueWatcherEvents(root.batch, events)
+          scheduleLocalBatchFlush(root)
+        }
       },
       watcherOptions,
       {

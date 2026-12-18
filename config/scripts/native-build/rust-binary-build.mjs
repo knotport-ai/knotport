@@ -190,7 +190,8 @@ export function rustBinaryFingerprint(
     wrapperScript,
     crateDir = `native/${crateName}`,
     workspaceDir = crateDir,
-    dependencies = []
+    dependencies = [],
+    extraInputs = []
   },
   root,
   platform,
@@ -210,6 +211,7 @@ export function rustBinaryFingerprint(
     ...[`${workspaceDir}/.cargo/config.toml`, `${crateDir}/.cargo/config.toml`].filter((file) =>
       existsSync(join(root, file))
     ),
+    ...extraInputs,
     ...dependencies.map((dir) => `${dir}/Cargo.toml`),
     ...[crateDir, ...dependencies]
       .map((dir) => `${dir}/build.rs`)
