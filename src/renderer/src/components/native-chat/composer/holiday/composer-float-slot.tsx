@@ -1,6 +1,6 @@
 import { createContext, useCallback, useMemo, useState, type ReactNode } from 'react'
 
-// A chat can float one pill in the sky above its composer card: the "1 decision needed" pill. The
+// A chat can float one pill in the sky above its composer card: the "2 needs you" pill. The
 // band mounts a zero-height slot on the card's top edge; whatever owns the pill's data (the
 // transcript) portals the pill into it, so the pill adds no height under the transcript.
 

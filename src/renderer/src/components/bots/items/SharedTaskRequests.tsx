@@ -1,30 +1,34 @@
-import { botRefKey } from '@/lib/bot-hosts'
-import { cn } from '@/lib/class-names'
 import { useLocalDecisionWrites } from './decision-writes'
-import { projectSharedQuestion } from '../../../../../shared/bots/bot-decision-state'
-import { ChevronRight } from 'lucide-react'
-import { useContext, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
+import type { ChatTask } from '../../../../../shared/bots/bot-chat-tasks'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
-import type { SharedTaskView } from '../../../../../shared/bots/shared-task-approval'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
-import { ComposerFloatSlotContext } from '../../native-chat/composer/holiday/composer-float-slot'
-import { WORKER_DOCK_SURFACE_CLASS } from '../../native-chat/tools/tasks/dock/chat-status-chip'
-import { openSharedTask } from './SharedTaskLink'
+import { useBotOwnChatTree } from '../use-bot-chat-tree'
+import { chatNeedsYouEntries, chatSharedAsks, type ChatNeedsYouEntry } from './chat-needs-you'
+import { PendingDecisionPill } from './PendingDecisionPill'
 import {
   decideSharedConnectorApproval,
   useSharedTaskRequests,
   useSharedTaskViewsForChat
 } from './shared-task-requests-store'
 
-type Place =
-  | { sessionId: string; referencedNumbers?: readonly number[]; anchored?: ReadonlySet<string> }
-  | { pendingFor: string | null }
+type ChatPlace = {
+  sessionId: string
+  /** The chat's bot: its own items that wait on the owner join the other bots' asks. */
+  bot?: Bot | null
+  /** False where the chat runs on another computer: the other bots' asks are this computer's. */
+  shared?: boolean
+  referencedNumbers?: readonly number[]
+}
+
+type Place = ChatPlace | { pendingFor: string | null }
 
 const NO_NUMBERS: readonly number[] = []
+const NO_TASKS: readonly ChatTask[] = []
+const NO_ASKS: readonly ChatNeedsYouEntry[] = []
 
 export function isLocalOwnerUiBot(bot: Bot): boolean {
   return (
@@ -33,64 +37,6 @@ export function isLocalOwnerUiBot(bot: Bot): boolean {
     !bot.shareViewer &&
     !bot.paused &&
     !('itemsPeopleScope' in bot && bot.itemsPeopleScope)
-  )
-}
-
-/** The chat's pending decisions, as one pill floated in the sky over the composer card: the same
- *  raised chip the worker dock and a bot chat's title draw, so it adds no height under the
- *  transcript. Without a composer slot (a chat with no docked composer) it sits in flow instead. */
-function PendingDecisionPill({
-  first,
-  count
-}: {
-  first: SharedTaskView
-  count: number
-}): React.JSX.Element {
-  const t = useTranslate()
-  const [unavailable, setUnavailable] = useState(false)
-  const slot = useContext(ComposerFloatSlotContext)?.element ?? null
-
-  const review = async (): Promise<void> => {
-    // A chat-only mirror has no task of its own. The origin owns the pending question.
-    const opened = await openSharedTask(first, 'origin').catch(() => false)
-    setUnavailable(!opened)
-  }
-
-  const pill = (
-    <button
-      type="button"
-      data-decision-needed-pill=""
-      className={cn(
-        WORKER_DOCK_SURFACE_CLASS,
-        'flex h-7 max-w-full items-center gap-[7px] rounded-full px-[11px] text-xs font-medium whitespace-nowrap hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-      )}
-      onClick={() => void review()}
-    >
-      <span
-        aria-hidden
-        className="size-1.5 shrink-0 rounded-full bg-(--bot-activity-pill-needs-dot)"
-      />
-      <span className="truncate" aria-live="polite">
-        {t('sharedTask.decisionsNeeded', '{{count}} decisions needed', {
-          count,
-          defaultValue_one: '{{count}} decision needed'
-        })}
-      </span>
-      <span aria-hidden className="-mx-px text-muted-foreground/70">
-        ·
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-px text-muted-foreground">
-        {unavailable
-          ? t('sharedTask.unavailable', 'Task unavailable')
-          : t('sharedTask.review', 'Review')}
-        <ChevronRight className="size-3.5" aria-hidden />
-      </span>
-    </button>
-  )
-  return slot ? (
-    createPortal(pill, slot)
-  ) : (
-    <div className="flex shrink-0 justify-center px-3 pb-2 sm:px-4">{pill}</div>
   )
 }
 
@@ -174,53 +120,70 @@ export function usePendingConnectorApprovals(bot?: Bot | null): WriteApprovalReq
 }
 
 export function SharedTaskRequests(place: Place): React.JSX.Element | null {
-  const base = useSharedTaskRequests()
-  const writes = useLocalDecisionWrites()
-  const chatViews = useSharedTaskViewsForChat(
-    'sessionId' in place ? place.sessionId : null,
-    'sessionId' in place ? (place.referencedNumbers ?? NO_NUMBERS) : NO_NUMBERS
-  )
-
   if ('pendingFor' in place) {
-    const visible = base.approvals.filter(
-      (entry) =>
-        entry.status === 'pending' && (!place.pendingFor || entry.botId === place.pendingFor)
-    )
-    if (visible.length === 0) {
-      return null
-    }
-    return (
-      <div className="space-y-1">
-        {visible.map((request) => (
-          <ConnectorApprovalCard key={request.id} request={request} />
-        ))}
-      </div>
-    )
+    return <ConnectorApprovals pendingFor={place.pendingFor} />
   }
+  return place.shared === false ? (
+    <ChatNeedsYou bot={place.bot ?? null} sessionId={place.sessionId} shared={NO_ASKS} />
+  ) : (
+    <ChatSharedAsks {...place} />
+  )
+}
 
-  // Handoffs and chat references can point to the same question.
-  const seen = new Set<string>()
-  let first: SharedTaskView | undefined
-  let count = 0
-  for (const view of chatViews) {
-    const matchesChat =
-      view.mirror.chatId === place.sessionId || view.mirror.sessionId === place.sessionId
-    const botKey = botRefKey({ hostId: 'local', id: view.origin.botId })
-    if (place.anchored?.has(JSON.stringify([view.origin.botId, view.origin.uid]))) {
-      continue
-    }
-    const ask = projectSharedQuestion(view, writes.get(botKey) ?? [])
-    if (!matchesChat || !ask?.waiting) {
-      continue
-    }
-    const key = JSON.stringify([botKey, view.origin.uid])
-    if (!seen.has(key) && ask.lines.some((line) => !line.answered)) {
-      seen.add(key)
-      first ??= view
-      count++
-    }
+function ConnectorApprovals({
+  pendingFor
+}: {
+  pendingFor: string | null
+}): React.JSX.Element | null {
+  const base = useSharedTaskRequests()
+  const visible = base.approvals.filter(
+    (entry) => entry.status === 'pending' && (!pendingFor || entry.botId === pendingFor)
+  )
+  if (visible.length === 0) {
+    return null
   }
-  return first ? (
-    <PendingDecisionPill key={`${first.id}:${first.question?.event}`} first={first} count={count} />
-  ) : null
+  return (
+    <div className="space-y-1">
+      {visible.map((request) => (
+        <ConnectorApprovalCard key={request.id} request={request} />
+      ))}
+    </div>
+  )
+}
+
+/** The other bots' asks waiting in this chat, read from this computer's host. */
+function ChatSharedAsks({
+  sessionId,
+  bot,
+  referencedNumbers
+}: ChatPlace): React.JSX.Element | null {
+  const writes = useLocalDecisionWrites()
+  const views = useSharedTaskViewsForChat(sessionId, referencedNumbers ?? NO_NUMBERS)
+  return (
+    <ChatNeedsYou
+      bot={bot ?? null}
+      sessionId={sessionId}
+      shared={chatSharedAsks(views, sessionId, writes)}
+    />
+  )
+}
+
+/** Everything the chat waits on the owner for, as one pill: its bot's own Needs you items (Decide,
+ *  Verify, Ready for your acceptance) and the other bots' asks, each item once. */
+function ChatNeedsYou({
+  bot,
+  sessionId,
+  shared
+}: {
+  bot: Bot | null
+  sessionId: string
+  shared: readonly ChatNeedsYouEntry[]
+}): React.JSX.Element | null {
+  const { chats } = useBotOwnChatTree(bot)
+  // A /clear moved the chat to a new session; its row keeps the first one's id.
+  const chat = chats.find(
+    (entry) => entry.chatId === sessionId || entry.liveSessionId === sessionId
+  )
+  const entries = chatNeedsYouEntries(bot, chat?.tasks ?? NO_TASKS, shared)
+  return entries.length > 0 ? <PendingDecisionPill entries={entries} /> : null
 }

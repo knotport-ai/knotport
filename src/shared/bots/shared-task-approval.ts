@@ -36,6 +36,8 @@ export type TaskQuestionSnapshot = {
   askedAt: number
   context: string
   intent?: BotItemOwnerActionKind
+  /** The ask hands a result over for the owner's acceptance (`bot item deliver`). */
+  delivery?: true
   waiting: boolean
   ended?: 'replaced' | 'skipped' | 'closed' | null
   /** True when the question comes from a plain Needs you comment without structured options. */

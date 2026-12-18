@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useContext, useLayoutEffect, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
 import type { SharedTaskView } from '../../../../../shared/bots/shared-task-approval'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { BotChatTreeChat } from '../../../../../shared/bots/bot-chat-tree'
+import type { ChatTask } from '../../../../../shared/bots/bot-chat-tasks'
 import type { HolidayDecorations } from '../../../../../shared/settings/holiday-decorations'
 import { useAppStore } from '@/store/index'
 import { installWebPreloadApi } from '@/web/web-preload-api'
@@ -23,6 +26,13 @@ import { coordinatorBot, makeSharedView, specialistBot } from './shared-task.tes
 import { SharedTaskRequests } from './SharedTaskRequests'
 import { resetSharedTaskRequestsStore } from './shared-task-requests-store'
 
+const tree = vi.hoisted(() => ({ chats: [] as BotChatTreeChat[] }))
+
+vi.mock('../use-bot-chat-tree', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useBotOwnChatTree: (bot: Bot | null) => ({ chats: bot ? tree.chats : [], landed: true })
+}))
+
 const previous = useAppStore.getState()
 
 beforeAll(() => {
@@ -32,6 +42,7 @@ beforeAll(() => {
 beforeEach(() => {
   resetSharedTaskRequestsStore()
   holiday('on')
+  tree.chats = []
 })
 
 afterEach(() => {
@@ -98,15 +109,17 @@ function Menu({ open }: { open: boolean }): null {
 /** A bot Home chat's transcript end and its docked composer, sharing one float slot. */
 function Chat({
   menu = false,
-  popover
+  popover,
+  bot
 }: {
   menu?: boolean
   popover?: ReactNode
+  bot?: Bot
 }): React.JSX.Element {
   return (
     <ComposerFloatSlotProvider>
       <div data-testid="transcript-end">
-        <SharedTaskRequests sessionId={coordinatorBot.chatSessionId!} />
+        <SharedTaskRequests sessionId={coordinatorBot.chatSessionId!} bot={bot} />
       </div>
       <NativeChatComposerColumn>
         <Menu open={menu} />
@@ -125,7 +138,7 @@ function slotOf(container: HTMLElement): HTMLElement {
 it('floats one neutral pill in the sky over the composer card, adding nothing under the transcript', async () => {
   serveViews(pendingViews(2))
   const { container, findByRole, getByTestId } = render(<Chat />)
-  const pill = await findByRole('button', { name: '2 decisions needed Review' })
+  const pill = await findByRole('button', { name: '2 needs you Review' })
   // In the band's slot on the card's top edge, not a row of its own under the transcript.
   expect(getByTestId('transcript-end').childElementCount).toBe(0)
   expect(slotOf(container).contains(pill)).toBe(true)
@@ -140,14 +153,15 @@ it('floats one neutral pill in the sky over the composer card, adding nothing un
   expect(dot.className).toContain('size-1.5')
   expect(dot.className).toContain('bg-(--bot-activity-pill-needs-dot)')
   expect(pill.querySelector('svg.lucide-hand')).toBeNull()
-  expect(pill.querySelector('[aria-live="polite"]')!.textContent).toBe('2 decisions needed')
+  expect(pill.querySelector('[aria-live="polite"]')!.textContent).toBe('2 needs you')
 })
 
-it('counts a single decision in the singular', async () => {
+it('counts a single ask the same way', async () => {
   serveViews(pendingViews(1))
   const { findByRole } = render(<Chat />)
-  const pill = await findByRole('button', { name: '1 decision needed Review' })
-  expect(pill.querySelector('[aria-live="polite"]')!.textContent).toBe('1 decision needed')
+  const pill = await findByRole('button', { name: '1 needs you Review' })
+  expect(pill.querySelector('[aria-live="polite"]')!.textContent).toBe('1 needs you')
+  expect(pill.hasAttribute('aria-haspopup')).toBe(false)
 })
 
 it('opens the pending question where it is asked', async () => {
@@ -156,14 +170,14 @@ it('opens the pending question where it is asked', async () => {
   vi.spyOn(catalog, 'openBotHome').mockReturnValue(true)
   vi.spyOn(catalogSnapshot, 'readHostBots').mockReturnValue([coordinatorBot, specialistBot])
   const { findByRole } = render(<Chat />)
-  fireEvent.click(await findByRole('button', { name: '1 decision needed Review' }))
+  fireEvent.click(await findByRole('button', { name: '1 needs you Review' }))
   await waitFor(() => expect(openItem).toHaveBeenCalledWith(specialistBot, 'origin-0'))
 })
 
 it('yields the sky while a menu rides the roof, and takes it back when the menu closes', async () => {
   serveViews(pendingViews(1))
   const { container, findByRole, rerender } = render(<Chat />)
-  const pill = await findByRole('button', { name: '1 decision needed Review' })
+  const pill = await findByRole('button', { name: '1 needs you Review' })
   expect(slotOf(container).hasAttribute('data-composer-float-yield')).toBe(false)
   rerender(<Chat menu />)
   expect(slotOf(container).hasAttribute('data-composer-float-yield')).toBe(true)
@@ -182,7 +196,7 @@ it('keeps the slot in the band next to an in-flow list, which the sky rule hides
     </div>
   )
   const { container, findByRole } = render(<Chat popover={list} />)
-  const pill = await findByRole('button', { name: '1 decision needed Review' })
+  const pill = await findByRole('button', { name: '1 needs you Review' })
   const band = container.querySelector('[data-composer-roof-band]')!
   expect(band.nextElementSibling?.matches('[data-composer-popover-slot]')).toBe(true)
   expect(slotOf(container).contains(pill)).toBe(true)
@@ -202,7 +216,7 @@ it('stays in the band with the decorations off', async () => {
   holiday('off')
   serveViews(pendingViews(1))
   const { container, findByRole } = render(<Chat />)
-  const pill = await findByRole('button', { name: '1 decision needed Review' })
+  const pill = await findByRole('button', { name: '1 needs you Review' })
   expect(container.querySelector('.composer-ornaments')).toBeNull()
   expect(slotOf(container).contains(pill)).toBe(true)
 })
@@ -210,7 +224,142 @@ it('stays in the band with the decorations off', async () => {
 it('sits in flow, centered, for a chat with no composer slot', async () => {
   serveViews(pendingViews(1))
   const { findByRole } = render(<SharedTaskRequests sessionId={coordinatorBot.chatSessionId!} />)
-  const pill = await findByRole('button', { name: '1 decision needed Review' })
+  const pill = await findByRole('button', { name: '1 needs you Review' })
   expect(pill.parentElement!.className).toContain('justify-center')
   expect(pill.classList.contains('rounded-full')).toBe(true)
+})
+
+const DECIDE: ChatTask = {
+  uid: 'own-decide',
+  number: 31,
+  title: 'Pick the release channel',
+  state: { kind: 'needs-you', questions: 1, askId: 'e31', intent: 'decision' },
+  workerKeys: []
+}
+const ACCEPT: ChatTask = {
+  uid: 'own-accept',
+  number: 32,
+  title: 'Onboarding copy refresh',
+  state: { kind: 'needs-you', questions: 1, askId: 'e32', intent: 'verify', delivery: true },
+  workerKeys: []
+}
+const BUSY: ChatTask = {
+  uid: 'own-busy',
+  number: 33,
+  title: 'Busy elsewhere',
+  state: { kind: 'working', with: [] },
+  workerKeys: []
+}
+
+function coordinatorChat(tasks: ChatTask[]): BotChatTreeChat {
+  return {
+    chatId: coordinatorBot.chatSessionId!,
+    title: 'Home Chat',
+    origin: 'home',
+    live: 'idle',
+    lastActiveAt: 1,
+    unread: false,
+    closed: false,
+    running: [],
+    runningTotal: 0,
+    finished: [],
+    finishedTotal: 0,
+    failedTotal: 0,
+    tasks
+  }
+}
+
+function rowsOf(group: HTMLElement): string[] {
+  return within(group)
+    .getAllByRole('button')
+    .map((row) => row.textContent ?? '')
+}
+
+it("counts the chat's own Needs you items and the other bots' asks as one list, each item once", async () => {
+  tree.chats = [coordinatorChat([DECIDE, BUSY, ACCEPT])]
+  const [ask] = pendingViews(1)
+  // The same ask reached by a handoff and by a link, and an own item another source names again.
+  const viaLink: SharedTaskView = { ...ask!, id: 'reference:origin-0', kind: 'reference' }
+  const ownAgain = makeSharedView()
+  ownAgain.id = 'own-again'
+  ownAgain.origin = { ...ownAgain.origin, botId: coordinatorBot.id, uid: DECIDE.uid, number: 31 }
+  serveViews([ask!, viaLink, ownAgain])
+  const { container, findByRole } = render(<Chat bot={coordinatorBot} />)
+  const pill = await findByRole('button', { name: '3 needs you Review' })
+  expect(slotOf(container).contains(pill)).toBe(true)
+  expect(container.querySelector('[data-testid="transcript-end"]')!.childElementCount).toBe(0)
+  expect(pill.getAttribute('aria-haspopup')).toBe('dialog')
+  fireEvent.click(pill)
+  const list = await findByRole('dialog', { name: '3 needs you' })
+  expect(list.querySelector('[data-needs-you-list]')).not.toBeNull()
+  expect(
+    within(list)
+      .getAllByRole('group')
+      .map((group) => group.querySelector('[data-needs-you-group]')!.textContent)
+  ).toEqual(['Decide2', 'Verify1'])
+  expect(rowsOf(within(list).getByRole('group', { name: 'Decide' }))).toEqual([
+    'Pick the release channel',
+    'Push cover branchSpecialist'
+  ])
+  expect(rowsOf(within(list).getByRole('group', { name: 'Verify' }))).toEqual([
+    'Onboarding copy refreshReady for your acceptance'
+  ])
+  expect(within(list).queryByText('Busy elsewhere')).toBeNull()
+  // 13px rows under 12px headings, on the borderless glass the other chat popovers use.
+  const row = within(list).getAllByRole('button')[0]!
+  expect(row.className).toContain('text-[13px]')
+  expect(row.className).not.toMatch(/(?:^|\s)(?:border|ring|shadow)(?:\s|$)/)
+  expect(list.querySelector('[data-needs-you-group]')!.className).toContain('text-xs')
+})
+
+it("opens a lone own item straight in its bot's Items panel", async () => {
+  tree.chats = [coordinatorChat([ACCEPT, BUSY])]
+  serveViews([])
+  const openItem = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  const { findByRole } = render(<Chat bot={coordinatorBot} />)
+  fireEvent.click(await findByRole('button', { name: '1 needs you Review' }))
+  await waitFor(() => expect(openItem).toHaveBeenCalledWith(coordinatorBot, ACCEPT.uid))
+  expect(document.body.querySelector('[data-needs-you-list]')).toBeNull()
+})
+
+it('picks any of several items from the list over the pill', async () => {
+  tree.chats = [coordinatorChat([DECIDE, ACCEPT])]
+  serveViews(pendingViews(1))
+  const openItem = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  vi.spyOn(catalog, 'openBotHome').mockReturnValue(true)
+  vi.spyOn(catalogSnapshot, 'readHostBots').mockReturnValue([coordinatorBot, specialistBot])
+  const { findByRole } = render(<Chat bot={coordinatorBot} />)
+  fireEvent.click(await findByRole('button', { name: '3 needs you Review' }))
+  const list = await findByRole('dialog', { name: '3 needs you' })
+  expect(openItem).not.toHaveBeenCalled()
+  fireEvent.click(within(list).getByText('Onboarding copy refresh'))
+  await waitFor(() => expect(openItem).toHaveBeenLastCalledWith(coordinatorBot, ACCEPT.uid))
+  await waitFor(() => expect(document.body.querySelector('[data-needs-you-list]')).toBeNull())
+  fireEvent.click(await findByRole('button', { name: '3 needs you Review' }))
+  fireEvent.click(within(await findByRole('dialog')).getByText('Push cover branch'))
+  await waitFor(() => expect(openItem).toHaveBeenLastCalledWith(specialistBot, 'origin-0'))
+})
+
+it('yields the sky with its list trigger while a menu rides the roof', async () => {
+  tree.chats = [coordinatorChat([DECIDE, ACCEPT])]
+  serveViews([])
+  const { container, findByRole, rerender } = render(<Chat bot={coordinatorBot} />)
+  const pill = await findByRole('button', { name: '2 needs you Review' })
+  expect(slotOf(container).contains(pill)).toBe(true)
+  rerender(<Chat bot={coordinatorBot} menu />)
+  expect(slotOf(container).hasAttribute('data-composer-float-yield')).toBe(true)
+  expect(pill.isConnected).toBe(true)
+  rerender(<Chat bot={coordinatorBot} />)
+  expect(slotOf(container).hasAttribute('data-composer-float-yield')).toBe(false)
+  expect(slotOf(container).contains(pill)).toBe(true)
+})
+
+it('shows nothing while nothing waits on the owner', async () => {
+  tree.chats = [coordinatorChat([BUSY])]
+  const answered = makeSharedView({ waiting: false, answered: true })
+  serveViews([answered])
+  const call = vi.mocked(rpc.callRuntimeRpc)
+  const { container } = render(<Chat bot={coordinatorBot} />)
+  await waitFor(() => expect(call).toHaveBeenCalled())
+  expect(container.querySelector('[data-decision-needed-pill]')).toBeNull()
 })

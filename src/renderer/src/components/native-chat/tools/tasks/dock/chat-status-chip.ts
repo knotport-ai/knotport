@@ -1,5 +1,5 @@
 // The status chip an open chat floats over its transcript: the worker dock's "3 running" and a bot
-// chat's "2 needs you" under its title draw this one chip, so the two never drift apart.
+// chat's "2 working" under its title draw this one chip, so the two never drift apart.
 
 // Raised over the transcript, opaque even when the chat's message-box surface is translucent.
 export const WORKER_DOCK_SURFACE_CLASS =

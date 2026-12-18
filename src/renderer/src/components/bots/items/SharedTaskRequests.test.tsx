@@ -119,7 +119,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
 
     const task = within(getByTestId('coord-task'))
     const chat = within(getByTestId('coord-chat'))
-    await chat.findByRole('button', { name: '1 decision needed Review' })
+    await chat.findByRole('button', { name: '1 needs you Review' })
     expect(chat.queryByText('Approve pushing cover-fix?')).toBeNull()
     expect(chat.queryByRole('textbox')).toBeNull()
     fireEvent.click(task.getByRole('button', { name: 'Approve push' }))
@@ -230,7 +230,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
         />
       </TooltipProvider>
     )
-    const entry = await findByRole('button', { name: '2 decisions needed Review' })
+    const entry = await findByRole('button', { name: '2 needs you Review' })
     const transcript = container.querySelector('[data-native-chat-scroll]')!
     expect(transcript.contains(entry)).toBe(false)
     expect(
@@ -240,16 +240,21 @@ describe('SharedTaskRequests cross-surface sync', () => {
     expect(transcript.querySelector('[data-native-chat-window]')).toBeTruthy()
     expect(transcript.textContent).toContain('Drafting a response')
     expect(container.querySelector('[data-shared-chat-request], [data-shared-question]')).toBeNull()
+    // Two asks open a list over the pill; each row opens its own task.
     fireEvent.click(entry)
+    const list = await findByRole('dialog', { name: '2 needs you' })
+    const rows = within(list).getAllByRole('button')
+    expect(rows).toHaveLength(2)
+    fireEvent.click(rows[0]!)
     await waitFor(() => expect(openItem).toHaveBeenCalledWith(specialistBot, 'uid-origin'))
 
     first.question = makeSharedView({ waiting: false, answered: true }).question
     emitBotsChangedWindowEvent('local', { kinds: ['items'] })
-    fireEvent.click(await findByRole('button', { name: '1 decision needed Review' }))
+    fireEvent.click(await findByRole('button', { name: '1 needs you Review' }))
     await waitFor(() => expect(openItem).toHaveBeenLastCalledWith(specialistBot, 'second'))
     second.question = makeSharedView({ waiting: false, answered: true }).question
     emitBotsChangedWindowEvent('local', { kinds: ['items'] })
-    await waitFor(() => expect(queryByText(/decisions? needed/i)).toBeNull())
+    await waitFor(() => expect(queryByText(/needs you/i)).toBeNull())
     expect(queryByText(/Answered/)).toBeNull()
     expect(container.querySelector('[data-shared-chat-request], [data-shared-question]')).toBeNull()
   })
@@ -391,21 +396,4 @@ describe('SharedTaskLink and openTaskNotice', () => {
     fireEvent.click(getByRole('button', { name: /Specialist.*#18/ }))
     expect(await findByText('Task unavailable')).toBeTruthy()
   })
-})
-
-it('does not dock a second trigger for an origin with a transcript anchor', async () => {
-  const view = makeSharedView()
-  const call = vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [view], approvals: [] })
-  const { container, rerender, findByRole } = render(
-    <SharedTaskRequests sessionId={view.mirror.chatId} />
-  )
-  await findByRole('button', { name: '1 decision needed Review' })
-  rerender(
-    <SharedTaskRequests
-      sessionId={view.mirror.chatId}
-      anchored={new Set([JSON.stringify([view.origin.botId, view.origin.uid])])}
-    />
-  )
-  expect(call).toHaveBeenCalled()
-  expect(container.querySelector('button')).toBeNull()
 })
