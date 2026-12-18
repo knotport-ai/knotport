@@ -28,6 +28,18 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'agent list': {
     state: '--state <state>        Only agents in this state: working, blocked, waiting or done'
   },
+  'verify end-state': {
+    'task-dir': '--task-dir <path>      KP-Bench task directory, read from the base ref',
+    'task-id': '--task-id <id>         KP-Bench task id, looked up under benchmarks/kp-bench/tasks',
+    candidate: '--candidate <path>     Candidate tree to grade',
+    base: '--base <ref>           Base ref whose verifier grades the candidate (default HEAD)',
+    db: '--db <sqlite>          Database the verifier reads; it gets a read-only copy',
+    results: '--results <dir>        Directory for the stamped verdict.json',
+    'expected-verifier-sha':
+      '--expected-verifier-sha <sha> Pin to check besides the task pin (40-hex tree or 64-hex)',
+    'repo-root': '--repo-root <path>     Grading repository (default: the one containing the cwd)',
+    sandbox: '--sandbox auto|none|guard Read-only knotport-guard sandbox (auto: when installed)'
+  },
   'agent show': { id: AGENT_ID_FLAG_HELP },
   'agent read': {
     id: AGENT_ID_FLAG_HELP,
