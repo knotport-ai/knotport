@@ -368,21 +368,11 @@
         "08c854149e": "减少视觉效果"
       },
       "appIcon": {
-        "importCustom": "自定义…",
-        "replaceCustom": "替换自定义图标…",
-        "removeCustom": "移除自定义图标",
-        "customKeyword": "自定义",
-        "importKeyword": "导入",
-        "importErrors": {
-          "unsupportedFormat": "不支持此图片格式，请选择 PNG 或 JPEG 文件",
-          "unreadable": "无法读取所选文件",
-          "tooLarge": "图片大小超过 {{max}} MB",
-          "notSquare": "应用图标必须是正方形",
-          "tooSmall": "图片尺寸至少需要 {{min}}×{{min}} 像素",
-          "tooBig": "图片尺寸不能超过 {{max}}×{{max}} 像素",
-          "undecodable": "无法解码所选图片",
-          "saveFailed": "无法保存自定义图标"
-        }
+        "caramel": "焦糖棕",
+        "coral": "珊瑚红",
+        "glacier": "冰川蓝",
+        "milk": "奶白",
+        "orange": "亮橙"
       },
       "uiZoom": {
         "zoomOut": "缩小",
@@ -8537,11 +8527,6 @@
           "noAgentsDetected": "未检测到任何代理，如果已安装代理，检测可能已超时",
           "9f30095d49": "智能体权限"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "下一个图标",
-          "415fa76f64": "选定的应用程序图标",
-          "5f5142a62a": "上一个图标"
-        },
         "AppearancePane": {
           "0cd9b8228f": "选择 Dock 和窗口切换器中显示的应用程序图标",
           "dc29f3cc0d": "侧边栏",
@@ -10489,8 +10474,6 @@
         },
         "appearance": {
           "search": {
-            "468448bba4": "水彩",
-            "f586abfa35": "蓝色",
             "651f35b2c6": "切换器",
             "e5bc35d59e": "窗户",
             "d18b54ca90": "码头",
@@ -26483,9 +26466,7 @@
       "repoIconImages": "仓库图标图片",
       "audio": "音频",
       "importGhosttyConfig": "导入 Ghostty 配置",
-      "importKittyConfig": "导入 Kitty 配置",
-      "pickAppIcon": "选择应用程序图标",
-      "appIconImage": "应用程序图标图片"
+      "importKittyConfig": "导入 Kitty 配置"
     }
   },
   "taskProviders": {

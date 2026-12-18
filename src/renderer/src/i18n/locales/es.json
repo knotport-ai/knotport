@@ -266,21 +266,11 @@
         "08c854149e": "Reducir efectos visuales"
       },
       "appIcon": {
-        "importCustom": "Personalizado…",
-        "replaceCustom": "Reemplazar icono personalizado…",
-        "removeCustom": "Quitar icono personalizado",
-        "customKeyword": "personalizado",
-        "importKeyword": "importar",
-        "importErrors": {
-          "unsupportedFormat": "Imagen no compatible. Elige un archivo PNG o JPEG.",
-          "unreadable": "No se pudo leer el archivo seleccionado.",
-          "tooLarge": "La imagen supera los {{max}} MB.",
-          "notSquare": "Los iconos de la app deben ser cuadrados.",
-          "tooSmall": "La imagen debe tener al menos {{min}}×{{min}} píxeles.",
-          "tooBig": "La imagen debe tener como máximo {{max}}×{{max}} píxeles.",
-          "undecodable": "No se pudo decodificar la imagen seleccionada.",
-          "saveFailed": "No se pudo guardar el icono personalizado."
-        }
+        "caramel": "Caramelo",
+        "coral": "Coral",
+        "glacier": "Azul glaciar",
+        "milk": "Blanco leche",
+        "orange": "Naranja"
       },
       "uiZoom": {
         "zoomOut": "Alejar",
@@ -8609,11 +8599,6 @@
           "noAgentsDetected": "No se detectaron agentes. Si hay uno instalado, es posible que la sonda haya agotado su tiempo de espera.",
           "9f30095d49": "Permisos de Agents"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "Icono siguiente",
-          "415fa76f64": "Icono de aplicación seleccionada",
-          "5f5142a62a": "Icono anterior"
-        },
         "AppearancePane": {
           "0cd9b8228f": "Elige el icono de la app que se muestra en el Dock y en el selector de ventanas.",
           "dc29f3cc0d": "Barra lateral",
@@ -10544,8 +10529,6 @@
         },
         "appearance": {
           "search": {
-            "468448bba4": "acuarela",
-            "f586abfa35": "azul",
             "651f35b2c6": "conmutador",
             "e5bc35d59e": "ventana",
             "d18b54ca90": "Dock",
@@ -26850,9 +26833,7 @@
       "repoIconImages": "Imágenes de icono del repositorio",
       "audio": "Audio",
       "importGhosttyConfig": "Importar configuración de Ghostty",
-      "importKittyConfig": "Importar configuración de Kitty",
-      "pickAppIcon": "Elegir icono de la app",
-      "appIconImage": "Imagen del icono de la app"
+      "importKittyConfig": "Importar configuración de Kitty"
     }
   },
   "taskProviders": {

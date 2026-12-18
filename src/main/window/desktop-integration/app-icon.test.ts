@@ -1,5 +1,5 @@
 import type * as ChildProcess from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,7 @@ type FakeNativeImage = {
   sourcePath: string | null
   isEmpty: () => boolean
   getSize: () => { width: number; height: number }
-  toBitmap: () => Buffer
+  crop: (rect: { width: number; height: number }) => FakeNativeImage
 }
 
 type FakeWindow = {
@@ -36,7 +36,6 @@ const electronState = vi.hoisted(
     appPath: string
     exePath: string
     dockIcons: (string | null)[]
-    onDockIconSet: (() => void) | null
     windows: FakeWindow[]
     createFakeNativeImage: (sourcePath: string | null) => FakeNativeImage
     nativeTheme: FakeNativeTheme
@@ -45,8 +44,11 @@ const electronState = vi.hoisted(
     const createFakeNativeImage = (sourcePath: string | null): FakeNativeImage => ({
       sourcePath,
       isEmpty: () => sourcePath === null,
-      getSize: () => (sourcePath === null ? { width: 0, height: 0 } : { width: 64, height: 64 }),
-      toBitmap: () => Buffer.alloc(64 * 64 * 4, 255)
+      getSize: () => (sourcePath === null ? { width: 0, height: 0 } : { width: 512, height: 512 }),
+      crop: ({ width, height }) => ({
+        ...createFakeNativeImage(sourcePath),
+        getSize: () => ({ width, height })
+      })
     })
     return {
       userDataDir: '',
@@ -54,7 +56,6 @@ const electronState = vi.hoisted(
       appPath: '/fixture/ordinary.app/Contents/Resources/app.asar',
       exePath: '/Applications/Knotport.app/Contents/MacOS/Knotport',
       dockIcons: [],
-      onDockIconSet: null,
       windows: [],
       createFakeNativeImage,
       nativeTheme: {
@@ -116,7 +117,6 @@ vi.mock('electron', () => ({
       setIcon: (image: FakeNativeImage): void => {
         const name = image.sourcePath?.split(/[\\/]/).pop() ?? null
         electronState.dockIcons.push(name)
-        electronState.onDockIconSet?.()
       }
     }
   },
@@ -124,15 +124,9 @@ vi.mock('electron', () => ({
     getAllWindows: () => electronState.windows
   },
   nativeImage: {
-    createEmpty: () => electronState.createFakeNativeImage(null),
-    createFromPath: (iconPath: string) => electronState.createFakeNativeImage(iconPath),
-    createFromBitmap: () => electronState.createFakeNativeImage('shaped-custom.png')
+    createFromPath: (iconPath: string) => electronState.createFakeNativeImage(iconPath)
   },
   nativeTheme: electronState.nativeTheme
-}))
-
-vi.mock('../../persistence/loading-store/user-data-path', () => ({
-  getCanonicalUserDataPath: () => electronState.userDataDir
 }))
 
 electronState.userDataDir = mkdtempSync(join(tmpdir(), 'knotport-app-icon-test-'))
@@ -179,7 +173,6 @@ describe('app-icon theme switching', () => {
     electronState.isPackaged = true
     electronState.exePath = '/Applications/Knotport.app/Contents/MacOS/Knotport'
     electronState.dockIcons.length = 0
-    electronState.onDockIconSet = null
     electronState.windows.length = 0
     electronState.nativeTheme.shouldUseDarkColors = false
     electronState.nativeTheme.themeSource = 'system'
@@ -195,175 +188,78 @@ describe('app-icon theme switching', () => {
     rmSync(electronState.userDataDir, { recursive: true, force: true })
   })
 
-  it('switches classic icon path and image between daytime and starry-night assets across platforms', () => {
-    setPlatform('darwin')
-    electronState.isPackaged = true
-    electronState.nativeTheme.shouldUseDarkColors = false
-    expect(assetBasename(getAppIconPath('classic'))).toBe('knotport-classic-day-mac.png')
-    expect(createAppIconImage('classic').isEmpty()).toBe(false)
-
-    electronState.nativeTheme.shouldUseDarkColors = true
-    expect(assetBasename(getAppIconPath('classic'))).toBe('knotport-classic-night-mac.png')
-    expect(createAppIconImage('classic').isEmpty()).toBe(false)
-
-    electronState.isPackaged = false
-    electronState.nativeTheme.shouldUseDarkColors = false
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon-dev-mac.png')
-
-    electronState.nativeTheme.shouldUseDarkColors = true
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon-dev-mac-night.png')
-
-    setPlatform('linux')
-    electronState.isPackaged = true
-    electronState.nativeTheme.shouldUseDarkColors = false
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon.png')
-
-    electronState.nativeTheme.shouldUseDarkColors = true
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon-night.png')
-
-    electronState.isPackaged = false
-    electronState.nativeTheme.shouldUseDarkColors = false
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon-dev.png')
-
-    electronState.nativeTheme.shouldUseDarkColors = true
-    expect(assetBasename(getAppIconPath('classic'))).toBe('icon-night.png')
-  })
-
-  it('updates Dock and windows on nativeTheme changes and deduplicates unchanged dark states', () => {
-    electronState.isPackaged = false
-    const mainWindow = createFakeWindow()
-    electronState.windows.push(mainWindow)
-
-    const currentIcon: unknown = 'classic'
-    applyAppIcon(currentIcon)
-    const stop = registerAppIconThemeSync(() => currentIcon)
-
-    expect(electronState.dockIcons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png'
-    ])
-    expect(mainWindow.icons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png'
-    ])
-
-    // Duplicate updated event with unchanged shouldUseDarkColors must not reapply the Dock icon.
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons).toHaveLength(1)
-
-    electronState.nativeTheme.shouldUseDarkColors = true
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png',
-      'icon-dev-mac-night.png'
-    ])
-    expect(mainWindow.icons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png',
-      'icon-dev-mac-night.png'
-    ])
-
-    // Another duplicate updated event while still dark stays a no-op.
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons).toHaveLength(2)
-
-    electronState.nativeTheme.shouldUseDarkColors = false
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png',
-      'icon-dev-mac-night.png',
-      'icon-dev-mac.png'
-    ])
-
-    // Direct theme-source sync updates immediately and deduplicates the subsequent updated event.
-    electronState.nativeTheme.shouldUseDarkColors = true
-    syncAppIconWithTheme(currentIcon)
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons.map((name) => (name ? assetBasename(name) : null))).toEqual([
-      'icon-dev-mac.png',
-      'icon-dev-mac-night.png',
-      'icon-dev-mac.png',
-      'icon-dev-mac-night.png'
-    ])
-
-    stop()
-    electronState.nativeTheme.shouldUseDarkColors = false
-    electronState.nativeTheme.emitUpdated()
-    expect(electronState.dockIcons).toHaveLength(4)
-  })
-
-  it('persists classicNightMacDockIcon on packaged macOS in dark mode and clears back to bundle icns in light mode', async () => {
-    const commands: {
-      file: string
-      args: string[]
-      bundlePath: string | undefined
-      iconPath: string | undefined
-    }[] = []
-    let onCommandComplete: (() => void) | null = null
-
-    const waitForCommand = (): Promise<void> =>
-      new Promise((resolve) => {
-        onCommandComplete = () => {
-          onCommandComplete = null
-          resolve()
-        }
-      })
-
-    const waitForDockIconReset = (): Promise<void> =>
-      new Promise((resolve) => {
-        electronState.onDockIconSet = () => {
-          electronState.onDockIconSet = null
-          resolve()
-        }
-      })
-
-    const execFile = (
-      file: string,
-      args: string[],
-      optionsOrCallback: { env?: NodeJS.ProcessEnv } | ((error: Error | null) => void),
-      callback?: (error: Error | null) => void
-    ): void => {
-      const options = typeof optionsOrCallback === 'function' ? undefined : optionsOrCallback
-      const done = typeof optionsOrCallback === 'function' ? optionsOrCallback : callback
-      commands.push({
-        file,
-        args,
-        bundlePath: options?.env?.KNOTPORT_APP_BUNDLE_PATH,
-        iconPath: options?.env?.KNOTPORT_APP_ICON_PATH
-      })
-      done?.(null)
-      onCommandComplete?.()
+  it.each(['orange', 'caramel', 'coral', 'glacier', 'milk'])(
+    'uses both backgrounds for %s and ignores duplicate theme events',
+    (id) => {
+      electronState.isPackaged = false
+      const window = createFakeWindow()
+      const closed = createFakeWindow()
+      closed.destroyed = true
+      electronState.windows.push(window, closed)
+      applyAppIcon(id)
+      const stop = registerAppIconThemeSync(() => id)
+      electronState.nativeTheme.emitUpdated()
+      electronState.nativeTheme.shouldUseDarkColors = true
+      electronState.nativeTheme.emitUpdated()
+      electronState.nativeTheme.emitUpdated()
+      electronState.nativeTheme.shouldUseDarkColors = false
+      syncAppIconWithTheme(id)
+      stop()
+      electronState.nativeTheme.shouldUseDarkColors = true
+      electronState.nativeTheme.emitUpdated()
+      const expected = [`${id}-light.png`, `${id}-dark.png`, `${id}-light.png`]
+      expect(electronState.dockIcons.map((name) => assetBasename(name ?? ''))).toEqual(expected)
+      expect(window.icons.map((name) => assetBasename(name ?? ''))).toEqual(expected)
+      expect(closed.icons).toEqual([])
     }
+  )
 
+  it('resolves only presets even with a legacy import on disk', () => {
+    const dir = join(electronState.userDataDir, 'app-icon')
+    mkdirSync(dir, { recursive: true })
+    const file = join(dir, 'custom.png')
+    writeFileSync(file, 'legacy')
+    for (const value of ['classic', 'watercolor', 'custom', file, '../other.png', null, {}]) {
+      expect(assetBasename(getAppIconPath(value))).toBe('orange-light.png')
+    }
+    expect(assetBasename(getAppIconPath('blue'))).toBe('glacier-light.png')
+    expect(readFileSync(file, 'utf8')).toBe('legacy')
+  })
+
+  it.each(['win32', 'linux'] as const)(
+    'keeps the full tile and skips the Dock on %s',
+    async (platform) => {
+      setPlatform(platform)
+      persistentCommands.length = 0
+      applyAppIcon('milk')
+      expect(createAppIconImage('milk').getSize()).toEqual({ width: 412, height: 412 })
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(electronState.dockIcons).toEqual([])
+      expect(persistentCommands).toEqual([])
+    }
+  )
+
+  it('persists only the latest packaged Dock choice with its current background', async () => {
+    const paths: string[] = []
+    const persist = (value: string) =>
+      persistMacDockIcon(value, {
+        execFile: (_file, _args, options, done) => {
+          if (typeof options !== 'function') {
+            paths.push(assetBasename(options.env?.KNOTPORT_APP_ICON_PATH ?? ''))
+          }
+          done?.(null)
+        }
+      })
+    persist('orange')
+    persist('caramel')
     electronState.nativeTheme.shouldUseDarkColors = true
-    const darkDone = waitForCommand()
-    persistMacDockIcon('classic', {
-      appBundlePath: '/Applications/Knotport.app',
-      execFile,
-      isDevApp: false,
-      platform: 'darwin'
-    })
-    await darkDone
-    expect(commands).toHaveLength(1)
-    expect(commands[0]?.file).toBe('/usr/bin/osascript')
-    expect(commands[0]?.bundlePath).toBe('/Applications/Knotport.app')
-    expect(assetBasename(commands[0]?.iconPath ?? '')).toBe('knotport-classic-night-mac.png')
-    expect(electronState.dockIcons).toEqual([])
-
-    commands.length = 0
+    persist('coral')
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(paths).toEqual(['coral-dark.png'])
     electronState.nativeTheme.shouldUseDarkColors = false
-    const lightDockReset = waitForDockIconReset()
-    persistMacDockIcon('classic', {
-      appBundlePath: '/Applications/Knotport.app',
-      execFile,
-      isDevApp: false,
-      platform: 'darwin'
-    })
-    await lightDockReset
-    expect(commands.map((command) => command.file)).toEqual([
-      '/usr/bin/osascript',
-      '/usr/bin/xattr',
-      '/usr/bin/xattr'
-    ])
-    expect(commands[0]?.iconPath).toBeUndefined()
-    expect(electronState.dockIcons).toEqual([null])
+    persist('coral')
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(paths).toEqual(['coral-dark.png', 'coral-light.png'])
   })
 
   it.each(['original', 'preview', 'standalone'] as const)(
@@ -405,14 +301,14 @@ describe('app-icon theme switching', () => {
         }
         expect(persistentCommands).toEqual([])
         expect(electronState.dockIcons.map((name) => name && assetBasename(name))).toEqual([
-          'knotport-blue.png',
-          'knotport-classic-day-mac.png',
-          'knotport-classic-night-mac.png'
+          'glacier-light.png',
+          'orange-light.png',
+          'orange-dark.png'
         ])
         expect(window.icons.map((name) => name && assetBasename(name))).toEqual([
-          'knotport-blue.png',
-          'knotport-classic-day-mac.png',
-          'knotport-classic-night-mac.png'
+          'glacier-light.png',
+          'orange-light.png',
+          'orange-dark.png'
         ])
       } finally {
         electronState.appPath = previousAppPath
@@ -420,35 +316,4 @@ describe('app-icon theme switching', () => {
       }
     }
   )
-
-  it('leaves watercolor, blue, and custom icons unaffected by theme toggles', () => {
-    electronState.isPackaged = false
-    const customDir = join(electronState.userDataDir, 'app-icon')
-    mkdirSync(customDir, { recursive: true })
-    writeFileSync(join(customDir, 'custom.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
-
-    for (const [iconId, expectedFile] of [
-      ['watercolor', 'knotport-watercolor-mac.png'],
-      ['blue', 'knotport-blue.png'],
-      ['custom', 'custom.png']
-    ] as const) {
-      electronState.dockIcons.length = 0
-      electronState.nativeTheme.shouldUseDarkColors = false
-      const stop = registerAppIconThemeSync(() => iconId)
-
-      expect(assetBasename(getAppIconPath(iconId))).toBe(expectedFile)
-
-      electronState.nativeTheme.shouldUseDarkColors = true
-      electronState.nativeTheme.emitUpdated()
-      expect(assetBasename(getAppIconPath(iconId))).toBe(expectedFile)
-      expect(electronState.dockIcons).toEqual([])
-
-      electronState.nativeTheme.shouldUseDarkColors = false
-      electronState.nativeTheme.emitUpdated()
-      expect(assetBasename(getAppIconPath(iconId))).toBe(expectedFile)
-      expect(electronState.dockIcons).toEqual([])
-
-      stop()
-    }
-  })
 })

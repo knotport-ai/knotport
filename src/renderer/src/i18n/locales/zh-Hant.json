@@ -1106,21 +1106,11 @@
         "08c854149e": "減少視覺效果"
       },
       "appIcon": {
-        "importCustom": "自訂…",
-        "replaceCustom": "取代自訂圖示…",
-        "removeCustom": "移除自訂圖示",
-        "customKeyword": "自訂",
-        "importKeyword": "匯入",
-        "importErrors": {
-          "unsupportedFormat": "不支援的圖片。請選擇 PNG 或 JPEG 檔案。",
-          "unreadable": "無法讀取所選檔案。",
-          "tooLarge": "圖片大於 {{max}} MB。",
-          "notSquare": "應用程式圖示必須是正方形。",
-          "tooSmall": "圖片至少須為 {{min}}×{{min}} 像素。",
-          "tooBig": "圖片最多只能是 {{max}}×{{max}} 像素。",
-          "undecodable": "無法解碼所選圖片。",
-          "saveFailed": "無法儲存自訂圖示。"
-        }
+        "caramel": "焦糖棕",
+        "coral": "珊瑚紅",
+        "glacier": "冰川藍",
+        "milk": "奶白",
+        "orange": "亮橙"
       },
       "uiZoom": {
         "zoomOut": "縮小",
@@ -9298,11 +9288,6 @@
           "noAgentsDetected": "未偵測到代理程式。若已安裝代理程式，可能是偵測作業逾時。",
           "9f30095d49": "代理程式權限"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "下一個圖示",
-          "415fa76f64": "選定的應用程式圖示",
-          "5f5142a62a": "上一個圖示"
-        },
         "AppearancePane": {
           "b707773a0d": "啟用後，關閉視窗會讓 Knotport 繼續在系統匣中執行，而不是結束程式。",
           "0cd9b8228f": "選擇 Dock 和視窗切換器中顯示的應用程式圖示。",
@@ -11287,8 +11272,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "啟用後，關閉視窗會讓 Knotport 繼續在系統匣中執行，而不是結束程式。",
-            "468448bba4": "水彩",
-            "f586abfa35": "藍色",
             "651f35b2c6": "切換器",
             "e5bc35d59e": "視窗",
             "d18b54ca90": "Dock",
@@ -26226,8 +26209,6 @@
       "audio": "音訊",
       "importGhosttyConfig": "匯入 Ghostty 設定",
       "importKittyConfig": "匯入 Kitty 設定",
-      "pickAppIcon": "選擇應用程式圖示",
-      "appIconImage": "應用程式圖示圖片",
       "cookieFiles": "Cookie 檔案",
       "dashboardTitle": "Knotport 代理程式儀表板",
       "images": "圖片",

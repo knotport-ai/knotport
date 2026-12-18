@@ -8033,11 +8033,6 @@
           "remoteDetectionFailed": "Couldn’t detect installed agents. Check the host connection and try again.",
           "retryDetection": "Retry"
         },
-        "AppIconSelector": {
-          "415fa76f64": "Selected app icon",
-          "5f5142a62a": "Previous icon",
-          "d5a112dc9b": "Next icon"
-        },
         "AppearanceAdvancedDisclosure": {
           "advanced": "Advanced"
         },
@@ -11445,7 +11440,6 @@
             "4355f18ac6": "memory",
             "43cfba3b95": "server",
             "44d873fd18": "light",
-            "468448bba4": "watercolor",
             "46d21eef62": "localhost",
             "4af9002a0c": "Show Git-ignored files",
             "4c920ab2d1": "schedule",
@@ -11544,7 +11538,6 @@
             "edbf0f63a0": "cost",
             "f17d66d0d2": "Show remote host connection status in the status bar.",
             "f4997e0f8a": "connection",
-            "f586abfa35": "blue",
             "fab91464dd": "ide",
             "fb2353b8dd": "Titlebar app name",
             "fe192b060e": "host",
@@ -28718,7 +28711,6 @@
     },
     "dialog": {
       "allFiles": "All Files",
-      "appIconImage": "App icon image",
       "audio": "Audio",
       "cookieFiles": "Cookie Files",
       "dashboardTitle": "Knotport Agent Dashboard",
@@ -28730,7 +28722,6 @@
       "importWarpFolder": "Import Warp Theme Folder",
       "importWarpTheme": "Import Warp Theme",
       "petImage": "Pet image",
-      "pickAppIcon": "Choose app icon",
       "pickPet": "Pick pet",
       "repoIconImages": "Repo icon images",
       "spaceTitle": "Knotport Space Beta",
@@ -30106,21 +30097,11 @@
     },
     "appearance": {
       "appIcon": {
-        "customKeyword": "custom",
-        "importCustom": "Custom…",
-        "importErrors": {
-          "notSquare": "App icons must be square.",
-          "saveFailed": "Could not save the custom icon.",
-          "tooBig": "Image must be at most {{max}}×{{max}} pixels.",
-          "tooLarge": "Image is larger than {{max}} MB.",
-          "tooSmall": "Image must be at least {{min}}×{{min}} pixels.",
-          "undecodable": "Could not decode the selected image.",
-          "unreadable": "Could not read the selected file.",
-          "unsupportedFormat": "Unsupported image. Pick a PNG or JPEG file."
-        },
-        "importKeyword": "import",
-        "removeCustom": "Remove custom icon",
-        "replaceCustom": "Replace custom icon…"
+        "caramel": "Caramel",
+        "coral": "Coral",
+        "glacier": "Glacier Blue",
+        "milk": "Milk White",
+        "orange": "Orange"
       },
       "chat": {
         "codeTextSize": "Code text size",

@@ -1,26 +1,26 @@
-import classicDayIconUrl from '../../../assets/app-icons/knotport-classic-day-preview.webp?url'
-import classicNightIconUrl from '../../../assets/app-icons/knotport-classic-night-preview.webp?url'
-import watercolorIconUrl from '../../../assets/app-icons/knotport-watercolor-preview.webp?url'
-import blueIconUrl from '../../../assets/app-icons/knotport-blue-preview.webp?url'
+import orangeLight from '../../../assets/app-icons/orange-light.webp?url'
+import orangeDark from '../../../assets/app-icons/orange-dark.webp?url'
+import caramelLight from '../../../assets/app-icons/caramel-light.webp?url'
+import caramelDark from '../../../assets/app-icons/caramel-dark.webp?url'
+import coralLight from '../../../assets/app-icons/coral-light.webp?url'
+import coralDark from '../../../assets/app-icons/coral-dark.webp?url'
+import glacierLight from '../../../assets/app-icons/glacier-light.webp?url'
+import glacierDark from '../../../assets/app-icons/glacier-dark.webp?url'
+import milkLight from '../../../assets/app-icons/milk-light.webp?url'
+import milkDark from '../../../assets/app-icons/milk-dark.webp?url'
 import {
-  CUSTOM_APP_ICON_ID,
-  DEFAULT_APP_ICON_ID,
   normalizeAppIconId,
-  type BuiltInAppIconId
+  type AppIconId
 } from '../../../../../shared/app-lifecycle/identity/app-icon'
 
-export const APP_ICON_URLS = {
-  classic: classicDayIconUrl,
-  watercolor: watercolorIconUrl,
-  blue: blueIconUrl
-} satisfies Record<BuiltInAppIconId, string>
+const icons = {
+  orange: { light: orangeLight, dark: orangeDark },
+  caramel: { light: caramelLight, dark: caramelDark },
+  coral: { light: coralLight, dark: coralDark },
+  glacier: { light: glacierLight, dark: glacierDark },
+  milk: { light: milkLight, dark: milkDark }
+} satisfies Record<AppIconId, { light: string; dark: string }>
 
-/** The built-in icon the app shows; a custom icon falls back to Classic, as main does when its file is gone. */
 export function getBuiltInAppIconUrl(value: unknown, isDark = false): string {
-  const id = normalizeAppIconId(value)
-  const builtInId = id === CUSTOM_APP_ICON_ID ? DEFAULT_APP_ICON_ID : id
-  if (builtInId === 'classic' && isDark) {
-    return classicNightIconUrl
-  }
-  return APP_ICON_URLS[builtInId]
+  return icons[normalizeAppIconId(value)][isDark ? 'dark' : 'light']
 }

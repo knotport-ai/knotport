@@ -26,10 +26,6 @@ function stubQuickTipsApis(): () => void {
         getPermissionStatus: vi.fn(async () => ({ supported: false, state: 'granted' })),
         playSound: vi.fn(async () => ({ played: true }))
       },
-      appIcon: {
-        ...originalApi?.appIcon,
-        readCustomPreview: vi.fn(async () => null)
-      },
       preflight: {
         ...originalApi?.preflight,
         refreshAgents: vi.fn(async () => ({
