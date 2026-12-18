@@ -1,3 +1,5 @@
+import { NativeChatResendAction } from '../../composer/resend/NativeChatResendAction'
+import { NativeChatResendActions } from '../../composer/resend/native-chat-resend-context'
 import { useContext } from 'react'
 import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
 import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
@@ -141,6 +143,7 @@ function UserMessageMeta({
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
+      {replyable && !sending ? <NativeChatResendAction messageId={messageId} /> : null}
       <NativeChatMessageTimestamp timestamp={timestamp} focusable />
       {rewind && !sending ? (
         <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} />
@@ -178,6 +181,7 @@ export function NativeChatUserMessageRow({
   // Only the transcript's own message keeps its id: a pending send or launch prompt loses it on
   // settling, with or without a delivery notice, and so does a sending or not-sent row.
   const replyable = deliveryNotice === undefined && !isNativeChatTemporaryUserMessage(message)
+  const editing = useContext(NativeChatResendActions)?.targetId === message.id
   const slackPost = useNativeChatSlackMirrorPost(message.id)
   const typist = useOtherPersonTypist(message.typist)
   // A bot request's answer shows on its card, not as a mailbox pointer.
@@ -196,7 +200,8 @@ export function NativeChatUserMessageRow({
     <NativeChatUserBubble
       className={cn(
         'select-text',
-        followUp && 'transition-[background-color,color] duration-200 motion-reduce:transition-none',
+        followUp &&
+          'transition-[background-color,color] duration-200 motion-reduce:transition-none',
         followUp?.waiting && 'native-chat-user-bubble-waiting'
       )}
     >
@@ -232,6 +237,7 @@ export function NativeChatUserMessageRow({
       data-native-chat-follow-up={followUp ? (followUp.waiting ? 'waiting' : 'read') : undefined}
       // Read by the context menu: only rows showing the hover copy or rewind offer them there.
       data-native-chat-message-id={markdown ? message.id : undefined}
+      data-native-chat-resend-target={editing ? '' : undefined}
       data-native-chat-message-author={from ? undefined : 'user'}
       // Read by the context menu, so it offers Reply only where the row's own Reply shows.
       data-native-chat-reply-unavailable={from || replyable ? undefined : ''}
@@ -239,7 +245,7 @@ export function NativeChatUserMessageRow({
       data-native-chat-slack-posted={slackPost?.state === 'posted' ? message.id : undefined}
       className={cn(
         'group relative flex flex-col gap-0.5',
-        NATIVE_CHAT_ROW_LANDING_RING,
+        !editing && NATIVE_CHAT_ROW_LANDING_RING,
         from ? 'items-start' : 'items-end'
       )}
     >

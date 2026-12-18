@@ -1,9 +1,13 @@
+import { NativeChatStructuredSurface } from './composer/resend/NativeChatStructuredSurface'
 import { ListeningStrip } from '../listening/ListeningStrip'
 import { ListeningChatContext, useListeningChat } from '../listening/ListeningChat'
 import { useStructuredSessionDelivery } from './use-structured-session-delivery'
 import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { useChatStarterActions } from './use-chat-starter-actions'
-import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
+import {
+  useNativeChatStructuredSessionController,
+  structuredTranscriptState
+} from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
 import { NativeChatUsageLimitActionsProvider } from './usage/NativeChatUsageLimitActions'
@@ -37,7 +41,7 @@ import { useStructuredNativeChatPaneCommands } from './pane/actions/use-structur
 import { useNativeChatSurface } from './use-native-chat-surface'
 import { NativeChatHostFindContext } from './viewport/find/native-chat-host-find'
 import { useStructuredNativeChatHostFind } from './viewport/find/use-structured-native-chat-host-find'
-import { NativeChatSurface, NativeChatSurfaceFindBar } from './NativeChatSurface'
+import { NativeChatSurfaceFindBar } from './NativeChatSurface'
 import type { NativeChatStructuredViewProps } from './native-chat-view-types'
 import { useNativeChatInterruptedContinuation } from './usage/NativeChatInterruptedContinue'
 import { NativeChatPromptSlotNotices } from './composer/controls/NativeChatComposerNotices'
@@ -57,14 +61,11 @@ import { useNativeChatStructuredComposerTransport } from '@/components/native-ch
 import { NativeChatStructuredComposerTabStrips } from '@/components/native-chat/pane/actions/NativeChatStructuredComposerTabStrips'
 import { nativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
 import { NativeChatWorkerAutoCloseBanner } from '@/components/native-chat/worker-lifetime/NativeChatWorkerAutoCloseBanner'
-
 import { useNativeChatHostOutage } from '@/components/native-chat/host-access/use-native-chat-host-outage'
 import { useNativeChatHostOutageNotice } from '@/components/native-chat/host-access/use-native-chat-host-outage-notice'
 import { botFaceSeed } from '../../../../shared/bot-avatar'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
-
 import { BotHomeNextActionsContext } from '@/components/bots/home-chat/BotHomeNextActions'
-
 import { useNativeChatHostSendGate } from '@/components/native-chat/host-access/use-native-chat-host-send-gate'
 
 import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
@@ -242,10 +243,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   return (
     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
-        <NativeChatSurface
-          surface={surface}
-          working={controller.isWorking}
-          className="relative [container:native-chat-pane/size]"
+        <NativeChatStructuredSurface
+          {...{ surface, transport, controller }}
+          agent={activeAgent}
+          enabled={composerShown && !provisionalLaunch.starting}
         >
           <NativeChatSubagentSheetLayer {...subagents.layer}>
             {nativeChatPaneHeader(
@@ -301,19 +302,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                 paneKey={paneKey}
                                 ref={submits.messageListRef}
                                 session={session}
-                                journalItems={controller.journalItems}
-                                journalSubmissions={controller.submissions}
-                                journalLatestTurn={controller.latestTurn}
-                                journalHostWork={controller.hostWork}
-                                subagentRoster={controller.subagentRoster}
-                                railOutline={controller.railOutline}
+                                {...structuredTranscriptState(controller)}
                                 isVisible={props.isVisible}
-                                isWorking={controller.isWorking}
                                 expandSignal={false}
-                                workingStartedAt={controller.workingStartedAt}
-                                settledTurns={controller.settledTurns}
                                 awaitingInput={prompt === null ? null : 'shown'}
-                                turnActivity={controller.turnActivity}
                                 stopping={bot.stopControls.stopping}
                                 structuredAttachments
                                 runtimeContext={imageRuntimeContext}
@@ -381,14 +373,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               <BotHomeNextActionsContext.Provider value={nextActions}>
                 <NativeChatStructuredDockFooter
                   pane={activeProps}
-                  paneKey={paneKey}
-                  composerRef={composerRef}
-                  composerShown={composerShown}
-                  showStarterPrompts={showStarterPrompts}
-                  botServerDown={botServerDown}
-                  hostOutage={hostOutage}
-                  install={install}
-                  agentLabel={agentLabel}
+                  {...{ paneKey, composerRef, composerShown, showStarterPrompts }}
+                  {...{ botServerDown, hostOutage, install, agentLabel }}
                   setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
                   composerStopControls={bot.stopControls.composer}
                   turnId={controller.turnId}
@@ -397,8 +383,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       ? undefined
                       : submits.queuedMessages.steerHead
                   }
-                  transport={transport}
-                  notices={notices}
+                  {...{ transport, notices }}
                   messages={base.messages}
                 />
               </BotHomeNextActionsContext.Provider>
@@ -406,7 +391,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}
           <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
-        </NativeChatSurface>
+        </NativeChatStructuredSurface>
       </NativeChatSlackMirrorContext.Provider>
     </NativeChatAntigravityAuthProvider>
   )

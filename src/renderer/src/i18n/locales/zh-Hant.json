@@ -21664,6 +21664,14 @@
         "noSessionContext": "沒有可用的聊天上下文。"
       },
       "dismissDeliveryNotice": "關閉",
+      "resend": {
+        "action": "編輯並重新傳送",
+        "queued": "將以新訊息排程傳送",
+        "note": "將以新訊息傳送",
+        "unconfirmed": "尚未確認傳送結果，請先查看對話再決定是否重傳。",
+        "failed": "傳送失敗。已保留編輯內容。",
+        "plain": "請使用純文字重新傳送訊息。"
+      },
       "editDeliveryNotice": "編輯",
       "addSelectionToChat": "新增到聊天",
       "messageNotSent": "訊息未傳送",

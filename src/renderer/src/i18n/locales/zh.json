@@ -21461,6 +21461,14 @@
         "sampleNote": "会启动一次真实运行",
         "send": "发送"
       },
+      "resend": {
+        "action": "编辑并重新发送",
+        "queued": "将作为新消息排队发送",
+        "note": "将作为新消息发送",
+        "unconfirmed": "发送结果尚未确认，请先查看对话再决定是否重发。",
+        "failed": "发送失败。已保留编辑内容。",
+        "plain": "请使用纯文本重新发送消息。"
+      },
       "editDeliveryNotice": "编辑",
       "signIn": {
         "title": "登录 {{agent}} 即可开始聊天"

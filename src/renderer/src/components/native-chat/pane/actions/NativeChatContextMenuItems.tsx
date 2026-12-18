@@ -1,3 +1,4 @@
+import { NativeChatResendAction } from '../../composer/resend/NativeChatResendAction'
 import {
   Copy,
   ExternalLink,
@@ -86,6 +87,7 @@ export function NativeChatContextMenuTargetItems({
           {t('components.native-chat.reply.action', 'Reply')}
         </DropdownMenuItem>
       ) : null}
+      <NativeChatResendAction menu messageId={target.messageId} />
       {rewindItemId && rewind ? (
         <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
       ) : null}
