@@ -262,21 +262,11 @@
         "08c854149e": "視覚効果を減らす"
       },
       "appIcon": {
-        "importCustom": "カスタム…",
-        "replaceCustom": "カスタムアイコンを置き換え…",
-        "removeCustom": "カスタムアイコンを削除",
-        "customKeyword": "カスタム",
-        "importKeyword": "インポート",
-        "importErrors": {
-          "unsupportedFormat": "サポートされていない画像です。PNG または JPEG ファイルを選択してください。",
-          "unreadable": "選択したファイルを読み込めませんでした。",
-          "tooLarge": "画像が {{max}} MB を超えています。",
-          "notSquare": "アプリアイコンは正方形である必要があります。",
-          "tooSmall": "画像は {{min}}×{{min}} ピクセル以上である必要があります。",
-          "tooBig": "画像は {{max}}×{{max}} ピクセル以下である必要があります。",
-          "undecodable": "選択した画像をデコードできませんでした。",
-          "saveFailed": "カスタムアイコンを保存できませんでした。"
-        }
+        "caramel": "キャラメル",
+        "coral": "コーラル",
+        "glacier": "グレイシャーブルー",
+        "milk": "ミルクホワイト",
+        "orange": "オレンジ"
       },
       "tilingWindowMode": {
         "title": "タイル型ウィンドウマネージャーモード",
@@ -8310,11 +8300,6 @@
           "noAgentsDetected": "Agent が検出されませんでした。プローブがインストールされている場合、プローブがタイムアウトした可能性があります。",
           "9f30095d49": "Agent の権限"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "次へのアイコン",
-          "415fa76f64": "選択したアプリのアイコン",
-          "5f5142a62a": "前のアイコン"
-        },
         "AppearancePane": {
           "0cd9b8228f": "Dock とウィンドウのスイッチャーに表示されるアプリのアイコンを選択します。",
           "dc29f3cc0d": "サイドバー",
@@ -10282,8 +10267,6 @@
         },
         "appearance": {
           "search": {
-            "468448bba4": "水彩",
-            "f586abfa35": "青",
             "651f35b2c6": "スイッチャー",
             "e5bc35d59e": "ウィンドウ",
             "d18b54ca90": "ドック",
@@ -26030,9 +26013,7 @@
       "repoIconImages": "リポジトリアイコン画像",
       "audio": "音声",
       "importGhosttyConfig": "Ghostty 設定のインポート",
-      "importKittyConfig": "Kitty 設定のインポート",
-      "pickAppIcon": "アプリアイコンを選択",
-      "appIconImage": "アプリアイコン画像"
+      "importKittyConfig": "Kitty 設定のインポート"
     }
   },
   "taskProviders": {

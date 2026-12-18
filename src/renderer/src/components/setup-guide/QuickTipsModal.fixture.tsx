@@ -14,7 +14,6 @@ function setupMockApis(): void {
     platform: 'darwin',
     requested: true
   })
-  window.api.appIcon.readCustomPreview = async () => null
   window.api.preflight.refreshAgents = async () => ({
     agents: ['claude', 'codex'],
     addedPathSegments: [],

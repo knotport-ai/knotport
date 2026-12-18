@@ -206,8 +206,8 @@ describe('settings:set proxy transition barrier', () => {
       }
     }))
 
-    vi.doMock('./lazy-settings-import-and-app-icon-ipc', () => ({
-      registerLazySettingsImportAndAppIconHandlers: vi.fn()
+    vi.doMock('./lazy-settings-import-ipc', () => ({
+      registerLazySettingsImportHandlers: vi.fn()
     }))
     vi.doMock('../../updater/updater-service-slot', () => ({
       applyAutomaticUpdatesSetting: vi.fn()
@@ -219,6 +219,10 @@ describe('settings:set proxy transition barrier', () => {
       browserSessionRegistry: {
         listProfiles: () => [{ id: 'profile-1', partition: 'persist:browser-profile-1' }]
       }
+    }))
+    // The request gate in setupRuntime represents an already materialized profile session.
+    vi.doMock('../../browser/sessions/profiles/browser-profile-partition-readiness', () => ({
+      materializedBrowserProfileSession: (partition: string) => partitions.get(partition)
     }))
     vi.doMock('../../telemetry/client', () => ({ track: vi.fn() }))
     vi.doMock('../../i18n/main-i18n', () => ({ setMainUiLanguage: vi.fn(async () => {}) }))

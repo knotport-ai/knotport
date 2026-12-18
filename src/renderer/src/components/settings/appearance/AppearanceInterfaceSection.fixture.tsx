@@ -21,7 +21,7 @@ export const defaultView = defineFixture({
         />
       </SettingsGroup>
       <SettingsGroup title="App icon" bodyClassName="py-4">
-        <AppIconSelector value="classic" onChange={() => {}} />
+        <AppIconSelector value="orange" onChange={() => {}} />
       </SettingsGroup>
     </div>
   )

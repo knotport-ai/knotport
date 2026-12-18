@@ -1,3 +1,4 @@
+import { APP_ICON_OPTIONS } from '../../../../../shared/app-lifecycle/identity/app-icon'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
@@ -25,13 +26,9 @@ export const getAppIconEntries = createLocalizedCatalog((): SettingsSearchEntry[
         'auto.components.settings.appearance.search.651f35b2c6',
         'switcher'
       ),
-      ...translateSearchKeyword('auto.components.settings.appearance.search.f586abfa35', 'blue'),
-      ...translateSearchKeyword(
-        'auto.components.settings.appearance.search.468448bba4',
-        'watercolor'
-      ),
-      ...translateSearchKeyword('settings.appearance.appIcon.customKeyword', 'custom'),
-      ...translateSearchKeyword('settings.appearance.appIcon.importKeyword', 'import')
+      ...APP_ICON_OPTIONS.flatMap(({ id, label }) =>
+        translateSearchKeyword(`settings.appearance.appIcon.${id}`, label)
+      )
     ]
   }
 ])

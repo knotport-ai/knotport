@@ -64,7 +64,6 @@ import { chatApi } from './api/chat/chat-bridge'
 import { collaborationApi } from './api/collaboration/collaboration-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { petApi } from './api/pets/pet-bridge'
-import { appIconApi } from './api/window-ui/app-icon-bridge'
 import { browserPasswordsApi } from './api/browser/browser-passwords-bridge'
 import { browserApi } from './api/browser/browser-bridge'
 import { emulatorApi } from './api/emulator/emulator-bridge'
@@ -186,7 +185,6 @@ export const desktopApi = {
   collaboration: collaborationApi,
   skills: skillsApi,
   pet: petApi,
-  appIcon: appIconApi,
   browser: browserApi,
   browserPasswords: browserPasswordsApi,
   emulator: emulatorApi,

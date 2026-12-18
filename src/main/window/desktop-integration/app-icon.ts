@@ -1,39 +1,31 @@
 import { execFile as execFileChildProcess } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { app, BrowserWindow, nativeImage, nativeTheme } from 'electron'
-import classicIcon from '../../../../resources/icon.png?asset'
-import classicNightIcon from '../../../../resources/icon-night.png?asset'
-import classicDevIcon from '../../../../resources/icon-dev.png?asset'
-import classicDevMacIcon from '../../../../resources/icon-dev-mac.png?asset'
-import classicDevMacNightIcon from '../../../../resources/icon-dev-mac-night.png?asset'
-import classicDayMacIcon from '../../../../resources/app-icons/knotport-classic-day-mac.png?asset'
-import classicNightMacIcon from '../../../../resources/app-icons/knotport-classic-night-mac.png?asset'
-import classicNightMacDockIcon from '../../../../resources/app-icons/knotport-classic-night-mac.png?asset&asarUnpack'
-import watercolorIcon from '../../../../resources/app-icons/knotport-watercolor.png?asset'
-import watercolorMacIcon from '../../../../resources/app-icons/knotport-watercolor-mac.png?asset'
-import watercolorMacDockIcon from '../../../../resources/app-icons/knotport-watercolor-mac.png?asset&asarUnpack'
-import blueIcon from '../../../../resources/app-icons/knotport-blue.png?asset'
-import blueMacDockIcon from '../../../../resources/app-icons/knotport-blue.png?asset&asarUnpack'
+import orangeLight from './app-icons/orange-light.png?asset&asarUnpack'
+import orangeDark from './app-icons/orange-dark.png?asset&asarUnpack'
+import caramelLight from './app-icons/caramel-light.png?asset&asarUnpack'
+import caramelDark from './app-icons/caramel-dark.png?asset&asarUnpack'
+import coralLight from './app-icons/coral-light.png?asset&asarUnpack'
+import coralDark from './app-icons/coral-dark.png?asset&asarUnpack'
+import glacierLight from './app-icons/glacier-light.png?asset&asarUnpack'
+import glacierDark from './app-icons/glacier-dark.png?asset&asarUnpack'
+import milkLight from './app-icons/milk-light.png?asset&asarUnpack'
+import milkDark from './app-icons/milk-dark.png?asset&asarUnpack'
+import { normalizeAppIconId, type AppIconId } from '../../../shared/app-lifecycle/identity/app-icon'
 import {
-  CUSTOM_APP_ICON_ID,
-  normalizeAppIconId,
-  type AppIconId,
-  type BuiltInAppIconId
-} from '../../../shared/app-lifecycle/identity/app-icon'
-import { getCustomAppIconPath, getCustomAppIconRevision, hasCustomAppIcon } from './custom-app-icon'
-import {
-  clearMacCustomIconMetadata,
   enqueueMacDockIconPersistence,
   runMacCustomIconCommand,
   type MacDockExecFile
 } from './mac-dock-icon-persistence'
-import { fitAppIconToPlatformShape } from './platform-app-icon-shape'
 import { readPackagedPreviewMetadata } from '../../startup/profile-startup/packaged-preview-identity'
 
-const MAC_DOCK_ICON_PATHS = {
-  watercolor: watercolorMacDockIcon,
-  blue: blueMacDockIcon
-} satisfies Record<Exclude<BuiltInAppIconId, 'classic'>, string>
+const icons = {
+  orange: { light: orangeLight, dark: orangeDark },
+  caramel: { light: caramelLight, dark: caramelDark },
+  coral: { light: coralLight, dark: coralDark },
+  glacier: { light: glacierLight, dark: glacierDark },
+  milk: { light: milkLight, dark: milkDark }
+} satisfies Record<AppIconId, { light: string; dark: string }>
 
 type PersistMacDockIconOptions = {
   appBundlePath?: string
@@ -56,54 +48,24 @@ const defaultMacDockExecFile: MacDockExecFile = (file, args, optionsOrCallback, 
 
 let macDockIconPersistenceGeneration = 0
 let lastAppliedAppIconState: AppliedAppIconState | null = null
-let customAppIconImageCache: { revision: number; image: Electron.NativeImage } | null = null
 
-function shouldUseDarkClassicIcon(): boolean {
-  return nativeTheme?.shouldUseDarkColors === true
+export function getAppIconPath(value: unknown, isDark = nativeTheme.shouldUseDarkColors): string {
+  return icons[normalizeAppIconId(value)][isDark ? 'dark' : 'light']
 }
 
-// The -mac variants sit in Apple's 824/1024 icon tile; Windows and Linux keep their larger tiles (#5357).
-function getClassicAppIconPath(isDark = shouldUseDarkClassicIcon()): string {
-  if (process.platform === 'darwin') {
-    if (app.isPackaged) {
-      return isDark ? classicNightMacIcon : classicDayMacIcon
-    }
-    return isDark ? classicDevMacNightIcon : classicDevMacIcon
+export function createAppIconImage(
+  value: unknown,
+  isDark = nativeTheme.shouldUseDarkColors
+): Electron.NativeImage {
+  const image = nativeImage.createFromPath(getAppIconPath(value, isDark))
+  // The bundled PNGs include the macOS Dock margin. Other platforms use the full tile.
+  if (process.platform === 'darwin' || image.isEmpty()) {
+    return image
   }
-  if (isDark) {
-    return classicNightIcon
-  }
-  return app.isPackaged ? classicIcon : classicDevIcon
-}
-
-export function getAppIconPath(value: unknown): string {
-  const iconId = normalizeAppIconId(value)
-  if (iconId === CUSTOM_APP_ICON_ID) {
-    // A missing import (removed file, copied settings) falls back instead of showing a blank tile.
-    return hasCustomAppIcon() ? getCustomAppIconPath() : getClassicAppIconPath()
-  }
-  if (iconId === 'classic') {
-    return getClassicAppIconPath()
-  }
-  if (iconId === 'watercolor') {
-    return process.platform === 'darwin' ? watercolorMacIcon : watercolorIcon
-  }
-  return blueIcon
-}
-
-export function createAppIconImage(value: unknown): Electron.NativeImage {
-  const iconPath = getAppIconPath(value)
-  // Built-in assets already follow each platform's icon shape; only imported art needs fitting.
-  if (iconPath !== getCustomAppIconPath()) {
-    return nativeImage.createFromPath(iconPath)
-  }
-  const revision = getCustomAppIconRevision()
-  if (customAppIconImageCache?.revision !== revision) {
-    // Shaping is a full-size pixel pass, so run it once per imported file.
-    const image = fitAppIconToPlatformShape(nativeImage.createFromPath(iconPath))
-    customAppIconImageCache = { revision, image }
-  }
-  return customAppIconImageCache.image
+  const side = image.getSize().width
+  const inset = Math.round((side * 100) / 1024)
+  const size = side - inset * 2
+  return image.crop({ x: inset, y: inset, width: size, height: size })
 }
 
 function getMacAppBundlePath(): string | undefined {
@@ -127,40 +89,20 @@ export function persistMacDockIcon(value: unknown, options: PersistMacDockIconOp
     return
   }
   const execFile = options.execFile ?? defaultMacDockExecFile
-  const iconId = normalizeAppIconId(value)
-  const isDark = shouldUseDarkClassicIcon()
+  const iconPath = getAppIconPath(value)
   const generation = ++macDockIconPersistenceGeneration
   enqueueMacDockIconPersistence(async () => {
-    if (generation !== macDockIconPersistenceGeneration) {
-      return
+    if (generation === macDockIconPersistenceGeneration) {
+      // Finder metadata supplies the stopped app's icon. Electron changes the live tile.
+      await runMacCustomIconCommand(execFile, appBundlePath, iconPath)
     }
-    if (iconId === 'classic') {
-      if (isDark) {
-        await runMacCustomIconCommand(execFile, appBundlePath, classicNightMacDockIcon)
-        return
-      }
-      const cleared = await clearMacCustomIconMetadata(execFile, appBundlePath)
-      // Empty image reaches AppKit as nil, so the Dock draws the sharp bundle icns once no custom icon remains.
-      if (cleared && generation === macDockIconPersistenceGeneration) {
-        app.dock?.setIcon(nativeImage.createEmpty())
-      }
-      return
-    }
-    if (iconId === CUSTOM_APP_ICON_ID) {
-      // Imported icons never touch the signed bundle; only clear what an earlier built-in choice wrote.
-      await clearMacCustomIconMetadata(execFile, appBundlePath)
-      return
-    }
-    // Finder metadata supplies the stopped app’s Dock icon; Electron only changes the live tile.
-    await runMacCustomIconCommand(execFile, appBundlePath, MAC_DOCK_ICON_PATHS[iconId])
   })
 }
 
-function applyResolvedAppIconImage(
-  iconId: AppIconId,
-  isDark: boolean,
-  image: Electron.NativeImage
-): void {
+export function applyAppIcon(value: unknown): void {
+  const iconId = normalizeAppIconId(value)
+  const isDark = nativeTheme.shouldUseDarkColors
+  const image = createAppIconImage(iconId, isDark)
   if (image.isEmpty()) {
     return
   }
@@ -176,33 +118,20 @@ function applyResolvedAppIconImage(
   persistMacDockIcon(iconId)
 }
 
-export function applyAppIcon(value: unknown): void {
-  const iconId = normalizeAppIconId(value)
-  const isDark = shouldUseDarkClassicIcon()
-  applyResolvedAppIconImage(iconId, isDark, createAppIconImage(value))
-}
-
 export function syncAppIconWithTheme(value: unknown): void {
   const iconId = normalizeAppIconId(value)
-  const isDark = shouldUseDarkClassicIcon()
   if (
-    iconId === 'classic' &&
-    (lastAppliedAppIconState?.iconId !== 'classic' || lastAppliedAppIconState.isDark !== isDark)
+    lastAppliedAppIconState?.iconId !== iconId ||
+    lastAppliedAppIconState.isDark !== nativeTheme.shouldUseDarkColors
   ) {
-    applyResolvedAppIconImage(
-      'classic',
-      isDark,
-      nativeImage.createFromPath(getClassicAppIconPath(isDark))
-    )
-    return
+    applyAppIcon(iconId)
   }
-  lastAppliedAppIconState = { iconId, isDark }
 }
 
 export function registerAppIconThemeSync(getAppIcon: () => unknown): () => void {
   lastAppliedAppIconState = {
     iconId: normalizeAppIconId(getAppIcon()),
-    isDark: shouldUseDarkClassicIcon()
+    isDark: nativeTheme.shouldUseDarkColors
   }
   const handleThemeUpdated = (): void => {
     syncAppIconWithTheme(getAppIcon())

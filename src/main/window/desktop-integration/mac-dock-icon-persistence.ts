@@ -20,14 +20,6 @@ const MAC_DOCK_ICON_SCRIPT = [
   'if ok is false then error "Knotport app icon could not be persisted"'
 ]
 
-const MAC_DOCK_ICON_CLEAR_SCRIPT = [
-  'use framework "AppKit"',
-  'use scripting additions',
-  'set appPath to system attribute "KNOTPORT_APP_BUNDLE_PATH"',
-  "set ok to current application's NSWorkspace's sharedWorkspace()'s setIcon:(missing value) forFile:appPath options:0",
-  'if ok is false then error "Knotport app icon could not be cleared"'
-]
-
 const MAC_DOCK_ICON_COMMAND_TIMEOUT_MS = 10_000
 const MAC_DOCK_ICON_COMMAND_FALLBACK_MS = 1_000
 
@@ -163,48 +155,4 @@ export function runMacCustomIconCommand(
     },
     timeoutWarning: '[app-icon] timed out persisting macOS dock icon'
   })
-}
-
-export function clearMacCustomIconMetadata(
-  execFile: MacDockExecFile,
-  appBundlePath: string
-): Promise<boolean> {
-  const clearAppKitIcon = (): Promise<boolean> => {
-    return runBoundedMacDockIconCommand({
-      args: MAC_DOCK_ICON_CLEAR_SCRIPT.flatMap((line) => ['-e', line]),
-      execFile,
-      file: '/usr/bin/osascript',
-      onError: (error) => {
-        console.warn('[app-icon] failed to clear macOS dock icon:', error)
-      },
-      options: {
-        env: {
-          ...process.env,
-          KNOTPORT_APP_BUNDLE_PATH: appBundlePath
-        }
-      },
-      timeoutWarning: '[app-icon] timed out clearing macOS dock icon'
-    })
-  }
-
-  const clearAttribute = (attribute: string): Promise<boolean> => {
-    return runBoundedMacDockIconCommand({
-      args: ['-d', attribute, appBundlePath],
-      execFile,
-      file: '/usr/bin/xattr',
-      onError: (error) => {
-        if (!error.message.includes('No such xattr')) {
-          console.warn(`[app-icon] failed to clear macOS dock icon metadata ${attribute}:`, error)
-        }
-      },
-      timeoutWarning: `[app-icon] timed out clearing macOS dock icon metadata ${attribute}`
-    })
-  }
-
-  return clearAppKitIcon().then((cleared) =>
-    Promise.all([
-      clearAttribute('com.apple.FinderInfo'),
-      clearAttribute('com.apple.ResourceFork')
-    ]).then(() => cleared)
-  )
 }

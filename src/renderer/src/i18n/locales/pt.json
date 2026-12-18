@@ -1816,21 +1816,11 @@
         "description": "Oculta os botões de minimizar e maximizar e leva as abas dos espaços de trabalho para a borda superior. Mova e redimensione a janela com o seu gerenciador de janelas."
       },
       "appIcon": {
-        "importCustom": "Personalizado…",
-        "replaceCustom": "Substituir ícone personalizado…",
-        "removeCustom": "Remover ícone personalizado",
-        "customKeyword": "personalizado",
-        "importKeyword": "importar",
-        "importErrors": {
-          "unsupportedFormat": "Imagem não suportada. Escolha um arquivo PNG ou JPEG.",
-          "unreadable": "Não foi possível ler o arquivo selecionado.",
-          "tooLarge": "A imagem tem mais de {{max}} MB.",
-          "notSquare": "Os ícones de app precisam ser quadrados.",
-          "tooSmall": "A imagem precisa ter pelo menos {{min}}×{{min}} pixels.",
-          "tooBig": "A imagem precisa ter no máximo {{max}}×{{max}} pixels.",
-          "undecodable": "Não foi possível decodificar a imagem selecionada.",
-          "saveFailed": "Não foi possível salvar o ícone personalizado."
-        }
+        "caramel": "Caramelo",
+        "coral": "Coral",
+        "glacier": "Azul glacial",
+        "milk": "Branco leite",
+        "orange": "Laranja"
       },
       "uiZoom": {
         "zoomOut": "Diminuir zoom",
@@ -6086,8 +6076,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Quando ativado, fechar a janela mantém o Knotport em execução na bandeja do sistema em vez de encerrá-lo.",
-            "468448bba4": "aquarela",
-            "f586abfa35": "azul",
             "651f35b2c6": "alternador",
             "e5bc35d59e": "janela",
             "d18b54ca90": "dock",
@@ -10241,11 +10229,6 @@
           "cancel": "Cancelar",
           "confirm": "Reverter",
           "descriptionVersion": "Restaura a versão {{value0}}."
-        },
-        "AppIconSelector": {
-          "d5a112dc9b": "Próximo ícone",
-          "415fa76f64": "Ícone do app selecionado",
-          "5f5142a62a": "Ícone anterior"
         },
         "BrowserDefaultZoomSetting": {
           "siteDefault": "Zoom para sites cujo zoom você ainda não alterou.",
@@ -26805,9 +26788,7 @@
       "repoIconImages": "Imagens de ícone do repositório",
       "audio": "Áudio",
       "importGhosttyConfig": "Importar configuração do Ghostty",
-      "importKittyConfig": "Importar configuração do Kitty",
-      "pickAppIcon": "Escolher ícone do app",
-      "appIconImage": "Imagem do ícone do app"
+      "importKittyConfig": "Importar configuração do Kitty"
     }
   },
   "taskProviders": {

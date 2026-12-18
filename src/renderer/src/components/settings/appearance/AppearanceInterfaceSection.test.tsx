@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installWebPreloadApi } from '@/web/web-preload-api'
@@ -52,14 +52,22 @@ describe('Appearance color mode simplification', () => {
     expect(themeEntry?.keywords).not.toContain('match terminal')
   })
 
-  it('keeps AppIconSelector intact', () => {
-    render(
-      <TooltipProvider>
-        <AppIconSelector value="classic" onChange={() => {}} />
-      </TooltipProvider>
-    )
-    expect(screen.getByRole('img', { name: 'Selected app icon' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Previous icon' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Next icon' })).toBeTruthy()
+  it('shows all five named app icons as one radio group', () => {
+    const onChange = vi.fn()
+    render(<AppIconSelector value="coral" onChange={onChange} />)
+    expect(screen.getByRole('radiogroup', { name: 'App icon' })).toBeTruthy()
+    const radios = screen.getAllByRole('radio') as HTMLInputElement[]
+    expect(radios).toHaveLength(5)
+    expect(new Set(radios.map((radio) => radio.name)).size).toBe(1)
+    expect(radios.filter((radio) => radio.checked).map((radio) => radio.value)).toEqual(['coral'])
+    for (const name of ['Orange', 'Caramel', 'Coral', 'Glacier Blue', 'Milk White']) {
+      expect(screen.getByRole('radio', { name })).toBeTruthy()
+    }
+    fireEvent.click(screen.getByRole('radio', { name: 'Glacier Blue' }))
+    expect(onChange).toHaveBeenCalledWith('glacier')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(
+      getAppearancePaneSearchEntries().find((entry) => entry.title === 'App icon')?.keywords
+    ).toContain('Milk White')
   })
 })
