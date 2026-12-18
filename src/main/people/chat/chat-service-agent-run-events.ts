@@ -118,6 +118,7 @@ export function applyAgentRunSyncEvent(
     case 'membership.left':
     case 'membership.removed':
     case 'message.created':
+    case 'message.edited':
     case 'message.deleted':
     case 'read_cursor.updated':
     case 'unknown':

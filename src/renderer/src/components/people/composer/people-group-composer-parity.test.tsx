@@ -6,12 +6,15 @@ import { useAppStore } from '@/store'
 import {
   BotIdSchema,
   ClientMessageIdSchema,
+  ServerMessageIdSchema,
   ConversationIdSchema,
   type GroupConversationView,
   type MessageView
 } from '../../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../../shared/conversations/people'
 import { UnifiedGroupChatView } from '../../bots/UnifiedGroupChat'
+import { canEditMessage } from '../message-edit'
+import * as client from '../chat-client-store'
 import { ContactChatComposer } from '../ContactChatHeader'
 import { ContactChatMessageRow } from '../ContactChatMessageRow'
 import type { ContactView } from '../people-view-model'
@@ -115,10 +118,96 @@ function makePngFile(name: string, lastModified = 1): File {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 describe('People DM, Private Mode, and Group chat composer parity', () => {
+  const sent = (): MessageView => ({
+    clientId: ClientMessageIdSchema.parse('550e8400-e29b-41d4-a716-446655440555'),
+    serverId: ServerMessageIdSchema.parse('0193a600-1122-7000-8abc-001122334456'),
+    conversationId: GROUP_ID,
+    senderId: ME_ID,
+    senderKind: 'person',
+    serverSeq: 1,
+    version: 1,
+    bodyFormat: 'plain',
+    kind: 'text',
+    body: 'First version',
+    createdAt: GROUP.updatedAt,
+    state: 'read',
+    failureReason: null
+  })
+
+  it('limits editing to recent confirmed plain messages by this author', () => {
+    const message = sent()
+    const created = Date.parse(message.createdAt)
+    expect(canEditMessage(message, ME_ID, created + 899999)).toBe(true)
+    expect(canEditMessage(message, ME_ID, created + 900000)).toBe(false)
+    expect(canEditMessage(message, PEER_ID, created)).toBe(false)
+    for (const change of [
+      { senderKind: 'bot' },
+      { bodyFormat: 'e2e-v1' },
+      { state: 'failed' },
+      { serverId: null },
+      { metadata: { attachments: [{}] } },
+      { deletedAt: message.createdAt }
+    ] as const) {
+      expect(canEditMessage({ ...message, ...change }, ME_ID, created)).toBe(false)
+    }
+  })
+
+  it('edits in place, restores a draft and never calls the group send handler', async () => {
+    vi.setSystemTime(new Date(GROUP.updatedAt))
+    const message = sent()
+    const onSend = vi.fn()
+    const editMessage = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true })
+    const original = client.getChatClientStore()
+    vi.spyOn(client, 'getChatClientStore').mockReturnValue({
+      ...original,
+      api: { ...original.api!, editMessage }
+    })
+    const { container } = render(
+      <TooltipProvider>
+        <UnifiedGroupChatView
+          group={GROUP}
+          accountId={ME_ID}
+          messages={[message]}
+          localBots={[]}
+          initialDraft="Unsent draft"
+          onSend={onSend}
+          onRetry={vi.fn()}
+          onDiscard={vi.fn()}
+          onManageMembers={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    const composer = container.querySelector('textarea')!
+    fireEvent.keyDown(composer, { key: 'ArrowUp' })
+    expect(container.querySelector('[data-people-edit]')).toBeNull()
+    const pencil = screen.getByRole('button', { name: 'Edit message' })
+    fireEvent.click(pencil)
+    const field = screen.getByRole('textbox', { name: 'Edit message' })
+    fireEvent.keyDown(field, { key: 'Escape' })
+    expect(composer.value).toBe('Unsent draft')
+    fireEvent.change(composer, { target: { value: '' } })
+    fireEvent.keyDown(composer, { key: 'ArrowUp' })
+    const edit = screen.getByRole('textbox', { name: 'Edit message' })
+    expect(screen.getByRole('button', { name: 'Save edit' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.change(edit, { target: { value: 'Revised' } })
+    fireEvent.keyDown(edit, { key: 'Enter', shiftKey: true })
+    expect(editMessage).not.toHaveBeenCalled()
+    fireEvent.keyDown(edit, { key: 'Enter' })
+    await screen.findByText('Could not save. Your edit is still here.')
+    fireEvent.click(screen.getByRole('button', { name: 'Save edit' }))
+    await waitFor(() => expect(container.querySelector('[data-people-edit]')).toBeNull())
+    expect(editMessage.mock.calls[0]).toEqual(editMessage.mock.calls[1])
+    expect(editMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ body: 'Revised', expectedVersion: 1, messageId: message.serverId })
+    )
+    expect(onSend).not.toHaveBeenCalled()
+  })
+
   function renderDirectComposer() {
     useAppStore.setState({
       settings: { ...useAppStore.getState().settings, voice: { enabled: true } } as never

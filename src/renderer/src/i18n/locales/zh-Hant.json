@@ -30652,7 +30652,13 @@
       "previousImage": "上一張圖片",
       "removeImage": "移除圖片 {{name}}",
       "send": "傳送訊息",
-      "tooManyImages": "每則訊息最多附加 10 張圖片。"
+      "tooManyImages": "每則訊息最多附加 10 張圖片。",
+      "editMessage": "編輯訊息",
+      "saveEdit": "儲存修改",
+      "editUnavailable": "訊息已變更或已無法編輯。",
+      "editFailed": "儲存失敗。已保留修改內容。",
+      "edited": "（已編輯）",
+      "editedAt": "編輯於 {{time}}"
     },
     "error": {
       "off": "請先登入 Knotport。",

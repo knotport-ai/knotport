@@ -106,6 +106,14 @@ export type GroupBotMemberView = {
 
 export type GroupMemberView = GroupPersonMemberView | GroupBotMemberView
 
+export type EditMessageArgs = {
+  conversationId: ConversationId
+  messageId: ServerMessageId
+  expectedVersion: number
+  body: string
+  clientOperationId: string
+}
+
 export type MessageView = {
   clientId: ClientMessageId
   serverId: ServerMessageId | null
@@ -116,6 +124,9 @@ export type MessageView = {
   senderBotId?: BotId | null
   kind?: MessageKindView
   body: string
+  version?: number
+  editedAt?: string | null
+  bodyFormat?: 'plain' | 'e2e-v1' | null
   mentions?: MessageMentionView[]
   metadata?: Record<string, unknown>
   createdAt: string
@@ -291,46 +302,4 @@ export type ChatChangedEvent = {
   pushedMessages?: MessageView[]
 }
 
-export const CHAT_CHANGED_CHANNEL = 'chat:changed'
-
-export const CHAT_IPC_CHANNELS = {
-  snapshot: 'chat:snapshot',
-  refreshBotDirectory: 'chat:refreshBotDirectory',
-  open: 'chat:open',
-  history: 'chat:history',
-  send: 'chat:send',
-  retry: 'chat:retry',
-  discard: 'chat:discard',
-  deleteMessage: 'chat:deleteMessage',
-  markRead: 'chat:markRead',
-  createGroup: 'chat:createGroup',
-  updateGroup: 'chat:updateGroup',
-  addGroupMembers: 'chat:addGroupMembers',
-  removeGroupMember: 'chat:removeGroupMember',
-  leaveGroup: 'chat:leaveGroup',
-  transferGroupOwner: 'chat:transferGroupOwner',
-  closeGroup: 'chat:closeGroup',
-  createGroupInvite: 'chat:createGroupInvite',
-  listGroupInvites: 'chat:listGroupInvites',
-  revokeGroupInvite: 'chat:revokeGroupInvite',
-  previewGroupInvite: 'chat:previewGroupInvite',
-  acceptGroupInvite: 'chat:acceptGroupInvite',
-  inviteGroupBot: 'chat:inviteGroupBot',
-  updateGroupBot: 'chat:updateGroupBot',
-  removeGroupBot: 'chat:removeGroupBot',
-  requestGroupBot: 'chat:requestGroupBot',
-  groupHistory: 'chat:groupHistory',
-  listMessageReaders: 'chat:listMessageReaders',
-  listDelegations: 'chat:listDelegations',
-  getDelegation: 'chat:getDelegation',
-  createDelegation: 'chat:createDelegation',
-  acceptDelegation: 'chat:acceptDelegation',
-  askBackDelegation: 'chat:askBackDelegation',
-  answerDelegation: 'chat:answerDelegation',
-  completeDelegation: 'chat:completeDelegation',
-  declineDelegation: 'chat:declineDelegation',
-  passToPersonDelegation: 'chat:passToPersonDelegation',
-  failDelegation: 'chat:failDelegation',
-  withdrawDelegation: 'chat:withdrawDelegation',
-  ensureScope: 'chat:ensureScope'
-} as const
+export { CHAT_CHANGED_CHANNEL, CHAT_IPC_CHANNELS } from './chat-channels'

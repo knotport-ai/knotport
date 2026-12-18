@@ -64,6 +64,15 @@ const SendArgs = lazyZodSchema(() =>
   })
 )
 const ClientMessageArgs = lazyZodSchema(() => z.object({ clientId: ClientMessageIdSchema }))
+const EditMessageArgs = lazyZodSchema(() =>
+  z.object({
+    conversationId: ConversationIdSchema,
+    messageId: ServerMessageIdSchema,
+    expectedVersion: z.number().int().min(1),
+    body: z.string().trim().min(1).max(32768),
+    clientOperationId: z.string().uuid()
+  })
+)
 const DeleteMessageArgs = lazyZodSchema(() =>
   z.object({ conversationId: ConversationIdSchema, messageId: ServerMessageIdSchema })
 )
@@ -199,6 +208,9 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
   )
   ipc.handle(CHAT_IPC_CHANNELS.discard, (_event, raw: unknown) =>
     chat.discard(ClientMessageArgs.parse(raw).clientId)
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.editMessage, (_event, raw: unknown) =>
+    chat.editMessage(EditMessageArgs.parse(raw))
   )
   ipc.handle(CHAT_IPC_CHANNELS.deleteMessage, (_event, raw: unknown) =>
     chat.deleteMessage(DeleteMessageArgs.parse(raw))

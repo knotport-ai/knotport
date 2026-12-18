@@ -88,6 +88,10 @@ export function mergeConversationMessages(
   const pending: MessageView[] = []
   for (const msg of [...tailMessages, ...recentMessages]) {
     if (msg.serverSeq !== null) {
+      const previous = serverMap.get(msg.serverSeq)
+      if (previous?.version && previous.version >= (msg.version ?? 0)) {
+        continue
+      }
       serverMap.set(msg.serverSeq, msg)
       confirmedClientIds.add(msg.clientId)
     } else if (tailMessages.includes(msg)) {

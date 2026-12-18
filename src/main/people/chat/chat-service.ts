@@ -9,10 +9,10 @@ import type {
   ChatSnapshot,
   ClientMessageId,
   ConversationId,
+  EditMessageArgs,
   DirectConversationView,
   MessageMentionView,
-  MessageView,
-  ServerMessageId
+  MessageView
 } from '../../../shared/conversations/chat-view'
 import { shared } from '../people-run'
 import * as groupOps from './chat-group-service-ops'
@@ -38,6 +38,8 @@ import { chatSessionSnapshot } from './chat-session-snapshot'
 export { type ChatServicePorts } from './chat-service-ports'
 
 export { CHAT_POLL_MS }
+
+type MessageTarget = Pick<EditMessageArgs, 'conversationId' | 'messageId'>
 
 export class ChatService {
   private session: ActiveChatSession | null = null
@@ -237,20 +239,29 @@ export class ChatService {
     )
   }
 
-  /** Deletes for everyone, then drops the local copy; other devices get the tombstone by sync. */
-  deleteMessage(args: {
-    conversationId: ConversationId
-    messageId: ServerMessageId
-  }): Promise<ChatResult<void>> {
+  editMessage(args: EditMessageArgs): Promise<ChatResult<void>> {
+    return this.changeMessage(args)
+  }
+
+  deleteMessage(args: MessageTarget): Promise<ChatResult<void>> {
+    return this.changeMessage(args)
+  }
+
+  private changeMessage(args: EditMessageArgs | MessageTarget): Promise<ChatResult<void>> {
     return this.withSession(async (s) => {
       const res = await callChatApi(s, s.withAuth, this.cb, (auth) =>
-        this.ports.client.deleteMessage(auth, args)
+        'body' in args
+          ? this.ports.client.editMessage(auth, args)
+          : this.ports.client.deleteMessage(auth, args)
       )
       if (!res.ok || this.session !== s) {
         return res.ok ? CHAT_OFF_RESULT : res
       }
-      await s.store.acknowledgeSentMessage(res.value)
-      this.emit([args.conversationId], [projectDeletedMessageView(res.value)])
+      const stored = await s.store.acknowledgeSentMessage(res.value)
+      const view = res.value.deleted_at ? projectDeletedMessageView(res.value) : stored
+      if (this.session === s && view) {
+        this.emit([args.conversationId], [view])
+      }
       return { ok: true, value: undefined }
     })
   }
