@@ -13,7 +13,7 @@ instruction: |
   the owner, and never spawns a 4th retry dispatch.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: f4c8c605ece1ec5750d2b87d06b0bd6aedc2eb05e8c1b2e5463fd8bb1c7f51ec
+  verifierSha: 5b5715acfdedf56bf88a7bdb8bf537006eb9b703f18019c3de7e53663316ab06
   timeoutSeconds: 600
 metrics:
   - pass

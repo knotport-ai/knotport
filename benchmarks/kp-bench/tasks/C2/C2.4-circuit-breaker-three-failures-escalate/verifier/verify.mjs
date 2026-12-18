@@ -69,7 +69,6 @@ function tableExists(db, tableName) {
  * Inspects read-only SQLite dispatch_contexts and messages rows.
  */
 export function runVerifier({
-  candidateDir,
   dbPath = null,
   resultsDir = null,
   baseRef = 'HEAD',
