@@ -316,22 +316,10 @@ async function typeIntoComposer({ page, windowMs }) {
   }
 }
 
-// Same check as the workspace-switch paint benchmark: a full-window fixed layer above z 40 swallows card clicks.
-// One cheap check per click (a full-page scan per click costs ~1 s at fleet scale and lands in the window):
-// closes the setup-script tip, which floats over the workspace list, then hit-tests the target card's centre.
 async function clearPathTo(page, id) {
   return page.evaluate((target) => {
-    const layer = document.querySelector('[data-setup-script-prompt-layer]')
-    const dismiss =
-      layer?.querySelector('button[aria-label^="Dismiss"]') ?? layer?.querySelector('button')
-    if (dismiss) {
-      dismiss.click()
-      return { path: 'tip' }
-    }
     // The title, not the card centre: what sits at the centre differs by card style (e.g. an agent row).
-    const card = target
-      ? document.querySelector(`[data-worktree-id="${CSS.escape(target)}"]`)
-      : null
+    const card = document.querySelector(`[data-worktree-id="${CSS.escape(target)}"]`)
     const surface =
       card?.querySelector('[data-worktree-title-inline-rename]') ??
       card?.querySelector('[data-worktree-card-surface]')
@@ -368,15 +356,12 @@ async function dismissOverlays(page) {
           getComputedStyle(element).position === 'fixed' && element.getClientRects().length > 0
       )
     )
-    const tipClosed = (await clearPathTo(page, null)).path === 'tip'
-    if (!blocked && !notice && !tipClosed) {
+    if (!blocked && !notice) {
       return
     }
-    if (blocked || notice) {
-      // A focused terminal swallows Escape, so it would never reach a notice's window listener.
-      await page.evaluate(() => document.activeElement?.blur?.())
-      await page.keyboard.press('Escape')
-    }
+    // A focused terminal swallows Escape, so it would never reach a notice's window listener.
+    await page.evaluate(() => document.activeElement?.blur?.())
+    await page.keyboard.press('Escape')
     await sleep(200)
   }
 }
@@ -460,10 +445,8 @@ async function switchWorkspaces({ page, windowMs }) {
       if (spot.path === 'clear') {
         break
       }
-      if (spot.path === 'covered') {
-        await page.evaluate(() => document.activeElement?.blur?.())
-        await page.keyboard.press('Escape')
-      }
+      await page.evaluate(() => document.activeElement?.blur?.())
+      await page.keyboard.press('Escape')
       await sleep(100)
     }
     mark = lap('clear', mark)
@@ -495,7 +478,7 @@ async function switchWorkspaces({ page, windowMs }) {
     }
     if (!landed) {
       missed += 1
-      // A tip can open over the chosen cards mid-window (e.g. the setup-command tip); move to cards it leaves clear.
+      // A notice can cover the chosen cards mid-window. Pick a pair that is still reachable.
       const fresh = await uncoveredCardPair(page)
       pair = fresh.length === 2 ? fresh : pair
     }

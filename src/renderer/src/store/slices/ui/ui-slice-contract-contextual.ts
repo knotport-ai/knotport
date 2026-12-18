@@ -115,7 +115,6 @@ export type UISliceContextual = {
   markKnotportHookRepoAlwaysTrusted: (repoId: string) => void
   clearKnotportHookTrustForRepo: (repoId: string) => void
   setupScriptPromptDismissedRepoIds: readonly string[]
-  dismissSetupScriptPrompt: (repoHostIdentity: string) => void
   setupGuideSidebarDismissed: boolean
   setSetupGuideSidebarDismissed: (dismissed: boolean) => void
   setupGuideBrowserMilestoneMigrated: boolean

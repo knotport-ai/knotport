@@ -3689,16 +3689,6 @@ html.native-shell .app-layout {
   pointer-events: none;
 }
 
-/* Why: the detected command is editable, but a pure app-background fill reads
-   like a black box in dark mode and overpowers the prompt card. */
-.setup-script-prompt-command {
-  background: color-mix(in srgb, var(--sidebar-foreground) 2%, var(--sidebar));
-}
-
-.dark .setup-script-prompt-command {
-  background: color-mix(in srgb, var(--sidebar-foreground) 8%, var(--sidebar));
-}
-
 .worktree-agent-lineage-parent-row {
   /* Why: inline orchestration trees have two chevron levels; the manager row
      needs a structural cue that is quieter than the workspace card chrome. */

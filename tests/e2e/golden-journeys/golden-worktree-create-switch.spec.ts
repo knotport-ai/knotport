@@ -1,6 +1,5 @@
 import { removeWorktreeViaStore } from '../terminal/input/dead-terminal'
 import { openSidebarWorkspaceComposer } from '../workspaces/sidebar/sidebar-project-dialog'
-import { dismissSetupScriptPrompts } from '../workspaces/sidebar/sidebar-setup-prompt'
 import type { Page } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/knotport-app'
 import { expect } from '@stablyai/playwright-test'
@@ -64,7 +63,6 @@ test('creates a worktree, keeps its terminal isolated, and switches back @golden
 }) => {
   test.setTimeout(180_000)
   await waitForSessionReady(knotportPage)
-  await dismissSetupScriptPrompts(knotportPage)
   const originalWorktreeId = await waitForActiveWorktree(knotportPage)
   await waitForActiveTerminalManager(knotportPage, 30_000)
   const parentPtyId = await waitForActivePanePtyId(knotportPage)

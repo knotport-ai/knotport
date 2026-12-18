@@ -6950,48 +6950,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "사이드바에서 숨기기"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "간략히 보기",
-          "showMore_one": "{{count}}줄 더 보기",
-          "showMore_other": "{{count}}줄 더 보기"
-        },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "설정 스크립트 추가",
-          "70715947fb": "설정 스크립트는 비워둘 수 없습니다.",
-          "888b83bf78": "설정 스크립트를 저장하지 못했습니다.",
-          "a49196d538": "Knotport가 새 워크트리를 생성할 때 실행됩니다.",
-          "savedSetupCommand": "설정 명령을 저장했습니다.",
-          "savedInProjectSettings": "이 <settings>프로젝트의 설정</settings>에 저장됨",
-          "importTitle": "설정 스크립트 가져오기"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "구성",
-          "31b8b01a45": "설정",
-          "4a98f907ae": "다시 시도",
-          "0a98169776": "Knotport가 새 워크트리를 생성할 때 실행할 설정 명령을 추가합니다.",
-          "aef6c0a213": "Knotport가 워크트리를 생성할 때마다 실행되도록 감지된 명령을 저장합니다.",
-          "0155fb9ed3": "지금은 이 저장소의 설정 스크립트를 확인할 수 없습니다.",
-          "eefa756190": "수동으로 구성",
-          "ca4efcbc25": "저장",
-          "fdbc6cb064": "감지된 설정 스크립트",
-          "822ff300ad": "닫기",
-          "5bfd5c8779": "설정 스크립트 닫기",
-          "ignoresSharedSetup": "이 저장소는 공유 <yaml>knotport.yaml</yaml> 설정 스크립트를 무시합니다. 로컬 명령을 추가하거나 설정에서 소스를 변경하세요.",
-          "reviewSetupScript": "설정 스크립트 검토",
-          "foundSetupScriptIn": "<file>{{source}}</file>에서 설정 스크립트를 찾았습니다.",
-          "7275f674cc": "감지된 설정",
-          "detectedFromSource": "<file>{{source}}</file>에서 감지됨"
-        },
-        "SetupScriptReviewDialog": {
-          "title": "설정 스크립트 검토",
-          "description": "저장하면 Knotport가 {{repo}}의 워크트리를 만들 때마다 실행됩니다.",
-          "setupScript": "설정 스크립트",
-          "archiveScript": "아카이브 스크립트",
-          "save": "로컬 설정 저장",
-          "descriptionWithSource": "<file>{{source}}</file>에서 가져왔습니다. 저장하면 Knotport가 {{repo}}의 워크트리를 만들 때마다 이 스크립트를 실행합니다.",
-          "notImported": "가져오지 않음",
-          "notImportedHint": "이 설정들은 Knotport에 대응하는 항목이 없어 저장되지 않습니다."
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "취소",
           "8de03e23c5": "입력한 피드백만 제출하거나 'gh'를 연결하여 GitHub ID를 포함하세요.",
@@ -27009,12 +26967,6 @@
       "tile12": {
         "title": "PDF, 이미지, CSV, Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex 환경",
-      "packageManager": "패키지 관리자"
     }
   },
   "emulator": {

@@ -1055,10 +1055,6 @@
           "openTerminalWarning_one": "{{count}} open terminal in this project will be closed.",
           "openTerminalWarning_other": "{{count}} open terminals in this project will be closed."
         },
-        "SetupScriptCodeBlock": {
-          "showMore_one": "Show {{count}} more line",
-          "showMore_other": "Show {{count}} more lines"
-        },
         "SidebarRepositoryFilterSection": {
           "selectedProjects_one": "{{count}} project",
           "selectedProjects_other": "{{count}} projects"

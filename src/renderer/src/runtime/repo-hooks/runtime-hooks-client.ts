@@ -1,7 +1,6 @@
 import type { GroupHookCheckResult } from '../../../../shared/project/groups/project-group-hooks'
 import type { KnotportHooks } from '../../../../shared/workspace-setup/knotport-yaml-hook-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { SetupScriptImportCandidate } from '../../../../shared/workspace-setup/setup-script-imports'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 import { ipcOrRuntimeTargetForHostId } from '../rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -58,22 +57,6 @@ export async function checkRuntimeHooks(
     target,
     'repo.hooksCheck',
     { repo: repoId, ...repoHooksCheckWakeParams(options.background), ...createSource },
-    { timeoutMs: 15_000 }
-  )
-}
-
-export async function inspectRuntimeSetupScriptImports(
-  hostId: ExecutionHostId,
-  repoId: string
-): Promise<SetupScriptImportCandidate[]> {
-  const target = getHookInspectionTarget(hostId)
-  if (target.kind !== 'environment') {
-    return window.api.hooks.inspectSetupScriptImports({ repoId, hostId })
-  }
-  return callRuntimeRpc<SetupScriptImportCandidate[]>(
-    target,
-    'repo.setupScriptImports',
-    { repo: repoId },
     { timeoutMs: 15_000 }
   )
 }

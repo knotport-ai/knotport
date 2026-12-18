@@ -1,5 +1,4 @@
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
-import { getSetupScriptPromptDismissalKey } from '../../../runtime/repo-hooks/setup-script-prompt'
 import {
   withKnotportHookRepoAlwaysTrusted,
   withKnotportHookScriptConfirmed
@@ -42,16 +41,6 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
         return { trustedKnotportHooks: next }
       }),
     setupScriptPromptDismissedRepoIds: [],
-    dismissSetupScriptPrompt: (repoHostIdentity) =>
-      set((s) => {
-        const dismissalKey = getSetupScriptPromptDismissalKey(repoHostIdentity)
-        if (!repoHostIdentity || s.setupScriptPromptDismissedRepoIds.includes(dismissalKey)) {
-          return s
-        }
-        const next = [...s.setupScriptPromptDismissedRepoIds, dismissalKey]
-        window.api.ui.set({ setupScriptPromptDismissedRepoIds: next }).catch(console.error)
-        return { setupScriptPromptDismissedRepoIds: next }
-      }),
     setupGuideSidebarDismissed: false,
     setSetupGuideSidebarDismissed: (dismissed) =>
       set((s) => {

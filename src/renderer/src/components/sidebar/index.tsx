@@ -4,7 +4,6 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
-import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -174,17 +173,12 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
                 />
               </SidebarContentViewport>
 
-              {/* mt-auto keeps the toolbar at the bottom when sections are folded and nothing grows. */}
-              <div className="relative mt-auto shrink-0">
-                <SetupScriptPromptCard />
-
-                <SidebarToolbar
-                  workspaceBoardAvailable={workspaceBoardAvailable}
-                  workspaceBoardOpen={workspaceBoardOpen}
-                  workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
-                  onWorkspaceBoardToggle={toggleWorkspaceBoard}
-                />
-              </div>
+              <SidebarToolbar
+                workspaceBoardAvailable={workspaceBoardAvailable}
+                workspaceBoardOpen={workspaceBoardOpen}
+                workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
+                onWorkspaceBoardToggle={toggleWorkspaceBoard}
+              />
             </div>
           )}
 

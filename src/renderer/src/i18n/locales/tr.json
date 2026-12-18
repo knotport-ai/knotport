@@ -7782,43 +7782,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "Kenar çubuğundan gizle"
         },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "Kurulum betiği ekle",
-          "70715947fb": "Kurulum betiği boş olamaz",
-          "888b83bf78": "Kurulum betiği kaydedilemedi",
-          "a49196d538": "Knotport yeni bir worktree oluşturduğunda çalışır.",
-          "savedSetupCommand": "Kurulum komutu kaydedildi.",
-          "savedInProjectSettings": "Bu <settings>projenin ayarlarında</settings> kayıtlı",
-          "importTitle": "Kurulum betiğini içe aktar"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "Yapılandır",
-          "31b8b01a45": "Ayarlar",
-          "4a98f907ae": "Yeniden dene",
-          "0a98169776": "Knotport yeni worktree'ler oluşturduğunda çalıştırılacak bir kurulum komutu ekleyin.",
-          "aef6c0a213": "Knotport bir worktree oluşturduğunda çalıştırmak için algılanan komutu kaydedin.",
-          "0155fb9ed3": "Bu reponun kurulum betiği şu anda doğrulanamadı.",
-          "eefa756190": "Manuel yapılandır",
-          "ca4efcbc25": "Kaydet",
-          "fdbc6cb064": "Algılanan kurulum betiği",
-          "822ff300ad": "Kapat",
-          "5bfd5c8779": "Kurulum betiklerini kapat",
-          "ignoresSharedSetup": "Bu repo, paylaşılan <yaml>knotport.yaml</yaml> kurulum betiklerini yok sayıyor. Yerel bir komut ekleyin veya Ayarlar bölümünde kaynağı değiştirin.",
-          "reviewSetupScript": "Kurulum betiğini incele",
-          "7275f674cc": "Algılanan kurulum",
-          "detectedFromSource": "<file>{{source}}</file> kaynağından algılandı",
-          "foundSetupScriptIn": "<file>{{source}}</file> içinde bir kurulum betiği bulundu."
-        },
-        "SetupScriptReviewDialog": {
-          "title": "Kurulum betiğini incele",
-          "description": "Kaydedildiğinde, Knotport {{repo}} için her worktree oluşturduğunda bu çalışır.",
-          "setupScript": "Kurulum betiği",
-          "archiveScript": "Arşiv betiği",
-          "save": "Yerel kurulumu kaydet",
-          "descriptionWithSource": "Kaynak: <file>{{source}}</file>. Betiği kaydederseniz Knotport, {{repo}} için her worktree oluşturduğunda bu betiği çalıştırır.",
-          "notImported": "İçe aktarılmadı",
-          "notImportedHint": "Bu ayarların Knotport’da karşılığı yok ve ayarlar kaydedilmeyecek."
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "İptal",
           "8de03e23c5": "Yalnızca yazdığınız geri bildirimle gönderin veya GitHub kimliğinizi eklemek için `gh` bağlayın.",
@@ -8910,11 +8873,6 @@
           "inProgress": "Devam ediyor",
           "inReview": "İncelemede",
           "done": "Tamamlandı"
-        },
-        "SetupScriptCodeBlock": {
-          "showLess": "Daha az göster",
-          "showMore_one": "{{count}} satır daha göster",
-          "showMore_other": "{{count}} satır daha göster"
         },
         "projectOrderSaveFailed": "Proje sırasının tamamı kaydedilemedi",
         "workspaceKanbanStatusLane": {
@@ -26970,12 +26928,6 @@
       "tile12": {
         "title": "PDF'ler, görseller, CSV, Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex ortamı",
-      "packageManager": "paket yöneticisi"
     }
   },
   "emulator": {
