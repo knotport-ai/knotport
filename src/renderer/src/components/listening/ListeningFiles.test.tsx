@@ -5,7 +5,7 @@ import { ListeningFiles } from './ListeningFiles'
 
 const focused = vi.hoisted(() => ({ id: 'room', kind: 'local' }))
 vi.mock('@/store', () => ({
-  useAppStore: (select: (state: object) => unknown) => select({})
+  useAppStore: (select: (state: Record<string, never>) => unknown) => select({})
 }))
 vi.mock('@/lib/focused-chat-workers', () => ({
   selectFocusedChatTab: () => ({ entityId: focused.id })

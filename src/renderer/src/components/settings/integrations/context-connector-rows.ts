@@ -1,0 +1,128 @@
+import { getIntlLocale } from '@/i18n/i18n'
+import type { useTranslate } from '@/i18n/use-translate'
+import type {
+  ContextConnectionSummary,
+  ContextConnectorId
+} from '../../../../../shared/context-adapters/types'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
+
+type RegisteredConnectorMeta = {
+  id: ContextConnectorId
+  displayName: string
+  anchorId: string
+  subtitleKey: string
+  subtitleFallback: string
+}
+
+const REGISTERED_CONNECTORS: readonly RegisteredConnectorMeta[] = [
+  {
+    id: 'gmail',
+    displayName: 'Google',
+    anchorId: INTEGRATION_SETTING_TARGET_IDS.google,
+    subtitleKey: 'settings.contextConnectors.hints.google',
+    subtitleFallback: 'Gmail, Calendar, and Drive'
+  },
+  {
+    id: 'github',
+    displayName: 'GitHub',
+    anchorId: INTEGRATION_SETTING_TARGET_IDS.github,
+    subtitleKey: 'settings.contextConnectors.hints.github',
+    subtitleFallback: 'Pull requests, issues, and repository context'
+  },
+  {
+    id: 'linear',
+    displayName: 'Linear',
+    anchorId: INTEGRATION_SETTING_TARGET_IDS.linear,
+    subtitleKey: 'settings.contextConnectors.hints.linear',
+    subtitleFallback: 'Issues, projects, and workspace context'
+  },
+  {
+    id: 'slack',
+    displayName: 'Slack',
+    anchorId: INTEGRATION_SETTING_TARGET_IDS.slack,
+    subtitleKey: 'settings.contextConnectors.hints.slack',
+    subtitleFallback: 'Channels, threads, and direct messages'
+  },
+  {
+    id: 'timneh',
+    displayName: 'Timneh',
+    anchorId: INTEGRATION_SETTING_TARGET_IDS.timneh,
+    subtitleKey: 'settings.contextConnectors.hints.timneh',
+    subtitleFallback: 'Personal local memory node'
+  }
+]
+
+export function formatSyncTimestamp(
+  timestamp: number | undefined,
+  t: ReturnType<typeof useTranslate>
+): string {
+  if (!timestamp) {
+    return t('settings.contextConnectors.neverSynced', 'Not synced yet')
+  }
+  const diffMs = Math.max(0, Date.now() - timestamp)
+  const diffMin = Math.floor(diffMs / 60_000)
+  if (diffMin < 1) {
+    return t('settings.contextConnectors.syncedJustNow', 'Synced just now')
+  }
+  if (diffMin < 60) {
+    return t('settings.contextConnectors.syncedMinutesAgo', 'Synced {{count}}m ago', {
+      count: diffMin
+    })
+  }
+  const diffHours = Math.floor(diffMin / 60)
+  if (diffHours < 24) {
+    return t('settings.contextConnectors.syncedHoursAgo', 'Synced {{count}}h ago', {
+      count: diffHours
+    })
+  }
+  const formatted = new Date(timestamp).toLocaleDateString(getIntlLocale(), {
+    month: 'short',
+    day: 'numeric'
+  })
+  return t('settings.contextConnectors.syncedOnDate', 'Synced {{date}}', { date: formatted })
+}
+
+export function connectorDisplayName(connectorId: ContextConnectorId): string {
+  const found = REGISTERED_CONNECTORS.find((entry) => entry.id === connectorId)
+  return found ? found.displayName : String(connectorId)
+}
+
+type ConnectorRowEntry =
+  | {
+      kind: 'connected'
+      connection: ContextConnectionSummary
+      anchorId?: string
+      showDetails: boolean
+    }
+  | { kind: 'unconnected'; meta: RegisteredConnectorMeta; anchorId: string; showDetails: boolean }
+
+export function buildConnectorRows(
+  connections: readonly ContextConnectionSummary[]
+): ConnectorRowEntry[] {
+  const rows: ConnectorRowEntry[] = []
+  const seen = new Set<string>()
+
+  for (const meta of REGISTERED_CONNECTORS) {
+    const matching = connections.filter((conn) => conn.connectorId === meta.id)
+    if (matching.length > 0) {
+      matching.forEach((connection, index) => {
+        rows.push({
+          kind: 'connected',
+          connection,
+          anchorId: index === 0 ? meta.anchorId : undefined,
+          showDetails: index === matching.length - 1
+        })
+      })
+    } else {
+      rows.push({ kind: 'unconnected', meta, anchorId: meta.anchorId, showDetails: true })
+    }
+    seen.add(String(meta.id))
+  }
+
+  for (const connection of connections) {
+    if (!seen.has(String(connection.connectorId))) {
+      rows.push({ kind: 'connected', connection, showDetails: true })
+    }
+  }
+  return rows
+}

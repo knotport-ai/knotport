@@ -58,17 +58,17 @@ function isKnownCode(value: string): value is CollaborationErrorCode {
   return KNOWN_CODES.has(value)
 }
 
-function field(error: object, key: string): unknown {
-  return Reflect.get(error, key)
+function isErrorRecord(error: unknown): error is Record<string, unknown> {
+  return error !== null && typeof error === 'object'
 }
 
 /** Reads `code`/`errorCode`/`statusCode` from whatever the IPC layer threw. */
 export function collaborationErrorCode(error: unknown): CollaborationErrorCode | null {
-  if (!error || typeof error !== 'object') {
+  if (!isErrorRecord(error)) {
     return null
   }
   for (const key of ['code', 'errorCode']) {
-    const value = field(error, key)
+    const value = error[key]
     const upper = typeof value === 'string' ? value.toUpperCase() : ''
     const alias = ALIASES[upper]
     if (alias) {
@@ -78,11 +78,11 @@ export function collaborationErrorCode(error: unknown): CollaborationErrorCode |
       return upper
     }
   }
-  const status = field(error, 'statusCode') ?? field(error, 'status')
+  const status = error.statusCode ?? error.status
   if (typeof status === 'number') {
     return STATUS_CODES[status] ?? (status >= 500 ? 'UNAVAILABLE' : null)
   }
-  const message = field(error, 'message')
+  const message = error.message
   if (
     typeof message === 'string' &&
     /fetch failed|network|offline|ENOTFOUND|ECONNREFUSED/i.test(message)
@@ -157,7 +157,9 @@ export function collaborationErrorMessage(
       return t('sharedSpaces.error.accountChanged', 'You switched accounts. Try again.')
     case 'NOT_SIGNED_IN':
       return t('sharedSpaces.error.signedOut', 'Sign in to Knotport to use shared spaces.')
-    default:
+    case null:
+    case 'FILE_VERSION_CONFLICT':
+    case 'INVALID_REQUEST':
       return error instanceof Error && error.message
         ? error.message
         : t('sharedSpaces.error.generic', 'Something went wrong. Try again.')

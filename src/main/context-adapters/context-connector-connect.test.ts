@@ -300,6 +300,16 @@ describe('connectContextConnector', () => {
     expect(JSON.stringify(result)).not.toContain(slackToken)
   })
 
+  it.each(['google_calendar', 'google_drive'] as const)(
+    'rejects unsupported manual enrollment for %s without storing credentials',
+    async (connectorId) => {
+      await expect(
+        connectContextConnector(runtime, { connectorId, mode: 'token' })
+      ).rejects.toThrow(`Unsupported context connector: ${connectorId}`)
+      expect(await runtime.vault.listAccounts()).toHaveLength(0)
+    }
+  )
+
   it('rejects invalid or empty tokens without writing to vault', async () => {
     await expect(
       connectContextConnector(runtime, {

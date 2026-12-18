@@ -31,34 +31,16 @@ import {
 import { journalRenderItem } from './projection/journal-render-item'
 import { resolveJournalGuardedItem } from './writing/journal-timeline-resolution'
 import { journalRowBase } from './writing/journal-row-builders'
-import { assertJournalFence } from './writing/journal-write-guards'
 import type { JournalItemRow } from './durable-rows/journal-row-schema'
 import { writeJournalDomainCurrentItem } from './journal-domain-current-item'
 import { writeJournalDomainTextSnapshot } from './journal-domain-text-snapshot'
 import { appendJournalSqlEvent } from './journal-sql-event-tail'
 import { readJournalSqlAcceptedInputs } from './journal-sql-accepted-inputs'
 import { readJournalStoredItem, readJournalStoredRow } from './journal-stored-output-rows'
+import { assertJournalDomainItemAuthority } from './journal-domain-item-authority'
+export { assertJournalDomainItemAuthority } from './journal-domain-item-authority'
 
 export type { JournalDomainItemWrite, JournalDomainItemCommit } from './journal-domain-item-write'
-/** Runs only on the owning writer connection, inside its command SAVEPOINT. */
-export function assertJournalDomainItemAuthority(
-  db: Database.Database,
-  target: { sessionId: string; epoch: string },
-  fence: number
-) {
-  if (!db.isTransaction) {
-    throw new Error('journal message requires its writer transaction')
-  }
-  const head = db
-    .prepare(`SELECT last_sequence, highest_fence, context_boundary FROM journal_chat_state
-    WHERE session_id=? AND epoch=?`)
-    .get(target.sessionId, target.epoch)
-  if (!head) {
-    throw new Error('journal message targets a retired chat epoch')
-  }
-  assertJournalFence(fence, Number(head.highest_fence))
-  return head
-}
 
 export function applyJournalDomainItem(
   db: Database.Database,

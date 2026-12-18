@@ -1,7 +1,7 @@
 // Single owner-only private suggestion row with evidence, clickable source link,
 // Draft-to-composer helper, Save task, Dismiss, and inline unified Delegate confirmation.
 import { useState } from 'react'
-import { BookmarkPlus, ChevronDown, CornerUpLeft, PenLine, Send, X } from 'lucide-react'
+import { BookmarkPlus, CornerUpLeft, PenLine, Send, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -9,12 +9,8 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { ClientMessageId } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { PrivateCopilotSuggestion } from '../../../../../shared/conversations/private-copilot'
-import { BotAvatar } from '../../bots/BotAvatar'
-import { botAgentLabel } from '../../bots/bot-presentation'
-import {
-  canDelegateTask,
-  delegatePrivateConversationTask
-} from '../../bots/tasks/reviewed-task'
+import { DelegationBotPicker } from '../../bots/tasks/DelegationBotPicker'
+import { canDelegateTask, delegatePrivateConversationTask } from '../../bots/tasks/reviewed-task'
 
 export function PrivateCopilotSuggestionRow({
   accountId,
@@ -116,9 +112,7 @@ export function PrivateCopilotSuggestionRow({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] leading-snug font-medium text-foreground">
-            {suggestion.title}
-          </p>
+          <p className="text-[13px] leading-snug font-medium text-foreground">{suggestion.title}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             {suggestion.evidence || suggestion.summary}
           </p>
@@ -160,26 +154,14 @@ export function PrivateCopilotSuggestionRow({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="flex min-w-0 items-center gap-1.5 text-2xs font-medium text-muted-foreground">
               {t('privateCopilot.delegateTo', 'Delegate to')}
-              <span className="relative inline-flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted">
-                {target ? <BotAvatar bot={target} className="size-3.5" /> : null}
-                <span className="truncate">
-                  {target?.name ?? t('privateCopilot.noEligibleBot', 'No local Bot available')}
-                </span>
-                <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-                <select
-                  aria-label={t('privateCopilot.delegateBotPicker', 'Target Bot')}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
-                  disabled={busy !== null || targets.length === 0}
-                  value={target?.id ?? ''}
-                  onChange={(e) => setTargetId(e.target.value)}
-                >
-                  {targets.map((bot) => (
-                    <option key={bot.id} value={bot.id}>
-                      {bot.name} · {botAgentLabel(bot.agent)}
-                    </option>
-                  ))}
-                </select>
-              </span>
+              <DelegationBotPicker
+                ariaLabel={t('privateCopilot.delegateBotPicker', 'Target Bot')}
+                disabled={busy !== null || targets.length === 0}
+                target={target}
+                onChange={setTargetId}
+                placeholder={t('privateCopilot.noEligibleBot', 'No local Bot available')}
+                bots={targets}
+              />
             </label>
             <span className="text-2xs text-muted-foreground">
               {t('privateCopilot.delegateNote', 'Starts a private sub-thread. Never posts here.')}

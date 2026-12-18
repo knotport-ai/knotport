@@ -11,7 +11,7 @@ import {
   emitHydratedFromStoreIfNeeded,
   type ActiveChatSession,
   type ChatSessionRunnerCallbacks
-} from './chat-session-runner'
+} from './chat-session-state'
 import { resumeUnreadHistory } from './chat-unread-history'
 import type { SyncApplyOutcome } from './chat-store-sync'
 import { ChatRequestError, type ChatSyncClient } from './chat-sync-client'

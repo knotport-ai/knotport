@@ -16,11 +16,13 @@ type LaunchEnv = Readonly<Record<string, string | undefined>> | undefined
 // Keep only the deadline and a one-way broker fingerprint. A newly prepared launch does not replace a kept child's environment.
 // Missing history (including a restart or an evicted entry) requires a fresh idle launch.
 const launched = new BoundedMap<string, { expiresAt: number; broker: string }>({ maxEntries: 4096 })
-const refreshAt = new WeakMap<object, number>()
-const invalidLaunch = new WeakSet<object>()
+// The broker tracks connection identity only. Providers expose different transports.
+type BrokerConnection = { close: () => Promise<boolean> }
+const refreshAt = new WeakMap<BrokerConnection, number>()
+const invalidLaunch = new WeakSet<BrokerConnection>()
 
 export function trackDirectBroker(
-  connection: object,
+  connection: BrokerConnection,
   sessionId: string,
   reattached: boolean,
   ...environments: LaunchEnv[]
@@ -46,12 +48,12 @@ export function trackDirectBroker(
   refreshAt.set(connection, previous?.broker === broker ? previous.expiresAt : 0)
 }
 
-export function directBrokerRefreshDue(connection: object, now = Date.now()): boolean {
+export function directBrokerRefreshDue(connection: BrokerConnection, now = Date.now()): boolean {
   return now >= (refreshAt.get(connection) ?? Infinity)
 }
 
 export function directBrokerRefresh(
-  connection?: object,
+  connection?: BrokerConnection,
   canRetire = true
 ): 'reconnect' | 'replace' | undefined {
   if (connection && invalidLaunch.has(connection)) {
@@ -68,7 +70,7 @@ type Refresh = boolean | 'pending' | undefined
 /** Mandatory refresh waits for live work and durable replay. An idle relay returning
  * false has not acknowledged its replay yet, so hold the queued input. */
 export async function brokerLaunchOutgrown(
-  connection: object,
+  connection: BrokerConnection,
   toolsOutdated: boolean,
   owesWork: () => Promise<boolean>,
   kept?: (outdated: boolean, owes: () => Promise<boolean>) => Promise<Refresh>

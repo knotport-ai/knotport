@@ -1,9 +1,7 @@
 import { BOT_TURN_STEERING_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { botTurnIntent } from '../../../../../../shared/bots/bot-turn-intent'
 import { useQueuedMessageEditTransport } from '../../queue/editing/use-queued-message-edit-transport'
-import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
-import { useStructuredAgentSessionCommandMenu } from '../../composer/pickers/structured-agent-session-command-refresh'
 import { useQueuedMessageIds } from '../../queue/use-structured-agent-session-queue-actions'
 import { useStructuredAgentSessionSendOptions } from './delivery/use-structured-agent-session-send-options'
 import { useStructuredAgentSessionSends } from './delivery/use-structured-agent-session-sends'
@@ -14,7 +12,6 @@ import {
   nativeChatSendFollowUp
 } from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
-import { useStructuredLegacyLaunchStop } from '@/lib/agent-session/launch/structured-agent-session-legacy-launch-stop'
 import * as HostCapability from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { structuredAgentSessionStopControl } from '../../../../../../shared/agent-session/view/structured-agent-session-stop-control'
 import type { AgentSessionPromptResponse } from '../../../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
@@ -26,22 +23,20 @@ import {
   pendingStructuredSessionPrompts,
   type StructuredPromptItem
 } from '../../../../../../shared/agent-session/view/structured-agent-session-message-projection'
-import { useStructuredAgentSessionTransportState } from './use-structured-agent-session-transport-state'
 import {
   stopStructuredAgentSessionBackgroundTask,
   useStructuredAgentSessionStop
 } from './writes/use-structured-agent-session-stop'
-import { useStructuredAgentSessionTransport } from './use-structured-agent-session-transport'
 import { useStructuredAgentSessionOptions } from '../options/structured/use-structured-agent-session-options'
 import { useStructuredAgentSessionThreadGoal } from '../goals/use-structured-agent-session-thread-goal'
 import { useStructuredAgentSessionContextUsage } from '../../usage/use-structured-agent-session-context-usage'
 import { useStructuredAgentSessionRailOutline } from '../../viewport/rail/use-structured-agent-session-rail-outline'
 import { useStructuredAgentSessionQueuedMessages } from '../../queue/use-structured-agent-session-queued-messages'
 import { structuredConversationCommandRunner } from './writes/structured-conversation-command-send'
-import { useSharedBotHeldMessages } from './delivery/shared-bot-held-messages'
 import { hostStatesTurnScopes } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-membership'
 import { useStructuredAgentSessionRewind } from '../../messages/actions/use-structured-agent-session-rewind'
 import { useStructuredAgentSessionTranscript } from './use-structured-agent-session-transcript'
+import { useStructuredSessionConnection } from './use-structured-session-connection'
 
 export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) {
   const {
@@ -54,7 +49,8 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     target,
     transportEnabled = true
   } = args
-  const held = useSharedBotHeldMessages(target, sessionId)
+  const { held, transport, commandMenu, commandPending, legacyLaunchStop, transportState } =
+    useStructuredSessionConnection(args)
   const {
     state,
     stateRef,
@@ -70,22 +66,8 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     admit,
     capturePresentation,
     providerVisible,
-    readVisible,
     switchedAgent
-  } = useStructuredAgentSessionTransport({
-    sessionId,
-    target,
-    isVisible: args.isVisible,
-    enabled: transportEnabled,
-    readable: held.readable,
-    agentName: structuredAgentLabel(agent)
-  })
-  const commandMenu = useStructuredAgentSessionCommandMenu(target, sessionId, readVisible)
-  // Kept with the tab: a command still in flight from a released view refuses a second one here.
-  // Kept with the chat tab for this conversation and deleted when it settles, so replacements never pile up.
-  const commandPending = useNativeChatViewGuardRef('command-pending', false)
-  const legacyLaunchStop = useStructuredLegacyLaunchStop(sessionId)
-  const transportState = useStructuredAgentSessionTransportState(state, transportEnabled)
+  } = transport
   const {
     conversationCommands,
     compactInstructions,

@@ -12,7 +12,10 @@ import {
 } from '../pages/browser-page-records'
 import { getBrowserSessionProfileHostId } from '../hosts/browser-host-state'
 import { resolveNewBrowserTabProfile } from '../profiles/browser-new-tab-profile'
-import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import {
+  getExecutionHostIdForWorktree,
+  runtimeEnvironmentIdOrLocalUnlessTwin
+} from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { admitBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
 import { preloadBrowserPaneOverlayLayer } from '@/components/browser-pane/assemble-chrome/browser-pane-overlay-loader'
 import { prefetchBrowserPageAttach } from '@/components/browser-pane/host-guest/lifecycle/browser-page-deferred-attach'
@@ -21,7 +24,6 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host
 import { normalizeBrowserGuestSrc } from '../../../../../../shared/browser/extensions/browser-extension-url'
 import { redactKagiSessionToken } from '../../../../../../shared/browser/navigation/browser-url'
 import { KNOTPORT_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
-import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { resolveSshWorkspaceBrowserRouteEligibility } from '@/lib/browser/workspace/ssh-workspace-browser-route-eligibility'
 import {
   getRegisteredPairedBrowserTabCreator,

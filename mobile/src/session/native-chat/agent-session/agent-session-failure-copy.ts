@@ -12,6 +12,8 @@ export function mobileAgentSessionFailureSay(t: Translate): AgentSessionFailureS
   const copy: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopyValues) => string> =
     {
       ...startFailureCopy(t),
+      brokerReconnect: () =>
+        t('session.failure.brokerReconnect', AGENT_SESSION_FAILURE_COPY.brokerReconnect),
       workspaceSandboxUnavailable: () =>
         t(
           'session.failure.workspaceSandboxUnavailable',

@@ -1,0 +1,49 @@
+import type { Bot } from '../../shared/bot-types'
+import type { KnownPairedBotRoster } from './paired-bot-rosters'
+import type { BotChatRow } from '../../shared/bots/bot-chat-row'
+import type { BotLookAroundStore } from './bot-look-around-store'
+import type { BotTurnNoteRead } from './bot-active-work'
+import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
+import type { BotChatJournal } from './bot-turn-rows'
+import type { BotRecentChatsSection } from './bot-recent-chats'
+import type { BotController } from './bot-controller'
+import type { BotWorkRecord } from './bot-work-record'
+import type { Repo } from '../../shared/repository/repo-types'
+import type { BotProjectRuntimeEnvStore } from './bot-project-runtime-env'
+
+/** A bot as the session host's wiring sees it. */
+export type WiredBot = Bot
+
+export type BotSessionWiringDeps = {
+  /** The host's bots, and its projects, which bots link for skills. */
+  store: () => {
+    getBots?: () => readonly Bot[]
+    getFolderWorkspace?: (id: string) => { folderPath: string } | undefined
+    getRepos: () => readonly Repo[]
+  } & BotProjectRuntimeEnvStore
+  /** First-run setup's end, and each bot's MEMORY.md as Knotport last recorded it. */
+  bots: Pick<BotController, 'endFirstRun' | 'memory'>
+  /** The bot's chats as a turn end reads them. */
+  chats: BotChatJournal
+  /** Which worker a turn's conversation handed its code work to. */
+  work: Pick<BotWorkRecord, 'turnNote' | 'handedOver' | 'turnEnded'>
+  lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp' | 'lookTurnIsQuiet'>
+  /** A turn ended: one that worked on another bot's request and left it unanswered tells that bot. */
+  requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
+  /** A turn's reply is final, before work it started finishes: a group member's goes to its room. */
+  turnReplied: (sessionId: string, turnId: string) => void
+  /** The bots the host holds when this is installed; none when it has no store yet. */
+  botsAtInstall?: readonly Bot[]
+  /** What the bot's other chats did lately, as a turn of this chat may hear of it. */
+  recentChats?: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
+  /** The every-fifth-turn note on questions an owner chat left unanswered; null on other turns. */
+  unansweredQuestionNote?: BotTurnNoteRead
+  /** A bot's chats on this host, each with whether it takes mail, as `sessionId` asks. */
+  botChats?: (bot: Bot, sessionId: string) => Promise<readonly BotChatRow[]>
+  /** The bots on these paired servers as last read, without waiting on the network. */
+  pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
+  /** A paired computer's name while it is connected; null otherwise. */
+  clientName?: (installationId: string) => string | null
+  /** Moves saved values an older Knotport left behind out of reach; a launch waits for it. */
+  scrubToolSecrets?: (bot: Bot) => Promise<void>
+}

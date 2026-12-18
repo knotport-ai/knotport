@@ -77,7 +77,9 @@ function feedbackMessage(
         'settings.knotportAccount.selfConfirmRateLimited',
         'Too many attempts. Try again later.'
       )
-    default:
+    case null:
+    case 'already-confirmed':
+    case 'invalid-response':
       return null
   }
 }

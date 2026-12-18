@@ -60,7 +60,6 @@ export function useRichMarkdownPendingSerialization({
     }
     return false
   }, [
-    fileId,
     editorRef,
     lastCommittedMarkdownRef,
     originalSourceRef,
@@ -79,7 +78,7 @@ export function useRichMarkdownPendingSerialization({
     return () => {
       flushPendingSerialization()
     }
-  }, [flushPendingSerialization])
+  }, [fileId, flushPendingSerialization])
 
   const flushOnFocusLeave = useCallback(
     (event: FocusEvent<HTMLDivElement>) => {

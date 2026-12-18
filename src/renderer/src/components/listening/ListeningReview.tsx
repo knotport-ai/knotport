@@ -4,11 +4,9 @@ import { create } from 'zustand'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { Bot } from '../../../../shared/bot-types'
-import { ChevronDown } from 'lucide-react'
 import { useBots } from '@/lib/bot-catalog'
 import { canDelegateTask, delegateReviewedTask, taskMessage } from '../bots/tasks/reviewed-task'
-import { BotAvatar } from '../bots/BotAvatar'
-import { botAgentLabel } from '../bots/bot-presentation'
+import { DelegationBotPicker } from '../bots/tasks/DelegationBotPicker'
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 import {
   reviewable,
@@ -207,31 +205,14 @@ export function ListeningReview({
     >
       <label className="flex min-w-0 items-center gap-2 text-xs font-medium">
         {translate('listeningCopilot.taskLabel', 'Task')}
-        <span className="relative inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border/60 px-2 py-1 hover:bg-muted focus-within:ring-1 focus-within:ring-ring">
-          {target && <BotAvatar bot={target} className="size-4" />}
-          <span className="truncate">
-            {target?.name ?? translate('listeningCopilot.pickBot', 'Choose a Bot')}
-          </span>
-          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          <select
-            aria-label={translate('listeningCopilot.taskBot', 'Task Bot')}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-            disabled={sending}
-            value={target?.id ?? ''}
-            onChange={(e) => change({ targetId: e.target.value })}
-          >
-            {!target && (
-              <option disabled value="">
-                {translate('listeningCopilot.pickBot', 'Choose a Bot')}
-              </option>
-            )}
-            {targets.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} · {botAgentLabel(b.agent)}
-              </option>
-            ))}
-          </select>
-        </span>
+        <DelegationBotPicker
+          ariaLabel={translate('listeningCopilot.taskBot', 'Task Bot')}
+          disabled={sending}
+          target={target}
+          onChange={(targetId) => change({ targetId })}
+          placeholder={translate('listeningCopilot.pickBot', 'Choose a Bot')}
+          bots={targets}
+        />
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-xs font-medium text-muted-foreground">

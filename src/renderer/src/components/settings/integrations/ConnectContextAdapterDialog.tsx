@@ -132,21 +132,24 @@ function connectorDialogCopy(
         isNodePath: true,
         supportsRefreshToken: false
       }
-    default:
-      return {
-        description: t(
-          'settings.contextConnectors.dialog.defaultDescription',
-          'Enter credentials to connect this context source. Secrets stay encrypted on this host.'
-        ),
-        secretLabel: t('settings.contextConnectors.dialog.defaultTokenLabel', 'Access token'),
-        secretPlaceholder: '...',
-        accountLabelPlaceholder: t(
-          'settings.contextConnectors.dialog.optionalAccountLabelPlaceholder',
-          'Optional display label'
-        ),
-        isNodePath: false,
-        supportsRefreshToken: false
-      }
+    // These sources have no provider-specific fields in the manual form.
+    case 'google_calendar':
+    case 'google_drive':
+      break
+  }
+  return {
+    description: t(
+      'settings.contextConnectors.dialog.defaultDescription',
+      'Enter credentials to connect this context source. Secrets stay encrypted on this host.'
+    ),
+    secretLabel: t('settings.contextConnectors.dialog.defaultTokenLabel', 'Access token'),
+    secretPlaceholder: '...',
+    accountLabelPlaceholder: t(
+      'settings.contextConnectors.dialog.optionalAccountLabelPlaceholder',
+      'Optional display label'
+    ),
+    isNodePath: false,
+    supportsRefreshToken: false
   }
 }
 

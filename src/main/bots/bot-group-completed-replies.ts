@@ -24,7 +24,7 @@ export async function completedGroupReplies(
     ),
     (turn) => turn.sessionId
   )
-  const reads = botChatReads(groups.runtime)
+  const reads = botChatReads(groups.runtime, () => groups)
   const read = new Map<string, AgentJournalRenderItem[]>()
   for (const [sessionId, sessionTurns] of unsaved) {
     for (const [operationId, items] of await reads.turnItems(sessionId, sessionTurns)) {

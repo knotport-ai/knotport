@@ -154,7 +154,7 @@ export function createDeviceConfirmationFlow(
           // A resend can replace the previous challenge before SMTP rejects it.
           update({ ...idle, challenge: null, feedback: value.status })
           break
-        default:
+        case 'unavailable':
           update({ ...idle, feedback: value.status })
       }
     },

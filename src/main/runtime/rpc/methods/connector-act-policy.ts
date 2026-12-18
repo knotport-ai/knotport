@@ -13,7 +13,7 @@ import {
 import { UNAUTHORIZED_AGENT_CALLER_CODE } from '../../../security/session-capability-token'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import type { RpcContext } from '../core'
-import { ConnectorActError } from './connector-act'
+import { ConnectorActError } from './connector-act-error'
 
 const CONNECTOR_READ_VERBS: ReadonlySet<string> = new Set([
   'read',

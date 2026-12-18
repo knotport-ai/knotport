@@ -57,35 +57,43 @@ function imageSourceQueue(publication: QueuePublication | undefined) {
     : publication
 }
 
+// Editing and steering controls can change independently of the immutable message body.
+type QueuedBody = AgentSessionQueuedMessage['body']
+const imagePreviews = new WeakMap<QueuedBody, QueuedBody>()
+
 function oldImageControl(card: AgentSessionQueuedMessage): AgentSessionQueuedMessage {
   if (!queuedCardHoldsImage(card)) {
     return card
   }
-  return {
-    ...card,
-    body: {
-      ...card.body,
-      command: { name: 'compact' },
-      blocks: [
-        {
-          type: 'text',
-          text: utf8Head(
-            card.body.blocks
-              .flatMap((block) =>
-                block.type === 'text'
-                  ? [block.text]
-                  : block.type === 'image-ref'
-                    ? [block.alt ?? block.path ?? block.url ?? 'Image']
-                    : []
-              )
-              .join('\n'),
-            2048
-          )
-        }
-      ]
-    }
+  const cached = imagePreviews.get(card.body)
+  if (cached) {
+    return { ...card, body: cached }
   }
+  const body: QueuedBody = {
+    ...card.body,
+    command: { name: 'compact' },
+    blocks: [
+      {
+        type: 'text',
+        text: utf8Head(
+          card.body.blocks
+            .flatMap((block) =>
+              block.type === 'text'
+                ? [block.text]
+                : block.type === 'image-ref'
+                  ? [block.alt ?? block.path ?? block.url ?? 'Image']
+                  : []
+            )
+            .join('\n'),
+          2048
+        )
+      }
+    ]
+  }
+  imagePreviews.set(card.body, body)
+  return { ...card, body }
 }
+
 export function projectQueuedImageCardHistory(
   result: AgentSessionHistoryResult,
   ctx: QueuedImageReader

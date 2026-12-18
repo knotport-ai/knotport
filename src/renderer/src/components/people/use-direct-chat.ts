@@ -2,7 +2,6 @@
 // the conversation, pages message history, dispatches durable sends/retries/discards, and advances
 // the monotonic `read` cursor while the pane is visible in a focused window.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { hasMessageAttachments } from '../../../../shared/conversations/chat-attachments'
 import {
@@ -25,34 +24,11 @@ import { withLiveState } from './chat-conversation-state'
 import { shareStructure } from './chat-snapshot-sharing'
 import { useChatStoreSelection } from './use-chat-store-selection'
 import { useWindowForegroundFocused } from './use-window-foreground-focused'
+import type { DirectChatState } from './direct-chat-state'
+export { type DirectChatState } from './direct-chat-state'
 
 const EMPTY_MESSAGES: readonly MessageView[] = []
 const NO_REGISTERED_BOTS: readonly BotId[] = []
-export type DirectChatState = {
-  conversation: DirectConversationView | null
-  messages: readonly MessageView[]
-  reachable: boolean
-  registeredLocalBotIds: readonly BotId[]
-  botDirectorySync: BotDirectoryView['syncState']
-  botDirectoryFailure: BotDirectoryView['failure']
-  refreshBotDirectory: (manual: boolean) => Promise<boolean>
-  botDirectoryOff: boolean
-  botDirectoryBlock: BotDirectoryView['blockedBy']
-  previewEnrollment?: BotDirectoryView['previewEnrollment']
-  loadingInitial: boolean
-  loadingEarlier: boolean
-  hasMore: boolean
-  error: string | null
-  send: (
-    text: string,
-    mentions?: readonly MessageMentionView[],
-    metadata?: Record<string, unknown>
-  ) => Promise<boolean>
-  inviteOwnBot: (botId: BotId, mentionableBy: BotMentionableByView) => Promise<boolean>
-  retry: (clientId: ClientMessageId) => void
-  discard: (clientId: ClientMessageId) => void
-  loadEarlier: () => void
-}
 
 export function useDirectChat(accountId: AccountId, personId: AccountId): DirectChatState {
   const store = getChatClientStore()

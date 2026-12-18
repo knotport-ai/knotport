@@ -188,20 +188,20 @@ export function viewTeammateWorkspace(
   noteTeammateWorkspaceShown(view)
 }
 
-/** Restores the owner's previous workspace (or the viewed teammate's Home fallback). */
+/** Returns true if the active view matched and its owner initiated the return to a workspace. */
 export function endTeammateView(
   homeOrView: string,
   exit: TeammateViewExit,
   onLeft?: () => void
-): void {
+): boolean {
   const state = useAppStore.getState()
   const active = state.activeWorktreeId
   if (!active || !isPersonWorkspaceKey(active)) {
-    return
+    return false
   }
   const activeHome = homeOfPersonWorkspace(active)
   if (active !== homeOrView && activeHome !== homeOrView) {
-    return
+    return false
   }
   const target = state.teammateViewReturnTarget
   const useHome = (exit === 'agent-row' || exit === 'pick-self') && activeHome !== null
@@ -216,7 +216,7 @@ export function endTeammateView(
   const matchedTarget = target && target.worktreeId === worktreeId ? target : null
   state.setTeammateViewReturnTarget(null)
   if (!worktreeId) {
-    return
+    return false
   }
   state.setActiveWorktree(worktreeId, executionHostId, {
     skipActivationSpawn: true,
@@ -230,4 +230,5 @@ export function endTeammateView(
       : {})
   })
   onLeft?.()
+  return true
 }

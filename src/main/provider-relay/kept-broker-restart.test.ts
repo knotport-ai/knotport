@@ -185,7 +185,7 @@ it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux').each([
       const original = await launch(root)
       const oldId = await provider.spawn(original.env, original.key)
       await provider.attach('original')
-      const connection = {}
+      const connection = { close: async () => true }
       for (const restart of [1, 2]) {
         await provider.detach()
         await server.stop()

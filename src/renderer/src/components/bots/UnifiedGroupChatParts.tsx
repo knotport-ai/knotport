@@ -24,7 +24,7 @@ import { formatBotOwnerBadge } from '../people/ContactChatMessageRow'
 import { NativeChatSettingsButton } from '../native-chat/appearance/NativeChatSettingsButton'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
 import { groupBotAvatarSrc, groupBotFaceSrc } from './BotGroupMosaic'
-import { formatUnifiedGroupMemberCount } from './UnifiedGroupRow'
+import { formatUnifiedGroupMemberCount } from './unified-group-member-count'
 import { formatGroupEventText } from './unified-group-event-text'
 
 export { formatGroupEventText }

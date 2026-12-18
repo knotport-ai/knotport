@@ -13,7 +13,7 @@ import {
   forgetKeptSharedToolCallers,
   forgetKeptSharedToolChat,
   restoreKeptSharedToolCaller
-} from '../../runtime/agent-session/environment/shared-tool-process-callers'
+} from '../../runtime/agent-session/environment/shared-tool-caller-registry'
 import { RelayGrants, type RelayFolders, type RelayGrant } from './bot-tool-relay-grants'
 import { ToolRelayFronts, type ToolRelayKeep } from './bot-tool-relay-fronts'
 import { keptGrantOwnerFolders } from './kept-tool-grants'

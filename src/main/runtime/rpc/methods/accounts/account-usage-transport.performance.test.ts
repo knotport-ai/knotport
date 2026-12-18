@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { resolve } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -278,11 +279,15 @@ describe('recovering account usage after a full snapshot fails', () => {
   let service: RateLimitService
   let miniMaxEnabled: boolean
 
-  beforeEach(async () => {
+  beforeEach(async ({ task }) => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     service = new RateLimitService()
+    // A rehydrated receipt from another test at the same fixed time would suppress the live delta.
+    service.setClaudeLiveRateLimitsFilePath(
+      resolve(getAppEnvironment().getPath('userData'), `usage-${task.id}.json`)
+    )
     miniMaxEnabled = true
     service.setAccountUsageDeltasEnabled(() => true)
     service.setProviderUsagePolicyResolver((provider) =>

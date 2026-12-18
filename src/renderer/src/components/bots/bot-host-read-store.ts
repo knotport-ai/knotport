@@ -2,7 +2,7 @@
 // that bot: one read at a time per bot, asks during it shared by one more after it.
 import { botRefKey, type BotRef } from '@/lib/bot-hosts'
 import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
-import type { BotChangeKind, BotChangeScope } from '../../../../shared/bots/bot-change-scope'
+import type { BotChangeKind } from '../../../../shared/bots/bot-change-scope'
 import { BotReadMoreFailed } from '../../../../shared/bots/bot-read-more-failed'
 import { addBotReadAsk, botReadLoadAsk, type BotHostReadOptions } from './bot-host-read-asks'
 import { callBotRpcWithAuthority, type BotReadAuthority } from './bot-read-authority'
@@ -15,58 +15,19 @@ import {
 } from './bot-read-settled'
 import {
   botReadPendingApi,
+  botReadEntryLookup,
   isBotReadPending,
   tellBotReadPending,
   type BotReadEntry
 } from './bot-host-read-entry'
+import type { BotHostRead, BotCacheGuard } from './bot-host-read-contract'
+export {
+  type BotHostRead,
+  type BotHostReadState,
+  type BotCacheGuard
+} from './bot-host-read-contract'
 
 export type { BotReadSettled } from './bot-read-settled'
-
-/** One host read about a bot (its Activity, its chats tree), shared by every surface showing that bot. */
-export type BotHostRead<T> = {
-  /** The kinds of change to the bot that can change this read. */
-  kinds: readonly BotChangeKind[]
-  /** `parts`: only these changed (`BotHostReadOptions`); absent: read whole. */
-  request: (bot: BotRef, parts?: readonly string[] | null) => void
-  /** More of the value (its next page), read at once in turn with the rest; the value it lands, or
-   *  null when that read failed or the last surface closed. */
-  requestMore: (bot: BotRef) => Promise<T | null>
-  /** A whole read that starts after this ask and finishes within `BOT_READ_SETTLE_MS` of it; uncertain
-   *  when that read fails, the time runs out, or the last surface closes. Needs an open surface. */
-  requestSettled: (
-    bot: BotRef,
-    deadline?: number,
-    canStart?: () => boolean
-  ) => Promise<BotReadSettled<T>>
-  /** The parts a notice can have changed in the bot's value; null: read whole. */
-  partsOf: (scope: BotChangeScope | undefined, bot: BotRef) => readonly string[] | null
-  subscribe: (bot: BotRef, listener: () => void) => () => void
-  snapshot: (key: string) => T | null
-  /** Ready once a value landed; until then, loading or why none came. */
-  state: (key: string) => BotHostReadState
-  /** A value landed, but the latest read of it failed: what's shown is the last good one. */
-  refreshFailed: (key: string) => boolean
-  /** A read of the bot landed since its surfaces opened it (a kept value alone doesn't count). */
-  landed: (key: string) => boolean
-  /** A read of the bot is scheduled or in flight. */
-  reading: (key: string) => boolean
-  /** Reading, or owed a read a hidden window deferred: the value may be behind. */
-  pending: (key: string) => boolean
-  /** Told whenever some bot's `pending` flips; a value's listeners are not. */
-  subscribePending: (listener: () => void) => () => void
-  /** A notice the window deferred while hidden; pending until the next read starts. */
-  noteMissed: (bot: BotRef) => void
-}
-
-export type BotHostReadState = 'loading' | 'ready' | 'failed'
-
-export type BotCacheGuard<T> = {
-  discardOnError: (error: unknown) => boolean
-  /** Last values outlive their components. Watch their authority for the lifetime of the store. */
-  watch: (
-    invalidate: (drop: (key: string, value: T | null) => boolean, refresh: boolean) => void
-  ) => void
-}
 
 export function createBotHostRead<T>(
   method: string,
@@ -89,33 +50,7 @@ export function createBotHostRead<T>(
   const lastValues = new Map<string, T>()
   let watching = false
 
-  const entryFor = (bot: BotRef): BotReadEntry<T> => {
-    const key = botRefKey(bot)
-    let entry = entries.get(key)
-    if (!entry) {
-      const ref = { hostId: bot.hostId, id: bot.id }
-      entry = {
-        bot: ref,
-        value: lastValues.get(key) ?? null,
-        failure: null,
-        listeners: new Set(),
-        latest: 0,
-        scheduled: false,
-        timer: null,
-        inFlight: false,
-        landed: false,
-        missed: false,
-        again: false,
-        startedAt: 0,
-        parts: null,
-        more: [],
-        settled: new Set()
-      }
-      entries.set(key, entry)
-    }
-    return entry
-  }
-
+  const entryFor = botReadEntryLookup(entries, lastValues)
   const finish = (
     entry: BotReadEntry<T>,
     waiter: BotSettledWaiter<T>,

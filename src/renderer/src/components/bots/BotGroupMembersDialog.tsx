@@ -1,5 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { useMemo, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,7 +8,6 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBots } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
@@ -19,14 +17,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { GroupBotDirectoryNotice } from '../people/BotDirectoryNotice'
-import { getChatClientStore } from '../people/chat-client-store'
-import type { ContactView } from '../people/people-view-model'
-import { usePeople } from '../people/use-people'
-import {
-  mixable,
-  useLiveGroupDialogSelection,
-  withUnlistedMembers
-} from './bot-group-members-dialog-roster'
+import { mixable } from './bot-group-members-dialog-roster'
 import { groupMosaicBots } from './BotGroupMosaic'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
 import { PreviewGroupBotAvailability } from './PreviewBotAvailabilityRows'
@@ -42,7 +33,6 @@ import {
   botUnavailableInCloudGroup,
   buildGroupPeopleTiles,
   otherGroupBotMembers,
-  withHostedBotNames,
   copyUnifiedGroupInvite,
   openCreatedGroup,
   resolveGroupDialogMissing,
@@ -54,10 +44,9 @@ import { useBotGroupMemberSpeakingDraft } from './BotGroupSpeakingControl'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { useBotPurposes } from './use-bot-purposes'
+import { useGroupDialogDirectory } from './use-group-dialog-directory'
 
 export { suggestGroupName }
-
-const NO_CONTACTS: readonly ContactView[] = []
 
 export function BotGroupMembersDialog({
   group,
@@ -69,25 +58,15 @@ export function BotGroupMembersDialog({
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const listedBots = useBots()
-  const chatStore = getChatClientStore()
-  const chatSnapshot = useSyncExternalStore(chatStore.subscribe, chatStore.getSnapshot)
-  const { snapshot: peopleSnapshot } = usePeople()
-  const contacts = peopleSnapshot.kind === 'ready' ? peopleSnapshot.contacts : NO_CONTACTS
-  const selfAccountId = peopleSnapshot.kind === 'ready' ? peopleSnapshot.accountId : null
-  const isEditing = group !== undefined || unifiedGroup !== undefined
-  const canMix = !isPairedWebClientWindow() && (!group || group.hostId === LOCAL_EXECUTION_HOST_ID)
-  const hostedBots =
-    chatSnapshot.status === 'ready'
-      ? chatSnapshot.botDirectory?.previewEnrollment?.inspection?.accountHostedBots
-      : undefined
-  const allBots = useMemo(
-    () =>
-      withHostedBotNames(canMix ? withUnlistedMembers(listedBots, group) : listedBots, hostedBots),
-    [canMix, listedBots, group, hostedBots]
-  )
-  const manyHosts = !isPairedWebClientWindow() && new Set(allBots.map((bot) => bot.hostId)).size > 1
   const {
+    chatSnapshot,
+    peopleSnapshot,
+    contacts,
+    selfAccountId,
+    isEditing,
+    canMix,
+    allBots,
+    manyHosts,
     initialPeople,
     savedKeys,
     initialMentionable,
@@ -97,12 +76,7 @@ export function BotGroupMembersDialog({
     setSelected,
     mentionableByBotId,
     setMentionableByBotId
-  } = useLiveGroupDialogSelection({
-    unifiedGroup,
-    group,
-    selfAccountId,
-    allBots
-  })
+  } = useGroupDialogDirectory(group, unifiedGroup)
   const [name, setName] = useState(unifiedGroup?.title ?? group?.name ?? '')
   const [query, setQuery] = useState('')
   const [filterUsed, setFilterUsed] = useState(false)

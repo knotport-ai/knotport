@@ -1,8 +1,13 @@
+import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 // A menu pick and its first send are separate operations. Reopening Home in between must not
 // silently replace the pick. Bound abandoned empty chats and release a pick once the turn ends.
-const picks = new WeakMap<object, Map<string, string>>()
+const picks = new WeakMap<KnotportRuntimeService, Map<string, string>>()
 
-export function rememberExplicitAgent(runtime: object, sessionId: string, agent: string): void {
+export function rememberExplicitAgent(
+  runtime: KnotportRuntimeService,
+  sessionId: string,
+  agent: string
+): void {
   let bySession = picks.get(runtime)
   if (!bySession) {
     bySession = new Map()
@@ -18,11 +23,18 @@ export function rememberExplicitAgent(runtime: object, sessionId: string, agent:
   }
 }
 
-export function explicitSessionAgent(runtime: object, sessionId: string): string | undefined {
+export function explicitSessionAgent(
+  runtime: KnotportRuntimeService,
+  sessionId: string
+): string | undefined {
   return picks.get(runtime)?.get(sessionId)
 }
 
-export function clearExplicitAgent(runtime: object, sessionId: string, agent?: string): void {
+export function clearExplicitAgent(
+  runtime: KnotportRuntimeService,
+  sessionId: string,
+  agent?: string
+): void {
   const bySession = picks.get(runtime)
   if (!bySession) {
     return

@@ -1,4 +1,3 @@
-import type { ChildProcess } from 'node:child_process'
 import { spawnProcess } from '@knotport/process-host'
 import { listeningTrace } from './trace'
 import { startSpeechChild } from './speech-child'
@@ -14,18 +13,8 @@ import { encodeSpeechFrame, ListeningMeter, Packets } from './packets'
 import { prepareListeningModels } from './models'
 import { captureFailure } from './permissions'
 import { watchListeningChild } from './watch-child'
-
-type Options = {
-  runtime: string
-  cache: string
-  bundle: string
-  mic: boolean
-  emit: (run: string, event: ListeningEvent) => void
-  openCapture?: () => ChildProcess
-  openSpeech?: () => ChildProcess
-}
-
-const speechWindow = 8 * speechAckBatch
+import { type Options, speechWindow } from './listening-pipeline-options'
+import { listeningRoomStatus } from './listening-room-status'
 
 export class ListeningPipeline {
   trace = listeningTrace()
@@ -215,15 +204,7 @@ export class ListeningPipeline {
   }
 
   private roomStatus(): void {
-    this.emit(
-      this.permissionDenied
-        ? {
-            kind: 'status',
-            message: 'Room microphone on. System audio access denied.',
-            settings: 'screen'
-          }
-        : { kind: 'status', message: 'Room microphone on. Waiting for system audio…' }
-    )
+    this.emit(listeningRoomStatus(this.permissionDenied))
   }
 
   private send(frame: ListeningFrame): boolean {

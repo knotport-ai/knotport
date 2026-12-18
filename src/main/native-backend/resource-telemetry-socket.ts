@@ -1,3 +1,4 @@
+import { ResourceSocketFrames } from './resource-socket-frames'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { spawnProcess } from '@knotport/process-host'
 import { createHash } from 'node:crypto'
@@ -9,7 +10,6 @@ import { z } from 'zod'
 import { ResourceHost, ResourcePower } from '../../shared/orchestration/resource-telemetry'
 import { resolveRustDaemonBinaryPath } from './rust-daemon-binary'
 
-const MAX_FRAME = 256 * 1024
 const Hello = lazyZodSchema(() =>
   z.object({ v: z.literal(1), capability: z.literal('resourceTelemetry') })
 )
@@ -113,7 +113,7 @@ export async function* resourceReadings(
   workspace: string,
   active: boolean
 ): AsyncGenerator<ResourceReading> {
-  let partial = Buffer.alloc(0)
+  const frames = new ResourceSocketFrames(() => new Error('Oversized resource frame'))
   let ready = false
   let cursor = 0
   // Transport activity alone cannot keep an old observation fresh.
@@ -126,21 +126,9 @@ export async function* resourceReadings(
       if (!Buffer.isBuffer(chunk)) {
         throw new Error('Expected binary socket data')
       }
-      let start = 0
       let latest: ResourceReading | undefined
-      while (start < chunk.length) {
-        const end = chunk.indexOf(10, start)
-        const part = chunk.subarray(start, end === -1 ? chunk.length : end)
-        if (partial.length + part.length >= MAX_FRAME) {
-          throw new Error('Oversized resource frame')
-        }
-        partial = Buffer.concat([partial, part])
-        if (end === -1) {
-          break
-        }
-        const data: unknown = JSON.parse(partial.toString('utf8'))
-        partial = Buffer.alloc(0)
-        start = end + 1
+      for (const bytes of frames.read(chunk)) {
+        const data: unknown = JSON.parse(bytes.toString('utf8'))
         if (!ready) {
           Hello.parse(data)
           ready = true

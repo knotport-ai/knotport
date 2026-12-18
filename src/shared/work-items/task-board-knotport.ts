@@ -57,7 +57,8 @@ export function deriveKnotportWorkerColumn(
     case 'failed':
     case 'circuit_broken':
       return withinDoneWindow(worker.updatedAt, now) ? 'done' : null
-    default:
+    case null:
+    case 'dispatched':
       return worker.agentState === 'waiting' || worker.agentState === 'blocked'
         ? 'needs-you'
         : 'in-progress'

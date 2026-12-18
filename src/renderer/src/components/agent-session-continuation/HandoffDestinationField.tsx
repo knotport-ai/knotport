@@ -116,7 +116,7 @@ function matchReasonLabel(
       return t('components.agentSessionContinuation.matchProject', 'Matches project')
     case 'specialty':
       return t('components.agentSessionContinuation.matchSpecialty', 'Matches specialty')
-    default:
+    case null:
       return null
   }
 }

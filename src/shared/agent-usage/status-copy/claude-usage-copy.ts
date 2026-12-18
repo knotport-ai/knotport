@@ -34,9 +34,10 @@ export function getClaudeUsageStatusLabel(
     // Why: the host reports this only for a selected account whose own profile has no login.
     case 'missing-credentials':
       return t('accounts.claude.usageSignInLabel', 'Sign in again')
-    default:
-      return null
+    case undefined:
+      break
   }
+  return null
 }
 
 export function getClaudeUsageErrorMessage(
@@ -92,7 +93,8 @@ export function getClaudeUsageErrorMessage(
         'auto.components.status.bar.tooltip.a7517cccb6',
         'Claude usage is unavailable right now.'
       )
-    default:
-      return null
+    case undefined:
+      break
   }
+  return null
 }

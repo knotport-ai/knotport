@@ -83,7 +83,7 @@ export function TaskPlane({
     nodes.map(({ guard }) => [guard.key, drag?.key === guard.key ? drag.coord : guard.coord])
   )
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
+    <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto">
       <div
         className="relative h-full min-h-[430px] min-w-[740px] bg-background"
         style={{
