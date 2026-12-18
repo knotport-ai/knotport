@@ -31465,5 +31465,13 @@
       "onlineBadge": "Çevrimiçi",
       "inspect": "İncele"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "{{ref}} bekleniyor",
+    "unblocks": "{{ref}} engelini kaldırır",
+    "conflictsWith": "{{ref}} ile çakışıyor",
+    "dependencyEdge": "{{to}} öncesinde {{from}}",
+    "conflictEdge": "{{from}} ile {{to}} çakışıyor",
+    "hours": "~{{hours}} sa"
   }
 }

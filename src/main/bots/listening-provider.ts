@@ -15,6 +15,7 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { hostBotAgentMenu } from '../runtime/rpc/methods/bots-agent-choices'
 import { listeningCatalog } from '../speech/listening-catalog'
 import { botStartOptions } from './bot-start-options'
+import { claudeConfigDirEnvPatch } from '../claude/structured/launch/claude-config-dir-pin'
 
 // Check the program and account a new native chat will use. A CLI on PATH or a
 // remembered account label alone is not evidence of a current sign-in.
@@ -40,10 +41,15 @@ export async function chatSignedIn(
   const base = await resolveHostStructuredAgentLaunchEnvironment(agent, settings)
   const launch = await program.resolve(base, settings)
   const args = agent === 'claude' ? ['auth', 'status', '--json'] : ['login', 'status']
+  // Pinning Claude's default directory, even by its own name, moves it to another Keychain login.
+  const account =
+    agent === 'claude'
+      ? claudeConfigDirEnvPatch(home.path, { env: launch.env })
+      : { [home.variable]: home.path }
   const result = await runProcess({
     program: launch.command,
     args: [...launch.prefixArgs, ...args],
-    env: { ...launch.env, [home.variable]: home.path },
+    env: { ...launch.env, ...account },
     timeoutMs: 5000,
     maxOutputBytes: 1024 * 1024
   })

@@ -9,19 +9,17 @@ import { Button } from '@/components/ui/button'
 import { matchesTaskSearch, type TaskBoardColumns } from '../board/use-task-board-columns'
 import type { TaskBoardItem } from '../board/task-board-items'
 import { PAGE_SIZE, previewSchedule } from './preview-schedule'
+import { packPages } from './quadrant-layout'
+import { pageEdges } from './page-edges'
 import { advanceRecovery, initialRecovery, isRecovering, samplePool } from './remediation'
-import {
-  estimate,
-  quadrantLabels,
-  remainingTime,
-  schedule,
-  taskEdges,
-  type QuadrantCoord
-} from './schedule'
+import { estimate, quadrantLabels, remainingTime, schedule, type QuadrantCoord } from './schedule'
 import { TaskDetailOverlay } from '../TaskDetailOverlay'
 import { ScheduleSummary, shortRef, type NodeData } from './TaskNode'
 import { TaskPlane } from './TaskPlane'
 import { RecoveryOverlay, ResourceMonitor } from './ResourceMonitor'
+
+// A live page holds more tasks than the simulated layout. The plane spaces them apart.
+const LIVE_PAGE_SIZE = 16
 
 export function TaskQuadrant({
   columns,
@@ -66,10 +64,17 @@ export function TaskQuadrant({
   const batches = useMemo(() => {
     const result: Pick<NodeData, 'item' | 'guard' | 'live'>[][] = []
     if (!preview) {
-      for (let i = 0; i < live.rows.length; i += PAGE_SIZE) {
+      // Related tasks share a page so their dependency and conflict curves stay visible.
+      const pages = packPages(
+        live.rows,
+        LIVE_PAGE_SIZE,
+        (entry) => entry.item.key,
+        (entry) => [...entry.row.after, ...entry.row.conflicts]
+      )
+      for (const page of pages) {
         const counts = new Map<number, number>()
         result.push(
-          live.rows.slice(i, i + PAGE_SIZE).map((entry) => {
+          page.map((entry) => {
             const lane = liveGuard(entry, 0).quadrant
             const index = counts.get(lane) ?? 0
             counts.set(lane, index + 1)
@@ -109,15 +114,7 @@ export function TaskQuadrant({
   const current = Math.max(0, Math.min(page, pages - 1))
   const visible = filtered[current] ?? []
   const guards = visible.map((row) => row.guard)
-  const edges = taskEdges(guards)
-  const positions = new Map(guards.map((guard, i) => [guard.key, i]))
-  for (const [index, entry] of visible.entries()) {
-    for (const from of entry.live?.row.conflicts ?? []) {
-      if ((positions.get(from) ?? Infinity) < index) {
-        edges.push({ from, to: entry.guard.key, conflict: 'workspace' })
-      }
-    }
-  }
+  const { edges, relationsOf } = pageEdges(visible)
   const pool = preview ? samplePool(recovery, now, allGuards) : live.pool
   const nodes: NodeData[] = guards.map((guard, index) => {
     const entry = visible[index].live
@@ -129,10 +126,13 @@ export function TaskQuadrant({
       const minutes = Math.ceil(Math.max(0, (row.finishMs ?? clock) - clock) / 60000)
       const wait = Math.ceil(Math.max(0, (row.startMs ?? clock) - clock) / 60000)
       const peer = live.rows.find((r) => r.item.key === row.conflicts[0])
+      const relations = relationsOf(guard.key)
+      const related = relations.find((relation) => relation.kind === 'conflict' && relation.reason)
       return {
         guard,
         live: entry,
         item: entry.item,
+        relations,
         eta: {
           minutes,
           wait,
@@ -140,11 +140,15 @@ export function TaskQuadrant({
           label:
             row.finishMs === null ? t('taskQuadrant.blocked', 'Blocked') : remainingTime(t, minutes)
         },
-        conflict: row.conflicts.length
-          ? t('taskQuadrant.sharedWrite', 'Shared write · {{target}}', {
-              target: peer ? shortRef(peer.item) : t('taskQuadrant.workspace', 'workspace')
+        conflict: related
+          ? t('taskQuadrant.conflictsWith', 'Conflicts with {{ref}}', {
+              ref: shortRef(related.peer)
             })
-          : ''
+          : row.conflicts.length
+            ? t('taskQuadrant.sharedWrite', 'Shared write · {{target}}', {
+                target: peer ? shortRef(peer.item) : t('taskQuadrant.workspace', 'workspace')
+              })
+            : ''
       }
     }
     const overlap = edges.find((e) => e.conflict && (e.from === guard.key || e.to === guard.key))
@@ -158,6 +162,7 @@ export function TaskQuadrant({
       guard,
       yielded,
       item: visible[index].item,
+      relations: relationsOf(guard.key),
       eta: estimate(guard, now, yielded, t),
       conflict: peer
         ? t('taskQuadrant.sharedFile', 'Shared write · {{target}} · {{file}}', {

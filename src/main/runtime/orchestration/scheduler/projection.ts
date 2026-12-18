@@ -40,6 +40,7 @@ export function projectTasks(
       key: card.key,
       status: card.status,
       after: [],
+      workspace: card.workspace,
       touches: scopes(card.workspace),
       scan: source.scans.get(card.key)?.placement,
       queuedAt: card.updatedAt,
@@ -93,7 +94,8 @@ export function projectTasks(
     const touches = [...(existing?.touches ?? []), ...scopes(row.workspace)]
     tasks.set(key, {
       key,
-      account: row.agent ?? undefined,
+      account: row.agent ?? existing?.account,
+      workspace: existing?.workspace ?? row.workspace ?? undefined,
       after: [...after],
       touches,
       queuedAt: row.created,
@@ -128,10 +130,34 @@ export function projectTasks(
         task.touches.push({ root: `inferred:${scope}`, path, kind: 'dir' })
       }
     }
+    const resolve = (id: string) => (id.startsWith('task:') ? keys.get(id.slice(5)) : id)
+    if (scan.links?.length) {
+      // A reason names the card its task resolves to, as the prerequisite does.
+      task.scan = {
+        ...scan,
+        links: scan.links.map((link) => ({ ...link, key: resolve(link.key) ?? link.key }))
+      }
+    }
     for (const id of scan.after) {
-      const dep = id.startsWith('task:') ? keys.get(id.slice(5)) : id
+      const dep = resolve(id)
       if (dep && tasks.has(dep) && !task.after.includes(dep) && !wouldCycle(tasks, task.key, dep)) {
         task.after.push(dep)
+      }
+    }
+    // A conflict the scan found holds the pair apart like a shared write, in both directions.
+    for (const link of scan.links ?? []) {
+      const peer = link.kind === 'conflict' ? resolve(link.key) : undefined
+      if (!peer || peer === task.key || !tasks.has(peer)) {
+        continue
+      }
+      const root = `related:${[task.key, peer].sort().join('\n')}`
+      if (root.length > 2048) {
+        continue
+      }
+      for (const touches of [task.touches, tasks.get(peer)!.touches]) {
+        if (!touches.some((touch) => touch.root === root)) {
+          touches.push({ root, path: '.', kind: 'dir' })
+        }
       }
     }
   }

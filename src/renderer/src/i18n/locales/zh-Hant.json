@@ -31412,10 +31412,16 @@
     "defer": "延後",
     "offPeakTitle": "離峰時段",
     "minutes": "約 {{minutes}} 分鐘",
+    "hours": "約 {{hours}} 小時",
     "due": "已到期",
     "yielded": "已讓出資源",
     "needsYou": "需要你處理",
-    "offPeak": "離峰時段"
+    "offPeak": "離峰時段",
+    "waitsFor": "等待 {{ref}}",
+    "unblocks": "解除 {{ref}} 的阻塞",
+    "conflictsWith": "與 {{ref}} 衝突",
+    "dependencyEdge": "{{from}} 先於 {{to}}",
+    "conflictEdge": "{{from}} 與 {{to}} 衝突"
   },
   "batch": {
     "clear": "清空",

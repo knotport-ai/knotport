@@ -31532,5 +31532,13 @@
       "onlineBadge": "En ligne",
       "inspect": "Inspecter"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "Attend {{ref}}",
+    "unblocks": "Débloque {{ref}}",
+    "conflictsWith": "En conflit avec {{ref}}",
+    "dependencyEdge": "{{from}} avant {{to}}",
+    "conflictEdge": "{{from}} et {{to}} sont en conflit",
+    "hours": "~{{hours}} h"
   }
 }

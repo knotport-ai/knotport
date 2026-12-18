@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { OrchestrationDb } from '../../db/orchestration-db'
 import { readScheduleSource } from '../../db/schedule-source'
-import { boardInput } from './contract'
+import { batchSize, boardInput } from './contract'
 import { ScheduleScanner } from './scanner'
 
 const invalid = { model: 'codex/test', raw: 'invalid' }
@@ -34,7 +34,7 @@ it('advances past a malformed first batch, backs off twice, then retries only ch
       coordinatorHandle: 'owner',
       coordinatorPaneKey: null
     })
-    const tasks = Array.from({ length: 9 }, (_, i) =>
+    const tasks = Array.from({ length: batchSize + 3 }, (_, i) =>
       db.createTask({ runId: run.id, spec: `Work ${i + 1}` })
     )
     const attempts: string[][] = []
@@ -49,10 +49,9 @@ it('advances past a malformed first batch, backs off twice, then retries only ch
       10
     )
     await vi.advanceTimersByTimeAsync(100)
-    expect(attempts).toEqual([
-      ['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5', 'Work 6'],
-      ['Work 7', 'Work 8', 'Work 9']
-    ])
+    const work = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => `Work ${from + i}`)
+    expect(attempts).toEqual([work(1, batchSize), work(batchSize + 1, 3)])
     expect(readScheduleSource(db).scans.size).toBe(3)
     scanner.quotaChanged()
     await vi.advanceTimersByTimeAsync(29000)

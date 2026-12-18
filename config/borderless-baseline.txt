@@ -952,7 +952,6 @@ src/components/task-page/linear/projects/linear-project-overview-metadata.tsx bo
 src/components/task-page/linear/projects/linear-project-table-content.tsx border f6f5f5d54dbb
 src/components/task-page/linear/views/CustomViewList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/views/CustomViewProjects.tsx border 04fc2c2c3d14
-src/components/task-page/quadrant/TaskNode.tsx outline-2 8e8afd2eaa6d
 src/components/terminal-pane/errors/TerminalErrorToast.tsx border 4e7b45a4da14
 src/components/terminal-pane/titles/TerminalRecentImages.tsx border 55e8dee041bc
 src/components/terminal-quick-commands/TerminalQuickCommandContentSection.tsx border 58d26b43dd63

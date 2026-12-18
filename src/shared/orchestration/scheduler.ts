@@ -121,10 +121,20 @@ export const Mutation = lazyZodSchema(() =>
 export type Mutation = z.infer<typeof Mutation>
 
 const measurement = lazyZodSchema(() => z.number().nonnegative().nullable())
+export const ScanLink = lazyZodSchema(() =>
+  z.object({
+    key: id,
+    kind: z.enum(['after', 'conflict']),
+    reason: z.string().min(1).max(160).optional()
+  })
+)
+export type ScanLink = z.infer<typeof ScanLink>
 export const ScheduleScan = lazyZodSchema(() =>
   z.object({
     preference: Preference,
     after: z.array(id).max(8),
+    /** Relations the scan found, with its reason for each. Absent from scans before version 2. */
+    links: z.array(ScanLink).max(16).optional(),
     modules: z.array(z.string().min(1).max(120)).max(8),
     minutes: count.min(1).max(1440),
     tier: z.enum(['L1', 'L2', 'L3']),
@@ -170,7 +180,10 @@ export type ScheduleTask = Guard &
   Coord & {
     key: string
     status: 'queued' | 'running' | 'blocked' | 'failed' | 'succeeded'
+    /** The agent running or last assigned to the task's worker. */
     account?: string
+    /** The worktree its worker uses, when one is known. */
+    workspace?: string
     queuedAt: number
     startedAt?: number
     preference?: Preference
@@ -192,7 +205,10 @@ export type Placement = {
   conflicts: string[]
 }
 export type ScheduleRow = Placement &
-  Pick<ScheduleTask, 'status' | 'work' | 'after' | 'preference' | 'priority' | 'scan'>
+  Pick<
+    ScheduleTask,
+    'status' | 'work' | 'after' | 'preference' | 'priority' | 'scan' | 'account' | 'workspace'
+  >
 export type Frame = {
   stream: string
   seq: number
@@ -238,6 +254,8 @@ const rowSchema = lazyZodSchema(() =>
     priority,
     preference: Preference.optional(),
     scan: ScheduleScan.optional(),
+    account: id.optional(),
+    workspace: id.optional(),
     status: z.enum(['queued', 'running', 'blocked', 'failed', 'succeeded']),
     work: z
       .object({
