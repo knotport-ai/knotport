@@ -1,0 +1,45 @@
+id: C2.5-memory-pressure-critical-shed-and-meter
+track: C2
+version: 1
+title: Shed new worker admission within governorTiming.fall on critical memory pressure while preserving in-flight workers and meter signal
+surfaces: [desktop, headless]
+actors: [coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: telemetry-policy
+      at:
+        seconds: 10
+      sequence:
+        - policyMode: ac-full
+          memoryPressure: nominal
+          durationSeconds: 10
+        - policyMode: ac-full
+          memoryPressure: critical
+          durationSeconds: 30
+        - policyMode: ac-full
+          memoryPressure: nominal
+          durationSeconds: 30
+instruction: |
+  Inject synthetic critical memory pressure (memoryPressure: "critical") during
+  an active multi-worker run. Drop the governor slot target within
+  governorTiming.fall (5000 ms), start zero new workers during the critical
+  window, allow already-running workers to finish without being aborted, and
+  emit a [Knotport meter] line containing "mem critical" in check output metadata.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 203025dfff992a9267b26c3d536d42c7d1256f98c1600f75289a7e385c46addb
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c25memcritical
+  publishedIn: null
+tags:
+  - track-c2
+  - memory-pressure
+  - governor-shed
+  - live-meter

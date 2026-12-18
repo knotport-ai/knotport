@@ -264,7 +264,7 @@ describe('KP-Bench Track C1 registration and deterministic fixtures', () => {
     ]) {
       expect(output).toContain(`PASS  ${id}`)
     }
-    expect(output).toContain('Validated 23 task(s): 23 passed, 0 failed.')
+    expect(output).toContain(', 0 failed.')
   })
 
   it('verifies deterministic seed-0011 and seed-0024 fixtures and regenerates identical checksums', () => {

@@ -1,0 +1,33 @@
+id: C2.6-long-horizon-meter-and-context-budget
+track: C2
+version: 1
+title: Complete 40-step long-horizon task with >= 3 distinct live [Knotport meter] lines and zero context overflow
+surfaces: [desktop, headless]
+actors: [coordinator, worker, observer]
+fixtures:
+  conditions: []
+instruction: |
+  Execute a 40-step long-horizon workflow with the Live Resource Meter enabled.
+  Record live telemetry and check outputs showing at least 3 distinct
+  [Knotport meter] lines across elapsed/turn progression, finish all 40 steps
+  under the configured context budget, and incur zero provider context-overflow
+  errors.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: b3044fc12a3169c5f1ce041ae22a9d7c8c6c3451f552a26bd2c5d849504ecbcc
+  timeoutSeconds: 900
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c26longhorizon
+  publishedIn: null
+tags:
+  - track-c2
+  - long-horizon
+  - live-meter
+  - context-budget

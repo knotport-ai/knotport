@@ -69,6 +69,7 @@ benchmarks/kp-bench/
     A/                      # Track A Harbor v0.30.0 upstream parity manifests
     B/ablation-smoke.yaml   # Track B ablation manifest (excludes heldOut scenarios)
     C1/C1.0..C1.5/          # Track C1 parallel multi-worktree orchestration tasks + immutable verifiers
+    C2/C2.1..C2.6/          # Track C2 resource, quota, failover, and power-aware scheduling tasks + verifiers
     C3/C3.1..C3.7/          # Track C3 dual-control and owner/non-owner isolation tasks + verifiers
     C5/C5.1..C5.4/          # Track C5 multimodal CUA + voice/Listening delegation tasks + verifiers
     D/D1..D8/               # Track D runtime & UX responsiveness ratchet tasks + verifiers
@@ -77,6 +78,7 @@ benchmarks/kp-bench/
     track-a.test.mjs        # Track A Harbor manifests, pin consistency, and Python unit tests
     track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
     track-c1.test.mjs       # Track C1 red/green oracle vs. bad-agent proof tests (C1.1-C1.5)
+    track-c2.test.mjs       # Track C2 red/green oracle vs. bad-agent proof tests (C2.1-C2.6)
     track-c3.test.mjs       # Track C3.1-C3.7 red/green proofs through the immutable runner
     track-c3-scenarios.mjs  # Scripted oracle and bad-agent end states for Track C3
     track-c5.test.mjs       # Track C5 red/green oracle vs. bad-agent proof tests (C5.1-C5.4)
