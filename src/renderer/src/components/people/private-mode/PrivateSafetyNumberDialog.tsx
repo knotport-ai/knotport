@@ -96,7 +96,7 @@ export function PrivateSafetyNumberDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-inner px-3 py-2 text-xs">
             <div className="min-w-0 space-y-0.5">
               <div className="font-medium text-foreground">
                 {t('people.privateMode.safetyDialog.boundDevice', 'Bound device: {{device}}', {
@@ -117,12 +117,12 @@ export function PrivateSafetyNumberDialog({
             <span
               data-private-trust-badge={fingerprint?.trustState ?? 'UNPINNED'}
               className={cn(
-                'rounded-full border px-2 py-0.5 text-2xs font-medium',
+                'rounded-full bg-status-wash px-2 py-0.5 text-2xs font-medium',
                 verified
-                  ? 'border-status-success-border bg-status-success-background text-status-success'
+                  ? 'text-badge-success'
                   : keyChanged
-                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
-                    : 'border-border bg-background text-muted-foreground'
+                    ? 'text-badge-error'
+                    : 'text-badge-neutral'
               )}
             >
               {verified
@@ -141,7 +141,7 @@ export function PrivateSafetyNumberDialog({
           ) : error ? (
             <div
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
             >
               {error}
             </div>
@@ -149,7 +149,7 @@ export function PrivateSafetyNumberDialog({
             <div className="space-y-2">
               <div
                 data-private-safety-grid=""
-                className="grid grid-cols-4 gap-2 rounded-xl border border-border bg-card p-3.5 text-center font-mono text-sm font-medium tracking-wide text-foreground"
+                className="grid grid-cols-4 gap-2 rounded-xl bg-surface-inner p-3.5 text-center font-mono text-sm font-medium tracking-wide text-foreground"
               >
                 {groups.map((group, idx) => (
                   <span key={`${idx}-${group}`} className="tabular-nums">
@@ -178,7 +178,7 @@ export function PrivateSafetyNumberDialog({
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-border bg-muted/30 px-3 py-4 text-center text-xs text-muted-foreground">
+            <div className="rounded-lg bg-surface-inner px-3 py-4 text-center text-xs text-badge-neutral">
               {t(
                 'people.privateMode.safetyDialog.noKeyYet',
                 'Send or receive a private message first to pin this device key.'

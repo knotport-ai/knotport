@@ -75,7 +75,7 @@ export function WorkspaceCleanupEmptyState({
   onAction?: () => void
 }): React.JSX.Element {
   return (
-    <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/20 px-6 text-center text-sm text-muted-foreground">
+    <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg bg-surface-inner px-6 text-center text-sm text-badge-neutral">
       <span className="font-medium text-foreground">{title}</span>
       {description ? <span className="text-xs">{description}</span> : null}
       {actionLabel && onAction ? (
@@ -91,10 +91,7 @@ export function WorkspaceCleanupSkeletonRows(): React.JSX.Element {
   return (
     <div className="space-y-2">
       {[0, 1, 2].map((index) => (
-        <div
-          key={index}
-          className="h-24 animate-pulse rounded-lg border border-border bg-muted/35"
-        />
+        <div key={index} className="h-24 animate-pulse rounded-lg bg-surface-inner" />
       ))}
     </div>
   )

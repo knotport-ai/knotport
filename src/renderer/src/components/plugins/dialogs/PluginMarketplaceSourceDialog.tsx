@@ -145,7 +145,7 @@ export function PluginMarketplaceSourceDialog({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="space-y-3 rounded-lg border border-border p-4"
+          className="space-y-3 rounded-lg bg-surface-inner p-4"
           onSubmit={(event) => {
             event.preventDefault()
             void add()
@@ -208,11 +208,11 @@ export function PluginMarketplaceSourceDialog({
             {t('auto.components.settings.PluginMarketplaceSourceDialog.configured', 'Sources')}
           </p>
           {sources.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+            <p className="rounded-lg bg-surface-inner px-4 py-5 text-center text-sm text-badge-neutral">
               {t('auto.components.settings.PluginMarketplaceSourceDialog.empty', 'No sources yet')}
             </p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
+            <div className="overflow-hidden rounded-lg bg-surface-inner">
               {sources.map((source) => {
                 const refreshing = busyAction === `refresh:${source.id}`
                 const removing = busyAction === `remove:${source.id}`

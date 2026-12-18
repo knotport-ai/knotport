@@ -84,7 +84,7 @@ export function McpServersPane({
         {error ? (
           <>
             <p className="text-sm text-destructive">{error}</p>
-            <Button variant="outline" size="sm" onClick={refresh}>
+            <Button variant="secondary-pill" size="sm" onClick={refresh}>
               <RefreshCw />
               {t('settings.mcpServers.retry', 'Retry')}
             </Button>
@@ -285,7 +285,7 @@ export function McpServersPane({
         action={
           firstRun && movable.length > 1 ? (
             <Button
-              variant="outline"
+              variant="secondary-pill"
               size="sm"
               disabled={moving.size > 0}
               onClick={() => void move(movable)}
@@ -323,11 +323,11 @@ export function McpServersPane({
     <>
       {error ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/5 px-4 py-3"
           role="alert"
         >
           <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
-          <Button variant="outline" size="sm" onClick={refresh}>
+          <Button variant="secondary-pill" size="sm" onClick={refresh}>
             <RefreshCw />
             {t('settings.mcpServers.retry', 'Retry')}
           </Button>
@@ -335,7 +335,7 @@ export function McpServersPane({
       ) : null}
       {copyProgress ? (
         <div
-          className="flex items-center gap-2 rounded-settings-group border border-border bg-settings-surface px-3 py-3 text-sm text-muted-foreground"
+          className="flex items-center gap-2 rounded-settings-group bg-surface-inner px-3 py-3 text-sm text-badge-neutral"
           role="status"
         >
           <Loader2 className="size-4 shrink-0 animate-spin" />

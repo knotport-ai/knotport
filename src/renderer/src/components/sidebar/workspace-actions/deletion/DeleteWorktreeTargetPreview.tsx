@@ -103,8 +103,8 @@ export function DeleteWorktreeTargetPreview({
             {t('worktree.delete.changesIncomplete', 'Some changes couldn’t be fully checked.')}
           </p>
         ) : null}
-        <ScrollArea className="max-h-48 rounded-md border border-border/70 bg-muted/35 text-xs">
-          <div className="space-y-1 px-3 py-2" role="list">
+        <ScrollArea className="max-h-48">
+          <div className="space-y-1 rounded-md bg-surface-inner px-3 py-2 text-xs" role="list">
             {worktrees.map((item, index) => {
               const itemDeleteState = getDeleteStateForWorktreeHost(item, deleteStateByWorktreeId)
               const itemDeleteError = getWorktreeDeleteErrorToShow(item, itemDeleteState, t)
@@ -168,7 +168,7 @@ export function DeleteWorktreeTargetPreview({
     <div
       role="region"
       aria-labelledby={`${labelIds.name} ${labelIds.path}${showHost ? ` ${labelIds.host}` : ''}`}
-      className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs"
+      className="rounded-md bg-surface-inner px-3 py-2 text-xs"
     >
       <div id={labelIds.name} className="break-all font-medium text-foreground">
         {worktree.displayName}

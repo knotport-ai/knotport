@@ -25,11 +25,11 @@ const radioGroupItemVariants = cva(
     variants: {
       variant: {
         default: 'size-4 rounded-full border border-input text-primary',
-        card: 'size-auto overflow-hidden rounded-xl border border-border p-3 text-left text-foreground transition-colors hover:bg-accent/60 data-[state=checked]:border-foreground/60 data-[state=checked]:bg-accent',
+        card: 'size-auto overflow-hidden rounded-xl bg-surface-raised p-3 text-left text-foreground transition-colors hover:bg-accent/60 data-[state=checked]:bg-foreground/15',
         // Preview tile above a caption; children read the checked state via group-data-[state=checked].
         media:
-          'group flex size-auto flex-col overflow-hidden rounded-xl border border-border bg-card text-left text-foreground transition-colors hover:border-foreground/30 data-[state=checked]:border-foreground/50 data-[state=checked]:ring-[3px] data-[state=checked]:ring-ring/25 data-[state=checked]:focus-visible:ring-ring/60',
-        pill: 'inline-flex h-6 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/60 data-[state=checked]:border-foreground/60 data-[state=checked]:bg-accent'
+          'group flex size-auto flex-col overflow-hidden rounded-xl bg-surface-raised text-left text-foreground transition-colors hover:bg-accent/60 data-[state=checked]:bg-foreground/15',
+        pill: 'inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-inner px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/60 data-[state=checked]:bg-foreground/15'
       }
     },
     defaultVariants: { variant: 'default' }

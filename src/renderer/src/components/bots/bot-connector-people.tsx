@@ -56,7 +56,7 @@ export function BotConnectorSection(props: {
     // A part with nothing to show (e.g. no picker yet) leaves no empty card.
     <section className="mt-3.5 flex min-w-0 flex-col has-[>div:empty]:hidden">
       {caption}
-      <div className="min-w-0 rounded-[10px] border border-border bg-card p-3 *:last:mb-0">
+      <div className="min-w-0 rounded-[10px] bg-surface-inner p-3 *:last:mb-0">
         {props.children}
       </div>
     </section>
@@ -133,7 +133,7 @@ export function BotPeopleStack({ members }: { members: readonly BotMember[] }): 
 }
 
 const CHIP_CLASSES =
-  'group/chip inline-flex h-7 max-w-60 items-center gap-1.5 rounded-full border border-border pr-2.5 pl-0.5 text-xs dark:border-input'
+  'group/chip inline-flex h-7 max-w-60 items-center gap-1.5 rounded-full bg-status-wash pr-2.5 pl-0.5 text-xs'
 
 /** People with access as wrapping chips: the owner first, then a few, then "+N" that shows the rest in place. */
 export function BotPeopleChips({
@@ -200,7 +200,7 @@ export function BotPeopleChips({
               count: hidden
             })}
             onClick={() => setShowAll(true)}
-            className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-accent/40 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:border-input"
+            className="inline-flex h-7 items-center rounded-full bg-status-wash px-2.5 text-xs text-badge-neutral transition-colors outline-none hover:bg-accent/40 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             +{hidden}
           </button>

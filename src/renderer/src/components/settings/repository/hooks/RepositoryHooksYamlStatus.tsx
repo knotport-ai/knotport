@@ -20,7 +20,7 @@ issueCommand: |
   Complete {{artifact_url}}`
 
 const YAML_WARNING_CARD_STYLES = {
-  card: 'border-amber-500/20 bg-amber-500/5',
+  card: 'bg-status-warning-background',
   titleClassName: 'text-amber-700 dark:text-amber-300'
 }
 
@@ -100,7 +100,7 @@ function ExampleTemplateCard({
         </code>{' '}
         {t('auto.components.settings.RepositoryHooksSection.95a0411b3e', 'template')}
       </p>
-      <div className="relative rounded-lg border border-border/50 bg-background/70">
+      <div className="relative rounded-lg bg-surface-inner">
         <Button
           type="button"
           variant={copiedTemplate ? 'secondary' : 'ghost'}
@@ -185,7 +185,7 @@ function YamlScriptsDisclosure({
         )}
       </div>
       <CollapsibleContent animation="height">
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border/50 bg-muted/30 p-3 font-mono text-[11.5px] leading-5 text-foreground">
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-surface-inner p-3 font-mono text-[11.5px] leading-5 text-foreground">
           {loaded ? renderYamlScriptPreview(yamlHooks, presentation) : presentation.template}
         </pre>
       </CollapsibleContent>
@@ -228,7 +228,7 @@ export function RepositoryHooksYamlStatus({
   const copy = getYamlStateCopy(yamlState, t)
   const parseErrorFixes = getParseErrorFixes(t, presentation)
   return (
-    <div className={`space-y-3 rounded-xl border p-3 ${YAML_WARNING_CARD_STYLES.card}`}>
+    <div className={`space-y-3 rounded-xl p-3 ${YAML_WARNING_CARD_STYLES.card}`}>
       <div className="space-y-1">
         <p className={`text-sm font-medium ${YAML_WARNING_CARD_STYLES.titleClassName}`}>
           {copy.heading}
@@ -237,7 +237,7 @@ export function RepositoryHooksYamlStatus({
       </div>
       {yamlState === 'invalid' ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-background/60 p-3">
+          <div className="flex items-start gap-3 rounded-lg bg-surface-raised p-3">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
             <div className="space-y-2 text-xs text-muted-foreground">
               <p>

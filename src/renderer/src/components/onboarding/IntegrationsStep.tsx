@@ -37,10 +37,10 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
   const [githubTerminalOpen, setGithubTerminalOpen] = useState(false)
 
   return (
-    <div className="rounded-xl border border-border bg-muted/20">
+    <div className="rounded-xl bg-surface-inner">
       <div className={cn(compact ? 'flex flex-col gap-3 p-4' : 'flex items-start gap-4 p-5')}>
         <div className={cn('flex items-start gap-3', compact ? '' : 'gap-4 flex-1 min-w-0')}>
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner text-foreground">
             <Github className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -141,10 +141,10 @@ export function LinearRow(props: { compact?: boolean } = {}): React.JSX.Element 
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-muted/20">
+      <div className="rounded-xl bg-surface-inner">
         <div className={cn(compact ? 'flex flex-col gap-3 p-4' : 'flex items-start gap-4 p-5')}>
           <div className={cn('flex items-start gap-3', compact ? '' : 'gap-4 flex-1 min-w-0')}>
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner text-foreground">
               <LinearIcon className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -255,7 +255,7 @@ export function IntegrationsStep(): React.JSX.Element {
 
       <div className="space-y-3">
         <GitHubRow />
-        <div className="mt-4 rounded-xl border border-border bg-muted/10 px-5 py-4">
+        <div className="mt-4 rounded-xl bg-surface-inner px-5 py-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[14px] font-medium text-foreground/70">
               {t('auto.components.onboarding.IntegrationsStep.3a3e360289', 'More task sources')}

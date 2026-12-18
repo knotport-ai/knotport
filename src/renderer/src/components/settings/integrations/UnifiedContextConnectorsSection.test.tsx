@@ -33,6 +33,7 @@ afterEach(() => {
   cleanup()
 })
 
+const SYNC_TIME = 1_760_000_000_000
 const CONNECTIONS: ContextConnectionSummary[] = [
   {
     connectorId: 'gmail',
@@ -42,7 +43,7 @@ const CONNECTIONS: ContextConnectionSummary[] = [
     status: 'connected',
     capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true },
     indexedItemCount: 342,
-    lastSyncedAt: Date.now() - 5 * 60_000
+    lastSyncedAt: SYNC_TIME - 5 * 60_000
   },
   {
     connectorId: 'github',
@@ -52,7 +53,7 @@ const CONNECTIONS: ContextConnectionSummary[] = [
     status: 'connected',
     capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true },
     indexedItemCount: 128,
-    lastSyncedAt: Date.now() - 10 * 60_000
+    lastSyncedAt: SYNC_TIME - 10 * 60_000
   }
 ]
 
@@ -66,7 +67,7 @@ const APPROVALS: WriteApprovalRequest[] = [
     payload: { owner: 'acme-org', repo: 'knotport', issueNumber: 12, body: 'Shipped' },
     summary: 'Comment on acme-org/knotport#12: "Shipped"',
     status: 'pending',
-    createdAt: Date.now() - 60_000
+    createdAt: SYNC_TIME - 60_000
   }
 ]
 
@@ -89,6 +90,9 @@ describe('UnifiedContextConnectorsView', () => {
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy()
     expect(container.querySelector('[data-integration-icon-badge="gmail"] img')).toBeTruthy()
+    const group = container.querySelector('[data-settings-group-card]')
+    expect(group?.classList.contains('bg-surface-raised')).toBe(true)
+    expect(group?.className).not.toMatch(/(?:^|\s)(?:border|ring|animate-pulse)\b/)
   })
 
   it('renders Connect buttons and unified icon badges for every unconnected row and invokes onConnect', () => {
@@ -204,7 +208,7 @@ describe('UnifiedContextConnectorsSection connect flow', () => {
             status: 'connected',
             capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true },
             indexedItemCount: 12,
-            lastSyncedAt: Date.now()
+            lastSyncedAt: SYNC_TIME
           }
           liveConnections.push(connected)
           const result: ContextConnectConnectorResult = {
@@ -261,7 +265,7 @@ describe('UnifiedContextConnectorsSection connect flow', () => {
             status: 'connected',
             capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true },
             indexedItemCount: 44,
-            lastSyncedAt: Date.now()
+            lastSyncedAt: SYNC_TIME
           }
           liveConnections.push(connected)
           const ok: ContextConnectConnectorResult = {

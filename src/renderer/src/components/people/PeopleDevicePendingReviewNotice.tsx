@@ -52,7 +52,7 @@ export function ChatDevicePendingReviewNotice(): React.JSX.Element | null {
     <div
       role="status"
       data-chat-device-pending-review=""
-      className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground"
+      className="mb-1.5 flex items-center justify-between gap-2 rounded-xl bg-surface-inner px-3 py-1.5 text-xs text-badge-neutral"
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <ShieldAlert className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />

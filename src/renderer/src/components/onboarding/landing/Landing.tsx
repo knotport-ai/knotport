@@ -55,7 +55,7 @@ function PreflightBanner({
 
   return (
     // Keep setup nudges narrow and muted; the styleguide reserves warning/error framing for actual problems.
-    <div className="w-full max-w-sm space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
+    <div className="w-full max-w-sm space-y-1.5 rounded-lg bg-surface-inner p-3">
       {visibleIssues.map((issue) => (
         <div
           key={issue.id}

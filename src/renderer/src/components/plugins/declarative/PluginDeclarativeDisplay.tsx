@@ -113,7 +113,7 @@ export function PluginDeclarativeLink({
 export function PluginDeclarativeUnsupported({ name }: { name: string }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="rounded-md border border-dashed border-border px-2 py-1.5 text-xs text-muted-foreground">
+    <div className="rounded-md bg-surface-inner px-2 py-1.5 text-xs text-badge-neutral">
       {t(
         'auto.components.plugins.declarative.PluginDeclarativeView.unsupported',
         '{{value0}} is not available in this version of Knotport',

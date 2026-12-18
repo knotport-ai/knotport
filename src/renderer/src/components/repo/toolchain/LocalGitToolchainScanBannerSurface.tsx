@@ -111,7 +111,7 @@ export function LocalGitToolchainScanBannerSurface({
     <section
       role="alert"
       aria-busy={pending}
-      className="mx-2 mb-2 shrink-0 rounded-md border border-destructive/50 bg-worktree-sidebar-accent/40 p-2.5 text-worktree-sidebar-foreground"
+      className="mx-2 mb-2 shrink-0 rounded-md bg-worktree-sidebar-accent/40 p-2.5 text-worktree-sidebar-foreground"
     >
       <div className="flex items-start gap-2">
         <TriangleAlert className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden="true" />

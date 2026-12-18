@@ -26,7 +26,7 @@ export function chatAvailableDetail(
 }
 
 const surfacePillClass =
-  'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 font-medium text-foreground'
+  'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 font-medium text-foreground'
 
 function AgentSurfaceLabel({ surface }: { surface: AgentSurface }) {
   const t = useTranslate()
@@ -57,7 +57,7 @@ export function AgentSurfaceModeRow({
     return (
       <div className="flex shrink-0 items-center gap-2.5 text-xs text-muted-foreground">
         <span>{label}</span>
-        <span className={cn(surfacePillClass, 'border-foreground/60 bg-accent')}>
+        <span className={cn(surfacePillClass, 'bg-status-wash')}>
           <AgentSurfaceLabel surface={surface} />
         </span>
       </div>
@@ -101,8 +101,8 @@ export function AgentStepNotice({
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs text-muted-foreground',
-        tone === 'warning' ? 'border-status-warning-border' : 'border-border'
+        'flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-2.5 text-xs text-muted-foreground',
+        tone === 'warning' ? 'bg-status-warning-background' : 'bg-surface-inner'
       )}
     >
       <span className="min-w-0 flex-1">{children}</span>

@@ -161,7 +161,7 @@ export function AgentCommandFailedDialog({
               >
                 {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               </Button>
-              <pre className="scrollbar-sleek max-h-[40vh] overflow-auto rounded-md border border-border/60 bg-muted/40 py-3 pl-3 pr-9 font-mono text-[11px] leading-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground">
+              <pre className="scrollbar-sleek max-h-[40vh] overflow-auto rounded-md bg-surface-raised shadow-surface-raised py-3 pl-3 pr-9 font-mono text-[11px] leading-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground">
                 {detailText}
               </pre>
             </div>

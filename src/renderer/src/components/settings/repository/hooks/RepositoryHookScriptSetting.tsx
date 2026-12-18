@@ -76,7 +76,7 @@ function SaveIndicator({ status }: { status: 'idle' | 'saving' | 'saved' }) {
       aria-live="polite"
     >
       <span
-        className={`size-1.5 rounded-full ${isSaving ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`}
+        className={`size-1.5 rounded-full ${isSaving ? 'bg-status-dot-warning' : 'bg-status-dot-success'}`}
       />
       {isSaving
         ? t('auto.components.settings.RepositoryHooksSection.81057d5f71', 'Saving...')

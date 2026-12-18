@@ -124,7 +124,7 @@ export function ConnectorPageBrowserPicker({
   }
   return (
     <DropdownMenu modal={false}>
-      <div className="flex w-full items-stretch rounded-md border border-border bg-background shadow-xs dark:border-input dark:bg-input/30">
+      <div className="flex w-full items-stretch rounded-md bg-surface-inner">
         <Button
           type="button"
           variant="menu-launch"

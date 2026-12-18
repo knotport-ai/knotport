@@ -18,10 +18,7 @@ export function AddRepoWindowsDriveNotice({
   const { title, description } = wslHostWindowsDriveRefusalCopy(refusal, t)
   const { windowsPath } = refusal
   return (
-    <div
-      role="alert"
-      className="flex flex-col gap-2 rounded-md border border-border bg-muted/30 px-3 py-2"
-    >
+    <div role="alert" className="flex flex-col gap-2 rounded-md bg-surface-inner px-3 py-2">
       <p className="text-xs font-medium text-destructive">{title}</p>
       <p className="text-[11px] text-muted-foreground">{description}</p>
       {/* A wrong prefill is worse than none: offer the switch only when the drive path is known. */}

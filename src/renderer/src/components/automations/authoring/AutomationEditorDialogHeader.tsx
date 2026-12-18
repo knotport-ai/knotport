@@ -26,7 +26,7 @@ function AutomationTemplateCard({
     <button
       type="button"
       onClick={onSelect}
-      className="rounded-md border border-border/70 bg-background px-3 py-2 text-left shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="rounded-md bg-surface-inner px-3 py-2 text-left transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <div className="text-[11px] font-semibold text-muted-foreground">{template.category}</div>
       <div className="mt-1 text-sm font-medium">{template.label}</div>

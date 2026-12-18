@@ -114,21 +114,21 @@ export function BotSharedLinksList(): React.JSX.Element {
 
   if (error) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-destructive" role="alert">
+      <p className="rounded-md bg-surface-inner p-3 text-xs text-destructive" role="alert">
         {error}
       </p>
     )
   }
   if (!shares) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
         {t('bots.share.loadingLinks', 'Loading shared links…')}
       </p>
     )
   }
   if (shares.length === 0) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
         {t('bots.share.noLinks', 'No bot links. Share a bot from its settings.')}
       </p>
     )
@@ -137,7 +137,7 @@ export function BotSharedLinksList(): React.JSX.Element {
   const sorted = [...shares].sort((a, b) => Number(b.canonical) - Number(a.canonical))
   return (
     <>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className="divide-y divide-border rounded-md bg-surface-inner">
         {sorted.map((share) => {
           const bot = bots.find((entry) => botPackageName(entry.id) === share.name) ?? null
           return (

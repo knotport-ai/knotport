@@ -23,7 +23,7 @@ export function GhosttyDiscoveryRow({
 
   if (discovery.status === 'detecting') {
     return (
-      <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-border bg-transparent px-3.5 py-2.5 text-[12px] text-muted-foreground">
+      <div className="flex items-center gap-2.5 rounded-lg bg-transparent px-3.5 py-2.5 text-[12px] text-muted-foreground">
         <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground/60" />
         {t('auto.components.onboarding.ThemeStep.2c3aa538f8', 'Looking for a Ghostty config…')}
       </div>
@@ -32,7 +32,7 @@ export function GhosttyDiscoveryRow({
 
   if (discovery.status === 'imported') {
     return (
-      <div className="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[12px] text-foreground">
+      <div className="flex items-center gap-2.5 rounded-lg bg-surface-inner px-3.5 py-2.5 text-[12px] text-foreground">
         <Check className="size-3.5" />
         <span className="flex-1">
           <span className="font-medium">
@@ -48,7 +48,7 @@ export function GhosttyDiscoveryRow({
 
   const { preview, fields } = discovery
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
+    <div className="flex items-center gap-3 rounded-lg bg-surface-inner px-3.5 py-2.5">
       {ghosttyIcon && <img src={ghosttyIcon} alt="" className="size-4 shrink-0" />}
       <div className="min-w-0 flex-1">
         <div className="text-[12px] text-foreground">

@@ -17,7 +17,7 @@ export function renderFloatingTerminalOrchestrationCard(
   }
   return (
     <div
-      className="absolute right-4 bottom-4 z-10 w-[280px] rounded-md border border-border/60 bg-card/95 p-3 text-card-foreground shadow-xs"
+      className="absolute right-4 bottom-4 z-10 w-[280px] rounded-md bg-surface-inner p-3 text-card-foreground"
       data-floating-terminal-no-drag
     >
       <div className="space-y-2">

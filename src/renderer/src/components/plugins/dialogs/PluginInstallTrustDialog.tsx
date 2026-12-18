@@ -128,7 +128,7 @@ export function PluginInstallTrustDialog({
                 ))}
               </ul>
             ) : null}
-            <dl className="space-y-1.5 rounded-md border border-border px-3 py-2.5">
+            <dl className="space-y-1.5 rounded-md bg-surface-inner px-3 py-2.5">
               {current.publisher ? (
                 <TrustDetail
                   label={t(

@@ -44,7 +44,7 @@ export function FeatureTipKeycaps({
             </span>
           ) : null}
           <span
-            className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-border/80 px-2 text-xs font-semibold text-muted-foreground shadow-xs transition-[transform,background-color] duration-150 ease-out ${
+            className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs font-semibold text-badge-neutral transition-[transform,background-color] duration-150 ease-out ${
               pressed
                 ? 'translate-y-[1.5px] bg-foreground/[0.18]'
                 : 'translate-y-0 bg-foreground/[0.08]'

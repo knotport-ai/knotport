@@ -108,7 +108,7 @@ export function HostAccountSignInPrompt(props: {
   const prompt = status?.phase === 'waiting' ? status.prompt : undefined
   const url = prompt && isHostAccountSignInPage(props.provider, prompt.url) ? prompt.url : null
   return (
-    <div className="space-y-2 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
+    <div className="space-y-2 rounded-md bg-surface-inner px-3 py-2">
       <div className="flex items-start justify-between gap-2">
         <p role="status" className="text-xs text-muted-foreground">
           {!status || status.phase === 'starting'

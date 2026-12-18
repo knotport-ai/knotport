@@ -234,7 +234,7 @@ export function ChatBotWorkingRow({
           <span
             aria-hidden="true"
             data-agent-run-live-dot=""
-            className="size-1.5 shrink-0 rounded-full bg-agent-working/90 animate-pulse motion-reduce:animate-none"
+            className="size-1.5 shrink-0 rounded-full bg-agent-working/90"
           />
           <NativeChatWorkingStatus
             startedAt={startedAt}

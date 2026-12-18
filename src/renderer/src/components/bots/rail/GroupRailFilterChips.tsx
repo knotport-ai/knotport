@@ -57,10 +57,10 @@ export function GroupRailFilterChips({
         aria-pressed={filterKey === 'all'}
         onClick={() => onSelectFilter('all')}
         className={cn(
-          'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full border px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           filterKey === 'all'
-            ? 'border-border bg-accent font-medium text-accent-foreground'
-            : 'border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+            ? 'bg-status-wash font-medium text-foreground'
+            : 'text-badge-neutral hover:bg-accent/60 hover:text-foreground'
         )}
       >
         <span>{t('bots.groups.rail.filterAll', 'All')}</span>
@@ -73,10 +73,10 @@ export function GroupRailFilterChips({
         aria-pressed={filterKey === 'bot_requests'}
         onClick={() => onSelectFilter('bot_requests')}
         className={cn(
-          'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full border px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           filterKey === 'bot_requests'
-            ? 'border-border bg-accent font-medium text-accent-foreground'
-            : 'border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+            ? 'bg-status-wash font-medium text-foreground'
+            : 'text-badge-neutral hover:bg-accent/60 hover:text-foreground'
         )}
       >
         <span>{t('bots.groups.rail.filterBotRequests', 'Bot requests')}</span>
@@ -96,10 +96,10 @@ export function GroupRailFilterChips({
             aria-pressed={active}
             onClick={() => onSelectFilter(key)}
             className={cn(
-              'inline-flex h-5 max-w-32 cursor-pointer items-center gap-1 rounded-full border px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'inline-flex h-5 max-w-32 cursor-pointer items-center gap-1 rounded-full px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               active
-                ? 'border-border bg-accent font-medium text-accent-foreground'
-                : 'border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                ? 'bg-status-wash font-medium text-foreground'
+                : 'text-badge-neutral hover:bg-accent/60 hover:text-foreground'
             )}
           >
             <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', color.dotClass)} />

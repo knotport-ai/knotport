@@ -123,7 +123,7 @@ export function ArtifactsDiscoverTab({
         data-artifacts-discover-gate=""
         className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center"
       >
-        <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-surface-inner text-badge-neutral">
           <Lock className="size-5" aria-hidden />
         </div>
         <h2 className="mt-3 text-sm font-semibold text-foreground">
@@ -254,10 +254,10 @@ export function ArtifactsDiscoverTab({
                   onClick={() => setSubtypeFilter((prev) => (prev === subtype ? null : subtype))}
                   aria-pressed={active}
                   className={cn(
-                    'h-5 rounded-md border px-2 text-2xs font-medium transition-colors',
+                    'h-5 rounded-md px-2 text-2xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                     active
-                      ? 'border-foreground/30 bg-accent text-foreground'
-                      : 'border-border/70 text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+                      ? 'bg-foreground/10 text-foreground'
+                      : 'text-badge-neutral hover:bg-accent/50 hover:text-foreground'
                   )}
                 >
                   {getPublishSubtypeShortLabel(subtype, t)}
@@ -279,7 +279,7 @@ export function ArtifactsDiscoverTab({
             <p className="text-xs text-muted-foreground">{error}</p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary-pill"
               size="xs"
               className="mt-2.5"
               onClick={() => void runDiscover(debouncedQuery)}

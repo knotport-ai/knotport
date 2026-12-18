@@ -68,7 +68,7 @@ export default function WorktreeVisibilitySourceList({
           )}
         </p>
       </div>
-      <div className="overflow-hidden rounded-lg border border-border bg-muted/30">
+      <div className="overflow-hidden rounded-lg bg-surface-inner">
         {sources.map((source, index) => {
           const label = getWorktreeVisibilitySourceLabel(source, t)
           const key = worktreeVisibilitySourceRowKey(source)

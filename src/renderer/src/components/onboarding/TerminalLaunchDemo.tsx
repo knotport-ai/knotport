@@ -14,16 +14,16 @@ export function TerminalLaunchDemo(): React.JSX.Element {
   return (
     <div
       aria-hidden
-      className="onboarding-launch-demo relative h-[172px] w-[300px] overflow-hidden rounded-md border border-border bg-background text-[11px]"
+      className="onboarding-launch-demo relative h-[172px] w-[300px] overflow-hidden rounded-md bg-surface-inner text-[11px]"
     >
       <div className="absolute inset-x-0 top-0 flex h-7 items-center gap-1 border-b border-border bg-muted px-1.5">
-        <span className="inline-flex h-5 w-16 items-center gap-1 rounded border border-border bg-background px-1.5 font-medium">
+        <span className="inline-flex h-5 w-16 items-center gap-1 rounded bg-surface-inner px-1.5 font-medium">
           <MessagesSquare className="size-3" />
           {getAgentLabel('claude')}
         </span>
         <span
           data-demo="new-tab"
-          className="inline-flex h-5 items-center gap-1 overflow-hidden whitespace-nowrap rounded border border-border bg-background font-medium"
+          className="inline-flex h-5 items-center gap-1 overflow-hidden whitespace-nowrap rounded bg-surface-inner font-medium"
         >
           <SquareTerminal className="size-3 shrink-0" />
           {getAgentLabel('antigravity')}
@@ -39,7 +39,7 @@ export function TerminalLaunchDemo(): React.JSX.Element {
         <span className="max-w-[75%] self-end rounded-lg bg-foreground px-2 py-1 text-background">
           {t('components.onboarding.launchDemo.userMessage', 'Fix the flaky upload test')}
         </span>
-        <span className="max-w-[80%] rounded-lg border border-border px-2 py-1">
+        <span className="max-w-[80%] rounded-lg bg-surface-inner px-2 py-1">
           {t(
             'components.onboarding.launchDemo.agentMessage',
             "Found it. The retry timer wasn't mocked."
@@ -65,7 +65,7 @@ export function TerminalLaunchDemo(): React.JSX.Element {
       </div>
       <div
         data-demo="menu"
-        className="absolute left-[74px] top-[30px] w-44 rounded-md border border-border bg-popover p-1 shadow-md"
+        className="absolute left-[74px] top-[30px] w-44 rounded-md bg-popover p-1 shadow-md"
       >
         <DemoRow agent="claude" label={getAgentLabel('claude')} alt />
         <DemoRow agent="codex" label={getAgentLabel('codex')} />

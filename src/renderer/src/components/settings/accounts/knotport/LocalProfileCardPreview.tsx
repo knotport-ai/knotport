@@ -17,10 +17,7 @@ export function LocalProfileCardPreview({
     <div
       data-profile-card-preview=""
       data-profile-card-framed={framed ? 'true' : 'false'}
-      className={cn(
-        framed && 'overflow-hidden rounded-settings-group border border-border bg-settings-surface',
-        className
-      )}
+      className={cn(framed && 'overflow-hidden rounded-settings-group bg-surface-inner', className)}
     >
       <EditorialProfileDossier {...props} />
     </div>

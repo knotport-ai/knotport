@@ -38,12 +38,7 @@ export function SidebarWorktreeListEmptyState({
             </span>
           )}
           {hasFilters && (
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={onClearFilters}
-              className="gap-1.5 border border-border/80 text-[11px]"
-            >
+            <Button variant="secondary" size="xs" onClick={onClearFilters}>
               <CircleX className="size-3.5" />
               {t('auto.components.sidebar.WorktreeList.370c6a55dd', 'Clear Filters')}
             </Button>

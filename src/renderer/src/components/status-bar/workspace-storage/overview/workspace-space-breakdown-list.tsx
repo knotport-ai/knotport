@@ -47,7 +47,7 @@ export function WorkspaceSpaceBreakdownList({
   const t = useTranslate()
   if (!worktree) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center rounded-lg border border-dashed border-border/70 bg-muted/15 px-3 text-center text-sm text-muted-foreground">
+      <div className="flex h-full min-h-0 items-center justify-center rounded-lg bg-surface-inner px-3 text-center text-sm text-badge-neutral">
         <span className="flex items-center gap-2">
           {isScanning ? <Loader2 className="size-4 animate-spin" /> : null}
           {isScanning
@@ -86,7 +86,7 @@ export function WorkspaceSpaceBreakdownList({
     ? [...worktree.topLevelItems, omittedItem]
     : worktree.topLevelItems
   return (
-    <div className="h-full min-h-0 overflow-hidden rounded-lg border border-border/70 bg-background/35">
+    <div className="h-full min-h-0 overflow-hidden rounded-lg bg-surface-inner">
       <div className="border-b border-border/60 px-3 py-2">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="min-w-0">

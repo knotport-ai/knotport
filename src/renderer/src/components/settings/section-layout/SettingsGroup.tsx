@@ -10,8 +10,8 @@ export const SETTINGS_GROUP_BLEED_CLASS = '-mx-3'
 export const SETTINGS_GROUP_ROW_BLEED_CLASS = '-mx-3 px-3'
 // The one indent step for rows that sit under another row or an Advanced disclosure.
 export const SETTINGS_GROUP_NESTED_INSET_CLASS = 'pl-5'
-// S1's flat single-layer card: 1px border, 9px radius. Cards never sit inside another card.
-export const SETTINGS_CARD_CLASS = 'rounded-settings-group border border-border bg-settings-surface'
+// Use a single elevated layer per group. Nested rows share its fill.
+export const SETTINGS_CARD_CLASS = 'rounded-settings-group bg-surface-raised shadow-surface-raised'
 
 type SettingsGroupProps = {
   /** Keep row dividers and the shared Settings inset without a surrounding surface. */

@@ -17,7 +17,7 @@ export function PluginWarningBanner({
     <div
       role="note"
       data-dismissible={onDismiss ? '' : undefined}
-      className="flex items-center gap-3 rounded-xl border border-status-warning-border bg-status-warning-background px-4 py-2 data-[dismissible]:py-1.5 data-[dismissible]:pr-1.5"
+      className="flex items-center gap-3 rounded-xl bg-status-warning-background px-4 py-2 data-[dismissible]:py-1.5 data-[dismissible]:pr-1.5"
     >
       <TriangleAlert className="size-4 shrink-0 text-status-warning" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm text-foreground">

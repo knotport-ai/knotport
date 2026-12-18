@@ -113,7 +113,7 @@ export function ActivityThreadDetailPane({
                     aria-hidden="true"
                   >
                     {visiblePortalUnavailable ? (
-                      <div className="ml-3 mt-3 inline-flex items-center gap-2 rounded-md border border-border bg-background/85 px-2 py-1 text-xs text-muted-foreground shadow-xs">
+                      <div className="ml-3 mt-3 inline-flex items-center gap-2 rounded-md bg-surface-inner px-2 py-1 text-xs text-badge-neutral">
                         <span className="h-3 w-1.5 rounded-sm bg-muted-foreground/70" />
                         <span>
                           {t(
@@ -123,7 +123,7 @@ export function ActivityThreadDetailPane({
                         </span>
                       </div>
                     ) : showTerminalLoadingLabel ? (
-                      <div className="ml-3 mt-3 inline-flex items-center gap-2 rounded-md border border-border bg-background/85 px-2 py-1 text-xs text-muted-foreground shadow-xs">
+                      <div className="ml-3 mt-3 inline-flex items-center gap-2 rounded-md bg-surface-inner px-2 py-1 text-xs text-badge-neutral">
                         <span className="h-3 w-1.5 animate-pulse rounded-sm bg-muted-foreground/70" />
                         <span>
                           {t(

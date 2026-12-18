@@ -199,7 +199,7 @@ export function PluginInstallConsent({
         >
           {t('auto.components.settings.PluginDetailSections.access', 'Can access')}
         </h3>
-        <div className="@container/consent overflow-hidden rounded-xl border border-border/50 bg-card text-card-foreground shadow-xs">
+        <div className="@container/consent overflow-hidden rounded-xl bg-surface-inner text-card-foreground">
           <div className="flex gap-2.5 px-3.5 pt-3 pb-3">
             <LeadIcon
               aria-hidden="true"
@@ -234,7 +234,7 @@ export function PluginInstallConsent({
               {tags.map((tag) => (
                 <li
                   key={tag.key}
-                  className="inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-0.5 text-xs break-words"
+                  className="inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-md bg-surface-inner px-2 py-0.5 text-xs break-words"
                 >
                   <tag.icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   {tag.label}

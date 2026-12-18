@@ -17,7 +17,7 @@ export function PluginDetailAlert({
     <div
       role="status"
       data-tone={tone}
-      className="mt-5 flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-sm data-[tone=destructive]:border-destructive/35 data-[tone=destructive]:bg-destructive/7 data-[tone=warning]:border-status-warning/45 data-[tone=warning]:bg-status-warning/7"
+      className="mt-5 flex items-start gap-2.5 rounded-xl bg-surface-inner px-3.5 py-3 text-sm data-[tone=destructive]:bg-destructive/7 data-[tone=warning]:bg-status-warning/7"
     >
       <Icon
         aria-hidden="true"

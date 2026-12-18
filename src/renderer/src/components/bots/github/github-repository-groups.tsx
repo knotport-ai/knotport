@@ -18,7 +18,7 @@ export function GitHubRepositoryGroups({
 }): React.JSX.Element {
   return (
     // Six and a half rows at most, the half row showing it scrolls; the footer stays on screen.
-    <ul className="max-h-[218px] overflow-y-auto rounded-lg border border-border p-1 scrollbar-sleek">
+    <ul className="max-h-[218px] overflow-y-auto rounded-lg bg-surface-inner p-1 scrollbar-sleek">
       {installations.map((installation) => (
         <GitHubRepositoryGroup
           key={installation.installationId}

@@ -58,7 +58,7 @@ function BotItemPage({ path }: { path: string }): React.JSX.Element {
   const name = basename(path)
   const html = page && typeof page === 'object' ? page.html : null
   return (
-    <div ref={ref} className="mt-1.5 overflow-hidden rounded-lg border border-border first:mt-0">
+    <div ref={ref} className="mt-1.5 overflow-hidden rounded-lg bg-surface-inner first:mt-0">
       <div className="flex items-center justify-between gap-2 px-2 py-1 text-xs text-muted-foreground">
         <span className="truncate" title={name}>
           {name}

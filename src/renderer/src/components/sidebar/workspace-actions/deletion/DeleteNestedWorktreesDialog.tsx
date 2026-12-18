@@ -203,7 +203,7 @@ export function DeleteNestedWorktreesDialog({
             </DialogDescription>
           </DialogHeader>
           {plan ? (
-            <ul className="scrollbar-sleek max-h-48 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
+            <ul className="scrollbar-sleek max-h-48 space-y-1 overflow-y-auto rounded-md bg-surface-inner px-3 py-2 text-xs">
               {plan.map((item) => (
                 <li
                   key={item.path}

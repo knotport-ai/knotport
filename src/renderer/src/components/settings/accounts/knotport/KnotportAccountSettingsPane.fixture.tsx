@@ -279,7 +279,7 @@ function AccountSettingsShell({ scrollTop = 0 }: { scrollTop?: number }): React.
               onOpenSearchResult={() => {}}
             />
             <div data-settings-card="" className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <SettingsHeader title="Account" onParent={() => {}} onClose={() => {}} />
+              <SettingsHeader onClose={() => {}} />
               <div
                 data-account-settings-scroll=""
                 ref={(node) => {

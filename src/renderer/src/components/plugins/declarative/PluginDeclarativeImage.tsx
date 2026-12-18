@@ -49,7 +49,7 @@ export function PluginDeclarativeImage({
         <span
           role="img"
           aria-label={alt || undefined}
-          className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed border-border text-muted-foreground"
+          className="flex aspect-video w-full items-center justify-center rounded-md bg-surface-inner text-badge-neutral"
         >
           <ImageOff aria-hidden className="size-4" />
         </span>

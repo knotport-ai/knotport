@@ -77,7 +77,7 @@ export function botItemOwnerAssigneeLabel(bot: Pick<Bot, 'shareViewer'>, t: Tran
 }
 
 const OWNER_GLYPH = (
-  <span className="flex size-4 shrink-0 items-center justify-center rounded border border-border bg-muted text-muted-foreground">
+  <span className="flex size-4 shrink-0 items-center justify-center rounded bg-surface-inner text-badge-neutral">
     <UserRound className="size-2.5" aria-hidden />
   </span>
 )

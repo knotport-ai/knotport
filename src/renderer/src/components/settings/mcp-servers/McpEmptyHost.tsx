@@ -54,9 +54,9 @@ export function McpEmptyHost({
   const canCopy = remote && localIds.length > 0
 
   return (
-    <div className="space-y-2 rounded-settings-group border border-border bg-settings-surface-subtle px-3 py-3.5">
+    <div className="space-y-2 rounded-settings-group bg-surface-raised shadow-surface-raised px-3 py-3.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        <p className="min-w-0 flex-1 text-sm text-badge-neutral">
           {t('settings.mcpServers.empty.title', 'No MCP servers on {{host}}', { host: hostName })}
         </p>
         <div className="flex shrink-0 items-center gap-2">
@@ -69,7 +69,7 @@ export function McpEmptyHost({
           >
             <RefreshCw className={refreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
           </Button>
-          <Button variant="outline" size="sm" disabled={copying} onClick={onAdd}>
+          <Button variant="secondary-pill" size="sm" disabled={copying} onClick={onAdd}>
             {t('settings.mcpServers.addServer', 'Add a server')}
           </Button>
           {canCopy ? (
@@ -88,7 +88,7 @@ export function McpEmptyHost({
         </div>
       </div>
       {canCopy ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-badge-neutral">
           {t(
             'settings.mcpServers.empty.copyNote',
             'Copies addresses and commands from {{host}}. Saved keys and sign-ins aren’t copied.',

@@ -155,11 +155,11 @@ export function TerminalSshReconnectOverlay({
       data-terminal-ssh-reconnect-banner={status}
     >
       <div
-        className="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-md border border-border bg-card px-3 py-3 text-card-foreground shadow-xs"
+        className="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-md bg-surface-inner px-3 py-3 text-card-foreground"
         role="status"
         aria-live="polite"
       >
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
           {isConnecting ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (

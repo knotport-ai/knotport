@@ -14,7 +14,7 @@ function ActiveChip({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-full border border-border bg-muted/55 pr-1 pl-2 text-[11px]">
+    <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-status-wash pr-1 pl-2 text-[11px]">
       {label}
       <button
         type="button"

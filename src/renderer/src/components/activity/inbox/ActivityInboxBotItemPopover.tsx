@@ -245,7 +245,7 @@ function ActivityInboxBotItemPopoverPane({
           {bot.name}
         </span>
         {offline ? (
-          <span className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 rounded-sm bg-status-wash px-1.5 py-0.5 text-[10px] font-medium text-badge-neutral">
             {t('bots.offline', 'Offline')}
           </span>
         ) : null}

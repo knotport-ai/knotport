@@ -50,6 +50,9 @@ export function useResetOtherBotConnectorPage(bot: BotRef | null): void {
 
 const readPage = (): string | null => openPage
 
+// Full Settings keeps the parent link outside the fieldset, even on a disconnected host.
+export const BotConnectorPageTitle = createContext<((title: string | null) => void) | null>(null)
+
 /** An absent row is only a removal after its service has answered. */
 export function useBotConnectorPage(
   bot: BotRef,

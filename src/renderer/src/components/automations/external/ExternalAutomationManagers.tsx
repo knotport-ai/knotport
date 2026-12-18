@@ -85,7 +85,7 @@ export function ExternalAutomationManagers({
   const automationCount = managers.reduce((sum, { manager }) => sum + manager.jobs.length, 0)
 
   return (
-    <div className="rounded-md border border-border/50 bg-muted/20 shadow-sm">
+    <div className="rounded-md bg-surface-inner">
       <div className="flex items-center justify-between border-b border-border/50 px-3 py-2">
         <div>
           <div className="text-sm font-medium">

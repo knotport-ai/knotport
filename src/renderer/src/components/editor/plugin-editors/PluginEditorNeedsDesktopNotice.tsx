@@ -49,7 +49,7 @@ export function PluginEditorNeedsDesktopNotice({
     <div className="flex h-full items-center justify-center bg-editor-surface p-6 text-sm text-muted-foreground">
       <div
         role="status"
-        className="flex max-w-xl items-start gap-3 rounded-md border border-border bg-background p-4"
+        className="flex max-w-xl items-start gap-3 rounded-md bg-surface-inner p-4"
       >
         <Monitor className="mt-0.5 size-4 flex-shrink-0" />
         <div className="min-w-0">

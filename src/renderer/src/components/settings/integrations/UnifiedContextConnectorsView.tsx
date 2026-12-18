@@ -97,7 +97,7 @@ export function UnifiedContextConnectorsView({
   return (
     <div className="space-y-7">
       {issues.length ? (
-        <SettingsGroup openList title={t('bots.connectors.attention', 'Needs attention')}>
+        <SettingsGroup title={t('bots.connectors.attention', 'Needs attention')}>
           {issues.map((connection) => (
             <button
               key={JSON.stringify([connection.connectorId, connection.accountId])}
@@ -117,13 +117,12 @@ export function UnifiedContextConnectorsView({
                 {connection.displayName} · {connection.accountLabel}
               </span>
               <ConnectionStatusBadge status={connection.status} />
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+              <ChevronRight className="size-4 text-badge-neutral" aria-hidden />
             </button>
           ))}
         </SettingsGroup>
       ) : null}
       <SettingsGroup
-        openList
         id={INTEGRATION_SETTING_TARGET_IDS.contextConnectors}
         title={t('settings.contextConnectors.connectedAppsTitle', 'Connected apps')}
         description={t(
@@ -153,7 +152,7 @@ export function UnifiedContextConnectorsView({
                         </span>
                         <ConnectionStatusBadge status="disconnected" />
                       </div>
-                      <div className="mt-0.5 wrap-anywhere text-settings-detail text-muted-foreground">
+                      <div className="mt-0.5 wrap-anywhere text-settings-detail text-badge-neutral">
                         {t(entry.meta.subtitleKey, entry.meta.subtitleFallback)}
                       </div>
                     </div>
@@ -211,7 +210,7 @@ export function UnifiedContextConnectorsView({
                       </span>
                       <ConnectionStatusBadge status={isSyncing ? 'syncing' : connection.status} />
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-badge-neutral">
                       <span className="truncate">{connection.accountLabel}</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -279,7 +278,6 @@ export function UnifiedContextConnectorsView({
 
       {pendingApprovals.length > 0 ? (
         <SettingsGroup
-          openList
           title={t('settings.contextConnectors.pendingApprovalsTitle', 'Pending write approvals')}
           description={t(
             'settings.contextConnectors.pendingApprovalsDescription',
@@ -304,7 +302,7 @@ export function UnifiedContextConnectorsView({
                         {connectorDisplayName(request.connectorId)}
                       </span>
                       <StatusBadge variant="tag">{request.action}</StatusBadge>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-badge-neutral">
                         {t('settings.contextConnectors.approvalBotLabel', 'Bot {{botId}}', {
                           botId: request.botId
                         })}
@@ -346,7 +344,7 @@ export function UnifiedContextConnectorsView({
         </SettingsGroup>
       ) : null}
 
-      <p className="text-settings-detail leading-5 text-muted-foreground">
+      <p className="text-settings-detail leading-5 text-badge-neutral">
         {t(
           'settings.contextConnectors.perBotCrossLinkNote',
           'Individual bot access levels (Off, Read, Ask on write, Auto write) are configured per bot in the bot right panel.'

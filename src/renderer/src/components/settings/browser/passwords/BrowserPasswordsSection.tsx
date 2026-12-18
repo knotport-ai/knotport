@@ -257,7 +257,7 @@ function BrowserPasswordsProfile({
       </div>
 
       {unavailableReason ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5">
+        <div className="rounded-md bg-destructive/5 px-3 py-2.5">
           <p className="text-sm">
             {t(
               'settings.browser.passwords.unavailableTitle',

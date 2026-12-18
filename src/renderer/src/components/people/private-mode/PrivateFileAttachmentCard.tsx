@@ -49,14 +49,12 @@ export function PrivateFileAttachmentCard({
       data-private-file-card={item.transferId}
       data-private-file-status={item.status}
       className={cn(
-        'rounded-xl border px-3.5 py-2.5 text-xs',
-        isError
-          ? 'border-destructive/40 bg-destructive/8 text-foreground'
-          : 'border-border bg-card text-foreground'
+        'rounded-xl px-3.5 py-2.5 text-xs',
+        isError ? 'bg-destructive/8 text-foreground' : 'bg-surface-raised text-foreground'
       )}
     >
       {item.previewDataUrl ? (
-        <div className="mb-2 overflow-hidden rounded-lg border border-border/50 bg-muted/30">
+        <div className="mb-2 overflow-hidden rounded-lg bg-surface-inner">
           <img
             src={item.previewDataUrl}
             alt={item.fileName}
@@ -67,10 +65,8 @@ export function PrivateFileAttachmentCard({
       <div className="flex items-start gap-2.5">
         <div
           className={cn(
-            'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border',
-            isError
-              ? 'border-destructive/30 bg-destructive/10 text-destructive'
-              : 'border-border bg-muted/60 text-muted-foreground'
+            'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg',
+            isError ? 'bg-destructive/10 text-destructive' : 'bg-surface-inner text-badge-neutral'
           )}
         >
           {isError ? (

@@ -98,7 +98,7 @@ export function KnotportAccountHeader({
     <div className="flex flex-wrap items-center gap-4">
       <div
         style={{ borderRadius: '17%' }}
-        className="flex size-11 shrink-0 items-center justify-center border border-border bg-muted text-muted-foreground"
+        className="flex size-11 shrink-0 items-center justify-center bg-surface-inner text-badge-neutral"
       >
         <CircleUserRound className="size-5" />
       </div>

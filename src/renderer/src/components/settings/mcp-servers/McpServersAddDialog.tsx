@@ -87,7 +87,7 @@ function Catalog({
       {t('settings.mcpServers.catalog.noMatch', 'No server matches “{{query}}”.', {
         query: query.trim()
       })}
-      <Button variant="outline" size="sm" onClick={onCustom}>
+      <Button variant="secondary-pill" size="sm" onClick={onCustom}>
         <Plus />
         {t('settings.mcpServers.custom.title', 'Custom server')}
       </Button>
@@ -112,7 +112,7 @@ function Catalog({
       searchLabel={t('settings.mcpServers.catalog.search', 'Search servers')}
       searchRef={searchRef}
       custom={
-        <Button variant="outline" className="h-9.5 max-w-1/2" onClick={onCustom}>
+        <Button variant="secondary-pill" className="h-9.5 max-w-1/2" onClick={onCustom}>
           <Plus />
           <span className="truncate">{t('settings.mcpServers.custom.title', 'Custom server')}</span>
         </Button>

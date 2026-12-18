@@ -215,18 +215,15 @@ export function ShortcutRecorderButton({
           onKeyDown={handleRecordKeyDown}
           onKeyUp={handleRecordKeyUp}
           className={cn(
-            'flex items-center justify-end overflow-hidden rounded-md border text-xs outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'flex items-center justify-end overflow-hidden rounded-md text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
             compact
               ? 'h-5 min-w-9 shrink-0 px-1.5 text-2xs text-muted-foreground'
               : '-mr-1.5 min-h-7 min-w-[4.5rem] max-w-[14rem] gap-1.5 px-1.5 py-0.5 @max-[416px]/shortcut-row:mr-0 @max-[416px]/shortcut-row:h-auto @max-[416px]/shortcut-row:min-w-0 @max-[416px]/shortcut-row:max-w-full',
-            recording && 'border-ring bg-accent text-accent-foreground ring-[3px] ring-ring/30',
-            !recording &&
-              !compact &&
-              'border-transparent hover:border-border/70 hover:bg-background',
+            recording && 'bg-foreground/10 text-foreground',
+            !recording && !compact && 'hover:bg-background',
             !recording &&
               compact &&
-              'border-border/80 hover:border-muted-foreground/60 hover:text-foreground focus-visible:text-foreground',
-            !recording && compact && binding === null && 'border-dashed border-border'
+              'bg-surface-inner hover:text-foreground focus-visible:text-foreground'
           )}
         >
           {recording || binding === null ? (

@@ -252,7 +252,7 @@ export function RepoScanUnavailableBadge({
             </Button>
           </div>
           {detailsOpen ? (
-            <div id={detailsId} className="relative mt-2 rounded-md border border-border">
+            <div id={detailsId} className="relative mt-2 rounded-md bg-surface-inner">
               <div className="max-h-24 overflow-auto p-1.5 pr-6 font-mono text-[11px] leading-[15px] wrap-anywhere text-muted-foreground scrollbar-sleek">
                 {reason}
               </div>

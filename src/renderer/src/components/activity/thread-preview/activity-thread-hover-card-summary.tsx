@@ -151,7 +151,7 @@ export function ActivityThreadHoverCardSummary({
       </div>
 
       {thread.responsePreview ? (
-        <div className="max-h-36 overflow-y-auto break-words rounded-md border border-border/40 bg-accent/40 p-2 text-[11.5px] leading-relaxed text-foreground/80 scrollbar-sleek">
+        <div className="max-h-36 overflow-y-auto break-words rounded-md bg-accent/40 p-2 text-[11.5px] leading-relaxed text-foreground/80 scrollbar-sleek">
           <CommentMarkdown
             content={thread.responsePreview}
             singleTildeStrikethrough={false}

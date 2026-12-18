@@ -117,7 +117,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
         role="listitem"
         aria-label={taskTitle}
         aria-current={selected ? 'true' : undefined}
-        className="group relative flex w-full cursor-pointer flex-col gap-1 rounded-lg border border-transparent px-1.5 py-1.5 text-left outline-none select-none worktree-sidebar-card-hover focus-visible:ring-1 focus-visible:ring-ring"
+        className="group relative flex w-full cursor-pointer flex-col gap-1 rounded-lg px-1.5 py-1.5 text-left outline-none select-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="flex min-w-0 items-start gap-1.5">
           <span className="mt-0.5 inline-flex shrink-0">
@@ -135,7 +135,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
                   onSelect(thread, event)
                 }}
                 className={cn(
-                  'block min-w-0 flex-1 cursor-pointer text-left text-[13px] leading-5 outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'block min-w-0 flex-1 cursor-pointer text-left text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   compactMode ? 'truncate' : 'line-clamp-2 break-words',
                   thread.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'
                 )}
@@ -232,7 +232,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
                             onMarkRead(thread)
                           }}
                           onMouseDown={(event) => event.stopPropagation()}
-                          className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-accent/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           aria-label={t(
                             'auto.components.activity.ActivityPrototypePage.markThreadRead',
                             'Mark thread as read'
@@ -266,7 +266,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
                             'flex size-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity',
                             'can-hover:opacity-0 can-hover:group-hover:opacity-100',
                             'hover:bg-accent/80 active:scale-95',
-                            'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                            'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                           )}
                           aria-label={t(
                             'auto.components.activity.ActivityPrototypePage.59b131fbd9',

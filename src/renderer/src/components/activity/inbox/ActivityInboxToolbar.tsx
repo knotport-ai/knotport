@@ -104,7 +104,7 @@ export function ActivityInboxToolbar({
       {/* A container so a narrow sidebar drops the Unreads and Clear labels to icons instead of squeezing the row. */}
       <div className="@container flex h-6 min-w-0 items-center gap-1.5">
         <ButtonGroup className="h-6 shrink-0">
-          <span className="inline-flex h-full items-center rounded-md border border-border bg-background px-1.5 shadow-xs dark:border-input dark:bg-input/30">
+          <span className="inline-flex h-full items-center rounded-md bg-surface-inner px-1.5">
             <Checkbox
               ref={selectRef}
               checked={checked}

@@ -71,7 +71,7 @@ function TerminalFontWeightChoice(): React.JSX.Element {
     <div className="mt-2 space-y-2" onPointerDown={(event) => event.stopPropagation()}>
       <div
         aria-hidden
-        className="truncate rounded-md border border-border/70 bg-muted/35 px-2.5 py-1.5 text-sm text-popover-foreground"
+        className="truncate rounded-md bg-surface-inner px-2.5 py-1.5 text-sm text-popover-foreground"
         style={{ fontFamily, fontSize, fontWeight: weight }}
       >
         {SAMPLE_TEXT}

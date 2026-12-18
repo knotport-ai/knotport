@@ -176,7 +176,7 @@ function BrowserNewTabPageLayout({
     return (
       <BrowserNewTabScroller>
         <div className="flex flex-col items-center gap-2.5 px-4 pt-16 text-center">
-          <div className="mb-1.5 grid size-13 place-items-center rounded-full border border-border text-muted-foreground">
+          <div className="mb-1.5 grid size-13 place-items-center rounded-full bg-status-wash text-badge-neutral">
             <Globe className="size-5" />
           </div>
           <p className="text-sm font-semibold text-foreground">

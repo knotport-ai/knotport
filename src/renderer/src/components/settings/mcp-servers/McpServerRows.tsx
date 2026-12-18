@@ -40,7 +40,7 @@ export function McpStatusLine({
   const dot = status ? MCP_STATUS_DOT[status.tone] : null
   const shownLine = status?.replacesLine ? null : line
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+    <span className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-badge-neutral">
       {shownLine ? (
         <span className="min-w-0 truncate" title={shownLine}>
           {shownLine}
@@ -90,7 +90,7 @@ export function McpServerListRow({
           <McpStatusLine line={line} status={status} />
         </span>
         {onSignIn ? null : (
-          <span className="flex max-w-[45%] min-w-0 shrink-0 items-center gap-2 text-xs text-muted-foreground">
+          <span className="flex max-w-[45%] min-w-0 shrink-0 items-center gap-2 text-xs text-badge-neutral">
             <span className="truncate" title={summary}>
               {summary}
             </span>
@@ -135,7 +135,7 @@ export function McpAddServerRow({
       className="block w-full text-left outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
     >
       <span className={ROW_BODY}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/50 text-muted-foreground">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
           <Plus className="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
@@ -190,12 +190,17 @@ export function McpDiscoveredRow({
           <span className="block truncate text-sm leading-5 font-medium" title={title}>
             {title}
           </span>
-          <span className="block truncate text-xs leading-4 text-muted-foreground" title={line}>
+          <span className="block truncate text-xs leading-4 text-badge-neutral" title={line}>
             {line}
           </span>
         </span>
         {server.movable ? (
-          <Button variant="outline" size="sm" disabled={busy} onClick={moves ? onMove : onCopy}>
+          <Button
+            variant="secondary-pill"
+            size="sm"
+            disabled={busy}
+            onClick={moves ? onMove : onCopy}
+          >
             {moves
               ? t('settings.mcpServers.found.move', 'Move to Knotport')
               : t('settings.mcpServers.found.copy', 'Copy to Knotport')}

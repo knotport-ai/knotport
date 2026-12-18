@@ -43,7 +43,7 @@ const STATUS_LABELS: Record<AutomationRunsStatusFilter, { key: string; fallback:
 
 function SummaryCard({ label, value }: { label: string; value: number }): React.JSX.Element {
   return (
-    <div className="rounded-md border border-border/60 bg-card px-3 py-2 text-card-foreground">
+    <div className="rounded-md bg-surface-inner px-3 py-2 text-card-foreground">
       <div className="text-settings-caption text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-settings-stat font-semibold tabular-nums text-foreground">
         {value}
@@ -248,7 +248,7 @@ export function AutomationRunsDashboard({
 
         {visibleFailures.length > 0 ? (
           <RailPageNotice>
-            <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+            <div className="flex items-start gap-2 rounded-md bg-surface-inner px-3 py-2 text-xs text-foreground">
               <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
               <span>
                 {t(

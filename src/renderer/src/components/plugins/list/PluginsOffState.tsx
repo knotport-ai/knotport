@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 export function PluginsOffState(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-muted/40 py-2.5 pr-3 pl-4">
+    <div className="flex items-center gap-3 rounded-xl bg-surface-inner py-2.5 pr-3 pl-4">
       <Puzzle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">

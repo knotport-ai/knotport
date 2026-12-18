@@ -156,7 +156,7 @@ export function AutomationRunErrorNotice({
     <div
       role="alert"
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive',
+        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive',
         className
       )}
     >
@@ -185,7 +185,7 @@ export function AutomationRunSetupSkippedNotice({
     <div
       role="status"
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-status-warning-border bg-status-warning-background px-3 py-2 text-sm text-status-warning-text',
+        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-status-warning-background px-3 py-2 text-sm text-status-warning-text',
         className
       )}
     >

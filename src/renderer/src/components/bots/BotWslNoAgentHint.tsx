@@ -56,7 +56,7 @@ export function BotWslNoAgentHint({
   return (
     <div
       data-bot-wsl-no-agent=""
-      className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5"
+      className="flex items-start gap-2.5 rounded-lg bg-surface-inner px-3 py-2.5"
     >
       <AlertCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -71,7 +71,7 @@ export function BotWslNoAgentHint({
         </p>
         {command ? (
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-background/60 px-2 py-1 font-mono text-2xs">
+            <code className="min-w-0 flex-1 truncate rounded-md bg-surface-inner px-2 py-1 font-mono text-2xs">
               {command}
             </code>
             <Button type="button" variant="outline" size="xs" onClick={() => void copyText()}>

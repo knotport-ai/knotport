@@ -99,7 +99,6 @@ export function BotLookAroundSection({
   return (
     <section className="space-y-4">
       <SettingsSubsectionHeader
-        title={t('settings.bots.lookAround.title', 'Look around')}
         description={lookAroundLine(setting, state?.lastLookedAt)}
         action={
           <Switch

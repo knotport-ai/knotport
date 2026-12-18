@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -6,6 +6,7 @@ import { cn } from '@/lib/class-names'
 import { BARE_LOGO_BOX, BotLogoBare } from './apps/BotAppRow'
 import {
   BotConnectorPageSections,
+  BotConnectorPageTitle,
   BotConnectorRowKey,
   openBotConnectorPage
 } from './bot-connector-page'
@@ -40,6 +41,7 @@ export function BotConnectorPageRow({
   emphasized?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const setPageTitle = useContext(BotConnectorPageTitle)
   const shown = page === rowKey
   const open = (): void => openBotConnectorPage(rowKey)
   const openRow = onOpen === undefined ? open : onOpen
@@ -66,6 +68,14 @@ export function BotConnectorPageRow({
   }, [defaultOpen, page, rowKey])
   const { actions, name } = props
   const nameText = typeof name === 'string' ? name : botConnectorTitleText(name)
+  // Only a resolved, visible row takes over the heading. The list stays navigable while loading.
+  useLayoutEffect(() => {
+    if (!shown || !setPageTitle) {
+      return
+    }
+    setPageTitle(nameText)
+    return () => setPageTitle(null)
+  }, [shown, setPageTitle, nameText])
   return (
     <div
       hidden={page !== null && !shown}
@@ -77,16 +87,18 @@ export function BotConnectorPageRow({
     >
       {shown ? (
         <>
-          <Button
-            ref={backButton}
-            variant="ghost"
-            size="xs"
-            className="-ml-1.5 self-start"
-            onClick={() => openBotConnectorPage(null)}
-          >
-            <ChevronLeft />
-            {t('settings.bots.connectors', 'Connectors')}
-          </Button>
+          {!setPageTitle ? (
+            <Button
+              ref={backButton}
+              variant="ghost"
+              size="xs"
+              className="-ml-1.5 self-start"
+              onClick={() => openBotConnectorPage(null)}
+            >
+              <ChevronLeft />
+              {t('settings.bots.connectors', 'Connectors')}
+            </Button>
+          ) : null}
           <div className="flex items-start gap-3 pt-3 pb-1">
             <span className="shrink-0 *:size-10!">
               {props.logo ?? (
@@ -96,9 +108,11 @@ export function BotConnectorPageRow({
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="line-clamp-2 text-base leading-5 font-semibold break-words">
-                {nameText}
-              </h2>
+              {!setPageTitle ? (
+                <h2 className="line-clamp-2 text-base leading-5 font-semibold break-words">
+                  {nameText}
+                </h2>
+              ) : null}
               <p className="mt-0.5 truncate text-xs text-muted-foreground">{props.description}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
@@ -140,7 +154,7 @@ export function BotConnectorPageRow({
                 type="button"
                 onClick={openRow}
                 className={cn(
-                  'flex max-w-full min-w-0 text-left text-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50',
+                  'flex max-w-full min-w-0 text-left text-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring',
                   emphasized ? 'font-semibold' : 'font-medium'
                 )}
               >
@@ -158,7 +172,13 @@ export function BotConnectorPageRow({
             )}
             {/* Keep the identity and the problem visible together. */}
             {props.description ? (
-              <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              <div className="text-xs text-badge-neutral [overflow-wrap:anywhere]">
+                {props.fix && !props.status ? (
+                  <span
+                    className={cn('mr-1.5 inline-block align-middle', STATUS_DOT_CLASSES.attention)}
+                    aria-hidden
+                  />
+                ) : null}
                 {props.description}
               </div>
             ) : null}

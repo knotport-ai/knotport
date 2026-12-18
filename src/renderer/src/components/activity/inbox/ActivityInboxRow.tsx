@@ -214,7 +214,7 @@ export function ActivityInboxRow({
         data-worktree-card-surface="true"
         data-worktree-card-active={selected ? 'primary' : undefined}
         data-worktree-card-selected={pick?.picked ? 'true' : undefined}
-        className="relative flex w-full flex-col gap-1 rounded-lg border border-transparent px-1.5 py-1.5 text-left outline-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="relative flex w-full flex-col gap-1 rounded-lg px-1.5 py-1.5 text-left outline-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="flex min-w-0 items-start gap-1.5">
           <span
@@ -245,7 +245,7 @@ export function ActivityInboxRow({
               </span>
               {readLabel ? <span className="sr-only">{readLabel}</span> : null}
               {badge ? (
-                <span className="mt-0.5 shrink-0 rounded-sm border border-border px-1 text-3xs font-medium leading-4 text-muted-foreground">
+                <span className="mt-0.5 shrink-0 rounded-sm bg-status-wash px-1 text-3xs font-medium leading-4 text-badge-neutral">
                   {badge}
                 </span>
               ) : null}

@@ -63,6 +63,7 @@ export function StatusBadge({
       data-slot="status-badge"
       data-variant={variant}
       data-tone={tone}
+      aria-busy={busy || undefined}
       className={cn(statusBadgeVariants({ variant, tone, compact, wrap }), className)}
       {...props}
     >
@@ -71,8 +72,7 @@ export function StatusBadge({
           aria-hidden
           className={cn(
             'inline-flex shrink-0',
-            !icon && ['size-1.5 rounded-full', dotColor[tone ?? 'neutral']],
-            busy && 'motion-safe:animate-pulse'
+            !icon && ['size-1.5 rounded-full', dotColor[tone ?? 'neutral']]
           )}
         >
           {icon}

@@ -119,7 +119,7 @@ export function AutomationCustomCronPanel({
           {AUTOMATION_CRON_FIELD_IDS.map((fieldId, index) => (
             <div
               key={fieldId}
-              className="min-w-0 rounded-md border border-border/70 bg-muted/25 px-1.5 py-1 text-center"
+              className="min-w-0 rounded-md bg-surface-inner px-1.5 py-1 text-center"
             >
               <div
                 className="truncate text-[10px] font-medium text-muted-foreground"
@@ -136,10 +136,10 @@ export function AutomationCustomCronPanel({
         <div
           id="automation-cron-status"
           className={cn(
-            'mt-2 flex min-h-8 items-center gap-2 rounded-md border px-2 py-1.5 text-xs',
+            'mt-2 flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-xs',
             customScheduleStatus.kind === 'invalid'
-              ? 'border-destructive/40 bg-destructive/10 text-destructive'
-              : 'border-border/70 bg-muted/30 text-muted-foreground'
+              ? 'bg-destructive/10 text-destructive'
+              : 'bg-surface-inner text-badge-neutral'
           )}
         >
           {customScheduleStatus.kind === 'invalid' ? (

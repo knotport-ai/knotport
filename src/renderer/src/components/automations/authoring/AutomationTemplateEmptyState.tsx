@@ -22,7 +22,7 @@ export function AutomationTemplateEmptyState({
           key={template.id}
           type="button"
           onClick={() => onOpenCreate(template)}
-          className="rounded-md border border-border/70 bg-background px-3 py-2 text-left shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="rounded-md bg-surface-inner px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <div className="text-xs font-medium text-muted-foreground">{template.category}</div>
           <div className="mt-0.5 text-[13px] leading-[18px] font-medium text-foreground">

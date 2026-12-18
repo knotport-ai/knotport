@@ -2006,6 +2006,7 @@
       "pausedMatches_other": "{{count}} paused matches"
     },
     "settingsView": {
+      "backToBots": "Back to Bots",
       "memoryFiles_one": "{{count}} file",
       "memoryFiles_other": "{{count}} files",
       "youAndOthers_one": "You and {{count}} other",
@@ -3908,6 +3909,7 @@
       }
     },
     "bots": {
+      "botPreferences": "Manage settings for {{name}}.",
       "connectorRequests": "{{count}} requests",
       "connectorRequests_one": "{{count}} request",
       "connectorRequests_other": "{{count}} requests",
@@ -3936,6 +3938,7 @@
         "tidyUp": "Tidy-up · Undo puts back all of its MEMORY.md changes",
         "undo": "Undo"
       },
+      "pageTitle": "Bots > {{name}}",
       "skills": {
         "count_one": "{{count}} skill",
         "count_other": "{{count}} skills"
@@ -3952,6 +3955,10 @@
         "readChats_one": "read {{count}} chat",
         "readChats_other": "read {{count}} chats"
       }
+    },
+    "breadcrumb": {
+      "label": "Settings breadcrumb",
+      "settings": "Settings"
     },
     "browser": {
       "passwords": {
@@ -4024,6 +4031,7 @@
         "someOff_one": "{{count}} agent off",
         "someOff_other": "{{count}} agents off"
       },
+      "backToList": "Back to MCP servers",
       "custom": {
         "addMany": "Add {{count}} servers",
         "addMany_one": "Add {{count}} server",

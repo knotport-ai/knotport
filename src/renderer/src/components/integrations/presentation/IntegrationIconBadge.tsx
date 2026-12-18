@@ -110,7 +110,7 @@ export function IntegrationIconBadge({
         data-integration-icon-badge={String(id)}
         aria-hidden="true"
         className={cn(
-          'flex shrink-0 items-center justify-center bg-settings-control text-foreground ring-1 ring-inset ring-border/50',
+          'flex shrink-0 items-center justify-center bg-settings-control text-foreground',
           size === 'sm' ? 'size-6 rounded-md' : 'size-8 rounded-lg',
           className
         )}

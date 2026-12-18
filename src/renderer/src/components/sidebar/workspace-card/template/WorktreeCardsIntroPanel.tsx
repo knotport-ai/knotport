@@ -173,7 +173,7 @@ export function WorktreeCardsIntroPanel({
         arrowRef={arrowRef}
         placement={position?.panelPlacement ?? side ?? 'right'}
         style={position?.arrowPosition ?? { visibility: 'hidden' }}
-        className="fill-(--floating-glass-surface) stroke-(--floating-glass-border)"
+        className="fill-(--floating-glass-surface)"
       />
       <div className="scrollbar-sleek max-h-[calc(100vh-24px)] overflow-y-auto px-4 py-3.5">
         {children}

@@ -181,7 +181,11 @@ export function McpServerLaunchGroup({
             <p className="min-w-0 flex-1 text-sm text-destructive" role="alert">
               {loadError}
             </p>
-            <Button variant="outline" size="sm" onClick={() => setRevision((value) => value + 1)}>
+            <Button
+              variant="secondary-pill"
+              size="sm"
+              onClick={() => setRevision((value) => value + 1)}
+            >
               <RefreshCw />
               {t('settings.mcpServers.retry', 'Retry')}
             </Button>

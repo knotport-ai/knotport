@@ -85,7 +85,6 @@ button[data-hearing][data-state='open']::after {
   align-items: center;
   gap: 6px;
   padding: 0 8px 0 6px;
-  border: 1px solid var(--floating-glass-border);
   border-radius: 999px;
   background: var(--floating-glass-surface);
   backdrop-filter: var(--floating-glass-filter);

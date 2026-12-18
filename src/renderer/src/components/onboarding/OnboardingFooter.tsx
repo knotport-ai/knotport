@@ -43,7 +43,7 @@ export function OnboardingFooter({
       <div className="flex items-center gap-2">
         {stepIndex > 0 && (
           <button
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground hover:bg-muted disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md bg-surface-inner px-3 py-2 text-sm text-foreground hover:bg-muted disabled:opacity-60"
             disabled={Boolean(busyLabel)}
             onClick={onBack}
           >
@@ -60,7 +60,7 @@ export function OnboardingFooter({
           >
             {primaryBusy ? <Loader2 className="size-4 animate-spin" /> : null}
             {primaryLabel}
-            <span className="ml-1 inline-flex items-center gap-0.5 rounded border border-primary-foreground/20 px-1.5 py-0.5 text-[10px] font-medium leading-none text-current/80">
+            <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-primary-foreground/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-current/80">
               <span>{shortcutModifierLabel}</span>
               <CornerDownLeft className="size-3" />
             </span>

@@ -22,17 +22,17 @@ export function PluginCatalogEmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center',
-        destructive ? 'border-destructive/30 bg-destructive/5' : 'border-border/80 bg-muted/20',
+        'flex flex-col items-center justify-center rounded-xl px-6 py-12 text-center',
+        destructive ? 'bg-destructive/5' : 'bg-surface-inner',
         className
       )}
     >
       <div
         className={cn(
-          'mb-4 flex size-12 items-center justify-center rounded-2xl border shadow-xs',
+          'mb-4 flex size-12 items-center justify-center rounded-2xl',
           destructive
-            ? 'border-destructive/25 bg-destructive/10 text-destructive'
-            : 'border-border/70 bg-card text-muted-foreground'
+            ? 'bg-destructive/10 text-destructive'
+            : 'bg-surface-raised text-badge-neutral'
         )}
       >
         <Icon className="size-5" aria-hidden="true" />

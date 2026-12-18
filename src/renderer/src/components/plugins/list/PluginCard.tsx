@@ -55,7 +55,7 @@ export function PluginCard({
   return (
     <li
       data-plugin-key={entry.pluginKey}
-      className="group/plugin-card relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs transition-colors hover:border-foreground/20 has-[[data-plugin-row-name]:focus-visible]:ring-2 has-[[data-plugin-row-name]:focus-visible]:ring-ring"
+      className="group/plugin-card relative flex flex-col overflow-hidden rounded-xl bg-surface-raised shadow-surface-raised transition-colors hover:bg-accent/60 has-[[data-plugin-row-name]:focus-visible]:ring-2 has-[[data-plugin-row-name]:focus-visible]:ring-ring"
       onPointerEnter={onIntent}
       onPointerLeave={onIntentEnd}
     >

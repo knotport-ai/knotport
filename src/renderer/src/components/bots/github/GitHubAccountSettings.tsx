@@ -237,7 +237,7 @@ export function GitHubAccountSettings({
     <section className="space-y-3">
       {header}
       {logins.length > 0 ? (
-        <div className="divide-y divide-border rounded-md border border-border">
+        <div className="divide-y divide-border rounded-md bg-surface-inner">
           {logins.map((login) => (
             <GitHubLoginRow
               key={login.userId}

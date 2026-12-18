@@ -67,7 +67,7 @@ export function ContactChatEmptyState({
           {description ? (
             <p
               data-contact-chat-bio=""
-              className="max-w-sm whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-muted/30 px-3.5 py-2 text-xs leading-5 text-chat-foreground"
+              className="max-w-sm whitespace-pre-wrap break-words rounded-lg bg-surface-inner px-3.5 py-2 text-xs leading-5 text-chat-foreground"
             >
               {description}
             </p>

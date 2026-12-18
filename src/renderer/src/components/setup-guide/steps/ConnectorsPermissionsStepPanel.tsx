@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Settings2 } from 'lucide-react'
 import { BotContextPermissionPills } from '@/components/bots/context-access/BotContextPermissionPills'
 import { IntegrationGlyph } from '@/components/integrations/presentation/IntegrationIconBadge'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { botHostTarget } from '@/lib/bot-hosts'
@@ -64,7 +64,7 @@ export function ConnectorsPermissionsStepPanel(): React.JSX.Element {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <div className="rounded-settings-group border border-border bg-settings-surface p-3">
+      <div className="rounded-settings-group bg-surface-inner p-3">
         <div className="mb-3 space-y-0.5">
           <h4 className="text-[13px] font-medium text-foreground">
             {t('settings.contextConnectors.title', 'Unified context connectors')}
@@ -82,21 +82,25 @@ export function ConnectorsPermissionsStepPanel(): React.JSX.Element {
               (item) => item.connectorId === connector.id && item.status === 'connected'
             )
             return (
-              <Badge key={String(connector.id)} variant={connected ? 'dot' : 'compactOutline'}>
+              <StatusBadge
+                key={String(connector.id)}
+                variant="wash"
+                tone={connected ? 'success' : 'neutral'}
+              >
                 <ConnectorGlyph id={connector.id} />
                 <span>{connector.displayName}</span>
                 {connected ? (
-                  <span className="text-2xs text-muted-foreground">
+                  <span className="text-2xs">
                     · {t('settings.contextConnectors.status.connected', 'Connected')}
                   </span>
                 ) : null}
-              </Badge>
+              </StatusBadge>
             )
           })}
         </div>
       </div>
 
-      <div className="space-y-2.5 rounded-settings-group border border-border bg-settings-surface p-3">
+      <div className="space-y-2.5 rounded-settings-group bg-surface-inner p-3">
         <div className="space-y-0.5">
           <h4 className="text-[13px] font-medium text-foreground">
             {t('quickTips.connectors.perBotTitle', 'Per-Bot permission pills')}

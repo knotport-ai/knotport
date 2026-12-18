@@ -133,7 +133,7 @@ export function WorktreeLineageToggle({
                     <span className="inline-flex size-2.5 shrink-0 items-center justify-center">
                       <span
                         ref={observeOffscreenAnimation}
-                        className="block size-1.5 rounded-full bg-agent-working animate-pulse"
+                        className="block size-1.5 rounded-full bg-agent-working"
                       />
                     </span>
                   ) : (

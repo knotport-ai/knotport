@@ -14,9 +14,9 @@ type FullDiskAccessNudgeToastProps = {
 function StackedPromptsIllustration({ promptCount }: { promptCount: number }): React.JSX.Element {
   return (
     <div className="relative h-[58px] w-[74px] shrink-0" aria-hidden="true">
-      <div className="absolute top-[2px] left-[10px] h-[40px] w-[56px] -rotate-6 rounded-[6px] border border-border bg-muted opacity-40" />
-      <div className="absolute top-[7px] left-[6px] h-[40px] w-[56px] rotate-3 rounded-[6px] border border-border bg-muted opacity-70" />
-      <div className="absolute top-[13px] left-[2px] flex h-[42px] w-[58px] flex-col gap-[5px] rounded-[6px] border border-border bg-background px-[7px] pt-[8px] shadow-xs">
+      <div className="absolute top-[2px] left-[10px] h-[40px] w-[56px] -rotate-6 rounded-[6px] bg-surface-raised shadow-surface-raised opacity-40" />
+      <div className="absolute top-[7px] left-[6px] h-[40px] w-[56px] rotate-3 rounded-[6px] bg-surface-raised shadow-surface-raised opacity-70" />
+      <div className="absolute top-[13px] left-[2px] flex h-[42px] w-[58px] flex-col gap-[5px] rounded-[6px] bg-surface-raised shadow-surface-raised px-[7px] pt-[8px]">
         <span className="h-[3px] w-[34px] rounded-full bg-muted-foreground/50" />
         <span className="h-[3px] w-[24px] rounded-full bg-muted-foreground/35" />
         <span className="absolute right-[5px] bottom-[5px] h-[9px] w-[20px] rounded-full bg-callout-note" />

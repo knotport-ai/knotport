@@ -34,7 +34,7 @@ export function AutomationRunStatusDot({
         'size-1.5 shrink-0 rounded-full',
         tone === 'failed' && 'bg-status-dot-error',
         tone === 'succeeded' && 'bg-status-dot-success',
-        tone === 'running' && 'bg-status-dot-neutral motion-safe:animate-pulse',
+        tone === 'running' && 'bg-status-dot-neutral',
         (tone === 'skipped' || tone === 'unknown' || tone === 'never') &&
           'border border-status-dot-neutral',
         className

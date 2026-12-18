@@ -83,15 +83,14 @@ export function WorkspaceCleanupGroupCards({
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(group)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            // The open card's 2px edge is a 1px border plus an inset ring, so cards never resize.
             className={cn(
-              'flex min-h-14 min-w-0 flex-col justify-center gap-0.5 rounded-lg border px-3 py-2 text-left outline-none transition-colors',
+              'flex min-h-14 min-w-0 flex-col justify-center gap-0.5 rounded-lg px-3 py-2 text-left outline-none transition-colors',
               'focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background',
               isActive
                 ? warning
-                  ? 'border-status-warning bg-status-warning-background ring-1 ring-inset ring-status-warning'
-                  : 'border-foreground ring-1 ring-inset ring-foreground'
-                : 'border-border hover:bg-accent/40'
+                  ? 'bg-status-warning-background'
+                  : 'bg-foreground/10'
+                : 'bg-surface-raised hover:bg-accent/60'
             )}
           >
             <span className="flex min-w-0 items-baseline justify-between gap-2">

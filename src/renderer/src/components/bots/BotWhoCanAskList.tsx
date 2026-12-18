@@ -114,7 +114,7 @@ export function BotWhoCanAskSaveFailed({
     <div
       role="alert"
       className={cn(
-        'flex items-center gap-2 rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs',
+        'flex items-center gap-2 rounded-md bg-surface-inner px-2.5 py-1.5 text-xs',
         className
       )}
     >

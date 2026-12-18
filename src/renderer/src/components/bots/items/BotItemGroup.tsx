@@ -206,7 +206,7 @@ export function BotItemGroup({
         }
       />
       {confirming && onCancelAll ? (
-        <div className="mx-1 my-1 flex flex-col gap-2 rounded-md border border-border bg-popover p-2.5 text-xs">
+        <div className="mx-1 my-1 flex flex-col gap-2 rounded-md bg-popover p-2.5 text-xs">
           <span className="font-medium text-foreground">
             {t('bots.items.stale.confirm', 'Cancel {{count}} stale items?', {
               count: items.length,

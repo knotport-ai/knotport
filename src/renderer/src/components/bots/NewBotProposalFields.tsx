@@ -68,7 +68,7 @@ export function NewBotTakesOver({
         {worktrees.map((entry) => (
           <li
             key={entry.id}
-            className="flex min-w-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-foreground"
+            className="flex min-w-0 items-center gap-1 rounded-full bg-status-wash px-2 py-0.5 text-xs text-foreground"
           >
             <GitBranch className="size-3 shrink-0 text-muted-foreground" aria-hidden />
             <span className="truncate">{entry.name}</span>

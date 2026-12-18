@@ -121,7 +121,7 @@ const KnotportYamlTrustDialog = React.memo(function KnotportYamlTrustDialog() {
         </DialogHeader>
 
         {scriptContent && (
-          <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2">
+          <div className="rounded-md bg-surface-inner px-3 py-2">
             <div className="mb-1 text-2xs font-semibold text-muted-foreground">
               {reviewCopy?.heading ?? getScriptHeading(scriptKind, previouslyApproved, t)}
             </div>

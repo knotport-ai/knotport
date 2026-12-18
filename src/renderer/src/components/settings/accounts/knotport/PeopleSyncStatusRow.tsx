@@ -35,7 +35,7 @@ export function PeopleSyncStatusRow(): React.JSX.Element | null {
       data-people-sync-status={connection}
       className="flex flex-wrap items-center gap-3.5 py-3.5"
     >
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-inner text-foreground">
         <RefreshCw className="size-4" />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
