@@ -145,7 +145,7 @@ afterEach(() => {
 })
 
 describe('KP-Bench Track C2 registration and validation', () => {
-  it('validates all 29 tasks across Tracks A, B, C1, C2, C5, and D via run.mjs validate', () => {
+  it('validates the C2 tasks alongside every other track via run.mjs validate', () => {
     const output = execFileSync(process.execPath, [RUN_SCRIPT, 'validate'], {
       encoding: 'utf8'
     })

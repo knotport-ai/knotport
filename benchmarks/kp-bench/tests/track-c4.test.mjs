@@ -133,7 +133,7 @@ afterEach(() => {
 })
 
 describe('KP-Bench Track C4 registration and validation', () => {
-  it('validates all 34 tasks across Tracks A, B, C1, C2, C4, C5, and D via run.mjs validate', () => {
+  it('validates all 41 tasks across Tracks A, B, C1, C2, C3, C4, C5, and D via run.mjs validate', () => {
     const output = execFileSync(process.execPath, [RUN_SCRIPT, 'validate'], {
       encoding: 'utf8'
     })
@@ -146,7 +146,7 @@ describe('KP-Bench Track C4 registration and validation', () => {
     ]) {
       expect(output).toContain(`PASS  ${id}`)
     }
-    expect(output).toContain('Validated 34 task(s): 34 passed, 0 failed.')
+    expect(output).toContain('Validated 41 task(s): 41 passed, 0 failed.')
   })
 })
 

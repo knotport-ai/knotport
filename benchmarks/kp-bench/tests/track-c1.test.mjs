@@ -246,7 +246,7 @@ afterEach(() => {
 })
 
 describe('KP-Bench Track C1 registration and deterministic fixtures', () => {
-  it('validates all 23 tasks across Tracks A, B, C1, C5, and D via run.mjs validate', () => {
+  it('validates the C1 tasks alongside every other track via run.mjs validate', () => {
     const output = execFileSync(process.execPath, [RUN_SCRIPT, 'validate'], {
       encoding: 'utf8'
     })
