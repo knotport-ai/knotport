@@ -4035,7 +4035,8 @@
           "dsh_label": "DeepSeek Harness",
           "qoder_label": "Qoder CLI",
           "zcode_label": "ZCode",
-          "codebuddy_label": "CodeBuddy",
+          "codebuddy_label": "CodeBuddy CLI (WorkBuddy)",
+          "doubao_label": "Doubao CLI",
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode",
           "minimax_code_label": "MiniMax Code"

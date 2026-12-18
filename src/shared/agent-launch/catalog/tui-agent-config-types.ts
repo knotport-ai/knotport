@@ -89,3 +89,11 @@ export type TuiAgentConfigSource = Omit<TuiAgentConfig, 'launchCmd' | 'expectedP
   launchCmd?: string
   expectedProcess?: string
 }
+
+export function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
+  return {
+    ...source,
+    launchCmd: source.launchCmd ?? source.detectCmd,
+    expectedProcess: source.expectedProcess ?? source.detectCmd
+  }
+}

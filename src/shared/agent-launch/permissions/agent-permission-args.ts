@@ -65,6 +65,7 @@ const CLAUDE_SWITCHES = [
   '--version'
 ]
 const EXTRA_CARRIERS: Partial<Record<TuiAgent, readonly string[]>> = {
+  doubao: ['--permission-mode'],
   claude: CLAUDE_PERMISSION_OPTIONS,
   'claude-agent-teams': CLAUDE_PERMISSION_OPTIONS,
   codex: ['-a', '--ask-for-approval', '-s', '--sandbox', '--yolo', '--not-so-yolo', '--full-auto'],
@@ -92,12 +93,14 @@ const CODEX_VALUES = [
   '--disable'
 ]
 const EXTRA_VALUES: Partial<Record<TuiAgent, readonly string[]>> = {
+  doubao: ['--permission-mode', '--model', '--effort', '-C', '--resume'],
   codex: CODEX_VALUES,
   antigravity: ['-mode'],
   grok: GROK_LAUNCH_VALUE_OPTIONS,
   copilot: COPILOT_LAUNCH_VALUE_OPTIONS
 }
 const EXTRA_SWITCHES: Partial<Record<TuiAgent, readonly string[]>> = {
+  doubao: ['-c', '--continue'],
   claude: CLAUDE_SWITCHES,
   'claude-agent-teams': CLAUDE_SWITCHES,
   grok: GROK_LAUNCH_SWITCHES

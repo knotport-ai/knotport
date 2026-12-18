@@ -42,5 +42,8 @@ export const MOBILE_AGENT_ICON_ASSETS: Partial<Record<TuiAgent, ImageSourcePropT
   openclaw: 38,
   jcode: 39,
   reasonix: 40,
-  'minimax-code': 41
+  'minimax-code': 41,
+  doubao: 42
 }
+
+export const DARK_MOBILE_AGENT_ICON_ASSETS = MOBILE_AGENT_ICON_ASSETS

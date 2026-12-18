@@ -1,3 +1,4 @@
+import { isDoubaoNonInteractiveCommand } from './doubao-headless-command'
 import { isCodebuddyNonInteractiveCommand } from './codebuddy-headless-command'
 import { isQoderHeadlessCommand } from './qoder-headless-command'
 import { isAnteHeadlessOneShotCommand } from './ante-headless-command'
@@ -18,6 +19,7 @@ const HEADLESS_ONE_SHOT_MATCHERS: Partial<
   qoder: isQoderHeadlessCommand,
   'qoder-cn': isQoderHeadlessCommand,
   claude: isPrintModeHeadlessOneShotCommand,
+  doubao: isDoubaoNonInteractiveCommand,
   codebuddy: isCodebuddyNonInteractiveCommand,
   trae: isPrintModeHeadlessOneShotCommand,
   'prime-agent': isPrimeAgentHeadlessOneShotCommand,

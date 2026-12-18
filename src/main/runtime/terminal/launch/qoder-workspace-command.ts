@@ -6,25 +6,28 @@ import {
   remoteExecutionPlatform,
   type AgentLaunchRuntime
 } from '../../../../shared/agent-launch/startup/agent-launch-runtime'
-import { resolveQoderTerminalCommand } from './qoder-terminal-command-resolution'
+import {
+  resolveTerminalCommandAlias,
+  usesTerminalCommandAliases
+} from './qoder-terminal-command-resolution'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { resolvePlainTerminalPtyOptions } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { agentLaunchPlatformForScope } from './agent-launch-scope-runtime'
 import { resolveWslSessionContext } from '../../../daemon/pty-subprocess/wsl-session-context'
 import { resolveTerminalStartupCwd } from '../../../../shared/shell/launch/terminal-startup-cwd'
 
-/** Qoder ships under two command names; the launch runs whichever the machine that runs it has. */
-export function resolveQoderLaunchCommand(
+/** Resolve interchangeable command names on the execution host. */
+export function resolveWorkspaceCommandAlias(
   launch: TerminalCreateOptions,
   workspace: TerminalWorkspaceLaunchScope,
   store: RuntimeStore,
   runtime: AgentLaunchRuntime | undefined
 ): Promise<TerminalCreateOptions> {
-  if (launch.launchAgent !== 'qoder') {
+  if (!usesTerminalCommandAliases(launch.launchAgent)) {
     return Promise.resolve(launch)
   }
   if (workspace.connectionId) {
-    return resolveQoderTerminalCommand(launch, {
+    return resolveTerminalCommandAlias(launch, {
       connectionId: workspace.connectionId,
       shell: resolveStartupShell(remoteExecutionPlatform(workspace.path))
     })
@@ -47,7 +50,7 @@ export function resolveQoderLaunchCommand(
     shellOverride: fact.pty.shellOverride,
     terminalWindowsWslDistro: fact.pty.terminalWindowsWslDistro
   })
-  return resolveQoderTerminalCommand(launch, {
+  return resolveTerminalCommandAlias(launch, {
     context: wsl ? { wslDistro: wsl.distro } : {},
     shell: agentLaunchQuotingShell(fact)
   })

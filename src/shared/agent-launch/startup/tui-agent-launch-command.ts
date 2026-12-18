@@ -1,3 +1,5 @@
+import { doubaoPermissionConflict } from '../permissions/doubao-permission-args'
+import { agentArgsSetPermission } from '../permissions/agent-permission-args'
 import { analyzeAgentChoiceArgs } from '../choices/agent-choice-args'
 import {
   removeOverriddenAgentSessionArgs,
@@ -111,6 +113,12 @@ export function resolveAgentLaunchCommand(args: {
     : { ok: true as const, tokens: [], spans: [] }
   if (!trailingTokens.ok) {
     return { ok: false, error: `CLI arguments are invalid: ${trailingTokens.error}` }
+  }
+  if (
+    args.agent === 'doubao' &&
+    doubaoPermissionConflict(override, trailingTokens.tokens, args.shell)
+  ) {
+    return { ok: false, error: 'Doubao cannot combine a permission mode with unrestricted access.' }
   }
   const sourceModels =
     args.sessionOptions && !args.sessionOptions.model && args.agentArgs
@@ -232,7 +240,10 @@ export function terminalSessionOptionInputs(args: {
   sessionOptions?: Record<string, SessionOptionValue>
   sessionOptionsOverrideAgentArgs?: true
 } {
-  const permission = readLaunchPermissionChoice(args.sessionOptions)
+  // A Doubao command can pin a sandbox mode before the separately configured arguments.
+  const commandOwnsPermission =
+    args.agent === 'doubao' && agentArgsSetPermission(args.agent, args.command)
+  const permission = commandOwnsPermission ? 'own' : readLaunchPermissionChoice(args.sessionOptions)
   let raw =
     args.agentArgs === undefined
       ? resolveTuiAgentLaunchRawArgs(

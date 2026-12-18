@@ -4,11 +4,11 @@ import type { ImageSourcePropType } from 'react-native'
 import { Terminal } from 'lucide-react-native'
 import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg'
 import { radii } from '../../theme/mobile-theme'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { MOBILE_AGENT_CATALOG } from '../../agents/mobile-agent-catalog'
-import { MOBILE_AGENT_ICON_ASSETS } from './mobile-agent-icon-assets'
+import { useMobileColors, useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { MOBILE_AGENT_ICON_ASSETS, DARK_MOBILE_AGENT_ICON_ASSETS } from './mobile-agent-icon-assets'
 import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon } from './AgentIcons'
 
+const darkAssets: Partial<Record<string, ImageSourcePropType>> = DARK_MOBILE_AGENT_ICON_ASSETS
 const iconAssets: Partial<Record<string, ImageSourcePropType>> = MOBILE_AGENT_ICON_ASSETS
 
 // Match desktop/new-worktree agent branding across mobile pickers.
@@ -89,10 +89,11 @@ function AgentLetterIcon({ letter, size = 16 }: { letter: string; size?: number 
 
 export function MobileAgentIcon({ agentId, size = 16 }: { agentId: string; size?: number }) {
   const colors = useMobileColors()
+  const scheme = useMobileColorScheme()
   if (agentId === 'claude' || agentId === 'claude-agent-teams') {
     return <ClaudeIcon size={size} />
   }
-  if (agentId === 'codex') {
+  if (agentId === 'codex' || agentId === 'openai-dots') {
     return <OpenAIIcon size={size} />
   }
   if (agentId === 'pi') {
@@ -117,13 +118,13 @@ export function MobileAgentIcon({ agentId, size = 16 }: { agentId: string; size?
 
   // Use bundled favicon instead of Google service for offline/regional availability (#8451).
   const iconAgentId = agentId === 'dsb' || agentId === 'deepseek' ? 'dsh' : agentId
-  const bundledIcon = iconAssets[iconAgentId]
+  const bundledIcon = Object.hasOwn(iconAssets, iconAgentId)
+    ? ((scheme === 'dark' ? darkAssets[iconAgentId] : undefined) ?? iconAssets[iconAgentId])
+    : undefined
   if (bundledIcon) {
     return <BundledIcon source={bundledIcon} size={size} />
   }
-  const agent = MOBILE_AGENT_CATALOG.find((entry) => entry.id === agentId)
-  const label = agent?.label ?? agentId
-  return <AgentLetterIcon letter={label.charAt(0).toUpperCase()} size={size} />
+  return <AgentLetterIcon letter="?" size={size} />
 }
 
 const styles = StyleSheet.create({

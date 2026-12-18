@@ -1,6 +1,7 @@
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import { delimiter, isAbsolute, posix, win32 } from 'node:path'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { resolveStockProgram, resolveStockProgramAsync } from './structured-agent-command-aliases'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import {
   expandHomeArgs,
@@ -197,7 +198,8 @@ export function resolveStructuredAgentCommand(
   if (!hasExplicitTuiLaunchCommand(settings, agent)) {
     // WSL PATH may contain drive-mounted Windows shims after native entries.
     const command = stock.command ?? agent
-    const resolved = resolveGuestNativeProgram(command, options, stock.resolve)
+    const resolve = (name: string) => resolveGuestNativeProgram(name, options, stock.resolve)
+    const resolved = resolveStockProgram(agent, command, resolve)
     return finalizeStockCommand(agent, command, resolved)
   }
   return finalizeOverride(agent, settings, options, resolveOverride(agent, settings, options))
@@ -212,7 +214,8 @@ export async function resolveStructuredAgentCommandAsync(
 ): Promise<StructuredAgentCommand> {
   if (!hasExplicitTuiLaunchCommand(settings, agent)) {
     const command = stock.command ?? agent
-    const resolved = await resolveGuestNativeProgramAsync(command, options)
+    const resolve = (name: string) => resolveGuestNativeProgramAsync(name, options)
+    const resolved = await resolveStockProgramAsync(agent, command, resolve)
     return finalizeStockCommand(agent, command, resolved)
   }
   return finalizeOverride(
