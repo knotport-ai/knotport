@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sparkles } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { PopoverArrow, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,7 +27,7 @@ export function AgentsSidebarIntroPopoverContent({
       <PopoverArrow />
       <div className="space-y-2.5 p-3.5">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <CopilotBotIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h3 id={introTitleId} className="text-[12.5px] font-semibold text-foreground">
             {t('agentsSidebarIntro.migrated.title', 'Agents are easier to find')}
           </h3>

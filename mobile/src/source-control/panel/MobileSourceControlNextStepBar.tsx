@@ -7,9 +7,9 @@ import {
   Check,
   GitMerge,
   GitPullRequest,
-  Sparkles,
   type LucideIcon
 } from 'lucide-react-native'
+import { CopilotBotIcon } from '../../components/icons/CopilotBotIcon'
 import { radii, spacing, type, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -43,7 +43,7 @@ const ICONS: Record<MobileNextStepIcon, LucideIcon> = {
   pull: ArrowDown,
   sync: ArrowDownUp,
   review: GitPullRequest,
-  agent: Sparkles,
+  agent: CopilotBotIcon,
   merge: GitMerge,
   complete: Check
 }
@@ -334,7 +334,7 @@ function CommitComposer({
             {generatingMessage ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <Sparkles size={17} color={colors.textSecondary} strokeWidth={2} />
+              <CopilotBotIcon size={17} color={colors.textSecondary} />
             )}
           </Pressable>
         ) : null

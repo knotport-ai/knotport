@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { JSX } from 'react'
-import { GitBranch, Sparkles } from 'lucide-react'
+import { GitBranch } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import {
   ArrowUpIcon,
   CheckTinyIcon,
@@ -28,7 +29,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
     }
 
     const cursorMaybe = root.querySelector<HTMLDivElement>('[data-cursor]')
-    const sparkleMaybe = root.querySelector<HTMLButtonElement>('[data-commit-sparkle]')
+    const generateMaybe = root.querySelector<HTMLButtonElement>('[data-commit-generate]')
     const taMaybe = root.querySelector<HTMLDivElement>('[data-commit-textarea]')
     const placeholderMaybe = root.querySelector<HTMLSpanElement>('[data-commit-placeholder]')
     const typedMaybe = root.querySelector<HTMLSpanElement>('[data-commit-typed]')
@@ -40,7 +41,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
     const prCreateMaybe = root.querySelector<HTMLButtonElement>('[data-pr-create-btn]')
     if (
       !cursorMaybe ||
-      !sparkleMaybe ||
+      !generateMaybe ||
       !taMaybe ||
       !placeholderMaybe ||
       !typedMaybe ||
@@ -55,7 +56,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
     }
     const rootEl: HTMLDivElement = root
     const cursor: HTMLDivElement = cursorMaybe
-    const sparkle: HTMLButtonElement = sparkleMaybe
+    const generate: HTMLButtonElement = generateMaybe
     const ta: HTMLDivElement = taMaybe
     const placeholder: HTMLSpanElement = placeholderMaybe
     const typed: HTMLSpanElement = typedMaybe
@@ -84,7 +85,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
     function resetState(): void {
       placeholder.style.display = ''
       typed.textContent = ''
-      sparkle.classList.remove('is-scanning')
+      generate.classList.remove('is-scanning')
       prGen.classList.remove('is-scanning')
       if (prTitlePh) {
         prTitlePh.style.display = ''
@@ -134,7 +135,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
         }
 
         cursor.classList.add('is-visible')
-        moveCursor(sparkle, 6, 6)
+        moveCursor(generate, 6, 6)
         await wait(620)
         if (cancelled) {
           return
@@ -146,7 +147,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
           return
         }
         cursor.classList.remove('is-clicking')
-        sparkle.classList.add('is-scanning')
+        generate.classList.add('is-scanning')
         placeholder.style.display = 'none'
         moveCursor(ta, 200, 10)
         const scanPromise = pulseFileRows(120)
@@ -163,7 +164,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
           await wait(ch === '\n' ? 80 : 16)
         }
         await scanPromise
-        sparkle.classList.remove('is-scanning')
+        generate.classList.remove('is-scanning')
         // Fade the ready-to-commit signal before PR generation starts.
         const splitEl = rootEl.querySelector<HTMLDivElement>('[data-sc-split]')
         if (splitEl) {
@@ -255,14 +256,14 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
             <div className="ravs-sc-textarea" data-commit-textarea>
               <button
                 type="button"
-                className="ravs-sc-sparkle"
-                data-commit-sparkle
+                className="ravs-sc-generate"
+                data-commit-generate
                 aria-label={t(
                   'auto.components.feature.wall.ReviewShipAnimatedVisual.d1a7f15876',
                   'Generate commit message with AI'
                 )}
               >
-                <Sparkles className="size-3.5" />
+                <CopilotBotIcon className="size-3.5" />
               </button>
               <span className="ravs-placeholder" data-commit-placeholder>
                 {t('auto.components.feature.wall.ReviewShipAnimatedVisual.7347fa5839', 'Message')}
@@ -323,7 +324,7 @@ export function ReviewShipAnimatedVisual(props: { reducedMotion: boolean }): JSX
                 'Generate with AI'
               )}
             >
-              <Sparkles className="size-3.5" />
+              <CopilotBotIcon className="size-3.5" />
             </button>
           </div>
           <div className="ravs-pr-body">

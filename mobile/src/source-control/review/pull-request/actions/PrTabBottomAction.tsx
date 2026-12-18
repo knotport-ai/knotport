@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
-import { GitMerge, GitPullRequest, Sparkles, type LucideIcon } from 'lucide-react-native'
+import { GitMerge, GitPullRequest, type LucideIcon } from 'lucide-react-native'
+import { CopilotBotIcon } from '../../../../components/icons/CopilotBotIcon'
 import { SheetPrimaryButton } from '../../../../components/sheets/SheetPrimaryButton'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
 import { spacing } from '../../../../theme/mobile-theme'
@@ -118,7 +119,7 @@ export function PrTabBottomAction({ tab, bottomInset }: { tab: MobilePrTab; bott
         />
         <ActionButton
           tone="primary"
-          icon={Sparkles}
+          icon={CopilotBotIcon}
           label={t('sourceControl.nextStep.resolveWithAgent', 'Resolve with {{agent}}', {
             agent: agent ?? t('sourceControl.nextStep.genericAgent', 'AI')
           })}

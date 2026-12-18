@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { Bell, Info, OctagonX, Sparkles, Trash2 } from 'lucide-react'
+import { Bell, Info, OctagonX, CircleCheck, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Badge } from '../../ui/badge'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -209,7 +209,7 @@ export function DevToolsPane(): React.JSX.Element {
         'auto.components.settings.DevToolsPane.successToastDescription',
         'Short confirmation state.'
       ),
-      icon: <Sparkles className="size-4" />,
+      icon: <CircleCheck className="size-4" />,
       onClick: () =>
         toast.success(t('auto.components.settings.DevToolsPane.settingsSaved', 'Settings saved'), {
           description: t(

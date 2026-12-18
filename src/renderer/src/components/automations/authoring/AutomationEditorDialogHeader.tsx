@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { LayoutTemplate } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -67,7 +67,7 @@ export function AutomationEditorDialogHeader({
           <Popover open={templateOpen} onOpenChange={onTemplateOpenChange}>
             <PopoverTrigger asChild>
               <Button type="button" variant="ghost" size="sm">
-                <Sparkles className="size-4" />
+                <LayoutTemplate className="size-4" />
                 {t(
                   'auto.components.automations.AutomationEditorDialogHeader.31f9253920',
                   'Use template'

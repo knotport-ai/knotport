@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { Sparkles, Terminal } from 'lucide-react'
+import { Terminal } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import type { AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -82,7 +83,7 @@ export function DefaultAgentSetting({
         <SelectContent position="popper" align="end">
           <SelectItem value={DEFAULT_AGENT_AUTO_VALUE}>
             <DefaultAgentOptionLabel
-              icon={<Sparkles className="size-3.5" />}
+              icon={<CopilotBotIcon className="size-3.5" />}
               label={t('settings.agents.defaultAgentAuto', 'Auto')}
             />
           </SelectItem>

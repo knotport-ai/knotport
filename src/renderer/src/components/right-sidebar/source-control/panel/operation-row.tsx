@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react'
-import { MoreHorizontal, Sparkles } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
@@ -182,7 +183,7 @@ function PrimaryButton({ primary }: { primary: OperationRowPrimary }): React.JSX
       {primary.busy ? (
         <LoadingSpinner className="size-3" />
       ) : primary.kind === 'resolve' ? (
-        <Sparkles aria-hidden="true" />
+        <CopilotBotIcon aria-hidden="true" />
       ) : null}
       {label}
     </Button>

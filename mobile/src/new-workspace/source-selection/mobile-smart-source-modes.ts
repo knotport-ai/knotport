@@ -4,7 +4,8 @@ import type { Translate } from '../../i18n/mobile-i18n'
 
 // Lucide has no brand icons; provider modes use TaskProviderLogo SVGs.
 export type SmartModeIcon =
-  | { type: 'lucide'; name: 'sparkles' | 'git-branch' | 'case-sensitive' }
+  | { type: 'copilot' }
+  | { type: 'lucide'; name: 'git-branch' | 'case-sensitive' }
   | { type: 'provider'; provider: 'github' | 'gitlab' | 'linear' }
 
 export type SmartModeOption = {
@@ -17,7 +18,7 @@ export const SMART_MODE_OPTIONS: readonly SmartModeOption[] = [
   {
     id: 'smart',
     label: (t) => t('tasks.smartSourceModes.smart', 'Smart'),
-    icon: { type: 'lucide', name: 'sparkles' }
+    icon: { type: 'copilot' }
   },
   { id: 'github', label: () => 'GitHub', icon: { type: 'provider', provider: 'github' } },
   { id: 'linear', label: () => 'Linear', icon: { type: 'provider', provider: 'linear' } },

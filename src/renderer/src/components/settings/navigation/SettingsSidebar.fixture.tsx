@@ -8,7 +8,6 @@ import {
   Plug,
   Settings,
   Shield,
-  Sparkles,
   Terminal,
   Wrench
 } from 'lucide-react'
@@ -25,7 +24,7 @@ const MOCK_GROUPS = [
     id: 'ai',
     title: 'AI capabilities',
     sections: [
-      { id: 'agents', title: 'Agents', icon: Sparkles },
+      { id: 'agents', title: 'Agents', icon: Bot },
       { id: 'skills', title: 'Skills', icon: Wrench },
       { id: 'mcp-servers', title: 'MCP Servers', icon: Plug },
       { id: 'automations', title: 'Automations', icon: Cpu, badge: 'Beta' },

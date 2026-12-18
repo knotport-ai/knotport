@@ -1,0 +1,13 @@
+@media (prefers-reduced-motion: no-preference) {
+  [data-private-copilot-toggle]:hover [data-copilot-eyes] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: copilot-blink 260ms ease-in-out;
+  }
+}
+
+@keyframes copilot-blink {
+  50% {
+    transform: scaleY(0.15);
+  }
+}

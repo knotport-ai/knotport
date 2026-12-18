@@ -4,7 +4,8 @@ import {
   canonicalSourceControlActionSelection,
   type SelectedSourceControlActionRecipe
 } from '../../../../../../shared/source-control/ai/recipes/source-control-action-selection'
-import { Info, RefreshCw, RotateCcw, Settings, Sparkles, TriangleAlert } from 'lucide-react'
+import { Info, RefreshCw, RotateCcw, Settings, TriangleAlert } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import { sourceControlPickerDraft } from '../../../../lib/source-control/ai/source-control-agent-launch-picker'
 import { Button } from '@/components/ui/button'
@@ -396,7 +397,7 @@ export function SourceControlAgentActionDialogForm({
           {isStarting ? (
             <RefreshCw className="size-4 animate-spin" />
           ) : (
-            <Sparkles className="size-4" />
+            <CopilotBotIcon className="size-4" />
           )}
           {effectiveStartLabel}
         </Button>

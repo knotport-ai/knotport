@@ -1,13 +1,7 @@
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View, type HostInstance } from 'react-native'
-import {
-  Copy,
-  CircleX,
-  ExternalLink,
-  MoreHorizontal,
-  Sparkles,
-  SquareTerminal
-} from 'lucide-react-native'
+import { Copy, CircleX, ExternalLink, MoreHorizontal, SquareTerminal } from 'lucide-react-native'
+import { CopilotBotIcon } from '../../../../components/icons/CopilotBotIcon'
 import { pressedStyle, radii, spacing, type } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -201,7 +195,7 @@ export function PrCheckFailureRow({
           {actionable && fixShown ? (
             <MobilePendingButton
               label={fixLabel}
-              icon={<Sparkles size={17} color={colors.bgBase} strokeWidth={2.2} />}
+              icon={<CopilotBotIcon size={17} color={colors.bgBase} />}
               style={styles.fix}
               labelStyle={styles.fixLabel}
               spinnerColor={colors.bgBase}
