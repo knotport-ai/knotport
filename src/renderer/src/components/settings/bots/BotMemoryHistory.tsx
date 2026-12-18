@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Minus, Pencil, Plus, RotateCcw, Sparkles, Undo2 } from 'lucide-react'
+import { ChevronRight, Minus, Pencil, Plus, RotateCcw, ListCollapse, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SettingsInsetGroup } from '@/components/bots/settings-view/BotSettingsRows'
@@ -30,7 +30,7 @@ function dayLabel(at: number, now: Date): string {
 }
 
 const ROW_ICONS: Record<BotMemoryHistoryKind, React.JSX.Element> = {
-  'tidy-up': <Sparkles className="size-2.5" />,
+  'tidy-up': <ListCollapse className="size-2.5" />,
   undo: <RotateCcw className="size-2.5" />,
   edit: <Pencil className="size-2.5" />,
   forget: <Minus className="size-2.5" />,

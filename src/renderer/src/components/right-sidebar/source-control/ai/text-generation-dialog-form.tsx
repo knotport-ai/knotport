@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store/index'
 import React, { useCallback, useMemo, useState } from 'react'
-import { RefreshCw, Save, Sparkles, Terminal, TriangleAlert } from 'lucide-react'
+import { RefreshCw, Save, Terminal, TriangleAlert } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -154,8 +155,8 @@ export function SourceControlTextGenerationDialogForm({
     return Object.keys(previews).length > 0 ? previews : undefined
   }, [basePromptPreview, linkedIssue])
   const paramsPlanResult = params ? planSourceControlTextGeneration(actionId, params, t) : null
-  const canRunGeneration = Boolean(params && paramsPlanResult?.ok)
   const saving = savingTargetKey !== null
+  const disabled = !params || !paramsPlanResult?.ok || saving
   const defaultsAlreadySaved = Boolean(
     params &&
     selectedSaveTarget &&
@@ -389,7 +390,7 @@ export function SourceControlTextGenerationDialogForm({
             type="button"
             variant="outline"
             size="sm"
-            disabled={!canRunGeneration || saving}
+            disabled={disabled}
             onClick={() => void handleSaveDefaults(selectedSaveTarget)}
           >
             {savingTargetKey === saveTargetKey ? (
@@ -403,13 +404,8 @@ export function SourceControlTextGenerationDialogForm({
             )}
           </Button>
         ) : null}
-        <Button
-          type="button"
-          size="sm"
-          disabled={!canRunGeneration || saving}
-          onClick={handleGenerate}
-        >
-          <Sparkles className="size-4" />
+        <Button type="button" size="sm" disabled={disabled} onClick={handleGenerate}>
+          <CopilotBotIcon className="size-4" />
           {generateLabel}
         </Button>
       </DialogFooter>

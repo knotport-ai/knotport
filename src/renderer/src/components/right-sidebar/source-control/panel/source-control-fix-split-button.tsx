@@ -1,6 +1,7 @@
 import { useSourceControlScope, useSourceControlScopeOwner } from './worktree-scope'
 import React, { useState } from 'react'
-import { ChevronDown, RefreshCw, SlidersHorizontal, Sparkle } from 'lucide-react'
+import { ChevronDown, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -112,7 +113,7 @@ export function SourceControlFixSplitButton({
             {isLaunching ? (
               <RefreshCw className={cn(iconClassName, 'animate-spin')} />
             ) : (
-              <Sparkle className={iconClassName} />
+              <CopilotBotIcon className={iconClassName} />
             )}
             {label}
           </Button>

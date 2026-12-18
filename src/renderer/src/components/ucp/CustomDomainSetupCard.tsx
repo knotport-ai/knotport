@@ -10,9 +10,9 @@ import {
   Copy,
   Globe,
   Loader2,
-  RefreshCw,
-  Sparkles
+  RefreshCw
 } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -149,7 +149,7 @@ export function CustomDomainSetupCard({
               {delegating ? (
                 <Loader2 className="size-3 animate-spin" aria-hidden />
               ) : (
-                <Sparkles className="size-3" aria-hidden />
+                <CopilotBotIcon className="size-3" aria-hidden />
               )}
               {t('ucp.domain.delegateAgent', 'Let Agent configure DNS')}
             </Button>

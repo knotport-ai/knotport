@@ -1,5 +1,6 @@
 import React from 'react'
-import { GitMerge, Sparkles, TriangleAlert } from 'lucide-react'
+import { GitMerge, TriangleAlert } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -54,7 +55,7 @@ export function ConflictSummaryCard({
             disabled={isRecoveryBusy}
             onClick={onResolveWithAI}
           >
-            <Sparkles className="size-3.5" />
+            <CopilotBotIcon className="size-3.5" />
             {t('auto.components.right.sidebar.SourceControl.f6cb48b6fe', 'Resolve with AI')}
           </Button>
         ) : null}

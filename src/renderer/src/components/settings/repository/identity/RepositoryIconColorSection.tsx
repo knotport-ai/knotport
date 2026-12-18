@@ -1,4 +1,4 @@
-import { Pipette, Sparkles } from 'lucide-react'
+import { Pipette, Palette } from 'lucide-react'
 import {
   DEFAULT_REPO_BADGE_COLOR,
   REPO_COLORS,
@@ -102,7 +102,7 @@ export function RepositoryIconColorSection({
                   : { backgroundColor: color }
               }
             >
-              {isAuto && !compact && <Sparkles className="size-3.5" />}
+              {isAuto && !compact && <Palette className="size-3.5" />}
             </button>
           )
         })}

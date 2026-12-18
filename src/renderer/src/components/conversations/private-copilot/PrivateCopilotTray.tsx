@@ -1,7 +1,8 @@
 // Floating, draggable owner-only Your Copilot popover anchored top-right below the chat header.
 // Strictly separate from Audio Listening UI; never posts automatically or shifts the chat layout.
 import { useState } from 'react'
-import { Lock, Pause, Play, Power, Sparkles, X } from 'lucide-react'
+import { Lock, Pause, Play, Power, X } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -317,7 +318,7 @@ export function PrivateCopilotTray({
             onClick={() => void updateConfig({ enabled: true, paused: false })}
             className="shrink-0"
           >
-            <Sparkles className="size-3" aria-hidden />
+            <CopilotBotIcon className="size-3" aria-hidden />
             {t('privateCopilot.enable', 'Enable for this chat')}
           </Button>
         </div>

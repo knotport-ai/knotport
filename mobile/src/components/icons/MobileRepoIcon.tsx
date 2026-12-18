@@ -18,10 +18,10 @@ import {
   Server,
   // `Shapes` is lucide's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
-  Sparkles,
   SquareTerminal,
   Wrench
 } from 'lucide-react-native'
+import { CopilotBotIcon } from './CopilotBotIcon'
 import { useState } from 'react'
 import { SvgXml } from 'react-native-svg'
 import { Image, StyleSheet, Text, View } from 'react-native'
@@ -52,7 +52,8 @@ const REPO_LUCIDE_ICONS: Record<string, LucideIcon> = {
   Palette,
   Rocket,
   Shapes,
-  Sparkles,
+  // Keep the saved desktop AI icon key compatible.
+  Sparkles: CopilotBotIcon,
   Wrench
 }
 

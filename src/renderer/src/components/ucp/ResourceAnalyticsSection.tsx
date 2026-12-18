@@ -1,7 +1,7 @@
 // Publisher Access Analytics section for published Knotport Network resources:
 // 4-tile KPI row, pure React/SVG daily trend chart (7d/14d/30d), Human vs Bot breakdown,
 // and sanitized recent activity log.
-import { BarChart3, Bot, Eye, Globe, Loader2, Search, Sparkles, User, Users } from 'lucide-react'
+import { BarChart3, Bot, Eye, Globe, Loader2, Search, User, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -309,7 +309,7 @@ export function ResourceAnalyticsSection({
 
             <div className="rounded-md border border-border bg-muted/25 px-2.5 py-2">
               <div className="flex items-center gap-1 text-2xs text-muted-foreground">
-                <Sparkles className="size-3" aria-hidden />
+                <Bot className="size-3" aria-hidden />
                 <span>{t('ucp.analytics.kpiAgentCalls', 'Agent / tool calls')}</span>
               </div>
               <div

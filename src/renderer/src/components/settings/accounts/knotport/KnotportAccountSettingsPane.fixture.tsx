@@ -10,7 +10,6 @@ import {
   Plug,
   Settings,
   Shield,
-  Sparkles,
   Terminal,
   Wrench
 } from 'lucide-react'
@@ -98,7 +97,7 @@ const SETTINGS_NAV_GROUPS = [
     id: 'ai',
     title: 'AI capabilities',
     sections: [
-      { id: 'agents', title: 'Agents', icon: Sparkles },
+      { id: 'agents', title: 'Agents', icon: Bot },
       { id: 'skills', title: 'Skills', icon: Wrench },
       { id: 'mcp-servers', title: 'MCP servers', icon: Plug },
       { id: 'automations', title: 'Automations', icon: Cpu },

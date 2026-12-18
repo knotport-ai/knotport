@@ -1,13 +1,7 @@
 import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
 import { useState } from 'react'
-import {
-  ChevronDown,
-  GitMerge,
-  GitPullRequestArrow,
-  RefreshCw,
-  Sparkles,
-  Square
-} from 'lucide-react'
+import { ChevronDown, GitMerge, GitPullRequestArrow, RefreshCw, Square } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -228,7 +222,7 @@ export function CreateHostedReviewComposer({
       className="text-[11px] disabled:hover:bg-background"
       aria-label={generateDetailsLabel}
     >
-      <Sparkles className="size-3" />
+      <CopilotBotIcon className="size-3" />
       {t('auto.components.right.sidebar.SourceControl.aee92f8684', 'Generate')}
     </Button>
   )

@@ -7,9 +7,9 @@ import {
   MoreHorizontal,
   LoaderCircle,
   Pencil,
-  Sparkles,
   Trash
 } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -247,7 +247,7 @@ export function CommentMoreMenu({
       <DropdownMenuContent align="end" sideOffset={4}>
         {hasQueue ? (
           <DropdownMenuItem onSelect={() => onQueueForAgent?.()}>
-            <Sparkles />
+            <CopilotBotIcon />
             {t('auto.components.right.sidebar.checks.panel.content.f8a2c91d04', 'Queue for agent')}
           </DropdownMenuItem>
         ) : null}
@@ -335,7 +335,7 @@ export function QueueForAgentButton({
         onQueueForAgent()
       }}
     >
-      <Sparkles className="size-3 shrink-0" />
+      <CopilotBotIcon className="size-3 shrink-0" />
       {t('auto.components.right.sidebar.checks.panel.content.a7f0c7e8d1', 'Queue')}
     </button>
   )
