@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { translate } from '@/i18n/i18n'
 import { advanceRecovery, initialRecovery, isRecovering, samplePool } from './remediation'
-import { estimate, moveBy, quadrantOf, schedule, taskEdges, type TaskGuard } from './schedule'
+import {
+  estimate,
+  moveBy,
+  quadrantOf,
+  remainingTime,
+  schedule,
+  taskEdges,
+  type TaskGuard
+} from './schedule'
 
 const minute = 60_000
 const critical: TaskGuard = {
@@ -100,4 +109,11 @@ describe('Resource recovery', () => {
     expect(state.events).toHaveLength(20)
     expect(state.events[0].time).toBe(34)
   })
+})
+
+it('reads long estimates in hours and short ones in minutes', () => {
+  expect(remainingTime(translate, 0)).toBe('Due')
+  expect(remainingTime(translate, 89)).toBe('~89m')
+  expect(remainingTime(translate, 90)).toBe('~2h')
+  expect(remainingTime(translate, 1740)).toBe('~29h')
 })

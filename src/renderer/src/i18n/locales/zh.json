@@ -32107,10 +32107,16 @@
     "defer": "延后",
     "offPeakTitle": "非高峰时段",
     "minutes": "约 {{minutes}} 分钟",
+    "hours": "约 {{hours}} 小时",
     "due": "已到期",
     "yielded": "已让出资源",
     "needsYou": "需要你处理",
-    "offPeak": "非高峰时段"
+    "offPeak": "非高峰时段",
+    "waitsFor": "等待 {{ref}}",
+    "unblocks": "解除 {{ref}} 的阻塞",
+    "conflictsWith": "与 {{ref}} 冲突",
+    "dependencyEdge": "{{from}} 先于 {{to}}",
+    "conflictEdge": "{{from}} 与 {{to}} 冲突"
   },
   "batch": {
     "clear": "清空",

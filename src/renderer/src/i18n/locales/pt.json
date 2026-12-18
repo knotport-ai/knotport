@@ -31963,5 +31963,13 @@
       "onlineBadge": "Online",
       "inspect": "Inspecionar"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "Aguarda {{ref}}",
+    "unblocks": "Desbloqueia {{ref}}",
+    "conflictsWith": "Em conflito com {{ref}}",
+    "dependencyEdge": "{{from}} antes de {{to}}",
+    "conflictEdge": "{{from}} e {{to}} estão em conflito",
+    "hours": "~{{hours}} h"
   }
 }

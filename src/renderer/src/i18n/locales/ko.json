@@ -31395,5 +31395,13 @@
       "onlineBadge": "온라인",
       "inspect": "살펴보기"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "{{ref}} 대기 중",
+    "unblocks": "{{ref}} 차단 해제",
+    "conflictsWith": "{{ref}}와(과) 충돌",
+    "dependencyEdge": "{{from}} 다음에 {{to}}",
+    "conflictEdge": "{{from}}와(과) {{to}} 충돌",
+    "hours": "약 {{hours}}시간"
   }
 }

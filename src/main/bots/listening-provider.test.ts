@@ -1,14 +1,23 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
-import { listeningProvider } from './listening-provider'
+import { chatSignedIn, listeningProvider } from './listening-provider'
 
 const host = vi.hoisted(() => ({
   claude: false,
   codex: true,
   agy: 'signedIn',
   agents: ['claude', 'antigravity', 'codex'],
-  account: vi.fn(async (agent: string) => ({ variable: 'TEST_AGENT', path: agent }))
+  claudeHome: '/managed/claude',
+  // The CLAUDE_CONFIG_DIR the Claude check must see, or '' when it must stay unset.
+  claudePin: '/managed/claude',
+  account: vi.fn(async (agent: string) =>
+    agent === 'claude'
+      ? { variable: 'CLAUDE_CONFIG_DIR', path: host.claudeHome }
+      : { variable: 'TEST_AGENT', path: agent }
+  )
 }))
 vi.mock('../runtime/rpc/methods/bots-agent-choices', () => ({
   hostBotAgentMenu: async () => ({
@@ -31,13 +40,12 @@ vi.mock('../runtime/agent-session/installation/structured-agent-runtime-metadata
         command: process.execPath,
         prefixArgs: [
           '-e',
-          [
-            `if (process.env.TEST_AGENT !== '${agent}') process.exit(2)`,
-            agent === 'claude'
-              ? `if (process.argv.slice(1).join(' ') !== 'auth status --json') process.exit(3)
+          agent === 'claude'
+            ? `if ((process.env.CLAUDE_CONFIG_DIR ?? '') !== ${JSON.stringify(host.claudePin)}) process.exit(2)
+               if (process.argv.slice(1).join(' ') !== 'auth status --json') process.exit(3)
                console.log(JSON.stringify({loggedIn: ${host.claude}}))`
-              : `if (process.argv.slice(1).join(' ') !== 'login status' || !${host.codex}) process.exit(1)`
-          ].join('\n'),
+            : `if (process.env.TEST_AGENT !== '${agent}') process.exit(2)
+               if (process.argv.slice(1).join(' ') !== 'login status' || !${host.codex}) process.exit(1)`,
           '--'
         ],
         env: {}
@@ -65,7 +73,9 @@ beforeEach(() => {
     claude: false,
     codex: true,
     agy: 'signedIn',
-    agents: ['claude', 'antigravity', 'codex']
+    agents: ['claude', 'antigravity', 'codex'],
+    claudeHome: '/managed/claude',
+    claudePin: '/managed/claude'
   })
   Object.assign(limits, createEmptyRateLimitState())
   settings.mockReturnValue({})
@@ -120,4 +130,13 @@ it('refuses when sign-in is unknown, disabled, or exhausted', async () => {
   limits.codex = null
   host.codex = false
   expect(await listeningProvider(runtime, null, claude)).toBeNull()
+})
+it('checks a default Claude login without pinning its directory, which would move its Keychain login', async () => {
+  host.claude = true
+  host.claudeHome = join(homedir(), '.claude')
+  host.claudePin = ''
+  expect(await chatSignedIn(runtime, 'claude')).toBe(true)
+  host.claudeHome = '/managed/claude'
+  host.claudePin = '/managed/claude'
+  expect(await chatSignedIn(runtime, 'claude')).toBe(true)
 })
