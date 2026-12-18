@@ -1,3 +1,18 @@
+import openclaudeUrl from '../../../../../shared/agent-icons/openclaude.svg?url'
+import qoderUrl from '../../../../../shared/agent-icons/qoder.svg?url'
+import zcodeUrl from '../../../../../shared/agent-icons/zcode.svg?url'
+import crushUrl from '../../../../../shared/agent-icons/crush.png?url'
+import codebuddyUrl from '../../../../../shared/agent-icons/codebuddy.svg?url'
+import minimaxUrl from '../../../../../shared/agent-icons/minimax-code.svg?url'
+import doubaoUrl from '../../../../../shared/agent-icons/doubao.svg?url'
+import jcodeUrl from '../../../../../shared/agent-icons/jcode.svg?url'
+import dshUrl from '../../../../../shared/agent-icons/dsh.svg?url'
+import kimiUrl from '../../../../../shared/agent-icons/kimi.svg?url'
+import dshDark from '../../../../../shared/agent-icons/dsh-dark.svg?url'
+import qoderDark from '../../../../../shared/agent-icons/qoder-dark.svg?url'
+import kimiDark from '../../../../../shared/agent-icons/kimi-dark.svg?url'
+import jcodeDark from '../../../../../shared/agent-icons/jcode-dark.svg?url'
+import zcodeDark from '../../../../../shared/agent-icons/zcode-dark.svg?url'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import grokUrl from '../../../../../shared/agent-icons/grok.png?url'
 import mimoCodeUrl from '../../../../../shared/agent-icons/mimo-code.png?url'
@@ -17,7 +32,6 @@ import codebuffUrl from '../../../../../shared/agent-icons/codebuff.png?url'
 import commandCodeUrl from '../../../../../shared/agent-icons/command-code.png?url'
 import continueUrl from '../../../../../shared/agent-icons/continue.png?url'
 import cursorUrl from '../../../../../shared/agent-icons/cursor.png?url'
-import kimiUrl from '../../../../../shared/agent-icons/kimi.png?url'
 import mistralVibeUrl from '../../../../../shared/agent-icons/mistral-vibe.png?url'
 import qwenCodeUrl from '../../../../../shared/agent-icons/qwen-code.png?url'
 import rovoUrl from '../../../../../shared/agent-icons/rovo.png?url'
@@ -25,34 +39,26 @@ import hermesUrl from '../../../../../shared/agent-icons/hermes.png?url'
 import devinUrl from '../../../../../shared/agent-icons/devin.png?url'
 import museUrl from '../../../../../shared/agent-icons/muse.png?url'
 import openclawUrl from '../../../../../shared/agent-icons/openclaw.png?url'
-import dshUrl from '../../../../../shared/agent-icons/dsh.png?url'
 import reasonixUrl from '../../../../../shared/agent-icons/reasonix.png?url'
 
-const favicons = import.meta.glob<string>(
-  '../../../../../shared/agent-icons/{qoder,minimax-code,crush,zcode,jcode,codebuddy}.png',
-  {
-    query: '?url',
-    import: 'default',
-    eager: true
-  }
-)
-
 // Bundle favicons for offline/Google-blocked regions (#8451); shared/agent-icons also supplies mobile-agent-icon-assets.ts.
-export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
+export const AGENT_FAVICON_ASSETS = {
+  openclaude: openclaudeUrl,
+  doubao: doubaoUrl,
   grok: grokUrl,
   'mimo-code': mimoCodeUrl,
-  'minimax-code': favicons['../../../../../shared/agent-icons/minimax-code.png'],
+  'minimax-code': minimaxUrl,
   ante: anteUrl,
   trae: traeUrl,
   'prime-agent': primeAgentUrl,
-  qoder: favicons['../../../../../shared/agent-icons/qoder.png'],
-  'qoder-cn': favicons['../../../../../shared/agent-icons/qoder.png'],
+  qoder: qoderUrl,
+  'qoder-cn': qoderUrl,
   gemini: geminiUrl,
   antigravity: antigravityUrl,
   goose: gooseUrl,
   amp: ampUrl,
   kiro: kiroUrl,
-  crush: favicons['../../../../../shared/agent-icons/crush.png'],
+  crush: crushUrl,
   aug: augUrl,
   autohand: autohandUrl,
   cline: clineUrl,
@@ -70,8 +76,17 @@ export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
   muse: museUrl,
   dsh: dshUrl,
   reasonix: reasonixUrl,
-  zcode: favicons['../../../../../shared/agent-icons/zcode.png'],
+  zcode: zcodeUrl,
   openclaw: openclawUrl,
-  jcode: favicons['../../../../../shared/agent-icons/jcode.png'],
-  codebuddy: favicons['../../../../../shared/agent-icons/codebuddy.png']
+  jcode: jcodeUrl,
+  codebuddy: codebuddyUrl
+} satisfies Partial<Record<TuiAgent, string>>
+
+export const DARK_AGENT_ASSETS: Partial<Record<TuiAgent, string>> = {
+  dsh: dshDark,
+  qoder: qoderDark,
+  kimi: kimiDark,
+  jcode: jcodeDark,
+  zcode: zcodeDark,
+  'qoder-cn': qoderDark
 }

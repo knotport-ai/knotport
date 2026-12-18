@@ -3,16 +3,12 @@ import {
   getKnotportCliCommandNameForPlatform,
   skipsLinuxKnotportCliRename
 } from '../../cli/knotport-cli-command-name'
-import type { TuiAgentConfig, TuiAgentConfigSource } from './tui-agent-config-types'
+import {
+  resolveTuiAgentConfig,
+  type TuiAgentConfig,
+  type TuiAgentConfigSource
+} from './tui-agent-config-types'
 import { MINIMAX_CODE_SUBCOMMANDS } from '../../agent-status/process/minimax-code-non-interactive-command'
-
-function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
-  return {
-    ...source,
-    launchCmd: source.launchCmd ?? source.detectCmd,
-    expectedProcess: source.expectedProcess ?? source.detectCmd
-  }
-}
 
 const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
   claude: {
@@ -52,9 +48,11 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     // Why: runs the same Claude binary, so Ctrl+Enter must match `claude`.
     ctrlEnterEncoding: 'csi-u'
   },
+  // -p is a one-shot request. Deliver the prompt after the interactive UI starts.
+  doubao: { detectCmd: 'doubao', promptInjectionMode: 'stdin-after-start' },
   codebuddy: {
     detectCmd: 'codebuddy',
-    detectCmdAliases: ['cbc'],
+    detectCmdAliases: ['cbc', 'codebuddy-code'],
     promptInjectionMode: 'argv'
   },
   openclaude: {

@@ -4,7 +4,8 @@ import type { TuiAgent } from './tui-agent'
 export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
   claude: 'Claude',
   'claude-agent-teams': 'Claude Agent Teams',
-  codebuddy: 'CodeBuddy',
+  codebuddy: 'CodeBuddy CLI (WorkBuddy)',
+  doubao: 'Doubao CLI',
   openclaude: 'OpenClaude',
   codex: 'Codex',
   devin: 'Devin',

@@ -82,7 +82,7 @@ function buildAgentSettingsKeywords(): string[] {
 
   for (const agent of getAgentCatalog()) {
     keywords.push(...expandAgentSearchText(agent.id), ...expandAgentSearchText(agent.label))
-    keywords.push(...expandAgentSearchText(agent.cmd))
+    keywords.push(...expandAgentSearchText(agent.cmd), ...(agent.searchAliases ?? []))
   }
 
   return uniqueKeywords(keywords)

@@ -34,8 +34,8 @@ export function buildAgentResumeLaunchCommand(
   shell: AgentStartupShell
 ): string {
   const argv = resumeArgv.slice(1)
-  if (agent === 'claude') {
-    return buildClaudeResumeLaunchCommand(baseCommand, argv, shell)
+  if (agent === 'claude' || agent === 'doubao') {
+    return replaceResumeSelector(agent, baseCommand, argv, shell)
   }
   const resumeArgs = argv.map((arg) => quoteStartupArg(arg, shell)).join(' ')
   return resumeArgs ? `${baseCommand} ${resumeArgs}` : baseCommand
@@ -43,6 +43,15 @@ export function buildAgentResumeLaunchCommand(
 
 /** Replace stale Claude resume/continue selectors with one authoritative session (#12982). Unknown tokenization/executable positions keep append-only behavior; splice source spans so other bytes retain their original quoting. */
 export function buildClaudeResumeLaunchCommand(
+  baseCommand: string,
+  resumeArgs: readonly string[],
+  shell: AgentStartupShell
+): string {
+  return replaceResumeSelector('claude', baseCommand, resumeArgs, shell)
+}
+
+function replaceResumeSelector(
+  agent: 'claude' | 'doubao',
   baseCommand: string,
   resumeArgs: readonly string[],
   shell: AgentStartupShell
@@ -57,8 +66,13 @@ export function buildClaudeResumeLaunchCommand(
     return appended
   }
   const { tokens, spans } = tokenized
-  const claudeIndex = findClaudeExecutableIndex(tokens, shell)
-  if (claudeIndex === -1) {
+  const executable =
+    agent === 'claude'
+      ? findClaudeExecutableIndex(tokens, shell)
+      : findAgentExecutableIndex(tokens, shell, (token) =>
+          isAgentExecutableToken(token, ['doubao'])
+        )
+  if (executable === -1) {
     return appended
   }
   // Splicing requires the entire base to match shell semantics, including gaps/executable; only a leading PowerShell call operator is safe divergence.
@@ -84,14 +98,22 @@ export function buildClaudeResumeLaunchCommand(
   }
   const cuts: { start: number; end: number }[] = []
   let terminatorStart: number | null = null
-  for (let i = claudeIndex + 1; i < tokens.length; i += 1) {
+  for (let i = executable + 1; i < tokens.length; i += 1) {
     const token = tokens[i]
     if (token === '--') {
       // Keep selectors before Claude's -- terminator; preserve source spans instead of the launch builder's re-quoting.
       terminatorStart = spans[i].start
       break
     }
-    if (!isClaudeResumeSelector(token)) {
+    if (agent === 'doubao' && ['-C', '--model', '--effort', '--permission-mode'].includes(token)) {
+      i++
+      continue
+    }
+    if (
+      agent === 'claude'
+        ? !isClaudeResumeSelector(token)
+        : !/^(?:--resume(?:=.*)?|--continue|-c)$/.test(token)
+    ) {
       continue
     }
     // Absorb preceding whitespace without touching the prior token's possibly escaped final space.

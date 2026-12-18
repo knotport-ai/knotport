@@ -1,0 +1,5 @@
+Lobe Icons (@lobehub/icons-static-svg 1.107.0)
+https://github.com/lobehub/lobe-icons
+
+CodeBuddy, Doubao, Kimi, MiniMax and Qoder marks use the color SVGs, with explicit
+foreground colors for light and dark backgrounds. Mobile uses raster exports.

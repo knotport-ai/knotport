@@ -1,6 +1,6 @@
+import { AGENT_SEARCH_ALIASES } from '../catalog/tui-agent-search-aliases'
 import { agentPickerModels } from './agent-launch-picker-catalog'
 import { resolveAgentChoiceLayers } from '../choices/agent-choice-layers'
-import type { TuiAgent } from '../catalog/tui-agent'
 import type { AgentPickerEntry, AgentPickerModel } from './agent-launch-picker'
 import type { AgentDedicatedChoices } from '../choices/agent-launch-choices'
 
@@ -9,10 +9,6 @@ export type AgentPickerSetup = {
   model: AgentPickerModel
   choices: AgentDedicatedChoices
   label: string
-}
-
-const AGENT_SEARCH_ALIASES: Partial<Record<TuiAgent, readonly string[]>> = {
-  antigravity: ['agy']
 }
 
 function agentPickerEntryAliases(
