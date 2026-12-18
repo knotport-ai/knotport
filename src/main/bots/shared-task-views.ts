@@ -7,7 +7,7 @@ import type {
 import type SyncDatabase from '../sqlite/sync-database'
 import { ITEM_DISPLAY_STATUS, itemRecordOf } from './bot-items-rows'
 import type { BotItemRecord } from './bot-items-schema'
-import { taskEndpoint, chatOnlyEndpoint, latestTaskQuestion } from './shared-task-links'
+import { latestTaskQuestion } from './shared-task-links'
 
 export type SharedTaskHandoffSeed = {
   originUid: string
@@ -21,6 +21,27 @@ export type SharedTaskViewsQuery = {
   handoffs: readonly SharedTaskHandoffSeed[]
   referencedNumbers?: readonly number[]
   coordinatorChat?: { botId: string; chatId: string }
+}
+
+function taskEndpoint(item: BotItemRecord): TaskEndpoint {
+  return {
+    uid: item.uid,
+    botId: item.ownerBotId,
+    chatId: item.chatId,
+    number: item.number,
+    name: '',
+    title: item.title
+  }
+}
+
+function chatOnlyEndpoint(botId: string, chatId: string): TaskEndpoint {
+  return {
+    uid: '',
+    botId,
+    chatId,
+    number: 0,
+    name: ''
+  }
 }
 
 function activeOpenTaskInChat(

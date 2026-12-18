@@ -4,116 +4,29 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
-import type {
-  SharedTaskView,
-  TaskQuestionSnapshot
-} from '../../../../../shared/bots/shared-task-approval'
+import type { SharedTaskView } from '../../../../../shared/bots/shared-task-approval'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
-import { BotItemActivityCard, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
-import { openSharedTask, SharedTaskLink } from './SharedTaskLink'
+import { openSharedTask } from './SharedTaskLink'
 import {
   decideSharedConnectorApproval,
   useSharedTaskRequests,
   useSharedTaskViewsForChat
 } from './shared-task-requests-store'
-import { QuestionLineControls } from './QuestionLineControls'
 
 type Place =
   | { sessionId: string; referencedNumbers?: readonly number[] }
-  | { itemUid: string; bot: Bot }
   | { pendingFor: string | null }
 
 const NO_NUMBERS: readonly number[] = []
 
-function isLocalOwnerUiBot(bot: Bot): boolean {
+export function isLocalOwnerUiBot(bot: Bot): boolean {
   return (
     bot.hostId === 'local' &&
     !bot.remoteBot &&
     !bot.shareViewer &&
     !bot.paused &&
     !('itemsPeopleScope' in bot && bot.itemsPeopleScope)
-  )
-}
-
-function RequestStatusPill({ ask }: { ask: TaskQuestionSnapshot }): React.JSX.Element {
-  const t = useTranslate()
-  if (ask.waiting) {
-    return (
-      <span className="shrink-0 rounded-full bg-agent-question/10 px-1.5 py-px text-2xs font-medium text-agent-question-text">
-        {ask.intent
-          ? botItemOwnerActionLabel(ask.intent, t)
-          : t('bots.items.status.needsYou', 'Needs you')}
-      </span>
-    )
-  }
-  const allAnswered = ask.lines.length > 0 && ask.lines.every((line) => line.answered)
-  return (
-    <span className="shrink-0 rounded-full bg-muted px-1.5 py-px text-2xs font-medium text-muted-foreground">
-      {allAnswered
-        ? t('sharedTask.answered', 'Answered')
-        : ask.ended === 'replaced'
-          ? t('sharedTask.replaced', 'Replaced')
-          : t('sharedTask.resolved', 'No longer pending')}
-    </span>
-  )
-}
-
-function MirroredTaskCard({
-  view,
-  bot,
-  reciprocal
-}: {
-  view: SharedTaskView
-  bot: Bot
-  reciprocal: boolean
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  const label = reciprocal
-    ? t('sharedTask.relatedTask', 'Related task')
-    : t('sharedTask.originalTask', 'Original task')
-  const ask = view.question
-  if (!ask) {
-    return (
-      <div className="py-1">
-        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
-      </div>
-    )
-  }
-  return (
-    <BotItemActivityCard
-      tone={ask.waiting ? 'owner-action' : 'bot'}
-      name={view.origin.name}
-      tag={<RequestStatusPill ask={ask} />}
-      at={ask.askedAt}
-      avatar={
-        <BotItemActorAvatar
-          bot={bot}
-          actor={{ kind: 'bot', botId: view.origin.botId }}
-          name={view.origin.name}
-        />
-      }
-    >
-      <div
-        data-shared-question={ask.event}
-        data-shared-origin-uid={view.origin.uid}
-        className="space-y-2 text-sm [overflow-wrap:anywhere]"
-      >
-        <SharedTaskLink view={view} side="origin" labelPrefix={label} />
-        {ask.context ? (
-          <p className="text-xs whitespace-pre-line text-muted-foreground">{ask.context}</p>
-        ) : null}
-        {ask.lines.map((line, lineIndex) => (
-          <QuestionLineControls
-            key={`${ask.event}:${lineIndex}`}
-            view={view}
-            ask={ask}
-            lineIndex={lineIndex}
-            line={line}
-          />
-        ))}
-      </div>
-    </BotItemActivityCard>
   )
 }
 
@@ -238,7 +151,6 @@ export function usePendingConnectorApprovals(bot?: Bot | null): WriteApprovalReq
 }
 
 export function SharedTaskRequests(place: Place): React.JSX.Element | null {
-  const t = useTranslate()
   const base = useSharedTaskRequests()
   const chatViews = useSharedTaskViewsForChat(
     'sessionId' in place ? place.sessionId : null,
@@ -259,50 +171,6 @@ export function SharedTaskRequests(place: Place): React.JSX.Element | null {
           <ConnectorApprovalCard key={request.id} request={request} />
         ))}
       </div>
-    )
-  }
-
-  if ('itemUid' in place) {
-    if (!isLocalOwnerUiBot(place.bot)) {
-      return null
-    }
-    const mirroredHere = base.tasks.filter(
-      (view) => view.mirror.uid === place.itemUid && view.mirror.botId === place.bot.id
-    )
-    const mirroredElsewhere = base.tasks.filter(
-      (view) =>
-        view.origin.uid === place.itemUid &&
-        view.origin.botId === place.bot.id &&
-        Boolean(view.mirror.uid)
-    )
-    // Keep the incoming question and its controls even when the same pair also links back.
-    const incoming = new Set(mirroredHere.map((view) => view.origin.uid))
-    const outgoing = new Set(mirroredElsewhere.map((view) => view.mirror.uid))
-    if (mirroredHere.length === 0 && mirroredElsewhere.length === 0) {
-      return null
-    }
-    return (
-      <>
-        {mirroredElsewhere
-          .filter((view) => !incoming.has(view.mirror.uid))
-          .map((view) => (
-            <div key={`back:${view.id}`} className="py-1">
-              <SharedTaskLink
-                view={view}
-                side="mirror"
-                labelPrefix={t('sharedTask.mirroredIn', 'Mirrored in')}
-              />
-            </div>
-          ))}
-        {mirroredHere.map((view) => (
-          <MirroredTaskCard
-            key={view.id}
-            view={view}
-            bot={place.bot}
-            reciprocal={outgoing.has(view.origin.uid)}
-          />
-        ))}
-      </>
     )
   }
 

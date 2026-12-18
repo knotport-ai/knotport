@@ -35,12 +35,12 @@ import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-na
 import { BotItemLinkHomeContext } from './bot-item-link-resolution'
 import { BotItemDirectory } from './BotItemActivityCard'
 import { BotItemActivityList } from './BotItemActivityList'
-import { SharedTaskRequests } from './SharedTaskRequests'
+import { useBotItemSharedActivity } from './BotItemSharedActivity'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemCommentBox, type BotItemCommentBoxHandle } from './BotItemCommentBox'
 import { NativeChatSelectionQuote } from '../../native-chat/selection-quotes/NativeChatSelectionQuote'
-import { useScrollToInitialBotItemQuestion } from './bot-item-comment-reveal'
+import { useLoadInitialBotItemQuestion } from './bot-item-comment-reveal'
 import { BotItemHeader } from './BotItemHeader'
 import { setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing } from './BotItemSnooze'
@@ -113,8 +113,9 @@ export function BotItemBody({
   useEffect(() => {
     startTransition(() => setActivityMounted(true))
   }, [])
+  const shared = useBotItemSharedActivity(bot, item, deleted)
   const follow = useBotTranscriptFollow({
-    itemCount: view.events.length + pending.shown.length,
+    itemCount: view.events.length + pending.shown.length + shared.questions.length,
     isWorking: false,
     isVisible: true,
     preserveReaderOnViewportResize: true
@@ -185,13 +186,7 @@ export function BotItemBody({
     [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed]
   )
   const questionId = item.waitingAsk ?? item.question?.eventId
-  useScrollToInitialBotItemQuestion(
-    scrollRef,
-    questionId,
-    view,
-    activityMounted,
-    follow.scrollMessageToTop
-  )
+  useLoadInitialBotItemQuestion(questionId, view)
   const links = useNativeChatLinkActions(fileContext?.fileLinkContext ?? null, pane, {
     sessionId: null,
     isVisible: true
@@ -270,6 +265,7 @@ export function BotItemBody({
                               </>
                             ) : null}
                           </dl>
+                          {shared.links}
                           <section className="pb-2">
                             <h3 className="mb-1.5 text-2xs font-semibold text-muted-foreground">
                               {t('bots.items.view.activity', 'Activity')}
@@ -286,14 +282,10 @@ export function BotItemBody({
                                   bot={bot}
                                   item={item}
                                   events={view.events}
+                                  mirrored={shared.questions}
                                   pending={pending}
                                   quickReplies={quickReplies}
                                 />
-                                {bot.hostId === 'local' &&
-                                !item.people?.length &&
-                                !item.chat.startedIn ? (
-                                  <SharedTaskRequests bot={bot} itemUid={item.uid} />
-                                ) : null}
                               </BotItemDirectory>
                             ) : null}
                           </section>

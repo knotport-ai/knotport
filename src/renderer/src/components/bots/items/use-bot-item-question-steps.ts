@@ -11,7 +11,11 @@ import type {
   BotItemCommentSkill,
   BotItemEvent
 } from '../../../../../shared/bots/bot-items'
-import type { BotItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
+import { botItemCommentFiles } from '../../../../../shared/bots/bot-item-comment-files'
+import {
+  botItemQuestionLine,
+  type BotItemQuestionShape
+} from '../../../../../shared/bots/bot-item-ask'
 import type { BotItemQuestionStepsSend } from '../../../../../shared/bots/use-bot-item-question-steps'
 import { sendBotItemLineAnswer } from '../../../../../shared/bots/bot-item-line-answer'
 import {
@@ -71,6 +75,25 @@ export type BotItemQuickReplyActions = {
   sent?: ReadonlyMap<string, readonly (string | null)[]>
 }
 
+// Plain Needs you comments have no structured lines. Only bind the loaded
+// bot-authored event, never owner notes, peer mail or an already settled ask.
+function proseQuestion(item: BotItem, events: readonly BotItemEvent[]) {
+  if (item.status !== 'needs_you' || !item.question || item.waitingAsk) {
+    return null
+  }
+  const event = events.find((entry) => entry.id === item.question?.eventId)
+  if (
+    event?.kind !== 'commented' ||
+    event.actor.kind !== 'bot' ||
+    event.data.botMailId ||
+    event.data.ask
+  ) {
+    return null
+  }
+  const line = botItemQuestionLine(botItemCommentFiles(item.question.text).words)
+  return line ? { id: event.id, eventId: event.id, line, replies: false } : null
+}
+
 export function useBotItemQuestionSteps(
   bot: Bot,
   item: BotItem,
@@ -91,7 +114,7 @@ export function useBotItemQuestionSteps(
   const askId = waiting?.askId ?? ''
   const shape = waiting?.shape ?? NO_ASK
   // One question, or one in prose: the box names it until its × closes.
-  const oneLine = waiting ? null : botItemWaitingLine(item, events)
+  const oneLine = waiting ? null : (botItemWaitingLine(item, events) ?? proseQuestion(item, events))
   const sent = botItemSentAnswers(pending)
   const sending = (waiting && sent.get(askId)) || null
   const skipping = pending.find(

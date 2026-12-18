@@ -7,7 +7,7 @@ import {
   isOpenBotItemStatus,
   type BotItemStatus
 } from '../../shared/bots/bot-items'
-import type { TaskEndpoint, TaskQuestionSnapshot } from '../../shared/bots/shared-task-approval'
+import type { TaskQuestionSnapshot } from '../../shared/bots/shared-task-approval'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BotItemError } from './bot-item-error'
 import { ITEM_DISPLAY_STATUS, eventRecordOf, eventViewOf, itemRecordOf } from './bot-items-rows'
@@ -30,27 +30,6 @@ export function isLocalOwnerTaskRecord(item: BotItemRecord): boolean {
   return item.actsForAccounts === null && item.assigneeKind === null && item.reassignEvent === null
 }
 
-export function taskEndpoint(item: BotItemRecord): TaskEndpoint {
-  return {
-    uid: item.uid,
-    botId: item.ownerBotId,
-    chatId: item.chatId,
-    number: item.number,
-    name: '',
-    title: item.title
-  }
-}
-
-export function chatOnlyEndpoint(botId: string, chatId: string): TaskEndpoint {
-  return {
-    uid: '',
-    botId,
-    chatId,
-    number: 0,
-    name: ''
-  }
-}
-
 /**
  * Reads the canonical latest question on a local owner-only task.
  * Supports both structured `--ask` questions and plain `Needs you` comments,
@@ -71,83 +50,87 @@ export function latestTaskQuestion(
     )
     .get(item.uid)
 
-  if (askRow) {
-    const event = eventRecordOf(askRow)
-    if (
-      event.actor.kind !== 'bot' ||
-      event.actor.botId !== item.ownerBotId ||
-      event.data.askedInConversation
-    ) {
-      return undefined
-    }
-    const events = db
-      .prepare(
-        `SELECT * FROM item_events WHERE item_uid = ?
+  const structured = askRow ? structuredQuestion(db, item, eventRecordOf(askRow)) : undefined
+  // A prose update cannot supersede unanswered structured lines. Once those are
+  // settled, a later Needs you comment owns the answer target, even after reply.
+  if (structured?.waiting || structured?.event === item.questionEvent) {
+    return structured
+  }
+  return plainQuestion(db, item, Number(askRow?.id ?? 0)) ?? structured
+}
+
+function structuredQuestion(
+  db: SyncDatabase,
+  item: BotItemRecord,
+  event: ReturnType<typeof eventRecordOf>
+): TaskQuestionSnapshot | undefined {
+  if (
+    event.actor.kind !== 'bot' ||
+    event.actor.botId !== item.ownerBotId ||
+    event.data.askedInConversation
+  ) {
+    return undefined
+  }
+  const events = db
+    .prepare(
+      `SELECT * FROM item_events WHERE item_uid = ?
            AND (id >= ? OR (kind = 'commented' AND json_extract(data, '$.ask') IS NOT NULL))
          ORDER BY id`
-      )
-      .all(item.uid, event.id)
-      .map((row) => eventViewOf(eventRecordOf(row)))
-    const entry = botItemQuestionPairing({ status: item.status }, events).questions.get(
-      botItemEventId(event.id)
     )
-    if (!entry) {
-      return undefined
-    }
-    const open = isOpenBotItemStatus(item.status)
-    const { intent } = resolveBotItemOwnerActionFromEventData(event.data)
-    return {
-      event: event.id,
-      eventId: botItemEventId(event.id),
-      askedAt: event.createdAt,
-      context: entry.shape.body,
-      ...(intent ? { intent } : {}),
-      waiting: open && entry.waiting,
-      ended: !open ? 'closed' : entry.ended,
-      lines: entry.shape.decisions.map((decision, index) => {
-        const answer = entry.answers[index]
-        const answerText = answer
-          ? botItemAnswer(entry.shape, index, answer.data)?.words
-          : undefined
-        return {
-          question: decision.question,
-          options: decision.replies.map((reply) => ({
-            label: reply.label,
-            ...(reply.detail ? { detail: reply.detail } : {}),
-            ...(reply.recommended ? { recommended: true } : {})
-          })),
-          ...(decision.multi ? { multi: true } : {}),
-          answered: answer !== null && answer !== undefined,
-          ...(answerText ? { answerText } : {})
-        }
-      })
-    }
+    .all(item.uid, event.id)
+    .map((row) => eventViewOf(eventRecordOf(row)))
+  const entry = botItemQuestionPairing({ status: item.status }, events).questions.get(
+    botItemEventId(event.id)
+  )
+  if (!entry) {
+    return undefined
   }
+  const open = isOpenBotItemStatus(item.status)
+  const { intent } = resolveBotItemOwnerActionFromEventData(event.data)
+  return {
+    event: event.id,
+    eventId: botItemEventId(event.id),
+    askedAt: event.createdAt,
+    context: entry.shape.body,
+    ...(intent ? { intent } : {}),
+    waiting: open && entry.waiting,
+    ended: !open ? 'closed' : entry.ended,
+    lines: entry.shape.decisions.map((decision, index) => {
+      const answer = entry.answers[index]
+      const answerText = answer ? botItemAnswer(entry.shape, index, answer.data)?.words : undefined
+      return {
+        question: decision.question,
+        options: decision.replies.map((reply) => ({
+          label: reply.label,
+          ...(reply.detail ? { detail: reply.detail } : {}),
+          ...(reply.recommended ? { recommended: true } : {})
+        })),
+        ...(decision.multi ? { multi: true } : {}),
+        answered: answer !== null && answer !== undefined,
+        ...(answerText ? { answerText } : {})
+      }
+    })
+  }
+}
 
-  // Plain Needs you comment (no structured --ask): support reading while waiting or right after answered.
-  const statusRow = db
-    .prepare(
-      `SELECT * FROM item_events WHERE item_uid = ? AND kind = 'status'
-         AND json_extract(data, '$.to') = 'needs_you'
-       ORDER BY id DESC LIMIT 1`
-    )
-    .get(item.uid)
+function plainQuestion(
+  db: SyncDatabase,
+  item: BotItemRecord,
+  latestStructuredId: number
+): TaskQuestionSnapshot | undefined {
   const plainCommentId =
     item.questionEvent ??
-    (statusRow
-      ? (() => {
-          const statusEvent = eventRecordOf(statusRow)
-          const commentRow = db
-            .prepare(
-              `SELECT id FROM item_events WHERE item_uid = ? AND kind = 'commented'
-                 AND action = ? AND json_extract(actor, '$.kind') = 'bot'
-               ORDER BY id DESC LIMIT 1`
-            )
-            .get(item.uid, statusEvent.action ?? statusEvent.id)
-          return typeof commentRow?.id === 'number' ? commentRow.id : null
-        })()
-      : null)
-  if (plainCommentId === null) {
+    db
+      .prepare(
+        `SELECT id FROM item_events WHERE item_uid = ? AND kind = 'commented'
+       AND json_extract(actor, '$.kind') = 'bot'
+       AND action = (SELECT COALESCE(action, id) FROM item_events
+         WHERE item_uid = ? AND kind = 'status' AND json_extract(data, '$.to') = 'needs_you'
+         ORDER BY id DESC LIMIT 1)
+       ORDER BY id DESC LIMIT 1`
+      )
+      .get(item.uid, item.uid)?.id
+  if (typeof plainCommentId !== 'number' || plainCommentId <= latestStructuredId) {
     return undefined
   }
   const commentRow = db.prepare('SELECT * FROM item_events WHERE id = ?').get(plainCommentId)

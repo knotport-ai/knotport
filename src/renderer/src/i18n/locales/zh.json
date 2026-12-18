@@ -32062,8 +32062,6 @@
     "declined": "已拒绝",
     "decline": "拒绝",
     "approveOnce": "批准一次",
-    "reply": "回复",
-    "replyPlaceholder": "输入回复…",
     "checkTask": "此请求已变更，请先查看原任务。"
   },
   "taskBoard": {

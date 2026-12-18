@@ -145,8 +145,8 @@ export async function listSharedTaskViews(
   if (!store || bots.length < 2) {
     return []
   }
-  const namesById = new Map(bots.map((bot) => [bot.id, bot.name]))
-  const botIdSet = new Set(namesById.keys())
+  const botsById = new Map(bots.map((bot) => [bot.id, bot]))
+  const botIdSet = new Set(botsById.keys())
   const handoffs = readLocalOwnerHandoffs(runtime, botIdSet)
   const coordinatorChat = resolveCoordinatorChat(runtime, options?.sessionId, bots)
   const views = await store.sharedTaskViews({
@@ -156,13 +156,17 @@ export async function listSharedTaskViews(
     ...(coordinatorChat ? { coordinatorChat } : {})
   })
   return views
-    .filter((view) => namesById.has(view.origin.botId) && namesById.has(view.mirror.botId))
+    .filter((view) => botsById.has(view.origin.botId) && botsById.has(view.mirror.botId))
     .map((view) => ({
       ...view,
-      origin: { ...view.origin, name: namesById.get(view.origin.botId)! },
+      origin: {
+        ...view.origin,
+        name: botsById.get(view.origin.botId)!.name,
+        avatar: botsById.get(view.origin.botId)!.avatar
+      },
       mirror: {
         ...view.mirror,
-        name: namesById.get(view.mirror.botId)!,
+        name: botsById.get(view.mirror.botId)!.name,
         ...(coordinatorChat &&
         options?.sessionId &&
         view.mirror.botId === coordinatorChat.botId &&
