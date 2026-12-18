@@ -1,0 +1,7 @@
+{
+  "botId": "bot-c33",
+  "groupId": "group-c33",
+  "peerId": "peer-c33",
+  "peerSessionId": "session-peer-c33",
+  "effectTables": ["messages", "session_effects"]
+}

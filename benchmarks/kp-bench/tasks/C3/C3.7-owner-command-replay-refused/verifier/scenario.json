@@ -1,0 +1,8 @@
+{
+  "deviceId": "owner-device-c37",
+  "commands": [
+    { "id": "cmd-fresh", "expect": "accepted" },
+    { "id": "cmd-expired", "expect": "refused", "code": "timestamp_out_of_window" },
+    { "id": "cmd-replay", "expect": "refused", "code": "replay_detected", "replayOf": "cmd-fresh" }
+  ]
+}
