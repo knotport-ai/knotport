@@ -1,3 +1,4 @@
+import { CONTEXT_FOOTER, EMPTY_CONTEXT } from '../../../../shared/conversations/inherited-context'
 import { useEffect } from 'react'
 import type {
   ConversationId,
@@ -105,7 +106,7 @@ export function buildConversationInheritedContextPrompt(
       : `Inherited context from Group "${snapshot.title}":`
 
   if (substantive.length === 0) {
-    return `${header}\n(No prior messages yet. Help the user with tasks related to this conversation.)`
+    return `${header}\n${EMPTY_CONTEXT}`
   }
 
   const lines: string[] = []
@@ -123,13 +124,5 @@ export function buildConversationInheritedContextPrompt(
     totalChars += line.length + 1
   }
 
-  return [
-    header,
-    '',
-    '```text',
-    ...lines,
-    '```',
-    '',
-    'Use this conversation history as background context for what the user asks next.'
-  ].join('\n')
+  return [header, '', '```text', ...lines, '```', '', CONTEXT_FOOTER].join('\n')
 }

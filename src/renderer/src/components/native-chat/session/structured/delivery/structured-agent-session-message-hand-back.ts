@@ -1,3 +1,4 @@
+import { withoutInheritedContext } from '../../../../../../../shared/conversations/inherited-context'
 import {
   nativeChatReplyTargetFromSentText,
   restoreNativeChatReplyTarget
@@ -18,7 +19,9 @@ import {
 } from '../../../composer/editor/native-chat-prompt-document-text'
 
 export function structuredAgentSessionMessageText(body: AgentJournalMessageItem): string {
-  return body.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+  return withoutInheritedContext(
+    body.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+  )
 }
 
 /** Append returned input without replacing later typing; return true once durable. */

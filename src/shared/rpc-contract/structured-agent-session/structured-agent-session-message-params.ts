@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { withoutInheritedContext } from '../../conversations/inherited-context'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isAgentSessionOptions } from '../../agent-session/lifecycle/agent-session-record'
 import { measureUtf8ByteLength } from '../../text/utf8-byte-limits'
@@ -58,6 +59,12 @@ export const SendBodyStructure = lazyZodSchema(() =>
       kind: z.literal('message'),
       role: z.literal('user'),
       blocks: z.array(SendBlock).min(1).max(MAX_BLOCKS),
+      inheritedContext: z
+        .string()
+        .min(1)
+        .max(16_384)
+        .refine((text) => withoutInheritedContext(text) === '')
+        .optional(),
       skills: z.array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional()
     })
     .strict()
