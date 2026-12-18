@@ -7,6 +7,10 @@ import { emitAgentSubjectReads } from '@/attention/agent-subject-read-actions'
 import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
 import { MessageUnreadSync } from './MessageUnreadSync'
 import { UnreadDockBadgeSync } from './UnreadDockBadgeSync'
+import {
+  resetActivityUnreadProjectionForTest,
+  useActivityUnreadProjection
+} from '@/components/activity/inbox/activity-unread-projection'
 import { useMessageCounts } from './message-counts'
 
 const data = vi.hoisted(() => ({
@@ -67,9 +71,13 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   useAppStore.setState({ settings: null })
+  useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+  resetActivityUnreadProjectionForTest()
   localStorage.clear()
 })
-it('publishes a hidden side-chat change to the native badge bridge before reveal, then persists a scoped read', async () => {
+const rowCount = (): number => useMessageCounts.getState().rows.get('local/side-bot') ?? 0
+const messageCount = (): number => useMessageCounts.getState().messages.get('local/side-bot') ?? 0
+it('counts a hidden side-chat change on its bot row and the Dock before reveal, persists a scoped read, and never reaches the bell', async () => {
   vi.useFakeTimers()
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   const setBadge = vi.fn().mockResolvedValue(undefined)
@@ -87,14 +95,20 @@ it('publishes a hidden side-chat change to the native badge bridge before reveal
     )
   const first = view()
   await act(() => vi.advanceTimersByTimeAsync(0))
-  expect(useMessageCounts.getState().total).toBe(0)
+  expect(rowCount()).toBe(0)
+  expect(setBadge).toHaveBeenLastCalledWith(0, true)
   data.sequence = 2
   await act(async () => {
     emitBotsChangedWindowEvent('local', { botIds: [data.bot.id], kinds: ['chats'] })
     await vi.advanceTimersByTimeAsync(1100)
   })
   expect(document.visibilityState).toBe('hidden')
+  // The bot's own row and the Dock count its two replies as unread conversations; Activity lists no chat
+  // reply, so the bell's projection stays at zero.
+  expect(rowCount()).toBe(2)
+  expect(messageCount()).toBe(2)
   expect(setBadge).toHaveBeenLastCalledWith(2, true)
+  expect(useActivityUnreadProjection.getState().count).toBe(0)
   const read = (target: { kind: 'local' } | { kind: 'environment'; environmentId: string }) =>
     emitAgentSubjectReads(
       ['side-pane'],
@@ -112,18 +126,21 @@ it('publishes a hidden side-chat change to the native badge bridge before reveal
       ]
     )
   act(() => read({ kind: 'environment', environmentId: 'other' }))
-  expect(useMessageCounts.getState().total).toBe(2)
+  expect(rowCount()).toBe(2)
   act(() => read({ kind: 'local' }))
+  expect(rowCount()).toBe(0)
   expect(setBadge).toHaveBeenLastCalledWith(0, true)
   first.unmount()
   view()
   await act(() => vi.advanceTimersByTimeAsync(1100))
-  expect(useMessageCounts.getState().total).toBe(0)
+  expect(rowCount()).toBe(0)
   data.sequence = 3
   await act(async () => {
     emitBotsChangedWindowEvent('local', { botIds: [data.bot.id], kinds: ['status'] })
     await vi.advanceTimersByTimeAsync(1100)
   })
+  expect(rowCount()).toBe(1)
   expect(setBadge).toHaveBeenLastCalledWith(1, true)
+  expect(useActivityUnreadProjection.getState().count).toBe(0)
   expect(document.visibilityState).toBe('hidden')
 })

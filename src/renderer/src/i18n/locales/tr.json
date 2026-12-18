@@ -1662,6 +1662,15 @@
           "tabs": "sekmeler",
           "memory": "bellek"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "Okunmamış Etkinlik öğelerinin ve okunmamış mesajların sayısını gösterir.",
+        "label": "Dock rozeti",
+        "search": {
+          "badge": "rozet",
+          "dock": "dock",
+          "unread": "okunmamış"
+        }
       }
     },
     "cloudConsole": {
@@ -30783,7 +30792,7 @@
   "appRail": {
     "account": "Hesap",
     "activity": "Etkinlik",
-    "activityNew": "Yeni etkinlik",
+    "activityUnread": "Etkinlik, {{count}} okunmamış",
     "customize": "Özelleştir",
     "more": "Daha fazla",
     "navigationLabel": "Uygulamada gezinme",
@@ -30959,6 +30968,7 @@
     "itemNoLongerNeedsYou": "Artık sizi beklemiyor",
     "accessContextExpires": "Erişim isteği · {{source}} · {{left}} içinde sona erer",
     "toDo": "Yapılacak",
+    "unreadCount": "{{count}} okunmamış",
     "rowCount_one": "{{count}} öğe",
     "rowCount_other": "{{count}} öğe",
     "friendRequestSent": "{{name}} sana arkadaşlık isteği gönderdi",

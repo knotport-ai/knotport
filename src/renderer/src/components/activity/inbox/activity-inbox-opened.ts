@@ -9,11 +9,11 @@ import type { Bot } from '../../../../../shared/bot-types'
  * Access requests must stay live.
  */
 export function withOpenedEntry(
-  entries: ActivityInboxEntry[],
+  entries: readonly ActivityInboxEntry[],
   opened: ActivityInboxEntry | null,
   threads: readonly AgentPaneThread[],
   botOfThread?: (thread: AgentPaneThread) => Bot | null
-): ActivityInboxEntry[] {
+): readonly ActivityInboxEntry[] {
   if (!opened || entries.some((entry) => entry.key === opened.key)) {
     return entries
   }

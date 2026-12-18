@@ -900,6 +900,15 @@
           "tabs": "탭",
           "memory": "메모리"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "읽지 않은 활동 항목과 읽지 않은 메시지의 수를 표시합니다.",
+        "label": "Dock 배지",
+        "search": {
+          "badge": "배지",
+          "dock": "Dock",
+          "unread": "읽지 않음"
+        }
       }
     },
     "bots": {
@@ -30837,7 +30846,7 @@
   "appRail": {
     "account": "계정",
     "activity": "활동",
-    "activityNew": "새 활동",
+    "activityUnread": "활동, 읽지 않음 {{count}}개",
     "customize": "사용자 지정",
     "more": "더 보기",
     "navigationLabel": "앱 탐색",
@@ -30889,6 +30898,7 @@
     "itemNoLongerNeedsYou": "더 이상 확인 필요 없음",
     "accessContextExpires": "액세스 요청 · {{source}} · {{left}} 후 만료",
     "toDo": "할 일",
+    "unreadCount": "읽지 않음 {{count}}개",
     "rowCount_one": "항목 {{count}}개",
     "rowCount_other": "항목 {{count}}개",
     "friendRequestSent": "{{name}}님이 친구 요청을 보냈습니다",

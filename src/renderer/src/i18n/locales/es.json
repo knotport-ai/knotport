@@ -936,6 +936,15 @@
           "tabs": "pestañas",
           "memory": "memoria"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "Muestra el número de elementos de Actividad sin leer y de mensajes sin leer.",
+        "label": "Globo en el Dock",
+        "search": {
+          "badge": "globo",
+          "dock": "dock",
+          "unread": "sin leer"
+        }
       }
     },
     "bots": {
@@ -30983,7 +30992,7 @@
   "appRail": {
     "account": "Cuenta",
     "activity": "Actividad",
-    "activityNew": "Actividad nueva",
+    "activityUnread": "Actividad, {{count}} sin leer",
     "customize": "Personalizar",
     "more": "Más",
     "navigationLabel": "Navegación de la app",
@@ -31035,6 +31044,7 @@
     "itemNoLongerNeedsYou": "Ya no te necesita",
     "accessContextExpires": "Solicitud de acceso · {{source}} · Caduca en {{left}}",
     "toDo": "Pendiente",
+    "unreadCount": "{{count}} sin leer",
     "rowCount_one": "{{count}} elemento",
     "rowCount_other": "{{count}} elementos",
     "rowCount_many": "{{count}} elementos",

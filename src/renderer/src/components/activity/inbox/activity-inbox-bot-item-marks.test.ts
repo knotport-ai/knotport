@@ -3,7 +3,6 @@ import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemMarkKeysByBot } from '../../../../../shared/bots/bot-item-activity-marks'
 import {
   clearBotItemMarkPatch,
-  botsWithItemMarkedUnread,
   isBotItemCleared,
   isBotItemUnread,
   pruneBotItemMarksPatch,
@@ -70,11 +69,6 @@ describe('bot item activity marks', () => {
     const patch = pruneBotItemMarksPatch(marks, bot, [at7])
     expect(patch).toEqual({ [key]: { seen: 5, cleared: 3 } })
     const pruned = patch?.[key] ?? undefined
-    const counted = new Set(['local\u0000b1'])
-    expect(botsWithItemMarkedUnread(pruned ? { [key]: pruned } : {}, counted)).toEqual([])
-    // An unread mark lights the dot only for a bot the inbox lists.
-    expect(botsWithItemMarkedUnread(marks, counted)).toEqual(['local\u0000b1'])
-    expect(botsWithItemMarkedUnread(marks, new Set(['local\u0000b2']))).toEqual([])
     expect(isBotItemUnread(at7, 5, pruned)).toBe(true)
     expect(pruneBotItemMarksPatch({ [key]: { unread: 5 } }, bot, [at7])).toEqual({
       [key]: null

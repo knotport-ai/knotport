@@ -2082,6 +2082,15 @@
           "tabs": "分頁",
           "memory": "記憶體"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "顯示未讀活動項目和未讀訊息的數量。",
+        "label": "Dock 標記",
+        "search": {
+          "badge": "標記",
+          "dock": "Dock",
+          "unread": "未讀"
+        }
       }
     },
     "automaticUpdates": {
@@ -30435,7 +30444,7 @@
   "appRail": {
     "account": "帳戶",
     "activity": "活動",
-    "activityNew": "新活動",
+    "activityUnread": "活動，{{count}} 則未讀",
     "customize": "自訂",
     "more": "更多",
     "navigationLabel": "應用程式導覽",
@@ -30501,6 +30510,7 @@
     "itemNoLongerNeedsYou": "不再需要你",
     "accessContextExpires": "存取要求 · {{source}} · 將於 {{left}} 後過期",
     "toDo": "待辦",
+    "unreadCount": "{{count}} 則未讀",
     "rowCount_other": "{{count}} 項",
     "friendRequestSent": "{{name}} 向你傳送了好友邀請",
     "friendRequestSentWithNote": "{{name}} 向你傳送了好友邀請：{{note}}",

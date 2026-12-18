@@ -76,7 +76,17 @@ function state(overrides: Partial<BotItemsNeedingYou> = {}): BotItemsNeedingYou 
   const listed = [item('listed', 12)]
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only its identity is compared.
   const source = { items: listed } as unknown as BotItemsRead
-  return { items: listed, open: listed, seen: 0, landed: true, current: true, source, ...overrides }
+  return {
+    items: listed,
+    open: listed,
+    seen: 0,
+    landed: true,
+    current: true,
+    source,
+    failed: false,
+    retry: () => {},
+    ...overrides
+  }
 }
 
 const marks: Record<string, BotItemActivityMark> = {

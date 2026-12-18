@@ -8,12 +8,10 @@ import {
 } from '@/lib/bot-catalog-snapshot'
 import type { HostAccessRequest } from '@/lib/bot-access-requests'
 import { botRefKey } from '@/lib/bot-hosts'
-import { readBotItemsSeen } from '@/lib/bot-items-seen'
+import { readBotItemsSeen, subscribeBotItemsSeen } from '@/lib/bot-items-seen'
 import { useBotItems, type BotItemsRead } from '@/components/bots/items/use-bot-items'
-import { BotItemsReadFailed } from '@/components/bots/items/BotItemsReadFailed'
 import { useAppStore } from '@/store'
 import { selectBotsEnabled } from '@/lib/bots-enabled'
-import { useBotItemsSeenMark } from '@/components/bots/items/use-bot-items-seen-mark'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotChangeKind } from '../../../../../shared/bots/bot-change-scope'
 import { parseBotItemEventId, type BotItem } from '../../../../../shared/bots/bot-items'
@@ -60,57 +58,71 @@ export function useActivityInboxBotSources(): ActivityInboxBotSources {
 
 /**
  * A bot's items in Needs you, as its Items tab groups them, and the seen mark they're told against: the bot's as
- * this visit opened, or null when its host is too old to keep one (every item is a to-do). `items` is null until
- * its list has been read.
+ * the inbox's visit opened, or null when its host is too old to keep one (every item is a to-do). `items` is null
+ * until its list has been read.
  */
 export type BotItemsNeedingYou = {
   items: BotItem[] | null
   /** Every item still in Needs you, including snoozed items, for mark pruning; null with `items`. */
   open: BotItem[] | null
   seen: number | null
-  /** A read landed this visit; until then `items` may be a kept list that misses items added since. */
+  /** A read landed since the reader mounted; until then `items` may be a kept list that misses items added since. */
   landed: boolean
   /** Landed, its latest read didn't fail, and no re-read due, running or deferred while hidden: only such a list
    *  may drop marks. */
   current: boolean
   /** The list read `items` and `open` come from: `current` is checked against the store again before it decides. */
   source: BotItemsRead | null
+  /** No list at all and the read failed: the inbox offers `retry` where the rows would be. */
+  failed: boolean
+  retry: () => void
 }
 
 /**
- * Reads one bot's items while Activity is open, through the same shared read as its Items tab (one read per
- * bot, re-read on item notices only), and reports those in Needs you. A failed read offers Retry.
+ * The bot's seen cursor the rows are told against: the newest this window knows (the list's own and the bot's),
+ * held as the inbox's visit opened once a read has landed, so a row read only by its mark never flips mid-visit.
+ * Between visits it follows the cursor, so the Dock and bell count against what the bot's host holds now.
+ */
+function useVisitSeenCursor(
+  bot: Pick<Bot, 'id' | 'hostId' | 'itemsSeen'>,
+  read: BotItemsRead | null,
+  landed: boolean,
+  visit: number | null
+): number {
+  const known = useSyncExternalStore(subscribeBotItemsSeen, () => readBotItemsSeen(bot))
+  const live = Math.max(parseBotItemEventId(read?.seenEventId ?? '') ?? 0, known)
+  const [held, setHeld] = useState<{ visit: number; seen: number } | null>(null)
+  if (visit !== null && landed && held?.visit !== visit) {
+    setHeld({ visit, seen: live })
+  }
+  return visit !== null && held?.visit === visit ? held.seen : live
+}
+
+/**
+ * Reads one bot's items for the unread projection, through the same shared read as its Items tab (one read per
+ * bot, re-read on item notices only), and reports those in Needs you. Mounted by `ActivityUnreadProjectionHost`
+ * for as long as the bot is counted, open inbox or not.
  */
 export const ActivityInboxBotItemsReader = React.memo(function ActivityInboxBotItemsReader({
   bot,
   onItems,
-  offerRetry = true,
-  rereadHeld = true
+  visit
 }: {
   bot: Bot
   onItems: (key: string, value: BotItemsNeedingYou | undefined) => void
-  /** Off where nothing is shown, like the rail's pruner: a failed read just waits for the next notice. */
-  offerRetry?: boolean
-  /** Off for the rail's pruner: a list the open inbox holds is current, so only notices re-read it. */
-  rereadHeld?: boolean
-}): React.JSX.Element | null {
-  const { read, state, refreshFailed, landed, pending, retry } = useBotItems(
-    bot,
-    INBOX_ITEMS_KINDS,
-    rereadHeld
-  )
+  /** The open inbox's visit (`readActivityInboxVisit`), or null while it is closed. */
+  visit: number | null
+}): null {
+  const { read, state, refreshFailed, landed, pending, retry } = useBotItems(bot, INBOX_ITEMS_KINDS)
   const key = botRefKey(bot)
-  // The list read's mark, held as this visit opened.
-  const mark = useBotItemsSeenMark(bot, read, landed)
-  // A host too old to say what is new to you lists every item as a to-do, as the dot reads it.
+  // A host too old to say what is new to you lists every item as a to-do.
   const todo = useSyncExternalStore(
     subscribeToBotChanges,
     () => readBotNeedsYouOthersLast(bot) === null
   )
-  // Until this visit's read lands the mark is a kept list's, older than what you've seen since: the bot's own
-  // (and this window's last move) is newer.
-  const kept = parseBotItemEventId(mark ?? '') ?? 0
-  const seen = todo ? null : landed ? kept : Math.max(kept, readBotItemsSeen(bot))
+  const cursor = useVisitSeenCursor(bot, read, landed, visit)
+  const seen = todo ? null : cursor
+  const failed = read === null && state === 'failed'
   const [deadlineTick, setDeadlineTick] = useState(0)
   const cachedItemsRef = useRef<{
     read: typeof read
@@ -143,7 +155,7 @@ export const ActivityInboxBotItemsReader = React.memo(function ActivityInboxBotI
     }
     // A failed re-read keeps the last good list, which may miss items another device marked since.
     const current = landed && !pending && !refreshFailed
-    onItems(key, { items, open, seen, landed, current, source: read })
+    onItems(key, { items, open, seen, landed, current, source: read, failed, retry })
     if (deadline === null) {
       return
     }
@@ -152,9 +164,7 @@ export const ActivityInboxBotItemsReader = React.memo(function ActivityInboxBotI
       Math.min(Math.max(1, deadline - now), MAX_TIMER_MS)
     )
     return () => clearTimeout(timer)
-  }, [key, read, deadlineTick, seen, landed, pending, refreshFailed, onItems])
+  }, [key, read, deadlineTick, seen, landed, pending, refreshFailed, failed, retry, onItems])
   useEffect(() => () => onItems(key, undefined), [key, onItems])
-  return offerRetry && read === null && state === 'failed' ? (
-    <BotItemsReadFailed onRetry={retry} />
-  ) : null
+  return null
 })

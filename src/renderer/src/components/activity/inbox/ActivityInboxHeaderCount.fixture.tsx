@@ -70,7 +70,9 @@ function fakeEntries(
               seen: botItemState === 'oldHost' ? null : 0,
               landed: true,
               current: true,
-              source: null
+              source: null,
+              failed: false,
+              retry: () => {}
             }
           ]
         ]),

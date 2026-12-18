@@ -2,6 +2,7 @@ import './app-shell/stage/stage.css'
 import { StageContext } from './app-shell/stage/stage-context'
 import { useSpatialBudget } from './app-shell/stage/use-spatial-budget'
 import { MessageUnreadSync } from './attention/unread/MessageUnreadSync'
+import { ActivityUnreadProjectionHost } from './components/activity/inbox/ActivityUnreadProjectionHost'
 import { StartSetupContext } from './app-shell/startup/automatic-guidance'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
@@ -146,6 +147,8 @@ function App(): React.JSX.Element {
                 )}
                 {!attached && <AppBackgroundServices />}
                 <MessageUnreadSync />
+                {/* The one unread Activity projection the rail's bell, the Dock and the inbox share. */}
+                <ActivityUnreadProjectionHost />
                 {showsDockBadge && <UnreadDockBadgeSync />}
                 {!attached && <SpaceWindowStatePublisher />}
                 <StartSetupContext.Provider value={attached ? null : onboardingGate.startSetup}>
