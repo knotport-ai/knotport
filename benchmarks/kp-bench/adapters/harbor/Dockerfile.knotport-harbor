@@ -1,0 +1,97 @@
+# syntax=docker/dockerfile:1
+# Reproducible Linux container recipe for running headless knotportd + knotport
+# CLI inside Harbor v0.30.0 task containers without Electron, X11, Xvfb, or GTK.
+#
+# Conventions reused from:
+#   - config/docker/daemon-scope-lifetime/Dockerfile (pinned multi-stage Node copy, UID 1100)
+#   - config/docker/headless-serve-shutdown/Dockerfile (bounded apt-get retry loop)
+#
+# Build from the repository root after producing Linux-targeted out/knotportd and out/cli:
+#   docker build \
+#     -f benchmarks/kp-bench/adapters/harbor/Dockerfile.knotport-harbor \
+#     -t knotport-harbor:v0.30.0 \
+#     .
+
+ARG NODE_VERSION=24.22.3
+ARG BASE_IMAGE=debian:bookworm-slim
+
+FROM node:${NODE_VERSION}-bookworm-slim AS node-runtime
+FROM ${BASE_IMAGE}
+
+ARG NODE_VERSION=24.22.3
+ARG HARBOR_VERSION=0.30.0
+ARG KNOTPORT_REF=dev
+ARG KNOTPORTD_BUNDLE_DIR=out/knotportd
+ARG KNOTPORT_CLI_DIR=out/cli
+
+LABEL org.opencontainers.image.title="knotport-harbor"
+LABEL org.opencontainers.image.description="Headless knotportd and Knotport CLI runtime for Harbor Track A evaluation"
+LABEL ai.knotport.harbor.version="${HARBOR_VERSION}"
+LABEL ai.knotport.node.version="${NODE_VERSION}"
+LABEL ai.knotport.ref="${KNOTPORT_REF}"
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV KNOTPORT_USER_DATA=/var/lib/knotport
+ENV KNOTPORT_USER_DATA_PATH=/var/lib/knotport
+
+# Bounded apt-get retry loop prevents transient Debian mirror index mismatches during CI builds.
+RUN for attempt in 1 2 3 4 5; do \
+      apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update && break; \
+      if [ "$attempt" = 5 ]; then exit 100; fi; \
+      rm -rf /var/lib/apt/lists/*; sleep 20; \
+    done \
+  && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+    bash \
+    ca-certificates \
+    curl \
+    git \
+    jq \
+    procps \
+    python3 \
+    util-linux \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --uid 1100 --create-home --shell /bin/bash knotport \
+  && mkdir -p \
+    /opt/knotportd \
+    /opt/knotport-cli \
+    /var/lib/knotport \
+    /installed-agent \
+    /logs/agent \
+    /logs/verifier \
+    /logs/artifacts \
+  && chown -R knotport:knotport \
+    /opt/knotportd \
+    /opt/knotport-cli \
+    /var/lib/knotport \
+    /installed-agent \
+    /logs
+
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+
+# Copy Linux-targeted knotportd bundle (knotportd-server.js, sibling workers,
+# node-pty and @parcel/watcher native addons) and CLI bundle.
+COPY --chown=knotport:knotport ${KNOTPORTD_BUNDLE_DIR}/ /opt/knotportd/
+COPY --chown=knotport:knotport ${KNOTPORT_CLI_DIR}/ /opt/knotport-cli/
+
+# Strip packaged-slot markers so knotportd runs in unpackaged mode against the
+# pinned /usr/local/bin/node binary without requiring out/mobile-web assets.
+RUN rm -f /opt/knotportd/.runtime-node /opt/knotportd/.server-target /opt/knotportd/.version \
+  && printf '%s\n' \
+    '#!/usr/bin/env bash' \
+    'set -euo pipefail' \
+    'exec env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY /usr/local/bin/node /opt/knotport-cli/index.js "$@"' \
+    > /usr/local/bin/knotport \
+  && chmod 0755 /usr/local/bin/knotport \
+  && printf '%s\n' "${KNOTPORT_REF}" > /installed-agent/knotport-ref.txt \
+  && chown knotport:knotport /installed-agent/knotport-ref.txt
+
+USER knotport
+WORKDIR /home/knotport
+
+STOPSIGNAL SIGTERM
+
+# Launch standalone headless knotportd with all display variables unset.
+# On Linux, ResourceTelemetryClient automatically enters fallback mode.
+CMD ["env", "-u", "DISPLAY", "-u", "WAYLAND_DISPLAY", "-u", "XAUTHORITY", \
+     "/usr/local/bin/node", "/opt/knotportd/knotportd-server.js", \
+     "--port", "0", "--bind", "127.0.0.1", "--no-pairing", "--json"]
