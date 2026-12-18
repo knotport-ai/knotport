@@ -6505,9 +6505,9 @@
             "tooltipAutoActive": "Computer wach halten: Aktiv",
             "tooltipAutoIdle": "Computer wach halten: Inaktiv",
             "tooltipOff": "Computer wach halten: Aus",
-            "onDescription": "Diesen Computer dauerhaft wach halten",
-            "autoDescription": "Wach bleiben, solange ein Agent arbeitet",
-            "offDescription": "Normalen Systemruhezustand zulassen"
+            "onDescription": "Immer wach bleiben",
+            "autoDescription": "Bei Agentenaktivität wach bleiben",
+            "offDescription": "Ruhemodus wie im System festgelegt"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "Die vorherige Verbindung wurde geschlossen",

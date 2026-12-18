@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Coffee } from 'lucide-react'
+import { AwakeFace } from './AwakeFace'
+import {
+  StatusPopoverHeader,
+  STATUS_POPOVER_ROW_SUBTITLE,
+  STATUS_POPOVER_ROW_TITLE,
+  StatusPopoverSection
+} from './popover/status-popover-parts'
+import { cn } from '@/lib/class-names'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -17,6 +22,7 @@ import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/knotport-pr
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
+  getAgentAwakeModeDescription,
   getAgentAwakeModeLabel,
   getAgentAwakeTitle
 } from '../settings/agents/behavior/agent-awake-copy'
@@ -122,11 +128,15 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
             <button
               type="button"
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-              className="inline-flex cursor-pointer items-center rounded px-1 py-0.5 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+              className="inline-flex cursor-pointer items-center rounded px-1 py-0.5 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
               aria-label={ariaLabel}
             >
               {/* Icon only: the mode and whether it is keeping awake are in the tooltip and menu. */}
-              <Coffee className={`size-3 ${active ? 'text-foreground' : ''}`} />
+              <AwakeFace
+                mode={mode}
+                active={active}
+                className={cn('-m-px size-3.5', active && 'text-foreground')}
+              />
             </button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -139,47 +149,40 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
         side="top"
         align="end"
         sideOffset={8}
-        className="w-64"
+        surface="status"
+        className="w-[304px] max-w-[calc(100vw-1rem)]"
       >
-        <DropdownMenuLabel className="flex items-center justify-between gap-3">
-          <span>{title}</span>
-          <span className="font-normal text-muted-foreground">{statusText}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        <StatusPopoverHeader title={title}>
+          <span className={STATUS_POPOVER_ROW_SUBTITLE}>{statusText}</span>
+        </StatusPopoverHeader>
         <DropdownMenuRadioGroup value={mode} onValueChange={setMode}>
-          <DropdownMenuRadioItem value="on" className="py-1.5">
-            <span className="flex flex-col">
-              <span>{getAgentAwakeModeLabel('on', t)}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">
-                {t(
-                  'auto.components.status.bar.CaffeinateStatusSegment.onDescription',
-                  'Keep this computer awake continuously'
-                )}
-              </span>
-            </span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="auto" className="py-1.5">
-            <span className="flex flex-col">
-              <span>{getAgentAwakeModeLabel('auto', t)}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">
-                {t(
-                  'auto.components.status.bar.CaffeinateStatusSegment.autoDescription',
-                  'Stay awake while an agent is working'
-                )}
-              </span>
-            </span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="off" className="py-1.5">
-            <span className="flex flex-col">
-              <span>{getAgentAwakeModeLabel('off', t)}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">
-                {t(
-                  'auto.components.status.bar.CaffeinateStatusSegment.offDescription',
-                  'Allow normal system sleep behavior'
-                )}
-              </span>
-            </span>
-          </DropdownMenuRadioItem>
+          <StatusPopoverSection>
+            {(['on', 'auto', 'off'] as const).map((option) => {
+              const label = getAgentAwakeModeLabel(option, t)
+              const description = getAgentAwakeModeDescription(option, t)
+              return (
+                <DropdownMenuRadioItem
+                  key={option}
+                  value={option}
+                  indicator="trailing-dot"
+                  textValue={label}
+                >
+                  <AwakeFace
+                    mode={option}
+                    className="-mx-px size-4 text-(--status-popover-secondary) group-data-[state=checked]/status-choice:text-badge-info"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className={STATUS_POPOVER_ROW_TITLE}>{label}</span>
+                    <span className={STATUS_POPOVER_ROW_SUBTITLE}>
+                      <span className="truncate" title={description}>
+                        {description}
+                      </span>
+                    </span>
+                  </span>
+                </DropdownMenuRadioItem>
+              )
+            })}
+          </StatusPopoverSection>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

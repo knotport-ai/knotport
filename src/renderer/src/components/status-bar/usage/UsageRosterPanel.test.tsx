@@ -104,6 +104,10 @@ it('shows installed Claude waiting for live statusLine with calm copy, clickable
   fireEvent.click(screen.getByText('Updates on next session'))
   expect(onOpenProvider).toHaveBeenCalledWith('claude')
 
+  const footer = screen.getByText('Usage details & history').closest('[role=menuitem]')
+  expect(footer?.getAttribute('data-variant')).toBe('status-row')
+  expect(footer?.classList.contains('h-[52px]')).toBe(false)
+  expect(screen.queryByRole('separator')).toBeNull()
   fireEvent.click(screen.getByText('Usage details & history'))
   expect(onUsageDetails).toHaveBeenCalledTimes(1)
 })

@@ -93,12 +93,14 @@ export function SshTargetStatusRow({
   return (
     <div className={STATUS_POPOVER_TWO_LINE_ROW}>
       <span className={`size-1.5 shrink-0 rounded-full ${statusColor(status)}`} />
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className={STATUS_POPOVER_ROW_TITLE}>{label}</div>
         <div className={STATUS_POPOVER_ROW_SUBTITLE}>
           <span>{t('auto.components.status.bar.SshTargetStatusRow.sshHost', 'SSH Host')}</span>
           <span aria-hidden="true">·</span>
-          <span>{STATUS_LABELS[status]}</span>
+          <span className="truncate" title={STATUS_LABELS[status]}>
+            {STATUS_LABELS[status]}
+          </span>
         </div>
       </div>
       {busy || connectInFlight ? (

@@ -6202,9 +6202,9 @@
             "tooltipAutoActive": "Empêcher la mise en veille de l'ordinateur : Actif",
             "tooltipAutoIdle": "Empêcher la mise en veille de l'ordinateur : Inactif",
             "tooltipOff": "Empêcher la mise en veille de l'ordinateur : Désactivé",
-            "onDescription": "Maintenir cet ordinateur éveillé en permanence",
-            "autoDescription": "Rester éveillé pendant qu'un agent travaille",
-            "offDescription": "Autoriser le comportement de veille normal du système"
+            "onDescription": "Toujours rester éveillé",
+            "autoDescription": "Rester éveillé si un agent travaille",
+            "offDescription": "Utiliser la veille du système"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "La connexion précédente a été fermée",
@@ -12534,7 +12534,7 @@
           "6f7a8b9cad": "Utilisez un chemin relatif (ex. .knotport/worktrees) pour un emplacement par projet, ou un chemin absolu pour un dossier partagé unique."
         },
         "agent-awake-copy": {
-          "modeTitle": "Empêcher la mise en veille de l'ordinateur",
+          "modeTitle": "Empêcher la veille",
           "modeDescriptionWindows": "Choisissez Activé, Agent ou Désactivé. Le mode Agent reste éveillé tant que des agents travaillent ; le comportement à la fermeture du capot suit les paramètres d'alimentation de cet appareil.",
           "modeDescriptionMac": "Choisissez Activé, Agent ou Désactivé. Le mode Agent empêche la mise en veille pendant que des agents travaillent, pour que les longues tâches se terminent avec le capot ouvert. Fermer le capot met quand même ce Mac en veille.",
           "modeDescriptionDefault": "Choisissez Activé, Agent ou Désactivé. Le mode Agent reste éveillé tant que des agents travaillent. Knotport demande également à cet appareil de rester éveillé lorsque le capot est fermé, sous réserve de sa politique d'alimentation.",

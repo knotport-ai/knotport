@@ -132,13 +132,14 @@ export function PortsStatusSegment(): React.JSX.Element {
         align="end"
         sideOffset={8}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-        className="w-[24rem] max-w-[calc(100vw-2rem)] p-0"
+        tone="status"
+        className="w-[24rem] max-w-[calc(100vw-2rem)]"
         onOpenAutoFocus={destination.onOpenAutoFocus}
         onEscapeKeyDown={destination.onEscapeKeyDown}
         onInteractOutside={destination.onInteractOutside}
         onCloseAutoFocus={destination.onCloseAutoFocus}
       >
-        <SelectedTextCopyMenu>
+        <SelectedTextCopyMenu statusBar>
           <StatusPopoverHeader
             icon={<Plug />}
             title={title}
@@ -153,7 +154,7 @@ export function PortsStatusSegment(): React.JSX.Element {
           {unavailableNotices.length > 0 && !noticeReplacesList && (
             <PortScanUnavailableNotices
               notices={unavailableNotices}
-              className="border-b border-border px-3 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
+              className="mb-2 px-2.5 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
             />
           )}
 
@@ -163,7 +164,7 @@ export function PortsStatusSegment(): React.JSX.Element {
               className="px-3 py-4 text-center text-[11.5px] leading-4 text-muted-foreground"
             />
           ) : (
-            <div className="max-h-[28rem] overflow-y-auto py-1 scrollbar-sleek">
+            <div className="max-h-[28rem] overflow-y-auto scrollbar-sleek">
               {workspaceGroups.length > 0 ? (
                 workspaceGroups.map((group) => (
                   <WorkspaceGroupRows
@@ -186,10 +187,10 @@ export function PortsStatusSegment(): React.JSX.Element {
                 </StatusPopoverEmpty>
               )}
 
-              <section className="mt-1 border-t border-border pt-1">
+              <section className="mt-2">
                 <button
                   type="button"
-                  className="sticky top-0 z-10 flex min-h-7 w-full items-center gap-1.5 bg-popover ps-3 pe-2 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
+                  className="sticky top-0 z-10 flex min-h-8 w-full items-center gap-1.5 bg-(--status-popover-background) px-2.5 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
                   aria-expanded={externalOpen}
                   onClick={() => {
                     recordFeatureInteraction('ports')
@@ -210,7 +211,7 @@ export function PortsStatusSegment(): React.JSX.Element {
                   )}
                 </button>
                 {externalOpen && (
-                  <div className="px-1 pb-1">
+                  <div className="flex flex-col gap-0.5">
                     {externalPorts.length > 0 ? (
                       externalPorts.map((port) => (
                         <PortRow

@@ -132,6 +132,7 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
         sideOffset={8}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         // Why max-h: the popover fits its content and keeps the footer under it; only past the cap does the list scroll.
+        tone="status"
         className="flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-[328px] max-w-[calc(100vw-2rem)] flex-col"
         onOpenAutoFocus={destination.onOpenAutoFocus}
         onEscapeKeyDown={destination.onEscapeKeyDown}
@@ -159,7 +160,7 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
         >
           {/* Why: one child, so the header row sits flush on the content; the tabs are the header, with no separate title bar. */}
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex h-9 shrink-0 items-stretch gap-4 border-b border-border ps-3 pe-2">
+            <div className="flex h-9 shrink-0 items-stretch gap-4 px-2.5">
               <TabsList variant="line" size="header">
                 <TabsTrigger value="resources">
                   <Activity aria-hidden="true" className="size-3" />
@@ -249,7 +250,7 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
                 },
                 t
               )}
-              <div className="shrink-0 border-t border-border p-1">
+              <div className="mt-2 shrink-0">
                 {renderResourceUsagePopoverFooter(
                   {
                     handleOpenWorkspaceCleanup,

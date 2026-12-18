@@ -113,7 +113,7 @@ export function StatusBarSurface({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded border border-border bg-secondary text-secondary-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded bg-secondary text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     aria-label={
                       showFloatingWorkspaceAttentionDot
                         ? t(

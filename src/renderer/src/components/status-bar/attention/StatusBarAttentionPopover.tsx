@@ -68,7 +68,7 @@ function Row({
   action?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex h-8 items-center gap-2 rounded-md pe-1 ps-2">
+    <div className="flex h-8 items-center gap-2 rounded-[9px] px-2.5">
       {icon}
       {name}
       {/* Why it may shrink: a long translated status must not squeeze the name to nothing. */}
@@ -178,7 +178,7 @@ function UpdateRow({
       action={
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="xs-compact"
           aria-label={actionFor(open, notice.name, t)}
           aria-describedby={detailId}
@@ -217,14 +217,14 @@ export function StatusBarAttentionPopoverBody({
   const sections: React.ReactNode[] = []
   if (hosts.length > 0) {
     sections.push(
-      <div key="agents" className="flex flex-col p-1">
+      <div key="agents" className="flex flex-col gap-0.5">
         <SectionHeading
           label={t('statusBar.attention.agents', 'Agents')}
           action={
             resumable > 1 ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="xs-compact"
                 onClick={actions.onResumeAll}
               >
@@ -273,7 +273,7 @@ export function StatusBarAttentionPopoverBody({
                 line.action === 'resume' ? (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="xs-compact"
                     aria-label={actionFor(resume, name, t)}
                     data-attention-row-action=""
@@ -284,7 +284,7 @@ export function StatusBarAttentionPopoverBody({
                 ) : line.action === 'retry' ? (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="xs-compact"
                     aria-label={actionFor(retry, name, t)}
                     data-attention-row-action=""
@@ -302,7 +302,7 @@ export function StatusBarAttentionPopoverBody({
   }
   if (notices.length > 0) {
     sections.push(
-      <div key="updates" className="flex flex-col p-1">
+      <div key="updates" className="flex flex-col gap-0.5">
         <SectionHeading label={t('statusBar.attention.updates', 'Updates')} />
         {notices.map((notice) => (
           <UpdateRow
@@ -325,5 +325,5 @@ export function StatusBarAttentionPopoverBody({
       />
     )
   }
-  return <div className="flex flex-col divide-y divide-border">{sections}</div>
+  return <div className="flex flex-col gap-2">{sections}</div>
 }

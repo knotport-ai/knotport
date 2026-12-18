@@ -216,7 +216,7 @@ export function PortRow({
   )
 
   return (
-    <div className="group/port grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 rounded-md px-2 py-1.5 hover:bg-accent">
+    <div className="group/port grid h-[52px] min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 rounded-[9px] px-2.5 py-[9px] hover:bg-accent">
       <span className="select-text font-mono text-[12.5px] leading-4 font-medium tabular-nums text-foreground">
         {port.port}
       </span>
@@ -238,7 +238,7 @@ export function PortRow({
               {processLabel}
             </TooltipContent>
           </Tooltip>
-          <div className="absolute inset-y-0 right-0 flex items-center gap-0.5 rounded-md border border-border/40 bg-popover/95 px-0.5 can-hover:opacity-0 shadow-xs transition-opacity group-hover/port:opacity-100 group-focus-within/port:opacity-100">
+          <div className="absolute inset-y-0 right-0 flex items-center gap-0.5 rounded-md bg-(--status-popover-background) px-0.5 can-hover:opacity-0 transition-opacity group-hover/port:opacity-100 group-focus-within/port:opacity-100">
             <PortAction
               label={openBrowserLabel}
               tooltipLabel={getPortOpenBrowserTooltipLabel(openBrowserLabel)}
@@ -268,7 +268,12 @@ export function PortRow({
             </PortAction>
           </div>
         </div>
-        <div className={cn('select-text truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}>
+        <div
+          className={cn(
+            'mt-0.5 select-text truncate text-muted-foreground',
+            STATUS_POPOVER_META_TEXT
+          )}
+        >
           {external ? port.kind : addressForPort(port)}
         </div>
       </div>
@@ -302,7 +307,7 @@ export function WorkspaceGroupRows({
 
   return (
     <section>
-      <div className="sticky top-0 z-10 flex min-h-7 items-center justify-between gap-2 bg-popover ps-3 pe-2">
+      <div className="sticky top-0 z-10 flex min-h-8 items-center justify-between gap-2 bg-(--status-popover-background) px-2.5">
         <span className="min-w-0 truncate text-2xs font-semibold text-muted-foreground">
           {group.displayName}
         </span>
@@ -322,7 +327,7 @@ export function WorkspaceGroupRows({
           </span>
         </div>
       </div>
-      <div className="px-1 pb-1">
+      <div className="flex flex-col gap-0.5">
         {group.ports.map((port) => (
           <PortRow key={port.id} port={port} activeWorktreeId={activeWorktreeId} />
         ))}

@@ -11,11 +11,10 @@ import type { Metric } from '../workspace-attribution/resource-usage-merge-types
 export const METRIC_COLUMNS_CLS = 'flex items-center gap-2 shrink-0 tabular-nums'
 export const CPU_COLUMN_CLS = 'w-10 text-right'
 export const MEM_COLUMN_CLS = 'w-14 text-right'
-// Why: rows sit in the list's 4px inset, so their 8px padding puts content 12px from the popover edges.
 export const RESOURCE_ROW_CLS =
-  'group/row relative flex h-7 min-w-0 shrink-0 items-center gap-2 rounded-md px-2 text-[12.5px] leading-4 transition-colors hover:bg-accent'
+  'group/row relative flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] leading-4 transition-colors hover:bg-accent'
 // Why: a 4px scrollbar lives in the list's 4px end gutter, so rows keep the same right edge whether or not it scrolls.
-export const RESOURCE_LIST_CLS = 'resource-list-scrollbar overflow-y-auto py-1 pl-1'
+export const RESOURCE_LIST_CLS = 'resource-list-scrollbar overflow-y-auto'
 const INDENT_PX = 18
 
 /** A row's leading cell: indent, a 12px icon column, then the label. A child's icon sits under its parent's label. */

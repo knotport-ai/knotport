@@ -44,7 +44,7 @@ export function ProviderIdentityCard({
         <div
           className={
             compact
-              ? 'flex min-h-7 items-center justify-between gap-2'
+              ? 'flex min-h-8 items-center justify-between gap-2'
               : 'flex items-center justify-between gap-2'
           }
         >
@@ -76,11 +76,11 @@ export function ProviderIdentityCard({
     </>
   )
   return (
-    <div className={compact ? 'w-full px-2 text-xs' : 'w-full space-y-2 text-xs'}>
+    <div className={compact ? 'w-full text-[12.5px] leading-4' : 'w-full space-y-2 text-xs'}>
       <div
         className={
           compact
-            ? 'flex min-h-7 items-center justify-between gap-2'
+            ? 'flex min-h-9 items-center justify-between gap-2'
             : 'flex items-center justify-between gap-2'
         }
       >

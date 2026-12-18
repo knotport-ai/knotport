@@ -25,6 +25,29 @@ export function getAgentAwakeModeLabel(mode: ComputerAwakeMode, t: Translate = t
   return t('auto.components.settings.AgentAwakeSetting.off', 'Off')
 }
 
+export function getAgentAwakeModeDescription(
+  mode: ComputerAwakeMode,
+  t: Translate = translate
+): string {
+  switch (mode) {
+    case 'on':
+      return t(
+        'auto.components.status.bar.CaffeinateStatusSegment.onDescription',
+        'Stay awake all the time'
+      )
+    case 'auto':
+      return t(
+        'auto.components.status.bar.CaffeinateStatusSegment.autoDescription',
+        'Stay awake while an agent works'
+      )
+    case 'off':
+      return t(
+        'auto.components.status.bar.CaffeinateStatusSegment.offDescription',
+        'Use system sleep settings'
+      )
+  }
+}
+
 export function getAgentAwakeDescription(
   userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
   t: Translate = translate

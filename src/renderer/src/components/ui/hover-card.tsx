@@ -95,6 +95,7 @@ const hoverCardContentVariants = cva('', {
   variants: {
     variant: {
       default: 'w-64 p-3.5 text-xs',
+      status: 'status-popover w-[352px] max-w-[calc(100vw-1rem)]',
       'link-preview':
         'flex max-h-(--radix-hover-card-content-available-height) w-96 max-w-[calc(100vw-1rem)] flex-col p-3.5 text-xs',
       'workspace-details':
@@ -135,7 +136,7 @@ function HoverCardContent({
         sideOffset={sideOffset}
         // Use the same floating layer as popovers and menus.
         className={cn(
-          variant !== 'decision' && 'knotport-popover-glass',
+          variant !== 'decision' && variant !== 'status' && 'knotport-popover-glass',
           'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',
           // Opened from popover content (z-[60]): stack over it, on the menu layer.
           insidePopover && 'z-[70]',

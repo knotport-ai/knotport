@@ -16,11 +16,12 @@ import { PopoverLayerContext } from './popover-layer-context'
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
 
-type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'requests'
+type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'status' | 'requests'
 
 const popoverToneVariants = cva('', {
   variants: {
     tone: {
+      status: 'status-popover overflow-hidden',
       default: 'knotport-popover-glass overflow-hidden rounded-xl text-popover-foreground',
       // The callout arrow sits outside the box.
       inverted:

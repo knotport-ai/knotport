@@ -31,7 +31,7 @@ export function UsageOverflowChip({
       ]
         .filter(Boolean)
         .join('\n')}
-      className="inline-grid h-4 items-center justify-items-center rounded-full border border-border px-1.5 text-[11px] font-medium tabular-nums text-foreground"
+      className="inline-grid h-4 items-center justify-items-center rounded-full bg-foreground/[0.06] px-1.5 text-[11px] font-medium tabular-nums text-foreground"
     >
       {/* Why: reserve the widest count so the measured width doesn't depend on how many are hidden. */}
       <span aria-hidden="true" className="invisible col-start-1 row-start-1">

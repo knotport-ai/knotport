@@ -140,8 +140,14 @@ function PetStatusSegmentInner(): React.JSX.Element {
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" sideOffset={8} className="min-w-[220px]">
-        <DropdownMenuLabel>
+      <DropdownMenuContent
+        side="top"
+        align="end"
+        sideOffset={8}
+        surface="status"
+        className="min-w-[220px]"
+      >
+        <DropdownMenuLabel variant="title" className="flex min-h-9 items-center">
           {t('auto.components.status.bar.PetStatusSegment.34c25dfe9c', 'Pet')}
         </DropdownMenuLabel>
         <DropdownMenuItem
@@ -185,12 +191,13 @@ function PetStatusSegmentInner(): React.JSX.Element {
           </DropdownMenuSubTrigger>
           {/* Portal the submenu out of the parent content’s scroll clipping. */}
           <DropdownMenuPortal>
-            <DropdownMenuSubContent className="min-w-[220px]">
+            <DropdownMenuSubContent alignOffset={-8} surface="status" className="min-w-[220px]">
               {BUNDLED_PETS.map((pet) => {
                 const selected = pet.id === petId
                 return (
                   <DropdownMenuItem
                     key={pet.id}
+                    data-current={selected}
                     onSelect={() => {
                       if (!petVisible) {
                         setPetVisible(true)
@@ -198,7 +205,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
                       setPetId(pet.id)
                     }}
                   >
-                    <span className="flex w-4 items-center justify-center">
+                    <span className="order-last ms-auto flex w-4 items-center justify-center">
                       {selected ? <Check className="size-3.5" aria-hidden /> : null}
                     </span>
                     {pet.label}
@@ -211,6 +218,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
                 return (
                   <DropdownMenuItem
                     key={model.id}
+                    data-current={selected}
                     className="group"
                     onSelect={() => {
                       if (!petVisible) {
@@ -219,7 +227,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
                       setPetId(model.id)
                     }}
                   >
-                    <span className="flex w-4 items-center justify-center">
+                    <span className="order-last ms-auto flex w-4 items-center justify-center">
                       {selected ? <Check className="size-3.5" aria-hidden /> : null}
                     </span>
                     <span className="flex-1 truncate">{customPetLabel(model, t)}</span>

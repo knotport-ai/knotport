@@ -323,7 +323,7 @@ function AntigravitySwitcherForOwner({
       <span
         data-usage-not-read=""
         title={t('accounts.antigravity.notReadYetHint', 'Updates when this account is active')}
-        className="flex justify-end text-[11px] text-muted-foreground"
+        className="flex justify-end text-[11.5px] leading-4 text-muted-foreground"
       >
         {t('accounts.antigravity.notReadYet', 'Not read yet')}
       </span>
@@ -343,7 +343,7 @@ function AntigravitySwitcherForOwner({
       accountLabel={accountLabel}
       panelFooter={
         changed ? (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11.5px] leading-4 text-muted-foreground">
             {t(
               'accounts.antigravity.changed',
               'The native account changed. Select a saved account again before launching agy.'
@@ -385,7 +385,7 @@ function AntigravitySwitcherForOwner({
           <DropdownMenuSeparator className={asSubmenu ? 'mx-2' : undefined} />
           <DropdownMenuItem
             variant={asSubmenu ? 'status-row' : undefined}
-            className={asSubmenu ? 'mx-2 mb-2 h-auto min-h-7 wrap-anywhere' : undefined}
+            className={asSubmenu ? 'h-auto min-h-8 wrap-anywhere' : undefined}
             onSelect={openAccountSettings}
           >
             {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}

@@ -34,7 +34,7 @@ export function WorkspaceCleanupRunCardContent({
 
   return (
     <Card
-      size="notice"
+      size="status-notice"
       role="group"
       aria-label={runningTitle}
       className="relative"
@@ -55,8 +55,8 @@ export function WorkspaceCleanupRunCardContent({
       <p role="status" className="sr-only">
         {running ? runningTitle : finishedTitle}
       </p>
-      <div className="flex flex-col gap-2 p-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-2 px-2.5">
+        <div className="flex min-h-9 items-center gap-2 pe-5">
           {running ? (
             <Loader2
               className="size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
@@ -65,7 +65,10 @@ export function WorkspaceCleanupRunCardContent({
           ) : (
             <WorkspaceCleanupRunOutcomeIcon hasFailures={counts.failed > 0} />
           )}
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold" aria-hidden="true">
+          <span
+            className="min-w-0 flex-1 truncate text-[12.5px] leading-4 font-semibold"
+            aria-hidden="true"
+          >
             {running ? runningTitle : finishedTitle}
           </span>
           {running ? (
@@ -109,7 +112,7 @@ export function WorkspaceCleanupRunCardContent({
           </p>
         ) : null}
         <div className="flex justify-end">
-          <Button variant="outline" size="xs" onClick={openWorkspaceCleanupRunView}>
+          <Button variant="secondary" size="sm" onClick={openWorkspaceCleanupRunView}>
             {t('components.workspace.cleanup.runCard.show', 'Show')}
           </Button>
         </div>

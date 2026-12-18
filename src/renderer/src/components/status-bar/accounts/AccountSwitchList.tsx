@@ -26,7 +26,7 @@ export function AccountSwitchList({
   )
   return (
     <div
-      className={compact ? 'group/usage-accounts px-2 pb-1' : 'pb-1'}
+      className={compact ? 'group/usage-accounts mt-2' : 'pb-1'}
       data-compact={compact || undefined}
     >
       <DropdownMenuLabel>
@@ -44,7 +44,7 @@ export function AccountSwitchList({
       <div
         className={
           compact
-            ? 'max-h-[min(240px,40vh)] overflow-x-hidden overflow-y-auto scrollbar-sleek'
+            ? 'flex max-h-[min(240px,40vh)] flex-col gap-0.5 overflow-x-hidden overflow-y-auto scrollbar-sleek'
             : 'max-h-[min(300px,40vh)] overflow-y-auto scrollbar-sleek'
         }
       >
@@ -96,7 +96,7 @@ export function AccountSwitchSection({
         {compact ? null : <DropdownMenuSeparator />}
         <DropdownMenuItem
           variant={compact ? 'status-row' : undefined}
-          className={compact ? 'mx-2 mb-2 h-auto min-h-7' : undefined}
+          className={compact ? 'h-auto min-h-8' : undefined}
           onSelect={onOpenSettings}
         >
           {compact ? (
@@ -122,7 +122,7 @@ export function AccountSwitchSection({
       <DropdownMenuSeparator className={compact ? 'mx-2' : undefined} />
       <DropdownMenuItem
         variant={compact ? 'status-row' : undefined}
-        className={compact ? 'mx-2 mb-2 h-auto min-h-7 wrap-anywhere' : undefined}
+        className={compact ? 'h-auto min-h-8 wrap-anywhere' : undefined}
         onSelect={onOpenSettings}
       >
         {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
