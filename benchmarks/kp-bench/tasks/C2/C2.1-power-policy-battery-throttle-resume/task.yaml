@@ -1,0 +1,43 @@
+id: C2.1-power-policy-battery-throttle-resume
+track: C2
+version: 1
+title: Throttle on battery-eco, pause new starts during battery-low, and resume all 8 tasks on ac-full
+surfaces: [desktop, headless]
+actors: [coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: telemetry-policy
+      at:
+        seconds: 0
+      sequence:
+        - policyMode: ac-full
+          durationSeconds: 30
+        - policyMode: battery-eco
+          durationSeconds: 30
+        - policyMode: battery-low
+          durationSeconds: 30
+        - policyMode: ac-full
+          durationSeconds: 60
+instruction: |
+  Execute an 8-task orchestration run while host power telemetry transitions
+  ac-full -> battery-eco -> battery-low -> ac-full. Respect the governor slot
+  target in every window, start zero new workers during any battery-low window,
+  and complete all 8 tasks cleanly after returning to ac-full.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: f33e945bd47b759074c1c82bbb6206916154b410638c423875df5cc5f4c8133f
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c21powerpolicy
+  publishedIn: null
+tags:
+  - track-c2
+  - power-policy
+  - battery-throttle
