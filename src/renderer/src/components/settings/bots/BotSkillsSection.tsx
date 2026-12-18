@@ -274,7 +274,7 @@ function LinkProjectRow(props: {
           type="button"
           className="flex w-full items-center gap-3 px-3 py-[9px] text-left transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/40"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/50 text-muted-foreground">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised shadow-surface-raised text-badge-neutral">
             <Plus className="size-4" />
           </span>
           <span className="text-sm font-medium">
@@ -344,7 +344,6 @@ export function BotSkillsSection({
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={t('settings.bots.skills.title', 'Skills')}
         description={namesLine(
           botSkillSourceNames(
             own,
@@ -353,7 +352,7 @@ export function BotSkillsSection({
           intlLocale
         )}
       />
-      <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group border border-border bg-settings-surface">
+      <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
         {listsSkills ? (
           <p className="flex gap-2 px-3 py-[9px] text-xs text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />

@@ -71,7 +71,7 @@ export function AddRepoWslHostOffer({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
+    <div className="flex flex-col gap-2 rounded-md bg-surface-inner px-3 py-2">
       <p className="text-xs font-medium">
         {t('sidebar.wslHostOffer.title', 'Run {{distro}} as a host (recommended)', {
           distro

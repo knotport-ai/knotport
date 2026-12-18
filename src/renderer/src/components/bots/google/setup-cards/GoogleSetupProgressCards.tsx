@@ -106,7 +106,7 @@ function StepMark({ index, status }: { index: number; status: string }): React.J
   return (
     <span
       data-status={status}
-      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-2xs font-semibold text-muted-foreground tabular-nums data-[status=active]:border-foreground data-[status=done]:border-transparent data-[status=done]:bg-foreground data-[status=done]:text-background data-[status=needs-user]:border-chat-warning data-[status=needs-user]:text-chat-warning"
+      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-status-wash text-2xs font-semibold text-badge-neutral tabular-nums data-[status=done]:bg-foreground data-[status=done]:text-background data-[status=needs-user]:text-chat-warning"
     >
       {status === 'done' ? <Check className="size-3" /> : index + 1}
     </span>

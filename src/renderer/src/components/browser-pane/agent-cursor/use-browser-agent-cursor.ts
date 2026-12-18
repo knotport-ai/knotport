@@ -20,7 +20,7 @@ function isOnScreen(page: HTMLElement, rect: DOMRect): boolean {
 }
 
 /**
- * Draws the agent's glow and cursor over a page: its webview, or the frame of a streamed page.
+ * Draws the agent's activity strip and cursor over a page: its webview, or the frame of a streamed page.
  * The layer is created inside `getHost()`, which must stack above the page, only once an agent
  * drives the page, so other pages cost nothing.
  */
@@ -94,7 +94,7 @@ export function useBrowserAgentCursor(
           drawn?.cursor.setVisible(false)
           return
         }
-        // The glow shows while the agent works, even before it moves the pointer.
+        // The strip appears while the agent works, even before it moves the pointer.
         const host = getHost()
         if (host) {
           ensureDrawn(host).layer.toggleAttribute(AGENT_ACTIVE_ATTRIBUTE, true)

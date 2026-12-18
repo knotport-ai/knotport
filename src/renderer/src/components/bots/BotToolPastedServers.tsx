@@ -32,7 +32,7 @@ export function BotToolPastedServers({
           defaultValue_one: 'Found {{count}} server'
         })}
       </p>
-      <ul className="divide-y divide-border rounded-lg border border-border px-3">
+      <ul className="divide-y divide-border rounded-lg bg-surface-inner px-3">
         {servers.map((server) => {
           const id = `pasted-server-${server.name}`
           const added = taken.has(server.name)

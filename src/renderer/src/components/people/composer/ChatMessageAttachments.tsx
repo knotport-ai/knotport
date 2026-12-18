@@ -66,7 +66,7 @@ export function ChatMessageAttachments({
             })}
             onClick={() => setPreviewIndex(index)}
             className={cn(
-              'group/img relative overflow-hidden rounded-xl border border-border/60 bg-muted/30 text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'group/img relative overflow-hidden rounded-xl bg-surface-inner text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               attachments.length === 1 ? 'max-h-[260px] max-w-[320px]' : 'aspect-square'
             )}
           >

@@ -208,7 +208,7 @@ function AddToolRow({ onOpen }: { onOpen: () => void }): React.JSX.Element {
       onClick={onOpen}
       className="flex w-full items-center gap-3 px-3 py-[9px] text-left transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/40"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/50 text-muted-foreground">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised shadow-surface-raised text-badge-neutral">
         <Plus className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
@@ -237,14 +237,13 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={t('settings.bots.tools.title', 'Tools')}
         description={
           tools?.hostMcpServers
             ? hostMcpLine(t, toolsLine(tools, botAgentLabel(bot.agent), intlLocale), tools)
             : toolsLine(tools, botAgentLabel(bot.agent), intlLocale)
         }
       />
-      <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group border border-border bg-settings-surface">
+      <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
         {/* Present only from a host that serves MCP servers. */}
         {tools?.hostMcpServers !== undefined ? (
           <BotHostMcpServersRow bot={bot} enabled={tools.hostMcpServers} />

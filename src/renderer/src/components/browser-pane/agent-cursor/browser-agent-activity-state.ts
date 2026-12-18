@@ -5,7 +5,7 @@ import type {
   BrowserAgentPointerPoint
 } from '../../../../../shared/browser/automation/browser-agent-activity-contract'
 
-/** A mounted page draws the cursor and glow; `show` says whether it will report the arrival. */
+/** A mounted page draws the cursor and activity strip; `show` says whether it will report the arrival. */
 type BrowserAgentCursorSink = {
   show: (event: BrowserAgentCursorEvent) => boolean
   setActive: (active: boolean) => void

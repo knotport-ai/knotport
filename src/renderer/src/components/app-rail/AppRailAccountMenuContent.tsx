@@ -151,7 +151,7 @@ export function AppRailAccountMenuContent({
                 ) : null}
               </div>
               {entry.needsReconnect ? (
-                <span className="ml-auto shrink-0 rounded-full border border-border px-1.5 py-0.5 text-3xs font-medium text-muted-foreground">
+                <span className="ml-auto shrink-0 rounded-full bg-status-wash px-1.5 py-0.5 text-3xs font-medium text-badge-neutral">
                   {t('settings.knotportAccount.reconnectBadge', 'Reconnect')}
                 </span>
               ) : entry.isActive ? (

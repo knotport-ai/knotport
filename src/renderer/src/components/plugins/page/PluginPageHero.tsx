@@ -20,7 +20,7 @@ export function PluginPageHero({
 }): React.JSX.Element {
   const cover = images?.cover
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/70 bg-muted/40">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-surface-inner">
       {cover ? (
         <img
           src={cover.url}
@@ -79,7 +79,7 @@ export function PluginScreenshots({
                 thumbs.current[index] = node
               }}
               type="button"
-              className="block w-full overflow-hidden rounded-lg border border-border/70 bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="block w-full overflow-hidden rounded-lg bg-surface-inner outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t(
                 'auto.components.settings.PluginPageHero.openScreenshot',
                 'Open screenshot: {{value0}}',

@@ -1,7 +1,7 @@
 // Settings › MCP servers on the picked host: its list, or one server's page. A host that doesn't serve
 // MCP servers (an older Knotport, or one with them off) or is offline says so instead.
 import React, { useCallback } from 'react'
-import { ChevronLeft, Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -54,16 +54,10 @@ export function McpServersSettings({
           )}
         </p>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={retry}>
+          <Button variant="secondary-pill" size="sm" onClick={retry}>
             <RefreshCw />
             {t('settings.mcpServers.retry', 'Retry')}
           </Button>
-          {subPage ? (
-            <Button variant="ghost" size="sm" onClick={back}>
-              <ChevronLeft />
-              {t('settings.mcpServers.backToList', 'Back to MCP servers')}
-            </Button>
-          ) : null}
         </div>
       </div>
     )
@@ -76,12 +70,6 @@ export function McpServersSettings({
             host: hostName
           })}
         </p>
-        {subPage ? (
-          <Button variant="ghost" size="sm" onClick={back}>
-            <ChevronLeft />
-            {t('settings.mcpServers.backToList', 'Back to MCP servers')}
-          </Button>
-        ) : null}
       </div>
     )
   }

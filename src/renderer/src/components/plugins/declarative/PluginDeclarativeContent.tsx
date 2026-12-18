@@ -20,7 +20,7 @@ export function PluginDeclarativeCodeView({
       ) : null}
       <div
         data-max-height={props.maxHeight ?? 'md'}
-        className="scrollbar-sleek flex min-w-0 overflow-auto rounded-md border border-border bg-muted font-mono text-xs leading-5 text-foreground data-[max-height=lg]:max-h-[32rem] data-[max-height=md]:max-h-96 data-[max-height=sm]:max-h-64"
+        className="scrollbar-sleek flex min-w-0 overflow-auto rounded-md bg-surface-inner font-mono text-xs leading-5 text-foreground data-[max-height=lg]:max-h-[32rem] data-[max-height=md]:max-h-96 data-[max-height=sm]:max-h-64"
       >
         {gutter ? (
           <pre

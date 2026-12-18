@@ -60,7 +60,7 @@ export function BotItemCommentImages({
   const layout = images.length === 1 ? LAYOUT.one : images.length === 2 ? LAYOUT.two : LAYOUT.many
   const captioned = !inChat && images.length <= 2
   const more =
-    'flex aspect-square w-full items-center justify-center rounded-md border border-border bg-chat-canvas text-xs text-muted-foreground transition-colors hover:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    'flex aspect-square w-full items-center justify-center rounded-md bg-surface-inner text-xs text-muted-foreground transition-colors hover:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
     <div
       className={cn('mt-1.5 grid gap-1.5 first:mt-0', layout.grid)}

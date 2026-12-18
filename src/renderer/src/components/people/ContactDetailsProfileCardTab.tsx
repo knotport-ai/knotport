@@ -38,7 +38,7 @@ export function ContactDetailsProfileCardTab({
     return (
       <div
         data-contact-profile-error=""
-        className="flex flex-col items-center justify-center gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-4 py-6 text-center"
+        className="flex flex-col items-center justify-center gap-2.5 rounded-lg bg-surface-inner px-4 py-6 text-center"
       >
         <p className="text-xs font-medium text-foreground">
           {t('people.details.cardLoadFailed', 'Can’t load profile card right now')}
@@ -57,7 +57,7 @@ export function ContactDetailsProfileCardTab({
     return (
       <div
         data-contact-profile-private=""
-        className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border/60 bg-muted/25 px-4 py-7 text-center"
+        className="flex flex-col items-center justify-center gap-2 rounded-lg bg-surface-inner px-4 py-7 text-center"
       >
         <span className="grid size-8 place-items-center rounded-full bg-muted text-muted-foreground">
           <Lock className="size-3.5" aria-hidden="true" />
@@ -96,7 +96,7 @@ export function ContactDetailsProfileCardTab({
     return (
       <div
         data-contact-profile-empty=""
-        className="flex flex-col items-center justify-center gap-2 rounded-lg border border-border/60 bg-muted/25 px-4 py-7 text-center"
+        className="flex flex-col items-center justify-center gap-2 rounded-lg bg-surface-inner px-4 py-7 text-center"
       >
         <span className="grid size-8 place-items-center rounded-full bg-muted text-muted-foreground">
           <IdCard className="size-3.5" aria-hidden="true" />

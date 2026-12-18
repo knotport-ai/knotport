@@ -246,9 +246,9 @@ function SlackPostPreview({
       onClick={onPick}
       className={cn(
         SLACK_POST,
-        'relative flex w-full items-start gap-2 rounded-lg border p-2 text-left outline-none',
+        'relative flex w-full items-start gap-2 rounded-lg p-2 text-left outline-none',
         'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        checked ? 'border-foreground/70' : 'border-border hover:border-foreground/30'
+        checked ? 'bg-foreground/10' : 'bg-surface-inner hover:bg-accent/60'
       )}
     >
       <span className="size-8 shrink-0 overflow-hidden rounded-md">{poster.avatar}</span>

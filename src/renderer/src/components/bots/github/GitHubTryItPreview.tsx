@@ -42,7 +42,7 @@ export function GitHubTryItPreview({
           { command, name: bot.name, ask, reply }
         )}
       </p>
-      <div className="space-y-3 rounded-lg border border-border bg-background p-3">
+      <div className="space-y-3 rounded-lg bg-surface-inner p-3">
         <GitHubComment
           avatar={
             <ConnectorAvatar
@@ -120,14 +120,14 @@ function GitHubComment({
       >
         {avatar}
       </span>
-      <div className="min-w-0 flex-1 overflow-hidden rounded-md border border-border">
+      <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-surface-inner">
         <div
           aria-hidden
           className="flex min-w-0 items-center gap-1 border-b border-border bg-muted/50 px-2.5 py-1 text-xs"
         >
           <span className="truncate font-semibold">{name}</span>
           {label ? (
-            <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] leading-4 text-foreground/70">
+            <span className="shrink-0 rounded-full bg-status-wash px-1.5 text-[11px] leading-4 text-foreground/70">
               {label}
             </span>
           ) : null}

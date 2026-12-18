@@ -20,7 +20,7 @@ function NumberedText({
   const flagged = new Map(flags.map((flag) => [flag.line, flag.kind]))
   const lines = text.replace(/\n$/, '').split('\n')
   return (
-    <pre className="scrollbar-sleek max-h-72 overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
+    <pre className="scrollbar-sleek max-h-72 overflow-auto rounded-md bg-surface-inner p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
       {lines.map((line, index) => {
         const kind = flagged.get(index + 1)
         return (
@@ -33,8 +33,8 @@ function NumberedText({
                 'min-w-0 flex-1',
                 kind &&
                   (kind === 'secret'
-                    ? 'rounded-sm ring-1 ring-destructive/70'
-                    : 'rounded-sm ring-1 ring-status-warning-border')
+                    ? 'rounded-sm bg-destructive/10'
+                    : 'rounded-sm bg-status-warning-background')
               )}
             >
               {line || ' '}
@@ -50,7 +50,7 @@ function FileBody({ file }: { file: Pick<BotSharePartFile, 'text' | 'flags'> }):
   const t = useTranslate()
   if (file.text === null) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
         {t('bots.share.binaryFile', 'Not text, so it isn’t shown.')}
       </p>
     )

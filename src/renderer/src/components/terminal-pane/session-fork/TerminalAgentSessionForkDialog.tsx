@@ -93,7 +93,7 @@ export function TerminalAgentSessionForkDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-start gap-3 rounded-md border border-border/60 bg-muted/20 px-3 py-3">
+        <div className="flex items-start gap-3 rounded-md bg-surface-inner px-3 py-3">
           <GitFork className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-medium">

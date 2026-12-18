@@ -12,7 +12,7 @@ function KeyCap({
   return (
     <span
       className={cn(
-        'inline-flex min-w-6 items-center justify-center rounded border border-border/80 bg-secondary/70 px-1.5 py-0.5 text-xs font-medium text-muted-foreground shadow-sm',
+        'inline-flex min-w-6 items-center justify-center rounded bg-surface-inner px-1.5 py-0.5 text-xs font-medium text-badge-neutral',
         className
       )}
     >
@@ -69,10 +69,9 @@ export function ShortcutKeyCombo({
           <KeyCap
             label={renderKey ? renderKey(key) : key}
             className={cn(
-              size === 'compact' && 'min-w-0 px-1 py-0 text-2xs shadow-none',
-              size === 'inline' &&
-                'min-w-0 border-0 bg-transparent p-0 text-2xs font-medium text-current shadow-none',
-              onFill && 'border-0 bg-current/15 text-current',
+              size === 'compact' && 'min-w-0 px-1 py-0 text-2xs',
+              size === 'inline' && 'min-w-0 bg-transparent p-0 text-2xs font-medium text-current',
+              onFill && 'bg-current/15 text-current',
               keyCapClassName
             )}
           />

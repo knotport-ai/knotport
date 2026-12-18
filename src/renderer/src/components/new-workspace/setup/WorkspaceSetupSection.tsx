@@ -68,7 +68,7 @@ export function WorkspaceSetupSection({
                 {copy.runLabel}
               </span>
               {setupConfig ? (
-                <span className="shrink-0 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
+                <span className="shrink-0 rounded bg-status-wash px-1 py-0.5 font-mono text-[10px] leading-none text-badge-neutral">
                   {copy.sourceLabel}
                 </span>
               ) : null}
@@ -118,7 +118,7 @@ export function WorkspaceSetupSection({
           <Collapse open={Boolean(detailsOpen && setupConfig)}>
             <div className="pt-2">
               {setupConfig ? (
-                <div className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-muted/35 p-2.5">
+                <div className="flex min-w-0 flex-col gap-2 rounded-md bg-surface-inner p-2.5">
                   {activeSetupFailure && activeSetupFailure.exitCode != null ? (
                     <div className="font-mono text-[10.5px] font-medium text-destructive">
                       {t(
@@ -134,7 +134,7 @@ export function WorkspaceSetupSection({
                     {setupConfig.command}
                   </pre>
                   {activeSetupFailure?.errorOutput ? (
-                    <pre className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 font-mono text-[11px] leading-snug text-destructive scrollbar-sleek">
+                    <pre className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded bg-destructive/10 px-2.5 py-1.5 font-mono text-[11px] leading-snug text-destructive scrollbar-sleek">
                       {activeSetupFailure.errorOutput}
                     </pre>
                   ) : null}
@@ -191,7 +191,7 @@ export function WorkspaceSetupSection({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-medium text-muted-foreground">{copy.configLabel}</label>
-            <span className="rounded border border-border/50 bg-muted/30 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <span className="rounded bg-status-wash px-1.5 py-0.5 font-mono text-[10px] text-badge-neutral">
               {copy.sourceLabel}
             </span>
           </div>
@@ -207,7 +207,7 @@ export function WorkspaceSetupSection({
         </div>
       ) : null}
       {!requiresExplicitSetupChoice || startupPolicy ? (
-        <div className="rounded-md border border-border/60 bg-muted/25">
+        <div className="rounded-md bg-surface-inner">
           {requiresExplicitSetupChoice ? null : (
             <div className="flex items-center justify-between gap-3 p-3">
               <span className="text-xs font-medium text-foreground">{copy.runLabel}</span>

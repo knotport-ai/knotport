@@ -227,7 +227,7 @@ export function PluginInstallDialog({
                 aria-describedby={error ? 'plugin-install-error' : undefined}
               />
               {resolvedGit ? (
-                <div className="space-y-1 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs">
+                <div className="space-y-1 rounded-md bg-surface-inner px-2.5 py-2 text-xs">
                   <p className="text-foreground">{pluginGitResolutionSummary(resolvedGit, t)}</p>
                   <p className="break-all font-mono text-muted-foreground">{resolvedGit.url}</p>
                 </div>

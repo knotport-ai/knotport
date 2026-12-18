@@ -241,7 +241,7 @@ export function AutomationRunHistory({
   return (
     <div
       ref={containerRef}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border/50 bg-muted/20 shadow-sm"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-surface-inner"
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div ref={scrollRef} className="scrollbar-sleek min-h-0 flex-1 overflow-auto">

@@ -38,7 +38,7 @@ export function KnotportConsoleRow(): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   return (
     <div data-settings-row="" className="flex flex-wrap items-center gap-3.5 py-3.5">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-inner text-foreground">
         <Users className="size-4" />
       </div>
       <div className="min-w-0 flex-1 space-y-1">

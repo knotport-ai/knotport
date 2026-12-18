@@ -27,7 +27,7 @@ export function AccountDeletionBlockersBox({
   const t = useTranslate()
   if (teams.length === 0) {
     return (
-      <div className="rounded-xl bg-settings-surface-subtle ring-1 ring-inset ring-settings-surface-ring">
+      <div className="rounded-xl bg-settings-surface-subtle">
         <div className="flex items-center gap-3 px-3.5 py-3">
           <Mail aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <p className="min-w-0 flex-1 text-xs leading-[18px] text-muted-foreground">
@@ -55,7 +55,7 @@ export function AccountDeletionBlockersBox({
   })
 
   return (
-    <div className="divide-y divide-settings-divider rounded-xl bg-settings-surface-subtle ring-1 ring-inset ring-settings-surface-ring">
+    <div className="divide-y divide-settings-divider rounded-xl bg-settings-surface-subtle">
       {teamRows.map(({ team, key }) => {
         const isOwner = team.role === 'owner'
         return (

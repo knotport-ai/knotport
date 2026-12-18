@@ -146,10 +146,7 @@ export function BotWslSetupCard({
     <Collapsible open={state.phase !== 'idle'}>
       <CollapsibleContent animation="height">
         {shown ? (
-          <div
-            data-bot-wsl-setup={shown.phase}
-            className="rounded-lg border border-border bg-muted/30 px-3 py-2.5"
-          >
+          <div data-bot-wsl-setup={shown.phase} className="rounded-lg bg-surface-inner px-3 py-2.5">
             {shown.phase === 'failed' ? (
               <FailedBody state={shown} onRetry={onRetry} onChooseAnother={onChooseAnother} />
             ) : (

@@ -88,7 +88,7 @@ export function BrowserAgentVerificationPane(props: {
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card font-mono text-[10px] text-card-foreground shadow-xs transition-[opacity,transform] duration-500',
+        'flex min-w-0 flex-col overflow-hidden rounded-xl bg-status-wash font-mono text-[10px] text-card-foreground transition-[opacity,transform] duration-500',
         props.splitVisible ? 'translate-x-0 opacity-100' : 'translate-x-2 opacity-0'
       )}
     >

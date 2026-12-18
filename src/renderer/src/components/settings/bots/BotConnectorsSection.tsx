@@ -1,3 +1,4 @@
+import { cn } from '@/lib/class-names'
 import React from 'react'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -161,11 +162,7 @@ export function BotConnectorList({
       {page === null ? (
         <>
           {settingsPage ? (
-            <SettingsGroupHeader
-              title={title}
-              action={add}
-              className="items-center border-b border-settings-divider pb-2"
-            />
+            <SettingsGroupHeader title={title} action={add} className="items-center pb-2" />
           ) : (
             <div className="flex items-center justify-between gap-2 pr-1 pb-1 pl-3.25">
               <h3 className="text-sm font-semibold">{title}</h3>
@@ -178,7 +175,10 @@ export function BotConnectorList({
       {/* The same rows either way, so a page and its dialogs keep their state. */}
       <div
         data-page={page !== null}
-        className={settingsPage && page === null ? '-mx-2' : 'px-1 data-[page=true]:px-0'}
+        className={cn(
+          !settingsPage && 'px-1 data-[page=true]:px-0',
+          page === null && 'rounded-xl bg-surface-raised py-1 shadow-surface-raised'
+        )}
       >
         {children}
       </div>

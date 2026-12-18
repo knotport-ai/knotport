@@ -67,7 +67,7 @@ export function BotTemplateDetail({
         onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6 scrollbar-sleek"
       >
-        <div className="rounded-lg border border-border bg-muted/40 p-3">
+        <div className="rounded-lg bg-surface-inner p-3">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">{name}</span>
             {t('bots.templates.inItsChat', 'in its chat')}
@@ -83,7 +83,7 @@ export function BotTemplateDetail({
           <p className="text-sm text-foreground">{botTemplateWord(template, 'firstChat', t)}</p>
         </section>
         {template.needsSetup ? (
-          <section className="rounded-md border border-border bg-muted/40 p-3">
+          <section className="rounded-md bg-surface-inner p-3">
             <h3 className={SECTION_TITLE}>{t('bots.templates.needsSetup', 'Needs setup')}</h3>
             <p className="text-sm text-foreground">{botTemplateWord(template, 'needsSetup', t)}</p>
           </section>

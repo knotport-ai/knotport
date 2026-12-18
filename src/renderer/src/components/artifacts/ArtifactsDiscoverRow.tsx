@@ -102,7 +102,7 @@ export function ArtifactsDiscoverRow({
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary-pill"
           size="xs"
           onClick={() => {
             const result = dispatchUcpDeepLink(item.canonical_uri)

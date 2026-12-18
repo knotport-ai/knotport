@@ -34,10 +34,7 @@ export function AccountDeletionErrorNotice({
   detail: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-3 rounded-lg border border-border bg-muted/20 px-3.5 py-3"
-    >
+    <div role="alert" className="flex items-start gap-3 rounded-lg bg-surface-inner px-3.5 py-3">
       <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium leading-5">{title}</p>

@@ -254,7 +254,7 @@ export function RemoteServerUpdateDialog(): React.JSX.Element {
         </DialogHeader>
 
         {eligible.length > 0 && (liveTabCount > 0 || liveLeafCount > 0) ? (
-          <div className="flex gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
+          <div className="flex gap-2 rounded-lg bg-surface-inner p-3 text-xs">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p>
               {t(
@@ -266,7 +266,7 @@ export function RemoteServerUpdateDialog(): React.JSX.Element {
           </div>
         ) : null}
 
-        <div className="scrollbar-sleek min-h-0 overflow-y-auto rounded-xl bg-settings-surface-subtle ring-1 ring-inset ring-settings-surface-ring">
+        <div className="scrollbar-sleek min-h-0 overflow-y-auto rounded-xl bg-settings-surface-subtle">
           {entries.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-muted-foreground">
               {checking ? (

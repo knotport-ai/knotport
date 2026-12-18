@@ -242,7 +242,7 @@ function SavedAccountListBody<T extends { id: string }>({
       </span>
 
       {filteredAccounts.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-center gap-2 rounded-md border border-dashed border-border/70 px-3 py-4 text-center text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-md bg-surface-inner px-3 py-4 text-center text-xs text-badge-neutral">
           <span>
             {t('accounts.search.noMatches', 'No accounts match “{{value0}}”', {
               value0: trimmedQuery

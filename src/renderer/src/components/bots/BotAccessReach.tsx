@@ -256,7 +256,7 @@ function BotAccessAdvice({
   return (
     <section
       aria-label={copy(t, 'adviceHeading')}
-      className="mt-3 space-y-2.5 rounded-lg border border-border p-3"
+      className="mt-3 space-y-2.5 rounded-lg bg-surface-inner p-3"
     >
       <p className="text-2xs font-semibold text-muted-foreground">{copy(t, 'adviceHeading')}</p>
       {applied.map((entry) => (
@@ -328,7 +328,7 @@ export function BotAccessDetails({
         open={advice.open}
         onKeepOnlyMe={onKeepOnlyMe}
       />
-      <div className="mt-3 rounded-lg border border-border px-3 pb-3 pt-1">
+      <div className="mt-3 rounded-lg bg-surface-inner px-3 pb-3 pt-1">
         <Collapsible open={reachOpen} onOpenChange={setReachOpen}>
           <CollapsibleTrigger variant="row">
             {copy(t, 'reachHeading', { name: bot.name })}

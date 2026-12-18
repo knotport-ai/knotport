@@ -126,7 +126,7 @@ export function ThemeModeControl({
               aria-hidden
               className="h-28 border-b border-border bg-muted/40 p-3 transition-colors group-data-[state=checked]:bg-muted/70"
             >
-              <div className="size-full overflow-hidden rounded-lg border border-border shadow-xs">
+              <div className="size-full overflow-hidden rounded-lg bg-surface-inner">
                 <ModePreview mode={id} />
               </div>
             </div>

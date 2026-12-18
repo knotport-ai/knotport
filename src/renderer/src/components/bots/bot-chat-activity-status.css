@@ -42,12 +42,6 @@
   background-color: var(--bot-activity-pill-working-dot);
 }
 
-/* In progress items pulse only while one of them has live work; workers no item holds always do. */
-[data-bot-chat-activity-pill][data-live='true'] [data-bot-chat-activity-dot='working'],
-[data-bot-chat-activity-dot='running'] {
-  animation: bot-activity-dot-pulse 1.6s ease-in-out infinite;
-}
-
 [data-bot-chat-activity-label='waiting'] {
   color: var(--muted-foreground);
 }
@@ -84,18 +78,6 @@
   }
 }
 
-@keyframes bot-activity-dot-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-}
-
 @keyframes bot-activity-needs-arrive {
   0%,
   100% {
@@ -110,9 +92,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-bot-chat-activity-dot='working'],
-  [data-bot-chat-activity-pill][data-live='true'] [data-bot-chat-activity-dot='working'],
-  [data-bot-chat-activity-dot='running'],
   [data-bot-chat-activity-dot='needs-you'][data-arrived='true'] {
     transition: none;
     animation: none;

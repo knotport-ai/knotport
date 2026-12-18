@@ -127,7 +127,6 @@
   --color-ring: var(--ring);
   --color-settings-surface: var(--settings-surface);
   --color-settings-surface-subtle: var(--settings-surface-subtle);
-  --color-settings-surface-ring: var(--settings-surface-ring);
   --color-settings-divider: var(--settings-divider);
   --color-settings-row-hover: var(--settings-row-hover);
   --color-list-row-hover: var(--list-row-hover);
@@ -140,7 +139,6 @@
   --color-floating-surface: var(--floating-surface);
   --color-dialog-surface: var(--dialog-surface);
   --color-floating-border: var(--floating-border, var(--floating-border-default));
-  --color-menu-border: var(--floating-border, var(--menu-border-default));
   --color-menu-separator: var(--menu-separator, var(--menu-separator-default));
   --color-modal-tonal-surface: var(--modal-tonal-surface);
   --color-modal-tonal-surface-hover: var(--modal-tonal-surface-hover);
@@ -422,23 +420,18 @@
   /* Keep the blur for translucent theme overrides. */
   --floating-glass-filter: blur(24px) saturate(185%);
   --floating-glass-surface: var(--surface-popover-glass);
-  --floating-glass-border: var(--floating-border, var(--surface-popover-glass-border));
   --floating-glass-shadow: var(--surface-popover-glass-shadow);
   --surface-popover-glass: var(--floating-surface);
-  --surface-popover-glass-border: rgba(0, 0, 0, 0.085);
   --surface-popover-glass-shadow:
     0 5px 16px rgb(25 33 50 / 0.045), 0 16px 36px rgb(25 33 50 / 0.08);
   --surface-modal-glass: var(--dialog-surface);
-  --surface-modal-glass-border: rgba(0, 0, 0, 0.085);
-  --surface-modal-glass-shadow:
-    0 18px 48px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --surface-modal-glass-shadow: 0 18px 48px rgba(15, 23, 42, 0.14);
   --modal-tonal-surface: rgba(0, 0, 0, 0.03);
   --modal-tonal-surface-hover: rgba(0, 0, 0, 0.055);
   --modal-tonal-surface-active: rgba(0, 0, 0, 0.075);
   --modal-tonal-hairline: rgba(0, 0, 0, 0.065);
   /* Built-in floating outlines and menu separators; app themes override via --floating-border / --menu-separator. */
   --floating-border-default: rgba(0, 0, 0, 0.085);
-  --menu-border-default: rgba(0, 0, 0, 0.085);
   --menu-separator-default: rgb(0 0 0 / 0.07);
   --primary: #171717;
   --primary-foreground: #fafafa;
@@ -590,7 +583,6 @@
   /* Borderless tonal Settings surfaces, inset hairlines, and recessed controls. */
   --settings-surface: color-mix(in srgb, var(--foreground) 3.8%, var(--background));
   --settings-surface-subtle: color-mix(in srgb, var(--foreground) 2.2%, var(--background));
-  --settings-surface-ring: color-mix(in srgb, var(--foreground) 2.8%, transparent);
   --settings-divider: color-mix(in srgb, var(--foreground) 5.5%, transparent);
   --settings-row-hover: color-mix(in srgb, var(--foreground) 4.5%, transparent);
   /* Opaque so frozen list columns can paint them; matches the sidebar rows' subtle hover and firmer selection. */
@@ -719,18 +711,14 @@
   --floating-surface: #303239;
   --dialog-surface: rgba(24, 25, 31, 0.78);
   --surface-popover-glass: var(--floating-surface);
-  --surface-popover-glass-border: rgba(255, 255, 255, 0.12);
   --surface-popover-glass-shadow: none;
   --surface-modal-glass: var(--dialog-surface);
-  --surface-modal-glass-border: rgba(255, 255, 255, 0.12);
-  --surface-modal-glass-shadow:
-    0 22px 56px rgba(0, 0, 0, 0.54), inset 0 0.75px 0 rgba(255, 255, 255, 0.11);
+  --surface-modal-glass-shadow: 0 22px 56px rgba(0, 0, 0, 0.54);
   --modal-tonal-surface: rgba(255, 255, 255, 0.035);
   --modal-tonal-surface-hover: rgba(255, 255, 255, 0.06);
   --modal-tonal-surface-active: rgba(255, 255, 255, 0.085);
   --modal-tonal-hairline: rgba(255, 255, 255, 0.08);
   --floating-border-default: rgba(255, 255, 255, 0.12);
-  --menu-border-default: rgba(255, 255, 255, 0.12);
   --menu-separator-default: rgb(255 255 255 / 0.1);
   --primary: #e5e5e5;
   --primary-foreground: #171717;
@@ -856,7 +844,6 @@
   /* Borderless tonal Settings surfaces, inset hairlines, and recessed controls. */
   --settings-surface: color-mix(in srgb, var(--foreground) 5%, var(--background));
   --settings-surface-subtle: color-mix(in srgb, var(--foreground) 3.2%, var(--background));
-  --settings-surface-ring: transparent;
   --settings-divider: color-mix(in srgb, var(--foreground) 5.5%, transparent);
   --settings-row-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
   --list-row-hover: color-mix(in srgb, var(--foreground) 5.5%, var(--background));
@@ -1179,7 +1166,7 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 14px;
-  border-width: 0.75px;
+  border: 0;
   box-shadow: var(--floating-glass-shadow);
   -webkit-backdrop-filter: var(--floating-glass-filter);
   backdrop-filter: var(--floating-glass-filter);
@@ -4086,6 +4073,9 @@ html.native-shell .app-layout {
 
   @media (forced-colors: active) {
     .knotport-popover-glass,
+    .knotport-modal-glass,
+    .bg-surface-inner,
+    .bg-status-wash,
     .bg-surface-raised,
     .bg-chat-code-surface,
     [data-slot='card'],
@@ -4099,9 +4089,6 @@ html.native-shell .app-layout {
   /* Balanced frosted glass shared across modal dialogs and command palettes. */
   .knotport-modal-glass {
     background-color: var(--surface-modal-glass);
-    border-width: 0.75px;
-    border-style: solid;
-    border-color: var(--floating-border, var(--surface-modal-glass-border));
     box-shadow: var(--surface-modal-glass-shadow);
     -webkit-backdrop-filter: var(--floating-glass-filter);
     backdrop-filter: var(--floating-glass-filter);
@@ -4110,7 +4097,7 @@ html.native-shell .app-layout {
   /* Balanced frosted glass for edge sheets, preserving each side's directional hairline border. */
   .knotport-sheet-glass {
     background-color: var(--surface-modal-glass);
-    border-color: var(--floating-border, var(--surface-modal-glass-border));
+    border-color: var(--floating-border, var(--border));
     box-shadow: var(--surface-modal-glass-shadow);
     -webkit-backdrop-filter: var(--floating-glass-filter);
     backdrop-filter: var(--floating-glass-filter);
@@ -4477,9 +4464,9 @@ html.native-shell .app-layout {
     button[role='combobox'][data-variant='outline'],
     button[data-variant='outline']:not(:where([data-settings-danger]))
   ) {
-  border-color: transparent;
+  border-width: 0;
   background-color: var(--settings-control);
-  box-shadow: inset 0 0 0 1px var(--settings-control-ring);
+  box-shadow: none;
   font-size: var(--text-settings-detail);
   transition:
     background-color 140ms ease,
@@ -4494,9 +4481,9 @@ html.native-shell .app-layout {
     button[role='combobox'][data-variant='outline'],
     button[data-variant='outline']:not(:where([data-settings-danger]))
   ):hover:not(:disabled):not([aria-disabled='true']) {
-  border-color: transparent;
+  border-width: 0;
   background-color: var(--settings-control-hover);
-  box-shadow: inset 0 0 0 1px var(--settings-control-ring-hover);
+  box-shadow: none;
 }
 
 :is(.settings-view-shell > :not(aside), [data-settings-group-card])
@@ -4505,10 +4492,9 @@ html.native-shell .app-layout {
     button[role='combobox'][data-variant='outline'],
     button[data-variant='outline']:not(:where([data-settings-danger]))
   ):focus-visible {
-  border-color: transparent;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ring) 70%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
+  border-width: 0;
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 :is(.settings-view-shell > :not(aside), [data-settings-group-card])
@@ -4830,27 +4816,8 @@ details[open]::details-content {
   opacity: 0.42;
 }
 
-/* Why: while a card drag previews the board, pulse the toolbar trigger with the
-   same ring the drawer uses so it reads as another way to open the board. */
-@keyframes workspace-board-trigger-preview-pulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--sidebar-ring) 55%, transparent);
-  }
-
-  70%,
-  100% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--sidebar-ring) 0%, transparent);
-  }
-}
-
 [data-workspace-board-trigger][data-workspace-board-preview='true'] {
-  animation: workspace-board-trigger-preview-pulse 1.4s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-workspace-board-trigger][data-workspace-board-preview='true'] {
-    animation: none;
-  }
+  background-color: var(--sidebar-accent);
 }
 
 @keyframes workspace-kanban-sheet-in {
@@ -5968,33 +5935,9 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 .knotport-contextual-tour-target-rings::before {
   content: '';
   position: absolute;
-  inset: -2px;
-  border: 1px solid color-mix(in srgb, var(--ring) 72%, transparent);
+  inset: -4px;
+  background-color: color-mix(in srgb, var(--ring) 18%, transparent);
   border-radius: inherit;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ring) 18%, transparent);
-  opacity: 0;
-  transform-origin: center;
-  animation: contextual-tour-target-ring 1.8s ease-out infinite;
-}
-
-@keyframes contextual-tour-target-ring {
-  0% {
-    opacity: 0.72;
-    transform: scale(0.68);
-  }
-  72%,
-  100% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .knotport-contextual-tour-target-rings::before {
-    animation: none;
-    opacity: 0.72;
-    transform: scale(1.28);
-  }
 }
 
 /* Place the add-comment affordance over Monaco’s glyph margin and keep it quiet until hover. */
@@ -6454,46 +6397,18 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   opacity: 0;
 }
 
-/* While an agent drives the page, a soft inner glow breathes at its edge. */
-.browser-agent-cursor-layer::before {
+/* Keep activity visible before the cursor moves without obscuring page content. */
+.browser-agent-cursor-layer[data-agent-active]::before {
   content: '';
   position: absolute;
-  inset: 0;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ai-action-accent) 35%, transparent),
-    inset 0 0 32px color-mix(in srgb, var(--ai-action-accent) 30%, transparent);
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.browser-agent-cursor-layer[data-agent-active]::before {
-  opacity: 1;
-  animation: browser-agent-glow-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes browser-agent-glow-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* The descendant pause above doesn't reach pseudo-elements. */
-[data-animation-offscreen] .browser-agent-cursor-layer::before {
-  animation-play-state: paused;
+  inset: 0 0 auto;
+  height: 3px;
+  background-color: var(--ai-action-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .browser-agent-cursor-glyph,
-  .browser-agent-cursor-layer::before {
+  .browser-agent-cursor-glyph {
     transition: none;
-  }
-
-  .browser-agent-cursor-layer[data-agent-active]::before {
-    animation: none;
   }
 }
 
@@ -6558,7 +6473,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   container: settings-page / inline-size;
   overflow-wrap: anywhere;
 }
-.settings-view-shell [data-settings-group-card],
+.settings-view-shell [data-settings-group-card]:not(.bg-surface-raised),
 .settings-view-shell [data-settings-inset-card] {
   background: transparent;
   border: none;
@@ -6589,11 +6504,11 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   :is(span, p):is([class~='text-muted-foreground/70'], [class~='text-muted-foreground/80']) {
   color: var(--muted-foreground);
 }
-.settings-view-shell [data-settings-group] {
-  margin-inline: -0.75rem;
-}
 .settings-view-shell [data-settings-group] > :first-child:not([data-settings-group-card]) {
-  padding: 0 0.75rem 0.5rem;
+  padding: 0 0 0.5rem;
+}
+.settings-view-shell [data-settings-inset-heading] {
+  padding-inline: 0;
 }
 .settings-view-shell [data-settings-group-body] {
   margin-top: 0;
@@ -6602,8 +6517,10 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   overflow: visible;
 }
 .settings-view-shell
-  [data-settings-group]:not(:has([data-settings-group-heading]))
-  > [data-settings-group-card]
+  :is(
+    [data-settings-group]:not(:has([data-settings-group-heading])) > [data-settings-group-card],
+    [data-settings-group-card].bg-surface-raised
+  )
   > [data-settings-group-body]
   > [data-settings-row]:first-child {
   border-top: none;
@@ -6692,8 +6609,10 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   border-radius: 0.75rem;
 }
 
-.settings-view-shell .settings-page-title {
+.settings-view-shell [data-settings-page-heading] {
   margin-bottom: 0.25rem;
+}
+.settings-view-shell .settings-page-title {
   font-size: 1.125rem;
   line-height: 1.75rem;
   font-weight: 600;

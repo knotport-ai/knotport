@@ -48,7 +48,7 @@ export function EditableProfileAvatar({
           }
         }}
       />
-      <div className="flex w-7 shrink-0 flex-col overflow-hidden rounded-full border border-border bg-card text-muted-foreground">
+      <div className="flex w-7 shrink-0 flex-col overflow-hidden rounded-full bg-surface-inner text-muted-foreground">
         <button
           type="button"
           data-randomize-avatar=""

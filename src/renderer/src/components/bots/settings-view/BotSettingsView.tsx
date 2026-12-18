@@ -1,8 +1,13 @@
 // A bot's settings: one view with a root and drill-in subpages, shown by two hosts, the bot's right panel
 // (its header gear) and Settings › Bots. Hosts differ only in width, scrolling and where Back goes from the root.
-import { useResetOtherBotConnectorPage } from '../bot-connector-page'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import {
+  openBotConnectorPage,
+  BotConnectorPageTitle,
+  useResetOtherBotConnectorPage
+} from '../bot-connector-page'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, CloudOff } from 'lucide-react'
+import { SettingsPageHeading } from '../../settings/navigation/SettingsHeader'
 import { BreadcrumbButton } from '@/components/ui/breadcrumb-button'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -33,24 +38,20 @@ import { useBotPicturePaste } from './use-bot-picture-paste'
 /** Where a crumb goes: the settings root, or out of the view as Back from the root does. */
 type CrumbTarget = 'root' | 'exit'
 
-function Crumb({
+function PanelCrumb({
   bot,
   page,
-  host,
   go
 }: {
   bot: Bot
   page: BotSettingsPage | null
-  host: BotSettingsHost
   go: (to: CrumbTarget) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const settings = t('bots.panel.settings.title', 'Settings')
   const back = page
     ? t('bots.settingsView.backToSettings', 'Back to Settings')
-    : host === 'panel'
-      ? t('bots.settingsView.backToItems', 'Back to Home')
-      : t('bots.settingsView.backToBots', 'Back to Bots')
+    : t('bots.settingsView.backToItems', 'Back to Home')
   const sep = (
     <span aria-hidden className="shrink-0 text-muted-foreground">
       /
@@ -59,10 +60,7 @@ function Crumb({
   return (
     <nav
       aria-label={t('bots.settingsView.crumb', 'Bot settings')}
-      className={cn(
-        'flex h-11 min-w-0 shrink-0 items-center gap-1 text-[13px]',
-        host === 'panel' ? 'border-b border-border pr-2.5 pl-1.5' : null
-      )}
+      className="flex h-11 min-w-0 shrink-0 items-center gap-1 border-b border-border pr-2.5 pl-1.5 text-[13px]"
     >
       <Button
         variant="ghost"
@@ -128,6 +126,17 @@ function findScrollContainer(screen: HTMLElement, host: BotSettingsHost): HTMLEl
   return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null
 }
 
+function focusConnectorBack(button: HTMLButtonElement | null): void {
+  if (!button) {
+    return
+  }
+  const scroller = findScrollContainer(button, 'page')
+  if (scroller) {
+    scroller.scrollTop = 0
+  }
+  button.focus({ preventScroll: true })
+}
+
 export function BotSettingsView({
   bot,
   host,
@@ -144,6 +153,8 @@ export function BotSettingsView({
   const place = useBotSettingsPlace(host, bot.id)
   const page = place?.page ?? null
   const connectorsPage = host === 'page' && page === 'connectors'
+  const [connectorTitle, setConnectorTitle] = useState<string | null>(null)
+  const connectorDetail = connectorsPage ? connectorTitle : null
   const home = useBotHome(bot)
   const offline = useBotHostOffline(bot.hostId)
   const computer = useBotComputerName(bot)
@@ -183,7 +194,13 @@ export function BotSettingsView({
     },
     [bot.id, guards, host, onExit, page]
   )
-  const back = useCallback(() => go(page ? 'root' : 'exit'), [go, page])
+  const back = useCallback(() => {
+    if (connectorDetail !== null) {
+      openBotConnectorPage(null)
+    } else {
+      void go(page ? 'root' : 'exit')
+    }
+  }, [connectorDetail, go, page])
 
   // Settings closes on a document-level Escape, so below the root this host takes it first.
   useEffect(() => {
@@ -198,7 +215,7 @@ export function BotSettingsView({
         return
       }
       event.preventDefault()
-      void back()
+      back()
     }
     document.addEventListener('keydown', onKeyDown, true)
     return () => document.removeEventListener('keydown', onKeyDown, true)
@@ -217,10 +234,11 @@ export function BotSettingsView({
         scroller.scrollTop = rootScrollTop.current
         rootScrollTop.current = null
         restoredScroll = true
-      } else if (page && host === 'page' && scroller) {
+      } else if (host === 'page' && scroller) {
         scroller.scrollTop = 0
       }
-      focusScreen(node, cameFrom.current, restoredScroll)
+      // Focusing a tall region must not scroll its title out of view.
+      focusScreen(node, cameFrom.current, host === 'page' || restoredScroll)
     },
     [host, page]
   )
@@ -244,28 +262,30 @@ export function BotSettingsView({
             return
           }
           event.preventDefault()
-          void back()
+          back()
         }}
         className={cn(
           '@container/settings-view flex min-w-0 flex-col',
-          host === 'panel'
-            ? 'min-h-0 flex-1'
-            : connectorsPage
-              ? 'w-full'
-              : 'mx-auto w-full max-w-[680px]'
+          host === 'panel' ? 'min-h-0 flex-1' : 'w-full'
         )}
       >
-        <Crumb bot={bot} page={page} host={host} go={(to) => void go(to)} />
-        {host === 'page' ? (
-          <div className="mb-6 space-y-1">
-            <h2 className="settings-page-title">{page ? botSettingsPageTitle(page) : bot.name}</h2>
-            <p className="text-settings-subtitle text-muted-foreground">
-              {t('settings.bots.botPreferences', 'Manage settings for {{name}}.', {
-                name: bot.name
-              })}
-            </p>
-          </div>
-        ) : null}
+        {host === 'panel' ? (
+          <PanelCrumb bot={bot} page={page} go={(to) => void go(to)} />
+        ) : (
+          <SettingsPageHeading
+            title={connectorDetail ?? (page ? botSettingsPageTitle(page) : bot.name)}
+            parent={{
+              label:
+                connectorDetail !== null
+                  ? t('settings.bots.connectors', 'Connectors')
+                  : page
+                    ? bot.name
+                    : t('settings.bots.title', 'Bots'),
+              buttonRef: connectorDetail !== null ? focusConnectorBack : undefined,
+              onBack: back
+            }}
+          />
+        )}
         <div
           data-settings-screen=""
           role="region"
@@ -278,9 +298,7 @@ export function BotSettingsView({
             host === 'page' ? 'gap-3' : 'gap-[18px]',
             host === 'panel'
               ? 'scrollbar-sleek min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-3.5 pb-6'
-              : connectorsPage
-                ? 'pb-6'
-                : 'pt-2 pb-6'
+              : 'pt-4 pb-6'
           )}
         >
           {offline ? (
@@ -300,13 +318,15 @@ export function BotSettingsView({
                   offline ? 'opacity-60' : null
                 )}
               >
-                <BotSettingsSubpage
-                  settingsPage={connectorsPage}
-                  bot={bot}
-                  home={home}
-                  place={{ ...place, page: place.page }}
-                  update={update}
-                />
+                <BotConnectorPageTitle.Provider value={connectorsPage ? setConnectorTitle : null}>
+                  <BotSettingsSubpage
+                    settingsPage={connectorsPage}
+                    bot={bot}
+                    home={home}
+                    place={{ ...place, page: place.page }}
+                    update={update}
+                  />
+                </BotConnectorPageTitle.Provider>
               </fieldset>
             ) : (
               <div

@@ -300,7 +300,7 @@ export function OnboardingInlineCommandTerminal({
       <section
         ref={terminalSectionRef}
         aria-label={ariaLabel}
-        className="min-h-0 overflow-hidden rounded-xl border border-border bg-card"
+        className="min-h-0 overflow-hidden rounded-xl bg-surface-inner"
       >
         {description ? (
           <div className={`border-b border-border ${descriptionPaddingClassName}`}>

@@ -20,7 +20,7 @@ export function AgentLaunchPaneNotice({
   return (
     <div
       data-agent-launch-pane-notice={refusal.kind}
-      className="pointer-events-auto absolute inset-x-3 bottom-3 z-50 flex items-start justify-between gap-3 rounded-md border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground"
+      className="pointer-events-auto absolute inset-x-3 bottom-3 z-50 flex items-start justify-between gap-3 rounded-md bg-popover px-3.5 py-2.5 text-xs text-popover-foreground"
     >
       <span className="min-w-0">{agentLaunchPaneNoticeText(refusal, agentId, t)}</span>
       {prompt ? (

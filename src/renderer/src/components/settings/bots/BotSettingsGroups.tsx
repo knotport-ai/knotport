@@ -113,7 +113,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
     return null
   }
   return (
-    <SettingsInsetGroup title={t('settings.bots.title', 'Bots')}>
+    <SettingsInsetGroup>
       {bots.map((bot) => (
         <SettingsInsetRow
           key={bot.id}

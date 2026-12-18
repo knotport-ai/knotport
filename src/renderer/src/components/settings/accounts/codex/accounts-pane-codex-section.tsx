@@ -95,7 +95,7 @@ export function renderCodexAccountsSection(
         >
           {/* Keep a stable anchor for status-bar account-switcher deep links. */}
           {activeCodexAuthWarning ? (
-            <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <div className="flex items-start gap-2 rounded-md bg-destructive/5 px-3 py-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 {systemCodexMissingSignIn
@@ -118,7 +118,7 @@ export function renderCodexAccountsSection(
             </div>
           ) : null}
           {codexConfigSyncWarning ? (
-            <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <div className="flex items-start gap-2 rounded-md bg-destructive/5 px-3 py-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 {codexConfigSyncWarning === 'managed-home-unavailable'

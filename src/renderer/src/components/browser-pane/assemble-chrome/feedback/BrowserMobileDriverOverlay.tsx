@@ -74,7 +74,7 @@ export function BrowserMobileDriverOverlay({
         'mobile-browser-driver-banner'
       )}
     >
-      <div className="pointer-events-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-lg border border-border bg-card p-6 pb-5 text-card-foreground shadow-xs">
+      <div className="pointer-events-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-lg bg-surface-raised shadow-surface-raised p-6 pb-5 text-card-foreground">
         <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <span aria-hidden="true">●</span>
           <span>

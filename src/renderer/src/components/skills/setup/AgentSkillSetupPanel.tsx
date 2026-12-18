@@ -225,7 +225,7 @@ function BundledAgentSkillSetupPanel({
     <div
       className={cn(
         'min-w-0',
-        variant === 'card' ? 'rounded-xl border border-border bg-muted/20' : null,
+        variant === 'card' ? 'rounded-xl bg-surface-inner' : null,
         className
       )}
     >
@@ -248,7 +248,7 @@ function BundledAgentSkillSetupPanel({
               ? leading(effectivelyInstalled && action.kind === 'none' && !failed)
               : leading}
             {icon ? (
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner text-foreground">
                 {icon}
               </div>
             ) : null}

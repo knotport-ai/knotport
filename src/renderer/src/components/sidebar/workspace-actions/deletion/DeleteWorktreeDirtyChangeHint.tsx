@@ -94,7 +94,7 @@ export function DeleteWorktreeDirtyChangeHint({
             role="region"
             aria-label={loadedPathsLabel}
             tabIndex={0}
-            className="scrollbar-sleek max-h-40 min-w-0 overflow-y-auto rounded-sm border border-border/60 bg-background/60 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="scrollbar-sleek max-h-40 min-w-0 overflow-y-auto rounded-sm bg-surface-inner px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <ul className="min-w-0 space-y-1 font-mono text-xs">
               {preview.files.map((file) => (

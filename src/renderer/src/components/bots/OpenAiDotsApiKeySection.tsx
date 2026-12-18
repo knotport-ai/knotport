@@ -1,12 +1,11 @@
 // Masked API key status and entry section for OpenAiDotsFields.
 import React, { useId, useState } from 'react'
 import { KeyRound, Loader2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { OpenAiDotsCredentialsStatus } from '../../../../shared/openai-dots/openai-dots-credentials'
 import type { OpenAiDotsDraft, OpenAiDotsKeyScope } from './openai-dots-draft'
 
@@ -137,26 +136,14 @@ export function OpenAiDotsApiKeySection({
           <KeyRound className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {t('bots.openaiDots.apiKeyLabel', 'OpenAI API key')}
         </Label>
-        <Badge
-          variant={status?.configured ? 'dot' : 'compactMuted'}
-          className="text-2xs font-medium"
+        <StatusBadge
+          tone={status?.unreadable ? 'error' : status?.configured ? 'success' : 'neutral'}
         >
-          <span
-            className={cn(
-              'size-1.5 rounded-full',
-              status?.unreadable
-                ? 'bg-destructive'
-                : status?.configured
-                  ? 'bg-workspace-status-review'
-                  : 'bg-muted-foreground/50'
-            )}
-            aria-hidden="true"
-          />
           {keyStatusLabel(status, t)}
           {status?.maskedHint ? (
             <span className="font-mono text-muted-foreground"> · {status.maskedHint}</span>
           ) : null}
-        </Badge>
+        </StatusBadge>
       </div>
 
       <div className="flex items-center gap-1.5">

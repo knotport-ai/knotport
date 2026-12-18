@@ -203,7 +203,7 @@ function SecurityDevices({
             className="flex flex-wrap items-center justify-between gap-3 py-2.5"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
                 <Icon className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
@@ -285,7 +285,7 @@ function SecurityDevices({
             className="flex flex-wrap items-center justify-between gap-3 py-2.5"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
                 <Laptop className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">

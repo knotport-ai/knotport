@@ -64,7 +64,7 @@ export default function GrabConfirmationSheet({
         <div className="space-y-4">
           {/* Only PNG data URIs may populate the screenshot preview; reject crafted non-image URIs. */}
           {payload.screenshot?.dataUrl?.startsWith('data:image/png;base64,') ? (
-            <div className="overflow-hidden rounded-lg border border-border/60">
+            <div className="overflow-hidden rounded-lg bg-surface-inner">
               <img
                 src={payload.screenshot.dataUrl}
                 alt={t(
@@ -84,7 +84,7 @@ export default function GrabConfirmationSheet({
                 'Selected element'
               )}
             </h3>
-            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
+            <div className="rounded-lg bg-surface-inner p-3 text-sm">
               <div className="flex items-baseline gap-2">
                 <span className="font-mono font-semibold text-foreground">
                   <EscapedText text={`<${target.tagName}>`} />
@@ -120,7 +120,7 @@ export default function GrabConfirmationSheet({
             <h3 className="text-xs font-semibold text-muted-foreground">
               {t('auto.components.browser.pane.GrabConfirmationSheet.9098b118ab', 'Page')}
             </h3>
-            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
+            <div className="rounded-lg bg-surface-inner p-3 text-sm">
               <div className="font-medium text-foreground">
                 <EscapedText
                   text={
@@ -141,7 +141,7 @@ export default function GrabConfirmationSheet({
               <h3 className="text-xs font-semibold text-muted-foreground">
                 {t('auto.components.browser.pane.GrabConfirmationSheet.7d1480fbf1', 'HTML')}
               </h3>
-              <pre className="max-h-32 overflow-auto rounded-lg border border-border/60 bg-muted/20 p-3 font-mono text-xs text-foreground/80 scrollbar-sleek">
+              <pre className="max-h-32 overflow-auto rounded-lg bg-surface-inner p-3 font-mono text-xs text-foreground/80 scrollbar-sleek">
                 <EscapedText text={target.htmlSnippet} />
               </pre>
             </div>
@@ -156,7 +156,7 @@ export default function GrabConfirmationSheet({
                   'Nearby context'
                 )}
               </h3>
-              <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <div className="rounded-lg bg-surface-inner p-3">
                 <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
                   {nearbyTextRows.map((row) => (
                     <li key={row.key}>

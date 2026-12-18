@@ -86,7 +86,7 @@ export function DesktopPairingNotificationCard({
           label={t('auto.components.mobile.DesktopPairingNotificationToast.dismiss', 'Dismiss')}
           onClick={onDismiss}
         />
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-status-success-border bg-status-success-background text-status-success">
+        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-success-background text-status-success">
           <Check className="size-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">

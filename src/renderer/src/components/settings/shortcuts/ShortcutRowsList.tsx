@@ -49,7 +49,7 @@ export function ShortcutRowsList({
     return (
       <div
         className={cn(
-          'flex items-center justify-center rounded-settings-group border border-border bg-settings-surface-subtle px-3 py-10 text-center text-sm text-muted-foreground',
+          'flex items-center justify-center rounded-settings-group bg-surface-inner px-3 py-10 text-center text-sm text-badge-neutral',
           className
         )}
       >

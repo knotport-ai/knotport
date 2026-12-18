@@ -22,10 +22,10 @@ export function WslHostUnavailableBanner({
       data-terminal-wsl-host-unavailable-banner={reason}
     >
       <div
-        className="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-md border border-border bg-card/95 px-3 py-3 text-card-foreground shadow-xs backdrop-blur-[1px]"
+        className="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-md bg-surface-inner px-3 py-3 text-card-foreground backdrop-blur-[1px]"
         role="status"
       >
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
           <ServerOff className="size-4" />
         </div>
         <div className="min-w-0 flex-1 text-sm font-semibold">

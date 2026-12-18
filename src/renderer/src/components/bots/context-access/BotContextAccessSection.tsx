@@ -67,11 +67,11 @@ export function BotContextAccessCard({
   }
 
   return (
-    <section className={cn('flex flex-col gap-1', settingsPage ? 'mt-6 -mx-3' : 'pt-2')}>
+    <section className={cn('flex flex-col gap-1', settingsPage ? 'mt-6' : 'pt-2')}>
       <div
         className={cn(
           'flex items-center justify-between gap-2',
-          settingsPage ? 'mx-3 border-b border-settings-divider pb-2' : 'pr-1 pb-0.5 pl-3.25'
+          settingsPage ? 'pb-2' : 'pr-1 pb-0.5 pl-3.25'
         )}
       >
         <h3
@@ -80,7 +80,7 @@ export function BotContextAccessCard({
           {t('bots.contextAccess.heading', 'Context access')}
         </h3>
       </div>
-      <div className="divide-y divide-border/70">
+      <div className="divide-y divide-settings-divider rounded-xl bg-surface-raised shadow-surface-raised">
         {Array.from(accounts.values()).map((group) => {
           const { connection, mode } = group[0]!
           return (
@@ -93,7 +93,7 @@ export function BotContextAccessCard({
                       <div className="truncate text-sm font-medium text-foreground">
                         {connection.displayName}
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">
+                      <div className="truncate text-xs text-badge-neutral">
                         {account.accountLabel}
                       </div>
                     </div>
@@ -111,7 +111,7 @@ export function BotContextAccessCard({
           )
         })}
       </div>
-      <p className="px-3 pt-0.5 text-xs leading-4 text-muted-foreground">
+      <p className={cn('pt-0.5 text-xs leading-4 text-badge-neutral', !settingsPage && 'px-3')}>
         {t(
           'bots.contextAccess.ownerOnlyNote',
           'Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.'

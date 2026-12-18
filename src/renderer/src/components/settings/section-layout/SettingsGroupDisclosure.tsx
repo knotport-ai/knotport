@@ -58,7 +58,7 @@ export function SettingsGroupDisclosure({
         // Unsaved edits must remain reachable.
         disabled={forceOpen}
         className={cn(
-          'relative isolate flex min-h-11 w-full items-center gap-2 text-left text-sm text-foreground outline-none after:absolute after:-inset-x-5 after:inset-y-0 after:-z-10 hover:after:bg-settings-row-hover focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring/50 disabled:cursor-default disabled:hover:after:bg-transparent',
+          'relative isolate flex min-h-11 w-full items-center gap-2 text-left text-sm text-foreground outline-none after:absolute after:-inset-x-3 after:inset-y-0 after:-z-10 hover:after:bg-settings-row-hover focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring/50 disabled:cursor-default disabled:hover:after:bg-transparent',
           summary ? 'py-[9px]' : 'font-semibold'
         )}
       >

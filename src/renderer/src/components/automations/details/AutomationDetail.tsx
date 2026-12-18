@@ -69,7 +69,7 @@ const NO_HISTORY_RECOVERY = (): void => {}
 
 function DetailNotice({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-inner px-3 py-2 text-xs text-badge-neutral">
       {children}
     </div>
   )

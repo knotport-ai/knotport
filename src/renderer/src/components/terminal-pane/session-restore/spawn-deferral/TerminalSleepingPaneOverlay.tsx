@@ -49,10 +49,10 @@ export function TerminalSleepingPaneOverlay({
     >
       <div
         role="status"
-        className="flex w-full max-w-md flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-xs"
+        className="flex w-full max-w-md flex-col gap-3 rounded-lg bg-surface-raised shadow-surface-raised p-4 text-card-foreground"
       >
         <div className="flex items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised shadow-surface-raised text-badge-neutral">
             <Moon className="size-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">

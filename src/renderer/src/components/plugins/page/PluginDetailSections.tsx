@@ -24,9 +24,7 @@ export function DetailSection({
         {title}
         {count ? <span className="font-normal">{count}</span> : null}
       </h3>
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50 shadow-xs">
-        {children}
-      </div>
+      <div className="overflow-hidden rounded-xl bg-surface-inner">{children}</div>
     </section>
   )
 }

@@ -76,10 +76,7 @@ export function PluginAuthorCard({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <section
-      data-plugin-author=""
-      className="rounded-xl border border-border/50 bg-card/50 p-3.5 shadow-xs"
-    >
+    <section data-plugin-author="" className="rounded-xl bg-surface-inner p-3.5">
       <h3 className="text-2xs font-semibold text-muted-foreground">
         {t('auto.components.settings.PluginAuthor.publisher', 'Publisher')}
       </h3>
