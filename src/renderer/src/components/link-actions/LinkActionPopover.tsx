@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useTranslate } from '@/i18n/use-translate'
 import { BROWSER_TERMINAL_LINK_ACTIONS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
+import { basename } from '@/lib/path'
 import { useAppStore } from '@/store/index'
 import type { LinkAction, LinkActionRequest } from './link-action-request'
 
@@ -16,6 +17,16 @@ type LinkActionPopoverProps<TRequest extends LinkActionRequest> = {
   onClose: (dismissed?: TRequest) => void
   onPointerDownOutside?: (event: Event) => void
   onOpenSettings?: (() => void) | null
+}
+
+/** What the header names: a file or folder by its name, as its full path is noise there (a file's
+ *  Copy file path still copies it); a URL, terminal handle or task id in full. */
+function shownDestination(request: LinkActionRequest): { text: string; path: boolean } {
+  if (request.kind === 'file' || request.kind === 'workspace') {
+    const name = basename(request.destination)
+    return { text: name || request.destination, path: true }
+  }
+  return { text: request.destination, path: false }
 }
 
 function ActionRow({
@@ -63,6 +74,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
   const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
   const isFilePath = request?.kind === 'file'
+  const shown = request ? shownDestination(request) : null
   const canCopyDestination = isFilePath || request?.kind === 'url'
   const copyableDestination = canCopyDestination
     ? (request?.copyValue ?? request?.destination ?? '')
@@ -178,13 +190,17 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
           onCloseAutoFocus={(event) => event.preventDefault()}
           onEscapeKeyDown={() => request.restoreFocus()}
         >
-          <div className="mb-0.5 flex items-center gap-1 overflow-hidden border-b border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+          <div className="flex items-center gap-1 overflow-hidden px-1.5 py-0.5 text-xs text-muted-foreground">
             <span
-              className="line-clamp-2 min-w-0 flex-1 break-all"
+              className={
+                shown?.path
+                  ? 'min-w-0 flex-1 truncate font-medium'
+                  : 'line-clamp-2 min-w-0 flex-1 break-all font-mono'
+              }
               data-terminal-link-destination
-              title={request.destination}
+              title={shown?.text}
             >
-              {request.destination}
+              {shown?.text}
             </span>
             {canCopyDestination ? (
               <Tooltip>
@@ -223,6 +239,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
               </Tooltip>
             ) : null}
           </div>
+          <div aria-hidden className="-mx-1 my-1 h-px bg-menu-separator" />
           <ActionRow
             action={request.primary}
             shortcut="primary"
