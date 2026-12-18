@@ -4,7 +4,6 @@ import { expect } from '@stablyai/playwright-test'
 import { ensureTerminalVisible } from '../../desktop/renderer-probes/store'
 import { waitForActivePanePtyId } from '../../terminal/input/terminal'
 import { waitForActiveTerminalManager } from '../../terminal/layout/terminal-pane-operations'
-import { dismissSetupScriptPrompts } from '../sidebar/sidebar-setup-prompt'
 
 export type WorkspaceSample = {
   livePtyCount: number
@@ -105,7 +104,6 @@ export async function giveWorkspaceALivePty(page: Page, worktreeId: string): Pro
 
 /** The shipping sleep path: open Cmd+K and run "Sleep workspace". */
 export async function sleepWorkspaceViaSidebar(page: Page, worktreeId: string): Promise<void> {
-  await dismissSetupScriptPrompts(page)
   await page.evaluate((id) => {
     const state = window.__store?.getState()
     if (state && state.activeWorktreeId !== id) {
@@ -122,7 +120,6 @@ export async function sleepWorkspaceViaSidebar(page: Page, worktreeId: string): 
 }
 
 export async function activateWorkspaceByClick(page: Page, worktreeId: string): Promise<void> {
-  await dismissSetupScriptPrompts(page)
   const query = await page.evaluate((id) => {
     const state = window.__store?.getState()
     const match = Object.values(state?.worktreesByRepo ?? {})

@@ -7864,47 +7864,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "從側邊欄隱藏"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "收合",
-          "showMore_other": "再顯示 {{count}} 行"
-        },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "新增設定指令碼",
-          "70715947fb": "設定指令碼不能為空",
-          "888b83bf78": "無法儲存設定指令碼",
-          "a49196d538": "當 Knotport 建立新工作樹時執行。",
-          "savedSetupCommand": "已儲存設定命令。",
-          "savedInProjectSettings": "已儲存於此<settings>專案的設定</settings>中",
-          "importTitle": "匯入設定指令碼"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "設定",
-          "31b8b01a45": "設定",
-          "4a98f907ae": "重試",
-          "0a98169776": "新增在 Knotport 建立新工作樹時執行的設定命令。",
-          "aef6c0a213": "儲存已偵測的命令，以便在 Knotport 建立工作樹時執行它。",
-          "0155fb9ed3": "目前無法驗證此存放庫的設定指令碼。",
-          "eefa756190": "手動設定",
-          "ca4efcbc25": "儲存",
-          "fdbc6cb064": "已偵測的設定指令碼",
-          "822ff300ad": "關閉",
-          "5bfd5c8779": "關閉設定指令碼",
-          "ignoresSharedSetup": "此存放庫會忽略共用的 <yaml>knotport.yaml</yaml> 設定指令碼。請新增本機命令，或在「設定」中變更來源。",
-          "reviewSetupScript": "檢查設定指令碼",
-          "foundSetupScriptIn": "在 <file>{{source}}</file> 中找到設定指令碼。",
-          "7275f674cc": "已偵測的設定",
-          "detectedFromSource": "從 <file>{{source}}</file> 偵測到"
-        },
-        "SetupScriptReviewDialog": {
-          "title": "檢查設定指令碼",
-          "description": "儲存後，Knotport 每次為 {{repo}} 建立工作樹時都會執行此指令碼。",
-          "setupScript": "設定指令碼",
-          "archiveScript": "封存指令碼",
-          "save": "儲存本機設定",
-          "descriptionWithSource": "來自 <file>{{source}}</file>。儲存後，Knotport 每次為 {{repo}} 建立工作樹時都會執行此指令碼。",
-          "notImported": "未匯入",
-          "notImportedHint": "這些設定在 Knotport 中沒有對應項目，因此不會儲存。"
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "取消",
           "8de03e23c5": "只送出你輸入的回饋；若要附上 GitHub 身分，請連結 `gh`。",
@@ -26882,12 +26841,6 @@
       "tile12": {
         "title": "PDF、圖片、CSV、Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex 環境",
-      "packageManager": "套件管理員"
     }
   },
   "emulator": {

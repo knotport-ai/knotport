@@ -14568,48 +14568,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "Hide from sidebar"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "Show less",
-          "showMore_one": "Show {{count}} more line",
-          "showMore_other": "Show {{count}} more lines"
-        },
-        "SetupScriptPromptCard": {
-          "70715947fb": "Setup script cannot be empty",
-          "888b83bf78": "Failed to save setup script",
-          "a49196d538": "Runs when Knotport creates a new worktree.",
-          "ff1e819a11": "Add a setup script",
-          "importTitle": "Import setup script",
-          "savedInProjectSettings": "Saved in this <settings>project's settings</settings>",
-          "savedSetupCommand": "Saved the setup command."
-        },
-        "SetupScriptPromptCardViews": {
-          "0155fb9ed3": "Couldn't verify this repo's setup script right now.",
-          "0a98169776": "Add a setup command to run when Knotport creates new worktrees.",
-          "31b8b01a45": "Settings",
-          "3933401d28": "Configure",
-          "4a98f907ae": "Retry",
-          "5bfd5c8779": "Dismiss setup scripts",
-          "7275f674cc": "Detected setup",
-          "822ff300ad": "Dismiss",
-          "aef6c0a213": "Save the detected command to run it whenever Knotport creates a worktree.",
-          "ca4efcbc25": "Save",
-          "detectedFromSource": "Detected from <file>{{source}}</file>",
-          "eefa756190": "Configure manually",
-          "fdbc6cb064": "Detected setup script",
-          "foundSetupScriptIn": "Found a setup script in <file>{{source}}</file>.",
-          "ignoresSharedSetup": "This repo ignores shared <yaml>knotport.yaml</yaml> setup scripts. Add a local command, or change the source in Settings.",
-          "reviewSetupScript": "Review setup script"
-        },
-        "SetupScriptReviewDialog": {
-          "archiveScript": "Archive script",
-          "description": "Saving runs this whenever Knotport creates a worktree for {{repo}}.",
-          "descriptionWithSource": "From <file>{{source}}</file>. Saving runs this whenever Knotport creates a worktree for {{repo}}.",
-          "notImported": "Not imported",
-          "notImportedHint": "These settings have no Knotport equivalent and won't be saved.",
-          "save": "Save local setup",
-          "setupScript": "Setup script",
-          "title": "Review setup script"
-        },
         "SidebarFeedbackDialog": {
           "0eb643f07f": "Send Feedback",
           "26108d3699": "Join Discord",
@@ -32395,12 +32353,6 @@
       "approveOwnerBotExecution": "Allow owner Bot access"
     },
     "quickTipsDescription": "Learn the essentials of Knotport step by step."
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex environment",
-      "packageManager": "package manager"
-    }
   },
   "shell": {
     "uncConfirm": {
