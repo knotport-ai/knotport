@@ -29,30 +29,34 @@ export function useNativeChatZeroConfigVoice(
     })
   }, [draft, setCaret, setDraft, textareaRef, voiceLocale, voiceRecorder])
 
+  const phase = voiceRecorder.state.phase
   const onStartOrFinish = useCallback(() => {
-    if (voiceRecorder.state.phase === 'idle') {
-      void voiceRecorder.start()
-    } else if (voiceRecorder.state.phase === 'recording') {
+    if (phase === 'recording') {
       transcribeIntoDraft()
+    } else if (phase !== 'transcribing') {
+      // Idle, or a failed attempt whose rail still shows the error: record again.
+      void voiceRecorder.start()
     }
-  }, [transcribeIntoDraft, voiceRecorder])
+  }, [phase, transcribeIntoDraft, voiceRecorder])
 
-  const active = voiceRecorder.state.phase !== 'idle'
+  // Only live capture is stoppable; a failed attempt keeps its rail but returns the mic to idle.
   const dictation = useNativeChatDictation(textareaRef, disabled, {
     onZeroConfigStart: onStartOrFinish,
-    zeroConfigActive: active
+    zeroConfigActive: phase === 'recording',
+    zeroConfigBusy: phase === 'transcribing'
   })
 
   return {
     ...nativeChatDictationFieldProps(dictation),
-    voiceRecordingRail: active ? (
-      <VoiceRecordingRail
-        state={voiceRecorder.state}
-        allowVoiceMessage={false}
-        onCancel={voiceRecorder.cancel}
-        onTranscribe={transcribeIntoDraft}
-        onRetry={() => void voiceRecorder.start()}
-      />
-    ) : undefined
+    voiceRecordingRail:
+      phase !== 'idle' ? (
+        <VoiceRecordingRail
+          state={voiceRecorder.state}
+          allowVoiceMessage={false}
+          onCancel={voiceRecorder.cancel}
+          onTranscribe={transcribeIntoDraft}
+          onRetry={() => void voiceRecorder.start()}
+        />
+      ) : undefined
   }
 }

@@ -123,3 +123,21 @@ export function phoneDictationFailedMessage(t: Translate): string {
     'Dictation on this phone stopped working. Try again.'
   )
 }
+
+// This phone only: a refusal names its fix (allow access, download, wait) rather than a bare "stopped".
+export function phoneDictationRefusedMessage(failure: BridgeSpeechFailure, t: Translate): string {
+  switch (failure) {
+    case 'permission-denied':
+      return t(
+        'hooks.useMobileDictation.phonePermissionDenied',
+        'Knotport isn’t allowed to use speech recognition on this phone. Allow it in Settings, or choose Automatic in Voice settings.'
+      )
+    case 'unsupported':
+    case 'needs-download':
+      return phoneDictationUnavailableMessage()
+    case 'busy':
+      return phoneDictationBusyMessage()
+    case 'failed':
+      return phoneDictationFailedMessage(t)
+  }
+}

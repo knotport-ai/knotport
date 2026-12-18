@@ -31,7 +31,8 @@ if (process.env.KNOTPORT_REUSE_MACOS_NATIVE_HELPERS === '1') {
     'native/menu-bar-macos/.build/release/Knotport Menu Bar.app/Contents/MacOS/knotport-menu-bar',
     'native/notification-status-macos/.build/release/knotport-notification-status',
     'native/process-footprint-macos/.build/release/knotport-process-footprint',
-    'native/socket-owner-macos/.build/release/knotport-socket-owner'
+    'native/socket-owner-macos/.build/release/knotport-socket-owner',
+    'native/speech-recognition-macos/.build/release/knotport-speech-recognition'
   ]
   if (cachedOutputs.every((rel) => existsSync(path.join(repoRoot, rel)))) {
     console.log('[native-build] reusing cached macOS native helpers')
@@ -68,7 +69,8 @@ const exitCodes = await Promise.all(
     'build:notification-status-macos',
     'build:process-footprint-macos',
     'build:menu-bar-macos',
-    'build:socket-owner-macos'
+    'build:socket-owner-macos',
+    'build:speech-recognition-macos'
   ].map((scriptName) => runPnpmScript(scriptName))
 )
 clearTimeout(forceTimer)

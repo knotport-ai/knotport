@@ -2658,16 +2658,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "No se pudo iniciar la grabación del micrófono"
+      "recordingFailed": "El micrófono no pudo empezar a grabar. Inténtalo de nuevo."
     },
     "useMobileDictation": {
       "inputClosed": "El dictado de voz se detuvo porque esta sesión ya no acepta entradas. Vuelve a intentarlo.",
-      "microphoneInitFailed": "No se pudo inicializar el micrófono",
+      "microphoneInitFailed": "El micrófono no está disponible ahora. Cierra cualquier app que lo esté usando y vuelve a intentarlo.",
       "microphoneInterrupted": "El dictado de voz se detuvo porque se interrumpió el uso del micrófono. Vuelve a intentarlo.",
-      "microphonePermissionDenied": "Permiso de acceso al micrófono denegado",
+      "microphonePermissionDenied": "Knotport no puede usar el micrófono. Permite el acceso al micrófono para Knotport en Ajustes y vuelve a intentarlo.",
       "noSpeech": "No se detectó ninguna voz.",
       "phoneUnavailable": "El dictado en este teléfono no está listo. Descárgalo en Ajustes de voz o elige Automático.",
       "phoneFailed": "El dictado en este teléfono dejó de funcionar. Inténtalo de nuevo.",
+      "phonePermissionDenied": "Knotport no tiene permiso para usar el reconocimiento de voz en este teléfono. Permítelo en Ajustes o elige Automático en Ajustes de voz.",
       "phoneBusy": "El dictado en este teléfono aún se está iniciando. Inténtalo de nuevo en un momento."
     }
   },

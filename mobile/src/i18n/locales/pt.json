@@ -2658,16 +2658,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "Falha ao iniciar a gravação pelo microfone"
+      "recordingFailed": "O microfone não conseguiu começar a gravar. Tente novamente."
     },
     "useMobileDictation": {
       "inputClosed": "O ditado por voz parou porque esta sessão não aceita mais entrada de dados. Tente novamente.",
-      "microphoneInitFailed": "Falha ao inicializar o microfone",
+      "microphoneInitFailed": "O microfone não está disponível agora. Feche os apps que estiverem usando o microfone e tente novamente.",
       "microphoneInterrupted": "O ditado por voz parou porque o uso do microfone foi interrompido. Tente novamente.",
-      "microphonePermissionDenied": "Permissão de acesso ao microfone negada",
+      "microphonePermissionDenied": "O Knotport não pode usar o microfone. Permita o acesso ao microfone para o Knotport nos Ajustes e tente novamente.",
       "noSpeech": "Nenhuma fala detectada.",
       "phoneUnavailable": "O ditado neste celular não está pronto. Baixe-o nos ajustes de Voz ou escolha Automático.",
       "phoneFailed": "O ditado neste celular parou de funcionar. Tente novamente.",
+      "phonePermissionDenied": "O Knotport não tem permissão para usar o reconhecimento de fala neste celular. Permita nos Ajustes ou escolha Automático nos ajustes de Voz.",
       "phoneBusy": "O ditado neste celular ainda está iniciando. Tente novamente em instantes."
     }
   },

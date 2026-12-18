@@ -48,7 +48,7 @@ import { withRolldownThreadLimit } from '../../tool-invocation/rolldown-thread-l
 import { withDevRolldownRuntimeEnv } from './dev-rolldown-runtime-env.mjs'
 import { installDevBundleIcon } from '../electron-bundle-cache/dev-electron-bundle-icon.mjs'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
-import { buildDevSwiftCliHelpers } from '../../native-build/macos/swift-cli-helper-macos.mjs'
+import * as swiftCliHelpers from '../../native-build/macos/swift-cli-helper-macos.mjs'
 import { prepareStandaloneDevMenuBar } from './dev-menu-bar.mjs'
 import * as menuBar from '../../native-build/macos/build-menu-bar-macos.mjs'
 import {
@@ -244,9 +244,9 @@ function prepareMacDevElectronApp() {
   )
   const requiredResourcePaths = [
     chromiumResourcePath,
-    path.join(appPath, 'Contents', 'MacOS', 'knotport-keyboard-layout'),
-    path.join(appPath, 'Contents', 'MacOS', 'knotport-process-footprint'),
-    path.join(appPath, 'Contents', 'MacOS', 'knotport-socket-owner')
+    ...swiftCliHelpers.DEV_SWIFT_CLI_HELPER_EXECUTABLES.map((name) =>
+      path.join(appPath, 'Contents', 'MacOS', name)
+    )
   ]
 
   function copiedAppIsUsable() {
@@ -346,7 +346,7 @@ function prepareMacDevElectronApp() {
     )
   }
 
-  buildDevSwiftCliHelpers(path.join(appPath, 'Contents', 'MacOS'))
+  swiftCliHelpers.buildDevSwiftCliHelpers(path.join(appPath, 'Contents', 'MacOS'))
   let menuBarReady = true
   try {
     // Opt-in: dev versions use the in-process icon unless a rollout file turns the helper on.

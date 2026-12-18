@@ -81,15 +81,16 @@ export function VoiceRecordingRail({
         }
       }}
       className={cn(
-        'flex min-h-11 items-center justify-between gap-2.5 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5',
+        'flex min-h-11 items-center justify-between gap-2.5 rounded-lg bg-muted/60 px-2.5 py-1.5',
         className
       )}
     >
       {isError ? (
         <>
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-destructive">
-            <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate" role="alert" title={state.error ?? undefined}>
+          {/* The error says what to do next, so it wraps instead of truncating. */}
+          <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-destructive">
+            <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words" role="alert">
               {state.error ??
                 t('voice.recordingRail.genericError', 'Could not complete voice recording.')}
             </span>

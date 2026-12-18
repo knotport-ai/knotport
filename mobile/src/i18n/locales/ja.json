@@ -2582,16 +2582,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "マイクでの録音を開始できませんでした"
+      "recordingFailed": "マイクで録音を開始できませんでした。もう一度お試しください。"
     },
     "useMobileDictation": {
       "inputClosed": "このセッションが入力を受け付けなくなったため、音声ディクテーションを停止しました。再試行してください。",
-      "microphoneInitFailed": "マイクの初期化に失敗しました",
+      "microphoneInitFailed": "現在マイクを使用できません。マイクを使用しているアプリを閉じてから、もう一度お試しください。",
       "microphoneInterrupted": "マイクの使用が中断されたため、音声ディクテーションを停止しました。再試行してください。",
-      "microphonePermissionDenied": "マイクの使用が許可されていません",
+      "microphonePermissionDenied": "Knotport はマイクを使用できません。設定で Knotport のマイクへのアクセスを許可してから、もう一度お試しください。",
       "noSpeech": "音声が検出されませんでした。",
       "phoneUnavailable": "この端末での音声入力は準備ができていません。音声設定でダウンロードするか、「自動」を選んでください。",
       "phoneFailed": "この端末での音声入力が停止しました。もう一度お試しください。",
+      "phonePermissionDenied": "Knotport はこの端末で音声認識を使用することを許可されていません。設定で許可するか、音声設定で「自動」を選んでください。",
       "phoneBusy": "この端末の音声入力はまだ起動中です。少し待ってからもう一度お試しください。"
     }
   },

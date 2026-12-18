@@ -38,7 +38,8 @@ const helperSources = {
   'knotport-notification-status': 'native/notification-status-macos/.build/release',
   'knotport-keyboard-layout': 'native/keyboard-layout-macos/.build/release',
   'knotport-process-footprint': 'native/process-footprint-macos/.build/release',
-  'knotport-socket-owner': 'native/socket-owner-macos/.build/release'
+  'knotport-socket-owner': 'native/socket-owner-macos/.build/release',
+  'knotport-speech-recognition': 'native/speech-recognition-macos/.build/release'
 }
 const inputPath = /^(?:[A-Za-z0-9_@+ .-]+\/)*[A-Za-z0-9_@+ .-]+$/
 const excludedInput =
@@ -136,7 +137,8 @@ export function buildRecipe(platform, arch) {
         'notification-status',
         'process-footprint',
         'menu-bar',
-        'socket-owner'
+        'socket-owner',
+        'speech-recognition'
       ].map((helper) => ['pnpm', 'run', `build:${helper}-macos`]),
       ['pnpm', 'run', 'ensure:electron-runtime'],
       ['pnpm', 'run', 'build:knotportd-template', '--targets', target]

@@ -2591,16 +2591,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "Mikrofonaufnahme konnte nicht gestartet werden."
+      "recordingFailed": "Das Mikrofon konnte die Aufnahme nicht starten. Versuche es erneut."
     },
     "useMobileDictation": {
       "inputClosed": "Das Diktat wurde beendet, weil diese Sitzung keine Eingaben mehr annimmt. Erneut versuchen.",
-      "microphoneInitFailed": "Mikrofon konnte nicht initialisiert werden.",
+      "microphoneInitFailed": "Das Mikrofon ist gerade nicht verfügbar. Schließe Apps, die es verwenden, und versuche es erneut.",
       "microphoneInterrupted": "Das Diktat wurde beendet, weil die Mikrofonaufnahme unterbrochen wurde. Erneut versuchen.",
-      "microphonePermissionDenied": "Mikrofonzugriff verweigert",
+      "microphonePermissionDenied": "Knotport kann das Mikrofon nicht verwenden. Erlaube Knotport in den Einstellungen den Mikrofonzugriff und versuche es erneut.",
       "noSpeech": "Keine Sprache erkannt.",
       "phoneUnavailable": "Diktieren auf diesem Telefon ist nicht bereit. Lade es in den Spracheinstellungen herunter oder wähle Automatisch.",
       "phoneFailed": "Diktieren auf diesem Telefon funktioniert nicht mehr. Versuche es erneut.",
+      "phonePermissionDenied": "Knotport darf die Spracherkennung auf diesem Telefon nicht verwenden. Erlaube sie in den Einstellungen oder wähle Automatisch in den Spracheinstellungen.",
       "phoneBusy": "Diktieren auf diesem Telefon startet noch. Versuche es gleich noch einmal."
     }
   },

@@ -943,16 +943,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "Failed to start microphone recording"
+      "recordingFailed": "The microphone couldn’t start recording. Try again."
     },
     "useMobileDictation": {
-      "microphonePermissionDenied": "Microphone permission denied",
-      "microphoneInitFailed": "Failed to initialize microphone",
+      "microphonePermissionDenied": "Knotport can’t use the microphone. Allow Microphone for Knotport in Settings, then try again.",
+      "microphoneInitFailed": "The microphone isn’t available right now. Close any app that’s using it, then try again.",
       "noSpeech": "No speech detected.",
       "microphoneInterrupted": "Voice dictation stopped because the microphone was interrupted. Try again.",
       "inputClosed": "Voice dictation stopped because this session is no longer accepting input. Try again.",
       "phoneUnavailable": "Dictation on this phone isn’t ready. Download it in Voice settings, or choose Automatic.",
       "phoneFailed": "Dictation on this phone stopped working. Try again.",
+      "phonePermissionDenied": "Knotport isn’t allowed to use speech recognition on this phone. Allow it in Settings, or choose Automatic in Voice settings.",
       "phoneBusy": "Dictation on this phone is still starting. Try again in a moment."
     }
   },

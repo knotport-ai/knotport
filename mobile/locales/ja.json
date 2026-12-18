@@ -4,6 +4,7 @@
     "NSLocalNetworkUsageDescription": "Knotport は LAN 上のデスクトップアプリに接続します。",
     "NSMicrophoneUsageDescription": "音声入力のためにマイクを使用します。文字起こしはこの端末またはペアリングしたコンピュータで行われます。",
     "NSPhotoLibraryAddUsageDescription": "セッションの画像を写真に保存するため、Knotport に写真への追加を許可してください。",
-    "NSPhotoLibraryUsageDescription": "ペアリング済みのデスクトップのターミナルセッションに写真を添付するため、Knotport に写真ライブラリへのアクセスを許可してください。"
+    "NSPhotoLibraryUsageDescription": "ペアリング済みのデスクトップのターミナルセッションに写真を添付するため、Knotport に写真ライブラリへのアクセスを許可してください。",
+    "NSSpeechRecognitionUsageDescription": "音声入力をこの端末でテキストに変換するために音声認識を使用します。"
   }
 }

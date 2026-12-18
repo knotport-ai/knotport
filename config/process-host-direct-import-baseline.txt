@@ -75,4 +75,3 @@ src/main/knotportd/desktop-host/open-in-default-browser.ts
 src/main/native-backend/rust-daemon-client.ts
 src/main/security/egress-proxy-process.ts
 src/main/security/knotport-guard-bridge.ts
-src/main/speech/macos-native-speech.ts

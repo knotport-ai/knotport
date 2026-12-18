@@ -11,6 +11,10 @@ const {
   applyMacHelperFolderUsageDescriptions
 } = require('./scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs')
 const {
+  MACOS_PRIVACY_USAGE_DESCRIPTIONS,
+  verifyMacPrivacyUsageDescriptions
+} = require('./scripts/desktop-distribution/macos/macos-privacy-usage-descriptions.cjs')
+const {
   buildMacShipItScheduling
 } = require('./scripts/desktop-distribution/macos/macos-shipit-scheduling.cjs')
 const {
@@ -38,6 +42,7 @@ module.exports = {
     extendInfo: {
       ...MACOS_FOLDER_USAGE_DESCRIPTIONS,
       ...staged.mac.extendInfo,
+      ...MACOS_PRIVACY_USAGE_DESCRIPTIONS,
       NSAppleEventsUsageDescription: 'Knotport can interact with other apps when you request it.'
     },
     hardenedRuntime: true,
@@ -54,6 +59,7 @@ module.exports = {
   },
   async afterSign(context) {
     const appPath = join(context.appOutDir, 'Knotport.app')
+    verifyMacPrivacyUsageDescriptions(appPath)
     await verifyMacTerminalHost({
       appPath,
       arch: 'arm64',
