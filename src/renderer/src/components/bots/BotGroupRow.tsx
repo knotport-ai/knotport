@@ -26,6 +26,7 @@ import { botErrorMessage } from './bot-presentation'
 import { BotGroupMosaic } from './BotGroupMosaic'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { isLegacyBotGroupPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { SIDEBAR_ROW_PICTURE_CLASS_NAME } from '@/components/sidebar/sidebar-row-picture'
 
 const createBotGroupStatusSelector = () =>
   createAgentStatusEpochSelector((state: AppState, group: Pick<BotGroup, 'members' | 'threads'>) =>
@@ -78,7 +79,7 @@ export function BotGroupRow({
   const unreadCount = useMessageCounts((s) => s.rows.get(groupKey) ?? 0)
   return (
     <BotSidebarRow
-      avatar={<BotGroupMosaic members={members} className="size-8" />}
+      avatar={<BotGroupMosaic members={members} className={SIDEBAR_ROW_PICTURE_CLASS_NAME} />}
       name={group.name}
       workspaceId={workspaceId}
       hostId={LOCAL_EXECUTION_HOST_ID}

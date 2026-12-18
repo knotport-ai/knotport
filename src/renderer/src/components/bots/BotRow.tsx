@@ -3,8 +3,10 @@ import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { useEffect, useState } from 'react'
 import { Crown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { SIDEBAR_ROW_PICTURE_CLASS_NAME } from '@/components/sidebar/sidebar-row-picture'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
+import { cn } from '@/lib/class-names'
 import { useSharedBotPendingOpen } from '@/lib/shared-bot-pending-open'
 import { useAppStore } from '@/store'
 import { useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
@@ -90,13 +92,22 @@ export function BotRow({
         'Ask me to create a bot, delegate a task, or summarize what needs your decision.'
       )
     : null
+  const superLabel = t('bots.row.super', 'Super')
   const nameMark =
     superHint || shareLine || isCloudBot ? (
       <>
         {superHint ? (
-          <Badge variant="sidebarRole" className="shrink-0" data-slot="bot-chief-of-staff-badge">
+          // A narrow sidebar keeps the crown alone, so the name keeps its room; the word stays in
+          // the tag's tooltip and its spoken name.
+          <Badge
+            variant="sidebarRole"
+            className="shrink-0"
+            data-slot="bot-chief-of-staff-badge"
+            title={superLabel}
+            aria-label={superLabel}
+          >
             <Crown className="shrink-0" aria-hidden="true" />
-            {t('bots.row.super', 'Super')}
+            <span className="@max-[227px]/bot-row:sr-only">{superLabel}</span>
             <span className="sr-only">. {superHint}</span>
           </Badge>
         ) : null}
@@ -134,7 +145,7 @@ export function BotRow({
             // Only the bot under the pointer or open in front moves; every other face is still.
             moving={(pointerOn || isActive) && faceWorking}
             reactiveState={mapWorktreeStatusToCosAvatarState(offline ? null : status, faceWorking)}
-            className="size-8 text-sm"
+            className={cn(SIDEBAR_ROW_PICTURE_CLASS_NAME, 'text-sm')}
           />
         }
         name={bot.name}

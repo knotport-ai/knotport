@@ -1,5 +1,10 @@
 // A bot chat's row glyphs, the same in the Activity panel and the sidebar; never the bot's picture.
 import { CalendarClock, House, MessageSquare } from 'lucide-react'
+import {
+  combineCutouts,
+  GLYPH_UNREAD_DOT_CUTOUT,
+  GlyphUnreadDot
+} from '@/attention/unread/AvatarUnreadBadge'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
@@ -79,10 +84,12 @@ const BADGE_CUTOUT: React.CSSProperties = {
 }
 
 /** A chat's glyph slot: its icon always, with a corner badge while live: the spinner while the bot
- *  replies there, the waiting dot while it waits on the owner. The tooltip names the kind of chat. */
+ *  replies there, the waiting dot while it waits on the owner; an unread chat's dot sits on the
+ *  opposite corner. The tooltip names the kind of chat. */
 export function BotChatStatusSlot({
   chat,
   active = false,
+  unread = false,
   className,
   iconClassName = 'size-3',
   stop = null,
@@ -92,6 +99,8 @@ export function BotChatStatusSlot({
 }: {
   chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>
   active?: boolean
+  /** Unread, which its row's title also says: the dot alone marks it, never a count. */
+  unread?: boolean
   className?: string
   iconClassName?: string
   /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
@@ -123,7 +132,13 @@ export function BotChatStatusSlot({
         onClick={onClick}
       >
         <span className={cn('relative shrink-0', iconClassName)}>
-          <span className="block size-full" style={state ? BADGE_CUTOUT : undefined}>
+          <span
+            className="block size-full"
+            style={combineCutouts(
+              state ? BADGE_CUTOUT : undefined,
+              unread ? GLYPH_UNREAD_DOT_CUTOUT : undefined
+            )}
+          >
             <Icon
               className={cn(
                 'block size-full',
@@ -131,6 +146,7 @@ export function BotChatStatusSlot({
               )}
             />
           </span>
+          {unread ? <GlyphUnreadDot /> : null}
           {state ? (
             <span className="absolute -right-[3px] -bottom-[3px] flex size-[7px]">
               {stopped ? (

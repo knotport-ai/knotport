@@ -175,7 +175,7 @@ it('suppresses the focused conversation, skips replays and muted alerts, and rou
 })
 
 it.each(['dark', 'light'])(
-  'keeps presence separate from the capped count in a narrow %s row',
+  'keeps the capped count on the picture corner of a narrow %s row',
   (theme) => {
     const longNames = [
       'A very long title for a conversation about train reservations',
@@ -200,13 +200,17 @@ it.each(['dark', 'light'])(
     const rows = container.querySelectorAll('[data-person-row]')
     expect(rows).toHaveLength(2)
     for (const row of rows) {
-      const pill = row.querySelector('[data-unread-message-pill]')
-      expect(pill?.textContent).toBe('99+')
-      expect(pill?.getAttribute('aria-label')).toBe('105 unread messages')
-      expect(row.querySelector('[data-person-online]')).not.toBeNull()
+      const badge = row.querySelector('[data-avatar-unread-badge]')
+      expect(badge?.textContent).toBe('99+')
+      expect(badge?.getAttribute('aria-label')).toBe('105 unread messages')
+      // Presence is the picture's colour, never a corner dot or a trailing pill.
+      expect(row.getAttribute('data-person-presence')).toBe('online')
+      expect(row.querySelector('[data-person-online]')).toBeNull()
+      expect(row.querySelector('[data-unread-message-pill]')).toBeNull()
       expect(row.querySelector('.truncate.font-bold')).not.toBeNull()
     }
-    expect(container.querySelectorAll('[data-unread-message-pill]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-avatar-unread-badge]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-unread-message-pill]')).toHaveLength(0)
   }
 )
 

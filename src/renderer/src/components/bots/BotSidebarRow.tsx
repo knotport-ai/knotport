@@ -1,9 +1,17 @@
-import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
+import {
+  AvatarUnreadBadge,
+  avatarUnreadBadgeCutout,
+  combineCutouts
+} from '@/attention/unread/AvatarUnreadBadge'
 import React, { useState } from 'react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
+import {
+  SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
+  SIDEBAR_ROW_PICTURE_PX
+} from '@/components/sidebar/sidebar-row-picture'
 import { WorktreeCardNotificationsMutedBadge } from '@/components/sidebar/workspace-card/identity/WorktreeCardNotificationsMutedBadge'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
 import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
@@ -72,30 +80,43 @@ export type BotSidebarRowProps = {
 }
 
 /** Every Bots row's frame, so a row of any kind lines up with the rest. A two-line workspace card's
- *  padding, so bots sit as tight as Projects' rows. */
+ *  padding, so bots sit as tight as Projects' rows; its picture starts on the sidebar's shared column. */
 export const BOT_SIDEBAR_ROW_CLASS_NAME = cn(
   WORKTREE_CARD_SURFACE_CLASS_NAME,
-  'flex items-center pt-1.25 pb-1.25 pl-1.25'
+  SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
+  'flex items-center pt-1.25 pb-1.25'
 )
 
-/** A Bots row's picture, with a mark on its corner that takes no room of its own. */
+/** A sidebar row's picture (a bot's, a person's or a group's), with marks on its corners that take
+ *  no room of their own: a status mark bottom-right, the unread count top-right. Each mark's ring is
+ *  cut from the picture, so the row's own background shows between them. */
 export function BotSidebarRowPicture({
   picture,
   pictureClassName,
   pictureStyle,
-  mark
+  mark = null,
+  unreadCount = 0
 }: {
   picture: React.ReactNode
   pictureClassName?: string
+  /** The status mark's cutout, composed with the unread badge's. */
   pictureStyle?: React.CSSProperties
-  mark: React.ReactNode
+  mark?: React.ReactNode
+  unreadCount?: number
 }): React.JSX.Element {
   return (
     <span className="relative mr-2 shrink-0">
-      <span className={cn('flex', pictureClassName)} style={pictureStyle}>
+      <span
+        className={cn('flex', pictureClassName)}
+        style={combineCutouts(
+          pictureStyle,
+          avatarUnreadBadgeCutout(unreadCount, SIDEBAR_ROW_PICTURE_PX)
+        )}
+      >
         {picture}
       </span>
       {mark}
+      <AvatarUnreadBadge count={unreadCount} />
     </span>
   )
 }
@@ -148,7 +169,6 @@ export function BotSidebarRow({
       <ContextMenuTrigger asChild>
         <div
           data-worktree-card-surface="true"
-          data-message-unread={unreadCount > 0 || undefined}
           data-sidebar-interactive-row=""
           data-sidebar-active-row={showRowActive ? 'true' : undefined}
           aria-current={showRowActive ? 'true' : undefined}
@@ -156,7 +176,9 @@ export function BotSidebarRow({
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
           className={cn(
             BOT_SIDEBAR_ROW_CLASS_NAME,
-            // A size container: the fold strip slims down in a narrow sidebar.
+            // A size container: the fold strip slims down in a narrow sidebar. Queries measure the
+            // row's content box, 33px narrower than the sidebar (the list's padding and scrollbar
+            // gutter, the card's margin, border and padding), so under 227px is a sidebar under 260px.
             'group/bot-row @container/bot-row',
             dimmed && 'opacity-60'
           )}
@@ -176,11 +198,13 @@ export function BotSidebarRow({
             }
           }}
         >
-          {/* Exceptions sit on the picture's corner, the same in both card styles. */}
+          {/* Exceptions sit on the picture's corner, the same in both card styles; unread sits on
+              the opposite corner. */}
           <BotSidebarRowPicture
             picture={avatar}
             pictureStyle={botAvatarBadgeCutout(badge)}
             mark={<BotAvatarStatusBadge {...badge} />}
+            unreadCount={unreadCount}
           />
           {/* Opens on pointer rest like Activity's cards, so sweeping across rows doesn't flash them.
               The trigger runs to the row's end, fold toggle included, so the card always opens past
@@ -250,11 +274,6 @@ export function BotSidebarRow({
                   <SidebarActiveDot className={cn('self-center', trailing ? 'mr-0.5' : 'mr-1.5')} />
                 ) : null}
                 {trailing ?? (status === 'working' ? <BotRowWorkingMark /> : null)}
-                {!renaming && unreadCount > 0 ? (
-                  <span className="ml-1 self-center pr-px">
-                    <UnreadMessagePill count={unreadCount} />
-                  </span>
-                ) : null}
               </div>
             }
           >

@@ -8,6 +8,8 @@ import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.
 import type { Bot } from '../../../../shared/bot-types'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
 import { BotRow } from './BotRow'
+import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { useMessageCounts } from '@/attention/unread/message-counts'
 
 vi.mock('./team-share/BotTeamShareDialogHost', () => ({
   BotTeamShareDialogHost: ({ bot }: { bot: Bot }) => <div role="dialog">{bot.id}</div>
@@ -297,5 +299,104 @@ describe('BotRow context menu', () => {
     expect(title.className).toContain('font-normal')
     expect(title.className).toContain('text-foreground/80')
     expect(title.className).not.toContain('font-semibold')
+  })
+})
+
+describe('BotRow picture and narrow-sidebar relief', () => {
+  const superagent: Bot = {
+    ...bot,
+    id: 'tomorrow',
+    name: 'Superagent',
+    folder: 'tomorrow',
+    folderWorkspaceId: 'fw-tomorrow',
+    chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
+  }
+  const fold = {
+    folded: true,
+    total: 2,
+    counts: { permission: 0, working: 0, failed: 0 },
+    onToggle: () => {}
+  }
+
+  afterEach(() => {
+    useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+  })
+
+  function renderBot(target: Bot, withFold = false): HTMLElement {
+    const { container } = render(
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotRow
+            bot={target}
+            home={makeFolderWorkspace({
+              id: target.folderWorkspaceId,
+              folderPath: `/bots/${target.folder}`
+            })}
+            isActive={false}
+            onOpen={() => {}}
+            fold={withFold ? fold : null}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    return container
+  }
+
+  it('draws a 28px avatar with the unread count on its corner, capped at 99+, and no trailing pill', () => {
+    useMessageCounts.setState({
+      rows: new Map([[botSidebarEntryKey(bot), 128]]),
+      messages: new Map()
+    })
+    const container = renderBot(bot)
+    const badge = container.querySelector('[data-avatar-unread-badge]')!
+    expect(badge.textContent).toBe('99+')
+    expect(badge.getAttribute('aria-label')).toBe('128 unread messages')
+    expect(badge.parentElement!.querySelector('[aria-hidden]')?.className).toContain('size-7')
+    expect(container.querySelector('[data-unread-message-pill]')).toBeNull()
+    expect(screen.getByText('Ada').className).toContain('font-bold')
+  })
+
+  it('leaves an unread row on the plain sidebar: only the title and the corner count change', () => {
+    const rowOf = (container: HTMLElement): HTMLElement =>
+      container.querySelector<HTMLElement>('[data-worktree-card-surface]')!
+    const read = rowOf(renderBot(bot))
+    useMessageCounts.setState({
+      rows: new Map([[botSidebarEntryKey(bot), 3]]),
+      messages: new Map()
+    })
+    const unread = rowOf(renderBot(bot))
+    expect(unread.querySelector('[data-avatar-unread-badge]')?.textContent).toBe('3')
+    expect(unread.className).toBe(read.className)
+    expect(unread.className).not.toMatch(/(^|\s)bg-/)
+    expect(unread.style.background).toBe('')
+    expect(unread.hasAttribute('data-sidebar-interactive-row')).toBe(true)
+  })
+
+  it('keeps the crown alone in a narrow sidebar, still named Super', () => {
+    const container = renderBot(superagent)
+    const badge = container.querySelector('[data-slot="bot-chief-of-staff-badge"]')!
+    expect(badge.getAttribute('aria-label')).toBe('Super')
+    expect(badge.getAttribute('title')).toBe('Super')
+    expect(badge.className).toContain('@max-[227px]/bot-row:px-1')
+    const word = [...badge.querySelectorAll('span')].find((span) => span.textContent === 'Super')!
+    expect(word.className).toContain('@max-[227px]/bot-row:sr-only')
+    expect(badge.textContent).toContain('delegate a task')
+  })
+
+  it('hides the organize menu in a narrow sidebar until the row is hovered, focused or its menu is open', () => {
+    const container = renderBot(bot, true)
+    const slot = container.querySelector('[data-bot-row-organize-slot]')!
+    expect(slot.querySelector('[data-bot-organize]')).not.toBeNull()
+    for (const className of [
+      '@max-[227px]/bot-row:hidden',
+      '@max-[227px]/bot-row:group-hover/bot-row:flex',
+      '@max-[227px]/bot-row:group-focus-within/bot-row:flex',
+      '@max-[227px]/bot-row:has-[[data-state=open]]:flex'
+    ]) {
+      expect(slot.className).toContain(className)
+    }
+    const row = container.querySelector('[data-worktree-card-surface]')!
+    expect(row.className).toContain('@container/bot-row')
+    expect(row.className).toContain('group/bot-row')
   })
 })

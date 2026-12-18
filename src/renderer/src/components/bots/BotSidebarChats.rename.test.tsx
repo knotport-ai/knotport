@@ -121,8 +121,13 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix's focus scope restores focus on a zero-delay timer after an open menu unmounts; let it
+  // fire here, or it blurs and dismisses the menu the next test opens.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
   useAppStore.setState(useAppStore.getInitialState(), true)
   Reflect.deleteProperty(window, 'api')
 })
