@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Décorations de fêtes",
+    "description": "En mode auto, la neige et les décorations apparaissent au-dessus du champ de saisie du 15 décembre au 5 janvier.",
+    "auto": "Auto",
+    "on": "Oui",
+    "off": "Non",
+    "enable": "Activer les décorations de fêtes",
+    "disable": "Désactiver les décorations de fêtes"
+  },
   "listeningCopilot": {
     "amendment": "Examiner la modification",
     "correction": "Suivi",

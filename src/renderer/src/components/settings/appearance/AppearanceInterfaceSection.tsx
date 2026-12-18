@@ -10,9 +10,14 @@ import { useAppStore } from '../../../store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutHintList } from './AppearanceShortcutHintList'
 import { AppFontFamilyControl } from './fonts/AppFontFamilyControl'
-import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSwitchRow,
+  SettingsSegmentedControl
+} from '../form-controls/SettingsFormControls'
 import {
   getThemeEntries,
+  getHolidayEntry,
   getTitlebarEntries,
   getTypographyEntries,
   getZoomEntries
@@ -52,6 +57,7 @@ export function AppearanceInterfaceSection({
   const zoomOutKeyCombos = useShortcutKeyComboDetails('zoom.out')
   const menuBarIconEntry = getMenuBarIconEntries({ showMenuBarIcon: true })[0]
   const systemTrayEntry = getSystemTrayEntries({ showSystemTray: true })[0]
+  const holiday = getHolidayEntry()
   const themeEntry = getThemeEntries()[0]
   const themeLabel = t('auto.components.settings.AppearancePane.932ff1fbff', 'Theme')
   const titlebarEntry = getTitlebarEntries()[0]
@@ -87,6 +93,30 @@ export function AppearanceInterfaceSection({
         />
       </SearchableSetting>
 
+      <SearchableSetting
+        id={holiday.targetSectionId}
+        {...holiday}
+        forceVisible={forceVisiblePrimary}
+      >
+        <SettingsRow
+          label={holiday.title}
+          description={holiday.description}
+          control={
+            <SettingsSegmentedControl
+              ariaLabel={holiday.title}
+              value={settings.holidayDecorations ?? 'auto'}
+              options={
+                [
+                  { value: 'auto', label: t('holiday.auto', 'Auto') },
+                  { value: 'on', label: t('holiday.on', 'On') },
+                  { value: 'off', label: t('holiday.off', 'Off') }
+                ] as const
+              }
+              onChange={(holidayDecorations) => updateSettings({ holidayDecorations })}
+            />
+          }
+        />
+      </SearchableSetting>
       {SHOW_UI_LANGUAGE_SETTING ? (
         <AppearanceLanguageSetting
           uiLanguage={settings.uiLanguage}

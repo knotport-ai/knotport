@@ -25,6 +25,10 @@ Use `knotport` when Knotport's running editor/runtime is the source of truth. Us
 
 Prefer `--json` for agent-driven calls, but run `skills get` without it so the guide stays Markdown. If the CLI is missing, say so explicitly instead of inspecting source files first.
 
+## Chat appearance
+
+When the owner asks to turn on or off the chat snow, Santa hat or other holiday decorations, run `KNOTPORT settings set appearance.holidayDecorations on` or `off`. Use `auto` to restore the seasonal schedule (December 15 through January 5). This updates every open chat on this desktop immediately.
+
 ## Full Handoffs
 
 A full handoff transfers ownership to another agent or worktree, then the original agent stops. Treat requests phrased as "hand off", "handoff", "handover", "give this to another agent", "give this to another worktree", "another agent", or "another worktree" as full handoffs unless the user expects the result back ("have another agent review this and report") or explicitly asks to supervise, monitor, wait for results, track completion, coordinate a DAG, use decision gates, or manage ask/reply.

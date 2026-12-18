@@ -1,3 +1,4 @@
+import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
 import { nativeChatEditorClass } from './native-chat-editor-class'
 import { useResendField } from '../resend/NativeChatResendField'
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
@@ -250,6 +251,7 @@ export function NativeChatComposerField({
         onDismissed={focusComposer}
         className="mb-1.5"
       />
+      {joinedCard !== null && <ComposerHolidayDecoration />}
       {joinedCard}
       {!resend.editor &&
       showStarterPrompts &&

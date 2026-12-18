@@ -160,6 +160,7 @@ export function buildDefaultSettings(args: {
     browserExtensionsEnabled: true,
     agentDefaultSurface: 'chat',
     nativeChatResumeWorkOnRestart: true,
+    holidayDecorations: 'auto',
     nativeChatQueueFollowUps: true,
     nativeChatAutoContinueAfterUsageLimit: true,
     nativeChatAutoContinueAfterUsageLimitDefaultedOn: true,

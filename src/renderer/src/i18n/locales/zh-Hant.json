@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "聖誕裝飾",
+    "description": "自動模式會在 12 月 15 日至 1 月 5 日於訊息輸入框上方顯示飄雪和聖誕裝飾。",
+    "auto": "自動",
+    "on": "開啟",
+    "off": "關閉",
+    "enable": "開啟聖誕裝飾",
+    "disable": "關閉聖誕裝飾"
+  },
   "shadowLeases": {
     "label": "租約",
     "connecting": "正在連線",

@@ -21,6 +21,7 @@ import {
   getLayoutEntries,
   getStatusBarEntries,
   getThemeEntries,
+  getHolidayEntry,
   getTilingWindowModeEntry,
   getTitlebarEntries,
   getTypographyEntries,
@@ -120,6 +121,7 @@ export function AppearancePane({
   const interfaceSearchEntries = [
     { title: interfaceTitle },
     ...getThemeEntries(),
+    getHolidayEntry(),
     ...getZoomEntries(),
     ...getTypographyEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),

@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Adornos navideños",
+    "description": "En modo automático, la nieve y los adornos aparecen sobre el cuadro de mensaje del 15 de diciembre al 5 de enero.",
+    "auto": "Auto",
+    "on": "Sí",
+    "off": "No",
+    "enable": "Activar adornos navideños",
+    "disable": "Desactivar adornos navideños"
+  },
   "listeningCopilot": {
     "amendment": "Revisar cambio",
     "correction": "Seguimiento",
