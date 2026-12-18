@@ -9,6 +9,10 @@ const {
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-macos-node-pty.cjs')
 const emojibaseLicense = require('./scripts/desktop-distribution/macos/unsigned-emojibase-license.cjs')
 const notificationTones = require('./scripts/desktop-distribution/macos/unsigned-notification-tones.cjs')
+const {
+  MACOS_PRIVACY_USAGE_DESCRIPTIONS,
+  verifyMacPrivacyUsageDescriptions
+} = require('./scripts/desktop-distribution/macos/macos-privacy-usage-descriptions.cjs')
 const notificationToneHashes = new Set(Object.values(notificationTones))
 
 const root = resolve(__dirname, '..')
@@ -116,6 +120,7 @@ const helpers = [
   'knotport-keyboard-layout',
   'knotport-process-footprint',
   'knotport-socket-owner',
+  'knotport-speech-recognition',
   'knotport-provider-exec'
 ]
 const applicationTree =
@@ -337,12 +342,7 @@ module.exports = {
   forceCodeSigning: false,
   mac: {
     identity: null,
-    extendInfo: {
-      NSMicrophoneUsageDescription:
-        'Knotport uses the microphone for voice input or when included in Listening Copilot.',
-      NSAudioCaptureUsageDescription:
-        'Listening Copilot transcribes the selected app, or all system audio when you choose Record all.'
-    },
+    extendInfo: { ...MACOS_PRIVACY_USAGE_DESCRIPTIONS },
     notarize: false,
     hardenedRuntime: false,
     icon: join(input, 'app', 'resources', 'build', 'icon.icns'),
@@ -391,6 +391,7 @@ module.exports = {
     }
   },
   afterPack(context) {
+    verifyMacPrivacyUsageDescriptions(join(context.appOutDir, 'Knotport.app'))
     const resourcesDir = join(context.appOutDir, 'Knotport.app', 'Contents', 'Resources')
     emojibaseLicense.verify(join(resourcesDir, 'app.asar.unpacked'))
     const packagedDaemon = join(resourcesDir, 'app.asar.unpacked', 'out', 'main', 'daemon-entry.js')

@@ -4,6 +4,7 @@
     "NSLocalNetworkUsageDescription": "Knotport se conecta a la aplicación de escritorio en tu LAN.",
     "NSMicrophoneUsageDescription": "Permite que Knotport use tu micrófono para el dictado por voz, transcrito en este teléfono o en tu ordenador vinculado.",
     "NSPhotoLibraryAddUsageDescription": "Permite que Knotport guarde imágenes de tus sesiones en Fotos.",
-    "NSPhotoLibraryUsageDescription": "Permite que Knotport adjunte fotos de tu fototeca a una sesión de terminal en tu escritorio emparejado."
+    "NSPhotoLibraryUsageDescription": "Permite que Knotport adjunte fotos de tu fototeca a una sesión de terminal en tu escritorio emparejado.",
+    "NSSpeechRecognitionUsageDescription": "Permite que Knotport use el reconocimiento de voz para convertir tu dictado por voz en texto en este teléfono."
   }
 }

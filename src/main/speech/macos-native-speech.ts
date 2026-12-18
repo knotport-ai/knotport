@@ -1,19 +1,13 @@
-// Zero-config macOS native speech transcription using Apple Speech.framework (SFSpeechRecognizer).
-import { execFile as nodeExecFile } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
-import { createTemporaryAudio } from './temporary-audio'
-import os from 'node:os'
-import path from 'node:path'
-import { promisify } from 'node:util'
+// Zero-config macOS transcription through the bundled Apple Speech helper (native/speech-recognition-macos).
+import { access, constants } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { runProcess } from '@knotport/process-host'
+import type { ProcessResult, ProcessSpec } from '@knotport/process-host/process-spec'
 import type {
   VoiceTranscribeAudioResult,
   VoiceTranscriptionErrorCode
 } from '../../shared/speech/voice-transcription-types'
-import {
-  MACOS_SPEECH_HELPER_SWIFT_SOURCE,
-  MACOS_SPEECH_HELPER_TIMEOUT_MS
-} from './macos-speech-helper-source'
+import { createTemporaryAudio } from './temporary-audio'
 import {
   audioExtensionForMimeType,
   buildMacosAutoLocaleArg,
@@ -24,34 +18,27 @@ import {
 export {
   audioExtensionForMimeType,
   buildMacosAutoLocaleArg,
-  MACOS_SPEECH_HELPER_SWIFT_SOURCE,
   normalizeMacosSpeechLocale,
   resolveMacosSpeechLocaleArg
 }
 
-const execFileAsync = promisify(nodeExecFile)
-
-const SWIFTC_PATH = '/usr/bin/swiftc'
-const COMPILE_TIMEOUT_MS = 60_000
+export const MACOS_SPEECH_HELPER_EXECUTABLE = 'knotport-speech-recognition'
+// The helper waits up to 30 s for permission and 60 s for recognition; 10 s covers launch.
+export const MACOS_SPEECH_HELPER_TIMEOUT_MS = 100_000
+const HELPER_MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024
-
-export type ExecFileLike = (
-  file: string,
-  args: readonly string[],
-  options: { timeout: number; maxBuffer: number }
-) => Promise<{ stdout: string; stderr: string }>
+const STDERR_LOG_CHARS = 2_000
+const MODEL_FALLBACK = 'or choose a speech model in Settings → Voice.'
 
 export type MacosNativeSpeechOptions = {
   platform?: NodeJS.Platform
-  userDataDir?: string
-  execFile?: ExecFileLike
-  swiftcPath?: string
+  /** Defaults to the helper bundled beside the app executable. */
+  helperPath?: string
+  runProcess?: (spec: ProcessSpec) => Promise<ProcessResult>
 }
 
-const compileInFlightByDir = new Map<string, Promise<string>>()
-
-export function macosSpeechHelperHash(source = MACOS_SPEECH_HELPER_SWIFT_SOURCE): string {
-  return createHash('sha256').update(source).digest('hex').slice(0, 12)
+export function bundledMacosSpeechHelperPath(): string {
+  return join(dirname(process.execPath), MACOS_SPEECH_HELPER_EXECUTABLE)
 }
 
 function isValidErrorCode(value: unknown): value is VoiceTranscriptionErrorCode {
@@ -121,124 +108,61 @@ export function parseMacosSpeechHelperOutput(stdout: string): VoiceTranscribeAud
   }
 }
 
-async function resolveDefaultUserDataDir(): Promise<string> {
-  try {
-    const electron = await import('electron')
-    if (electron.app && typeof electron.app.getPath === 'function') {
-      return electron.app.getPath('userData')
-    }
-  } catch {
-    // Non-Electron test or CLI context falls back to OS temp dir.
-  }
-  return path.join(os.tmpdir(), 'knotport-speech')
+/** The last `knotport-speech-stage=` marker the helper wrote before it ended. */
+export function macosSpeechHelperStage(stderr: string): string | null {
+  const stages = [...stderr.matchAll(/^knotport-speech-stage=([a-z-]+)$/gm)]
+  return stages.at(-1)?.[1] ?? null
 }
 
-async function fileExists(target: string): Promise<boolean> {
+/** Maps the helper's exit to a transcript or to an error the composer can show as is. */
+export function interpretMacosSpeechHelperResult(
+  result: ProcessResult
+): VoiceTranscribeAudioResult {
+  if (result.stdout.trim()) {
+    return parseMacosSpeechHelperOutput(result.stdout)
+  }
+  if (result.timedOut) {
+    return { ok: false, code: 'timeout', message: 'Speech Recognition timed out. Try again.' }
+  }
+  if (result.signal && macosSpeechHelperStage(result.stderr) === 'authorization') {
+    // TCC aborts a process whose permission request comes from an app without a usage string.
+    return {
+      ok: false,
+      code: 'permission_denied',
+      message: `macOS blocked Knotport from asking for Speech Recognition access (${result.signal}). Install the latest Knotport, ${MODEL_FALLBACK}`
+    }
+  }
+  const ending = result.signal ? `stopped (${result.signal})` : `exited with code ${result.code}`
+  return {
+    ok: false,
+    code: 'failed',
+    message: `The macOS Speech Recognition helper ${ending} before returning a transcript. Try again, ${MODEL_FALLBACK}`
+  }
+}
+
+function logHelperFailure(helperPath: string, result: ProcessResult): void {
+  console.warn('[speech] macOS Speech Recognition helper ended without a transcript', {
+    helperPath,
+    code: result.code,
+    signal: result.signal,
+    timedOut: result.timedOut,
+    stage: macosSpeechHelperStage(result.stderr),
+    stderr: result.stderr.slice(-STDERR_LOG_CHARS)
+  })
+}
+
+function errorCode(error: unknown): string | undefined {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined
+}
+
+async function isExecutable(path: string): Promise<boolean> {
   try {
-    const info = await stat(target)
-    return info.isFile() && info.size > 0
+    await access(path, constants.X_OK)
+    return true
   } catch {
     return false
-  }
-}
-
-async function pruneOldHelperBinaries(helpersDir: string, keepFileName: string): Promise<void> {
-  try {
-    const entries = await readdir(helpersDir)
-    await Promise.all(
-      entries
-        .filter((name) => name.startsWith('knotport-speech-helper-') && name !== keepFileName)
-        .map((name) => unlink(path.join(helpersDir, name)).catch(() => undefined))
-    )
-  } catch {
-    // Ignore best-effort cleanup errors.
-  }
-}
-
-export async function ensureMacosSpeechHelperBinary(
-  options: MacosNativeSpeechOptions = {}
-): Promise<string> {
-  const userDataDir = options.userDataDir ?? (await resolveDefaultUserDataDir())
-  const helpersDir = path.join(userDataDir, 'native-helpers')
-  const fileName = `knotport-speech-helper-${macosSpeechHelperHash()}`
-  const binaryPath = path.join(helpersDir, fileName)
-
-  if (await fileExists(binaryPath)) {
-    return binaryPath
-  }
-
-  const cacheKey = `${helpersDir}:${fileName}`
-  const existing = compileInFlightByDir.get(cacheKey)
-  if (existing) {
-    return existing
-  }
-
-  const execFn = options.execFile ?? defaultExecFile
-  const swiftc = options.swiftcPath ?? SWIFTC_PATH
-
-  const compilePromise = (async () => {
-    await mkdir(helpersDir, { recursive: true })
-    if (await fileExists(binaryPath)) {
-      return binaryPath
-    }
-    const suffix = randomUUID().slice(0, 8)
-    const sourcePath = path.join(helpersDir, `${fileName}-${suffix}.swift`)
-    const tempBinaryPath = path.join(helpersDir, `${fileName}-${suffix}.tmp`)
-    try {
-      await writeFile(sourcePath, MACOS_SPEECH_HELPER_SWIFT_SOURCE, 'utf8')
-      await execFn(
-        swiftc,
-        [
-          '-O',
-          '-framework',
-          'Speech',
-          '-framework',
-          'Foundation',
-          '-framework',
-          'AVFoundation',
-          sourcePath,
-          '-o',
-          tempBinaryPath
-        ],
-        {
-          timeout: COMPILE_TIMEOUT_MS,
-          maxBuffer: 2 * 1024 * 1024
-        }
-      )
-      await rename(tempBinaryPath, binaryPath)
-      void pruneOldHelperBinaries(helpersDir, fileName)
-      return binaryPath
-    } catch (error) {
-      await unlink(tempBinaryPath).catch(() => undefined)
-      throw error
-    } finally {
-      await unlink(sourcePath).catch(() => undefined)
-    }
-  })()
-
-  compileInFlightByDir.set(cacheKey, compilePromise)
-  try {
-    return await compilePromise
-  } finally {
-    if (compileInFlightByDir.get(cacheKey) === compilePromise) {
-      compileInFlightByDir.delete(cacheKey)
-    }
-  }
-}
-
-async function defaultExecFile(
-  file: string,
-  args: readonly string[],
-  options: { timeout: number; maxBuffer: number }
-): Promise<{ stdout: string; stderr: string }> {
-  const result = await execFileAsync(file, [...args], {
-    timeout: options.timeout,
-    maxBuffer: options.maxBuffer,
-    encoding: 'utf8'
-  })
-  return {
-    stdout: String(result.stdout ?? ''),
-    stderr: String(result.stderr ?? '')
   }
 }
 
@@ -274,52 +198,41 @@ export async function transcribeWithMacosNativeSpeech(
     }
   }
 
-  const execFn = options.execFile ?? defaultExecFile
-  let helperPath: string
-  try {
-    helperPath = await ensureMacosSpeechHelperBinary(options)
-  } catch {
+  const helperPath = options.helperPath ?? bundledMacosSpeechHelperPath()
+  if (!(await isExecutable(helperPath))) {
+    console.warn('[speech] macOS Speech Recognition helper is missing', { helperPath })
     return {
       ok: false,
       code: 'unavailable',
-      message:
-        'macOS System Speech helper could not be prepared. Install Xcode Command Line Tools or configure a speech model in Settings → Voice.'
+      message: `This Knotport build is missing its macOS Speech Recognition helper. Reinstall Knotport, ${MODEL_FALLBACK}`
     }
   }
 
+  const run = options.runProcess ?? runProcess
   const audio = createTemporaryAudio(audioExtensionForMimeType(params.mimeType))
+  let result: ProcessResult
   try {
     await audio.write(params.audioBytes)
-    const localeArg = resolveMacosSpeechLocaleArg(params.locale, params.autoHintLocales)
-    const args = [audio.path, localeArg]
-    const { stdout } = await execFn(helperPath, args, {
-      timeout: MACOS_SPEECH_HELPER_TIMEOUT_MS,
-      maxBuffer: 2 * 1024 * 1024
+    result = await run({
+      program: helperPath,
+      args: [audio.path, resolveMacosSpeechLocaleArg(params.locale, params.autoHintLocales)],
+      timeoutMs: MACOS_SPEECH_HELPER_TIMEOUT_MS,
+      maxOutputBytes: HELPER_MAX_OUTPUT_BYTES
     })
-    return parseMacosSpeechHelperOutput(stdout)
   } catch (error) {
-    const stdout =
-      typeof error === 'object' && error !== null && 'stdout' in error
-        ? String((error as { stdout?: unknown }).stdout ?? '')
-        : ''
-    if (stdout.trim()) {
-      return parseMacosSpeechHelperOutput(stdout)
-    }
-    if (
-      error instanceof Error &&
-      'killed' in error &&
-      error.killed === true &&
-      'signal' in error &&
-      error.signal === 'SIGTERM'
-    ) {
-      return { ok: false, code: 'timeout', message: 'Speech Recognition timed out. Try again.' }
-    }
+    console.warn('[speech] macOS Speech Recognition could not run', { helperPath, error })
+    const reason = errorCode(error) ?? (error instanceof Error ? error.message : 'error')
     return {
       ok: false,
       code: 'failed',
-      message: 'The macOS Speech Recognition helper failed before returning a transcript.'
+      message: `macOS Speech Recognition could not run (${reason}). Try again, ${MODEL_FALLBACK}`
     }
   } finally {
     await audio.dispose()
   }
+  const outcome = interpretMacosSpeechHelperResult(result)
+  if (!outcome.ok && !result.stdout.trim()) {
+    logHelperFailure(helperPath, result)
+  }
+  return outcome
 }

@@ -94,7 +94,8 @@ export function MobileDictationMicIcon({
   )
 }
 
-// The failure that kept its recording: a reason and "Recording kept", on two lines in chat and one in the terminal.
+// The failure that kept its recording: a reason and "Recording kept". Chat wraps them freely; the terminal's
+// cover can't grow past its field, so it wraps to two lines. Neither cuts the reason at one line.
 export function MobileDictationFailureNote({
   reason,
   compact = false
@@ -115,17 +116,13 @@ export function MobileDictationFailureNote({
         strokeWidth={2.2}
       />
       {compact ? (
-        <Text style={styles.failureCompact} numberOfLines={1}>
+        <Text style={styles.failureCompact} numberOfLines={2}>
           {`${reason} · ${kept}`}
         </Text>
       ) : (
         <View style={styles.failureLines}>
-          <Text style={styles.failureReason} numberOfLines={1}>
-            {reason}
-          </Text>
-          <Text style={styles.failureKept} numberOfLines={1}>
-            {kept}
-          </Text>
+          <Text style={styles.failureReason}>{reason}</Text>
+          <Text style={styles.failureKept}>{kept}</Text>
         </View>
       )}
     </View>

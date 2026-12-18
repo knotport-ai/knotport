@@ -2582,16 +2582,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "無法啟動麥克風錄音"
+      "recordingFailed": "麥克風無法開始錄音。請再試一次。"
     },
     "useMobileDictation": {
       "inputClosed": "此工作階段已不再接受輸入，語音聽寫已停止。請再試一次。",
-      "microphoneInitFailed": "無法初始化麥克風",
+      "microphoneInitFailed": "麥克風目前無法使用。請關閉正在使用麥克風的 App，然後再試一次。",
       "microphoneInterrupted": "麥克風遭中斷，語音聽寫已停止。請再試一次。",
-      "microphonePermissionDenied": "麥克風權限遭拒",
+      "microphonePermissionDenied": "Knotport 無法使用麥克風。請在「設定」中允許 Knotport 取用麥克風，然後再試一次。",
       "noSpeech": "未偵測到語音。",
       "phoneUnavailable": "此手機上的聽寫尚未就緒。請在語音設定中下載，或選擇「自動」。",
       "phoneFailed": "此手機上的聽寫已停止運作。請再試一次。",
+      "phonePermissionDenied": "Knotport 未獲准在此手機上使用語音辨識。請在「設定」中允許，或在語音設定中選擇「自動」。",
       "phoneBusy": "此手機上的聽寫仍在啟動。請稍後再試。"
     }
   },

@@ -1,13 +1,13 @@
-// Embedded Apple Speech.framework helper compiled once per source hash on macOS.
-
-const AUTHORIZATION_SECONDS = 30
-const RECOGNITION_SECONDS = 60
-export const MACOS_SPEECH_HELPER_TIMEOUT_MS =
-  (AUTHORIZATION_SECONDS + RECOGNITION_SECONDS + 10) * 1000
-
-export const MACOS_SPEECH_HELPER_SWIFT_SOURCE = `import AVFoundation
+import AVFoundation
 import Foundation
 import Speech
+
+// Transcribes one recorded audio file with Apple Speech and prints one JSON line on stdout.
+// Knotport spawns it, so macOS attributes the Speech Recognition request to Knotport.app,
+// whose Info.plist must carry NSSpeechRecognitionUsageDescription or TCC aborts this process.
+// Keep these budgets in sync with MACOS_SPEECH_HELPER_TIMEOUT_MS in src/main/speech/macos-native-speech.ts.
+let authorizationSeconds: TimeInterval = 30
+let recognitionSeconds: TimeInterval = 60
 
 struct OutputPayload: Encodable {
   let ok: Bool
@@ -20,15 +20,20 @@ struct OutputPayload: Encodable {
 func emit(_ payload: OutputPayload) -> Never {
   let encoder = JSONEncoder()
   if let data = try? encoder.encode(payload), let json = String(data: data, encoding: .utf8) {
-    FileHandle.standardOutput.write(Data((json + "\\n").utf8))
+    FileHandle.standardOutput.write(Data((json + "\n").utf8))
   } else {
-    FileHandle.standardOutput.write(Data("{\\"ok\\":false,\\"code\\":\\"failed\\",\\"message\\":\\"Unable to encode speech output.\\"}\\n".utf8))
+    FileHandle.standardOutput.write(Data("{\"ok\":false,\"code\":\"failed\",\"message\":\"Unable to encode speech output.\"}\n".utf8))
   }
   exit(0)
 }
 
 func emitError(_ code: String, _ message: String) -> Never {
   emit(OutputPayload(ok: false, text: nil, code: code, message: message, detectedLocale: nil))
+}
+
+// A process macOS kills cannot print JSON, so stderr records how far it got.
+func enterStage(_ name: String) {
+  FileHandle.standardError.write(Data("knotport-speech-stage=\(name)\n".utf8))
 }
 
 final class LockedBox<T>: @unchecked Sendable {
@@ -61,7 +66,7 @@ func authorizeSpeech() {
   if status == .notDetermined {
     let statusBox = LockedBox<SFSpeechRecognizerAuthorizationStatus?>(nil)
     SFSpeechRecognizer.requestAuthorization { next in statusBox.set(next) }
-    guard waitUntil(${AUTHORIZATION_SECONDS}, done: { statusBox.get() != nil }), let next = statusBox.get() else {
+    guard waitUntil(authorizationSeconds, done: { statusBox.get() != nil }), let next = statusBox.get() else {
       emitError("timeout", "Timed out waiting for Speech Recognition permission. Try again.")
     }
     status = next
@@ -260,10 +265,12 @@ guard FileManager.default.fileExists(atPath: audioPath) else {
   emitError("failed", "Voice recording audio is unavailable.")
 }
 
+enterStage("authorization")
 authorizeSpeech()
+enterStage("recognition")
 let candidates = resolveRecognizers(requestedLocale: requestedLocale)
 let audioUrl = URL(fileURLWithPath: audioPath)
-let perCandidateTimeout = ${RECOGNITION_SECONDS}.0 / Double(candidates.count)
+let perCandidateTimeout = recognitionSeconds / Double(candidates.count)
 
 var bestSuccess: (localeId: String, text: String, score: Double)? = nil
 var bestError: (code: String, message: String)? = nil
@@ -290,4 +297,3 @@ if let err = bestError {
   emitError(err.code, err.message)
 }
 emitError("no_speech", "No recognizable speech was found in this recording.")
-`

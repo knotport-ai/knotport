@@ -2591,16 +2591,17 @@
   },
   "hooks": {
     "dictationDesktopStart": {
-      "recordingFailed": "Mikrofon kaydı başlatılamadı"
+      "recordingFailed": "Mikrofon kayda başlayamadı. Tekrar deneyin."
     },
     "useMobileDictation": {
       "inputClosed": "Bu oturum artık girdi kabul etmediği için sesli dikte durdu. Tekrar deneyin.",
-      "microphoneInitFailed": "Mikrofon başlatılamadı",
+      "microphoneInitFailed": "Mikrofon şu anda kullanılamıyor. Mikrofonu kullanan uygulamaları kapatın, ardından tekrar deneyin.",
       "microphoneInterrupted": "Mikrofon kesintisi nedeniyle sesli dikte durdu. Tekrar deneyin.",
-      "microphonePermissionDenied": "Mikrofon izni reddedildi",
+      "microphonePermissionDenied": "Knotport mikrofonu kullanamıyor. Ayarlar’da Knotport için mikrofon erişimine izin verin, ardından tekrar deneyin.",
       "noSpeech": "Konuşma algılanmadı.",
       "phoneUnavailable": "Bu telefonda dikte hazır değil. Ses ayarlarından indirin veya Otomatik’i seçin.",
       "phoneFailed": "Bu telefonda dikte çalışmayı durdurdu. Tekrar deneyin.",
+      "phonePermissionDenied": "Knotport’nın bu telefonda konuşma tanımayı kullanma izni yok. Ayarlar’da izin verin veya Ses ayarlarında Otomatik’i seçin.",
       "phoneBusy": "Bu telefonda dikte hâlâ başlatılıyor. Birazdan tekrar deneyin."
     }
   },

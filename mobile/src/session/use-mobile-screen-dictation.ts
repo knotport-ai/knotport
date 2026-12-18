@@ -33,6 +33,9 @@ import type {
   MobileScreenDictationScope
 } from './mobile-screen-dictation-scope'
 
+// A failure says what to do next (allow the microphone, close another app, try again), so it stays long enough to read, as the host's toast does.
+const DICTATION_FAILURE_TOAST_MS = 4000
+
 // A screen's side of the page's one dictation: start it here, show it in place while this screen is in front, and insert where it started.
 export function useMobileScreenDictation(
   scope: MobileScreenDictationScope,
@@ -94,11 +97,14 @@ export function useMobileScreenDictation(
         return
       }
       triggerError()
-      showToast({
-        message: dictationFailureMessage(message, translate, hostUpdate.message),
-        // A refusal only a newer Knotport fixes carries the shared notice's Update.
-        action: isDictationHostUpdateRefusal(message) ? hostUpdate.action : null
-      })
+      showToast(
+        {
+          message: dictationFailureMessage(message, translate, hostUpdate.message),
+          // A refusal only a newer Knotport fixes carries the shared notice's Update.
+          action: isDictationHostUpdateRefusal(message) ? hostUpdate.action : null
+        },
+        DICTATION_FAILURE_TOAST_MS
+      )
     },
     [hostUpdate, setShowDictationSetup, showToast]
   )

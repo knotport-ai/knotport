@@ -38,6 +38,7 @@
         "CFBundleAllowMixedLocalizations": true,
         "NSLocalNetworkUsageDescription": "Knotport connects to the desktop app on your LAN.",
         "NSMicrophoneUsageDescription": "Allow Knotport to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
+        "NSSpeechRecognitionUsageDescription": "Allow Knotport to use speech recognition to turn your voice dictation into text on this phone.",
         "NSPhotoLibraryUsageDescription": "Allow Knotport to attach photos from your library to a terminal session on your paired desktop.",
         "NSPhotoLibraryAddUsageDescription": "Allow Knotport to save images from your sessions to Photos.",
         "NSAppTransportSecurity": {

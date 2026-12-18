@@ -1,6 +1,7 @@
 import { translate } from '../i18n/mobile-i18n'
 import type { RefObject } from 'react'
 import { dictationSessionErrorMessage } from '../dictation/mobile-dictation-setup'
+import type { BridgeSpeechFailure } from '../mobile-web-shell/bridge/native-capabilities/bridge-speech-verbs'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
 import type { OnDeviceSpeech } from '../platform/speech/on-device-speech-contract'
 import { openMobileDictationCapture } from './mobile-dictation-capture-open'
@@ -15,6 +16,7 @@ import {
   chooseMobileDictationRoute,
   phoneDictationBusyMessage,
   phoneDictationFailedMessage,
+  phoneDictationRefusedMessage,
   phoneDictationUnavailableMessage,
   readOnDeviceSpeech,
   startOnDeviceSpeech,
@@ -98,10 +100,12 @@ export function settleMobileDictation(
 }
 
 // The phone's recognizer failed: replay the recording to the computer, as a start's held audio (seq from 0), and carry on there.
+// failure: the recognizer's own reason, when it gave one, so This phone can say how to fix it.
 export async function fallBackMobileDictationToHost(
   run: MobileDictationRun,
   dictationId: string,
-  finishing: boolean
+  finishing: boolean,
+  failure: BridgeSpeechFailure | null = null
 ): Promise<void> {
   const engine = run.engine.current
   if (engine.kind !== 'device' || run.activeId.current !== dictationId) {
@@ -117,7 +121,12 @@ export async function fallBackMobileDictationToHost(
     client.getState() !== 'connected' ||
     !run.recording.current.complete
   ) {
-    run.failActiveDictation(dictationId, new Error(phoneDictationFailedMessage(translate)))
+    // Automatic keeps the generic sentence: its kept failure reads it as "Stopped on this phone".
+    const message =
+      !engine.fallback && failure !== null
+        ? phoneDictationRefusedMessage(failure, translate)
+        : phoneDictationFailedMessage(translate)
+    run.failActiveDictation(dictationId, new Error(message))
     return
   }
   run.showEngine('computer', true)
@@ -154,9 +163,7 @@ export async function armMobileDictationEngine(
     return route
   }
   if (!route.fallback) {
-    throw new Error(
-      refused === 'busy' ? phoneDictationBusyMessage() : phoneDictationFailedMessage(translate)
-    )
+    throw new Error(phoneDictationRefusedMessage(refused, translate))
   }
   return { kind: 'host' }
 }
@@ -182,7 +189,7 @@ export function commitMobileDictationOnDevice(
           run.keptTranscript.note(dictationId, text, Number.NEGATIVE_INFINITY)
         }
       },
-      () => void fallBackMobileDictationToHost(run, dictationId, false)
+      (failure) => void fallBackMobileDictationToHost(run, dictationId, false, failure)
     )
   }
   // The recording keeps the phone's audio for a replay; nothing goes to the computer while the phone hears it.
@@ -210,7 +217,7 @@ export async function finishMobileDictationOnDevice(
     return
   }
   if (finished === null || finished.failure !== null || finished.text === null) {
-    await fallBackMobileDictationToHost(run, dictationId, true)
+    await fallBackMobileDictationToHost(run, dictationId, true, finished?.failure ?? null)
     return
   }
   settleMobileDictation(run, finished.text.trim(), emptyTranscriptMessage)
