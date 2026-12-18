@@ -3,7 +3,6 @@
 import type { BotRef } from '@/lib/bot-hosts'
 import { parseBotItemEventId, type BotItem } from '../../../../../shared/bots/bot-items'
 import {
-  botItemActivityMarkBotKey,
   botItemActivityMarkKey,
   botItemActivityMarkPrefix,
   prunedBotItemActivityMark,
@@ -79,28 +78,6 @@ export function clearBotItemMarkPatch(
 ): BotItemActivityMark {
   const { unread: _unread, ...rest } = mark ?? {}
   return { ...rest, cleared: Math.max(rest.cleared ?? 0, botItemOthersLast(item)) }
-}
-
-// A mark key is `hostId\0botId\0uid`; its bot is the `botRefKey` before the last separator.
-/** The counted bots (by `botRefKey`) with an item re-marked unread, as the dot's bot signal counts them. */
-export function botsWithItemMarkedUnread(
-  marks: BotItemActivityMarks,
-  countedBotKeys: ReadonlySet<string>
-): string[] {
-  const bots = new Set<string>()
-  if (countedBotKeys.size === 0) {
-    return []
-  }
-  for (const key in marks) {
-    if (marks[key].unread === undefined) {
-      continue
-    }
-    const botKey = botItemActivityMarkBotKey(key)
-    if (countedBotKeys.has(botKey)) {
-      bots.add(botKey)
-    }
-  }
-  return [...bots]
 }
 
 /**

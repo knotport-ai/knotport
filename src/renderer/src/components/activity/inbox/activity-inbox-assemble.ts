@@ -20,7 +20,7 @@ export function assembleActivityInboxEntries(input: {
   opened: ActivityInboxEntry | null
   allThreads: readonly AgentPaneThread[]
   botOfThread: (thread: AgentPaneThread) => Bot | null
-}): ActivityInboxEntry[] {
+}): readonly ActivityInboxEntry[] {
   const all: ActivityInboxEntry[] = [
     ...input.agentEntries,
     ...buildBotItemEntries(

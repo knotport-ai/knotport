@@ -1348,6 +1348,15 @@
           "tabs": "onglets",
           "memory": "mémoire"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "Affiche le nombre d'éléments d'Activité non lus et de messages non lus.",
+        "label": "Pastille du Dock",
+        "search": {
+          "badge": "pastille",
+          "dock": "dock",
+          "unread": "non lu"
+        }
       }
     },
     "bots": {
@@ -30973,7 +30982,7 @@
   "appRail": {
     "account": "Compte",
     "activity": "Activité",
-    "activityNew": "Nouvelle activité",
+    "activityUnread": "Activité, {{count}} non lu(s)",
     "customize": "Personnaliser",
     "more": "Plus",
     "navigationLabel": "Navigation de l'application",
@@ -31025,6 +31034,7 @@
     "itemNoLongerNeedsYou": "Plus à traiter",
     "accessContextExpires": "Demande d’accès · {{source}} · Expire dans {{left}}",
     "toDo": "À faire",
+    "unreadCount": "{{count}} non lu(s)",
     "rowCount_one": "{{count}} élément",
     "rowCount_other": "{{count}} éléments",
     "rowCount_many": "{{count}} éléments",

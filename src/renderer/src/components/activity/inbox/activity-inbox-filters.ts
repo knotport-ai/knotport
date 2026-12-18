@@ -3,7 +3,7 @@ import { agentListStatusNeedsYou } from '../../../../../shared/agent-status/pres
 import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
 import { activityThreadStatusId } from '../threads/activity-thread-presentation'
 import type { ActivityInboxEntry } from './activity-inbox-entries'
-import { needsActivityInboxAttention } from './activity-inbox-entry-state'
+import { isListedUnderActivityUnreads } from './activity-unread-projection'
 
 export type ActivityInboxStatusFilter = 'all' | 'attention' | 'done' | 'failed'
 
@@ -22,9 +22,10 @@ export function filterActivityInboxEntries(
   }
 ): ActivityInboxEntry[] {
   return entries.filter((entry) => {
+    // The same test the bell's count runs, plus the rows kept listed for this visit.
     if (
       unreadsOnly &&
-      !((!entry.gone && needsActivityInboxAttention(entry)) || keptWhileUnreadsOnly.has(entry.key))
+      !(isListedUnderActivityUnreads(entry) || keptWhileUnreadsOnly.has(entry.key))
     ) {
       return false
     }

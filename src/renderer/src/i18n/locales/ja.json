@@ -1070,6 +1070,15 @@
           "tabs": "タブ",
           "memory": "メモリ"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "未読のアクティビティ項目と未読メッセージの数を表示します。",
+        "label": "Dock のバッジ",
+        "search": {
+          "badge": "バッジ",
+          "dock": "Dock",
+          "unread": "未読"
+        }
       }
     },
     "bots": {
@@ -30068,7 +30077,7 @@
   "appRail": {
     "account": "アカウント",
     "activity": "アクティビティ",
-    "activityNew": "新しいアクティビティ",
+    "activityUnread": "アクティビティ、未読 {{count}} 件",
     "customize": "カスタマイズ",
     "more": "その他",
     "navigationLabel": "アプリのナビゲーション",
@@ -30120,6 +30129,7 @@
     "itemNoLongerNeedsYou": "対応不要になりました",
     "accessContextExpires": "アクセスリクエスト · {{source}} · 残り {{left}}",
     "toDo": "要対応",
+    "unreadCount": "未読 {{count}} 件",
     "rowCount_other": "{{count}} 件",
     "friendRequestSent": "{{name}} さんからフレンド申請が届きました",
     "friendRequestSentWithNote": "{{name}} さんからフレンド申請が届きました: {{note}}",

@@ -22,21 +22,54 @@ export function conversationUnreadTotal(
   return [...counts.values()].reduce((sum, count) => sum + count, 0)
 }
 
-type Counts = { total: number; rows: ReadonlyMap<string, number> }
-export const useMessageCounts = create<Counts>(() => ({ total: 0, rows: new Map() }))
+/**
+ * Unread message counts, in two maps. `rows`: each sidebar row's own pill (a bot's chats, a legacy group's
+ * completed turns). `messages`: unread conversations by source, which the Dock and the menu bar add to the
+ * unread Activity count: DM and group cursors (`conversations`) and each bot's own chats. The rail's bell
+ * reads neither; it counts unread Activity alone (`activity-unread-projection`). A legacy group's completed
+ * turns are agent turns Activity already counts, so they are a row and never a message.
+ */
+type Counts = { rows: ReadonlyMap<string, number>; messages: ReadonlyMap<string, number> }
+export const useMessageCounts = create<Counts>(() => ({ rows: new Map(), messages: new Map() }))
 
+function withCount(
+  map: ReadonlyMap<string, number>,
+  key: string,
+  count: number
+): ReadonlyMap<string, number> | null {
+  if ((map.get(key) ?? 0) === count) {
+    return null
+  }
+  const next = new Map(map)
+  if (count) {
+    next.set(key, count)
+  } else {
+    next.delete(key)
+  }
+  return next
+}
+
+/** A sidebar row's pill count. */
 export function publishMessageCount(key: string, count: number): void {
   useMessageCounts.setState((state) => {
-    const old = state.rows.get(key) ?? 0
-    if (old === count) {
-      return state
-    }
-    const rows = new Map(state.rows)
-    if (count) {
-      rows.set(key, count)
-    } else {
-      rows.delete(key)
-    }
-    return { rows, total: state.total - old + count }
+    const rows = withCount(state.rows, key, count)
+    return rows ? { rows } : state
   })
+}
+
+/** Unread conversations from one source (`conversations`, or a bot's row key), for the Dock and menu bar. */
+export function publishUnreadMessages(source: string, count: number): void {
+  useMessageCounts.setState((state) => {
+    const messages = withCount(state.messages, source, count)
+    return messages ? { messages } : state
+  })
+}
+
+/** Every unread conversation, the number the Dock and menu bar add to unread Activity. */
+export function selectUnreadMessageTotal(state: Counts): number {
+  let total = 0
+  for (const count of state.messages.values()) {
+    total += count
+  }
+  return total
 }

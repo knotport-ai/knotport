@@ -7,6 +7,7 @@ import { botItemMarkKey } from './activity-inbox-bot-item-marks'
 import type { BotItemsNeedingYou } from './ActivityInboxBotRows'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const retry = (): void => {}
 const NOW = 100 * DAY_MS
 
 function bot(hostId: string): Bot {
@@ -34,7 +35,7 @@ function item(
 
 function state(read: readonly BotItem[], seen: number | null): BotItemsNeedingYou {
   const { items, open } = botItemsInNeedsYou(read, NOW)
-  return { items, open, seen, landed: true, current: true, source: null }
+  return { items, open, seen, landed: true, current: true, source: null, failed: false, retry }
 }
 
 describe('botItemsInNeedsYou', () => {

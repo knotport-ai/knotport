@@ -263,7 +263,7 @@ const getDockBadgeCatalog = createLocalizedCatalog(() => [
     title: translate('settings.notifications.dockUnreadBadge.label', 'Dock badge'),
     description: translate(
       'settings.notifications.dockUnreadBadge.description',
-      'Show the total number of unread messages.'
+      'Show the number of unread Activity items and unread messages.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.notifications.dockUnreadBadge.search.dock', 'dock', {

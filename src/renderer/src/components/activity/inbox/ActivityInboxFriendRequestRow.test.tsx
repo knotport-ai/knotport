@@ -4,9 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PeopleSourceContext, type PeopleSource } from '@/components/people/people-source'
 import { AccountIdSchema, ContactRequestIdSchema } from '../../../../../shared/conversations/people'
 import type { ContactRequestView, PeopleSnapshot } from '@/components/people/people-view-model'
+import { FixtureNearby, nearbySnapshot } from '@/component-fixtures/fixture-nearby'
 import { FriendRequestEntryRow } from './ActivityInboxFriendRequestRow'
-import { useActivityInboxAttention } from './use-activity-inbox-dot'
-import { useActivityUnreadCount } from '../events/useActivityUnreadCount'
+import { ActivityUnreadProjectionHost } from './ActivityUnreadProjectionHost'
+import {
+  resetActivityUnreadProjectionForTest,
+  useActivityUnreadProjection
+} from './activity-unread-projection'
+import { useActivityPeopleRequests } from './use-activity-people-requests'
 
 vi.mock('@/lib/window-activity/use-now', () => ({
   useNow: () => 1_700_000_060_000
@@ -55,12 +60,15 @@ function makePeopleSource(
 }
 
 function BellUnreadProbe(): React.JSX.Element {
-  const attention = useActivityInboxAttention()
-  const unreadCount = useActivityUnreadCount()
+  const peopleRequests = useActivityPeopleRequests()
+  const projection = useActivityUnreadProjection()
   return (
     <div>
-      <span data-testid="bell-friend-requests">{attention.peopleRequests}</span>
-      <span data-testid="bell-unread-count">{unreadCount}</span>
+      <span data-testid="bell-friend-requests">{peopleRequests}</span>
+      <span data-testid="bell-unread-count">{projection.count}</span>
+      <span data-testid="bell-unread-keys">
+        {projection.unread.map((entry) => entry.key).join(',')}
+      </span>
     </div>
   )
 }
@@ -68,6 +76,7 @@ function BellUnreadProbe(): React.JSX.Element {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  resetActivityUnreadProjectionForTest()
 })
 
 describe('ActivityInbox incoming friend requests', () => {
@@ -110,16 +119,22 @@ describe('ActivityInbox incoming friend requests', () => {
     })
   })
 
-  it('increments bell attention and unread count for incoming friend requests', () => {
+  it('counts an incoming friend request on the bell as the very row Unreads lists', () => {
     const { source } = makePeopleSource([INCOMING_REQUEST])
 
     render(
       <PeopleSourceContext.Provider value={source}>
-        <BellUnreadProbe />
+        <FixtureNearby snapshot={nearbySnapshot()}>
+          <ActivityUnreadProjectionHost />
+          <BellUnreadProbe />
+        </FixtureNearby>
       </PeopleSourceContext.Provider>
     )
 
     expect(screen.getByTestId('bell-friend-requests').textContent).toBe('1')
-    expect(Number(screen.getByTestId('bell-unread-count').textContent)).toBeGreaterThanOrEqual(1)
+    expect(screen.getByTestId('bell-unread-count').textContent).toBe('1')
+    expect(screen.getByTestId('bell-unread-keys').textContent).toBe(
+      `friend-request:${INCOMING_REQUEST.id}`
+    )
   })
 })
