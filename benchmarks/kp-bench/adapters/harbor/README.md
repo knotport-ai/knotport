@@ -239,13 +239,16 @@ In `v0.30.0`, `--agent-import-path` is deprecated/hidden and unified under `--ag
 ```bash
 harbor run \
   -d terminal-bench@2.0 \
-  -a benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportAgent \
-  -m anthropic/claude-sonnet-4-6 \
+  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  -m claude-opus-5-5 \
+  --ak backend_agent=claude \
+  --ak harness_profile=frontier-native \
+  --ak effort=high \
   --ak skip_install=true \
   --ae ANTHROPIC_API_KEY=...
 ```
 
-For the Knotport Harbor agent adapter (`knotport_agent.py`), subclass `BaseInstalledAgent` when running headless `knotportd` + Knotport CLI inside the task container (so `--ak skip_install=true` works with pre-baked images and `configure()` handles per-trial profile/MCP/skills setup), or `BaseAgent` if `knotport_agent.py` stays host-side and dispatches commands into the task container via `environment.exec()`.
+In the Knotport Harbor agent adapter (`knotport_agent.py`), `KnotportHarborAgent` subclasses `BaseInstalledAgent` to run headless `knotportd` + Knotport CLI inside the task container (so `--ak skip_install=true` works with pre-baked images built from `Dockerfile.knotport-harbor`, while `configure()` handles per-trial profile directory setup and `populate_context_post_run()` records per-dispatch token usage). `KnotportAgent` is retained as a backwards-compatible alias for `KnotportHarborAgent`.
 
 ---
 
@@ -385,4 +388,85 @@ node benchmarks/kp-bench/adapters/harbor/check-headless-boot.mjs --unpackaged
 
 - Linux `openResourceSocket()` early `return null` branch (`src/main/native-backend/resource-telemetry-socket.ts`) and `/proc/meminfo` `MemAvailable` reader (`src/main/memory/host-memory.ts`).
 - Container `Dockerfile` package list and non-root execution pattern cross-checked against `config/docker/daemon-scope-lifetime/Dockerfile` and `config/docker/headless-serve-shutdown/Dockerfile`.
-- Live Linux container execution of the `Dockerfile` above remains to be executed on a Linux/Docker CI runner once `knotport_agent.py` lands.
+- Live Linux container execution of the `Dockerfile` above has not been run yet; it still needs a Linux/Docker CI runner.
+
+---
+
+## 6. Track A Harbor Adapter (`knotport_agent.py`) & Manifest Usage
+
+The Track A adapter lives alongside this contract:
+
+- **Harbor `BaseInstalledAgent` adapter:** `benchmarks/kp-bench/adapters/harbor/knotport_agent.py` (`KnotportHarborAgent`)
+- **Reproducible Linux container recipe:** `benchmarks/kp-bench/adapters/harbor/Dockerfile.knotport-harbor`
+- **Python unit tests:** `benchmarks/kp-bench/adapters/harbor/test_knotport_agent.py`
+- **Track A upstream dataset manifests:** `benchmarks/kp-bench/tasks/A/` (`terminal-bench-2.yaml`, `swe-bench-pro.yaml`, `osworld-verified.yaml`, `tau3-bench.yaml`)
+
+### 6.1 Building the Headless Knotport Harbor Image
+
+Build the reproducible Debian Bookworm image from the repository root after staging Linux-targeted `out/knotportd/` and `out/cli/`:
+
+```bash
+docker build \
+  -f benchmarks/kp-bench/adapters/harbor/Dockerfile.knotport-harbor \
+  --build-arg NODE_VERSION=24.22.3 \
+  --build-arg HARBOR_VERSION=0.30.0 \
+  --build-arg KNOTPORT_REF="$(git rev-parse --short HEAD)" \
+  -t knotport-harbor:v0.30.0 \
+  .
+```
+
+### 6.2 Running Track A Parity Trials with `harbor run`
+
+#### `frontier-native` profile (Claude backend on Terminal-Bench 2.0)
+
+```bash
+harbor run \
+  -d terminal-bench@2.0 \
+  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  -m claude-opus-5-5 \
+  --ak backend_agent=claude \
+  --ak harness_profile=frontier-native \
+  --ak effort=high \
+  --ak knotport_ref=v0.1.6 \
+  --ak skip_install=true \
+  --ae ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
+```
+
+#### `guided` profile (Codex backend on SWE-bench Pro)
+
+```bash
+harbor run \
+  -d swebenchpro@1.0 \
+  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  -m gpt-6 \
+  --ak backend_agent=codex \
+  --ak harness_profile=guided \
+  --ak effort=medium \
+  --ak knotport_ref=v0.1.6 \
+  --ak skip_install=true \
+  --ae OPENAI_API_KEY="$OPENAI_API_KEY"
+```
+
+#### Local adapter-generated datasets (`adapters/osworld` and `adapters/tau3-bench`)
+
+Generate tasks locally using Harbor `v0.30.0`'s upstream adapters (`adapters/osworld` or `adapters/tau3-bench`), then pass the generated task directory with `-p <generated-tasks-dir>`:
+
+```bash
+harbor run \
+  -p ./generated/tau3-bench \
+  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  -m claude-sonnet-5-5 \
+  --ak backend_agent=claude \
+  --ak harness_profile=frontier-native \
+  --ak skip_install=true \
+  --ae ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
+```
+
+### 6.3 Offline Verification
+
+Run the Python adapter unit tests and KP-Bench Track A manifest validation locally without installing Harbor:
+
+```bash
+python3 -m unittest -v benchmarks/kp-bench/adapters/harbor/test_knotport_agent.py
+node benchmarks/kp-bench/runner/run.mjs validate
+```

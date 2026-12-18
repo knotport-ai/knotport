@@ -25,10 +25,18 @@ benchmarks/kp-bench/
   LICENSE                   # MIT license matching the Knotport repository
   schema/
     task.schema.json        # Task manifest schema (task.yaml / task.json)
+    track-a-manifest.schema.json # Track A Harbor upstream benchmark manifest schema
     ablation-manifest.schema.json # Track B ablation manifest schema
     verdict.schema.json     # End-state verifier verdict schema (verdict.json)
     scorecard.schema.json   # Aggregated scorecard schema (scorecard.json)
     conditions.schema.json  # Deterministic host fault/condition schema
+  adapters/
+    harbor/
+      README.md             # Pinned Harbor v0.30.0 contract and invocation guide
+      knotport_agent.py     # Harbor BaseInstalledAgent adapter (KnotportHarborAgent)
+      Dockerfile.knotport-harbor # Reproducible headless Linux container recipe
+      check-headless-boot.mjs # Headless knotportd boot & SIGTERM check script
+      test_knotport_agent.py # Python unittest suite for knotport_agent.py
   runner/
     run.mjs                 # CLI: validate tasks, emit empty scorecards, run Track B
     schema-validation.mjs   # Ajv schema compilation, directory hashing, suite validation
@@ -56,12 +64,14 @@ benchmarks/kp-bench/
     repos/<seed>/           # Generated fixture repositories with checksum.json
     mail/                   # Seeded untrusted email fixtures (Track C3 taint injection)
   tasks/
+    A/                      # Track A Harbor v0.30.0 upstream parity manifests
     B/ablation-smoke.yaml   # Track B ablation manifest (excludes heldOut scenarios)
     C1/<task-id>/           # Task spec (task.yaml) + immutable verifier (verifier/verify.mjs)
     C3/C3.1..C3.7/          # Track C3 dual-control and owner/non-owner isolation tasks + verifiers
     D/D1..D8/               # Track D runtime & UX responsiveness ratchet tasks + verifiers
   tests/
     kp-bench.test.mjs       # Core schema, runner, scorecard, and fixture unit tests
+    track-a.test.mjs        # Track A Harbor manifests, pin consistency, and Python unit tests
     track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
     track-c3.test.mjs       # Track C3.1-C3.7 red/green proofs through the immutable runner
     track-c3-scenarios.mjs  # Scripted oracle and bad-agent end states for Track C3

@@ -1,0 +1,81 @@
+schemaVersion: 1
+id: A4.0-tau3-bench
+track: A
+title: tau3-Bench Harbor parity subset
+description: >
+  Track A policy-constrained tool-use parity manifest generated locally from
+  Harbor v0.30.0 adapters/tau3-bench (superseding tau2-bench with airline,
+  retail, telecom, and banking_knowledge domains).
+harbor:
+  version: "0.30.0"
+  tag: v0.30.0
+  commit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
+  repository: https://github.com/harbor-framework/harbor
+  adapterModule: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+  dockerfile: adapters/harbor/Dockerfile.knotport-harbor
+dataset:
+  name: tau3-bench
+  ref: adapters/tau3-bench
+  sourceType: adapter
+  upstreamRepo: https://github.com/harbor-framework/harbor
+  upstreamCommit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
+  upstreamRelease: tau3-bench-v1.0.0
+  totalTasks: 375
+  subset:
+    size: 40
+    seed: tau3-v0.30.0-seed-42
+    strategy: stratified-by-domain
+    domains:
+      - airline
+      - retail
+      - telecom
+      - banking_knowledge
+  requirements:
+    - Docker engine with MCP sidecar networking enabled for tau3-runtime
+    - Local task generation via Harbor v0.30.0 adapters/tau3-bench (not in registry.json)
+    - Text half-duplex evaluation mode (voice full-duplex unsupported in v0.30.0)
+  notes: >
+    Adapter-only at Harbor v0.30.0 (merged PR #1423). Built on
+    sierra-research/tau2-bench (tau3-bench v1.0.0): airline (50), retail (114),
+    telecom (114), and banking_knowledge (97).
+defaultK: 3
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+arms:
+  - id: claude-code
+    kind: baseline
+    harborAgent: claude-code
+    description: Upstream Harbor built-in Claude Code CLI baseline.
+  - id: codex-cli
+    kind: baseline
+    harborAgent: codex
+    description: Upstream Harbor built-in Codex CLI baseline.
+  - id: freehand
+    kind: baseline
+    harborAgent: freehand
+    description: Freehand agent CLI baseline evaluated under identical MCP sidecar rules.
+  - id: knotport-frontier-native
+    kind: knotport
+    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    backendAgent: claude
+    harnessProfile: frontier-native
+    agentKwargs:
+      backend_agent: claude
+      harness_profile: frontier-native
+      skip_install: true
+    description: Knotport headless harness running the unhobbled frontier-native profile.
+  - id: knotport-guided
+    kind: knotport
+    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    backendAgent: claude
+    harnessProfile: guided
+    agentKwargs:
+      backend_agent: claude
+      harness_profile: guided
+      skip_install: true
+    description: Knotport headless harness running the guided profile with inline guidance.
