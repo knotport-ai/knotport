@@ -23425,7 +23425,9 @@
       },
       "lanCode": {
         "intro": "在同一网络下？在 Knotport 手机端选择“输入授权码”，然后输入："
-      }
+      },
+      "comingSoon": "即将推出",
+      "phoneComingSoon": "手机 · 即将推出"
     }
   },
   "dashboardPopout": {

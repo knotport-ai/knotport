@@ -23905,6 +23905,9 @@
         "disconnectedHostLine": "{{host}} 未連線。檔案會留在主機上。",
         "filesStayLine": "檔案會留在 {{host}} 上。",
         "removing": "正在移除…"
+      },
+      "SidebarNav": {
+        "phone": "手機"
       }
     },
     "terminal": {
@@ -23940,6 +23943,10 @@
         "sentNotesStillListed": "備註已傳送，但仍在清單中。",
         "removeSentNotes": "移除"
       }
+    },
+    "mobile": {
+      "comingSoon": "即將推出",
+      "phoneComingSoon": "手機 · 即將推出"
     }
   },
   "dashboardPopout": {

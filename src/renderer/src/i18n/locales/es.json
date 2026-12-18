@@ -23598,6 +23598,9 @@
         "disconnectedHostLine": "{{host}} no está conectado. Sus archivos se quedan en el host.",
         "filesStayLine": "Sus archivos se quedan en {{host}}.",
         "removing": "Quitando…"
+      },
+      "SidebarNav": {
+        "phone": "Teléfono"
       }
     },
     "terminal": {
@@ -23643,6 +23646,10 @@
         "sentNotesStillListed": "Notas enviadas, pero siguen en la lista.",
         "removeSentNotes": "Quitar"
       }
+    },
+    "mobile": {
+      "comingSoon": "Próximamente",
+      "phoneComingSoon": "Teléfono · Próximamente"
     }
   },
   "dashboardPopout": {

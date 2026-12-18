@@ -1,3 +1,4 @@
+import { isMobilePageDisabled, MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { canPairMobile } from '../mobile/mobile-availability'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarClock, MessagesSquare, PanelLeftDashed, Smartphone } from 'lucide-react'
@@ -128,7 +129,7 @@ export function AppRail({
   const renderedItems: AppRailItemId[] = [
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
-    ...railDestinations,
+    ...railDestinations.filter((id) => !isMobilePageDisabled(id)),
     partition.more ? 'more' : 'customize',
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
     'account'
@@ -227,7 +228,9 @@ export function AppRail({
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
       case 'mobile':
-        return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Knotport Mobile')
+        return MOBILE_PHONE_COMING_SOON
+          ? t('components.mobile.phoneComingSoon', 'Phone · Coming soon')
+          : t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Knotport Mobile')
     }
   }
   const destinationIcon = (
@@ -277,7 +280,9 @@ export function AppRail({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const items = Array.from(
-      toolbarRef.current?.querySelectorAll<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}]`) ?? []
+      toolbarRef.current?.querySelectorAll<HTMLElement>(
+        `[${APP_RAIL_ITEM_ATTRIBUTE}]:not(:disabled)`
+      ) ?? []
     )
     // Capture phase + preventDefault keeps Radix menu triggers from opening on ArrowDown; menu content portals but still propagates here, so only rail buttons rove.
     const target = event.target
@@ -354,10 +359,11 @@ export function AppRail({
                 icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
                 label={destinationLabel(id)}
                 active={destinationActive(id)}
+                disabled={isMobilePageDisabled(id)}
                 tabStop={tabStopItem === id}
                 onPointerEnter={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
                 onFocus={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
-                onClick={() => activateRailDestination(id)}
+                onClick={isMobilePageDisabled(id) ? undefined : () => activateRailDestination(id)}
               />
             </RailItem>
           ))}
@@ -372,7 +378,7 @@ export function AppRail({
                 current: destinationActive(id),
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
-                onSelect: () => activateRailDestination(id)
+                onSelect: isMobilePageDisabled(id) ? undefined : () => activateRailDestination(id)
               }))}
             />
           ) : (

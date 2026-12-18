@@ -25137,6 +25137,9 @@
         "disconnectedHostLine": "{{host}} não está conectado. Os arquivos continuam no host.",
         "filesStayLine": "Os arquivos continuam em {{host}}.",
         "removing": "Removendo…"
+      },
+      "SidebarNav": {
+        "phone": "Telefone"
       }
     },
     "terminal": {
@@ -25190,6 +25193,10 @@
         "sentNotesStillListed": "Notas enviadas, mas ainda estão na lista.",
         "removeSentNotes": "Remover"
       }
+    },
+    "mobile": {
+      "comingSoon": "Em breve",
+      "phoneComingSoon": "Telefone · Em breve"
     }
   },
   "csv": {

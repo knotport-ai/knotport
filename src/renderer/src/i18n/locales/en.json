@@ -27472,7 +27472,9 @@
       },
       "lanCode": {
         "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
-      }
+      },
+      "comingSoon": "Coming soon",
+      "phoneComingSoon": "Phone · Coming soon"
     }
   },
   "conversations": {

@@ -25441,6 +25441,9 @@
         "disconnectedHostLine": "{{host}} не подключён. Файлы остаются на хосте.",
         "filesStayLine": "Файлы остаются на {{host}}.",
         "removing": "Удаление…"
+      },
+      "SidebarNav": {
+        "phone": "Телефон"
       }
     },
     "terminal": {
@@ -25491,6 +25494,10 @@
         "sentNotesStillListed": "Заметки отправлены, но остались в списке.",
         "removeSentNotes": "Убрать"
       }
+    },
+    "mobile": {
+      "comingSoon": "Скоро",
+      "phoneComingSoon": "Телефон · Скоро"
     }
   },
   "dashboardPopout": {
