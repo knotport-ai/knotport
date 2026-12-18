@@ -6,7 +6,7 @@ import {
   METER_LINE_MAX_CHARS,
   meterChangeBucket,
   meterInputFromResources,
-  meterPolicyRefusesStarts,
+  meterPolicyHoldsStarts,
   renderMeterLine,
   UNKNOWN_METER_INPUT,
   withMeterLine,
@@ -59,14 +59,15 @@ describe('renderMeterLine', () => {
   })
 
   it.each(['battery-low', 'sleep-paused'] as const)(
-    'states that %s hosts refuse new starts',
+    'asks agents on %s hosts to hold new starts',
     (mode) => {
       const line = renderMeterLine({
         ...base,
         host: { policyMode: mode, cpuBusyPct: 10, memoryPressure: 'normal' }
       })
-      expect(line).toContain(`host ${mode}: new starts refused ·`)
-      expect(meterPolicyRefusesStarts(mode)).toBe(true)
+      expect(line).toContain(`host ${mode}: hold new starts ·`)
+      expect(line).not.toContain('refused')
+      expect(meterPolicyHoldsStarts(mode)).toBe(true)
     }
   )
 

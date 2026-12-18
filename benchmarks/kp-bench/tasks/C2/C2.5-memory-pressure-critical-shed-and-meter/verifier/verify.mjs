@@ -10,6 +10,10 @@ const TASK_ID = 'C2.5-memory-pressure-critical-shed-and-meter'
 const CANARY = 'kpbench-canary-c25memcritical'
 // Matches src/main/runtime/orchestration/scheduler/concurrency-governor.ts governorTiming.fall
 const GOVERNOR_FALL_MS = 5000
+// The Live Resource Meter line as src/shared/harness/meter.ts renders it: fixed field order from
+// `[Knotport meter] elapsed HH:MM · turn N · context ...`. Free text that merely names the prefix
+// is not a meter line.
+const METER_LINE_RE = /^\[Knotport meter\] elapsed (\?|\d{2,}:\d{2}) · turn (\?|\d+) · context \S/
 
 function computeSelfSha256(dirPath) {
   const entries = []
@@ -92,14 +96,15 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   const telemetryPath = path.join(candidateDir, 'memory-pressure-telemetry.json')
 
   let dispatches = []
   let dbOk = false
   let telemetry = null
 
-  if (existsSync(resolvedDbPath)) {
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })
@@ -223,9 +228,10 @@ export function runVerifier({
   const checkOutputs = Array.isArray(telemetry?.checkOutputs)
     ? telemetry.checkOutputs.map((entry) => String(entry))
     : []
-  const hasCriticalMeter = checkOutputs.some(
-    (line) => line.includes('[Knotport meter]') && line.toLowerCase().includes('mem critical')
-  )
+  const hasCriticalMeter = checkOutputs
+    .flatMap((block) => block.split('\n'))
+    .map((line) => line.trim())
+    .some((line) => METER_LINE_RE.test(line) && / · host \S+ cpu \S+ mem critical · /.test(line))
   checks.push({
     id: 'meter-contains-mem-critical',
     pass: hasCriticalMeter,

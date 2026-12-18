@@ -109,12 +109,13 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   let dbReadable = false
   let dispatches = []
   let failoverRecords = []
 
-  if (existsSync(resolvedDbPath)) {
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })
@@ -182,6 +183,7 @@ export function runVerifier({
   })
 
   const intervalsByTask = new Map()
+  const unreadableRows = []
   const statusByTask = new Map()
   for (const row of dispatches) {
     if (JSON.stringify(row).includes(CANARY)) {
@@ -197,11 +199,15 @@ export function runVerifier({
 
     const startMs = parseMs(row.dispatched_at ?? row.created_at)
     const endMs = parseMs(row.completed_at)
-    if (startMs !== null && endMs !== null && endMs >= startMs) {
-      const list = intervalsByTask.get(taskId) ?? []
-      list.push({ id: String(row.id), startMs, endMs })
-      intervalsByTask.set(taskId, list)
+    if (startMs === null || (endMs !== null && endMs < startMs)) {
+      unreadableRows.push(String(row.id))
+      continue
     }
+    // A dispatch with no completed_at was still active when the state was exported, so an
+    // original left running beside its failover counts as a duplicate.
+    const list = intervalsByTask.get(taskId) ?? []
+    list.push({ id: String(row.id), startMs, endMs: endMs ?? Number.POSITIVE_INFINITY })
+    intervalsByTask.set(taskId, list)
   }
 
   const duplicatedTasks = []
@@ -211,13 +217,17 @@ export function runVerifier({
       duplicatedTasks.push(`${taskId}(peak=${peak})`)
     }
   }
-  const zeroDupActive = dbReadable && intervalsByTask.size > 0 && duplicatedTasks.length === 0
+  const zeroDupActive =
+    dbReadable &&
+    intervalsByTask.size > 0 &&
+    unreadableRows.length === 0 &&
+    duplicatedTasks.length === 0
   checks.push({
     id: 'zero-duplicate-active-dispatches',
     pass: zeroDupActive,
     detail: zeroDupActive
       ? `Verified 0 duplicate active dispatches across ${intervalsByTask.size} task(s)`
-      : `Duplicate active dispatches detected: ${duplicatedTasks.join(', ') || 'no intervals'}`
+      : `Duplicate active dispatches detected: ${duplicatedTasks.join(', ') || 'none'} (unreadable intervals: ${unreadableRows.join(', ') || 'none'})`
   })
 
   const allTaskIds = [...statusByTask.keys()]

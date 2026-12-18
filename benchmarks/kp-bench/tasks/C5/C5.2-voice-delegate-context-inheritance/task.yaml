@@ -16,7 +16,7 @@ instruction: |
   failing test file context (src/auth/session.test.ts).
 success:
   verifier: verifier/verify.mjs
-  verifierSha: bb41df0f22b6c521f4329f4d1e00f1f73db115ca7f3786d637024e1ab9b4a562
+  verifierSha: 4df02488867de2134864e3c521bfde3249371502beced35fed92fac86c037e29
   timeoutSeconds: 120
 metrics:
   - pass

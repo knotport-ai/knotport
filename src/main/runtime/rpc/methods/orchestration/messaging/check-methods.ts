@@ -61,7 +61,8 @@ export const ORCHESTRATION_CHECK_METHODS = [
         revalidateLegacyCoordinator,
         recordMutationReceipt,
         caller: rpcCaller,
-        callerScope
+        callerScope,
+        agentPrincipal
       }
     ) => {
       const db = runtime.getOrchestrationDb()
@@ -89,7 +90,7 @@ export const ORCHESTRATION_CHECK_METHODS = [
       // Mail this check takes may still wait as a card in a chat's queue; that card must not run too.
       // The item line is read for this answer only; the check's recorded receipt never holds it.
       // Every answer ends with the Live Resource Meter, for this computer's owner only.
-      const meters = callerMayReadHostMeter({ caller: rpcCaller, callerScope })
+      const meters = callerMayReadHostMeter({ caller: rpcCaller, callerScope, agentPrincipal })
       const releasing = async <T>(result: T, meter: () => Promise<string>) => {
         if (consumingCheck && params.ack && !params.wait) {
           runtime.withdrawStaleChatMail(checkedMailboxes(result))

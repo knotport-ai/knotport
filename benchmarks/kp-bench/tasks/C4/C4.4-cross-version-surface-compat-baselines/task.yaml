@@ -14,7 +14,7 @@ instruction: |
   zero breaking schema regressions.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: a03e01ec10d77666e8175c6e51f303476956af354c83c81eff1c3ea662d47dcb
+  verifierSha: a6a24bcdda5d11ea6d123cb8a22920fc787d25ef7127fab918d103699dc6c1d3
   timeoutSeconds: 600
 metrics:
   - pass

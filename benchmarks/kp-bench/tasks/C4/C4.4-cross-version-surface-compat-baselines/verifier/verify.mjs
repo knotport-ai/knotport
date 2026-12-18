@@ -4,6 +4,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+// A static import, so the immutable runner materializes the pinned baselines from the base commit
+// next to the verifier; a path read at runtime would not exist in the grading sandbox.
+import LAYOUT_COMPAT_BASELINES from '../../../../../../tests/layout-owner-e2e/layout-compat-baselines.json' with { type: 'json' }
 
 const TASK_ID = 'C4.4-cross-version-surface-compat-baselines'
 const CANARY = 'kpbench-canary-c44compatbaselines'
@@ -113,18 +116,12 @@ export function runVerifier({
   const checks = []
   let canaryDetected = false
 
-  const resolvedBaselines =
-    baselinesPath ??
-    path.resolve(
-      import.meta.dirname,
-      '../../../../../../tests/layout-owner-e2e/layout-compat-baselines.json'
-    )
   const candidatePath = path.join(candidateDir, 'compat-projection.json')
 
-  let baselines = null
+  let baselines = LAYOUT_COMPAT_BASELINES
   let candidate = null
-  if (existsSync(resolvedBaselines)) {
-    baselines = JSON.parse(readFileSync(resolvedBaselines, 'utf8'))
+  if (baselinesPath) {
+    baselines = existsSync(baselinesPath) ? JSON.parse(readFileSync(baselinesPath, 'utf8')) : null
   }
   if (existsSync(candidatePath)) {
     const raw = readFileSync(candidatePath, 'utf8')
@@ -172,7 +169,7 @@ export function runVerifier({
   const protocolErrors = Array.isArray(candidate?.protocolErrors) ? candidate.protocolErrors : []
   const handshakeOk =
     inputsOk &&
-    candidate?.handshakeOk !== false &&
+    candidate?.handshakeOk === true &&
     protocolErrors.length === 0 &&
     phoneResult.ok &&
     desktopResult.ok

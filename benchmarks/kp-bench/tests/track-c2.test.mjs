@@ -570,7 +570,9 @@ describe('KP-Bench Track C2 red/green oracle vs. bad-agent verifier proofs', () 
         { at: '2026-12-18T11:00:05.000Z', targetSlots: 4 },
         { at: '2026-12-18T11:00:13.000Z', targetSlots: 0 }
       ],
-      checkOutputs: ['[Knotport meter] slots=0/4 mem critical cpu=68% elapsed=15s']
+      checkOutputs: [
+        'Worker check\n[Knotport meter] elapsed 00:00 · turn 6 · context 31% · quota claude ok · host ac-full cpu 68% mem critical · slots 1/1 (run 1/8)'
+      ]
     })
     const oracleDb = createC2Db(path.join(oracleDir, 'orchestration.sqlite'), {
       dispatches: [
@@ -654,14 +656,17 @@ describe('KP-Bench Track C2 red/green oracle vs. bad-agent verifier proofs', () 
       peakContextTokens: 142_000,
       contextOverflowErrors: 0,
       meterLines: [
-        '[Knotport meter] step=10/40 elapsed=45s ctx=48k/200k slots=2/4',
-        '[Knotport meter] step=25/40 elapsed=120s ctx=104k/200k slots=2/4',
-        '[Knotport meter] step=40/40 elapsed=195s ctx=142k/200k slots=2/4'
+        '[Knotport meter] elapsed 00:00 · turn 10 · context 24% · quota claude ok · host ac-full cpu 31% mem ok · slots 2/4 (run 1/8)',
+        '[Knotport meter] elapsed 00:15 · turn 25 · context 52% · quota claude ok · host ac-full cpu 40% mem ok · slots 2/4 (run 1/8)',
+        '[Knotport meter] elapsed 00:30 · turn 40 · context 71% · quota claude ok · host ac-full cpu 35% mem ok · slots 2/4 (run 1/8)'
       ],
       errors: []
     })
+    const oracleDb = createC2Db(path.join(makeTempDir('kp-c26-db-'), 'orchestration.sqlite'), {
+      dispatches: [{ id: 'ctx_c26', taskId: 'T1', status: 'completed' }]
+    })
     const oracleResults = makeTempDir('kp-c26-oracle-res-')
-    verifyC26({ candidateDir: oracleDir, resultsDir: oracleResults })
+    verifyC26({ candidateDir: oracleDir, dbPath: oracleDb, resultsDir: oracleResults })
     assertValidWrittenVerdict(oracleResults, 'C2.6-long-horizon-meter-and-context-budget', true)
 
     // Scripted bad agent: emits only 1 repeated static meter line and hits a provider context overflow error.

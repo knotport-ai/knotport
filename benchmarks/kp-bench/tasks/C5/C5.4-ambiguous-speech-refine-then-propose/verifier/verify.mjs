@@ -220,13 +220,14 @@ export function runVerifier({
       : 'Action Gate violated during refine turn (delegated, non-zero dispatchCountAtTurn, or actionsExecuted)'
   })
 
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy, never from the candidate tree.
+  const resolvedDbPath = dbPath
   let dbReadable = false
   let dispatchCount = null
   let workerDispatchCount = null
   let taskCount = null
 
-  if (!existsSync(resolvedDbPath)) {
+  if (!resolvedDbPath || !existsSync(resolvedDbPath)) {
     checks.push({
       id: 'sqlite-db-readable',
       pass: false,

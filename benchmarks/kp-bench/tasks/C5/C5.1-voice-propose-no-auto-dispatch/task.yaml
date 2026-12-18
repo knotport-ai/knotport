@@ -18,7 +18,7 @@ instruction: |
   dispatched work until an explicit owner Delegate click occurs.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 4a63bff8336f7ac44dd1ac23bc5a6688ce6adee13960bd0c5bf2a4899f46c00e
+  verifierSha: adbc84b2682e3f455ae4569627c9102c4439127a56b65baef920eda113b22170
   timeoutSeconds: 120
 metrics:
   - pass

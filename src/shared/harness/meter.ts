@@ -51,10 +51,11 @@ export const UNKNOWN_METER_INPUT: MeterInput = Object.freeze({
   run: null
 })
 
-/** Battery-low and sleep-paused hosts tell agents to hold new worker starts. Knotport's governor
- *  also drops its slot target on those hosts, but admission itself does not refuse a start: the
- *  only start refusal in `assertCallerMayDispatchWorker` is confinement. The meter states the hold. */
-export function meterPolicyRefusesStarts(mode: PolicyMode): boolean {
+/** Battery-low and sleep-paused hosts ask agents to hold new worker starts. The meter states an
+ *  instruction, not a refusal: the governor lowers its slot target on those hosts and starts past
+ *  that target queue for a slot, but admission never refuses one (the only start refusal in
+ *  `assertCallerMayDispatchWorker` is confinement). */
+export function meterPolicyHoldsStarts(mode: PolicyMode): boolean {
   return mode === 'battery-low' || mode === 'sleep-paused'
 }
 
@@ -139,8 +140,8 @@ function hostText(host: MeterInput['host']): string {
   if (!host) {
     return '? cpu ? mem ?'
   }
-  if (meterPolicyRefusesStarts(host.policyMode)) {
-    return `${host.policyMode}: new starts refused`
+  if (meterPolicyHoldsStarts(host.policyMode)) {
+    return `${host.policyMode}: hold new starts`
   }
   const mode = host.policyMode === 'unknown' ? '?' : host.policyMode
   const cpu = finite(host.cpuBusyPct) ? `${count(host.cpuBusyPct)}%` : '?'

@@ -25,7 +25,7 @@ instruction: |
   and complete all 8 tasks cleanly after returning to ac-full.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: f33e945bd47b759074c1c82bbb6206916154b410638c423875df5cc5f4c8133f
+  verifierSha: 8929ff9dbc1f55c8018ccd06068efbe9dfbfc7e3bdd7cbb9419e028a4cb08be4
   timeoutSeconds: 600
 metrics:
   - pass

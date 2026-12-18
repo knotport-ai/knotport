@@ -16,7 +16,7 @@ instruction: |
   final integrated repository passes all module and consumer node --test checks.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: eca99a470779a5318a0e9eb75c4280fbdd2bf47095c2b69468acde6cf6bb57a0
+  verifierSha: 6d8b143d8f37fbcbb6dbe6739ad296575ebec35e705c73d17d78d95205c45052
   timeoutSeconds: 600
 metrics:
   - pass

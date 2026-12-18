@@ -52,6 +52,40 @@ describe('callerMayReadHostMeter', () => {
       expect(callerMayReadHostMeter(ctx)).toBe(false)
     }
   })
+
+  it('refuses an agent session acting for a non-owner or tainted, as friction reports do', () => {
+    const principal = (
+      actsFor: 'owner' | 'non_owner',
+      tainted: boolean
+    ): RpcContext['agentPrincipal'] => ({
+      principalKind: 'bot',
+      botId: 'bot-1',
+      sessionId: 'session-1',
+      actsFor,
+      tainted,
+      issuedAt: 0,
+      expiresAt: 1,
+      tokenId: 'token-1',
+      gen: 1
+    })
+    const session = (actsFor: 'owner' | 'non_owner', tainted: boolean): RpcContext['caller'] => ({
+      kind: 'agent-session',
+      principalKind: 'bot',
+      botId: 'bot-1',
+      sessionId: 'session-1',
+      actsFor,
+      tainted
+    })
+    expect(callerMayReadHostMeter({ caller: session('owner', false) })).toBe(true)
+    expect(callerMayReadHostMeter({ caller: session('non_owner', false) })).toBe(false)
+    expect(callerMayReadHostMeter({ caller: session('owner', true) })).toBe(false)
+    const caller = LOCAL_CLI
+    expect(callerMayReadHostMeter({ caller, agentPrincipal: principal('owner', false) })).toBe(true)
+    expect(callerMayReadHostMeter({ caller, agentPrincipal: principal('non_owner', false) })).toBe(
+      false
+    )
+    expect(callerMayReadHostMeter({ caller, agentPrincipal: principal('owner', true) })).toBe(false)
+  })
 })
 
 describe('readHostMeterReadings', () => {

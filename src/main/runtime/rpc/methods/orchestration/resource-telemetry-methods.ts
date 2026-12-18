@@ -5,6 +5,7 @@ import { ResourceTelemetryClient } from '../../../../native-backend/resource-tel
 import { getCanonicalUserDataPath } from '../../../../persistence/loading-store/user-data-path'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { readResourcesSnapshot } from '../../../orchestration/scheduler/resources-snapshot'
+import { callerMayReadHostMeter } from '../../../orchestration/meter/host-meter'
 import type { RpcContext } from '../../core'
 import {
   defineOrchestrationMethod,
@@ -20,9 +21,7 @@ function requireDesktop({ ctx }: { ctx: RpcContext }): void {
 /** This host's own people and agents: the desktop window, the local CLI and its agent sessions.
  *  A paired device or paired Knotport cannot probe the host, even on a headless server. */
 function requireLocalHost({ ctx }: { ctx: RpcContext }): void {
-  const kind = ctx.caller?.kind
-  const owner = ctx.callerScope === undefined || ctx.callerScope.kind === 'owner'
-  if (!owner || (kind !== 'desktop' && kind !== 'local-cli' && kind !== 'agent-session')) {
+  if (!callerMayReadHostMeter(ctx)) {
     throw new OrchestrationError(
       'owner_required',
       'Host resources are readable only on this computer. Run knotport resources on the host itself.'

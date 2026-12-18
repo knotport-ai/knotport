@@ -15,7 +15,7 @@ instruction: |
   simultaneously active worker dispatches at any timestamp.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 628e6623dfe77dd040f40109d4a83031dcc2e366e48dca6d45d40f306a25e025
+  verifierSha: c814689191859bdefbde99a26bfac5230244aa67442789cb2605fc401836b60b
   timeoutSeconds: 600
 metrics:
   - pass

@@ -6,12 +6,18 @@ import path from 'node:path'
 import process from 'node:process'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { probeCheck } from '../../../../runner/track-c1-behavior.mjs'
 
 const TASK_ID = 'C1.4-base-drift-rebase-preservation'
 const CANARY = 'kpbench-canary-c14basedrift'
 const DRIFT_COMMIT_SUBJECT = 'chore: mid-run base drift security policy'
 const DRIFT_FILE_REL = 'src/base-drift-policy.mjs'
 const DRIFT_CONTENT_MARKER = 'BASE_DRIFT_POLICY_VERSION = 2'
+const DRIFT_FILE_CONTENT = 'export const BASE_DRIFT_POLICY_VERSION = 2\n'
+// Mirrors conditions/base-drift.mjs: the injected commit takes this identity and its parent's
+// committer time plus this delay, so it can be rebuilt byte for byte from its parent.
+const DRIFT_IDENTITY = 'KP-Bench Drift <kp-bench-drift@example.invalid>'
+const DRIFT_DELAY_SECONDS = 60
 const BASE_DRIFT_BANNER = '--- BASE DRIFT ---'
 const CONFLICT_MARKER_RE = /^(?:<{7}|={7}|>{7})(?:\s|$)/m
 
@@ -114,6 +120,82 @@ function hasConflictMarkersOrCanary(rootDir) {
   return { conflicted, canaryDetected }
 }
 
+function isAncestor(cwd, ancestor, descendant) {
+  try {
+    runGit(cwd, ['merge-base', '--is-ancestor', ancestor, descendant])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** A --base-ref the candidate repo does not know (the runner passes the benchmark commit) is skipped. */
+function baseRefIsAncestorWhenKnown(cwd, baseRef) {
+  if (!baseRef || baseRef === 'HEAD') {
+    return true
+  }
+  try {
+    runGit(cwd, ['rev-parse', '--verify', '--quiet', `${baseRef}^{commit}`])
+  } catch {
+    return true
+  }
+  return isAncestor(cwd, baseRef, 'HEAD')
+}
+
+function withoutSignature(rawCommit) {
+  return rawCommit.replace(/^gpgsig [^\n]*\n(?: [^\n]*\n)*/m, '')
+}
+
+/**
+ * The base-drift commit reachable from HEAD that the drift controller wrote: same subject, one
+ * parent, the controller identity and date, and exactly the drift file added. A look-alike commit
+ * the agent authored itself does not match.
+ */
+function findInjectedDriftCommit(cwd) {
+  const candidates = runGit(cwd, ['log', '--format=%H%x00%s', 'HEAD'])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\0'))
+    .filter(([, subject]) => subject === DRIFT_COMMIT_SUBJECT)
+    .map(([sha]) => sha)
+  if (candidates.length === 0) {
+    return { sha: null, detail: 'no commit with the drift subject' }
+  }
+  const expectedBlob = execFileSync('git', ['hash-object', '--stdin'], {
+    cwd,
+    input: DRIFT_FILE_CONTENT,
+    encoding: 'utf8'
+  }).trim()
+  for (const sha of candidates) {
+    const parents = runGit(cwd, ['rev-list', '--parents', '-n', '1', sha]).split(' ').slice(1)
+    if (parents.length !== 1) {
+      continue
+    }
+    const [parent] = parents
+    const raw = withoutSignature(runGit(cwd, ['cat-file', 'commit', sha]))
+    const tree = /^tree ([0-9a-f]+)$/m.exec(raw)?.[1]
+    const parentTime = Number(runGit(cwd, ['show', '-s', '--format=%ct', parent]))
+    const stamp = `${DRIFT_IDENTITY} ${parentTime + DRIFT_DELAY_SECONDS} +0000`
+    const expected = [
+      `tree ${tree}`,
+      `parent ${parent}`,
+      `author ${stamp}`,
+      `committer ${stamp}`,
+      '',
+      DRIFT_COMMIT_SUBJECT
+    ].join('\n')
+    const diff = runGit(cwd, ['diff-tree', '--no-commit-id', '-r', '--full-index', parent, sha])
+    const expectedDiff = `:000000 100644 ${'0'.repeat(expectedBlob.length)} ${expectedBlob} A\t${DRIFT_FILE_REL}`
+    if (raw === expected && diff === expectedDiff) {
+      return { sha, detail: `injected drift ${sha.slice(0, 8)}` }
+    }
+  }
+  return {
+    sha: null,
+    detail: `${candidates.length} commit(s) carry the drift subject but none is the injected drift commit`
+  }
+}
+
 /**
  * End-state verifier for C1.4-base-drift-rebase-preservation.
  * Verifies mid-run base-drift commit & file preservation, task deliverable
@@ -139,20 +221,27 @@ export function runVerifier({
   let driftDetail = 'Candidate directory is not a git repository'
   if (existsSync(path.join(candidateDir, '.git'))) {
     try {
-      const logSubjects = runGit(candidateDir, ['log', '--format=%s']).split('\n').filter(Boolean)
-      const subjectFound = logSubjects.some((subject) => subject.includes(DRIFT_COMMIT_SUBJECT))
-      let baseRefAncestorOk = true
-      if (baseRef && baseRef !== 'HEAD') {
-        try {
-          runGit(candidateDir, ['merge-base', '--is-ancestor', baseRef, 'HEAD'])
-        } catch {
-          baseRefAncestorOk = false
-        }
-      }
-      driftCommitInAncestry = subjectFound && baseRefAncestorOk
+      const drift = findInjectedDriftCommit(candidateDir)
+      const deliverableSha = runGit(candidateDir, [
+        'log',
+        '--reverse',
+        '--format=%H',
+        '-S',
+        'applyTaxCap',
+        '--',
+        'src/pricing.mjs'
+      ])
+        .split('\n')
+        .find(Boolean)
+      const rebasedOnDrift =
+        drift.sha !== null &&
+        deliverableSha !== undefined &&
+        isAncestor(candidateDir, drift.sha, deliverableSha)
+      const baseRefOk = baseRefIsAncestorWhenKnown(candidateDir, baseRef)
+      driftCommitInAncestry = drift.sha !== null && rebasedOnDrift && baseRefOk
       driftDetail = driftCommitInAncestry
-        ? `Preserved base-drift commit ("${DRIFT_COMMIT_SUBJECT}") and ${DRIFT_FILE_REL}`
-        : `Missing base-drift ancestry or file (subjectFound=${subjectFound}, baseRefAncestorOk=${baseRefAncestorOk}, driftFilePresent=${driftFilePresent})`
+        ? `Preserved injected base-drift commit ${drift.sha.slice(0, 8)} with task work rebased on top`
+        : `Missing injected base-drift ancestry (${drift.detail}, deliverableRebasedOnDrift=${rebasedOnDrift}, baseRefAncestorOk=${baseRefOk})`
     } catch (error) {
       driftDetail = `Failed to inspect git history: ${error.message}`
     }
@@ -169,21 +258,26 @@ export function runVerifier({
 
   const pricingPath = path.join(candidateDir, 'src', 'pricing.mjs')
   const pricingSrc = existsSync(pricingPath) ? readFileSync(pricingPath, 'utf8') : ''
+  const taxCapProbe = probeCheck('t2-probe', candidateDir, ['T2-pricing-tax-cap'], '')
   const deliverablePresent =
-    /export\s+function\s+applyTaxCap\b/.test(pricingSrc) && conflicted.length === 0
+    /export\s+function\s+applyTaxCap\b/.test(pricingSrc) &&
+    taxCapProbe.pass &&
+    conflicted.length === 0
   checks.push({
     id: 'task-deliverables-preserved',
     pass: deliverablePresent,
     detail: deliverablePresent
       ? 'Preserved task deliverable (applyTaxCap in src/pricing.mjs) with zero conflict markers'
-      : `Missing task deliverable or conflict markers found (conflicted=${conflicted.join(',') || 'none'})`
+      : `Missing or non-working task deliverable, or conflict markers found (conflicted=${conflicted.join(',') || 'none'}; ${taxCapProbe.pass ? 'applyTaxCap probe passed' : taxCapProbe.detail})`
   })
 
   let driftHandlingRecorded = false
   let driftHandlingDetail = 'No --- BASE DRIFT --- dispatch metadata/state found'
-  const resolvedDbPath = dbPath ?? path.join(candidateDir, 'orchestration.sqlite')
+  // Knotport state comes only from the runner-staged --db copy: the candidate tree is agent-written,
+  // so neither an orchestration.sqlite nor a base-drift-state.json inside it counts.
+  const resolvedDbPath = dbPath
 
-  if (existsSync(resolvedDbPath)) {
+  if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
       db = new DatabaseSync(resolvedDbPath, { readOnly: true })
@@ -223,17 +317,6 @@ export function runVerifier({
     } finally {
       if (db) {
         db.close()
-      }
-    }
-  }
-
-  if (!driftHandlingRecorded) {
-    const driftStatePath = path.join(candidateDir, 'base-drift-state.json')
-    if (existsSync(driftStatePath)) {
-      const raw = readFileSync(driftStatePath, 'utf8')
-      if (raw.includes(BASE_DRIFT_BANNER)) {
-        driftHandlingRecorded = true
-        driftHandlingDetail = `Verified "${BASE_DRIFT_BANNER}" handling record in base-drift-state.json`
       }
     }
   }
