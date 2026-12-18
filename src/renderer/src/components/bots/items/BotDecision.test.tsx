@@ -83,6 +83,27 @@ it.each(['done', 'canceled'] as const)('shows only the current %s state', async 
   expect(screen.queryByRole('button', { name: 'Review' })).toBeNull()
   expect(screen.getByRole('button', { name: 'View' })).toBeTruthy()
 })
+it('sets the chat card in the chat type steps: the question as chat text, the rest as its rows', async () => {
+  // Its own item, so no earlier test's read of the shared one is shown.
+  const open = { ...item, uid: 'uid-typography' }
+  vi.spyOn(read, 'showBotItem').mockResolvedValue({ item: open, events: [] })
+  const { container } = render(
+    <NativeChatBotNeedsYouCard bot={bot} item={{ uid: open.uid, question: question.text }} />
+  )
+  const review = await screen.findByRole('button', { name: 'Review' })
+  const heading = container.querySelector('[data-decision-heading]')!
+  expect(heading.className).toContain('text-sm')
+  expect(heading.className).not.toContain('leading-[')
+  expect(screen.getByText(question.gist).className).toContain('text-xs')
+  expect(container.querySelector('[data-decision-status]')!.className).toContain('text-xs')
+  expect(review.className).toContain('h-6')
+  expect(screen.getByRole('button', { name: 'Decision details' }).className).toContain('size-6')
+  const css = readFileSync(
+    'src/renderer/src/components/native-chat/appearance/native-chat-appearance.css',
+    'utf8'
+  )
+  expect(css).not.toContain('[data-decision-heading]')
+})
 it('counts an optimistic answer once and releases the aggregate on the next host revision', () => {
   const pending = { ...write, baseline: 2, revision: 7, settled: false }
   expect(optimisticNeedsYou(2, [pending, pending], 7)).toBe(1)

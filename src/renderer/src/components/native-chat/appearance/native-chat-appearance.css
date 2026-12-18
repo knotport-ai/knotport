@@ -210,8 +210,3 @@
 [data-native-chat-dock-fit~='card'] .native-chat-question-card-footer {
   animation-timeline: --native-chat-question-body;
 }
-
-/* The question uses the same UI step as a composer control, including user zoom. */
-.native-chat-appearance [data-decision-heading] {
-  font-size: var(--chat-ui-size);
-}
