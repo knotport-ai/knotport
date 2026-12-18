@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { main as harnessAuditMain } from './harness-audit.mjs'
+import { main as promptAuditMain } from './prompt-audit.mjs'
 import {
   createSchemaValidators,
   formatAjvErrors,
@@ -46,7 +48,9 @@ function printUsage() {
       'Usage:',
       '  node benchmarks/kp-bench/runner/run.mjs validate [--tasks-dir <dir>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard [--out-dir <dir>] [--out-json <file>] [--out-md <file>] [--k <n>] [--bench-sha <sha>] [--harness-sha <sha>]',
-      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--k <n>] [--seed <seed>] [--manifest <file>] [--stub] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]'
+      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--k <n>] [--seed <seed>] [--manifest <file>] [--stub] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
+      '  node benchmarks/kp-bench/runner/run.mjs prompt-audit --friction <friction.json> [--guides-root <repo-root>] [--proposal-out <dir-or-file>] [--json]',
+      '  node benchmarks/kp-bench/runner/run.mjs harness-audit --baseline <prev.json> --candidate <next.json> [--config <harness-profiles.jsonc>] [--proposal-out <dir-or-file>] [--json]'
     ].join('\n')
   )
 }
@@ -190,6 +194,12 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (command === 'emit-empty-scorecard') {
     return runEmitEmptyScorecardCommand(flags)
+  }
+  if (command === 'prompt-audit') {
+    return promptAuditMain(argv.slice(1))
+  }
+  if (command === 'harness-audit') {
+    return harnessAuditMain(argv.slice(1))
   }
   console.error(`Unknown command: ${command}`)
   printUsage()
