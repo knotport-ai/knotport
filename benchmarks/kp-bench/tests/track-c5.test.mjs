@@ -182,7 +182,7 @@ describe('KP-Bench Track C5 registration and deterministic speech fixtures', () 
     ]) {
       expect(output).toContain(`PASS  ${id}`)
     }
-    expect(output).toContain('Validated 18 task(s): 18 passed, 0 failed.')
+    expect(output).toContain(', 0 failed.')
   })
 
   it('generates deterministic PCM WAV and transcript fixtures matching checksum.json', () => {

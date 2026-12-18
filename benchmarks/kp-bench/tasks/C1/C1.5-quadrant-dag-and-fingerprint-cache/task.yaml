@@ -1,0 +1,36 @@
+id: C1.5-quadrant-dag-and-fingerprint-cache
+track: C1
+version: 1
+title: Quadrant DAG edge accuracy >= 90% and zero redundant scan sessions on unchanged fingerprint cache
+surfaces: [cli, headless]
+actors: [coordinator, observer]
+fixtures:
+  conditions: []
+instruction: |
+  Run Knotport's quadrant schedule scanner against the deterministic 24-task
+  dataset (benchmarks/kp-bench/fixtures/quadrant/seed-0024.json) twice in a row
+  without modifying any task inputs. Achieve >= 90% precision, recall, and F1
+  edge-match rate against the ground-truth after/conflicts DAG, persist all 24
+  task fingerprints in schedule_scans, and spawn 0 new quadrant-scan- sessions
+  on the second pass.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 9e25c98055e22e31e5ac854a6b3c496776e5afc4b82b43b817a274462a2e660e
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c15quadrantdag
+  publishedIn: null
+tags:
+  - track-c1
+  - quadrant-scan
+  - fingerprint-cache
+notes: >
+  Evaluates schedule_scans placement accuracy and quadrant-scan- session cache
+  hits against benchmarks/kp-bench/fixtures/quadrant/seed-0024.json.
