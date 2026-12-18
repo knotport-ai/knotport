@@ -57,6 +57,10 @@ export function useBotChatPress(
 export const FOLD_TOGGLE_CLASS =
   'flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
+/** One step of the bot tree: a nested level's icon sits 24px right of its parent's, the step a chat's
+ *  task rows already take under it, so folder, chat and task icons stand on one even staircase. */
+export const BOT_TREE_STEP_CLASS = 'pl-6'
+
 /** Hides what a row's ⋯ replaces, on exactly the hover, focus and open that show the ⋯. The ⋯ and
  *  the hidden text sit in one `group/chat-end`. */
 export const MENU_TAKES_PLACE =
@@ -65,7 +69,9 @@ export const MENU_TAKES_PLACE =
 const END_TEXT = 'min-w-0 truncate text-3xs whitespace-nowrap text-muted-foreground tabular-nums'
 
 /** The row's right edge: its time or fold summary, which the row's ⋯ takes the place of on hover,
- *  then the fold chevron, shown while folded or unfolded. Rows using it carry `group/bot-chat`. */
+ *  then the fold chevron, shown while folded or unfolded. A row with nothing to fold keeps the
+ *  chevron's column empty, so every row's time, dot and ⋯ line up in one column (folder rows
+ *  included). Rows using it carry `group/bot-chat`. */
 export function BotChatRowEnd({
   text,
   active = false,
@@ -96,14 +102,9 @@ export function BotChatRowEnd({
         )}
       >
         {text ? <span className={END_TEXT}>{text}</span> : null}
-        {active ? <SidebarActiveDot className={fold ? 'mr-0.5' : 'mr-1.5'} /> : null}
+        {active ? <SidebarActiveDot className="mr-0.5" /> : null}
       </span>
-      <span
-        className="absolute top-1/2 right-0 -translate-y-1/2 data-[fold]:right-5"
-        data-fold={fold ? '' : undefined}
-      >
-        {menu}
-      </span>
+      <span className="absolute top-1/2 right-5 -translate-y-1/2">{menu}</span>
       {fold ? (
         <button
           type="button"
@@ -123,7 +124,9 @@ export function BotChatRowEnd({
         >
           <ChevronDown className={cn('size-3.5', !fold.open && '-rotate-90')} />
         </button>
-      ) : null}
+      ) : (
+        <span aria-hidden="true" className="size-4 shrink-0" />
+      )}
     </span>
   )
 }
