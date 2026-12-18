@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "账号不可用",
+    "accountHint": "请在设置中检查所选的 Claude 账号。",
+    "empty": "暂无读数",
+    "emptyHint": "尚无 Claude 会话上报此账号的用量。",
+    "expired": "额度已重置",
+    "expiredHint": "额度窗口已重置，等待 Claude 会话上报新用量。",
+    "guidance": "用量由运行中的 Claude 会话上报。刷新只会检查已保存的读数。",
+    "observed": "记录于 {{time}}",
+    "previousSession": "上次 5 小时用量 · 已用 {{percent}}",
+    "previousWeek": "上次周用量 · 已用 {{percent}}",
+    "reset": "重置于 {{time}}"
+  },
   "holiday": {
     "title": "圣诞装扮",
     "description": "自动模式下，12 月 15 日至 1 月 5 日会在消息输入框上方显示飘雪和圣诞装饰。",
@@ -5845,8 +5858,6 @@
             "notSignedIn": "未登录",
             "usageDetails": "使用详情与历史",
             "loadingUsage": "正在加载使用量…",
-            "updatesOnNextSession": "下次会话时更新",
-            "updatesOnNextSessionShort": "下次会话",
             "usageUnavailable": "使用量不可用",
             "noUsageData": "无使用数据",
             "detailed": "详细",

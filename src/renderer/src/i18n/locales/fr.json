@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Compte indisponible",
+    "accountHint": "Vérifiez le compte Claude sélectionné dans les paramètres.",
+    "empty": "Aucun relevé",
+    "emptyHint": "Aucune session Claude n’a encore indiqué l’utilisation de ce compte.",
+    "expired": "Quota réinitialisé",
+    "expiredHint": "Le quota a été réinitialisé. Une session Claude active peut transmettre de nouvelles données.",
+    "guidance": "Les sessions Claude actives indiquent l’utilisation. L’actualisation consulte uniquement les relevés enregistrés.",
+    "observed": "Relevé du {{time}}",
+    "previousSession": "Dernier relevé sur 5 h · {{percent}} utilisés",
+    "previousWeek": "Dernier relevé hebdomadaire · {{percent}} utilisés",
+    "reset": "Réinitialisation du {{time}}"
+  },
   "holiday": {
     "title": "Décorations de fêtes",
     "description": "En mode auto, la neige et les décorations apparaissent au-dessus du champ de saisie du 15 décembre au 5 janvier.",

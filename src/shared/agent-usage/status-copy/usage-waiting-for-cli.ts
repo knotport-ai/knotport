@@ -3,7 +3,7 @@ type UsageFailureSource = {
   provider: string
   status?: string
   error?: string | null
-  usageMetadata?: { failureKind?: string }
+  usageMetadata?: { failureKind?: string; claudeSessionReason?: string }
 }
 
 export const CLAUDE_LIVE_SESSION_USAGE_MESSAGE = 'Usage appears when a Claude session runs.'
@@ -15,7 +15,9 @@ export function isClaudeLiveSessionWaiting(p: UsageFailureSource | null | undefi
     p.provider === 'claude' &&
     (p.status === undefined || p.status === 'unavailable') &&
     p.usageMetadata?.failureKind === 'usage-unavailable' &&
-    p.error === CLAUDE_LIVE_SESSION_USAGE_MESSAGE
+    (p.usageMetadata.claudeSessionReason === 'expired' ||
+      p.usageMetadata.claudeSessionReason === 'no-reading' ||
+      (!p.usageMetadata.claudeSessionReason && p.error === CLAUDE_LIVE_SESSION_USAGE_MESSAGE))
   )
 }
 
