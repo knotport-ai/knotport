@@ -556,7 +556,6 @@
 7 src/main/ipc/cli.ts
 1 src/main/ipc/command-path/command-path-directory-worker-client.ts
 2 src/main/ipc/computer-use-permissions.ts
-2 src/main/ipc/custom-app-icon.ts
 22 src/main/ipc/diagnostics.ts
 1 src/main/ipc/emulator/emulator-video-stream.ts
 5 src/main/ipc/ephemeral-vm/ephemeral-vm-provision-handler.ts # split out of ephemeral-vm.ts; runs only on invoked provisions, never at boot
@@ -639,7 +638,6 @@
 1 src/main/ipc/runtime-environments/managed-knotportd/runtime-environment-recipe-vm-wake.ts
 1 src/main/ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts.ts
 1 src/main/ipc/runtime-environments/runtime-environments.ts
-1 src/main/ipc/settings/lazy-settings-import-and-app-icon-ipc.ts # app-icon charge moved from settings.ts; the module imports on first invoke, so existsSync never runs at boot
 2 src/main/ipc/settings/settings.ts
 3 src/main/ipc/shell/shell.ts
 5 src/main/ipc/source-control/hosted-review.ts
@@ -1448,7 +1446,6 @@
 5 src/main/window/attach-main-window-services.ts
 2 src/main/window/createMainWindow.ts # superseded-session unlink on a rare memory-only sign-in or rotation stays ordered with the sync saves, sign-out and quit flush (#44285)
 3 src/main/window/desktop-integration/app-icon.ts
-1 src/main/window/desktop-integration/custom-app-icon.ts
 2 src/main/window/desktop-integration/macos-press-and-hold-default.ts
 1 src/main/windows/windows-administrator-restart.ts
 2 src/main/windows/windows-directory-acl.ts

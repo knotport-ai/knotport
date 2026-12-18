@@ -1032,21 +1032,11 @@
         "08c854149e": "Görsel efektleri azalt"
       },
       "appIcon": {
-        "importCustom": "Özel…",
-        "replaceCustom": "Özel simgeyi değiştir…",
-        "removeCustom": "Özel simgeyi kaldır",
-        "customKeyword": "özel",
-        "importKeyword": "içe aktar",
-        "importErrors": {
-          "unsupportedFormat": "Desteklenmeyen görsel. PNG veya JPEG dosyası seçin.",
-          "unreadable": "Seçilen dosya okunamadı.",
-          "tooLarge": "Görsel {{max}} MB sınırını aşıyor.",
-          "notSquare": "Uygulama simgeleri kare olmalıdır.",
-          "tooSmall": "Görsel en az {{min}}×{{min}} piksel olmalıdır.",
-          "tooBig": "Görsel en fazla {{max}}×{{max}} piksel olmalıdır.",
-          "undecodable": "Seçilen görsel çözümlenemedi.",
-          "saveFailed": "Özel simge kaydedilemedi."
-        }
+        "caramel": "Karamel",
+        "coral": "Mercan",
+        "glacier": "Buzul mavisi",
+        "milk": "Süt beyazı",
+        "orange": "Turuncu"
       },
       "uiZoom": {
         "zoomOut": "Uzaklaştır",
@@ -9241,11 +9231,6 @@
           "noAgentsDetected": "Ajan algılanmadı. Bir tanesi yüklüyse, yoklama zaman aşımına uğramış olabilir.",
           "9f30095d49": "Ajan İzinleri"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "Sonraki simge",
-          "415fa76f64": "Seçili uygulama simgesi",
-          "5f5142a62a": "Önceki simge"
-        },
         "AppearancePane": {
           "b707773a0d": "Etkinleştirildiğinde, pencereyi kapatmak Knotport'dan çıkmak yerine onu sistem tepsisinde çalışır durumda tutar.",
           "0cd9b8228f": "Dock ve pencere değiştiricide gösterilen uygulama simgesini seçin.",
@@ -11224,8 +11209,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Etkinleştirildiğinde, pencereyi kapatmak Knotport'nın çıkmak yerine sistem tepsisinde çalışmaya devam etmesini sağlar.",
-            "468448bba4": "suluboya",
-            "f586abfa35": "mavi",
             "651f35b2c6": "değiştirici",
             "e5bc35d59e": "pencere",
             "d18b54ca90": "dock",
@@ -26321,9 +26304,7 @@
       "spaceTitle": "Knotport Space Beta",
       "warpThemeYaml": "Warp teması YAML dosyası",
       "importGhosttyConfig": "Ghostty yapılandırmasını içe aktar",
-      "importKittyConfig": "Kitty yapılandırmasını içe aktar",
-      "pickAppIcon": "Uygulama simgesini seç",
-      "appIconImage": "Uygulama simgesi görseli"
+      "importKittyConfig": "Kitty yapılandırmasını içe aktar"
     }
   },
   "runtime": {

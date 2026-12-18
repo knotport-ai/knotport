@@ -3,7 +3,7 @@ import { release } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { installRendererHangStackPolicy } from '../hang-watchdog/renderer-hang-stack-policy'
-import { getAppIconPath } from './desktop-integration/app-icon'
+import { createAppIconImage } from './desktop-integration/app-icon'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
 import { getBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
 import { formatBrowserClientHostIdArgument } from '../../shared/browser/client-hosting/browser-client-host-id-argument'
@@ -181,7 +181,7 @@ export function createMainWindow(
           }
         }
       : {}),
-    icon: getAppIconPath(settings?.appIcon),
+    icon: createAppIconImage(settings?.appIcon),
     webPreferences: {
       preload: desktopPreloadPath(),
       sandbox: true,

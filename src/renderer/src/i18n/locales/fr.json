@@ -678,21 +678,11 @@
         "08c854149e": "Réduire les effets visuels"
       },
       "appIcon": {
-        "importCustom": "Personnalisée…",
-        "replaceCustom": "Remplacer l'icône personnalisée…",
-        "removeCustom": "Supprimer l'icône personnalisée",
-        "customKeyword": "personnalisée",
-        "importKeyword": "importer",
-        "importErrors": {
-          "unsupportedFormat": "Image non prise en charge. Choisissez un fichier PNG ou JPEG.",
-          "unreadable": "Impossible de lire le fichier sélectionné.",
-          "tooLarge": "L'image dépasse {{max}} Mo.",
-          "notSquare": "Les icônes d'application doivent être carrées.",
-          "tooSmall": "L'image doit mesurer au moins {{min}}×{{min}} pixels.",
-          "tooBig": "L'image doit mesurer au plus {{max}}×{{max}} pixels.",
-          "undecodable": "Impossible de décoder l'image sélectionnée.",
-          "saveFailed": "Impossible d'enregistrer l'icône personnalisée."
-        }
+        "caramel": "Caramel",
+        "coral": "Corail",
+        "glacier": "Bleu glacier",
+        "milk": "Blanc lait",
+        "orange": "Orange"
       },
       "uiZoom": {
         "zoomOut": "Zoom arrière",
@@ -9014,11 +9004,6 @@
           "noAgentsDetected": "Aucun agent détecté. Si un agent est installé, la détection a peut-être expiré.",
           "9f30095d49": "Permissions des agents"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "Icône suivante",
-          "415fa76f64": "Icône d'app sélectionnée",
-          "5f5142a62a": "Icône précédente"
-        },
         "AppearancePane": {
           "b707773a0d": "Quand activé, fermer la fenêtre laisse Knotport tourner dans la zone de notification au lieu de quitter.",
           "0cd9b8228f": "Choisissez l'icône d'app affichée dans le Dock et le sélecteur de fenêtres.",
@@ -10997,8 +10982,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Quand activé, fermer la fenêtre laisse Knotport tourner dans la zone de notification au lieu de quitter.",
-            "468448bba4": "aquarelle",
-            "f586abfa35": "bleu",
             "651f35b2c6": "sélecteur",
             "e5bc35d59e": "fenêtre",
             "d18b54ca90": "dock",
@@ -26838,9 +26821,7 @@
       "repoIconImages": "Images d’icône du dépôt",
       "audio": "Audio",
       "importGhosttyConfig": "Importer la configuration Ghostty",
-      "importKittyConfig": "Importer la configuration Kitty",
-      "pickAppIcon": "Choisir l'icône de l'application",
-      "appIconImage": "Image de l'icône de l'application"
+      "importKittyConfig": "Importer la configuration Kitty"
     }
   },
   "taskProviders": {

@@ -1032,21 +1032,11 @@
         "08c854149e": "Visuelle Effekte reduzieren"
       },
       "appIcon": {
-        "importCustom": "Benutzerdefiniert…",
-        "replaceCustom": "Eigenes Symbol ersetzen…",
-        "removeCustom": "Eigenes Symbol entfernen",
-        "customKeyword": "benutzerdefiniert",
-        "importKeyword": "importieren",
-        "importErrors": {
-          "unsupportedFormat": "Nicht unterstütztes Bild. Wähle eine PNG- oder JPEG-Datei.",
-          "unreadable": "Die ausgewählte Datei konnte nicht gelesen werden.",
-          "tooLarge": "Das Bild ist größer als {{max}} MB.",
-          "notSquare": "App-Symbole müssen quadratisch sein.",
-          "tooSmall": "Das Bild muss mindestens {{min}}×{{min}} Pixel groß sein.",
-          "tooBig": "Das Bild darf höchstens {{max}}×{{max}} Pixel groß sein.",
-          "undecodable": "Das ausgewählte Bild konnte nicht dekodiert werden.",
-          "saveFailed": "Das eigene Symbol konnte nicht gespeichert werden."
-        }
+        "caramel": "Karamell",
+        "coral": "Korallenrot",
+        "glacier": "Gletscherblau",
+        "milk": "Milchweiß",
+        "orange": "Orange"
       },
       "uiZoom": {
         "zoomOut": "Verkleinern",
@@ -9229,11 +9219,6 @@
           "noAgentsDetected": "Keine Agenten erkannt. Falls einer installiert ist, hat die Erkennung möglicherweise das Zeitlimit überschritten.",
           "9f30095d49": "Agentenberechtigungen"
         },
-        "AppIconSelector": {
-          "d5a112dc9b": "Nächstes Symbol anzeigen",
-          "415fa76f64": "Ausgewähltes App-Symbol",
-          "5f5142a62a": "Vorheriges Symbol anzeigen"
-        },
         "AppearancePane": {
           "b707773a0d": "Wenn aktiviert, läuft Knotport beim Schließen des Fensters im Infobereich weiter, statt beendet zu werden.",
           "0cd9b8228f": "Das im Dock und im Fensterwechsler angezeigte App-Symbol auswählen.",
@@ -11212,8 +11197,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Wenn aktiviert, läuft Knotport beim Schließen des Fensters im Infobereich weiter, statt beendet zu werden.",
-            "468448bba4": "Aquarell",
-            "f586abfa35": "blau",
             "651f35b2c6": "Fensterwechsler",
             "e5bc35d59e": "Fenster",
             "d18b54ca90": "Dock",
@@ -26522,9 +26505,7 @@
       "spaceTitle": "Knotport Space Beta",
       "warpThemeYaml": "Warp-Design-YAML",
       "importGhosttyConfig": "Ghostty-Konfiguration importieren",
-      "importKittyConfig": "Kitty-Konfiguration importieren",
-      "pickAppIcon": "App-Symbol auswählen",
-      "appIconImage": "App-Symbolbild"
+      "importKittyConfig": "Kitty-Konfiguration importieren"
     }
   },
   "runtime": {
