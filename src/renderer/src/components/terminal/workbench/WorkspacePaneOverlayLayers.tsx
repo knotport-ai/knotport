@@ -95,6 +95,7 @@ export function WorkspacePaneOverlayLayers({
       {hasBrowserTabs || hasClientHostedBrowserRows ? (
         <Suspense fallback={null}>
           <LazyRetainedBrowserPaneOverlayLayer
+            windowLayer={useWindowChatSurface}
             worktreeId={worktreeId}
             isWorktreeActive={isVisible}
             mountEligible={mountRetainedBrowserOverlay}

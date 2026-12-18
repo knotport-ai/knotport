@@ -541,10 +541,10 @@
   --annotation-highlight: #f59e0b;
   --markdown-search-match: #facc15;
   --markdown-search-match-active: #fb923c;
-  /* Split dividers must clear 3:1 against --card even before hover; --border is too faint. */
-  --split-divider: #868690;
-  --split-divider-hover: #71717a;
-  --split-divider-hover-line-mix: 85%;
+  /* The gutter blends this seam tone at rest. Hover and drag use a stronger tint. */
+  --split-divider: var(--border);
+  --split-divider-hover: color-mix(in srgb, var(--foreground) 30%, transparent);
+  --split-divider-hover-line-mix: 80%;
   --split-divider-hover-band-mix: 6%;
   /* `--tab-bar` and `--tab-inactive` are set only by themes; keep in sync with PLUGIN_APP_THEME_CSS_FALLBACKS. */
   /* Active tab pills mix `--foreground` into `--tab-bar`, else the frame the strip sits on (not --card); app themes lower the mix when needed (tab-contrast-mix.ts). */
@@ -812,10 +812,10 @@
   --annotation-highlight: #fbbf24;
   --markdown-search-match: #facc15;
   --markdown-search-match-active: #fb923c;
-  /* Brighter than terminal defaults so the always-visible line clears 3:1 on `--card`. */
-  --split-divider: #71717a;
-  --split-divider-hover: #a1a1aa;
-  --split-divider-hover-line-mix: 100%;
+  /* Use the same seam mix on both axes, including the dark canvas. */
+  --split-divider: var(--border);
+  --split-divider-hover: color-mix(in srgb, var(--foreground) 30%, transparent);
+  --split-divider-hover-line-mix: 80%;
   --split-divider-hover-band-mix: 14%;
   --tab-contrast-mix: 20%;
   --tab-active: color-mix(
@@ -2410,7 +2410,11 @@ html.native-shell .app-layout {
   position: absolute;
   border-radius: 1px;
   /* Set only when Settings changed the divider color from its default (use-split-divider-setting.ts). */
-  background: var(--split-divider-setting, var(--split-divider));
+  background: color-mix(
+    in srgb,
+    var(--split-divider-setting, var(--split-divider)) 45%,
+    transparent
+  );
   transition: background 100ms ease;
 }
 
@@ -2542,10 +2546,14 @@ html.native-shell .app-layout {
   transform: translateY(-50%);
 }
 
-/* Tab group splits show the pre-E′ divider line at rest (the Settings divider color when changed from its default);
+/* The gutter uses the sidebar seam tone at rest, with a restrained tint for custom divider colors;
    the right sidebar draws its own 1px border-left. */
 .panel-drag-handle.is-gutter > .panel-drag-handle-band::before {
-  background-color: var(--split-divider-setting, var(--split-divider));
+  background-color: color-mix(
+    in srgb,
+    var(--split-divider-setting, var(--split-divider)) 45%,
+    transparent
+  );
   opacity: 1;
 }
 
@@ -2581,7 +2589,7 @@ html.native-shell .app-layout {
   background-color: color-mix(
     in srgb,
     var(--split-divider-hover) var(--split-divider-hover-line-mix),
-    var(--card)
+    transparent
   );
   opacity: 1;
 }
@@ -2660,7 +2668,6 @@ html.native-shell .app-layout {
 
 /* Modal inline pointer styles must not turn noninteractive labels into hit targets. */
 [data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content'].pointer-events-none),
-[data-radix-popper-content-wrapper]:has(> [data-workspace-board-moved-hint]),
 [data-slot='tooltip-content'].pointer-events-none {
   pointer-events: none !important;
 }

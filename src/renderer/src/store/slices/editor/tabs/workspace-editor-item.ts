@@ -1,3 +1,5 @@
+import type { TabSplitTarget } from '../../tabs/tabs-slice-contract'
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 import { editorContentIsReferenced } from './workspace-editor-files'
 import type { AppState } from '../../../types'
 import type { EditorSlice } from '../types/editor-slice'
@@ -23,7 +25,8 @@ export function openWorkspaceEditorItem(
   targetGroupId?: string,
   selection: EditorTabSelection = 'focus',
   /** Where in its group a reopened tab goes back to. */
-  index?: number
+  index?: number,
+  requestedSplit?: TabSplitTarget
 ): string {
   // A worktree shows one graph; another workspace (a folder's repo cards) shows one per worktree.
   const crossWorkspace =
@@ -41,7 +44,16 @@ export function openWorkspaceEditorItem(
   }
   const fixedTabId =
     contentType === 'git-graph' && !crossWorkspace ? `${worktreeId}::git-graph` : undefined
-  const resolvedGroupId = resolveEditorOpenTargetGroupId(state, worktreeId, targetGroupId)
+  const file =
+    contentType === 'editor' ? state.openFiles.find((entry) => entry.id === fileId) : undefined
+  const placement =
+    requestedSplit || (file?.language === 'markdown' && selection === 'focus' && !isPreview)
+      ? workspaceToolPlacement(state, worktreeId, targetGroupId, requestedSplit)
+      : { targetGroupId }
+  const split = placement.split
+  const resolvedGroupId = split
+    ? undefined
+    : resolveEditorOpenTargetGroupId(state, worktreeId, placement.targetGroupId)
   if (resolvedGroupId) {
     const existing = state.findTabForEntityInGroup?.(
       worktreeId,
@@ -77,6 +89,7 @@ export function openWorkspaceEditorItem(
       ...(file?.worktreeId === worktreeId
         ? { executionHostId: getOpenFileExecutionHostId(file) }
         : {}),
+      ...(split ? { split } : {}),
       ...(resolvedGroupId ? { targetGroupId: resolvedGroupId } : {}),
       ...(selection === 'none' ? { activate: false } : {}),
       ...(selection === 'background' ? { recordFocus: false } : {})
@@ -91,6 +104,7 @@ export function openWorkspaceEditorItem(
       contentType,
       isPreview: isPreview === true,
       groupId: resolvedGroupId,
+      split,
       selection,
       index,
       drawHere

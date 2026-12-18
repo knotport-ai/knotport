@@ -1,3 +1,4 @@
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { joinPath } from '@/lib/path'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
@@ -173,9 +174,13 @@ export async function openTabEntryWithOperations({
   }
 
   if (isNetworkTabEntry(classification)) {
-    await operations.openWorkspaceBrowserTab(
-      getNetworkTabRequest(classification, { worktreeId, groupId }, searchUrlOptions)
-    )
+    const request = getNetworkTabRequest(classification, { worktreeId, groupId }, searchUrlOptions)
+    const placement = workspaceToolPlacement(useAppStore.getState(), worktreeId, groupId)
+    await operations.openWorkspaceBrowserTab({
+      ...request,
+      targetGroupId: placement.targetGroupId,
+      ...placement
+    })
     return
   }
 

@@ -21,6 +21,11 @@
     "enable": "Turn on holiday decorations",
     "disable": "Turn off holiday decorations"
   },
+  "browserStage": {
+    "dock": "Dock side by side",
+    "peek": "Floating preview",
+    "close": "Close (Esc)"
+  },
   "shadowLeases": {
     "label": "Leases",
     "connecting": "Connecting",
@@ -688,14 +693,11 @@
     "accountSettings": "Account settings",
     "activity": "Activity",
     "activityNew": "New activity",
-    "autoHide": "Auto-hide rail",
     "chat": "Chat",
     "customize": "Customize",
-    "hide": "Hide rail",
     "inviteLink": "Invite link",
     "inviteLinkCopied": "Invite link copied",
     "inviteLinkCopyFailed": "Could not copy invite link.",
-    "keepOpen": "Keep rail open",
     "more": "More",
     "myCard": "My Card",
     "navigationLabel": "App navigation",
@@ -1598,7 +1600,6 @@
         "154b0fa623": "Status",
         "16cba35bee": "Title",
         "1742eafc14": "No Project",
-        "1a06219d5c": "Close tasks",
         "1a9ea003dc": "Failed to disable auto-merge",
         "1b59a07674": "Creating...",
         "1c893195ac": "Failed to update state",
@@ -1625,7 +1626,6 @@
         "3feb524d42": "New Linear issue",
         "42a9160321": "Unassigned",
         "443f7dd928": "Merge",
-        "4826fd1ad8": "Close · Esc",
         "4f3cb99f41": "Switch team",
         "50387522d7": "No grouping",
         "5301ca0f20": "Create project",
@@ -6027,9 +6027,6 @@
           "switch": "Use {{value0}} instead of Knotport’s {{value1}}",
           "title": "{{value0}} runs instead of Knotport’s {{value1}}"
         },
-        "PluginsPage": {
-          "close": "Close plugins"
-        },
         "declarative": {
           "KeyValue": {
             "no": "No",
@@ -8631,11 +8628,6 @@
         "ExperimentalPane": {
           "0e89a574ae": "Floating animated pet in the bottom-right corner.",
           "activityCenter": {
-            "confirmAppRailCancel": "Cancel",
-            "confirmAppRailConfirm": "Turn on both",
-            "confirmAppRailDescription": "Activity Center lives on the app rail. Turning it on will also turn on the App rail experimental feature.",
-            "confirmAppRailTitle": "Turn on App rail for Activity Center?",
-            "copy": "Adds an Activity inbox to the app rail for agents waiting on you, unread completions, and bot requests. Requires App rail.",
             "description": "Unified inbox on the app rail for agents and bots that need your attention.",
             "title": "Activity Center",
             "toggleLabel": "Toggle Activity Center"
@@ -8659,12 +8651,6 @@
             "idleMinutesSuffix": "minutes",
             "title": "Agent sleep",
             "toggleLabel": "Toggle agent sleep"
-          },
-          "appRail": {
-            "copy": "Adds an icon bar to the left of the workspace list. Workspaces, Settings, and Help move onto it, and it stays visible when the list is collapsed.",
-            "description": "Icon bar on the left edge for switching between workspaces and other pages.",
-            "title": "App rail",
-            "toggleLabel": "Toggle app rail"
           },
           "ca2219fe5e": "Shows a small animated pet pinned to the bottom-right corner. Pick a character (Claudino, OpenCode, Gremlin) or upload your own PNG, APNG, GIF, WebP, JPG, or SVG from the status-bar pet menu. Hide it any time from the same menu without disabling this setting.",
           "dd6f0a1d45": "Pet",
@@ -12174,12 +12160,7 @@
               "title": "Agent sleep"
             },
             "appRail": {
-              "description": "Icon bar on the left edge for switching between workspaces and other pages.",
-              "icons": "icons",
-              "navigation": "navigation",
-              "rail": "rail",
-              "sidebar": "sidebar",
-              "title": "App rail"
+              "rail": "rail"
             },
             "b54cea709b": "sidekick",
             "newWorktreeCardStyle": {
@@ -14647,13 +14628,9 @@
           "expandAllProjects": "Expand all projects"
         },
         "SidebarNav": {
-          "0ccba862b8": "Open GitHub tasks",
-          "196c1b5362": "Open GitLab tasks",
           "1b5c41caee": "Knotport Mobile",
           "80611a8b10": "Search",
           "artifacts": "Network",
-          "c39ab10000": "Open Linear tasks",
-          "d599269755": "Hide from sidebar",
           "f323383e9a": "Automations",
           "fee535205b": "Tasks",
           "skills": "Skills"
@@ -14672,7 +14649,6 @@
           "selectedProjects_other": "{{count}} projects"
         },
         "SidebarSettingsHelpMenu": {
-          "2991a0106c": "Help",
           "29c56f30ee": "Check for Updates",
           "4e8f5710d3": "Couldn't restart Knotport.",
           "5161eef55d": "Restarting Knotport…",
@@ -14682,7 +14658,6 @@
         },
         "SidebarToolbar": {
           "49f62c5665": "Workspace board",
-          "87d0064026": "Workspace board moved to the bottom bar",
           "a30e34eb5c": "Close workspace board"
         },
         "SidebarWorkspaceFilterSection": {
@@ -15741,8 +15716,6 @@
           "cb142070b4": "Refresh",
           "cd7893fbc1": "Scanning skills",
           "clearFilters": "Clear filters",
-          "closeSkills": "Close skills",
-          "closeTooltip": "Close · Esc",
           "dc4c3328ee": "Reveal file",
           "deleteSkills": "Delete skills…",
           "ea72d6185b": "Could not scan skills",
@@ -26828,9 +26801,6 @@
         "ghostHostLine": "{{host}} is no longer a saved host. Its files stay on it.",
         "removeFromKnotportTitle": "Remove {{name}} from Knotport?",
         "removing": "Removing…"
-      },
-      "SidebarNav": {
-        "phone": "Phone"
       }
     },
     "status": {
@@ -27459,7 +27429,6 @@
       "lanCode": {
         "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
       },
-      "comingSoon": "Coming soon",
       "phoneComingSoon": "Phone · Coming soon"
     }
   },

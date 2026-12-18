@@ -21,6 +21,11 @@
     "enable": "Festtagsdekoration einschalten",
     "disable": "Festtagsdekoration ausschalten"
   },
+  "browserStage": {
+    "dock": "Nebeneinander andocken",
+    "peek": "Schwebende Vorschau",
+    "close": "Schließen (Esc)"
+  },
   "listeningCopilot": {
     "amendment": "Änderung prüfen",
     "correction": "Nachtrag",
@@ -4604,8 +4609,6 @@
         "eee4df4c66": "GitHub-PRs suchen…",
         "8029e2bd4d": "Ein Linear-Team zum Öffnen in Linear auswählen",
         "609532fae7": "Die Standard-Aufgabenquelle konnte nicht gespeichert werden.",
-        "4826fd1ad8": "Schließen · Esc",
-        "1a06219d5c": "Aufgaben schließen",
         "3f594861a5": "Teamauswahl konnte nicht gespeichert werden.",
         "d0d570b306": "Linear-Arbeitsbereich konnte nicht gewechselt werden.",
         "cb98f0350c": "{{value0}} erstellt",
@@ -6997,8 +7000,6 @@
           "filterProvider": "Nach Agenten filtern",
           "allSources": "Alle",
           "clearFilters": "Filter zurücksetzen",
-          "closeSkills": "Skills schließen",
-          "closeTooltip": "Schließen · Esc",
           "moreActions": "Weitere Aktionen",
           "retry": "Erneut versuchen",
           "viewSwitch": "Anzeigen",
@@ -7849,11 +7850,7 @@
           "80611a8b10": "Suchen",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automatisierungen",
-          "c39ab10000": "Linear-Aufgaben öffnen",
-          "196c1b5362": "GitLab-Aufgaben öffnen",
-          "0ccba862b8": "GitHub-Aufgaben öffnen",
           "fee535205b": "Aufgaben",
-          "d599269755": "Aus der Seitenleiste ausblenden",
           "artifacts": "Artefakte",
           "skills": "Skills"
         },
@@ -7875,12 +7872,10 @@
           "29c56f30ee": "Nach Updates suchen",
           "e565171a7c": "Tastenkürzel",
           "a428c25998": "Einstellungen",
-          "2991a0106c": "Hilfe",
           "4e8f5710d3": "Knotport konnte nicht neu gestartet werden.",
           "5161eef55d": "Knotport wird neu gestartet…"
         },
         "SidebarToolbar": {
-          "87d0064026": "Arbeitsbereichsübersicht in die untere Leiste verschoben",
           "a30e34eb5c": "Arbeitsbereichsübersicht schließen",
           "49f62c5665": "Arbeitsbereichsübersicht"
         },
@@ -9570,18 +9565,7 @@
           "activityCenter": {
             "title": "Aktivitätscenter",
             "description": "Einheitlicher Posteingang in der App-Leiste für Agenten und Bots, die deine Aufmerksamkeit brauchen.",
-            "copy": "Fügt der App-Leiste einen Posteingang „Aktivität“ für Agenten, die auf dich warten, ungelesene Abschlussmeldungen und Bot-Anfragen hinzu. Erfordert die App-Leiste.",
-            "toggleLabel": "Aktivitätscenter umschalten",
-            "confirmAppRailTitle": "App-Leiste für das Aktivitätscenter aktivieren?",
-            "confirmAppRailDescription": "Das Aktivitätscenter befindet sich in der App-Leiste. Wenn du es aktivierst, wird auch die experimentelle Funktion „App-Leiste“ aktiviert.",
-            "confirmAppRailCancel": "Abbrechen",
-            "confirmAppRailConfirm": "Beide aktivieren"
-          },
-          "appRail": {
-            "title": "App-Leiste",
-            "description": "Symbolleiste am linken Rand zum Wechseln zwischen Arbeitsbereichen und anderen Seiten.",
-            "copy": "Fügt links neben der Liste der Arbeitsbereiche eine Symbolleiste hinzu. Arbeitsbereiche, Einstellungen und Hilfe wandern dorthin, und sie bleibt sichtbar, wenn die Liste eingeklappt ist.",
-            "toggleLabel": "App-Leiste ein-/ausblenden"
+            "toggleLabel": "Aktivitätscenter umschalten"
           }
         },
         "FloatingWorkspacePane": {
@@ -11673,12 +11657,7 @@
               "description": "Lege fest, wie Arbeitsbereichskarten in der Seitenleiste aussehen."
             },
             "appRail": {
-              "title": "App-Leiste",
-              "description": "Symbolleiste am linken Rand zum Wechseln zwischen Arbeitsbereichen und anderen Seiten.",
-              "rail": "Leiste",
-              "navigation": "Navigation",
-              "sidebar": "Seitenleiste",
-              "icons": "Symbole"
+              "rail": "Leiste"
             }
           }
         },
@@ -20429,9 +20408,6 @@
           "featuredDetail": "am häufigsten installiert, eins pro Kategorie",
           "newlyAdded": "Neu hinzugefügt",
           "newlyAddedDetail": "aus all deinen Katalogen"
-        },
-        "PluginsPage": {
-          "close": "Plugins schließen"
         }
       },
       "agent-workspace-trust-decision": {
@@ -23965,9 +23941,6 @@
         "disconnectedHostLine": "{{host}} ist nicht verbunden. Die Dateien bleiben auf dem Host.",
         "filesStayLine": "Die Dateien bleiben auf {{host}}.",
         "removing": "Wird entfernt…"
-      },
-      "SidebarNav": {
-        "phone": "Telefon"
       }
     },
     "terminal": {
@@ -24010,7 +23983,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "Demnächst",
       "phoneComingSoon": "Telefon · Demnächst"
     }
   },

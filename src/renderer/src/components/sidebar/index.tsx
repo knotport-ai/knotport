@@ -4,7 +4,6 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
-import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/class-names'
@@ -26,7 +25,6 @@ import {
 import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-list-focus-loss'
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { SidebarModalHost } from './SidebarModalHost'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 
 import { SidebarBotsSection } from '@/components/bots/SidebarBotsSection'
 import { SidebarGroupsSection } from '@/components/bots/SidebarGroupsSection'
@@ -68,7 +66,6 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
   const settings = useAppStore((s) => s.settings)
   const showAgentDashboard = settings?.experimentalAgentDashboardPopout === true
   // Frozen per profile at first load: new profiles get no Workspace board entry point at all.
-  const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
   const agentDashboardDrawerOpen = useAppStore((s) => s.agentDashboardDrawerOpen)
   const setAgentDashboardDrawerOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
   const fetchAllWorktrees = useAppStore((s) => s.fetchAllWorktrees)
@@ -81,7 +78,6 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
     workspaceBoardRenderedOpen,
     workspaceBoardDragPreviewOpen,
     workspaceBoardMenuOpen,
-    toggleWorkspaceBoard,
     handleWorkspaceBoardOpenChange,
     setWorkspaceBoardMenuOpen,
     closeWorkspaceBoard
@@ -172,13 +168,6 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
                   bots={<SidebarBotsSection onOpenBot={closeWorkspaceBoard} />}
                 />
               </SidebarContentViewport>
-
-              <SidebarToolbar
-                workspaceBoardAvailable={workspaceBoardAvailable}
-                workspaceBoardOpen={workspaceBoardOpen}
-                workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
-                onWorkspaceBoardToggle={toggleWorkspaceBoard}
-              />
             </div>
           )}
 

@@ -1,3 +1,6 @@
+import './app-shell/stage/stage.css'
+import { StageContext } from './app-shell/stage/stage-context'
+import { useSpatialBudget } from './app-shell/stage/use-spatial-budget'
 import { MessageUnreadSync } from './attention/unread/MessageUnreadSync'
 import { StartSetupContext } from './app-shell/startup/automatic-guidance'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
@@ -68,7 +71,9 @@ function OwnerSessionServices(): null {
 }
 
 function App(): React.JSX.Element {
-  const layout = useAppChromeLayout()
+  const chrome = useAppChromeLayout()
+  const stage = useSpatialBudget(chrome)
+  const layout = { ...chrome, rightSidebarOpen: stage.rightSidebarOpen }
   const tilingWindowMode = useAppStore(
     (s) => supportsLinuxTilingWindowMode && s.settings?.linuxTilingWindowMode === true
   )
@@ -144,7 +149,9 @@ function App(): React.JSX.Element {
                 {showsDockBadge && <UnreadDockBadgeSync />}
                 {!attached && <SpaceWindowStatePublisher />}
                 <StartSetupContext.Provider value={attached ? null : onboardingGate.startSetup}>
-                  <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  <StageContext value={stage}>
+                    <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  </StageContext>
                   <AppRootSurfaces
                     floatingWorkspace={floatingWorkspace}
                     onboardingGate={onboardingGate}

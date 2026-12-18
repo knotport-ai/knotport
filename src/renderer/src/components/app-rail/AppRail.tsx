@@ -1,7 +1,7 @@
 import { isMobilePageDisabled, MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { canPairMobile } from '../mobile/mobile-availability'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CalendarClock, MessagesSquare, PanelLeftDashed, Smartphone } from 'lucide-react'
+import { CalendarClock, MessagesSquare, Smartphone } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
@@ -11,9 +11,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
-import { WORKSPACE_LIST_REGION_ID, selectAppRailAutoHide } from './app-rail-layout'
+import { WORKSPACE_LIST_REGION_ID } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
-import { trackAppRailAutoHideToggled } from './app-rail-telemetry'
 import { activateListRailItem, navigateFromRail } from './app-rail-navigation'
 import {
   decodeRailListState,
@@ -47,7 +46,6 @@ import {
   shownRailDestinationsFromKey,
   type AppRailDestinationId
 } from './app-rail-destinations'
-import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -63,7 +61,6 @@ export function AppRail({
     decodeRailListState(railListState)
   const settingsActive = useAppStore((s) => s.activeView === 'settings')
   const workspaceBoardAvailable = useAppStore((s) => isWorkspaceBoardAvailable(s.settings))
-  const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
@@ -192,31 +189,10 @@ export function AppRail({
     // consumed, not kept for a later unrelated transition.
   }, [renderedKey, shownDestinationsKey, railListState])
 
-  // Turning the experiment off unmounts the rail (cleanup runs before its nodes leave the DOM): if a rail button or a
-  // menu opened from one has focus, hand it to the titlebar's sidebar toggle, else blur. Other focus is untouched.
-  useLayoutEffect(() => {
-    const ownedToolbar = toolbarRef.current
-    return () => {
-      if (!ownedToolbar || railItemOwningFocus(ownedToolbar) === null) {
-        return
-      }
-      const fallback = getTitlebarSidebarToggle()
-      if (fallback) {
-        fallback.focus({ preventScroll: true })
-      } else {
-        const active = document.activeElement
-        if (active instanceof HTMLElement) {
-          active.blur()
-        }
-      }
-    }
-  }, [])
-
   const navigationLabel = t('appRail.navigationLabel', 'App navigation')
   // The toolbar inside the landmark gets its own name so screen readers don't hear "App navigation" twice.
   const toolsLabel = t('appRail.toolsLabel', 'App tools')
   const chatLabel = t('appRail.chat', 'Chat')
-  // The list rows' labels and icons, so the rail reads the same.
   const destinationLabel = (id: AppRailDestinationId): string => {
     switch (id) {
       case 'tasks':
@@ -264,18 +240,6 @@ export function AppRail({
     shown: shownDestinationSet.has(id),
     onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
   }))
-  // The Dock's "Turn Hiding On": a rail setting, so it sits below the page rows in the same menu.
-  customizeRows.push({
-    id: 'autoHide',
-    label: t('appRail.autoHide', 'Auto-hide rail'),
-    icon: <PanelLeftDashed className="size-3.5" aria-hidden />,
-    shown: autoHide,
-    separatorBefore: true,
-    onToggle: () => {
-      trackAppRailAutoHideToggled(!autoHide, 'customize_menu')
-      void useAppStore.getState().updateSettings({ appRailAutoHide: !autoHide })
-    }
-  })
   const openSettings = (): void => useAppStore.getState().openSettingsPage()
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -316,8 +280,8 @@ export function AppRail({
   }
 
   return (
-    <AppRailFrame autoHide={autoHide} label={navigationLabel} style={style}>
-      {/* Why pb-1: the account button lines up with the list footer icons and its focus ring stays unclipped. */}
+    <AppRailFrame label={navigationLabel} style={style}>
+      {/* Leave room for the account button focus ring. */}
       <div
         ref={attachToolbar}
         role="toolbar"

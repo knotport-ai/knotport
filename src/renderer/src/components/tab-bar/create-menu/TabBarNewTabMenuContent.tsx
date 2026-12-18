@@ -1,3 +1,8 @@
+import { preferOpenedBrowserDock } from '@/app-shell/stage/stage-preference'
+import { SplitMenuContext, splitMenuOffsets } from './split-menu-request'
+import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
+import { useAppStore } from '@/store'
+import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
 import React from 'react'
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { OpenAgentSettingsMenuItem } from '../../agent/launch-menu/OpenAgentSettingsMenuItem'
@@ -246,55 +251,93 @@ export function TabBarNewTabMenuContent({
   sharedBot,
   botGroup
 }: TabBarNewTabMenuContentProps): React.JSX.Element {
+  const request = createMenu.splitRequest
+  const split = request
+    ? { sourceGroupId: request.sourceGroupId, splitDirection: request.splitDirection }
+    : undefined
   return (
-    <NewTabMenuContent
-      align="start"
-      sideOffset={6}
-      className="w-72 max-w-[calc(100vw-1rem)] rounded-[11px] border-border/80 p-1 shadow-[0_16px_36px_rgba(0,0,0,0.24)]"
-      onCloseAutoFocus={(event) => {
-        // Why: Radix restores focus to the "+" trigger on close, stealing it from the freshly-mounted terminal.
-        event.preventDefault()
-        createMenu.runPendingNewTabMenuFocusAfterClose()
-        advanceAgentSessionsTourPastNewTab()
-      }}
-    >
-      <TabBarNewTabMenuBody
-        worktreeId={props.worktreeId}
-        resolvedGroupId={runtime.resolvedGroupId}
-        terminalOnly={props.terminalOnly ?? false}
-        showAgentLaunchItems={props.showAgentLaunchItems ?? true}
-        excludedTabId={activeClientHostedBrowserRowId === null ? activeUnifiedTabId : null}
-        newTabMenuOpen={createMenu.newTabMenuOpen}
-        setNewTabMenuOpen={createMenu.setNewTabMenuOpen}
-        queueNewActiveTerminalFocusAfterNewTabMenuClose={
-          createMenu.queueNewActiveTerminalFocusAfterNewTabMenuClose
-        }
-        queueTerminalTabFocusAfterNewTabMenuClose={
-          createMenu.queueTerminalTabFocusAfterNewTabMenuClose
-        }
-        queueFocusAfterNewTabMenuClose={createMenu.queueFocusAfterNewTabMenuClose}
-        mobileEmulatorEnabled={runtime.mobileEmulatorEnabled}
-        managedBrowserCreationEnabled={runtime.managedBrowserCreationEnabled}
-        mobileEmulatorCreationEnabled={runtime.mobileEmulatorCreationEnabled}
-        workspaceHasSimulatorTab={runtime.workspaceHasSimulatorTab}
-        showMobileEmulatorIntroCallout={runtime.showMobileEmulatorIntroCallout}
-        showWindowsShellMenu={runtime.showWindowsShellMenu}
-        projectRuntimeShellMenuMode={runtime.projectRuntimeShellMenuMode}
-        defaultWindowsShell={runtime.defaultWindowsShell}
-        defaultWindowsPowerShellImplementation={runtime.defaultWindowsPowerShellImplementation}
-        windowsTerminalCapabilities={runtime.windowsTerminalCapabilities}
-        newTabMenuSurface={props.newTabMenuSurface}
-        onNewTerminalTab={props.onNewTerminalTab}
-        onNewTerminalWithShell={props.onNewTerminalWithShell}
-        onNewBrowserTab={props.onNewBrowserTab}
-        onNewSimulatorTab={props.onNewSimulatorTab}
-        onNewFileTab={props.onNewFileTab}
-        onOpenFileTab={props.onOpenFileTab}
-        onOpenEntry={props.onOpenEntry}
-        bot={bot}
-        sharedBot={sharedBot}
-        botGroup={botGroup}
-      />
-    </NewTabMenuContent>
+    <SplitMenuContext value={split}>
+      <NewTabMenuContent
+        align="start"
+        sticky="always"
+        {...splitMenuOffsets(request)}
+        data-create-menu=""
+        className="max-w-[calc(100vw-1rem)]"
+        onCloseAutoFocus={(event) => {
+          // Why: Radix restores focus to the "+" trigger on close, stealing it from the freshly-mounted terminal.
+          event.preventDefault()
+          createMenu.runPendingNewTabMenuFocusAfterClose()
+          if (!request) {
+            advanceAgentSessionsTourPastNewTab()
+          }
+        }}
+      >
+        <TabBarNewTabMenuBody
+          worktreeId={props.worktreeId}
+          resolvedGroupId={runtime.resolvedGroupId}
+          terminalOnly={props.terminalOnly ?? false}
+          showAgentLaunchItems={props.showAgentLaunchItems ?? true}
+          excludedTabId={activeClientHostedBrowserRowId === null ? activeUnifiedTabId : null}
+          newTabMenuOpen={createMenu.newTabMenuOpen}
+          setNewTabMenuOpen={createMenu.setNewTabMenuOpen}
+          queueNewActiveTerminalFocusAfterNewTabMenuClose={
+            createMenu.queueNewActiveTerminalFocusAfterNewTabMenuClose
+          }
+          queueTerminalTabFocusAfterNewTabMenuClose={
+            createMenu.queueTerminalTabFocusAfterNewTabMenuClose
+          }
+          queueFocusAfterNewTabMenuClose={createMenu.queueFocusAfterNewTabMenuClose}
+          mobileEmulatorEnabled={runtime.mobileEmulatorEnabled}
+          managedBrowserCreationEnabled={runtime.managedBrowserCreationEnabled}
+          mobileEmulatorCreationEnabled={runtime.mobileEmulatorCreationEnabled}
+          workspaceHasSimulatorTab={runtime.workspaceHasSimulatorTab}
+          showMobileEmulatorIntroCallout={runtime.showMobileEmulatorIntroCallout}
+          showWindowsShellMenu={runtime.showWindowsShellMenu}
+          projectRuntimeShellMenuMode={runtime.projectRuntimeShellMenuMode}
+          defaultWindowsShell={runtime.defaultWindowsShell}
+          defaultWindowsPowerShellImplementation={runtime.defaultWindowsPowerShellImplementation}
+          windowsTerminalCapabilities={runtime.windowsTerminalCapabilities}
+          newTabMenuSurface={props.newTabMenuSurface}
+          onNewTerminalTab={
+            split
+              ? () => {
+                  void openNewTerminalTabInWorkspace(
+                    useAppStore.getState,
+                    props.worktreeId,
+                    runtime.resolvedGroupId,
+                    split
+                  ).catch(showClientCreationActionError)
+                }
+              : props.onNewTerminalTab
+          }
+          onNewTerminalWithShell={props.onNewTerminalWithShell}
+          onNewBrowserTab={
+            split
+              ? () => {
+                  void useAppStore
+                    .getState()
+                    .openNewBrowserTabInActiveWorkspace(
+                      runtime.resolvedGroupId,
+                      split.splitDirection
+                    )
+                    .then(() => {
+                      if (split.splitDirection === 'right') {
+                        preferOpenedBrowserDock(useAppStore.getState(), runtime.resolvedGroupId)
+                      }
+                    })
+                    .catch(showClientCreationActionError)
+                }
+              : props.onNewBrowserTab
+          }
+          onNewSimulatorTab={props.onNewSimulatorTab}
+          onNewFileTab={props.onNewFileTab}
+          onOpenFileTab={props.onOpenFileTab}
+          onOpenEntry={props.onOpenEntry}
+          bot={bot}
+          sharedBot={sharedBot}
+          botGroup={botGroup}
+        />
+      </NewTabMenuContent>
+    </SplitMenuContext>
   )
 }

@@ -21,6 +21,11 @@
     "enable": "開啟聖誕裝飾",
     "disable": "關閉聖誕裝飾"
   },
+  "browserStage": {
+    "dock": "並排停靠",
+    "peek": "浮動預覽",
+    "close": "關閉（Esc）"
+  },
   "shadowLeases": {
     "label": "租約",
     "connecting": "正在連線",
@@ -4769,8 +4774,6 @@
         "eee4df4c66": "搜尋 GitHub PR...",
         "8029e2bd4d": "選擇一個 Linear 團隊以在 Linear 中開啟",
         "609532fae7": "無法儲存預設任務來源。",
-        "4826fd1ad8": "關閉 · Esc",
-        "1a06219d5c": "關閉任務",
         "3f594861a5": "無法儲存團隊選擇。",
         "d0d570b306": "無法切換 Linear 工作區。",
         "cb98f0350c": "已建立 {{value0}}",
@@ -7122,8 +7125,6 @@
           "filterProvider": "按代理程式篩選",
           "allSources": "全部",
           "clearFilters": "清除篩選",
-          "closeSkills": "關閉技能",
-          "closeTooltip": "關閉 · Esc",
           "moreActions": "更多操作",
           "retry": "重試",
           "viewSwitch": "顯示",
@@ -7938,11 +7939,7 @@
           "80611a8b10": "搜尋",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "自動化",
-          "c39ab10000": "開啟 Linear 任務",
-          "196c1b5362": "開啟 GitLab 任務",
-          "0ccba862b8": "開啟 GitHub 任務",
           "fee535205b": "任務",
-          "d599269755": "從側邊欄隱藏",
           "artifacts": "網路",
           "skills": "技能"
         },
@@ -7963,12 +7960,10 @@
           "29c56f30ee": "檢查更新",
           "e565171a7c": "鍵盤快速鍵",
           "a428c25998": "設定",
-          "2991a0106c": "說明",
           "4e8f5710d3": "無法重新啟動 Knotport。",
           "5161eef55d": "正在重新啟動 Knotport…"
         },
         "SidebarToolbar": {
-          "87d0064026": "工作區看板已移到底部列",
           "a30e34eb5c": "關閉工作區看板",
           "49f62c5665": "工作區看板"
         },
@@ -9629,12 +9624,6 @@
             "title": "卡片樣式",
             "classic": "經典"
           },
-          "appRail": {
-            "title": "應用程式導覽列",
-            "description": "位於左側邊緣的圖示列，用於在工作區和其他頁面之間切換。",
-            "copy": "在工作區清單左側加入圖示列。「工作區」、「設定」和「說明」會移到圖示列上，且清單收合時圖示列仍會顯示。",
-            "toggleLabel": "切換應用程式導覽列"
-          },
           "sharedCodexServers": {
             "title": "共用 Codex 伺服器",
             "description": "設定相同的 Codex 聊天會共用同一個背景行程，而不是每個聊天各啟動一個。",
@@ -9644,12 +9633,7 @@
           "activityCenter": {
             "title": "活動中心",
             "description": "應用程式導覽列上的統一收件匣，彙整需要你注意的代理程式和機器人。",
-            "copy": "在應用程式導覽列中新增「活動」收件匣，彙整等待你回應的代理程式、未讀的完成通知，以及機器人的要求。需要啟用應用程式導覽列。",
-            "toggleLabel": "切換活動中心",
-            "confirmAppRailTitle": "要為活動中心開啟應用程式導覽列嗎？",
-            "confirmAppRailDescription": "活動中心位於應用程式導覽列上。開啟活動中心也會一併開啟「應用程式導覽列」實驗性功能。",
-            "confirmAppRailCancel": "取消",
-            "confirmAppRailConfirm": "兩者都開啟"
+            "toggleLabel": "切換活動中心"
           }
         },
         "FloatingWorkspacePane": {
@@ -11731,12 +11715,7 @@
               "description": "選擇側邊欄中工作區卡片的外觀。"
             },
             "appRail": {
-              "title": "應用程式導覽列",
-              "description": "位於左側邊緣的圖示列，用於在工作區和其他頁面之間切換。",
-              "rail": "導覽列",
-              "navigation": "導覽",
-              "sidebar": "側邊欄",
-              "icons": "圖示"
+              "rail": "導覽列"
             },
             "sharedCodexServers": {
               "title": "共用 Codex 伺服器",
@@ -20418,9 +20397,6 @@
           "featuredDetail": "安裝次數最多，每個類別一個",
           "newlyAdded": "最新加入",
           "newlyAddedDetail": "來自你的所有外掛目錄"
-        },
-        "PluginsPage": {
-          "close": "關閉外掛"
         }
       },
       "agent-workspace-trust-decision": {
@@ -23884,9 +23860,6 @@
         "disconnectedHostLine": "{{host}} 未連線。檔案會留在主機上。",
         "filesStayLine": "檔案會留在 {{host}} 上。",
         "removing": "正在移除…"
-      },
-      "SidebarNav": {
-        "phone": "手機"
       }
     },
     "terminal": {
@@ -23924,7 +23897,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "即將推出",
       "phoneComingSoon": "手機 · 即將推出"
     }
   },

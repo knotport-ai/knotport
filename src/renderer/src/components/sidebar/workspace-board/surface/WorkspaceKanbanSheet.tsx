@@ -6,8 +6,7 @@ import {
   WORKSPACE_TOP_CHROME_HEIGHT
 } from '../../../../app-shell/chrome/workspace-chrome-metrics'
 import { resolveSidebarDrawerLeftEdge } from '../../chrome/sidebar-drawer-left-edge'
-import { useAppStore } from '@/store/index'
-import { selectAppRailWidth } from '@/components/app-rail/app-rail-layout'
+import { APP_RAIL_WIDTH } from '@/components/app-rail/app-rail-layout'
 import { trackWorkspaceBoardBounds, workspaceBoardSheetWidth } from './workspace-board-sheet-bounds'
 
 type WorkspaceKanbanSheetProps = {
@@ -35,11 +34,10 @@ export default function WorkspaceKanbanSheet({
   sidebarWidth,
   statusBarVisible
 }: WorkspaceKanbanSheetProps): React.JSX.Element {
-  const railWidth = useAppStore(selectAppRailWidth)
   const { left: drawerLeft, leftCss: drawerLeftCss } = resolveSidebarDrawerLeftEdge({
     sidebarOpen,
     sidebarWidth,
-    railWidth
+    railWidth: APP_RAIL_WIDTH
   })
   const drawerBottom = `${statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0}px`
   const keepOpenForOutsideEvent = (event: {

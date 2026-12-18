@@ -1,3 +1,6 @@
+import { useWindowStage } from '@/app-shell/stage/stage-context'
+import { createPortal } from 'react-dom'
+import { BrowserStageContext, useBrowserStage } from './browser-stage'
 import { memo, useCallback, useEffect, useMemo } from 'react'
 import { registerBrowserOverlaySlotViewport } from '../host-guest/viewport/browser-page-viewport'
 import { useShallow } from 'zustand/react/shallow'
@@ -60,6 +63,8 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
   onFocusOwningGroup
 }: BrowserOverlaySlotProps): React.JSX.Element {
   const paneFrame = useTabGroupOverlayFrame(worktreeId)
+  const presentation = useBrowserStage(worktreeId, groupId, browserTab, isActive)
+  const peek = presentation?.peek === true
   // Why: persistent page viewports (webview guests) live under this root so they survive BrowserPane chrome unmounts without reparenting.
   const setSlotViewportRef = useCallback(
     (node: HTMLDivElement | null): void => {
@@ -109,7 +114,10 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
 
   return (
     <div
-      style={style}
+      style={peek ? { ...style, position: 'fixed', zIndex: 42 } : style}
+      data-browser-peek={peek ? '' : undefined}
+      inert={!isActive}
+      aria-hidden={!isActive}
       // Clip without scrolling: a squeezed toolbar must neither cover the divider nor slide when a hidden control takes focus.
       className="relative flex min-h-0 flex-1 flex-col overflow-clip"
       data-browser-overlay-tab-id={browserTab.id}
@@ -118,18 +126,20 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
       onPointerDown={handleFocus}
       onFocusCapture={handleFocus}
     >
-      <PaneCard clip="clip" surfaceClassName="bg-background">
-        <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
-        <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
-        <DeferredBrowserContent mountEligible={isPaintable} retainMounted={isWorktreeActive}>
-          <BrowserPane
-            browserTab={browserTab}
-            isWorktreeActive={isWorktreeActive}
-            isActive={isActive}
-            chromeShortcutScope={chromeShortcutScope}
-          />
-        </DeferredBrowserContent>
-      </PaneCard>
+      <BrowserStageContext value={presentation}>
+        <PaneCard clip="clip" surfaceClassName="bg-background">
+          <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
+          <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
+          <DeferredBrowserContent mountEligible={isPaintable} retainMounted={isWorktreeActive}>
+            <BrowserPane
+              browserTab={browserTab}
+              isWorktreeActive={isWorktreeActive}
+              isActive={isActive}
+              chromeShortcutScope={chromeShortcutScope}
+            />
+          </DeferredBrowserContent>
+        </PaneCard>
+      </BrowserStageContext>
     </div>
   )
 })
@@ -152,6 +162,7 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
     }))
   )
   const focusGroup = useAppStore((state) => state.focusGroup)
+  const stage = useWindowStage(worktreeId)
   const isFloatingWorkspace = isFloatingWorkspaceId(worktreeId)
   const knownFocusedGroupId = useMemo(
     () =>
@@ -215,7 +226,8 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
     <>
       {browserTabs.map((browserTab) => {
         const assignment = assignments.get(browserTab.id)
-        const isActive = Boolean(isWorktreeActive && assignment && assignment.isActiveInGroup)
+        const parked = stage?.mode === 'parked' && stage.groupId === assignment?.groupId
+        const isActive = Boolean(isWorktreeActive && assignment?.isActiveInGroup && !parked)
         const inFocusedGroup =
           knownFocusedGroupId !== undefined && assignment?.groupId === knownFocusedGroupId
         const chromeShortcutScope: BrowserChromeShortcutScope = !isActive
@@ -319,17 +331,21 @@ function ClientHostedBrowserRowOverlaySlot({
 export const RetainedBrowserPaneOverlayLayer = memo(function RetainedBrowserPaneOverlayLayer({
   worktreeId,
   isWorktreeActive,
-  mountEligible
+  mountEligible,
+  windowLayer = false
 }: {
   worktreeId: string
   isWorktreeActive: boolean
   mountEligible: boolean
+  windowLayer?: boolean
 }): React.JSX.Element | null {
-  return (
+  const layer = (
     <DeferredBrowserContent mountEligible={mountEligible}>
       <BrowserPaneOverlayLayer worktreeId={worktreeId} isWorktreeActive={isWorktreeActive} />
     </DeferredBrowserContent>
   )
+  // Portal from the first mount. Moving the portal target later would destroy every guest.
+  return windowLayer ? createPortal(layer, document.body) : layer
 })
 
 export default BrowserPaneOverlayLayer

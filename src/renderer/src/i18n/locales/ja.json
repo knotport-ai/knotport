@@ -21,6 +21,11 @@
     "enable": "クリスマスの飾りを表示",
     "disable": "クリスマスの飾りを非表示"
   },
+  "browserStage": {
+    "dock": "横に並べて固定",
+    "peek": "フローティングプレビュー",
+    "close": "閉じる（Esc）"
+  },
   "listeningCopilot": {
     "amendment": "変更内容を確認",
     "correction": "補足",
@@ -3800,8 +3805,6 @@
         "eee4df4c66": "GitHub PR を検索…",
         "8029e2bd4d": "Linear で開く Linear チームを 1 つ選択",
         "609532fae7": "デフォルトのタスクソースを保存できませんでした。",
-        "4826fd1ad8": "閉じる・Esc",
-        "1a06219d5c": "タスクを閉じる",
         "3f594861a5": "チーム選択を保存できませんでした。",
         "d0d570b306": "Linear ワークスペースの切り替えに失敗しました。",
         "cb98f0350c": "{{value0}} を作成しました",
@@ -6151,8 +6154,6 @@
           "filterProvider": "Agent で絞り込み",
           "allSources": "すべて",
           "clearFilters": "フィルターをクリア",
-          "closeSkills": "スキルを閉じる",
-          "closeTooltip": "閉じる · Esc",
           "moreActions": "その他の操作",
           "retry": "再試行",
           "viewSwitch": "表示",
@@ -6934,11 +6935,7 @@
           "80611a8b10": "検索",
           "1b5c41caee": "Knotport モバイル",
           "f323383e9a": "自動化",
-          "c39ab10000": "Linear タスクを開く",
-          "196c1b5362": "GitLab タスクを開く",
-          "0ccba862b8": "GitHub タスクを開く",
           "fee535205b": "タスク",
-          "d599269755": "サイドバーから非表示",
           "artifacts": "アーティファクト",
           "skills": "スキル"
         },
@@ -6959,12 +6956,10 @@
           "29c56f30ee": "アップデートをチェックする",
           "e565171a7c": "キーボードショートカット",
           "a428c25998": "設定",
-          "2991a0106c": "ヘルプ",
           "4e8f5710d3": "Knotport を再起動できませんでした。",
           "5161eef55d": "Knotport を再起動しています…"
         },
         "SidebarToolbar": {
-          "87d0064026": "ワークスペースボードは下部バーに移動しました",
           "a30e34eb5c": "ワークスペースボードを閉じる",
           "49f62c5665": "ワークスペースボード"
         },
@@ -8652,18 +8647,7 @@
           "activityCenter": {
             "title": "アクティビティセンター",
             "description": "対応が必要な Agent とボットをまとめて確認できる、アプリレールの統合受信トレイです。",
-            "copy": "ユーザーの対応を待つ Agent、まだ読んでいない作業結果、ボットからのリクエストを確認できるアクティビティの受信トレイをアプリレールに追加します。アプリレールが必要です。",
-            "toggleLabel": "アクティビティセンターを切り替え",
-            "confirmAppRailTitle": "アクティビティセンターに必要なアプリレールをオンにしますか？",
-            "confirmAppRailDescription": "アクティビティセンターはアプリレールに表示されます。オンにすると、実験的機能のアプリレールもオンになります。",
-            "confirmAppRailCancel": "キャンセル",
-            "confirmAppRailConfirm": "両方をオンにする"
-          },
-          "appRail": {
-            "title": "アプリレール",
-            "description": "ワークスペースや他のページを切り替えるための、左端のアイコンバーです。",
-            "copy": "ワークスペース一覧の左にアイコンバーを追加します。ワークスペース、設定、ヘルプがそこに移動し、一覧を折りたたんでも表示されたままになります。",
-            "toggleLabel": "アプリレールを切り替え"
+            "toggleLabel": "アクティビティセンターを切り替え"
           }
         },
         "FloatingWorkspacePane": {
@@ -10745,12 +10729,7 @@
               "description": "サイドバーでのワークスペースカードの見た目を選択します。"
             },
             "appRail": {
-              "title": "アプリレール",
-              "description": "ワークスペースや他のページを切り替えるための、左端のアイコンバーです。",
-              "rail": "レール",
-              "navigation": "ナビゲーション",
-              "sidebar": "サイドバー",
-              "icons": "アイコン"
+              "rail": "レール"
             }
           }
         },
@@ -19454,9 +19433,6 @@
           "featuredDetail": "カテゴリーごとに最もインストールされているもの",
           "newlyAdded": "新着",
           "newlyAddedDetail": "すべてのカタログから"
-        },
-        "PluginsPage": {
-          "close": "プラグインを閉じる"
         }
       },
       "agent-workspace-trust-decision": {
@@ -22893,9 +22869,6 @@
         "disconnectedHostLine": "{{host}} は接続されていません。ファイルはホストに残ります。",
         "filesStayLine": "ファイルは {{host}} に残ります。",
         "removing": "削除中…"
-      },
-      "SidebarNav": {
-        "phone": "スマートフォン"
       }
     },
     "terminal": {
@@ -22933,7 +22906,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "近日公開",
       "phoneComingSoon": "スマートフォン · 近日公開"
     }
   },

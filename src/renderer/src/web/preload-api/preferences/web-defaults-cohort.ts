@@ -23,7 +23,7 @@ const EARLIER_STATE_STORAGE_KEYS = [
   KEYBINDINGS_STORAGE_KEY
 ]
 
-/** The App rail rollout's own cohort: a browser that ran an earlier release (any v1 marker) keeps the rail off. */
+/** The original rail cohort marker still preserves an earlier browser's Activity Center preference. */
 export const WEB_APP_RAIL_COHORT_STORAGE_KEY = 'knotport.web.appRailDefaultsCohort.v1'
 
 type WebCohorts = { existing: boolean; railExisting: boolean }
@@ -94,10 +94,9 @@ export function seedBrowserCohortDefaults(
       settings.worktreeCardStyleInSettings = true
     }
   }
+  settings.experimentalAppRail = true
+  settings.appRailAutoHide = false
   if (railExisting) {
-    if (typeof settings.experimentalAppRail !== 'boolean') {
-      settings.experimentalAppRail = false
-    }
     if (typeof settings.experimentalActivityCenter !== 'boolean') {
       settings.experimentalActivityCenter = false
     }

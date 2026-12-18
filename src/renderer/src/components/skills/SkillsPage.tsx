@@ -297,7 +297,6 @@ export default function SkillsPage(): React.JSX.Element {
           sourceEntries={sourceEntries}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={local ? null : hostLabel}
-          onClose={closeSkillsPage}
           deleteSupported={deleteFlow.supported}
           deleteUnsupportedReason={deleteFlow.unsupportedReason}
           onStartDelete={() => startSelection('delete')}

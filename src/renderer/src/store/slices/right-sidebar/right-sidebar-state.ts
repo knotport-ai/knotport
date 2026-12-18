@@ -1,3 +1,4 @@
+import { requestYieldedInspector } from '@/app-shell/stage/inspector-request'
 import type { EditorGet, EditorSet } from '../editor/types/editor-set-get'
 import type {
   ActiveRightSidebarTab,
@@ -66,8 +67,16 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     setActivityBarOrder: (activityBarOrder) => set({ activityBarOrder }),
     setActivityBarBotOrder: (activityBarBotOrder) => set({ activityBarBotOrder }),
     setActivityBarHidden: (activityBarHidden) => set({ activityBarHidden }),
-    toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-    setRightSidebarOpen: (open) => set({ rightSidebarOpen: open }),
+    toggleRightSidebar: () => {
+      const yielded = requestYieldedInspector()
+      set((s) => ({ rightSidebarOpen: yielded || !s.rightSidebarOpen }))
+    },
+    setRightSidebarOpen: (open) => {
+      if (open) {
+        requestYieldedInspector()
+      }
+      set({ rightSidebarOpen: open })
+    },
     setRightSidebarWidth: (width) => set({ rightSidebarWidth: width }),
     setRightSidebarTab: (tab, options) =>
       set((s) => ({

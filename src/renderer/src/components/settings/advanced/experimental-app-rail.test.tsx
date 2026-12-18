@@ -42,7 +42,7 @@ afterEach(() => {
   state.settingsSearchQuery = ''
 })
 
-it('keeps the independent App rail visibility switch and exposes no Auto-hide rail switch', () => {
+it('keeps Activity independent and removes both rail switches', () => {
   const settings = { ...getDefaultSettings('/fixture-home'), appRailAutoHide: true }
   const updateSettings = vi.fn()
   render(
@@ -54,19 +54,16 @@ it('keeps the independent App rail visibility switch and exposes no Auto-hide ra
   )
 
   expect(screen.queryByText('Auto-hide rail')).toBeNull()
-  const visibility = screen.getByRole('switch', { name: 'Toggle app rail' })
-  expect(visibility.getAttribute('aria-checked')).toBe('true')
-  fireEvent.click(visibility)
-  expect(updateSettings).toHaveBeenCalledExactlyOnceWith({
-    experimentalAppRail: false,
-    experimentalActivityCenter: false
-  })
+  expect(screen.queryByRole('switch', { name: 'Toggle app rail' })).toBeNull()
+  const activity = screen.getByRole('switch', { name: 'Toggle Activity Center' })
+  fireEvent.click(activity)
+  expect(updateSettings).toHaveBeenCalledExactlyOnceWith({ experimentalActivityCenter: false })
 })
 
-it('keeps the general visibility setting searchable and omits the menu-only action', () => {
+it('omits both retired rail settings from search', () => {
   const experimentalEntries = getExperimentalPaneSearchEntries(experimentVisibility)
   const entries = [...experimentalEntries, ...getAppearancePaneSearchEntries()]
-  expect(matchesSettingsSearch('app rail', experimentalEntries)).toBe(true)
+  expect(experimentalEntries.some((entry) => entry.title === 'App rail')).toBe(false)
   expect(matchesSettingsSearch('auto-hide rail', entries)).toBe(false)
   expect(matchesSettingsSearch('auto hide rail', entries)).toBe(false)
 

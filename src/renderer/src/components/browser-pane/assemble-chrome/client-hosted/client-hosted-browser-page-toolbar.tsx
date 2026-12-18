@@ -90,6 +90,7 @@ export function ClientHostedBrowserPageToolbar({
   return (
     <>
       <BrowserChromeToolbar
+        onOpenExternal={onOpenExternal}
         closeTabOwner={{ worktreeId, browserPageId }}
         showTourAnchors
         controls={{

@@ -110,20 +110,8 @@ export function createMarkdownPreviewActions(
       if (placement?.kind === 'refused') {
         return false
       }
-      const targetGroupId =
-        placement?.kind === 'group'
-          ? placement.groupId
-          : placement?.kind === 'split'
-            ? (initialState.createEmptySplitGroup?.(
-                placementWorkspaceId,
-                placement.split.sourceGroupId,
-                placement.split.splitDirection,
-                { activate: false }
-              ) ?? undefined)
-            : options?.targetGroupId
-      if (placement?.kind === 'split' && !targetGroupId) {
-        return false
-      }
+      const targetGroupId = placement?.kind === 'group' ? placement.groupId : options?.targetGroupId
+      const split = placement?.kind === 'split' ? placement.split : options?.split
       intent.register(id)
       const anchor = options?.anchor || undefined
       set((s) => {
@@ -228,7 +216,10 @@ export function createMarkdownPreviewActions(
           `${file.relativePath} (preview)`,
           'editor',
           false,
-          targetGroupId
+          targetGroupId,
+          'focus',
+          undefined,
+          split
         )
       )
       if (linkIntent && targetGroupId) {

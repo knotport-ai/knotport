@@ -21,6 +21,11 @@
     "enable": "Ativar decorações de Natal",
     "disable": "Desativar decorações de Natal"
   },
+  "browserStage": {
+    "dock": "Encaixar lado a lado",
+    "peek": "Prévia flutuante",
+    "close": "Fechar (Esc)"
+  },
   "listeningCopilot": {
     "amendment": "Revisar alteração",
     "correction": "Acompanhamento",
@@ -7082,12 +7087,7 @@
               "description": "Escolha a aparência dos cartões de espaço de trabalho na barra lateral."
             },
             "appRail": {
-              "title": "Barra de apps",
-              "description": "Barra de ícones na borda esquerda para alternar entre espaços de trabalho e outras páginas.",
-              "rail": "barra",
-              "navigation": "navegação",
-              "sidebar": "barra lateral",
-              "icons": "ícones"
+              "rail": "barra"
             }
           }
         },
@@ -7551,17 +7551,7 @@
           "activityCenter": {
             "title": "Central de atividades",
             "description": "Caixa de entrada unificada na barra de apps para agentes e bots que precisam da sua atenção.",
-            "toggleLabel": "Alternar Central de atividades",
-            "confirmAppRailTitle": "Ativar a Barra de apps para a Central de atividades?",
-            "confirmAppRailDescription": "A Central de atividades fica na barra de apps. Ao ativar a central, o recurso experimental Barra de apps também será ativado.",
-            "confirmAppRailCancel": "Cancelar",
-            "confirmAppRailConfirm": "Ativar ambas"
-          },
-          "appRail": {
-            "title": "Barra de apps",
-            "description": "Barra de ícones na borda esquerda para alternar entre espaços de trabalho e outras páginas.",
-            "copy": "Adiciona uma barra de ícones à esquerda da lista de espaços de trabalho. Espaços de Trabalho, Configurações e Ajuda passam para ela, e ela continua visível quando a lista está recolhida.",
-            "toggleLabel": "Alternar barra de apps"
+            "toggleLabel": "Alternar Central de atividades"
           }
         },
         "RuntimePairingUrlGenerator": {
@@ -13719,7 +13709,6 @@
           "29c56f30ee": "Verificar Atualizações",
           "e565171a7c": "Atalhos de Teclado",
           "a428c25998": "Configurações",
-          "2991a0106c": "Ajuda",
           "4e8f5710d3": "Não foi possível reiniciar o Knotport.",
           "5161eef55d": "Reiniciando o Knotport…"
         },
@@ -13740,11 +13729,7 @@
           "80611a8b10": "Buscar",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automações",
-          "c39ab10000": "Abrir tarefas do Linear",
-          "196c1b5362": "Abrir tarefas do GitLab",
-          "0ccba862b8": "Abrir tarefas do GitHub",
           "fee535205b": "Tarefas",
-          "d599269755": "Ocultar da barra lateral",
           "artifacts": "Artefatos",
           "skills": "Skills"
         },
@@ -14179,7 +14164,6 @@
           "workspacesMatch_many": "Espaços de trabalho correspondentes: {{matchCount}} de {{count}}"
         },
         "SidebarToolbar": {
-          "87d0064026": "O quadro do espaço de trabalho foi movido para a barra inferior",
           "a30e34eb5c": "Fechar o quadro do espaço de trabalho",
           "49f62c5665": "Quadro do espaço de trabalho"
         },
@@ -15554,8 +15538,6 @@
           "filterProvider": "Filtrar por agente",
           "allSources": "Todas",
           "clearFilters": "Limpar filtros",
-          "closeSkills": "Fechar skills",
-          "closeTooltip": "Fechar · Esc",
           "moreActions": "Mais ações",
           "retry": "Tentar novamente",
           "viewSwitch": "Mostrar",
@@ -16725,8 +16707,6 @@
         "eee4df4c66": "Buscar PRs do GitHub...",
         "8029e2bd4d": "Selecione uma equipe do Linear para abrir no Linear",
         "609532fae7": "Falha ao salvar a origem de tarefa padrão.",
-        "4826fd1ad8": "Fechar · Esc",
-        "1a06219d5c": "Fechar tarefas",
         "3f594861a5": "Falha ao salvar a seleção de equipe.",
         "d0d570b306": "Falha ao mudar de espaço de trabalho do Linear.",
         "cb98f0350c": "{{value0}} criado(a)",
@@ -21586,9 +21566,6 @@
           "newlyAdded": "Adicionados recentemente",
           "newlyAddedDetail": "em todos os seus catálogos"
         },
-        "PluginsPage": {
-          "close": "Fechar plugins"
-        },
         "declarative": {
           "PluginDeclarativeView": {
             "unsupported": "{{value0}} não está disponível nesta versão do Knotport"
@@ -25116,9 +25093,6 @@
         "disconnectedHostLine": "{{host}} não está conectado. Os arquivos continuam no host.",
         "filesStayLine": "Os arquivos continuam em {{host}}.",
         "removing": "Removendo…"
-      },
-      "SidebarNav": {
-        "phone": "Telefone"
       }
     },
     "terminal": {
@@ -25174,7 +25148,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "Em breve",
       "phoneComingSoon": "Telefone · Em breve"
     }
   },

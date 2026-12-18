@@ -70,6 +70,8 @@ export function hasVisibleOverlayOver(rect: DOMRectReadOnly, owner: Element): bo
     // Painted, not accessible: a modal's hideOthers() marks its own backdrop aria-hidden.
     if (
       element.contains(owner) ||
+      // The sheet is behind its portaled guest, while other native views must yield to it.
+      (element.hasAttribute('data-stage-peek') && owner.closest('[data-browser-peek]') !== null) ||
       !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
     ) {
       return false

@@ -4,20 +4,21 @@ import { normalizeLoadedGlobalSettings } from './normalize-loaded-global-setting
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-settings'
 
-it.each([
-  [undefined, false],
-  [false, false],
-  [true, true]
-])('loads the app rail when the saved auto-hide value is %s', (storedAutoHide, autoHide) => {
-  const parsed = getDefaultPersistedState('/fixture-home')
-  if (storedAutoHide === undefined) {
-    delete parsed.settings.appRailAutoHide
-  } else {
-    parsed.settings.appRailAutoHide = storedAutoHide
-  }
-  const terminal = prepareLoadedTerminalSettings(parsed, () => {})
-  const profile = prepareLoadedProfileSettings(parsed, terminal.defaults, () => {})
-  const settings = normalizeLoadedGlobalSettings(parsed, terminal, profile)
+it.each([undefined, false, true])(
+  'ignores obsolete rail preferences on load (%s)',
+  (storedAutoHide) => {
+    const parsed = getDefaultPersistedState('/fixture-home')
+    Object.assign(parsed.settings, {
+      experimentalAppRail: false,
+      appRailAutoHide: storedAutoHide,
+      appRailEnabled: false,
+      autoHideAppRail: true
+    })
+    const terminal = prepareLoadedTerminalSettings(parsed, () => {})
+    const profile = prepareLoadedProfileSettings(parsed, terminal.defaults, () => {})
+    const settings = normalizeLoadedGlobalSettings(parsed, terminal, profile)
 
-  expect(settings.appRailAutoHide).toBe(autoHide)
-})
+    expect(settings.appRailAutoHide).toBe(false)
+    expect(settings.experimentalAppRail).toBe(true)
+  }
+)

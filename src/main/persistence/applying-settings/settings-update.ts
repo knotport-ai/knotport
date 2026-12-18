@@ -101,21 +101,13 @@ export function updateSettings(
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
   if ('experimentalAppRail' in updates) {
-    sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
-    if (!sanitizedUpdates.experimentalAppRail) {
-      sanitizedUpdates.experimentalActivityCenter = false
-    }
+    sanitizedUpdates.experimentalAppRail = true
   }
   if ('appRailAutoHide' in updates) {
-    sanitizedUpdates.appRailAutoHide = updates.appRailAutoHide === true
+    sanitizedUpdates.appRailAutoHide = false
   }
   if ('experimentalActivityCenter' in updates) {
-    const railEnabled =
-      'experimentalAppRail' in sanitizedUpdates
-        ? sanitizedUpdates.experimentalAppRail
-        : operations.state.settings.experimentalAppRail === true
-    sanitizedUpdates.experimentalActivityCenter =
-      updates.experimentalActivityCenter === true && railEnabled
+    sanitizedUpdates.experimentalActivityCenter = updates.experimentalActivityCenter === true
   }
   if ('nestedWorkerMaxDepth' in updates) {
     sanitizedUpdates.nestedWorkerMaxDepth = resolveNestedWorkerMaxDepth({

@@ -7,7 +7,6 @@ import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppRail } from '@/components/app-rail/AppRail'
-import SidebarNav from '@/components/sidebar/chrome/SidebarNav'
 import { getCmdJQuickActions } from '@/components/cmd-j/quick-actions'
 import { sanitizeHydratedActiveView } from '@/store/slices/ui/ui-slice-hydration-sanitizers'
 import { activateRailDestination } from '@/components/app-rail/app-rail-destinations'
@@ -26,9 +25,6 @@ vi.mock('@/store/index', async () => {
 })
 vi.mock('@/lib/keyboard/useShortcutLabel', () => ({ useShortcutKeyComboDetails: () => [] }))
 vi.mock('@/components/setup-guide/QuickTipsEntry', () => ({ QuickTipsEntry: () => null }))
-vi.mock('@/components/sidebar/chrome/SidebarTaskNavButton', () => ({
-  SidebarTaskNavButton: () => null
-}))
 vi.mock('@/components/sidebar/chrome/help-menu-controller', () => ({
   useHelpMenuController: () => null
 }))
@@ -68,43 +64,37 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function renderNavigation(rail: boolean): void {
+function renderNavigation(): void {
   useAppStore.setState({
     settings: {
       ...getDefaultSettings('/fixture-home'),
-      experimentalAppRail: rail,
       showMobileButton: true
     }
   })
   render(
     <TooltipProvider delayDuration={0}>
-      {rail ? <AppRail listVisible /> : <SidebarNav />}
+      <AppRail listVisible />
     </TooltipProvider>
   )
 }
 
-it.each([true, false])('keeps the muted Phone entry inert (rail %s)', async (rail) => {
-  renderNavigation(rail)
+it('keeps the muted Phone entry inert on the rail', async () => {
+  renderNavigation()
   const phone = screen.getByRole('button', {
-    name: rail ? 'Phone · Coming soon' : 'Phone Coming soon'
+    name: 'Phone · Coming soon'
   })
   expect(phone.hasAttribute('disabled')).toBe(true)
   expect(phone.hasAttribute('aria-current')).toBe(false)
   expect(phone.classList.contains('cursor-default')).toBe(true)
   expect(phone.className).not.toContain('hover:')
-  if (rail) {
-    expect(phone.classList.contains('text-muted-foreground')).toBe(true)
-    const trigger = phone.closest('[data-slot="tooltip-trigger"]')
-    if (!trigger) {
-      throw new Error('Missing Phone tooltip trigger')
-    }
-    fireEvent.pointerMove(trigger, { pointerType: 'mouse' })
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Phone · Coming soon')
-    fireEvent.click(trigger)
-  } else {
-    expect(phone.classList.contains('text-worktree-sidebar-foreground/45')).toBe(true)
-    expect(phone.textContent).toContain('Coming soon')
+  expect(phone.classList.contains('text-muted-foreground')).toBe(true)
+  const trigger = phone.closest('[data-slot="tooltip-trigger"]')
+  if (!trigger) {
+    throw new Error('Missing Phone tooltip trigger')
   }
+  fireEvent.pointerMove(trigger, { pointerType: 'mouse' })
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Phone · Coming soon')
+  fireEvent.click(trigger)
   fireEvent.click(phone)
   expect(openMobilePage).not.toHaveBeenCalled()
   expect(useAppStore.getState().activeView).toBe('terminal')
@@ -112,7 +102,7 @@ it.each([true, false])('keeps the muted Phone entry inert (rail %s)', async (rai
 
 it('disables the folded Phone menu item and ignores direct rail activation from Settings', async () => {
   railCapacity.mockReturnValue(3)
-  renderNavigation(true)
+  renderNavigation()
   fireEvent.pointerDown(screen.getByRole('button', { name: 'More' }), { button: 0, ctrlKey: false })
   const row = await screen.findByRole('menuitem', { name: 'Phone · Coming soon' })
   expect(row.getAttribute('aria-disabled')).toBe('true')

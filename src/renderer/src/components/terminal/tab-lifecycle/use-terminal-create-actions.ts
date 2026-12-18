@@ -1,3 +1,4 @@
+import { preferOpenedBrowserDock } from '@/app-shell/stage/stage-preference'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -37,6 +38,10 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
       const targetGroupId =
         useAppStore.getState().activeGroupIdByWorktree[activeWorktreeId] ??
         useAppStore.getState().groupsByWorktree[activeWorktreeId]?.[0]?.id
+      if (!shellOverride && targetGroupId) {
+        void openNewTerminalTabInActiveWorkspace(targetGroupId)
+        return
+      }
       const runtimeEnvironmentId = getActiveWorktreeRuntimeEnvironmentId(activeWorktreeId)
       if (isWebRuntimeSessionActive(runtimeEnvironmentId)) {
         void createWebRuntimeSessionTerminal(
@@ -49,10 +54,6 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
           },
           { userAct: true }
         )
-        return
-      }
-      if (!shellOverride && targetGroupId) {
-        void openNewTerminalTabInActiveWorkspace(targetGroupId)
         return
       }
       const tabId = createBrowserUuid()
@@ -86,9 +87,13 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
         useAppStore.getState().activeGroupIdByWorktree[activeWorktreeId] ??
         useAppStore.getState().groupsByWorktree[activeWorktreeId]?.[0]?.id
       if (targetGroupId) {
-        void openNewBrowserTabInActiveWorkspace(targetGroupId, splitDirection).catch(
-          showClientCreationActionError
-        )
+        void openNewBrowserTabInActiveWorkspace(targetGroupId, splitDirection)
+          .then(() => {
+            if (splitDirection === 'right') {
+              preferOpenedBrowserDock(useAppStore.getState(), targetGroupId)
+            }
+          })
+          .catch(showClientCreationActionError)
         return
       }
       const state = useAppStore.getState()

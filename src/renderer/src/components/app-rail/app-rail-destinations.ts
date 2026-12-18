@@ -12,7 +12,7 @@ import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-
 
 export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
 
-// The same visibility preferences the list rows read.
+// Page visibility is customizable independently of the fixed rail.
 const DESTINATION_VISIBLE: Record<
   AppRailDestinationId,
   (settings: AppState['settings']) => boolean
