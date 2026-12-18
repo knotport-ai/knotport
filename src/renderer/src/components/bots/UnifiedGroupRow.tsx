@@ -1,6 +1,5 @@
 // Sidebar row for a unified `GroupConversationView` (0+ other people, 0+ Bots, closed badge,
 // mixed person + bot mosaic, and leave/close/invite context menu).
-import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import React, { useMemo } from 'react'
 import { Link2, Lock, LogOut, MessageSquarePlus, Pin, PinOff, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,6 +16,11 @@ import { useAppStore } from '@/store'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { isGroupPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import {
+  SIDEBAR_ROW_PICTURE_CLASS_NAME,
+  SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME
+} from '@/components/sidebar/sidebar-row-picture'
+import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   isBotInviteRequestMessage,
@@ -33,6 +37,7 @@ import { preloadGroupChatPage } from '../conversations/conversation-page-preload
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
 import { chatErrorSentence, getChatClientStore } from '../people/chat-client-store'
 import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from './BotGroupMosaic'
+import { BotSidebarRowPicture } from './BotSidebarRow'
 import { closeLeftGroupTab } from './BotGroupMembersDialogUnified'
 import { useGroupLeaveCloseConfirm } from './use-group-leave-close-confirm'
 import { formatGroupEventText } from './UnifiedGroupChatParts'
@@ -181,7 +186,6 @@ export function UnifiedGroupRow({
           <div
             role="button"
             tabIndex={0}
-            data-message-unread={group.unreadCount > 0 || undefined}
             data-unified-group-row={group.id}
             data-sidebar-interactive-row=""
             data-sidebar-active-row={showRowActive ? 'true' : undefined}
@@ -206,53 +210,63 @@ export function UnifiedGroupRow({
               }
             }}
             className={cn(
-              'group/row flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+              WORKTREE_CARD_SURFACE_CLASS_NAME,
+              SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
+              'group/row flex min-w-0 items-center py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
               isClosed && 'opacity-75'
             )}
           >
-            <BotGroupMosaic
-              members={botTiles}
-              people={peopleTiles}
-              imageUrl={group.groupAvatarAsset}
-              className="size-8"
+            <BotSidebarRowPicture
+              picture={
+                <BotGroupMosaic
+                  members={botTiles}
+                  people={peopleTiles}
+                  imageUrl={group.groupAvatarAsset}
+                  className={SIDEBAR_ROW_PICTURE_CLASS_NAME}
+                />
+              }
+              unreadCount={group.unreadCount}
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 truncate text-[13px] leading-snug',
-                    group.unreadCount > 0
-                      ? 'font-bold text-foreground'
-                      : titleActive
-                        ? 'font-semibold text-sidebar-foreground'
-                        : 'text-foreground'
-                  )}
-                >
-                  {group.title}
-                </span>
-                {pinned ? <SidebarPinnedIndicator /> : null}
-                {isClosed ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
                   <span
-                    data-unified-group-closed-badge=""
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-[13px] leading-snug',
+                      group.unreadCount > 0
+                        ? 'font-bold text-foreground'
+                        : titleActive
+                          ? 'font-semibold text-sidebar-foreground'
+                          : 'text-foreground'
+                    )}
                   >
-                    <Lock className="size-2.5" />
-                    {t('bots.groups.closedBadge', 'Closed')}
+                    {group.title}
                   </span>
-                ) : null}
+                  {pinned ? <SidebarPinnedIndicator /> : null}
+                  {isClosed ? (
+                    <span
+                      data-unified-group-closed-badge=""
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                    >
+                      <Lock className="size-2.5" />
+                      {t('bots.groups.closedBadge', 'Closed')}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="truncate text-xs leading-snug text-muted-foreground">
+                  {subtitle}
+                </div>
               </div>
-              <div className="truncate text-xs leading-snug text-muted-foreground">{subtitle}</div>
+              {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
+              {showRowActive ? <SidebarActiveDot /> : null}
+              {tree.hasChildren ? (
+                <ConversationExpandChevron
+                  expanded={tree.expanded}
+                  labelName={group.title}
+                  onToggle={tree.toggleExpanded}
+                />
+              ) : null}
             </div>
-            {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
-            <UnreadMessagePill count={group.unreadCount} />
-            {showRowActive ? <SidebarActiveDot /> : null}
-            {tree.hasChildren ? (
-              <ConversationExpandChevron
-                expanded={tree.expanded}
-                labelName={group.title}
-                onToggle={tree.toggleExpanded}
-              />
-            ) : null}
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent density="compact" className="w-48">

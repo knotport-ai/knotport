@@ -77,7 +77,16 @@ export function BotRowFoldToggle({
           <StatusIndicator status={mark} showTooltip={false} quiet />
         </span>
       ) : null}
-      {organize}
+      {organize ? (
+        // A narrow sidebar gives the name this room: the organize menu comes back while the row is
+        // under the pointer, holds focus, or has its menu open.
+        <span
+          data-bot-row-organize-slot=""
+          className="flex @max-[227px]/bot-row:hidden @max-[227px]/bot-row:group-hover/bot-row:flex @max-[227px]/bot-row:group-focus-within/bot-row:flex @max-[227px]/bot-row:has-[[data-state=open]]:flex"
+        >
+          {organize}
+        </span>
+      ) : null}
       <button
         type="button"
         className={cn(FOLD_TOGGLE_CLASS, 'size-[22px] rounded-md hover:bg-foreground/10')}

@@ -1,7 +1,10 @@
-import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import {
+  SIDEBAR_ROW_PICTURE_CLASS_NAME,
+  SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME
+} from '@/components/sidebar/sidebar-row-picture'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -12,6 +15,7 @@ import { isContactPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import { formatSingleLineSidebarPreview } from '../bots/BotRowActivityLine'
+import { BotSidebarRowPicture } from '../bots/BotSidebarRow'
 import {
   ConversationExpandChevron,
   ConversationSidebarSubtree,
@@ -20,7 +24,7 @@ import {
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
 import { preloadContactChatPage } from '../conversations/conversation-page-preload'
 import { getChatClientStore } from './chat-client-store'
-import { PersonAvatar, PRESENCE_MARK_CUTOUT, PresenceMark } from './PersonAvatar'
+import { PersonAvatar } from './PersonAvatar'
 import { contactDisplayName, type ContactView } from './people-view-model'
 import { presenceLine } from './presence-line'
 
@@ -85,7 +89,8 @@ export function PersonSidebarRow({
       : previewBody
     : null
   const presence = presenceLine(contact.presence, now, locale, t)
-  // Online shows the green corner dot alone—never "Online" text; offline shows relative presence or handle.
+  // Online shows as the picture in colour alone—never "Online" text; offline shows relative presence or handle.
+  const online = contact.presence.kind === 'online'
   const fallbackText = presence && !presence.online ? presence.text : contact.handle
   const preview = previewLine ?? formatSingleLineSidebarPreview(fallbackText, displayName)
   const hoverTitle = [displayName, hasDistinctRemark ? contact.name : null, presence?.text, preview]
@@ -118,12 +123,13 @@ export function PersonSidebarRow({
       data-sidebar-interactive-row=""
       data-sidebar-active-row={showRowActive ? 'true' : undefined}
       data-person-row={contact.id}
+      data-person-presence={contact.presence.kind}
       title={hoverTitle}
-      data-message-unread={hasUnread || undefined}
       data-person-unread={hasUnread ? String(unread) : undefined}
       className={cn(
         WORKTREE_CARD_SURFACE_CLASS_NAME,
-        'group/bot-row @container/bot-row flex h-8 min-h-[32px] w-full cursor-pointer items-center gap-2 pl-2 pr-[9px] py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
+        SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
+        'group/bot-row @container/bot-row flex h-9 min-h-[36px] w-full cursor-pointer items-center pr-[9px] py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
       )}
       onFocus={() => {
         preloadContactChatPage()
@@ -166,20 +172,22 @@ export function PersonSidebarRow({
       }}
       onPointerLeave={() => setPointerOn(false)}
     >
-      <span className="relative shrink-0">
-        <span
-          className="flex"
-          style={contact.presence.kind === 'online' ? PRESENCE_MARK_CUTOUT : undefined}
-        >
+      {/* Presence is the picture itself: in colour while online, grey while away. */}
+      <BotSidebarRowPicture
+        picture={
           <PersonAvatar
             face={contact.face}
             name={contact.name}
             moving={pointerOn && !menuOpen}
-            className="size-[22px] rounded-[6px] text-xs"
+            className={cn(
+              SIDEBAR_ROW_PICTURE_CLASS_NAME,
+              'text-xs',
+              !online && 'opacity-60 grayscale'
+            )}
           />
-        </span>
-        <PresenceMark presence={contact.presence} />
-      </span>
+        }
+        unreadCount={unread}
+      />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span
           className={cn(
@@ -188,14 +196,17 @@ export function PersonSidebarRow({
               ? 'font-bold text-foreground'
               : titleActive
                 ? 'font-semibold text-sidebar-foreground'
-                : 'font-normal text-foreground/85'
+                : online
+                  ? 'font-normal text-foreground'
+                  : 'font-normal text-foreground/65'
           )}
         >
           {displayName}
+          {/* The picture's colour says it to the eye; the row's name says it to a screen reader. */}
+          {presence ? <span className="sr-only">, {presence.text}</span> : null}
         </span>
         {pinned ? <SidebarPinnedIndicator /> : null}
         {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
-        <UnreadMessagePill count={unread} person />
         {showRowActive ? (
           <SidebarActiveDot className={!tree.hasChildren ? 'mr-0.5' : undefined} />
         ) : null}
