@@ -2452,8 +2452,7 @@
     },
     "breadcrumb": {
       "settings": "Configurações",
-      "label": "Trilha de navegação das configurações",
-      "close": "Fechar configurações"
+      "label": "Trilha de navegação das configurações"
     },
     "search": {
       "clear": "Limpar pesquisa",
@@ -30976,14 +30975,14 @@
       "answered": "Respondido"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "Acesso ao contexto",
+      "permissionGroupLabel": "Permissão de {{name}}",
+      "ownerOnlyNote": "O contexto pessoal só fica disponível nas suas solicitações.",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "Desativado",
+        "read": "Leitura",
+        "askOnWrite": "Perguntar ao gravar",
+        "autoWrite": "Gravação automática"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -30992,11 +30991,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "Conectado",
+        "disconnected": "Desconectado",
+        "needsReauth": "Reconectar",
+        "syncing": "Sincronizando",
+        "error": "Erro de sincronização"
+      },
+      "intro": "Escolha o que {{name}} pode ler ou alterar nos seus aplicativos conectados.",
+      "menu": {
+        "off": "Bloquear leitura e escrita.",
+        "read": "Apenas pesquisar e ler.",
+        "askOnWrite": "Perguntar antes de alterar.",
+        "autoWrite": "Alterar sem perguntar."
       }
     },
     "cloudBadge": "Nuvem",

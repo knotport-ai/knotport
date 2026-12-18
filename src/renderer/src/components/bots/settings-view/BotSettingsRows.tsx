@@ -11,6 +11,7 @@ export const SettingsControlsOffContext = createContext(false)
 // Direct children mark themselves with `data-inset-row` (set by SettingsInsetRow) instead of
 // using universal `> * + *`, which triggers Blink full-BODY subtree restyles on body insertions.
 const INSET_GROUP = cn(
+  'in-[.settings-view-shell]:[&>[data-inset-row]+[data-inset-row]]:before:left-0 in-[.settings-view-shell]:[&>[data-inset-row][data-row-icon]+[data-inset-row][data-row-icon]]:before:left-[26px]',
   'overflow-hidden rounded-[10px] bg-foreground/[0.035]',
   '[&>[data-inset-row]+[data-inset-row]]:relative [&>[data-inset-row]+[data-inset-row]]:before:pointer-events-none [&>[data-inset-row]+[data-inset-row]]:before:absolute [&>[data-inset-row]+[data-inset-row]]:before:top-0',
   "[&>[data-inset-row]+[data-inset-row]]:before:right-0 [&>[data-inset-row]+[data-inset-row]]:before:left-3 [&>[data-inset-row]+[data-inset-row]]:before:border-t [&>[data-inset-row]+[data-inset-row]]:before:border-border [&>[data-inset-row]+[data-inset-row]]:before:content-['']",
@@ -53,7 +54,11 @@ export function SettingsInsetGroup({
       >
         {children}
       </div>
-      {foot ? <p className="px-3 text-xs leading-[17px] text-muted-foreground">{foot}</p> : null}
+      {foot ? (
+        <p className="px-3 in-[.settings-view-shell]:px-0 text-xs leading-[17px] text-muted-foreground">
+          {foot}
+        </p>
+      ) : null}
     </section>
   )
 }
@@ -78,7 +83,7 @@ type SettingsInsetRowProps = {
 }
 
 const ROW =
-  'flex min-h-11 w-full min-w-0 items-center gap-x-2.5 gap-y-2 py-2 pr-2.5 pl-3 in-data-bot-settings-root:min-h-9 in-data-bot-settings-root:py-1 text-left text-[13px] outline-none'
+  'flex min-h-11 w-full min-w-0 items-center gap-x-2.5 gap-y-2 py-2 pr-2.5 pl-3 in-[.settings-view-shell]:px-0 in-data-bot-settings-root:min-h-9 in-data-bot-settings-root:py-1 text-left text-[13px] outline-none'
 
 const WRAP_ROW_CLASS = {
   compact: 'flex-wrap @[320px]/inset-group:flex-nowrap',

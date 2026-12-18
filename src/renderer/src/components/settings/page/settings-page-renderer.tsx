@@ -106,7 +106,6 @@ export function renderSettingsPage(
 
       <div data-settings-card="" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <SettingsHeader
-          onClose={interactions.closeSettingsPageWithPromptGuard}
           hostPicker={
             !model.isWebClient &&
             !isBotsSettingsSection(model.activeSectionId) &&

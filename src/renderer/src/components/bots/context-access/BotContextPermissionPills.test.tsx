@@ -60,16 +60,17 @@ it('shows both identities with one permission choice for the connector', () => {
   }))
   const save = vi.fn()
   render(<BotContextAccessCard rows={rows} onChangeMode={save} />)
-  const group = screen.getByRole('radiogroup')
-  expect(group.closest('.bg-surface-raised')).toBeTruthy()
-  expect(group.classList.contains('bg-surface-inner')).toBe(true)
-  for (const node of [group, ...screen.getAllByRole('radio')]) {
-    expect(node.className).not.toMatch(/(?:^|\s)(?:border|ring|animate-pulse)\b/)
-  }
   expect(screen.getByText('Research')).toBeTruthy()
   expect(screen.getByText('Personal')).toBeTruthy()
-  expect(screen.getAllByRole('radio')).toHaveLength(4)
-  fireEvent.click(screen.getByRole('radio', { name: 'Ask on write' }))
+  const trigger = screen.getByRole('button', { name: 'Gmail permission, Read' })
+  fireEvent.pointerDown(trigger, { button: 0 })
+  const options = screen.getAllByRole('menuitemradio')
+  expect(options).toHaveLength(4)
+  expect(trigger.closest('.bg-surface-raised')).toBeNull()
+  for (const node of [trigger, ...options]) {
+    expect(node.className).not.toMatch(/(?:^|\s)(?:border|ring|animate-pulse)\b/)
+  }
+  fireEvent.click(screen.getByRole('menuitemradio', { name: /Ask on write/ }))
   expect(save).toHaveBeenCalledWith('gmail', 'ask_on_write')
 })
 

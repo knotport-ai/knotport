@@ -66,11 +66,14 @@ export const menuItemVariants = cva(
   }
 )
 
-/** Checkbox and radio rows: inset to leave room for the indicator at the left edge. */
+/** Inset checkbox and radio rows on the side containing the indicator. */
 export const menuIndicatorItemVariants = cva(
   ['relative', ROW_BASE, ROW_FOCUS, ROW_DISABLED, "[&_svg:not([class*='size-'])]:size-3.5"],
   {
-    variants: { density: INDICATOR_ROW_DENSITY },
+    variants: {
+      density: INDICATOR_ROW_DENSITY,
+      trailing: { true: 'rounded-[9px] py-1.5 pr-8 pl-2.5 data-[state=checked]:bg-foreground/5' }
+    },
     defaultVariants: { density: 'default' }
   }
 )

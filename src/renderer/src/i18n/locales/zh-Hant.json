@@ -1943,8 +1943,7 @@
     },
     "breadcrumb": {
       "settings": "設定",
-      "label": "設定階層導覽",
-      "close": "關閉設定"
+      "label": "設定階層導覽"
     },
     "search": {
       "clear": "清除搜尋",
@@ -29943,7 +29942,7 @@
     "contextAccess": {
       "heading": "上下文存取權限",
       "permissionGroupLabel": "{{name}} 權限",
-      "ownerOnlyNote": "個人上下文存取僅適用於你自己的對話輪次。非擁有者的群組或沙盒呼叫將被拒絕。",
+      "ownerOnlyNote": "只有你發起的對話回合才能使用個人上下文。",
       "mode": {
         "off": "關閉",
         "read": "唯讀",
@@ -29962,6 +29961,13 @@
         "needsReauth": "需要重新連線",
         "syncing": "同步中",
         "error": "同步錯誤"
+      },
+      "intro": "選擇 {{name}} 可以在已連線的應用程式中讀取或變更哪些內容。",
+      "menu": {
+        "off": "禁止讀取和寫入。",
+        "read": "僅允許搜尋和讀取。",
+        "askOnWrite": "變更前先徵得你的同意。",
+        "autoWrite": "無需詢問即可變更。"
       }
     },
     "chiefOfStaff": {
