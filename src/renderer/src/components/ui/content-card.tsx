@@ -4,7 +4,7 @@ import type * as React from 'react'
 import { cn } from '@/lib/class-names'
 
 /**
- * Long content such as run output, transcripts and reports: a 1px hairline card at the `--radius`
+ * Long content such as run output, transcripts and reports: a tonal card at the `--radius`
  * step with its 18px label row 6px above, no header strip, and S1's 12px inset. Label row, 28px
  * rows and the card's 4px top and bottom keep stacked cards on a 4px rhythm.
  */
@@ -22,7 +22,7 @@ function ContentCard({
   actions?: React.ReactNode
   /** The children pad themselves, e.g. list rows or a body above a footer rule. */
   flush?: boolean
-  /** Classes for the bordered body, e.g. `flex-1` to fill a stretched section. */
+  /** Classes for the inset body, e.g. `flex-1` to fill a stretched section. */
   bodyClassName?: string
 }) {
   const labelId = useId()
@@ -44,7 +44,7 @@ function ContentCard({
       </div>
       <div
         className={cn(
-          'min-w-0 rounded-lg border border-border',
+          'min-w-0 rounded-lg bg-surface-inner',
           !flush && 'px-3 pt-[11px] pb-3',
           bodyClassName
         )}

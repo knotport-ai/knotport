@@ -1,3 +1,5 @@
+import { statusBadgeVariants } from '@/components/ui/status-badge'
+import { getCheckStatusTone } from '@/components/github/review-state-presentation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink, GitPullRequest, RefreshCw, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
@@ -193,14 +195,8 @@ export function TaskFolderPrStatusBadge({
         <button
           type="button"
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors',
-            rollupStatus === 'failure'
-              ? 'border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive/15'
-              : rollupStatus === 'pending'
-                ? 'border-status-warning-border bg-status-warning-background text-status-warning-text'
-                : rollupStatus === 'success'
-                  ? 'border-status-success-border bg-status-success-background text-status-success'
-                  : 'border-border/70 bg-muted/40 text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+            statusBadgeVariants({ variant: 'wash', tone: getCheckStatusTone(rollupStatus) }),
+            'px-2 transition-colors hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
           )}
           title={t('sourceControl.multiRepo.prSummaryTooltip', 'Pull requests across repositories')}
         >
@@ -234,7 +230,7 @@ export function TaskFolderPrStatusBadge({
           {entries.map((entry) => (
             <div
               key={entry.rootPath}
-              className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5 text-xs"
+              className="flex items-center justify-between gap-2 rounded-md bg-surface-inner px-2 py-1.5 text-xs"
             >
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-foreground">{entry.displayName}</div>

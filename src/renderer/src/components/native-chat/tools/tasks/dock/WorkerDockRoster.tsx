@@ -315,7 +315,7 @@ export function WorkerDockRoster(props: {
             inert={!props.expanded}
             className={cn(
               WORKER_DOCK_SURFACE_CLASS,
-              'compact-type-scale relative z-20 flex w-full max-w-[36.25rem] origin-bottom flex-col rounded-xl shadow-floating',
+              'compact-type-scale relative z-20 flex w-full max-w-[36.25rem] origin-bottom flex-col rounded-xl',
               // The popover recipe, compositor-only: fade with a small rise and scale.
               'duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.985] data-[state=open]:slide-in-from-bottom-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.985] data-[state=closed]:slide-out-to-bottom-1 data-[state=closed]:fill-mode-forwards motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none',
               // Bridges the gap to the chip, so crossing it never leaves the hover zone.

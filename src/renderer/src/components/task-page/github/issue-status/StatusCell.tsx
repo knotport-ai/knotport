@@ -1,3 +1,4 @@
+import { statusBadgeVariants } from '@/components/ui/status-badge'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
 import type { GitHubIssueUpdate } from '../../../../../../shared/work-items/issue-mutation-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -61,10 +62,11 @@ export function GHStatusCell(props: GHStatusCellProps): React.JSX.Element {
       }}
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        'group/status inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-3xs font-medium transition hover:brightness-125 hover:ring-1 hover:ring-white/10',
-        localState === 'closed'
-          ? 'border-primary/40 bg-primary/10 text-primary'
-          : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200'
+        statusBadgeVariants({
+          variant: 'wash',
+          tone: localState === 'closed' ? 'neutral' : 'success'
+        }),
+        'group/status cursor-pointer px-2 hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
       )}
     >
       {localState === 'open' ? <CircleDot className="size-2.5" /> : null}
@@ -289,10 +291,11 @@ function GHStatusCellActive({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
           className={cn(
-            'group/status inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition hover:brightness-125 hover:ring-1 hover:ring-white/10',
-            localState === 'closed'
-              ? 'border-primary/40 bg-primary/10 text-primary'
-              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200'
+            statusBadgeVariants({
+              variant: 'wash',
+              tone: localState === 'closed' ? 'neutral' : 'success'
+            }),
+            'group/status cursor-pointer px-2 hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
           )}
         >
           {localState === 'open' ? <CircleDot className="size-2.5" /> : null}

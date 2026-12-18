@@ -144,7 +144,7 @@ export function GHEditSectionAssigneesPill({
         <button
           type="button"
           disabled={isPending || repoAssignees.loading}
-          className="group/assignees inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/20 px-2 py-0.5 text-[11px] transition hover:brightness-125 hover:ring-1 hover:ring-white/10 disabled:opacity-50"
+          className="group/assignees inline-flex items-center gap-1 rounded-[7px] bg-status-wash px-2 py-0.5 text-2xs text-badge-neutral transition-colors hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           {localAssignees.length === 0 ? (
             <span className="text-muted-foreground">

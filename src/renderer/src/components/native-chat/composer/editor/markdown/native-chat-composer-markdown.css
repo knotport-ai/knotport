@@ -132,7 +132,6 @@
 
 .nc-md-code-line {
   position: relative;
-  border-inline: 1px solid var(--chat-code-border);
   background: var(--chat-code-surface);
   padding-inline: 0.75rem;
   color: var(--chat-code-foreground);
@@ -141,14 +140,12 @@
 }
 
 .nc-md-code-first {
-  border-top: 1px solid var(--chat-code-border);
   border-start-start-radius: var(--radius);
   border-start-end-radius: var(--radius);
   padding-top: 0.25rem;
 }
 
 .nc-md-code-last {
-  border-bottom: 1px solid var(--chat-code-border);
   border-end-start-radius: var(--radius);
   border-end-end-radius: var(--radius);
   padding-bottom: 0.25rem;

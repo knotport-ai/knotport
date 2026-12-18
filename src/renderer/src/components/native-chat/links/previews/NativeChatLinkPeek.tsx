@@ -256,7 +256,7 @@ function LinkPeekCard({
         align="start"
         sideOffset={CARD_OFFSET}
         collisionPadding={WINDOW_MARGIN}
-        className="flex max-h-(--radix-hover-card-content-available-height) w-96 max-w-[calc(100vw-1rem)] flex-col"
+        variant="link-preview"
       >
         <div className="scrollbar-sleek min-h-0 overflow-y-auto">
           <LinkPeekRetryContext value={retryContext}>{body}</LinkPeekRetryContext>

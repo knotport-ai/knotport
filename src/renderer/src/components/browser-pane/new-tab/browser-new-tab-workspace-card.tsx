@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   getProviderChecksOutcome,
   type CheckPresentationOutcome
@@ -122,14 +123,9 @@ function LinkedItemRow({
       }
       trailing={
         reviewState && live?.state ? (
-          <span
-            className={cn(
-              'inline-flex h-5 shrink-0 items-center rounded-full border px-2 text-2xs font-medium',
-              getReviewStateTone(live.state)
-            )}
-          >
+          <StatusBadge variant="wash" tone={getReviewStateTone(live.state)}>
             {reviewState}
-          </span>
+          </StatusBadge>
         ) : null
       }
       onOpen={() => {

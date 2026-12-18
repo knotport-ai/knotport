@@ -110,7 +110,7 @@ export function WorkerDockCommandOutputLines({
       data-worker-dock-output=""
       tabIndex={0}
       className={cn(
-        'scrollbar-sleek mx-2 min-h-0 flex-1 overflow-auto rounded-lg border border-chat-code-border bg-chat-code-surface px-2.5 py-2 font-mono text-xs leading-[1.55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        'scrollbar-sleek mx-2 min-h-0 flex-1 overflow-auto rounded-lg bg-chat-code-surface px-2.5 py-2 font-mono text-xs leading-[1.55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         failed ? 'text-destructive' : 'text-chat-code-foreground'
       )}
       onScroll={(event) => {

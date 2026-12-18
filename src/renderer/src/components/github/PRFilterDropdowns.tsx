@@ -66,8 +66,8 @@ function ActivePill({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-full border border-border/60 bg-muted/50 pl-2 pr-1 text-[11px] text-foreground">
-      <span className="text-muted-foreground">{label}:</span>
+    <span className="inline-flex h-6 items-center gap-1 rounded-[7px] bg-status-wash pl-2 pr-1 text-2xs text-badge-neutral">
+      <span>{label}:</span>
       <span className="max-w-[160px] truncate font-medium">{value}</span>
       <button
         type="button"
@@ -77,7 +77,7 @@ function ActivePill({
           { value0: label }
         )}
         onClick={onClear}
-        className="rounded-full p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        className="rounded-full p-0.5 transition-colors hover:bg-status-wash-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-3" />
       </button>

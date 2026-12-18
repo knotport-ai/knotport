@@ -1,3 +1,4 @@
+import { statusBadgeVariants } from '@/components/ui/status-badge'
 import { getProviderChecksOutcome } from '../../../../../../shared/source-control/checks/provider-check-summary'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
 import React, { useRef, useEffect } from 'react'
@@ -72,11 +73,11 @@ export function PRChecksCell({
             onOpen()
           }}
           className={cn(
-            'inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition hover:brightness-110',
-            getChecksPillTone(item)
+            statusBadgeVariants({ variant: 'dot', tone: getChecksPillTone(item) }),
+            'max-w-full rounded-md px-2 py-0.5 text-2xs hover:bg-status-wash focus-visible:ring-2 focus-visible:ring-ring'
           )}
         >
-          <Icon className="size-3" />
+          <Icon className="size-3 shrink-0" aria-hidden />
           <span className="truncate">{getChecksLabel(item, t)}</span>
         </button>
       </TooltipTrigger>

@@ -64,7 +64,7 @@ const tooltipContentVariants = cva('z-[90] rounded-lg text-2xs', {
       'tab-preview-interactive': TAB_PREVIEW_CLASSES,
       // An interactive card over a lifted surface such as the sidebar: the shared floating glass.
       'notice-card':
-        'w-64 max-w-[calc(100vw-1rem)] border-[0.75px] border-(--floating-glass-border) bg-(--floating-glass-surface) p-3 text-xs text-popover-foreground shadow-(--floating-glass-shadow) [-webkit-backdrop-filter:var(--floating-glass-filter)] [backdrop-filter:var(--floating-glass-filter)] [--accent:var(--notice-accent)] [--muted-foreground:var(--notice-muted-foreground)] motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
+        'w-64 max-w-[calc(100vw-1rem)] bg-(--floating-glass-surface) p-3 text-xs text-popover-foreground shadow-(--floating-glass-shadow) [-webkit-backdrop-filter:var(--floating-glass-filter)] [backdrop-filter:var(--floating-glass-filter)] [--accent:var(--notice-accent)] [--muted-foreground:var(--notice-muted-foreground)] motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
     },
     wrap: {
       default: '',
@@ -76,9 +76,9 @@ const tooltipContentVariants = cva('z-[90] rounded-lg text-2xs', {
 })
 
 const GLASS_ARROW_CLASSES =
-  'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] border-r border-b border-floating-border bg-floating-surface fill-transparent'
+  'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] bg-floating-surface fill-transparent'
 
-// The notice card's arrow carries the card border on its outer edges, so card and arrow read as one shape.
+// Match the arrow fill to the surface so the tip reads as part of the card.
 const tooltipArrowVariants = cva('size-2.5 rotate-45', {
   variants: {
     variant: {
@@ -87,7 +87,7 @@ const tooltipArrowVariants = cva('size-2.5 rotate-45', {
       'tab-preview': GLASS_ARROW_CLASSES,
       'tab-preview-interactive': GLASS_ARROW_CLASSES,
       'notice-card':
-        'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] border-r border-b border-(--floating-glass-border) bg-(--floating-glass-surface) fill-transparent'
+        'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] bg-(--floating-glass-surface) fill-transparent'
     }
   },
   defaultVariants: { variant: 'default' }

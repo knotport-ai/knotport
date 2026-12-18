@@ -1,3 +1,6 @@
+import { getStateLabel } from '@/components/github/work-item-state-presentation'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { getReviewStateTone } from '@/components/github/review-state-presentation'
 import React from 'react'
 import { Ellipsis, GitMerge, Link, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,7 +18,7 @@ import {
 import type { HostedReviewInfo as ChecksPanelReview } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { ChecksPanelHostedReviewModifierDestination } from '../review-actions/checks-panel-hosted-review-click-routing'
 import { useTranslate } from '@/i18n/use-translate'
-import { PullRequestIcon, prStateColor } from './check-presentation'
+import { PullRequestIcon } from './check-presentation'
 import { HostedReviewUnlinkMenuItem } from '@/components/source-control/HostedReviewUnlinkMenuItem'
 
 type ChecksPanelReviewHeaderProps = {
@@ -71,14 +74,9 @@ export function ChecksPanelReviewHeader({
       >
         {reviewNumberLabel}
       </button>
-      <span
-        className={cn(
-          'text-3xs font-medium capitalize px-1.5 py-0.5 rounded border',
-          prStateColor(review.state)
-        )}
-      >
-        {review.state}
-      </span>
+      <StatusBadge variant="wash" tone={getReviewStateTone(review.state)}>
+        {getStateLabel({ type: 'pr', state: review.state }, t)}
+      </StatusBadge>
       <div className="flex-1" />
       <button
         className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"

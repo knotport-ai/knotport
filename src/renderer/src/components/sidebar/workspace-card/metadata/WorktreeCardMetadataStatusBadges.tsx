@@ -2,7 +2,11 @@ import { getProviderChecksOutcome } from '../../../../../../shared/source-contro
 import React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getReviewChecksTone } from '../review/worktree-review-presentation'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
+import {
+  getReviewStateTone,
+  getCheckStatusTone
+} from '@/components/github/review-state-presentation'
 import { CircleCheck, CircleDot, CircleX, Clock, GitMerge } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import '../activity/worktree-card-empty-inputs'
@@ -11,29 +15,6 @@ import { checksLabel } from '../review/workspace-review-check-label'
 import type { WorktreeCardPrDisplay } from '../review/worktree-card-pr-display'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-
-function MetadataStatusBadge({
-  label,
-  children,
-  className
-}: {
-  label: string
-  children: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        'h-4 gap-1 rounded px-1.5 text-[9px] font-medium leading-none [&>svg]:size-2.5',
-        className
-      )}
-    >
-      {children}
-      <span>{label}</span>
-    </Badge>
-  )
-}
 
 export function ReviewStateBadge({
   state,
@@ -47,46 +28,20 @@ export function ReviewStateBadge({
     return null
   }
 
-  if (state === 'merged') {
-    return (
-      <MetadataStatusBadge
-        label={reviewStateLabel(state, label, t)}
-        className="border-purple-500/25 bg-purple-500/5 text-purple-600 dark:text-purple-300"
-      >
-        <GitMerge />
-      </MetadataStatusBadge>
-    )
-  }
-
-  if (state === 'closed') {
-    return (
-      <MetadataStatusBadge
-        label={reviewStateLabel(state, label, t)}
-        className="border-rose-500/25 bg-rose-500/5 text-rose-600 dark:text-rose-300"
-      >
-        <CircleX />
-      </MetadataStatusBadge>
-    )
-  }
-
-  if (state === 'draft') {
-    return (
-      <MetadataStatusBadge
-        label={reviewStateLabel(state, label, t)}
-        className="border-border bg-muted/30 text-muted-foreground"
-      >
-        <CircleDot />
-      </MetadataStatusBadge>
-    )
-  }
-
+  const Icon =
+    state === 'merged'
+      ? GitMerge
+      : state === 'closed'
+        ? CircleX
+        : state === 'draft'
+          ? CircleDot
+          : label === 'MR'
+            ? GitMerge
+            : PullRequestIcon
   return (
-    <MetadataStatusBadge
-      label={reviewStateLabel(state, label, t)}
-      className="border-emerald-500/25 bg-emerald-500/5 text-emerald-600 dark:text-emerald-300"
-    >
-      {label === 'MR' ? <GitMerge /> : <PullRequestIcon />}
-    </MetadataStatusBadge>
+    <StatusBadge variant="dot" compact tone={getReviewStateTone(state)} icon={<Icon />}>
+      {reviewStateLabel(state, label, t)}
+    </StatusBadge>
   )
 }
 
@@ -111,45 +66,11 @@ export function ReviewChecksBadge({
     }
   )
 
-  if (status === 'cancelled') {
-    return (
-      <MetadataStatusBadge
-        label={label}
-        className="border-border bg-muted/30 text-muted-foreground"
-      >
-        <CircleX />
-      </MetadataStatusBadge>
-    )
-  }
-  if (status === 'success') {
-    return (
-      <MetadataStatusBadge
-        label={label}
-        className="border-emerald-500/25 bg-emerald-500/5 text-emerald-600 dark:text-emerald-300"
-      >
-        <CircleCheck />
-      </MetadataStatusBadge>
-    )
-  }
-
-  if (status === 'failure') {
-    return (
-      <MetadataStatusBadge
-        label={label}
-        className="border-rose-500/25 bg-rose-500/5 text-rose-600 dark:text-rose-300"
-      >
-        <CircleX />
-      </MetadataStatusBadge>
-    )
-  }
-
+  const Icon = status === 'success' ? CircleCheck : status === 'pending' ? Clock : CircleX
   return (
-    <MetadataStatusBadge
-      label={label}
-      className="border-amber-500/25 bg-amber-500/5 text-amber-600 dark:text-amber-300"
-    >
-      <Clock />
-    </MetadataStatusBadge>
+    <StatusBadge variant="dot" compact tone={getCheckStatusTone(status)} icon={<Icon />}>
+      {label}
+    </StatusBadge>
   )
 }
 

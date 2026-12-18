@@ -6,7 +6,7 @@ import {
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 
 // Closed issues stay neutral; reserve red for unmerged closed PRs.
-export function getStateTone(item: GitHubWorkItem): string {
+export function getStateTone(item: GitHubWorkItem) {
   return getWorkItemStateTone(item, 'neutral')
 }
 

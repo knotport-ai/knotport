@@ -86,7 +86,7 @@
   --color-chat-user-border: var(--chat-user-border);
   --color-chat-code-foreground: var(--chat-code-foreground);
   --color-chat-code-surface: var(--chat-code-surface);
-  --color-chat-code-border: var(--chat-code-border);
+  --color-chat-divider: var(--chat-divider);
   --color-chat-inline-code-surface: var(--chat-inline-code-surface);
   --color-chat-inline-code-border: var(--chat-inline-code-border-color);
   --color-chat-composer-surface: var(--chat-composer-surface);
@@ -227,7 +227,21 @@
   );
   --color-status-dot-error: color-mix(in srgb, var(--destructive) 80%, var(--muted-foreground));
   --color-status-dot-neutral: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
-  --color-status-tag: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --color-badge-neutral: var(--badge-neutral);
+  --color-badge-success: var(--badge-success);
+  --color-badge-warning: var(--badge-warning);
+  --color-badge-error: var(--badge-error);
+  --color-badge-merged: var(--badge-merged);
+  --color-badge-info: var(--badge-info);
+  --color-status-wash: color-mix(in srgb, currentColor var(--status-wash-mix), transparent);
+  --color-status-wash-hover: color-mix(
+    in srgb,
+    currentColor var(--status-wash-hover-mix),
+    transparent
+  );
+  --color-surface-inner: var(--surface-inner);
+  --color-surface-raised: var(--surface-raised);
+  --shadow-surface-raised: var(--surface-shadow);
   --color-callout-note: var(--callout-note);
   --color-callout-important: var(--callout-important);
   --color-workspace-status-done: var(--workspace-status-done);
@@ -402,10 +416,10 @@
   --brand-mark-foreground: #0a0a0a;
   --popover: #fff;
   --popover-foreground: #0a0a0a;
-  /* Balanced frosted glass tints for popovers, menus, and modals; plugin themes override --floating-surface / --dialog-surface. */
-  --floating-surface: rgba(255, 255, 255, 0.78);
+  /* Plugin themes override floating and dialog surfaces independently. */
+  --floating-surface: #fcfcfe;
   --dialog-surface: rgba(255, 255, 255, 0.82);
-  /* One frosted treatment for every floating surface: menus, popovers, toasts, cards and pills. */
+  /* Keep the blur for translucent theme overrides. */
   --floating-glass-filter: blur(24px) saturate(185%);
   --floating-glass-surface: var(--surface-popover-glass);
   --floating-glass-border: var(--floating-border, var(--surface-popover-glass-border));
@@ -413,7 +427,7 @@
   --surface-popover-glass: var(--floating-surface);
   --surface-popover-glass-border: rgba(0, 0, 0, 0.085);
   --surface-popover-glass-shadow:
-    0 14px 36px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+    0 5px 16px rgb(25 33 50 / 0.045), 0 16px 36px rgb(25 33 50 / 0.08);
   --surface-modal-glass: var(--dialog-surface);
   --surface-modal-glass-border: rgba(0, 0, 0, 0.085);
   --surface-modal-glass-shadow:
@@ -702,12 +716,11 @@
   --brand-mark-foreground: #0a0a0a;
   --popover: #171717;
   --popover-foreground: #f0f0f0;
-  --floating-surface: rgba(24, 25, 31, 0.76);
+  --floating-surface: #303239;
   --dialog-surface: rgba(24, 25, 31, 0.78);
   --surface-popover-glass: var(--floating-surface);
   --surface-popover-glass-border: rgba(255, 255, 255, 0.12);
-  --surface-popover-glass-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.48), inset 0 0.75px 0 rgba(255, 255, 255, 0.11);
+  --surface-popover-glass-shadow: none;
   --surface-modal-glass: var(--dialog-surface);
   --surface-modal-glass-border: rgba(255, 255, 255, 0.12);
   --surface-modal-glass-shadow:
@@ -865,6 +878,17 @@
   /* Native scrollbars and form controls follow the scheme instead of Chromium's light default. */
   color-scheme: light;
   --chat-sheet-mix: 0%;
+  --badge-neutral: #495361;
+  --badge-success: #125f43;
+  --badge-warning: #7c4906;
+  --badge-error: #993346;
+  --badge-merged: #703c9e;
+  --badge-info: #245797;
+  --status-wash-mix: 10%;
+  --status-wash-hover-mix: 14%;
+  --surface-raised: #fafbfc;
+  --surface-inner: #eff1f4;
+  --surface-shadow: 0 3px 9px rgb(25 33 50 / 0.04), 0 10px 30px rgb(25 33 50 / 0.05);
   --destructive: #e40014;
   --destructive-foreground: #fff;
   --status-success: #147638;
@@ -919,6 +943,18 @@
 .native-chat-appearance[data-native-chat-scheme='dark'] {
   color-scheme: dark;
   --chat-sheet-mix: 3%;
+  --badge-neutral: #d1d6dd;
+  --badge-success: #81dab3;
+  --badge-warning: #f5c67d;
+  --badge-error: #ffa4b4;
+  --badge-merged: #dbb8ff;
+  --badge-info: #95c5ff;
+  --status-wash-mix: 13%;
+  /* Keep light text readable on the brightest floating surface during hover. */
+  --status-wash-hover-mix: 9%;
+  --surface-raised: #27292e;
+  --surface-inner: #1e2025;
+  --surface-shadow: none;
   --destructive: #ff6568;
   /* Dark --destructive is a light red, so its label needs dark ink to clear AA. */
   --destructive-foreground: #450a0a;
@@ -937,7 +973,7 @@
   --callout-important: #ab7df8;
   --git-decoration-added: #81b88b;
   --git-decoration-modified: #e2c08d;
-  --git-decoration-deleted: #c74e39;
+  --git-decoration-deleted: var(--badge-error);
   --git-decoration-renamed: #73c991;
   --git-decoration-untracked: #73c991;
   --git-decoration-copied: #73c991;
@@ -1378,7 +1414,8 @@ body[data-modal-overlay-open]
     --chat-code-block,
     color-mix(in srgb, var(--chat-source-foreground) var(--chat-code-mix), var(--chat-code-base))
   );
-  --chat-code-border: color-mix(in srgb, var(--chat-source-foreground) 7%, transparent);
+  /* Internal rules only. Code and tool blocks are separated by their fill. */
+  --chat-divider: color-mix(in srgb, var(--chat-source-foreground) 7%, transparent);
   --chat-inline-code-surface: var(
     --chat-inline-code,
     color-mix(
@@ -4049,15 +4086,24 @@ html.native-shell .app-layout {
 }
 
 @layer components {
-  /* Balanced frosted glass shared across all popovers, menus, pickers, and floating overlays. */
+  /* Menus and link previews share one floating surface, including theme overrides. */
   .knotport-popover-glass {
     background-color: var(--surface-popover-glass);
-    border-width: 0.75px;
-    border-style: solid;
-    border-color: var(--floating-border, var(--surface-popover-glass-border));
     box-shadow: var(--surface-popover-glass-shadow);
     -webkit-backdrop-filter: var(--floating-glass-filter);
     backdrop-filter: var(--floating-glass-filter);
+  }
+
+  @media (forced-colors: active) {
+    .knotport-popover-glass,
+    .bg-surface-raised,
+    .bg-chat-code-surface,
+    [data-slot='card'],
+    [data-slot='content-card'] > :last-child,
+    [data-task-board-card],
+    [data-native-chat-code-content] {
+      outline: 1px solid CanvasText;
+    }
   }
 
   /* Balanced frosted glass shared across modal dialogs and command palettes. */

@@ -1,21 +1,12 @@
+import { ReviewStateIcon } from '@/components/github/review-state-presentation'
 import { getTaskPageRepoSourceContext } from '../../../../lib/work-items/task-repo-source-context'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { getWorkItemRepo } from '@/lib/work-items/work-item-repo-row'
 import { findGithubWorkItemWorkspaceAttachment } from '@/lib/work-items/github/github-work-item-workspace-attachment'
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { formatPRDelta } from '../../task-page-pr-delta-summary'
-import {
-  isTaskPageGitHubDraftPR,
-  getTaskPageGitHubPRIconTone
-} from '@/components/task-page/github/listing/task-page-github-work-item-status'
-import {
-  GitPullRequestDraft,
-  GitPullRequest,
-  CircleDot,
-  Files,
-  FolderKanban,
-  ArrowRight
-} from 'lucide-react'
+import { isTaskPageGitHubDraftPR } from '@/components/task-page/github/listing/task-page-github-work-item-status'
+import { CircleDot, Files, FolderKanban, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import {
   GITHUB_TASK_STICKY_ID_CELL_CLASS,
@@ -73,7 +64,7 @@ export function TaskPageGitHubRows({
           const githubTaskIdPill = (
             <span
               // Avoid a pill fill that would stack with the row hover tint.
-              className="inline-flex items-center gap-1 rounded-md border border-border/40 px-1.5 py-0.5 text-muted-foreground"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-badge-neutral"
               aria-label={
                 item.type === 'pr'
                   ? isTaskPageGitHubDraftPR(item)
@@ -91,17 +82,7 @@ export function TaskPageGitHubRows({
               }
             >
               {item.type === 'pr' ? (
-                isTaskPageGitHubDraftPR(item) ? (
-                  <GitPullRequestDraft
-                    className={cn('size-3', getTaskPageGitHubPRIconTone(item))}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <GitPullRequest
-                    className={cn('size-3', getTaskPageGitHubPRIconTone(item))}
-                    aria-hidden="true"
-                  />
-                )
+                <ReviewStateIcon state={item.state} />
               ) : (
                 <CircleDot className="size-3" aria-hidden="true" />
               )}
@@ -190,7 +171,7 @@ export function TaskPageGitHubRows({
                   {item.labels.slice(0, 3).map((label) => (
                     <span
                       key={label}
-                      className="rounded-full border border-border/40 bg-muted/30 px-1.5 py-0 text-3xs text-muted-foreground"
+                      className="rounded-md bg-status-wash px-1.5 py-0 text-3xs text-badge-neutral"
                     >
                       {label}
                     </span>
