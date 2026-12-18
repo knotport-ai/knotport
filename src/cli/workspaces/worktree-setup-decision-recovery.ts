@@ -60,5 +60,11 @@ export function getOptionalSetupDecision(
       'Choose either --run-hooks or --setup run, not contradictory setup flags.'
     )
   }
+  if (flags.get('read-only') === true) {
+    if (flags.get('run-hooks') === true || (setup && setup !== 'skip')) {
+      throw new RuntimeClientError('invalid_argument', '--read-only requires setup to be skipped.')
+    }
+    return 'skip'
+  }
   return setup
 }

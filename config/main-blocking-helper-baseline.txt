@@ -638,7 +638,7 @@
 1 src/main/ipc/runtime-environments/managed-knotportd/runtime-environment-recipe-vm-wake.ts
 1 src/main/ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts.ts
 1 src/main/ipc/runtime-environments/runtime-environments.ts
-2 src/main/ipc/settings/settings.ts
+1 src/main/ipc/settings/settings.ts
 3 src/main/ipc/shell/shell.ts
 5 src/main/ipc/source-control/hosted-review.ts
 2 src/main/ipc/ssh/ssh-connection-handlers.ts
@@ -1366,7 +1366,7 @@
 2 src/main/startup/main-process-observers.ts
 1 src/main/startup/main-process-preflight-failure.ts
 22 src/main/startup/main-process-preflight.ts
-14 src/main/startup/main-process-ready-foundation.ts
+13 src/main/startup/main-process-ready-foundation.ts
 2 src/main/startup/main-process-ready-runtime.ts
 4 src/main/startup/main-process-ready.ts
 1 src/main/startup/main-window/attached-main-window.ts
@@ -1413,7 +1413,6 @@
 1 src/main/text-generation/models/commit-message-model-discovery-policy.ts
 4 src/main/text-generation/models/commit-message-model-discovery.ts
 1 src/main/text-generation/policies/source-control-read-only-policy.ts
-1 src/main/tray/system-tray.ts
 3 src/main/ucp/desktop-ucp-service.ts
 3 src/main/ucp/local-resource-bindings.ts
 7 src/main/ucp/store-db-adapter.ts
@@ -1444,8 +1443,7 @@
 1 src/main/webhooks/webhook-host-ledger.ts
 2 src/main/webhooks/webhook-host-newer-agent-hooks.ts # the ledger's two secure writes, moved out of webhook-host-ledger.ts (its count dropped by 2)
 5 src/main/window/attach-main-window-services.ts
-2 src/main/window/createMainWindow.ts # superseded-session unlink on a rare memory-only sign-in or rotation stays ordered with the sync saves, sign-out and quit flush (#44285)
-3 src/main/window/desktop-integration/app-icon.ts
+1 src/main/window/createMainWindow.ts # superseded-session unlink on a rare memory-only sign-in or rotation stays ordered with the sync saves, sign-out and quit flush (#44285)
 2 src/main/window/desktop-integration/macos-press-and-hold-default.ts
 1 src/main/windows/windows-administrator-restart.ts
 2 src/main/windows/windows-directory-acl.ts
