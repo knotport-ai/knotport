@@ -3,6 +3,7 @@
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { BOT_ITEM_GROUP_IDS, type BotItemGroupId } from '../../../../shared/bots/bot-item-groups'
@@ -109,9 +110,9 @@ export function ConversationScopedTasksSection({
                     >
                       {task.title}
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground group-hover/task:invisible group-has-[:focus-visible]/task:invisible @max-[284px]:hidden">
+                    <RowAgeColumn className="group-hover/task:invisible group-has-[:focus-visible]/task:invisible @max-[284px]:hidden">
                       {formatUiShortTimeAgo(task.updatedAt, intlLocale, now)}
-                    </span>
+                    </RowAgeColumn>
                     <span className="pointer-events-none absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center opacity-0 group-hover/task:pointer-events-auto group-hover/task:opacity-100 group-has-[:focus-visible]/task:pointer-events-auto group-has-[:focus-visible]/task:opacity-100">
                       <Button
                         type="button"
