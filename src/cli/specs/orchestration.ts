@@ -203,7 +203,10 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     usage:
       'knotport orchestration dispatch-show --task <task_id> [--preamble] [--from <handle>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'task', 'preamble', 'from'],
-    identityFlagRoles: { from: 'target' }
+    identityFlagRoles: { from: 'target' },
+    notes: [
+      'usage holds the token spend recorded for the Dispatch from live Claude and Codex chat sessions: input, output, cached and cache-write input tokens, summed over every session and turn. Fields listed in usage.unreported_fields are never reported by a contributing agent, so their sums are lower bounds; usage is null when nothing was recorded.'
+    ]
   },
   {
     path: ['orchestration', 'brief'],

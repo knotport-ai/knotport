@@ -76,6 +76,14 @@ export class WorkerAgentSlots {
   usage(agents: string[]) {
     return agents.map((name) => ({ name, running: this.running(name) }))
   }
+  /** Admitted workers per agent, as of the last refresh. */
+  occupancy() {
+    const agents = new Map<string, number>()
+    for (const { agent } of this.active.values()) {
+      agents.set(agent, (agents.get(agent) ?? 0) + 1)
+    }
+    return { active: this.active.size, agents }
+  }
 
   wait(agent: string, id: string, signal: AbortSignal, queued?: () => void): Promise<void> {
     if (this.disposed) {

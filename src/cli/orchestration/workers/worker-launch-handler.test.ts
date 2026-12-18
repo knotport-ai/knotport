@@ -130,3 +130,33 @@ it('sends a skip decision for a new read-only review worktree', async () => {
   )
   expect(call.mock.calls[1][1]).toMatchObject({ worktree: 'new-child', setup: 'skip' })
 })
+it('sends --harness-profile and --isolation for the Dispatch to record, and only when passed', async () => {
+  const call = vi
+    .spyOn(client, 'call')
+    .mockResolvedValueOnce(success({ place: null }))
+    .mockResolvedValueOnce(success(receipt))
+    .mockResolvedValueOnce(success({ place: null }))
+    .mockResolvedValueOnce(success(receipt))
+  await launch(
+    new Map([
+      ['harness-profile', 'frontier-native'],
+      ['isolation', 'verification']
+    ])
+  )
+  await launch()
+  const starts = call.mock.calls.filter(([method]) => method === 'orchestration.workerStart')
+  expect(starts[0][1]).toMatchObject({
+    harnessProfile: 'frontier-native',
+    isolation: 'verification'
+  })
+  expect(starts[1][1]).not.toHaveProperty('harnessProfile')
+  expect(starts[1][1]).not.toHaveProperty('isolation')
+})
+it.each([
+  ['harness-profile', 'turbo', /--harness-profile must be one of frontier-native, guided/],
+  ['isolation', 'network', /--isolation must be one of filesystem, backend, context, verification/]
+])('refuses --%s %s before starting anything', async (flag, value, message) => {
+  const call = vi.spyOn(client, 'call').mockResolvedValueOnce(success({ place: null }))
+  await expect(launch(new Map([[flag, value]]))).rejects.toThrow(message)
+  expect(call.mock.calls.map(([method]) => method)).not.toContain('orchestration.workerStart')
+})

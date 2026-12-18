@@ -37,6 +37,7 @@ import type { KnotportRuntimeService } from '../../knotport-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigravity-chat-can-switch-account'
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
+import { recordStructuredAgentTokenUsage } from './structured-agent-token-usage'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 
 type StructuredHostDeps = Exclude<
@@ -237,7 +238,9 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       autoFallsBackToAsk: (sessionId) =>
         resolveStructuredWorkerIdentityForRoot(sessionId, context.getExistingOrchestrationDb()) !==
         null,
-      autoVersionFallback: acpAutoVersionFallbackAllowed
+      autoVersionFallback: acpAutoVersionFallbackAllowed,
+      onTokenUsage: (report) =>
+        recordStructuredAgentTokenUsage(context.getExistingOrchestrationDb(), report, logger)
     }
   }, request).then(async (host) => {
     if (installs) {

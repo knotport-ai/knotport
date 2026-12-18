@@ -555,6 +555,7 @@ import {
   TerminalArtifactFileChunk,
   TerminalArtifactFileWrite
 } from './filesystem/files-terminal-artifact-params'
+import { FrictionListParams, FrictionReportParams } from './friction-params'
 import { BindableAccounts, ValidateAccountBinding } from './github/github-account-binding-params'
 import { UploadGitHubAttachment } from './github/github-attachment-params'
 import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github/github-issue-params'
@@ -1902,6 +1903,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.list': null,
   'folderWorkspace.show': FolderWorkspaceSelector,
   'folderWorkspace.update': FolderWorkspaceUpdate,
+  'friction.list': FrictionListParams,
+  'friction.report': FrictionReportParams,
   'git.abortMerge': GitAbortOperation,
   'git.abortRebase': GitAbortOperation,
   'git.atRiskLocalFiles': WorktreeSelectorOfGitCoreParams,
@@ -2253,6 +2256,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.reset': ResetParams,
   'orchestration.resourceTelemetrySnapshot': ResourceTelemetryParams,
   'orchestration.resourceTelemetrySubscribe': ResourceTelemetryParams,
+  'orchestration.resourcesSnapshot': null,
   'orchestration.run': RunParams,
   'orchestration.runCreate': RunCreateParams,
   'orchestration.runCurrent': RunCurrentParams,

@@ -1,18 +1,8 @@
 import type { ResourceTelemetrySnapshot } from '../../../../../shared/orchestration/resource-telemetry'
-import { availableParallelism, totalmem } from 'node:os'
-import { statfs } from 'node:fs/promises'
-import {
-  SchedulePropose,
-  ScheduleSubscribe,
-  type Frame
-} from '../../../../../shared/orchestration/scheduler'
-import type {
-  ProviderRateLimits,
-  RateLimitState
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { SchedulePropose, ScheduleSubscribe } from '../../../../../shared/orchestration/scheduler'
 import { telemetryMemory } from '../../../../memory/telemetry-memory'
 import { ScheduleSession } from '../../../orchestration/scheduler/session'
-import { workerAgentPool } from '../../../orchestration/workers/agent-slots/worker-agent-slots-runtime'
+import { readPoolResources } from '../../../orchestration/scheduler/pool-resources'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import type { RpcContext } from '../../core'
 import {
@@ -31,29 +21,6 @@ const access = {
     }
   }
 } as const
-
-export function usage(state?: RateLimitState | null): Frame['quotas'] {
-  if (!state) {
-    return []
-  }
-  const quotas: Frame['quotas'] = []
-  const providers = Object.values(state).filter(
-    (value): value is ProviderRateLimits =>
-      value !== null &&
-      typeof value === 'object' &&
-      'provider' in value &&
-      typeof value.provider === 'string'
-  )
-  for (const limits of providers) {
-    const window = limits.session ?? limits.weekly ?? limits.monthly
-    if (window) {
-      quotas.push({ name: limits.provider, usedPercent: Math.round(window.usedPercent) })
-    }
-  }
-  return quotas
-}
-
-const MiB = 1024 * 1024
 
 export async function memorySample(): Promise<ResourceTelemetrySnapshot> {
   const memory = await telemetryMemory()
@@ -122,30 +89,7 @@ export const SCHEDULE_METHODS = [
         db,
         cards,
         since,
-        async (agents) => {
-          const [rates, disk] = await Promise.all([
-            runtime
-              .getUsageRateLimits()
-              ?.getState()
-              .catch(() => null),
-            statfs(process.cwd()).catch(() => null)
-          ])
-          const pool = workerAgentPool(runtime)
-          await pool.slots.refresh()
-          const { slots, governor } = pool
-          return {
-            id: 'workers',
-            host: 'local',
-            capacity: governor.effectiveLimit,
-            governor,
-            hostThreads: availableParallelism(),
-            memoryMiB: Math.floor(totalmem() / MiB),
-            scratchMiB: disk ? Math.floor((disk.bavail * disk.bsize) / MiB) : 0,
-            accountCap: pool.accountCap(),
-            quotas: usage(rates),
-            slots: slots.usage(agents)
-          }
-        },
+        (agents) => readPoolResources(runtime, agents),
         emit
       )
       const key = `schedule:${session.stream}`

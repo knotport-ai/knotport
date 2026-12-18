@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-param-primitives'
 import { CrossStoreParentRefSchema } from '../workspaces/cross-store-parent-params'
+import { HARNESS_ISOLATION_REASONS, HARNESS_PROFILES } from '../../harness/harness-profile'
 
 export const OptionalWorkerLaunchPreference = lazyZodSchema(() =>
   z
@@ -43,6 +44,10 @@ export const WorkerStartParams = lazyZodSchema(() =>
       /** The question this worker is started to answer (`--for <message id>`), linked when the caller
        *  took it or reads the mailbox it sits in; otherwise the start goes ahead unlinked. */
       forQuestion: OptionalString,
+      /** `--harness-profile`, recorded on the Dispatch; nothing reads it to change how the worker runs yet. */
+      harnessProfile: z.enum(HARNESS_PROFILES).optional(),
+      /** `--isolation`: why the worker runs apart from its coordinator, recorded on the Dispatch. */
+      isolation: z.enum(HARNESS_ISOLATION_REASONS).optional(),
       /** Only from the paired Knotport coordinating this Run: its own ID for the Task this start creates or reopens. */
       adoptTaskId: OptionalString,
       /** Only from the paired Knotport coordinating this Run: its own workspace, the parent of a new-child here. */

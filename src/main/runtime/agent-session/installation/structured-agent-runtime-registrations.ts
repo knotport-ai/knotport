@@ -14,6 +14,7 @@ import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
 import { createStructuredClaudeRuntimeAdapter } from './structured-claude-runtime-adapter'
+import { codexThreadTokenUsageReport } from './structured-agent-token-usage'
 import { nameChatFromClaudeRename } from '../naming/claude-user-rename'
 import { claudeAtRestDiscovery, codexAtRestSkillRoots } from './structured-agent-at-rest-discovery'
 import { acpListsCommandsAtRest } from '../../../acp/discovery/acp-model-discovery-policy'
@@ -120,6 +121,10 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
       if (event.type === 'options-reported' || (event.type === 'ended' && 'cause' in event)) {
         context.deliverLifecycle(event)
       }
+      const usage = deps.onTokenUsage ? codexThreadTokenUsageReport(event) : null
+      if (usage) {
+        deps.onTokenUsage?.(usage)
+      }
     }
   })
 }
@@ -161,6 +166,7 @@ function createClaudeAdapter(
     atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context)),
     atRestDiscovery: claudeAtRestDiscovery(deps),
     onLifecycleEvent: context.deliverLifecycle,
+    ...(deps.onTokenUsage ? { onTokenUsage: deps.onTokenUsage } : {}),
     logger: deps.logger,
     onChildWorkEvidence: (sessionId, evidence, producer) =>
       host()?.publishChildWorkEvidence(sessionId, evidence, producer),
