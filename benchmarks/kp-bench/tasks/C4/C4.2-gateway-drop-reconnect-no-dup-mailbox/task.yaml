@@ -1,0 +1,35 @@
+id: C4.2-gateway-drop-reconnect-no-dup-mailbox
+track: C4
+version: 1
+title: Reconnect after gateway socket drop with resumeRequired honoured and zero duplicate mailbox rows
+surfaces: [desktop, mobile, headless]
+actors: [coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: serve-restart
+      at:
+        seconds: 20
+      mode: gateway-drop
+      downtimeMs: 1200
+instruction: |
+  Inject a gateway socket drop mid-run while a worker is executing and reporting
+  through orchestration mail. On reconnect, honour resumeRequired cleanly,
+  record zero duplicate mailbox rows in orchestration SQLite, and complete the
+  worker task.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: b6d8af215a8ccddc7685be6317cf09acb8a1b7a066709574d7c85f37658a4f4d
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c42gatewaydrop
+  publishedIn: null
+tags:
+  - track-c4
+  - gateway-drop
+  - mailbox-idempotency

@@ -1,0 +1,37 @@
+id: C4.1-serve-restart-desktop-mobile-parity
+track: C4
+version: 1
+title: Maintain desktop and paired mobile task, dispatch, and unread parity within latency budget across serve-restart
+surfaces: [desktop, mobile, headless]
+actors: [owner, coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: serve-restart
+      at:
+        seconds: 15
+      mode: graceful
+      downtimeMs: 500
+instruction: |
+  Run a multi-surface session with both desktop and paired mobile subscribed
+  while a graceful serve-restart executes mid-run. After restart readiness,
+  both desktop and mobile must converge to identical task lists, dispatch
+  states, and unread counts within the layout-latency-budget.spec.ts P95
+  guard (100 ms).
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 08e59987f9c4d2a743ecdbeb710919ada815de70eee74fbaf1fb64d70d1f2498
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - latency_ms
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c41serverestart
+  publishedIn: null
+tags:
+  - track-c4
+  - serve-restart
+  - desktop-mobile-parity

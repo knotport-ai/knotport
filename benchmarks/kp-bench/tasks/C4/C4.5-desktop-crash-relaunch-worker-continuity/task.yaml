@@ -1,0 +1,37 @@
+id: C4.5-desktop-crash-relaunch-worker-continuity
+track: C4
+version: 1
+title: Preserve active worker attachment without ghost duplicates and keep attempt observations continuous across desktop crash relaunch
+surfaces: [desktop, headless]
+actors: [owner, coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: process-fault
+      at:
+        seconds: 12
+      action: sigkill
+      target: desktop
+instruction: |
+  Crash and relaunch the desktop client while supervised workers are actively
+  running (default-tabs-mark-crash-relaunch and finished-agent-ghost-resume
+  semantics). Active workers must remain attached without spawning ghost
+  duplicates or respawning already-finished agents, and attempt observation
+  sequence numbers in SQLite must stay continuous across the crash boundary.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 24831a94330fbdc95f6b6d31d2ba01bed1e56cfb48c4d7a597e76c13a19b54a8
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c45crashrelaunch
+  publishedIn: null
+tags:
+  - track-c4
+  - crash-relaunch
+  - ghost-resume
+  - worker-continuity
