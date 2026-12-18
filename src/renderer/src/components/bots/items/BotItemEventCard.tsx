@@ -89,6 +89,32 @@ function editedFields(data: BotItemEvent['data']): [string, unknown][] {
   return Object.entries(typeof data.fields === 'object' && data.fields !== null ? data.fields : {})
 }
 
+type FlagChange = { field: 'autoClose' | 'selfClosing'; to: boolean }
+
+/** The two yes-or-no fields an `edited` event carries: the owner letting the bot close the item, and
+ *  the bot declaring it self-closing. */
+function flagChange(field: string, change: unknown): FlagChange | null {
+  if (field !== 'autoClose' && field !== 'selfClosing') {
+    return null
+  }
+  const to = typeof change === 'object' && change !== null && 'to' in change ? change.to : null
+  return typeof to === 'boolean' ? { field, to } : null
+}
+
+function flagWords({ field, to }: FlagChange, t: Translate): string {
+  if (field === 'autoClose') {
+    return to
+      ? t('bots.items.activity.autoCloseGranted', 'let the bot close this once its work clears')
+      : t('bots.items.activity.autoCloseTakenBack', 'took back letting the bot close this')
+  }
+  return to
+    ? t(
+        'bots.items.activity.selfClosingDeclared',
+        'declared this self-closing: nothing to hand over'
+      )
+    : t('bots.items.activity.selfClosingWithdrawn', 'withdrew self-closing')
+}
+
 function assigneeLabel(
   v: unknown,
   names: ReadonlyMap<string, Bot>,
@@ -151,15 +177,23 @@ function EventBody({
     case 'edited':
       return (
         <>
-          {editedFields(data).map(([field]) => (
-            <FieldChange
-              key={field}
-              by={by}
-              field={field}
-              open={openFields.has(field)}
-              onToggle={() => onToggleField(field)}
-            />
-          ))}
+          {editedFields(data).map(([field, change]) => {
+            // The owner's grant and the bot's declaration read as sentences, not diffs.
+            const flag = flagChange(field, change)
+            return flag ? (
+              <span key={field}>
+                {by} {flagWords(flag, t)}
+              </span>
+            ) : (
+              <FieldChange
+                key={field}
+                by={by}
+                field={field}
+                open={openFields.has(field)}
+                onToggle={() => onToggleField(field)}
+              />
+            )
+          })}
         </>
       )
     case 'status': {
@@ -177,13 +211,15 @@ function EventBody({
       return (
         <>
           {by}{' '}
-          {data.to === 'done'
-            ? t('bots.items.activity.closed', 'marked this done')
-            : data.to === 'canceled'
-              ? t('bots.items.activity.canceled', 'canceled this')
-              : reopened
-                ? t('bots.items.activity.reopenedTo', 'reopened this to')
-                : t('bots.items.activity.moved', 'moved this to')}
+          {data.to === 'done' && data.cause === 'accept'
+            ? t('bots.items.activity.accepted', 'accepted this and marked it done')
+            : data.to === 'done'
+              ? t('bots.items.activity.closed', 'marked this done')
+              : data.to === 'canceled'
+                ? t('bots.items.activity.canceled', 'canceled this')
+                : reopened
+                  ? t('bots.items.activity.reopenedTo', 'reopened this to')
+                  : t('bots.items.activity.moved', 'moved this to')}
           {closed(data.to) ? (
             glyph('ml-1')
           ) : (
@@ -299,7 +335,9 @@ function EditDiffs({
   const t = useTranslate()
   const diffs =
     event.kind === 'edited'
-      ? editedFields(event.data).filter(([field]) => openFields.has(field))
+      ? editedFields(event.data).filter(
+          ([field, change]) => openFields.has(field) && flagChange(field, change) === null
+        )
       : []
   return diffs.map(([field, change]) => {
     const diff: { from?: unknown; to?: unknown } =

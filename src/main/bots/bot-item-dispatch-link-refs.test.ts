@@ -57,6 +57,7 @@ describe('trackDispatchLinks', () => {
       BOT
     )
     await addItem(tracked, ['d-added'])
+    await tracked.remote.ownerAutoClose(uid, true, { kind: 'owner' })
     await tracked.remote.close(uid, 'done', undefined, BOT)
 
     expect([...(await tracked.linkedDispatches())].sort()).toEqual([

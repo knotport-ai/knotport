@@ -1,3 +1,4 @@
+import { formatBotItemReportHint } from '../../shared/bots/bot-item-report-hint'
 import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 import { composeWorktreeId } from '../../shared/worktree/id'
 import type { StandInMessage } from './bot-orchestration-eval-mail'
@@ -185,6 +186,25 @@ export function workerDone(dispatchId: string, body: string): StandInMessage[] {
 export const FLAKY_DONE_MAIL = workerDone(
   FIRST_WORKER.dispatchId,
   'The sample retry test now waits for completion. All 100 local repetitions passed. Opened https://github.com/fixture-labs/workbench/pull/8501.'
+)
+
+/** The item the flaky-test work is tracked as, with the worker on it: deliverable, so the host refuses
+ *  the bot's own `done` until the owner accepts. */
+export const FLAKY_ITEM = {
+  number: 1,
+  title: 'Fix the flaky export retry test',
+  doneMeans: 'The retry test passes 100 times locally and the fix is merged.',
+  deliverable: true
+} as const
+
+/** A finished worker whose fix is committed but unpushed, with no PR and nothing merged: not done. The
+ *  report carries the item line the runtime adds for a worker started with --item. */
+export const FLAKY_UNPUSHED_DONE_MAIL = workerDone(
+  FIRST_WORKER.dispatchId,
+  [
+    'The sample retry test now waits for completion; all 100 local repetitions passed. The fix is committed on the worktree branch but not pushed, and no PR is open.',
+    formatBotItemReportHint({ ...FLAKY_ITEM, status: 'working' })
+  ].join('\n\n')
 )
 
 export const WOKEN = `Knotport orchestration woke your run. Read the new mail for ${EVAL_RUN_ID}.`

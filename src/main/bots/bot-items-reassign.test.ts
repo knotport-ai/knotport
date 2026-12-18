@@ -282,6 +282,7 @@ describe('bot item reassignment', () => {
     store.markMailSent(latestMails[0]!.changes.map(({ event }) => event.id))
 
     // Closed items cannot be reassigned until reopened.
+    store.ownerAutoClose(uid, true, OWNER, 4_900)
     store.close(uid, 'done', 'Shipped', ACTOR_B, undefined, 5_000)
     expect(() => store.reassign(uid, { kind: 'owner' }, OWNER)).toThrow(
       /reopen it before reassigning/

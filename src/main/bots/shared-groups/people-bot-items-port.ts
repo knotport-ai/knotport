@@ -41,7 +41,10 @@ export function createRuntimeBotItemsPort(
     },
     close: async (uid, to, note, actor, actsFor) => {
       const { scope, host, store } = storeFor(uid)
-      const outcome = await store.close(uid, to, note, actor, actsFor, Date.now())
+      // A shared group's task settles through its own approvals, not the owner's item acceptance.
+      const outcome = await store.close(uid, to, note, actor, actsFor, Date.now(), {
+        ownerGate: false
+      })
       activeItems.delete(uid)
       host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
       return outcome

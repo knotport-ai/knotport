@@ -7,6 +7,7 @@ import type {
   BotItemNoteItem,
   BotItemNoteView
 } from './bot-item-note'
+import { ownerMovedManyWords, ownerMovedWords } from './bot-item-note-owner-moves'
 import { botItemStatusName } from './bot-item-status-name'
 import { botAct, type BotAct } from './bot-item-note-acts'
 import type { BotItemCommentImage } from './bot-items'
@@ -242,30 +243,9 @@ function ownerLines(entries: readonly BotItemNoteEntry[], t: Translate): BotItem
   const moves = entries.flatMap((entry) => (entry.event === 'status' ? [entry] : []))
   const to = moves[0]?.to
   if (to !== undefined && moves.length > 1 && moves.every((entry) => entry.to === to)) {
-    const count = moves.length
     lines.push({
       kind: 'line',
-      ...(to === 'done'
-        ? around(
-            t('bots.items.chat.youMarkedManyDone', 'You marked {{count}} items done: {{items}}', {
-              items: ITEMS,
-              count
-            })
-          )
-        : to === 'canceled'
-          ? around(
-              t('bots.items.chat.youCanceledMany', 'You canceled {{count}} items: {{items}}', {
-                items: ITEMS,
-                count
-              })
-            )
-          : around(
-              t(
-                'bots.items.chat.youMovedMany',
-                'You moved {{count}} items to {{status}}: {{items}}',
-                { items: ITEMS, count, status: botItemStatusName(to, t) }
-              )
-            )),
+      ...around(ownerMovedManyWords(to, moves, ITEMS, t)),
       items: moves.map((entry) => chipOf([entry])),
       ...(moves[0]!.note ? { detail: short(moves[0]!.note) } : {})
     })
@@ -275,16 +255,7 @@ function ownerLines(entries: readonly BotItemNoteEntry[], t: Translate): BotItem
       const note = closed && entry.note ? { detail: short(entry.note) } : {}
       lines.push({
         kind: 'line',
-        ...(entry.to === 'done'
-          ? around(t('bots.items.chat.youMarked', 'You marked {{items}} done', { items: ITEMS }))
-          : entry.to === 'canceled'
-            ? around(t('bots.items.chat.youCanceled', 'You canceled {{items}}', { items: ITEMS }))
-            : around(
-                t('bots.items.chat.youMoved', 'You moved {{items}} to {{status}}', {
-                  items: ITEMS,
-                  status: botItemStatusName(entry.to, t)
-                })
-              )),
+        ...around(ownerMovedWords(entry, ITEMS, t)),
         items: [chipOf([entry])],
         ...note
       })

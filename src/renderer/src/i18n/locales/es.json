@@ -28666,6 +28666,7 @@
       },
       "ownerAction": {
         "decision": "Decisión necesaria",
+        "acceptance": "Listo para tu aceptación",
         "group": {
           "decide": "Decidir",
           "other": "Otros",
@@ -28683,6 +28684,8 @@
       },
       "view": {
         "activity": "Actividad",
+        "autoClose": "Permitir que {{bot}} cierre esto cuando termine su trabajo",
+        "theBot": "el bot",
         "canceledNote": "Cancelado:",
         "doneNote": "Hecho:",
         "links": "Enlaces",
@@ -28707,6 +28710,11 @@
         "canceled": "· Elemento cancelado",
         "changed": "· Cambio en «{{field}}»",
         "closed": "· Elemento marcado como hecho",
+        "accepted": "· Entrega aceptada y marcada como hecha",
+        "autoCloseGranted": "· Permitió que el bot cierre esto cuando termine su trabajo",
+        "autoCloseTakenBack": "· Retiró el permiso para que el bot cierre esto",
+        "selfClosingDeclared": "· Declarado de cierre propio: nada que entregar",
+        "selfClosingWithdrawn": "· Retiró el cierre propio",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "En respuesta a: {{question}}. Ir a la pregunta",
         "linked": "enlazó {{links}}",
@@ -28751,6 +28759,8 @@
         "youChanged": "Cambiaste {{items}}",
         "youMarked": "Marcaste como «Hecho» {{items}}",
         "youMarkedManyDone": "Marcaste {{count}} elementos como hechos: {{items}}",
+        "youAccepted": "Aceptaste {{items}}",
+        "youAcceptedMany": "Aceptaste {{count}} elementos: {{items}}",
         "youMoved": "Moviste {{items}} a {{status}}",
         "youMovedMany": "Moviste {{count}} elementos a {{status}}: {{items}}",
         "moreItems": "+{{count}} más",
@@ -28910,7 +28920,11 @@
         "otherToBox": "Pulsa Shift+Enter para llevar tu respuesta al cuadro de comentarios, donde puedes adjuntar archivos",
         "sendOther": "Enviar respuesta",
         "answered": "Respondida",
-        "answeredCount": "Respondidas: {{count}} de {{total}}"
+        "answeredCount": "Respondidas: {{count}} de {{total}}",
+        "accept": "Aceptar y marcar como hecho",
+        "acceptDetail": "Cierra el elemento como tu aceptación.",
+        "requestChanges": "Pedir cambios",
+        "requestChangesDetail": "Lo devuelve al bot con tus notas."
       },
       "readMoreClosedFailed": "No se pudieron leer más elementos cerrados",
       "wait": {

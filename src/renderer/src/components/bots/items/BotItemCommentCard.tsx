@@ -44,14 +44,22 @@ import { BOT_ITEM_COMMENT_ATTRIBUTE } from './bot-item-comment-reveal'
 import { botItemHeldAnswersScope } from './bot-item-held-answers'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
-function NeedsYouTag({ intent }: { intent: BotItemOwnerActionKind | null }): React.JSX.Element {
+function NeedsYouTag({
+  intent,
+  delivery = false
+}: {
+  intent: BotItemOwnerActionKind | null
+  /** A delivery for the owner's acceptance: Accept closes the item. */
+  delivery?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const label = intent
-    ? botItemOwnerActionLabel(intent, t)
+    ? botItemOwnerActionLabel(intent, t, delivery)
     : t('bots.items.status.needsYou', 'Needs you')
   return (
     <span
       data-owner-action-intent={intent ?? 'legacy'}
+      data-owner-action-delivery={delivery ? 'true' : undefined}
       className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/6 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text not-dark:in-data-[item-activity-tone=owner-action]:[--agent-question-text:var(--color-orange-800)]"
     >
       <BotItemStatusGlyph status="needs_you" />
@@ -146,9 +154,8 @@ export function BotItemCommentCard({
   const fullTime = useNativeChatMessageTimeLabel(event.at)
   const jump =
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50'
-  const ownerActionIntent = waiting
-    ? resolveBotItemOwnerActionFromEventData(event.data).intent
-    : null
+  const ownerAction = waiting ? resolveBotItemOwnerActionFromEventData(event.data) : null
+  const ownerActionIntent = ownerAction?.intent ?? null
   const replying =
     event.actor.kind === 'owner' &&
     ((replyTo !== undefined && replyTo !== null) || typeof event.data.answers === 'string')
@@ -173,7 +180,11 @@ export function BotItemCommentCard({
           ? 'bg-[#f1f1f1] text-[13px] leading-5 shadow-none dark:bg-[#303030] dark:shadow-none'
           : undefined
       }
-      tag={needsAnswer ? <NeedsYouTag intent={ownerActionIntent} /> : null}
+      tag={
+        needsAnswer ? (
+          <NeedsYouTag intent={ownerActionIntent} delivery={ownerAction?.delivery === true} />
+        ) : null
+      }
       tone={tone}
       {...{ [BOT_ITEM_COMMENT_ATTRIBUTE]: event.id }}
       tabIndex={-1}

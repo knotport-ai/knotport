@@ -6,6 +6,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -29,7 +30,10 @@ import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { botItemPickName, botItemStatusName } from './bot-item-status-name'
 import { botHostTakes } from '../bot-host-capability'
-import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
+import {
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_WAITING_CAPABILITY
+} from '../../../../../shared/bot-runtime-capabilities'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { cn } from '@/lib/class-names'
 import { BOT_ITEM_GUTTER } from './bot-item-gutter'
@@ -40,6 +44,7 @@ export function BotItemHeader({
   chatTitle,
   deleted,
   onStatus,
+  onAutoClose,
   snoozing,
   scrollRef
 }: {
@@ -49,6 +54,8 @@ export function BotItemHeader({
   /** Gone from the host: its status can no longer change. */
   deleted: boolean
   onStatus: (to: BotItemStatus) => void
+  /** The owner lets the bot close this item itself once its work clears, or takes that back. */
+  onAutoClose?: (autoClose: boolean) => void
   snoozing: BotItemSnoozing
   /** The item's scroller: a control Tab reaches is scrolled clear of this header, not under it. */
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -81,9 +88,15 @@ export function BotItemHeader({
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <StatusMenu
             item={item}
+            bot={bot}
             waiting={botHostTakes(bot, BOTS_ITEM_WAITING_CAPABILITY)}
             disabled={deleted}
             onStatus={onStatus}
+            onAutoClose={
+              onAutoClose && botHostTakes(bot, BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY)
+                ? onAutoClose
+                : undefined
+            }
             snoozing={snoozing}
           />
           {/* The date stays whole; the chat title truncates, and a narrow pane drops it (the title's
@@ -156,19 +169,25 @@ function useScrollPaddingBelow(
 
 function StatusMenu({
   item,
+  bot,
   waiting,
   disabled,
   onStatus,
+  onAutoClose,
   snoozing
 }: {
   item: BotItem
+  bot: Bot
   /** The item's host has Waiting. */
   waiting: boolean
   disabled: boolean
   onStatus: (to: BotItemStatus) => void
+  /** Offered only where the item's host has the acceptance gate. */
+  onAutoClose?: (autoClose: boolean) => void
   snoozing: BotItemSnoozing
 }): React.JSX.Element {
   const t = useTranslate()
+  const botName = bot.name || t('bots.items.view.theBot', 'the bot')
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -197,6 +216,21 @@ function StatusMenu({
           <>
             <DropdownMenuSeparator />
             <BotItemSnoozeMenuItems items={[item]} snoozing={snoozing} />
+          </>
+        ) : null}
+        {onAutoClose && isOpenBotItemStatus(item.status) ? (
+          <>
+            <DropdownMenuSeparator />
+            {/* The one grant that lets the bot mark a deliverable item done without the owner's Accept. */}
+            <DropdownMenuCheckboxItem
+              checked={item.autoClose === true}
+              onCheckedChange={(checked) => onAutoClose(checked === true)}
+              data-bot-item-auto-close={item.autoClose === true ? 'on' : 'off'}
+            >
+              {t('bots.items.view.autoClose', 'Let {{bot}} close this when its work is done', {
+                bot: botName
+              })}
+            </DropdownMenuCheckboxItem>
           </>
         ) : null}
       </DropdownMenuContent>

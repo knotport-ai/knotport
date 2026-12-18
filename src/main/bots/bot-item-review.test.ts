@@ -112,6 +112,7 @@ it('retains only the current review across duplicate reports, incomplete turns a
     expect(current()).toBeUndefined()
     store.recordWorkerReviews([{ ...report, dispatch: 'last', at: 12 }])
     expect(current()).toBe('worker:last:12')
+    store.ownerAutoClose(uid, true, { kind: 'owner' }, 12)
     store.close(uid, 'done', 'Checks passed', actor, undefined, 13)
     expect(current()).toBeUndefined()
   } finally {

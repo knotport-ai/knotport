@@ -16,6 +16,7 @@ import {
   BotItemsOwnerStatus
 } from '../../../../shared/rpc-contract/bots-items-params'
 import { chooseBotRequestTask } from './orchestration/messaging/bot-request-task'
+import { BOT_ITEMS_OWNER_AUTO_CLOSE } from './bots-items-owner-auto-close'
 import { BotItemError } from '../../../bots/bot-item-error'
 import {
   mergeBotItemActivityMarks,
@@ -154,6 +155,8 @@ const RENAME = defineMethod({
   }
 })
 
+/** The owner lets the bot close an item itself once its work clears, or takes that back: the one grant
+ *  that lets a bot mark a deliverable item done without the owner's Accept; a bot cannot write it. */
 const STATUS = defineMethod({
   name: 'bots.items.owner.status',
   permission: 'workspace',
@@ -316,6 +319,7 @@ export const BOT_ITEMS_OWNER_METHODS = [
   BOT_ITEM_OWNER_COMMENT_METHOD,
   ...SHARED_TASK_APPROVAL_METHODS,
   STATUS,
+  BOT_ITEMS_OWNER_AUTO_CLOSE,
   SNOOZE,
   OPENED,
   MARK

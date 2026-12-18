@@ -36,6 +36,16 @@ export function setBotItemsStatus(
   })
 }
 
+/** The owner lets the bot close one item itself once its work clears, or takes that back: the one
+ *  grant that lets a bot mark a deliverable item done without the owner's Accept. */
+export function setBotItemAutoClose(
+  bot: BotRef,
+  uid: string,
+  autoClose: boolean
+): Promise<unknown> {
+  return callBotRpc(bot, 'bots.items.owner.autoClose', { botId: bot.id, item: uid, autoClose })
+}
+
 /** Snoozes items until `until`, or brings them back with null; no mail. Each carries the newest
  *  change by the bot that this view showed, so the host refuses a snooze over something new. */
 export function snoozeBotItems(

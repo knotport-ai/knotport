@@ -1,8 +1,10 @@
 import {
   BOT_ITEM_LIMITS,
+  botItemEventId,
   isOpenBotItemStatus,
   type BotItemStatus
 } from '../../shared/bots/bot-items'
+import { botItemAskIsDelivery } from '../../shared/bots/bot-item-owner-action'
 import { BOT_ITEM_SNOOZE_MAX_MS } from '../../shared/bots/bot-item-snooze'
 import { BotItemError } from './bot-item-error'
 import {
@@ -80,8 +82,44 @@ export class BotItemsOwner extends BotItemOwnerComments {
     const closing = input.to === 'done' || input.to === 'canceled'
     const note = closing ? (input.reason?.trim() ? input.reason : null) : null
     this.writeStatus(uid, input.to, input.to === 'needs_you' ? comment : null, actor, now, note)
-    const data = { from: item.status, to: input.to, ...(note ? { note } : {}) }
+    // The owner marking an item done is their acceptance of it; a delivery waiting is what they accepted.
+    const question =
+      input.to === 'done' && item.status === 'needs_you' && item.questionEvent !== null
+        ? this.botQuestion(item.questionEvent)
+        : null
+    const accepted =
+      input.to === 'done'
+        ? {
+            cause: 'accept',
+            ...(question && botItemAskIsDelivery(question.data)
+              ? { delivery: botItemEventId(question.id) }
+              : {})
+          }
+        : {}
+    const data = { from: item.status, to: input.to, ...(note ? { note } : {}), ...accepted }
     return { uid, eventId: this.appendEvent(uid, 'status', actor, data, true, now), woke: true }
+  }
+
+  /** The owner lets the bot close the item itself once its work clears, or takes that back. Only this
+   *  write grants it: a bot's own `edited` event never counts (bot-item-acceptance.ts). */
+  ownerAutoClose(
+    uid: string,
+    autoClose: boolean,
+    actor: BotItemOwnerActor,
+    now = Date.now()
+  ): { uid: string; eventId: number | null; unchanged?: boolean } {
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      if (!isOpenBotItemStatus(item.status)) {
+        throw new BotItemError('item_closed', `Item ${item.number} is closed.`)
+      }
+      const facts = this.closeFacts(uid, item)
+      if (facts.autoClose === autoClose) {
+        return { uid, eventId: null, unchanged: true }
+      }
+      const fields = { autoClose: { from: facts.autoClose, to: autoClose } }
+      return { uid, eventId: this.appendEvent(uid, 'edited', actor, { fields }, true, now) }
+    })
   }
 
   /** Snoozes the items until a time, or brings them back; the bot reads it, no mail. A snooze is refused

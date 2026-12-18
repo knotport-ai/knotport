@@ -139,6 +139,7 @@ describe('a bot status to another bot is recorded on its item, not delivered', (
 
   it('skips closed items and keeps the same-chat refusal', async () => {
     const closed = addItem('Done already').uid
+    items.ownerAutoClose(closed, true, { kind: 'owner' })
     items.close(closed, 'done', undefined, RANGER)
     const { uid } = addItem('Still open')
     await mail.send(RANGER_THREAD, { to: 'bot:Docs', type: 'status', body: 'b' })
@@ -364,6 +365,7 @@ describe('a bot status to another bot is recorded on its item, not delivered', (
       item: String(number),
       body: 'b'
     })
+    items.ownerAutoClose(uid, true, { kind: 'owner' })
     items.close(uid, 'done', undefined, { kind: 'bot', botId: 'docs', chatId: DOCS_CHAT })
     await mail.sent(DOCS_CHAT, {
       to: 'bot:Ranger',

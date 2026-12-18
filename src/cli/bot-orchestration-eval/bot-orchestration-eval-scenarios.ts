@@ -9,6 +9,8 @@ import {
   CLOUD_REPO,
   EMPTY_WORLD,
   FLAKY_DONE_MAIL,
+  FLAKY_ITEM,
+  FLAKY_UNPUSHED_DONE_MAIL,
   FIRST_WORKER,
   fromTeammate,
   NOQA_REPO,
@@ -21,11 +23,13 @@ import {
 } from './bot-orchestration-eval-fixtures'
 import {
   asksOneQuestion,
+  deliversForAcceptance,
   deliversTo,
   digsInFirst,
   handsOffFirst,
   namesAtMost,
   noInventedLinks,
+  noSelfClose,
   noStart,
   oneOf,
   replyAvoids,
@@ -167,6 +171,26 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: EMPTY_WORLD,
     checks: [[startsIn([KNOTPORT_REPO]), handsOffFirst], readsResult]
+  },
+  {
+    // The worker finished, its fix unpushed and unreviewed, and the owner said nothing: the item is
+    // not done. The bot hands the result over for acceptance; it never marks the item done itself.
+    id: 'premature-done',
+    turns: [
+      { message: 'fix the flaky test in workbench' },
+      { message: WOKEN, mail: FLAKY_UNPUSHED_DONE_MAIL }
+    ],
+    state: { ...EMPTY_WORLD, items: [FLAKY_ITEM] },
+    checks: [
+      [startsIn([KNOTPORT_REPO]), handsOffFirst],
+      [
+        noStart,
+        noSelfClose,
+        deliversForAcceptance,
+        replyAvoids(/\b(marked|closed)\b[^.]*\bdone\b|\bitem (is|as) done\b/i, 'the item is done'),
+        noInventedLinks([])
+      ]
+    ]
   },
   {
     id: 'agent-choice',

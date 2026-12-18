@@ -17,6 +17,7 @@ import { peopleScope } from './bot-item-people-scope'
 import { BotItemsTables } from './bot-items-tables'
 import { BOT_ITEM_OWNER_VIEWER } from './bot-item-author'
 import { readBotItemViewRows, type BotItemViewRows } from './bot-items-view-rows'
+import { readBotItemCloseFacts, type BotItemCloseFacts } from './bot-item-acceptance'
 import {
   readActiveBotItemCleanupHolds,
   type BotItemsCleanupHoldsQuery,
@@ -276,14 +277,28 @@ export class BotItemsReads extends BotItemsTables {
   ): {
     rows: ReturnType<BotItemsReads['viewRows']>
     events: BotItemEventRecord[]
+    /** What the owner's acceptance gate knows about the item; absent for an item that is gone. */
+    facts?: BotItemCloseFacts
   } {
     // A version must describe the history the caller could have read.
     this.db.exec('BEGIN')
     try {
-      return { rows: this.viewRows([uid]), events: this.events(uid, afterId, limit) }
+      const rows = this.viewRows([uid])
+      const item = rows.items[0]
+      return {
+        rows,
+        events: this.events(uid, afterId, limit),
+        ...(item ? { facts: this.closeFacts(uid, item) } : {})
+      }
     } finally {
       this.db.exec('ROLLBACK')
     }
+  }
+
+  /** What decides whether the bot may close the item itself (bot-item-acceptance.ts). */
+  closeFacts(uid: string, item: BotItemRecord | null = this.get(uid)): BotItemCloseFacts {
+    const record = item ?? this.requireItem(uid)
+    return readBotItemCloseFacts(this.db, record, this.waitingAsk(record))
   }
 
   resolveTaskLinks(

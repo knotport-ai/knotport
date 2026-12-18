@@ -51,6 +51,7 @@ describe('BotItemUsageLimitWaits performance contract', () => {
         },
         BOT
       )
+      store.ownerAutoClose(uid, true, { kind: 'owner' })
       store.close(uid, 'done', undefined, BOT)
     }
 

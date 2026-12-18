@@ -82,6 +82,9 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   question: (a, b) => structuralValuesEqual(a.question, b.question),
   // Read by the item's own view; the row never shows it.
   waitingAsk: skipped,
+  // Shown only in the item's header menu, which reads the live item.
+  autoClose: skipped,
+  selfClosing: skipped,
   closeNote: (a, b) => a.closeNote === b.closeNote,
   wait: (a, b) => a.wait?.text === b.wait?.text && a.wait?.at === b.wait?.at,
   links: (a, b) =>

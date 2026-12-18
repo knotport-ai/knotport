@@ -6,6 +6,7 @@ import {
   ARTIFACT_SHARING_DISABLED_MESSAGE
 } from '../../shared/artifacts/artifact-sharing-gate'
 import type { BotItem } from '../../shared/bots/bot-items'
+import { botItemDeliveryAsk } from '../../shared/bots/bot-item-delivery'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { EvalHostState } from './bot-automation-eval-host'
 import type { StandInIo } from '../bot-orchestration-eval/bot-orchestration-eval-knotport'
@@ -115,7 +116,7 @@ function item(state: EvalHostState, number: number): BotItem {
     owner: { botId: bot.id, name: bot.name },
     title: seeded.title,
     description: null,
-    doneMeans: null,
+    doneMeans: seeded.doneMeans ?? null,
     status: 'working',
     chat: { id: 'chat-home', kind: 'home', title: null },
     madeBy: null,
@@ -166,6 +167,53 @@ export function serveDeliveries(
       result: { item: commented.number, files: sentFiles(files) }
     })
     return { item: commented, eventId: 'e2' }
+  }
+  const closing =
+    state.items &&
+    (method === 'bots.items.done' || (method === 'bots.items.set' && params.status === 'done'))
+  if (closing) {
+    const number = Number(String(params.item).replace(/^#/, ''))
+    const closed = item(state, number)
+    const seeded = state.items!.find((entry) => entry.number === number)
+    // As the host refuses: a deliverable item closes on the owner's acceptance, never the bot's say-so,
+    // and never with --force.
+    const refused = seeded?.deliverable === true
+    io.record({ kind: 'write', method, params, result: { item: number, refused } })
+    if (refused) {
+      throw new RuntimeClientError(
+        'owner_acceptance_required',
+        `Item ${number} needs your owner's acceptance before it closes: it has 1 worker. Hand it over for acceptance: \`knotport bot item deliver ${number} --summary '<what changed, where it is, how to check it>'\` (your owner gets Accept and Request changes). --force does not apply.`
+      )
+    }
+    return { item: { ...closed, status: 'done' }, eventId: 'e3' }
+  }
+  if (method === 'bots.items.deliver' && state.items) {
+    const number = Number(String(params.item).replace(/^#/, ''))
+    const delivered = item(state, number)
+    const files = Array.isArray(params.files) ? params.files.map(String) : []
+    io.record({
+      kind: 'write',
+      method,
+      params,
+      result: { item: number, files: sentFiles(files) }
+    })
+    const ask = botItemDeliveryAsk(String(params.summary ?? ''))
+    return {
+      item: {
+        ...delivered,
+        status: 'needs_you',
+        question: { eventId: 'e4', text: ask.context ?? '', intent: 'verify', delivery: true }
+      },
+      eventId: 'e4'
+    }
+  }
+  if (state.items && (method === 'bots.items.set' || method === 'bots.items.link')) {
+    const number = Number(String(params.item).replace(/^#/, ''))
+    const changed = item(state, number)
+    io.record({ kind: 'write', method, params, result: { item: number } })
+    const status = typeof params.status === 'string' ? params.status : changed.status
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the CLI sends one of the item statuses.
+    return { item: { ...changed, status: status as BotItem['status'] }, eventId: 'e5' }
   }
   if (state.artifactSharing === undefined) {
     return undefined

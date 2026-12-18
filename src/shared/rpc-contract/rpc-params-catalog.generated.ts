@@ -177,6 +177,7 @@ import {
 import { ChatGroupList, ChatGroupWrite } from './bot-chat-topic-params'
 import {
   BotItemsOwnerAnswerSharedQuestion,
+  BotItemsOwnerAutoClose,
   BotItemsOwnerComment,
   BotItemsOwnerList,
   BotItemsOwnerMark,
@@ -239,6 +240,7 @@ import {
   BotItemsAdd,
   BotItemsCancel,
   BotItemsComment,
+  BotItemsDeliver,
   BotItemsDone,
   BotItemsLink,
   BotItemsList,
@@ -1531,10 +1533,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.add': BotItemsAdd,
   'bots.items.cancel': BotItemsCancel,
   'bots.items.comment': BotItemsComment,
+  'bots.items.deliver': BotItemsDeliver,
   'bots.items.done': BotItemsDone,
   'bots.items.link': BotItemsLink,
   'bots.items.list': BotItemsList,
   'bots.items.owner.answerSharedQuestion': BotItemsOwnerAnswerSharedQuestion,
+  'bots.items.owner.autoClose': BotItemsOwnerAutoClose,
   'bots.items.owner.comment': BotItemsOwnerComment,
   'bots.items.owner.list': BotItemsOwnerList,
   'bots.items.owner.mark': BotItemsOwnerMark,

@@ -1,0 +1,221 @@
+// The owner's acceptance gate: a bot may not mark a deliverable item done itself. What makes an item
+// deliverable, whether its owner accepted the latest delivery or let the bot close it, and the refusal
+// (`owner_acceptance_required`) that `--force` never bypasses. Read from the item's events alone, so the
+// store and the RPC guard agree; the guard adds what orchestration knows (when linked workers finished).
+// Phase 2's revision-bound acceptance ledger reads the same facts: each acceptance names its delivery.
+import { botItemCommentImages, botItemEventId } from '../../shared/bots/bot-items'
+import { botItemAskIsDelivery } from '../../shared/bots/bot-item-owner-action'
+import type SyncDatabase from '../sqlite/sync-database'
+import { BotItemError } from './bot-item-error'
+import { eventRecordOf } from './bot-items-rows'
+import type { BotItemRecord } from './bot-items-schema'
+
+type Moment = { id: number; at: number }
+
+export type BotItemCloseFacts = {
+  /** Workers and PRs ever linked, and comments with files or images: what makes the item deliverable. */
+  evidence: { workers: number; prs: number; attachments: number }
+  /** The bot declared it a lookup with nothing to hand over (`--self-closing`), as of the latest word. */
+  declaredSelfClosing: boolean
+  /** The latest hand-over: a worker or PR linked, a bot comment with files, or a delivery posted. */
+  latestDelivery: Moment | null
+  /** The owner's latest acceptance: their status event to Done with `cause: 'accept'`. */
+  acceptance: Moment | null
+  /** The owner let the bot close the item itself once its work clears. */
+  autoClose: boolean
+  /** Needs you, on an ask of the bot's the owner has not answered. */
+  pendingAsk: boolean
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function linkCounts(data: Record<string, unknown>): { workers: number; prs: number } {
+  const words = Array.isArray(data.links) ? data.links : []
+  const count = (prefix: string) =>
+    words.filter((word) => typeof word === 'string' && word.startsWith(prefix)).length
+  return { workers: count('dispatch:'), prs: count('pr:') }
+}
+
+/** The facts from the item's events; `pendingAsk` from the ask the store knows is waiting. */
+export function readBotItemCloseFacts(
+  db: SyncDatabase,
+  item: Pick<BotItemRecord, 'uid' | 'status'>,
+  waitingAsk: number | null
+): BotItemCloseFacts {
+  const facts: BotItemCloseFacts = {
+    evidence: { workers: 0, prs: 0, attachments: 0 },
+    declaredSelfClosing: false,
+    latestDelivery: null,
+    acceptance: null,
+    autoClose: false,
+    pendingAsk: item.status === 'needs_you' && waitingAsk !== null
+  }
+  const rows = db
+    .prepare(
+      `SELECT * FROM item_events WHERE item_uid = ?
+         AND kind IN ('made', 'linked', 'commented', 'status', 'edited') ORDER BY id`
+    )
+    .all(item.uid)
+  for (const row of rows) {
+    const event = eventRecordOf(row)
+    const moment = { id: event.id, at: event.createdAt }
+    switch (event.kind) {
+      case 'made':
+      case 'linked': {
+        const { workers, prs } = linkCounts(event.data)
+        if (workers + prs > 0) {
+          facts.evidence.workers += workers
+          facts.evidence.prs += prs
+          facts.latestDelivery = moment
+        }
+        if (event.kind === 'made' && event.data.selfClosing === true) {
+          facts.declaredSelfClosing = true
+        }
+        break
+      }
+      case 'commented': {
+        const files =
+          botItemCommentImages(event.data).length +
+          (Array.isArray(event.data.admittedFiles) ? event.data.admittedFiles.length : 0)
+        if (files > 0) {
+          facts.evidence.attachments += files
+        }
+        // Only the bot's own words hand something over; the owner's files ask for work.
+        if (event.actor.kind === 'bot' && (files > 0 || botItemAskIsDelivery(event.data))) {
+          facts.latestDelivery = moment
+        }
+        break
+      }
+      case 'status':
+        if (
+          event.actor.kind === 'owner' &&
+          event.data.to === 'done' &&
+          event.data.cause === 'accept'
+        ) {
+          facts.acceptance = moment
+        }
+        break
+      case 'edited': {
+        const fields = isRecord(event.data.fields) ? event.data.fields : {}
+        const selfClosing = isRecord(fields.selfClosing) ? fields.selfClosing.to : undefined
+        if (typeof selfClosing === 'boolean') {
+          facts.declaredSelfClosing = selfClosing
+        }
+        const autoClose = isRecord(fields.autoClose) ? fields.autoClose.to : undefined
+        // Only the owner grants it: a bot's own `edited` event never counts.
+        if (event.actor.kind === 'owner' && typeof autoClose === 'boolean') {
+          facts.autoClose = autoClose
+        }
+        break
+      }
+      default:
+        break
+    }
+  }
+  return facts
+}
+
+/** A worker, a PR or an attachment was ever on the item: it is deliverable whatever the bot declared. */
+export function hasBotItemDeliverableEvidence(facts: BotItemCloseFacts): boolean {
+  const { workers, prs, attachments } = facts.evidence
+  return workers + prs + attachments > 0
+}
+
+/** Declared a lookup, and nothing on the item says otherwise: the bot may close it itself. */
+export function isBotItemSelfClosing(facts: BotItemCloseFacts): boolean {
+  return facts.declaredSelfClosing && !hasBotItemDeliverableEvidence(facts)
+}
+
+/** The owner accepted after the latest hand-over (and after any worker that finished since). */
+export function isBotItemAcceptedCurrent(
+  facts: BotItemCloseFacts,
+  /** When the newest finished worker settled, as orchestration knows it; the store passes none. */
+  latestWorkDoneAt: number | null = null
+): boolean {
+  const { acceptance, latestDelivery } = facts
+  if (!acceptance) {
+    return false
+  }
+  if (latestDelivery && latestDelivery.id > acceptance.id) {
+    return false
+  }
+  return latestWorkDoneAt === null || acceptance.at > latestWorkDoneAt
+}
+
+function evidenceWords(facts: BotItemCloseFacts): string {
+  const { workers, prs, attachments } = facts.evidence
+  const parts = [
+    workers > 0 ? `${workers} worker${workers === 1 ? '' : 's'}` : null,
+    prs > 0 ? `${prs} PR${prs === 1 ? '' : 's'}` : null,
+    attachments > 0 ? `${attachments} attachment${attachments === 1 ? '' : 's'}` : null
+  ].filter((part) => part !== null)
+  return parts.length > 0 ? parts.join(', ') : 'no declaration that it is self-closing'
+}
+
+function handOverWords(number: number, cli: string): string {
+  return [
+    `Hand it over for acceptance: \`${cli} bot item deliver ${number} --summary '<what changed, where it is, how to check it>' [--file <path>]...\` (your owner gets Accept and Request changes),`,
+    `or ask for a check with \`${cli} bot item set ${number} --status needs-you --intent verify --comment '...' --ask '...?'\`.`,
+    'Your owner can also mark it done from the item, or let you close it yourself there.'
+  ].join(' ')
+}
+
+/** Refuses a bot's `done` on an item its owner has not accepted. `force` closes only a self-closing item
+ *  over an open ask; it never stands in for the owner's acceptance. */
+export function assertBotItemAcceptance(
+  item: Pick<BotItemRecord, 'number'>,
+  facts: BotItemCloseFacts,
+  options: { force?: boolean; latestWorkDoneAt?: number | null } = {},
+  cli = 'knotport'
+): void {
+  const selfClosing = isBotItemSelfClosing(facts)
+  const data = {
+    acceptance: {
+      deliverable: !selfClosing,
+      evidence: facts.evidence,
+      declaredSelfClosing: facts.declaredSelfClosing,
+      latestDelivery: facts.latestDelivery ? botItemEventId(facts.latestDelivery.id) : null,
+      accepted: facts.acceptance ? botItemEventId(facts.acceptance.id) : null,
+      autoClose: facts.autoClose,
+      pendingAsk: facts.pendingAsk
+    }
+  }
+  if (facts.pendingAsk) {
+    if (selfClosing && options.force) {
+      return
+    }
+    throw new BotItemError(
+      'owner_acceptance_required',
+      [
+        `Item ${item.number} waits on your owner's answer, so it closes once they answer or accept.`,
+        selfClosing
+          ? "To close it over the open ask anyway, pass `--force --reason '...'`."
+          : `--force does not close it: it has ${evidenceWords(facts)}, so only your owner's acceptance does.`
+      ].join(' '),
+      data
+    )
+  }
+  if (selfClosing || facts.autoClose) {
+    return
+  }
+  if (isBotItemAcceptedCurrent(facts, options.latestWorkDoneAt ?? null)) {
+    return
+  }
+  const why = hasBotItemDeliverableEvidence(facts)
+    ? `it has ${evidenceWords(facts)}${facts.acceptance ? ', and the work moved on since they last accepted' : ''}.`
+    : 'items are handed over for acceptance unless declared self-closing.'
+  const lookup = hasBotItemDeliverableEvidence(facts)
+    ? ''
+    : ` If this is a lookup or answer with nothing to hand over, declare it first: \`${cli} bot item set ${item.number} --self-closing\` (refused once a worker, PR or attachment is on it).`
+  throw new BotItemError(
+    'owner_acceptance_required',
+    [
+      `Item ${item.number} needs your owner's acceptance before it closes: ${why}`,
+      handOverWords(item.number, cli) + lookup,
+      '--force does not apply: it is for closing over open work, never for closing without acceptance.'
+    ].join('\n'),
+    data
+  )
+}
