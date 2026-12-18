@@ -1,8 +1,9 @@
 // Harness profiles: how much process scaffolding Knotport wraps around an agent's work.
 // `frontier-native` trusts a model that plans, reasons and verifies natively; `guided` inlines
-// step-by-step process guidance. For now the profile is resolved, reported and recorded on a
-// Dispatch only: nothing reads it to change prompts, preambles or runtime behaviour. It must never
-// widen or narrow a security boundary; a unit test keeps it out of security and shared-group code.
+// step-by-step process guidance. The profile picks how much process guidance bot and worker prompts
+// carry and the default nesting depth of helpers; toolOutputMaxChars is declared for later use. It
+// never changes a security boundary or a boundary rule; a unit test keeps it out of security and
+// shared-group code.
 
 import { TOOL_OUTPUT_MAX_CHARS } from '../tool-output-limits'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
@@ -64,7 +65,7 @@ export type HarnessProfileResolution = {
   capabilities?: HarnessModelCapabilities
 }
 
-/** What a profile will tune once prompts and runtime read it. Declarative only for now. */
+/** What a profile tunes. Nothing reads toolOutputMaxChars, meterCadence or verificationMode yet. */
 export type HarnessProfileKnobs = {
   /** Inline step-by-step process guidance into worker and bot prompts. */
   inlineProcessGuidance: boolean
@@ -84,22 +85,38 @@ export const HARNESS_PROFILE_KNOBS: Readonly<Record<HarnessProfile, HarnessProfi
   'frontier-native': {
     inlineProcessGuidance: false,
     inlineFirstRunScript: false,
-    nestedWorkerDepthDefault: NESTED_WORKER_MAX_DEPTH_DEFAULT,
-    toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS * 2,
+    nestedWorkerDepthDefault: 2,
+    toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS * 3,
     meterCadence: 'milestones',
     verificationMode: 'self-directed'
   },
   guided: {
     inlineProcessGuidance: true,
     inlineFirstRunScript: true,
-    nestedWorkerDepthDefault: 1,
+    nestedWorkerDepthDefault: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS,
     meterCadence: 'every-turn',
     verificationMode: 'checklist'
   }
 }
 
-/** What a Dispatch records from `--harness-profile` and `--isolation` (recorded only). */
+/** A Dispatch with no recorded profile keeps guided prompts, as before profiles existed. */
+export function harnessProfileOrGuided(profile: HarnessProfile | null | undefined): HarnessProfile {
+  return profile === 'frontier-native' ? 'frontier-native' : 'guided'
+}
+
+/** A recorded profile's default nesting depth applies while the desktop setting is at its default;
+ *  a depth the user chose wins. Either way a profile can only lower the setting, never raise it. */
+export function harnessNestedWorkerMaxDepth(
+  settingMaxDepth: number,
+  profile: HarnessProfile | null | undefined
+): number {
+  return profile && isHarnessProfile(profile) && settingMaxDepth === NESTED_WORKER_MAX_DEPTH_DEFAULT
+    ? Math.min(settingMaxDepth, HARNESS_PROFILE_KNOBS[profile].nestedWorkerDepthDefault)
+    : settingMaxDepth
+}
+
+/** What a Dispatch records from `--harness-profile` and `--isolation`. */
 export type HarnessDispatchStamp = {
   harnessProfile?: HarnessProfile | null
   isolationReason?: HarnessIsolationReason | null

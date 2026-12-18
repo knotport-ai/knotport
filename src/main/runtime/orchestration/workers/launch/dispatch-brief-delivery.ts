@@ -19,6 +19,7 @@ import {
   resolveWindowsBriefPointerSandboxHint
 } from './windows-brief-pointer-sandbox-hint'
 import { buildDispatchPreamble } from './worker-dispatch-preamble'
+import { harnessNestedWorkerMaxDepth } from '../../../../../shared/harness/harness-profile'
 
 export { buildWindowsDispatchBriefPointer }
 
@@ -123,7 +124,10 @@ export function buildStoredDispatchBriefPreamble(args: {
       ? { ...resolvedCliTarget, runsInAntigravity: briefContext.runsInAntigravity }
       : resolvedCliTarget
   const preamble = buildDispatchPreamble({
-    canDispatchSubWorkers: dispatch.depth < runtime.getNestedWorkerMaxDepth(),
+    canDispatchSubWorkers:
+      dispatch.depth <
+      harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), dispatch.harness_profile),
+    harnessProfile: dispatch.harness_profile,
     taskId: task.id,
     dispatchId: dispatch.id,
     taskSpec,

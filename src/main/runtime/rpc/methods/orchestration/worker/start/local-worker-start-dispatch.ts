@@ -18,6 +18,7 @@ import { qualifyLiveWorkerFollowUp } from './admission/worker-start-authority'
 import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placement'
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
+import { harnessNestedWorkerMaxDepth } from '../../../../../../../shared/harness/harness-profile'
 
 export async function createLocalWorkerStartDispatch(
   {
@@ -132,7 +133,11 @@ export async function createLocalWorkerStartDispatch(
       callerSession,
       callerProvenance?.callerScope
     ),
-    maxDepth: runtime.getNestedWorkerMaxDepth(),
+    // A helper's creator may nest only as deep as its own profile allows, within the setting.
+    maxDepth: harnessNestedWorkerMaxDepth(
+      runtime.getNestedWorkerMaxDepth(),
+      helperCreator?.harness_profile
+    ),
     requiredCreatorDispatchId: helperCreator?.id,
     taskId: existingTask?.id,
     taskSpec: params.spec,

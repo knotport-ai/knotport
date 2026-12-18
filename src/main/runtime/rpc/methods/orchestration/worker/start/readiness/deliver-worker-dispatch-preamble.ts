@@ -12,6 +12,7 @@ import {
   resolveDispatchAssigneeParty
 } from '../../../../../../orchestration/addressing/orchestration-party'
 import { buildDispatchPreamble } from '../../../../../../orchestration/workers/launch/worker-dispatch-preamble'
+import { harnessNestedWorkerMaxDepth } from '../../../../../../../../shared/harness/harness-profile'
 import {
   buildWindowsDispatchBriefPointerForTarget,
   shouldUseWindowsDispatchBriefPointer
@@ -70,8 +71,12 @@ export async function deliverWorkerDispatchPreamble(args: {
     fallbackAgent: args.launchedAgent ?? args.structuredSession?.identity.agent
   })
   args.assertCheckout?.()
+  const harnessProfile = args.db.getDispatchContextById(args.dispatchId)?.harness_profile ?? null
   const preamble = buildDispatchPreamble({
-    canDispatchSubWorkers: args.dispatchDepth < runtime.getNestedWorkerMaxDepth(),
+    canDispatchSubWorkers:
+      args.dispatchDepth <
+      harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), harnessProfile),
+    harnessProfile,
     taskId: args.taskId,
     dispatchId: args.dispatchId,
     taskSpec: args.taskSpec,

@@ -2,6 +2,7 @@ import { defineOrchestrationMethod } from '../access/orchestration-method-access
 import { dispatchAccess } from '../access/run-access-rules'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { buildDispatchPreamble } from '../../../../orchestration/workers/launch/worker-dispatch-preamble'
+import { harnessNestedWorkerMaxDepth } from '../../../../../../shared/harness/harness-profile'
 import {
   buildWindowsDispatchBriefPointerForTarget,
   shouldUseWindowsDispatchBriefPointer
@@ -176,7 +177,10 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
       const preamble = buildDispatchPreamble({
         taskId: task.id,
         dispatchId: ctx.id,
-        canDispatchSubWorkers: ctx.depth < runtime.getNestedWorkerMaxDepth(),
+        canDispatchSubWorkers:
+          ctx.depth <
+          harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), ctx.harness_profile),
+        harnessProfile: ctx.harness_profile,
         taskSpec: task.spec,
         coordinatorHandle: knotportSessionIdOrHandle(params.from ?? 'coordinator', db),
         workerHandle: knotportSessionIdOrHandle(to, db),
@@ -283,7 +287,10 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           taskId: task.id,
           // Use the real Dispatch id for matching previews; use a placeholder before dispatch.
           dispatchId: ctx?.id ?? 'ctx_preview',
-          canDispatchSubWorkers: (ctx?.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
+          canDispatchSubWorkers:
+            (ctx?.depth ?? 1) <
+            harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), ctx?.harness_profile),
+          harnessProfile: ctx?.harness_profile,
           taskSpec: task.spec,
           coordinatorHandle,
           workerHandle: knotportSessionIdOrHandle(workerHandle, db),

@@ -3,10 +3,14 @@ import type { HarnessLiveModelCatalog } from './harness-model-capabilities'
 import {
   HARNESS_PROFILE_KNOBS,
   HARNESS_PROFILES,
+  harnessNestedWorkerMaxDepth,
+  harnessProfileOrGuided,
   isHarnessIsolationReason,
   isHarnessProfile,
   resolveHarnessProfile
 } from './harness-profile'
+import { TOOL_OUTPUT_MAX_CHARS } from '../tool-output-limits'
+import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 import {
   BUNDLED_HARNESS_PROFILE_CATALOG,
   BUNDLED_HARNESS_PROFILE_SNAPSHOT,
@@ -229,6 +233,30 @@ describe('resolveHarnessProfile', () => {
 describe('harness profile contract', () => {
   it('defines knobs for every profile', () => {
     expect(Object.keys(HARNESS_PROFILE_KNOBS).toSorted()).toEqual([...HARNESS_PROFILES].toSorted())
+  })
+
+  it('tunes nesting and tool output per profile, keeping the pre-profile defaults for guided', () => {
+    expect(HARNESS_PROFILE_KNOBS['frontier-native']).toMatchObject({
+      nestedWorkerDepthDefault: 2,
+      toolOutputMaxChars: 60_000
+    })
+    expect(HARNESS_PROFILE_KNOBS.guided).toMatchObject({
+      nestedWorkerDepthDefault: NESTED_WORKER_MAX_DEPTH_DEFAULT,
+      toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS
+    })
+    expect(harnessProfileOrGuided(undefined)).toBe('guided')
+  })
+
+  it('applies a profile nesting default only under the default setting, never raising it', () => {
+    const fallback = NESTED_WORKER_MAX_DEPTH_DEFAULT
+    expect(harnessNestedWorkerMaxDepth(fallback, null)).toBe(fallback)
+    expect(harnessNestedWorkerMaxDepth(fallback, 'guided')).toBe(fallback)
+    expect(harnessNestedWorkerMaxDepth(fallback, 'frontier-native')).toBe(2)
+    // A depth the user chose wins over any profile default.
+    for (const chosen of [1, 3, 8]) {
+      expect(harnessNestedWorkerMaxDepth(chosen, 'frontier-native')).toBe(chosen)
+      expect(harnessNestedWorkerMaxDepth(chosen, 'guided')).toBe(chosen)
+    }
   })
 
   it('keeps the catalog profile list in step with the contract', () => {
