@@ -1,3 +1,5 @@
+import { stageConversationContext } from './pending-conversation-context'
+import { isConversationOriginActive } from '@/store/slices/ui/conversation-origin-activation'
 import { toast } from 'sonner'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
@@ -82,7 +84,8 @@ export function launchConversationAgentChat({
     agent,
     worktreeId: workspace.worktreeId,
     ...(workspace.workspacePath ? { initialCwd: workspace.workspacePath } : {}),
-    ...(prompt ? { prompt, promptDelivery: 'draft' as const } : {}),
+    // Only structured chat can deliver private context without pasting it into a terminal.
+    ...(prompt ? { requestedSurface: 'chat' as const } : {}),
     activate: false,
     launchSource: 'tab_bar_quick_launch'
   })
@@ -135,6 +138,22 @@ export function launchConversationAgentChat({
   store.attachConversationTab(entry, { activate: true })
 
   const originKey = conversationOriginKey(origin)
+  if (prompt) {
+    stageConversationContext(
+      prompt,
+      () => {
+        const state = useAppStore.getState()
+        if (
+          !isConversationOriginActive(state, origin) ||
+          state.activeAssociatedTabByConversation[originKey] !== entry.id
+        ) {
+          return undefined
+        }
+        return state.conversationAssociatedTabsByKey[originKey]?.find((tab) => tab.id === entry.id)
+      },
+      useAppStore.subscribe
+    )
+  }
   if (outcome.structuredSettlement) {
     void outcome.structuredSettlement.then((settled) => {
       if (settled.kind === 'structured' || settled.kind === 'visibility-unknown') {

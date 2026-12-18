@@ -1,3 +1,4 @@
+import { visibleConversationBlocks } from '../../../../../../shared/conversations/inherited-context'
 import type {
   NativeChatBlock,
   NativeChatMessage
@@ -13,8 +14,9 @@ export function nativeChatMessageRowBlocks(
   message: NativeChatMessage,
   t?: Translate
 ): NativeChatBlock[] {
+  const blocks = withoutSentImagePromptMarkers(message)
   return nativeChatBlocksInOwnWords(
-    withoutSentImagePromptMarkers(message),
+    message.role === 'user' ? visibleConversationBlocks(blocks) : blocks,
     nativeChatStoppedBeforeStartLabel(t)
   )
 }

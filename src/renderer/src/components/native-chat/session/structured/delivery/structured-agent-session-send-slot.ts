@@ -1,3 +1,4 @@
+import { pendingConversationContext } from '@/components/conversations/pending-conversation-context'
 import type { AgentJournalSkillRef } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { createStructuredAgentSessionOperationId } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import {
@@ -64,17 +65,23 @@ export type StructuredAgentSessionSendRequest = Pick<
 }
 
 /** Reserve the chat’s single unanswered-send slot; return null while occupied. */
-export function takeStructuredAgentSessionSendSlot(
-  input: StructuredAgentSessionSendInput
-): StructuredAgentSessionPendingSend | null {
+export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSessionSendInput) {
   if (structuredAgentSessionSendOut(input.sessionId)) {
     return null
   }
   const attachments = input.attachments ?? []
+  // A send may be reserved before the session opens or go straight to an already live chat.
+  const context =
+    input.callerKeepsText || input.usageLimitContinuationOfTurnItemId || input.text.startsWith('/')
+      ? undefined
+      : pendingConversationContext(input.sessionId)
   const entry: StructuredAgentSessionPendingSend = {
     clientMessageId: createStructuredAgentSessionOperationId(createBrowserUuid),
     sessionId: input.sessionId,
-    body: structuredAgentSessionSendBody(input.text, attachments, input.skills),
+    body: {
+      ...structuredAgentSessionSendBody(input.text, attachments, input.skills),
+      ...(context ? { inheritedContext: context.prompt } : {})
+    },
     previewUris: attachments.map((attachment) => attachment.previewUri),
     queuedAt: input.now ?? Date.now(),
     ...(input.steerIntoTurnItemId
@@ -102,5 +109,5 @@ export function takeStructuredAgentSessionSendSlot(
     // The notice explains text given back to this chat's composer; only its own sends replace it.
     ...(input.callerKeepsText ? {} : { notice: null })
   })
-  return entry
+  return { entry, context }
 }
