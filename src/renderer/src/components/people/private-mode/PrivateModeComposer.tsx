@@ -38,6 +38,8 @@ export type PrivateModeComposerProps = {
   activeTransport: PrivateTransportMode
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>
   aboveComposer?: React.ReactNode
+  /** The `@` bot list and its permission prompt, drawn on the card under the holiday roof. */
+  composerPopover?: React.ReactNode
   mentionHints?: readonly MentionLabelHint[]
   stagedImages?: readonly ChatImageAttachment[]
   attachmentNotice?: string | null
@@ -62,6 +64,7 @@ export function PrivateModeComposer({
   activeTransport,
   textareaRef,
   aboveComposer,
+  composerPopover,
   mentionHints,
   stagedImages = EMPTY_STAGED_IMAGES,
   attachmentNotice = null,
@@ -130,6 +133,7 @@ export function PrivateModeComposer({
         >
           {aboveComposer}
           <NativeChatComposerCard
+            popover={composerPopover ?? null}
             onDragOver={(event) => {
               if (!keyChanged && Array.from(event.dataTransfer.types ?? []).includes('Files')) {
                 event.preventDefault()

@@ -333,22 +333,24 @@ export function ContactChat({
                         conversationId={chat.conversation?.id ?? null}
                         bots={ownBots}
                       />
-                      <DirectChatBotMentionOverlays
-                        personName={person.name}
-                        firstBringBot={botMentions.firstBringBot}
-                        bringingBot={false}
-                        invitesOnSend
-                        mentionOpen={botMentions.mentionOpen}
-                        matchingBots={botMentions.matchingBots}
-                        query={botMentions.mentionTrigger?.query}
-                        directoryStatus={chat}
-                        mentionIndex={botMentions.mentionIndex}
-                        onHoverIndex={botMentions.setMentionIndex}
-                        onPickBot={botMentions.pickBot}
-                        onChoosePermission={botMentions.handlePermissionChoice}
-                        onDismissPermission={botMentions.dismissFirstBring}
-                      />
                     </>
+                  }
+                  composerPopover={
+                    <DirectChatBotMentionOverlays
+                      personName={person.name}
+                      firstBringBot={botMentions.firstBringBot}
+                      bringingBot={false}
+                      invitesOnSend
+                      mentionOpen={botMentions.mentionOpen}
+                      matchingBots={botMentions.matchingBots}
+                      query={botMentions.mentionTrigger?.query}
+                      directoryStatus={chat}
+                      mentionIndex={botMentions.mentionIndex}
+                      onHoverIndex={botMentions.setMentionIndex}
+                      onPickBot={botMentions.pickBot}
+                      onChoosePermission={botMentions.handlePermissionChoice}
+                      onDismissPermission={botMentions.dismissFirstBring}
+                    />
                   }
                   onClearReply={interactions.clearQuote}
                   onSelect={botMentions.syncTrigger}

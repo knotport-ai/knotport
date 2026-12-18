@@ -138,18 +138,20 @@ export function UnifiedGroupComposer({
         className="relative mx-auto w-full max-w-(--chat-content-max-width)"
       >
         {aboveComposer}
-        {mentionOpen && !edit?.target ? (
-          <UnifiedGroupMentionPicker
-            status={mentionStatus}
-            candidates={mentionCandidates}
-            activeIndex={activeMentionIndex}
-            localBots={localBots}
-            groupBots={group.botMembers.filter((b) => b.membershipState === 'active')}
-            onHoverIndex={onHoverMentionIndex}
-            onPick={onPickMention}
-          />
-        ) : null}
         <NativeChatComposerCard
+          popover={
+            mentionOpen && !edit?.target ? (
+              <UnifiedGroupMentionPicker
+                status={mentionStatus}
+                candidates={mentionCandidates}
+                activeIndex={activeMentionIndex}
+                localBots={localBots}
+                groupBots={group.botMembers.filter((b) => b.membershipState === 'active')}
+                onHoverIndex={onHoverMentionIndex}
+                onPick={onPickMention}
+              />
+            ) : null
+          }
           onDragOver={edit?.target ? undefined : onDragOver}
           onDragLeave={edit?.target ? undefined : onDragLeave}
           onDrop={edit?.target ? undefined : onDrop}

@@ -57,6 +57,7 @@ export function ContactChatComposer({
   replyingTo,
   quotedMessage,
   aboveComposer,
+  composerPopover,
   mentionHints,
   imageAttachments = EMPTY_IMAGE_ATTACHMENTS,
   documents,
@@ -89,6 +90,8 @@ export function ContactChatComposer({
   replyingTo?: MessageView | null
   quotedMessage?: MessageQuoteReference | null
   aboveComposer?: React.ReactNode
+  /** The `@` bot list and its permission prompt, drawn on the card under the holiday roof. */
+  composerPopover?: React.ReactNode
   mentionHints?: readonly MentionLabelHint[]
   imageAttachments?: readonly ChatImageAttachment[]
   documents?: ChatDocuments
@@ -147,6 +150,7 @@ export function ContactChatComposer({
       >
         {aboveComposer}
         <NativeChatComposerCard
+          popover={composerPopover ?? null}
           onDragOver={edit?.target ? undefined : onDragOver}
           onDragLeave={edit?.target ? undefined : onDragLeave}
           onDrop={edit?.target ? undefined : onDrop}
