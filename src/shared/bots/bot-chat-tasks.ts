@@ -36,7 +36,14 @@ export type ChatTask = {
 export type ChatTaskState =
   /** `questions`: the lines its ask waits on, at least one. `intent` and `prompt` name the concrete
    *  verification check or decision question when known; absent from older hosts or empty asks. */
-  | { kind: 'needs-you'; questions: number; intent?: BotItemOwnerActionKind; prompt?: string }
+  | {
+      kind: 'needs-you'
+      questions: number
+      askId?: string
+      openLines?: number[]
+      intent?: BotItemOwnerActionKind
+      prompt?: string
+    }
   /** `with`: its workers still running, and the bots it asked about it. */
   | { kind: 'working'; with: ChatCounterpart[] }
   /** `on`: what it waits on, as its wait was set. */
@@ -61,6 +68,8 @@ export type NegotiationParty =
 export type ChatTaskItem = Omit<ChatTask, 'state' | 'workerKeys'> & {
   status: 'needs_you' | 'working' | 'waiting'
   questions: number
+  askId?: string
+  openLines?: number[]
   ownerActionIntent?: BotItemOwnerActionKind
   ownerActionPrompt?: string
   waitText: string | null
@@ -111,6 +120,7 @@ function taskState(
     return {
       kind: 'needs-you',
       questions: Math.max(1, item.questions),
+      ...(item.askId ? { askId: item.askId, openLines: item.openLines } : {}),
       ...(item.ownerActionIntent ? { intent: item.ownerActionIntent } : {}),
       ...(item.ownerActionPrompt ? { prompt: item.ownerActionPrompt } : {})
     }
@@ -167,21 +177,8 @@ export function chatTaskCounts(chat: BotChatTreeChat): ChatTaskCounts | null {
 
 /** '1 needs you · 2 working · 2 waiting'; a zero count drops out. */
 export function chatTaskCountsText(t: BotChatTranslate, counts: ChatTaskCounts): string {
-  return [
-    counts.needsYou > 0
-      ? t('bots.chats.needsYouCount', '{{count}} needs you', { count: counts.needsYou })
-      : null,
-    counts.working > 0
-      ? t('bots.activity.workingCount', '{{count}} working', { count: counts.working })
-      : null,
-    counts.waiting > 0
-      ? t('bots.activity.waitingCount', '{{count}} waiting', { count: counts.waiting })
-      : null,
-    counts.running > 0
-      ? t('bots.chats.runningCount', '{{count}} running', { count: counts.running })
-      : null
-  ]
-    .filter(Boolean)
+  return chatTaskCountSegments(t, counts)
+    .map((segment) => segment.label)
     .join(' · ')
 }
 

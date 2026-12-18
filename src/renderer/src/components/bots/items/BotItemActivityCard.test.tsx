@@ -384,7 +384,10 @@ it('gives substantive bot cards elevated contrast, distinct owner reply bubbles,
 
   const ownerCard = cards.find((card) => card.dataset.itemActivityTone === 'owner')
   expect(ownerCard).toBeDefined()
-  expect(ownerCard?.className).toContain('bg-bot-item-owner-surface')
+  expect(ownerCard?.textContent).toContain('You')
+  expect(ownerCard?.className).toContain('bg-[#f1f1f1]')
+  expect(ownerCard?.className).toContain('dark:bg-[#303030]')
+  expect(ownerCard?.className).not.toContain('bg-bot-item-owner-surface')
   expect(ownerCard?.className).not.toContain('bg-background')
 
   // Quiet system events (added this item, status move, worker started) stay card-less on the rail.

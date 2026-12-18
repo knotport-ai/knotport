@@ -335,6 +335,10 @@ export function readBotItemsNeedingOwner(
   return counts ? (counts[bot.id] ?? 0) : null
 }
 
+export function botItemCountRevision(hostId: ExecutionHostId): number | undefined {
+  return entryOf(hostId)?.needsYouAt
+}
+
 /** The newest event by anyone but its owner among the bot's counted Needs you items; 0 for none. Null
  *  when its host hasn't counted, or is too old to say. */
 export function readBotNeedsYouOthersLast(bot: Pick<Bot, 'id' | 'hostId'>): number | null {

@@ -1,3 +1,4 @@
+import { BotItemAnswerBlock } from './BotItemAnswerBlock'
 import { toast } from 'sonner'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -14,27 +15,40 @@ import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemQuickReplyRows } from './BotItemQuickReplyRows'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
-/** An answer's Markdown on its line: its first paragraph runs on after the arrow. */
-const ANSWER_MARKDOWN = 'contents text-foreground/72 [&>p:first-child]:inline'
-
-/** "Question → answer", muted: an answered line, its own words drawn as a comment is (`markdown`), or
- *  answers held for an ask the agent no longer waits on ("not sent yet"), which go into the comment
- *  box on click. */
+/** Keep a recoverable draft distinct from a confirmed answer. */
 export function BotItemAnswerLine({
   question,
   words,
   markdown,
+  viewer,
+  confirmed,
   onClick
 }: {
   question: string
   words: string
   markdown?: boolean
+  viewer?: boolean
+  confirmed?: boolean
   onClick?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const line = 'block w-full text-left text-[13px] leading-[19px] text-muted-foreground'
   const lead = `${botItemQuestionLine(question)} → `
   const answerClass = 'text-foreground/72 [overflow-wrap:anywhere]'
+  if (confirmed) {
+    return (
+      <div>
+        <div className="text-[13.5px] font-medium leading-5">{botItemQuestionLine(question)}</div>
+        <BotItemAnswerBlock viewer={viewer}>
+          {markdown ? (
+            <BotItemMarkdown text={words} className="text-[13px] leading-5" />
+          ) : (
+            <span className="block whitespace-pre-line text-balance">{words}</span>
+          )}
+        </BotItemAnswerBlock>
+      </div>
+    )
+  }
   return onClick ? (
     <button
       type="button"
@@ -53,7 +67,7 @@ export function BotItemAnswerLine({
     <div className={line}>
       {lead}
       {markdown ? (
-        <BotItemMarkdown text={words} className={ANSWER_MARKDOWN} />
+        <BotItemMarkdown text={words} className="contents [&>p:first-child]:inline" />
       ) : (
         <span className={cn(answerClass, 'whitespace-pre-line')}>{words}</span>
       )}

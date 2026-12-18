@@ -19,7 +19,11 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
-import { BotItemOwnerActionLine, BotItemQuestionCard } from './BotItemOwnerAction'
+import {
+  BotItemOwnerActionLine,
+  BotItemQuestionCard,
+  BotItemDecisionPreview
+} from './BotItemOwnerAction'
 import { BotItemRowFace } from './BotItemRowFace'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { BOT_ITEM_ROW_ACTION_OVERLAY } from './bot-item-row-hover-actions'
@@ -75,12 +79,7 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   chat: (a, b) => structuralValuesEqual(a.chat, b.chat),
   madeBy: (a, b) => structuralValuesEqual(a.madeBy, b.madeBy),
   people: (a, b) => structuralValuesEqual(a.people, b.people),
-  // A question is one item event, which never changes once written; a host on another release reads it
-  // with other fields (ask, or gist and decisions).
-  question: (a, b) =>
-    a.question?.eventId === b.question?.eventId &&
-    a.question?.intent === b.question?.intent &&
-    Object.keys(a.question ?? {}).join() === Object.keys(b.question ?? {}).join(),
+  question: (a, b) => structuralValuesEqual(a.question, b.question),
   // Read by the item's own view; the row never shows it.
   waitingAsk: skipped,
   closeNote: (a, b) => a.closeNote === b.closeNote,
@@ -174,6 +173,7 @@ function BotItemRowView({
   const viewChangedLabel = t('codeTools.viewChangedFiles', 'View changed files')
   const workerChanges = useBotItemWorktreeChanges(item, bot ?? face)
   const question = !stale && !snoozed && item.status === 'needs_you' ? item.question : null
+  const preview = bot && !stale && !snoozed && (question || item.status === 'working' || closed)
   const waitReason = item.status === 'waiting' ? botItemWaitOf(item) : null
   const waitTime = (at: number) => formatBotItemSnoozeTime(at, now)
   const fullWait =
@@ -225,8 +225,11 @@ function BotItemRowView({
       {face ? <BotItemRowFace bot={face} /> : null}
       <div className="relative min-w-0 flex-1">
         <BotRowHoverCard
+          decision={!!preview || !!question}
           card={
-            question ? (
+            preview ? (
+              <BotItemDecisionPreview bot={bot} item={item} />
+            ) : question ? (
               <BotItemQuestionCard title={item.title} question={question} />
             ) : wait ? (
               <>
@@ -240,7 +243,7 @@ function BotItemRowView({
             type="button"
             data-bot-item-open=""
             tabIndex={tabbable ? undefined : -1}
-            title={question || wait ? undefined : item.title}
+            title={preview || question || wait ? undefined : item.title}
             aria-describedby={question || wait ? questionId : undefined}
             className="block w-full min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={() => onAction(item, { kind: 'open' })}

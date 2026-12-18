@@ -60,6 +60,7 @@ export function NativeChatPaneHeader({
       data-chromeless=""
       data-active-pane={focused ? '' : undefined}
       data-native-chat-floating-actions=""
+      data-bot-chat-header={bot ? '' : undefined}
       style={HEADER_STYLE}
       data-pane-title-surface={light ? 'light' : 'dark'}
     >

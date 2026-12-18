@@ -82,6 +82,14 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       status,
       title: text(row, 'title'),
       ...(row.mail_event ? { mailEvent: Number(row.mail_event) } : {}),
+      ...(status === 'needs_you' && event
+        ? {
+            askId: botItemEventId(event),
+            openLines:
+              lines ??
+              Array.from({ length: Math.max(1, Number(row.questions ?? 1)) }, (_, index) => index)
+          }
+        : {}),
       questions: lines?.length ?? Number(row.questions ?? 1),
       ...(ownerActionIntent ? { ownerActionIntent } : {}),
       ...(ownerActionPrompt ? { ownerActionPrompt } : {}),

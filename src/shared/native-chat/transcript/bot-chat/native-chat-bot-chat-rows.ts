@@ -3,6 +3,7 @@
 // worker reports and starts, automation runs and notices, terse cards) fold together, and the rest
 // (the owner's words, the bot's turns, prompts, failures) draws as it always has and ends a fold.
 // Mail carries no recipient, so no bot mail counts as addressed to the owner: it all folds.
+import type { SharedTaskView } from '../../../bots/shared-task-approval'
 import type { NativeChatMessage } from '../../native-chat-types'
 import type { BotItemNoteEntry, BotItemNoteView } from '../../../bots/bot-item-note'
 import { botAct } from '../../../bots/bot-item-note-acts'
@@ -37,6 +38,9 @@ function byItem(entries: readonly BotItemNoteEntry[]): BotItemNoteEntry[][] {
 
 export type NativeChatBotAskedItem = {
   uid: string
+  ownerId?: string
+  number?: number
+  title?: string
   question: string
   questionId?: string
   intent?: BotItemOwnerActionKind
@@ -132,4 +136,68 @@ export function nativeChatBotChatRowKind(message: NativeChatMessage): NativeChat
   }
   // A run that couldn't finish is a failure, which stays on its own row.
   return notice.automationResult?.outcome === 'finished' ? 'update' : 'kept'
+}
+
+/** One transcript belongs to a single host. Only verified local handoffs can
+ *  translate a mirror into an origin. A reference does not transfer ownership. */
+export type BotDecisionScope = {
+  hostId: string
+  botId: string
+  views: readonly SharedTaskView[]
+}
+
+export function projectBotChatDecisions(
+  messages: readonly NativeChatMessage[],
+  scope?: BotDecisionScope
+): Map<string, NativeChatBotAskedItem[]> {
+  const mirrors = new Map<string, SharedTaskView['origin']>()
+  if (scope?.hostId === 'local') {
+    for (const view of scope.views) {
+      if (view.kind === 'handoff' && view.mirror.uid && view.origin.uid && view.question) {
+        mirrors.set(
+          JSON.stringify([view.mirror.botId, view.mirror.uid, view.question.eventId]),
+          view.origin
+        )
+      }
+    }
+  }
+  const anchors = new Map<string, { row: string; item: NativeChatBotAskedItem }>()
+  for (const message of messages) {
+    const note = message.botItemNote
+    if (!note) {
+      continue
+    }
+    const owner = note.owner?.botId ?? scope?.botId
+    for (const asked of nativeChatBotNoteAskedItems(note)) {
+      const origin = mirrors.get(JSON.stringify([owner, asked.uid, asked.questionId]))
+      const ownerId = origin?.botId ?? owner
+      const uid = origin?.uid ?? asked.uid
+      const key = JSON.stringify([scope?.hostId, ownerId, uid])
+      const prior = anchors.get(key)?.item
+      // An older replay cannot displace a newer canonical question.
+      if (
+        prior?.questionId &&
+        asked.questionId &&
+        (prior.questionId === asked.questionId ||
+          Number(prior.questionId.slice(1)) > Number(asked.questionId.slice(1)))
+      ) {
+        continue
+      }
+      const source = origin ?? note.entries.find((entry) => entry.uid === asked.uid)
+      anchors.set(key, {
+        row: message.id,
+        item: { ...asked, uid, ownerId, number: source?.number, title: source?.title }
+      })
+    }
+  }
+  const result = new Map<string, NativeChatBotAskedItem[]>()
+  for (const { row, item } of anchors.values()) {
+    const group = result.get(row)
+    if (group) {
+      group.push(item)
+    } else {
+      result.set(row, [item])
+    }
+  }
+  return result
 }

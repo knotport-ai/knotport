@@ -1,3 +1,4 @@
+import { botItemsNoticeParts } from '../../../../../shared/bots/bot-items-notice-parts'
 // One item as its view shows it, read by uid (so any item opens, however old): the item, its newest
 // Activity page with older pages on demand, and each change after appended, never re-read whole.
 // It paints at once from the list's row or the last read of it, then reads what changed since.
@@ -56,7 +57,12 @@ export function rereadBotItemView(bot: BotRef, uid: string): void {
 }
 
 /** `listed`: the item's list row, shown until the first read of its Activity lands. */
-export function useBotItemView(bot: BotRef, uid: string, listed?: BotItem): BotItemViewRead {
+export function useBotItemView(
+  bot: BotRef,
+  uid: string,
+  listed?: BotItem,
+  decisionOnly = false
+): BotItemViewRead {
   const { hostId, id, itemsPeopleScope } = bot
   const key = `${botRefKey(bot)}\0${uid}`
   const [loaded, setLoaded] = useState<Loaded | null>(
@@ -144,10 +150,18 @@ export function useBotItemView(bot: BotRef, uid: string, listed?: BotItem): BotI
     // Automations too: a linked wait that ends or is cancelled leaves the header.
     const stop = itemsPeopleScope
       ? onPeopleBotItemsChanged(itemsPeopleScope, () => void read())
-      : onBotsChanged(() => void read(), hostId, {
-          botId: id,
-          kinds: ['items', 'workers', 'automations']
-        })
+      : onBotsChanged(
+          (_, scope) => {
+            if (!decisionOnly || botItemsNoticeParts(scope, id)?.includes(uid) !== false) {
+              void read()
+            }
+          },
+          hostId,
+          {
+            botId: id,
+            kinds: decisionOnly ? ['items'] : ['items', 'workers', 'automations']
+          }
+        )
     const reread = (): void => void read()
     const viewKey = key
     const views = rereads.get(viewKey) ?? new Set()
@@ -161,7 +175,7 @@ export function useBotItemView(bot: BotRef, uid: string, listed?: BotItem): BotI
         rereads.delete(viewKey)
       }
     }
-  }, [hostId, id, itemsPeopleScope, key, uid, attempt])
+  }, [hostId, id, itemsPeopleScope, key, uid, attempt, decisionOnly])
 
   const loadEarlier = useCallback(() => {
     const before = current.current?.earlierCursor
@@ -201,6 +215,9 @@ export function useBotItemView(bot: BotRef, uid: string, listed?: BotItem): BotI
 /** A re-read that changed nothing keeps the shown state, so the open item doesn't redraw. */
 function withChanges(prev: Loaded | null, item: BotItem, added: BotItemEvent[]): Loaded | null {
   if (!prev) {
+    return prev
+  }
+  if (item.version < prev.item.version) {
     return prev
   }
   const events = added.length > 0 ? mergeBotItemEvents(prev.events, added) : prev.events

@@ -1,3 +1,5 @@
+import { BotItemAnswerBlock } from './BotItemAnswerBlock'
+import { sendDecision } from './decision-writes'
 import { Check, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -78,12 +80,19 @@ export function QuestionLineControls({
     setBusy(true)
     setError(false)
     try {
-      await answerSharedTaskQuestion({
-        itemUid: view.origin.uid,
-        event: ask.event,
-        line: lineIndex,
-        ...(optionIndex === undefined ? { text: reply } : { option: optionIndex })
-      })
+      const open = ask.lines.flatMap((part, index) => (part.answered ? [] : [index]))
+      const words = optionIndex === undefined ? reply : (line.options[optionIndex]?.label ?? '')
+      await sendDecision(
+        { hostId: 'local', id: view.origin.botId },
+        { uid: view.origin.uid, askId: ask.eventId, lines: [lineIndex], open, words },
+        () =>
+          answerSharedTaskQuestion({
+            itemUid: view.origin.uid,
+            event: ask.event,
+            line: lineIndex,
+            ...(optionIndex === undefined ? { text: reply } : { option: optionIndex })
+          })
+      )
       setText('')
       setPicked([])
     } catch {
@@ -96,17 +105,15 @@ export function QuestionLineControls({
   const question = prompt.words || t('bots.items.status.needsYou', 'Needs you')
   return (
     <div className="space-y-1.5">
-      <div className="text-[13px] font-semibold text-foreground [overflow-wrap:anywhere]">
+      <div className="text-[13.5px] leading-5 font-medium text-foreground [overflow-wrap:anywhere]">
         {ask.lines.length > 1 ? `${lineIndex + 1}. ${question}` : question}
       </div>
       {prompt.attachments}
       {line.answered ? (
-        <div role="status" className="text-xs text-muted-foreground">
-          {answer.words
-            ? t('sharedTask.answeredWith', 'Answered · {{answer}}', { answer: answer.words })
-            : t('sharedTask.answered', 'Answered')}
+        <BotItemAnswerBlock>
+          {answer.words ? <p className="whitespace-pre-line text-balance">{answer.words}</p> : null}
           {answer.attachments}
-        </div>
+        </BotItemAnswerBlock>
       ) : !ask.waiting ? (
         <div role="status" className="text-xs text-muted-foreground">
           {ask.ended === 'replaced'
@@ -161,7 +168,7 @@ export function QuestionLineControls({
           ))}
           <div className="flex items-center gap-1.5">
             <input
-              className="h-8 min-w-0 flex-1 rounded-md bg-background/85 px-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="h-8 min-w-0 flex-1 rounded-md bg-background/85 px-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               aria-label={question}
               placeholder={t('bots.items.ask.yourAnswer', 'Your answer…')}
               value={text}
@@ -169,7 +176,7 @@ export function QuestionLineControls({
               onChange={(event) => setText(event.target.value)}
               disabled={busy}
             />
-            <Button type="submit" size="sm" disabled={busy || !reply || reply.length > 4000}>
+            <Button type="submit" size="xs" disabled={busy || !reply || reply.length > 4000}>
               {t('bots.items.ask.sendOther', 'Send answer')}
             </Button>
           </div>

@@ -20743,10 +20743,6 @@
         "cliRecheckFailed": "無法檢查此主機上已安裝的代理程式。請再試一次。"
       },
       "reasoning": "推理",
-      "needsYou": {
-        "open": "開啟",
-        "tag": "需要你"
-      },
       "failureWords": {
         "forkOriginalMissing": "{{agent}} 在原始聊天中找不到此回覆。請開啟該聊天，並從那裡建立分支。",
         "forkOriginalUnavailable": "{{agent}} 無法在原始聊天中從此回覆建立分支。請開啟該聊天，並從那裡建立分支。",
@@ -27929,6 +27925,13 @@
       "super": "超級"
     },
     "items": {
+      "decision": {
+        "processing": "處理中",
+        "yourDecision": "你的決定：{{answer}}",
+        "details": "決策詳情",
+        "view": "檢視",
+        "reply": "回覆"
+      },
       "ownerAction": {
         "decision": "待你決定",
         "group": {
@@ -31373,7 +31376,6 @@
     "relatedTask": "相關任務",
     "mirroredIn": "鏡像任務",
     "answered": "已回答",
-    "answeredWith": "已回答 · {{answer}}",
     "replaced": "已被取代",
     "resolved": "已結束",
     "checkTask": "此請求已變更，請先查看原始任務。"

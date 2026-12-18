@@ -1,3 +1,5 @@
+import { useDecisionWrites } from './decision-writes'
+import { projectSharedQuestion } from '../../../../../shared/bots/bot-decision-state'
 import { useContext } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
@@ -46,7 +48,8 @@ export function MirroredTaskCard({
   const label = reciprocal
     ? t('sharedTask.relatedTask', 'Related task')
     : t('sharedTask.originalTask', 'Original task')
-  const ask = view.question
+  const writes = useDecisionWrites({ id: origin.botId, hostId: 'local' })
+  const ask = projectSharedQuestion(view, writes)
   if (!ask) {
     return null
   }
@@ -62,7 +65,11 @@ export function MirroredTaskCard({
     <BotItemActivityCard
       tone={ask.waiting ? 'owner-action' : 'bot'}
       name={view.origin.name}
-      tag={<RequestStatusPill ask={ask} />}
+      tag={
+        ask.lines.length && ask.lines.every((line) => line.answered) ? undefined : (
+          <RequestStatusPill ask={ask} />
+        )
+      }
       at={ask.askedAt}
       avatar={<BotAvatar bot={avatar} className="size-5 text-2xs" />}
     >
@@ -73,7 +80,7 @@ export function MirroredTaskCard({
       >
         <SharedTaskLink view={view} side="origin" labelPrefix={label} />
         {words ? (
-          <p className="text-xs whitespace-pre-line text-muted-foreground">{words}</p>
+          <p className="text-[13px] leading-5 whitespace-pre-line text-muted-foreground">{words}</p>
         ) : null}
         {attachments}
         {ask.lines.map((line, lineIndex) => (

@@ -1,3 +1,5 @@
+import { useDecisionWrites } from './decision-writes'
+import { projectDecisionItem } from '../../../../../shared/bots/bot-decision-state'
 // The Items list as the filter shows it: the bot's read (or one chat's), Closed as deep as loaded,
 // filtered and grouped. Read above the list/item switch, so an open item walks the same list and Back finds it.
 import { translate } from '@/i18n/i18n'
@@ -81,7 +83,14 @@ export function useBotItemsShownGroups(
   seenEventId: string
 ): BotItemsShownList {
   // Closed loads as deep as asked inside the read itself: Show more is one more read of it, in turn.
-  const items = read?.items ?? NONE
+  const writes = useDecisionWrites(bot)
+  const items = useMemo(
+    () =>
+      writes.length
+        ? (read?.items.map((item) => projectDecisionItem(item, writes)) ?? NONE)
+        : (read?.items ?? NONE),
+    [read, writes]
+  )
   const cursor = read?.nextClosedCursor ?? null
   const { hostId, id } = bot
   const chatMore = chatRead.readMore
