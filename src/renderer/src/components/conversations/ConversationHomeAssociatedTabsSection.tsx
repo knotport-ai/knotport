@@ -5,6 +5,7 @@ import { ListChecks, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -94,9 +95,9 @@ export function ConversationHomeAssociatedTabsSection({
               >
                 {tab.title}
               </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
+              <RowAgeColumn className="@max-[284px]:hidden">
                 {formatUiShortTimeAgo(tab.updatedAt, intlLocale, now)}
-              </span>
+              </RowAgeColumn>
             </button>
           )
         })}

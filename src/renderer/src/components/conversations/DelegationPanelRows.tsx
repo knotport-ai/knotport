@@ -4,6 +4,7 @@
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotItemStatus } from '../../../../shared/bots/bot-items'
@@ -226,9 +227,9 @@ function DelegationPanelRow({
             ) : null}
           </span>
         ) : now !== undefined && Number.isFinite(updatedMs) ? (
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
+          <RowAgeColumn className="@max-[284px]:hidden">
             {formatUiShortTimeAgo(updatedMs, intlLocale, now)}
-          </span>
+          </RowAgeColumn>
         ) : null}
       </div>
     )
