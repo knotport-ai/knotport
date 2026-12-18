@@ -1,3 +1,5 @@
+import { ResourceManagerSection } from './resource-manager-section'
+import { getResourceManagerSearch } from './resource-manager-search'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -390,6 +392,11 @@ export function WorkspaceCleanupSettingsPane({
   }
   return (
     <>
+      {owner.kind === 'local' &&
+      window.api.workspaceCleanup?.resources &&
+      matchesSettingsSearch(query, [getResourceManagerSearch()]) ? (
+        <ResourceManagerSection />
+      ) : null}
       {showManual ? <WorkspaceCleanupManualSection /> : null}
       <WorkspaceCleanupAutomaticSection
         anyRuleOn={anyRuleOn}

@@ -25843,6 +25843,24 @@
     }
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "Derleme önbellekleri",
+      "changed": "Bazı dosyalar değişti veya kullanımda. Tekrar denemeden önce güncel boyutları kontrol edin.",
+      "clearCaches": "Önbellekleri temizle",
+      "clearFiles": "Dosyaları temizle",
+      "disk": "Disk alanı az",
+      "diskHelp": "Boş alan 25 GiB sınırının altında.",
+      "empty": "Etkin olmayan çalışma alanlarında uygun önbellek yok",
+      "failed": "Temizlik sonuçları yenilenemedi. Tekrar deneyin.",
+      "free": "{{size}} boş",
+      "multiple": "Etkin olmayan {{total}} çalışma alanındaki yeniden oluşturulabilir dosyalar",
+      "safety": "Kaynak dosyalar ve etkin çalışma alanları korunur. Paylaşılan APFS blokları nedeniyle daha az alan açılabilir.",
+      "single": "Etkin olmayan 1 çalışma alanındaki yeniden oluşturulabilir dosyalar",
+      "swap": "Yüksek takas alanı kullanımı",
+      "swapHelp": "Bellek kullanımını azaltmak için boşta duran oturumları kapatın.",
+      "tempHelp": "24 saatten eski tamamlanmamış önbellek kopyaları",
+      "temporary": "Geçici dosyalar"
+    },
     "pty": {
       "bound": "Sekmesi var",
       "unbound": "Sekmesi yok",

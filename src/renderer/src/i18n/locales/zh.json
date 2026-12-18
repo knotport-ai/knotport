@@ -25902,6 +25902,24 @@
     }
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "构建缓存",
+      "changed": "部分文件已更改或正在使用。请核对更新后的大小再重试。",
+      "clearCaches": "清理缓存",
+      "clearFiles": "清理文件",
+      "disk": "磁盘空间不足",
+      "diskHelp": "可用空间低于 25 GiB。",
+      "empty": "闲置工作区中没有可清理的缓存",
+      "failed": "无法刷新清理结果，请重试。",
+      "free": "可用 {{size}}",
+      "multiple": "来自 {{total}} 个闲置工作区的可重新生成文件",
+      "safety": "源文件和活跃工作区会保留。由于 APFS 共享数据块，实际释放的空间可能更少。",
+      "single": "来自 1 个闲置工作区的可重新生成文件",
+      "swap": "交换空间使用量过高",
+      "swapHelp": "关闭空闲会话以减少内存占用。",
+      "tempHelp": "超过 24 小时仍未完成的缓存副本",
+      "temporary": "临时文件"
+    },
     "pty": {
       "bound": "有标签页",
       "unbound": "无标签页",

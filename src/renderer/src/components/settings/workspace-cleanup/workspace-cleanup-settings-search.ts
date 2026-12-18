@@ -1,4 +1,5 @@
 // @protected-copy: rule names here are reused in delete confirmations and must not be reworded by a language pack.
+import { getResourceManagerSearch } from './resource-manager-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { WORKSPACE_ARCHIVE_SUPPORTED } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
@@ -192,5 +193,5 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
 
 export function getWorkspaceCleanupSettingsSearchEntries(): SettingsSearchEntry[] {
   const { botWorkspaces: _botWorkspaces, ...cleanupPage } = getWorkspaceCleanupSettingsSearchParts()
-  return Object.values(cleanupPage)
+  return [getResourceManagerSearch(), ...Object.values(cleanupPage)]
 }

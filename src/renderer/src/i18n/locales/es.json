@@ -25686,6 +25686,24 @@
     "textTimedOut": "La búsqueda agotó el tiempo"
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "Cachés de compilación",
+      "changed": "Algunos archivos cambiaron o están en uso. Revisa los tamaños actualizados antes de volver a intentarlo.",
+      "clearCaches": "Vaciar cachés",
+      "clearFiles": "Borrar archivos",
+      "disk": "Poco espacio en disco",
+      "diskHelp": "Quedan menos de 25 GiB libres.",
+      "empty": "No hay cachés aptas en espacios de trabajo inactivos",
+      "failed": "No se pudieron actualizar los resultados. Vuelve a intentarlo.",
+      "free": "{{size}} libres",
+      "multiple": "Archivos regenerables de {{total}} espacios de trabajo inactivos",
+      "safety": "Los archivos fuente y los espacios de trabajo activos se conservan. Los bloques APFS compartidos pueden reducir el espacio liberado.",
+      "single": "Archivos regenerables de 1 espacio de trabajo inactivo",
+      "swap": "Uso elevado de intercambio",
+      "swapHelp": "Cierra las sesiones inactivas para reducir el uso de memoria.",
+      "tempHelp": "Copias de caché incompletas de más de 24 horas",
+      "temporary": "Archivos temporales"
+    },
     "pty": {
       "bound": "Tiene pestaña",
       "unbound": "Sin pestaña",

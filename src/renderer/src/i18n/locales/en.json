@@ -29546,6 +29546,24 @@
     "chatRow": {
       "tooltip": "{{agent}} chat, including the processes running under it"
     },
+    "cleanup": {
+      "caches": "Build caches",
+      "changed": "Some files changed or are in use. Check the updated sizes before trying again.",
+      "clearCaches": "Clear caches",
+      "clearFiles": "Clear files",
+      "disk": "Low disk space",
+      "diskHelp": "Below the 25 GiB free space threshold.",
+      "empty": "No eligible caches in inactive workspaces",
+      "failed": "Could not refresh cleanup results. Try again.",
+      "free": "{{size}} free",
+      "multiple": "Regenerable files from {{total}} inactive workspaces",
+      "safety": "Source files and active workspaces stay intact. Shared APFS blocks may free less space.",
+      "single": "Regenerable files from 1 inactive workspace",
+      "swap": "High swap usage",
+      "swapHelp": "Close idle sessions to reduce memory use.",
+      "tempHelp": "Incomplete cache copies older than 24 hours",
+      "temporary": "Temporary files"
+    },
     "countUnavailable": "terminal count unavailable",
     "endTerminalsWithNoTab_one": "End {{count}} terminal with no tab",
     "endTerminalsWithNoTab_other": "End {{count}} terminals with no tab",

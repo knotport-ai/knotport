@@ -26280,6 +26280,24 @@
     }
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "Caches de compilação",
+      "changed": "Alguns arquivos mudaram ou estão em uso. Confira os tamanhos atualizados antes de tentar novamente.",
+      "clearCaches": "Limpar caches",
+      "clearFiles": "Limpar arquivos",
+      "disk": "Pouco espaço em disco",
+      "diskHelp": "Há menos de 25 GiB livres.",
+      "empty": "Nenhum cache elegível nos espaços de trabalho inativos",
+      "failed": "Não foi possível atualizar os resultados. Tente novamente.",
+      "free": "{{size}} livres",
+      "multiple": "Arquivos que podem ser gerados novamente em {{total}} espaços de trabalho inativos",
+      "safety": "Os arquivos de origem e os espaços de trabalho ativos são preservados. Blocos APFS compartilhados podem reduzir o espaço liberado.",
+      "single": "Arquivos que podem ser gerados novamente em 1 espaço de trabalho inativo",
+      "swap": "Uso elevado de swap",
+      "swapHelp": "Feche sessões ociosas para reduzir o uso de memória.",
+      "tempHelp": "Cópias de cache incompletas há mais de 24 horas",
+      "temporary": "Arquivos temporários"
+    },
     "pty": {
       "unavailable": "Indisponível",
       "ownerUnknown": "Desconhecido",
