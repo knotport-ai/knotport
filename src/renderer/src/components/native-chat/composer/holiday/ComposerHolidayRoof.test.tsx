@@ -235,7 +235,7 @@ it('opens `@` as tight on the card as with no band, and glides the roof up onto 
   const host = list.parentElement!.querySelector('[data-composer-roof-host]')!
   expect(host.querySelector('.composer-roof[data-roof-riding] .santa-hat')).not.toBeNull()
   expect(host.querySelector('.snowflake-toggle')).not.toBeNull()
-  expect(container.querySelector('.composer-holiday')!.children).toHaveLength(0)
+  expect(container.querySelector('.composer-holiday > .composer-roof')).toBeNull()
   // FLIP: it starts where it rested on the card and glides up by the list's height plus the gap.
   expect(glides).toHaveLength(1)
   expect(lastGlideFrom()).toBe(listHeight(list) + GAP)

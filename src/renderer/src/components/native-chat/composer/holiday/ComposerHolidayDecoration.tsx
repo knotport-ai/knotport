@@ -6,6 +6,7 @@ import {
   showHolidayDecorations,
   type HolidayDecorations
 } from '../../../../../../shared/settings/holiday-decorations'
+import { ComposerFloatSlotContext } from './composer-float-slot'
 import { ComposerRoofContext, ComposerRoofHostContext } from './composer-roof'
 import { alignHolidayLoops, useComposerRoofGlide } from './use-composer-roof-glide'
 import './composer-holiday.css'
@@ -185,7 +186,8 @@ function ComposerOrnaments() {
 
 /** The sky band above a composer card. Its roof rests on the card, and rides up onto a menu while
  *  one is open over the band (see composer-roof.ts), so the menu stays as close to the card as it
- *  sits with no band. */
+ *  sits with no band. The chat may float one pill in the sky (see composer-float-slot.tsx); a menu
+ *  open over the band takes the sky, so the pill yields while one shows. */
 export function ComposerHolidayDecoration() {
   const t = useTranslate()
   const mode = useAppStore((state) => state.settings?.holidayDecorations ?? 'auto')
@@ -193,10 +195,16 @@ export function ComposerHolidayDecoration() {
   const enabled = useHolidaySeason(mode)
   const host = useContext(ComposerRoofHostContext)
   const follow = useContext(ComposerRoofContext)?.follow
+  const attachFloat = useContext(ComposerFloatSlotContext)?.attach
   const band = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
+  const float = useRef<HTMLDivElement>(null)
   useComposerRoofGlide(band, layer, host, follow)
   useLayoutEffect(() => alignHolidayLoops(layer.current), [host, enabled])
+  useLayoutEffect(
+    () => (float.current && attachFloat ? attachFloat(float.current) : undefined),
+    [attachFloat]
+  )
   const label = enabled
     ? t('holiday.disable', 'Turn off holiday decorations')
     : t('holiday.enable', 'Turn on holiday decorations')
@@ -238,6 +246,12 @@ export function ComposerHolidayDecoration() {
   return (
     <div ref={band} className="composer-holiday" data-composer-roof-band="">
       {host ? createPortal(roof, host) : roof}
+      <div
+        ref={float}
+        className="composer-float-slot"
+        data-composer-float-slot=""
+        data-composer-float-yield={host ? '' : undefined}
+      />
     </div>
   )
 }

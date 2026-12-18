@@ -29,6 +29,21 @@
 .composer-holiday:has(+ [data-composer-popover-slot] > *) .composer-roof {
   --roof-rim-inset: 7px;
 }
+/* The one pill a chat floats in the sky sits centered 10px over the card: 6px clear of the rim's
+   top, inside the band whether or not its ornaments show. A menu open over the band (in flow
+   under it, or portaled with the roof riding it) takes the sky, so the pill yields until it closes. */
+.composer-holiday .composer-float-slot {
+  position: absolute;
+  inset: auto 0 10px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.composer-float-slot[data-composer-float-yield],
+.composer-holiday:has(+ [data-composer-popover-slot] > *) .composer-float-slot {
+  visibility: hidden;
+}
 .dark .composer-roof {
   --holiday-snow: rgba(242, 247, 255, 0.92);
   --holiday-snow-soft: rgba(226, 236, 255, 0.24);
