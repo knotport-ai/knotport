@@ -31043,6 +31043,7 @@
       "botCatalogFailed": "Bu bilgisayardaki botlar yüklenemedi.",
       "botSyncOffline": "Botlar eşitlenemedi. Bağlantınızı kontrol edin.",
       "botSyncFailed": "Botlar Kişiler ile eşitlenemedi.",
+      "botSyncRetrying": "Botlar henüz eşitlenemedi. Yeniden deneniyor…",
       "retry": "Yeniden dene",
       "placeholder": "{{name}} kişisine mesaj",
       "send": "Mesaj gönder"

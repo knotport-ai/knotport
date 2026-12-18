@@ -30612,6 +30612,7 @@
       "botCatalogFailed": "Bots auf diesem Computer konnten nicht geladen werden.",
       "botSyncOffline": "Bots konnten nicht synchronisiert werden. Prüfe deine Verbindung.",
       "botSyncFailed": "Bots konnten nicht mit deinen Kontakten synchronisiert werden.",
+      "botSyncRetrying": "Bots konnten noch nicht synchronisiert werden. Erneuter Versuch…",
       "retry": "Erneut versuchen",
       "placeholder": "Nachricht an {{name}}",
       "send": "Nachricht senden"

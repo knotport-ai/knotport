@@ -36,6 +36,11 @@ export type BotDirectoryFailure =
 export type BotDirectoryView = {
   syncState: BotDirectorySyncState
   failure: BotDirectoryFailure | null
+  /**
+   * Epoch milliseconds of the next automatic registration attempt after a failure, or `null` when
+   * none is scheduled. The main process owns recovery: a renderer never retries on its own.
+   */
+  retryAt: number | null
   registeredLocalIds: readonly z.infer<typeof BotIdSchema>[]
   off: boolean
   blockedBy: BotDirectoryBlock | null

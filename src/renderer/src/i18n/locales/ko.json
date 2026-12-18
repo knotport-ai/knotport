@@ -30973,6 +30973,7 @@
       "botCatalogFailed": "이 컴퓨터에서 봇을 불러올 수 없습니다.",
       "botSyncOffline": "봇을 동기화할 수 없습니다. 연결을 확인하세요.",
       "botSyncFailed": "연락처와 봇을 동기화할 수 없습니다.",
+      "botSyncRetrying": "아직 봇을 동기화하지 못했습니다. 다시 시도하는 중…",
       "retry": "다시 시도",
       "placeholder": "{{name}}에게 메시지 보내기",
       "send": "메시지 보내기"

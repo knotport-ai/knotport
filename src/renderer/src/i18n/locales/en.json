@@ -28837,6 +28837,7 @@
       "botCatalogFailed": "Couldn’t load bots on this computer.",
       "botSyncOffline": "Couldn’t sync bots. Check your connection.",
       "botSyncFailed": "Couldn’t sync bots with People.",
+      "botSyncRetrying": "Couldn’t sync bots yet. Retrying…",
       "allowPersonToMention": "Allow {{person}} to mention it",
       "allowPersonUseBot": "Allow {{person}} to mention/use {{bot}} in this chat?",
       "blocked": "You can’t message this person.",

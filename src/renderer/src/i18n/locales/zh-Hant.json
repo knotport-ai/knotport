@@ -30596,6 +30596,7 @@
       "botCatalogFailed": "無法載入此電腦上的機器人。",
       "botSyncOffline": "無法同步機器人，請檢查網路連線。",
       "botSyncFailed": "無法將機器人同步至聯絡人。",
+      "botSyncRetrying": "尚未同步機器人，正在重試…",
       "retry": "重試",
       "accountSettings": "帳號設定",
       "botApproval": {

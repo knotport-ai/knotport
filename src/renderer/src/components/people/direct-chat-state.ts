@@ -15,6 +15,7 @@ export type DirectChatState = {
   registeredLocalBotIds: readonly BotId[]
   botDirectorySync: BotDirectoryView['syncState']
   botDirectoryFailure: BotDirectoryView['failure']
+  botDirectoryRetryAt: BotDirectoryView['retryAt']
   refreshBotDirectory: (manual: boolean) => Promise<boolean>
   botDirectoryOff: boolean
   botDirectoryBlock: BotDirectoryView['blockedBy']

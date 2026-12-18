@@ -5,6 +5,7 @@ import type {
 import {
   blockForFailure,
   directoryFailure,
+  directoryRetryDelayMs,
   traceDirectorySync
 } from '../bots/shared-groups/bot-directory-status'
 import { BotIdSchema, type BotId } from '../../shared/conversations/chat-view'
@@ -22,7 +23,8 @@ export function attachedPeopleRoster({
   enrolledRoutes,
   registration,
   notify,
-  onSignedIn
+  onSignedIn,
+  retryMs
 }: {
   runtime: KnotportRuntimeService
   current: () => ConfirmedDesktopWindowAccess | null
@@ -31,12 +33,17 @@ export function attachedPeopleRoster({
   registration: Pick<BotHostRegistration, 'renewWindowRoute'>
   notify: () => void
   onSignedIn: () => void | Promise<void>
+  retryMs?: number
 }) {
   let registered = new Set<BotId>()
   let rosterRefresh: Promise<void> | undefined
   let rosterCheckedAt = 0
   let rosterState: BotDirectorySyncState = 'idle'
   let rosterFailure: BotDirectoryFailure | null = null
+  let rosterRetryAt: number | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let failures = 0
+  let disposed = false
 
   const botList = () =>
     runtime.bots.enabled()
@@ -64,20 +71,46 @@ export function attachedPeopleRoster({
     await renew(route)
   }
   const isRegistered = (id: BotId) => registered.has(id)
+  const clearRetry = () => {
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+  }
   function publishRoster(
     state: BotDirectorySyncState,
     failure: BotDirectoryFailure | null,
     error?: unknown
   ) {
+    clearRetry()
     rosterState = state
     rosterFailure = failure
+    let retryInMs: number | null = null
+    if (state === 'failed' && !disposed && current()) {
+      // Same policy as the primary directory: quick retries when transient, slow polls once blocked.
+      retryInMs = directoryRetryDelayMs({
+        failure,
+        blockedBy: blockForFailure(failure),
+        failures,
+        retryMs
+      })
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        // The retry bypasses the freshness window: the roster is known to be stale.
+        rosterCheckedAt = 0
+        void refreshRoster().catch(() => undefined)
+      }, retryInMs)
+      retryTimer.unref?.()
+    }
+    rosterRetryAt = retryInMs === null ? null : Date.now() + retryInMs
     traceDirectorySync(
       state,
       failure,
       botList().length,
       registeredBots().length,
       Boolean(current()),
-      error
+      error,
+      retryInMs
     )
     notify()
   }
@@ -86,7 +119,7 @@ export function attachedPeopleRoster({
     if (rosterRefresh) {
       return rosterRefresh
     }
-    if (Date.now() - rosterCheckedAt < (manual ? 1_000 : 5_000)) {
+    if (disposed || Date.now() - rosterCheckedAt < (manual ? 1_000 : 5_000)) {
       return Promise.resolve()
     }
     rosterRefresh = (async () => {
@@ -112,8 +145,10 @@ export function attachedPeopleRoster({
       registered = new Set(results.filter((id) => id !== null))
       rosterCheckedAt = Date.now()
       if (results.includes(null)) {
+        failures += 1
         publishRoster('failed', directoryFailure(routeError), routeError)
       } else {
+        failures = 0
         publishRoster('ready', null)
       }
     })()
@@ -123,6 +158,7 @@ export function attachedPeopleRoster({
         }
         rosterCheckedAt = Date.now()
         registered.clear()
+        failures += 1
         publishRoster('failed', directoryFailure(error), error)
       })
       .then(() => (current() ? onSignedIn() : undefined))
@@ -137,9 +173,14 @@ export function attachedPeopleRoster({
     registeredBots,
     requireBot,
     isRegistered,
+    dispose() {
+      disposed = true
+      clearRetry()
+    },
     botDirectory: () => ({
       syncState: rosterState,
       failure: rosterFailure,
+      retryAt: rosterRetryAt,
       registeredLocalIds: registeredBots().map((bot) => BotIdSchema.parse(bot.id)),
       off: false,
       blockedBy: blockForFailure(rosterFailure)

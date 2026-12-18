@@ -7,9 +7,11 @@ import type {
   BotDirectoryView
 } from '../../../shared/conversations/bot-host-wire'
 import {
+  DIRECTORY_KEEPALIVE_MS,
   blockFailure,
   blockForFailure,
   directoryFailure,
+  directoryRetryDelayMs,
   traceDirectorySync
 } from './bot-directory-status'
 import { AccountIdSchema } from '../../../shared/conversations/people'
@@ -17,14 +19,10 @@ import type { BotHostRegistration } from './bot-host-registration'
 import type { WithSyncAuth } from '../../people/people-service'
 import {
   buildRegisterBotsRequest,
-  type BotDirectoryRegisterFn,
-  type BotDirectoryRegistration
+  type BotDirectoryRegisterFn
 } from './bot-directory-register-payload'
-import { registerLegacyDirectory } from './bot-directory-legacy-registration'
+import { registerDirectoryPass } from './bot-directory-pass'
 import type { createPreviewBotDirectory } from './preview-bot-directory'
-
-const KEEPALIVE_MS = 25_000
-const MAX_BACKOFF_MS = 120_000
 
 export type BotDirectorySyncDeps = {
   listBots: () => readonly Bot[]
@@ -42,8 +40,17 @@ export type BotDirectorySyncDeps = {
   >
   debounceMs?: number
   keepaliveMs?: number
+  /** First automatic retry after a transient failure. Doubles per failure up to one minute. */
+  retryMs?: number
   onRegisteredBotsChanged?: () => void
 }
+
+/**
+ * The single source of truth for which local bots People can route to. Every reader (direct
+ * chats, groups, threads, the attached window) projects this state; none of them retries on its
+ * own. A failed pass always carries the time of the next automatic attempt, so a prerequisite that
+ * is not ready yet (signing key, bot store, token refresh, network) heals without user action.
+ */
 export abstract class BotDirectoryRegistrationState {
   private registeredLocalIds: readonly BotId[] = []
   protected renewedIds: readonly BotId[] = []
@@ -54,10 +61,13 @@ export abstract class BotDirectoryRegistrationState {
   private keepaliveTimer: ReturnType<typeof setTimeout> | null = null
   protected syncChain: Promise<void> = Promise.resolve()
   protected inFlight: Promise<void> | null = null
+  /** A pass that has not started yet. Requests join it: it will read the latest bots anyway. */
+  protected queued: Promise<void> | null = null
   protected nextAutomaticRefresh = 0
   protected nextManualRefresh = 0
   protected state: BotDirectorySyncState = 'idle'
   private failure: BotDirectoryFailure | null = null
+  private retryAt: number | null = null
   private localCount = 0
   protected syncingAccount: string | null = null
   protected failures = 0
@@ -78,6 +88,7 @@ export abstract class BotDirectoryRegistrationState {
     return {
       syncState: this.state,
       failure: this.failure,
+      retryAt: this.retryAt,
       registeredLocalIds: previewEnrollment
         ? this.registeredLocalIds.filter((id) => previewEnrollment.admittedIds.includes(id))
         : this.registeredLocalIds,
@@ -87,20 +98,26 @@ export abstract class BotDirectoryRegistrationState {
     }
   }
 
-  /** Serialize registration across sign-ins, edits and keepalives. */
+  /** Serialize registration across sign-ins, edits, keepalives and retries. */
   syncNow(): Promise<void> {
     if (this.disposed || this.deps.off) {
       return Promise.resolve()
     }
+    if (this.queued) {
+      return this.queued
+    }
     const generation = this.accountGeneration
     const isCurrent = () => !this.disposed && generation === this.accountGeneration
+    let pass: Promise<void> | null = null
     const run = async (): Promise<void> => {
+      if (this.queued === pass) {
+        this.queued = null
+      }
       if (!isCurrent() || !this.deps.isSignedIn()) {
         return
       }
       this.clearKeepalive()
       let ownershipRefused = false
-      let renewed: readonly BotId[] = []
       try {
         this.syncingAccount = this.deps.getAccountId?.() ?? null
         const { request, currentBotIds } = buildRegisterBotsRequest({
@@ -123,60 +140,17 @@ export abstract class BotDirectoryRegistrationState {
           this.updateRegistration(this.registeredLocalIds, this.blockedBy, 'syncing')
         }
         const account = AccountIdSchema.safeParse(this.syncingAccount)
-        const result = await this.deps.withAuth<BotDirectoryRegistration>(async (auth) => {
-          if (!isCurrent()) {
-            return { ids: [], blockedBy: null }
-          }
-          if (this.deps.preview) {
-            if (!account.success) {
-              return { ids: [], blockedBy: 'sign-in' }
-            }
-            const registration = await this.deps.preview.sync(
-              auth,
-              account.data,
-              request,
-              this.canActivateHost,
-              isCurrent
-            )
-            if (isCurrent()) {
-              renewed = registration.ids
-              this.canActivateHost &&= !this.deps.preview.hasPendingWork(request)
-            }
-            return registration
-          }
-          if (this.deps.hostRegistration && account.success) {
-            const signed = await this.deps.hostRegistration.sync(
-              auth,
-              account.data,
-              request,
-              this.canActivateHost,
-              isCurrent
-            )
-            if (signed) {
-              if (isCurrent()) {
-                renewed = signed.bots
-                  .filter((bot) => bot.owner_account_id === account.data && bot.host_online)
-                  .map((bot) => bot.bot_id)
-                this.canActivateHost = false
-              }
-              return {
-                ids: signed.bots.map((bot) => bot.bot_id),
-                blockedBy: signed.refused_bot_ids.length ? ('host' as const) : null
-              }
-            }
-          }
-          const legacy = await registerLegacyDirectory(
-            this.deps.registerBots,
-            auth,
+        const result = await this.deps.withAuth((auth) =>
+          registerDirectoryPass(auth, {
+            deps: this.deps,
+            account: account.success ? account.data : null,
             request,
-            this.skipUnownedBots,
-            () => (ownershipRefused = isCurrent())
-          )
-          if (ownershipRefused && isCurrent()) {
-            this.skipUnownedBots = true
-          }
-          return legacy
-        })
+            canActivateHost: this.canActivateHost,
+            skipUnownedBots: this.skipUnownedBots,
+            isCurrent,
+            onOwnershipRefused: () => (ownershipRefused = isCurrent())
+          })
+        )
         if (!isCurrent()) {
           return
         }
@@ -187,13 +161,16 @@ export abstract class BotDirectoryRegistrationState {
           this.updateRegistration([], 'sign-in', 'failed', 'auth')
           return
         }
+        if (ownershipRefused) {
+          this.skipUnownedBots = true
+        }
         this.knownBotIds.clear()
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
         }
-        // Legacy registration cannot prove a signed host lease.
+        const { ids, blockedBy, renewed, canActivateHost } = result.value
         this.renewedIds = renewed
-        const { ids, blockedBy } = result.value
+        this.canActivateHost = canActivateHost
         // A successful HTTP response can still omit requested cards. Preview has its own admission rules.
         if (
           !this.deps.preview &&
@@ -227,17 +204,18 @@ export abstract class BotDirectoryRegistrationState {
         )
       } finally {
         if (isCurrent()) {
-          this.scheduleKeepalive()
+          this.scheduleNext()
         }
       }
     }
-    const pass = this.syncChain.then(run, run).finally(() => {
+    pass = this.syncChain.then(run, run).finally(() => {
       if (this.inFlight === pass) {
         this.inFlight = null
       }
     })
     this.syncChain = pass
     this.inFlight = pass
+    this.queued = pass
     return pass
   }
 
@@ -267,33 +245,43 @@ export abstract class BotDirectoryRegistrationState {
     this.blockedBy = blockedBy
     this.state = state
     this.failure = failure
+    const retryInMs = state === 'failed' && this.willRetry() ? this.nextDelayMs() : null
+    this.retryAt = retryInMs === null ? null : Date.now() + retryInMs
     const accountMatch =
       this.syncingAccount !== null &&
       this.syncingAccount === this.deps.getAccountId?.() &&
       blockedBy !== 'account'
-    traceDirectorySync(state, failure, this.localCount, ids.length, accountMatch, error)
-    if (changed) {
-      this.deps.onRegisteredBotsChanged?.()
-    }
+    traceDirectorySync(state, failure, this.localCount, ids.length, accountMatch, error, retryInMs)
+    // A new retry time is a state change for the picker even when the failure repeats.
+    this.deps.onRegisteredBotsChanged?.()
   }
 
-  private scheduleKeepalive(): void {
-    if (this.disposed || !this.deps.isSignedIn()) {
+  private willRetry(): boolean {
+    return !this.disposed && !this.deps.off && this.deps.isSignedIn()
+  }
+
+  private nextDelayMs(): number {
+    if (this.state !== 'failed') {
+      return this.deps.keepaliveMs ?? DIRECTORY_KEEPALIVE_MS
+    }
+    return directoryRetryDelayMs({
+      failure: this.failure,
+      blockedBy: this.blockedBy,
+      failures: this.failures,
+      keepaliveMs: this.deps.keepaliveMs,
+      retryMs: this.deps.retryMs
+    })
+  }
+
+  private scheduleNext(): void {
+    if (!this.willRetry() || this.queued) {
       return
     }
     this.clearKeepalive()
-    const baseMs = this.deps.keepaliveMs ?? KEEPALIVE_MS
-    // The server lease lasts 40 seconds. Give a transient renewal failure one
-    // early retry before falling back to exponential backoff.
-    const retryRenewal =
-      this.failures === 1 && this.registeredLocalIds.length > 0 && this.failure === 'network'
-    const delayMs = retryRenewal
-      ? Math.min(3000, baseMs)
-      : Math.min(baseMs * 2 ** Math.min(this.failures, 4), MAX_BACKOFF_MS)
     this.keepaliveTimer = setTimeout(() => {
       this.keepaliveTimer = null
       void this.syncNow()
-    }, delayMs)
+    }, this.nextDelayMs())
     this.keepaliveTimer.unref?.()
   }
 

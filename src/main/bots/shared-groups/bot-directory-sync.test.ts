@@ -4,6 +4,7 @@ import { makeTestBot } from '../bot.test-fixture'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { setActiveSink } from '../../observability/tracer'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
+import { OwnerCommandSigningKeyError } from '../../security/owner-command-signer-storage'
 import { BotHostRegistration } from './bot-host-registration'
 import { BotDirectorySync, type BotDirectorySyncDeps } from './bot-directory-sync'
 
@@ -98,7 +99,7 @@ it('shares work with sign-in, throttles automatic requests, and allows immediate
   expect(registerBots).toHaveBeenCalledTimes(4)
 })
 
-it('keeps the automatic backoff after startup list errors and temporary auth withdrawal', async () => {
+it('retries a startup list error quickly, then backs off slowly while auth is withdrawn', async () => {
   vi.useFakeTimers()
   const listBots = vi
     .fn(() => [bot])
@@ -108,6 +109,7 @@ it('keeps the automatic backoff after startup list errors and temporary auth wit
   let available = false
   const { directory, registerBots } = setup({
     keepaliveMs: 100,
+    retryMs: 100,
     listBots,
     withAuth: async (call) =>
       available
@@ -115,13 +117,23 @@ it('keeps the automatic backoff after startup list errors and temporary auth wit
         : { status: 'off' }
   })
   await directory.onSignedIn()
-  expect(directory.snapshot().failure).toBe('unknown')
+  // A bot store that is still opening is a prerequisite, not a verdict: retry on the fast schedule.
+  expect(directory.snapshot()).toMatchObject({
+    failure: 'unknown',
+    blockedBy: null,
+    retryAt: Date.now() + 100
+  })
   await vi.advanceTimersByTimeAsync(200)
-  expect(directory.snapshot()).toMatchObject({ failure: 'auth', registeredLocalIds: [] })
+  // A withdrawn session needs a sign-in event: poll it on the slow keepalive schedule instead.
+  expect(directory.snapshot()).toMatchObject({
+    failure: 'auth',
+    registeredLocalIds: [],
+    retryAt: Date.now() + 100
+  })
   available = true
-  await vi.advanceTimersByTimeAsync(400)
+  await vi.advanceTimersByTimeAsync(100)
   expect(registerBots).toHaveBeenCalledOnce()
-  expect(directory.snapshot().syncState).toBe('ready')
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', retryAt: null })
   directory.onSignedOut()
   await vi.advanceTimersByTimeAsync(1_000)
   expect(registerBots).toHaveBeenCalledOnce()
@@ -321,3 +333,178 @@ it.each(['online', 'offline', 'other-owner', 'legacy'])(
     expect(sync).toHaveBeenCalledTimes(2)
   }
 )
+
+function signedHostRegistration() {
+  const registration = new BotHostRegistration(
+    { requestBotHostChallenge: vi.fn(), applyBotHostOperation: vi.fn() },
+    () => {
+      throw new Error('Unexpected live signing')
+    }
+  )
+  const sync = vi.spyOn(registration, 'sync').mockImplementation(async (_, owner, request) => ({
+    bots: request.bots.map((entry) => ({
+      ...entry,
+      owner_account_id: owner,
+      host_online: true,
+      updated_at: '2026-01-01T00:00:00Z'
+    })),
+    refused_bot_ids: []
+  }))
+  return { registration, sync }
+}
+
+it('heals a signing key that is not ready at startup without a manual retry', async () => {
+  vi.useFakeTimers()
+  const { registration, sync } = signedHostRegistration()
+  sync.mockRejectedValueOnce(
+    new OwnerCommandSigningKeyError('The installation signing key is not ready')
+  )
+  const { directory, states } = setup({ hostRegistration: registration, retryMs: 100 })
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'failed',
+    failure: 'unknown',
+    blockedBy: null,
+    registeredLocalIds: [],
+    retryAt: Date.now() + 100
+  })
+  await vi.advanceTimersByTimeAsync(100)
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'ready',
+    failure: null,
+    registeredLocalIds: [bot.id],
+    retryAt: null
+  })
+  expect(states).toEqual(['syncing', 'failed', 'syncing', 'ready'])
+  expect(sync).toHaveBeenCalledTimes(2)
+})
+
+it('treats a consumed host challenge as a transient server fault', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup({ retryMs: 100 })
+  registerBots.mockRejectedValueOnce(
+    new ChatRequestError(409, 'BOT_HOST_CHALLENGE_INVALID', null, false, null)
+  )
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'failed',
+    failure: 'server_error',
+    blockedBy: null,
+    retryAt: Date.now() + 100
+  })
+  await vi.advanceTimersByTimeAsync(100)
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', registeredLocalIds: [bot.id] })
+})
+
+it('doubles the transient retry delay per failure and caps it at one minute', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup()
+  registerBots.mockRejectedValue(new TypeError('fetch failed'))
+  await directory.onSignedIn()
+  const delays: number[] = []
+  for (let attempt = 0; attempt < 7; attempt += 1) {
+    const { retryAt } = directory.snapshot()
+    if (retryAt === null) {
+      throw new Error('expected a scheduled retry')
+    }
+    delays.push(retryAt - Date.now())
+    await vi.advanceTimersByTimeAsync(retryAt - Date.now())
+  }
+  expect(delays).toEqual([2_000, 4_000, 8_000, 16_000, 32_000, 60_000, 60_000])
+  expect(registerBots).toHaveBeenCalledTimes(8)
+})
+
+it('joins repeated sign-ins and coalesces requests made during an in-flight pass', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup()
+  let release: (() => void) | undefined
+  registerBots.mockImplementationOnce(
+    (_, request) =>
+      new Promise((resolve) => {
+        release = () =>
+          resolve(
+            request.bots.map((entry) => ({
+              ...entry,
+              owner_account_id: account,
+              host_online: true,
+              updated_at: '2026-01-01T00:00:00Z'
+            }))
+          )
+      })
+  )
+  const first = directory.onSignedIn()
+  // A second restart-style sign-in before the pass starts joins it.
+  expect(directory.onSignedIn()).toBe(first)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(registerBots).toHaveBeenCalledTimes(1)
+  // Everything requested while the server is still answering shares one follow-up pass.
+  const queued = directory.syncNow()
+  expect(queued).not.toBe(first)
+  expect(directory.syncNow()).toBe(queued)
+  expect(directory.refresh(false)).toBe(queued)
+  directory.scheduleSync()
+  await vi.advanceTimersByTimeAsync(250)
+  release?.()
+  await first
+  await queued
+  expect(registerBots).toHaveBeenCalledTimes(2)
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', registeredLocalIds: [bot.id] })
+})
+
+it('recovers immediately after a reconnect and restarts the backoff', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup({ retryMs: 1_000 })
+  registerBots
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+  await directory.onSignedIn()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(directory.snapshot()).toMatchObject({ failure: 'network', retryAt: Date.now() + 2_000 })
+  await directory.recover()
+  expect(registerBots).toHaveBeenCalledTimes(3)
+  expect(directory.snapshot()).toMatchObject({ syncState: 'ready', retryAt: null })
+  registerBots.mockRejectedValueOnce(new TypeError('fetch failed'))
+  await vi.advanceTimersByTimeAsync(25_000)
+  expect(directory.snapshot()).toMatchObject({ failure: 'network', retryAt: Date.now() + 1_000 })
+})
+
+it('does not contact the server from recover() while signed out', async () => {
+  const { directory, registerBots } = setup({ isSignedIn: () => false, getAccountId: () => null })
+  await directory.recover()
+  expect(registerBots).not.toHaveBeenCalled()
+  expect(directory.snapshot()).toMatchObject({ syncState: 'idle', retryAt: null })
+})
+
+it('keeps a blocked failure off the fast schedule until a sign-in clears it', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup({ keepaliveMs: 1_000, retryMs: 10 })
+  registerBots.mockRejectedValueOnce(new ChatRequestError(401, 'UNAUTHORIZED', null, false, null))
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'failed',
+    failure: 'auth',
+    blockedBy: 'sign-in',
+    retryAt: Date.now() + 1_000
+  })
+  await vi.advanceTimersByTimeAsync(500)
+  expect(registerBots).toHaveBeenCalledTimes(1)
+  await directory.onSignedIn()
+  expect(directory.snapshot()).toMatchObject({
+    syncState: 'ready',
+    blockedBy: null,
+    registeredLocalIds: [bot.id],
+    retryAt: null
+  })
+})
+
+it('drops a scheduled retry on sign-out so it never runs for the next account', async () => {
+  vi.useFakeTimers()
+  const { directory, registerBots } = setup()
+  registerBots.mockRejectedValueOnce(new TypeError('fetch failed'))
+  await directory.onSignedIn()
+  expect(directory.snapshot().retryAt).not.toBeNull()
+  directory.onSignedOut()
+  expect(directory.snapshot()).toMatchObject({ syncState: 'idle', retryAt: null })
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(registerBots).toHaveBeenCalledTimes(1)
+})

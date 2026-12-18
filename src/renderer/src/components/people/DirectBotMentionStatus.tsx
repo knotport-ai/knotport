@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
 import { useBots } from '@/lib/bot-catalog'
 import { usePreviewBotEnrollment } from '../bots/PreviewBotPeopleAccess'
@@ -15,6 +15,7 @@ export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBot
     DirectChatState,
     | 'botDirectorySync'
     | 'botDirectoryFailure'
+    | 'botDirectoryRetryAt'
     | 'botDirectoryBlock'
     | 'botDirectoryOff'
     | 'refreshBotDirectory'
@@ -59,6 +60,7 @@ export function BotAvailabilityStatus({
   const {
     botDirectorySync: sync,
     botDirectoryFailure: failure,
+    botDirectoryRetryAt: retryAt,
     botDirectoryOff: off,
     botDirectoryBlock: blockedBy,
     refreshBotDirectory
@@ -74,40 +76,40 @@ export function BotAvailabilityStatus({
   const missingCatalog =
     !preview && catalog === 'ready' && Boolean(registered?.length) && local.length === 0
   const [retrying, setRetrying] = useState(false)
-  const [unreachable, setUnreachable] = useState(false)
-  const triedDirectory = useRef(false)
-  const triedCatalog = useRef(false)
-  const needsSync = !off && (sync === 'idle' || sync === 'failed' || missingRegistration)
-
-  // One automatic attempt per open picker. A failed response must not start a loop.
+  const failed = sync === 'failed'
+  // The main process is the single source of truth for registration and owns every retry. This
+  // picker only asks for a pass when it opens on, or falls back into, a state nobody is handling:
+  // not started yet, a local bot the server has not seen, or a failure with no retry scheduled.
+  // Nothing here remembers a request that could not be delivered, so a snapshot that was not
+  // ready yet can never pin a failure on screen.
+  const wantsPass = !off && (sync === 'idle' || missingRegistration || (failed && retryAt === null))
   useEffect(() => {
-    if (needsSync && !triedDirectory.current) {
-      triedDirectory.current = true
-      void refreshBotDirectory(false).then((ok) => setUnreachable(!ok))
+    if (wantsPass) {
+      void refreshBotDirectory(false)
     }
-    if ((catalog !== 'ready' || missingCatalog) && !triedCatalog.current) {
-      triedCatalog.current = true
+  }, [wantsPass, refreshBotDirectory])
+  const wantsCatalog = catalog !== 'ready' || missingCatalog
+  useEffect(() => {
+    if (wantsCatalog) {
       void refreshLocalBotsForMention(false)
     }
-  }, [needsSync, catalog, missingCatalog, refreshBotDirectory])
+  }, [wantsCatalog])
 
   const retry = async () => {
     setRetrying(true)
     try {
-      const [ok] = await Promise.all([
+      await Promise.all([
         off || (sync === 'ready' && !blockedBy && !missingRegistration)
-          ? true
+          ? undefined
           : refreshBotDirectory(true),
         catalog === 'ready' && !missingCatalog ? undefined : refreshLocalBotsForMention(true)
       ])
-      setUnreachable(!ok)
     } finally {
       setRetrying(false)
     }
   }
 
   const block = botDirectoryMessage(t, { off, blockedBy })
-  const failed = sync === 'failed' || (unreachable && sync === 'idle')
   const busy = retrying || sync === 'syncing'
   const canRetry =
     !off &&
@@ -123,13 +125,17 @@ export function BotAvailabilityStatus({
     if (catalog === 'failed' || missingCatalog) {
       return t('people.chat.botCatalogFailed', 'Couldn’t load bots on this computer.')
     }
+    if (failed && failure === 'network') {
+      return t('people.chat.botSyncOffline', 'Couldn’t sync bots. Check your connection.')
+    }
     if (failed && failure === 'server_error') {
       return t('people.chat.botSyncServer', 'The server couldn’t sync all your bots. Try again.')
     }
+    if (failed && retryAt !== null) {
+      return t('people.chat.botSyncRetrying', 'Couldn’t sync bots yet. Retrying…')
+    }
     if (failed) {
-      return failure === 'network'
-        ? t('people.chat.botSyncOffline', 'Couldn’t sync bots. Check your connection.')
-        : t('people.chat.botSyncFailed', 'Couldn’t sync bots with People.')
+      return t('people.chat.botSyncFailed', 'Couldn’t sync bots with People.')
     }
     if (catalog !== 'ready') {
       return t('people.chat.botCatalogLoading', 'Loading bots…')
