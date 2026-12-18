@@ -1,7 +1,5 @@
 import type { OrchestrationCliCommand } from './orchestration-cli-command'
-import { WORKER_PROTOCOL } from './worker-protocol'
-import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/agent-prompt-write-options'
-import { KNOTPORT_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/knotport-dispatch-status-prompt'
+import { workerProtocol } from './worker-protocol-text'
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/knotport-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
 
@@ -38,6 +36,10 @@ export type PreambleParams = {
   subWorkersInOwnRun?: boolean
   // Mail already in the Dispatch's mailbox, which no wake will announce.
   unreadMail?: boolean
+  // The Dispatch's recorded harness profile; absent keeps guided, the full process cadence.
+  harnessProfile?: Parameters<typeof workerProtocol>[0]
+  // One host-written line on the worker's resources after the protocol; omitted when empty.
+  meterLine?: string
 }
 
 /** A session address names a chat worker; any other handle is a terminal. */
@@ -127,28 +129,12 @@ Depth capped. Answer helpers. Wait for all to settle before worker_done. Name fa
   const header = `You are working inside Knotport, a multi-agent IDE. You are a dispatched worker.
 ${coordinator}
 Your task ID is: ${params.taskId}
-${WORKER_PROTOCOL}
-${terminal ? `${terminal}\n` : ''}${platform ? `${platform.trimEnd()}\n` : ''}${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject 'Status' --body 'Summary' --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
+${workerProtocol(params.harnessProfile)}
+${params.meterLine?.trim() ? `${params.meterLine.replace(/\s+/g, ' ').trim()}\n` : ''}${terminal ? `${terminal}\n` : ''}${platform ? `${platform.trimEnd()}\n` : ''}${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject 'Status' --body 'Summary' --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
 ${guidance}`
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
   return `${header}${drift}\n\n=== TASK ===\n${params.taskSpec}`
-}
-
-export type DispatchPreambleSendOptions = Pick<
-  RuntimeAgentPromptWriteOptions,
-  'leadLine' | 'acceptQueued' | 'observationTimeoutMs' | 'requestId' | 'inputKind' | 'beforeWrite'
->
-
-export function dispatchPreambleSendOptions(requestId: string): DispatchPreambleSendOptions {
-  // Why: a delayed provider hook must not revoke an accepted Dispatch.
-  return {
-    inputKind: 'orchestration',
-    leadLine: KNOTPORT_DISPATCH_PROMPT_LEAD_LINE,
-    acceptQueued: true,
-    observationTimeoutMs: 0,
-    requestId
-  }
 }
 
 function buildDriftSection(drift: NonNullable<PreambleParams['baseDrift']>): string {

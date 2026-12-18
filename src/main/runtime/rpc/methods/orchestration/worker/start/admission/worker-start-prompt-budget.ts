@@ -6,8 +6,8 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import { KNOTPORT_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../../../../shared/orchestration/workers/knotport-dispatch-status-prompt'
 import {
   isWorkerStartTaskSpecTooLarge,
-  ORCHESTRATION_WORKER_START_PROMPT_MAX_BYTES,
-  ORCHESTRATION_WORKER_START_TASK_SPEC_MAX_BYTES
+  workerStartPromptMaxBytes,
+  workerStartTaskSpecMaxBytes
 } from '../../../../../../../../shared/orchestration/workers/orchestration-worker-start-prompt-budget'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 
@@ -15,11 +15,12 @@ export async function assertWorkerStartTaskSpecWithinPromptBudget(spec: string):
   if (!(await isWorkerStartTaskSpecTooLarge(spec))) {
     return
   }
+  const maxTaskSpecBytes = workerStartTaskSpecMaxBytes()
   throw new OrchestrationError(
     'worker_prompt_too_large',
-    `Worker Task spec exceeds the ${ORCHESTRATION_WORKER_START_TASK_SPEC_MAX_BYTES}-byte worker-start limit. Shorten the spec or place large context in a workspace file and reference its path. No Task, Dispatch, worktree, or terminal effects were applied.`,
+    `Worker Task spec exceeds the ${maxTaskSpecBytes}-byte worker-start limit. Shorten the spec or place large context in a workspace file and reference its path. No Task, Dispatch, worktree, or terminal effects were applied.`,
     {
-      maxTaskSpecBytes: ORCHESTRATION_WORKER_START_TASK_SPEC_MAX_BYTES,
+      maxTaskSpecBytes,
       effectsApplied: false,
       nextSteps: ['Shorten the Task spec or save large context in the workspace and reference it.']
     }
@@ -38,7 +39,7 @@ export function assertWorkerStartPromptWithinBudget(
       ? KNOTPORT_DISPATCH_PROMPT_LEAD_LINE
       : undefined
   const bytes = Buffer.byteLength(terminal ? buildAgentPromptPasteBytes(preamble, lead) : preamble)
-  const maxBytes = ORCHESTRATION_WORKER_START_PROMPT_MAX_BYTES
+  const maxBytes = workerStartPromptMaxBytes(process.platform, terminal?.pointer === true)
   if (bytes > maxBytes) {
     throw new OrchestrationError(
       'worker_prompt_too_large',

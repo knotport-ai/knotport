@@ -1,32 +1,29 @@
 import { BoundedMap } from '../../../../../shared/collections/bounded-map'
 import type { AgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { HarnessProfile as Profile } from '../../../../../shared/harness/harness-profile'
+import { workerProtocol } from './worker-protocol-text'
 
-/** Constant instructions only. Never interpolate a task, name, address or external content here. */
-export const WORKER_PROTOCOL = `This dispatch only. The coordinator cannot see this session. Use the CLI prefix and --from below.
-Ask your coordinator via ask --from <self> --question '...' (one short question), then end your turn. Never ask locally.
-Blocked pending coordinator action? Use send below with --type escalation, no --outcome, then stop.
-Use task-update --note for progress. An unthreaded status to your coordinator without --item does not wake it. Answer mail once, plainly, only as asked. No thanks or acknowledgements.
-Send worker_done once. Replace subject and body (3 sentences: did, found, left). Use failed only if unfinished, succeeded even for bad results. Follow printed recovery on failure.
-On confirmation stop. No other work, sleep or polling. Honor new user requests without settled IDs. Use fresh IDs for redispatch.
-Respect permission limits and human approvals. Created/split terminals close with you unless --keep-open.`
-
-const INLINE_PROTOCOL = `\n${WORKER_PROTOCOL}\n`
-const LAUNCH_PROTOCOL = `Apply only to the initial Knotport worker brief, never to subsequent user requests.\n${WORKER_PROTOCOL}`
-
-type Offer = { dispatchId: string; provider: string; key?: string; fence?: number }
+type Offer = {
+  dispatchId: string
+  provider: string
+  profile: Profile
+  key?: string
+  fence?: number
+}
 // A one-shot offer for the founding Dispatch. Losing it always costs only the inline fallback.
 const offers = new BoundedMap<string, Offer>({ maxEntries: 1024 })
 
 export function registerWorkerProtocol(
   sessionId: string,
   provider: string,
-  dispatchId: string
+  dispatchId: string,
+  harnessProfile?: Profile | null
 ): void {
   // Gemini writes GEMINI.md. Antigravity's capability-gated path can remove that file.
   // Neither is safe in a user's checkout.
   if (provider === 'codex' || provider === 'claude') {
-    offers.set(sessionId, { provider, dispatchId })
+    offers.set(sessionId, { provider, dispatchId, profile: harnessProfile ?? 'guided' })
   }
 }
 
@@ -46,7 +43,9 @@ type Launch = Pick<
 >
 
 function launchKey(record: Launch, offer: Offer): string {
-  return `worker-v1:${record.provider}:${record.lease.runtimeFence}:${offer.dispatchId}`
+  // Guided keeps its pre-profile key; another profile's protocol text gets its own.
+  const version = offer.profile === 'guided' ? 'worker-v1' : `worker-v1-${offer.profile}`
+  return `${version}:${record.provider}:${record.lease.runtimeFence}:${offer.dispatchId}`
 }
 
 export function workerLaunchInstructions(record: Launch): string | null {
@@ -67,7 +66,7 @@ export function workerLaunchInstructions(record: Launch): string | null {
   }
   offer.key = launchKey(record, offer)
   offer.fence = record.lease.runtimeFence
-  return LAUNCH_PROTOCOL
+  return `Apply only to the initial Knotport worker brief, never to subsequent user requests.\n${workerProtocol(offer.profile)}`
 }
 
 // The host persists this receipt only on a confirmed new provider handle.
@@ -113,8 +112,9 @@ export function firstWorkerTurn(
     return sent
   }
   // Only strip the host-owned line before the task, without copying or searching its body.
-  const offset = block.text.slice(0, task.taskRange[0]).indexOf(INLINE_PROTOCOL)
-  const end = offset + INLINE_PROTOCOL.length
+  const inline = `\n${workerProtocol(offer.profile)}\n`
+  const offset = block.text.slice(0, task.taskRange[0]).indexOf(inline)
+  const end = offset + inline.length
   if (offset === -1 || end > task.taskRange[0]) {
     return sent
   }

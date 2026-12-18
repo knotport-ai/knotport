@@ -7,20 +7,31 @@ import { readTrackedSources, runCountRatchet } from '../../ratchet-baseline/ratc
 //
 // Tracks whole-file line counts for the core bot/worker prompt files and every
 // tracked guide under skill-guides/ (including nested references/), plus AST line
-// spans for the prompt/rule bindings inside bot-preamble.ts and worker-protocol.ts
+// spans for the prompt/rule bindings inside the bot and worker prompt modules
 // so prompt growth cannot hide behind comment or code deletions.
 
 export const BASELINE_PATH = 'config/prompt-budget-baseline.txt'
 
 export const PROMPT_SOURCE_FILES = [
   'src/main/bots/bot-preamble.ts',
+  'src/main/bots/bot-process-guidance.ts',
   'src/main/runtime/orchestration/workers/launch/worker-protocol.ts',
+  'src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts',
   'src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts'
 ]
 
+// Every harness profile renders the bot-preamble.ts bindings and WORKER_PROTOCOL_CONTRACT; guided
+// agents also get the bot-process-guidance.ts bindings and WORKER_PROTOCOL_CADENCE.
 export const PROMPT_SECTION_BINDINGS = new Map([
-  ['src/main/bots/bot-preamble.ts', ['BOT_TOOLS', 'botItemRules', 'botRules', 'FIRST_RUN_RULES']],
-  ['src/main/runtime/orchestration/workers/launch/worker-protocol.ts', ['WORKER_PROTOCOL']]
+  ['src/main/bots/bot-preamble.ts', ['BOT_TOOLS', 'BOT_BOUNDARY_RULES']],
+  [
+    'src/main/bots/bot-process-guidance.ts',
+    ['BOT_TOOL_GUIDANCE', 'BOT_PROCESS_GUIDANCE', 'botItemRules', 'FIRST_RUN_RULES']
+  ],
+  [
+    'src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts',
+    ['WORKER_PROTOCOL_CONTRACT', 'WORKER_PROTOCOL_CADENCE']
+  ]
 ])
 
 const PROMPT_SOURCE_FILE_SET = new Set(PROMPT_SOURCE_FILES)
