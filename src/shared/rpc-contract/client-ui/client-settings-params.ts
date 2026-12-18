@@ -1,3 +1,4 @@
+import { HOLIDAY_DECORATIONS } from '../../settings/holiday-decorations'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isTaskProvider } from '../../work-items/task-providers'
@@ -163,6 +164,7 @@ export const SettingsUpdate = lazyZodSchema(() =>
         .optional(),
       nativeChatResumeWorkOnRestart: z.boolean().optional(),
       nativeChatPermissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+      holidayDecorations: z.enum(HOLIDAY_DECORATIONS).optional(),
       nativeChatQueueFollowUps: z.boolean().optional(),
       nativeChatCiResultLines: z.boolean().optional(),
       antigravityChatNaming: z.boolean().optional(),

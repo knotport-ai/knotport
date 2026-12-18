@@ -17,6 +17,15 @@ import { getAppIconEntries } from './appearance-app-icon-search'
 import { getFollowSymlinkedDirectoriesEntry } from './appearance-symlink-search'
 export * from './appearance-symlink-search'
 
+export const getHolidayEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('holiday.title', 'Holiday decorations'),
+  description: translate(
+    'holiday.description',
+    'Auto shows snow and ornaments above the message box from December 15 to January 5.'
+  ),
+  targetSectionId: 'holiday-decorations'
+}))
+
 export const getThemeEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
     title: translate('auto.components.settings.appearance.search.71e06350b4', 'Theme'),
@@ -244,6 +253,7 @@ export function getAppearancePaneSearchEntries(
   return [
     ...getAppearanceSectionEntries(),
     ...getThemeEntries(),
+    getHolidayEntry(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTypographyEntries(),
     ...getZoomEntries(),

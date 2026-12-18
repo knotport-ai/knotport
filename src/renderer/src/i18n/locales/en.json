@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Holiday decorations",
+    "description": "Auto shows snow and ornaments above the message box from December 15 to January 5.",
+    "auto": "Auto",
+    "on": "On",
+    "off": "Off",
+    "enable": "Turn on holiday decorations",
+    "disable": "Turn off holiday decorations"
+  },
   "shadowLeases": {
     "label": "Leases",
     "connecting": "Connecting",

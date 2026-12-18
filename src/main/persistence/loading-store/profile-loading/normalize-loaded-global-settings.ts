@@ -1,3 +1,4 @@
+import { normalizeHolidayDecorations } from '../../../../shared/settings/holiday-decorations'
 import { loadedWorkerSettings } from '../../../../shared/settings/worker-settings'
 import { normalizeAgentDefaultSurfaceDefaultChat } from '../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeUsageLimitAutoContinueDefaultOn } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
@@ -110,6 +111,7 @@ export function normalizeLoadedGlobalSettings(
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),
     botGroupSpeaking: normalizeBotGroupSpeaking(parsed.settings?.botGroupSpeaking),
     ...normalizeAgentDefaultSurfaceDefaultChat(parsed.settings),
+    holidayDecorations: normalizeHolidayDecorations(parsed.settings?.holidayDecorations),
     nativeChatAppearance: normalizeNativeChatAppearanceSettings(
       parsed.settings?.nativeChatAppearance
     ),

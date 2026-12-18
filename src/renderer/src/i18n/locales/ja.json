@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "クリスマスの飾り",
+    "description": "自動にすると、12月15日から1月5日までメッセージ入力欄の上に雪と飾りが表示されます。",
+    "auto": "自動",
+    "on": "オン",
+    "off": "オフ",
+    "enable": "クリスマスの飾りを表示",
+    "disable": "クリスマスの飾りを非表示"
+  },
   "listeningCopilot": {
     "amendment": "変更内容を確認",
     "correction": "補足",

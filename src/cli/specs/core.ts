@@ -1,3 +1,4 @@
+import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { WORKTREE_LISTING_SCOPE_NOTES } from './worktree-listing-scope-notes'
@@ -10,6 +11,14 @@ import { TERMINAL_CLOSE_COMMAND_SPEC } from './terminal-close'
 import { TERMINAL_SET_PANE_TITLE_COMMAND_SPEC } from './terminal-set-pane-title'
 
 export const CORE_COMMAND_SPECS: CommandSpec[] = [
+  {
+    path: ['settings', 'set'],
+    summary: 'Set holiday decorations for all chat composers on this desktop',
+    usage: 'knotport settings set appearance.holidayDecorations <auto|on|off> [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'key', 'value'],
+    positionalArgs: ['key', 'value'],
+    examples: ['knotport settings set appearance.holidayDecorations off']
+  },
   {
     path: ['open'],
     summary: 'Launch Knotport and wait for the runtime to be reachable',
