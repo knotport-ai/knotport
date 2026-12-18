@@ -28203,6 +28203,13 @@
         "action": "重新命名項目",
         "failed": "無法重新命名此項目。",
         "openDetails": "開啟項目詳情"
+      },
+      "peek": {
+        "workerWorking": "工作者執行中",
+        "workerCompleted": "工作者已完成",
+        "workerFailed": "工作者失敗",
+        "workerStopped": "工作者已停止",
+        "workerUnknown": "工作者狀態不明"
       }
     },
     "search": {

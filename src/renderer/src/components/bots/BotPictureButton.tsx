@@ -76,7 +76,7 @@ export function BotPictureButton({
           <BotPicturePicker
             key={botRefKey(bot)}
             previewSrc={previewSrc}
-            preview={<BotAvatar bot={bot} className="size-full text-lg" />}
+            preview={<BotAvatar bot={bot} className="size-full text-[18px]" />}
             uploaded={picture.uploaded}
             onUpload={picture.upload}
             onUseFace={picture.useFace}

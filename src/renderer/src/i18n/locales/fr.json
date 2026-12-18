@@ -28730,6 +28730,13 @@
         "placeholder": "Motif de l’attente",
         "keep": "Annuler",
         "confirm": "Marquer comme en attente"
+      },
+      "peek": {
+        "workerWorking": "Worker en cours",
+        "workerCompleted": "Worker terminé",
+        "workerFailed": "Worker en échec",
+        "workerStopped": "Worker arrêté",
+        "workerUnknown": "État du worker inconnu"
       }
     },
     "search": {

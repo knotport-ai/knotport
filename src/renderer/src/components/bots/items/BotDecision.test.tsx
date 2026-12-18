@@ -116,7 +116,8 @@ it('reserves the header in normal flow and fits the hover in narrow panes', () =
     /\.pane-title-bar\[data-bot-chat-header\] \{[^}]*position: relative;[^}]*flex: 0 0 42px;/
   )
   const hover = readFileSync('src/renderer/src/components/ui/hover-card.tsx', 'utf8')
-  expect(hover).toContain('w-[380px] max-w-[min(')
+  expect(hover).toContain('max-w-[min(360px,var(--bot-row-card-max-width,100vw),')
+  expect(hover).not.toContain('w-[380px]')
 })
 
 it('keeps mirrored pending answers scoped to their original bot and task', async () => {

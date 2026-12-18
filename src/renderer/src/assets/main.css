@@ -243,6 +243,8 @@
   --color-surface-inner: var(--surface-inner);
   --color-surface-raised: var(--surface-raised);
   --shadow-surface-raised: var(--surface-shadow);
+  --color-surface-peek: var(--surface-peek);
+  --color-surface-peek-chip: var(--surface-peek-chip);
   --color-callout-note: var(--callout-note);
   --color-callout-important: var(--callout-important);
   --color-workspace-status-done: var(--workspace-status-done);
@@ -879,6 +881,9 @@
   --surface-raised: #fafbfc;
   --surface-inner: #eff1f4;
   --surface-shadow: 0 3px 9px rgb(25 33 50 / 0.04), 0 10px 30px rgb(25 33 50 / 0.05);
+  /* A Bot item row's peek floats with no edge, so tone alone sets it apart: light keeps the popover. */
+  --surface-peek: var(--popover);
+  --surface-peek-chip: var(--muted);
   --destructive: #e40014;
   --destructive-foreground: #fff;
   /* The unread count on a sidebar picture: a warm red apart from the amber Needs-you states, with
@@ -949,6 +954,9 @@
   --surface-raised: #27292e;
   --surface-inner: #1e2025;
   --surface-shadow: none;
+  /* Dark: a step off the chat canvas, and its chips a step off it, so neither melts into the other. */
+  --surface-peek: color-mix(in srgb, var(--popover-foreground) 5%, var(--popover));
+  --surface-peek-chip: color-mix(in srgb, var(--popover-foreground) 8%, var(--surface-peek));
   --destructive: #ff6568;
   /* Dark --destructive is a light red, so its label needs dark ink to clear AA. */
   --destructive-foreground: #450a0a;
@@ -4300,6 +4308,35 @@ html.native-shell .app-layout {
   > [data-settings-scroll-rows]:last-child
   > [data-settings-scroller]::-webkit-scrollbar-track {
   margin-bottom: var(--radius-xl);
+}
+
+/* Floating layers portal to <body>, outside the rail page, right-hand panel and chat scales that size
+   the rows they open from, so a bare text-sm painted 14px and text-base 16px over 12.5-13px rows. They
+   read the desktop scale instead: 13px titles and body lines, text-xs (12px) metadata, text-2xs (11px)
+   hints. Steps above text-sm stop at the title size; a glyph that must be larger, such as an emoji or a
+   picture's initial, names its px size. A scale class on the layer itself still wins. */
+:where(
+  [data-slot='hover-card-content'],
+  [data-slot='popover-content'],
+  [data-slot='tooltip-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='context-menu-content'],
+  [data-slot='context-menu-sub-content'],
+  [data-slot='select-content']
+) {
+  --text-3xl: 0.8125rem;
+  --text-3xl--line-height: calc(1.25 / 0.8125);
+  --text-2xl: 0.8125rem;
+  --text-2xl--line-height: calc(1.25 / 0.8125);
+  --text-xl: 0.8125rem;
+  --text-xl--line-height: calc(1.25 / 0.8125);
+  --text-lg: 0.8125rem;
+  --text-lg--line-height: calc(1.25 / 0.8125);
+  --text-base: 0.8125rem;
+  --text-base--line-height: calc(1.25 / 0.8125);
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(1.25 / 0.8125);
 }
 
 /* Tailwind's steps land on the S1 compact scale in Settings and any surface marked compact-type-scale

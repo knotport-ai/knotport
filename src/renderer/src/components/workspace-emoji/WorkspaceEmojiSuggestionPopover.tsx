@@ -95,7 +95,7 @@ export function WorkspaceEmojiSuggestionPopover({
                   onSelect={() => onSelect(suggestion)}
                   className="gap-2 px-3 py-2 text-xs"
                 >
-                  <span className="w-5 shrink-0 text-center text-base leading-none">
+                  <span className="w-5 shrink-0 text-center text-[16px] leading-none">
                     {suggestion.emoji}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-mono text-foreground">
