@@ -17,7 +17,6 @@ src/assets/main.css border a7d5a14766d7
 src/assets/main.css border a89a8578a808
 src/assets/main.css border ab97bfb2003d
 src/assets/main.css border be6a00fa63d3
-src/assets/main.css border c170d51a36ac
 src/assets/main.css border cf2efd5422be
 src/assets/main.css border ea2306c80f58
 src/assets/main.css border-width 2846fefc600e
@@ -881,13 +880,6 @@ src/components/stats/usage-overview-sections.tsx border 78b1e72c1660
 src/components/stats/usage-overview-sections.tsx border 83450885327e
 src/components/stats/usage-overview-sections.tsx border d513aa6e752b
 src/components/stats/usage-overview-sections.tsx border f31dff96e9fd
-src/components/status-bar/StatusBarSurface.tsx border 7258a2be721a
-src/components/status-bar/composition/StatusBarAccountControls.tsx border 6ff2d6cf2114
-src/components/status-bar/composition/StatusBarAccountControls.tsx border 99e45cb6787c
-src/components/status-bar/host-connections/ports-status-popover-rows.tsx border 5dd88ac8b633
-src/components/status-bar/resources/pty/ResourcePtyRow.tsx ring-1 bca2b5791121
-src/components/status-bar/usage/StatusBarUsageChangeNoticeCard.tsx border ec5df0b2549c
-src/components/status-bar/usage/usage-overflow-chip.tsx border 0403b85e59ac
 src/components/status-bar/workspace-storage/decisions/workspace-space-decision-hover-card.tsx border d840d727c97a
 src/components/status-bar/workspace-storage/overview/workspace-space-treemap.tsx border 4251d3f7c203
 src/components/status-bar/workspace-storage/overview/workspace-space-treemap.tsx border 95c5a6cd2902

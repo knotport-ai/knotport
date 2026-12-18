@@ -240,6 +240,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
         onOpenAutoFocus={destination.onOpenAutoFocus}
         onEscapeKeyDown={destination.onEscapeKeyDown}
         onInteractOutside={destination.onInteractOutside}
+        surface="status"
         className="w-[min(20rem,calc(100vw-1rem))]"
         onCloseAutoFocus={(event) => {
           // Why: the host search takes focus as the menu closes; the trigger must not take it back.
@@ -251,7 +252,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
         }}
       >
         <StatusPopoverHeader icon={<Server />} title={title} />
-        <StatusPopoverSection className="pt-0">
+        <StatusPopoverSection>
           {connectedRuntimeHosts.map((host) => (
             <RuntimeHostStatusRow
               key={host.id}

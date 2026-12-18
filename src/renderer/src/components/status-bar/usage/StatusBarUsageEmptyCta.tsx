@@ -73,11 +73,11 @@ export function StatusBarUsageEmptyCta({
           <span>{remoteOwner ? '--' : label}</span>
         </button>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" sideOffset={8} className="w-[260px] p-2.5">
+      <HoverCardContent side="top" align="start" sideOffset={8} variant="status">
         {remoteOwner ? (
           // Why this short: the bar already says the workspace is remote; the card names the host and the fix.
-          <div className="text-xs leading-[1.45]">
-            <div className="flex items-center gap-2">
+          <div className="px-2.5 text-[12.5px] leading-4">
+            <div className="flex min-h-9 items-center gap-2">
               <div
                 className="min-w-0 flex-1 truncate font-semibold text-foreground"
                 title={remoteOwner.label}
@@ -96,7 +96,7 @@ export function StatusBarUsageEmptyCta({
               <Button
                 type="button"
                 variant="default"
-                size="xs"
+                size="sm"
                 disabled={getUsageOwnerHostScope(remoteOwner) === null}
                 onClick={handleOpenSettings}
               >
@@ -105,8 +105,8 @@ export function StatusBarUsageEmptyCta({
             </div>
           </div>
         ) : (
-          <div className="space-y-2 text-xs leading-[1.45]">
-            <div className="flex items-start justify-between gap-2">
+          <div className="space-y-2 px-2.5 text-[12.5px] leading-4">
+            <div className="flex min-h-9 items-center justify-between gap-2">
               <div className="font-semibold text-foreground">
                 {t(
                   'auto.components.status.bar.StatusBarUsageEmptyCta.84c3b15dca',
@@ -138,7 +138,7 @@ export function StatusBarUsageEmptyCta({
               size="sm"
               disabled={getUsageOwnerHostScope(remoteOwner) === null}
               onClick={handleOpenSettings}
-              className="mt-0.5 h-7 w-full text-xs"
+              className="mt-0.5 h-8 w-full"
             >
               {t(
                 'auto.components.status.bar.StatusBarUsageEmptyCta.828c764a79',

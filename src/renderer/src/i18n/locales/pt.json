@@ -5340,9 +5340,9 @@
             "tooltipAutoActive": "Manter o computador ativo: Ativo",
             "tooltipAutoIdle": "Manter o computador ativo: Inativo",
             "tooltipOff": "Manter o computador ativo: Desativado",
-            "onDescription": "Manter este computador ativo continuamente",
-            "autoDescription": "Permanecer ativo enquanto um agente está trabalhando",
-            "offDescription": "Permitir o comportamento normal de suspensão do sistema"
+            "onDescription": "Manter sempre ativo",
+            "autoDescription": "Manter ativo se um agente trabalhar",
+            "offDescription": "Usar os ajustes de repouso do sistema"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "A conexão anterior foi encerrada",
@@ -10122,7 +10122,7 @@
           "6f7a8b9cad": "Use um caminho relativo (ex.: .knotport/worktrees) para um local por projeto, ou um caminho absoluto para uma pasta compartilhada única."
         },
         "agent-awake-copy": {
-          "modeTitle": "Manter o computador ativo",
+          "modeTitle": "Evitar o repouso",
           "modeDescriptionWindows": "Escolha Ativado, Agente ou Desativado. O modo Agente permanece ativo enquanto os agentes estão trabalhando; o comportamento ao fechar a tampa segue as configurações de energia deste dispositivo.",
           "modeDescriptionDefault": "Escolha Ativado, Agente ou Desativado. O modo Agente permanece ativo enquanto os agentes estão trabalhando. O Knotport também solicita que este dispositivo permaneça ativo quando a tampa é fechada, sujeito à sua política de energia.",
           "modeDescriptionMac": "Escolha Ativado, Agente ou Desativado. O modo Agente impede a suspensão por inatividade enquanto os agentes trabalham, para que execuções longas terminem com a tampa aberta. Fechar a tampa ainda coloca este Mac em repouso.",

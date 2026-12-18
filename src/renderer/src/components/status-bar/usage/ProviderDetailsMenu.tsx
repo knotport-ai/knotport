@@ -70,7 +70,7 @@ export function ProviderDetailsMenu({
     <>
       {topContent}
       {provider ? (
-        <div className="p-2">
+        <div className={asSubmenu ? 'px-2.5' : 'p-2'}>
           {variant === 'account' || asSubmenu ? (
             <ProviderIdentityCard
               p={provider}
@@ -115,7 +115,9 @@ export function ProviderDetailsMenu({
           scrollable
           variant="picker"
           sideOffset={7}
-          className="min-w-0 w-[min(328px,max(192px,calc(100vw-396px)),calc(100vw-16px))] transition-none [--tw-enter-translate-x:0px]! [--tw-enter-scale:1]! [--tw-exit-scale:1]!"
+          alignOffset={-8}
+          surface="status"
+          className="min-w-0 w-[min(352px,max(192px,calc(100vw-420px)),calc(100vw-16px))]"
         >
           <CompactUsageAccountsContext.Provider value>
             {panelBody}

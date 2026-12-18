@@ -244,7 +244,7 @@ export function RuntimeHostStatusRow({
   const rowDetails = (
     <>
       <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotColor}`} />
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className={STATUS_POPOVER_ROW_TITLE}>{label}</div>
         <div className={STATUS_POPOVER_ROW_SUBTITLE}>
           <span>
@@ -328,26 +328,30 @@ export function RuntimeHostStatusRow({
         }
       }}
     >
-      <DropdownMenuSubTrigger className="gap-2.5 px-2 py-1.5" hideChevron>
+      <DropdownMenuSubTrigger variant="status-two-line" hideChevron>
         {rowDetails}
         {actionButton}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-[min(18rem,calc(100vw-1rem))] p-1.5">
+      <DropdownMenuSubContent
+        alignOffset={-8}
+        surface="status"
+        className="w-[min(18rem,calc(100vw-1rem))]"
+      >
         <div className="px-1.5 pt-0.5 pb-1.5">
-          <div className="text-[11px] font-semibold">{failureSummary}</div>
+          <div className="text-[12.5px] font-semibold">{failureSummary}</div>
           {failureExplanation ? (
-            <div className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            <div className="mt-1 text-[11.5px] leading-4 text-muted-foreground">
               {failureExplanation}
             </div>
           ) : null}
         </div>
         {rawDetail ? (
-          <div className="mx-1 mb-1.5 max-h-24 overflow-y-auto scrollbar-sleek whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1.5 font-mono text-[10px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+          <div className="mx-1 mb-1.5 max-h-24 overflow-y-auto scrollbar-sleek whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1.5 font-mono text-[11.5px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">
             {rawDetail}
           </div>
         ) : null}
         {diagnosticLabel ? (
-          <div className="px-1.5 pb-1.5 text-[10px] text-muted-foreground">{diagnosticLabel}</div>
+          <div className="px-1.5 pb-1.5 text-[11.5px] text-muted-foreground">{diagnosticLabel}</div>
         ) : null}
         {actionLabel && action ? (
           <DropdownMenuItem

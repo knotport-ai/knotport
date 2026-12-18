@@ -7,7 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 
 const SHOW_DELAY_MS = 1_800
 const ANCHOR_GAP_PX = 10
-const CARD_WIDTH_PX = 320
+const CARD_WIDTH_PX = 352
 
 type AnchorPosition = { bottom: number; left: number }
 
@@ -112,7 +112,7 @@ export function StatusBarUsageChangeNoticeCard({
             role="status"
             aria-label={title}
             // Stay below provider menus so they remain clickable.
-            className="status-bar-change-notice-card fixed z-[50] w-[320px] max-w-[calc(100vw-16px)] rounded-lg p-3.5"
+            className="status-popover status-bar-change-notice-card fixed z-[50] w-[352px] max-w-[calc(100vw-16px)]"
             style={{
               bottom: anchorPosition.bottom,
               left: anchorPosition.left
@@ -125,19 +125,19 @@ export function StatusBarUsageChangeNoticeCard({
               )}
               onClick={dismiss}
             />
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 space-y-1.5 px-2.5">
+              <div className="flex min-h-9 items-center gap-2 pe-5">
                 <span
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-foreground"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"
                   aria-hidden="true"
                 >
                   <BarChart3 className="size-3.5" />
                 </span>
-                <div className="text-sm font-semibold leading-snug">{title}</div>
+                <div className="text-[12.5px] font-semibold leading-4">{title}</div>
               </div>
               <p className="text-sm leading-5 text-muted-foreground">{description}</p>
             </div>
-            <div className="mt-3 flex justify-end gap-2">
+            <div className="mt-2 flex justify-end gap-2 px-2.5">
               {action ? (
                 <Button
                   variant="default"

@@ -100,7 +100,11 @@ export function FloatingTerminalIconContextMenu({
             style={{ left: menuPoint.x, top: menuPoint.y }}
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent sideOffset={0} align="start">
+        <DropdownMenuContent
+          surface={currentLocation === 'status-bar' ? 'status' : undefined}
+          sideOffset={0}
+          align="start"
+        >
           <DropdownMenuItem
             className="whitespace-nowrap"
             onSelect={() => {

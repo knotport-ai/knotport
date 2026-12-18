@@ -295,7 +295,7 @@ export function ResourcePtyPanel({
       {inventory.sessionsError && (
         <div
           role="alert"
-          className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-1.5 text-2xs text-destructive"
+          className="flex shrink-0 items-center gap-1.5 mb-2 px-2.5 py-1.5 text-2xs text-destructive"
         >
           <AlertCircle aria-hidden className="size-3 shrink-0" />
           <span className="min-w-0 flex-1">
@@ -320,12 +320,12 @@ export function ResourcePtyPanel({
         className={`min-h-0 flex-1 ${RESOURCE_LIST_CLS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
       >
         {inventory.observedAt === null && !inventory.sessionsError && (
-          <p role="status" className="flex h-7 items-center px-2 text-xs text-muted-foreground">
+          <p role="status" className="flex h-8 items-center px-2 text-xs text-muted-foreground">
             {t('resourceManager.pty.loading', 'Loading terminals…')}
           </p>
         )}
         {inventory.observedAt !== null && sessions.length === 0 && (
-          <p className="flex h-7 items-center px-2 text-xs text-muted-foreground">
+          <p className="flex h-8 items-center px-2 text-xs text-muted-foreground">
             {t('resourceManager.pty.noLocalKnotportPtys', 'No local Knotport PTYs')}
           </p>
         )}
@@ -350,7 +350,7 @@ export function ResourcePtyPanel({
       {selection.selectedItems.length > 0 && (
         <div
           data-resource-pty-selection
-          className="flex h-[37px] shrink-0 items-center gap-1.5 border-t border-border px-3"
+          className="mt-2 flex h-8 shrink-0 items-center gap-1.5 px-2.5"
         >
           <span className="text-xs tabular-nums">
             {t('resourceManager.pty.selectedCount', '{{count}} selected', {

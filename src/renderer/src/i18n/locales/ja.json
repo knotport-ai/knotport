@@ -5339,9 +5339,9 @@
             "tooltipAutoActive": "コンピュータをスリープさせない: アクティブ",
             "tooltipAutoIdle": "コンピュータをスリープさせない: アイドル",
             "tooltipOff": "コンピュータをスリープさせない: オフ",
-            "onDescription": "このコンピュータを常にスリープさせない",
-            "autoDescription": "Agent の作業中はスリープさせない",
-            "offDescription": "通常のシステムスリープを許可する"
+            "onDescription": "常にスリープを防ぐ",
+            "autoDescription": "Agent の作業中はスリープを防ぐ",
+            "offDescription": "システムのスリープ設定に従う"
           },
           "StatusBar": {
             "9659e38343": "ポート",
@@ -11818,7 +11818,7 @@
           }
         },
         "agent-awake-copy": {
-          "modeTitle": "コンピュータをスリープさせない",
+          "modeTitle": "スリープを防ぐ",
           "modeDescriptionWindows": "[オン]、[Agent]、または [オフ] を選択します。Agent モードは、Agent が動作している間は起動したままになります。蓋を閉じる動作は、このデバイスの電源設定に従います。",
           "modeDescriptionMac": "[オン]、[Agent]、または [オフ] を選択します。Agent モードは Agent の作業中のアイドルスリープを防止するため、蓋を開けたまま長時間の実行を完了できます。蓋を閉じると、この Mac はスリープします。",
           "modeDescriptionDefault": "[オン]、[Agent]、または [オフ] を選択します。Agent が動作している間、Agent モードは起動したままになります。 Knotport はまた、電源ポリシーに従って、蓋が閉じられているときにこのデバイスが起動したままになるように要求します。",

@@ -5442,9 +5442,9 @@
             "tooltipAutoActive": "Mantener la computadora activa: Activo",
             "tooltipAutoIdle": "Mantener la computadora activa: Inactivo",
             "tooltipOff": "Mantener la computadora activa: Desactivado",
-            "onDescription": "Mantener esta computadora activa en todo momento",
-            "autoDescription": "Mantener la computadora activa mientras un agente está trabajando",
-            "offDescription": "Permitir que el sistema entre en suspensión normalmente"
+            "onDescription": "Mantener siempre activo el equipo",
+            "autoDescription": "Seguir activo si un agente trabaja",
+            "offDescription": "Usar los ajustes de reposo del sistema"
           },
           "StatusBar": {
             "9659e38343": "Puertos",
@@ -12078,7 +12078,7 @@
           }
         },
         "agent-awake-copy": {
-          "modeTitle": "Mantener la computadora activa",
+          "modeTitle": "Evitar el reposo",
           "modeDescriptionMac": "Elige Activado, Agente o Desactivado. El modo Agente evita la suspensión por inactividad mientras los agentes trabajan, para que las tareas largas terminen con la tapa abierta. Cerrar la tapa sigue poniendo este Mac en suspensión.",
           "lidNoteMac": "Evita la suspensión por inactividad con la tapa abierta; cerrar la tapa sigue poniendo este Mac en suspensión.",
           "modeDescriptionWindows": "Elija Activado, Agente o Desactivado. El modo agente permanece activo mientras los agentes están trabajando; El comportamiento de cierre de la tapa sigue la configuración de energía de este dispositivo.",

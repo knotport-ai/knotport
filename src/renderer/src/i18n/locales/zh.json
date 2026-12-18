@@ -5543,9 +5543,9 @@
             "active": "生效中",
             "inactive": "未生效",
             "ariaLabel": "{{title}}，{{status}}",
-            "onDescription": "始终防止此电脑进入睡眠状态",
-            "autoDescription": "代理工作时防止电脑进入睡眠状态",
-            "offDescription": "允许系统正常进入睡眠状态"
+            "onDescription": "始终防止电脑休眠",
+            "autoDescription": "仅在代理工作时防止休眠",
+            "offDescription": "使用系统休眠设置"
           },
           "StatusBar": {
             "9659e38343": "端口",

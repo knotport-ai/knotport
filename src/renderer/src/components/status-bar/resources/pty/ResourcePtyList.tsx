@@ -50,7 +50,7 @@ export function ResourcePtyList({
       rows={items}
       getRowKey={itemKey}
       scrollElement={scrollElement}
-      estimateRowHeightPx={28}
+      estimateRowHeightPx={32}
       announceListPosition
       renderRow={(item) =>
         item.kind === 'group' ? (

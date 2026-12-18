@@ -100,7 +100,7 @@ function AgentCliUpdateListRow({
   const failed = t('agentCliUpdate.failedChip', 'Failed · Details')
   return (
     <div>
-      <div className="flex h-8 items-center gap-2 rounded-md ps-2 pe-1">
+      <div className="flex h-8 items-center gap-2 rounded-[9px] px-2.5">
         <AgentIcon agent={row.agent} size={14} />
         <span className={cn('truncate', STATUS_POPOVER_ROW_TEXT)}>{product}</span>
         <span className="ms-auto flex shrink-0 items-center gap-1.5">
@@ -129,7 +129,7 @@ function AgentCliUpdateListRow({
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="xs-compact"
                 aria-label={named(tryAgain)}
                 data-attention-row-action=""
@@ -155,7 +155,7 @@ function AgentCliUpdateListRow({
               {link ? (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="xs-compact"
                   aria-label={named(openLabel)}
                   data-attention-row-action=""
@@ -169,7 +169,7 @@ function AgentCliUpdateListRow({
                   {canRunInTerminal ? (
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       size="xs-compact"
                       aria-label={named(runInTerminalLabel)}
                       data-attention-row-action=""
@@ -181,7 +181,7 @@ function AgentCliUpdateListRow({
                   ) : null}
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="xs-compact"
                     aria-label={named(copyLabel)}
                     data-attention-row-action=""
@@ -194,7 +194,7 @@ function AgentCliUpdateListRow({
               ) : (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="xs-compact"
                   aria-label={named(updateLabel)}
                   data-attention-row-action=""
@@ -235,7 +235,7 @@ export function AgentCliUpdateList({
   const rows = groups.flatMap((group) => group.rows)
   const startable = rows.filter(agentCliUpdateStartable)
   return (
-    <div className="flex flex-col p-1">
+    <div className="flex flex-col gap-0.5">
       {/* Same right inset as the rows, so Update all lines up with their buttons. */}
       <StatusPopoverSectionLabel
         // One word like the popover's other section headings; the count is on the pill.
@@ -244,7 +244,7 @@ export function AgentCliUpdateList({
           startable.length > 1 ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="xs-compact"
               data-attention-row-action=""
               onClick={onUpdateAll}

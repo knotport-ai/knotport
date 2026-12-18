@@ -28,7 +28,7 @@ export function CodexRestartStatusPrompt(): React.JSX.Element | null {
   }
 
   return (
-    <div className="mx-1 mb-1 flex items-center gap-2 rounded-md border border-status-warning-border bg-status-warning-background px-2 py-1.5">
+    <div className="mb-2 flex items-center gap-2 rounded-[9px] bg-status-warning-background px-2 py-1.5">
       <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-status-warning-text" />
       <div className="min-w-0 flex-1 text-xs font-medium text-status-warning-text">
         {/* Why: notices are per-PTY-session but restart is per-pane; show both counts so split panes don't look wrong. */}
@@ -56,7 +56,7 @@ export function CodexRestartStatusPrompt(): React.JSX.Element | null {
           queuePaneAccountRestarts(staleCodexStatus.stalePtyIds, 'codex')
         }}
       >
-        <Button type="button" variant="outline" size="xs" className="shrink-0">
+        <Button type="button" variant="secondary" size="xs" className="shrink-0">
           {staleCodexStatus.staleSessionCount === 1
             ? t('auto.components.status.bar.StatusBar.6cd6650b4c', 'Restart Session')
             : t('auto.components.status.bar.StatusBar.cd9d7b40ff', 'Restart {{value0}} Sessions', {
@@ -84,11 +84,11 @@ export function AccountRuntimeToggle<TGroup extends { key: string; label: string
   }
 
   return (
-    <div className="px-2 pt-2">
+    <div className="px-2.5 py-2">
       <div
         role="radiogroup"
         aria-label={ariaLabel}
-        className="inline-flex w-full items-center rounded-md border border-border bg-background/50 p-0.5"
+        className="inline-flex w-full items-center rounded-lg bg-settings-control p-0.5"
       >
         {groups.map((group) => {
           const active = group.key === value
@@ -101,7 +101,7 @@ export function AccountRuntimeToggle<TGroup extends { key: string; label: string
               onClick={() => onChange(group)}
               className={`min-w-0 flex-1 rounded-sm px-2 py-1 text-center text-xs outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
                 active
-                  ? 'bg-accent font-medium text-accent-foreground'
+                  ? 'bg-settings-segment-active font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >

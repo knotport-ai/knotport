@@ -313,13 +313,14 @@ function OpenablePill({
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         side="top"
         align="end"
-        sideOffset={6}
+        sideOffset={8}
         aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
-        // Hidden, not closed, under a dialog it opened, so the dialog is never covered.
+        tone="status"
+        // Keep the popover mounted under the dialog for focus restoration.
         className={`w-80 max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
       >
         {/* Why a wrapper: the popover owns its own styling; the scroll box lives inside it. */}
-        <div className="max-h-[min(32rem,var(--radix-popover-content-available-height))] overflow-y-auto scrollbar-sleek">
+        <div className="max-h-[min(32rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-y-auto scrollbar-sleek">
           <StatusBarAttentionPopoverBody
             hosts={input.hosts}
             notices={input.notices}
