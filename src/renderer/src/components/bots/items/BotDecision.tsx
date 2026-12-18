@@ -95,7 +95,7 @@ export function BotDecisionLabel({
         : botItemStatusName(status, t)
   return (
     <div
-      className="flex items-center gap-1.5 text-xs font-medium leading-[17px] text-muted-foreground"
+      className="flex items-center gap-1.5 text-xs font-medium leading-[1.42] text-muted-foreground"
       data-decision-status={status}
     >
       <BotItemStatusGlyph status={status} size="menu" neutral={status !== 'needs_you'} />

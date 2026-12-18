@@ -84,7 +84,8 @@ export function NativeChatBotNeedsYouCard({
       data-bot-needs-you={open ? '' : undefined}
       data-revealed-bot-item={anchor.uid === revealed ? '' : undefined}
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-[15px] py-3 text-chat-foreground-strong',
+        // Sized like the chat around it: the question in chat text, the rest in the one-line rows' step.
+        'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-2.5 text-chat-foreground-strong',
         open
           ? 'bg-agent-question/7'
           : done
@@ -99,7 +100,7 @@ export function NativeChatBotNeedsYouCard({
         <p
           data-decision-heading=""
           className={cn(
-            'mt-1 whitespace-pre-line text-sm font-medium leading-[21px]',
+            'mt-0.5 whitespace-pre-line text-sm font-medium',
             done && 'text-muted-foreground',
             !expanded && !prompts && 'line-clamp-2'
           )}
@@ -109,7 +110,7 @@ export function NativeChatBotNeedsYouCard({
         {showAnswer || (detail && detail !== title) ? (
           <p
             className={cn(
-              'mt-0.5 text-sm leading-5 text-muted-foreground',
+              'mt-0.5 text-xs leading-normal text-muted-foreground',
               !expanded && 'line-clamp-2'
             )}
           >
@@ -117,13 +118,13 @@ export function NativeChatBotNeedsYouCard({
           </p>
         ) : null}
       </div>
-      <div className="ml-auto flex items-center gap-1.5 text-xs font-medium">
+      <div className="ml-auto flex items-center gap-1 text-xs font-medium">
         {open ? (
           <button
             type="button"
             aria-expanded={expanded}
             aria-label={t('bots.items.decision.details', 'Decision details')}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-foreground/5"
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5"
             onClick={() => setExpanded(!expanded)}
           >
             <ChevronDown className={cn('size-3.5', expanded && 'rotate-180')} aria-hidden />
@@ -134,7 +135,7 @@ export function NativeChatBotNeedsYouCard({
           disabled={unavailable}
           onClick={() => openBotItem(bot, anchor.uid)}
           className={cn(
-            'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5',
+            'inline-flex h-6 items-center gap-0.5 rounded-md pr-1.5 pl-2',
             open
               ? 'bg-foreground text-background hover:bg-foreground/85'
               : 'text-muted-foreground hover:bg-foreground/5'
@@ -149,7 +150,7 @@ export function NativeChatBotNeedsYouCard({
         </button>
       </div>
       {open && item && expanded ? (
-        <p className="w-full whitespace-pre-line text-sm leading-5 [overflow-wrap:anywhere]">
+        <p className="w-full whitespace-pre-line text-xs leading-normal [overflow-wrap:anywhere]">
           {decisionText(item.title !== detail ? item.title : question?.text || anchor.question)}
         </p>
       ) : null}
