@@ -2,12 +2,11 @@ import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabi
 import type { RpcRequest } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
-import type { OpenedBinaryChannel } from './runtime-binary-channels'
+import type { OpenedBinaryChannel, RuntimeBinaryChannels } from './runtime-binary-channels'
 import {
   isBinaryChannelNumber,
   RUNTIME_BINARY_CHANNELS_CAPABILITY
 } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
-import type { RuntimeBinaryChannels } from './runtime-binary-channels'
 export function openRequestBinaryChannel(
   binaryChannels: RuntimeBinaryChannels,
   request: RpcRequest,

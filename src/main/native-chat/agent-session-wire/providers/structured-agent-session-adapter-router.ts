@@ -1,41 +1,20 @@
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
-import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
-import type {
-  StructuredAgentRegistration,
-  StructuredAgentRegistry
-} from './structured-agent-registry'
 
 import {
-  acknowledgeSessionRouteRelease,
   acquireSessionRoute,
   releaseSessionRoute,
   routeInterruptTurn,
   routeSupportsTurnInterrupt,
-  stopSessionRoute,
-  type SessionRoute
+  stopSessionRoute
 } from './structured-agent-session-acquisition-route'
+import { StructuredAgentSessionAdapterRoutes } from './structured-agent-session-adapter-routes'
 
-export class StructuredAgentSessionAdapterRouter implements Adapter {
-  private readonly routes = new Map<string, SessionRoute>()
-  private allAdaptersClosed = false
-  private closePromise: Promise<void> | null = null
-
-  constructor(
-    private readonly agents: StructuredAgentRegistry,
-    private readonly closeAdapters: () => Promise<void>
-  ) {}
-
-  supportsCreate = (location: AgentSessionExecutionLocation, agent: string): boolean => {
-    const adapter = this.agents.registration(agent)?.adapter
-    return adapter?.supportsLocation?.(location) ?? false
-  }
-
-  supportsLocation = (location: AgentSessionExecutionLocation): boolean =>
-    this.adapters().some((adapter) => adapter.supportsLocation?.(location) ?? false)
-
+export class StructuredAgentSessionAdapterRouter
+  extends StructuredAgentSessionAdapterRoutes
+  implements Adapter
+{
   /** Closure is permanent; late acquisition must never reopen routing to closed adapters. */
   async acquire(input: Parameters<Adapter['acquire']>[0]) {
     if (this.allAdaptersClosed) {
@@ -304,77 +283,4 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     }
     return stopSessionRoute(route, () => stop(route.registration.adapter))
   }
-
-  hasOwnedAcquisition = (sessionId: string): boolean => {
-    const route = this.routes.get(sessionId)
-    return (
-      ((route?.state === 'stopped' || route?.state === 'kill-delivered') && !!route.acquisition) ||
-      route?.registration.adapter.hasOwnedAcquisition?.(sessionId) === true
-    )
-  }
-
-  stoppedAcquisition = (sessionId: string) => {
-    const route = this.routes.get(sessionId)
-    return route?.state === 'stopped' || route?.state === 'kill-delivered'
-      ? route.acquisition
-      : undefined
-  }
-
-  async closeAll(): Promise<void> {
-    if (this.allAdaptersClosed) {
-      return
-    }
-    if (this.closePromise) {
-      return this.closePromise
-    }
-    this.closePromise = (async () => {
-      try {
-        await this.closeAdapters()
-        // Preserve per-session shutdown proof; an empty map cannot distinguish stopped from unseen sessions.
-        for (const route of this.routes.values()) {
-          route.state = 'stopped'
-        }
-        this.allAdaptersClosed = true
-      } finally {
-        this.closePromise = null
-      }
-    })()
-    return this.closePromise
-  }
-
-  /** Retain stop receipts until durable ownership is released. */
-  acknowledgeSessionRelease = (
-    sessionId: string,
-    acquisition?: StructuredAgentSessionAcquisitionReceipt
-  ): void =>
-    acknowledgeSessionRouteRelease(this.routes, this.stoppedAcquisition, sessionId, acquisition)
-
-  private owner(sessionId: string): Adapter {
-    const adapter = this.liveOwnerOrNull(sessionId)
-    if (!adapter) {
-      throw new Error(`no live structured adapter owns ${sessionId}`)
-    }
-    return adapter
-  }
-
-  private capabilityOwner(sessionId: string, agent?: string): StructuredAgentRegistration | null {
-    const route = this.routes.get(sessionId)
-    const live = route?.state === 'live' ? route.registration : null
-    return live ?? (agent ? this.agents.registration(agent) : null)
-  }
-
-  private liveOwnerOrNull(sessionId: string): Adapter | null {
-    const route = this.routes.get(sessionId)
-    return route?.state === 'live' ? route.registration.adapter : null
-  }
-
-  private requireAgent(identity: { agent: string }): StructuredAgentRegistration {
-    const registration = this.agents.registration(identity.agent)
-    if (!registration) {
-      throw new Error(`structured sessions do not support ${identity.agent}`)
-    }
-    return registration
-  }
-
-  private adapters = (): Adapter[] => this.agents.registrations().map((r) => r.adapter)
 }

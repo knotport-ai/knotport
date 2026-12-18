@@ -8,12 +8,10 @@ import type {
   StructuredAgentSessionAcquireInput,
   StructuredAgentSessionAdapter
 } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
-import type { StructuredAgentSessionAtRestCommands } from '../../native-chat/agent-session-wire/options/structured-agent-session-at-rest-commands'
 import { ProviderAcquisitionStarts } from '../../provider-process/provider-acquisition-starts'
 import { piStartExitError } from './rpc-exit-classification'
 import { compactPiRpcSession } from './rpc-compaction'
-import type { PiRpcResolvedLaunch } from './launch/rpc-launch-resolution'
-import { PiRpcSession, type PiRpcSessionDeps, type PiRpcConnection } from './rpc-session'
+import { PiRpcSession, type PiRpcConnection } from './rpc-session'
 import { dispatchPiRpcMessage } from './rpc-message-dispatch'
 import { piAcquireFailure } from './rpc-startup-outcome'
 import {
@@ -27,14 +25,8 @@ import { applyPiRpcSessionOption } from './options/rpc-options'
 import { supportsSupervisedProviderChildLocation } from '../../provider-process/supervised-provider-child-location'
 import { directProviderSpawnAdmission } from '../../provider-relay/provider-relay-route'
 import * as piHistory from './history/rpc-history-capture'
-
-export type PiRpcSessionAdapterDeps = PiRpcSessionDeps & {
-  resolveLaunch: (
-    input: Pick<StructuredAgentSessionAcquireInput, 'identity' | 'spawnToken' | 'permissionMode'>
-  ) => Promise<PiRpcResolvedLaunch>
-  readProcessStartTime?: (pid: number) => Promise<number | null>
-  atRestCommands?: StructuredAgentSessionAtRestCommands
-}
+import type { PiRpcSessionAdapterDeps } from './pi-rpc-session-deps'
+export { type PiRpcSessionAdapterDeps } from './pi-rpc-session-deps'
 
 export class PiRpcSessionAdapter implements StructuredAgentSessionAdapter {
   steeringMode = (id: string) => (this.sessions.has(id) ? ('inject' as const) : undefined)

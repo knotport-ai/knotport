@@ -258,6 +258,12 @@ export function MobileNativeChatNoticeRow({
       )
     case 'permission-next-message':
       return <MobileNativeChatPermissionNextMessageRow notice={look} fontScale={fontScale} />
+    case 'provider-failover':
+      return (
+        <Text selectable={INLINE_TEXT_SELECTION} style={aside}>
+          {notice.text}
+        </Text>
+      )
     case 'model-fallback':
       return (
         <Text selectable={INLINE_TEXT_SELECTION} style={aside}>

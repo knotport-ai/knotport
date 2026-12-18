@@ -11,7 +11,6 @@ import type {
 } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import { claimAgentSessionAttachmentsInTransaction } from '../agent-session-attachments/agent-session-attachment-claims'
 import type { JournalWriterOperation } from './journal-writer-command'
-import { AgentSessionJournalError, assertJournalFence } from './writing/journal-write-guards'
 import { writeJournalDomainCurrentItem } from './journal-domain-current-item'
 import { selectJournalDomainSubmissionCard } from './journal-domain-submission-consume'
 import type {
@@ -43,6 +42,7 @@ import {
   recordJournalConnectorReplies,
   repointJournalConnectorClaim
 } from './connector-replies/journal-connector-replies'
+import { assertSubmissionAuthority } from './journal-submission-authority'
 
 /** Accepted input, queue ownership and attachment claims precede provider dispatch atomically. */
 export function applyJournalDomainSubmission(
@@ -55,33 +55,8 @@ export function applyJournalDomainSubmission(
   batch?: readonly JournalDomainQueueRow[],
   failedBotTurn?: string
 ): JournalDomainSubmissionCommit<AgentJournalCursor> {
-  if (!db.isTransaction) {
-    throw new Error('journal submission requires its writer transaction')
-  }
-  if (facts.identity.sessionId !== target.sessionId) {
-    throw new Error('journal submission identity does not match its target')
-  }
-  const prefix = [target.sessionId, target.epoch] as const
-  const head = db
-    .prepare(`SELECT last_sequence,highest_fence FROM journal_chat_state
-    WHERE session_id=? AND epoch=?`)
-    .get(...prefix)
-  if (!head) {
-    throw new Error('journal submission targets a retired chat epoch')
-  }
+  const { prefix, head } = assertSubmissionAuthority(db, target, operation, facts)
   const { input } = operation
-  assertJournalFence(input.fence, Number(head.highest_fence))
-  if (
-    db
-      .prepare(`SELECT 1 FROM journal_submission_attempts
-    WHERE session_id=? AND epoch=? AND message_id=? AND current=1`)
-      .get(...prefix, input.clientMessageId)
-  ) {
-    throw new AgentSessionJournalError(
-      'journal_submission_exists',
-      `a submission ${input.clientMessageId} is already recorded`
-    )
-  }
   const selected =
     batch?.[0] ??
     (operation.consume

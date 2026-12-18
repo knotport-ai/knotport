@@ -1,12 +1,5 @@
-// Bot items as this host serves them: per-profile store, wire views and linked workers; startup sends any owed mail.
-import type { Bot } from '../../shared/bot-types'
-import { sanitizeChatDisplayTitle } from '../../shared/agent-status/presentation/internal-turn-xml'
 import type { BotItem, BotItemEvent } from '../../shared/bots/bot-items'
-import {
-  botItemsChangeScope,
-  type BotChangeScope,
-  type BotNeedsYouCounts
-} from '../../shared/bots/bot-change-scope'
+import { botItemsChangeScope, type BotNeedsYouCounts } from '../../shared/bots/bot-change-scope'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
@@ -14,11 +7,7 @@ import { BotItemWorkerLinks } from './bot-item-worker-links'
 import { trackDispatchLinks, type TrackedBotItems } from './bot-item-dispatch-link-refs'
 import { dispatchStarter, dispatchStarterBotId } from './bot-item-dispatch-facts'
 import { botItemsFileExists, botItemsStoreFile } from './bot-items-input'
-import {
-  BotItemLinkJoin,
-  type BotItemAutomations,
-  type BotItemGitHubCache
-} from './bot-items-link-join'
+import { BotItemLinkJoin } from './bot-items-link-join'
 import {
   readBotNeedsYouCounts,
   type BotItemsRemote,
@@ -26,46 +15,17 @@ import {
 } from './bot-items-ops'
 import type { ItemWaitEnded } from '../../shared/automations/item-wait-events'
 import { eventViewOf } from './bot-items-rows'
-import type { BotItemMail, BotItemRecord, BotItemSource } from './bot-items-schema'
-import type { BotWorkRuntime } from './bot-work-runtime'
-import type { BotsDbWorkerClient } from './db-worker/bots-db-worker-client'
+import type { BotItemRecord } from './bot-items-schema'
 import { BotItemUsageLimitWaits } from './bot-item-usage-limit-wait'
 import { BotItemOwnerWatch, sendOwedBotItemMailOnce } from './bot-item-owed-mail'
 import { BotItemWriteRevisions } from './bot-item-write-revisions'
 import { BotItemsPeopleHost } from './bot-items-people-scope'
+import type { BotItemsHostDeps } from './bot-items-host-deps'
+import { BotItemChatSources } from './bot-item-chat-sources'
 
-export type BotItemsHostDeps = {
-  workRuntime: BotWorkRuntime
-  /** The bots DB worker the store's SQL runs in. */
-  db: Pick<BotsDbWorkerClient, 'items' | 'dispose'>
-  bots: () => readonly Bot[]
-  /** The host's GitHub PR and issue caches: the desktop's, read on use, never a GitHub call. */
-  githubCache: BotItemGitHubCache
-  automations: BotItemAutomations
-  chatTitle: (chatId: string) => string | null
-  /** False only when the chat records were read and this chat's is gone; unread is not gone. */
-  chatExists: (chatId: string) => boolean
-  /** A chat's lineage root: the id `bot chats` lists, which a /clear keeps. */
-  chatRoot: (sessionId: string) => string
-  /** Connector threads' chats, by the session each link names. */
-  threadChats: () => readonly { sessionId: string; title: string | null }[]
-  /** Automation runs' chats. */
-  automationRunChats: () => readonly string[]
-  notify: (scope: BotChangeScope) => void
-  /** Stores a write's mail for its items' chat; true once nothing is owed. */
-  sendMail: (mail: BotItemMail) => Promise<boolean>
-}
+export { type BotItemsHostDeps } from './bot-items-host-deps'
 
-function isHomeChat(
-  bot: Pick<Bot, 'chatSessionId'> | undefined,
-  chatId: string,
-  root: (id: string) => string
-): boolean {
-  const home = bot?.chatSessionId
-  return home ? root(home) === chatId : false
-}
-
-export class BotItemsHost {
+export class BotItemsHost extends BotItemChatSources {
   private activityRevision = 0
   get workRevision(): number {
     return this.activityRevision
@@ -81,7 +41,8 @@ export class BotItemsHost {
   readonly ownerWatch = new BotItemOwnerWatch()
   readonly people: BotItemsPeopleHost
 
-  constructor(private readonly deps: BotItemsHostDeps) {
+  constructor(deps: BotItemsHostDeps) {
+    super(deps)
     this.people = new BotItemsPeopleHost(deps.db)
     this.join = new BotItemLinkJoin(deps.workRuntime, deps.githubCache, deps.automations)
     const db = () => deps.workRuntime.getOrchestrationDb()
@@ -182,67 +143,6 @@ export class BotItemsHost {
     this.stores.clear()
     this.ownerWatch.clear()
     this.people.ownerWatch.clear()
-  }
-
-  /** Where a chat came from: the bot's Home Chat, a connector thread, an automation run, a side chat. */
-  chatSource(
-    bot: Pick<Bot, 'chatSessionId'>,
-    chatId: string,
-    root: (id: string) => string,
-    title: string | null
-  ): BotItemSource {
-    if (isHomeChat(bot, chatId, root)) {
-      return { kind: 'home', title: 'Home Chat' }
-    }
-    const thread = this.deps.threadChats().find((entry) => root(entry.sessionId) === chatId)
-    if (thread) {
-      return { kind: 'thread', title: thread.title || title }
-    }
-    if (this.deps.automationRunChats().some((sessionId) => root(sessionId) === chatId)) {
-      return { kind: 'automation', title }
-    }
-    return { kind: 'chat', title }
-  }
-
-  chatRootOf(sessionId: string): string {
-    return this.deps.chatRoot(sessionId)
-  }
-
-  chatTitleOf(chatId: string): string | null {
-    return sanitizeChatDisplayTitle(this.deps.chatTitle(chatId))
-  }
-
-  /** The chat that owns an item, as the item view shows it. */
-  owningChat(
-    { chatId: id, ownerBotId, source }: Pick<BotItemRecord, 'chatId' | 'ownerBotId' | 'source'>,
-    startedIn?: string
-  ): BotItem['chat'] {
-    const gone = this.deps.chatExists(id) ? {} : { gone: true as const }
-    const { kind, title } = this.currentSource(ownerBotId, id, source)
-    const cleanChatTitle = sanitizeChatDisplayTitle(this.deps.chatTitle(id))
-    const cleanSourceTitle = sanitizeChatDisplayTitle(title)
-    const fallbackTitle = startedIn?.startsWith('dm:')
-      ? 'Direct message'
-      : startedIn?.startsWith('group:')
-        ? 'Group chat'
-        : null
-    return {
-      id,
-      kind,
-      title: cleanChatTitle ?? cleanSourceTitle ?? fallbackTitle,
-      ...(startedIn ? { startedIn } : {}),
-      ...gone
-    }
-  }
-
-  /** `bot new-chat` leaves items made in the old Home Chat recording `home`; that chat is a plain
-   *  chat now, so it goes by its own title, not "Home Chat". */
-  private currentSource(ownerBotId: string, chatId: string, source: BotItemSource): BotItemSource {
-    if (source.kind !== 'home') {
-      return source
-    }
-    const owner = this.deps.bots().find((bot) => bot.id === ownerBotId)
-    return isHomeChat(owner, chatId, this.deps.chatRoot) ? source : { kind: 'chat', title: null }
   }
 
   /** These items changed: their bots' lists re-read just them, and one that is now In progress with

@@ -6,13 +6,9 @@ import { botBackgroundPolicy } from './quadrant-session'
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
-import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../runtime/agent-session/installation/structured-agent-session-runtime-contract'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
-import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
-import type { BotLookAroundStore } from './bot-look-around-store'
-import type { BotTurnNoteRead } from './bot-active-work'
 import {
   sessionHostMcpChanges,
   sessionLaunchToolsChanged,
@@ -22,15 +18,10 @@ import {
 } from '../mcp-servers/session-mcp-launch'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
-import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
-import type { BotChatJournal } from './bot-turn-rows'
-import type { BotRecentChatsSection } from './bot-recent-chats'
 import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
-import type { BotController } from './bot-controller'
-import type { BotWorkRecord } from './bot-work-record'
 import {
   botLinkedSkillsFolder,
   linkedSkillListing,
@@ -41,53 +32,20 @@ import {
   NO_LINKED_SKILLS,
   type LinkedSkills
 } from '../native-chat/native-chat-skill-roots'
-import type { Repo } from '../../shared/repository/repo-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import {
   mergeBotEffectiveSkillRepoIds,
-  resolveBotProjectRuntimeEnv,
-  type BotProjectRuntimeEnvStore
+  resolveBotProjectRuntimeEnv
 } from './bot-project-runtime-env'
+import type { BotSessionWiringDeps } from './bot-session-wiring-deps'
+export { type WiredBot } from './bot-session-wiring-deps'
 
 /** The agents that reload a watched skills folder mid-chat (checked on Claude 2.1.319, Codex 0.163). */
 const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
 
-/** A bot as the session host's wiring sees it. */
-export type WiredBot = Bot
-
-export function botStructuredSessionWiring(deps: {
-  /** The host's bots, and its projects, which bots link for skills. */
-  store: () => {
-    getBots?: () => readonly Bot[]
-    getFolderWorkspace?: (id: string) => { folderPath: string } | undefined
-    getRepos: () => readonly Repo[]
-  } & BotProjectRuntimeEnvStore
-  /** First-run setup's end, and each bot's MEMORY.md as Knotport last recorded it. */
-  bots: Pick<BotController, 'endFirstRun' | 'memory'>
-  /** The bot's chats as a turn end reads them. */
-  chats: BotChatJournal
-  /** Which worker a turn's conversation handed its code work to. */
-  work: Pick<BotWorkRecord, 'turnNote' | 'handedOver' | 'turnEnded'>
-  lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp' | 'lookTurnIsQuiet'>
-  /** A turn ended: one that worked on another bot's request and left it unanswered tells that bot. */
-  requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
-  /** A turn's reply is final, before work it started finishes: a group member's goes to its room. */
-  turnReplied: (sessionId: string, turnId: string) => void
-  /** The bots the host holds when this is installed; none when it has no store yet. */
-  botsAtInstall?: readonly Bot[]
-  /** What the bot's other chats did lately, as a turn of this chat may hear of it. */
-  recentChats?: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
-  /** The every-fifth-turn note on questions an owner chat left unanswered; null on other turns. */
-  unansweredQuestionNote?: BotTurnNoteRead
-  /** A bot's chats on this host, each with whether it takes mail, as `sessionId` asks. */
-  botChats?: (bot: Bot, sessionId: string) => Promise<readonly BotChatRow[]>
-  /** The bots on these paired servers as last read, without waiting on the network. */
-  pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
-  /** A paired computer's name while it is connected; null otherwise. */
-  clientName?: (installationId: string) => string | null
-  /** Moves saved values an older Knotport left behind out of reach; a launch waits for it. */
-  scrubToolSecrets?: (bot: Bot) => Promise<void>
-}): Required<
+export function botStructuredSessionWiring(
+  deps: BotSessionWiringDeps
+): Required<
   Pick<
     StructuredAgentSessionRuntimeDeps,
     | 'resolveSessionInstructions'

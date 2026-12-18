@@ -1,5 +1,5 @@
 import { freezeGroupCorrections } from './bot-group-frozen-turn-items'
-import { runtimeBotGroups } from './bot-group-runtime'
+import type { BotGroupRuntime } from './bot-group-runtime'
 // What bot background work reads from a bot's chats: bounded journal windows, never a whole chat.
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { indexBotGroupJournal } from '../../shared/bots/bot-group'
@@ -37,7 +37,10 @@ export function botChatJournal(
   }
 }
 
-export function botChatReads(runtime: KnotportRuntimeService): BotChatReads {
+export function botChatReads(
+  runtime: KnotportRuntimeService,
+  groups: () => BotGroupRuntime
+): BotChatReads {
   // Tidy-up and group replies read messages and turns, never tool output.
   const window = async (sessionId: string, anchors: JournalOperationWindowAnchors) =>
     (
@@ -53,7 +56,7 @@ export function botChatReads(runtime: KnotportRuntimeService): BotChatReads {
         operationIds: turns.map((turn) => turn.operationId)
       })
       if (snapshot.submissions.some((send) => send.botJoin)) {
-        freezeGroupCorrections(runtimeBotGroups(runtime), sessionId, snapshot)
+        freezeGroupCorrections(groups(), sessionId, snapshot)
       }
       const read = indexBotGroupJournal(snapshot)
       return new Map(

@@ -49,7 +49,23 @@ function readingForAgent(agent: BotAgent, rateLimits: RateLimitState): ProviderR
     case 'opencode':
     case 'opencode2':
       return rateLimits.opencodeGo
-    default:
+    // These agents do not publish a rate-limit reading.
+    case 'aug':
+    case 'cline':
+    case 'codebuddy':
+    case 'devin':
+    case 'droid':
+    case 'dsh':
+    case 'goose':
+    case 'hermes':
+    case 'kilo':
+    case 'kiro':
+    case 'mimo-code':
+    case 'omp':
+    case 'openai-dots':
+    case 'pi':
+    case 'qoder-cn':
+    case 'qwen-code':
       return null
   }
 }

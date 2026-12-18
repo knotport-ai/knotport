@@ -205,7 +205,9 @@ export function deriveUcpCapabilitiesForPublish(
         add('dev.ucp.shopping.order')
       }
       break
-    default:
+    case 'docs':
+    case 'files':
+    case 'page':
       break
   }
 

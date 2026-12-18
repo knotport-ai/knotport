@@ -8,7 +8,6 @@ import { agentSessionFailureWords } from '../../../../../shared/agent-session/fa
 import { computeAgentSessionPayloadFingerprint } from '../../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionQueuePause } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
-import type { AgentSessionExecutionLocation } from '../../../../../shared/agent-session/lifecycle/agent-session-record'
 import { agentSessionMessagePayload } from '../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import {
   openTestAgentSessionRecordStore,
@@ -16,8 +15,6 @@ import {
 } from '../../../../runtime/agent-session/records/agent-session-record-store-test-harness'
 import { AgentSessionRecoveryCapsule } from '../../../../runtime/agent-session/records/agent-session-recovery-capsule'
 import { StructuredAgentSessionHost } from '../structured-agent-session-host'
-
-import type { StructuredAgentSessionHostDeps } from '../structured-agent-session-host-types'
 import {
   HOST_TEST_NOW as NOW,
   HOST_TEST_SESSION as DEFAULT_SESSION,
@@ -33,32 +30,15 @@ import { createStructuredAgentSessionLogger } from '../structured-agent-session-
 import {
   createQueuedRigProvider,
   eventually,
-  type RigSendOptions,
-  type QueuedRigProviderOptions
+  type RigSendOptions
 } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 import { claudeAndCodexDeclared } from '../../providers/testing/structured-agent-session-adapter-router.test-fixture'
+import type { QueuedMessageRigOptions } from './queued-message-rig-options.test-fixture'
 
 export const QUEUED_RIG_CALLER = { callerKey: 'client-1' }
 export type QueuedMessageTestRig = Awaited<ReturnType<typeof createQueuedMessageTestRig>>
 
-export async function createQueuedMessageTestRig(
-  options: QueuedRigProviderOptions & {
-    sessionId?: string
-    legacyInputs?: true
-    idleSweep?: StructuredAgentSessionHostDeps['idleSweep']
-    now?: () => number
-    /** Teardown records its restart offers, which `restartOffers` lists. */
-    recoveryCapsule?: true
-    location?: AgentSessionExecutionLocation
-    /** Defaults to indeterminate. */
-    probeOwner?: StructuredAgentSessionHostDeps['probeOwner']
-    onRequestFailure?: StructuredAgentSessionHostDeps['onRequestFailure']
-    usageLimitAutoContinue?: StructuredAgentSessionHostDeps['usageLimitAutoContinue']
-    /** Other host hooks a case sets, such as its turn context or queued-message gates. */
-    hostDeps?: Partial<StructuredAgentSessionHostDeps>
-    attach?: Parameters<typeof hostTestAttachParams>[1]
-  } = {}
-) {
+export async function createQueuedMessageTestRig(options: QueuedMessageRigOptions = {}) {
   const SESSION = options.sessionId ?? DEFAULT_SESSION
   const root = await mkdtemp(join(tmpdir(), 'knotport-queued-messages-'))
   resetHostTestOperationIds()

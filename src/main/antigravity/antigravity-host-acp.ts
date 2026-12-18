@@ -24,6 +24,8 @@ import { ANTIGRAVITY_SETTINGS_MAX_BYTES } from './antigravity-cli-settings'
 import { initializeAntigravityAcp } from './antigravity-acp-runtime-probe'
 import { agyAuthProbeConfigFingerprint } from './agy-non-google-auth'
 import { antigravityTakesSystemPrompt } from '../acp/launch/acp-instructions'
+import { AGY_SKIP_PERMISSIONS_FLAG } from './antigravity-acp-flags'
+export { AGY_SKIP_PERMISSIONS_FLAG } from './antigravity-acp-flags'
 
 /** The oldest agy shown to run a chat on a home it is given (`--gemini-dir`) and to ignore an
  *  inherited GEMINI_API_KEY unless its own settings pick a key provider (checked on 1.5.5, 1.5.13
@@ -31,8 +33,6 @@ import { antigravityTakesSystemPrompt } from '../acp/launch/acp-instructions'
 export const ANTIGRAVITY_HOST_ACP_MINIMUM_VERSION = '1.5.5'
 /** agy keeps its sign-in and conversations here and ignores GEMINI_HOME, so this only pins the chat. */
 const AGY_HOME_FOLDER = '.gemini'
-/** Approves tools, not plans; the check launches with it, so a build without it stays managed. */
-export const AGY_SKIP_PERMISSIONS_FLAG = '--dangerously-skip-permissions'
 // agy.exe took 6-7s to list sessions while Knotport started, and Windows has no managed fallback.
 const PROBE_TIMEOUT_MS = process.platform === 'win32' ? 15_000 : 5_000
 const RECHECK_MS = 5 * 60_000

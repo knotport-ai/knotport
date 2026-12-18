@@ -7,7 +7,7 @@ import {
   DelegationTargetInputWire,
   type DelegationSenderInput,
   type DelegationTargetInput
-} from './delegation-wire'
+} from './delegation-input-wire'
 
 type ExpectedGuard = {
   expectedFromState?: DelegationState

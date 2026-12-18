@@ -4,24 +4,10 @@ import { hasMiniMaxSessionCookie } from '../../minimax/minimax-cookie-store'
 import { hasMiniMaxApiKey } from '../../minimax/minimax-api-key-store'
 import { hasZcodePlanApiKey } from '../../zcode/zcode-plan-api-key-store'
 import { hasDeepSeekApiKey } from '../../deepseek/deepseek-api-key-store'
-import { RateLimitServiceTargetUsageRead } from './service-target-usage-read'
-import {
-  type CodexAccountSelectionTarget,
-  normalizeCodexAccountSelectionTarget
-} from '../../../shared/agent-accounts/codex/codex-selection-lane'
 import {
   MIN_REFETCH_MS,
-  type CodexHomePathResolver,
-  type KimiHomeResolver,
-  type ClaudeAuthPreparationResolver,
-  type OpenCodeGoRateLimitConfig,
-  type MiniMaxRateLimitConfig,
-  type ClaudeOAuthUsageEnabledResolver,
   type MuseUsageEnabledResolver,
   type ProviderUsagePolicyResolver,
-  type ZcodePlanRateLimitConfig,
-  type DeepSeekRateLimitConfig,
-  type GeminiCliOAuthEnabledResolver,
   type InactiveCodexAccountInfo
 } from './service-types'
 import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
@@ -29,16 +15,13 @@ import {
   localAccountRuntimeTargetKey,
   type LocalAccountRuntimeTarget
 } from '../../../shared/agent-accounts/local-account-runtime'
-import {
-  type ClaudeAccountSelectionTarget,
-  normalizeClaudeAccountSelectionTarget
-} from '../../claude-accounts/selection/runtime-selection'
 import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-account-usage'
 import type { RateLimitState } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { AccountStreamUsage } from './service-publication'
+import { RateLimitProviderSettings } from './rate-limit-provider-settings'
 
-export class RateLimitService extends RateLimitServiceTargetUsageRead {
+export class RateLimitService extends RateLimitProviderSettings {
   private lastOwnerReturnAt = Number.NEGATIVE_INFINITY
 
   refreshOnOwnerReturn(): Promise<void> {
@@ -52,71 +35,9 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
     return this.refreshIfWatched()
   }
 
-  setCodexHomePathResolver(resolver: CodexHomePathResolver): void {
-    this.codexHomePathResolver = resolver
-  }
-
-  setCodexFetchTarget(target?: CodexAccountSelectionTarget): void {
-    this.codexFetchTarget = normalizeCodexAccountSelectionTarget(target)
-  }
-
-  setKimiHomeResolver(resolver: KimiHomeResolver): void {
-    this.kimiHomeResolver = resolver
-  }
-
-  setClaudeAuthPreparationResolver(resolver: ClaudeAuthPreparationResolver): void {
-    this.claudeAuthPreparationResolver = resolver
-  }
-
-  setClaudeFetchTarget(target?: ClaudeAccountSelectionTarget): void {
-    this.claudeFetchTarget = normalizeClaudeAccountSelectionTarget(target)
-  }
-
-  setOpenCodeGoConfigResolver(
-    resolver: () => OpenCodeGoRateLimitConfig,
-    apiKeyResolver?: () => string | null | Promise<string | null>
-  ): void {
-    this.openCodeGoConfigResolver = resolver
-    this.openCodeGoApiKeyResolver = apiKeyResolver ?? null
-  }
-
-  setMiniMaxConfigResolver(
-    resolver: () => MiniMaxRateLimitConfig | Promise<MiniMaxRateLimitConfig>
-  ): void {
-    this.miniMaxConfigResolver = resolver
-  }
-
-  setZcodePlanConfigResolver(
-    resolver: () => ZcodePlanRateLimitConfig | Promise<ZcodePlanRateLimitConfig>
-  ): void {
-    this.zcodePlanConfigResolver = resolver
-  }
-
-  setGeminiCliOAuthEnabledResolver(resolver: GeminiCliOAuthEnabledResolver): void {
-    this.geminiCliOAuthEnabledResolver = resolver
-  }
-
-  setDeepSeekConfigResolver(
-    resolver: () => DeepSeekRateLimitConfig | Promise<DeepSeekRateLimitConfig>
-  ): void {
-    this.deepSeekConfigResolver = resolver
-  }
-
   async refreshDeepSeek(): Promise<RateLimitState> {
     await this.fetchDeepSeekOnly({ force: true })
     return this.getState()
-  }
-
-  setClaudeOAuthUsageEnabledResolver(resolver: ClaudeOAuthUsageEnabledResolver): void {
-    this.claudeOAuthUsageEnabledResolver = resolver
-  }
-
-  setClaudeLiveRateLimitsFilePath(filePath: string | null): void {
-    this.claudeLiveRateLimitsStore.setFilePath(filePath)
-  }
-
-  flushClaudeLiveRateLimitsPersistence(): Promise<void> {
-    return this.claudeLiveRateLimitsStore.flush()
   }
 
   // Retain only readings actually received from the terminal feed.

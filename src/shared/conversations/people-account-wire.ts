@@ -18,7 +18,7 @@ import {
   avatarMutationBody,
   personAvatarDescriptorOf
 } from './people-avatar-wire'
-import { peopleErrorOf } from './people-wire'
+import { peopleErrorOf } from './people-error-wire'
 
 export { InlineAvatarWire, avatarDescriptorOf, personAvatarDescriptorOf }
 

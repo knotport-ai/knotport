@@ -2,8 +2,7 @@ import { botTurnIntent } from '../../../../../src/shared/bots/bot-turn-intent'
 import { useMobileStructuredAsyncQuestions } from './use-mobile-structured-async-questions'
 import { useMobileStructuredReadError } from './use-mobile-structured-read-error'
 import { useMobileUnresolvedFailureRows } from '../status/use-mobile-unresolved-failure-rows'
-import { structuredChatTranscriptIdentity } from '../transcript/persistence/mobile-native-chat-transcript-store'
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { tuiAgentDisplayName } from '../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { mobileStructuredAgentSessionWorking } from './mobile-structured-agent-session-working'
 import {
@@ -20,7 +19,6 @@ import type {
   StructuredMobileSession
 } from './mobile-structured-agent-session-contract'
 import { useMobileNativeChatVisualSource } from '../visual/mobile-native-chat-visual-read'
-import { useMobileStructuredAgentState } from './use-mobile-structured-agent-state'
 import { useMobileStructuredStopPress } from '../composer/delivery/use-mobile-structured-stop-press'
 import { useMobileStructuredSessionHostStopping } from './use-mobile-structured-session-host-execution'
 import { useMobileStructuredPromptResponses } from '../input/prompts/use-mobile-structured-prompt-responses'
@@ -31,13 +29,11 @@ import { useMobileStructuredCommandController } from '../composer/commands/use-m
 import { useMobileStructuredSessionOptionStamp } from '../input/session-options/use-mobile-structured-session-option-stamp'
 import { useMobileStructuredAgentTurnTiming } from '../transcript/ingestion/use-mobile-structured-agent-turn-timing'
 import { useMobileStructuredRequestCancel } from './mobile-structured-agent-session-cancel'
-import { useMobileStructuredAgentMutate } from './use-mobile-structured-agent-mutation'
 import { useMobileStructuredSendWithOutcome } from '../composer/delivery/use-mobile-structured-send-with-outcome'
 import { useMobileStructuredQueuedMessageControls } from '../input/queued-messages/use-mobile-structured-queued-message-controls'
 import { useMobileStructuredBackgroundTasks } from '../input/tasks/use-mobile-structured-background-tasks'
 import { useMobileStructuredSends } from '../composer/delivery/use-mobile-structured-sends'
 import { useMobileStructuredSendRecorded } from '../composer/delivery/mobile-structured-send-recorded-read'
-import { useMobileNativeChatQueueFollowUps as useQueueFollowUps } from '../preferences/use-mobile-native-chat-queue-follow-ups'
 import { useMobileStructuredStopOffer } from '../composer/delivery/use-mobile-structured-stop-offer'
 import { useMobileStructuredTurnIndicator } from '../transcript/ingestion/use-mobile-structured-turn-indicator'
 import { useMobileStructuredContextUsage } from '../composer/commands/use-mobile-structured-context-usage'
@@ -50,40 +46,27 @@ import { useMobileStructuredTranscript } from '../transcript/ingestion/use-mobil
 import { useMobileStructuredMcpPanel } from '../mcp/use-mobile-structured-mcp-panel'
 import { useMobileStructuredAgentRewind } from './use-mobile-structured-agent-rewind'
 import { useMobileNativeChatUsageLimit } from '../status/use-mobile-native-chat-usage-limit'
+import { useMobileSessionConnection } from './use-mobile-session-connection'
 
 export function useMobileStructuredAgentSession(
   args: MobileStructuredAgentSessionArgs
 ): StructuredMobileSession {
+  const { agent, client, connected, sessionId, enabled, onSendError, hostSupport } = args
   const {
-    agent,
-    client,
-    pairedHostClient: paired,
-    connected,
-    sessionId,
-    sourceIdentity = '',
-    enabled,
-    onSendError,
-    hostSupport,
-    onCommandsChanged
-  } = args
-  // Gate queueing by capability while accepting published cards from every host.
-  const queueCapable = hostSupport?.queuedMessages === true
-  const preference = useQueueFollowUps(client, connected && enabled, sessionId, paired, enabled)
-  const sessionKey = structuredChatTranscriptIdentity(sourceIdentity, agent, sessionId)
-  const commandPendingRef = useRef(false)
-  const stateArgs = { client, sessionId, sessionKey, enabled, connected, onCommandsChanged }
-  const { state, stateRef, queuedMessages, queuePause, olderPages, loadEarlier, savedAt } =
-    useMobileStructuredAgentState(stateArgs)
-
-  const mutate = useMobileStructuredAgentMutate({
-    client,
-    sessionId,
-    enabled,
+    queueCapable,
+    preference,
+    sessionKey,
+    commandPendingRef,
+    stateArgs,
+    state,
     stateRef,
-    onSendError,
-    ...(agent ? { agentName: tuiAgentDisplayName(agent) ?? agent } : {})
-  })
-
+    queuedMessages,
+    queuePause,
+    olderPages,
+    loadEarlier,
+    savedAt,
+    mutate
+  } = useMobileSessionConnection(args)
   const turnId = runningStructuredAgentSessionTurnId(state)
   const botTarget =
     args.botChat && hostSupport?.botTurnSteering

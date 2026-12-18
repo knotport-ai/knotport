@@ -1,11 +1,3 @@
-import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
-import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
-import {
-  botFailoverReservation,
-  botFailurePending
-} from '../../../providers/failover/bot-failover-reservation'
-import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
-import { restoreJournalSqlFailure } from '../../agent-session-journal/journal-sql-failure'
 import {
   QUEUED_MESSAGE_PAUSED_SEND_FAILED,
   type AgentSessionQueueBatchBlock,
@@ -13,7 +5,6 @@ import {
   type AgentSessionQueuedMessagePausedReason,
   type AgentSessionQueuePause
 } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
-import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type { QueuedMessageRow } from '../../agent-session-journal/queued-messages/queued-message-table'
 import {
@@ -23,15 +14,7 @@ import {
   type DerivedQueuePause
 } from '../../agent-session-journal/queued-messages/queued-message-pause'
 import { structuredQueuePauses } from './structured-agent-session-queued-pause'
-import {
-  canSteerStructuredQueuedMessage,
-  type StructuredQueueGateInput
-} from './structured-agent-session-queued-gate'
-import type { StructuredAgentSessionCurrentWorkHost } from '../observations/structured-agent-session-host-current-work'
-import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
-import { StructuredAgentSessionObservedWork } from '../observations/structured-agent-session-observed-work'
 import { journalSubmissionIsPersonal } from '../../agent-session-journal/submissions/journal-submission-fold'
-import { readJournalSqlWorkAnswerOnce } from '../../agent-session-journal/journal-sql-work-answer'
 import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { queueBatchCompatibility } from '../../../../shared/agent-session/view/structured-agent-session-queue-batch'
 import { queuedMessageShowsAsCard } from '../../../../shared/agent-session/view/structured-agent-session-queued-cards'
@@ -39,125 +22,14 @@ import { queuedMessageIsWaitingAgentMail } from '../../../../shared/agent-sessio
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionJournalPosition } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import type { QueueSendGate } from './structured-agent-session-queue-send-gate'
+export { structuredQueueSendGate } from './structured-agent-session-queue-send-gate'
 
 export type QueuePublication = {
   queuedMessages: AgentSessionQueuedMessage[]
   queuePause: AgentSessionQueuePause | null
   /** Bridge the turn-end/handoff gap with the drain’s next card. */
   nextQueuedMessageId: string | null
-}
-
-/** Null: live authority no longer matches the work the gate was asked to read at. */
-type QueueSendGate = (
-  journal: AgentSessionJournal,
-  cards: readonly QueuedMessageRow[]
-) => Promise<
-  | (StructuredQueueGateInput & {
-      state: ReturnType<StructuredAgentSessionObservedWork['queueState']>
-      selected: QueuedMessageRow | null
-      steering?: ReadonlySet<string>
-      blockedActions?: ReadonlySet<string>
-    })
-  | null
->
-
-export function structuredQueueSendGate(
-  host: StructuredAgentSessionCurrentWorkHost & {
-    store: Pick<AgentSessionRecordStore, 'getRecord'>
-    adapter: StructuredAgentSessionAdapter
-  },
-  sessionId: string,
-  now: () => number,
-  resolved?: StructuredAgentSessionObservedWork
-): QueueSendGate {
-  return async (journal, cards) => {
-    // One attempt, at the resolved frame's own authority when there is one.
-    const answer = await readJournalSqlWorkAnswerOnce(
-      journal,
-      () => captureHostStructuredAgentSessionWork(host, sessionId, journal),
-      {
-        kind: 'input',
-        resolved: resolved?.readSource,
-        allowSteer: false,
-        now: now(),
-        facts: journal.queuedMessages.facts(journal.queuedMessages.answerMail(cards))
-      },
-      resolved?.readSource?.authority
-    )
-    if (!answer) {
-      return null
-    }
-    const work = new StructuredAgentSessionObservedWork(journal, answer.state, journal.cursor())
-    if ('failure' in answer.queue) {
-      throw restoreJournalSqlFailure(answer.queue.failure)
-    }
-    const record = host.store.getRecord(sessionId)
-    const child = host.sessions.get(sessionId)?.child
-    const steering = new Set<string>()
-    const blockedActions = new Set<string>()
-    const state = work.queueState()
-    const moving = botFailoverReservation(sessionId)
-    const opening = [...state.owedSendingSubmissions, ...state.owedEnteredSubmissions]
-    const blocked = work.hasActionablePrompt() || journal.queuedMessages.editLeases.hasActiveLease()
-    for (const card of cards) {
-      const ready =
-        !blocked &&
-        canSteerStructuredQueuedMessage(
-          { record, work, child, stopping: child?.close !== undefined, adapter: host.adapter },
-          card
-        )
-      if (
-        !ready &&
-        (work.working() ||
-          work.hasActionablePrompt() ||
-          child?.close ||
-          record?.pendingProviderSwitch)
-      ) {
-        blockedActions.add(card.messageId)
-      }
-      if (
-        !card.ownerBotId ||
-        !card.steerIntoTurnItemId ||
-        card.state !== 'waiting' ||
-        card.holdReason ||
-        card.deliveryMode !== 'steer' ||
-        card.targetSelection ||
-        botTurnCommand(card.body) ||
-        blocked
-      ) {
-        continue
-      }
-      // Startup is presentation only. Actual delivery still requires a positive live inject check.
-      const starting =
-        !work.activeTurn() &&
-        !record?.pendingProviderSwitch &&
-        (record?.provider === 'claude' || record?.provider === 'codex') &&
-        opening.some(
-          (send) =>
-            send.ownerBotId === card.ownerBotId &&
-            agentJournalSubmissionKey(send.clientMessageId) === card.steerIntoTurnItemId
-        )
-      const switching =
-        moving?.ownerBotId === card.ownerBotId && moving.failedTurn === card.steerIntoTurnItemId
-      if (
-        ready ||
-        starting ||
-        switching ||
-        botFailurePending(sessionId, card.steerIntoTurnItemId)
-      ) {
-        steering.add(card.messageId)
-      }
-    }
-    return {
-      record,
-      steering,
-      blockedActions,
-      authority: captureHostStructuredAgentSessionWork(host, sessionId, journal),
-      work,
-      state: work.queueState(),
-      selected: answer.queue.card
-    }
-  }
 }
 
 /** Waiting and returned rows only. `paused` is a per-card hold (a failed conversion); a person's
@@ -316,7 +188,12 @@ async function publishedQueueRows(journal: AgentSessionJournal): Promise<ListMem
   return next
 }
 
-const steerLists = new WeakMap<ListMemo, { key: string; value: ListMemo }>()
+// Lease renewals change the journal revision without changing the cards. Cache only
+// the projected list so the caller still sees the latest SQL rows and pauses.
+const steerLists = new WeakMap<
+  AgentSessionQueuedMessage[],
+  { key: string; list: AgentSessionQueuedMessage[] }
+>()
 function withLiveSteers(
   memo: ListMemo,
   ids?: ReadonlySet<string>,
@@ -326,9 +203,9 @@ function withLiveSteers(
     return memo
   }
   const key = JSON.stringify([Array.from(ids ?? []), Array.from(blocked ?? [])])
-  const cached = steerLists.get(memo)
+  const cached = steerLists.get(memo.list)
   if (cached?.key === key) {
-    return cached.value
+    return { ...memo, list: cached.list }
   }
   const list = memo.list.map((card) =>
     ids?.has(card.messageId)
@@ -337,9 +214,8 @@ function withLiveSteers(
         ? { ...card, waitsForAgent: true as const }
         : card
   )
-  const value = { ...memo, list }
-  steerLists.set(memo, { key, value })
-  return value
+  steerLists.set(memo.list, { key, list })
+  return { ...memo, list }
 }
 
 /** Compare presence first, including unknown reasons. */

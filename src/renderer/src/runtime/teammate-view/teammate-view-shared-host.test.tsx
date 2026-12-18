@@ -92,7 +92,10 @@ it('opens another teammate’s workspace on its view, and comes back to their ow
   expect(useAppStore.getState().activeWorktreeId).toBe(BO)
   expect(useAppStore.getState().activeWorkspaceExecutionHostId).toBe(teammateViewHostId(BO))
 
-  endTeammateView(HOME, 'back')
+  expect(endTeammateView('folder:other', 'agent-row')).toBe(false)
+  expect(useAppStore.getState().activeWorktreeId).toBe(BO)
+  expect(endTeammateView(HOME, 'back')).toBe(true)
+  expect(endTeammateView(HOME, 'agent-row')).toBe(false)
   expect(useAppStore.getState().activeWorktreeId).toBe(HOME)
   expect(useAppStore.getState().activeWorkspaceExecutionHostId).toBe(`runtime:${HOST}`)
 })

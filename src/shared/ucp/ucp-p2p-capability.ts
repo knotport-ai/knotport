@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { UCP_DEFAULT_VERSION, type UcpCapability, type UcpProfile } from './ucp-wire'
+import { UCP_DEFAULT_VERSION, type UcpCapability, type UcpProfile } from './ucp-resource-wire'
 
 /** UCP capability identifier advertising Layer-4 E2EE P2P Private Mode support. */
 export const UCP_P2P_PRIVATE_MODE_CAPABILITY = 'com.knotport.p2p.v1' as const

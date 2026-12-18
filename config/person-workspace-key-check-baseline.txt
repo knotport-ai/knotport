@@ -7,7 +7,6 @@
 # by its view environment, so acts take the paired paths. Each row: count, file, trailing # why.
 # Prune after a fix: pnpm check:person-workspace-key-check-ratchet --prune
 1 src/renderer/src/components/bots/BotHomeChat.tsx # agent action that follows the workspace, out of this PR: no owner Home chat auto-opens in a view
-2 src/renderer/src/components/bots/BotRow.tsx # view chrome: the agent's sidebar row leaves the view
 1 src/renderer/src/components/bots/people/TeammateViewingRow.tsx # view chrome: the viewing banner resolves the viewed teammate's Home workspace
 2 src/renderer/src/components/bots/unified-group-mentions.ts # Mention identity distinguishes a person from a bot.
 1 src/renderer/src/components/conversations/DelegateDialog.tsx # Recipient identity distinguishes a person from a bot.

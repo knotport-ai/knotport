@@ -399,7 +399,7 @@ export function repairTranslatedValue({ key, enValue, localeValue, locale }) {
   }
 
   if (enValue.includes('knotport://')) {
-    result = result.replace(new RegExp(values.chineseProductNames[0] + '://', 'g'), 'knotport://')
+    result = result.replace(new RegExp(`${values.chineseProductNames[0]}://`, 'g'), 'knotport://')
   }
 
   if (enValue === 'Knotport' || enValue.startsWith('Knotport ')) {
@@ -410,7 +410,7 @@ export function repairTranslatedValue({ key, enValue, localeValue, locale }) {
   }
 
   if (enValue.includes('knotport://')) {
-    result = result.replace(new RegExp(values.japaneseProductName + '://', 'g'), 'knotport://')
+    result = result.replace(new RegExp(`${values.japaneseProductName}://`, 'g'), 'knotport://')
   }
 
   return result

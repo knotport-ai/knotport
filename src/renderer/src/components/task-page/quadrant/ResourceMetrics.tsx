@@ -84,7 +84,7 @@ export function PowerIndicator({ power }: Pick<ResourcePool, 'power'>) {
           <Icon className="size-3.5 shrink-0" />
           {battery
             ? t('settings.orchestration.battery', 'Battery')
-            : t('settings.orchestration.ac', 'AC')}
+            : t('settings.orchestration.ac', 'Plugged in')}
           {(battery || power.percent != null) && (
             <Percent name="Power" value={power.percent ?? null} />
           )}

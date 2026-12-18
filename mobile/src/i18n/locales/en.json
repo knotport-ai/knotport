@@ -3282,6 +3282,7 @@
       "botToolsNeedStatusHooks": "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
       "botToolsGatewayOutdated": "{{agent}}'s gateway is still running an older copy of Knotport's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
       "launchPreparationFailed": "Knotport couldn't prepare {{agent}} to start on the computer running this chat.",
+      "brokerReconnect": "This message was not sent. After background work finishes, stop the agent and send again to reconnect.",
       "workspaceSandboxUnavailable": "Knotport could not start this agent because bin/knotport-guard is missing or failed its sandbox check. The app installation appears damaged. Reinstall Knotport and try again.",
       "conversationOpenElsewhere": "Codex is still holding this conversation open. Try again in a moment, or close other Codex terminals.",
       "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",

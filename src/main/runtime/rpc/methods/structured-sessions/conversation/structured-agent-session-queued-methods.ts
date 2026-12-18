@@ -7,6 +7,7 @@ import {
 import { defineMethod } from '../../../core'
 import {
   requireStructuredSessionHost as requireSessionHost,
+  verifiedOwnerChatAuthority,
   requireStructuredCleanupHost,
   structuredCallerFor as callerFor
 } from '../creation/structured-agent-session-gate'
@@ -24,7 +25,6 @@ import {
   QueuedMessageEditHoldParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
-import { verifiedOwnerChatAuthority } from '../creation/structured-agent-session-gate'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 
 export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [

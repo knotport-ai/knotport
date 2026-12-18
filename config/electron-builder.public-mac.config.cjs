@@ -45,7 +45,7 @@ module.exports = {
   },
   protocols: [{ name: 'Knotport', schemes: ['knotport'] }],
   async afterPack(context) {
-    await staged.afterPack(context)
+    staged.afterPack(context)
     const appPath = join(context.appOutDir, 'Knotport.app')
     const resources = join(appPath, 'Contents', 'Resources')
     readFileSync(join(resources, 'node_modules', 'electron-updater', 'package.json'))

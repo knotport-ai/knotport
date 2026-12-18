@@ -18,11 +18,7 @@ import { agentSessionFailureWords } from '../../../../shared/agent-session/failu
 import { resolveHandover } from '../operations/structured-agent-session-operation-settlement'
 import { readContextStructuredAgentSessionTurnScope } from '../observations/structured-agent-session-read-work'
 import type { AgentSessionDispatchOutcome } from '../providers/structured-agent-session-adapter'
-import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
-import {
-  handOverStructuredAgentSessionCommand,
-  structuredAgentSessionHandoverOrigin
-} from '../operations/structured-agent-session-command-turn'
+import { structuredAgentSessionHandoverOrigin } from '../operations/structured-agent-session-command-turn'
 import type { StoppedHistoryDelivery } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
 import {
   isPromptCommand,
@@ -36,9 +32,9 @@ import {
 import { structuredAgentSessionRideAlong } from '../structured-agent-session-ride-along'
 import {
   markStructuredAgentSessionInputUnadmitted,
-  beginStructuredAgentSessionHandover,
-  whileStructuredAgentSessionHandingOver
+  beginStructuredAgentSessionHandover
 } from './structured-agent-session-handing-over'
+import { readHandoverMessage } from './read-handover-message'
 
 /** One input operation runs provider work outside ordering and commits its result inside it. */
 export type StructuredAgentSessionPendingHandover = {
@@ -54,23 +50,8 @@ export async function beginSubmissionHandover(
   isBound: () => boolean
 ): Promise<StructuredAgentSessionPendingHandover | null> {
   const { clientMessageId } = submission
-  const body = await ctx.journal.reads.itemBody(agentJournalSubmissionKey(clientMessageId))
-  if (body?.kind !== 'message') {
-    await ctx.journal.resolveDispatch({
-      clientMessageId,
-      state: 'rejected',
-      ...agentSessionFailureWords(agentSessionFailureFact('hostFault'), { surface: 'rejection' }),
-      fence: ctx.fence
-    })
-    return null
-  }
-  if (body.command) {
-    await whileStructuredAgentSessionHandingOver(
-      ctx.journal,
-      clientMessageId,
-      async () => handOverStructuredAgentSessionCommand(ctx, submission, body),
-      ctx.workChanged
-    )
+  const body = await readHandoverMessage(ctx, submission)
+  if (!body) {
     return null
   }
   // Join only current turns; persist stopped-history carry before writing to the provider.
@@ -147,12 +128,12 @@ export async function beginSubmissionHandover(
   }
   let baselineCaptured = false
   const ensurePreDispatchBaseline = async (allowSnapshot: boolean): Promise<void> => {
-    if (isSignalAborted(attempt?.signal) || !ownsChild()) {
+    if (attempt?.signal.aborted || !ownsChild()) {
       return
     }
     const shouldSnapshot = allowSnapshot && !baselineCaptured && body.origin !== 'automation-run'
     await runPreDispatchBaseline(ctx, clientMessageId, attempt?.signal, !shouldSnapshot)
-    if (shouldSnapshot && !isSignalAborted(attempt?.signal)) {
+    if (shouldSnapshot && !attempt?.signal.aborted) {
       baselineCaptured = true
     }
   }
@@ -198,7 +179,7 @@ export async function beginSubmissionHandover(
                 await rideAlong.prepareCatchUp(attempt?.signal)
                 await ensurePreDispatchBaseline(turnScope.kind === 'thread')
                 if (
-                  !isSignalAborted(attempt?.signal) &&
+                  !attempt?.signal.aborted &&
                   ownsChild() &&
                   ctx.continueInput &&
                   (await ctx.accountRefreshDue?.(attempt?.signal))
@@ -326,8 +307,4 @@ export async function beginSubmissionHandover(
       }
     }
   }
-}
-
-function isSignalAborted(signal: AbortSignal | undefined): boolean {
-  return signal?.aborted === true
 }

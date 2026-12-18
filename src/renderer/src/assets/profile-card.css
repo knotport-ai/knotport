@@ -16,7 +16,7 @@
   padding: 0;
 }
 
-.profile-dossier > * + * {
+.profile-dossier > :where(:not(:first-child)) {
   margin-block-start: 23px;
 }
 
@@ -203,7 +203,7 @@
 
 @container profile (max-width: 380px) {
   .profile-topic-index section + section,
-  .profile-dossier > * + * {
+  .profile-dossier > :where(:not(:first-child)) {
     margin-block-start: 14px;
   }
 

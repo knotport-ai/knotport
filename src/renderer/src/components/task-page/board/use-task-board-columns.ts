@@ -39,7 +39,12 @@ export function taskBoardAgentState(status: WorktreeStatus | undefined): TaskBoa
       return 'working'
     case 'failed':
       return 'failed'
-    default:
+    case undefined:
+    case 'active':
+    case 'done':
+    case 'inactive':
+    case 'interrupted':
+    case 'unconfirmed':
       return 'idle'
   }
 }

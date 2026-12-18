@@ -109,7 +109,18 @@ export function applyAgentRunSyncEvent(
         replyMessageId: null,
         triggerMessageId: event.canceled.trigger_message_id ?? null
       })
-    default:
+    // Other sync events are handled outside the run projection.
+    case 'conversation.created':
+    case 'conversation.updated':
+    case 'delegation.created':
+    case 'delegation.updated':
+    case 'delivery_cursor.updated':
+    case 'membership.left':
+    case 'membership.removed':
+    case 'message.created':
+    case 'message.deleted':
+    case 'read_cursor.updated':
+    case 'unknown':
       return null
   }
 }

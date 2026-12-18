@@ -1,6 +1,6 @@
 import type { StructuredAgentSessionAcquireInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { isVerifiedLocalOwnerExecution } from '../../security/ordinary-owner-authority'
-import { AGY_SKIP_PERMISSIONS_FLAG } from '../../antigravity/antigravity-host-acp'
+import { AGY_SKIP_PERMISSIONS_FLAG } from '../../antigravity/antigravity-acp-flags'
 import type { AcpStructuredLaunch } from './acp-structured-launch-resolution'
 import {
   hasReachedAppVersion,

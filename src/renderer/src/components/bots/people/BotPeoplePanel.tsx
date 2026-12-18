@@ -242,8 +242,9 @@ function PeopleList({
       </div>
     )
   }
-  const showOwn = (): void =>
+  const showOwn = (): void => {
     endTeammateView(folderWorkspaceKey(bot.folderWorkspaceId), 'pick-self')
+  }
   // A hidden field filters nothing: removing someone can hide it with a query still typed.
   const searchable = teammates.length + waiting.length + (owner ? 2 : 1) >= SEARCH_FROM
   const needle = searchable ? query.trim().toLowerCase() : ''

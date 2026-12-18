@@ -10,7 +10,7 @@ import {
   SettlementPolicyWire,
   TransactTierWire,
   VisibilityLevelWire
-} from './ucp-wire'
+} from './ucp-resource-wire'
 
 export const UcpPublishResourceInputWire = lazyZodSchema(() =>
   z.object({

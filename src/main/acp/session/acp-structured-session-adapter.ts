@@ -1,7 +1,5 @@
 import { StructuredAgentSessionInputNotAdmitted } from '../../native-chat/agent-session-wire/delivery/structured-agent-session-input-admission'
-import * as sharedPool from '../shared-server/acp-shared-server-pool-resolve'
 import { startAcpStructuredSession } from './start/acp-structured-start'
-import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { AgentSessionAcquisitionExitUnprovenError } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-acquisition-errors'
 import type {
   AgentSessionAcquisition,
@@ -15,59 +13,21 @@ import type { AcpStructuredSession } from './acp-structured-session-contract'
 import { applyAcpMessageOptions, mailModelCommand } from '../turns/acp-message-execution-options'
 import * as stop from '../turns/acp-structured-stop'
 import { acpDispatchPrompt } from '../turns/acp-prompt-content'
-import * as adapterDeps from './acp-structured-session-adapter-deps'
 import { readAcpLiveOptions } from '../options/acp-live-options'
 import { acpRunningPermission } from '../options/acp-live-permission-mode'
 import * as perm from '../options/acp-deferred-permission-mode'
 import { trackAcpBackgroundWrite } from '../options/acp-resume-cursor-sync'
 import { acpControlsSettled, applyAcpSessionOption } from '../options/acp-session-option-write'
 import { acpOptionWriteBound, withAcpModelFallback } from '../turns/acp-model-command'
-import {
-  acpChildStopCapabilities,
-  closeAcpChildSessions,
-  stopAcpChildren
-} from '../turns/acp-structured-child-stop'
+import { closeAcpChildSessions } from '../turns/acp-structured-child-stop'
 import * as relayWork from './acp-child-relay-open-work'
 import * as childState from './children/acp-structured-child'
-import { AcpStructuredChildren } from './children/acp-structured-child-lifecycle'
-import { AcpConversationCopies } from '../conversation-copy/acp-conversation-copies'
-import { AcpTextTasks } from '../text-task/acp-text-task'
-import { supportsAcpStructuredLocation } from './acp-structured-location-support'
 import { acpAcquireFailure } from './start/acp-startup-outcome'
 import { openAcpStart } from './start/acp-structured-start-open'
 import { orchestrationMailNotice } from '../../../shared/agent-session/journal/agent-session-message-source'
+import { AcpSessionResources } from './acp-session-resources'
 
-export class AcpStructuredSessionAdapter implements SessionAdapter {
-  readonly atRestCommands: adapterDeps.AcpStructuredSessionAdapterDeps['atRestCommands']
-  readonly reconcileAtRestHistory?: SessionAdapter['reconcileAtRestHistory']
-  private readonly children: AcpStructuredChildren
-  private readonly copies: AcpConversationCopies
-  private readonly textTasks: AcpTextTasks
-  private readonly sharedServers: ReturnType<typeof sharedPool.resolveAcpSharedServerPool>
-  /** Mail still preparing holds the steering slot, so the host keeps the next one unprepared. */
-  private readonly preparingMail = new WeakMap<AcpStructuredSession, number>()
-  constructor(private readonly deps: adapterDeps.AcpStructuredSessionAdapterDeps) {
-    this.atRestCommands = deps.atRestCommands
-    if (deps.spec.reconcileAtRestHistory) {
-      this.reconcileAtRestHistory = deps.spec.reconcileAtRestHistory
-    }
-    this.children = new AcpStructuredChildren(deps)
-    this.copies = new AcpConversationCopies(deps)
-    this.textTasks = new AcpTextTasks(deps)
-    this.sharedServers = sharedPool.resolveAcpSharedServerPool(deps)
-  }
-
-  generateText: NonNullable<SessionAdapter['generateText']> = (input) =>
-    this.textTasks.generate(input)
-
-  copyConversation: NonNullable<SessionAdapter['copyConversation']> = (input) =>
-    this.copies.copy(input)
-
-  supportsLocation = (location: AgentSessionExecutionLocation): boolean => {
-    const { spec, isWindowsProcessStartTimeAvailable } = this.deps
-    return supportsAcpStructuredLocation(spec, location, isWindowsProcessStartTimeAvailable)
-  }
-
+export class AcpStructuredSessionAdapter extends AcpSessionResources implements SessionAdapter {
   async acquire(input: StructuredAgentSessionAcquireInput): Promise<AgentSessionAcquisition> {
     const sessionId = input.identity.sessionId
     const gate = this.deps.spec.launchGate?.enter(input.signal)
@@ -233,16 +193,6 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
     return { cancelled: true }
   }
 
-  private readonly graceMs = (): number => this.deps.stopGraceMs ?? adapterDeps.ACP_STOP_GRACE_MS
-
-  private readonly live = (sessionId: string): AcpStructuredSession => {
-    const session = this.children.sessions.get(sessionId)
-    if (!session || !childState.isAcpReadySession(session) || session.journalClosed !== null) {
-      throw new Error(`no live ${this.deps.spec.agent} child owns ${sessionId}`)
-    }
-    return session
-  }
-
   awaitStoppedRequestEnd = stop.requestEndWait((id) => this.children.sessions.get(id), this.graceMs)
 
   settlePermissionTransition = stop.acpPermissionTransition(
@@ -346,37 +296,4 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
       this.children.sessions.delete(sessionId)
     }
   }
-
-  // Until startup opens the session, the host retains responsibility for held sends.
-  heldSends = (sessionId: string): ReadonlySet<string> | undefined =>
-    this.children.sessions.get(sessionId)?.turns?.heldSends
-
-  stopBackgroundTasks: NonNullable<SessionAdapter['stopBackgroundTasks']> = (input) =>
-    stopAcpChildren(this.live(input.sessionId), input.fence, input.taskIds, input.acknowledge)
-
-  backgroundTaskStops = (sessionId: string) =>
-    acpChildStopCapabilities(this.children.sessions.get(sessionId))
-
-  // A released or closed session's start has no reader left for its ending.
-  closeSession = (sessionId: string): Promise<boolean> => {
-    this.children.endings.retire(sessionId)
-    return this.children.close(sessionId)
-  }
-  disposeSession = this.closeSession
-  releaseAcquisition = (input: { sessionId: string }) => this.closeSession(input.sessionId)
-  hasOwnedAcquisition = (sessionId: string): boolean =>
-    this.children.sessions.has(sessionId) ||
-    this.children.starts.failedSessionIds().includes(sessionId)
-  forceCloseSession = (sessionId: string): Promise<boolean> => this.children.close(sessionId, false)
-
-  closeAll = (): Promise<void> =>
-    sharedPool.closeAdapterWithSharedServers(
-      this.children,
-      [this.atRestCommands?.closeAll?.(), this.copies.closeAll(), this.textTasks.closeAll()],
-      this.sharedServers
-    )
-
-  drainPendingWrites = () => this.children.drainPendingWrites()
-
-  private readonly now = (): number => (this.deps.now ?? Date.now)()
 }

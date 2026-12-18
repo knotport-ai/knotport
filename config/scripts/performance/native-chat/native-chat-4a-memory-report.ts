@@ -1,10 +1,19 @@
-import type { ArmResult, Row } from './native-chat-4a-report'
 import { stat } from './native-chat-4a-stats'
+
+type Row = {
+  family: string
+  operation: string
+  variant: string
+  context: Readonly<Record<string, unknown>>
+  skipped?: string | null
+  samples: readonly { extra?: { bytes?: number }; evidence?: Readonly<Record<string, unknown>> }[]
+}
+type ArmResult = { arm: string; rows: readonly Row[] }
 
 const key = (row: Row): string => `${row.operation}\u0000${row.variant}`
 const contextCell = (row: Row): string =>
   Object.entries(row.context)
-    .map(([name, value]) => `${name}=${value}`)
+    .map(([name, value]) => `${name}=${String(value)}`)
     .join(', ')
 
 function memoryValue(row: Row | undefined): number | null {

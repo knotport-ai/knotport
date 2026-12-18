@@ -8,7 +8,7 @@ import {
   enqueueChatSyncWork,
   type ActiveChatSession,
   type ChatSessionRunnerCallbacks
-} from './chat-session-runner'
+} from './chat-session-state'
 
 const MAX_CONCURRENT = 4
 const PAGES_PER_BATCH = 4

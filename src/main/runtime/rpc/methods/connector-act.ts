@@ -5,7 +5,6 @@ import {
   CONNECTOR_CLOUD_REPLY_CHOICES_FEATURE,
   CONNECTOR_CLOUD_SLACK_TOOLS_FEATURE
 } from '../../../../shared/connector-cloud-features'
-import type { ConnectorActErrorCode } from '../../../../shared/connector-action-contract'
 import { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
 import {
   LOOK_AROUND_REFUSAL,
@@ -31,16 +30,8 @@ import {
   serverSignInSteps,
   type KnotportSignInServer
 } from '../../../../shared/bots/host-knotport-sign-in'
-
-/** A refusal whose code the CLI reads and whose message a bot can act on. */
-export class ConnectorActError extends Error {
-  constructor(
-    readonly code: ConnectorActErrorCode,
-    message: string
-  ) {
-    super(message)
-  }
-}
+import { ConnectorActError } from './connector-act-error'
+export { ConnectorActError } from './connector-act-error'
 
 /** `slack find --search` with no place searches the Slack workspace of the conversation the run
  *  answers (its id starts with the workspace); elsewhere the bot names one. */

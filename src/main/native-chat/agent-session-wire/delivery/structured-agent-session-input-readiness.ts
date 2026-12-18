@@ -1,4 +1,4 @@
-import { canSteerStructuredQueuedMessage } from './structured-agent-session-queued-gate'
+import { canSteerStructuredQueuedMessage } from './structured-agent-session-queue-steering'
 import type {
   StructuredAgentSessionProviderChild,
   StructuredAgentSessionHostSession
@@ -11,28 +11,13 @@ import { sameProviderChild } from '../host/structured-agent-session-provider-chi
 import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { StructuredAgentSessionObservedWork } from '../observations/structured-agent-session-observed-work'
-import { structuredAgentSessionCommandRunning } from '../operations/structured-agent-session-command-turn'
 import type { SqlAgentSessionJournal as AgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { orchestrationMailNotice } from '../../../../shared/agent-session/journal/agent-session-message-source'
 import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
-
-/** Queue conversion and provider handoff use the same live child acceptance rule. */
-export function structuredAgentSessionChildAcceptsInput(input: {
-  child: StructuredAgentSessionProviderChild | null | undefined
-  current: boolean
-  stopping: boolean
-  work: Pick<StructuredAgentSessionObservedWork, 'activeTurnId'> | null
-}): boolean {
-  return Boolean(
-    input.current &&
-    input.child?.phase === 'ready' &&
-    !input.child.close &&
-    !input.stopping &&
-    !(input.work && structuredAgentSessionCommandRunning(input.work))
-  )
-}
+import { structuredAgentSessionChildAcceptsInput } from './structured-agent-session-child-input'
+export { structuredAgentSessionChildAcceptsInput } from './structured-agent-session-child-input'
 
 /** A consumed automatic card still obeys live pauses until the provider owns its input. */
 export async function structuredAutomaticMailWaits(

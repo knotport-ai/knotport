@@ -6,7 +6,6 @@ import type {
   AgentJournalSubmission
 } from '../journal/agent-session-journal-types'
 import { agentJournalSubmissionKey } from '../journal/agent-session-journal-item-key'
-import { selectAgentSessionCurrentRequests } from '../requests/agent-session-current-requests'
 import {
   agentJournalSubmissionReturnedToCard,
   isQueuedAgentJournalSubmission
@@ -31,11 +30,14 @@ import {
   automationResultMarks,
   withAutomationResultMarks
 } from '../../bots/bot-automation-result-marks'
-import { isActionableStructuredAgentSessionPrompt } from './structured-agent-session-live-turn'
 import {
   agentSessionContextSequenceFor,
   isAgentSessionContextClear
 } from '../conversation-context/agent-session-context-clear'
+export {
+  type StructuredPromptItem,
+  pendingStructuredSessionPrompts
+} from './structured-agent-session-pending-prompts'
 
 /** Client echo until host publication; an acknowledged read past recordedCursor supersedes it. */
 export type StructuredAgentSessionOptimisticMessage = {
@@ -293,12 +295,7 @@ export function projectStructuredAgentSessionMessageRows(
     // Held cards follow the conversation outside its runs.
     ...held,
     // Host rows supersede client echoes under either client or provider IDs.
-    ...structuredAgentSessionEchoRows(
-      optimistic,
-      journalled,
-      submissionsByItemId,
-      claimedQueuedIds
-    )
+    ...structuredAgentSessionEchoRows(optimistic, journalled, submissionsByItemId, claimedQueuedIds)
   ]
   return {
     output,
@@ -323,26 +320,4 @@ function withRowsAtJournalPlaces(
     merged.push(row)
   }
   return merged.concat(placed.slice(next))
-}
-
-export type StructuredPromptItem = AgentJournalRenderItem & {
-  body: Extract<AgentJournalRenderItem['body'], { kind: 'approval' | 'question' }>
-}
-
-/** Offer pending prompts, respecting the host’s actionable-wait declaration when available. */
-export function pendingStructuredSessionPrompts({
-  journalItems,
-  currentRequests,
-  actionablePromptIds
-}: {
-  journalItems: readonly AgentJournalRenderItem[]
-  currentRequests?: readonly AgentJournalRenderItem[]
-  actionablePromptIds?: readonly string[]
-}): StructuredPromptItem[] {
-  return selectAgentSessionCurrentRequests({ items: journalItems, currentRequests }).filter(
-    (item): item is StructuredPromptItem =>
-      (item.body.kind === 'approval' || item.body.kind === 'question') &&
-      item.body.resolution.state === 'pending' &&
-      isActionableStructuredAgentSessionPrompt(item.itemId, actionablePromptIds)
-  )
 }

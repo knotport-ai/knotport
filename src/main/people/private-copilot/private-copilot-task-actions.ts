@@ -5,62 +5,25 @@ import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import { BOT_ITEM_LIMITS } from '../../../shared/bots/bot-items'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
-import type { AccountId } from '../../../shared/conversations/people'
 import type {
   PrivateCopilotSuggestion,
   PrivateCopilotTask
 } from '../../../shared/conversations/private-copilot'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
-import type { BotItemAddInput, BotItemWriteOutcome } from '../../bots/bot-items-input'
-import type { BotItemsPeopleScope } from '../../bots/bot-items-people-scope'
+import type { BotItemWriteOutcome } from '../../bots/bot-items-input'
 import { canDelegateLocalBot } from '../../bots/native-task-delegation'
-import type { ActiveConversationMembership } from './private-copilot-guards'
-import type { PrivateCopilotStore } from './private-copilot-store'
-
-export type PrivateCopilotPrivateItemsPort = {
-  add: (
-    scope: BotItemsPeopleScope,
-    input: BotItemAddInput,
-    actor: { kind: 'bot'; botId: string; chatId: string }
-  ) => Promise<BotItemWriteOutcome>
-  cancel: (
-    scope: BotItemsPeopleScope,
-    uid: string,
-    reason: string,
-    actor: { kind: 'bot'; botId: string; chatId: string }
-  ) => Promise<void>
-}
-
-export type PrivateCopilotDelegatePort = {
-  delegate: (args: {
-    target: Bot
-    modelHint: string | null
-    title: string
-    scope: string
-    sourceLink: string
-    conversationTitle: string
-  }) => Promise<{ sessionId: string; providerAgent: Bot['agent']; providerModel: string | null }>
-  cancelSession?: (sessionId: string) => Promise<void>
-}
-
-export type PrivateCopilotActionContext = {
-  accountId: AccountId
-  store: PrivateCopilotStore
-  membership: ActiveConversationMembership
-  listLocalBots: () => readonly Bot[]
-  privateItems: PrivateCopilotPrivateItemsPort
-  delegatePort: PrivateCopilotDelegatePort
-  isWriteFenceValid: () => boolean
-  now: () => number
-  emit: (conversationId: ConversationId) => void
-}
-
-export type PrivateCopilotMutationResult<T> = ({ ok: true } & T) | { ok: false; error: string }
-
-/** Always prefixed with `private-bot-` so shared `bot-items.sqlite` triggers refuse it defensively. */
-export function privateCopilotChatId(conversationId: ConversationId): string {
-  return `private-bot-copilot-${conversationId}`
-}
+import {
+  type PrivateCopilotActionContext,
+  type PrivateCopilotMutationResult,
+  privateCopilotChatId
+} from './private-copilot-action-context'
+export {
+  type PrivateCopilotPrivateItemsPort,
+  type PrivateCopilotDelegatePort,
+  type PrivateCopilotActionContext,
+  type PrivateCopilotMutationResult,
+  privateCopilotChatId
+} from './private-copilot-action-context'
 
 async function addScopedPrivateItem(
   ctx: PrivateCopilotActionContext,
@@ -100,12 +63,20 @@ function finalizeTaskRecord(
   notification: { title: string; body: string }
 ): PrivateCopilotTask {
   if (!ctx.store.insertTaskIfNew(task)) {
-    const winner = ctx.store.getTaskBySourceMessage(task.conversationId, suggestion.sourceMessageKey)
+    const winner = ctx.store.getTaskBySourceMessage(
+      task.conversationId,
+      suggestion.sourceMessageKey
+    )
     if (winner) {
       return winner
     }
   }
-  ctx.store.updateSuggestionStatus(task.conversationId, suggestion.id, nextSuggestionStatus, task.createdAtMs)
+  ctx.store.updateSuggestionStatus(
+    task.conversationId,
+    suggestion.id,
+    nextSuggestionStatus,
+    task.createdAtMs
+  )
   ctx.store.insertNotification({
     id: randomUUID(),
     conversationId: task.conversationId,
@@ -122,18 +93,28 @@ function finalizeTaskRecord(
 
 export async function savePrivateTaskAction(
   ctx: PrivateCopilotActionContext,
-  args: { conversationId: ConversationId; suggestionId: string; title?: string; scope?: string; botId?: BotId }
+  args: {
+    conversationId: ConversationId
+    suggestionId: string
+    title?: string
+    scope?: string
+    botId?: BotId
+  }
 ): Promise<PrivateCopilotMutationResult<{ task: PrivateCopilotTask }>> {
   const suggestion = ctx.store.getSuggestion(args.conversationId, args.suggestionId)
   if (!suggestion || suggestion.status === 'dismissed') {
     return { ok: false, error: 'Suggestion is no longer available.' }
   }
-  const existing = ctx.store.getTaskBySourceMessage(args.conversationId, suggestion.sourceMessageKey)
+  const existing = ctx.store.getTaskBySourceMessage(
+    args.conversationId,
+    suggestion.sourceMessageKey
+  )
   if (existing) {
     return { ok: true, task: existing }
   }
   const eligible = ctx.listLocalBots().filter(canDelegateLocalBot)
-  const chosenBot = (args.botId ? eligible.find((b) => b.id === args.botId) : undefined) ?? eligible[0]
+  const chosenBot =
+    (args.botId ? eligible.find((b) => b.id === args.botId) : undefined) ?? eligible[0]
   const botId = chosenBot?.id ?? 'private-copilot'
   const botName = chosenBot?.name ?? 'Private task'
   const title = sliceAtCodeUnitLimit((args.title ?? suggestion.title).trim(), BOT_ITEM_LIMITS.title)
@@ -207,7 +188,10 @@ export async function delegatePrivateTaskAction(
   if (!suggestion || suggestion.status === 'dismissed') {
     return { ok: false, error: 'Suggestion is no longer available.' }
   }
-  const existing = ctx.store.getTaskBySourceMessage(args.conversationId, suggestion.sourceMessageKey)
+  const existing = ctx.store.getTaskBySourceMessage(
+    args.conversationId,
+    suggestion.sourceMessageKey
+  )
   if (existing) {
     return { ok: true, task: existing }
   }

@@ -204,9 +204,10 @@ function checksFromWord(word: string | null, t: Translate) {
         label: t('taskBoard.knotport.checksPending', 'Checks pending'),
         Icon: Clock3
       }
-    default:
-      return null
+    case null:
+      break
   }
+  return null
 }
 
 /** The item's PR on its card: its reference and checks, from the folded PR row when the board had one. */

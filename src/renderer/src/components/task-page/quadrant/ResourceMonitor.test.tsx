@@ -49,7 +49,7 @@ describe('Quadrant resource controls', () => {
     )
     expect(screen.getByText('6/6 slots · static')).toBeTruthy()
   })
-  it('renders the sampled power state, including both battery policies and returning to AC', () => {
+  it('renders the sampled power state, including both battery policies and returning to external power', () => {
     const bar = (power: PowerState) => (
       <ResourceMonitor
         open={false}
@@ -60,13 +60,13 @@ describe('Quadrant resource controls', () => {
       />
     )
     const { rerender } = render(bar(pool.power))
-    expect(screen.getByText('AC')).toBeTruthy()
+    expect(screen.getByText('Plugged in')).toBeTruthy()
     rerender(bar({ source: 'battery', percent: 78, mode: 'eco' }))
     expect(screen.getByText('Battery').textContent).toBe('Battery78%· Eco')
     rerender(bar({ source: 'battery', percent: 18, mode: 'paused' }))
     expect(screen.getByText('Battery').textContent).toBe('Battery18%· Paused')
     rerender(bar({ source: 'ac' }))
-    expect(screen.getByText('AC')).toBeTruthy()
+    expect(screen.getByText('Plugged in')).toBeTruthy()
     expect(screen.queryByText(/Paused/)).toBeNull()
   })
 

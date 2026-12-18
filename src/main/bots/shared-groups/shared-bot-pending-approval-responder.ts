@@ -16,7 +16,7 @@ import {
   sharedBotPendingApprovals,
   type ScopedSharedBotPendingApproval,
   type SharedBotPendingApprovalRegistry
-} from './shared-bot-pending-approvals'
+} from './shared-bot-approval-registry'
 
 export const SHARED_BOT_FALLBACK_ALLOW_OPTION_ID = '__allow__'
 export const SHARED_BOT_FALLBACK_DENY_OPTION_ID = '__deny__'

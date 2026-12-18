@@ -244,7 +244,10 @@ export async function connectContextConnector(
       return finalizeConnection(runtime, 'slack', accountId, skipInitialSync)
     }
 
-    default:
-      throw new Error(`Unsupported context connector: ${String(input.connectorId)}`)
+    // Calendar and Drive do not support manual credential enrollment.
+    case 'google_calendar':
+    case 'google_drive':
+      break
   }
+  throw new Error(`Unsupported context connector: ${String(input.connectorId)}`)
 }

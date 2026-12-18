@@ -130,10 +130,18 @@ export function NativeChatPaneLifetime({
   )
 }
 
-export function useNativeChatPaneLifetimeEffect(setup: EffectCallback) {
+// A history lease ends when its source or retention provider changes, even if cleanup stays the same.
+export function useNativeChatPaneLifetimeEffect(
+  setup: EffectCallback,
+  sourceKey?: string,
+  retainHistory?: () => () => void
+) {
   const owner = useContext(Lifetime)
   const id = useId()
-  useEffect(() => (owner ? owner.connect(id, setup) : setup()), [setup, id, owner])
+  useEffect(
+    () => (owner ? owner.connect(id, setup) : setup()),
+    [setup, id, owner, sourceKey, retainHistory]
+  )
 }
 
 export function useNativeChatPaneMountedRef() {

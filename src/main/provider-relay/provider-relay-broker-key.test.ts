@@ -46,19 +46,19 @@ describe('kept provider broker lifetime', () => {
       actsFor: 'owner'
     })
     const launch = { [AGENT_CAPABILITY_TOKEN_ENV]: token }
-    const restored = {}
+    const restored = { close: async () => true }
     trackDirectBroker(restored, 'chat', true, launch)
     expect(directBrokerRefreshDue(restored)).toBe(true)
-    const fresh = {}
+    const fresh = { close: async () => true }
     trackDirectBroker(fresh, 'chat', false, {}, launch)
     expect(directBrokerRefreshDue(fresh, payload.expiresAt - 1)).toBe(false)
     expect(directBrokerRefreshDue(fresh, payload.expiresAt)).toBe(true)
-    const sameProcess = {}
+    const sameProcess = { close: async () => true }
     const later = issueSessionCapabilityToken({ ...payload, ttlMs: 24 * 60 * 60 * 1000 })
     trackDirectBroker(sameProcess, 'chat', true, { [AGENT_CAPABILITY_TOKEN_ENV]: later.token })
     expect(directBrokerRefreshDue(sameProcess, payload.expiresAt - 1)).toBe(false)
     expect(directBrokerRefreshDue(sameProcess, payload.expiresAt)).toBe(true)
-    const invalid = {}
+    const invalid = { close: async () => true }
     trackDirectBroker(invalid, 'chat', true, first)
     trackDirectBroker(invalid, 'other', true, launch)
     revokeSessionToken(payload.tokenId)
@@ -74,7 +74,7 @@ describe('kept provider broker lifetime', () => {
       principalKind: 'bot',
       actsFor: 'owner'
     })
-    const connection = {}
+    const connection = { close: async () => true }
     trackDirectBroker(connection, 'late', false, { [AGENT_CAPABILITY_TOKEN_ENV]: token })
     const clock = vi.spyOn(Date, 'now').mockReturnValue(payload.expiresAt)
     try {
@@ -104,11 +104,11 @@ describe('kept provider broker lifetime', () => {
       sessionId: 'omp-chat',
       actsFor: 'owner'
     })
-    const connection = {}
+    const connection = { close: async () => true }
     const env = { ...first, [AGENT_CAPABILITY_TOKEN_ENV]: token }
     trackDirectBroker(connection, 'omp-chat', false, env)
     expect(directBrokerRefresh(connection)).toBeUndefined()
-    const restored = {}
+    const restored = { close: async () => true }
     trackDirectBroker(restored, 'omp-chat', true, { ...env, ...second })
     const session = (agent: string) => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only readiness, agent and connection identity are inspected.

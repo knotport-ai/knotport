@@ -111,7 +111,7 @@ export function ScheduleSummary({ node }: { node: NodeData }) {
         </div>
       )}
       <div className="text-muted-foreground">
-        {t('taskQuadrant.eta', 'ETA {{label}} · {{wait}}m queue + {{run}}m work', {
+        {t('taskQuadrant.eta', 'Estimated finish {{label}} · {{wait}}m queue + {{run}}m work', {
           label: eta.label,
           wait: eta.wait,
           run: eta.run

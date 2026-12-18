@@ -11,17 +11,11 @@ import type {
   PairingCreateOfferParams,
   PairingCreateOfferResult
 } from '../../../../../shared/remote-runtime/pairing/pairing-create-offer-contract'
-import { classifyRemotePairingHostname } from '../../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import { renderServePairingQr } from '../../../../server/serve-pairing-output'
 import { NETWORK_EXPOSURE_FAILED_GUIDANCE } from './network/network-exposure-guidance'
 import { directPairingEndpoints } from './network/direct-endpoints'
-import { resolveAdvertisedPairingHostname } from './network/pairing-endpoint'
-import {
-  getDefaultPairingAddress,
-  pinnedListenerAddress,
-  type DefaultRouteInterfaceLookup
-} from './network/pairing-network-interfaces'
+import type { DefaultRouteInterfaceLookup } from './network/pairing-network-interfaces'
 import type { RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
 import type { RuntimeRpcPairing } from '../runtime-rpc-pairing'
 import {
@@ -31,6 +25,12 @@ import {
   type PairingOfferUnavailable
 } from '../runtime-rpc-pairing-types'
 import { getWindowsDefaultRouteInterfaceNames } from './network/windows-default-route-interfaces'
+import {
+  isLoopbackPinned,
+  noPairingAddress,
+  servesThisComputerOnly,
+  pairingAddress
+} from './pairing-address'
 
 export type PairingOfferServer = Pick<
   RuntimeRpcPairing,
@@ -50,49 +50,6 @@ export type PairingOfferServer = Pick<
   getWebSocketEndpoint(): string | null
   /** The linked cloud gateway's part of a phone pairing code; empty when this host has no link. */
   gatewayLinkPairing?(): Promise<{ link?: string }>
-}
-
-const NO_PAIRING_ADDRESS_GUIDANCE =
-  'No reachable network address is available for pairing. Connect to Wi‑Fi or Tailscale, or pick an address manually.'
-
-const LOOPBACK_PINNED_GUIDANCE =
-  'This Knotport listens only on loopback, so nothing can dial it directly. Give an address that forwards to it, such as a tunnel or SSH port-forward.'
-
-function isLoopbackPinned(server: PairingOfferServer): boolean {
-  return pinnedListenerAddress(server.getNetworkExposureBindHost()) === null
-}
-
-function noPairingAddress(
-  server: PairingOfferServer,
-  scope: 'mobile' | 'runtime'
-): PairingOfferUnavailable {
-  if (!isLoopbackPinned(server)) {
-    return pairingUnavailable('invalid_advertised_endpoint', NO_PAIRING_ADDRESS_GUIDANCE)
-  }
-  return pairingUnavailable(
-    'invalid_advertised_endpoint',
-    scope === 'mobile'
-      ? `${LOOPBACK_PINNED_GUIDANCE} Or pair the phone through Knotport Relay.`
-      : LOOPBACK_PINNED_GUIDANCE
-  )
-}
-
-// Only explicit this-computer intent plus a loopback address avoids widening; custom tunnel endpoints still need remote reach.
-function servesThisComputerOnly(reach: RuntimePairingReach | undefined, address: string): boolean {
-  if (reach !== 'this-computer') {
-    return false
-  }
-  const hostname = resolveAdvertisedPairingHostname(address)
-  return hostname !== null && classifyRemotePairingHostname(hostname) === 'loopback'
-}
-
-async function pairingAddress(
-  server: PairingOfferServer,
-  address: string | undefined,
-  lookup: DefaultRouteInterfaceLookup
-): Promise<string | null> {
-  // Explicit interfaces support overlay networks unreachable through the default LAN candidate.
-  return address ?? (await getDefaultPairingAddress(server.getNetworkExposureBindHost(), lookup))
 }
 
 export async function requestMobilePairingOffer(

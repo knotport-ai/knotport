@@ -106,9 +106,10 @@ export function claudeLaunchMatchesOwnerPermission(
       return !bypass && options.permissionMode === 'auto'
     case 'accept-edits':
       return !bypass && options.permissionMode === 'acceptEdits'
-    default:
-      return false
+    case undefined:
+      break
   }
+  return false
 }
 
 export function adoptClaudeStructuredSpawnOptions(
