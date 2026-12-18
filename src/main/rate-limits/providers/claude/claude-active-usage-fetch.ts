@@ -3,9 +3,8 @@ import type { ClaudeRateLimitFetchOptions } from './claude-usage-fetch-options'
 import {
   abortedClaudeRateLimitResult,
   claudeOAuthUsageDisabledResult,
-  makeClaudeUsageResult
+  claudeAccountUsageError
 } from './claude-usage-result'
-import { CLAUDE_PROFILE_MISSING_MESSAGE } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { withUsageReadingAccount } from '../usage-reading-account'
 
 /** Claude usage relies on live session status-line reports rather than scraping Keychain OAuth tokens. */
@@ -21,11 +20,7 @@ export async function fetchActiveClaudeRateLimits(
 function readActiveClaudeRateLimits(options?: ClaudeRateLimitFetchOptions): ProviderRateLimits {
   const usageError = options?.authPreparation?.usageError
   if (usageError) {
-    return makeClaudeUsageResult('error', usageError, {
-      failureKind:
-        usageError === CLAUDE_PROFILE_MISSING_MESSAGE ? 'missing-credentials' : 'usage-unavailable',
-      attemptedSources: []
-    })
+    return claudeAccountUsageError(usageError)
   }
   if (options?.signal?.aborted) {
     return abortedClaudeRateLimitResult()

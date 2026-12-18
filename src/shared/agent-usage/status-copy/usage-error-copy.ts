@@ -22,7 +22,10 @@ import { getClaudeUsageErrorMessage, getClaudeUsageStatusLabel } from './claude-
 export type UsageStatusCopySource = {
   provider: string
   error: string | null
-  usageMetadata?: Pick<UsageRateLimitMetadata, 'ownerNotSetUp' | 'unverifiableOwner'> & {
+  usageMetadata?: Pick<
+    UsageRateLimitMetadata,
+    'ownerNotSetUp' | 'unverifiableOwner' | 'claudeSessionReason'
+  > & {
     failureKind?: string
     credentialSource?: string
   }

@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Conta indisponível",
+    "accountHint": "Verifique a conta do Claude selecionada nas configurações.",
+    "empty": "Sem leituras",
+    "emptyHint": "Nenhuma sessão do Claude informou o uso desta conta até agora.",
+    "expired": "Cota reiniciada",
+    "expiredHint": "A cota foi reiniciada. Uma sessão ativa do Claude pode informar novos dados de uso.",
+    "guidance": "As sessões ativas do Claude informam o uso. Atualizar só verifica as leituras salvas.",
+    "observed": "Registro em {{time}}",
+    "previousSession": "Última leitura de 5 horas · {{percent}} usado",
+    "previousWeek": "Última leitura semanal · {{percent}} usado",
+    "reset": "Reinício em {{time}}"
+  },
   "holiday": {
     "title": "Decorações de Natal",
     "description": "No modo automático, a neve e os enfeites aparecem acima da caixa de mensagem de 15 de dezembro a 5 de janeiro.",

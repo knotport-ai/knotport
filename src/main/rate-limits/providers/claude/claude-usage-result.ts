@@ -1,7 +1,9 @@
 import type {
+  ClaudeLastReading,
   ProviderRateLimits,
   UsageRateLimitMetadata
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { CLAUDE_PROFILE_MISSING_MESSAGE } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { CLAUDE_LIVE_SESSION_USAGE_MESSAGE } from '../../../../shared/agent-usage/status-copy/usage-waiting-for-cli'
 
 export function abortedClaudeRateLimitResult(): ProviderRateLimits {
@@ -32,8 +34,10 @@ export function makeClaudeUsageResult(
 }
 
 // Not idle: the meter draws idle as pending, and nothing here will settle it.
-export function claudeOAuthUsageDisabledResult(): ProviderRateLimits {
+export function claudeOAuthUsageDisabledResult(history?: ClaudeLastReading): ProviderRateLimits {
   return makeClaudeUsageResult('unavailable', CLAUDE_LIVE_SESSION_USAGE_MESSAGE, {
+    claudeSessionReason: history ? 'expired' : 'no-reading',
+    ...(history ? { claudeLastReading: history } : {}),
     failureKind: 'usage-unavailable',
     attemptedSources: []
   })
@@ -43,6 +47,16 @@ export function claudeOAuthUsageDisabledResult(): ProviderRateLimits {
 export function claudeUsageUnavailable(): ProviderRateLimits {
   return makeClaudeUsageResult('error', 'Claude usage is unavailable right now.', {
     failureKind: 'usage-unavailable',
+    attemptedSources: []
+  })
+}
+
+export function claudeAccountUsageError(message: string): ProviderRateLimits {
+  // A preparation failure can contain private filesystem details.
+  return makeClaudeUsageResult('error', 'Claude account unavailable.', {
+    claudeSessionReason: 'account-error',
+    failureKind:
+      message === CLAUDE_PROFILE_MISSING_MESSAGE ? 'missing-credentials' : 'usage-unavailable',
     attemptedSources: []
   })
 }

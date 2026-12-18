@@ -17,15 +17,18 @@ import {
   type ClaudeLiveUsageWindowKind
 } from '../providers/claude/claude-live-usage-session-reports'
 import { isSameUsageSlot } from '../../../shared/agent-usage/rate-limits/account-usage-observations'
-import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
 import {
   liveUsageHomeKey,
-  type LiveUsageAccountResolver,
-  type LiveUsageProvider
+  type LiveUsageAccountResolver
 } from '../../providers/accounts/provider-live-usage-accounts'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
 import type { NormalizedClaudeAccountSelectionTarget } from '../../claude-accounts/selection/runtime-selection'
-import { toRehydratedClaudeLiveRateLimits } from '../providers/claude/claude-live-rate-limits-store'
+import {
+  mergeClaudeReadings,
+  currentClaudeReading,
+  scheduleNextClaudeReset,
+  toRehydratedClaudeLiveRateLimits
+} from './service-claude-readings'
 import {
   resolveClaudeLiveAuthSnapshot,
   resolveClaudeStorageConfigDir,
@@ -50,6 +53,7 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
     // Raw status-line receipts carry no launch revision and stay scoped to the selected home.
     if (
       !snapshot ||
+      snapshot.usageError ||
       this.publicationStopped ||
       configDir !== snapshot.configDir ||
       (slot?.selectedOnHost && this.claudeFetchTarget.runtime !== 'host')
@@ -60,17 +64,14 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
       slot && !slot.selectedOnHost
         ? (slot.account.accountId ?? HOST_SYSTEM_DEFAULT_USAGE_IDS.claude)
         : null
-    const cached = cacheId
-      ? this.inactiveClaudeCache.get(cacheId)
-      : this.state.claude === providerDisabledUsageSnapshot('claude')
-        ? this.providerUsageGate.peekSuspendedReading('claude')
-        : this.state.claude
+    const cached = cacheId ? this.inactiveClaudeCache.get(cacheId) : this.liveClaudeUsage
     const previous =
-      !slot ||
-      isSameUsageSlot(
-        cached?.usageMetadata?.readingAccount ?? cached?.usageMetadata?.attemptedAccount,
-        slot.account
-      )
+      cached?.usageMetadata?.authProvenance === snapshot.provenance &&
+      (!slot ||
+        isSameUsageSlot(
+          cached.usageMetadata.readingAccount ?? cached.usageMetadata.attemptedAccount,
+          slot.account
+        ))
         ? cached
         : null
     const now = Date.now()
@@ -136,8 +137,6 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
     }
     // Kept snapshots can outlive a reset; never relabel a past-reset window as live.
     const inherited = previous ? withoutResetWindows(previous, now) : null
-    // Statusline posts carry no plan; keep the one read for this same login, with its account.
-    const sameLogin = inherited?.usageMetadata?.authProvenance === snapshot.provenance
     // Partial statusline payloads leave unreported windows unchanged.
     const session = freshSession ?? inherited?.session ?? null
     const weekly = freshWeekly ?? inherited?.weekly ?? null
@@ -150,36 +149,14 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
     ) {
       return
     }
-    const readingAccount =
-      snapshot.readingAccount ?? (sameLogin ? inherited.usageMetadata?.readingAccount : undefined)
-    const planType = (sameLogin ? inherited?.planType : undefined) ?? snapshot.planType ?? undefined
-    if (cacheId === null) {
-      const priorLive =
-        this.liveClaudeUsage?.usageMetadata?.authProvenance === snapshot.provenance
-          ? withoutResetWindows(this.liveClaudeUsage, now)
-          : null
-      this.liveClaudeUsage = {
-        provider: 'claude',
-        session: freshSession ?? priorLive?.session ?? null,
-        weekly: freshWeekly ?? priorLive?.weekly ?? null,
-        ...(planType ? { planType } : {}),
-        updatedAt: now,
-        error: null,
-        status: 'ok',
-        usageMetadata: {
-          source: 'live-session',
-          lastSuccessfulSource: 'live-session',
-          authProvenance: snapshot.provenance,
-          ...(snapshot.readingAccount ? { readingAccount: snapshot.readingAccount } : {})
-        }
-      }
-      this.rememberUsageReadingAccount(
-        'claude',
-        this.claudeFetchTarget,
-        snapshot.home,
-        snapshot.provenance
-      )
-    }
+    const readingAccount = snapshot.readingAccount ?? inherited?.usageMetadata?.readingAccount
+    const planType = inherited?.planType ?? snapshot.planType ?? undefined
+    const claudeLastReading = mergeClaudeReadings(
+      previous?.usageMetadata?.claudeLastReading,
+      freshSession,
+      freshWeekly,
+      now
+    )
     if (
       previous?.status === 'ok' &&
       previous.usageMetadata?.source === 'live-session' &&
@@ -194,13 +171,14 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
       session,
       weekly,
       // Statusline lacks Fable scope and credits; retain the latest OAuth values for this same login.
-      fableWeekly: sameLogin ? (inherited.fableWeekly ?? null) : null,
-      extraUsage: sameLogin ? (inherited.extraUsage ?? null) : null,
+      fableWeekly: inherited?.fableWeekly ?? null,
+      extraUsage: inherited?.extraUsage ?? null,
       ...(planType ? { planType } : {}),
       updatedAt: now,
       error: null,
       status: 'ok',
       usageMetadata: {
+        claudeLastReading,
         source: 'live-session',
         lastSuccessfulSource: 'live-session',
         credentialSource: previous?.usageMetadata?.credentialSource,
@@ -209,41 +187,85 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
         ...(readingAccount ? { readingAccount } : {})
       }
     }
+    if (cacheId === null) {
+      this.liveClaudeUsage = nextLimits
+      this.rememberUsageReadingAccount(
+        'claude',
+        this.claudeFetchTarget,
+        snapshot.home,
+        snapshot.provenance
+      )
+    }
     if (storageConfigDir && (session || weekly)) {
       void this.claudeLiveRateLimitsStore
-        .record({
-          configDir: storageConfigDir,
-          session,
-          weekly,
-          updatedAt: now,
-          ...(nextLimits.planType ? { planType: nextLimits.planType } : {}),
-          ...(snapshot.accountScope ? { accountScope: snapshot.accountScope } : {})
-        })
+        .record(
+          {
+            configDir: storageConfigDir,
+            session,
+            weekly,
+            updatedAt: now,
+            ...(nextLimits.planType ? { planType: nextLimits.planType } : {}),
+            ...(snapshot.accountScope ? { accountScope: snapshot.accountScope } : {})
+          },
+          claudeLastReading
+        )
         .catch((error: unknown) => {
           console.warn('[rate-limits] Failed to persist Claude statusLine rate limits:', error)
         })
     }
-    this.applyLiveUsage(nextLimits, 'claude', cacheId, cacheId === null)
+    this.applyClaudeUsage(nextLimits, cacheId)
+    this.scheduleClaudeReset()
   }
 
-  private applyLiveUsage(
-    rateLimits: ProviderRateLimits,
-    provider: LiveUsageProvider,
-    accountId: string | null,
-    includeLegacyStream = false
-  ): void {
-    let isFetching = false
-    if (accountId !== null) {
-      const cache = provider === 'claude' ? this.inactiveClaudeCache : this.inactiveCodexCache
-      const fetching =
-        provider === 'claude' ? this.inactiveClaudeFetching : this.inactiveCodexFetching
-      cache.set(accountId, rateLimits)
-      isFetching = fetching.has(accountId)
-    } else {
-      this.activeFailureStreakByProvider[provider] = 0
-      this.state = { ...this.state, [provider]: rateLimits }
+  private claudeResetTimer?: ReturnType<typeof setTimeout>
+
+  protected clearClaudeResetTimer(): void {
+    clearTimeout(this.claudeResetTimer)
+    this.claudeResetTimer = undefined
+  }
+
+  protected scheduleClaudeReset(): void {
+    this.clearClaudeResetTimer()
+    if (!this.publicationStopped && (this.mainWindow || this.usageViewers)) {
+      this.claudeResetTimer = scheduleNextClaudeReset(
+        [this.liveClaudeUsage, ...this.inactiveClaudeCache.values()],
+        () => {
+          this.expireClaudeReadings()
+          this.scheduleClaudeReset()
+        }
+      )
     }
-    this.publishAccountUsage({ provider, accountId, rateLimits, isFetching }, includeLegacyStream)
+  }
+
+  protected expireClaudeReadings(): void {
+    const now = Date.now()
+    if (this.liveClaudeUsage) {
+      this.liveClaudeUsage = currentClaudeReading(this.liveClaudeUsage, now)
+    }
+    const expire = (reading: ProviderRateLimits, id: string | null) => {
+      const current = currentClaudeReading(reading, now)
+      if (current !== reading) {
+        this.applyClaudeUsage(current, id)
+      }
+    }
+    if (this.state.claude) {
+      expire(this.state.claude, null)
+    }
+    this.inactiveClaudeCache.forEach(expire)
+  }
+
+  private applyClaudeUsage(rateLimits: ProviderRateLimits, accountId: string | null): void {
+    if (accountId !== null) {
+      this.inactiveClaudeCache.set(accountId, rateLimits)
+    } else {
+      this.activeFailureStreakByProvider.claude = 0
+      this.state = { ...this.state, claude: rateLimits }
+    }
+    const isFetching = accountId !== null && this.inactiveClaudeFetching.has(accountId)
+    this.publishAccountUsage(
+      { provider: 'claude', accountId, rateLimits, isFetching },
+      accountId === null
+    )
   }
 
   protected async rehydratePersistedClaudeLiveUsage(
@@ -259,14 +281,8 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
     if (!snapshot || !storageConfigDir) {
       return
     }
-    const hasActiveLive = (now: number): boolean => {
-      if (this.liveClaudeUsage?.usageMetadata?.authProvenance !== snapshot.provenance) {
-        return false
-      }
-      const active = withoutResetWindows(this.liveClaudeUsage, now)
-      return Boolean(active.session || active.weekly)
-    }
-    if (hasActiveLive(Date.now())) {
+    // The in-memory observation also owns its history after a reset.
+    if (this.liveClaudeUsage) {
       return
     }
     const persisted = await this.claudeLiveRateLimitsStore.read(
@@ -278,24 +294,13 @@ export abstract class RateLimitServiceLiveUsage extends RateLimitServiceFetchTar
       !persisted ||
       claudeGeneration !== this.claudeFetchGeneration ||
       !this.isSameClaudeTarget(claudeTarget, this.claudeFetchTarget) ||
-      this.lastClaudeAuthSnapshot?.configDir !== snapshot.configDir ||
-      this.lastClaudeAuthSnapshot?.home !== snapshot.home ||
-      this.lastClaudeAuthSnapshot?.accountScope !== snapshot.accountScope ||
-      hasActiveLive(now)
+      this.lastClaudeAuthSnapshot !== snapshot ||
+      this.liveClaudeUsage
     ) {
       return
     }
-    const rehydrated = toRehydratedClaudeLiveRateLimits(persisted, snapshot)
-    const hydrated = withoutResetWindows(
-      !rehydrated.planType && snapshot.planType
-        ? { ...rehydrated, planType: snapshot.planType }
-        : rehydrated,
-      now
-    )
-    if (!hydrated.session && !hydrated.weekly) {
-      return
-    }
-    this.liveClaudeUsage = hydrated
+    this.liveClaudeUsage = toRehydratedClaudeLiveRateLimits(persisted, snapshot, now)
+    this.scheduleClaudeReset()
     this.rememberUsageReadingAccount(
       'claude',
       this.claudeFetchTarget,

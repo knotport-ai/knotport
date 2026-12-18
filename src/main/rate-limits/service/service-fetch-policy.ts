@@ -15,7 +15,10 @@ import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
 import type { NormalizedClaudeAccountSelectionTarget } from '../../claude-accounts/selection/runtime-selection'
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { claudeOAuthUsageDisabledResult } from '../providers/claude/claude-usage-result'
+import {
+  claudeAccountUsageError,
+  claudeOAuthUsageDisabledResult
+} from '../providers/claude/claude-usage-result'
 import { readUserClaudeConfigDir } from '../../claude-accounts/profiles/claude-profile-paths'
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { isCodexUsageSignInRequired } from '../../../shared/agent-accounts/codex/codex-auth-errors'
@@ -28,7 +31,7 @@ import {
   claudeStateFileAsync,
   readClaudeFolderUsageScopeAsync
 } from '../../claude-accounts/sign-in/claude-account-folder'
-import type { ClaudeFolderUsageScope } from '../../claude-accounts/sign-in/claude-folder-usage-scope'
+import { currentClaudeReading } from './service-claude-readings'
 import {
   buildClaudeLiveAuthSnapshot,
   didClaudeAuthSnapshotChange,
@@ -140,8 +143,12 @@ export abstract class RateLimitServiceFetchPolicy extends RateLimitServiceLiveUs
   }
 
   protected claudeUsageWithoutOAuth(): ProviderRateLimits {
-    const live = this.liveClaudeUsage ? withoutResetWindows(this.liveClaudeUsage, Date.now()) : null
-    return live?.session || live?.weekly ? live : claudeOAuthUsageDisabledResult()
+    if (this.lastClaudeAuthSnapshot?.usageError) {
+      return claudeAccountUsageError(this.lastClaudeAuthSnapshot.usageError)
+    }
+    return this.liveClaudeUsage
+      ? currentClaudeReading(this.liveClaudeUsage, Date.now())
+      : claudeOAuthUsageDisabledResult()
   }
 
   protected claudeStateAtCycleStart(limits: ProviderRateLimits | null): ProviderRateLimits {
@@ -281,37 +288,6 @@ export abstract class RateLimitServiceFetchPolicy extends RateLimitServiceLiveUs
     }
   }
 
-  protected rememberClaudeAuthSnapshot(
-    authPreparation: ClaudeRuntimeAuthPreparation | undefined,
-    claudeGeneration: number,
-    claudeTarget: NormalizedClaudeAccountSelectionTarget,
-    folderUsageScope?: ClaudeFolderUsageScope
-  ): void {
-    // A switch during resolver await invalidates attribution; never restore the outgoing configDir.
-    if (
-      claudeGeneration !== this.claudeFetchGeneration ||
-      !this.isSameClaudeTarget(claudeTarget, this.claudeFetchTarget)
-    ) {
-      return
-    }
-    const configDir = resolveClaudeSnapshotConfigDir(
-      authPreparation,
-      getClaudeProfileRouter()?.userConfigDir(),
-      readUserClaudeConfigDir(process.env)
-    )
-    const snapshot = buildClaudeLiveAuthSnapshot(configDir, authPreparation, folderUsageScope)
-    if (
-      didClaudeAuthSnapshotChange(
-        this.lastClaudeAuthSnapshot,
-        snapshot,
-        this.liveClaudeUsage?.usageMetadata?.authProvenance
-      )
-    ) {
-      this.liveClaudeUsage = null
-    }
-    this.lastClaudeAuthSnapshot = snapshot
-  }
-
   protected async rememberClaudeAuthAndRehydrate(
     authPreparation: ClaudeRuntimeAuthPreparation | undefined,
     claudeGeneration: number,
@@ -326,7 +302,24 @@ export abstract class RateLimitServiceFetchPolicy extends RateLimitServiceLiveUs
       claudeTarget.runtime === 'host' && authPreparation?.configDir
         ? await readClaudeFolderUsageScopeAsync(await claudeStateFileAsync(configDir ?? undefined))
         : undefined
-    this.rememberClaudeAuthSnapshot(authPreparation, claudeGeneration, claudeTarget, scope)
+    // A switch during resolver await invalidates attribution; never restore the outgoing configDir.
+    if (
+      claudeGeneration !== this.claudeFetchGeneration ||
+      !this.isSameClaudeTarget(claudeTarget, this.claudeFetchTarget)
+    ) {
+      return
+    }
+    const snapshot = buildClaudeLiveAuthSnapshot(configDir, authPreparation, scope)
+    if (
+      didClaudeAuthSnapshotChange(
+        this.lastClaudeAuthSnapshot,
+        snapshot,
+        this.liveClaudeUsage?.usageMetadata?.authProvenance
+      )
+    ) {
+      this.liveClaudeUsage = null
+    }
+    this.lastClaudeAuthSnapshot = snapshot
     if (!this.isClaudeOAuthUsageEnabled()) {
       await this.rehydratePersistedClaudeLiveUsage(claudeGeneration, claudeTarget, authPreparation)
     }

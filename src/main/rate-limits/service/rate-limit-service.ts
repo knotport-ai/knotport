@@ -130,6 +130,7 @@ export class RateLimitService extends RateLimitProviderSettings {
       if (this.mainWindow === mainWindow) {
         this.mainWindow = null
         this.usagePublication.clearDesktop()
+        this.scheduleClaudeReset()
       }
     }
     mainWindow.on('focus', refreshOnResume)
@@ -137,6 +138,7 @@ export class RateLimitService extends RateLimitProviderSettings {
     mainWindow.on('restore', refreshOnResume)
     mainWindow.on('closed', onClosed)
     this.detachWindowListeners = detachWindowListeners
+    this.scheduleClaudeReset()
     // Quota probes spawn CLIs/use network; defer past first paint, then show/focus refresh.
     this.scheduleDeferredStartupRefresh()
   }
@@ -146,6 +148,7 @@ export class RateLimitService extends RateLimitProviderSettings {
     const hadViewer = this.usageViewers > 0
     this.usageViewers += 1
     if (!hadViewer) {
+      this.scheduleClaudeReset()
       // Queue a follow-up cycle only if connecting this viewer actually re-enabled a provider.
       const { sharedReEnabled } = this.reconcileProviderUsageInternal({
         triggerRefresh: false
@@ -172,6 +175,7 @@ export class RateLimitService extends RateLimitProviderSettings {
         released = true
         this.usageViewers -= 1
         if (this.usageViewers === 0) {
+          this.scheduleClaudeReset()
           this.reconcileProviderUsage()
         }
       }
@@ -200,6 +204,7 @@ export class RateLimitService extends RateLimitProviderSettings {
     this.unsubscribeLimits?.()
     this.unsubscribeLimits = undefined
     this.publicationStopped = true
+    this.clearClaudeResetTimer()
     this.usagePublication.clear()
     this.abortActiveFetchCycle()
     this.clearQueuedFetches()
@@ -229,6 +234,7 @@ export class RateLimitService extends RateLimitProviderSettings {
       hasZcodePlanApiKey(),
       hasDeepSeekApiKey()
     ])
+    this.expireClaudeReadings()
     this.pruneInactiveClaudeState()
     this.pruneInactiveCodexState()
     return {
