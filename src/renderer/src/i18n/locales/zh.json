@@ -32061,6 +32061,7 @@
     }
   },
   "sharedTask": {
+    "review": "查看",
     "unavailable": "任务不可用",
     "originalTask": "原任务",
     "relatedTask": "相关任务",

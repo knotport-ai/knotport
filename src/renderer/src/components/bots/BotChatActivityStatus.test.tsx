@@ -1,23 +1,12 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs'
-import { cleanup, render } from '@testing-library/react'
-import type { Window as HappyWindow } from 'happy-dom'
+import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Bot } from '../../../../shared/bot-types'
 import { pickChatActivity } from '../../../../shared/bots/bot-chat-activity'
 import { botChatTreeDispatchWorker } from '../../../../shared/bots/bot-chat-tree-model'
-import {
-  botOwnChatTree,
-  type BotChatTreeChat,
-  type BotChatTreeWorker
-} from '../../../../shared/bots/bot-chat-tree'
-import {
-  chatLiveNeedsYouCount,
-  chatTasksOf,
-  type ChatTask,
-  type ChatTaskItem
-} from '../../../../shared/bots/bot-chat-tasks'
+import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
+import type { ChatTask } from '../../../../shared/bots/bot-chat-tasks'
 import type { OrchestrationSessionWorker } from '../../../../shared/orchestration-session-workers'
 import { BotChatActivityStatus } from './BotChatActivityStatus'
 
@@ -28,7 +17,6 @@ vi.mock('@/lib/bot-hosts', () => ({
   botRefKey: (bot: Bot) => `${bot.hostId}\u0000${bot.id}`,
   botTarget: () => null
 }))
-vi.mock('@/lib/bot-catalog', () => ({ openBotHomeTab: vi.fn(), useBots: () => [] }))
 vi.mock('@/i18n/use-translate', () => ({
   useTranslate: () => (_key: string, fallback: string, values?: Record<string, unknown>) =>
     fallback.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -44,11 +32,19 @@ vi.mock('@/runtime/native-chat/status/structured-agent-session-status-feed', () 
   }
   return { getStructuredAgentSessionStatusFeed: () => feed }
 })
-vi.mock('./BotChatTaskRows', () => ({ BotChatTaskRows: () => null }))
-vi.mock('./BotChatTreeWorkerRow', () => ({ botChatTreeWorkerOpen: () => undefined }))
-vi.mock('./BotAvatar', () => ({ BotAvatar: () => null, CarriedBotAvatar: () => null }))
-vi.mock('@/components/agent/icons/agent-type-icon', () => ({ AgentTypeIcon: () => null }))
-vi.mock('@/components/ConnectorAvatar', () => ({ ConnectorAvatar: () => null }))
+// The popover's rows stand in as their task or worker, so the test reads which ones it lists.
+vi.mock('./BotChatTaskRow', () => ({
+  BotChatTaskRow: ({ task }: { task: ChatTask }) => (
+    <div data-task-row={task.uid} data-state={task.state.kind}>
+      {task.title}
+    </div>
+  )
+}))
+vi.mock('./BotChatTreeWorkerRow', () => ({
+  BotChatTreeWorkerRow: ({ worker }: { worker: BotChatTreeWorker }) => (
+    <div data-worker-row={worker.key}>{worker.title}</div>
+  )
+}))
 
 const BOT: Bot = {
   id: 'fixture-bot',
@@ -70,20 +66,21 @@ const BOT: Bot = {
   updatedAt: 1
 }
 
-const WORKING: ChatTask = {
-  uid: 'unrelated',
-  number: 1,
-  title: 'Unrelated task',
-  state: { kind: 'working', with: [] },
-  workerKeys: []
+function task(uid: string, state: ChatTask['state'], workerKeys: string[] = []): ChatTask {
+  return { uid, number: uid.length, title: `Task ${uid}`, state, workerKeys }
 }
-const PROMPT: ChatTask = {
-  uid: 'prompt',
-  number: 2,
-  title: 'Verify output',
-  state: { kind: 'needs-you', questions: 1 },
-  workerKeys: []
-}
+
+const WORKING = task('working-a', { kind: 'working', with: [] })
+const WORKING_B = task('working-b', { kind: 'working', with: [] })
+const WAITING = task('waiting', { kind: 'waiting', on: 'CI' })
+const DECIDE = task('decide', { kind: 'needs-you', questions: 1, intent: 'decision' })
+const ACCEPT = task('accept', {
+  kind: 'needs-you',
+  questions: 1,
+  intent: 'verify',
+  delivery: true,
+  prompt: 'Ship the onboarding copy'
+})
 
 function chat(overrides: Partial<BotChatTreeChat> = {}): BotChatTreeChat {
   const entry: BotChatTreeChat = {
@@ -106,8 +103,8 @@ function chat(overrides: Partial<BotChatTreeChat> = {}): BotChatTreeChat {
     activity: pickChatActivity({
       live: entry.live,
       workers: entry.running,
-      itemsWaiting: entry.tasks?.filter((task) => task.state.kind === 'needs-you').length ?? 0,
-      workingOn: entry.tasks?.find((task) => task.state.kind === 'working')?.title ?? null,
+      itemsWaiting: entry.tasks?.filter((row) => row.state.kind === 'needs-you').length ?? 0,
+      workingOn: entry.tasks?.find((row) => row.state.kind === 'working')?.title ?? null,
       asks: [],
       present: []
     })
@@ -119,15 +116,14 @@ function worker(
   state: OrchestrationSessionWorker['state'],
   fields: Partial<OrchestrationSessionWorker> = {}
 ): BotChatTreeWorker {
-  const failed = state === 'failed'
   return botChatTreeDispatchWorker(
     {
       chatId: 'chat-a',
       dispatch: {
         id: dispatchId,
         chatId: 'chat-a',
-        settled: failed,
-        failed,
+        settled: false,
+        failed: false,
         at: 2,
         worktreeId: null
       }
@@ -136,322 +132,132 @@ function worker(
       dispatchId,
       taskId: 'worker-task',
       runId: 'fixture-run',
-      title: 'Synthetic worker',
+      title: `Worker ${dispatchId}`,
       agent: 'codex',
       state,
-      liveness: failed ? 'exited' : 'live',
+      liveness: 'live',
       host: 'local',
       worktreeId: null,
       paneKey: null,
       chatSessionId: null,
       startedAt: 1,
-      settledAt: failed ? 2 : null,
+      settledAt: null,
       ...fields
     }
   )
 }
 
-function mount(
-  chats: BotChatTreeChat[],
-  { landed = true, actionableOnly = false }: { landed?: boolean; actionableOnly?: boolean } = {}
-) {
-  const view = () => (
+function mount(chats: BotChatTreeChat[]) {
+  tree.chats = chats
+  const view = render(
     <TooltipProvider>
-      <BotChatActivityStatus bot={BOT} sessionId={sessionId} actionableOnly={actionableOnly} />
+      <BotChatActivityStatus bot={BOT} sessionId="chat-a" />
     </TooltipProvider>
   )
-  let sessionId = 'chat-a'
-  tree.chats = chats
-  tree.landed = landed
-  const mounted = render(view())
   return {
-    ...mounted,
-    update(next: BotChatTreeChat[], update: { landed?: boolean; sessionId?: string } = {}) {
-      sessionId = update.sessionId ?? sessionId
-      tree.chats = next
-      tree.landed = update.landed ?? true
-      mounted.rerender(view())
-    },
-    dot: () => mounted.container.querySelector('[data-bot-chat-activity-dot="needs-you"]'),
-    arrived: () =>
-      mounted.container.querySelector(
-        '[data-bot-chat-activity-dot="needs-you"][data-arrived="true"]'
-      ),
-    pill: () => mounted.container.querySelector('[data-bot-chat-activity-pill]')
+    ...view,
+    pill: () => view.container.querySelector<HTMLElement>('[data-bot-chat-activity-pill]'),
+    open: () => {
+      fireEvent.click(view.container.querySelector('[data-bot-chat-activity-pill]')!)
+      return within(document.body.querySelector<HTMLElement>('[data-bot-chat-active-rows]')!)
+    }
   }
 }
 
 afterEach(cleanup)
 
 describe('BotChatActivityStatus', () => {
-  it('counts a room worker before the first unrelated task makes the header chip visible', () => {
-    const room = chat({
-      chatId: 'bot-group-member-dm-1',
-      running: [worker('room', 'working', { activity: 'waiting' })],
-      runningTotal: 1
-    })
-    const home = (tasks?: ChatTask[]) =>
-      botOwnChatTree({
-        chats: [chat({ origin: 'home', live: 'needs-you', tasks }), room],
-        workspaceChats: {}
-      }).chats
-
-    const initial = home()
-    expect(chatLiveNeedsYouCount(initial[0]!)).toBe(2)
-    const view = mount(initial, { actionableOnly: true })
-    expect(view.pill()).toBeNull()
-
-    view.update(home([WORKING]))
-    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')
-    expect(view.arrived()).toBeNull()
-    const steady = view.dot()
-    expect(steady).not.toBeNull()
-
-    view.update(home([WORKING, PROMPT]))
-    expect(view.pill()?.getAttribute('aria-label')).toBe('3 needs you · 1 working')
-    const arrived = view.arrived()
-    expect(arrived).not.toBeNull()
-    expect(arrived).not.toBe(steady)
-    view.update(home([PROMPT]))
-    expect(view.dot()).toBe(arrived)
-  })
-
-  it('does not pulse for an unrelated task when the chat is already asking', () => {
-    const view = mount([chat({ live: 'needs-you' })])
-    expect(view.pill()?.textContent).toBe('Waiting on you: 1 question')
-    view.update([chat({ live: 'needs-you', tasks: [WORKING] })])
-    expect(view.pill()?.getAttribute('aria-label')).toBe('1 needs you · 1 working')
-    expect(view.arrived()).toBeNull()
-  })
-
-  it('does not replay an earlier pulse when the task summary disappears and returns', () => {
-    const asking = chat({ live: 'needs-you', tasks: [WORKING] })
-    const view = mount([chat({ tasks: [WORKING] })])
-    view.update([asking])
-    expect(view.arrived()).not.toBeNull()
-    view.update([chat({ live: 'needs-you' })])
-    view.update([asking])
-    expect(view.arrived()).toBeNull()
-  })
-
-  it('keeps a failed worker and a delayed result summary out of Needs you, then pulses for a real retry prompt', () => {
-    const failed = worker('first', 'failed')
-    const lateReport = worker('first', 'failed', { summary: 'Start rejected' })
-    const running = worker('retry', 'working', { address: 'synthetic-retry', activity: 'working' })
-    const asks = worker('retry', 'working', { address: 'synthetic-retry', activity: 'waiting' })
-    const item: ChatTaskItem = {
-      uid: 'worker-item',
-      number: 3,
-      title: 'Run worker',
-      status: 'working',
-      questions: 0,
-      waitText: null,
-      dispatchRefs: ['first']
-    }
-    const taskOf = (...workers: BotChatTreeWorker[]) =>
-      chatTasksOf({
-        items: [item],
-        workers,
-        lineage: (id) => (id === 'retry' ? [id, 'first'] : [id]),
-        asks: []
-      })
-    expect(failed).toMatchObject({ state: 'failed', neverStarted: true })
-    expect(asks.state).toBe('needs-you')
-    const view = mount([chat({ live: 'needs-you' })])
-    view.update([chat({ live: 'needs-you', finished: [failed], finishedTotal: 1, failedTotal: 1 })])
-    expect(view.arrived()).toBeNull()
-    view.update([
+  it('hides while the chat only waits on the owner, with no work running', () => {
+    const view = mount([
       chat({
         live: 'needs-you',
-        finished: [lateReport],
-        finishedTotal: 1,
-        failedTotal: 1,
-        tasks: taskOf(lateReport)
+        tasks: [DECIDE, ACCEPT],
+        running: [worker('asks', 'working', { activity: 'waiting' })],
+        runningTotal: 1
       })
     ])
-    expect(view.pill()?.hasAttribute('data-live')).toBe(false)
-    expect(view.arrived()).toBeNull()
-    const retry = chat({
-      live: 'needs-you',
-      finished: [lateReport],
-      finishedTotal: 1,
-      failedTotal: 1,
-      running: [running],
-      runningTotal: 1,
-      tasks: taskOf(lateReport, running)
-    })
-    view.update([retry])
-    expect(view.pill()?.hasAttribute('data-live')).toBe(true)
-    expect(view.arrived()).toBeNull()
-    const prompt = chat({ ...retry, running: [asks], tasks: taskOf(lateReport, asks) })
-    view.update([prompt])
-    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')
-    expect(view.arrived()).not.toBeNull()
-    const dot = view.dot()
-    view.update([
-      chat({ ...prompt, finished: [worker('first', 'failed', { summary: 'Report updated' })] })
+    expect(view.pill()).toBeNull()
+    expect(view.container.querySelector('[data-bot-chat-activity]')).toBeNull()
+    expect(view.container.textContent).toBe('')
+  })
+
+  it('never falls back to a Waiting on you line before task rows arrive', () => {
+    const view = mount([
+      { ...chat({ live: 'needs-you' }), activity: { kind: 'waiting-on-you', count: 2 } }
     ])
-    expect(view.dot()).toBe(dot)
+    expect(view.container.textContent).toBe('')
   })
 
-  it('ignores an unrelated chat and baselines when switching chats and returning', () => {
-    const a = chat({ tasks: [WORKING] })
-    const b = chat({ chatId: 'chat-b', tasks: [PROMPT] })
-    const view = mount([a, chat({ chatId: 'chat-b', tasks: [WORKING] })])
-    view.update([a, b])
-    expect(view.dot()).toBeNull()
-    view.update([a, b], { sessionId: 'chat-b' })
-    expect(view.arrived()).toBeNull()
-    view.update([a, b], { sessionId: 'chat-a' })
-    view.update([chat({ tasks: [WORKING, PROMPT] }), b])
-    expect(view.arrived()).not.toBeNull()
+  it('hides for items that only wait on something else', () => {
+    expect(mount([chat({ tasks: [WAITING, DECIDE] })]).pill()).toBeNull()
   })
 
-  it('uses the first fresh count after remount as a baseline', () => {
-    const pending = chat({ live: 'needs-you', tasks: [WORKING] })
-    mount([pending]).unmount()
-    const view = mount([pending], { landed: false })
-    expect(view.arrived()).toBeNull()
-    view.update([chat({ ...pending, tasks: [WORKING, PROMPT] })])
-    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')
-    expect(view.arrived()).toBeNull()
-    view.update([chat({ ...pending, tasks: [WORKING, PROMPT, { ...PROMPT, uid: 'another' }] })])
-    expect(view.arrived()).not.toBeNull()
-  })
-
-  it('remounts the indicator for real count increases and leaves the same node at a stable count', () => {
-    const view = mount([chat({ tasks: [WORKING, PROMPT] })])
-    const first = view.dot()
-    expect(view.arrived()).toBeNull()
-    const two = chat({ live: 'needs-you', tasks: [WORKING, PROMPT] })
-    view.update([two])
-    const second = view.arrived()
-    expect(second).not.toBeNull()
-    expect(second).not.toBe(first)
-    view.update([chat({ ...two, tasks: [PROMPT] })])
-    expect(view.dot()).toBe(second)
-    const three = chat({
-      ...two,
-      running: [worker('prompting', 'working', { activity: 'blocked' })]
-    })
-    view.update([three])
-    expect(view.arrived()).not.toBeNull()
-    expect(view.dot()).not.toBe(second)
-  })
-
-  it('pulses for a genuine chat prompt before any task summary exists', () => {
-    const view = mount([chat()])
-    view.update([chat({ live: 'needs-you' })])
-    expect(view.pill()?.textContent).toBe('Waiting on you: 1 question')
-    expect(view.arrived()).not.toBeNull()
-    view.update([chat({ live: 'needs-you', tasks: [WORKING] })])
-    expect(view.arrived()).toBeNull()
-  })
-
-  it('preserves an activity-only prompt count until the task rows arrive', () => {
-    const view = mount([{ ...chat(), activity: { kind: 'waiting-on-you', count: 2 } }])
-    expect(view.pill()?.textContent).toBe('Waiting on you: 2 questions')
-    view.update([chat({ live: 'needs-you', tasks: [PROMPT] })])
-    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you')
-    expect(view.arrived()).toBeNull()
-  })
-
-  it('pulses for a genuine retry prompt before any task summary exists', () => {
-    const failure = worker('first', 'failed')
-    const view = mount([chat({ finished: [failure] })])
-    view.update([chat({ finished: [failure], running: [worker('retry', 'working')] })])
-    expect(view.arrived()).toBeNull()
-    view.update([
-      chat({ finished: [failure], running: [worker('retry', 'working', { activity: 'waiting' })] })
+  it('counts only working items and running workers beside items that need the owner', () => {
+    const held = worker('held', 'working', { activity: 'working' })
+    const loose = worker('loose', 'working', { activity: 'working' })
+    const view = mount([
+      chat({
+        live: 'needs-you',
+        tasks: [DECIDE, ACCEPT, { ...WORKING, workerKeys: [held.key] }, WORKING_B, WAITING],
+        running: [held, loose],
+        runningTotal: 2
+      })
     ])
-    expect(view.pill()?.textContent).toBe('Waiting on you: 1 question')
-    expect(view.arrived()).not.toBeNull()
+    const pill = view.pill()!
+    expect(pill.getAttribute('aria-label')).toBe('2 working · 1 running')
+    expect(pill.textContent).toBe('2 working·1 running')
+    expect(pill.getAttribute('data-live')).toBe('true')
+    expect(
+      [...pill.querySelectorAll('[data-bot-chat-activity-label]')].map((label) =>
+        label.getAttribute('data-bot-chat-activity-label')
+      )
+    ).toEqual(['working', 'running'])
+    // No Needs you count, peach segment or hand mark in the header.
+    expect(pill.querySelector('[data-bot-chat-activity-dot="needs-you"]')).toBeNull()
+    expect(pill.querySelector('svg.lucide-hand')).toBeNull()
+    expect(pill.textContent).not.toMatch(/needs you|waiting/i)
+
+    const rows = view.open()
+    const popover = document.body.querySelector<HTMLElement>('[data-slot="popover-content"]')!
+    expect(popover.getAttribute('aria-label')).toBe('2 working · 1 running')
+    expect(
+      [...popover.querySelectorAll('[data-task-row]')].map((row) =>
+        row.getAttribute('data-task-row')
+      )
+    ).toEqual(['working-a', 'working-b'])
+    expect(
+      [...popover.querySelectorAll('[data-worker-row]')].map((row) =>
+        row.getAttribute('data-worker-row')
+      )
+    ).toEqual([loose.key])
+    expect(rows.getByRole('group', { name: 'In progress' })).toBeTruthy()
+    expect(rows.getByRole('group', { name: 'Running' })).toBeTruthy()
+    expect(popover.textContent).not.toMatch(/Decide|Verify|Needs you|Ready for|Waiting/)
   })
 
-  it('does not replay item prompts after an incomplete activity read recovers', () => {
-    const pending = chat({ tasks: [PROMPT] })
-    const { activity: _activity, tasks: _tasks, ...incomplete } = pending
-    const view = mount([pending])
-    view.update([incomplete])
-    view.update([pending])
-    expect(view.arrived()).toBeNull()
+  it('shows a lone running count with its workers under no heading', () => {
+    const loose = worker('loose', 'working', { activity: 'working' })
+    const view = mount([chat({ tasks: [DECIDE], running: [loose], runningTotal: 1 })])
+    expect(view.pill()?.getAttribute('aria-label')).toBe('1 running')
+    const rows = view.open()
+    expect(rows.queryAllByRole('group')).toHaveLength(0)
+    expect(rows.getByText(`Worker loose`)).toBeTruthy()
+    expect(document.body.querySelector('[data-task-row]')).toBeNull()
   })
 
-  it('keeps a real worker prompt visible and pulses during an incomplete activity read', () => {
-    const prior = chat({ tasks: [PROMPT] })
-    const { activity: _activity, tasks: _tasks, ...incomplete } = prior
-    const waiting = worker('retry', 'working', { activity: 'waiting' })
-    const view = mount([prior])
-    view.update([{ ...incomplete, running: [waiting], runningTotal: 1 }])
-    expect(view.pill()?.textContent).toBe('Waiting on you: 1 question')
-    expect(view.arrived()).not.toBeNull()
-    view.update([chat({ ...prior, running: [waiting], runningTotal: 1 })])
-    expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you')
-    expect(view.arrived()).toBeNull()
+  it('keeps a worker the chat still waits on out of Running', () => {
+    const asks = worker('asks', 'working', { activity: 'waiting' })
+    const view = mount([chat({ tasks: [WORKING], running: [asks], runningTotal: 1 })])
+    expect(view.pill()?.getAttribute('aria-label')).toBe('1 working')
+    view.open()
+    expect(document.body.querySelector('[data-worker-row]')).toBeNull()
   })
 
-  it('suppresses motion for a new prompt when reduced motion is enabled', () => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const style = document.createElement('style')
-    style.textContent = readFileSync(
-      'src/renderer/src/components/bots/bot-chat-activity-status.css',
-      'utf8'
-    )
-    document.head.append(style)
-    try {
-      expect(media.matches).toBe(false)
-      const view = mount([chat({ tasks: [WORKING] })])
-      view.update([chat({ tasks: [WORKING, PROMPT] })])
-      const dot = view.arrived()!
-      expect(getComputedStyle(dot).animation).toBe('bot-activity-needs-arrive 1.5s ease-in-out 2')
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Vitest uses a happy-dom window in this file.
-      const { device } = (window as unknown as HappyWindow).happyDOM.settings
-      device.prefersReducedMotion = 'reduce'
-      try {
-        expect(media.matches).toBe(true)
-        view.update([chat({ live: 'needs-you', tasks: [WORKING, PROMPT] })])
-        expect(getComputedStyle(view.arrived()!).animation).toBe('none')
-        expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you · 1 working')
-      } finally {
-        device.prefersReducedMotion = 'no-preference'
-      }
-    } finally {
-      style.remove()
-    }
-  })
-
-  it('keeps reminder and cancelled-worker updates steady, then shows a confirmed increase with reduced motion', () => {
-    const running = worker('first', 'working')
-    const cancelled: BotChatTreeWorker = { ...running, state: 'done', stopped: true, settledAt: 2 }
-    const reminder: ChatTask = { ...PROMPT, state: { kind: 'needs-you', questions: 2 } }
-    const waiting = worker('retry', 'working', { activity: 'waiting' })
-    const style = document.createElement('style')
-    style.textContent = readFileSync(
-      'src/renderer/src/components/bots/bot-chat-activity-status.css',
-      'utf8'
-    )
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Vitest uses a happy-dom window in this file.
-    const { device } = (window as unknown as HappyWindow).happyDOM.settings
-    document.head.append(style)
-    device.prefersReducedMotion = 'reduce'
-    try {
-      const view = mount([chat({ tasks: [PROMPT], running: [running], runningTotal: 1 })])
-      const originalDot = view.dot()
-      const updated = chat({ tasks: [reminder], finished: [cancelled], finishedTotal: 1 })
-      view.update([updated])
-      expect(view.pill()?.getAttribute('aria-label')).toBe('1 needs you')
-      expect(view.dot()).toBe(originalDot)
-      expect(view.arrived()).toBeNull()
-
-      view.update([chat({ ...updated, running: [waiting], runningTotal: 1 })])
-      expect(view.pill()?.getAttribute('aria-label')).toBe('2 needs you')
-      const arrived = view.arrived()
-      expect(arrived).not.toBeNull()
-      expect(arrived).not.toBe(originalDot)
-      expect(getComputedStyle(arrived!).animation).toBe('none')
-    } finally {
-      device.prefersReducedMotion = 'no-preference'
-      style.remove()
-    }
+  it('follows the chat across a /clear and ignores other chats', () => {
+    const view = mount([
+      chat({ chatId: 'chat-b', tasks: [WORKING, WORKING_B] }),
+      chat({ chatId: 'chat-first', liveSessionId: 'chat-a', tasks: [WORKING] })
+    ])
+    expect(view.pill()?.getAttribute('aria-label')).toBe('1 working')
   })
 })

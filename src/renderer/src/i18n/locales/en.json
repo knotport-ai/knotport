@@ -35034,8 +35034,6 @@
     "invalidLoopback": "Local Knotport runtime reported ready without valid loopback credentials."
   },
   "sharedTask": {
-    "decisionsNeeded_one": "{{count}} decision needed",
-    "decisionsNeeded_other": "{{count}} decisions needed",
     "review": "Review",
     "unavailable": "Task unavailable",
     "originalTask": "Original task",

@@ -31421,6 +31421,10 @@
       "inspect": "살펴보기"
     }
   },
+  "sharedTask": {
+    "review": "검토",
+    "unavailable": "작업을 사용할 수 없음"
+  },
   "taskQuadrant": {
     "waitsFor": "{{ref}} 대기 중",
     "unblocks": "{{ref}} 차단 해제",

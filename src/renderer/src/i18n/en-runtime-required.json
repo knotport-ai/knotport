@@ -4216,10 +4216,6 @@
       }
     }
   },
-  "sharedTask": {
-    "decisionsNeeded_one": "{{count}} decision needed",
-    "decisionsNeeded_other": "{{count}} decisions needed"
-  },
   "sidebar": {
     "agentSummary": {
       "agentCount_one": "{{count}} agent",

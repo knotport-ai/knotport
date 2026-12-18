@@ -35,7 +35,8 @@ export type ChatTask = {
 
 export type ChatTaskState =
   /** `questions`: the lines its ask waits on, at least one. `intent` and `prompt` name the concrete
-   *  verification check or decision question when known; absent from older hosts or empty asks. */
+   *  verification check or decision question when known; absent from older hosts or empty asks.
+   *  `delivery`: the ask hands a result over for the owner's acceptance. */
   | {
       kind: 'needs-you'
       questions: number
@@ -43,6 +44,7 @@ export type ChatTaskState =
       openLines?: number[]
       intent?: BotItemOwnerActionKind
       prompt?: string
+      delivery?: true
     }
   /** `with`: its workers still running, and the bots it asked about it. */
   | { kind: 'working'; with: ChatCounterpart[] }
@@ -72,6 +74,7 @@ export type ChatTaskItem = Omit<ChatTask, 'state' | 'workerKeys'> & {
   openLines?: number[]
   ownerActionIntent?: BotItemOwnerActionKind
   ownerActionPrompt?: string
+  ownerActionDelivery?: true
   waitText: string | null
   waitWakes?: readonly BotItemWaitWake[]
   dispatchRefs: readonly string[]
@@ -122,7 +125,8 @@ function taskState(
       questions: Math.max(1, item.questions),
       ...(item.askId ? { askId: item.askId, openLines: item.openLines } : {}),
       ...(item.ownerActionIntent ? { intent: item.ownerActionIntent } : {}),
-      ...(item.ownerActionPrompt ? { prompt: item.ownerActionPrompt } : {})
+      ...(item.ownerActionPrompt ? { prompt: item.ownerActionPrompt } : {}),
+      ...(item.ownerActionDelivery ? { delivery: true as const } : {})
     }
   }
   if (item.status === 'waiting') {
@@ -157,21 +161,26 @@ export function chatLiveNeedsYouCount(chat: BotChatTreeChat): number {
 /** A chat's line while it has task rows. Running counts workers no task holds. */
 export type ChatTaskCounts = { needsYou: number; working: number; waiting: number; running: number }
 
+/** A chat's workers still working that none of its tasks holds: what its Running count counts. */
+export function chatUnheldRunningWorkers(chat: BotChatTreeChat): BotChatTreeWorker[] {
+  const held = new Set((chat.tasks ?? []).flatMap((task) => task.workerKeys))
+  return chat.running.filter(
+    (worker) => !held.has(worker.key) && botChatTreeWorkerIsWorking(worker)
+  )
+}
+
 export function chatTaskCounts(chat: BotChatTreeChat): ChatTaskCounts | null {
   const tasks = chat.tasks ?? []
   if (tasks.length === 0) {
     return null
   }
-  const held = new Set(tasks.flatMap((task) => task.workerKeys))
   const count = (kind: ChatTaskState['kind']) =>
     tasks.filter((task) => task.state.kind === kind).length
   return {
     needsYou: count('needs-you') + chatLiveNeedsYouCount(chat),
     working: count('working'),
     waiting: count('waiting'),
-    running: chat.running.filter(
-      (worker) => !held.has(worker.key) && botChatTreeWorkerIsWorking(worker)
-    ).length
+    running: chatUnheldRunningWorkers(chat).length
   }
 }
 

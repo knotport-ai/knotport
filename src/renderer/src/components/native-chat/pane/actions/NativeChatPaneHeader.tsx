@@ -64,9 +64,7 @@ export function NativeChatPaneHeader({
       style={HEADER_STYLE}
       data-pane-title-surface={light ? 'light' : 'dark'}
     >
-      {bot ? (
-        <BotChatActivityStatus bot={bot} sessionId={nativeChat.sessionId} actionableOnly />
-      ) : null}
+      {bot ? <BotChatActivityStatus bot={bot} sessionId={nativeChat.sessionId} /> : null}
       <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0 [-webkit-app-region:no-drag]">
         {handOff && focused ? (
           <Tooltip>

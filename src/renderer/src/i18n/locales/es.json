@@ -31568,6 +31568,10 @@
       "inspect": "Inspeccionar"
     }
   },
+  "sharedTask": {
+    "review": "Revisar",
+    "unavailable": "Tarea no disponible"
+  },
   "taskQuadrant": {
     "waitsFor": "Espera a {{ref}}",
     "unblocks": "Desbloquea {{ref}}",

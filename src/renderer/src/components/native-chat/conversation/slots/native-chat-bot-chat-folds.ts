@@ -303,18 +303,3 @@ export function retainBotUpdateKeys(
     }
   }
 }
-
-/** Local shared requests already represented by an inline task need no second dock button. */
-export function transcriptDecisionOrigins(
-  slots: readonly NativeChatTranscriptSlot[]
-): ReadonlySet<string> {
-  const origins = new Set<string>()
-  for (const slot of slots) {
-    if (slot.kind === 'message' && slot.needsYou) {
-      for (const item of slot.needsYou) {
-        origins.add(JSON.stringify([item.ownerId, item.uid]))
-      }
-    }
-  }
-  return origins
-}
