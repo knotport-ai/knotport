@@ -20011,10 +20011,6 @@
         "cliRecheckFailed": "无法检查此主机上已安装的智能体，请重试"
       },
       "reasoning": "推理",
-      "needsYou": {
-        "open": "打开",
-        "tag": "需要你"
-      },
       "contextMenu": {
         "copyKnotportSessionId": "复制 Knotport 会话 ID",
         "knotportSessionIdCopied": "已复制 Knotport 会话 ID",
@@ -28508,6 +28504,13 @@
       }
     },
     "items": {
+      "decision": {
+        "processing": "处理中",
+        "yourDecision": "你的决定：{{answer}}",
+        "details": "决策详情",
+        "view": "查看",
+        "reply": "回复"
+      },
       "ownerAction": {
         "decision": "待你决定",
         "group": {
@@ -32068,7 +32071,6 @@
     "relatedTask": "相关任务",
     "mirroredIn": "镜像任务",
     "answered": "已回答",
-    "answeredWith": "已回答 · {{answer}}",
     "replaced": "已被替换",
     "resolved": "已结束",
     "expired": "已过期",

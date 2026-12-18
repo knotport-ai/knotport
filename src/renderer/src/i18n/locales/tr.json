@@ -27957,6 +27957,13 @@
       "permissionNeeded": "İzin gerekiyor"
     },
     "items": {
+      "decision": {
+        "processing": "İşleniyor",
+        "yourDecision": "Kararınız: {{answer}}",
+        "details": "Karar ayrıntıları",
+        "view": "Görüntüle",
+        "reply": "Yanıt"
+      },
       "ownerAction": {
         "decision": "Karar gerekli",
         "group": {

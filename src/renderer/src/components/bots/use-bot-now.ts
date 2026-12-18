@@ -1,3 +1,4 @@
+import { useDecisionWrites, optimisticNeedsYou } from './items/decision-writes'
 import { useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { useAccessRequests } from '@/lib/bot-access-requests'
@@ -10,7 +11,7 @@ import {
   type BotNeed,
   type BotNow
 } from '../../../../shared/bots/bot-now'
-import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
+import { useListedBotItemsNeedingOwner, useBotItemCountRevision } from '@/lib/bot-catalog'
 import { usePublishBotNeedsYou } from './bot-needs-you-published'
 import { useBotActivity } from './use-bot-activity'
 import { useBotChatTree } from './use-bot-chat-tree'
@@ -61,7 +62,15 @@ export function useBotNow(bot: Bot | null): BotNowView {
  *  the header's dot and its line's count all read this. */
 export function useBotNeedsYouCount(bot: Bot | null, now: Pick<BotNowView, 'needsYou'>): number {
   // The host's own count, sent with each items change: no surface reads the item list for it.
-  const count = botNeedsYouCount(now.needsYou, useListedBotItemsNeedingOwner(bot) ?? 0)
+  const writes = useDecisionWrites(bot)
+  const count = botNeedsYouCount(
+    now.needsYou,
+    optimisticNeedsYou(
+      useListedBotItemsNeedingOwner(bot) ?? 0,
+      writes,
+      useBotItemCountRevision(writes.length ? bot : null)
+    )
+  )
   // The sidebar row and Cmd+J say this number too, without reads of their own.
   usePublishBotNeedsYou(bot, count)
   return count

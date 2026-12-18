@@ -98,6 +98,8 @@ const hoverCardContentVariants = cva('', {
       'workspace-details':
         'w-[360px] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3 text-xs scrollbar-sleek',
       // A list row's details beside its panel: compact, one short fact per line.
+      decision:
+        'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-[380px] max-w-[min(var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto bg-popover px-4 py-3.5 text-[13px] leading-5 shadow-[0_10px_32px_rgb(0_0_0/0.12)] [overflow-wrap:anywhere]',
       'row-details':
         'scrollbar-sleek max-h-(--radix-hover-card-content-available-height) w-64 max-w-[min(var(--bot-row-card-max-width,100vw),var(--radix-hover-card-content-available-width,100vw),calc(100vw-1rem))] overflow-y-auto p-2.5 text-xs leading-4 [overflow-wrap:anywhere]'
     },
@@ -131,7 +133,8 @@ function HoverCardContent({
         sideOffset={sideOffset}
         // Balanced frosted glass matching popovers and menus across light and dark themes.
         className={cn(
-          'knotport-popover-glass z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',
+          variant !== 'decision' && 'knotport-popover-glass',
+          'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',
           // Opened from popover content (z-[60]): stack over it, on the menu layer.
           insidePopover && 'z-[70]',
           hoverCardContentVariants({ variant, motion }),

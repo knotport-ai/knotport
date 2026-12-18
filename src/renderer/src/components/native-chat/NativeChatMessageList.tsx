@@ -1,3 +1,4 @@
+import { transcriptDecisionOrigins } from './conversation/slots/native-chat-bot-chat-folds'
 import { SharedTaskRequests } from '../bots/items/SharedTaskRequests'
 import type { NativeChatMessageListProps } from './native-chat-message-list-props'
 import { nativeChatTranscriptOuterClass } from './appearance/native-chat-appearance-style'
@@ -189,6 +190,10 @@ export function NativeChatMessageList({
       waitingFor
     }
   })
+  const anchored = useMemo(
+    () => (botHome ? transcriptDecisionOrigins(allSlots) : undefined),
+    [botHome, allSlots]
+  )
   useNativeChatSideChatForkPointReport(forkPoint)
   // A message waiting behind the live turn draws after that turn's live activity, not inside it.
   const { slots, waitingSlots } = useMemo(
@@ -397,6 +402,7 @@ export function NativeChatMessageList({
             <SharedTaskRequests
               sessionId={session.sessionId}
               referencedNumbers={referencedItemNumbers}
+              anchored={anchored}
             />
           ) : null}
         </div>

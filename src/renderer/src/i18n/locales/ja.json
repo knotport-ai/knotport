@@ -27853,6 +27853,13 @@
       "permissionNeeded": "許可が必要です"
     },
     "items": {
+      "decision": {
+        "processing": "処理中",
+        "yourDecision": "あなたの決定：{{answer}}",
+        "details": "決定の詳細",
+        "view": "表示",
+        "reply": "返信"
+      },
       "ownerAction": {
         "decision": "判断が必要",
         "group": {

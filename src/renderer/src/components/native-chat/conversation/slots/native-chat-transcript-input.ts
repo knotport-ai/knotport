@@ -1,3 +1,4 @@
+import type { BotDecisionScope } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
@@ -47,6 +48,7 @@ export type NativeChatTranscriptSlotsInput = {
   /** A bot's own chat: item bookkeeping leaves it, asks draw as Needs you cards, and background
    *  updates fold (`nativeChatBotChatFolds`). */
   botChat?: boolean
+  decisionScope?: BotDecisionScope
   revealedBotItemUid?: string | null
   unfoldBotUpdates?: boolean
   /** A subagent's sheet: read-only history whose replies draw no action row. */

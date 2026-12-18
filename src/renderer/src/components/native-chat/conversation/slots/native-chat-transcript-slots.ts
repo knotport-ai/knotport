@@ -100,7 +100,11 @@ export function buildNativeChatTranscript(
       .filter(([, status]) => status.workedSeconds != null)
       .map(([turnKey]) => turnKey)
   )
-  const { quiet, leaving, messages } = nativeChatShownRows(input, settledTurnKeys, imageSources)
+  const { quiet, leaving, messages, decisions } = nativeChatShownRows(
+    input,
+    settledTurnKeys,
+    imageSources
+  )
   const automationTurns = nativeChatAutomationTurnKeys(messages, turnKeys)
   const actingTurns = nativeChatActingTurnKeys(messages, turnKeys)
   const working = isWorking || lifecycleWorking
@@ -234,7 +238,7 @@ export function buildNativeChatTranscript(
   pushHeadsBefore(undefined)
   // Item notes cluster; a bot's chat folds its background updates instead.
   const drawn = foldAdjacentProviderFailoverNotices(
-    nativeChatGroupedSlots(nativeChatTranscriptWorkRuns(slots, typography), input)
+    nativeChatGroupedSlots(nativeChatTranscriptWorkRuns(slots, typography), input, decisions)
   )
   // One action holder per turn: its last drawn response with words, else (when folding hid them)
   // its last drawn image response. Tools and thoughts never hold them.

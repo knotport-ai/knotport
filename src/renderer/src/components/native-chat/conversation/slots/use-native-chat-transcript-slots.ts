@@ -1,3 +1,4 @@
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { NativeChatVisualOwnerContext } from '../../media/visuals/native-chat-visual-owner'
 import {
   nativeChatMarkdownImageSources,
@@ -19,10 +20,9 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
 import { useBotRequestFoldedMail } from '../../bot-request-folded-mail'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
-import {
-  NativeChatBotAnswerContext,
-  useNativeChatInBotChat
-} from '../../messages/rows/native-chat-bot-answer-context'
+import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+import { useSharedTaskRequests } from '@/components/bots/items/shared-task-requests-store'
+import { NativeChatBotAnswerContext } from '../../messages/rows/native-chat-bot-answer-context'
 import { useNativeChatAntigravityAuth } from '../../antigravity-auth/native-chat-antigravity-auth'
 import { antigravityNoticeOffersAuthRecovery } from '../../antigravity-auth/NativeChatAntigravityAuthRecovery'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
@@ -136,7 +136,18 @@ export function useNativeChatTranscriptSlots({
     ]
   )
   const workers = useNativeChatWorkers()
-  const botChat = useNativeChatInBotChat()
+  const bot = useBotForWorkspace(
+    visualOwner?.worktreeId ?? null,
+    visualOwner ? getRuntimeTargetHostId(visualOwner.target) : undefined
+  )
+  const botChat = bot !== null
+  const { tasks } = useSharedTaskRequests(
+    bot?.hostId === 'local' && !bot.remoteBot && !bot.shareViewer
+  )
+  const decisionScope = useMemo(
+    () => (bot ? { hostId: bot.hostId, botId: bot.id, views: tasks } : undefined),
+    [bot, tasks]
+  )
   const revealedBotItemUid = useRevealedBotItemUid(visualOwner?.sessionId)
   const botAnswers = useContext(NativeChatBotAnswerContext) || botChat
   const { findActive } = useContext(NativeChatToolRunWindowContext)
@@ -237,6 +248,7 @@ export function useNativeChatTranscriptSlots({
       leavingTurnKeys,
       botAnswers,
       botChat,
+      decisionScope,
       revealedBotItemUid,
       usageLimitNoticeDraws,
       unfoldBotUpdates: unfoldedForFind,
@@ -247,6 +259,7 @@ export function useNativeChatTranscriptSlots({
     [
       botAnswers,
       botChat,
+      decisionScope,
       revealedBotItemUid,
       unfoldedForFind,
       inSubagentSheet,

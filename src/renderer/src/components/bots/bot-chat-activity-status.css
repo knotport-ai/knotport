@@ -7,7 +7,7 @@
 }
 
 [data-native-chat-floating-actions] [data-bot-chat-activity] {
-  max-width: 9rem;
+  max-width: 100%;
   margin-inline-end: 0.25rem;
 }
 
@@ -27,8 +27,7 @@
   white-space: nowrap;
 }
 
-/* The first count keeps its width while the +N chip and the other counts give way; only a chip
-   narrower than the count itself ends its label in an ellipsis. */
+/* The primary count remains visible beside the task menu. */
 [data-bot-chat-activity-segment][data-primary='true'] {
   flex-shrink: 0;
   max-width: 100%;
@@ -59,83 +58,30 @@
   flex-shrink: 0;
 }
 
-/* Compact "+N" chip smoothly collapses to 0fr as secondary counts expand. */
-[data-bot-chat-activity-more] {
-  display: inline-grid;
-  grid-template-columns: 1fr;
-  opacity: 1;
-  min-width: 0;
-  transition:
-    grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 140ms ease;
+[data-bot-chat-header] [data-bot-chat-activity-chip] {
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
-
-[data-bot-chat-activity-more-inner] {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
+[data-bot-chat-header] [data-bot-chat-activity-pill] {
+  height: 30px;
+  padding-inline: 4px 8px;
 }
-
-[data-bot-chat-activity-more-badge] {
-  margin-left: 6px;
-  padding: 1px 5px;
-  border-radius: 9999px;
-  background-color: var(--bot-activity-pill-chip-bg);
+[data-bot-chat-activity-counts] {
+  gap: 10px;
   color: var(--muted-foreground);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.25;
 }
-
-/* Secondary counts sit at 0fr at rest and glide open on hover, focus-visible, or open popover. */
-[data-bot-chat-activity-extra] {
-  display: inline-grid;
-  grid-template-columns: 0fr;
-  opacity: 0;
-  min-width: 0;
-  flex-shrink: 1;
-  transition:
-    grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+[data-bot-chat-activity-segment]:has([data-bot-chat-activity-label='needs-you']) {
+  border-radius: 9px;
+  padding: 5px 9px;
+  color: var(--agent-question-text);
+  background: color-mix(in srgb, var(--agent-question) 7%, transparent);
 }
-
-[data-bot-chat-activity-extra-inner] {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-[data-bot-chat-activity-extra-row] {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 6px;
-}
-
-[data-bot-chat-activity-pill]:is(
-    :hover,
-    :focus-visible,
-    [data-expanded='true'],
-    [data-state='open']
-  )
-  [data-bot-chat-activity-extra] {
-  grid-template-columns: 1fr;
-  opacity: 1;
-}
-
-[data-bot-chat-activity-pill]:is(
-    :hover,
-    :focus-visible,
-    [data-expanded='true'],
-    [data-state='open']
-  )
-  [data-bot-chat-activity-more] {
-  grid-template-columns: 0fr;
-  opacity: 0;
+@container (max-width: 580px) {
+  [data-bot-chat-header] [data-bot-chat-activity-sep],
+  [data-bot-chat-header] [data-bot-chat-activity-segment]:not([data-primary]) {
+    display: none;
+  }
 }
 
 @keyframes bot-activity-dot-pulse {
@@ -164,8 +110,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-bot-chat-activity-more],
-  [data-bot-chat-activity-extra],
   [data-bot-chat-activity-dot='working'],
   [data-bot-chat-activity-pill][data-live='true'] [data-bot-chat-activity-dot='working'],
   [data-bot-chat-activity-dot='running'],

@@ -1,3 +1,5 @@
+import { sendDecision } from './decision-writes'
+import { decisionLines } from '../../../../../shared/bots/bot-decision-state'
 // The desktop's pending comments on an item: sent through the bot's host, a failure as a toast.
 import { useEffect, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
@@ -10,7 +12,7 @@ import {
   BOTS_ITEM_COMMENT_SKILLS_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY
 } from '../../../../../shared/bot-runtime-capabilities'
-import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
+import type { BotItem, BotItemEvent } from '../../../../../shared/bots/bot-items'
 import {
   botItemPendingCommentText,
   createBotItemPendingCommentsHook,
@@ -35,7 +37,8 @@ const usePendingComments = createBotItemPendingCommentsHook({ useEffect, useSync
 export function useBotItemPendingComments(
   bot: BotRef,
   uid: string,
-  events: readonly BotItemEvent[]
+  events: readonly BotItemEvent[],
+  item?: BotItem
 ): BotItemPendingComments {
   const t = useTranslate()
   return usePendingComments(`${botRefKey(bot)}\0${uid}`, events, {
@@ -49,19 +52,40 @@ export function useBotItemPendingComments(
           { code: 'item_changed' }
         )
       }
-      return commentOnBotItem(
+      const post = () =>
+        commentOnBotItem(
+          bot,
+          uid,
+          botItemPendingCommentText(entry),
+          entry.paths,
+          entry.requestId ?? undefined,
+          entry.questionId ?? undefined,
+          entry.plain,
+          entry.skills,
+          entry.skipped,
+          index !== undefined && botHostTakes(bot, BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY)
+            ? index
+            : undefined
+        )
+      const askId = entry.intent?.askId ?? entry.origin
+      if (!askId || entry.plain || !item) {
+        return post()
+      }
+      const open = decisionLines(item)
+      const lines = entry.intent?.answers.flatMap((answer, i) => (answer !== null ? [i] : [])) ?? [
+        open[0] ?? 0
+      ]
+      return sendDecision(
         bot,
-        uid,
-        botItemPendingCommentText(entry),
-        entry.paths,
-        entry.requestId ?? undefined,
-        entry.questionId ?? undefined,
-        entry.plain,
-        entry.skills,
-        entry.skipped,
-        index !== undefined && botHostTakes(bot, BOTS_ITEM_COMMENT_LINE_RUNTIME_CAPABILITY)
-          ? index
-          : undefined
+        {
+          uid,
+          askId,
+          open,
+          lines: [...lines, ...(entry.skipped ?? [])],
+          words:
+            entry.intent?.answers.filter(Boolean).join(' · ') || botItemPendingCommentText(entry)
+        },
+        post
       )
     },
     failed: (error, replaced) =>

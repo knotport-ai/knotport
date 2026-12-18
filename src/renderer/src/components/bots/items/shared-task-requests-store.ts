@@ -1,3 +1,4 @@
+import { resetDecisionWrites } from './decision-writes'
 // Single reactive store for cross-bot mirrored task requests and genuine `ask_on_write` connector approvals.
 // Syncs immediately across all mounted surfaces via host `bots:changed` events and cross-window BroadcastChannel.
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -215,6 +216,7 @@ export async function decideSharedConnectorApproval(
 
 /** Resets in-memory state (for unit tests). */
 export function resetSharedTaskRequestsStore(): void {
+  resetDecisionWrites()
   generation++
   snapshotState = { tasks: [], approvals: [] }
   for (const listener of listeners) {

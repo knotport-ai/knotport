@@ -1,11 +1,21 @@
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
+import { useBots } from '@/lib/bot-catalog'
+import { botRefKey } from '@/lib/bot-hosts'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
+import {
+  BotDecisionLabel,
+  BotDecisionSummary,
+  decisionText,
+  useLiveDecision
+} from '@/components/bots/items/BotDecision'
 import { useRevealedBotItemUid } from '@/lib/agent-session/open/bot-link-item-target'
 import { cn } from '@/lib/class-names'
+import type { Bot } from '../../../../../shared/bot-types'
 import type { NativeChatBotAskedItem } from '../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
-import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
 
 export function NativeChatBotNeedsYouCards({
@@ -15,59 +25,134 @@ export function NativeChatBotNeedsYouCards({
 }): React.JSX.Element | null {
   const owner = useNativeChatVisualOwner()
   const revealed = useRevealedBotItemUid(owner?.sessionId)
-  const bot = useBotForWorkspace(owner?.worktreeId ?? null)
-  if (!bot) {
+  const home = useBotForWorkspace(
+    owner?.worktreeId ?? null,
+    owner ? getRuntimeTargetHostId(owner.target) : undefined
+  )
+  const bots = useBots()
+  if (!home) {
     return null
   }
   return (
     <div className="flex flex-col gap-1.5">
-      {items.map((item) => (
-        <NativeChatBotNeedsYouCard
-          key={item.questionId ?? item.uid}
-          item={item}
-          revealed={revealed}
-          onOpen={() => openBotItem(bot, item.uid)}
-        />
-      ))}
+      {items.map((item) => {
+        const bot =
+          !item.ownerId || item.ownerId === home.id
+            ? home
+            : bots.find((b) => b.hostId === home.hostId && b.id === item.ownerId)
+        return bot ? (
+          <NativeChatBotNeedsYouCard
+            key={`${botRefKey(bot)}\0${item.uid}`}
+            bot={bot}
+            item={item}
+            revealed={revealed}
+          />
+        ) : null
+      })}
     </div>
   )
 }
 
 export function NativeChatBotNeedsYouCard({
-  item,
-  revealed,
-  onOpen
+  bot,
+  item: anchor,
+  revealed
 }: {
+  bot: Bot
   item: NativeChatBotAskedItem
   revealed?: string | null
-  onOpen: () => void
-}): React.JSX.Element {
+}) {
   const t = useTranslate()
+  const [expanded, setExpanded] = useState(false)
+  const { item, question, answer, intent, unavailable } = useLiveDecision(
+    bot,
+    anchor.uid,
+    anchor.questionId
+  )
+  const status = item?.status
+  const open = status === 'needs_you'
+  const done = status === 'done' || status === 'canceled'
+  const prompts = question?.decisions?.map((d) => d.question).join('\n')
+  const title = decisionText(prompts || question?.text || anchor.question || item?.title || '')
+  const detail = decisionText(
+    (done ? item?.closeNote : null) || question?.gist || item?.title || anchor.title || ''
+  )
+  const showAnswer = !!answer && !open && !(done && item?.closeNote)
   return (
-    <div
-      data-bot-needs-you=""
-      data-revealed-bot-item={item.uid === revealed ? '' : undefined}
-      data-owner-action-intent={item.intent ?? 'legacy'}
-      className="flex items-start gap-2 py-1"
+    <section
+      data-bot-decision={anchor.uid}
+      data-bot-needs-you={open ? '' : undefined}
+      data-revealed-bot-item={anchor.uid === revealed ? '' : undefined}
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-[15px] py-3 text-chat-foreground-strong',
+        open
+          ? 'bg-agent-question/7'
+          : done
+            ? 'bg-[#f8f8f8] dark:bg-[#272727]'
+            : 'bg-[#f1f1f1] dark:bg-[#303030]'
+      )}
     >
-      <span
-        className={cn(
-          'mt-0.5 shrink-0 rounded-full px-1.5 py-px text-xs font-medium',
-          item.uid === revealed
-            ? 'bg-agent-question/20 text-chat-foreground-strong'
-            : 'bg-agent-question/6 text-agent-question-text'
-        )}
-      >
-        {item.intent
-          ? botItemOwnerActionLabel(item.intent, t)
-          : t('components.native-chat.needsYou.tag', 'Needs you')}
-      </span>
-      <p className="line-clamp-2 min-w-0 grow whitespace-pre-line text-sm text-chat-foreground-strong [overflow-wrap:anywhere]">
-        {item.question}
-      </p>
-      <Button type="button" size="xs" variant="outline" className="shrink-0" onClick={onOpen}>
-        {t('components.native-chat.needsYou.open', 'Open')}
-      </Button>
-    </div>
+      <div className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]">
+        {status ? (
+          <BotDecisionLabel status={status} number={item.number} intent={intent ?? anchor.intent} />
+        ) : null}
+        <p
+          data-decision-heading=""
+          className={cn(
+            'mt-1 whitespace-pre-line text-sm font-medium leading-[21px]',
+            done && 'text-muted-foreground',
+            !expanded && !prompts && 'line-clamp-2'
+          )}
+        >
+          {title}
+        </p>
+        {showAnswer || (detail && detail !== title) ? (
+          <p
+            className={cn(
+              'mt-0.5 text-sm leading-5 text-muted-foreground',
+              !expanded && 'line-clamp-2'
+            )}
+          >
+            {showAnswer ? <BotDecisionSummary answer={answer} /> : detail}
+          </p>
+        ) : null}
+      </div>
+      <div className="ml-auto flex items-center gap-1.5 text-xs font-medium">
+        {open ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={t('bots.items.decision.details', 'Decision details')}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-foreground/5"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronDown className={cn('size-3.5', expanded && 'rotate-180')} aria-hidden />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          disabled={unavailable}
+          onClick={() => openBotItem(bot, anchor.uid)}
+          className={cn(
+            'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5',
+            open
+              ? 'bg-foreground text-background hover:bg-foreground/85'
+              : 'text-muted-foreground hover:bg-foreground/5'
+          )}
+        >
+          {unavailable
+            ? t('sharedTask.unavailable', 'Task unavailable')
+            : open
+              ? t('sharedTask.review', 'Review')
+              : t('bots.items.decision.view', 'View')}
+          <ChevronRight className="size-3.5" aria-hidden />
+        </button>
+      </div>
+      {open && item && expanded ? (
+        <p className="w-full whitespace-pre-line text-sm leading-5 [overflow-wrap:anywhere]">
+          {decisionText(item.title !== detail ? item.title : question?.text || anchor.question)}
+        </p>
+      ) : null}
+    </section>
   )
 }

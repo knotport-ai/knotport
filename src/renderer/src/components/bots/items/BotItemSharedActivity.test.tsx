@@ -83,7 +83,7 @@ it('moves a mirrored question from the answer area back to its original time, ke
   expect(screen.getByPlaceholderText('Your answer…')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Send answer' })).toHaveProperty('disabled', true)
   fireEvent.click(option)
-  await screen.findByText('Answered · Approve push')
+  await screen.findByText('Approve push', { selector: 'p' })
   expect(call).toHaveBeenCalledWith(expect.anything(), 'bots.items.owner.answerSharedQuestion', {
     itemUid: open.origin.uid,
     event: 101,

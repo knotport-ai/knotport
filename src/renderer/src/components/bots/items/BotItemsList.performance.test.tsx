@@ -53,13 +53,16 @@ const NOW = Date.parse('2026-11-20T12:00:00Z')
 const OPEN = 600
 const ROW_PX = 30
 const PANEL_PX = 400
+const ignoreOpen = () => {}
 
 function Panel({
   items,
-  allClear = false
+  allClear = false,
+  onOpen = ignoreOpen
 }: {
   items: readonly BotItem[]
   allClear?: boolean
+  onOpen?: (item: BotItem) => void
 }): React.JSX.Element {
   const scroller = useRef<HTMLDivElement | null>(null)
   const groups = useMemo(() => groupBotItems(items, null, NOW, 'e10'), [items])
@@ -79,7 +82,7 @@ function Panel({
         onMoreClosed={null}
         staleDays={null}
         now={NOW}
-        onOpen={() => {}}
+        onOpen={onOpen}
         scroller={scroller}
       />
     </div>
@@ -214,3 +217,25 @@ it.each([
     expect(lastGridRow()).toBe(initialEnd + rowShift)
   }
 )
+
+it('keeps an answered task compact in Home and delegates opening to the detail pane', () => {
+  const onOpen = vi.fn()
+  const item = makeTestBotItem(80, {
+    title: 'Publish the icon update',
+    description: 'The owner approved the update.',
+    status: 'working',
+    lastActivityAt: NOW
+  })
+  render(<Panel items={[item]} onOpen={onOpen} />, { wrapper: TooltipProvider })
+  const group = screen.getByRole('list', { name: 'In progress' })
+  const open = group.querySelector<HTMLButtonElement>('[data-bot-item="80"] [data-bot-item-open]')
+  expect(open?.textContent).toContain(item.title)
+  const list = screen.getByTestId('scroller')
+  const detail =
+    '[data-item-activity-card], [data-item-answer], [data-bot-item-question], [data-shared-question], [data-bot-item-pane]'
+  expect(list.querySelector(detail)).toBeNull()
+  expect(list.textContent).not.toContain(item.description)
+  fireEvent.click(open!)
+  expect(onOpen).toHaveBeenCalledExactlyOnceWith(item)
+  expect(list.querySelector(detail)).toBeNull()
+})

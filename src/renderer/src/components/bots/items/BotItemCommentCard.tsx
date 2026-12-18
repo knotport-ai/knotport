@@ -149,7 +149,13 @@ export function BotItemCommentCard({
   const ownerActionIntent = waiting
     ? resolveBotItemOwnerActionFromEventData(event.data).intent
     : null
-  const tone = waiting
+  const replying =
+    event.actor.kind === 'owner' &&
+    ((replyTo !== undefined && replyTo !== null) || typeof event.data.answers === 'string')
+  const needsAnswer =
+    waiting &&
+    !(total > 0 && answeredCount === total && !quickReplies?.failed?.get(event.id)?.some(Boolean))
+  const tone = needsAnswer
     ? ownerActionIntent !== null && !done
       ? 'owner-action'
       : 'needs-you'
@@ -162,7 +168,12 @@ export function BotItemCommentCard({
       avatar={<BotItemActorAvatar bot={bot} actor={botItemCommentActor(event)} name={name} />}
       name={name}
       at={event.at}
-      tag={waiting ? <NeedsYouTag intent={ownerActionIntent} /> : null}
+      className={
+        replying
+          ? 'bg-[#f1f1f1] text-[13px] leading-5 shadow-none dark:bg-[#303030] dark:shadow-none'
+          : undefined
+      }
+      tag={needsAnswer ? <NeedsYouTag intent={ownerActionIntent} /> : null}
       tone={tone}
       {...{ [BOT_ITEM_COMMENT_ATTRIBUTE]: event.id }}
       tabIndex={-1}
@@ -198,7 +209,7 @@ export function BotItemCommentCard({
           type="button"
           aria-expanded={false}
           title={total === 1 ? `${shape.decisions[0]!.question}: ${lineWords[0]}` : undefined}
-          className="group/fold -mx-1 flex w-[calc(100%+var(--spacing)*2)] min-w-0 items-center gap-1 rounded-sm px-1 text-left text-[12.5px] leading-[1.45] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="group/fold -mx-1 flex w-[calc(100%+var(--spacing)*2)] min-w-0 items-center gap-1 rounded-sm px-1 text-left text-[13px] leading-5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           ref={summary}
           onClick={() => {
             setUnfolded(true)
@@ -259,6 +270,7 @@ export function BotItemCommentCard({
         ) : null}
         {shape.decisions.length > 0 ? (
           <BotItemQuestionLines
+            bot={bot}
             attachments={besideQuestion ? attachments : null}
             shape={shape}
             askId={event.id}

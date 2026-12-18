@@ -1,3 +1,5 @@
+import type { BotRef } from '@/lib/bot-hosts'
+import { BotDecisionLabel, BotDecisionSummary, decisionText, useLiveDecision } from './BotDecision'
 // Needs you item row subtitle and hover card: the row says only the concrete check or actual question,
 // since its Decide, Verify or Other group names the kind; the hover card tags it.
 import { useTranslate } from '@/i18n/use-translate'
@@ -34,8 +36,10 @@ export function BotItemOwnerActionLine({
  *  the bot's words, then each question line with its quick replies (read-only here). */
 export function BotItemQuestionCard({
   title,
-  question
+  question,
+  number
 }: {
+  number?: number
   title: string
   question: NonNullable<BotItem['question']>
 }): React.JSX.Element {
@@ -46,35 +50,44 @@ export function BotItemQuestionCard({
   const gist = question.gist ?? botItemQuestionLine(question.text)
   return (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
+      <div className="flex flex-col-reverse items-start gap-1.5">
+        <p className="min-w-0 text-[14px] leading-[21px] font-medium text-foreground [overflow-wrap:anywhere]">
+          {title}
+        </p>
         {intentLabel ? (
           <span
             data-bot-item-question-intent={ownerAction.intent ?? undefined}
-            className="mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/6 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text"
+            className="inline-flex items-center gap-1.5 text-xs font-medium leading-[17px] text-agent-question-text"
           >
             <BotItemStatusGlyph status="needs_you" />
             {intentLabel}
+            {number !== undefined ? (
+              <span className="font-normal text-muted-foreground">#{number}</span>
+            ) : null}
           </span>
         ) : null}
       </div>
-      {gist ? <p className="mt-1 truncate text-muted-foreground">{gist}</p> : null}
+      {gist ? (
+        <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
+          {decisionText(gist)}
+        </p>
+      ) : null}
       {question.decisions?.map((decision) => (
         <div key={decision.question} className="mt-2">
           <p className="text-foreground [overflow-wrap:anywhere]">
             {decision.line !== undefined ? `${decision.line + 1}. ` : null}
-            {botItemQuestionLine(decision.question)}
+            {decisionText(botItemQuestionLine(decision.question))}
           </p>
           {decision.replies.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {decision.replies.map((reply) => (
                 <span
                   key={reply.label}
-                  className="rounded-[10px] border border-question-option-border px-2 py-0.5 text-[11.5px] leading-4 text-foreground"
+                  className="rounded-[10px] bg-muted px-2 py-0.5 text-xs leading-4 text-foreground"
                 >
-                  {reply.label}
+                  {decisionText(reply.label)}
                   {reply.recommended ? (
-                    <span className="ml-[5px] whitespace-nowrap text-[10.5px] text-muted-foreground">
+                    <span className="ml-[5px] whitespace-nowrap text-xs text-muted-foreground">
                       {t('bots.items.ask.recommended', 'Recommended')}
                     </span>
                   ) : null}
@@ -85,5 +98,31 @@ export function BotItemQuestionCard({
         </div>
       ))}
     </>
+  )
+}
+
+export function BotItemDecisionPreview({ bot, item: listed }: { bot: BotRef; item: BotItem }) {
+  const { item, question, answer } = useLiveDecision(
+    bot,
+    listed.uid,
+    listed.question?.eventId,
+    listed
+  )
+  if (!item) {
+    return null
+  }
+  if (question) {
+    return <BotItemQuestionCard title={item.title} number={item.number} question={question} />
+  }
+  return (
+    <div className="space-y-1.5">
+      <BotDecisionLabel status={item.status} number={item.number} />
+      <p className="text-[14px] font-medium leading-[21px]">{item.title}</p>
+      {item.closeNote || answer ? (
+        <p className="line-clamp-3 text-[13px] leading-5 text-muted-foreground">
+          {item.closeNote ? decisionText(item.closeNote) : <BotDecisionSummary answer={answer} />}
+        </p>
+      ) : null}
+    </div>
   )
 }
