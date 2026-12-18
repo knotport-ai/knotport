@@ -31168,18 +31168,16 @@
     },
     "requests": {
       "title": "Demandes",
-      "none": "Aucune demande.",
-      "accepting": "Acceptation…",
-      "rejecting": "Refus…",
       "awaiting": "En attente d’approbation",
-      "wantsToConnect": "Souhaite se connecter avec vous",
-      "reject": "Refuser",
       "accept": "Accepter",
       "waiting": "Demandes en attente : {{count}}",
-      "waitingShort": "En attente : {{count}}",
       "acceptFailed": "Impossible d’accepter.",
       "rejectFailed": "Impossible de refuser.",
-      "decline": "Refuser"
+      "decline": "Refuser",
+      "emptyTitle": "Aucune demande en attente",
+      "emptyHint": "Les demandes d’amitié et les connexions à proximité apparaîtront ici.",
+      "addContact": "Ajouter un contact",
+      "sent": "Envoyées"
     },
     "section": {
       "collapse": "Replier la section Personnes",

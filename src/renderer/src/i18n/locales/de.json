@@ -30671,18 +30671,16 @@
     },
     "requests": {
       "title": "Anfragen",
-      "none": "Keine Anfragen.",
-      "accepting": "Wird angenommen…",
-      "rejecting": "Wird abgelehnt…",
       "awaiting": "Wartet auf Bestätigung",
-      "wantsToConnect": "Möchte sich mit dir verbinden",
-      "reject": "Ablehnen",
       "accept": "Annehmen",
       "waiting": "Anfragen, offen: {{count}}",
-      "waitingShort": "Offen: {{count}}",
       "acceptFailed": "Annehmen fehlgeschlagen.",
       "rejectFailed": "Ablehnen fehlgeschlagen.",
-      "decline": "Ablehnen"
+      "decline": "Ablehnen",
+      "emptyTitle": "Keine offenen Anfragen",
+      "emptyHint": "Freundschaftsanfragen und Verbindungen in der Nähe erscheinen hier.",
+      "addContact": "Kontakt hinzufügen",
+      "sent": "Gesendet"
     },
     "section": {
       "collapse": "Personen einklappen",

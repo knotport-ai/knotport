@@ -58,7 +58,7 @@ export function SidebarSectionHeader({
       ref={headerRef}
       data-sidebar-section-header={fold ? sectionId : undefined}
       className={cn(
-        'group/sidebar-header mt-2 flex h-8 min-w-0 shrink-0 items-center justify-between gap-1.5 px-2',
+        'group/sidebar-header mt-2 flex h-8 min-w-0 shrink-0 items-center justify-between gap-1.5 px-2 @max-[244px]/people:gap-1',
         isDragging && 'pointer-events-none opacity-0',
         isOver &&
           !isDragging &&
@@ -67,7 +67,7 @@ export function SidebarSectionHeader({
     >
       <div
         className={cn(
-          'flex min-w-0 items-center gap-1',
+          'flex min-w-0 items-center gap-1 @max-[244px]/people:gap-0 @max-[244px]/people:[&>span:last-child]:w-4',
           // The fold button spans the free header width; group/section-header lets summaries react to it.
           fold && 'group/section-header relative h-full flex-1'
         )}
@@ -103,7 +103,7 @@ export function SidebarSectionHeader({
         <span
           // Truncate localized titles because fixed-width actions cannot shrink inside the short header row.
           className={cn(
-            'min-w-0 truncate select-none pr-0.5 pl-2 text-xs font-semibold text-muted-foreground/80',
+            'min-w-0 truncate select-none pr-0.5 pl-2 text-xs font-semibold text-muted-foreground/80 @max-[244px]/people:pr-0',
             fold && 'pointer-events-none'
           )}
           data-sidebar-section-title={sectionId}

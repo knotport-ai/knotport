@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Inbox, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -12,22 +11,14 @@ import { useAppStore } from '@/store'
 import { PEOPLE_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { BotSidebarVirtualRows } from '../bots/BotSidebarVirtualRows'
 import { usePreloadConversationPages } from '../conversations/conversation-page-preload'
-import { AddPersonPanel } from './AddPersonPanel'
-import { nearbyWaitingCount } from './nearby/nearby-view-model'
-import { useNearby } from './nearby/use-nearby'
+import { PeopleSectionHeader } from './PeopleSectionHeader'
 import { ContactDetailsCard } from './ContactDetailsPopover'
 import { PeopleDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
 import { PeopleEmptyCard } from './PeopleEmptyCard'
 import { PeopleUnreachableLine } from './PeopleUnreachableLine'
-import { PeopleRequestsPanel } from './PeopleRequestsPanel'
 import { PersonRowMenu } from './PersonRowMenu'
 import { PersonSidebarRow } from './PersonSidebarRow'
-import {
-  preserveContactOrder,
-  type ContactRequestView,
-  type PeopleSnapshot,
-  type PersonId
-} from './people-view-model'
+import { preserveContactOrder, type PeopleSnapshot, type PersonId } from './people-view-model'
 import { sortContactsWithPins } from '@/components/sidebar/sidebar-pin-sorting'
 import { usePeople, type People } from './use-people'
 
@@ -125,8 +116,6 @@ function SignedOutPeopleSection(): React.JSX.Element {
   )
 }
 
-const NO_REQUESTS: readonly ContactRequestView[] = []
-
 type Opened = 'add' | 'requests' | null
 
 function PeopleSection({
@@ -170,19 +159,11 @@ function PeopleSection({
     setDetailsContactId(null)
     setFrozenOrderIds(null)
   }
-  const nearby = useNearby(ready?.accountId ?? null)
-  const incoming = ready?.incoming ?? NO_REQUESTS
-  const waiting = incoming.length + nearbyWaitingCount(nearby?.view ?? null)
   const collapseLabel = collapsed
     ? t('people.section.expand', 'Expand People')
     : t('people.section.collapse', 'Collapse People')
-  const addLabel = t('people.add.title', 'Add a person')
-  const requestsLabel =
-    waiting > 0
-      ? t('people.requests.waiting', 'Requests, {{count}} waiting', { count: waiting })
-      : t('people.requests.title', 'Requests')
   const openChange = (which: Exclude<Opened, null>) => (open: boolean) => {
-    setOpened(open ? which : null)
+    setOpened((current) => (open ? which : current === which ? null : current))
     if (which === 'requests' && open) {
       people.actions.refresh()
     }
@@ -201,9 +182,11 @@ function PeopleSection({
           'max-h-[30%] in-[[data-sidebar-people-pane]]:min-h-0 in-[[data-sidebar-people-pane]]:max-h-none in-[[data-sidebar-people-pane]]:flex-1'
       )}
     >
-      <SidebarSectionHeader
-        title={t('people.section.title', 'People')}
-        sectionId={PEOPLE_GROUP_KEY}
+      <PeopleSectionHeader
+        people={people}
+        opened={opened}
+        onRequestsChange={openChange('requests')}
+        onAddChange={openChange('add')}
         fold={{
           collapsed,
           label: collapseLabel,
@@ -214,55 +197,6 @@ function PeopleSection({
             toggleCollapsedGroup(PEOPLE_GROUP_KEY)
           }
         }}
-        summary={
-          collapsed && waiting > 0 ? (
-            <span className="pointer-events-none shrink-0 text-3xs font-medium text-muted-foreground tabular-nums">
-              {t('people.requests.waitingShort', '{{count}} waiting', { count: waiting })}
-            </span>
-          ) : null
-        }
-        actions={
-          collapsed ? null : (
-            <>
-              <HeaderPopover
-                label={requestsLabel}
-                open={opened === 'requests'}
-                onOpenChange={openChange('requests')}
-                icon={
-                  <span className="inline-flex items-center gap-1 pr-0.5">
-                    <Inbox className="size-3 shrink-0" />
-                    {waiting > 0 ? (
-                      <span
-                        data-people-requests-count=""
-                        className="text-[11px] leading-none font-semibold tabular-nums"
-                      >
-                        {waiting}
-                      </span>
-                    ) : null}
-                  </span>
-                }
-                wide={waiting > 0}
-                focusPanel
-              >
-                <PeopleRequestsPanel
-                  people={people}
-                  incoming={incoming}
-                  outgoing={ready?.outgoing ?? NO_REQUESTS}
-                  nearby={nearby}
-                  onClose={() => setOpened(null)}
-                />
-              </HeaderPopover>
-              <HeaderPopover
-                label={addLabel}
-                open={opened === 'add'}
-                onOpenChange={openChange('add')}
-                icon={<UserPlus className="size-3" />}
-              >
-                <AddPersonPanel people={people} nearby={nearby} onClose={() => setOpened(null)} />
-              </HeaderPopover>
-            </>
-          )
-        }
       />
       <div
         className={cn(
@@ -343,68 +277,5 @@ function PeopleSection({
         </div>
       </div>
     </div>
-  )
-}
-
-/** A header icon button that opens its panel, labelled by tooltip. */
-function HeaderPopover({
-  label,
-  icon,
-  wide = false,
-  focusPanel = false,
-  open,
-  onOpenChange,
-  children
-}: {
-  label: string
-  icon: React.ReactNode
-  /** Room for a count beside the icon. */
-  wide?: boolean
-  /** Opening focuses the panel, not its first control (a Reject button, say). */
-  focusPanel?: boolean
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size={wide ? 'xs-compact' : 'icon-xs'}
-              className="shrink-0"
-              aria-label={label}
-            >
-              {icon}
-            </Button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {label}
-        </TooltipContent>
-      </Tooltip>
-      <PopoverContent
-        side="right"
-        align="start"
-        sideOffset={8}
-        className="w-80"
-        tabIndex={-1}
-        onOpenAutoFocus={
-          focusPanel
-            ? (event) => {
-                event.preventDefault()
-                if (event.currentTarget instanceof HTMLElement) {
-                  event.currentTarget.focus()
-                }
-              }
-            : undefined
-        }
-      >
-        {children}
-      </PopoverContent>
-    </Popover>
   )
 }

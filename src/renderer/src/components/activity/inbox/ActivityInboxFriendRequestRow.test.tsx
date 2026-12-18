@@ -59,7 +59,7 @@ function BellUnreadProbe(): React.JSX.Element {
   const unreadCount = useActivityUnreadCount()
   return (
     <div>
-      <span data-testid="bell-friend-requests">{attention.friendRequests}</span>
+      <span data-testid="bell-friend-requests">{attention.peopleRequests}</span>
       <span data-testid="bell-unread-count">{unreadCount}</span>
     </div>
   )

@@ -31599,18 +31599,16 @@
     },
     "requests": {
       "title": "Pedidos",
-      "none": "Nenhum pedido.",
-      "accepting": "Aceitando…",
-      "rejecting": "Recusando…",
       "awaiting": "Aguardando aprovação",
-      "wantsToConnect": "Quer se conectar com você",
-      "reject": "Recusar",
       "accept": "Aceitar",
       "waiting": "Pedidos pendentes: {{count}}",
-      "waitingShort": "Pendentes: {{count}}",
       "acceptFailed": "Não foi possível aceitar.",
       "rejectFailed": "Não foi possível recusar.",
-      "decline": "Recusar"
+      "decline": "Recusar",
+      "emptyTitle": "Nenhum pedido pendente",
+      "emptyHint": "Os pedidos de amizade e as conexões próximas aparecerão aqui.",
+      "addContact": "Adicionar contato",
+      "sent": "Enviados"
     },
     "section": {
       "collapse": "Recolher pessoas",

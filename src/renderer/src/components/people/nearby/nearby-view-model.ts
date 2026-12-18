@@ -5,7 +5,7 @@ import type {
   NearbyStatus
 } from '../../../../../shared/conversations/nearby-people'
 import { isOpenNearbyStatus } from '../../../../../shared/conversations/nearby-people'
-import type { PersonId, PersonView } from '../people-view-model'
+import type { PeopleSnapshot, PersonId, PersonView } from '../people-view-model'
 
 export type NearbyRowView = { id: string; person: PersonView }
 
@@ -37,11 +37,15 @@ export function laneForPerson(
   return theirs.find((lane) => isOpenNearbyStatus(lane.status)) ?? theirs.at(-1)
 }
 
-/** Incoming lanes still waiting for this person to compare codes: the Requests badge counts them. */
-export function nearbyWaitingCount(view: NearbyView | null): number {
+/** The header and bell count only invitations that still need this person's decision. */
+export function peopleWaitingCount(snapshot: PeopleSnapshot, view: NearbyView | null): number {
+  if (snapshot.kind !== 'ready') {
+    return 0
+  }
   return (
-    view?.lanes.filter((lane) => lane.direction === 'incoming' && lane.status === 'compare')
-      .length ?? 0
+    snapshot.incoming.length +
+    (view?.lanes.filter((lane) => lane.direction === 'incoming' && lane.status === 'compare')
+      .length ?? 0)
   )
 }
 

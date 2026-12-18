@@ -1,6 +1,6 @@
 import React from 'react'
-import { Loader2, UserPlus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { UserPlus } from 'lucide-react'
+import { FriendRequestActions } from '@/components/people/FriendRequestActions'
 import { useTranslate } from '@/i18n/use-translate'
 import { PersonAvatar } from '@/components/people/PersonAvatar'
 import type { ContactRequestView } from '@/components/people/people-view-model'
@@ -31,9 +31,6 @@ export function FriendRequestEntryRow({
   const { person, note } = request
   const t = useTranslate()
   const people = usePeople()
-  const activity = people.activity.requests.get(request.id)
-  const pending = activity?.state.kind === 'pending' ? activity.answer : null
-  const failed = activity?.state.kind === 'failed' ? activity.state.message : null
   const line = note
     ? t('activityInbox.friendRequestSentWithNote', '{{name}} sent you a friend request: {{note}}', {
         name: person.name,
@@ -62,38 +59,7 @@ export function FriendRequestEntryRow({
       selected={selected}
       onOpen={() => onOpened(entry)}
       footer={
-        entry.gone ? null : (
-          <div
-            className="flex min-w-0 flex-1 flex-col gap-1"
-            data-friend-request-actions={request.id}
-          >
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                disabled={pending !== null}
-                data-friend-request-accept={request.id}
-                onClick={() => people.actions.accept(request)}
-              >
-                {pending === 'accept' ? <Loader2 className="size-3 animate-spin" /> : null}
-                {t('people.requests.accept', 'Accept')}
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={pending !== null}
-                data-friend-request-decline={request.id}
-                onClick={() => people.actions.decline(request)}
-              >
-                {pending === 'reject' ? <Loader2 className="size-3 animate-spin" /> : null}
-                {t('people.requests.decline', 'Decline')}
-              </Button>
-            </div>
-            {failed ? <p className="text-[11px] leading-4 text-destructive">{failed}</p> : null}
-          </div>
-        )
+        entry.gone ? null : <FriendRequestActions people={people} request={request} compact />
       }
     />
   )
