@@ -1,11 +1,11 @@
 # Line budgets for core prompt modules, their rule/protocol sections, and bundled skill guides.
 # This is a RATCHET: counts may only go DOWN. Trim prompts or guides instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-417 skill-guides/knotport-cli.md
+159 skill-guides/knotport-cli.md
 32 skill-guides/knotport-cli/references/artifacts.md
 118 skill-guides/knotport-cli/references/automations.md
 109 skill-guides/knotport-cli/references/bot-import.md
-173 skill-guides/knotport-cli/references/bots.md
+89 skill-guides/knotport-cli/references/bots.md
 103 skill-guides/knotport-cli/references/browser.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
@@ -17,7 +17,7 @@
 116 skill-guides/knotport-emulator.md
 184 skill-guides/knotport-linear-tickets.md
 181 skill-guides/knotport-linear.md
-195 skill-guides/knotport-orchestration.md
+70 skill-guides/knotport-orchestration.md
 21 skill-guides/knotport-orchestration/references/coordinator-loop.md
 13 skill-guides/knotport-orchestration/references/low-level-topology.md
 11 skill-guides/knotport-orchestration/references/messaging-and-gates.md

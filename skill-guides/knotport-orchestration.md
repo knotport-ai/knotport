@@ -19,166 +19,41 @@ description: >-
 
 # Knotport orchestration
 
-If your prompt has a preamble with Task and Dispatch IDs, you are a worker:
-follow the preamble. To ask your coordinator, run `ask`, then end your turn;
-Knotport wakes you with the answer. To hand work off with nothing back, use `knotport-cli`.
-When you report your effort, take it from the dispatch's `--effort` or your process
-argv, not from a numeric `reasoning_effort`: that number is not on a 0–100 scale
-(claude-opus-5-5: low=5, medium=10, high=15, xhigh=40).
+Substitute `KNOTPORT` with the executable used for `skills get`. If your prompt has a preamble with Task and Dispatch IDs, you are a worker: follow the preamble (`ask`, then end your turn; Knotport wakes you). For handoffs with nothing back, use `knotport-cli`. When reporting effort, read `--effort` or process argv—never numeric `reasoning_effort` (not 0–100; e.g. claude-opus-5-5: low=5, medium=10, high=15, xhigh=40).
 
-## Recipe
-
-`KNOTPORT` stands for the executable you used to run `skills get`; type it in its
-place and use it for every command.
-
-If send, reply, or worker-start fails, do only what the CLI prints and keep any `--body-file` or `--spec-file` unchanged. Never retry on your own or with a new ID.
+## Core contract
 
 ```text
 KNOTPORT orchestration worker-start --environment local --spec "<task>" --worktree current --agent <agent>
+KNOTPORT orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body "<message>" [--interrupt]
+KNOTPORT orchestration reply --id <message_id> --body "<answer>"
+KNOTPORT orchestration worker-read --dispatch <dispatch_id>
+KNOTPORT orchestration inbox --terminal run:<run_id> --limit 50
 ```
 
-`--environment local` keeps a command on this machine's Knotport whatever
-`KNOTPORT_ENVIRONMENT` or a pairing code in your shell selects. Put it on every
-start you mean to run here, and on the commands that create or list that
-Run's Tasks and workers (`run-create`, `task-create`, `task-list`,
-`worker-list`) so they reach the same Knotport; a start on a paired server takes
-`--on <server>` instead.
+- **Targeting**: pass `--environment local` on local `worker-start`, `run-create`, `task-create`, `task-list`, and `worker-list`; use `--on <server>` for paired servers. `<agent>` is the user-named agent or your own agent on the same host (else ask; missing CLIs fail as `agent_readiness` timeout). Add `--model` only if named.
+- **Worktrees**: `--worktree current` uses your workspace (folder projects stay in `current` or an existing selector); `--worktree <selector>` reuses an existing workspace (omit `--repo`; message any live worker there instead of starting a second; never touch unrelated active workspaces); `new-child --name <short>` nests a Git worktree (bots/folder workspaces add `--repo`); `new-top-level --repo id:<repoId> --name <short>` has no parent. For user-facing chats with nothing returning, use `worktree create --no-parent --agent <agent> --prompt "<brief>" --json`. Load `references/placement-and-remote.md` for another project/machine or a projectless workspace.
+- **Fan-out & wakes**: The host enforces fan-out limits. Start independent workers from one shell command (`references/parallel-start.md`), then **end your turn**—Knotport wakes you (never poll, run watch scripts, create checkouts yourself, or steer/read through a worker's terminal).
+- **Failures & receipts**: on `send`, `reply`, or `worker-start` failure, follow only what the CLI prints and keep `--body-file`/`--spec-file` unchanged; never retry on your own or with a new ID. Follow any receipt `next`; on failed `worker-start`, read `failedStage` and load `references/recovery-and-cleanup.md`.
+- **Follow-ups & lifecycle**: `send --to dispatch:<id>` works in any state (reopens finished/closed workers for a follow-up Task without `--on`; `--interrupt` stops a busy turn if supported; legacy `dispatch_inactive` -> `worker-start --on <server>`). Finished workers auto-close with their startup and non-`--keep-open` terminals (failed setup stays open); keep a chat open with `--keep-open` or `worker-keep-open --dispatch <id>`.
+- **Bots**: `--type status` never wakes (recorded on item); use `reply --id <message_id>` to answer or `--type question|handoff` to wake (status is refused while a bot waits up to 24h or item close).
 
-`<agent>` is a Knotport agent id: one the user named, else the agent you are
-running as when the worker shares your execution host. Otherwise, such as a
-different SSH/WSL host or `--on`, ask the user. `worker-start` does not check
-that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
+## Outcomes, specs & safety
 
-- Start independent workers at the same time, up to about 4 at once, and
-  start the rest as those return. Separate tool calls often run one after
-  another, so start each group from one shell command: load
-  `references/parallel-start.md` for the POSIX and PowerShell forms.
-  Then **end your turn**. "Report back" and
-  "tell me when it's done" still mean end your turn; Knotport wakes you and you
-  report then.
-- If a receipt has `next`, follow it. When Knotport has nothing for you, end your
-  turn.
-- `--worktree current` uses your workspace (folder projects stay in `current` or
-  an existing workspace selector; `new-child` and `new-top-level` create Git
-  worktrees only). For another existing workspace—when the user names or passes
-  one, when work is expected to continue on an existing workspace already in
-  progress (such as a branch, PR or lane from `KNOTPORT worktree ps` with no live
-  worker to message), or when `SOUL.md` says to—pass `--worktree <selector>`
-  and omit `--repo` (add `--on <server>` on a paired server); message a live
-  worker already running there rather than starting a second one, and never
-  touch unrelated active workspaces. Use a new Git worktree only when the user
-  asks or sharing would conflict (or by default for fresh, unrelated Git code
-  work from a bot): `--worktree new-child --name <short-name>` nests it under
-  yours (bots and multi-repo folder workspaces add `--repo <git-repo>`). For
-  one with no parent, use
-  `--worktree new-top-level --repo id:<repoId> --name <short-name>`
-  (`KNOTPORT repo list --json` gives the id). If nothing needs to come back to you
-  (the user will work in those chats), don't start workers; per workspace run
-  `KNOTPORT worktree create --name <name> --no-parent --agent <agent> --prompt "<brief>" --json`
-  and end your turn.
-- Pick the machine before you start when the user named another machine for
-  this project, now or earlier in this Run, when the work is for another
-  project, or when your workspace has no project: load
-  `references/placement-and-remote.md` ("Which machine"). Otherwise your
-  current workspace's project runs where you are, with no host check.
-- Add `--model` only if the user named one.
-- If `worker-start` fails, do not rerun it; read `failedStage` and load
-  `references/recovery-and-cleanup.md`.
-- To talk to a worker, use
-  `KNOTPORT orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body "<message>"`
-  in any state. A finished or closed worker gets it as a follow-up Task and
-  reports with `worker_done` (do not pass `--on` for a Dispatch follow-up).
-  Add --interrupt to stop a busy worker's current turn so the message is its next input; if that worker can't be interrupted it arrives as normal mail, and the receipt says which.
-  If a legacy paired-server attachment refuses `send --to dispatch:<id>` with
-  `dispatch_inactive`, start new work there with `worker-start --on <server>`
-  (load `references/placement-and-remote.md` first).
-- Bots: status never wakes. A bot's `--type status` to another bot or to its
-  own other chat goes on an item, and the other bot reads it there. To answer a
-  bot waiting on you, use `KNOTPORT orchestration reply --id <message_id>`; to make
-  one act, send `--type question` or `--type handoff`. While that bot waits on
-  your answer to its question or handoff (24 hours, or until its item closes),
-  a status to it is refused: reply to it instead. A reply can follow an earlier
-  acceptance, and each reply wakes the asker.
+- **Wakes**: act on whole chat messages or run the named `check` command. Answer `question` via `reply` when covered by instructions, else ask the user.
+- **Settlement**: `worker_done` settles its Task (`succeeded` completes and unblocks dependents even when findings list problems; `failed` fails—never mark completed). For `escalation` with `stopReason`: `lost` -> inspect `worker-show` first (`unverifiable` liveness never authorizes mail or retry; report uncertainty); `exited` -> confirmed exit (stop if needed, retry or report). Silence, a timeout, or `unverifiable` liveness never proves exit or authorizes autonomous recovery; load `references/recovery-and-cleanup.md` for user cancellation or abandonment.
+- **Specs & sub-dispatch**: make each spec self-contained (target, change, constraints, editable scope, verification evidence); send fixes to a worker unless the user gave them to you. Only put `Allow sub-dispatch.` on line 1 when explicitly authorized (host caps nesting; authorized helpers pass `--from <self>` to `worker-start` and `reply`, and wait for every helper to settle). When a machine was named or chosen, end a new Task's `--spec` with `Placement: <machine name> (<kind> <id>), <reason>.` (this machine is `this machine (local)`). Fetch this guide once; summarize worker evidence and rerun checks only for gaps or contradictions.
 
-Never:
+<!-- profile: guided:start -->
 
-- Poll or run watch scripts: a script's plain `check` takes your mail, so it is
-  hidden from you and Knotport has nothing to wake you with. Knotport wakes you.
-- Steer or read through a worker's terminal: a worker may be a chat with none.
-  Use `send` to steer and
-  `KNOTPORT orchestration worker-read --dispatch <dispatch_id>` to read its recent
-  output; both work for every worker.
-- Make checkouts yourself; let `worker-start` create a worker's workspace.
+### Guided checklist
 
-## When Knotport wakes you
+1. Before starting workers: verify `--worktree` placement, omit `--model` unless named, and start independent workers in one shell command (`references/parallel-start.md`).
+2. After starting: follow any `next` in receipts, then end your turn and wait for Knotport to wake you.
+3. On wake: handle every message in the batch, reply to `question` mail or escalate to the user, check `worker-show` before acting on `lost`, and once all workers settle report per Task (outcome, evidence, open blockers).
+4. If a later Task depends on clean results rather than completion, start it yourself after reading the predecessor's report instead of wiring a DAG dependency.
 
-- In a chat, each message arrives whole as its own message: act on it. A wake
-  that names a `check` command (a terminal, or one message too large for a chat
-  message) means run that command. Answer a `question` with
-  `KNOTPORT orchestration reply --id <message_id> --body "<answer>"` when the answer
-  follows from the task or the user's instructions; otherwise ask the user first.
-- An `escalation` with `stopReason` means the worker stopped without
-  `worker_done`: for `lost`, inspect `worker-show` first — the original agent
-  may still be running, and `unverifiable` liveness does not authorize sending
-  mail or retrying (report the uncertainty instead); for `exited`, process exit
-  is confirmed — stop if needed, then retry it or tell the user; for other stop
-  reasons, steer it with `send`, stop and retry it, or tell the user.
-- A `worker_done` settles its Task; never mark a reported failure completed.
-- When every worker has settled, report to the user per Task: outcome,
-  evidence, open blockers.
-- Lost track? `KNOTPORT orchestration inbox --terminal run:<run_id> --limit 50`
-  shows mail `check` already handled.
-
-Finished workers close on their own unless `worker-list` gives one a `next`; follow
-it. Kept-open workers, including new-workspace ones, stay open for the user.
-A closing worker also closes the setup terminal and startup tabs its start opened,
-and terminals it created without `--keep-open` (workers started before this version,
-or on a legacy paired host, have none); a failed setup stays open.
-`send` reopens a closed worker when you need it again.
-Start a worker in your workspace with `--keep-open` when the user will keep using
-its chat after it reports: they want to watch it or talk to it. To keep one already
-started, run
-`KNOTPORT orchestration worker-keep-open --dispatch <dispatch_id>`.
-
-## Task spec
-
-Only when the task explicitly authorizes helpers, put `Allow sub-dispatch.`
-on the first line of the spec. The execution host still caps nesting.
-For an authorized helper, use `KNOTPORT orchestration worker-start --help`
-with your own `--from`, and answer its questions with
-`KNOTPORT orchestration reply --from <self> --id <message_id> --body '...'`.
-Wait for every helper to report, fail to start, stop or be abandoned before
-your own report. Identify any failures.
-
-Make each spec self-contained: the target, the change, constraints, what the
-worker may edit, and the evidence that proves it is done. Say what the
-deliverable is. A failing command or check the worker runs is a result to
-report (succeeded), not a failed Task, unless it keeps the worker from
-finishing. A Task that succeeds unblocks its dependents even when its report
-lists problems; if a later Task should start only on good results, start it
-yourself after reading the report instead of making it depend on this one.
-Send fixes to a worker unless the user gave them to you.
-
-If the user said which machine to use, this one ("here") included, or "Which
-machine" picked it, a new Task's spec ends with a second line, either a line
-break inside the quotes or the last line of a `--spec-file`:
-
-```text
---spec "<task>
-Placement: <machine name> (<kind> <id>), <reason>."
-```
-
-This machine is `this machine (local)`; a reason is `the user named it`.
-
-Fetch this guide once. Summarize the worker's evidence; rerun checks only for a
-gap or contradiction.
-
-## Safety
-
-Silence, a timeout, or `unverifiable` liveness alone never proves exit or authorizes
-autonomous recovery. For explicit user cancellation or assignment abandonment,
-load `references/recovery-and-cleanup.md`: requesting a guarded stop or fencing an
-assignment does not prove its agent stopped.
+<!-- profile: guided:end -->
 
 ## References
 

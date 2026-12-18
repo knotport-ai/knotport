@@ -57,18 +57,21 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     path: ['skills', 'get'],
     aliases: [['skills', 'show']],
     summary: 'Print a version-matched skill guide as Markdown',
-    usage: 'knotport skills get <topic> [--full | --reference <name>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'topic', 'full', 'reference', 'references'],
+    usage:
+      'knotport skills get <topic> [--full | --reference <name>] [--profile <frontier-native|guided>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'topic', 'full', 'reference', 'references', 'profile'],
     positionalArgs: ['topic'],
     notes: [
       'Reads bundled guide content locally without contacting the Knotport runtime.',
       'Prints the compact guide by default. Use --full to print the full guide with bundled references when provided.',
       'Use --reference <name> to print one bundled reference alone, which is what an action gate in the compact guide needs; --references lists the available names.',
       'A reference name may be given bare (recovery-and-cleanup) or as the guide spells it (references/recovery-and-cleanup.md).',
+      'Use --profile frontier-native to strip guided-only process blocks, or --profile guided (default; also honors KNOTPORT_HARNESS_PROFILE) for the full guide.',
       'Use --json for a deterministic object containing canonical topic metadata and content.'
     ],
     examples: [
       'knotport skills get knotport-cli',
+      'knotport skills get knotport-cli --profile frontier-native',
       'knotport skills get knotport-orchestration --full',
       'knotport skills get knotport-orchestration --references',
       'knotport skills get knotport-orchestration --reference recovery-and-cleanup'

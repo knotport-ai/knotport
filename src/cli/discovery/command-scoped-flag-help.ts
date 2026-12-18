@@ -89,7 +89,9 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'skills get': {
     full: '--full                 Print the full guide with bundled references',
     reference: '--reference <name>     Print one bundled reference by name',
-    references: '--references           List the bundled reference names for a topic'
+    references: '--references           List the bundled reference names for a topic',
+    profile:
+      '--profile <profile>    Filter guide sections for frontier-native or guided (default: guided)'
   },
   'plugin create': {
     template: '--template <name>      Template to scaffold from (see Usage)',
