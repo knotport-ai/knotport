@@ -1,7 +1,7 @@
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { getIndexedWorktreesById } from '@/store/slices/worktrees/listing/worktree-catalog-index'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { isMacProtectedWatchRoot } from '@/app-shell/platform/passive-macos-app-data-access'
 import { findFirstIndexedWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
@@ -53,10 +53,7 @@ export type EditorExternalWatchTargetState = Pick<
   Partial<
     Pick<
       AppState,
-      | 'activeWorkspaceExecutionHostId'
-      | 'rightSidebarEffectiveTab'
-      | 'lastVisitedAtByWorktreeId'
-      | 'fileSearchStateByWorktree'
+      'activeWorkspaceExecutionHostId' | 'rightSidebarEffectiveTab' | 'fileSearchStateByWorktree'
     >
   >
 
@@ -84,7 +81,8 @@ let cachedGitStatusHugeByWorktree: AppState['gitStatusHugeByWorktree'] | null = 
 let cachedSshConnectionStates: AppState['sshConnectionStates'] | null = null
 let cachedFolderWorkspaces: AppState['folderWorkspaces'] | null = null
 let cachedProjectGroups: AppState['projectGroups'] | null = null
-let cachedLastVisitedAtByWorktreeId: AppState['lastVisitedAtByWorktreeId'] | undefined
+const NO_LIVE_AGENTS: ReadonlySet<string> = new Set()
+let cachedLiveAgentIds = NO_LIVE_AGENTS
 let cachedWatchedTargetsSnapshot: WatchedTargetsSnapshot = {
   targets: [],
   targetsKey: '',
@@ -144,7 +142,8 @@ function addWatchConsumer(
 
 export function selectEditorExternalWatchTargets(
   state: EditorExternalWatchTargetState,
-  sectionTargets: readonly EditorExternalWatchTarget[] = NO_SECTION_TARGETS
+  sectionTargets: readonly EditorExternalWatchTarget[] = NO_SECTION_TARGETS,
+  liveAgentIds: ReadonlySet<string> = NO_LIVE_AGENTS
 ): WatchedTargetsSnapshot {
   const explorerWatchView = getExplorerWatchView(state)
   const runtimeEnvironmentId = state.settings?.activeRuntimeEnvironmentId?.trim() || undefined
@@ -165,7 +164,7 @@ export function selectEditorExternalWatchTargets(
     cachedSshConnectionStates === state.sshConnectionStates &&
     cachedFolderWorkspaces === selectFolderWorkspaces(state) &&
     cachedProjectGroups === state.projectGroups &&
-    cachedLastVisitedAtByWorktreeId === state.lastVisitedAtByWorktreeId
+    cachedLiveAgentIds === liveAgentIds
   ) {
     return cachedWatchedTargetsSnapshot
   }
@@ -175,11 +174,7 @@ export function selectEditorExternalWatchTargets(
   const watchEligibleIds = selectWatchEligibleWorkspaceIds({
     activeWorktreeId: state.activeWorktreeId,
     sourceControlWorkspaceIds: sectionTargets.map((target) => target.worktreeId),
-    lastVisitedAtByWorktreeId: state.lastVisitedAtByWorktreeId,
-    openFiles: state.openFiles,
-    exists: (id) =>
-      getIndexedWorktreesById(selectWorktreesByRepo(state), id).length > 0 ||
-      selectFolderWorkspaces(state).some((workspace) => folderWorkspaceKey(workspace.id) === id)
+    liveAgentWorkspaceIds: liveAgentIds
   })
   // Key watchers by workspace and execution host, matching reads/saves: same id may be open locally, over SSH and in a runtime.
   for (const file of state.openFiles) {
@@ -228,6 +223,26 @@ export function selectEditorExternalWatchTargets(
     )
   }
 
+  // Agent-only roots must resolve independently of whichever host the user is currently viewing.
+  for (const id of liveAgentIds) {
+    if (consumersByWorktreeId.has(id)) {
+      continue
+    }
+    const rows = resolveEditorExternalWatchTargetRows(state, id, null)
+    if (!rows || rows.connectionId === undefined) {
+      continue
+    }
+    const owner = runtimeEnvironmentIdOrLocalUnlessTwin(state, id)
+    const path = rows.worktree?.path ?? rows.folderWorkspace?.folderPath
+    if (!owner && (rows.connectionId || isMacProtectedWatchRoot(path, true))) {
+      continue
+    }
+    addWatchConsumer(consumersByWorktreeId, id, {
+      owner,
+      hostId: owner ? toRuntimeExecutionHostId(owner) : null
+    })
+  }
+
   const targetsByKey = resolveWatchTargets(state, consumersByWorktreeId)
   for (const target of sectionTargets) {
     targetsByKey.set(getEditorExternalWatchTargetKey(target), target)
@@ -260,7 +275,7 @@ export function selectEditorExternalWatchTargets(
   cachedSshConnectionStates = state.sshConnectionStates
   cachedFolderWorkspaces = selectFolderWorkspaces(state)
   cachedProjectGroups = state.projectGroups
-  cachedLastVisitedAtByWorktreeId = state.lastVisitedAtByWorktreeId
+  cachedLiveAgentIds = liveAgentIds
 
   if (
     targetsKey === cachedWatchedTargetsSnapshot.targetsKey &&

@@ -26,7 +26,7 @@ function publish() {
     }
   })
 }
-/** Folder Source Control sections' watch targets, unioned outside the ordinary warm-workspace budget. */
+/** Visible folder Source Control sections retain their own watch targets. */
 export function useSourceControlWatchConsumers() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
