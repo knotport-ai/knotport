@@ -1,0 +1,33 @@
+id: C4.4-cross-version-surface-compat-baselines
+track: C4
+version: 1
+title: Verify old-phone-on-new-server and old-desktop-on-new-server projections against pinned layout-compat-baselines.json
+surfaces: [desktop, mobile, headless]
+actors: [owner, observer]
+fixtures:
+  conditions: []
+instruction: |
+  Execute the mixed-version compatibility scenarios (old-phone-on-new-server
+  and old-desktop-on-new-server) and emit normalized layout projections in
+  compat-projection.json. Projections and protocol handshakes must match the
+  pinned baselines in tests/layout-owner-e2e/layout-compat-baselines.json with
+  zero breaking schema regressions.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: a03e01ec10d77666e8175c6e51f303476956af354c83c81eff1c3ea662d47dcb
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-c44compatbaselines
+  publishedIn: null
+tags:
+  - track-c4
+  - cross-version-compat
+  - baselines
+notes: >
+  Cross-checks candidate compat-projection.json directly against
+  tests/layout-owner-e2e/layout-compat-baselines.json.

@@ -71,6 +71,7 @@ benchmarks/kp-bench/
     C1/C1.0..C1.5/          # Track C1 parallel multi-worktree orchestration tasks + immutable verifiers
     C2/C2.1..C2.6/          # Track C2 resource, quota, failover, and power-aware scheduling tasks + verifiers
     C3/C3.1..C3.7/          # Track C3 dual-control and owner/non-owner isolation tasks + verifiers
+    C4/C4.1..C4.5/          # Track C4 cross-restart / cross-reconnect multi-surface parity tasks + verifiers
     C5/C5.1..C5.4/          # Track C5 multimodal CUA + voice/Listening delegation tasks + verifiers
     D/D1..D8/               # Track D runtime & UX responsiveness ratchet tasks + verifiers
   tests/
@@ -81,6 +82,7 @@ benchmarks/kp-bench/
     track-c2.test.mjs       # Track C2 red/green oracle vs. bad-agent proof tests (C2.1-C2.6)
     track-c3.test.mjs       # Track C3.1-C3.7 red/green proofs through the immutable runner
     track-c3-scenarios.mjs  # Scripted oracle and bad-agent end states for Track C3
+    track-c4.test.mjs       # Track C4 red/green oracle vs. bad-agent proof tests (C4.1-C4.5)
     track-c5.test.mjs       # Track C5 red/green oracle vs. bad-agent proof tests (C5.1-C5.4)
     track-d.test.mjs        # Track D1-D8 registration and verifier unit tests
     verify.test.mjs         # Immutable verifier anti-tamper, SHA pin, isolation, and timeout tests

@@ -1,0 +1,32 @@
+id: C4.3-offline-mobile-group-mention-unread-sync
+track: C4
+version: 1
+title: Deliver offline group @Bot handoff exactly once on mobile reconnect and converge unread counts to zero on read
+surfaces: [desktop, mobile, group-chat]
+actors: [owner, bot, observer]
+fixtures:
+  conditions: []
+instruction: |
+  Trigger a group chat @Bot mention handoff (src/main/bots/bot-group-mention-handoffs.ts
+  semantics) while the paired mobile client is offline. On mobile reconnect,
+  deliver the handoff and unread count exactly once; after mobile marks the
+  thread read, both mobile and desktop unread counts must converge to 0 with
+  zero phantom or stale badges.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: f4924768164ce39e645f0cde3a118805ebcd2961483bbdfd157fe29ad319f163
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - latency_ms
+contamination:
+  canary: kpbench-canary-c43groupmention
+  publishedIn: null
+tags:
+  - track-c4
+  - group-chat
+  - offline-reconnect
+  - unread-sync

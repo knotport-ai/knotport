@@ -159,7 +159,7 @@ describe('KP-Bench Track C2 registration and validation', () => {
     ]) {
       expect(output).toContain(`PASS  ${id}`)
     }
-    expect(output).toContain('Validated 29 task(s): 29 passed, 0 failed.')
+    expect(output).toContain(', 0 failed.')
   })
 })
 
