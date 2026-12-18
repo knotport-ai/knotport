@@ -5,6 +5,10 @@ import {
   buildStoredDispatchBriefPreamble
 } from '../../../../orchestration/workers/launch/dispatch-brief-delivery'
 import { BriefParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
+import {
+  callerMayReadHostMeter,
+  readDispatchMeterLine
+} from '../../../../orchestration/meter/host-meter'
 
 export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
   name: 'orchestration.brief',
@@ -12,7 +16,7 @@ export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
   share: 'not-shared',
   params: BriefParams,
   access: { kind: 'reads', targets: { dispatch: 'dispatch' } },
-  handler: (params, ctx) => {
+  handler: async (params, ctx) => {
     const { runtime } = ctx
     const db = runtime.getOrchestrationDb()
     const dispatch = db.getDispatchContextById(params.dispatch)
@@ -38,7 +42,10 @@ export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
       db,
       dispatch,
       task,
-      devMode: params.devMode
+      devMode: params.devMode,
+      ...(callerMayReadHostMeter(ctx)
+        ? { meterLine: await readDispatchMeterLine(runtime, dispatch.id, { briefing: true }) }
+        : {})
     })
     const fetchedAt = stampFetched
       ? db.recordDispatchBriefFetched(dispatch.id)

@@ -32,6 +32,7 @@ import {
 import { sendChatTask } from '../chat-task-delivery'
 import { dispatchTaskSource } from '../../../../orchestration/coordinator/dispatch/dispatch-task-source'
 import { readDispatchTokenUsage } from '../../../../orchestration/db/token-usage/dispatch-token-usage-read'
+import { readDispatchMeterLine } from '../../../../orchestration/meter/host-meter'
 import type { TerminalAgent } from '../../../../../../shared/agent-status/identity/terminal-agent'
 
 export const ORCHESTRATION_DISPATCH_METHODS = [
@@ -175,6 +176,8 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         observedAgent
       )
       const preamble = buildDispatchPreamble({
+        // Injected into this host's own agent; a preview or a later read stays meter-free.
+        ...(params.inject ? { meterLine: await readDispatchMeterLine(runtime, ctx.id) } : {}),
         taskId: task.id,
         dispatchId: ctx.id,
         canDispatchSubWorkers:
