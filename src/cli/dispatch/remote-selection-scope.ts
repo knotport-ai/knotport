@@ -17,6 +17,8 @@ export function ignoresRemoteSelection(commandPath: readonly string[]): boolean 
     commandPath[0] === 'vm' ||
     commandPath[0] === 'agent-context' ||
     commandPath[0] === 'profile' ||
+    // Grading reads this machine's repository and candidate tree; it never runs on a paired host.
+    commandPath[0] === 'verify' ||
     // Authoring works on local files; the handler refuses explicit remote flags.
     (commandPath[0] === 'plugin' &&
       ['create', 'validate', 'inspect'].includes(commandPath[1] ?? '')) ||

@@ -32,6 +32,9 @@ benchmarks/kp-bench/
   runner/
     run.mjs                 # CLI: validate tasks, emit empty scorecards, run Track B
     schema-validation.mjs   # Ajv schema compilation, directory hashing, suite validation
+    verify.mjs              # Immutable end-state verifier runner (base-ref checkout, SHA pin, verdict)
+    verifier-checkout.mjs   # Reads task specs and verifier trees from the base commit into a read-only sandbox
+    verifier-exec.mjs       # Scrubbed-environment, timeout-bounded verifier execution and guard hook
     scorecard.mjs           # Pass^3, pass@1, Wilson 95% CI, Markdown rendering, pin checks
     dispatch-usage.mjs      # per-dispatch token usage and unreported_fields parser
     pairwise-comparison.mjs # Paired arm improvement criteria and Markdown comparison table
@@ -51,6 +54,7 @@ benchmarks/kp-bench/
     kp-bench.test.mjs       # Core schema, runner, scorecard, and fixture unit tests
     track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
     track-d.test.mjs        # Track D1-D8 registration and verifier unit tests
+    verify.test.mjs         # Immutable verifier anti-tamper, SHA pin, isolation, and timeout tests
 ```
 
 ## Anti-Reward-Hacking & Reproducibility Guarantees
@@ -78,6 +82,20 @@ node benchmarks/kp-bench/runner/run.mjs --track B --stub --k 3 --seed 42 --out /
 ```
 
 Emits `scorecard.json`, `scorecard.md` (with pairwise arm comparisons), and `schedule.json`. Dry-runs automatically mark `unpublishable: true`.
+
+### Grade a candidate with the immutable end-state verifier
+
+```sh
+node benchmarks/kp-bench/runner/verify.mjs --task-dir benchmarks/kp-bench/tasks/C1/C1.0-smoke \
+  --candidate benchmarks/kp-bench/fixtures/repos/seed-0001 --base HEAD --results /tmp/c1-verdict
+knotport verify end-state --task-id C1.0-smoke --candidate ../worker-tree --base main --json
+```
+
+The runner reads `task.yaml` and the task's `verifier/` directory from the committed `--base` ref, never from the candidate or the working tree. It checks the verifier against `success.verifierSha` (and `--expected-verifier-sha` when given): a 40-hex pin is compared with the git tree hash, a 64-hex pin with the SHA-256 directory checksum. Any mismatch is a refusal: no verdict is written and the exit code is 2.
+
+The verifier, plus any runner modules it imports by relative path, is materialized from the base commit into a temporary directory with every write bit removed. It runs with an allowlisted environment (no `NODE_OPTIONS`, proxies or tokens), its own `HOME` and temp directory, a fresh results directory, a read-only copy of `--db`, and the task's `timeoutSeconds` limit; a timeout kills the whole process group. The temporary directory is removed in every case. Set `KNOTPORT_GUARD_BIN` (or pass `--sandbox guard`) to also run it under the `knotport-guard` read-only sandbox profile.
+
+The emitted `verdict.json` is validated against `schema/verdict.schema.json` and stamped with the task id, resolved base commit, candidate ref, pinned `verifierSha`, and `durationMs`. A verdict passes only when the verifier exits 0, reports `pass: true`, and every check passes. Exit codes: 0 pass, 1 fail, 2 refused. `--json` output includes a `mergeReady` reference (`verdictPath`, `verifierSha`, `pass`, `taskId`, `baseRef`).
 
 ### Emit a schema-valid empty scorecard (JSON + Markdown)
 
