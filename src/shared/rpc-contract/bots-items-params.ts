@@ -25,7 +25,8 @@ export {
   BotItemsOwnerMark,
   BotItemsOwnerResolveLinks,
   BotItemsOwnerSharedRequests,
-  BotItemsOwnerAnswerSharedQuestion
+  BotItemsOwnerAnswerSharedQuestion,
+  BotItemsOwnerAutoClose
 } from './bot-item-owner-params'
 
 // `knotport bot item`: run from a bot's chat, the bot and chat are the caller's; `item` is the number the
@@ -49,6 +50,8 @@ export const BotItemsAdd = lazyZodSchema(() =>
     doneMeans: OptionalString,
     status: z.enum(['planned', 'working']).optional(),
     links: z.array(z.string()).optional(),
+    /** `--self-closing`: a lookup or answer with nothing to hand over, which the bot may close itself. */
+    selfClosing: OptionalBoolean,
     /** `--for bot:<name>`: the item is made for that bot, through its request mail. */
     forBot: OptionalString,
     /** With `--for`, that bot's chat; alone, another chat of the caller's bot. */
@@ -88,7 +91,25 @@ export const BotItemsSet = lazyZodSchema(() =>
     ask: BotItemAskSchema.optional(),
     /** With needs-you: explicit owner-action intent (`verify` | `decision`). */
     intent: z.enum(BOT_ITEM_OWNER_ACTION_KINDS).optional(),
+    /** `--self-closing`: declares a lookup with nothing to hand over; refused once a worker, PR or
+     *  attachment is on the item. */
+    selfClosing: OptionalBoolean,
     /** Attached to the comment `comment` or `ask` writes. */
+    files: Files
+  })
+)
+
+/** `bot item deliver`: the result handed over for the owner's acceptance. The host writes the ask
+ *  (Accept / Request changes) itself, so a bot can neither grant nor skip the acceptance. */
+export const BotItemsDeliver = lazyZodSchema(() =>
+  z.object({
+    ...Caller,
+    item: Item,
+    expectedVersion: z.number().int().positive().optional(),
+    /** What changed, where it is and how to check it: the delivery's own words. */
+    summary: requiredString('Missing --summary'),
+    /** The question line over the Accept / Request changes replies, in place of the default. */
+    ask: OptionalString,
     files: Files
   })
 )
@@ -174,4 +195,6 @@ export const BotItemsShow = lazyZodSchema(() =>
 )
 
 export type BotItemsAddParams = z.infer<typeof BotItemsAdd>
+export type BotItemsSetParams = z.infer<typeof BotItemsSet>
+export type BotItemsDeliverParams = z.infer<typeof BotItemsDeliver>
 export type BotItemsListParams = z.infer<typeof BotItemsList>

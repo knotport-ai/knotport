@@ -28487,6 +28487,7 @@
       },
       "ownerAction": {
         "decision": "待你决定",
+        "acceptance": "待你接受交付",
         "group": {
           "decide": "决定",
           "other": "其他",
@@ -28512,6 +28513,8 @@
         "firstItem": "第一个事项",
         "lastItem": "最后一个事项",
         "activity": "活动",
+        "autoClose": "允许 {{bot}} 在工作结束后自行关闭",
+        "theBot": "bot",
         "canceledNote": "已取消：",
         "doneNote": "已完成：",
         "links": "链接",
@@ -28528,6 +28531,11 @@
         "canceled": "取消了此事项",
         "changed": "更改了“{{field}}”",
         "closed": "将此事项标记为已完成",
+        "accepted": "接受了此次交付并将事项标记为已完成",
+        "autoCloseGranted": "允许 bot 在工作结束后自行关闭此事项",
+        "autoCloseTakenBack": "收回了让 bot 自行关闭此事项的许可",
+        "selfClosingDeclared": "将此事项声明为可自行关闭：没有需要交付的内容",
+        "selfClosingWithdrawn": "撤回了可自行关闭的声明",
         "commentLabel": "{{name}}，{{time}}",
         "replyingTo": "回复：{{question}}。转到该问题",
         "linked": "关联了 {{links}}",
@@ -28572,6 +28580,8 @@
         "youChanged": "你更改了 {{items}}",
         "youMarked": "你将 {{items}} 标记为已完成",
         "youMarkedManyDone": "你将 {{count}} 个事项标记为已完成：{{items}}",
+        "youAccepted": "你接受了 {{items}} 的交付",
+        "youAcceptedMany": "你接受了 {{count}} 个事项的交付：{{items}}",
         "youMoved": "你将 {{items}} 移至“{{status}}”",
         "youMovedMany": "你将 {{count}} 个事项移至“{{status}}”：{{items}}",
         "moreItems": "还有 {{count}} 项",
@@ -28729,7 +28739,11 @@
         "skipped": "已跳过",
         "send": "发送",
         "sending": "正在发送…",
-        "missingIdentity": "缺少问题标识"
+        "missingIdentity": "缺少问题标识",
+        "accept": "接受并标记为已完成",
+        "acceptDetail": "以你的接受关闭此事项。",
+        "requestChanges": "要求修改",
+        "requestChangesDetail": "连同你的备注退回给 bot。"
       },
       "readMoreClosedFailed": "无法读取更多已关闭的条目",
       "wait": {

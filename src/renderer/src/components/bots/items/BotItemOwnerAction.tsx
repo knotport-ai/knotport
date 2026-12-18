@@ -45,7 +45,9 @@ export function BotItemQuestionCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const ownerAction = resolveBotItemOwnerActionFromQuestion(question)
-  const intentLabel = ownerAction.intent ? botItemOwnerActionLabel(ownerAction.intent, t) : null
+  const intentLabel = ownerAction.intent
+    ? botItemOwnerActionLabel(ownerAction.intent, t, ownerAction.delivery === true)
+    : null
   // A host before question lines sends only the words.
   const gist = question.gist ?? botItemQuestionLine(question.text)
   return (
@@ -57,6 +59,7 @@ export function BotItemQuestionCard({
         {intentLabel ? (
           <span
             data-bot-item-question-intent={ownerAction.intent ?? undefined}
+            data-bot-item-question-delivery={ownerAction.delivery ? 'true' : undefined}
             className="inline-flex items-center gap-1.5 text-xs font-medium leading-[17px] text-agent-question-text"
           >
             <BotItemStatusGlyph status="needs_you" />

@@ -17,6 +17,7 @@ import {
 import type { ItemWaitEnded, ItemWaitFacts } from '../../shared/automations/item-wait-events'
 import { eventRecordOf } from './bot-items-rows'
 import type { BotItemRecord } from './bot-items-schema'
+import { assertBotItemAcceptance } from './bot-item-acceptance'
 
 /** Knotport's own wait: every worker on the item stopped on its agent's usage limit. */
 export const BOT_ITEM_USAGE_LIMIT_WAIT = 'usage-limit'
@@ -43,6 +44,10 @@ export abstract class BotItemWorkerWrites extends BotItemsRequests {
       const item = this.requireItem(uid)
       this.requireOwnerWrite(item, actor)
       assertCheckedLinksUnchanged(item, this.links(item.uid), options?.checkedLinks)
+      // A bot's Done needs its owner's acceptance (bot-item-acceptance.ts); `--force` never stands in.
+      if (to === 'done' && options?.ownerGate !== false) {
+        assertBotItemAcceptance(item, this.closeFacts(uid, item), { force: options?.force })
+      }
       this.writeStatus(uid, to, null, actor, now, closeNote)
       const data = {
         from: item.status,

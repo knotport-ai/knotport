@@ -127,6 +127,16 @@ export const BotItemsOwnerRename = lazyZodSchema(() =>
   })
 )
 
+/** The owner lets the bot close this item itself once its work clears (or takes that back): the one
+ *  way a bot may mark a deliverable item done without the owner's Accept. */
+export const BotItemsOwnerAutoClose = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Name the bot that owns the item.'),
+    item: Item,
+    autoClose: z.boolean()
+  })
+)
+
 export const BotItemsOwnerStatus = lazyZodSchema(() =>
   z.object({
     ...Owner,

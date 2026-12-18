@@ -51,7 +51,8 @@ it('tests the same events to find a close, and whom its item was for, however ma
           title: 'Ship it',
           status: 'working',
           links: [],
-          actsFor: [{ kind: 'owner' }]
+          actsFor: [{ kind: 'owner' }],
+          selfClosing: true
         },
         HOME,
         at++

@@ -28,6 +28,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   markFacts: 'neutral',
   viewRows: 'neutral',
   showRows: 'neutral',
+  closeFacts: 'neutral',
   resolveTaskLinks: 'neutral',
   sharedTaskViews: 'neutral',
   closes: 'neutral',
@@ -57,6 +58,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   ownerRename: 'write',
   ownerStatus: 'write',
   ownerSnooze: 'write',
+  ownerAutoClose: 'write',
   markMailSent: 'write',
   deleteBot: 'write',
   // Writes that insert rows into item_links

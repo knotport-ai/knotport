@@ -30,7 +30,7 @@ import {
   type MobileBotItemAttachmentSource
 } from './MobileBotItemCommentAttachments'
 import { formatPhoneSnoozeTime } from './bot-item-snooze-time'
-import { fieldName, statusWord, str } from './bot-item-activity-words'
+import { fieldName, flagWords, statusWord, str } from './bot-item-activity-words'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -101,9 +101,17 @@ function EventLine({ event, item, viewer, directory }: EventLineProps) {
       const fields = typeof data.fields === 'object' && data.fields !== null ? data.fields : {}
       return (
         <>
-          {Object.entries(fields).map(([field, change]) => (
-            <FieldChange key={field} by={by} field={field} change={change} />
-          ))}
+          {Object.entries(fields).map(([field, change]) => {
+            // The owner's grant and the bot's declaration read as sentences, not diffs.
+            const flag = flagWords(field, change, t)
+            return flag ? (
+              <Text key={field} style={styles.line}>
+                <Text style={styles.actor}>{by}</Text> {flag}
+              </Text>
+            ) : (
+              <FieldChange key={field} by={by} field={field} change={change} />
+            )
+          })}
         </>
       )
     }
@@ -114,13 +122,15 @@ function EventLine({ event, item, viewer, directory }: EventLineProps) {
       return (
         <Text style={styles.line}>
           <Text style={styles.actor}>{by}</Text>{' '}
-          {data.to === 'done'
-            ? t('bots.items.activity.closed', 'marked this done')
-            : data.to === 'canceled'
-              ? t('bots.items.activity.canceled', 'canceled this')
-              : reopened
-                ? t('bots.items.activity.reopened', 'reopened this')
-                : t('bots.items.activity.moved', 'moved this to')}
+          {data.to === 'done' && data.cause === 'accept'
+            ? t('bots.items.activity.accepted', 'accepted this and marked it done')
+            : data.to === 'done'
+              ? t('bots.items.activity.closed', 'marked this done')
+              : data.to === 'canceled'
+                ? t('bots.items.activity.canceled', 'canceled this')
+                : reopened
+                  ? t('bots.items.activity.reopened', 'reopened this')
+                  : t('bots.items.activity.moved', 'moved this to')}
           {closed(data.to) || reopened ? null : (
             <>
               {' '}

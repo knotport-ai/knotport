@@ -42,7 +42,7 @@ import { BotItemCommentBox, type BotItemCommentBoxHandle } from './BotItemCommen
 import { NativeChatSelectionQuote } from '../../native-chat/selection-quotes/NativeChatSelectionQuote'
 import { useLoadInitialBotItemQuestion } from './bot-item-comment-reveal'
 import { BotItemHeader } from './BotItemHeader'
-import { setBotItemsStatus } from './use-bot-items'
+import { setBotItemAutoClose, setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing } from './BotItemSnooze'
 import type { BotItemViewRead } from './use-bot-item-view'
 import { useBotItemPendingComments } from './use-bot-item-pending-comments'
@@ -227,6 +227,11 @@ export function BotItemBody({
                           chatTitle={chatTitle}
                           deleted={deleted}
                           onStatus={(to) => notes.move([item], to)}
+                          onAutoClose={(autoClose) =>
+                            void setBotItemAutoClose(bot, item.uid, autoClose).catch(
+                              (error: unknown) => toast.error(botErrorMessage(error))
+                            )
+                          }
                           snoozing={snoozing}
                           scrollRef={scrollRef}
                         />

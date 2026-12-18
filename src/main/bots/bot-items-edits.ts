@@ -23,6 +23,7 @@ import {
 } from './bot-items-input'
 import { BotItemsReads } from './bot-items-reads'
 import type { BotItemRecord } from './bot-items-schema'
+import { assertBotItemAcceptance, hasBotItemDeliverableEvidence } from './bot-item-acceptance'
 
 export { assertBotItemVersion }
 
@@ -36,6 +37,12 @@ export class BotItemsEdits extends BotItemsReads {
   add(input: BotItemAddInput, actor: BotItemBotActor, now = Date.now()): BotItemWriteOutcome {
     const links = uniqueBotItemLinks(input.links)
     assertBotItemAddable({ ...input, links })
+    if (input.selfClosing && links.some((link) => link.kind === 'dispatch' || link.kind === 'pr')) {
+      throw new BotItemError(
+        'invalid_argument',
+        "An item with a worker or PR is deliverable: it closes on your owner's acceptance, so leave off --self-closing."
+      )
+    }
     return this.transaction(() => this.insertItem({ ...input, links }, actor, now))
   }
 
@@ -111,7 +118,8 @@ export class BotItemsEdits extends BotItemsReads {
         ...(input.doneMeans !== undefined ? { doneMeans: input.doneMeans } : {}),
         ...(input.links.length > 0 ? { links: input.links.map(linkWords) } : {}),
         ...(input.startedIn ? { startedIn: input.startedIn } : {}),
-        ...(input.actsFor ? { actsFor: input.actsFor } : {})
+        ...(input.actsFor ? { actsFor: input.actsFor } : {}),
+        ...(input.selfClosing ? { selfClosing: true } : {})
       },
       false,
       now
@@ -158,7 +166,24 @@ export class BotItemsEdits extends BotItemsReads {
         fields[field] = { from: item[field], to }
       }
     }
-    const edited = Object.keys(fields).length > 0
+    // `--self-closing` declares a lookup; a worker, PR or attachment on the item overrules it.
+    const facts =
+      changes.selfClosing !== undefined || (changes.status === 'done' && actor.kind === 'bot')
+        ? this.closeFacts(uid, item)
+        : null
+    const selfClosing =
+      facts &&
+      changes.selfClosing !== undefined &&
+      changes.selfClosing !== facts.declaredSelfClosing
+        ? { from: facts.declaredSelfClosing, to: changes.selfClosing }
+        : null
+    if (facts && changes.selfClosing === true && hasBotItemDeliverableEvidence(facts)) {
+      throw new BotItemError(
+        'invalid_argument',
+        `Item ${item.number} has a worker, PR or attachment, so it is deliverable: it closes on your owner's acceptance (\`knotport bot item deliver ${item.number}\`), not as self-closing.`
+      )
+    }
+    const edited = Object.keys(fields).length > 0 || selfClosing !== null
     const commentText = changes.comment?.trim() ? changes.comment : undefined
     const images = changes.images?.length ? { images: changes.images } : {}
     const intent =
@@ -192,6 +217,15 @@ export class BotItemsEdits extends BotItemsReads {
     if (closing) {
       assertCheckedLinksUnchanged(item, this.links(item.uid), changes.checkedLinks)
     }
+    // A bot's Done needs its owner's acceptance (bot-item-acceptance.ts); the RPC guard checked the same
+    // facts first, so this only holds against writes that reach the store another way.
+    if (status === 'done' && actor.kind === 'bot' && changes.ownerGate !== false) {
+      assertBotItemAcceptance(
+        item,
+        selfClosing ? { ...facts!, declaredSelfClosing: selfClosing.to } : facts!,
+        { force: changes.force }
+      )
+    }
     const { closeNote, forceReason } = closing
       ? resolveBotItemCloseFields({
           to: status,
@@ -223,7 +257,8 @@ export class BotItemsEdits extends BotItemsReads {
       this.writeFields(item, fields)
       const note =
         changes.note && status !== 'done' && waitNote === undefined ? { note: changes.note } : {}
-      eventId = this.appendEvent(uid, 'edited', actor, { fields, ...note }, mail, now)
+      const changed = { ...fields, ...(selfClosing ? { selfClosing } : {}) }
+      eventId = this.appendEvent(uid, 'edited', actor, { fields: changed, ...note }, mail, now)
     }
     const comment =
       commentData === undefined

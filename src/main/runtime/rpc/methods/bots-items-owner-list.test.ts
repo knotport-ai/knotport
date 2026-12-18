@@ -42,7 +42,9 @@ function seeded(): BotItemsStore {
     ).uid
   add('Mine', null)
   add('Alice open', 'acct-a')
-  store.set(add('Alice closed', 'acct-a'), { status: 'done', note: 'Shipped' }, AGENT)
+  const closed = add('Alice closed', 'acct-a')
+  store.ownerAutoClose(closed, true, { kind: 'owner' })
+  store.set(closed, { status: 'done', note: 'Shipped' }, AGENT)
   return store
 }
 

@@ -220,6 +220,7 @@ it("prunes one bot's marks while another bot's items are written throughout", as
       OWNER
     )
     await items().ownerComment(second, 'looks good', OWNER)
+    await items().ownerAutoClose(third, true, OWNER)
     await items().close(third, 'done', undefined, actor)
     await items().reassign(second, { kind: 'owner' }, OWNER)
   })

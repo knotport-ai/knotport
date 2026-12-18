@@ -4,7 +4,7 @@
 // A pick-several question (`multi`) renders checkboxes and toggles rows on click or key 1–n until
 // Send/Next (or Enter in Other…) submits every checked option and any typed text as one reply.
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Check, Star } from 'lucide-react'
+import { Check, CheckCheck, Star, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
@@ -40,6 +40,41 @@ function Key({ label }: { label: string }): React.JSX.Element {
 /** Recommended first; the others keep the agent's order. */
 function orderedReplies(replies: readonly BotItemQuickReply[]): BotItemQuickReply[] {
   return [...replies.filter((reply) => reply.recommended), ...replies.filter((r) => !r.recommended)]
+}
+
+type Translate = ReturnType<typeof useTranslate>
+
+/** A delivery's replies are the host's words, shown in the owner's language; what they send stays
+ *  the label the host matches. */
+function replyWords(reply: BotItemQuickReply, t: Translate): string {
+  if (reply.effect === 'accept') {
+    return t('bots.items.ask.accept', 'Accept and mark done')
+  }
+  if (reply.effect === 'request_changes') {
+    return t('bots.items.ask.requestChanges', 'Request changes')
+  }
+  return reply.label
+}
+
+function replyDetail(reply: BotItemQuickReply, t: Translate): string | undefined {
+  if (reply.effect === 'accept') {
+    return t('bots.items.ask.acceptDetail', 'Closes the item as your acceptance.')
+  }
+  if (reply.effect === 'request_changes') {
+    return t('bots.items.ask.requestChangesDetail', 'Hands it back to the bot with your notes.')
+  }
+  return reply.detail
+}
+
+/** The mark before a delivery reply's words: what picking it does to the item. */
+function EffectMark({ reply }: { reply: BotItemQuickReply }): React.JSX.Element | null {
+  if (reply.effect === 'accept') {
+    return <CheckCheck aria-hidden className="size-3.5 shrink-0 text-theme-accent" />
+  }
+  if (reply.effect === 'request_changes') {
+    return <Undo2 aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+  }
+  return null
 }
 
 export function BotItemQuickReplyRows({
@@ -214,12 +249,15 @@ export function BotItemQuickReplyRows({
     >
       {replies.map((reply, index) => {
         const on = multi ? checked.has(reply.label) : reply.label === current
+        const words = replyWords(reply, t)
+        const detail = replyDetail(reply, t)
         return (
           <button
             key={reply.label}
             type="button"
             aria-pressed={multi || current !== undefined ? on : undefined}
-            title={reply.detail ? `${reply.label}\n${reply.detail}` : reply.label}
+            data-reply-effect={reply.effect}
+            title={detail ? `${words}\n${detail}` : words}
             className={cn(
               ROW,
               'outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
@@ -256,7 +294,8 @@ export function BotItemQuickReplyRows({
                 {on ? <Check className="size-2.5" strokeWidth={3} /> : null}
               </span>
             ) : null}
-            <span className="min-w-0 flex-1 truncate text-foreground">{reply.label}</span>
+            <EffectMark reply={reply} />
+            <span className="min-w-0 flex-1 truncate text-foreground">{words}</span>
             {reply.recommended ? (
               <span title={suggested} className="flex flex-none">
                 <Star

@@ -16,6 +16,7 @@ import {
   offsetSentImagePromptMarkers,
   remapSentImagePromptMarkers
 } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
+import { acceptanceNextLines, autoCloseGrant } from './bot-items-mail-acceptance'
 import { statusOf } from './bot-items-rows'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
@@ -36,9 +37,9 @@ function isClosed(status: BotItemStatus): boolean {
   return status === 'done' || status === 'canceled'
 }
 
-function statusWords(from: BotItemStatus, to: BotItemStatus): string {
+function statusWords(from: BotItemStatus, to: BotItemStatus, cause?: unknown): string {
   if (to === 'done') {
-    return 'marked it Done'
+    return cause === 'accept' ? 'accepted it and marked it Done' : 'marked it Done'
   }
   if (to === 'canceled') {
     return 'canceled it'
@@ -112,6 +113,7 @@ export function botItemChangeMail(
     event.kind === 'status' && !movedByReply(event, item) ? [statusOf(event.data.to)] : []
   )
   const answered = lines.some(({ event }) => isAnswer(event))
+  const acceptance = acceptanceNextLines(lines, who)
   const reassigned = lines.find((l) => l.event.kind === 'reassigned' && !l.item.assigneeKind)
   const ownerAssigned = lines.some(({ item }) => item.assigneeKind === 'owner')
   const next = [
@@ -121,7 +123,8 @@ export function botItemChangeMail(
     ownerAssigned
       ? 'This item is currently assigned to your owner; stay silent unless they asked you to act.'
       : null,
-    answered
+    ...acceptance.next,
+    answered && !acceptance.changesRequested
       ? `${who} answered your question, and the item is In progress again: carry on with that answer. A new set of questions replaces any earlier ones still unanswered, so include an earlier question again only if it still matters.`
       : null,
     replied
@@ -247,11 +250,21 @@ function changeWords(event: BotItemEventRecord): string | null {
     }
     case 'status': {
       const note = str(event.data.note)
-      const words = statusWords(statusOf(event.data.from), statusOf(event.data.to))
+      const words = statusWords(
+        statusOf(event.data.from),
+        statusOf(event.data.to),
+        event.data.cause
+      )
       return `${words}${note ? `: "${inlineUntrusted(note, 400)}"` : ''}`
     }
-    case 'edited':
-      return 'edited it'
+    case 'edited': {
+      const grant = autoCloseGrant(event)
+      return grant === null
+        ? 'edited it'
+        : grant
+          ? 'let you close it yourself once its work clears'
+          : 'took back closing it yourself'
+    }
     case 'linked':
       return 'linked to it'
     case 'reassigned': {

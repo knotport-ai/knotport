@@ -28,10 +28,17 @@ function distinct(values: readonly string[]): boolean {
   return new Set(values).size === values.length
 }
 
+export const BOT_ITEM_OPTION_EFFECTS = ['accept', 'request_changes'] as const
+/** What picking an option does to the item, beyond answering: a delivery's Accept closes it as the
+ *  owner's acceptance, Request changes hands it back to the bot. Only the host sets these, on the asks
+ *  `bot item deliver` writes. */
+export type BotItemOptionEffect = (typeof BOT_ITEM_OPTION_EFFECTS)[number]
+
 const OptionSchema = lazyZodSchema(() =>
   z.object({
     label: z.string().trim().min(1, 'An option needs its label.').max(L.label),
-    detail: z.string().trim().max(L.detail).optional()
+    detail: z.string().trim().max(L.detail).optional(),
+    effect: z.enum(BOT_ITEM_OPTION_EFFECTS).optional()
   })
 )
 
@@ -62,6 +69,8 @@ export const BotItemAskSchema = lazyZodSchema(() =>
     context: z.string().trim().max(BOT_ITEM_LIMITS.text).optional(),
     /** Explicit owner-action intent (`verify` | `decision`); optional for backward compatibility. */
     intent: z.enum(BOT_ITEM_OWNER_ACTION_KINDS).optional(),
+    /** A delivery for the owner's acceptance (`bot item deliver`): its Accept option closes the item. */
+    delivery: z.boolean().optional(),
     questions: z
       .array(QuestionSchema)
       .min(1)
@@ -125,7 +134,12 @@ export function botItemAskText(ask: BotItemAsk): string {
   return [ask.context?.trim(), ...decisions].filter(Boolean).join('\n\n')
 }
 
-export type BotItemQuickReply = { label: string; detail?: string; recommended: boolean }
+export type BotItemQuickReply = {
+  label: string
+  detail?: string
+  recommended: boolean
+  effect?: BotItemOptionEffect
+}
 
 /** One question line of a Needs you comment, with its quick replies; `multi` takes several of them. */
 export type BotItemDecision = { question: string; replies: BotItemQuickReply[]; multi?: true }
@@ -146,7 +160,8 @@ export function botItemQuestionShape(data: Record<string, unknown>): BotItemQues
       replies: question.options.map((option, index) => ({
         label: option.label,
         ...(option.detail ? { detail: option.detail } : {}),
-        recommended: question.recommended === index
+        recommended: question.recommended === index,
+        ...(option.effect ? { effect: option.effect } : {})
       })),
       ...(question.multi ? { multi: true as const } : {})
     }))
@@ -337,6 +352,7 @@ export function botItemQuestionView(
     gist: botItemQuestionLine(shape.body),
     ...(openLines ? { originalPrompts: shape.decisions.map((d) => d.question) } : {}),
     ...(decisions.length > 0 ? { decisions } : {}),
-    ...(intent ? { intent } : {})
+    ...(intent ? { intent } : {}),
+    ...(botItemAskOf(data)?.delivery ? { delivery: true as const } : {})
   }
 }

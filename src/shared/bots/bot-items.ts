@@ -50,6 +50,8 @@ export const BOT_ITEM_ERROR_CODES = [
   'items_unavailable',
   'item_changed',
   'item_has_open_work',
+  /** A bot closing a deliverable item its owner has not accepted (see bot-item-acceptance.ts). */
+  'owner_acceptance_required',
   // From hosts that recorded answers (v1.4.265); this host no longer refuses with it.
   'question_closed'
 ] as const
@@ -60,6 +62,7 @@ export const BOT_ITEM_WRITE_METHOD_NAMES = [
   'bots.items.add',
   'bots.items.set',
   'bots.items.comment',
+  'bots.items.deliver',
   'bots.items.done',
   'bots.items.cancel',
   'bots.items.link',
@@ -307,6 +310,11 @@ export type BotItem = {
   waitingAsk?: string
   /** The owning bot still owes a decision about this revision. */
   review?: { kind: 'answer' | 'worker'; revision: string }
+  /** The owner let the bot close this item itself once its work clears; on single-item views only. */
+  autoClose?: true
+  /** The bot declared it a lookup with nothing to hand over, and no worker, PR or attachment says
+   *  otherwise; on single-item views only. */
+  selfClosing?: true
   closeNote: string | null
   /** Waiting: what it waits on, and when that was set. */
   wait: { text: string; at: number } | null

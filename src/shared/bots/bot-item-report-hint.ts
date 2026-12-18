@@ -32,7 +32,7 @@ export function formatBotItemReportHint(item: BotItemReportFact, cli = 'knotport
   return [
     `This worker was started for item ${item.number}, "${oneLine(item.title)}" (${status}).`,
     ...(doneMeans ? [`Done means: ${doneMeans}${/[.!?]$/.test(doneMeans) ? '' : '.'}`] : []),
-    `If this result changes the item, update it with ${cli} bot item <cancel|comment|done|set> ${item.number}.`,
+    `Record the result on the item (${cli} bot item comment ${item.number} --text '...' --file <path>); when it is ready for your owner, hand it over with ${cli} bot item deliver ${item.number} --summary '...' or ask for a check with ${cli} bot item set ${item.number} --status needs-you --intent verify. Only your owner's acceptance closes it; use ${cli} bot item set ${item.number} --status ... for other moves and ${cli} bot item cancel ${item.number} --reason '...' for dropped work.`,
     ...(item.startedIn
       ? [
           `Its work started in ${item.startedIn}: post what this result settles there${postedIn(item.startedIn, cli)}.`

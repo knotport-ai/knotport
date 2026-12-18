@@ -19,3 +19,26 @@ export function statusWord(value: unknown, t: Translate): string {
   const status = BOT_ITEM_STATUSES.find((entry) => entry === value)
   return status ? botItemStatusName(status, t) : str(value)
 }
+
+/** The two yes-or-no fields an `edited` event carries: the owner letting the bot close the item, and
+ *  the bot declaring it self-closing; null for a text field, which shows its diff. */
+export function flagWords(field: string, change: unknown, t: Translate): string | null {
+  if (field !== 'autoClose' && field !== 'selfClosing') {
+    return null
+  }
+  const to = typeof change === 'object' && change !== null && 'to' in change ? change.to : null
+  if (typeof to !== 'boolean') {
+    return null
+  }
+  if (field === 'autoClose') {
+    return to
+      ? t('bots.items.activity.autoCloseGranted', 'let the bot close this once its work clears')
+      : t('bots.items.activity.autoCloseTakenBack', 'took back letting the bot close this')
+  }
+  return to
+    ? t(
+        'bots.items.activity.selfClosingDeclared',
+        'declared this self-closing: nothing to hand over'
+      )
+    : t('bots.items.activity.selfClosingWithdrawn', 'withdrew self-closing')
+}

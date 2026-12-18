@@ -16,7 +16,8 @@ export type BotItemNoteItem = { uid: string; number: number; title: string; stat
 
 export type BotItemNoteChange =
   | { event: 'made' }
-  | { event: 'status'; from: BotItemStatus; to: BotItemStatus; note?: string }
+  /** `cause: 'accept'`: the owner accepted the bot's delivery, which closed the item. */
+  | { event: 'status'; from: BotItemStatus; to: BotItemStatus; note?: string; cause?: 'accept' }
   | { event: 'edited'; fields: string[]; doneMeans?: string | null }
   | {
       event: 'commented'
@@ -96,7 +97,8 @@ export function botItemNoteEntry(
         event: 'status',
         from: statusOf(event.data.from, to),
         to,
-        ...(note ? { note } : {})
+        ...(note ? { note } : {}),
+        ...(event.data.cause === 'accept' && to === 'done' ? { cause: 'accept' as const } : {})
       }
     }
     case 'edited': {

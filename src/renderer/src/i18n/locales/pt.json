@@ -28797,6 +28797,7 @@
       },
       "ownerAction": {
         "decision": "Decisão necessária",
+        "acceptance": "Pronto para sua aceitação",
         "group": {
           "decide": "Decidir",
           "other": "Outros",
@@ -28824,6 +28825,8 @@
         "next": "Próximo item",
         "subWhere": "Item {{number}} · {{chat}}",
         "activity": "Atividade",
+        "autoClose": "Permitir que {{bot}} feche isto quando o trabalho terminar",
+        "theBot": "o bot",
         "canceledNote": "Cancelado:",
         "doneNote": "Concluído:",
         "links": "Links",
@@ -28850,6 +28853,11 @@
         "canceled": "cancelou isto",
         "changed": "alterou {{field}}",
         "closed": "marcou isto como concluído",
+        "accepted": "aceitou isto e marcou como concluído",
+        "autoCloseGranted": "permitiu que o bot feche isto quando o trabalho terminar",
+        "autoCloseTakenBack": "retirou a permissão para o bot fechar isto",
+        "selfClosingDeclared": "declarou isto como autoconclusivo: nada a entregar",
+        "selfClosingWithdrawn": "retirou o autoconclusivo",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Respondendo a: {{question}}. Ir para a pergunta",
         "made": "adicionou este item",
@@ -28883,7 +28891,11 @@
         "otherToBox": "Pressione Shift+Enter para responder no campo de comentários, onde você pode anexar arquivos",
         "sendOther": "Enviar resposta",
         "answered": "Respondida",
-        "answeredCount": "{{count}} de {{total}} respondidas"
+        "answeredCount": "{{count}} de {{total}} respondidas",
+        "accept": "Aceitar e marcar como concluído",
+        "acceptDetail": "Fecha o item como sua aceitação.",
+        "requestChanges": "Pedir alterações",
+        "requestChangesDetail": "Devolve ao bot com suas observações."
       },
       "chat": {
         "moreItems": "+{{count}} a mais",
@@ -28897,6 +28909,8 @@
         "youChanged": "Você alterou {{items}}",
         "youMarked": "Você marcou {{items}} como concluído",
         "youMarkedManyDone": "Você marcou {{count}} itens como concluídos: {{items}}",
+        "youAccepted": "Você aceitou {{items}}",
+        "youAcceptedMany": "Você aceitou {{count}} itens: {{items}}",
         "youMoved": "Você moveu {{items}} para {{status}}",
         "youMovedMany": "Você moveu {{count}} itens para {{status}}: {{items}}",
         "askedYou": "Perguntou a você sobre {{items}}",

@@ -162,7 +162,8 @@ async function createItem(
     status: params.status ?? 'planned',
     links,
     ...(startedIn ? { startedIn } : {}),
-    ...(actsFor ? { actsFor } : {})
+    ...(actsFor ? { actsFor } : {}),
+    ...(params.selfClosing ? { selfClosing: true } : {})
   }
   if (target.id === writer.bot.id && params.chat === undefined) {
     if (writer.peopleOrigin) {

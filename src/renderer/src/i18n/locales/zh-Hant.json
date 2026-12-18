@@ -27913,6 +27913,7 @@
       },
       "ownerAction": {
         "decision": "待你決定",
+        "acceptance": "待你接受交付",
         "group": {
           "decide": "決定",
           "other": "其他",
@@ -27930,6 +27931,8 @@
       },
       "view": {
         "activity": "活動",
+        "autoClose": "允許 {{bot}} 在工作結束後自行關閉",
+        "theBot": "機器人",
         "canceledNote": "已取消：",
         "doneNote": "已完成：",
         "links": "連結",
@@ -27954,6 +27957,11 @@
         "canceled": "取消了這個項目",
         "changed": "變更了{{field}}",
         "closed": "將這個項目標為完成",
+        "accepted": "接受了這次交付並將項目標為完成",
+        "autoCloseGranted": "允許機器人在工作結束後自行關閉這個項目",
+        "autoCloseTakenBack": "收回了讓機器人自行關閉這個項目的許可",
+        "selfClosingDeclared": "將這個項目宣告為可自行關閉：沒有需要交付的內容",
+        "selfClosingWithdrawn": "撤回了可自行關閉的宣告",
         "commentLabel": "{{name}}，{{time}}",
         "replyingTo": "回覆：{{question}}。前往該問題",
         "linked": "連結了 {{links}}",
@@ -27998,6 +28006,8 @@
         "youChanged": "你變更了 {{items}}",
         "youMarked": "你將 {{items}} 標為完成",
         "youMarkedManyDone": "你將 {{count}} 個項目標為完成：{{items}}",
+        "youAccepted": "你接受了 {{items}} 的交付",
+        "youAcceptedMany": "你接受了 {{count}} 個項目的交付：{{items}}",
         "youMoved": "你將 {{items}} 移到{{status}}",
         "youMovedMany": "你將 {{count}} 個項目移到{{status}}：{{items}}",
         "moreItems": "另有 {{count}} 個",
@@ -28154,6 +28164,10 @@
         "sendOther": "傳送回答",
         "answered": "已回答",
         "answeredCount": "已回答 {{count}}/{{total}}",
+        "accept": "接受並標為完成",
+        "acceptDetail": "以你的接受關閉這個項目。",
+        "requestChanges": "要求修改",
+        "requestChangesDetail": "連同你的備註退回給機器人。",
         "missingIdentity": "缺少問題識別碼"
       },
       "readMoreClosedFailed": "無法讀取更多已關閉的項目",

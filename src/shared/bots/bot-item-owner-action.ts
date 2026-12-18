@@ -11,6 +11,8 @@ export type BotItemOwnerActionKind = (typeof BOT_ITEM_OWNER_ACTION_KINDS)[number
 export type BotItemOwnerAction = {
   intent: BotItemOwnerActionKind | null
   detail: string
+  /** A delivery for the owner's acceptance: its label reads "Ready for your acceptance". */
+  delivery?: true
 }
 
 export type BotItemQuestionViewBase = {
@@ -18,6 +20,8 @@ export type BotItemQuestionViewBase = {
   text: string
   gist?: string
   intent?: BotItemOwnerActionKind
+  /** The ask is a delivery (`bot item deliver`): Accept closes the item. */
+  delivery?: true
 }
 
 export type BotItemOwnerActionDecision = {
@@ -171,18 +175,23 @@ export function resolveBotItemOwnerActionFromQuestion(question: {
   gist?: string
   decisions?: readonly BotItemOwnerActionDecision[]
   intent?: BotItemOwnerActionKind
+  delivery?: true
 }): BotItemOwnerAction {
   const first = question.decisions?.[0]
+  const delivery = question.delivery ? { delivery: true as const } : {}
   // Partial views already carry the whole ask's classification, including an unknown kind.
   if (first?.line !== undefined) {
-    return { intent: question.intent ?? null, detail: firstPlainLine(first.question) }
+    return { intent: question.intent ?? null, detail: firstPlainLine(first.question), ...delivery }
   }
-  return resolveBotItemOwnerAction({
-    explicitIntent: question.intent,
-    context: question.gist,
-    decisions: question.decisions,
-    text: question.text
-  })
+  return {
+    ...resolveBotItemOwnerAction({
+      explicitIntent: question.intent,
+      context: question.gist,
+      decisions: question.decisions,
+      text: question.text
+    }),
+    ...delivery
+  }
 }
 
 export function resolveBotItemOwnerActionFromEventData(
@@ -203,12 +212,20 @@ export function resolveBotItemOwnerActionFromEventData(
         return [{ question: entry.prompt, replies: options }]
       })
     : []
-  return resolveBotItemOwnerAction({
-    explicitIntent: botItemExplicitIntentOf(data),
-    context: typeof askObj?.context === 'string' ? askObj.context : undefined,
-    decisions,
-    text: typeof data.text === 'string' ? data.text : undefined
-  })
+  return {
+    ...resolveBotItemOwnerAction({
+      explicitIntent: botItemExplicitIntentOf(data),
+      context: typeof askObj?.context === 'string' ? askObj.context : undefined,
+      decisions,
+      text: typeof data.text === 'string' ? data.text : undefined
+    }),
+    ...(askObj?.delivery === true ? { delivery: true as const } : {})
+  }
+}
+
+/** Whether a question comment's ask is a delivery for the owner's acceptance. */
+export function botItemAskIsDelivery(data: Record<string, unknown>): boolean {
+  return isRecord(data.ask) && data.ask.delivery === true
 }
 
 /** The intent a Needs you write without `--intent` stores: its ask or comment read the way views
@@ -265,7 +282,15 @@ export function resolveBotItemOwnerActionFromNote(input: {
   })
 }
 
-export function botItemOwnerActionLabel(intent: BotItemOwnerActionKind, t: Translate): string {
+export function botItemOwnerActionLabel(
+  intent: BotItemOwnerActionKind,
+  t: Translate,
+  /** A delivery for the owner's acceptance: Accept closes the item. */
+  delivery = false
+): string {
+  if (intent === 'verify' && delivery) {
+    return t('bots.items.ownerAction.acceptance', 'Ready for your acceptance')
+  }
   return intent === 'verify'
     ? t('bots.items.ownerAction.verify', 'Ready for verification')
     : t('bots.items.ownerAction.decision', 'Decision needed')

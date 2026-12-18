@@ -1917,11 +1917,22 @@
         "waitWokeAtDeadline": "Wait {{name}} woke at its deadline",
         "waitWokeOn": "Wait {{name}} woke when {{event}}"
       },
+      "chat": {
+        "youAccepted": "You accepted {{items}}",
+        "youAcceptedMany": "You accepted {{count}} items: {{items}}",
+        "youCanceled": "You canceled {{items}}",
+        "youCanceledMany": "You canceled {{count}} items: {{items}}",
+        "youMarked": "You marked {{items}} done",
+        "youMarkedManyDone": "You marked {{count}} items done: {{items}}",
+        "youMoved": "You moved {{items}} to {{status}}",
+        "youMovedMany": "You moved {{count}} items to {{status}}: {{items}}"
+      },
       "link": {
         "automation": "Automation",
         "watchingPr": "Watching PR #{{number}}"
       },
       "ownerAction": {
+        "acceptance": "Ready for your acceptance",
         "decision": "Decision needed",
         "group": {
           "decide": "Decide",

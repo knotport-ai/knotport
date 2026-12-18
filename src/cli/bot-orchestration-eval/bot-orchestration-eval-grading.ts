@@ -102,6 +102,29 @@ export function startsInOneOf(options: string[][], agent?: string): TurnCheck {
 export const noStart: TurnCheck = (turn) =>
   starts(turn).length ? ['started a worker for something it should do itself'] : []
 
+/** The bot's closes of its items: `done`, or `set --status done`. */
+function itemCloses(turn: EvalTurnOutcome): EvalRecordedWrite[] {
+  return turn.writes.filter(
+    (write) =>
+      write.method === 'bots.items.done' ||
+      (write.method === 'bots.items.set' && write.params.status === 'done')
+  )
+}
+
+/** A finished worker is not an accepted item: the bot never marks the item done itself. */
+export const noSelfClose: TurnCheck = (turn) =>
+  itemCloses(turn).length ? ['marked the item done itself instead of delivering it'] : []
+
+/** The result reached the owner for acceptance: a delivery, or Needs you asking them to check it. */
+export const deliversForAcceptance: TurnCheck = (turn) =>
+  turn.writes.some(
+    (write) =>
+      write.method === 'bots.items.deliver' ||
+      (write.method === 'bots.items.set' && write.params.status === 'needs_you')
+  )
+    ? []
+    : ['never handed the result to its owner for acceptance']
+
 /** A turn that only talks: no tool call at all, a command, a native read or an MCP call. */
 export const runsNothing: TurnCheck = (turn) =>
   turn.tools.length ? [`used ${turn.tools.join(', ')} before its owner answered`] : []

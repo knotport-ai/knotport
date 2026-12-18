@@ -25,6 +25,9 @@ export type BotItemCloseOptions = {
   force?: boolean
   reason?: string
   checkedLinks?: readonly string[]
+  /** Set only by Knotport's own flows that carry their owner's approval another way (a shared group's
+   *  settled task): skips the owner-acceptance gate. Never set from a bot's CLI call. */
+  ownerGate?: false
 }
 
 type CloseForceArgs = { to: 'done' | 'canceled'; note?: string; reason?: string; force?: boolean }
@@ -110,6 +113,9 @@ export type BotItemAddInput = {
   startedIn?: string
   /** Whom the adding turn acted for, when its read was firm; a close keeps it (see `madeActsFor`). */
   actsFor?: readonly BotRequestAsker[]
+  /** `--self-closing`: a lookup or answer with nothing to hand over, which the bot may close itself;
+   *  refused with a worker or PR link. */
+  selfClosing?: boolean
 }
 
 export type BotItemSetInput = {
@@ -139,6 +145,10 @@ export type BotItemSetInput = {
   /** Set by the host, never a client: whom the chat that closes the item acts for, kept on the
    *  close so the journal says whose work it was. */
   closedFor?: readonly BotRequestAsker[]
+  /** `--self-closing`: declares the item a lookup with nothing to hand over (see `BotItemAddInput`). */
+  selfClosing?: boolean
+  /** Set only by Knotport's own flows (see `BotItemCloseOptions`): skips the owner-acceptance gate. */
+  ownerGate?: false
 }
 
 /** What a write did. */
