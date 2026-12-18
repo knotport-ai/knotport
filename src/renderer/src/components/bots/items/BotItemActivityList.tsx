@@ -1,4 +1,4 @@
-import { useCallback, useContext } from 'react'
+import { Fragment, useCallback, useContext } from 'react'
 import { Play } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -15,6 +15,8 @@ import {
   type BotItemActivityEntry
 } from '../../../../../shared/bots/bot-item-activity'
 import { BotItemCommentCard } from './BotItemCommentCard'
+import { MirroredTaskCard } from './MirroredTaskCard'
+import type { MirroredQuestion } from './BotItemSharedActivity'
 import { BotItemWaitCard } from './BotItemWaitCard'
 import { revealBotItemComment } from './bot-item-comment-reveal'
 import {
@@ -152,6 +154,7 @@ export function BotItemActivityList({
   item,
   events,
   pending,
+  mirrored,
   quickReplies
 }: {
   bot: Bot
@@ -159,6 +162,7 @@ export function BotItemActivityList({
   events: readonly BotItemEvent[]
   /** Comments sent from the box the host's read doesn't show yet: last, as they were sent. */
   pending?: BotItemPendingComments
+  mirrored?: readonly MirroredQuestion[]
   /** What the waiting question's quick replies do; absent where the item takes no comment (deleted). */
   quickReplies?: BotItemQuickReplyActions
 }): React.JSX.Element {
@@ -181,40 +185,64 @@ export function BotItemActivityList({
       (entry) =>
         entry.kind === 'comment' && (entry.event.sender || entry.event.actor.kind === 'bot')
     )?.key ?? null
-  // The waiting entry shows last, as its card.
-  const shown = entries.filter((entry) => entry.kind === 'comment' || entry.key !== waitKey)
+  // Merge by the displayed ask time. Stable ties keep host events in write order.
+  // Only actionable questions move after the pending comments, next to the composer.
+  const timeline: (BotItemActivityEntry | MirroredQuestion)[] = entries.filter(
+    (entry) => entry.key !== waitKey
+  )
+  if (mirrored?.length) {
+    timeline.push(...mirrored)
+    timeline.sort((a, b) => a.at - b.at)
+  }
+  const history: typeof timeline = []
+  const open: typeof timeline = []
+  for (const entry of timeline) {
+    if (
+      entry.kind === 'comment' &&
+      entry.waiting &&
+      quickReplies?.sent?.has(entry.event.id) &&
+      quickReplies.steps?.askId !== entry.event.id
+    ) {
+      // Only a several-question card stays live until the host confirms the send.
+      history.push({ ...entry, waiting: false })
+    } else if ('waiting' in entry && entry.waiting) {
+      open.push(entry)
+    } else {
+      history.push(entry)
+    }
+  }
+  const shown = history.concat(open)
   const askId = item.waitingAsk ?? item.question?.eventId
   const rows = shown.map((entry) => ({
     key: entry.key,
     estimate:
-      entry.kind === 'comment'
+      entry.kind === 'comment' || entry.kind === 'mirrored'
         ? COMMENT_HEIGHT
         : entry.kind === 'event' || (entry.kind === 'worker' && entry.phase === 'started')
           ? LINE_HEIGHT
           : EVENT_HEIGHT,
     // The ask the item opens on and the one being answered hold what the owner picked.
     keep:
-      entry.kind === 'comment' &&
-      (entry.waiting ||
-        entry.event.id === askId ||
-        entry.event.id === liveAskId ||
-        entry.event.id === quickReplies?.steps?.askId)
+      (entry.kind === 'mirrored' && entry.waiting) ||
+      (entry.kind === 'comment' &&
+        (entry.waiting ||
+          entry.event.id === askId ||
+          entry.event.id === liveAskId ||
+          entry.event.id === quickReplies?.steps?.askId))
   }))
   const { listRef: list, isDrawn, gapHeight, keepTouched } = useBotItemActivityWindow(rows)
   // A reply's quote leads to its question, focused so Tab goes on from there.
   const jump = useCallback((eventId: string) => revealBotItemComment(list.current, eventId), [list])
-  const activityRow = (entry: BotItemActivityEntry): React.JSX.Element => {
+  const activityRow = (entry: BotItemActivityEntry | MirroredQuestion): React.JSX.Element => {
+    if (entry.kind === 'mirrored') {
+      return <MirroredTaskCard view={entry.view} reciprocal={entry.reciprocal} />
+    }
     if (entry.kind === 'comment') {
       return (
         <BotItemCommentCard
           bot={bot}
           item={item}
-          // A several-question card stays live until the host read confirms the send.
-          entry={
-            quickReplies?.sent?.has(entry.event.id) && quickReplies.steps?.askId !== entry.event.id
-              ? { ...entry, waiting: false }
-              : entry
-          }
+          entry={entry}
           onJump={jump}
           liveAskId={liveAskId}
           quickReplies={quickReplies}
@@ -249,6 +277,82 @@ export function BotItemActivityList({
     }
     return <BotItemEventCard bot={bot} item={item} event={entry.event} />
   }
+  const slots = shown.map((entry, index) => {
+    const row = rows[index]!
+    const drawn = isDrawn(row, index)
+    return (
+      <div
+        key={entry.key}
+        {...{ [BOT_ITEM_ACTIVITY_SLOT_ATTRIBUTE]: entry.key }}
+        {...(entry.kind === 'comment'
+          ? { [BOT_ITEM_COMMENT_SLOT_ATTRIBUTE]: entry.event.id }
+          : null)}
+        // Not drawn: the slot itself is the gap, so the reader anchor holds a node that stays.
+        style={drawn ? undefined : { height: gapHeight(row) }}
+        className={drawn ? undefined : GAP}
+      >
+        {drawn ? activityRow(entry) : null}
+      </div>
+    )
+  })
+  // Keep one keyed list so moving a question preserves its focus and draft.
+  slots.splice(
+    history.length,
+    0,
+    <Fragment key="pending">
+      {item.status === 'waiting' && item.wait ? (
+        <BotItemWaitCard
+          bot={bot}
+          item={item}
+          // Knotport's own move has no face: the card keeps its Waiting glyph.
+          event={
+            waitEntry?.kind === 'event' && waitEntry.event.actor.kind !== 'knotport'
+              ? waitEntry.event
+              : undefined
+          }
+          text={item.wait.text}
+          at={item.wait.at}
+        />
+      ) : null}
+      {/* After host events, as sent: never placed by this machine's clock among the host's events. */}
+      {pending?.shown.map((sending) => {
+        const { event, failed, intent } = sending
+        const shown = intent && quickReplies?.sent?.get(intent.askId)
+        const ask = intent
+          ? entries.find((entry) => entry.kind === 'comment' && entry.event.id === intent.askId)
+          : undefined
+        const onLines =
+          intent &&
+          shown &&
+          ask?.kind === 'comment' &&
+          ask.answers &&
+          intent.answers.every(
+            (words, index) =>
+              !words ||
+              (shown[index] === words &&
+                (!ask.answers?.[index] ||
+                  (intent.shape.decisions.length > 1 && ask.byOrder?.[index])))
+          )
+        const beside = onLines ? botItemPendingWordsBesideAnswers(sending) : null
+        return (
+          <BotItemCommentCard
+            key={event.id}
+            bot={bot}
+            item={item}
+            entry={beside === null ? { event } : { event, beside }}
+            failed={
+              failed
+                ? {
+                    retry: () => pending.retry(event.id),
+                    discard: () => pending.discard(event.id)
+                  }
+                : undefined
+            }
+          />
+        )
+      })}
+    </Fragment>
+  )
   // The rail runs through the cards' avatar column; each card sits on the panel fill over it.
   return (
     <BotItemOwnFaceProvider bot={bot}>
@@ -261,77 +365,9 @@ export function BotItemActivityList({
         onClickCapture={keepTouched}
         className="@container/item-activity relative flex flex-col before:absolute before:inset-y-2 before:left-[21.5px] before:w-px before:bg-foreground/[0.08]"
       >
-        {shown.map((entry, index) => {
-          const row = rows[index]!
-          const drawn = isDrawn(row, index)
-          return (
-            <div
-              key={entry.key}
-              {...{ [BOT_ITEM_ACTIVITY_SLOT_ATTRIBUTE]: entry.key }}
-              {...(entry.kind === 'comment'
-                ? { [BOT_ITEM_COMMENT_SLOT_ATTRIBUTE]: entry.event.id }
-                : null)}
-              // Not drawn: the slot itself is the gap, so the reader anchor holds a node that stays.
-              style={drawn ? undefined : { height: gapHeight(row) }}
-              className={drawn ? undefined : GAP}
-            >
-              {drawn ? activityRow(entry) : null}
-            </div>
-          )
-        })}
-        {item.status === 'waiting' && item.wait ? (
-          <BotItemWaitCard
-            bot={bot}
-            item={item}
-            // Knotport's own move has no face: the card keeps its Waiting glyph.
-            event={
-              waitEntry?.kind === 'event' && waitEntry.event.actor.kind !== 'knotport'
-                ? waitEntry.event
-                : undefined
-            }
-            text={item.wait.text}
-            at={item.wait.at}
-          />
-        ) : null}
-        {/* Last, as sent: never placed by this machine's clock among the host's events. */}
-        {pending?.shown.map((sending) => {
-          const { event, failed, intent } = sending
-          const shown = intent && quickReplies?.sent?.get(intent.askId)
-          const ask = intent
-            ? entries.find((entry) => entry.kind === 'comment' && entry.event.id === intent.askId)
-            : undefined
-          const onLines =
-            intent &&
-            shown &&
-            ask?.kind === 'comment' &&
-            ask.answers &&
-            intent.answers.every(
-              (words, index) =>
-                !words ||
-                (shown[index] === words &&
-                  (!ask.answers?.[index] ||
-                    (intent.shape.decisions.length > 1 && ask.byOrder?.[index])))
-            )
-          const beside = onLines ? botItemPendingWordsBesideAnswers(sending) : null
-          return (
-            <BotItemCommentCard
-              key={event.id}
-              bot={bot}
-              item={item}
-              entry={beside === null ? { event } : { event, beside }}
-              failed={
-                failed
-                  ? {
-                      retry: () => pending.retry(event.id),
-                      discard: () => pending.discard(event.id)
-                    }
-                  : undefined
-              }
-            />
-          )
-        })}
+        {slots}
       </div>
-      {entries.some((entry) => entry.kind !== 'worker' && entry.kind !== 'event') ||
+      {shown.some((entry) => entry.kind !== 'worker' && entry.kind !== 'event') ||
       pending?.shown.length ? null : (
         <p className="pt-0.5 text-xs leading-[18px] text-muted-foreground">
           {t('bots.items.activity.noComments', 'No comments yet.')}

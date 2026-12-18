@@ -7,71 +7,31 @@ import * as catalog from '@/lib/bot-catalog'
 import * as catalogSnapshot from '@/lib/bot-catalog-snapshot'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import * as rpc from '@/runtime/rpc/calls/runtime-rpc-call'
-import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
+import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
+import { coordinatorBot, specialistBot, makeSharedView } from './shared-task.test-fixture'
+import { useBotItemSharedActivity } from './BotItemSharedActivity'
+import { BotItemActivityList } from './BotItemActivityList'
 import type { SharedTaskView } from '../../../../../shared/bots/shared-task-approval'
 import * as itemOpen from './bot-item-open'
 import { openTaskNotice, SharedTaskLink } from './SharedTaskLink'
 import { SharedTaskRequests } from './SharedTaskRequests'
 import { resetSharedTaskRequestsStore } from './shared-task-requests-store'
 
-const coordinatorBot = makeTestBot({
-  id: 'bot-coordinator',
-  name: 'Coordinator',
-  hostId: 'local',
-  chatSessionId: 'sess-coordinator'
-})
+const mirror = makeTestBotItem(42, { uid: 'uid-mirror' })
 
-const specialistBot = makeTestBot({
-  id: 'bot-specialist',
-  name: 'Specialist',
-  hostId: 'local',
-  chatSessionId: 'sess-specialist'
-})
-
-function makeSharedView(overrides?: {
-  waiting?: boolean
-  answered?: boolean
-  answerText?: string
-  ended?: 'replaced' | 'skipped' | 'closed' | null
-}): SharedTaskView {
-  return {
-    id: 'task:uid-origin:uid-mirror',
-    kind: 'handoff',
-    origin: {
-      uid: 'uid-origin',
-      botId: specialistBot.id,
-      chatId: specialistBot.chatSessionId!,
-      number: 18,
-      name: specialistBot.name,
-      title: 'Push cover branch'
-    },
-    mirror: {
-      uid: 'uid-mirror',
-      botId: coordinatorBot.id,
-      chatId: coordinatorBot.chatSessionId!,
-      sessionId: coordinatorBot.chatSessionId!,
-      number: 42,
-      name: coordinatorBot.name,
-      title: 'Coordinate release'
-    },
-    question: {
-      event: 101,
-      eventId: 'e101',
-      askedAt: 1_700_000_000_000,
-      context: 'Branch cover-fix is ready to push.',
-      intent: 'decision',
-      waiting: overrides?.waiting ?? true,
-      ended: overrides?.ended ?? null,
-      lines: [
-        {
-          question: 'Approve pushing cover-fix?',
-          options: [{ label: 'Approve push', recommended: true }, { label: 'Decline' }],
-          answered: overrides?.answered ?? false,
-          ...(overrides?.answerText ? { answerText: overrides.answerText } : {})
-        }
-      ]
-    }
-  }
+function MirrorActivity() {
+  const shared = useBotItemSharedActivity(coordinatorBot, mirror)
+  return (
+    <>
+      {shared.links}
+      <BotItemActivityList
+        bot={coordinatorBot}
+        item={mirror}
+        events={[]}
+        mirrored={shared.questions}
+      />
+    </>
+  )
 }
 
 beforeEach(() => {
@@ -91,7 +51,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
     vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [view], approvals: [] })
     const screen = render(
       <TooltipProvider>
-        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+        <MirrorActivity />
       </TooltipProvider>
     )
     expect(await screen.findByRole('button', { name: /Specialist.*#18/ })).toBeTruthy()
@@ -110,7 +70,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
     vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [reverse, view], approvals: [] })
     const screen = render(
       <TooltipProvider>
-        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+        <MirrorActivity />
       </TooltipProvider>
     )
     expect(await screen.findByRole('button', { name: 'Approve push' })).toBeTruthy()
@@ -145,7 +105,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
       <TooltipProvider>
         <div>
           <div data-testid="coord-task">
-            <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+            <MirrorActivity />
           </div>
           <div data-testid="coord-chat">
             <SharedTaskRequests
@@ -339,7 +299,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
 
     const { findByRole, findByText } = render(
       <TooltipProvider>
-        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+        <MirrorActivity />
       </TooltipProvider>
     )
     await findByRole('button', { name: 'Approve push' })
@@ -364,7 +324,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
 
     const { findByText, queryByRole } = render(
       <TooltipProvider>
-        <SharedTaskRequests bot={coordinatorBot} itemUid="uid-mirror" />
+        <MirrorActivity />
       </TooltipProvider>
     )
     expect(await findByText('Replaced by a newer question')).toBeTruthy()
