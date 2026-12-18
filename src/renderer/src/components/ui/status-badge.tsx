@@ -1,66 +1,84 @@
-import * as React from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-
 import { cn } from '@/lib/class-names'
 
-export type StatusBadgeTone = 'success' | 'warning' | 'error' | 'neutral'
+// Keep the CSS class separate from the user-facing error copy picked up by localization.
+const errorInk = 'text-badge-error'
 
-const statusBadgeVariants = cva(
-  'inline-flex w-fit min-w-0 shrink-0 items-center whitespace-nowrap font-medium text-muted-foreground',
-  {
-    variants: {
-      variant: {
-        /** A state: a 6px dot in a muted semantic color, then quiet 11.5px text. */
-        dot: 'gap-1.5 text-settings-detail',
-        /** A neutral label such as Optional or Beta: text alone on a subtle fill. */
-        tag: 'rounded-full bg-status-tag px-1.5 py-px text-settings-badge'
-      }
-    },
-    defaultVariants: { variant: 'dot' }
-  }
-)
+export const statusInk = {
+  neutral: 'text-badge-neutral',
+  success: 'text-badge-success',
+  warning: 'text-badge-warning',
+  error: errorInk,
+  merged: 'text-badge-merged',
+  info: 'text-badge-info'
+}
 
-// Muted semantic dots; color carries meaning only for success, warning and error.
-const DOT_TONE_CLASS: Record<StatusBadgeTone, string> = {
+export type StatusBadgeTone = keyof typeof statusInk
+
+const dotColor: Record<StatusBadgeTone, string> = {
+  neutral: 'bg-status-dot-neutral',
   success: 'bg-status-dot-success',
   warning: 'bg-status-dot-warning',
   error: 'bg-status-dot-error',
-  neutral: 'bg-status-dot-neutral'
+  merged: 'bg-current',
+  info: 'bg-current'
 }
 
-/**
- * The one status badge: no border, tint or glow. `busy` pulses the dot only while something is
- * actually in progress (checking, installing), and still under reduced motion.
- */
-function StatusBadge({
+/** Buttons can use the same presentation without nesting another interactive element. */
+export const statusBadgeVariants = cva(
+  'inline-flex w-fit min-w-0 shrink-0 items-center gap-1 whitespace-nowrap font-medium',
+  {
+    variants: {
+      tone: statusInk,
+      variant: {
+        wash: 'rounded-[7px] bg-status-wash px-1.5 py-px text-2xs leading-4',
+        dot: 'gap-1.5 text-settings-detail',
+        tag: 'rounded-[6px] bg-status-wash px-1.5 py-px text-settings-badge'
+      },
+      compact: { true: 'gap-1 text-3xs leading-[14px] [&_svg]:size-2.5' },
+      wrap: { true: 'shrink whitespace-normal [overflow-wrap:anywhere]' }
+    },
+    defaultVariants: { variant: 'dot', tone: 'neutral' }
+  }
+)
+
+export function StatusBadge({
   className,
   variant = 'dot',
   tone = 'neutral',
+  compact,
+  wrap,
   busy = false,
+  icon,
   children,
   ...props
-}: React.ComponentProps<'span'> &
-  VariantProps<typeof statusBadgeVariants> & { tone?: StatusBadgeTone; busy?: boolean }) {
+}: ComponentProps<'span'> &
+  VariantProps<typeof statusBadgeVariants> & {
+    busy?: boolean
+    icon?: ReactNode
+  }) {
   return (
     <span
       data-slot="status-badge"
-      data-tone={variant === 'dot' ? tone : undefined}
-      className={cn(statusBadgeVariants({ variant }), className)}
+      data-variant={variant}
+      data-tone={tone}
+      className={cn(statusBadgeVariants({ variant, tone, compact, wrap }), className)}
       {...props}
     >
-      {variant === 'dot' ? (
+      {icon || variant === 'dot' ? (
         <span
           aria-hidden
           className={cn(
-            'size-1.5 shrink-0 rounded-full',
-            DOT_TONE_CLASS[tone],
+            'inline-flex shrink-0',
+            !icon && ['size-1.5 rounded-full', dotColor[tone ?? 'neutral']],
             busy && 'motion-safe:animate-pulse'
           )}
-        />
+        >
+          {icon}
+        </span>
       ) : null}
       {children}
     </span>
   )
 }
-
-export { StatusBadge, statusBadgeVariants }

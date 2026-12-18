@@ -66,7 +66,7 @@ export function NativeChatSearchResults({
     return null
   }
   return (
-    <ul className="space-y-0.5 rounded-lg border border-chat-code-border bg-chat-code-surface p-2 font-mono text-xs text-chat-foreground">
+    <ul className="space-y-0.5 rounded-lg bg-chat-code-surface p-2 font-mono text-xs text-chat-foreground">
       {hits.map((hit) => (
         <li key={hit.url} className="min-w-0">
           <a

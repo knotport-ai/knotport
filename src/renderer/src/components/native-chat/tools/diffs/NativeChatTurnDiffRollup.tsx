@@ -112,7 +112,7 @@ export function NativeChatTurnDiffRollup({
   )
   return (
     <div
-      className={`${NATIVE_CHAT_HIDEABLE_CARD_CLASS} rounded-lg border border-chat-code-border p-2 text-xs text-chat-foreground-faint`}
+      className={`${NATIVE_CHAT_HIDEABLE_CARD_CLASS} rounded-lg bg-chat-code-surface p-2 text-xs text-chat-foreground-faint`}
     >
       <div className="flex min-w-0 items-center gap-1.5 px-1 pb-1">
         <span className="min-w-0 truncate">

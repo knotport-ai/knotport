@@ -25,10 +25,10 @@ function CommandOutputPanel({
   return (
     <div
       data-native-chat-code-content
-      className="mb-1 mt-0.5 max-h-72 overflow-auto rounded-lg scrollbar-sleek border border-chat-code-border bg-chat-code-surface font-mono text-chat-code"
+      className="mb-1 mt-0.5 max-h-72 overflow-auto rounded-lg scrollbar-sleek bg-chat-code-surface font-mono text-chat-code"
     >
       {command === null ? null : (
-        <div className="whitespace-pre-wrap border-b border-chat-code-border px-2 py-1.5 text-chat-foreground [overflow-wrap:anywhere]">
+        <div className="whitespace-pre-wrap border-b border-chat-divider px-2 py-1.5 text-chat-foreground [overflow-wrap:anywhere]">
           <span aria-hidden className="select-none text-chat-foreground-faint">
             ${' '}
           </span>

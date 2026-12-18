@@ -95,6 +95,8 @@ const hoverCardContentVariants = cva('', {
   variants: {
     variant: {
       default: 'w-64 p-3.5 text-xs',
+      'link-preview':
+        'flex max-h-(--radix-hover-card-content-available-height) w-96 max-w-[calc(100vw-1rem)] flex-col p-3.5 text-xs',
       'workspace-details':
         'w-[360px] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3 text-xs scrollbar-sleek',
       // A list row's details beside its panel: compact, one short fact per line.
@@ -131,7 +133,7 @@ function HoverCardContent({
         data-slot="hover-card-content"
         align={align}
         sideOffset={sideOffset}
-        // Balanced frosted glass matching popovers and menus across light and dark themes.
+        // Use the same floating layer as popovers and menus.
         className={cn(
           variant !== 'decision' && 'knotport-popover-glass',
           'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',

@@ -318,9 +318,7 @@ export function PRActionsPanel({
 
   return (
     <aside
-      className={
-        compact ? 'min-w-0' : 'rounded-lg border border-border/50 bg-card/50 p-3 shadow-xs'
-      }
+      className={compact ? 'min-w-0' : 'rounded-lg bg-surface-raised p-3 shadow-surface-raised'}
     >
       {/* Compact: the header above already shows the state, so the card keeps only its actions. */}
       {compact ? null : (

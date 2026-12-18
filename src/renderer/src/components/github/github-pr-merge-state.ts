@@ -1,3 +1,4 @@
+import type { StatusBadgeTone } from '@/components/ui/status-badge'
 import {
   getGitHubPRMergeChip,
   resolveGitHubPRMergeState,
@@ -17,22 +18,17 @@ export type GitHubPRAutoMergeAction = {
 
 export type GitHubPRMergeStatePresentation = {
   label: string
-  tone: string
+  tone: StatusBadgeTone
   tooltip: string
   directMergeAvailable: boolean
   autoMergeAction: GitHubPRAutoMergeAction | null
 }
 
-const MUTED_TONE = 'border-border/60 bg-background/70 text-muted-foreground'
-const SUCCESS_TONE =
-  'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200'
-const WARNING_TONE = 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200'
-const DANGER_TONE = 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-200'
-const TONE_CLASSES: Record<HostedReviewMergeTone, string> = {
-  neutral: MUTED_TONE,
-  success: SUCCESS_TONE,
-  warning: WARNING_TONE,
-  danger: DANGER_TONE
+const MERGE_TONES: Record<HostedReviewMergeTone, StatusBadgeTone> = {
+  neutral: 'neutral',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error'
 }
 
 function presentAutoMergeAction(
@@ -225,7 +221,8 @@ export function presentGitHubPRMergeState(
   const chip = getGitHubPRMergeChip(decision.kind, item)
   return {
     ...presentMergeChipKind(chip.kind, t),
-    tone: TONE_CLASSES[chip.tone],
+    tone:
+      chip.kind === 'merged' ? 'merged' : chip.kind === 'closed' ? 'error' : MERGE_TONES[chip.tone],
     directMergeAvailable: decision.directMergeAvailable,
     autoMergeAction: presentAutoMergeAction(decision.autoMergeAction, t)
   }

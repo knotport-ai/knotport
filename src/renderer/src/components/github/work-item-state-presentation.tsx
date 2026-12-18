@@ -10,7 +10,7 @@ export function formatRelativeTime(input: string, intlLocale?: string): string {
   return formatUiRelativeTimeFromDate(input, undefined, intlLocale)
 }
 
-export function getStateLabel(item: GitHubWorkItem, t?: Translate): string {
+export function getStateLabel(item: Pick<GitHubWorkItem, 'type' | 'state'>, t?: Translate): string {
   return getTaskPageGitHubWorkItemStateLabel(item, t)
 }
 export function ReviewerAvatar({

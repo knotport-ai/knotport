@@ -1,3 +1,6 @@
+import { getStateLabel } from '@/components/github/work-item-state-presentation'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { getReviewStateTone } from '@/components/github/review-state-presentation'
 import { ChevronRight, ExternalLink, GitMerge } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -11,7 +14,6 @@ import type {
 import {
   CHECK_COLOR,
   CHECK_ICON,
-  prStateColor,
   PullRequestIcon
 } from '../../checks-panel/presentation/check-presentation'
 import { ChecksList } from '../../checks-panel/presentation/checks-list'
@@ -55,8 +57,8 @@ export function FolderWorkspacePrChecksRow({
   return (
     <div
       className={cn(
-        'group rounded-md border border-transparent',
-        expanded ? 'border-border bg-card' : 'hover:bg-accent'
+        'group rounded-md',
+        expanded ? 'bg-surface-raised shadow-surface-raised' : 'hover:bg-accent'
       )}
     >
       <div
@@ -140,25 +142,17 @@ export function FolderWorkspacePrChecksRow({
 }
 
 function PrChecksRowHeader({ row }: { row: ParentPrChecksRow }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <span className="truncate text-[13px] font-medium text-foreground">
         {row.worktree.displayName}
       </span>
-      {row.reviewLabel ? (
-        <span className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-          {row.reviewLabel}
-        </span>
-      ) : null}
+      {row.reviewLabel ? <StatusBadge variant="tag">{row.reviewLabel}</StatusBadge> : null}
       {row.reviewState ? (
-        <span
-          className={cn(
-            'shrink-0 rounded border px-1.5 py-0.5 text-3xs font-medium capitalize',
-            prStateColor(row.reviewState)
-          )}
-        >
-          {row.reviewState}
-        </span>
+        <StatusBadge variant="dot" tone={getReviewStateTone(row.reviewState)} compact>
+          {getStateLabel({ type: 'pr', state: row.reviewState }, t)}
+        </StatusBadge>
       ) : null}
     </div>
   )

@@ -1,15 +1,8 @@
 import React from 'react'
-import {
-  AlertCircle,
-  Bot as BotIcon,
-  CheckCircle2,
-  Clock3,
-  Github,
-  GitPullRequest
-} from 'lucide-react'
-import { cn } from '@/lib/class-names'
+import { AlertCircle, Bot as BotIcon, CheckCircle2, Clock3, Github } from 'lucide-react'
+import { getCheckStatusTone, ReviewStateIcon } from '@/components/github/review-state-presentation'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
 import { BotItemOwnerActionLine } from '@/components/bots/items/BotItemOwnerAction'
 import {
   botItemOwnerActionLabel,
@@ -69,9 +62,6 @@ export function KnotportCardHead({ card }: { card: TaskBoardCard }): React.JSX.E
   )
 }
 
-const NEEDS_PILL =
-  'inline-flex h-4 shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] bg-agent-question/15 px-1.5 text-3xs font-semibold leading-none text-agent-question-text'
-
 function LiveWorker({ label }: { label: string }): React.JSX.Element {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
@@ -91,7 +81,11 @@ export function KnotportCardMeta({ card }: { card: TaskBoardCard }): React.JSX.E
   if (source.kind === 'worker') {
     const { worker } = source
     if (card.column === 'needs-you') {
-      return <span className={NEEDS_PILL}>{t('sidebar.cardSlot.needsYou', 'Needs you')}</span>
+      return (
+        <StatusBadge variant="wash" tone="warning">
+          {t('sidebar.cardSlot.needsYou', 'Needs you')}
+        </StatusBadge>
+      )
     }
     if (card.column === 'done') {
       return worker.dispatchStatus === 'completed' ? (
@@ -115,7 +109,9 @@ export function KnotportCardMeta({ card }: { card: TaskBoardCard }): React.JSX.E
         : null
       return (
         <>
-          <span className={NEEDS_PILL}>{t('bots.items.status.needsYou', 'Needs you')}</span>
+          <StatusBadge variant="wash" tone="warning">
+            {t('bots.items.status.needsYou', 'Needs you')}
+          </StatusBadge>
           {intent ? (
             <StatusBadge variant="tag">{botItemOwnerActionLabel(intent, t)}</StatusBadge>
           ) : null}
@@ -161,46 +157,19 @@ function checksFromWord(word: string | null, t: Translate) {
   switch (word) {
     case 'success':
       return {
-        tone: getChecksPillTone({
-          checksSummary: {
-            state: 'success',
-            total: 1,
-            passed: 1,
-            failed: 0,
-            pending: 0,
-            neutral: 0
-          }
-        }),
+        tone: getCheckStatusTone(word),
         label: t('taskBoard.knotport.checksPassing', 'Checks passing'),
         Icon: CheckCircle2
       }
     case 'failure':
       return {
-        tone: getChecksPillTone({
-          checksSummary: {
-            state: 'failure',
-            total: 1,
-            passed: 0,
-            failed: 1,
-            pending: 0,
-            neutral: 0
-          }
-        }),
+        tone: getCheckStatusTone(word),
         label: t('taskBoard.knotport.checksFailing', 'Checks failing'),
         Icon: AlertCircle
       }
     case 'pending':
       return {
-        tone: getChecksPillTone({
-          checksSummary: {
-            state: 'pending',
-            total: 1,
-            passed: 0,
-            failed: 0,
-            pending: 1,
-            neutral: 0
-          }
-        }),
+        tone: getCheckStatusTone(word),
         label: t('taskBoard.knotport.checksPending', 'Checks pending'),
         Icon: Clock3
       }
@@ -214,7 +183,7 @@ function checksFromWord(word: string | null, t: Translate) {
 export function LinkedPrChip({ pr }: { pr: TaskBoardLinkedPr }): React.JSX.Element {
   const t = useTranslate()
   const shortRef = pr.ref.includes('/') ? pr.ref.slice(pr.ref.indexOf('/') + 1) : pr.ref
-  let checks: { tone: string; label: string; Icon: typeof CheckCircle2 } | null = null
+  let checks: { tone: StatusBadgeTone; label: string; Icon: typeof CheckCircle2 } | null = null
   if (pr.checksSummary && pr.state !== 'merged' && pr.state !== 'closed') {
     const outcome = getProviderChecksOutcome(pr.checksSummary)
     checks = {
@@ -226,25 +195,25 @@ export function LinkedPrChip({ pr }: { pr: TaskBoardLinkedPr }): React.JSX.Eleme
     checks = checksFromWord(pr.checksWord, t)
   }
   return (
-    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-foreground/[0.04] px-1.5 py-1 text-2xs text-muted-foreground">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-surface-inner px-1.5 py-1 text-2xs text-muted-foreground">
       <Github className="size-3 shrink-0" aria-hidden />
-      <GitPullRequest className="size-3 shrink-0 text-workspace-status-review" aria-hidden />
+      <ReviewStateIcon state={pr.state} />
       <span className="shrink-0 font-mono">{shortRef}</span>
       {pr.state === 'merged' ? (
-        <StatusBadge tone="success">
+        <StatusBadge variant="wash" tone="merged">
           {t('auto.components.github.pr.merge.state.83ecdbb4a6', 'Merged')}
         </StatusBadge>
       ) : null}
       {checks ? (
-        <span
-          className={cn(
-            'ml-auto inline-flex min-w-0 items-center gap-1 rounded-full border px-1.5 py-px text-[10px] font-medium',
-            checks.tone
-          )}
+        <StatusBadge
+          variant="wash"
+          compact
+          className="ml-auto shrink"
+          tone={checks.tone}
+          icon={<checks.Icon className="size-3" />}
         >
-          <checks.Icon className="size-3 shrink-0" aria-hidden />
           <span className="truncate">{checks.label}</span>
-        </span>
+        </StatusBadge>
       ) : null}
     </div>
   )

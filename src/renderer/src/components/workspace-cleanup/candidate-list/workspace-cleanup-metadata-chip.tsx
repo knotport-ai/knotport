@@ -1,15 +1,23 @@
+import { statusBadgeVariants, type StatusBadgeTone } from '@/components/ui/status-badge'
 import React from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import type { StatusPillTone } from './workspace-cleanup-candidate-row-data'
 
+const STATUS_TONES: Record<StatusPillTone, StatusBadgeTone> = {
+  ready: 'success',
+  review: 'warning',
+  destructive: 'error',
+  neutral: 'neutral'
+}
+
 export function WorkspaceCleanupMetadataChip({
   icon: Icon,
   label,
   value,
   tone = 'neutral',
-  toneClassName,
+  statusTone,
   wrap = false
 }: {
   icon: LucideIcon
@@ -17,7 +25,7 @@ export function WorkspaceCleanupMetadataChip({
   value?: string
   tone?: StatusPillTone
   /** Overrides `tone` for chips whose color comes from a domain state (e.g. review state). */
-  toneClassName?: string
+  statusTone?: StatusBadgeTone
   /** Wrap instead of overflowing, for labels whose meaning must stay readable in narrow rows. */
   wrap?: boolean
 }): React.JSX.Element {
@@ -26,19 +34,10 @@ export function WorkspaceCleanupMetadataChip({
       <TooltipTrigger asChild>
         <span
           className={cn(
-            'border text-[11px] font-medium',
+            statusBadgeVariants({ variant: 'wash', tone: statusTone ?? STATUS_TONES[tone] }),
             // Why one box when wrapping: a long label stays a single tag, its icon beside the first line,
             // and padding sits inside max-w-full so nothing reaches past the cell.
-            wrap
-              ? 'inline-flex w-fit max-w-full items-start gap-1 rounded-[10px] px-1.5 py-px leading-4'
-              : 'inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-1.5',
-            'border-border bg-background text-muted-foreground',
-            tone === 'ready' &&
-              'border-[color:color-mix(in_srgb,var(--git-decoration-added)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--git-decoration-added)_10%,transparent)] text-[var(--git-decoration-added)]',
-            tone === 'review' &&
-              'border-status-warning-border bg-status-warning-background text-status-warning-text',
-            tone === 'destructive' && 'border-destructive/30 text-destructive',
-            toneClassName
+            wrap ? 'max-w-full shrink items-start whitespace-normal rounded-[10px]' : 'h-5'
           )}
           aria-label={label}
         >
@@ -55,7 +54,7 @@ export function WorkspaceCleanupMetadataChip({
   )
 }
 
-/** Borderless counterpart to the chip: neutral facts read as text so pills stay reserved for status. */
+/** Neutral facts read as plain text so chips stay reserved for status. */
 export function WorkspaceCleanupMetadataText({
   icon: Icon,
   label,

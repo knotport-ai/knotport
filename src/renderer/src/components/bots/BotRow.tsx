@@ -94,11 +94,7 @@ export function BotRow({
     superHint || shareLine || isCloudBot ? (
       <>
         {superHint ? (
-          <Badge
-            variant="sidebarRole"
-            className="shrink-0 border-transparent bg-primary/10 text-primary"
-            data-slot="bot-chief-of-staff-badge"
-          >
+          <Badge variant="sidebarRole" className="shrink-0" data-slot="bot-chief-of-staff-badge">
             <Crown className="shrink-0" aria-hidden="true" />
             {t('bots.row.super', 'Super')}
             <span className="sr-only">. {superHint}</span>
