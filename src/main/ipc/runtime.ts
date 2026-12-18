@@ -146,7 +146,11 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       // A task started by the owner in a chat needs the same verified sender and reply
       // address as a task started by the chat's CLI. The dispatcher verifies the session.
       const task = args.method === 'bots.items.add' && BotItemsAdd.safeParse(args.params)
-      const source = task && task.success && task.data.chat === 'new' && task.data.callerSessionId
+      const source =
+        task &&
+        task.success &&
+        (task.data.handoff?.sessionId ??
+          (task.data.chat === 'new' ? task.data.callerSessionId : undefined))
       if (args.method === 'orchestration.approvalAnswer' && hasGatewayTaskAccess(runtime)) {
         const response = await desktopGatewayApproval(runtime, event, args.params)
         if (response) {

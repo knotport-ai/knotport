@@ -3,13 +3,11 @@
 .message-record {
   --batch-surface: var(--popover);
   --batch-recess: color-mix(in srgb, var(--foreground) 4.5%, var(--popover));
-  --batch-lift: var(--popover);
   color: var(--foreground);
 }
 .dark :is(.message-sheet, .message-selection, .message-record) {
   --batch-surface: color-mix(in srgb, var(--foreground) 6%, var(--popover));
   --batch-recess: var(--popover);
-  --batch-lift: color-mix(in srgb, var(--foreground) 15%, var(--popover));
 }
 .message-sheet.knotport-modal-glass {
   display: block;
@@ -109,17 +107,26 @@
   background: var(--batch-recess);
   padding: 4px;
   border-radius: 12px;
-  margin: 20px 0 10px;
+  margin: 10px 0;
   gap: 3px;
 }
 .batch-switch button {
-  flex: 1;
+  flex: 1 0 auto;
   color: var(--muted-foreground);
 }
 .batch-switch button[aria-pressed='true'] {
   color: var(--foreground);
-  background: var(--batch-lift);
-  box-shadow: 0 2px 7px #0000000e;
+}
+.batch-switch button::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.batch-switch button[aria-pressed='true']::before {
+  background: radial-gradient(circle, var(--popover) 0 23%, var(--foreground) 27%);
 }
 .batch-switch svg,
 .message-selection svg,
@@ -159,7 +166,7 @@
   color: var(--popover);
 }
 .message-selection button:disabled,
-.message-sheet button:disabled {
+.message-sheet:not(.record-drawer) button:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -172,7 +179,7 @@
   display: grid;
   place-items: center;
 }
-.batch-result[aria-pressed='true'] .batch-indicator {
+.batch-result:is([aria-pressed='true'], [aria-checked='true']) .batch-indicator {
   background: var(--foreground);
   color: var(--popover);
 }

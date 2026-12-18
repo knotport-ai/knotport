@@ -1,3 +1,4 @@
+import { resolveBatchImages } from './native-batch-images'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Layers, List, Search } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -69,6 +70,7 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
   const [note, setNote] = useState('')
   const [individual, setIndividual] = useState(false)
   const [selected, setSelected] = useState<Recipient[]>([])
+  const [oversized, setOversized] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string[]>([])
   const [retry, setRetry] = useState<ReturnType<typeof createForwardDelivery> | null>(null)
@@ -84,7 +86,13 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
       return
     }
     setBusy(true)
-    const send = retry ?? createForwardDelivery(selected, units, chat)
+    const ready = retry ? units : forwardUnits(await resolveBatchImages(batch), individual, note)
+    if (!ready) {
+      setOversized(true)
+      setBusy(false)
+      return
+    }
+    const send = retry ?? createForwardDelivery(selected, ready, chat)
     setRetry(() => send)
     const remaining = await send()
     setBusy(false)
@@ -129,7 +137,10 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
                   </>
                 ]}
                 current={individual}
-                onChange={setIndividual}
+                onChange={(value) => {
+                  setIndividual(value)
+                  setOversized(false)
+                }}
               />
               <small>
                 {individual
@@ -218,10 +229,10 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
           disabled={disabled}
           close={close}
           error={
-            !units
+            !units || oversized
               ? t(
                   'batch.tooLarge',
-                  'The text or metadata exceeds 32 KiB. Select fewer messages or send individually.'
+                  'This forward is too large. Select fewer messages or send individually.'
                 )
               : failed.length
                 ? t('batch.failed', 'Not sent to {{names}}. Retry only unfinished messages.', {
@@ -239,7 +250,7 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
           }
           notice={t(
             'batch.privacy',
-            'Recipients outside this chat can read the selected text, names, source and times. Attachments excluded: {{total}}.',
+            'Recipients can read the text, names, source and times. Attachments: {{total}}. Available images and voice clips are shared. Other files include names only.',
             { total: attachments }
           )}
         />
