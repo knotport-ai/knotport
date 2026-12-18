@@ -514,7 +514,8 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
           controller: new AbortController(),
           canceled: false,
           heartbeat: null,
-          triggerThread: null
+          triggerThread: null,
+          conversation: null
         },
         bot: makeBot('bot-alpha', 'fw-alpha', null),
         claimed: claimedRun,

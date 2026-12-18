@@ -7,6 +7,7 @@ import { isAutoSwitchProviderOnLimitEnabled } from '../../../shared/settings/aut
 import {
   botProviderDisplayName,
   formatProviderFailoverNotice,
+  type BotTurnFailureVerdict,
   type ProviderFailoverCause
 } from '../../../shared/bots/provider-failover'
 import { formatUsageLimitResetClock } from '../../../shared/agent-session/failures/agent-session-usage-limit'
@@ -15,11 +16,11 @@ import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { readReadyBotAgents } from '../../bots/bot-provider-failover'
 import { chooseFailoverAgent } from './failover-agent-choice'
 import {
-  classifyProviderLimit,
-  throttleBackoffMs,
-  THROTTLE_RETRIES_BEFORE_SWITCH,
-  type ProviderLimitVerdict
-} from './provider-limit-classification'
+  classifyBotTurnFailureEvidence,
+  TRANSIENT_RETRIES_BEFORE_SWITCH,
+  TRANSIENT_RETRY_DELAY_MS
+} from './bot-turn-failure-classification'
+import { throttleBackoffMs, THROTTLE_RETRIES_BEFORE_SWITCH } from './provider-limit-classification'
 import { providerLimitLedger } from './provider-limit-ledger'
 import {
   continueSession,
@@ -32,17 +33,6 @@ import {
 
 export const FAILOVER_CONTINUE_TEXT = 'Continue where you left off.'
 
-/** Failures that say the agent could not start: an agent failover just moved to is skipped for them. */
-const START_FAILURE_KINDS: ReadonlySet<string> = new Set([
-  'providerStartFailed',
-  'startFailed',
-  'notSignedIn',
-  'cliMissing',
-  'agentCommandNotRunnable',
-  'runtimeNotInstalled',
-  'launchPreparationFailed'
-])
-
 export type SessionFailoverRole =
   | { kind: 'bot'; bot: Bot }
   | { kind: 'worker'; dispatchIds: readonly string[] }
@@ -50,7 +40,7 @@ export type SessionFailoverRole =
 export type SessionFailoverOutcome =
   | { kind: 'not-a-limit' }
   /** The owner turned failover off: the failure stands as it was. */
-  | { kind: 'off'; verdict: ProviderLimitVerdict }
+  | { kind: 'off'; verdict: BotTurnFailureVerdict }
   | { kind: 'retrying'; agent: string; attempt: number; retryAt: number; notice: string }
   | { kind: 'switched'; from: string; to: BotAgent; cause: ProviderFailoverCause; notice: string }
   /** No agent could take over; the chat says so with the reset time. */
@@ -74,6 +64,7 @@ type SessionState = {
   lastFailureAt: number
   tried: Set<string>
   throttleAttempts: number
+  transientAttempts: number
   /** The agent failover last moved this chat to: its failed start moves the chat on again. */
   movedTo?: string
   outcomes: Map<string, Promise<SessionFailoverOutcome>>
@@ -85,7 +76,13 @@ const sessions = new Map<string, SessionState>()
 function stateOf(sessionId: string, now: number): SessionState {
   let state = sessions.get(sessionId)
   if (!state || (state.retry === undefined && now - state.lastFailureAt > FAILOVER_CHAIN_MS)) {
-    state = { lastFailureAt: now, tried: new Set(), throttleAttempts: 0, outcomes: new Map() }
+    state = {
+      lastFailureAt: now,
+      tried: new Set(),
+      throttleAttempts: 0,
+      transientAttempts: 0,
+      outcomes: new Map()
+    }
     sessions.set(sessionId, state)
   }
   return state
@@ -149,7 +146,7 @@ async function decide(
   const agent = input.agent ?? record.provider
   const now = Date.now()
   const { error } = input
-  const verdict = classifyProviderLimit(
+  const verdict = classifyBotTurnFailureEvidence(
     {
       failureKind: error.kind,
       text: error.text,
@@ -159,33 +156,48 @@ async function decide(
     },
     now
   )
-  const startFailed = !verdict && error.kind !== undefined && START_FAILURE_KINDS.has(error.kind)
+  if (!verdict) {
+    return { kind: 'not-a-limit' }
+  }
+  const startFailed = verdict.kind === 'start-failed' || verdict.kind === 'auth'
   if (startFailed) {
     providerLimitLedger.record(agent, 'start-failed')
   }
-  if (verdict?.kind === 'quota') {
+  if (verdict.kind === 'quota') {
     providerLimitLedger.record(agent, 'quota', verdict.resetsAt)
   }
-  if (verdict?.kind === 'throttle') {
+  if (verdict.kind === 'throttle') {
     providerLimitLedger.record(agent, 'throttle')
   }
   if (record.provider !== agent) {
     return { kind: 'not-a-limit' }
   }
-  // A start that failed only matters here when failover itself just moved the chat onto it.
-  if (!verdict && !(startFailed && state.movedTo === agent)) {
+  // A worker keeps the narrower reading: a start that failed moves it only when failover itself
+  // just moved it onto that agent, and an outage ends its turn as it did. A bot's chat moves off
+  // any agent that cannot start, must sign in again, or stays unavailable through a retry.
+  if (
+    input.role.kind === 'worker' &&
+    (verdict.kind === 'transient' || (startFailed && state.movedTo !== agent))
+  ) {
     return { kind: 'not-a-limit' }
   }
   if (!isAutoSwitchProviderOnLimitEnabled(runtime.requireStore().getSettings())) {
-    return verdict ? { kind: 'off', verdict } : { kind: 'not-a-limit' }
+    return { kind: 'off', verdict }
   }
-  if (verdict?.kind === 'throttle') {
+  if (verdict.kind === 'throttle') {
     state.throttleAttempts += 1
     if (state.throttleAttempts <= THROTTLE_RETRIES_BEFORE_SWITCH) {
-      return retryLater(host, state, input, agent)
+      return retryLater(host, state, input, agent, throttleRetry(agent, state.throttleAttempts))
     }
   }
-  const cause: ProviderFailoverCause = verdict?.kind ?? 'start-failed'
+  if (verdict.kind === 'transient') {
+    state.transientAttempts += 1
+    if (state.transientAttempts <= TRANSIENT_RETRIES_BEFORE_SWITCH) {
+      return retryLater(host, state, input, agent, transientRetry(agent, state.transientAttempts))
+    }
+    providerLimitLedger.record(agent, 'transient')
+  }
+  const cause: ProviderFailoverCause = verdict.kind
   state.tried.add(agent)
   const [readyAgents, rateLimits] = await Promise.all([
     readReadyBotAgents(runtime).catch(() => []),
@@ -243,20 +255,41 @@ async function decide(
   }
   state.movedTo = target
   state.throttleAttempts = 0
+  state.transientAttempts = 0
   await continueSession(host, input.sessionId, continuationText(input), operationId)
   return { kind: 'switched', from: agent, to: target, cause, notice }
+}
+
+type RetryPlan = { delayMs: number; attempt: number; notice: string }
+
+function throttleRetry(agent: string, attempt: number): RetryPlan {
+  const delayMs = throttleBackoffMs(attempt)
+  const name = botProviderDisplayName(agent)
+  return {
+    delayMs,
+    attempt,
+    notice: `${name} is rate limiting requests. Knotport tries again in ${Math.round(delayMs / 1000)} s, and moves this chat to another agent if it keeps happening.`
+  }
+}
+
+function transientRetry(agent: string, attempt: number): RetryPlan {
+  const name = botProviderDisplayName(agent)
+  return {
+    delayMs: TRANSIENT_RETRY_DELAY_MS,
+    attempt,
+    notice: `${name} was unavailable. Knotport tries again in ${Math.round(TRANSIENT_RETRY_DELAY_MS / 1000)} s, and moves this chat to another agent if it keeps happening.`
+  }
 }
 
 function retryLater(
   host: FailoverHost,
   state: SessionState,
   input: SessionFailoverInput,
-  agent: string
+  agent: string,
+  plan: RetryPlan
 ): Promise<SessionFailoverOutcome> {
-  const delayMs = throttleBackoffMs(state.throttleAttempts)
+  const { delayMs, attempt, notice } = plan
   const retryAt = Date.now() + delayMs
-  const name = botProviderDisplayName(agent)
-  const notice = `${name} is rate limiting requests. Knotport tries again in ${Math.round(delayMs / 1000)} s, and moves this chat to another agent if it keeps happening.`
   clearTimeout(state.retry)
   state.retry = setTimeout(() => {
     state.retry = undefined
@@ -281,7 +314,7 @@ function retryLater(
     `provider-failover-retry:${input.failureId}`,
     notice,
     'notice'
-  ).then(() => ({ kind: 'retrying', agent, attempt: state.throttleAttempts, retryAt, notice }))
+  ).then(() => ({ kind: 'retrying', agent, attempt, retryAt, notice }))
 }
 
 function continuationText(input: { refusedText?: string; answeringText?: string }): string {

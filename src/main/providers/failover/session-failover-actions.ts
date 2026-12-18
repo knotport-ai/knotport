@@ -2,6 +2,7 @@
 import type { BotAgent } from '../../../shared/bot-types'
 import {
   botProviderDisplayName,
+  FAILOVER_CAUSE_WORDS,
   type ProviderFailoverCause
 } from '../../../shared/bots/provider-failover'
 import { formatUsageLimitResetClock } from '../../../shared/agent-session/failures/agent-session-usage-limit'
@@ -177,12 +178,7 @@ export function moveRefusedNotice(
   now: number
 ): string {
   const name = botProviderDisplayName(agent)
-  const what =
-    cause === 'quota'
-      ? `${name} reached its usage limit`
-      : cause === 'throttle'
-        ? `${name} kept rate limiting requests`
-        : `${name} could not start`
+  const what = `${name} ${FAILOVER_CAUSE_WORDS[cause]}`
   const reset =
     cause === 'quota' && resetsAt !== undefined
       ? ` ${name} resets ${formatUsageLimitResetClock(resetsAt, now, undefined, { short: true })}.`
@@ -200,20 +196,17 @@ export function exhaustedNotice(
   now: number
 ): string {
   const name = botProviderDisplayName(agent)
-  const what =
-    cause === 'quota'
-      ? `${name} reached its usage limit`
-      : cause === 'throttle'
-        ? `${name} kept rate limiting requests`
-        : `${name} could not start`
+  const what = `${name} ${FAILOVER_CAUSE_WORDS[cause]}`
   const when =
     cause === 'quota'
       ? resetsAt !== undefined
         ? ` It resets ${formatUsageLimitResetClock(resetsAt, now, undefined, { short: true })}.`
         : ' It gave no reset time.'
-      : cause === 'throttle'
+      : cause === 'throttle' || cause === 'transient'
         ? ' Send a message in a few minutes to try again.'
-        : ''
+        : cause === 'auth'
+          ? ' Sign in to it again to keep using it.'
+          : ''
   return `${what} and no other agent is available to take over.${when}`
 }
 

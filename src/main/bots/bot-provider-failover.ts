@@ -7,9 +7,15 @@ import {
   formatProviderFailoverNotice,
   isAutoSwitchProviderOnLimitEnabled,
   isProviderRateLimited,
-  isUsageLimitError,
-  selectHealthyFallbackProvider
+  selectHealthyFallbackProvider,
+  type ProviderFailoverCause
 } from '../../shared/bots/provider-failover'
+import { formatUsageLimitResetClock } from '../../shared/agent-session/failures/agent-session-usage-limit'
+import {
+  isConfinedTurnPolicy,
+  supportsHardConfinedBotAgent
+} from './shared-groups/non-owner-confinement-enforcement'
+import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../shared/agent-session/journal/agent-session-turn-notice'
 import { structuredAgentSessionPayloadFingerprint } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
@@ -21,24 +27,26 @@ import { requestStructuredAgentSessionSwitch } from '../runtime/rpc/methods/stru
 import { requireStructuredHost } from './bot-structured-host'
 import { readReadyBotAgents } from './bot-ready-agents'
 export { readReadyBotAgents, clearReadyBotAgentsCache } from './bot-ready-agents'
+// The turn executor lives beside this module; callers that reach it through here keep working.
+export {
+  executeBotTurnWithFailover,
+  type BotTurnFailoverSwitch,
+  type ResolveBotTurnFailoverFn
+} from './bot-turn-failover'
 
 export type BotProviderFailoverChoice = {
   agent: BotAgent
   remainingPercent: number | null
   reason: 'pre-flight' | 'reactive'
+  /** Why the current agent is left: what the caller saw fail, else what this host saw it refuse. */
+  cause: ProviderFailoverCause
   notice: string
 }
-
-export type ResolveBotTurnFailoverFn = (args: {
-  bot: Bot
-  currentAgent: BotAgent
-  triedProviders: ReadonlySet<BotAgent>
-  reason: 'pre-flight' | 'reactive'
-}) => Promise<{ agent: BotAgent; notice: string } | null>
 
 /**
  * Resolves a healthy fallback provider for a Bot when `autoSwitchProviderOnLimit` is ON
  * and the current provider is rate-limited (or `forceSwitch` is set after a live limit error).
+ * A confined turn (a non-owner mention) only ever moves to an agent that enforces its confinement.
  */
 export async function resolveBotFailoverProvider(
   runtime: KnotportRuntimeService,
@@ -47,6 +55,8 @@ export async function resolveBotFailoverProvider(
     excludeAgents?: ReadonlySet<BotAgent> | readonly BotAgent[]
     forceSwitch?: boolean
     now?: number
+    turnPolicy?: ResolvedTurnToolPolicy | null
+    cause?: ProviderFailoverCause
   }
 ): Promise<BotProviderFailoverChoice | null> {
   const settings = runtime.requireStore().getSettings()
@@ -63,7 +73,10 @@ export async function resolveBotFailoverProvider(
   if (!args.forceSwitch && !seen && !isProviderRateLimited(args.currentAgent, rateLimits, now)) {
     return null
   }
-  const readyAgents = await readReadyBotAgents(runtime).catch(() => [])
+  const confined = isConfinedTurnPolicy(args.turnPolicy)
+  const readyAgents = (await readReadyBotAgents(runtime).catch(() => [])).filter(
+    (agent) => !confined || supportsHardConfinedBotAgent(agent)
+  )
   const fallback = selectHealthyFallbackProvider({
     currentAgent: args.currentAgent,
     readyAgents,
@@ -79,9 +92,19 @@ export async function resolveBotFailoverProvider(
   if (!fallback) {
     return null
   }
+  const cause: ProviderFailoverCause = args.cause ?? seen?.reason ?? 'quota'
+  const resetsAt = cause === 'quota' ? seen?.resetsAt : undefined
   return {
     ...fallback,
-    notice: formatProviderFailoverNotice(args.currentAgent, fallback.agent, seen?.reason ?? 'quota')
+    cause,
+    notice: formatProviderFailoverNotice(
+      args.currentAgent,
+      fallback.agent,
+      cause,
+      resetsAt !== undefined
+        ? formatUsageLimitResetClock(resetsAt, now, undefined, { short: true })
+        : undefined
+    )
   }
 }
 
@@ -257,66 +280,4 @@ export async function resolveAndApplyBotProviderFailover(
     host: args.host,
     whenBusy: args.whenBusy
   })
-}
-
-/**
- * Reusable pre-flight + reactive failover executor for Bot turns (DM, Group, Private Mode).
- * Guards against infinite loops with `triedProviders` and strips incompatible model overrides on switch.
- */
-export async function executeBotTurnWithFailover<TResult>(args: {
-  bot: Bot
-  executeTurn: (bot: Bot) => Promise<TResult>
-  resolveFailoverProvider?: ResolveBotTurnFailoverFn
-  signal?: AbortSignal
-  onSwitched?: (info: { fromAgent: BotAgent; toAgent: BotAgent; notice: string }) => void
-}): Promise<{ result: TResult; bot: Bot; switchNotice: string | null }> {
-  const triedProviders = new Set<BotAgent>()
-  let activeBot = args.bot
-  let switchNotice: string | null = null
-
-  if (args.resolveFailoverProvider && !args.signal?.aborted) {
-    const preflight = await args
-      .resolveFailoverProvider({
-        bot: activeBot,
-        currentAgent: activeBot.agent,
-        triedProviders,
-        reason: 'pre-flight'
-      })
-      .catch(() => null)
-    if (preflight && preflight.agent !== activeBot.agent && !triedProviders.has(preflight.agent)) {
-      const fromAgent = activeBot.agent
-      triedProviders.add(fromAgent)
-      activeBot = botOnSetup(activeBot, { agent: preflight.agent })
-      switchNotice = preflight.notice
-      args.onSwitched?.({ fromAgent, toAgent: preflight.agent, notice: preflight.notice })
-    }
-  }
-
-  while (true) {
-    args.signal?.throwIfAborted()
-    triedProviders.add(activeBot.agent)
-    try {
-      const result = await args.executeTurn(activeBot)
-      return { result, bot: activeBot, switchNotice }
-    } catch (error) {
-      if (!args.resolveFailoverProvider || args.signal?.aborted || !isUsageLimitError(error)) {
-        throw error
-      }
-      const fallback = await args
-        .resolveFailoverProvider({
-          bot: activeBot,
-          currentAgent: activeBot.agent,
-          triedProviders,
-          reason: 'reactive'
-        })
-        .catch(() => null)
-      if (!fallback || triedProviders.has(fallback.agent)) {
-        throw error
-      }
-      const fromAgent = activeBot.agent
-      activeBot = botOnSetup(activeBot, { agent: fallback.agent })
-      switchNotice = fallback.notice
-      args.onSwitched?.({ fromAgent, toAgent: fallback.agent, notice: fallback.notice })
-    }
-  }
 }

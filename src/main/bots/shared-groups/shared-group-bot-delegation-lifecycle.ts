@@ -137,9 +137,17 @@ export async function settleClaimedRunFailure(args: {
 }): Promise<void> {
   const { deps, projector, active, claimed, botId, error } = args
   if (claimed && !active.canceled) {
+    // The owner may read why; anyone else reads only that no reply came, and the owner is told.
+    const isOwnerRequest =
+      active.policy?.isOwnerRequest ??
+      (claimed.frozen_identity.requester_account_id === claimed.frozen_identity.owner_account_id &&
+        claimed.frozen_identity.is_owner_request === true)
     let reportedInChat = false
     if (claimed.trigger_kind !== 'join_in') {
-      const failureReply = formatSanitizedBotFailureReply(error)
+      const failureReply = formatSanitizedBotFailureReply(
+        error,
+        isOwnerRequest ? 'owner' : 'member'
+      )
       const failureBaseMetadata: Record<string, unknown> = {
         answers_message_id: claimed.trigger_message_id,
         error: true
@@ -161,6 +169,19 @@ export async function settleClaimedRunFailure(args: {
         )
         .then((res) => res.status !== 'off')
         .catch(() => false)
+      if (!isOwnerRequest) {
+        deps.onTurnFailed?.({
+          botId: claimed.bot_id,
+          conversationId: claimed.conversation_id,
+          ...(active.conversation
+            ? {
+                conversationKind: active.conversation.kind,
+                conversationTitle: active.conversation.title
+              }
+            : {}),
+          error
+        })
+      }
     }
     if (!reportedInChat) {
       await deps
@@ -188,7 +209,12 @@ export async function settleClaimedRunFailure(args: {
   }
   if (claimed?.delegation_id && !active.canceled && !active.delegationSettled) {
     active.delegationSettled = true
-    await declineRunDelegation(deps, claimed.delegation_id, formatSanitizedBotFailureReply(error))
+    // The delegating bot's owner is another member: the reason stays with this bot's owner.
+    await declineRunDelegation(
+      deps,
+      claimed.delegation_id,
+      formatSanitizedBotFailureReply(error, 'member')
+    )
   }
 }
 

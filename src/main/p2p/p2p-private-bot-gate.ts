@@ -3,7 +3,7 @@ import type { Bot } from '../../shared/bot-types'
 import { BotIdSchema } from '../../shared/conversations/chat-view'
 import type { P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pBotAvatarDescriptor } from '../../shared/p2p/p2p-wire'
-import type { ResolveBotTurnFailoverFn } from '../bots/bot-provider-failover'
+import type { BotTurnFailoverSwitch, ResolveBotTurnFailoverFn } from '../bots/bot-turn-failover'
 import {
   awaitNonOwnerPreExecutionApproval,
   type PreExecutionGateResult
@@ -32,6 +32,10 @@ export type P2pPrivateBotRunnerDeps = {
   }) => Promise<ConversationMemoryScopeContext | null>
   executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
+  /** Owner-local notice of a failover; the peer only ever sees the bot working. */
+  onProviderSwitched?: (info: BotTurnFailoverSwitch & { botId: string }) => void
+  /** Owner-local notice that a member's request failed; the peer read only that no reply came. */
+  onTurnFailed?: (info: { botId: string; error: unknown }) => void
   stopSession?: (sessionId: string) => Promise<void>
   trustStore?: NonOwnerTrustStore
   approvalRegistry?: SharedBotPendingApprovalRegistry

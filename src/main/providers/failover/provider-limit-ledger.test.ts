@@ -27,3 +27,23 @@ it('reads provider identity from immutable turn keys, never a client placeholder
   expect(journalItemProvider('codex:thread:turn:0')).toBe('codex')
   expect(journalItemProvider('knotport:local')).toBeUndefined()
 })
+
+it('keeps an agent that stayed unavailable off new work for a while, without calling it a live limit', () => {
+  let now = 1_000
+  const ledger = new ProviderLimitLedger(() => now)
+  ledger.record('codex', 'transient')
+  expect(ledger.get('codex')).toEqual({ reason: 'transient', until: 1_000 + 10 * 60_000 })
+  expect(ledger.unavailableAgents()).toEqual(new Set(['codex']))
+  expect(ledger.liveLimits()).toEqual({})
+  // A spent quota outranks the shorter cooldown recorded before it.
+  ledger.record('codex', 'quota', 1_000 + 60 * 60_000)
+  expect(ledger.get('codex')?.reason).toBe('quota')
+  // A turn that ran ends the cooldown; the cooldown also ends on its own.
+  ledger.record('claude', 'transient')
+  ledger.succeeded('claude')
+  expect(ledger.get('claude')).toBeUndefined()
+  ledger.record('gemini', 'transient')
+  now += 10 * 60_000
+  expect(ledger.get('gemini')).toBeUndefined()
+  expect(ledger.unavailableAgents()).toEqual(new Set(['codex']))
+})

@@ -36,7 +36,7 @@ export async function startBotSession(
   input: BotSessionStart
 ): Promise<string> {
   const failover =
-    input.listeningLaunch || input.explicitAgent
+    input.listeningLaunch || input.explicitAgent || input.scoped
       ? null
       : await resolveAndApplyBotProviderFailover(runtime, {
           bot,

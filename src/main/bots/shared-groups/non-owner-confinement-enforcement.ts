@@ -1,5 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 import { isAbsolute, resolve } from 'node:path'
+import {
+  botTurnFailureCause,
+  botTurnFailureEvidence
+} from '../../providers/failover/bot-turn-failure-classification'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 
 export const CONFINED_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set([
@@ -86,18 +90,40 @@ export function resolveLaunchConfinementPolicy(
   return confinedPolicy
 }
 
-/** Sanitizes runtime/confinement errors into safe user-facing chat replies. */
-export function formatSanitizedBotFailureReply(error: unknown): string {
+/** Whom a failure reply is for: the bot's owner may read why; anyone else reads only that it failed. */
+export type BotFailureReplyAudience = 'owner' | 'member'
+
+/** The one reply anyone but the owner reads: no quota, sign-in state or provider ever shows. */
+export const MEMBER_BOT_FAILURE_REPLY = "I couldn't reply right now. My owner has been notified."
+
+/** Sanitizes runtime/confinement errors into safe user-facing chat replies. A confinement refusal
+ *  keeps its own words, written for the requester; every other failure tells the owner its cause
+ *  (never a provider's name or words) and tells anyone else only that no reply came. */
+export function formatSanitizedBotFailureReply(
+  error: unknown,
+  audience: BotFailureReplyAudience = 'member'
+): string {
   if (error instanceof UnsupportedConfinedBotAgentError) {
     return error.userMessage
   }
+  if (audience !== 'owner') {
+    return MEMBER_BOT_FAILURE_REPLY
+  }
+  switch (botTurnFailureCause(botTurnFailureEvidence(error))?.kind) {
+    case 'quota':
+      return "I couldn't reply right now because my model provider reached its usage limit."
+    case 'throttle':
+      return "I couldn't reply right now because my model provider is rate limiting requests. Please try again in a few minutes."
+    case 'auth':
+      return "I couldn't reply right now because my model provider needs to be signed in again."
+    case 'start-failed':
+      return "I couldn't start my model provider right now. Please check my Bot settings."
+    case 'transient':
+      return "I couldn't reply right now because my model provider was unavailable. Please try again."
+    case undefined:
+      break
+  }
   const msg = error instanceof Error ? error.message : String(error ?? '')
-  if (/usageLimitReached|rate.?limit|quota/i.test(msg)) {
-    return "I couldn't reply right now because my model provider reached its usage limit."
-  }
-  if (/auth|unauthorized|sign.?in|credential|api.?key/i.test(msg)) {
-    return "I couldn't reply right now because my model provider needs to be signed in again."
-  }
   if (/session unavailable|host unavailable|closed before replying/i.test(msg)) {
     return "I couldn't start my runtime session right now. Please try again."
   }
