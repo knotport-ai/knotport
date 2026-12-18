@@ -16,7 +16,7 @@ import { PopoverLayerContext } from './popover-layer-context'
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
 
-type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity'
+type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'requests'
 
 const popoverToneVariants = cva('', {
   variants: {
@@ -28,6 +28,9 @@ const popoverToneVariants = cva('', {
       menu: cn('overflow-hidden', MENU_SURFACE_CLASS),
       // Rich floating panel with no inner padding, sharing the Balanced frosted glass surface.
       panel: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground',
+      // A downward sheet over the People list needs elevation even when dark menus have no shadow.
+      requests:
+        'knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
       activity:
         'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none'
     }

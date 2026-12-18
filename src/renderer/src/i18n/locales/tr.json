@@ -31102,18 +31102,16 @@
     },
     "requests": {
       "title": "İstekler",
-      "none": "İstek yok.",
-      "accepting": "Kabul ediliyor…",
-      "rejecting": "Reddediliyor…",
       "awaiting": "Onay bekliyor",
-      "wantsToConnect": "Bağlantı kurmak istiyor",
-      "reject": "Reddet",
       "accept": "Kabul et",
       "waiting": "İstekler, {{count}} bekliyor",
-      "waitingShort": "{{count}} bekliyor",
       "acceptFailed": "Kabul edilemedi.",
       "rejectFailed": "Reddedilemedi.",
-      "decline": "Reddet"
+      "decline": "Reddet",
+      "emptyTitle": "Bekleyen istek yok",
+      "emptyHint": "Arkadaşlık istekleri ve yakındaki bağlantılar burada görünecek.",
+      "addContact": "Kişi ekle",
+      "sent": "Gönderilenler"
     },
     "section": {
       "collapse": "Kişileri daralt",

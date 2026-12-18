@@ -29046,17 +29046,15 @@
     "requests": {
       "accept": "Accept",
       "acceptFailed": "Could not accept.",
-      "accepting": "Accepting…",
       "awaiting": "Awaiting approval",
-      "none": "No requests.",
-      "reject": "Reject",
       "rejectFailed": "Could not reject.",
-      "rejecting": "Rejecting…",
       "title": "Requests",
       "waiting": "Requests, {{count}} waiting",
-      "waitingShort": "{{count}} waiting",
-      "wantsToConnect": "Wants to connect",
-      "decline": "Decline"
+      "decline": "Decline",
+      "emptyTitle": "No pending requests",
+      "emptyHint": "Friend requests and nearby connections will appear here.",
+      "addContact": "Add contact",
+      "sent": "Sent"
     },
     "section": {
       "collapse": "Collapse People",

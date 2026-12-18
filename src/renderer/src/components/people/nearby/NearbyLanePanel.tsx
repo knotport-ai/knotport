@@ -211,7 +211,7 @@ function Compare({
           {t('people.nearby.waitingFor', 'Waiting for {{name}}', { name })}
         </p>
       ) : (
-        <div className="mt-2.5 flex items-center gap-1">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1">
           <Button
             type="button"
             size="xs"
@@ -229,7 +229,7 @@ function Compare({
           <Button
             type="button"
             size="xs"
-            variant="outline"
+            variant="secondary"
             disabled={deciding !== null}
             onClick={decide('mismatch')}
           >

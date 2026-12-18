@@ -30707,18 +30707,16 @@
     },
     "requests": {
       "title": "聯絡人請求",
-      "none": "沒有請求。",
-      "accepting": "正在接受…",
-      "rejecting": "正在拒絕…",
       "awaiting": "等待對方同意",
-      "wantsToConnect": "想將你加為聯絡人",
-      "reject": "拒絕",
       "accept": "接受",
       "waiting": "聯絡人請求，{{count}} 個待處理",
-      "waitingShort": "{{count}} 個待處理",
       "acceptFailed": "無法接受。",
       "rejectFailed": "無法拒絕。",
-      "decline": "拒絕"
+      "decline": "拒絕",
+      "emptyTitle": "沒有待處理的請求",
+      "emptyHint": "好友請求和附近的連線會顯示在這裡。",
+      "addContact": "新增聯絡人",
+      "sent": "已傳送"
     },
     "section": {
       "collapse": "收合聯絡人",
