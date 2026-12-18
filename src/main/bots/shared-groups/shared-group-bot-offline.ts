@@ -21,7 +21,7 @@ import type {
   OfflineOwnBotTurnInput,
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
-import { executeBotTurnWithFailover } from '../bot-provider-failover'
+import { executeBotTurnWithFailover } from '../bot-turn-failover'
 
 export async function executeOfflineOwnBotTurn(args: {
   input: OfflineOwnBotTurnInput
@@ -104,11 +104,21 @@ export async function executeOfflineOwnBotTurn(args: {
     memoryScope
   })
   try {
-    const { result, switchNotice } = await executeBotTurnWithFailover({
+    const { result } = await executeBotTurnWithFailover({
       bot,
       resolveFailoverProvider: deps.resolveFailoverProvider,
-      onSwitched: ({ fromAgent, toAgent, notice }) => {
-        deps.onProviderSwitched?.({ botId: input.botId, fromAgent, toAgent, notice })
+      turnPolicy: policy,
+      onSwitched: ({ fromAgent, toAgent, notice, cause }) => {
+        deps.onProviderSwitched?.({
+          botId: input.botId,
+          fromAgent,
+          toAgent,
+          notice,
+          cause,
+          conversationId: input.conversationId,
+          conversationKind: input.conversationKind,
+          conversationTitle: input.conversationTitle
+        })
       },
       executeTurn: (effectiveBot) =>
         deps.executeTurn({
@@ -152,10 +162,8 @@ export async function executeOfflineOwnBotTurn(args: {
         policy
       })
     }
-    const baseMetadata: Record<string, unknown> = {
-      offline_own_bot_reply: true,
-      ...(switchNotice ? { provider_failover_notice: switchNotice } : {})
-    }
+    // Which provider answered, and why it changed, stays with the owner: never sent with the reply.
+    const baseMetadata: Record<string, unknown> = { offline_own_bot_reply: true }
     await deps.enqueueOfflineBotReply?.({
       conversationId: input.conversationId,
       clientMessageId,

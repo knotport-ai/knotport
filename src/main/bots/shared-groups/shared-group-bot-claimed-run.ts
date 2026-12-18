@@ -3,11 +3,8 @@ import type { Bot } from '../../../shared/bot-types'
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
-import {
-  buildThreadMessageMetadata,
-  type MessageThreadReference
-} from '../../../shared/conversations/message-thread'
-import { resolveTurnToolPolicy, type ResolvedTurnToolPolicy } from './non-owner-tool-policy'
+import { buildThreadMessageMetadata } from '../../../shared/conversations/message-thread'
+import { resolveTurnToolPolicy } from './non-owner-tool-policy'
 import { gateClaimedBotTurn } from './non-owner-pre-execution-gate'
 import { sanitizeExternalBotReply } from './outbound-reply-sanitizer'
 import {
@@ -21,8 +18,13 @@ import {
   type DirectOwnerIntroduction,
   type SharedTurnPromptInput
 } from './shared-group-bot-turn-prompt'
-import type { BotTurnCallbacks, SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
-import { executeBotTurnWithFailover } from '../bot-provider-failover'
+import type {
+  ActiveClaimedRunHandle,
+  BotTurnCallbacks,
+  SharedGroupBotRunnerDeps,
+  TurnItemState
+} from './shared-group-bot-runner-types'
+import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import {
   desktopOwnerCommandVerifier,
   OwnerCommandVerificationError
@@ -34,24 +36,7 @@ import {
   settleQuietClaimedRun
 } from './shared-group-bot-delegation-lifecycle'
 
-export type ActiveClaimedRunHandle = {
-  runId: string
-  botId: BotId
-  delegationId?: string | null
-  delegationSettled?: boolean
-  sessionId: string | null
-  itemUid: string | null
-  policy: ResolvedTurnToolPolicy | null
-  controller: AbortController
-  canceled: boolean
-  heartbeat: RunHeartbeatController | null
-  triggerThread: MessageThreadReference | null
-}
-
-export type TurnItemState = {
-  getItemUid: () => string | null
-  ensureItemUid: () => Promise<string | null>
-}
+export type { ActiveClaimedRunHandle, TurnItemState } from './shared-group-bot-runner-types'
 
 function hasTrackedRunWork(claimed: ClaimedAgentRunSnapshot): boolean {
   return Boolean(
@@ -93,6 +78,7 @@ export async function runClaimedBotTurn(args: {
     claimed.bot_id
   )
   active.triggerThread = context.triggerThread ?? null
+  active.conversation = { kind: context.kind, title: context.title }
   if (!args.isActive()) {
     return
   }
@@ -226,13 +212,23 @@ export async function runClaimedBotTurn(args: {
       ? (deps.resolveDirectOwnerIntroduction?.(claimed, context) ?? null)
       : null
   let ownerIntroduction: DirectOwnerIntroduction | null = null
-  const { result, switchNotice } = await executeBotTurnWithFailover({
+  const { result } = await executeBotTurnWithFailover({
     bot,
     signal: active.controller.signal,
     resolveFailoverProvider: deps.resolveFailoverProvider,
-    onSwitched: ({ fromAgent, toAgent, notice }) => {
+    turnPolicy: policy,
+    onSwitched: ({ fromAgent, toAgent, notice, cause }) => {
       heartbeat.pushLabel('Working')
-      deps.onProviderSwitched?.({ botId: claimed.bot_id, fromAgent, toAgent, notice })
+      deps.onProviderSwitched?.({
+        botId: claimed.bot_id,
+        fromAgent,
+        toAgent,
+        notice,
+        cause,
+        conversationId: claimed.conversation_id,
+        conversationKind: context.kind,
+        conversationTitle: context.title
+      })
     },
     executeTurn: (effectiveBot) => {
       ownerIntroduction = readOwnerIntroduction()
@@ -269,10 +265,10 @@ export async function runClaimedBotTurn(args: {
     return
   }
 
+  // Which provider answered, and why it changed, is the owner's alone: never uploaded with the reply.
   const baseMetadata: Record<string, unknown> = {
     answers_message_id: claimed.trigger_message_id,
-    ...(claimed.delegation_id ? { delegation_id: claimed.delegation_id } : {}),
-    ...(switchNotice ? { provider_failover_notice: switchNotice } : {})
+    ...(claimed.delegation_id ? { delegation_id: claimed.delegation_id } : {})
   }
   const replyMetadata = context.triggerThread
     ? buildThreadMessageMetadata(context.triggerThread, baseMetadata)

@@ -1,6 +1,7 @@
 // Types for `SharedGroupBotRunner` (Phase 5b desktop host runner).
 import type { Bot, BotAgent } from '../../../shared/bot-types'
-import type { ResolveBotTurnFailoverFn } from '../bot-provider-failover'
+import type { ProviderFailoverCause } from '../../../shared/bots/provider-failover'
+import type { ResolveBotTurnFailoverFn } from '../bot-turn-failover'
 import type {
   AgentRunSnapshot,
   ClaimedAgentRunSnapshot
@@ -16,7 +17,7 @@ import type { AccountId } from '../../../shared/conversations/people'
 import type { WithSyncAuth } from '../../people/people-service'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type { NonOwnerPolicyOptions, ResolvedTurnToolPolicy } from './non-owner-tool-policy'
-import type { RunHeartbeatFn } from './shared-group-bot-heartbeat'
+import type { RunHeartbeatController, RunHeartbeatFn } from './shared-group-bot-heartbeat'
 import type {
   SharedGroupBotItemsPort,
   SharedGroupItemConversationKind
@@ -44,6 +45,27 @@ export type SharedConversationContextSnapshot = {
   recentMessages: readonly SharedConversationHistoryEntry[]
   /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
   peerBots?: readonly PermittedPeerBotSummary[]
+}
+
+/** A turn in a shared conversation moved to another agent; told to the owner alone, locally. */
+export type BotProviderSwitchNotice = {
+  botId: BotId
+  fromAgent: BotAgent
+  toAgent: BotAgent
+  notice: string
+  cause: ProviderFailoverCause
+  conversationId: ConversationId
+  conversationKind: SharedGroupItemConversationKind
+  conversationTitle?: string
+}
+
+/** A turn that failed where the requester read only that no reply came; the owner is told why. */
+export type BotTurnFailureNotice = {
+  botId: BotId
+  conversationId: ConversationId
+  conversationKind?: SharedGroupItemConversationKind
+  conversationTitle?: string
+  error: unknown
 }
 
 export type BotTurnCallbacks = {
@@ -139,14 +161,12 @@ export type SharedGroupBotRunnerDeps = {
     title?: string
   }) => Promise<ConversationMemoryScopeContext | null>
   executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
-  /** Optional provider failover resolver for pre-flight checks and reactive retry on usageLimitReached. */
+  /** Optional provider failover resolver for pre-flight checks and reactive switches on a failed turn. */
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
-  onProviderSwitched?: (info: {
-    botId: BotId
-    fromAgent: BotAgent
-    toAgent: BotAgent
-    notice: string
-  }) => void
+  /** Owner-local notice of a failover; never part of what the conversation's members receive. */
+  onProviderSwitched?: (info: BotProviderSwitchNotice) => void
+  /** Owner-local notice of a failed turn another requester saw only generically. */
+  onTurnFailed?: (info: BotTurnFailureNotice) => void
   stopSession?: (sessionId: string) => Promise<void>
   botItems?: SharedGroupBotItemsPort
   /** Optional server delegation lifecycle port so claimed delegation runs settle cleanly. */
@@ -187,4 +207,25 @@ export type OfflineOwnBotTurnInput = {
   recentMessages: readonly SharedConversationHistoryEntry[]
   /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
   peerBots?: readonly PermittedPeerBotSummary[]
+}
+
+export type ActiveClaimedRunHandle = {
+  runId: string
+  botId: BotId
+  delegationId?: string | null
+  delegationSettled?: boolean
+  sessionId: string | null
+  itemUid: string | null
+  policy: ResolvedTurnToolPolicy | null
+  /** The conversation as read for the turn, for the owner's local notices about it. */
+  conversation: { kind: SharedGroupItemConversationKind; title: string } | null
+  controller: AbortController
+  canceled: boolean
+  heartbeat: RunHeartbeatController | null
+  triggerThread: MessageThreadReference | null
+}
+
+export type TurnItemState = {
+  getItemUid: () => string | null
+  ensureItemUid: () => Promise<string | null>
 }

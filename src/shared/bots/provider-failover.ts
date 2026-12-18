@@ -141,16 +141,51 @@ export function botProviderDisplayName(agent: string): string {
 }
 
 // "Switched to Codex (Antigravity reached its usage limit)", optionally with ", resets <when>"; or
-// a switch after throttling that would not stop, or after the next agent could not start.
+// a switch after throttling that would not stop, after the agent could not start, after its account
+// must sign in again, or after the provider stayed unavailable.
 const PROVIDER_FAILOVER_NOTICE_PATTERN =
-  /^Switched to (.+?) \((.+?) (reached its usage limit(?:, resets [^()]+)?|kept rate limiting requests|could not start)\)$/
+  /^Switched to (.+?) \((.+?) (reached its usage limit(?:, resets [^()]+)?|kept rate limiting requests|could not start|needs to be signed in again|was unavailable)\)$/
 
-export type ProviderFailoverCause = 'quota' | 'throttle' | 'start-failed'
+/** Why a chat or turn left its agent: the one reading every failover path shares. */
+export type ProviderFailoverCause = 'quota' | 'throttle' | 'start-failed' | 'auth' | 'transient'
 
-const FAILOVER_CAUSE_WORDS: Record<ProviderFailoverCause, string> = {
+/** How a failed Bot turn reads to failover, by cause; null is a failure that never fails over. */
+export type BotTurnFailureVerdict =
+  | { kind: 'quota'; resetsAt?: number }
+  | { kind: 'throttle' }
+  | { kind: 'transient' }
+  | { kind: 'auth' }
+  | { kind: 'start-failed' }
+
+/** Failure kinds (AgentSessionFailureKind) that say the agent's account must sign in again. */
+export const BOT_AUTH_FAILURE_KINDS: ReadonlySet<string> = new Set(['notSignedIn'])
+
+/** Failure kinds that say the agent could not start at all where the chat runs. */
+export const BOT_START_FAILURE_KINDS: ReadonlySet<string> = new Set([
+  'providerStartFailed',
+  'startFailed',
+  'restartFailed',
+  'cliMissing',
+  'agentCommandNotRunnable',
+  'runtimeNotInstalled',
+  'launchPreparationFailed'
+])
+
+/** Failure kinds that say the provider was unavailable for now, so one more try may well run. */
+export const BOT_TRANSIENT_FAILURE_KINDS: ReadonlySet<string> = new Set([
+  'providerUnavailable',
+  'providerResponseFailed',
+  'providerExited',
+  'hostFault'
+])
+
+/** What the agent did, by cause, as the notices say it: "Claude <words>". */
+export const FAILOVER_CAUSE_WORDS: Record<ProviderFailoverCause, string> = {
   quota: 'reached its usage limit',
   throttle: 'kept rate limiting requests',
-  'start-failed': 'could not start'
+  'start-failed': 'could not start',
+  auth: 'needs to be signed in again',
+  transient: 'was unavailable'
 }
 
 export function formatProviderFailoverNotice(

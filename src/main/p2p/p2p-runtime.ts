@@ -12,6 +12,7 @@ import { desktopNonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust
 import { sharedBotPendingApprovals } from '../bots/shared-groups/shared-bot-pending-approvals'
 import { executeFallbackBotTurn } from '../bots/shared-groups/desktop-shared-group-bot-runner'
 import { resolveBotFailoverProvider } from '../bots/bot-provider-failover'
+import { privateModeOwnerNoticeHandlers } from '../bots/bot-owner-failover-notice'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { resolveCommitMessageSettings } from '../text-generation/commit-message-text-generation'
@@ -212,7 +213,13 @@ export async function connectP2pForAccount(
         }
         return await executeFallbackBotTurn(input, botRuntime.getSettings)
       },
-      resolveFailoverProvider: async ({ currentAgent, triedProviders, reason }) => {
+      resolveFailoverProvider: async ({
+        currentAgent,
+        triedProviders,
+        reason,
+        turnPolicy,
+        cause
+      }) => {
         const runtime = botRuntime.getRuntime?.() ?? null
         if (!runtime || sharedService !== service) {
           return null
@@ -220,9 +227,18 @@ export async function connectP2pForAccount(
         return resolveBotFailoverProvider(runtime, {
           currentAgent,
           excludeAgents: triedProviders,
-          forceSwitch: reason === 'reactive'
+          forceSwitch: reason === 'reactive',
+          turnPolicy,
+          cause
         })
       },
+      // Both notices stay on this device, in the bot's Home chat; the peer never reads them.
+      ...privateModeOwnerNoticeHandlers({
+        getRuntime: botRuntime.getRuntime,
+        listBots: botRuntime.listBots,
+        isCurrent: () => sharedService === service,
+        onError: (error) => console.warn('[p2p-private-bot-runner] owner notice failed:', error)
+      }),
       stopSession: async (sessionId) => {
         const adapter = resolveAdapter()
         if (adapter) {

@@ -6,19 +6,42 @@ import {
 import { describe, expect, it, vi } from 'vitest'
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
+import { BotTurnFailureError } from '../../shared/bots/bot-turn-failure'
 import { formatProviderFailoverNotice } from '../../shared/bots/provider-failover'
+import type { AgentRunFrozenIdentity } from '../../shared/conversations/agent-run-wire'
+import {
+  BotIdSchema,
+  ConversationIdSchema,
+  ServerMessageIdSchema
+} from '../../shared/conversations/chat-view'
+import { AccountIdSchema } from '../../shared/conversations/people'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
+import type * as LedgerModule from '../providers/failover/provider-limit-ledger'
 import {
   clearReadyBotAgentsCache,
   executeBotTurnWithFailover,
-  resolveBotFailoverProvider
+  resolveBotFailoverProvider,
+  type ResolveBotTurnFailoverFn
 } from './bot-provider-failover'
+import { TRANSIENT_RETRY_DELAY_MS } from '../providers/failover/bot-turn-failure-classification'
+import { THROTTLE_RETRIES_BEFORE_SWITCH } from '../providers/failover/provider-limit-classification'
+import {
+  resolveTurnToolPolicy,
+  UnsupportedConfinedBotAgentError
+} from './shared-groups/non-owner-tool-policy'
 import {
   handleBotSessionUsageLimitTurnEnd,
   preflightBotSessionSend
 } from './bot-session-provider-failover'
+
+// The process ledger is read here as a clean slate; the shared test worker keeps one module cache
+// across files, so a ledger of this file's own keeps other suites' recorded failures out.
+vi.mock('../providers/failover/provider-limit-ledger', async (original) => {
+  const ledger = await original<typeof LedgerModule>()
+  return { ...ledger, providerLimitLedger: new ledger.ProviderLimitLedger() }
+})
 
 const menuMock = vi.hoisted(() => ({
   rows: [
@@ -91,6 +114,31 @@ function makeBot(overrides: Partial<Bot> = {}): Bot {
   }
 }
 
+const FIXED_NOW = 1_765_300_000_000
+const noWait = async (): Promise<void> => {}
+
+/** A ledger of its own, so what one test's turns record never reaches another test. */
+function fakeLedger() {
+  return { record: vi.fn(), succeeded: vi.fn() }
+}
+
+/** A member's mention, as the server froze it: the turn it starts is confined. */
+function peerFrozenIdentity(): AgentRunFrozenIdentity {
+  return {
+    conversation_id: ConversationIdSchema.parse('0193a600-1122-7000-8abc-001122334499'),
+    trigger_message_id: ServerMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccddeeff'),
+    trigger_message_sequence: 2,
+    bot_id: BotIdSchema.parse('bot_research'),
+    owner_account_id: AccountIdSchema.parse('acct_11111111111111111111111111111111'),
+    requester_account_id: AccountIdSchema.parse('acct_22222222222222222222222222222222'),
+    requester_display_name: 'Peer',
+    is_owner_request: false,
+    is_requester_owner_contact: true,
+    trigger_kind: 'mention',
+    joined_in: false
+  }
+}
+
 describe('executeBotTurnWithFailover', () => {
   it('performs pre-flight failover before the first turn and clears incompatible model overrides', async () => {
     const bot = makeBot()
@@ -99,6 +147,7 @@ describe('executeBotTurnWithFailover', () => {
 
     const outcome = await executeBotTurnWithFailover({
       bot,
+      ledger: fakeLedger(),
       resolveFailoverProvider: async ({ currentAgent, reason }) => {
         if (reason === 'pre-flight' && currentAgent === 'claude') {
           return {
@@ -131,6 +180,7 @@ describe('executeBotTurnWithFailover', () => {
 
     const outcome = await executeBotTurnWithFailover({
       bot,
+      ledger: fakeLedger(),
       resolveFailoverProvider: async ({ currentAgent, triedProviders, reason }) => {
         if (reason === 'reactive' && currentAgent === 'claude' && !triedProviders.has('codex')) {
           return {
@@ -164,6 +214,7 @@ describe('executeBotTurnWithFailover', () => {
     await expect(
       executeBotTurnWithFailover({
         bot,
+        ledger: fakeLedger(),
         resolveFailoverProvider: async ({ triedProviders, reason }) => {
           if (reason !== 'reactive') {
             return null
@@ -182,7 +233,7 @@ describe('executeBotTurnWithFailover', () => {
     expect(attempts).toEqual(['claude', 'antigravity', 'codex'])
   })
 
-  it('does not retry on non-usage-limit errors', async () => {
+  it('does not retry on errors that name no provider failure', async () => {
     const resolveFailoverProvider = vi.fn(async () => ({
       agent: 'antigravity' as const,
       notice: 'Switched'
@@ -191,13 +242,14 @@ describe('executeBotTurnWithFailover', () => {
     await expect(
       executeBotTurnWithFailover({
         bot: makeBot(),
+        ledger: fakeLedger(),
         resolveFailoverProvider: async (args) =>
           args.reason === 'reactive' ? resolveFailoverProvider() : null,
         executeTurn: async () => {
-          throw new Error('Network connection reset')
+          throw new Error('Cannot read properties of undefined')
         }
       })
-    ).rejects.toThrow('Network connection reset')
+    ).rejects.toThrow('Cannot read properties of undefined')
 
     expect(resolveFailoverProvider).not.toHaveBeenCalled()
   })
@@ -429,5 +481,347 @@ describe('direct Bot chat pre-flight and reactive failover', () => {
         text: 'Switched to Antigravity (Claude reached its usage limit)'
       })
     ])
+  })
+})
+
+describe('executeBotTurnWithFailover across failure causes', () => {
+  it('moves straight off an agent whose account must sign in again, and tells the ledger', async () => {
+    const ledger = fakeLedger()
+    const wait = vi.fn(noWait)
+    const onSwitched = vi.fn()
+    const attempts: BotAgent[] = []
+    const resolver = vi.fn<ResolveBotTurnFailoverFn>(async ({ reason, cause }) =>
+      reason === 'reactive' && cause === 'auth'
+        ? {
+            agent: 'codex',
+            notice: formatProviderFailoverNotice('claude', 'codex', 'auth'),
+            cause: 'auth'
+          }
+        : null
+    )
+
+    const outcome = await executeBotTurnWithFailover({
+      bot: makeBot(),
+      resolveFailoverProvider: resolver,
+      onSwitched,
+      wait,
+      ledger,
+      now: () => FIXED_NOW,
+      executeTurn: async (effectiveBot) => {
+        attempts.push(effectiveBot.agent)
+        if (effectiveBot.agent === 'claude') {
+          throw new BotTurnFailureError({ kind: 'notSignedIn', detail: 'Claude is not signed in.' })
+        }
+        return { replyText: 'ok' }
+      }
+    })
+
+    expect(attempts).toEqual(['claude', 'codex'])
+    expect(wait).not.toHaveBeenCalled()
+    expect(ledger.record).toHaveBeenCalledWith('claude', 'start-failed')
+    expect(ledger.succeeded).toHaveBeenCalledWith('codex')
+    expect(onSwitched).toHaveBeenCalledWith({
+      fromAgent: 'claude',
+      toAgent: 'codex',
+      cause: 'auth',
+      notice: 'Switched to Codex (Claude needs to be signed in again)'
+    })
+    expect(outcome.switchNotice).toBe('Switched to Codex (Claude needs to be signed in again)')
+    expect(outcome.bot.launch).toBeUndefined()
+  })
+
+  it('moves off any agent that could not start, whether its CLI is missing or its start failed', async () => {
+    for (const kind of ['cliMissing', 'providerStartFailed']) {
+      const ledger = fakeLedger()
+      const attempts: BotAgent[] = []
+      const outcome = await executeBotTurnWithFailover({
+        bot: makeBot({ agent: 'antigravity', launch: undefined }),
+        resolveFailoverProvider: async ({ reason, cause, currentAgent }) =>
+          reason === 'reactive' && cause === 'start-failed' && currentAgent === 'antigravity'
+            ? {
+                agent: 'codex',
+                notice: formatProviderFailoverNotice('antigravity', 'codex', 'start-failed'),
+                cause: 'start-failed'
+              }
+            : null,
+        wait: noWait,
+        ledger,
+        now: () => FIXED_NOW,
+        executeTurn: async (effectiveBot) => {
+          attempts.push(effectiveBot.agent)
+          if (effectiveBot.agent === 'antigravity') {
+            throw new BotTurnFailureError({ kind })
+          }
+          return { replyText: 'ok' }
+        }
+      })
+      expect(attempts).toEqual(['antigravity', 'codex'])
+      expect(ledger.record).toHaveBeenCalledWith('antigravity', 'start-failed')
+      expect(outcome.bot.agent).toBe('codex')
+      expect(outcome.switchNotice).toBe('Switched to Codex (Antigravity could not start)')
+    }
+  })
+
+  it('gives a provider that was unavailable one more try before moving on, and a throttled one two', async () => {
+    const outage = fakeLedger()
+    const outageWait = vi.fn(noWait)
+    const outageAttempts: BotAgent[] = []
+    const recovered = await executeBotTurnWithFailover({
+      bot: makeBot(),
+      resolveFailoverProvider: async ({ reason, cause }) =>
+        reason === 'reactive' && cause === 'transient'
+          ? {
+              agent: 'codex',
+              notice: formatProviderFailoverNotice('claude', 'codex', 'transient'),
+              cause: 'transient'
+            }
+          : null,
+      wait: outageWait,
+      ledger: outage,
+      now: () => FIXED_NOW,
+      executeTurn: async (effectiveBot) => {
+        outageAttempts.push(effectiveBot.agent)
+        if (effectiveBot.agent === 'claude') {
+          throw new BotTurnFailureError({ kind: 'providerResponseFailed', status: 503 })
+        }
+        return { replyText: 'ok' }
+      }
+    })
+    expect(outageAttempts).toEqual(['claude', 'claude', 'codex'])
+    expect(outageWait).toHaveBeenCalledTimes(1)
+    expect(outageWait).toHaveBeenCalledWith(TRANSIENT_RETRY_DELAY_MS, undefined)
+    expect(outage.record).toHaveBeenCalledWith('claude', 'transient')
+    expect(recovered.switchNotice).toBe('Switched to Codex (Claude was unavailable)')
+
+    // A blip that passes on the retry never moves the turn, and leaves nothing in the ledger.
+    const blip = fakeLedger()
+    const blipAttempts: BotAgent[] = []
+    let blips = 0
+    const stayed = await executeBotTurnWithFailover({
+      bot: makeBot(),
+      resolveFailoverProvider: async ({ reason }) =>
+        reason === 'reactive' ? { agent: 'codex', notice: 'Switched to Codex' } : null,
+      wait: noWait,
+      ledger: blip,
+      now: () => FIXED_NOW,
+      executeTurn: async (effectiveBot) => {
+        blipAttempts.push(effectiveBot.agent)
+        if (blips++ === 0) {
+          throw new Error('fetch failed')
+        }
+        return { replyText: 'ok' }
+      }
+    })
+    expect(blipAttempts).toEqual(['claude', 'claude'])
+    expect(stayed.bot.agent).toBe('claude')
+    expect(stayed.switchNotice).toBeNull()
+    expect(blip.record).not.toHaveBeenCalled()
+
+    const throttle = fakeLedger()
+    const throttleWait = vi.fn(noWait)
+    const throttleAttempts: BotAgent[] = []
+    const moved = await executeBotTurnWithFailover({
+      bot: makeBot(),
+      resolveFailoverProvider: async ({ reason, cause }) =>
+        reason === 'reactive' && cause === 'throttle'
+          ? {
+              agent: 'codex',
+              notice: formatProviderFailoverNotice('claude', 'codex', 'throttle'),
+              cause: 'throttle'
+            }
+          : null,
+      wait: throttleWait,
+      ledger: throttle,
+      now: () => FIXED_NOW,
+      executeTurn: async (effectiveBot) => {
+        throttleAttempts.push(effectiveBot.agent)
+        if (effectiveBot.agent === 'claude') {
+          throw new BotTurnFailureError({
+            kind: 'providerRejected',
+            status: 429,
+            detail: 'Too many requests'
+          })
+        }
+        return { replyText: 'ok' }
+      }
+    })
+    expect(throttleAttempts).toEqual(['claude', 'claude', 'claude', 'codex'])
+    expect(throttleWait).toHaveBeenCalledTimes(THROTTLE_RETRIES_BEFORE_SWITCH)
+    expect(
+      throttle.record.mock.calls.filter(
+        ([agent, reason]) => agent === 'claude' && reason === 'throttle'
+      )
+    ).toHaveLength(THROTTLE_RETRIES_BEFORE_SWITCH + 1)
+    expect(moved.switchNotice).toBe('Switched to Codex (Claude kept rate limiting requests)')
+  })
+
+  it('never fails over on a Stop, a policy refusal, a turn whose tools may already have acted, or a plain crash', async () => {
+    const resolver = vi.fn(async () => ({ agent: 'codex' as const, notice: 'Switched to Codex' }))
+    const failures: unknown[] = [
+      Object.assign(new Error('Bot turn failed: usageLimitReached'), { name: 'AbortError' }),
+      new UnsupportedConfinedBotAgentError('gemini'),
+      new BotTurnFailureError({ kind: 'usageLimitReached', toolsRan: true }),
+      new Error('Cannot read properties of undefined')
+    ]
+    for (const failure of failures) {
+      const ledger = fakeLedger()
+      await expect(
+        executeBotTurnWithFailover({
+          bot: makeBot(),
+          resolveFailoverProvider: async (args) => (args.reason === 'reactive' ? resolver() : null),
+          wait: noWait,
+          ledger,
+          now: () => FIXED_NOW,
+          executeTurn: async () => {
+            throw failure
+          }
+        })
+      ).rejects.toBe(failure)
+      expect(ledger.record).not.toHaveBeenCalled()
+    }
+    // A turn stopped while it ran stays where it was, whatever its failure's words name.
+    const controller = new AbortController()
+    const ledger = fakeLedger()
+    await expect(
+      executeBotTurnWithFailover({
+        bot: makeBot(),
+        signal: controller.signal,
+        resolveFailoverProvider: async (args) => (args.reason === 'reactive' ? resolver() : null),
+        wait: noWait,
+        ledger,
+        now: () => FIXED_NOW,
+        executeTurn: async () => {
+          controller.abort()
+          throw new Error('Bot turn failed: usageLimitReached')
+        }
+      })
+    ).rejects.toThrow('usageLimitReached')
+    expect(ledger.record).not.toHaveBeenCalled()
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  it('keeps a confined turn on agents that enforce its confinement, whatever the resolver offers', async () => {
+    const policy = resolveTurnToolPolicy(peerFrozenIdentity(), { ownerCwd: '/bot-home' })
+    expect(policy.confined).toBe(true)
+    const offeredTo: unknown[] = []
+    const refusedAttempts: BotAgent[] = []
+    await expect(
+      executeBotTurnWithFailover({
+        bot: makeBot(),
+        turnPolicy: policy,
+        resolveFailoverProvider: async (args) => {
+          offeredTo.push(args.turnPolicy)
+          return args.reason === 'reactive'
+            ? { agent: 'gemini', notice: formatProviderFailoverNotice('claude', 'gemini') }
+            : null
+        },
+        wait: noWait,
+        ledger: fakeLedger(),
+        now: () => FIXED_NOW,
+        executeTurn: async (effectiveBot) => {
+          refusedAttempts.push(effectiveBot.agent)
+          throw new Error('Bot turn failed: usageLimitReached')
+        }
+      })
+    ).rejects.toThrow('usageLimitReached')
+    expect(refusedAttempts).toEqual(['claude'])
+    expect(offeredTo).toEqual([policy, policy])
+
+    const takenAttempts: BotAgent[] = []
+    const outcome = await executeBotTurnWithFailover({
+      bot: makeBot(),
+      turnPolicy: policy,
+      resolveFailoverProvider: async ({ reason }) =>
+        reason === 'reactive'
+          ? { agent: 'codex', notice: formatProviderFailoverNotice('claude', 'codex') }
+          : null,
+      wait: noWait,
+      ledger: fakeLedger(),
+      now: () => FIXED_NOW,
+      executeTurn: async (effectiveBot) => {
+        takenAttempts.push(effectiveBot.agent)
+        if (effectiveBot.agent === 'claude') {
+          throw new Error('Bot turn failed: usageLimitReached')
+        }
+        return { replyText: 'ok' }
+      }
+    })
+    expect(takenAttempts).toEqual(['claude', 'codex'])
+    expect(outcome.bot.agent).toBe('codex')
+  })
+})
+
+describe('resolveBotFailoverProvider for a confined turn', () => {
+  it('offers a confined turn only agents that enforce its confinement, and an owner turn the healthiest', async () => {
+    const future = FIXED_NOW + 3_600_000
+    const rateLimits = {
+      ...createEmptyRateLimitState(),
+      claude: {
+        provider: 'claude' as const,
+        session: null,
+        weekly: {
+          usedPercent: 100,
+          windowMinutes: 10080,
+          resetsAt: future,
+          resetDescription: null
+        },
+        updatedAt: FIXED_NOW,
+        error: null,
+        status: 'ok' as const
+      },
+      gemini: {
+        provider: 'gemini' as const,
+        session: { usedPercent: 10, windowMinutes: 300, resetsAt: future, resetDescription: null },
+        weekly: null,
+        updatedAt: FIXED_NOW,
+        error: null,
+        status: 'ok' as const
+      },
+      codex: {
+        provider: 'codex' as const,
+        session: { usedPercent: 50, windowMinutes: 300, resetsAt: future, resetDescription: null },
+        weekly: null,
+        updatedAt: FIXED_NOW,
+        error: null,
+        status: 'ok' as const
+      }
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the resolver reads only the settings and usage members supplied here.
+    const runtime = {
+      requireStore: () => ({ getSettings: () => ({ autoSwitchProviderOnLimit: true }) }),
+      getUsageRateLimits: () => ({ getState: async () => rateLimits })
+    } as unknown as KnotportRuntimeService
+    const rows = menuMock.rows
+    menuMock.rows = [
+      { kind: 'chat', agent: 'claude' },
+      { kind: 'chat', agent: 'gemini' },
+      { kind: 'chat', agent: 'codex' }
+    ]
+    try {
+      clearReadyBotAgentsCache(runtime)
+      const confined = resolveTurnToolPolicy(peerFrozenIdentity(), { ownerCwd: '/bot-home' })
+      expect(
+        await resolveBotFailoverProvider(runtime, {
+          currentAgent: 'claude',
+          now: FIXED_NOW,
+          forceSwitch: true,
+          turnPolicy: confined,
+          cause: 'auth'
+        })
+      ).toMatchObject({
+        agent: 'codex',
+        cause: 'auth',
+        notice: 'Switched to Codex (Claude needs to be signed in again)'
+      })
+      expect(
+        await resolveBotFailoverProvider(runtime, {
+          currentAgent: 'claude',
+          now: FIXED_NOW,
+          turnPolicy: null
+        })
+      ).toMatchObject({ agent: 'gemini', cause: 'quota' })
+    } finally {
+      menuMock.rows = rows
+    }
   })
 })

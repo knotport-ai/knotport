@@ -1,10 +1,6 @@
 // Wires `SharedGroupBotRunner` into desktop `ChatService` and `KnotportRuntimeService`
 // so local Bots claim and reply to `@Bot` mentions in 1:1 DMs and unified groups using
 // the real Knotport Bot structured session runtime with live step streaming and Bot Items.
-import { randomUUID } from 'node:crypto'
-import { mkdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { Bot } from '../../../shared/bot-types'
 import type { AccountId } from '../../../shared/conversations/people'
 import {
@@ -15,10 +11,7 @@ import type { ChatService } from '../../people/chat/chat-service'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
-import { runGenerationRequest } from '../../text-generation/agent-generation-request'
-import { resolveCommitMessageSettings } from '../../text-generation/commit-message-text-generation'
-import { prepareLocalCommitMessageAgentEnv } from '../../text-generation/execution/commit-message-agent-environment'
-import { spawnSourceControlAgent } from '../../text-generation/execution/source-control-agent-launch'
+import type { resolveCommitMessageSettings } from '../../text-generation/commit-message-text-generation'
 import {
   createKnotportRuntimeBotAdapter,
   createRuntimeBotItemsPort,
@@ -39,9 +32,9 @@ import {
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
 import { createDesktopDelegationsPort } from './shared-group-bot-delegation-lifecycle'
-import { assertConfinedBotAgentSupported } from './non-owner-confinement-enforcement'
 import { resolveBotFailoverProvider } from '../bot-provider-failover'
-import type { ExecuteBotTurnInput } from './shared-group-bot-runner-types'
+import { botOwnerNoticeHandlers } from '../bot-owner-failover-notice'
+import { executeFallbackBotTurn } from './desktop-fallback-bot-turn'
 import {
   isRequireSignedOwnerRunsEnabled,
   type RequireSignedOwnerRunsSettings
@@ -53,44 +46,11 @@ import {
 
 export type { DesktopBotRuntimeAdapter } from './desktop-bot-runtime-adapter'
 export { createKnotportRuntimeBotAdapter } from './desktop-bot-runtime-adapter'
+export { executeFallbackBotTurn } from './desktop-fallback-bot-turn'
 
 export type DesktopSharedGroupBotRunnerHandle = {
   onSignedIn: () => Promise<void>
   dispose: () => void
-}
-
-export async function executeFallbackBotTurn(
-  input: ExecuteBotTurnInput,
-  getSettings: () => Parameters<typeof resolveCommitMessageSettings>[0]
-): Promise<{ replyText: string }> {
-  assertConfinedBotAgentSupported('fallback', input.policy)
-  input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
-  const resolved = resolveCommitMessageSettings(getSettings(), undefined, 'commitMessage')
-  if (!resolved.ok) {
-    throw new Error(resolved.error)
-  }
-  const prepared = await prepareLocalCommitMessageAgentEnv(resolved.params.agentId, undefined)
-  if (!prepared.ok) {
-    throw new Error(prepared.error)
-  }
-  const cwd = input.memoryScope?.scopeDir ?? join(tmpdir(), 'knotport-shared-bot-turns')
-  await mkdir(cwd, { recursive: true })
-  const outcome = await runGenerationRequest({
-    params: resolved.params,
-    prompt: input.prompt,
-    target: {
-      kind: 'local',
-      cwd,
-      laneId: randomUUID(),
-      ...(prepared.env ? { env: prepared.env } : {})
-    },
-    operation: 'dictation-cleanup',
-    spawnAgent: spawnSourceControlAgent
-  })
-  if (!outcome.success) {
-    throw new Error(outcome.error)
-  }
-  return { replyText: outcome.rawOutput.trim() }
 }
 
 export function createDesktopSharedGroupBotRunner(deps: {
@@ -244,7 +204,13 @@ export function createDesktopSharedGroupBotRunner(deps: {
       }
       return await executeFallbackBotTurn(input, deps.getSettings)
     },
-    resolveFailoverProvider: async ({ currentAgent, triedProviders, reason }) => {
+    resolveFailoverProvider: async ({
+      currentAgent,
+      triedProviders,
+      reason,
+      turnPolicy,
+      cause
+    }) => {
       const runtime = deps.getRuntime?.() ?? null
       if (!runtime || !isCurrent()) {
         return null
@@ -252,9 +218,19 @@ export function createDesktopSharedGroupBotRunner(deps: {
       return resolveBotFailoverProvider(runtime, {
         currentAgent,
         excludeAgents: triedProviders,
-        forceSwitch: reason === 'reactive'
+        forceSwitch: reason === 'reactive',
+        turnPolicy,
+        cause
       })
     },
+    // Both notices stay on this device, in the bot's Home chat: the conversation's other members
+    // never learn which provider answered, why it changed, or why a reply failed.
+    ...botOwnerNoticeHandlers({
+      getRuntime: deps.getRuntime,
+      listBots: deps.listBots,
+      isCurrent,
+      onError: logError
+    }),
     stopSession: async (sessionId) => {
       const adapter = resolveRuntimeAdapter()
       if (adapter) {

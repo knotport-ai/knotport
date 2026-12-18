@@ -4,7 +4,7 @@ import { resolveDeliverableBotReply } from '../../shared/bot-quiet-result'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { formatSanitizedBotFailureReply } from '../bots/shared-groups/shared-group-bot-runner'
 import { assertConfinedBotAgentSupported } from '../bots/shared-groups/non-owner-confinement-enforcement'
-import { executeBotTurnWithFailover } from '../bots/bot-provider-failover'
+import { executeBotTurnWithFailover } from '../bots/bot-turn-failover'
 import type { BotTurnCallbacks } from '../bots/shared-groups/shared-group-bot-runner-types'
 import { sanitizeStepLabel } from '../bots/shared-groups/step-label-sanitizer'
 import { sanitizeExternalBotReply } from '../bots/shared-groups/outbound-reply-sanitizer'
@@ -185,8 +185,11 @@ export async function runPrivateBotTurn(
       bot,
       signal: controller.signal,
       resolveFailoverProvider: deps.resolveFailoverProvider,
-      onSwitched: ({ notice }) => {
-        pushStepLabel(notice)
+      turnPolicy: turnCtx.policy,
+      // The peer sees only that the bot keeps working; which provider, and why, is the owner's.
+      onSwitched: (info) => {
+        pushStepLabel('Working')
+        deps.onProviderSwitched?.({ ...info, botId: bot.id })
       },
       executeTurn: (effectiveBot) => {
         assertConfinedBotAgentSupported(effectiveBot.agent, turnCtx.policy)
@@ -251,9 +254,12 @@ export async function runPrivateBotTurn(
         runId,
         triggerMessageId,
         threadId,
-        body: formatSanitizedBotFailureReply(error),
+        body: formatSanitizedBotFailureReply(error, isOwnerRequest ? 'owner' : 'member'),
         isError: true
       }).catch(() => {})
+      if (!isOwnerRequest) {
+        deps.onTurnFailed?.({ botId: bot.id, error })
+      }
       await emitStatus('failed', null)
     }
     deps.onError?.(error)

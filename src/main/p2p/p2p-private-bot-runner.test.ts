@@ -5,12 +5,21 @@ import type { P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pPushEvent } from '../../shared/p2p/p2p-events'
 import type { P2pActiveTransport, P2pEncryptedEnvelope } from '../../shared/p2p/p2p-wire'
 import type { ExecuteBotTurnInput } from '../bots/shared-groups/shared-group-bot-runner-types'
+import type * as LedgerModule from '../providers/failover/provider-limit-ledger'
 import { createInMemoryNonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust-store'
+import { MEMBER_BOT_FAILURE_REPLY } from '../bots/shared-groups/non-owner-confinement-enforcement'
 import { P2pPrivateBotRunner } from './p2p-private-bot-runner'
 import { P2pPrivateService } from './p2p-private-service'
 import { createP2pSecretSealer } from './p2p-secret-seal'
 import { P2pStoreDb } from './p2p-store-db'
 import { P2pTransportMux, type P2pTransportChannel } from './p2p-transport-mux'
+
+// Failures these turns record stay in a ledger of this file's own: the shared test worker keeps
+// one module cache across files, so the process ledger would carry them into other suites.
+vi.mock('../providers/failover/provider-limit-ledger', async (original) => {
+  const ledger = await original<typeof LedgerModule>()
+  return { ...ledger, providerLimitLedger: new ledger.ProviderLimitLedger() }
+})
 
 class InMemoryStatelessRelay {
   private readonly handlers = new Map<
@@ -414,6 +423,112 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
         .filter((m) => m.senderKind === 'bot')
         .every((m) => !m.body.includes('NO_REPLY'))
     ).toBe(true)
+
+    runner.dispose()
+    alice.dispose()
+    bob.dispose()
+  })
+
+  it('tells a non-owner peer only that no reply came when the Bot turn fails, never the provider words', async () => {
+    const { relay, aliceId, bobId, alice, bob } = createTwoPeers()
+    const atlas = makeBot('bot_atlas', 'Atlas')
+    const onTurnFailed = vi.fn()
+    const runner = new P2pPrivateBotRunner({
+      service: alice,
+      listBots: () => [atlas],
+      getLocalAccountId: () => 'acct_alice',
+      getPeerDisplayName: () => 'Bob',
+      trustStore: createInMemoryNonOwnerTrustStore({ bot_atlas: ['acct_bob'] }),
+      executeTurn: async () => {
+        throw new Error("Claude usageLimitReached: You've hit your weekly limit")
+      },
+      onTurnFailed,
+      onError: () => {}
+    })
+
+    await alice.setPrivateBotPermission({
+      peerEndpointId: bobId,
+      botId: 'bot_atlas',
+      botName: 'Atlas',
+      mentionableBy: 'members',
+      peerBundle: bob.getPublicKeyBundle()
+    })
+    await waitFor(() =>
+      bob
+        .listPrivateBots(aliceId)
+        .some((b) => b.botId === 'bot_atlas' && b.mentionableBy === 'members')
+    )
+    await bob.sendPrivateMessage({
+      peerEndpointId: aliceId,
+      body: '@Atlas help brainstorm',
+      mentions: [{ kind: 'bot', botId: 'bot_atlas', label: 'Atlas' }]
+    })
+    await waitFor(() => bob.listPrivateMessages(aliceId).some((m) => m.senderKind === 'bot'))
+
+    const bobReply = bob.listPrivateMessages(aliceId).find((m) => m.senderKind === 'bot')
+    expect(bobReply?.botMeta?.isError).toBe(true)
+    expect(bobReply?.body).toBe(MEMBER_BOT_FAILURE_REPLY)
+    expect(JSON.stringify([bob.listPrivateMessages(aliceId), relay.frames])).not.toMatch(
+      /usage ?limit|weekly limit|usageLimitReached/i
+    )
+    // The owner alone is told why, on this device.
+    expect(onTurnFailed).toHaveBeenCalledWith({ botId: 'bot_atlas', error: expect.any(Error) })
+
+    runner.dispose()
+    alice.dispose()
+    bob.dispose()
+  })
+
+  it("keeps a provider switch out of the peer's view: the peer sees the Bot working, the owner alone is told", async () => {
+    const { aliceId, bobId, alice, bob } = createTwoPeers()
+    const atlas = makeBot('bot_atlas', 'Atlas')
+    const bobEvents: P2pPushEvent[] = []
+    bob.onEvent((e) => bobEvents.push(e))
+    const onProviderSwitched = vi.fn()
+    const runner = new P2pPrivateBotRunner({
+      service: alice,
+      listBots: () => [atlas],
+      getLocalAccountId: () => 'acct_alice',
+      getPeerDisplayName: () => 'Bob',
+      stepThrottleMs: 0,
+      resolveFailoverProvider: async ({ reason, currentAgent }) =>
+        reason === 'reactive' && currentAgent === 'claude'
+          ? { agent: 'codex', notice: 'Switched to Codex (Claude reached its usage limit)' }
+          : null,
+      onProviderSwitched,
+      executeTurn: async (input) => {
+        if (input.bot.agent === 'claude') {
+          throw new Error('Bot turn failed: usageLimitReached')
+        }
+        return { replyText: 'Recovered on the next agent' }
+      }
+    })
+
+    await alice.sendPrivateMessage({
+      peerEndpointId: bobId,
+      body: '@Atlas hello',
+      mentions: [{ kind: 'bot', botId: 'bot_atlas', label: 'Atlas' }],
+      peerBundle: bob.getPublicKeyBundle()
+    })
+    await waitFor(() =>
+      bob
+        .listPrivateMessages(aliceId)
+        .some((m) => m.senderKind === 'bot' && m.body === 'Recovered on the next agent')
+    )
+
+    expect(onProviderSwitched).toHaveBeenCalledWith(
+      expect.objectContaining({
+        botId: 'bot_atlas',
+        fromAgent: 'claude',
+        toAgent: 'codex',
+        cause: 'quota'
+      })
+    )
+    const labels = bobEvents.map((e) => (e.kind === 'bot_run_status' ? e.run.stepLabel : null))
+    expect(labels).toContain('Working')
+    expect(JSON.stringify([labels, bob.listPrivateMessages(aliceId)])).not.toMatch(
+      /Switched to|usage limit|codex/i
+    )
 
     runner.dispose()
     alice.dispose()
