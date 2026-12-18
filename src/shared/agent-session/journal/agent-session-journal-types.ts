@@ -80,6 +80,8 @@ export type AgentJournalMessageItem = {
   /** The skills the user picked from the menu for this message, by the file the agent selects
    *  each by. The text still carries each `$name`; agents that select by name ignore this. */
   skills?: AgentJournalSkillRef[]
+  /** Conversation snapshot for this turn only. The provider receives it ahead of the visible blocks. */
+  inheritedContext?: string
   /** Present on a message another agent sent through Knotport; absent, the person's. Host-written,
    *  outside every fingerprint, never sent to the provider. */
   from?: AgentMessageSource

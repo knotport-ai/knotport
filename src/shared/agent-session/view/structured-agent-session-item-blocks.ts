@@ -1,3 +1,4 @@
+import { visibleConversationBlocks } from '../../conversations/inherited-context'
 import type { AgentJournalRenderItem } from '../journal/agent-session-journal-types'
 import {
   CODEX_BROWSER_COMPLETION_PRESENTATION,
@@ -44,6 +45,12 @@ export function itemBlocks(item: AgentJournalRenderItem): {
       }
     }
     const [first] = body.blocks
+    if (body.role === 'user') {
+      const blocks = visibleConversationBlocks(body.blocks)
+      if (blocks !== body.blocks) {
+        return blocks.length ? { role: body.role, blocks } : null
+      }
+    }
     if (body.role === 'assistant' && body.blocks.length === 1 && first?.type === 'text') {
       const text = codexHeartbeatDisplayText(first.text, body.state === 'running')
       if (text === null) {

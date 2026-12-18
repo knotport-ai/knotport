@@ -1,5 +1,6 @@
 // Preserve pre-hydration edits and replay appends on top of loaded drafts plus the unload journal.
 
+import { withoutInheritedContext } from '../../../../../shared/conversations/inherited-context'
 import {
   dirtyScopes,
   isNativeChatSetupDraft,
@@ -116,13 +117,15 @@ function applyLoaded(
       continue
     }
     const { draft, changed, position } = withAppends(scopeKey, stored, readAtSequence)
+    const text = withoutInheritedContext(draft.text)
+    const migrated = text !== draft.text
     reconcileRestoredImageChecks(scopeKey, draft.images, records.get(scopeKey)?.images ?? [])
     installNativeChatDraftRecord(
       scopeKey,
-      draft,
-      position ?? (changed ? undefined : { at: 'start', pending: true })
+      migrated ? { ...draft, text, document: undefined } : draft,
+      migrated ? undefined : (position ?? (changed ? undefined : { at: 'start', pending: true }))
     )
-    if (changed) {
+    if (changed || migrated) {
       dirtyScopes.add(scopeKey)
     }
     notifyScope(scopeKey)

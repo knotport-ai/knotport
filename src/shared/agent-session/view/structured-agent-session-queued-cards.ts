@@ -1,5 +1,6 @@
 // Derive hold labels on the client; the wire carries queue state, not presentation wording.
 
+import { withoutInheritedContext } from '../../conversations/inherited-context'
 import { personTypistOf, type PersonTypist } from '../journal/agent-journal-typed-by'
 import { agentMessageDisplayText } from './messages/agent-message-display-text'
 import { readAutomationRunMessage } from '../../automations/automation-run-message'
@@ -77,7 +78,9 @@ export type QueuedMessageCard = {
 }
 
 export function queuedMessageCardText(body: AgentSessionQueuedMessage['body']): string {
-  return body.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+  return withoutInheritedContext(
+    body.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+  )
 }
 
 export function queuedMessageCardImages(

@@ -1,4 +1,9 @@
 // @vitest-environment happy-dom
+import { reserveStructuredAgentSessionSend } from '../native-chat/session/structured/delivery/structured-agent-session-message-sender'
+import { getStructuredAgentSessionPendingSends } from '../native-chat/session/structured/delivery/structured-agent-session-pending-sends'
+import { pendingConversationContext } from './pending-conversation-context'
+import { readNativeChatComposerDraft } from '../native-chat/drafts/native-chat-composer-draft-store'
+import { structuredAgentSessionDraftScopeKey } from '../native-chat/drafts/native-chat-draft-scope'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -185,7 +190,7 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
       conversationId: GROUP_ID,
       peerName: 'Riya Patel',
       messages: [SAMPLE_MESSAGE],
-      updatedAt: Date.now()
+      updatedAt: Date.parse(SAMPLE_MESSAGE.createdAt)
     })
 
     act(() => {
@@ -219,7 +224,7 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
     expect(menu.querySelector('[data-conversation-launch-tool="browser"]')).not.toBeNull()
     expect(menu.querySelector('[data-conversation-launch-tool="markdown"]')).not.toBeNull()
 
-    // Launch with Inherit chat context ON -> prompt carries the DM message & tab attaches to this DM.
+    // Inheriting a DM opens an empty chat and keeps the snapshot outside the draft.
     const primaryLaunch = menu.querySelector('[data-conversation-launch-primary]')!
     await act(async () => {
       fireEvent.click(primaryLaunch)
@@ -228,8 +233,16 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
     expect(launchAgentMock).toHaveBeenCalledTimes(1)
     const firstCall = launchAgentMock.mock.calls[0]![0] as { prompt?: string; activate?: boolean }
     expect(firstCall.activate).toBe(false)
-    expect(firstCall.prompt).toContain('Inherited context from People DM with Riya Patel')
-    expect(firstCall.prompt).toContain('Can we check the release checklist before Friday?')
+    expect(firstCall.prompt).toBeUndefined()
+    expect(readNativeChatComposerDraft(structuredAgentSessionDraftScopeKey('sess-1')).text).toBe('')
+    const context = pendingConversationContext('sess-1')
+    expect(context?.prompt).toContain('Inherited context from People DM with Riya Patel')
+    expect(context?.prompt).toContain(SAMPLE_MESSAGE.body)
+    expect(pendingConversationContext('other-session')).toBeUndefined()
+    context?.submitted(Promise.resolve('returned'))
+    expect(pendingConversationContext('sess-1')).toBeUndefined()
+    await Promise.resolve()
+    expect(pendingConversationContext('sess-1')?.prompt).toBe(context?.prompt)
 
     const afterInherit = useAppStore.getState()
     expect(afterInherit.activeView).toBe('contact-chat')
@@ -271,6 +284,8 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
     const attachedTwo = afterFresh.conversationAssociatedTabsByKey[originKey] ?? []
     expect(attachedTwo).toHaveLength(2)
     expect(attachedTwo[1]!.inheritedContext).toBe(false)
+    expect(pendingConversationContext('sess-1')).toBeUndefined()
+    expect(pendingConversationContext('sess-2')).toBeUndefined()
     expect(view.baseElement.querySelectorAll('[data-chat-tab-associated="true"]')).toHaveLength(2)
 
     // Rename & close associated tab smoothly.
@@ -302,7 +317,7 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
       messages: [SAMPLE_MESSAGE],
       members: SAMPLE_GROUP.members,
       botMembers: SAMPLE_GROUP.botMembers,
-      updatedAt: Date.now()
+      updatedAt: Date.parse(SAMPLE_MESSAGE.createdAt)
     })
 
     act(() => {
@@ -334,7 +349,40 @@ describe('People DM & Group chat unified + tab menu and session-associated tabs'
     expect(launchAgentMock).toHaveBeenCalledTimes(1)
     const call = launchAgentMock.mock.calls[0]![0] as { agent: string; prompt?: string }
     expect(call.agent).toBe('claude')
-    expect(call.prompt).toContain('Inherited context from Group "C UFishAI & nextknotport"')
+    expect(call.prompt).toBeUndefined()
+    expect(readNativeChatComposerDraft(structuredAgentSessionDraftScopeKey('sess-1')).text).toBe('')
+    const context = pendingConversationContext('sess-1')
+    expect(context?.prompt).toContain('Inherited context from Group "C UFishAI & nextknotport"')
+    expect(context?.prompt).toContain(SAMPLE_MESSAGE.body)
+    const sessionId = 'sess-1'
+    const text = 'Review this checklist.'
+    const opening = reserveStructuredAgentSessionSend({ sessionId, text })
+    const first = getStructuredAgentSessionPendingSends(sessionId)[0]!
+    expect(first.body.blocks).toEqual([{ type: 'text', text }])
+    expect(first.body.inheritedContext).toBe(context?.prompt)
+    const create = opening?.create({ kind: 'local' })
+    expect(create?.message.body.inheritedContext).toBe(context?.prompt)
+    create?.settle({
+      kind: 'recorded',
+      submission: {
+        clientMessageId: first.clientMessageId,
+        fence: 1,
+        payloadFingerprint: 'opening',
+        dispatchState: 'accepted',
+        providerItemId: null,
+        reason: null,
+        submittedAt: 1,
+        resolvedAt: 2
+      }
+    })
+    await opening?.outcome
+    const next = reserveStructuredAgentSessionSend({ sessionId, text: 'Any other concerns?' })
+    expect(next).not.toBeNull()
+    expect(
+      getStructuredAgentSessionPendingSends(sessionId).at(-1)?.body.inheritedContext
+    ).toBeUndefined()
+    next?.release()
+    expect(pendingConversationContext(sessionId)).toBeUndefined()
 
     const state = useAppStore.getState()
     expect(state.activeView).toBe('group-chat')

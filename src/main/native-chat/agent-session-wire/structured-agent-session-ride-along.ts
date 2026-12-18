@@ -166,6 +166,10 @@ export function structuredAgentSessionRideAlong(
         carried || !text
           ? withRideAlong(sent, [...(text ? [text] : []), ...automationResultsRideAlong(results)])
           : { ...sent, blocks: [{ type: 'text' as const, text }, ...sent.blocks] }
+      if (own.inheritedContext) {
+        const { inheritedContext, ...message } = own
+        own = prepend(message, inheritedContext)
+      }
       if (mentions) {
         own = prepend(own, mentions)
       }

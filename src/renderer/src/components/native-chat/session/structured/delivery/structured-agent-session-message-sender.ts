@@ -66,12 +66,15 @@ export function sendStructuredAgentSessionMessage(
     )
     return reservation
   }
-  const entry = takeStructuredAgentSessionSendSlot(input)
-  if (!entry) {
+  const slot = takeStructuredAgentSessionSendSlot(input)
+  if (!slot) {
     return null
   }
+  const { entry, context } = slot
   input.onCreated?.(entry.clientMessageId)
-  return dispatchStructuredAgentSessionSend(entry, input.target)
+  const sent = dispatchStructuredAgentSessionSend(entry, input.target)
+  context?.submitted(sent.outcome)
+  return sent
 }
 
 export type StructuredAgentSessionReservedSend = {
@@ -106,10 +109,11 @@ export type StructuredAgentSessionCreateSend = StructuredAgentSessionSent & {
 export function reserveStructuredAgentSessionSend(
   input: StructuredAgentSessionSendInput
 ): StructuredAgentSessionReservedSend | null {
-  const entry = takeStructuredAgentSessionSendSlot(input)
-  if (!entry) {
+  const slot = takeStructuredAgentSessionSendSlot(input)
+  if (!slot) {
     return null
   }
+  const { entry, context } = slot
   // Once sent, the entry is the send's: what it keeps after settling is not the reservation's.
   let sent = false
   let settleReservation = (_outcome: StructuredAgentSessionSendOutcome): void => {}
@@ -119,6 +123,7 @@ export function reserveStructuredAgentSessionSend(
       resolve(outcome)
     }
   })
+  context?.submitted(outcome)
   const held = (): StructuredAgentSessionPendingSend | undefined =>
     sent ? undefined : findStructuredAgentSessionPendingSend(entry.sessionId, entry.clientMessageId)
   const deadline = setTimeout(() => {
@@ -166,7 +171,12 @@ export function reserveStructuredAgentSessionSend(
         return false
       }
       updateStructuredAgentSessionPendingSend(current.sessionId, current.clientMessageId, {
-        body: structuredAgentSessionSendBody(input.text, input.attachments ?? [], input.skills),
+        body: {
+          ...structuredAgentSessionSendBody(input.text, input.attachments ?? [], input.skills),
+          ...(current.body.inheritedContext
+            ? { inheritedContext: current.body.inheritedContext }
+            : {})
+        },
         previewUris: (input.attachments ?? []).map((image) => image.previewUri)
       })
       return true
