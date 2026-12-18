@@ -11,7 +11,6 @@ import {
 } from '../../../../shared/rpc-contract/bots-items-params'
 
 import { botItemAskAdvice } from '../../../../shared/bots/bot-item-ask-advice'
-import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import { inferBotItemWriteIntent } from '../../../../shared/bots/bot-item-owner-action'
 import {
   dispatchStarterBotId,
@@ -26,7 +25,8 @@ import { assertBotItemAttach, assertBotItemOwnerWrite } from '../../../bots/bot-
 import {
   assertBotItemLinkRoom,
   linkWords,
-  type BotItemLinkInput
+  type BotItemLinkInput,
+  type BotItemSetInput
 } from '../../../bots/bot-items-input'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { Bot } from '../../../../shared/bot-types'
@@ -36,6 +36,7 @@ import { commentAsMaker, requireMakerCommentChat } from './bots-items-maker-comm
 import { runtimeChatHost } from '../../../external-conversations/external-conversation-chat'
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { checkBotItemCloseGuard } from './bots-items-close-guard'
+import { deliverBotItem } from './bots-items-deliver'
 import {
   parseWritableItemLink,
   resolveItem,
@@ -51,7 +52,12 @@ const ADD = defineMethod({
   handler: addItem
 })
 
-async function setItem(params: BotItemsSetParams, context: RpcContext) {
+/** `host`: what only the host sets on the write, never a client's `set` (a delivery's revision facts). */
+async function setItem(
+  params: BotItemsSetParams,
+  context: RpcContext,
+  host: Pick<BotItemSetInput, 'revision'> = {}
+) {
   const writer = writerOf(params, context)
   const store = context.runtime.botItems.store()
   const item = await resolveItem(store, params.item)
@@ -116,7 +122,8 @@ async function setItem(params: BotItemsSetParams, context: RpcContext) {
     intent,
     images,
     admittedFiles: attached.admittedFiles,
-    ...asked
+    ...asked,
+    ...host
   }
   const defined = Object.fromEntries(
     Object.entries(changes).filter(([, value]) => value !== undefined)
@@ -139,35 +146,14 @@ const SET = defineMethod({
   handler: setItem
 })
 
-/** `bot item deliver`: the result handed over for the owner's acceptance. The host writes the ask, so
- *  its Accept (which closes the item) and Request changes are never a bot's to grant or skip. */
+/** `bot item deliver`: the result handed over for the owner's acceptance, as the item's next revision
+ *  (bots-items-deliver.ts). */
 const DELIVER = defineMethod({
   name: 'bots.items.deliver',
   permission: 'workspace',
   share: 'not-shared',
   params: BotItemsDeliver,
-  handler: async (params, context) => {
-    const { callerSessionId, retryRequest, item, expectedVersion, summary, ask, files } = params
-    if (!summary.trim()) {
-      throw new BotItemError(
-        'invalid_argument',
-        'A delivery needs its --summary: what changed, where it is and how to check it.'
-      )
-    }
-    return setItem(
-      {
-        callerSessionId,
-        retryRequest,
-        item,
-        expectedVersion,
-        status: 'needs_you',
-        intent: 'verify',
-        ask: botItemDeliveryAsk(summary, ask?.trim() || undefined),
-        files
-      },
-      context
-    )
-  }
+  handler: (params, context) => deliverBotItem(params, context, setItem)
 })
 
 const COMMENT = defineMethod({

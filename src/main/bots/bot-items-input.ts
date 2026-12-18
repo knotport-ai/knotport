@@ -1,4 +1,5 @@
 // What item writes take and give back, and the bounds every write is held to.
+import type { BotItemDeliveryRevisionMark } from '../../shared/bots/bot-item-delivery-revision'
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -149,6 +150,9 @@ export type BotItemSetInput = {
   selfClosing?: boolean
   /** Set only by Knotport's own flows (see `BotItemCloseOptions`): skips the owner-acceptance gate. */
   ownerGate?: false
+  /** Set by the host, never a client: what `bot item deliver` says about the work it hands over. The
+   *  store numbers the revision itself, on a delivery ask only. */
+  revision?: Omit<BotItemDeliveryRevisionMark, 'rev'>
 }
 
 /** What a write did. */
@@ -158,6 +162,8 @@ export type BotItemWriteOutcome = {
   eventId: number | null
   created?: boolean
   unchanged?: boolean
+  /** A delivery it posted: its comment (`e<id>`) and the revision it recorded. */
+  delivery?: BotItemDeliveryRevisionMark & { deliveryId: string }
 }
 
 const TEXT_LIMITS = {

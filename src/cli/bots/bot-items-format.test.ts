@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BotItem, BotItemEvent } from '../../shared/bots/bot-items'
-import { formatBotItemShow } from './bot-items-format'
+import { formatBotItemShow, formatBotItemWrite } from './bot-items-format'
 
 const item: BotItem = {
   uid: 'i-1',
@@ -98,5 +98,69 @@ describe('formatBotItemShow', () => {
     expect(formatBotItemShow({ item: { ...item, links: links(52) }, events: [] }, 4_000)).toContain(
       '  2 earlier links; --json lists them all'
     )
+  })
+})
+
+describe('the delivery ledger', () => {
+  it('names the revision a delivery recorded, with how far its work got', () => {
+    const output = formatBotItemWrite({
+      item: { ...item, status: 'needs_you' },
+      eventId: 'e4',
+      delivery: {
+        deliveryId: 'e4',
+        rev: 2,
+        maturity: 'local-only',
+        branch: 'fix/flaky',
+        commit: 'abc1234'
+      }
+    })
+    expect(output.split('\n')[1]).toBe(
+      "Delivered v2 (e4) · local-only · fix/flaky @ abc1234 · your owner's Accept closes the item"
+    )
+    expect(
+      formatBotItemWrite({ item, eventId: 'e5', delivery: { deliveryId: 'e5', rev: 1 } })
+    ).toContain("Delivered v1 (e5) · your owner's Accept closes the item")
+    expect(formatBotItemWrite({ item, eventId: 'e6' })).not.toContain('Delivered')
+  })
+
+  it('prints each revision and what the owner made of it on show, and nothing for an item without', () => {
+    const output = formatBotItemShow({
+      item: {
+        ...item,
+        deliveries: [
+          {
+            rev: 1,
+            deliveryId: 'e4',
+            deliveredAt: 1_000,
+            maturity: 'pr-open',
+            outcome: 'changes-requested',
+            decision: 'request_changes',
+            decidedAt: 2_000,
+            decidedBy: { kind: 'owner' }
+          },
+          {
+            rev: 2,
+            deliveryId: 'e7',
+            deliveredAt: 3_000,
+            outcome: 'superseded',
+            decision: 'accept',
+            decidedAt: 4_000,
+            decidedBy: { kind: 'owner' },
+            supersededAt: 5_000
+          },
+          { rev: 3, deliveryId: 'e9', deliveredAt: 6_000, branch: 'fix/flaky', outcome: 'pending' }
+        ]
+      },
+      events: []
+    })
+    expect(output).toContain(
+      [
+        'Deliveries:',
+        '  v1 e4 · pr-open · changes requested',
+        '  v2 e7 · accepted, then superseded by newer work',
+        '  v3 e9 · fix/flaky · waiting on your owner'
+      ].join('\n')
+    )
+    expect(formatBotItemShow({ item, events: [] })).not.toContain('Deliveries:')
   })
 })

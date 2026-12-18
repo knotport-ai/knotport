@@ -7190,6 +7190,9 @@
         "changed": "изменил(а): {{field}}",
         "closed": "отметил(а) это выполненным",
         "accepted": "принял(а) это и отметил(а) выполненным",
+        "acceptedRevision": "принял(а) {{rev}} и отметил(а) как выполненное",
+        "requestedChanges": "запросил(а) изменения в {{rev}}",
+        "requestedChangesPlain": "запросил(а) изменения",
         "autoCloseGranted": "разрешил(а) боту закрыть это после завершения работы",
         "autoCloseTakenBack": "отозвал(а) разрешение боту закрыть это",
         "selfClosingDeclared": "объявил(а) это самозакрывающимся: передавать нечего",
@@ -7217,6 +7220,22 @@
         "unsnoozed": "вернул(а) это из отложенных",
         "snoozeEnded": "Возвращено из отложенных досрочно",
         "replyingTo": "Ответ на: {{question}}. Перейти к вопросу"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Только локально",
+          "pushed": "Отправлено",
+          "prOpen": "PR открыт",
+          "merged": "Слито"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Ждёт вас",
+          "accepted": "Принято",
+          "changesRequested": "Запрошены изменения",
+          "answered": "Есть ответ",
+          "superseded": "Заменено"
+        }
       },
       "comment": {
         "replyingTo": "Ответ на:",

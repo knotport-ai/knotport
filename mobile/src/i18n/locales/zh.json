@@ -6992,6 +6992,9 @@
         "changed": "更改了“{{field}}”",
         "closed": "将此事项标记为已完成",
         "accepted": "接受了此次交付并将事项标记为已完成",
+        "acceptedRevision": "接受了 {{rev}} 并将事项标记为已完成",
+        "requestedChanges": "要求修改 {{rev}}",
+        "requestedChangesPlain": "要求修改",
         "autoCloseGranted": "允许 bot 在工作结束后自行关闭此事项",
         "autoCloseTakenBack": "收回了让 bot 自行关闭此事项的许可",
         "selfClosingDeclared": "将此事项声明为可自行关闭：没有需要交付的内容",
@@ -7023,6 +7026,22 @@
         "discard": "放弃",
         "mayHaveArrived": "可能已送达",
         "replyingTo": "回复：{{question}}。转到该问题"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "仅本地",
+          "pushed": "已推送",
+          "prOpen": "PR 已打开",
+          "merged": "已合并"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "等你验收",
+          "accepted": "已接受",
+          "changesRequested": "已要求修改",
+          "answered": "已回复",
+          "superseded": "已被取代"
+        }
       },
       "comment": {
         "offline": "{{host}} 已离线。你的评论已保留，它恢复连接后即可再次评论",

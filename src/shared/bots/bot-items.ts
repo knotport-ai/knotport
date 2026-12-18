@@ -2,6 +2,7 @@
 // item belongs to one bot and one of its chats. The host's store is the truth; this is the wire shape.
 import type { AutomationWake } from '../automations/automation-wait-label'
 import type { BotItemQuestionView } from './bot-item-ask'
+import type { BotItemDeliveryRevision } from './bot-item-delivery-revision'
 import type { BotChatPerson } from './bot-chat-tree'
 export {
   formatBotItemNumber,
@@ -315,6 +316,9 @@ export type BotItem = {
   /** The bot declared it a lookup with nothing to hand over, and no worker, PR or attachment says
    *  otherwise; on single-item views only. */
   selfClosing?: true
+  /** The delivery and acceptance ledger: every revision handed over, oldest first, with where the owner's
+   *  answer left it; on single-item views from hosts with `bots.item-acceptance.v2`. */
+  deliveries?: BotItemDeliveryRevision[]
   closeNote: string | null
   /** Waiting: what it waits on, and when that was set. */
   wait: { text: string; at: number } | null

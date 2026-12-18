@@ -1,8 +1,10 @@
 // The item page's header: the item's number as its title (the heading below is the title alone), "4 of 6 ·
-// Needs you" under it, Back to the list, and up and down through it, as the desktop's stepper steps.
+// Needs you" under it (with the newest delivery's "Local only · v2" when it has one), Back to the list, and
+// up and down through it, as the desktop's stepper steps.
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { formatBotItemNumber, type BotItem } from '../../../../src/shared/bots/bot-items'
 import { botItemStatusName } from '../../../../src/shared/bots/bot-item-status-name'
+import { botItemDeliveryMarkText } from '../../../../src/shared/bots/bot-item-delivery-words'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -15,7 +17,7 @@ export function MobileBotItemPageHeader({
   onBack
 }: {
   /** Null while it loads or when it couldn't be read. */
-  item: Pick<BotItem, 'number' | 'status'> | null
+  item: Pick<BotItem, 'number' | 'status' | 'deliveries'> | null
   /** Null when the item opened from elsewhere than the list. */
   stepper: PhoneBotItemStepper | null
   /** Offline, both arrows rest, as on the desktop. */
@@ -23,6 +25,7 @@ export function MobileBotItemPageHeader({
   onBack: () => void
 }) {
   const t = useMobileTranslation()
+  const newest = item?.deliveries?.at(-1) ?? null
   const subtitle = [
     stepper
       ? t('bots.items.view.placeOf', '{{index}} of {{total}}', {
@@ -30,7 +33,9 @@ export function MobileBotItemPageHeader({
           total: stepper.total
         })
       : null,
-    item ? botItemStatusName(item.status, t) : null
+    item ? botItemStatusName(item.status, t) : null,
+    // The newest delivery's revision and how far its work got: "Local only · v2".
+    newest ? botItemDeliveryMarkText(newest, t) : null
   ]
     .filter((part) => part !== null)
     .join(' · ')

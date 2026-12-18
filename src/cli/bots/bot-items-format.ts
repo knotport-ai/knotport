@@ -8,6 +8,8 @@ import { sayAutomationRunEnglish } from '../../shared/automations/automation-run
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { formatLocalTime } from '../output/local-time'
 import { botItemEventAssignee } from '../../shared/bots/bot-item-schema'
+import type { BotItemDeliveryRevisionMark } from '../../shared/bots/bot-item-delivery-revision'
+import { deliveryLedgerLines, deliveryWriteLine } from './bot-item-ledger-format'
 import {
   botItemCommentImages,
   BOT_ITEM_STATUSES,
@@ -24,6 +26,8 @@ export type BotItemWriteView = {
   created?: boolean
   unchanged?: boolean
   advice?: { codes: string[]; tip: string }
+  /** A delivery it posted, with the revision the host recorded. */
+  delivery?: BotItemDeliveryRevisionMark & { deliveryId: string }
 }
 
 export type BotItemListView = {
@@ -75,6 +79,9 @@ export function formatBotItemWrite(view: BotItemWriteView): string {
       ...(view.unchanged ? ['nothing changed'] : [])
     ].join(' · ')
   ]
+  if (view.delivery) {
+    lines.push(deliveryWriteLine(view.delivery))
+  }
   if (view.advice) {
     lines.push(view.advice.tip)
   }
@@ -254,6 +261,7 @@ export function formatBotItemShow(view: BotItemShowView, now = Date.now()): stri
     ...(item.description ? [item.description] : []),
     ...(item.doneMeans ? [`Done means: ${item.doneMeans}`] : []),
     ...(item.question ? [`Asks your owner: ${item.question.text}`] : []),
+    ...deliveryLedgerLines(item.deliveries),
     ...(item.wait ? [`Waits on: ${item.wait.text}`] : []),
     ...(item.closeNote ? [`Closed: ${item.closeNote}`] : []),
     ...shownLinkLines(item.links),

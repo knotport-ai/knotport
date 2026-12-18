@@ -2,11 +2,22 @@
 // deliverable, whether its owner accepted the latest delivery or let the bot close it, and the refusal
 // (`owner_acceptance_required`) that `--force` never bypasses. Read from the item's events alone, so the
 // store and the RPC guard agree; the guard adds what orchestration knows (when linked workers finished).
-// Phase 2's revision-bound acceptance ledger reads the same facts: each acceptance names its delivery.
-import { botItemCommentImages, botItemEventId } from '../../shared/bots/bot-items'
+// The same pass reads the delivery and acceptance ledger (bot-item-delivery-ledger.ts): each acceptance
+// names its delivery, so it closes on that revision alone, and only while nothing newer came.
+import {
+  botItemCommentImages,
+  botItemEventId,
+  parseBotItemEventId
+} from '../../shared/bots/bot-items'
 import { botItemAskIsDelivery } from '../../shared/bots/bot-item-owner-action'
+import {
+  botItemRevisionRefusalWords,
+  type BotItemDeliveryRevision
+} from '../../shared/bots/bot-item-delivery-revision'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BotItemError } from './bot-item-error'
+import { BotItemDeliveryLedgerScan, settleBotItemDeliveryLedger } from './bot-item-delivery-ledger'
+import { evidenceWords, handOverWords, ledgerRefusalData } from './bot-item-acceptance-words'
 import { eventRecordOf } from './bot-items-rows'
 import type { BotItemRecord } from './bot-items-schema'
 
@@ -19,12 +30,16 @@ export type BotItemCloseFacts = {
   declaredSelfClosing: boolean
   /** The latest hand-over: a worker or PR linked, a bot comment with files, or a delivery posted. */
   latestDelivery: Moment | null
-  /** The owner's latest acceptance: their status event to Done with `cause: 'accept'`. */
-  acceptance: Moment | null
+  /** The owner's latest acceptance: their status event to Done with `cause: 'accept'`, and the delivery
+   *  (comment event id) it names, when it names one. */
+  acceptance: (Moment & { delivery: number | null }) | null
   /** The owner let the bot close the item itself once its work clears. */
   autoClose: boolean
   /** Needs you, on an ask of the bot's the owner has not answered. */
   pendingAsk: boolean
+  /** Every delivery revision, oldest first, with where the owner's answer left it. Without orchestration's
+   *  worker settle times: `settleBotItemDeliveryLedger` adds those. */
+  revisions: BotItemDeliveryRevision[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -50,8 +65,10 @@ export function readBotItemCloseFacts(
     latestDelivery: null,
     acceptance: null,
     autoClose: false,
-    pendingAsk: item.status === 'needs_you' && waitingAsk !== null
+    pendingAsk: item.status === 'needs_you' && waitingAsk !== null,
+    revisions: []
   }
+  const ledger = new BotItemDeliveryLedgerScan()
   const rows = db
     .prepare(
       `SELECT * FROM item_events WHERE item_uid = ?
@@ -69,6 +86,7 @@ export function readBotItemCloseFacts(
           facts.evidence.workers += workers
           facts.evidence.prs += prs
           facts.latestDelivery = moment
+          ledger.handedOver(moment.at)
         }
         if (event.kind === 'made' && event.data.selfClosing === true) {
           facts.declaredSelfClosing = true
@@ -85,6 +103,13 @@ export function readBotItemCloseFacts(
         // Only the bot's own words hand something over; the owner's files ask for work.
         if (event.actor.kind === 'bot' && (files > 0 || botItemAskIsDelivery(event.data))) {
           facts.latestDelivery = moment
+          if (botItemAskIsDelivery(event.data)) {
+            ledger.delivered(event)
+          } else {
+            ledger.handedOver(moment.at)
+          }
+        } else if (event.actor.kind === 'owner') {
+          ledger.answered(event)
         }
         break
       }
@@ -94,7 +119,12 @@ export function readBotItemCloseFacts(
           event.data.to === 'done' &&
           event.data.cause === 'accept'
         ) {
-          facts.acceptance = moment
+          const delivery =
+            typeof event.data.delivery === 'string'
+              ? parseBotItemEventId(event.data.delivery)
+              : null
+          facts.acceptance = { ...moment, delivery }
+          ledger.accepted(event, delivery)
         }
         break
       case 'edited': {
@@ -114,6 +144,7 @@ export function readBotItemCloseFacts(
         break
     }
   }
+  facts.revisions = ledger.revisions()
   return facts
 }
 
@@ -128,7 +159,8 @@ export function isBotItemSelfClosing(facts: BotItemCloseFacts): boolean {
   return facts.declaredSelfClosing && !hasBotItemDeliverableEvidence(facts)
 }
 
-/** The owner accepted after the latest hand-over (and after any worker that finished since). */
+/** The owner accepted the newest revision, after the latest hand-over (and after any worker that finished
+ *  since). An acceptance naming an older delivery never closes on a newer one. */
 export function isBotItemAcceptedCurrent(
   facts: BotItemCloseFacts,
   /** When the newest finished worker settled, as orchestration knows it; the store passes none. */
@@ -138,28 +170,18 @@ export function isBotItemAcceptedCurrent(
   if (!acceptance) {
     return false
   }
+  const newest = facts.revisions.at(-1)
+  if (
+    acceptance.delivery !== null &&
+    newest &&
+    newest.deliveryId !== botItemEventId(acceptance.delivery)
+  ) {
+    return false
+  }
   if (latestDelivery && latestDelivery.id > acceptance.id) {
     return false
   }
   return latestWorkDoneAt === null || acceptance.at > latestWorkDoneAt
-}
-
-function evidenceWords(facts: BotItemCloseFacts): string {
-  const { workers, prs, attachments } = facts.evidence
-  const parts = [
-    workers > 0 ? `${workers} worker${workers === 1 ? '' : 's'}` : null,
-    prs > 0 ? `${prs} PR${prs === 1 ? '' : 's'}` : null,
-    attachments > 0 ? `${attachments} attachment${attachments === 1 ? '' : 's'}` : null
-  ].filter((part) => part !== null)
-  return parts.length > 0 ? parts.join(', ') : 'no declaration that it is self-closing'
-}
-
-function handOverWords(number: number, cli: string): string {
-  return [
-    `Hand it over for acceptance: \`${cli} bot item deliver ${number} --summary '<what changed, where it is, how to check it>' [--file <path>]...\` (your owner gets Accept and Request changes),`,
-    `or ask for a check with \`${cli} bot item set ${number} --status needs-you --intent verify --comment '...' --ask '...?'\`.`,
-    'Your owner can also mark it done from the item, or let you close it yourself there.'
-  ].join(' ')
 }
 
 /** Refuses a bot's `done` on an item its owner has not accepted. `force` closes only a self-closing item
@@ -171,6 +193,8 @@ export function assertBotItemAcceptance(
   cli = 'knotport'
 ): void {
   const selfClosing = isBotItemSelfClosing(facts)
+  const latestWorkDoneAt = options.latestWorkDoneAt ?? null
+  const revisions = settleBotItemDeliveryLedger(facts.revisions, latestWorkDoneAt)
   const data = {
     acceptance: {
       deliverable: !selfClosing,
@@ -179,7 +203,8 @@ export function assertBotItemAcceptance(
       latestDelivery: facts.latestDelivery ? botItemEventId(facts.latestDelivery.id) : null,
       accepted: facts.acceptance ? botItemEventId(facts.acceptance.id) : null,
       autoClose: facts.autoClose,
-      pendingAsk: facts.pendingAsk
+      pendingAsk: facts.pendingAsk,
+      ...ledgerRefusalData(facts, revisions)
     }
   }
   if (facts.pendingAsk) {
@@ -200,7 +225,7 @@ export function assertBotItemAcceptance(
   if (selfClosing || facts.autoClose) {
     return
   }
-  if (isBotItemAcceptedCurrent(facts, options.latestWorkDoneAt ?? null)) {
+  if (isBotItemAcceptedCurrent(facts, latestWorkDoneAt)) {
     return
   }
   const why = hasBotItemDeliverableEvidence(facts)
@@ -213,6 +238,7 @@ export function assertBotItemAcceptance(
     'owner_acceptance_required',
     [
       `Item ${item.number} needs your owner's acceptance before it closes: ${why}`,
+      ...[botItemRevisionRefusalWords(revisions)].filter((line) => line !== null),
       handOverWords(item.number, cli) + lookup,
       '--force does not apply: it is for closing over open work, never for closing without acceptance.'
     ].join('\n'),

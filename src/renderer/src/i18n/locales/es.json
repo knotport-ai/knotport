@@ -28674,6 +28674,23 @@
         },
         "verify": "Listo para verificación"
       },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Solo local",
+          "pushed": "Subido",
+          "prOpen": "PR abierta",
+          "merged": "Fusionado"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Esperándote",
+          "accepted": "Aceptada",
+          "changesRequested": "Cambios solicitados",
+          "answered": "Respondida",
+          "superseded": "Reemplazada"
+        },
+        "trail": "Entregas"
+      },
       "review": {
         "changed": "La descripción de la tarea cambió después de esta solicitud.",
         "confirm": "La descripción puede cambiar. Comprueba la versión antes de decidir.",
@@ -28711,6 +28728,9 @@
         "changed": "· Cambio en «{{field}}»",
         "closed": "· Elemento marcado como hecho",
         "accepted": "· Entrega aceptada y marcada como hecha",
+        "acceptedRevision": "· {{rev}} aceptada y marcada como hecha",
+        "requestedChanges": "· Cambios solicitados en {{rev}}",
+        "requestedChangesPlain": "· Cambios solicitados",
         "autoCloseGranted": "· Permitió que el bot cierre esto cuando termine su trabajo",
         "autoCloseTakenBack": "· Retiró el permiso para que el bot cierre esto",
         "selfClosingDeclared": "· Declarado de cierre propio: nada que entregar",

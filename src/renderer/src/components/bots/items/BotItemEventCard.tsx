@@ -15,6 +15,7 @@ import {
   type BotItemEvent
 } from '../../../../../shared/bots/bot-items'
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
+import { botItemDeliveryDecisionWords } from '../../../../../shared/bots/bot-item-delivery-words'
 import { itemWaitEnded, linkedWaitsOnly } from '../../../../../shared/automations/item-wait-events'
 import { botItemOwnerAssigneeLabel } from './BotItemAssigneeMenu'
 import { botItemStatusName } from './bot-item-status-name'
@@ -24,6 +25,7 @@ import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { BotItemLinkedRefs } from './BotItemLinkedRefs'
 import { ItemWaitEndedLine, ItemWaitSetLine } from './ItemWaitLines'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
+import { flagChange, flagWords } from './bot-item-event-flags'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 
 export const BOT_ITEM_ACTOR = 'font-medium text-foreground/80'
@@ -87,32 +89,6 @@ function FieldChange({
 
 function editedFields(data: BotItemEvent['data']): [string, unknown][] {
   return Object.entries(typeof data.fields === 'object' && data.fields !== null ? data.fields : {})
-}
-
-type FlagChange = { field: 'autoClose' | 'selfClosing'; to: boolean }
-
-/** The two yes-or-no fields an `edited` event carries: the owner letting the bot close the item, and
- *  the bot declaring it self-closing. */
-function flagChange(field: string, change: unknown): FlagChange | null {
-  if (field !== 'autoClose' && field !== 'selfClosing') {
-    return null
-  }
-  const to = typeof change === 'object' && change !== null && 'to' in change ? change.to : null
-  return typeof to === 'boolean' ? { field, to } : null
-}
-
-function flagWords({ field, to }: FlagChange, t: Translate): string {
-  if (field === 'autoClose') {
-    return to
-      ? t('bots.items.activity.autoCloseGranted', 'let the bot close this once its work clears')
-      : t('bots.items.activity.autoCloseTakenBack', 'took back letting the bot close this')
-  }
-  return to
-    ? t(
-        'bots.items.activity.selfClosingDeclared',
-        'declared this self-closing: nothing to hand over'
-      )
-    : t('bots.items.activity.selfClosingWithdrawn', 'withdrew self-closing')
 }
 
 function assigneeLabel(
@@ -200,6 +176,8 @@ function EventBody({
       const closed = (value: unknown) => value === 'done' || value === 'canceled'
       const reopened = closed(data.from) && !closed(data.to)
       const status = BOT_ITEM_STATUSES.find((entry) => entry === data.to)
+      // The owner's acceptance or Request changes, naming the delivery revision it decided.
+      const decided = botItemDeliveryDecisionWords(data, t)
       // The destination's glyph: before its name, or after a close's words, which name it.
       const glyph = (className: string) =>
         status && statusGlyph ? (
@@ -211,16 +189,15 @@ function EventBody({
       return (
         <>
           {by}{' '}
-          {data.to === 'done' && data.cause === 'accept'
-            ? t('bots.items.activity.accepted', 'accepted this and marked it done')
-            : data.to === 'done'
+          {decided ??
+            (data.to === 'done'
               ? t('bots.items.activity.closed', 'marked this done')
               : data.to === 'canceled'
                 ? t('bots.items.activity.canceled', 'canceled this')
                 : reopened
                   ? t('bots.items.activity.reopenedTo', 'reopened this to')
-                  : t('bots.items.activity.moved', 'moved this to')}
-          {closed(data.to) ? (
+                  : t('bots.items.activity.moved', 'moved this to'))}
+          {closed(data.to) || decided ? (
             glyph('ml-1')
           ) : (
             <>

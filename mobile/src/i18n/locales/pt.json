@@ -6808,6 +6808,9 @@
         "changed": "alterou {{field}}",
         "closed": "marcou isto como concluído",
         "accepted": "aceitou isto e marcou como concluído",
+        "acceptedRevision": "aceitou {{rev}} e marcou como concluído",
+        "requestedChanges": "pediu alterações na {{rev}}",
+        "requestedChangesPlain": "pediu alterações",
         "autoCloseGranted": "permitiu que o bot feche isto quando o trabalho terminar",
         "autoCloseTakenBack": "retirou a permissão para o bot fechar isto",
         "selfClosingDeclared": "declarou isto como autoconclusivo: nada a entregar",
@@ -6839,6 +6842,22 @@
         "discard": "Descartar",
         "mayHaveArrived": "Pode ter chegado.",
         "replyingTo": "Respondendo a: {{question}}. Ir para a pergunta"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Somente local",
+          "pushed": "Enviado",
+          "prOpen": "PR aberto",
+          "merged": "Mesclado"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Aguardando você",
+          "accepted": "Aceita",
+          "changesRequested": "Alterações solicitadas",
+          "answered": "Respondida",
+          "superseded": "Substituída"
+        }
       },
       "comment": {
         "offline": "{{host}} está offline. Seu comentário fica guardado; Comentar volta a funcionar quando ele voltar.",
