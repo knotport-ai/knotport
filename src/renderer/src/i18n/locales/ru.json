@@ -32957,6 +32957,10 @@
       "inspect": "Открыть"
     }
   },
+  "sharedTask": {
+    "review": "Проверить",
+    "unavailable": "Задача недоступна"
+  },
   "taskQuadrant": {
     "waitsFor": "Ждёт {{ref}}",
     "unblocks": "Разблокирует {{ref}}",

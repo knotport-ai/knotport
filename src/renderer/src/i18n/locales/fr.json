@@ -31558,6 +31558,10 @@
       "inspect": "Inspecter"
     }
   },
+  "sharedTask": {
+    "review": "Examiner",
+    "unavailable": "Tâche indisponible"
+  },
   "taskQuadrant": {
     "waitsFor": "Attend {{ref}}",
     "unblocks": "Débloque {{ref}}",

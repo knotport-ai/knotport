@@ -31371,6 +31371,7 @@
     }
   },
   "sharedTask": {
+    "review": "檢視",
     "unavailable": "任務無法使用",
     "originalTask": "原始任務",
     "relatedTask": "相關任務",

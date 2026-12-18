@@ -31491,6 +31491,10 @@
       "inspect": "İncele"
     }
   },
+  "sharedTask": {
+    "review": "İncele",
+    "unavailable": "Görev kullanılamıyor"
+  },
   "taskQuadrant": {
     "waitsFor": "{{ref}} bekleniyor",
     "unblocks": "{{ref}} engelini kaldırır",

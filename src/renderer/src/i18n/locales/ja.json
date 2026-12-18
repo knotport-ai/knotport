@@ -30651,6 +30651,10 @@
       "inspect": "詳細"
     }
   },
+  "sharedTask": {
+    "review": "確認",
+    "unavailable": "タスクを利用できません"
+  },
   "taskQuadrant": {
     "waitsFor": "{{ref}} を待機中",
     "unblocks": "{{ref}} のブロックを解除",

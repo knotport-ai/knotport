@@ -86,13 +86,14 @@ function structuredQuestion(
     return undefined
   }
   const open = isOpenBotItemStatus(item.status)
-  const { intent } = resolveBotItemOwnerActionFromEventData(event.data)
+  const { intent, delivery } = resolveBotItemOwnerActionFromEventData(event.data)
   return {
     event: event.id,
     eventId: botItemEventId(event.id),
     askedAt: event.createdAt,
     context: entry.shape.body,
     ...(intent ? { intent } : {}),
+    ...(delivery ? { delivery: true as const } : {}),
     waiting: open && entry.waiting,
     ended: !open ? 'closed' : entry.ended,
     lines: entry.shape.decisions.map((decision, index) => {

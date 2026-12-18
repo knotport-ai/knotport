@@ -52,6 +52,7 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       row.status === 'needs_you' || row.status === 'waiting' ? row.status : 'working'
     let ownerActionIntent: ChatTaskItem['ownerActionIntent']
     let ownerActionPrompt: ChatTaskItem['ownerActionPrompt']
+    let ownerActionDelivery: ChatTaskItem['ownerActionDelivery']
     if (status === 'needs_you' && typeof row.question_data === 'string' && row.question_data) {
       try {
         const parsed: unknown = JSON.parse(row.question_data)
@@ -69,6 +70,9 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
           }
           if (action.detail) {
             ownerActionPrompt = action.detail
+          }
+          if (action.delivery) {
+            ownerActionDelivery = true
           }
         }
       } catch {
@@ -93,6 +97,7 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       questions: lines?.length ?? Number(row.questions ?? 1),
       ...(ownerActionIntent ? { ownerActionIntent } : {}),
       ...(ownerActionPrompt ? { ownerActionPrompt } : {}),
+      ...(ownerActionDelivery ? { ownerActionDelivery } : {}),
       waitText: typeof row.wait_note === 'string' && row.wait_note ? row.wait_note : null,
       ...(Array.isArray(waitAutomations) && waitAutomations.length > 0
         ? { waitAutomationRefs: waitAutomations.filter((ref) => typeof ref === 'string') }

@@ -1,4 +1,4 @@
-/* Placement and motion for BotChatActivityStatus; its chip is the worker dock's (chat-status-chip). */
+/* Placement for BotChatActivityStatus; its chip is the worker dock's (chat-status-chip). */
 [data-bot-chat-activity] {
   pointer-events: none;
   display: flex;
@@ -33,17 +33,8 @@
   max-width: 100%;
 }
 
-/* New Needs you work brightens the mark twice. */
-[data-bot-chat-activity-dot='needs-you'][data-arrived='true'] {
-  animation: bot-activity-needs-arrive 1.5s ease-in-out 2;
-}
-
 [data-bot-chat-activity-dot='running'] {
   background-color: var(--bot-activity-pill-working-dot);
-}
-
-[data-bot-chat-activity-label='waiting'] {
-  color: var(--muted-foreground);
 }
 
 [data-bot-chat-activity-sep] {
@@ -65,35 +56,9 @@
   gap: 10px;
   color: var(--muted-foreground);
 }
-[data-bot-chat-activity-segment]:has([data-bot-chat-activity-label='needs-you']) {
-  border-radius: 9px;
-  padding: 5px 9px;
-  color: var(--agent-question-text);
-  background: color-mix(in srgb, var(--agent-question) 7%, transparent);
-}
 @container (max-width: 580px) {
   [data-bot-chat-header] [data-bot-chat-activity-sep],
   [data-bot-chat-header] [data-bot-chat-activity-segment]:not([data-primary]) {
     display: none;
-  }
-}
-
-@keyframes bot-activity-needs-arrive {
-  0%,
-  100% {
-    opacity: 0.9;
-  }
-  45% {
-    opacity: 0.5;
-  }
-  75% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-bot-chat-activity-dot='needs-you'][data-arrived='true'] {
-    transition: none;
-    animation: none;
   }
 }
