@@ -28230,6 +28230,13 @@
         "placeholder": "Beklenen",
         "keep": "İptal",
         "confirm": "Bekliyor olarak işaretle"
+      },
+      "peek": {
+        "workerWorking": "Alt ajan çalışıyor",
+        "workerCompleted": "Alt ajan bitirdi",
+        "workerFailed": "Alt ajan başarısız oldu",
+        "workerStopped": "Alt ajan durdu",
+        "workerUnknown": "Alt ajan durumu bilinmiyor"
       }
     },
     "hover": {

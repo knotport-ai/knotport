@@ -28124,6 +28124,13 @@
         "placeholder": "待機対象",
         "keep": "キャンセル",
         "confirm": "「待機中」に設定"
+      },
+      "peek": {
+        "workerWorking": "ワーカー実行中",
+        "workerCompleted": "ワーカー完了",
+        "workerFailed": "ワーカー失敗",
+        "workerStopped": "ワーカー停止",
+        "workerUnknown": "ワーカーの状態は不明"
       }
     },
     "search": {

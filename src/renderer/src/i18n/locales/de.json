@@ -28224,6 +28224,13 @@
         "placeholder": "Wartet auf",
         "keep": "Abbrechen",
         "confirm": "Auf „Wartet“ setzen"
+      },
+      "peek": {
+        "workerWorking": "Worker läuft",
+        "workerCompleted": "Worker beendet",
+        "workerFailed": "Worker fehlgeschlagen",
+        "workerStopped": "Worker gestoppt",
+        "workerUnknown": "Worker-Status unbekannt"
       }
     },
     "search": {

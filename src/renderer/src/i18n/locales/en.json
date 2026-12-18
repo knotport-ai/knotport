@@ -21212,6 +21212,13 @@
       },
       "footer": {
         "itemNumber": "Item {{number}}"
+      },
+      "peek": {
+        "workerWorking": "Worker running",
+        "workerCompleted": "Worker finished",
+        "workerFailed": "Worker failed",
+        "workerStopped": "Worker stopped",
+        "workerUnknown": "Worker status unknown"
       }
     },
     "linear": {

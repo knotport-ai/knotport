@@ -28807,6 +28807,13 @@
         "placeholder": "기다리는 대상",
         "keep": "취소",
         "confirm": "대기 중으로 설정"
+      },
+      "peek": {
+        "workerWorking": "워커 실행 중",
+        "workerCompleted": "워커 완료",
+        "workerFailed": "워커 실패",
+        "workerStopped": "워커 중지됨",
+        "workerUnknown": "워커 상태 알 수 없음"
       }
     },
     "search": {

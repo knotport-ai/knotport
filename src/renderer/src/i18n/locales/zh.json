@@ -28778,6 +28778,13 @@
         "action": "重命名事项",
         "failed": "无法重命名此事项。",
         "openDetails": "打开事项详情"
+      },
+      "peek": {
+        "workerWorking": "工作者运行中",
+        "workerCompleted": "工作者已完成",
+        "workerFailed": "工作者失败",
+        "workerStopped": "工作者已停止",
+        "workerUnknown": "工作者状态未知"
       }
     },
     "usageLimit": {
