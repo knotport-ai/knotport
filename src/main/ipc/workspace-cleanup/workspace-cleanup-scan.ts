@@ -1,3 +1,4 @@
+import { collectHostResourceHealth } from '../../memory/resource-health'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import type { PRInfo } from '../../../shared/github/pull-requests/pull-request-types'
@@ -33,6 +34,7 @@ import { synthesizeDisconnectedSshCleanupCandidates } from './workspace-cleanup-
 import {
   WorkspaceCleanupScanCancelledError,
   appendWorkspaceCleanupItems,
+  countCleanupRepoOwners,
   mapWorkspaceCleanupWithConcurrency,
   throwIfWorkspaceCleanupScanAborted
 } from './workspace-cleanup-scan-primitives'
@@ -69,17 +71,13 @@ export async function scanWorkspaceCleanup(
   if (hasTargetedWorkspaceCleanupScan(args) && targetWorktreeIdsByRepo.size === 0) {
     return { scannedAt, candidates: [], errors: [] }
   }
-  const allRepos = store.getRepos()
   // Hidden source rows (an SSH host now served by its own knotportd) are that server's to scan.
   const visibleRepos = runtimeVisibleRepos(store)
   const repos =
     targetWorktreeIdsByRepo.size > 0
       ? visibleRepos.filter((repo) => targetWorktreeIdsByRepo.has(repo.id))
       : visibleRepos
-  const repoOwnerCountById = new Map<string, number>()
-  for (const repo of allRepos) {
-    repoOwnerCountById.set(repo.id, (repoOwnerCountById.get(repo.id) ?? 0) + 1)
-  }
+  const repoOwnerCountById = countCleanupRepoOwners(store.getRepos())
   // One snapshot per scan: merged-review evidence reads it without the network.
   const prCache = store.getGitHubCache().pr
   const findAutomationRun =
@@ -130,7 +128,9 @@ export async function scanWorkspaceCleanup(
       appendWorkspaceCleanupItems(candidates, result.candidates)
       appendWorkspaceCleanupItems(errors, result.errors)
     }
-    return { scannedAt, candidates, errors }
+    const resourceHealth = scopedTargetWorktreeIds ? undefined : await collectHostResourceHealth()
+    throwIfWorkspaceCleanupScanAborted(options.signal)
+    return { scannedAt, candidates, errors, ...(resourceHealth ? { resourceHealth } : {}) }
   } finally {
     progress.flush()
   }

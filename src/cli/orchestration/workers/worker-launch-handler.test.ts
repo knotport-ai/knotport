@@ -116,3 +116,17 @@ it('does not treat a lookup as input verification or retain a timed out retry', 
   ])
   expect(call.mock.calls[1]?.[2]).toMatchObject({ orchestrationRequestId: requestId })
 })
+
+it('sends a skip decision for a new read-only review worktree', async () => {
+  const call = vi
+    .spyOn(client, 'call')
+    .mockResolvedValueOnce(success({ place: null }))
+    .mockResolvedValueOnce(success(receipt))
+  await launch(
+    new Map<string, string | boolean>([
+      ['worktree', 'new-child'],
+      ['read-only', true]
+    ])
+  )
+  expect(call.mock.calls[1][1]).toMatchObject({ worktree: 'new-child', setup: 'skip' })
+})

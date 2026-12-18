@@ -1,3 +1,4 @@
+import type { HostResourceHealth } from '../diagnostics/resource-health'
 // Type-only, so the cycle back through workspace-cleanup-filter-model erases at build.
 import type { WorkspaceCleanupBrowseState } from './workspace-cleanup-browse-state'
 import type { ExecutionHostId } from '../execution-host/execution-host'
@@ -156,6 +157,7 @@ export type WorkspaceCleanupScanError = {
 }
 
 export type WorkspaceCleanupScanResult = {
+  resourceHealth?: HostResourceHealth
   scannedAt: number
   candidates: WorkspaceCleanupCandidate[]
   errors: WorkspaceCleanupScanError[]

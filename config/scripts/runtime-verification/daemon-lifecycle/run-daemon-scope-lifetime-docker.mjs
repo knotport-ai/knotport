@@ -139,6 +139,7 @@ function runCases(baseImage) {
   ])
   runDocker([
     'run',
+    '--rm',
     '--detach',
     '--name',
     container,

@@ -2,6 +2,7 @@
 import { execFile as nodeExecFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { createTemporaryAudio } from './temporary-audio'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -286,12 +287,11 @@ export async function transcribeWithMacosNativeSpeech(
     }
   }
 
-  const ext = audioExtensionForMimeType(params.mimeType)
-  const tempAudioPath = path.join(os.tmpdir(), `knotport-voice-${randomUUID()}${ext}`)
+  const audio = createTemporaryAudio(audioExtensionForMimeType(params.mimeType))
   try {
-    await writeFile(tempAudioPath, params.audioBytes)
+    await audio.write(params.audioBytes)
     const localeArg = resolveMacosSpeechLocaleArg(params.locale, params.autoHintLocales)
-    const args = [tempAudioPath, localeArg]
+    const args = [audio.path, localeArg]
     const { stdout } = await execFn(helperPath, args, {
       timeout: MACOS_SPEECH_HELPER_TIMEOUT_MS,
       maxBuffer: 2 * 1024 * 1024
@@ -320,6 +320,6 @@ export async function transcribeWithMacosNativeSpeech(
       message: 'The macOS Speech Recognition helper failed before returning a transcript.'
     }
   } finally {
-    await unlink(tempAudioPath).catch(() => undefined)
+    await audio.dispose()
   }
 }

@@ -1,3 +1,5 @@
+import { isWorkspaceOldForCleanup } from '../../../shared/workspace-cleanup/workspace-cleanup'
+import { readVolumeSpace } from '../../memory/resource-health'
 import { lstat } from 'node:fs/promises'
 import { platform } from 'node:process'
 import type { Dirent } from 'node:fs'
@@ -191,7 +193,7 @@ async function scanLocalWorktreeWithNode(
   }
 }
 
-export async function scanLocalWorkspaceSpaceWorktree(
+async function scanLocalWorkspaceSpaceContents(
   repo: Repo,
   worktree: Worktree,
   scannedAt: number,
@@ -226,4 +228,31 @@ export async function scanLocalWorkspaceSpaceWorktree(
     }
   }
   return scanLocalWorktreeWithNode(repo, worktree, scannedAt, signal)
+}
+
+const CACHE_NAMES = new Set(['.tmp', '.cache', 'out', 'target', 'node_modules', '.next', '.turbo'])
+
+export async function scanLocalWorkspaceSpaceWorktree(
+  repo: Repo,
+  worktree: Worktree,
+  scannedAt: number,
+  duOutput: string | null,
+  signal?: AbortSignal
+): Promise<WorkspaceSpaceWorktree> {
+  const row = await scanLocalWorkspaceSpaceContents(repo, worktree, scannedAt, duOutput, signal)
+  if (row.status !== 'ok' || row.isRemote) {
+    return row
+  }
+  const volume = await readVolumeSpace(row.path)
+  throwIfWorkspaceSpaceScanAborted(signal)
+  const stale =
+    row.canDelete && row.lastActivityAt > 0 && isWorkspaceOldForCleanup(worktree, scannedAt)
+  const staleCacheBytes = stale
+    ? row.topLevelItems.reduce(
+        (sum, item) =>
+          item.kind === 'directory' && CACHE_NAMES.has(item.name) ? sum + item.sizeBytes : sum,
+        0
+      )
+    : 0
+  return { ...row, ...(volume ? { volume } : {}), ...(staleCacheBytes ? { staleCacheBytes } : {}) }
 }

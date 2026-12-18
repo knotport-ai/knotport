@@ -158,6 +158,12 @@ function installWillQuitHandler(): void {
           teardowns: [
             ...coreTeardowns,
             { name: 'rust-daemon', promise: rustDaemonShutdown },
+            {
+              name: 'temporary-audio',
+              promise: import('../../speech/temporary-audio').then(({ clearTemporaryAudio }) =>
+                clearTemporaryAudio()
+              )
+            },
             // Set by afterPushStopped above; quit observes the helper's exit.
             { name: 'menu-bar-helper', promise: waitForMacMenuBarRetirement() },
             {

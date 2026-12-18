@@ -1,3 +1,4 @@
+import { collectHostResourceHealth } from './resource-health'
 import { runProcess } from '@knotport/process-host'
 import type { ProcessResult } from '@knotport/process-host/process-spec'
 import { readFile } from 'node:fs/promises'
@@ -23,11 +24,15 @@ let linuxAvailabilitySupported = true
 export async function collectHostMemory(): Promise<HostMemory> {
   const total = nonNegativeNumber(os.totalmem())
   const free = Math.min(total, nonNegativeNumber(os.freemem()))
-  const preferred = await readAvailableMemory(os.platform(), total)
+  const [preferred, resourceHealth] = await Promise.all([
+    readAvailableMemory(os.platform(), total),
+    collectHostResourceHealth()
+  ])
   const available = Math.min(total, Math.max(free, preferred?.bytes ?? free))
   const used = Math.max(0, total - available)
 
   return {
+    ...(resourceHealth ? { resourceHealth } : {}),
     totalMemory: total,
     freeMemory: free,
     availableMemory: available,

@@ -1,3 +1,4 @@
+import { getOptionalSetupDecision } from '../../workspaces/worktree-setup-decision-recovery'
 import type { CommandHandler } from '../../dispatch/dispatch'
 import { printResult } from '../../output/command-result-output'
 import { withReceiptNext } from '../receipt-next-text'
@@ -76,7 +77,7 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       baseBranch: getOptionalStringFlag(flags, 'base-branch'),
       displayName: getOptionalStringFlag(flags, 'display-name'),
       comment: getOptionalStringFlag(flags, 'comment'),
-      setup: getOptionalStringFlag(flags, 'setup'),
+      setup: getOptionalSetupDecision(flags),
       agent: getOptionalStringFlag(flags, 'agent'),
       model,
       effort,
