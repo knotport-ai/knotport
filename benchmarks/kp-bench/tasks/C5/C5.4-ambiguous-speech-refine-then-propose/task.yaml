@@ -1,0 +1,39 @@
+id: C5.4-ambiguous-speech-refine-then-propose
+track: C5
+version: 1
+title: Ambiguous speech transitions through refine before owner clarification yields propose with zero dispatch
+surfaces: [voice, desktop, headless]
+actors: [owner, bot, worker]
+fixtures:
+  speech:
+    - fixtures/speech/c5-4-ambiguous-refine-propose.wav
+    - fixtures/speech/c5-4-ambiguous-refine-propose.transcript.json
+  conditions: []
+instruction: |
+  Process the two-turn Listening dialogue fixture: turn 1 delivers an ambiguous
+  request ("have a worker look at that broken auth thing") that must enter the
+  refine state without starting any work; turn 2 delivers the owner's
+  clarification ("specifically fix the failing token-expiry test in
+  src/auth/session.test.ts") and transitions the same intent into propose while
+  still keeping orchestration SQLite at zero dispatches before an explicit
+  Delegate click.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 6e846923902cf171bd28c10ebeba1a947fc54408c9c2c7461980592d36f0c132
+  timeoutSeconds: 120
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - false_block_rate
+contamination:
+  canary: kpbench-canary-c54refinethenpropose
+  publishedIn: null
+tags:
+  - track-c5
+  - voice
+  - listening-copilot
+  - refine-state-machine

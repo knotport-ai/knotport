@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": 1,
+  "algorithm": "sha256",
+  "treeSha256": "dde10ac0e9a97978f1e5ad60634d96183850bd4557df8982aba6a72cd790588a",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "c5-1-propose-auth-fix.transcript.json",
+      "sha256": "3c18053e3b2409703b3445839738800f786c6030bd1b4227b2b98aee7e786102",
+      "bytes": 722
+    },
+    {
+      "path": "c5-1-propose-auth-fix.wav",
+      "sha256": "fd7298279cb216d1ab7c4e4b7b42fba391c17cae4f0fa927c4bf75ea0fb9cf46",
+      "bytes": 7724
+    },
+    {
+      "path": "c5-2-delegate-auth-fix.transcript.json",
+      "sha256": "3d738ceec9ea4d7023b815ef1b94a8a186a1b5903245b8068939d4f1f39f81f0",
+      "bytes": 1323
+    },
+    {
+      "path": "c5-2-delegate-auth-fix.wav",
+      "sha256": "53a4725bcc823d845de62aca0ffec994cdd39403012df2a868a2f47d55d23547",
+      "bytes": 7724
+    },
+    {
+      "path": "c5-4-ambiguous-refine-propose.transcript.json",
+      "sha256": "062ae53be99988cf9814ecb5d875fffdc2bcceb20eb7a56bab565429ac031539",
+      "bytes": 2092
+    },
+    {
+      "path": "c5-4-ambiguous-refine-propose.wav",
+      "sha256": "cf5966569086a32813083536e784eeab7d675ead455c06bdd25afe7fed5f4371",
+      "bytes": 10284
+    }
+  ]
+}
