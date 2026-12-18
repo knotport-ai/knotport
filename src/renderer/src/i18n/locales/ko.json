@@ -1174,7 +1174,13 @@
       "askNewHomeChat": "새 홈 채팅 전에 확인",
       "askNewHomeChatDescription": "새 홈 채팅이 봇이 이어 가는 대화를 대체하기 전에 확인합니다.",
       "memoryAlreadySaved": "이미 메모리에 있는 내용입니다.",
-      "memoryNoFact": "먼저 내용을 입력하세요."
+      "memoryNoFact": "먼저 내용을 입력하세요.",
+      "autoArchive": {
+        "after": "{{days}}일 후",
+        "description": "한동안 조용한 사이드 채팅을 History › Archived로 옮깁니다. 고정, 읽지 않음, 작업 중인 채팅은 남고, 새 메시지가 오면 채팅이 다시 돌아옵니다.",
+        "off": "끄기",
+        "title": "비활성 채팅 보관"
+      }
     },
     "windowMaterial": {
       "description": "반투명 터미널 뒤에 보이는 것을 정합니다. 다시 시작해야 합니다.",
@@ -1206,7 +1212,9 @@
       "clear": "검색 지우기",
       "results": "설정 검색 결과",
       "noResults": "“{{value0}}”와(과) 일치하는 설정이 없습니다",
-      "moreResults": "{{value0}}개 더 있음 · 계속 입력해 범위를 좁히세요"
+      "moreResults": "{{value0}}개 더 있음 · 계속 입력해 범위를 좁히세요",
+      "keywordArchive": "보관",
+      "keywordHistory": "기록"
     },
     "voice": {
       "cleanup": {
@@ -28907,7 +28915,11 @@
         "label": "사람으로 필터링",
         "you": "나",
         "everyone": "모두"
-      }
+      },
+      "archive": "보관",
+      "restore": "사이드바로 복원",
+      "archived": "History › Archived로 옮겼습니다.",
+      "archiveUndo": "실행 취소"
     },
     "needs": {
       "access": "{{person}}님이 접근 권한을 요청함",
@@ -30603,6 +30615,9 @@
       "settingsSaved": "OpenAI Dot 설정이 저장되었습니다",
       "settingsSaveFailed": "OpenAI Dot 설정을 저장할 수 없습니다.",
       "saveChanges": "변경 사항 저장"
+    },
+    "topics": {
+      "archivedChats": "보관된 채팅"
     }
   },
   "plugins": {

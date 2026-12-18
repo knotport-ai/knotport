@@ -9,7 +9,9 @@ import { useAppStore } from '@/store'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { BotGroupSpeakingDefaultSelect } from '@/components/bots/BotGroupSpeakingControl'
+import { BotChatAutoArchiveSelect } from '@/components/bots/BotChatAutoArchiveSelect'
 import { normalizeBotGroupSpeaking } from '../../../../../shared/bots/bot-group-speaking'
+import { normalizeBotChatAutoArchiveDays } from '../../../../../shared/bots/bot-chat-auto-archive-days'
 import { isAutoSwitchProviderOnLimitEnabled } from '../../../../../shared/settings/auto-switch-provider-on-limit'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { matchesSettingsSearch } from '../search/settings-search'
@@ -69,6 +71,19 @@ export function BotsSettingsPane({
           checked={!settings.skipNewHomeChatConfirm}
           onChange={() =>
             updateSettings({ skipNewHomeChatConfirm: !settings.skipNewHomeChatConfirm })
+          }
+        />
+        <SettingsRow
+          label={t('settings.bots.autoArchive.title', 'Archive inactive chats')}
+          description={t(
+            'settings.bots.autoArchive.description',
+            'Move side chats that stay quiet to History › Archived. Pinned, unread and busy chats stay, and any new message brings a chat back.'
+          )}
+          control={
+            <BotChatAutoArchiveSelect
+              value={normalizeBotChatAutoArchiveDays(settings.botChatAutoArchiveDays)}
+              onChange={(botChatAutoArchiveDays) => updateSettings({ botChatAutoArchiveDays })}
+            />
           }
         />
         <SettingsRow

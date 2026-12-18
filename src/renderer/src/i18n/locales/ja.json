@@ -964,7 +964,9 @@
       "clear": "検索をクリア",
       "results": "設定の検索結果",
       "noResults": "「{{value0}}」に一致する設定はありません",
-      "moreResults": "ほか {{value0}} 件 · 入力を続けて絞り込めます"
+      "moreResults": "ほか {{value0}} 件 · 入力を続けて絞り込めます",
+      "keywordArchive": "アーカイブ",
+      "keywordHistory": "履歴"
     },
     "voice": {
       "cleanup": {
@@ -1344,7 +1346,13 @@
       "askNewHomeChat": "新規ホームチャットの前に確認",
       "askNewHomeChatDescription": "ボットの現在の会話を新規ホームチャットに切り替える前に確認します。",
       "memoryAlreadySaved": "その内容はすでにメモリーにあります。",
-      "memoryNoFact": "まず言葉を入力してください。"
+      "memoryNoFact": "まず言葉を入力してください。",
+      "autoArchive": {
+        "after": "{{days}} 日後",
+        "description": "しばらく動きのないサイドチャットを History › Archived に移します。ピン留め、未読、作業中のチャットは残り、新しいメッセージが届くとチャットは戻ります。",
+        "off": "オフ",
+        "title": "非アクティブなチャットをアーカイブ"
+      }
     },
     "sharedLinks": {
       "title": "共有リンク",
@@ -28224,7 +28232,11 @@
         "label": "人で絞り込む",
         "you": "自分",
         "everyone": "全員"
-      }
+      },
+      "archive": "アーカイブ",
+      "restore": "サイドバーに戻す",
+      "archived": "History › Archived に移動しました。",
+      "archiveUndo": "元に戻す"
     },
     "needs": {
       "access": "{{person}} がアクセスをリクエストしました",
@@ -29889,6 +29901,9 @@
       "settingsSaved": "OpenAI Dot の設定を保存しました",
       "settingsSaveFailed": "OpenAI Dot の設定を保存できませんでした。",
       "saveChanges": "変更を保存"
+    },
+    "topics": {
+      "archivedChats": "アーカイブ済みのチャット"
     }
   },
   "speechModelUpdate": {

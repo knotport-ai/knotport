@@ -1,8 +1,9 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { toast } from 'sonner'
 import { callBotRpc } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import { emptyChatTopics, type ChatTopics } from '../../../../shared/bots/bot-chat-topics'
+import { readBotChatArchives, type BotChatArchives } from '../../../../shared/bots/bot-chat-archive'
 import type { ChatGroupEdit } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { createBotHostRead, useBotHostRead } from './use-bot-host-read'
 import { botChatCacheGuard } from './bot-chat-cache-guard'
@@ -24,6 +25,18 @@ const topics = createBotHostRead<ChatTopics>(
 
 export function useChatTopics(bot: Bot | null): ChatTopics {
   return useBotHostRead(topics, bot, undefined, undefined, false) ?? empty
+}
+
+/** The viewer's chat archive on the bot's host; null until read, and from an older host, which keeps
+ *  none (its chats then all list as before). */
+export function useBotChatArchives(bot: Bot | null): BotChatArchives | null {
+  const read = useBotHostRead(topics, bot, undefined, undefined, false)
+  return useMemo(() => (read ? readBotChatArchives(read) : null), [read])
+}
+
+/** Re-reads the bot's chat groups and archive, as a write's own notice also does. */
+export function rereadChatTopics(bot: Bot): void {
+  topics.request(bot)
 }
 
 export async function editTopics(bot: Bot, change: ChatGroupEdit): Promise<boolean> {

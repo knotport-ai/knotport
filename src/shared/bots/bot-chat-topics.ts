@@ -1,3 +1,5 @@
+import type { BotChatArchive } from './bot-chat-archive'
+
 export type ChatTopic = {
   id: string
   name: string
@@ -19,8 +21,20 @@ export type ChatTopics = {
   viewMode: 'time' | 'topic'
   canUndo: boolean
   revision: number
+  /** The viewer's archived side chats by /clear root. Absent from older hosts, which keep none. */
+  archived?: Record<string, BotChatArchive>
+  /** When each chat was last restored from the archive. Absent from older hosts. */
+  restored?: Record<string, number>
 }
 
 export function emptyChatTopics(): ChatTopics {
-  return { groups: [], assignments: {}, viewMode: 'time', canUndo: false, revision: 0 }
+  return {
+    groups: [],
+    assignments: {},
+    viewMode: 'time',
+    canUndo: false,
+    revision: 0,
+    archived: {},
+    restored: {}
+  }
 }

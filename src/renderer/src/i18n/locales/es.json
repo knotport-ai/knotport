@@ -824,7 +824,9 @@
       "clear": "Borrar búsqueda",
       "results": "Resultados de búsqueda en Ajustes",
       "noResults": "Ningún ajuste coincide con «{{value0}}»",
-      "moreResults": "{{value0}} más · sigue escribiendo para acotar"
+      "moreResults": "{{value0}} más · sigue escribiendo para acotar",
+      "keywordArchive": "archivar",
+      "keywordHistory": "historial"
     },
     "voice": {
       "cleanup": {
@@ -1222,7 +1224,13 @@
       "askNewHomeChat": "Preguntar antes de iniciar un nuevo chat principal",
       "askNewHomeChatDescription": "Pide confirmación antes de que «Nuevo chat principal» sustituya la conversación actual del bot.",
       "memoryAlreadySaved": "Ese dato ya está en la memoria.",
-      "memoryNoFact": "Escribe algunas palabras primero."
+      "memoryNoFact": "Escribe algunas palabras primero.",
+      "autoArchive": {
+        "after": "Tras {{days}} días",
+        "description": "Mueve los chats laterales sin actividad a History › Archived. Los chats fijados, sin leer u ocupados se quedan, y cualquier mensaje nuevo devuelve el chat.",
+        "off": "Desactivado",
+        "title": "Archivar chats inactivos"
+      }
     },
     "windowMaterial": {
       "description": "Lo que se ve detrás de los terminales translúcidos. Requiere reiniciar.",
@@ -29064,7 +29072,11 @@
         "label": "Filtrar por persona",
         "you": "Tú",
         "everyone": "Todos"
-      }
+      },
+      "archive": "Archivar",
+      "restore": "Restaurar en la barra lateral",
+      "archived": "Movido a History › Archived.",
+      "archiveUndo": "Deshacer"
     },
     "needs": {
       "access": "{{person}} pidió acceso",
@@ -30742,6 +30754,9 @@
       "settingsSaved": "Ajustes de OpenAI Dot guardados",
       "settingsSaveFailed": "No se pudieron guardar los ajustes de OpenAI Dot.",
       "saveChanges": "Guardar cambios"
+    },
+    "topics": {
+      "archivedChats": "Chats archivados"
     }
   },
   "plugins": {

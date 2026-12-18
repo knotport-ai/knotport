@@ -29,6 +29,7 @@ import {
   botChatHasMenu
 } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from './bot-session-open'
+import { BotChatRestoreButton } from './bot-chat-archive-actions'
 import { BotChatLine, ChatRowLive, ChatRowWork } from './BotChatLine'
 export { BotChatLine } from './BotChatLine'
 
@@ -188,6 +189,7 @@ export function BotChatTreeGroup({
               ) : null}
               <span className="flex-1" />
               {!renaming ? <BotChatPinButton chat={chat} pinned={pinned} /> : null}
+              {!renaming ? <BotChatRestoreButton bot={bot} chat={chat} /> : null}
               {/* The ⋯ takes the time's place on hover, flush to the same edge, so nothing moves. */}
               <span className="group/chat-end relative flex h-5 min-w-6 shrink-0 items-center justify-end">
                 {chat.lastActiveAt > 0 ? (

@@ -9,6 +9,7 @@ import {
   type ChatTopic,
   type ChatPlacement
 } from '../../shared/bots/bot-chat-topics'
+import { editChatArchives, type ChatArchiveEdit } from './bot-chat-archive-edits'
 import type { ChatGroupEdit } from '../../shared/rpc-contract/bot-chat-topic-params'
 import { InvalidArgumentError } from '../runtime/rpc/core'
 
@@ -155,6 +156,11 @@ function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
       }
       delete state.undo
       return
+    case 'archive':
+    case 'unarchive':
+    case 'autoArchive':
+      // Checked against the chats' host first, then `archive`.
+      throw new InvalidArgumentError('Archive edits are not group edits')
     case 'create':
       upsert(state, randomUUID(), edit.name, policy)
       break
@@ -201,7 +207,12 @@ function snapshot({ groups, assignments }: State): Snapshot {
 const operations = new Map<string, Promise<void>>()
 
 function publicTopics({ undo, ...topics }: State): ChatTopics {
-  return { ...topics, canUndo: Boolean(undo) }
+  return {
+    ...topics,
+    archived: topics.archived ?? {},
+    restored: topics.restored ?? {},
+    canUndo: Boolean(undo)
+  }
 }
 
 export function chatTopicStore(directory: string, scope: Scope) {
@@ -250,18 +261,35 @@ export function chatTopicStore(directory: string, scope: Scope) {
         }
         state.undo = { before, after }
       }
-      state.revision++
-      await mkdir(directory, { recursive: true, mode: 0o700 })
-      const tmp = `${path}.${randomUUID()}.tmp`
-      try {
-        await writeFile(tmp, JSON.stringify(state), { mode: 0o600, flag: 'wx' })
-        await rename(tmp, path)
-      } catch (error) {
-        await unlink(tmp).catch(() => undefined)
-        throw error
-      }
-      return publicTopics(state)
+      return save(state)
     })
   }
-  return { list, write }
+  async function save(state: State): Promise<ChatTopics> {
+    state.revision++
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    const tmp = `${path}.${randomUUID()}.tmp`
+    try {
+      await writeFile(tmp, JSON.stringify(state), { mode: 0o600, flag: 'wx' })
+      await rename(tmp, path)
+    } catch (error) {
+      await unlink(tmp).catch(() => undefined)
+      throw error
+    }
+    return publicTopics(state)
+  }
+  /** Archive or restore chats; no undo entry, and nothing written when nothing changed. */
+  function archive(edit: ChatArchiveEdit, now = Date.now()): Promise<ChatTopics> {
+    return runKeyedSerializedOperation(operations, path, async () => {
+      const state = await read()
+      const before = { archived: state.archived ?? {}, restored: state.restored ?? {} }
+      const after = editChatArchives(before, edit, now)
+      if (isDeepStrictEqual(before, after)) {
+        return publicTopics(state)
+      }
+      state.archived = after.archived
+      state.restored = after.restored
+      return save(state)
+    })
+  }
+  return { list, write, archive }
 }

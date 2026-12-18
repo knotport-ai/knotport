@@ -29,6 +29,8 @@ import { useBotHostReadState } from './use-bot-host-read-state'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { withViewerChatTabs } from '../../../../shared/bots/bot-sidebar-chat-groups'
+import { withBotChatArchives } from '../../../../shared/bots/bot-chat-archive'
+import { useBotChatArchives } from './use-chat-topics'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
 /** Work changes come in bursts, so reads start at most this often. */
@@ -295,12 +297,22 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
 }
 
 /** The bot's chats as its own lists show them (Chats tab, sidebar, chat picker), group room sessions'
- *  workers under Home Chat (`botOwnChatTree`). What needs the owner reads `useBotChatTree`. */
+ *  workers under Home Chat (`botOwnChatTree`), each archived one marked (`archivedAt`) for History.
+ *  What needs the owner reads `useBotChatTree`. */
 export function useBotOwnChatTree(bot: Bot | null): BotChatTree {
   const tree = useBotChatTree(bot)
   const own = useMemo(
     () => botOwnChatTree({ chats: tree.chats, workspaceChats: tree.workspaceChats }),
     [tree.chats, tree.workspaceChats]
   )
-  return own.chats === tree.chats ? tree : { ...tree, ...own }
+  const archives = useBotChatArchives(bot)
+  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
+  const chats = useMemo(
+    () =>
+      archives ? withBotChatArchives(own.chats, archives, new Set(pinnedBotChatIds)) : own.chats,
+    [own.chats, archives, pinnedBotChatIds]
+  )
+  return own.chats === tree.chats && chats === tree.chats
+    ? tree
+    : { ...tree, workspaceChats: own.workspaceChats, chats }
 }

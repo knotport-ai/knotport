@@ -44,7 +44,14 @@ export function BotChatPinButton({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const toggle = useAppStore((s) => s.togglePinnedBotChat)
-  if (chat.origin === 'home' || chat.run || chat.closed || chat.formerHomeAt !== undefined) {
+  // An archived chat offers Restore in its place (`BotChatRestoreButton`).
+  if (
+    chat.origin === 'home' ||
+    chat.run ||
+    chat.closed ||
+    chat.formerHomeAt !== undefined ||
+    chat.archivedAt !== undefined
+  ) {
     return null
   }
   const label = pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')

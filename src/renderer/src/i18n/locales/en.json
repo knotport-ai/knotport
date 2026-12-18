@@ -19287,6 +19287,7 @@
       "actions": "Group actions for {{name}}",
       "all": "All",
       "archive": "Archived",
+      "archivedChats": "Archived chats",
       "attention": "Needs attention",
       "closed": "Ended chats",
       "delete": "Delete group and keep chats",
@@ -19811,7 +19812,11 @@
       "untitled": "New chat",
       "waiting": "Waiting for you",
       "workers": "Workers",
-      "history": "History"
+      "history": "History",
+      "archive": "Archive",
+      "restore": "Restore to sidebar",
+      "archived": "Moved to History › Archived.",
+      "archiveUndo": "Undo"
     },
     "chooseBotSubmenu": "Choose bot…",
     "cloudSignIn": {
@@ -30588,7 +30593,13 @@
         "openIntegrations": "Open Integrations"
       },
       "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}}).",
-      "botPreferences": "Manage settings for {{name}}."
+      "botPreferences": "Manage settings for {{name}}.",
+      "autoArchive": {
+        "after": "After {{days}} days",
+        "description": "Move side chats that stay quiet to History › Archived. Pinned, unread and busy chats stay, and any new message brings a chat back.",
+        "off": "Off",
+        "title": "Archive inactive chats"
+      }
     },
     "breadcrumb": {
       "label": "Settings breadcrumb",
@@ -31940,7 +31951,9 @@
       "keywordLog": "log",
       "keywordHash": "hash",
       "keywordEgress": "egress",
-      "keywordConnector": "connector"
+      "keywordConnector": "connector",
+      "keywordArchive": "archive",
+      "keywordHistory": "history"
     },
     "sharedLinks": {
       "keywordBots": "bots",

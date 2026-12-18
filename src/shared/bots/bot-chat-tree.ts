@@ -31,6 +31,9 @@ export type BotChatTreeChat = {
   closedAt?: number
   /** When this viewer's Home was replaced. Absent on older hosts and on other chats. */
   formerHomeAt?: number
+  /** When this viewer's archive took it out of the sidebar (History › Archived lists it). Filled by
+   *  each client from its archive (`botChatArchivedAt`), never by the host. */
+  archivedAt?: number
   /** Its tab is open where it is viewed: the host's own tabs for the owner; a teammate's client fills
    *  it from its own tabs (`withViewerChatTabs`), since the host never sends its tabs to them. Absent
    *  from an older host. */

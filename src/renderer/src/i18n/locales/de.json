@@ -1713,7 +1713,9 @@
       "clear": "Suche leeren",
       "results": "Suchergebnisse in den Einstellungen",
       "noResults": "Keine Einstellungen entsprechen „{{value0}}“",
-      "moreResults": "{{value0}} weitere · weitertippen zum Eingrenzen"
+      "moreResults": "{{value0}} weitere · weitertippen zum Eingrenzen",
+      "keywordArchive": "archivieren",
+      "keywordHistory": "Verlauf"
     },
     "voice": {
       "cleanup": {
@@ -2102,7 +2104,13 @@
       "askNewHomeChat": "Vor neuem Home-Chat nachfragen",
       "askNewHomeChatDescription": "Nachfragen, bevor „Neuer Home-Chat“ die bisherige Unterhaltung des Bots ersetzt.",
       "memoryAlreadySaved": "Diese Erinnerung ist bereits gespeichert.",
-      "memoryNoFact": "Gib zuerst ein paar Wörter ein."
+      "memoryNoFact": "Gib zuerst ein paar Wörter ein.",
+      "autoArchive": {
+        "after": "Nach {{days}} Tagen",
+        "description": "Ruhige Nebenchats nach History › Archived verschieben. Angeheftete, ungelesene und aktive Chats bleiben, und jede neue Nachricht holt einen Chat zurück.",
+        "off": "Aus",
+        "title": "Inaktive Chats archivieren"
+      }
     },
     "windowMaterial": {
       "description": "Was hinter durchscheinenden Terminals angezeigt wird. Erfordert einen Neustart.",
@@ -28328,7 +28336,11 @@
         "label": "Nach Person filtern",
         "you": "Du",
         "everyone": "Alle"
-      }
+      },
+      "archive": "Archivieren",
+      "restore": "In Seitenleiste zurückholen",
+      "archived": "Nach History › Archived verschoben.",
+      "archiveUndo": "Rückgängig"
     },
     "needs": {
       "access": "{{person}} hat um Zugriff gebeten",
@@ -30111,6 +30123,9 @@
       "settingsSaved": "OpenAI Dot-Einstellungen gespeichert",
       "settingsSaveFailed": "OpenAI Dot-Einstellungen konnten nicht gespeichert werden.",
       "saveChanges": "Änderungen speichern"
+    },
+    "topics": {
+      "archivedChats": "Archivierte Chats"
     }
   },
   "plugins": {
