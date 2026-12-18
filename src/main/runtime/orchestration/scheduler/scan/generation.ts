@@ -39,6 +39,9 @@ export async function generateScan(
       Date.now(),
       bot
     )
+  // A refused or failed turn falls through to the next provider. Only an exhausted list defers.
+  let failure: unknown
+  let deferred = false
   for (const { agentId, model } of await candidates()) {
     signal.throwIfAborted()
     if (!(await chatSignedIn(runtime, agentId).catch(() => false))) {
@@ -86,11 +89,22 @@ export async function generateScan(
       setup,
       ['Use your project context to plan this batch.', JSON.stringify(context), prompt].join('\n'),
       signal
-    )
-    if (turn.deferred) {
+    ).catch((error: unknown) => {
+      signal.throwIfAborted()
+      failure = error
       return null
+    })
+    if (!turn) {
+      continue
+    }
+    if (turn.deferred) {
+      deferred = true
+      continue
     }
     return { model: `${agentId}/${model}`, raw: turn.raw }
+  }
+  if (failure !== undefined && !deferred) {
+    throw failure
   }
   return null
 }

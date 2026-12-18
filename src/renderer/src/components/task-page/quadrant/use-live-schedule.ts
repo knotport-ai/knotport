@@ -164,7 +164,11 @@ export function useLiveSchedule(
           ...raw,
           key: qualify(raw.key),
           after: raw.after.map(qualify),
-          conflicts: raw.conflicts.map(qualify)
+          conflicts: raw.conflicts.map(qualify),
+          scan: raw.scan && {
+            ...raw.scan,
+            links: raw.scan.links?.map((link) => ({ ...link, key: qualify(link.key) }))
+          }
         }
         const item = existing ?? {
           ...knotportWorkerBoardItem({
@@ -213,9 +217,10 @@ export function liveGuard({ item, row }: LiveRow, index: number): TaskGuard {
   const priority = preference?.priority ?? row.priority
   const soon = row.status === 'running' || row.ready
   const lane = preference?.preferredLane ?? (priority >= 50 ? (soon ? 1 : 2) : soon ? 3 : 4)
+  // Unscanned rows fill their lane's grid without crossing an axis; the plane spaces any overlap.
   const coord = preference?.pin ?? {
-    x: (lane === 1 || lane === 3 ? 0.6 : 0.03) + (index % 3) * 0.18,
-    y: (lane <= 2 ? 0.95 : 0.42) - Math.floor(index / 3) * 0.125
+    x: (lane === 1 || lane === 3 ? 0.6 : 0.06) + (index % 3) * 0.16,
+    y: Math.max(lane <= 2 ? 0.56 : 0.06, (lane <= 2 ? 0.94 : 0.44) - Math.floor(index / 3) * 0.1)
   }
   return {
     key: item.key,

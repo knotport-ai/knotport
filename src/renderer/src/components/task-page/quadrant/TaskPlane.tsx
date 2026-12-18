@@ -1,6 +1,8 @@
 import { useTranslate } from '@/i18n/use-translate'
-import { useId, useState, useLayoutEffect, useRef } from 'react'
-import { TaskNode, type NodeData } from './TaskNode'
+import { useId, useMemo, useState, useLayoutEffect, useRef } from 'react'
+import { cn } from '@/lib/class-names'
+import { shortRef, TaskNode, type NodeData } from './TaskNode'
+import { edgeCurve, relatedChain, relaxNodes, type NodeBox } from './quadrant-layout'
 import { quadrantLabels, type QuadrantCoord, type TaskEdge } from './schedule'
 
 function Axes() {
@@ -36,24 +38,7 @@ function Axes() {
   )
 }
 
-function curve(
-  start: QuadrantCoord,
-  end: QuadrantCoord,
-  width: number,
-  height: number,
-  conflict: boolean
-) {
-  const x = start.x * width,
-    y = (1 - start.y) * height
-  const dx = (end.x - start.x) * width,
-    dy = (start.y - end.y) * height
-  const bend = (conflict ? -1 : 1) * Math.min(72, Math.hypot(dx, dy) * 0.18)
-  const horizontal = Math.abs(dx) > Math.abs(dy)
-  const cx = x + dx / 2 + (horizontal ? 0 : bend),
-    cy = y + dy / 2 + (horizontal ? bend : 0)
-  // Split the quadratic at its midpoint so the direction marker stays outside both pills.
-  return `M${x} ${y} Q${(x + cx) / 2} ${(y + cy) / 2} ${(2 * x + dx + 2 * cx) / 4} ${(2 * y + dy + 2 * cy) / 4} T${x + dx} ${y + dy}`
-}
+const DEFAULT_SIZE = { width: 168, height: 32 }
 
 export function TaskPlane({
   nodes,
@@ -68,9 +53,14 @@ export function TaskPlane({
   onSelect: (node: NodeData) => void
   onDrop: (node: NodeData, coord: QuadrantCoord) => void
 }) {
+  const t = useTranslate()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [drag, setDrag] = useState<{ key: string; coord: QuadrantCoord } | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [hoveredEdge, setHoveredEdge] = useState<string | null>(null)
+  const elements = useRef(new Map<string, HTMLButtonElement>())
+  const [boxes, setBoxes] = useState(new Map<string, { width: number; height: number }>())
   const marker = useId()
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
@@ -79,9 +69,62 @@ export function TaskPlane({
     observer.observe(ref.current!)
     return () => observer.disconnect()
   }, [])
+  const keys = nodes.map((node) => node.item.key).join('\n')
+  // Titles and avatars set each pill's width. Measure once per page so spacing fits real pills.
+  useLayoutEffect(() => {
+    const next = new Map<string, { width: number; height: number }>()
+    for (const [key, element] of elements.current) {
+      next.set(key, { width: element.offsetWidth, height: element.offsetHeight })
+    }
+    setBoxes((previous) =>
+      previous.size === next.size &&
+      [...next].every(([key, box]) => {
+        const old = previous.get(key)
+        return old?.width === box.width && old.height === box.height
+      })
+        ? previous
+        : next
+    )
+  }, [keys, size.width])
   const coords = new Map(
     nodes.map(({ guard }) => [guard.key, drag?.key === guard.key ? drag.coord : guard.coord])
   )
+  const placed = useMemo(() => {
+    if (!size.width || !size.height) {
+      return null
+    }
+    return relaxNodes(
+      nodes.map(({ guard }) => {
+        const coord = drag?.key === guard.key ? drag.coord : guard.coord
+        return {
+          key: guard.key,
+          x: coord.x * size.width,
+          y: (1 - coord.y) * size.height,
+          ...(boxes.get(guard.key) ?? DEFAULT_SIZE),
+          fixed: drag?.key === guard.key
+        }
+      }),
+      size.width,
+      size.height
+    )
+  }, [nodes, drag, boxes, size])
+  const boxOf = (key: string): NodeBox | null => {
+    const center = placed?.get(key)
+    return center ? { key, ...center, ...(boxes.get(key) ?? DEFAULT_SIZE) } : null
+  }
+  const chain = hovered ? relatedChain(hovered, edges) : null
+  const refs = new Map(nodes.map((node) => [node.item.key, shortRef(node.item)]))
+  const curves = edges.flatMap((edge) => {
+    const from = boxOf(edge.from)
+    const to = boxOf(edge.to)
+    if (!from || !to) {
+      return []
+    }
+    const id = JSON.stringify([edge.from, edge.to, edge.conflict])
+    const lit = chain ? chain.has(edge.from) && chain.has(edge.to) : false
+    return [{ edge, id, lit, ...edgeCurve(from, to, edge.conflict ? 0 : 3) }]
+  })
+  const label = curves.find((curve) => curve.id === hoveredEdge)
   return (
     <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto">
       <div
@@ -99,52 +142,101 @@ export function TaskPlane({
             aria-hidden
           >
             <defs>
-              <marker id={marker} markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
-                <path
-                  d="M1 1 L6 4 L1 7"
-                  className="stroke-slate-500 dark:stroke-slate-400"
-                  strokeWidth="1.4"
-                  fill="none"
-                />
+              <marker
+                id={marker}
+                viewBox="0 0 10 10"
+                markerWidth="7"
+                markerHeight="7"
+                refX="8.5"
+                refY="5"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M1 1.5 L9 5 L1 8.5 Z" className="fill-muted-foreground" />
               </marker>
             </defs>
-            {edges.map(({ from, to, conflict }) => (
-              <path
-                key={JSON.stringify([from, to, conflict])}
-                data-task-edge={conflict ? 'conflict' : 'after'}
-                fill="none"
-                strokeWidth="1.5"
-                strokeDasharray={conflict ? '4 5' : undefined}
-                markerMid={conflict ? undefined : `url(#${marker})`}
-                className={
-                  conflict
-                    ? 'stroke-amber-700/65 dark:stroke-amber-300/60'
-                    : 'stroke-slate-500/65 dark:stroke-slate-400/65'
-                }
-                d={curve(
-                  coords.get(from)!,
-                  coords.get(to)!,
-                  size.width,
-                  size.height,
-                  Boolean(conflict)
-                )}
-              />
+            {curves.map(({ edge, id, lit, d }) => (
+              <g
+                key={id}
+                data-task-edge={edge.conflict ? 'conflict' : 'after'}
+                data-lit={lit || undefined}
+                className={cn('transition-opacity duration-150', chain && !lit && 'opacity-20')}
+              >
+                <path
+                  d={d}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeWidth={lit || hoveredEdge === id ? 2.25 : 1.5}
+                  strokeDasharray={edge.conflict ? '5 5' : undefined}
+                  markerEnd={edge.conflict ? undefined : `url(#${marker})`}
+                  className={
+                    edge.conflict ? 'stroke-badge-warning/85' : 'stroke-muted-foreground/80'
+                  }
+                />
+                {/* A wide invisible stroke makes the thin curve easy to point at. */}
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={12}
+                  style={{ pointerEvents: 'stroke' }}
+                  onPointerEnter={() => setHoveredEdge(id)}
+                  onPointerLeave={() =>
+                    setHoveredEdge((current) => (current === id ? null : current))
+                  }
+                />
+              </g>
             ))}
           </svg>
-          {nodes.map((node) => (
-            <TaskNode
-              key={node.item.key}
-              node={node}
-              coord={coords.get(node.item.key)!}
-              selected={selectedKey === node.item.key}
-              onSelect={() => onSelect(node)}
-              onMove={(coord) => setDrag(coord ? { key: node.item.key, coord } : null)}
-              onDrop={(coord) => {
-                setDrag(null)
-                onDrop(node, coord)
-              }}
-            />
-          ))}
+          {label && (
+            <div
+              role="tooltip"
+              className="pointer-events-none absolute z-40 max-w-72 -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-md bg-foreground px-2 py-1 text-2xs leading-snug text-background shadow-floating"
+              style={{ left: label.mid.x, top: label.mid.y }}
+            >
+              <span className="font-semibold">
+                {label.edge.conflict
+                  ? t('taskQuadrant.conflictEdge', '{{from}} and {{to}} conflict', {
+                      from: refs.get(label.edge.from),
+                      to: refs.get(label.edge.to)
+                    })
+                  : t('taskQuadrant.dependencyEdge', '{{from}} before {{to}}', {
+                      from: refs.get(label.edge.from),
+                      to: refs.get(label.edge.to)
+                    })}
+              </span>
+              {label.edge.reason ? ` · ${label.edge.reason}` : null}
+            </div>
+          )}
+          {nodes.map((node) => {
+            const key = node.item.key
+            return (
+              <TaskNode
+                key={key}
+                node={node}
+                coord={coords.get(key)!}
+                position={placed?.get(key)}
+                selected={selectedKey === key}
+                emphasis={chain ? (chain.has(key) ? 'chain' : 'dim') : undefined}
+                measureRef={(element) => {
+                  if (element) {
+                    elements.current.set(key, element)
+                  } else {
+                    elements.current.delete(key)
+                  }
+                }}
+                onHover={(inside) =>
+                  setHovered((current) => (inside ? key : current === key ? null : current))
+                }
+                onSelect={() => onSelect(node)}
+                onMove={(coord) => setDrag(coord ? { key, coord } : null)}
+                onDrop={(coord) => {
+                  setDrag(null)
+                  onDrop(node, coord)
+                }}
+              />
+            )
+          })}
         </div>
       </div>
     </div>

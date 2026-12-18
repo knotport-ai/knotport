@@ -7,7 +7,7 @@ import { readScheduleSource, saveProposal } from '../../db/schedule-source'
 import { readScanBatch } from '../../db/schedule-scans'
 import { projectTasks } from '../projection'
 import { ScheduleScanner } from './scanner'
-import { batchSize, boardInput, parseScans, scanInput } from './contract'
+import { batchSize, boardInput, parseScans, scanInput, scanVersion } from './contract'
 
 // File-backed SQLite in the disposable test profile. Execute the reader's query in process.
 vi.mock('../../db/reader-worker/orchestration-reader-client', () => ({
@@ -86,7 +86,7 @@ it('upgrades a large backlog, persists fingerprints, then scans only changes acr
     expect(
       f.db.db.prepare('SELECT version,model,scanned_at FROM schedule_scans LIMIT 1').get()
     ).toMatchObject({
-      version: 1,
+      version: scanVersion,
       model: 'codex/test',
       scanned_at: expect.any(Number)
     })

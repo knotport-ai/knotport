@@ -59,9 +59,13 @@ export function schedule(coord: QuadrantCoord, now: number) {
 }
 
 export function remainingTime(t: Translate, minutes: number) {
-  return minutes
-    ? t('taskQuadrant.minutes', '~{{minutes}}m', { minutes })
-    : t('taskQuadrant.due', 'Due')
+  if (!minutes) {
+    return t('taskQuadrant.due', 'Due')
+  }
+  // Past an hour and a half, minutes stop reading at a glance.
+  return minutes >= 90
+    ? t('taskQuadrant.hours', '~{{hours}}h', { hours: Math.round(minutes / 60) })
+    : t('taskQuadrant.minutes', '~{{minutes}}m', { minutes })
 }
 
 export function estimate(
@@ -86,6 +90,8 @@ export type TaskEdge = {
   from: string
   to: string
   conflict?: string
+  /** Why the scan related the two tasks, when it said. */
+  reason?: string
 }
 
 export function taskEdges(guards: readonly TaskGuard[]): TaskEdge[] {

@@ -32940,5 +32940,13 @@
       "onlineBadge": "В сети",
       "inspect": "Открыть"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "Ждёт {{ref}}",
+    "unblocks": "Разблокирует {{ref}}",
+    "conflictsWith": "Конфликтует с {{ref}}",
+    "dependencyEdge": "{{from}} перед {{to}}",
+    "conflictEdge": "{{from}} и {{to}} конфликтуют",
+    "hours": "~{{hours}} ч"
   }
 }

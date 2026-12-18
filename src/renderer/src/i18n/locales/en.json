@@ -35144,10 +35144,16 @@
     "defer": "Defer",
     "offPeakTitle": "Off-Peak",
     "minutes": "~{{minutes}}m",
+    "hours": "~{{hours}}h",
     "due": "Due",
     "yielded": "Yielded",
     "needsYou": "Needs you",
-    "offPeak": "Off-peak"
+    "offPeak": "Off-peak",
+    "waitsFor": "Waits for {{ref}}",
+    "unblocks": "Unblocks {{ref}}",
+    "conflictsWith": "Conflicts with {{ref}}",
+    "dependencyEdge": "{{from}} before {{to}}",
+    "conflictEdge": "{{from}} and {{to}} conflict"
   },
   "batch": {
     "clear": "Clear",

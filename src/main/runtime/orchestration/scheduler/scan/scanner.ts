@@ -4,7 +4,15 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import { orchestrationReader } from '../../db/reader-worker/orchestration-reader-client'
 import { readPlacement, saveScan } from '../../db/schedule-scans'
 import { ScanRetries } from './retries'
-import { batchSize, parseScans, scanPrompt, type ScanInput } from './contract'
+import {
+  batchSize,
+  parseScans,
+  peerLimit,
+  scanPeer,
+  scanPrompt,
+  type ScanInput,
+  type ScanPeer
+} from './contract'
 
 type Generate = (
   prompt: string,
@@ -27,6 +35,8 @@ export class ScheduleScanner {
     return this.itemLinks
   }
   private items = new Map<string, string>()
+  // Every open task a view or the item store showed, newest last, for relating a batch to the rest.
+  private readonly peers = new Map<string, ScanPeer>()
   private readonly changed = new Set<string>()
   private readonly detach: () => void
   private timer?: ReturnType<typeof setTimeout>
@@ -112,14 +122,34 @@ export class ScheduleScanner {
     return fingerprint
   }
 
+  /** Open tasks a view shows. They give later batches context without being scanned again. */
+  rememberPeers(inputs: Iterable<ScanInput>) {
+    for (const input of inputs) {
+      this.peers.delete(input.key)
+      this.peers.set(input.key, scanPeer(input))
+    }
+    for (const key of this.peers.keys()) {
+      if (this.peers.size <= 4 * peerLimit) {
+        break
+      }
+      this.peers.delete(key)
+    }
+  }
+
+  private peerList() {
+    return [...this.peers.values()].slice(-peerLimit)
+  }
+
   replaceItems(inputs: ScanInput[]) {
     const latest = new Map(inputs.map((input) => [input.key, input.fingerprint]))
     for (const key of this.items.keys()) {
       if (!latest.has(key)) {
         this.cards.delete(key)
         this.retries.forget(key)
+        this.peers.delete(key)
       }
     }
+    this.rememberPeers(inputs)
     for (const input of inputs) {
       if (this.items.get(input.key) !== input.fingerprint) {
         this.offer(input)
@@ -173,10 +203,10 @@ export class ScheduleScanner {
       : this.cards.get(input.key)?.fingerprint === input.fingerprint
   }
 
-  private applyReply(batch: ScanInput[], reply: { model: string; raw: string }) {
+  private applyReply(batch: ScanInput[], peers: ScanPeer[], reply: { model: string; raw: string }) {
     let results: ReturnType<typeof parseScans>
     try {
-      results = parseScans(reply.raw, batch)
+      results = parseScans(reply.raw, batch, peers)
     } catch {
       for (const input of batch) {
         if (!this.current(input)) {
@@ -235,13 +265,14 @@ export class ScheduleScanner {
       }
       if (batch.length) {
         this.status = 'scanning'
-        const reply = await this.generate(scanPrompt(batch), signal)
+        const peers = this.peerList()
+        const reply = await this.generate(scanPrompt(batch, peers), signal)
         signal.throwIfAborted()
         if (!reply) {
           this.status = 'deferred'
           return
         }
-        this.applyReply(batch, reply)
+        this.applyReply(batch, peers, reply)
       }
       this.status = undefined
       if (!this.changed.size) {
@@ -272,6 +303,7 @@ export class ScheduleScanner {
     this.retries.dispose()
     this.newest.clear()
     this.cards.clear()
+    this.peers.clear()
     scanners.delete(this.db)
   }
 }

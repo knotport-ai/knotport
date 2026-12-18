@@ -12,6 +12,7 @@ import { OrchestrationDb } from '../../db/orchestration-db'
 import { readScheduleSource, saveProposal } from '../../db/schedule-source'
 import { ScheduleScanner } from './scanner'
 import { generateScan } from './generation'
+import { batchSize } from './contract'
 
 const transport = vi.hoisted(() => ({
   start: vi.fn<BotAutomationSessions['startConversation']>(),
@@ -176,6 +177,19 @@ it('defers without dispatch when no signed-in agent has verified quota', async (
   expect(transport.start).not.toHaveBeenCalled()
 })
 
+it('falls back to the next provider when a turn fails and reports failure only when all fail', async () => {
+  const { run, state } = rig()
+  state.claude = reading('claude', 51)
+  transport.watch.mockResolvedValueOnce({ outcome: 'failure', message: '' })
+  expect(await run()).toEqual({ model: 'codex/gpt-5.6-luna', raw: '[]' })
+  expect(transport.start.mock.calls.map(([launch]) => launch.agent)).toEqual(['claude', 'codex'])
+  expect(transport.release).toHaveBeenCalledTimes(2)
+  transport.start.mockClear()
+  transport.watch.mockResolvedValue({ outcome: 'failure', message: '' })
+  await expect(run()).rejects.toThrow('Background turn did not complete')
+  expect(transport.start).toHaveBeenCalledTimes(2)
+})
+
 it('stops only the dedicated session when shutting down mid-turn', async () => {
   const { run } = rig()
   const controller = new AbortController()
@@ -237,8 +251,8 @@ it('feeds attributed Superagent replies into real SQLite in bounded batches with
     })
     new ScheduleScanner(db, generate, 10)
     await vi.advanceTimersByTimeAsync(100)
-    expect(transport.start).toHaveBeenCalledTimes(3)
-    expect(transport.release).toHaveBeenCalledTimes(3)
+    expect(transport.start).toHaveBeenCalledTimes(Math.ceil(tasks.length / batchSize))
+    expect(transport.release).toHaveBeenCalledTimes(Math.ceil(tasks.length / batchSize))
     expect(transport.home).not.toHaveBeenCalled()
     const source = readScheduleSource(db)
     expect(source.scans.size).toBe(13)

@@ -105,6 +105,7 @@ export class ScheduleSession {
       }
     }
     const tasks = projectTasks(source, this.cards, knownCards)
+    scanner?.rememberPeers(this.inputs.values())
     for (const task of tasks) {
       const input = this.inputs.get(task.key)
       if (
@@ -139,8 +140,9 @@ export class ScheduleSession {
       slots: meta.slots,
       quotas: meta.quotas,
       rows: plan.rows.map((row, i) => {
-        const { status, work, after, priority, preference, scan } = this.tasks[i]
-        return { ...row, status, work, after, priority, preference, scan }
+        const { status, work, after, priority, preference, scan, account, workspace } =
+          this.tasks[i]
+        return { ...row, status, work, after, priority, preference, scan, account, workspace }
       })
     }
     const event = diff(this.frame, frame)

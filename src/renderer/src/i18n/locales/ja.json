@@ -30625,5 +30625,13 @@
       "onlineBadge": "オンライン",
       "inspect": "詳細"
     }
+  },
+  "taskQuadrant": {
+    "waitsFor": "{{ref}} を待機中",
+    "unblocks": "{{ref}} のブロックを解除",
+    "conflictsWith": "{{ref}} と競合",
+    "dependencyEdge": "{{from}} の後に {{to}}",
+    "conflictEdge": "{{from}} と {{to}} が競合",
+    "hours": "約 {{hours}} 時間"
   }
 }
