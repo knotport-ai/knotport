@@ -15,6 +15,8 @@ import {
 } from './activity-inbox'
 import { useLiveAccessRequests } from './use-live-access-requests'
 import { botsWithItemMarkedUnread } from './activity-inbox-bot-item-marks'
+import { peopleWaitingCount } from '@/components/people/nearby/nearby-view-model'
+import { useNearby } from '@/components/people/nearby/use-nearby'
 import { usePeople } from '@/components/people/use-people'
 
 // Same-turn heartbeats keep the epoch, so they never rerun the scan; turn and freshness changes bump it.
@@ -69,8 +71,8 @@ export type ActivityInboxAttention = {
   agents: boolean
   /** A bot's Needs you holds something new to you, or an access request waits on your decision. */
   bots: boolean
-  /** Incoming friend requests waiting for Accept or Decline. */
-  friendRequests: number
+  /** Incoming friend requests and nearby code comparisons. */
+  peopleRequests: number
   /** The counted bots with an item re-marked unread, as one key; empty for none. */
   unreadMarkBotKeys: string
 }
@@ -113,11 +115,13 @@ export function useActivityInboxAttention(): ActivityInboxAttention {
   // A request is a to-do: it lights the dot until it is decided or expires.
   const access = useLiveAccessRequests().length > 0
   const people = usePeople()
-  const friendRequests = people.snapshot.kind === 'ready' ? people.snapshot.incoming.length : 0
+  // The People section owns account resync. Subscribe to its shared snapshot only.
+  const nearby = useNearby(null)
+  const peopleRequests = peopleWaitingCount(people.snapshot, nearby?.view ?? null)
   return {
     agents,
     bots: botsEnabled && (botTasks || unreadMarkBotKeys !== '' || access),
-    friendRequests,
+    peopleRequests,
     unreadMarkBotKeys: botsEnabled ? unreadMarkBotKeys : ''
   }
 }

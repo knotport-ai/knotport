@@ -30262,18 +30262,16 @@
     },
     "requests": {
       "title": "リクエスト",
-      "none": "リクエストはありません。",
-      "accepting": "承認中…",
-      "rejecting": "拒否中…",
       "awaiting": "承認待ち",
-      "wantsToConnect": "連絡先への追加を希望しています",
-      "reject": "拒否",
       "accept": "承認",
       "waiting": "リクエスト（保留中 {{count}} 件）",
-      "waitingShort": "保留中 {{count}} 件",
       "acceptFailed": "承認できませんでした。",
       "rejectFailed": "拒否できませんでした。",
-      "decline": "辞退"
+      "decline": "辞退",
+      "emptyTitle": "保留中のリクエストはありません",
+      "emptyHint": "友達リクエストや近くの人との接続がここに表示されます。",
+      "addContact": "連絡先を追加",
+      "sent": "送信済み"
     },
     "section": {
       "collapse": "連絡先を折りたたむ",

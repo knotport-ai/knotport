@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Inbox, UserPlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { useNow } from '@/lib/window-activity/use-now'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { isOpenNearbyStatus } from '../../../../shared/conversations/nearby-people'
 import { NearbyLanePanel } from './nearby/NearbyLanePanel'
 import { LocalNetworkCaption } from './nearby/NearbySection'
 import type { NearbyLaneView } from './nearby/nearby-view-model'
 import type { Nearby } from './nearby/use-nearby'
+import { PeopleUnreachableLine } from './PeopleUnreachableLine'
+import { FriendRequestActions } from './FriendRequestActions'
 import { PersonAvatar } from './PersonAvatar'
 import type { ContactRequestView, PersonView } from './people-view-model'
 import type { People } from './use-people'
@@ -21,13 +25,15 @@ export function PeopleRequestsPanel({
   incoming,
   outgoing,
   nearby = null,
-  onClose
+  onClose,
+  onAdd
 }: {
   people: People
   incoming: readonly ContactRequestView[]
   outgoing: readonly ContactRequestView[]
   nearby?: Nearby | null
   onClose?: () => void
+  onAdd?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [reviewing, setReviewing] = useState<PersonView | null>(null)
@@ -68,28 +74,78 @@ export function PeopleRequestsPanel({
       />
     )
   }
+  const { snapshot } = people
+  const offline = snapshot.kind !== 'off' && snapshot.connection === 'disconnected'
+  const loading = snapshot.kind !== 'ready' || nearby?.view === null
+  const empty = !loading && !offline && incoming.length + outgoing.length + lanes.length === 0
   return (
     <div ref={listRef} tabIndex={-1} className="flex max-h-[min(28rem,70vh)] flex-col outline-none">
-      <p className="shrink-0 px-3 pt-3 pb-1.5 text-[13px] font-semibold">
-        {t('people.requests.title', 'Requests')}
-      </p>
-      {incoming.length + outgoing.length + lanes.length === 0 ? (
-        <p className="px-3 pb-3 text-xs text-muted-foreground">
-          {t('people.requests.none', 'No requests.')}
-        </p>
-      ) : (
-        <div className="scrollbar-sleek min-h-0 overflow-y-auto px-1.5 pb-1.5">
-          {lanes.map((lane) => (
-            <NearbyRequestRow key={lane.id} lane={lane} onOpen={() => setReviewing(lane.person)} />
-          ))}
-          {incoming.map((request) => (
-            <RequestRow key={request.id} request={request} people={people} />
-          ))}
-          {outgoing.map((request) => (
-            <RequestRow key={request.id} request={request} people={people} />
-          ))}
-        </div>
-      )}
+      <div className="flex shrink-0 items-center justify-between px-3.5 pt-3">
+        <h2 className="text-[13px] font-semibold">{t('people.requests.title', 'Requests')}</h2>
+        {onClose ? (
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="icon-xs"
+            aria-label={t('common.close', 'Close')}
+            onClick={onClose}
+          >
+            <X className="size-3.5" />
+          </Button>
+        ) : null}
+      </div>
+      <div className="scrollbar-sleek min-h-0 overflow-y-auto px-3.5 pb-4">
+        {offline ? (
+          <PeopleUnreachableLine loading={snapshot.kind === 'loading'} />
+        ) : loading ? (
+          <p role="status" className="pt-3 text-xs text-muted-foreground">
+            {t('common.loading', 'Loading…')}
+          </p>
+        ) : null}
+        {empty ? (
+          <div className="flex flex-col items-center px-[9px] pt-[7px] pb-1.5 text-center">
+            <span className="mb-2.5 flex size-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+              <Inbox className="size-5" strokeWidth={1.65} />
+            </span>
+            <p className="text-[13px] font-semibold">
+              {t('people.requests.emptyTitle', 'No pending requests')}
+            </p>
+            <p className="mt-[5px] mb-3.5 max-w-[213px] text-xs leading-[18px] text-muted-foreground">
+              {t(
+                'people.requests.emptyHint',
+                'Friend requests and nearby connections will appear here.'
+              )}
+            </p>
+            {onAdd ? (
+              <Button type="button" size="toolbar" onClick={onAdd}>
+                <UserPlus className="size-3.5" />
+                {t('people.requests.addContact', 'Add contact')}
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-[17px] pt-3 empty:hidden">
+            {lanes.map((lane) => (
+              <NearbyRequestRow
+                key={lane.id}
+                lane={lane}
+                onOpen={() => setReviewing(lane.person)}
+              />
+            ))}
+            {incoming.map((request) => (
+              <RequestRow key={request.id} request={request} people={people} />
+            ))}
+            {outgoing.length > 0 ? (
+              <h3 className="text-xs font-semibold text-muted-foreground">
+                {t('people.requests.sent', 'Sent')}
+              </h3>
+            ) : null}
+            {outgoing.map((request) => (
+              <RequestRow key={request.id} request={request} people={people} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -154,69 +210,46 @@ function RequestRow({
   people: People
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const now = useNow(60_000)
   const { person, note } = request
   const outgoing = request.direction === 'outgoing'
-  const activity = people.activity.requests.get(request.id)
-  const pending = activity?.state.kind === 'pending' ? activity.answer : null
-  const failed = activity?.state.kind === 'failed' ? activity.state.message : null
-  const summary =
-    pending === 'accept'
-      ? t('people.requests.accepting', 'Accepting…')
-      : pending === 'reject'
-        ? t('people.requests.rejecting', 'Rejecting…')
-        : (person.handle ??
-          (outgoing
-            ? t('people.requests.awaiting', 'Awaiting approval')
-            : t('people.requests.wantsToConnect', 'Wants to connect')))
+  const context = person.handle
+    ? t('activityInbox.friendRequestContextHandle', 'Friend request · {{handle}}', {
+        handle: person.handle
+      })
+    : t('activityInbox.friendRequestContext', 'Friend request')
   return (
-    <div
-      data-person-request={request.id}
-      className="flex items-start gap-2 rounded-md px-1.5 py-1.5"
-    >
-      <PersonAvatar face={person.face} name={person.name} className="mt-0.5 size-8 text-sm" />
+    <div data-person-request={request.id} className="flex items-start gap-2.5">
+      <PersonAvatar face={person.face} name={person.name} className="size-8 text-sm" />
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] leading-4 font-medium">{person.name}</p>
-            <p className="truncate text-xs leading-4 text-muted-foreground" aria-live="polite">
-              {summary}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-1">
+          <p className="min-w-0 truncate text-[13px] leading-4 font-semibold" title={person.name}>
+            {person.name}
+          </p>
           {outgoing ? (
             <span className="shrink-0 text-xs text-muted-foreground">
               {t('people.add.pending', 'Pending')}
             </span>
-          ) : (
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={pending !== null}
-                onClick={() => people.actions.answer(request, 'reject')}
-              >
-                {pending === 'reject' ? <Loader2 className="animate-spin" /> : null}
-                {t('people.requests.reject', 'Reject')}
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                disabled={pending !== null}
-                onClick={() => people.actions.answer(request, 'accept')}
-              >
-                {pending === 'accept' ? <Loader2 className="animate-spin" /> : null}
-                {t('people.requests.accept', 'Accept')}
-              </Button>
-            </div>
-          )}
+          ) : request.sentAt > 0 ? (
+            <time className="shrink-0 text-2xs text-muted-foreground">
+              {formatUiShortTimeAgo(request.sentAt, locale, now)}
+            </time>
+          ) : null}
         </div>
+        <p className="text-xs break-words text-muted-foreground">
+          {outgoing
+            ? (person.handle ?? t('people.requests.awaiting', 'Awaiting approval'))
+            : context}
+        </p>
         {note ? (
-          <p className="mt-1 line-clamp-3 text-xs leading-4 break-words text-foreground/80">
-            {note}
-          </p>
+          <p className="mt-1 line-clamp-3 text-xs leading-[17px] break-words">{note}</p>
         ) : null}
-        {failed ? <p className="mt-1 text-xs leading-4 text-destructive">{failed}</p> : null}
+        {outgoing ? null : (
+          <div className="mt-2">
+            <FriendRequestActions people={people} request={request} />
+          </div>
+        )}
       </div>
     </div>
   )

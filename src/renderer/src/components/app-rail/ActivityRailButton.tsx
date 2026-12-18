@@ -1,3 +1,4 @@
+import { cn } from '@/lib/class-names'
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { Suspense, useId } from 'react'
@@ -77,8 +78,8 @@ const ActivityRailDot = React.memo(function ActivityRailDot({
   id: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const { agents, bots, friendRequests, unreadMarkBotKeys } = useActivityInboxAttention()
-  const hasActivity = agents || bots || friendRequests > 0
+  const { agents, bots, peopleRequests, unreadMarkBotKeys } = useActivityInboxAttention()
+  const hasActivity = agents || bots || peopleRequests > 0
   return (
     <>
       {/* Mounted while the inbox is open too (it stands down then), so closing the inbox re-reads nothing. */}
@@ -96,14 +97,20 @@ const ActivityRailDot = React.memo(function ActivityRailDot({
       ) : null}
       {/* Always present, so the button's aria-describedby never names a missing element; empty without activity. */}
       <span id={id} className="sr-only">
-        {hasActivity ? t('appRail.activityNew', 'New activity') : ''}
+        {peopleRequests > 0
+          ? t('people.requests.waiting', 'Requests, {{count}} waiting', { count: peopleRequests })
+          : hasActivity
+            ? t('appRail.activityNew', 'New activity')
+            : ''}
       </span>
-      {count ? (
-        <UnreadMessagePill count={count} rail />
-      ) : hasActivity ? (
+      {count ? <UnreadMessagePill count={count} rail /> : null}
+      {(!count && hasActivity) || (count > 0 && peopleRequests > 0) ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute top-[5px] right-[5px] size-[5px] rounded-full bg-activity-bell-dot"
+          className={cn(
+            'pointer-events-none absolute size-[5px] rounded-full bg-activity-bell-dot',
+            count ? 'bottom-0.5 left-0.5' : 'top-[5px] right-[5px]'
+          )}
         />
       ) : null}
     </>

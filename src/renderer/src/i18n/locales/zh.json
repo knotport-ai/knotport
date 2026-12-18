@@ -31392,18 +31392,16 @@
     },
     "requests": {
       "title": "联系人请求",
-      "none": "没有请求。",
-      "accepting": "正在接受…",
-      "rejecting": "正在拒绝…",
       "awaiting": "等待对方同意",
-      "wantsToConnect": "想添加你为联系人",
-      "reject": "拒绝",
       "accept": "接受",
       "waiting": "联系人请求，{{count}} 个待处理",
-      "waitingShort": "{{count}} 个待处理",
       "acceptFailed": "无法接受。",
       "rejectFailed": "无法拒绝。",
-      "decline": "拒绝"
+      "decline": "拒绝",
+      "emptyTitle": "暂无待处理的请求",
+      "emptyHint": "好友请求和附近的连接会显示在这里。",
+      "addContact": "添加联系人",
+      "sent": "已发送"
     },
     "section": {
       "collapse": "折叠联系人",

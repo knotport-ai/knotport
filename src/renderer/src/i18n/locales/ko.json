@@ -31032,18 +31032,16 @@
     },
     "requests": {
       "title": "요청",
-      "none": "요청이 없습니다.",
-      "accepting": "수락하는 중…",
-      "rejecting": "거절하는 중…",
       "awaiting": "승인 대기 중",
-      "wantsToConnect": "연락처 추가를 요청했습니다",
-      "reject": "거절",
       "accept": "수락",
       "waiting": "요청, {{count}}개 대기 중",
-      "waitingShort": "{{count}}개 대기 중",
       "acceptFailed": "수락하지 못했습니다.",
       "rejectFailed": "거절하지 못했습니다.",
-      "decline": "거절"
+      "decline": "거절",
+      "emptyTitle": "대기 중인 요청 없음",
+      "emptyHint": "친구 요청과 주변 연결이 여기에 표시됩니다.",
+      "addContact": "연락처 추가",
+      "sent": "보낸 요청"
     },
     "section": {
       "collapse": "연락처 축소",

@@ -31179,18 +31179,16 @@
     },
     "requests": {
       "title": "Solicitudes",
-      "none": "No hay solicitudes.",
-      "accepting": "Aceptando…",
-      "rejecting": "Rechazando…",
       "awaiting": "Esperando aprobación",
-      "wantsToConnect": "Quiere conectar contigo",
-      "reject": "Rechazar",
       "accept": "Aceptar",
       "waiting": "Solicitudes pendientes: {{count}}",
-      "waitingShort": "Pendientes: {{count}}",
       "acceptFailed": "No se pudo aceptar.",
       "rejectFailed": "No se pudo rechazar.",
-      "decline": "Rechazar"
+      "decline": "Rechazar",
+      "emptyTitle": "No hay solicitudes pendientes",
+      "emptyHint": "Aquí aparecerán las solicitudes de amistad y las conexiones cercanas.",
+      "addContact": "Añadir contacto",
+      "sent": "Enviadas"
     },
     "section": {
       "collapse": "Contraer Personas",
