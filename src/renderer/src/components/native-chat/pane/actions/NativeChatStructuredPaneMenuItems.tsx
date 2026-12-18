@@ -32,7 +32,7 @@ export function NativeChatStructuredPaneMenuItems({
   return (
     <>
       {leadingSeparator ? <DropdownMenuSeparator /> : null}
-      <DropdownMenuItem onSelect={actions.onSplitRight}>
+      <DropdownMenuItem onSelect={() => actions.onSplitRight()}>
         <PanelRightClose />
         {t('components.native-chat.splitRight', 'Split Right')}
         <DropdownMenuShortcut>{splitShortcutLabels?.right}</DropdownMenuShortcut>

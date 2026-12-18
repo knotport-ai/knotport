@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -12,6 +13,9 @@ import {
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import { warnIfLayoutOwnerFlagMoved } from './desktop-layout-owner-flag'
 import { settleServerLayoutOwnerEnv } from './host-layout-owner'
+
+// Observe the module imported by the banner without mutating a read-only ESM namespace.
+vi.mock('node:fs/promises', { spy: true })
 
 describe.runIf(!KNOTPORT_LAYOUT_OWNER_IS_MAIN)(
   'switch-off parity: startup banner, flag read, and env mutation',
@@ -91,18 +95,17 @@ describe.runIf(!KNOTPORT_LAYOUT_OWNER_IS_MAIN)(
 
     it('shipped warnIfLayoutOwnerFlagMoved does not read layout-owner-mode on a switch-off build', async () => {
       expect(KNOTPORT_LAYOUT_OWNER_IS_MAIN).toBe(false)
-      const fsp = await import('node:fs/promises')
       const dir = mkdtempSync(path.join(tmpdir(), 'dormant-audit-flag-'))
       const scope: Record<string, unknown> = globalThis
       const prevFlagDir = scope[LAYOUT_OWNER_FLAG_DIR_KEY]
-      const readFileSpy = vi.spyOn(fsp, 'readFile')
+      const readFileSpy = vi.mocked(readFile).mockClear()
       try {
         writeFileSync(path.join(dir, LAYOUT_OWNER_FLAG_FILE_NAME), 'main\n', 'utf8')
         scope[LAYOUT_OWNER_FLAG_DIR_KEY] = path.join(dir, 'other')
         await warnIfLayoutOwnerFlagMoved(dir)
         expect(readFileSpy).not.toHaveBeenCalled()
       } finally {
-        readFileSpy.mockRestore()
+        readFileSpy.mockClear()
         if (prevFlagDir === undefined) {
           delete scope[LAYOUT_OWNER_FLAG_DIR_KEY]
         } else {

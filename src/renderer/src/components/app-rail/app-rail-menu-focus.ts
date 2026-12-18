@@ -8,8 +8,6 @@ export type AppRailCustomizeRow = {
   icon: React.ReactNode
   shown: boolean
   onToggle: () => void
-  /** Starts a new group: a rail setting below the page rows rather than a page. */
-  separatorBefore?: boolean
 }
 
 /**

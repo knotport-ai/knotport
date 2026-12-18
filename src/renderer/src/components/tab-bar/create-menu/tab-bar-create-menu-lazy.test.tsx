@@ -184,9 +184,15 @@ describe('TabBar lazy create-menu and hidden tab-bar isolation', () => {
     const menu = await screen.findByRole('menu', {}, { timeout: 10_000 })
     await waitFor(
       () => {
-        expect(within(menu).getByRole('button', { name: 'New Terminal' })).toBeTruthy()
-        expect(within(menu).getByText('Claude')).toBeTruthy()
-        expect(within(menu).getByText('Codex')).toBeTruthy()
+        expect(within(menu).getByRole('button', { name: 'New terminal' })).toBeTruthy()
+        expect(within(menu).getByRole('button', { name: 'New browser tab' })).toBeTruthy()
+        // A repo menu routes chat through Bots. Check both launchers in its inventory.
+        expect(rowsSpy.mock.results.at(-1)?.value).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ agent: 'claude' }),
+            expect.objectContaining({ agent: 'codex' })
+          ])
+        )
       },
       { timeout: 5_000 }
     )

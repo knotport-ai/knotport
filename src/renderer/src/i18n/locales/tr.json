@@ -21,6 +21,11 @@
     "enable": "Yılbaşı süslerini aç",
     "disable": "Yılbaşı süslerini kapat"
   },
+  "browserStage": {
+    "dock": "Yan yana sabitle",
+    "peek": "Kayan önizleme",
+    "close": "Kapat (Esc)"
+  },
   "listeningCopilot": {
     "amendment": "Değişikliği incele",
     "correction": "Ek bilgi",
@@ -4612,8 +4617,6 @@
         "eee4df4c66": "GitHub PR'larında ara...",
         "8029e2bd4d": "Linear'da açmak için bir Linear takımı seçin",
         "609532fae7": "Varsayılan görev kaynağı kaydedilemedi.",
-        "4826fd1ad8": "Kapat · Esc",
-        "1a06219d5c": "Görevleri kapat",
         "3f594861a5": "Takım seçimi kaydedilemedi.",
         "d0d570b306": "Linear çalışma alanı değiştirilemedi.",
         "cb98f0350c": "{{value0}} oluşturuldu",
@@ -7006,8 +7009,6 @@
           "filterProvider": "Ajana göre filtrele",
           "allSources": "Tümü",
           "clearFilters": "Filtreleri temizle",
-          "closeSkills": "Becerileri kapat",
-          "closeTooltip": "Kapat · Esc",
           "moreActions": "Diğer işlemler",
           "retry": "Yeniden dene",
           "viewSwitch": "Göster",
@@ -7858,11 +7859,7 @@
           "80611a8b10": "Ara",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Otomasyonlar",
-          "c39ab10000": "Linear görevlerini aç",
-          "196c1b5362": "GitLab görevlerini aç",
-          "0ccba862b8": "GitHub görevlerini aç",
           "fee535205b": "Görevler",
-          "d599269755": "Kenar çubuğundan gizle",
           "artifacts": "Artifact'ler",
           "skills": "Beceriler"
         },
@@ -7884,12 +7881,10 @@
           "29c56f30ee": "Güncellemeleri Kontrol Et",
           "e565171a7c": "Klavye Kısayolları",
           "a428c25998": "Ayarlar",
-          "2991a0106c": "Yardım",
           "4e8f5710d3": "Knotport yeniden başlatılamadı.",
           "5161eef55d": "Knotport yeniden başlatılıyor…"
         },
         "SidebarToolbar": {
-          "87d0064026": "Çalışma alanı panosu alt çubuğa taşındı",
           "a30e34eb5c": "Çalışma alanı panosunu kapat",
           "49f62c5665": "Çalışma alanı panosu"
         },
@@ -9573,12 +9568,6 @@
             "title": "Kart stili",
             "classic": "Klasik"
           },
-          "appRail": {
-            "title": "Uygulama çubuğu",
-            "description": "Çalışma alanları ve diğer sayfalar arasında geçiş için sol kenardaki simge çubuğu.",
-            "copy": "Çalışma alanı listesinin soluna bir simge çubuğu ekler. Çalışma Alanları, Ayarlar ve Yardım bu çubuğa taşınır. Liste daraltıldığında çubuk görünür kalır.",
-            "toggleLabel": "Uygulama çubuğunu aç veya kapat"
-          },
           "sharedCodexServers": {
             "title": "Paylaşılan Codex sunucuları",
             "description": "Aynı kurulumdaki Codex sohbetleri, her sohbet için ayrı bir arka plan işlemi başlatmak yerine tek bir işlemi paylaşır.",
@@ -9588,12 +9577,7 @@
           "activityCenter": {
             "title": "Etkinlik Merkezi",
             "description": "Dikkatinizi gerektiren ajanlar ve botlar için uygulama çubuğunda birleşik gelen kutusu.",
-            "copy": "Sizi bekleyen ajanlar, okunmamış tamamlanma bildirimleri ve bot istekleri için uygulama çubuğuna Etkinlik gelen kutusunu ekler. Uygulama çubuğu gerekir.",
-            "toggleLabel": "Etkinlik Merkezi'ni aç veya kapat",
-            "confirmAppRailTitle": "Etkinlik Merkezi için Uygulama çubuğu açılsın mı?",
-            "confirmAppRailDescription": "Etkinlik Merkezi uygulama çubuğunda yer alır. Etkinlik Merkezi'ni açtığınızda deneysel Uygulama çubuğu özelliği de açılır.",
-            "confirmAppRailCancel": "İptal",
-            "confirmAppRailConfirm": "İkisini de aç"
+            "toggleLabel": "Etkinlik Merkezi'ni aç veya kapat"
           }
         },
         "FloatingWorkspacePane": {
@@ -11669,12 +11653,7 @@
               "description": "Çalışma alanı kartlarının kenar çubuğunda nasıl görüneceğini seçin."
             },
             "appRail": {
-              "title": "Uygulama çubuğu",
-              "description": "Çalışma alanları ve diğer sayfalar arasında geçiş için sol kenardaki simge çubuğu.",
-              "rail": "çubuk",
-              "navigation": "gezinme",
-              "sidebar": "kenar çubuğu",
-              "icons": "simgeler"
+              "rail": "çubuk"
             },
             "sharedCodexServers": {
               "title": "Paylaşılan Codex sunucuları",
@@ -20438,9 +20417,6 @@
           "featuredDetail": "her kategoriden en çok kurulan bir eklenti",
           "newlyAdded": "Yeni eklenenler",
           "newlyAddedDetail": "tüm kataloglarınızda"
-        },
-        "PluginsPage": {
-          "close": "Eklentileri kapat"
         }
       },
       "agent-workspace-trust-decision": {
@@ -23911,9 +23887,6 @@
         "disconnectedHostLine": "{{host}} bağlı değil. Dosyalar ana makinede kalır.",
         "filesStayLine": "Dosyalar {{host}} üzerinde kalır.",
         "removing": "Kaldırılıyor…"
-      },
-      "SidebarNav": {
-        "phone": "Telefon"
       }
     },
     "terminal": {
@@ -24020,7 +23993,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "Yakında",
       "phoneComingSoon": "Telefon · Yakında"
     }
   },

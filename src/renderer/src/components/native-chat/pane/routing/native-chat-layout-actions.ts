@@ -1,3 +1,4 @@
+import { requestSplitMenu } from '@/components/tab-bar/create-menu/split-menu-request'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { AppState } from '@/store/types'
@@ -62,9 +63,29 @@ function findSplitSource(
 
 export function runNativeChatSplitTarget(
   target: NativeChatSplitTarget,
-  direction: NativeChatSplitDirection
+  direction: NativeChatSplitDirection,
+  trigger?: HTMLElement
 ): boolean {
   if (target.kind === 'terminal-pane') {
+    const state = useAppStore.getState()
+    const worktreeId = state.activeWorktreeId
+    const chat =
+      worktreeId &&
+      state.unifiedTabsByWorktree[worktreeId]?.find(
+        (tab) => tab.entityId === target.terminalTabId && tab.viewMode === 'chat'
+      )
+    if (
+      worktreeId &&
+      chat &&
+      requestSplitMenu({
+        worktreeId,
+        sourceGroupId: chat.groupId,
+        splitDirection: direction,
+        trigger
+      })
+    ) {
+      return true
+    }
     requestActiveTerminalPaneSplit({
       tabId: target.terminalTabId,
       direction: direction === 'right' ? 'vertical' : 'horizontal'
@@ -89,10 +110,12 @@ export function runNativeChatSplitTarget(
       )
     })
   } else {
-    // The new pane shows the split landing so the user picks what opens there.
-    useAppStore
-      .getState()
-      .createEmptySplitGroup(source.worktreeId, target.groupId, direction, { landing: true })
+    return requestSplitMenu({
+      worktreeId: source.worktreeId,
+      sourceGroupId: target.groupId,
+      splitDirection: direction,
+      trigger
+    })
   }
   useAppStore.getState().recordFeatureInteraction('tab-splits')
   return true

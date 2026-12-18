@@ -1,3 +1,4 @@
+import { resolveWebRuntimeBrowserClientTargetGroupId } from './web-runtime-browser-client-target-group'
 import { translate } from '../../../i18n/i18n'
 import { useAppStore } from '../../../store/index'
 import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
@@ -14,7 +15,6 @@ import {
   createWebRuntimeBrowserCreationContext,
   finishMaterialized,
   rehomeWebRuntimeBrowserCreation,
-  resolveWebRuntimeBrowserClientTargetGroupId,
   restageWebRuntimeBrowserCreation,
   stageWebRuntimeBrowserCreation
 } from './web-runtime-browser-creation-context'

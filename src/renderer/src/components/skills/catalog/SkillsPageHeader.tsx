@@ -15,7 +15,6 @@ export function SkillsPageHeader({
   sourceEntries,
   scannedSourceCount,
   hostLabel,
-  onClose,
   refreshing,
   onRefresh,
   deleteSupported,
@@ -28,7 +27,6 @@ export function SkillsPageHeader({
   sourceEntries: readonly SkillSourceInventoryEntry[]
   scannedSourceCount: number
   hostLabel: string | null
-  onClose: () => void
   /** Disable deletion with a reason until the target and host capability are known. */
   deleteSupported: boolean
   deleteUnsupportedReason: string | null
@@ -39,11 +37,6 @@ export function SkillsPageHeader({
     <RailPageHeader
       title={t('auto.components.skills.SkillsPage.f43ad6edf3', 'Skills')}
       count={skillCount}
-      close={{
-        label: t('auto.components.skills.SkillsPage.closeSkills', 'Close skills'),
-        tooltip: t('auto.components.skills.SkillsPage.closeTooltip', 'Close · Esc'),
-        onClose
-      }}
       scope={
         <>
           {sourceEntries.length > 0 ? (

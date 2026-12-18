@@ -41,9 +41,7 @@ export const workspace = defineFixture({
     Reflect.set(window.api.preflight, 'check', async () => preflight)
     useAppStore.setState({ preflightStatus: preflight })
     useAppStore.setState(({ settings }) =>
-      settings
-        ? { settings: { ...settings, experimentalAppRail: true, showTasksButton: true } }
-        : {}
+      settings ? { settings: { ...settings, showTasksButton: true } } : {}
     )
     const { source } = KNOTPORT_COLUMNS.todo[0].item
     if (source.provider === 'knotport' && source.kind === 'item') {

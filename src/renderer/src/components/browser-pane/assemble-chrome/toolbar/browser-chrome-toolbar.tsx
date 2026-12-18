@@ -1,3 +1,4 @@
+import { BrowserStageActions } from '../browser-stage'
 import { useRef } from 'react'
 import { ArrowLeft, ArrowRight, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -59,6 +60,7 @@ export function BrowserChromeToolbar({
   shareControl,
   overflowMenu,
   closeTabOwner,
+  onOpenExternal,
   showTourAnchors = false
 }: {
   controls: BrowserNavigationControls
@@ -83,6 +85,7 @@ export function BrowserChromeToolbar({
   shareControl?: React.ReactNode
   overflowMenu: (props: BrowserChromeOverflowMenuProps) => React.ReactNode
   /** The page whose tab the toolbar X closes in a floating split, where the panel's one tab row may be showing another split. */
+  onOpenExternal?: (() => void) | null
   closeTabOwner: { worktreeId: string; browserPageId: string }
   /** Only the browsing pane anchors the contextual tour; a second anchor would steal its steps. */
   showTourAnchors?: boolean
@@ -196,6 +199,7 @@ export function BrowserChromeToolbar({
           )
         })}
       </span>
+      <BrowserStageActions pageId={closeTabOwner.browserPageId} onOpenExternal={onOpenExternal} />
       {closeTab ? (
         <>
           <span className="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden />

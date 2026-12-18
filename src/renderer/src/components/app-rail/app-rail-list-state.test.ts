@@ -44,7 +44,7 @@ describe('selectRailListState', () => {
     })
   })
 
-  it('has no Activity item when experimental Activity Center or App rail is off', () => {
+  it('respects the Activity inbox preference even with a legacy disabled rail', () => {
     const centerOff = decodeRailListState(
       selectRailListState(state('terminal', 'agents', { experimentalActivityCenter: false }))
     )
@@ -55,7 +55,7 @@ describe('selectRailListState', () => {
     const railOff = decodeRailListState(
       selectRailListState(state('terminal', 'agents', { experimentalAppRail: false }))
     )
-    expect(railOff.activityInbox).toBe(false)
+    expect(railOff.activityInbox).toBe(true)
     expect(railOff.activityActive).toBe(false)
   })
 })

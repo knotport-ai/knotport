@@ -21,6 +21,11 @@
     "enable": "开启圣诞装扮",
     "disable": "关闭圣诞装扮"
   },
+  "browserStage": {
+    "dock": "并排停靠",
+    "peek": "悬浮预览",
+    "close": "关闭（Esc）"
+  },
   "shadowLeases": {
     "label": "租约",
     "connecting": "正在连接",
@@ -4007,8 +4012,6 @@
         "eee4df4c66": "搜索 GitHub PR...",
         "8029e2bd4d": "选择一个 Linear 团队以在 Linear 中打开",
         "609532fae7": "无法保存默认任务源",
-        "4826fd1ad8": "关闭 · Esc",
-        "1a06219d5c": "关闭任务",
         "3f594861a5": "无法保存团队选择",
         "d0d570b306": "无法切换 Linear 工作区",
         "cb98f0350c": "创建 {{value0}}",
@@ -6374,8 +6377,6 @@
           "filterProvider": "按代理筛选",
           "allSources": "全部",
           "clearFilters": "清除筛选",
-          "closeSkills": "关闭技能",
-          "closeTooltip": "关闭 · Esc",
           "moreActions": "更多操作",
           "retry": "重试",
           "viewSwitch": "显示",
@@ -7157,11 +7158,7 @@
           "80611a8b10": "搜索",
           "1b5c41caee": "Knotport 手机端",
           "f323383e9a": "自动化",
-          "c39ab10000": "打开 Linear 任务",
-          "196c1b5362": "打开 GitLab 任务",
-          "0ccba862b8": "打开 GitHub 任务",
           "fee535205b": "任务",
-          "d599269755": "从侧边栏隐藏",
           "artifacts": "网络",
           "skills": "技能"
         },
@@ -7182,12 +7179,10 @@
           "29c56f30ee": "检查更新",
           "e565171a7c": "键盘快捷键",
           "a428c25998": "设置",
-          "2991a0106c": "帮助",
           "4e8f5710d3": "无法重新启动 Knotport",
           "5161eef55d": "正在重启 Knotport…"
         },
         "SidebarToolbar": {
-          "87d0064026": "工作区板已移到底部栏",
           "a30e34eb5c": "关闭工作区板",
           "49f62c5665": "工作区板"
         },
@@ -8868,12 +8863,6 @@
             "title": "卡片样式",
             "classic": "经典"
           },
-          "appRail": {
-            "title": "应用栏",
-            "description": "位于左侧边缘的图标栏，用于在工作区和其他页面之间切换",
-            "copy": "在工作区列表左侧添加一个图标栏。“工作区”、“设置”和“帮助”会移到图标栏上，且在列表折叠时它仍保持可见",
-            "toggleLabel": "切换应用栏"
-          },
           "sharedCodexServers": {
             "title": "共享 Codex 服务器",
             "description": "配置相同的 Codex 聊天共用一个后台进程，而不是每个聊天各启动一个",
@@ -8883,12 +8872,7 @@
           "activityCenter": {
             "title": "活动中心",
             "description": "应用栏上的统一收件箱，汇集需要你关注的智能体和 bot",
-            "copy": "在应用栏中添加“活动”收件箱，汇集等待你处理的智能体、未读的完成通知和 bot 请求。需要启用应用栏",
-            "toggleLabel": "切换活动中心",
-            "confirmAppRailTitle": "要为活动中心开启应用栏吗？",
-            "confirmAppRailDescription": "活动中心位于应用栏上。开启它会同时开启“应用栏”实验性功能",
-            "confirmAppRailCancel": "取消",
-            "confirmAppRailConfirm": "同时开启"
+            "toggleLabel": "切换活动中心"
           }
         },
         "FloatingWorkspacePane": {
@@ -10944,12 +10928,7 @@
               "description": "选择侧边栏中工作区卡片的样式"
             },
             "appRail": {
-              "title": "应用栏",
-              "description": "位于左侧边缘的图标栏，用于在工作区和其他页面之间切换",
-              "rail": "导航栏",
-              "navigation": "导航",
-              "sidebar": "侧边栏",
-              "icons": "图标"
+              "rail": "导航栏"
             },
             "sharedCodexServers": {
               "title": "共享 Codex 服务器",
@@ -19762,9 +19741,6 @@
           "featuredDetail": "每个类别中安装量最多的一个",
           "newlyAdded": "最近添加",
           "newlyAddedDetail": "来自你的所有目录"
-        },
-        "PluginsPage": {
-          "close": "关闭插件"
         }
       },
       "agent-workspace-trust-decision": {
@@ -23237,9 +23213,6 @@
         "disconnectedHostLine": "{{host}} 未连接。文件会保留在主机上",
         "filesStayLine": "文件会保留在 {{host}} 上",
         "removing": "正在移除…"
-      },
-      "SidebarNav": {
-        "phone": "手机"
       }
     },
     "bots": {
@@ -23405,7 +23378,6 @@
       "lanCode": {
         "intro": "在同一网络下？在 Knotport 手机端选择“输入授权码”，然后输入："
       },
-      "comingSoon": "即将推出",
       "phoneComingSoon": "手机 · 即将推出"
     }
   },

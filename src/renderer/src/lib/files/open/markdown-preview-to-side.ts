@@ -17,12 +17,6 @@ export function openMarkdownPreviewToSide(params: {
   if (!side) {
     return
   }
-  const targetGroupId =
-    side.existingSibling ??
-    state.createEmptySplitGroup(worktreeId, side.sourceGroupId, 'right', { activate: false })
-  if (!targetGroupId) {
-    return
-  }
   state.openMarkdownPreview(
     {
       filePath: params.filePath,
@@ -35,6 +29,13 @@ export function openMarkdownPreviewToSide(params: {
           : runtimeEnvironmentIdOrLocalUnlessTwin(state, params.worktreeId),
       language: 'markdown'
     },
-    { targetGroupId, placementWorkspaceId: worktreeId }
+    {
+      placementWorkspaceId: worktreeId,
+      ...(side.existingSibling
+        ? { targetGroupId: side.existingSibling }
+        : {
+            split: { sourceGroupId: side.sourceGroupId, splitDirection: 'right', activate: false }
+          })
+    }
   )
 }

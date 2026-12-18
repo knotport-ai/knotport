@@ -1,3 +1,6 @@
+import { recordWebSessionBrowserPlacement } from '../placement/web-session-browser-placement'
+import type { WebRuntimeBrowserCreationContext } from './web-runtime-browser-creation-context'
+import type { TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
 import { useAppStore } from '../../../store/index'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { holdDrawnTabs } from '@/runtime/workspace-layout/intents/layout-owner-drawn-tab-holds'
@@ -29,6 +32,7 @@ export function stageWebRuntimeBrowserTab(args: {
   title?: string
   profileId?: string | null
   targetGroupId?: string
+  split?: TabSplitTarget
   afterTabId?: string
   activate: boolean
   focusAddressBar?: boolean
@@ -40,6 +44,7 @@ export function stageWebRuntimeBrowserTab(args: {
   try {
     const workspace = state.createBrowserTab(args.worktreeId, args.url ?? 'about:blank', {
       activate: args.activate,
+      ...(args.split ? { split: args.split } : {}),
       browserPageId: args.remotePageId,
       browserRuntimeEnvironmentId: args.environmentId,
       // Use the paired owner, never the globally selected host.
@@ -220,4 +225,23 @@ export function discardStagedWebRuntimeBrowserTab(staged: StagedWebRuntimeBrowse
   // Drop handle first to prevent cleanup dispatching a duplicate browser.tabClose.
   state.removeRemoteBrowserPageHandle(staged.pageId)
   useAppStore.getState().closeBrowserTab(staged.workspaceId, { reason: 'cleanup' })
+}
+
+export function recordStagedSplit(context: WebRuntimeBrowserCreationContext): void {
+  if (!context.staged || !context.args.clientSplit) {
+    return
+  }
+  const groupId = resolveStagedWebRuntimeBrowserTabGroupId(context.staged, context.args.worktreeId)
+  if (!groupId) {
+    return
+  }
+  const { args, environmentId, provisionalPageId } = context
+  context.args = { ...args, clientTargetGroupId: groupId, clientTargetGroupCreated: true }
+  recordWebSessionBrowserPlacement({
+    environmentId,
+    worktreeId: args.worktreeId,
+    remotePageId: provisionalPageId,
+    groupId,
+    callerCreatedGroup: true
+  })
 }

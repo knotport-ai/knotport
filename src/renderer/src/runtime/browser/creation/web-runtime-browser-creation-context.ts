@@ -1,3 +1,5 @@
+import { resolveWebRuntimeBrowserClientTargetGroupId } from './web-runtime-browser-client-target-group'
+import type { TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { isFrameDrawnServerWorkspace } from '../../web-session-tabs-sync/frame-drawn/frame-drawn-server-workspace-set'
 import {
@@ -22,6 +24,7 @@ import {
   recordWebSessionBrowserPlacement
 } from '../placement/web-session-browser-placement'
 import {
+  recordStagedSplit,
   rehomeStagedWebRuntimeBrowserTab,
   restageWebRuntimeBrowserTabHostingIntent,
   stageWebRuntimeBrowserTab
@@ -61,6 +64,7 @@ export type CreateWebRuntimeSessionBrowserTabArgs = {
   profileId?: string | null
   targetGroupId?: string
   clientTargetGroupId?: string
+  clientSplit?: TabSplitTarget
   /** Client-only unified tab id the staged row follows; never sent to the host. */
   clientAfterTabId?: string
   clientTargetGroupCreated?: boolean
@@ -140,15 +144,6 @@ export function createWebRuntimeBrowserCreationContext(
   }
 }
 
-// With an anchor, only explicit client destinations count; host targetGroupId would pin staging outside the source group.
-export function resolveWebRuntimeBrowserClientTargetGroupId(
-  args: CreateWebRuntimeSessionBrowserTabArgs
-): string | undefined {
-  return args.clientAfterTabId
-    ? args.clientTargetGroupId
-    : (args.clientTargetGroupId ?? args.targetGroupId)
-}
-
 export function stageWebRuntimeBrowserCreation(context: WebRuntimeBrowserCreationContext): void {
   const { args, environmentId, intentOwner, provisionalPageId, shouldFocusOnCreate } = context
   throwIfE2eWebRuntimeBrowserCapabilityUnavailable()
@@ -172,6 +167,7 @@ export function stageWebRuntimeBrowserCreation(context: WebRuntimeBrowserCreatio
     worktreeId: args.worktreeId,
     remotePageId: provisionalPageId,
     activate: shouldFocusOnCreate,
+    split: args.clientSplit,
     ...(args.url !== undefined ? { url: args.url } : {}),
     ...(args.stagedTitle !== undefined ? { title: args.stagedTitle } : {}),
     ...(args.profileId !== undefined ? { profileId: args.profileId } : {}),
@@ -183,6 +179,7 @@ export function stageWebRuntimeBrowserCreation(context: WebRuntimeBrowserCreatio
     clientHosted: context.expectsClientHosting,
     frameDrawn: context.frameDrawn
   })
+  recordStagedSplit(context)
   context.releaseDrawn = context.staged?.releaseDrawn
   // Arm focus guard against staged state before awaiting; sampling later mistakes intervening navigation for the baseline and steals focus.
   const initialFocusState = shouldFocusOnCreate ? useAppStore.getState() : null

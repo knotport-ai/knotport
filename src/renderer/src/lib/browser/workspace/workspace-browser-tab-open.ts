@@ -257,7 +257,6 @@ export async function openWorkspaceBrowserTab(
       environmentId,
       url: request.url,
       ...resolveWebRuntimeBrowserClientTargetGroup(
-        state,
         { ...request, targetGroupId, ...(destination ? { split: placement.split } : {}) },
         environmentId
       ),

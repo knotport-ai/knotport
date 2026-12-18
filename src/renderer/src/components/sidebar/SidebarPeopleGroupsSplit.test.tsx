@@ -192,7 +192,11 @@ describe('SidebarPeopleGroupsSplit', () => {
       expect(Array.from(header.classList)).toEqual(
         expect.arrayContaining(['shrink-0', 'mt-2', 'h-8'])
       )
-      expect(header.nextElementSibling?.contains(list)).toBe(true)
+      // People anchors Requests to a non-shrinking wrapper around the entire header.
+      const headerRow = key === 'people' ? header.parentElement! : header
+      expect(headerRow.classList.contains('shrink-0')).toBe(true)
+      expect(headerRow.parentElement?.classList.contains('flex-col')).toBe(true)
+      expect(headerRow.nextElementSibling?.contains(list)).toBe(true)
       expect(Array.from(list.classList)).toEqual(
         expect.arrayContaining(['min-h-0', 'overflow-y-auto'])
       )

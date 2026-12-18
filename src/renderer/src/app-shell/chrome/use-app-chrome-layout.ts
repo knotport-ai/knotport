@@ -12,8 +12,7 @@ import { associatedTabUsesWorkbench } from '@/components/conversations/Conversat
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
-  selectAppRailVisible,
-  selectAppRailWidth,
+  APP_RAIL_WIDTH,
   selectRailPageHidesWorkspaceList
 } from '../../components/app-rail/app-rail-layout'
 import {
@@ -36,9 +35,7 @@ export function useAppChromeLayout() {
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStore((s) => s.isFullScreen)
   const settings = useAppStore((s) => s.settings)
-  const appRailVisible = useAppStore(selectAppRailVisible)
-  // Zero while the rail auto-hides: it floats over the content instead of taking a column.
-  const appRailWidth = useAppStore(selectAppRailWidth)
+  const appRailWidth = APP_RAIL_WIDTH
   const activePendingCreationId = useAppStore((s) => s.activePendingCreationId)
   // Booleans only: App owns this hook, and raw active ids would re-render the whole app on every workspace switch.
   const { hasActiveWorktree, hasTabBar, activeTabCanExpand, effectiveActiveTabExpanded } =
@@ -159,7 +156,6 @@ export function useAppChromeLayout() {
     activeView,
     activePendingCreationId,
     activeTabCanExpand,
-    appRailVisible,
     appRailWidth,
     // Tab strips start right of the rail, so they only reserve the header's overhang past it.
     collapsedSidebarHeaderWidth: Math.max(0, collapsedSidebarHeaderWidth - appRailWidth),

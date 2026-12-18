@@ -42,7 +42,6 @@ function setupWith(plugins: PluginHostListEntry[]): void {
     settings: state.settings
       ? {
           ...state.settings,
-          experimentalAppRail: true,
           pluginSystemEnabled: true,
           showSkillsButton: true,
           showPluginsButton: true

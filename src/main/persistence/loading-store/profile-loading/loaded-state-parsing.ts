@@ -267,7 +267,7 @@ export class LoadedStateParsingOperations {
       ...this.cohorts.carryChatUiChoices(
         this.cohorts.seedDeleteKnotportChatsWithWorkspace(
           this.cohorts.keepMobileButtonForExistingProfiles(
-            this.cohorts.keepAppRailAndActivityCenterOffForExistingProfiles(
+            this.cohorts.keepActivityCenterOffForExistingProfiles(
               this.cohorts.seedWorktreeCardStyle(
                 this.cohorts.keepResumeOnRestartOffForExistingProfiles(
                   this.cohorts.migrateTelemetry(

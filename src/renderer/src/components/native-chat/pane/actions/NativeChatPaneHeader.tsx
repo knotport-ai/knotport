@@ -106,7 +106,7 @@ export function NativeChatPaneHeader({
               data-contextual-tour-target={focused ? 'chat-pane-split-target' : undefined}
               onClick={(event) => {
                 event.stopPropagation()
-                actions.onSplitRight()
+                actions.onSplitRight(event.currentTarget)
               }}
             >
               <Columns2 className="size-3.5" />

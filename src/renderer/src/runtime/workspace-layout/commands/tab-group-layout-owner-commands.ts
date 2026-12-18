@@ -1,7 +1,8 @@
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 // Main frames/reconnect snapshots draw moves and select them unless selection changed; divider ratios persist on release.
 
 import { useAppStore } from '@/store/index'
-import type { TabSplitDirection } from '@/store/slices/tabs/tabs-slice-contract'
+import type { TabSplitDirection, TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
 import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
 import type { WindowLayoutCommand } from '@/runtime/workspace-layout/commands/layout-apply-send'
 import { isPaneColumnSplitDropNoOp } from '../../../../../shared/workspace-layout/tab-groups/pane-column-split-drop-no-op'
@@ -139,6 +140,39 @@ function commandFor(worktreeId: string, drop: TabDrop): WindowLayoutCommand | nu
     toGroupId: groupId,
     index,
     afterTabId: tabOrderAnchor(order, index)
+  }
+}
+
+// Host-created chats and PTYs acquire an id only on acceptance. Split with that tab in one drop.
+export function placeMaterializedTab(
+  worktreeId: string,
+  tabId: string,
+  split: TabSplitTarget
+): void {
+  const state = useAppStore.getState()
+  if (
+    state.activeWorktreeId !== worktreeId ||
+    !state.groupsByWorktree[worktreeId]?.some((g) => g.id === split.sourceGroupId)
+  ) {
+    return
+  }
+  const tab = state.unifiedTabsByWorktree[worktreeId]?.find(
+    (t) => t.id === tabId || t.entityId === tabId
+  )
+  if (!tab || tab.groupId !== split.sourceGroupId) {
+    return
+  }
+  const { targetGroupId } = workspaceToolPlacement(state, worktreeId, split.sourceGroupId, split)
+  const drop: TabDrop = targetGroupId
+    ? { kind: 'move', tabId: tab.id, groupId: targetGroupId }
+    : {
+        kind: 'split',
+        tabId: tab.id,
+        groupId: split.sourceGroupId,
+        direction: split.splitDirection
+      }
+  if (!KNOTPORT_LAYOUT_OWNER_IS_MAIN || !dropTabThroughLayoutOwner(worktreeId, drop)) {
+    moveAsToday(worktreeId, drop)
   }
 }
 

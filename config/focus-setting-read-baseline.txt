@@ -81,8 +81,6 @@
 1 src/renderer/src/components/setup-guide/SetupGuideSidebarEntry.tsx
 1 src/renderer/src/components/setup-guide/SetupGuideTelemetryObserver.tsx
 2 src/renderer/src/components/setup-guide/use-setup-guide-progress.ts
-1 src/renderer/src/components/sidebar/chrome/SidebarSettingsHelpMenu.tsx
-1 src/renderer/src/components/sidebar/chrome/SidebarTaskNavButton.tsx
 1 src/renderer/src/components/sidebar/project-admission/drop/sidebar-project-drop.ts
 2 src/renderer/src/components/sidebar/project-admission/drop/useSidebarProjectDrop.ts
 2 src/renderer/src/components/sidebar/project-admission/host-selection/use-add-repo-host-selection.ts

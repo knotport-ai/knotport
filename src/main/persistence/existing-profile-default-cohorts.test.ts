@@ -52,7 +52,7 @@ describe('existing-profile default cohorts', () => {
     workspaceSession: {}
   })
 
-  it('starts App rail and Activity Center on and the sidebar Mobile item on for a new profile, and keeps turning them off across restart', async () => {
+  it('starts App rail and Activity Center on and the sidebar Mobile item on for a new profile, and keeps Activity independent across restart', async () => {
     const store = createStore()
     expect(store.getSettings()).toMatchObject({
       experimentalAppRail: true,
@@ -83,8 +83,8 @@ describe('existing-profile default cohorts', () => {
     await closeTestStores()
 
     expect(createStore().getSettings()).toMatchObject({
-      experimentalAppRail: false,
-      experimentalActivityCenter: false
+      experimentalAppRail: true,
+      experimentalActivityCenter: true
     })
   })
 
@@ -120,41 +120,41 @@ describe('existing-profile default cohorts', () => {
     expect(reopened.getSettings().terminalMacOptionAsAlt).toBe('true')
   })
 
-  it('keeps Activity Center coupled to App rail on settings updates', () => {
+  it('ignores retired rail toggles while respecting Activity Center settings', () => {
     const store = createStore()
-    store.updateSettings({ experimentalAppRail: false })
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-    store.updateSettings({ experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-
-    store.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalAppRail).toBe(true)
-    expect(store.getSettings().experimentalActivityCenter).toBe(true)
-
-    store.updateSettings({ experimentalAppRail: false })
-    expect(store.getSettings().experimentalAppRail).toBe(false)
+    store.updateSettings({
+      experimentalAppRail: false,
+      appRailAutoHide: true,
+      experimentalActivityCenter: true
+    })
+    expect(store.getSettings()).toMatchObject({
+      experimentalAppRail: true,
+      appRailAutoHide: false,
+      experimentalActivityCenter: true
+    })
+    store.updateSettings({ experimentalActivityCenter: false })
     expect(store.getSettings().experimentalActivityCenter).toBe(false)
   })
 
-  it('keeps App rail and Activity Center off for an existing profile without a choice, keeps saved choices, and starts telemetry-only secondary profiles on', async () => {
+  it('keeps Activity Center off and the rail docked for an existing profile without a choice, keeps saved choices, and starts telemetry-only secondary profiles on', async () => {
     const railAndActivity = (store: Store) => {
       const { experimentalAppRail, experimentalActivityCenter } = store.getSettings()
       return [experimentalAppRail, experimentalActivityCenter]
     }
     writeDataFile(legacyProfile({ theme: 'dark' }))
     const existing = createStore()
-    expect(railAndActivity(existing)).toEqual([false, false])
+    expect(railAndActivity(existing)).toEqual([true, false])
     await existing.flushAsync()
     await closeTestStores()
     expect(readPersistedState().settings).toMatchObject({
-      experimentalAppRail: false,
+      experimentalAppRail: true,
       experimentalActivityCenter: false
     })
-    expect(railAndActivity(createStore())).toEqual([false, false])
+    expect(railAndActivity(createStore())).toEqual([true, false])
     await closeTestStores()
 
     writeDataFile(legacyProfile({ experimentalAppRail: false }))
-    expect(railAndActivity(createStore())).toEqual([false, false])
+    expect(railAndActivity(createStore())).toEqual([true, false])
     await closeTestStores()
 
     // Rail opted in before Activity Center existed: Activity Center stays off.
@@ -167,7 +167,7 @@ describe('existing-profile default cohorts', () => {
     await closeTestStores()
 
     writeDataFile(legacyProfile({ experimentalAppRail: false, experimentalActivityCenter: false }))
-    expect(railAndActivity(createStore())).toEqual([false, false])
+    expect(railAndActivity(createStore())).toEqual([true, false])
     await closeTestStores()
 
     writeDataFile({
@@ -732,7 +732,7 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 
-  it('keeps App rail and Activity Center off for an existing profile after an offline write that spreads defaults', () => {
+  it('keeps Activity Center off and the rail docked for an existing profile after an offline write that spreads defaults', () => {
     writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
     updateAgentHookSettingsInProfileState(
       {
@@ -746,7 +746,7 @@ describe('existing-profile default cohorts', () => {
     expect(Object.hasOwn(persisted, 'experimentalAppRail')).toBe(false)
     expect(Object.hasOwn(persisted, 'experimentalActivityCenter')).toBe(false)
     expect(createStore().getSettings()).toMatchObject({
-      experimentalAppRail: false,
+      experimentalAppRail: true,
       experimentalActivityCenter: false
     })
   })

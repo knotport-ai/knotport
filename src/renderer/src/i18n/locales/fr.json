@@ -21,6 +21,11 @@
     "enable": "Activer les décorations de fêtes",
     "disable": "Désactiver les décorations de fêtes"
   },
+  "browserStage": {
+    "dock": "Ancrer côte à côte",
+    "peek": "Aperçu flottant",
+    "close": "Fermer (Échap)"
+  },
   "listeningCopilot": {
     "amendment": "Examiner la modification",
     "correction": "Suivi",
@@ -4284,8 +4289,6 @@
         "eee4df4c66": "Rechercher des PR GitHub...",
         "8029e2bd4d": "Sélectionnez une équipe Linear à ouvrir dans Linear",
         "609532fae7": "Échec de l'enregistrement de la source de tâches par défaut.",
-        "4826fd1ad8": "Fermer · Esc",
-        "1a06219d5c": "Fermer les tâches",
         "3f594861a5": "Échec de l'enregistrement de la sélection d'équipe.",
         "d0d570b306": "Échec du changement d'espace de travail Linear.",
         "cb98f0350c": "{{value0}} créé",
@@ -6712,8 +6715,6 @@
           "filterProvider": "Filtrer par agent",
           "allSources": "Tous",
           "clearFilters": "Réinitialiser les filtres",
-          "closeSkills": "Fermer les skills",
-          "closeTooltip": "Fermer · Esc",
           "moreActions": "Plus d'actions",
           "retry": "Réessayer",
           "viewSwitch": "Afficher",
@@ -7607,11 +7608,7 @@
           "80611a8b10": "Recherche",
           "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automatisations",
-          "c39ab10000": "Ouvrir les tâches Linear",
-          "196c1b5362": "Ouvrir les tâches GitLab",
-          "0ccba862b8": "Ouvrir les tâches GitHub",
           "fee535205b": "Tâches",
-          "d599269755": "Masquer de la barre latérale",
           "artifacts": "Artefacts",
           "skills": "Skills"
         },
@@ -7634,12 +7631,10 @@
           "29c56f30ee": "Rechercher des mises à jour",
           "e565171a7c": "Raccourcis clavier",
           "a428c25998": "Paramètres",
-          "2991a0106c": "Aide",
           "4e8f5710d3": "Impossible de redémarrer Knotport.",
           "5161eef55d": "Redémarrage d'Knotport…"
         },
         "SidebarToolbar": {
-          "87d0064026": "Tableau des espaces de travail déplacé dans la barre inférieure",
           "a30e34eb5c": "Fermer le tableau des espaces de travail",
           "49f62c5665": "Tableau des espaces de travail"
         },
@@ -9345,12 +9340,6 @@
             "title": "Style des cartes",
             "classic": "Classique"
           },
-          "appRail": {
-            "title": "Barre d'application",
-            "description": "Barre d'icônes sur le bord gauche pour passer d'un espace de travail ou d'une page à l'autre.",
-            "copy": "Ajoute une barre d'icônes à gauche de la liste des espaces de travail. Espaces de travail, Paramètres et Aide y sont déplacés, et elle reste visible quand la liste est réduite.",
-            "toggleLabel": "Activer/désactiver la barre d'application"
-          },
           "sharedCodexServers": {
             "title": "Serveurs Codex partagés",
             "description": "Les chats Codex ayant la même configuration partagent un seul processus en arrière-plan au lieu d’en démarrer un par chat.",
@@ -9360,11 +9349,7 @@
           "activityCenter": {
             "title": "Centre d'activité",
             "description": "Boîte de réception unifiée dans la barre d'application pour les agents et les bots qui requièrent votre attention.",
-            "toggleLabel": "Activer/désactiver le Centre d'activité",
-            "confirmAppRailTitle": "Activer la barre d'application pour le Centre d'activité ?",
-            "confirmAppRailDescription": "Le Centre d'activité se trouve dans la barre d'application. Si vous l'activez, la fonctionnalité expérimentale « Barre d'application » sera aussi activée.",
-            "confirmAppRailCancel": "Annuler",
-            "confirmAppRailConfirm": "Activer les deux"
+            "toggleLabel": "Activer/désactiver le Centre d'activité"
           }
         },
         "FloatingWorkspacePane": {
@@ -11441,12 +11426,7 @@
               "description": "Choisissez l'apparence des cartes d'espace de travail dans la barre latérale."
             },
             "appRail": {
-              "title": "Barre d'application",
-              "description": "Barre d'icônes sur le bord gauche pour passer d'un espace de travail ou d'une page à l'autre.",
-              "rail": "barre",
-              "navigation": "navigation",
-              "sidebar": "barre latérale",
-              "icons": "icônes"
+              "rail": "barre"
             },
             "sharedCodexServers": {
               "title": "Serveurs Codex partagés",
@@ -20336,9 +20316,6 @@
           "featuredDetail": "les plus installés, un par catégorie",
           "newlyAdded": "Récemment ajoutés",
           "newlyAddedDetail": "dans tous vos catalogues"
-        },
-        "PluginsPage": {
-          "close": "Fermer les plugins"
         }
       },
       "agent-workspace-trust-decision": {
@@ -23977,9 +23954,6 @@
         "disconnectedHostLine": "{{host}} n'est pas connecté. Ses fichiers restent sur l'hôte.",
         "filesStayLine": "Ses fichiers restent sur {{host}}.",
         "removing": "Retrait…"
-      },
-      "SidebarNav": {
-        "phone": "Téléphone"
       }
     },
     "terminal": {
@@ -24027,7 +24001,6 @@
       }
     },
     "mobile": {
-      "comingSoon": "Bientôt disponible",
       "phoneComingSoon": "Téléphone · Bientôt disponible"
     }
   },

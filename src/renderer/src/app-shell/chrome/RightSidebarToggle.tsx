@@ -1,3 +1,5 @@
+import { useContext as useStageContext } from 'react'
+import { StageContext } from '@/app-shell/stage/stage-context'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -11,7 +13,9 @@ export function RightSidebarToggle(): React.JSX.Element {
   const t = useTranslate()
   const toggleRightSidebar = useAppStore((s) => s.toggleRightSidebar)
   const rightSidebarShortcutLabel = useShortcutLabel('sidebar.right.toggle')
-  const open = useAppStore((s) => s.rightSidebarOpen)
+  const savedOpen = useAppStore((s) => s.rightSidebarOpen)
+  const stage = useStageContext(StageContext)
+  const open = stage?.rightSidebarOpen ?? savedOpen
   const bot = useBotForWorkspace(useAppStore((s) => s.activeWorktreeId))
   // A bot page's closed panel badges what needs the owner (the open panel's Activity tab counts it); it never opens by itself.
   const shown = open ? null : bot

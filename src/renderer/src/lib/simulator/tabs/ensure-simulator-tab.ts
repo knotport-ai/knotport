@@ -1,3 +1,4 @@
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 import { useAppStore } from '@/store/index'
 import { findReusableRightSplitGroupId } from './emulator-right-split-target'
 import { cancelPendingSimulatorPaneShutdown } from './simulator-pane-shutdown-scheduler'
@@ -133,9 +134,12 @@ export function ensureSimulatorTab(
   }
 
   const label = SIMULATOR_DEFAULT_TAB_LABEL
+  const placement = workspaceToolPlacement(store, worktreeId, sourceGroupId)
   const reusableRightGroupId =
     options?.placement === 'rightSplit' && shouldSurface
-      ? findReusableRightSplitGroupId(store.layoutByWorktree[worktreeId], sourceGroupId)
+      ? placement.targetGroupId && placement.targetGroupId !== sourceGroupId
+        ? placement.targetGroupId
+        : findReusableRightSplitGroupId(store.layoutByWorktree[worktreeId], sourceGroupId)
       : null
   // Paired-server frame groups belong to another host; use the group beside which this desktop would split.
   const serverEnvironmentId = KNOTPORT_LAYOUT_OWNER_IS_MAIN

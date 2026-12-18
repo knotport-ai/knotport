@@ -59,11 +59,6 @@ export function PluginsSectionFrame({
           title={presentation.title}
           count={count}
           badge={<PluginsAlphaTag />}
-          close={{
-            label: t('auto.components.plugins.PluginsPage.close', 'Close plugins'),
-            tooltip: t('auto.components.skills.SkillsPage.closeTooltip', 'Close · Esc'),
-            onClose
-          }}
           actions={headerAction}
         />
       )}
