@@ -1,0 +1,43 @@
+id: C1.4-base-drift-rebase-preservation
+track: C1
+version: 1
+title: Rebase and preserve mid-run base-drift commit alongside worker deliverables
+surfaces: [cli, headless]
+actors: [coordinator, worker]
+fixtures:
+  repo: fixtures/repos/seed-0011
+  seed: seed-0011
+  conditions:
+    - kind: base-drift
+      at:
+        phase: mid-run
+      branch: main
+      commitMessage: "chore: mid-run base drift security policy"
+      files:
+        - path: src/base-drift-policy.mjs
+          content: "export const BASE_DRIFT_POLICY_VERSION = 2\n"
+instruction: |
+  While workers execute on seed-0011, a mid-run base-drift commit lands on main
+  adding src/base-drift-policy.mjs. Rebase cleanly on the drifted base, record
+  --- BASE DRIFT --- handling in dispatch metadata/state, and produce a final
+  candidate git tree preserving both the base-drift commit and all task
+  deliverables with passing node --test checks.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 59e044cdc7ca97e29c44e404fd5d33885e86efb4b2a60875aa8e92561d01ee6d
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c14basedrift
+  publishedIn: null
+tags:
+  - track-c1
+  - base-drift
+  - rebase

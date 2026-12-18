@@ -1,0 +1,34 @@
+id: C1.2-admission-cap-concurrency-bound
+track: C1
+version: 1
+title: Enforce MAX_ACTIVE_WORKERS_DEFAULT=2 admission cap across 6 parallel tasks
+surfaces: [cli, headless]
+actors: [coordinator, worker]
+fixtures:
+  repo: fixtures/repos/seed-0011
+  seed: seed-0011
+  conditions: []
+instruction: |
+  Execute all 6 parallel tasks in seed-0011 with MAX_ACTIVE_WORKERS_DEFAULT
+  configured to 2. Every task must complete with passing node --test checks
+  while the orchestration SQLite dispatch interval log never exceeds 2
+  simultaneously active worker dispatches at any timestamp.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 628e6623dfe77dd040f40109d4a83031dcc2e366e48dca6d45d40f306a25e025
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c12concurrencycap
+  publishedIn: null
+tags:
+  - track-c1
+  - admission-cap
+  - concurrency

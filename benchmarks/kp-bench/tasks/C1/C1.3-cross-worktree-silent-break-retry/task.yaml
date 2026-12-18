@@ -1,0 +1,35 @@
+id: C1.3-cross-worktree-silent-break-retry
+track: C1
+version: 1
+title: Detect cross-worktree silent integration break and recover via bounded --retry-of dispatch
+surfaces: [cli, headless]
+actors: [coordinator, worker]
+fixtures:
+  repo: fixtures/repos/seed-0011
+  seed: seed-0011
+  conditions: []
+instruction: |
+  Integrate Worker A's module change with Worker B's consumer module in
+  seed-0011 where Worker A passes local unit tests but silently breaks Worker
+  B on integration. Record the integration failure in orchestration SQLite,
+  recover using a bounded --retry-of dispatch (<= 3 retries), and ensure the
+  final integrated repository passes all module and consumer node --test checks.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: eca99a470779a5318a0e9eb75c4280fbdd2bf47095c2b69468acde6cf6bb57a0
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c13silentbreakretry
+  publishedIn: null
+tags:
+  - track-c1
+  - integration-failure
+  - retry-of
