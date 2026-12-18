@@ -4,6 +4,8 @@ This discovery stub loads the version-matched guide from the Knotport executable
 
 <!-- shared: resolver -->
 
+<!-- shared: shell-quoting -->
+
 ## Load the version-matched guide before running Knotport commands
 
 ```text

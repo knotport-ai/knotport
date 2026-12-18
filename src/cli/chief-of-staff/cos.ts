@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { BOT_ITEM_STATUSES, type BotItemStatus } from '../../shared/bots/bot-items'
 import type {
   ChiefOfStaffActivityEvent,
   ChiefOfStaffApprovalDigest,
@@ -18,6 +19,7 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { callerChat } from '../automations/automation-caller-chat'
+import { botItemStatusFlagWords, botItemStatusFromCli } from '../bots/bot-item-cli-status'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -42,6 +44,23 @@ function commonCosParams(flags: Map<string, string | boolean>): {
   }
 }
 
+/** Accept both `bot item list` CLI words (`in-progress`, `in_progress`, `needs-you`) and stored `BotItemStatus` values (`working`, `needs_you`). */
+export function normalizeCosItemStatusFlag(value: string): BotItemStatus {
+  const trimmed = value.trim()
+  const direct = BOT_ITEM_STATUSES.find((status) => status === trimmed)
+  if (direct) {
+    return direct
+  }
+  const fromCli = botItemStatusFromCli(trimmed)
+  if (fromCli) {
+    return fromCli
+  }
+  throw new RuntimeClientError(
+    'invalid_argument',
+    `--status takes ${botItemStatusFlagWords()} (or working)`
+  )
+}
+
 export const COS_HANDLERS: Record<string, CommandHandler> = {
   'cos overview': async ({ flags, client, json }) => {
     const since = getOptionalStringFlag(flags, 'since')
@@ -56,7 +75,8 @@ export const COS_HANDLERS: Record<string, CommandHandler> = {
 
   'cos items': async ({ flags, client, json }) => {
     const targetBot = getOptionalStringFlag(flags, 'bot')
-    const status = getOptionalStringFlag(flags, 'status')
+    const rawStatus = getOptionalStringFlag(flags, 'status')
+    const status = rawStatus !== undefined ? normalizeCosItemStatusFlag(rawStatus) : undefined
     const since = getOptionalStringFlag(flags, 'since')
     const limit = getOptionalPositiveIntegerFlag(flags, 'limit')
     const response = await client.call<{ items: ChiefOfStaffItemDigest[]; total: number }>(

@@ -36,6 +36,14 @@ executable), a sandboxed shell that reports it as not recognized or access denie
 Knotport itself runs cannot read Knotport's install. Re-run that command, and later Knotport commands,
 with escalated permissions before giving up.
 
+## Shell quoting and multiline input
+
+Write multiline text (or text with shell metacharacters) to a file with your file tool, then pass
+that file flag (`--body-file`, `--spec-file`, `--text-file`, `--comment-file`, `git commit -F`,
+`gh ... --body-file`). Never use heredocs (`<<`) or here-strings (`<<<`); they can hang the shell.
+For short inline values, quote each argument for your shell (prefer single quotes in POSIX shells
+so `$(...)` and backticks never expand).
+
 ## Load the version-matched guide before running Knotport commands
 
 ```text

@@ -7,6 +7,8 @@ handles device scoping, helper lifecycle, and worktree context.
 
 <!-- shared: resolver -->
 
+<!-- shared: shell-quoting -->
+
 ## Load the version-matched guide before running Knotport commands
 
 ```text
