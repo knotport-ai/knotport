@@ -35,8 +35,9 @@ export function GoogleSetupCardFrame({
         ) : undefined
       }
       heading={
-        <span className="flex items-center gap-2.5 text-base font-semibold text-foreground">
-          <img src={googleLogo} alt="" className="size-6" />
+        // The chat's title step, so it scales with the chat's text size like the other cards.
+        <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <img src={googleLogo} alt="" className="size-5" />
           {heading}
         </span>
       }
