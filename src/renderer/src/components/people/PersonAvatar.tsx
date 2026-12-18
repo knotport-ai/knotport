@@ -41,7 +41,8 @@ export function PersonAvatar({
   )
 }
 
-/** Cuts a crisp ring around the 8px online mark on a 24px tile, matching a bot's status badge. */
+/** Cuts a crisp ring around the 8px online mark, matching a bot's status badge. The contact details
+ *  header pairs it with `PresenceMark`; sidebar rows show presence as the picture's colour instead. */
 export const PRESENCE_MARK_CUTOUT: React.CSSProperties = {
   maskImage:
     'radial-gradient(circle at calc(100% - 2px) calc(100% - 2px), transparent 5.5px, #000 6px)'

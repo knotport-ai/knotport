@@ -3,13 +3,14 @@ import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
+import { SIDEBAR_ROW_PICTURE_UNITS } from '@/components/sidebar/sidebar-row-picture'
 
 // The bot row's status lane and gap, so a line's status glyph lands under the bot's avatar.
 export const BOT_WORKSPACE_LINE_INDENT = 19
 // The new card style's wider lane; the line itself is always a Compact card.
 const BOT_WORKSPACE_LINE_INDENT_NEW_CARD = 27
 // Bot row padding, avatar and gap, plus its border. The row margin equals the chat's leading padding.
-const BOT_CHAT_TREE_INDENT = 'calc(var(--spacing) * (1.25 + 8 + 2) + 1px)'
+const BOT_CHAT_TREE_INDENT = `calc(var(--spacing) * (1.25 + ${SIDEBAR_ROW_PICTURE_UNITS} + 2) + 1px)`
 
 /** The Bots section's reorder, which measures each entry, workspaces included, by these attributes. */
 export type BotSidebarEntryDrag = {

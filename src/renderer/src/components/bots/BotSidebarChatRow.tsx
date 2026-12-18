@@ -197,7 +197,13 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           {listening ? (
             <ListeningStatus session={listening} />
           ) : (
-            <BotChatStatusSlot chat={chat} active={active} stop={stop} failure={failureText} />
+            <BotChatStatusSlot
+              chat={chat}
+              active={active}
+              unread={chat.unread}
+              stop={stop}
+              failure={failureText}
+            />
           )}
           <WorktreeTitleInlineRename
             displayName={title}

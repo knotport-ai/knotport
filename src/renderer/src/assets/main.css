@@ -232,6 +232,8 @@
   --color-badge-error: var(--badge-error);
   --color-badge-merged: var(--badge-merged);
   --color-badge-info: var(--badge-info);
+  --color-unread-badge: var(--unread-badge);
+  --color-unread-badge-foreground: var(--unread-badge-foreground);
   --color-status-wash: color-mix(in srgb, currentColor var(--status-wash-mix), transparent);
   --color-status-wash-hover: color-mix(
     in srgb,
@@ -879,6 +881,10 @@
   --surface-shadow: 0 3px 9px rgb(25 33 50 / 0.04), 0 10px 30px rgb(25 33 50 / 0.05);
   --destructive: #e40014;
   --destructive-foreground: #fff;
+  /* The unread count on a sidebar picture: a warm red apart from the amber Needs-you states, with
+     white digits at 4.83:1. */
+  --unread-badge: #dc2626;
+  --unread-badge-foreground: #fff;
   --status-success: #147638;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
@@ -946,6 +952,9 @@
   --destructive: #ff6568;
   /* Dark --destructive is a light red, so its label needs dark ink to clear AA. */
   --destructive-foreground: #450a0a;
+  /* A touch lighter than light's red, and still dark enough to keep white digits at 4.70:1. */
+  --unread-badge: #de2a2a;
+  --unread-badge-foreground: #fff;
   --status-success: #86efac;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
@@ -3249,13 +3258,6 @@ html.native-shell .app-layout {
 
 .dark [data-sidebar-interactive-row]:not([data-sidebar-active-row='true']):not(:disabled):hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 5.5%, transparent);
-}
-
-[data-message-unread='true']:not([data-sidebar-active-row='true']):not(:hover) {
-  background-color: rgb(22 24 28 / 6.5%);
-}
-.dark [data-message-unread='true']:not([data-sidebar-active-row='true']):not(:hover) {
-  background-color: rgb(250 250 255 / 8.5%);
 }
 
 [data-sidebar-active-row='true'] {

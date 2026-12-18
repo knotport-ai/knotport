@@ -210,7 +210,7 @@ function PeopleSection({
       >
         <div
           data-bot-sidebar-list={PEOPLE_GROUP_KEY}
-          className="bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-1.5 pb-1 in-[[data-sidebar-people-pane]]:flex-1"
+          className="bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-1 pb-1 in-[[data-sidebar-people-pane]]:flex-1"
         >
           {!bodyMounted || snapshot.connection !== 'disconnected' ? null : (
             <PeopleUnreachableLine loading={snapshot.kind === 'loading'} />
