@@ -9,13 +9,19 @@ import { getDefaultSettings } from '../knotport-profiles/constants'
 import { resolveHostOwnedSetting } from '../settings/host-owned-settings'
 import {
   availableDefaultAgent,
+  BOT_AUTH_FAILURE_KINDS,
+  BOT_START_FAILURE_KINDS,
+  BOT_TRANSIENT_FAILURE_KINDS,
+  FAILOVER_CAUSE_WORDS,
   formatProviderFailoverNotice,
   isAutoSwitchProviderOnLimitEnabled,
   isProviderAuthenticated,
   isProviderRateLimited,
   isUsageLimitError,
+  parseProviderFailoverNotice,
   providerRemainingHeadroomPercent,
-  selectHealthyFallbackProvider
+  selectHealthyFallbackProvider,
+  type ProviderFailoverCause
 } from './provider-failover'
 
 const NOW = 1_765_300_000_000
@@ -365,5 +371,53 @@ describe('selectHealthyFallbackProvider', () => {
     expect(formatProviderFailoverNotice('claude', 'antigravity')).toBe(
       'Switched to Antigravity (Claude reached its usage limit)'
     )
+  })
+})
+
+describe('provider failover causes', () => {
+  it('words every cause the same way in a notice and reads each notice back', () => {
+    const causes: ProviderFailoverCause[] = [
+      'quota',
+      'throttle',
+      'start-failed',
+      'auth',
+      'transient'
+    ]
+    for (const cause of causes) {
+      const notice = formatProviderFailoverNotice('claude', 'codex', cause)
+      expect(notice).toBe(`Switched to Codex (Claude ${FAILOVER_CAUSE_WORDS[cause]})`)
+      expect(parseProviderFailoverNotice(notice)).toEqual({
+        fromLabel: 'Claude',
+        toLabel: 'Codex',
+        reason: `Claude ${FAILOVER_CAUSE_WORDS[cause]}`
+      })
+    }
+    const withReset = formatProviderFailoverNotice('claude', 'codex', 'quota', '3:00 PM')
+    expect(withReset).toBe('Switched to Codex (Claude reached its usage limit, resets 3:00 PM)')
+    expect(parseProviderFailoverNotice(withReset)?.reason).toBe(
+      'Claude reached its usage limit, resets 3:00 PM'
+    )
+    // A reset only rides on a spent quota.
+    expect(formatProviderFailoverNotice('claude', 'codex', 'auth', '3:00 PM')).toBe(
+      'Switched to Codex (Claude needs to be signed in again)'
+    )
+    expect(parseProviderFailoverNotice('Switched to Codex because it felt like it')).toBeNull()
+  })
+
+  it('sorts failure kinds into the causes failover acts on, and leaves a Stop out of all of them', () => {
+    expect(BOT_AUTH_FAILURE_KINDS.has('notSignedIn')).toBe(true)
+    for (const kind of ['cliMissing', 'providerStartFailed', 'agentCommandNotRunnable']) {
+      expect(BOT_START_FAILURE_KINDS.has(kind)).toBe(true)
+    }
+    for (const kind of ['providerUnavailable', 'providerResponseFailed', 'providerExited']) {
+      expect(BOT_TRANSIENT_FAILURE_KINDS.has(kind)).toBe(true)
+    }
+    for (const kind of ['cancelled', 'usageLimitReached', 'commandRefused', 'providerRetrying']) {
+      expect(
+        BOT_AUTH_FAILURE_KINDS.has(kind) ||
+          BOT_START_FAILURE_KINDS.has(kind) ||
+          BOT_TRANSIENT_FAILURE_KINDS.has(kind)
+      ).toBe(false)
+    }
   })
 })

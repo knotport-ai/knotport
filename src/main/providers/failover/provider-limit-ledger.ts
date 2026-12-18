@@ -1,7 +1,7 @@
 // What this Knotport has seen each agent's account refuse lately, so failover and worker starts skip
-// an agent that is out of quota, throttling, or failing to start until it should work again.
+// an agent that is out of quota, throttling, unavailable, or failing to start until it should work again.
 
-export type ProviderUnavailableReason = 'quota' | 'throttle' | 'start-failed'
+export type ProviderUnavailableReason = 'quota' | 'throttle' | 'start-failed' | 'transient'
 
 export type ProviderUnavailability = {
   reason: ProviderUnavailableReason
@@ -16,6 +16,14 @@ const QUOTA_UNKNOWN_RESET_MS = 60 * 60_000
 /** Keep new work off a throttled account while its current turn retries. */
 const THROTTLE_COOLDOWN_MS = 5 * 60_000
 const START_FAILURE_COOLDOWN_MS = 10 * 60_000
+/** A provider that stayed unavailable through a retry is left alone this long. */
+const TRANSIENT_COOLDOWN_MS = 10 * 60_000
+
+const COOLDOWN_MS: Record<Exclude<ProviderUnavailableReason, 'quota'>, number> = {
+  throttle: THROTTLE_COOLDOWN_MS,
+  'start-failed': START_FAILURE_COOLDOWN_MS,
+  transient: TRANSIENT_COOLDOWN_MS
+}
 
 export class ProviderLimitLedger {
   private lastSwitch?: { from: string; at: number }
@@ -42,7 +50,8 @@ export class ProviderLimitLedger {
     const limits: Record<string, { until: number; resetsAt?: number }> = {}
     for (const agent of this.entries.keys()) {
       const entry = this.get(agent)
-      if (entry && entry.reason !== 'start-failed') {
+      // Only a limit the account hit is a live limit; a failed start or an outage is not one.
+      if (entry && (entry.reason === 'quota' || entry.reason === 'throttle')) {
         limits[agent] = { until: entry.until, resetsAt: entry.resetsAt }
       }
     }
@@ -64,7 +73,7 @@ export class ProviderLimitLedger {
         ? resetsAt !== undefined && Number.isFinite(resetsAt)
           ? resetsAt
           : now + QUOTA_UNKNOWN_RESET_MS
-        : now + (reason === 'throttle' ? THROTTLE_COOLDOWN_MS : START_FAILURE_COOLDOWN_MS)
+        : now + COOLDOWN_MS[reason]
     const previous = this.get(agent)
     // A spent quota outranks a shorter cooldown recorded meanwhile.
     const entry =

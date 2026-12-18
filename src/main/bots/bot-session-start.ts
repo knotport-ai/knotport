@@ -19,6 +19,9 @@ export type BotSessionStart = {
   useBotDefaults?: boolean
   /** Listening already checked the provider and resolved the entire session launch. */
   listeningLaunch?: true
+  /** A group or DM turn's start: its runner decides provider failover for the turn alone, so the
+   *  start never re-decides it or writes another agent into the bot. */
+  scoped?: true
   message?: { text: string; clientMessageId: string; run?: BotRunFields }
   /** Background work that cancels instead of installing the host once it is shutting down. */
   refuseDuringShutdown?: true

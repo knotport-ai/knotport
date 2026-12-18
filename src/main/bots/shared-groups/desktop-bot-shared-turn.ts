@@ -24,10 +24,13 @@ export type OpenAiDotsSharedTurnLaunchOptions = {
 export { createRuntimeBotItemsPort } from './people-bot-items-port'
 
 /** Derives an isolated structured session ID for confined non-owner / UCP turns so untrusted peers
- *  never share an owner-privileged Bot session or its CLI identity. */
+ *  never share an owner-privileged Bot session or its CLI identity. A confined session is one
+ *  agent's: a turn that fails over starts afresh on the next agent's own confined session, never
+ *  carrying the first agent's raw session state along. */
 export function resolveEffectiveSharedBotSessionId(
   baseSessionId: string,
-  policy: ExecuteBotTurnInput['policy']
+  policy: ExecuteBotTurnInput['policy'],
+  agent: string
 ): string {
   if (!isConfinedTurnPolicy(policy)) {
     return baseSessionId
@@ -35,7 +38,10 @@ export function resolveEffectiveSharedBotSessionId(
   const scopeKey = policy.ucpResourceId
     ? `ucp:${policy.ucpResourceId}:${policy.requesterAccountId}`
     : `peer:${policy.requesterAccountId}`
-  const suffix = createHash('sha256').update(scopeKey).digest('hex').slice(0, 12)
+  const suffix = createHash('sha256')
+    .update(`${scopeKey}:agent:${agent}`)
+    .digest('hex')
+    .slice(0, 12)
   return `${baseSessionId}-confined-${suffix}`
 }
 
@@ -45,7 +51,7 @@ export function resolveOpenAiDotsSharedTurnLaunchOptions(
   bot: Pick<Bot, 'agent' | 'remoteBot'>,
   policy: ExecuteBotTurnInput['policy']
 ): OpenAiDotsSharedTurnLaunchOptions {
-  const sessionId = resolveEffectiveSharedBotSessionId(baseSessionId, policy)
+  const sessionId = resolveEffectiveSharedBotSessionId(baseSessionId, policy, bot.agent)
   const confined = isConfinedTurnPolicy(policy)
   const attachKnotportMcp =
     !confined && bot.agent === 'openai-dots' && bot.remoteBot?.attachKnotportMcp === true
@@ -94,9 +100,12 @@ export async function ensureSharedBotTurnSession(args: {
     (input.conversationKind === 'direct' ? 'Direct message' : 'Group chat')
 
   if (!chat.deps.store.getConversation(effectiveSessionId)) {
+    // The turn's runner already decided failover for this turn alone: the start never re-decides
+    // it, so a group or DM turn never writes another agent into the bot itself.
     await startBotSession(runtime, input.bot, {
       sessionId: effectiveSessionId,
       background: true,
+      scoped: true,
       actsFor: actsForRecord,
       confined: dotLaunch.confined,
       ...(confinedPolicy ? { turnPolicy: confinedPolicy } : {}),
@@ -109,6 +118,12 @@ export async function ensureSharedBotTurnSession(args: {
   const fullHost = await requireStructuredHost(runtime).catch(() => null)
   const existingRecord = fullHost?.deps.store.getRecord(effectiveSessionId)
   if (fullHost && existingRecord && existingRecord.provider !== input.bot.agent) {
+    if (confinedPolicy) {
+      // A confined session belongs to one agent; its raw state never moves to another in place.
+      throw new Error(
+        `Confined Bot session "${effectiveSessionId}" runs on "${existingRecord.provider}", not "${input.bot.agent}"; a confined turn never switches a session's provider in place.`
+      )
+    }
     await switchBotSessionProviderInPlace(runtime, fullHost, {
       botId: input.bot.id,
       sessionId: effectiveSessionId,

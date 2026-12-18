@@ -494,7 +494,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     const ownerPolicy = resolveTurnToolPolicy(ownerDirectIdentity, { ownerCwd: OWNER_BOT.folder })
     expect(ownerPolicy.isOwnerRequest).toBe(true)
     expect(ownerPolicy.confined).toBe(false)
-    expect(resolveEffectiveSharedBotSessionId(PEOPLE_GROUP_SESSION_ID, ownerPolicy)).toBe(
+    expect(resolveEffectiveSharedBotSessionId(PEOPLE_GROUP_SESSION_ID, ownerPolicy, 'codex')).toBe(
       PEOPLE_GROUP_SESSION_ID
     )
 
@@ -523,9 +523,9 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     const nonOwnerPolicy = resolveTurnToolPolicy(nonOwnerIdentity, { ownerCwd: OWNER_BOT.folder })
     expect(nonOwnerPolicy.isOwnerRequest).toBe(false)
     expect(nonOwnerPolicy.confined).toBe(true)
-    expect(resolveEffectiveSharedBotSessionId(PEOPLE_GROUP_SESSION_ID, nonOwnerPolicy)).toContain(
-      '-confined-'
-    )
+    expect(
+      resolveEffectiveSharedBotSessionId(PEOPLE_GROUP_SESSION_ID, nonOwnerPolicy, 'codex')
+    ).toContain('-confined-')
 
     const nonOwnerPrompt = buildSharedConversationTurnPrompt({
       conversationKind: 'group',

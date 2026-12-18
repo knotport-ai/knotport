@@ -276,8 +276,16 @@ describe('createDesktopSharedGroupBotRunner', () => {
     }
     const peerPolicy = resolveTurnToolPolicy(peerFrozen, { ownerCwd: '/bot-home' })
 
-    const ownerSessionId = resolveEffectiveSharedBotSessionId('bot-group-member-base', ownerPolicy)
-    const peerSessionId = resolveEffectiveSharedBotSessionId('bot-group-member-base', peerPolicy)
+    const ownerSessionId = resolveEffectiveSharedBotSessionId(
+      'bot-group-member-base',
+      ownerPolicy,
+      'claude'
+    )
+    const peerSessionId = resolveEffectiveSharedBotSessionId(
+      'bot-group-member-base',
+      peerPolicy,
+      'claude'
+    )
     expect(ownerSessionId).toBe('bot-group-member-base')
     expect(peerSessionId).toMatch(/^bot-group-member-base-confined-[0-9a-f]{12}$/)
     expect(peerSessionId).not.toBe(ownerSessionId)

@@ -196,6 +196,7 @@ export class SharedGroupBotRunner {
       sessionId: null,
       itemUid: null,
       policy: null,
+      conversation: null,
       controller: new AbortController(),
       canceled: false,
       heartbeat: null,

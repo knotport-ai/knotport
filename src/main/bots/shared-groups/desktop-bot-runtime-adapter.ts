@@ -3,6 +3,7 @@ import { peopleCompletion, peopleTurnIntent } from './people-turn-delivery'
 // `desktop-shared-group-bot-runner.ts` so Bots in 1:1 DMs and unified groups run through
 // real structured Bot sessions with live step streaming, delegation tools, and Bot Items.
 import { randomUUID } from 'node:crypto'
+import { BotTurnFailureError } from '../../../shared/bots/bot-turn-failure'
 import { runtimeChatHost, stopChat } from '../../external-conversations/external-conversation-chat'
 import { endedTurn } from '../../external-conversations/external-conversation-ended-turn'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
@@ -192,13 +193,21 @@ export function createKnotportRuntimeBotAdapter(
                   ''
                 ).trim()
                 if (outcome === 'failure' && !replyText) {
+                  // The typed facts let failover read the failure; the sentence stays as it was.
+                  const failure = ended.failure
                   finish({
                     ok: false,
-                    error: new Error(
-                      ended.failure?.kind
-                        ? `Bot turn failed: ${ended.failure.kind}`
-                        : 'Bot turn failed'
-                    )
+                    error: new BotTurnFailureError({
+                      ...(failure?.kind ? { kind: failure.kind } : {}),
+                      ...(failure?.detail?.text ? { detail: failure.detail.text } : {}),
+                      ...(failure?.retry?.status !== undefined
+                        ? { status: failure.retry.status }
+                        : {}),
+                      ...(failure?.usageLimit?.resetsAt !== undefined
+                        ? { resetsAt: failure.usageLimit.resetsAt }
+                        : {}),
+                      toolsRan: ended.turnToolsRan === true
+                    })
                   })
                   return
                 }
