@@ -931,8 +931,7 @@
     },
     "breadcrumb": {
       "settings": "設定",
-      "label": "設定のパンくずリスト",
-      "close": "設定を閉じる"
+      "label": "設定のパンくずリスト"
     },
     "search": {
       "clear": "検索をクリア",
@@ -29746,14 +29745,14 @@
       "answered": "回答済み"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "コンテキストへのアクセス",
+      "permissionGroupLabel": "{{name}} の権限",
+      "ownerOnlyNote": "個人のコンテキストはあなたのターンでのみ使用できます。",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "オフ",
+        "read": "読み取り",
+        "askOnWrite": "書き込み前に確認",
+        "autoWrite": "自動書き込み"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -29762,11 +29761,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "接続済み",
+        "disconnected": "未接続",
+        "needsReauth": "再接続が必要",
+        "syncing": "同期中",
+        "error": "同期エラー"
+      },
+      "intro": "接続済みのアプリで {{name}} が読み取りまたは変更できる内容を選択します。",
+      "menu": {
+        "off": "読み取りと書き込みを禁止します。",
+        "read": "検索と読み取りのみ許可します。",
+        "askOnWrite": "変更前に許可を求めます。",
+        "autoWrite": "確認せずに変更します。"
       }
     },
     "cloudBadge": "クラウド",

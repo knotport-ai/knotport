@@ -2117,8 +2117,7 @@
     },
     "breadcrumb": {
       "settings": "Ayarlar",
-      "label": "Ayarlar gezinme yolu",
-      "close": "Ayarları kapat"
+      "label": "Ayarlar gezinme yolu"
     },
     "search": {
       "clear": "Aramayı temizle",
@@ -30356,14 +30355,14 @@
       "answered": "Yanıtlandı"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "Bağlam erişimi",
+      "permissionGroupLabel": "{{name}} izni",
+      "ownerOnlyNote": "Kişisel bağlam yalnızca kendi isteklerinizde kullanılabilir.",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "Kapalı",
+        "read": "Oku",
+        "askOnWrite": "Yazmadan önce sor",
+        "autoWrite": "Otomatik yaz"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -30372,11 +30371,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "Bağlı",
+        "disconnected": "Bağlantı kesildi",
+        "needsReauth": "Yeniden bağlan",
+        "syncing": "Eşitleniyor",
+        "error": "Eşitleme hatası"
+      },
+      "intro": "Bağlı uygulamalarınızda {{name}} tarafından nelerin okunabileceğini veya değiştirilebileceğini seçin.",
+      "menu": {
+        "off": "Okumayı ve yazmayı engelle.",
+        "read": "Yalnızca ara ve oku.",
+        "askOnWrite": "Değişiklik yapmadan önce sor.",
+        "autoWrite": "Sormadan değiştir."
       }
     },
     "cloudBadge": "Bulut",

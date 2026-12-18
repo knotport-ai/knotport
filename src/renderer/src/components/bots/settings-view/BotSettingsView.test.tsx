@@ -54,7 +54,7 @@ it.each(pages)('shows one title and only the bot parent on the %s page', async (
   const exit = vi.fn()
   const { container } = render(
     <>
-      <SettingsHeader onClose={vi.fn()} />
+      <SettingsHeader />
       <SettingsSection id="bot" isActive title={bot.name} description={null} hideHeader>
         <BotSettingsView bot={bot} host="page" onExit={exit} onDeleted={vi.fn()} />
       </SettingsSection>
@@ -73,19 +73,17 @@ it.each(pages)('shows one title and only the bot parent on the %s page', async (
   expect(exit).toHaveBeenCalledOnce()
 })
 
-it('keeps host and close actions without a second back link on top-level settings', () => {
-  const close = vi.fn()
+it('keeps the host selector without a close button or a second back link on top-level settings', () => {
   const { container } = render(
     <>
-      <SettingsHeader hostPicker={<button>Local host</button>} onClose={close} />
+      <SettingsHeader hostPicker={<button>Local host</button>} />
       <SettingsSection id="appearance" isActive title="Appearance" description={null} />
     </>
   )
   expect(screen.getByRole('heading', { level: 1, name: 'Appearance' })).toBeTruthy()
   expect(container.querySelector('[data-slot="breadcrumb-button"]')).toBeNull()
   expect(screen.getByRole('button', { name: 'Local host' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Close settings' }))
-  expect(close).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('button', { name: 'Close settings' })).toBeNull()
 })
 
 it('keeps the single back link one level above the open connector', () => {

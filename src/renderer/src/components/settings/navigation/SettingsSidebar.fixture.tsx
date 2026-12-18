@@ -127,7 +127,7 @@ function SidebarShell({
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col bg-background">
-        <SettingsHeader onClose={() => {}} />
+        <SettingsHeader />
         <div className="flex-1 p-5 text-xs text-muted-foreground">Sample settings pane content</div>
       </div>
     </div>

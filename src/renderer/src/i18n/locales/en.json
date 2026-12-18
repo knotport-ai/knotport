@@ -22929,7 +22929,7 @@
     "contextAccess": {
       "heading": "Context access",
       "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "ownerOnlyNote": "Personal context is only available on your turns.",
       "mode": {
         "off": "Off",
         "read": "Read",
@@ -22948,6 +22948,13 @@
         "needsReauth": "Needs reconnect",
         "syncing": "Syncing",
         "error": "Sync error"
+      },
+      "intro": "Choose what {{name}} can read or change in your connected apps.",
+      "menu": {
+        "off": "Block reading and writing.",
+        "read": "Search and read only.",
+        "askOnWrite": "Ask before making changes.",
+        "autoWrite": "Make changes without asking."
       }
     },
     "chiefOfStaff": {
@@ -30538,7 +30545,6 @@
       "botPreferences": "Manage settings for {{name}}."
     },
     "breadcrumb": {
-      "close": "Close settings",
       "label": "Settings breadcrumb",
       "settings": "Settings"
     },

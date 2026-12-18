@@ -286,6 +286,15 @@ export function BotSettingsView({
             }}
           />
         )}
+        {connectorsPage && connectorDetail === null ? (
+          <p className="mt-1 text-settings-subtitle text-muted-foreground">
+            {t(
+              'bots.contextAccess.intro',
+              'Choose what {{name}} can read or change in your connected apps.',
+              { name: bot.name }
+            )}
+          </p>
+        ) : null}
         <div
           data-settings-screen=""
           role="region"

@@ -1164,8 +1164,7 @@
     },
     "breadcrumb": {
       "settings": "설정",
-      "label": "설정 이동 경로",
-      "close": "설정 닫기"
+      "label": "설정 이동 경로"
     },
     "search": {
       "clear": "검색 지우기",
@@ -30460,14 +30459,14 @@
       "answered": "답변함"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "컨텍스트 접근",
+      "permissionGroupLabel": "{{name}} 권한",
+      "ownerOnlyNote": "개인 컨텍스트는 본인이 요청할 때만 사용할 수 있습니다.",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "끄기",
+        "read": "읽기",
+        "askOnWrite": "쓰기 전 확인",
+        "autoWrite": "자동 쓰기"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -30476,11 +30475,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "연결됨",
+        "disconnected": "연결 해제됨",
+        "needsReauth": "재연결 필요",
+        "syncing": "동기화 중",
+        "error": "동기화 오류"
+      },
+      "intro": "연결된 앱에서 {{name}} 봇이 읽거나 변경할 수 있는 항목을 선택하세요.",
+      "menu": {
+        "off": "읽기와 쓰기를 차단합니다.",
+        "read": "검색과 읽기만 허용합니다.",
+        "askOnWrite": "변경하기 전에 승인을 요청합니다.",
+        "autoWrite": "묻지 않고 변경합니다."
       }
     },
     "cloudBadge": "클라우드",

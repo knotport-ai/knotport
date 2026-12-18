@@ -1144,8 +1144,7 @@
     },
     "breadcrumb": {
       "settings": "设置",
-      "label": "设置导航路径",
-      "close": "关闭设置"
+      "label": "设置导航路径"
     },
     "search": {
       "clear": "清除搜索",
@@ -30723,7 +30722,7 @@
     "contextAccess": {
       "heading": "上下文访问权限",
       "permissionGroupLabel": "{{name}} 权限",
-      "ownerOnlyNote": "个人上下文访问仅适用于你自己的对话轮次。非所有者的群组或沙盒调用将被拒绝。",
+      "ownerOnlyNote": "只有你发起的对话轮次才能使用个人上下文。",
       "mode": {
         "off": "关闭",
         "read": "只读",
@@ -30742,6 +30741,13 @@
         "needsReauth": "需要重新连接",
         "syncing": "同步中",
         "error": "同步错误"
+      },
+      "intro": "选择 {{name}} 可以在已连接的应用中读取或更改哪些内容。",
+      "menu": {
+        "off": "禁止读取和写入。",
+        "read": "仅允许搜索和读取。",
+        "askOnWrite": "更改前先征得你的同意。",
+        "autoWrite": "无需询问即可更改。"
       }
     },
     "chiefOfStaff": {

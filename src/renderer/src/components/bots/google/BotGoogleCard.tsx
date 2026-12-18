@@ -173,7 +173,12 @@ export function BotGoogleCard({
         connected ? (
           <>
             {accounts.map((account) => account.email).join(', ')}
-            {ready.length ? <span className="block truncate">{ready.join(' · ')}</span> : null}
+            {ready.length ? (
+              <span className="block truncate @min-[480px]/settings-view:inline">
+                <span className="hidden @min-[480px]/settings-view:inline"> · </span>
+                {ready.join(' · ')}
+              </span>
+            ) : null}
           </>
         ) : host ? (
           t('bots.google.bot.signedOutOnHost', 'Not connected on {{host}}', { host })
