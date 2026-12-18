@@ -1,4 +1,8 @@
 import {
+  useNativeSelection,
+  type NativeSelectionSource
+} from '../forward-message/NativeMessageSelection'
+import {
   useCallback,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -45,6 +49,7 @@ export type NativeChatSurfaceMenu = Omit<
 > & { actions?: Partial<Omit<NativeChatContextMenuActions, 'onPaste'>> }
 
 export type NativeChatSurfaceArgs = {
+  selectionSource?: Omit<NativeSelectionSource, 'agent'> & { agent?: string }
   tabId: string
   /** Scopes the link popover: it closes when the conversation changes. */
   sessionId: string | null
@@ -72,6 +77,7 @@ export type NativeChatSurfaceArgs = {
 /** Everything a chat screen's root owns, identical for every chat: find, links, context menu,
  *  typing and paste into the composer, zoom keys, split keys, and the chat's appearance. */
 export function useNativeChatSurface({
+  selectionSource,
   tabId,
   sessionId,
   isVisible,
@@ -100,6 +106,18 @@ export function useNativeChatSurface({
   const find = useNativeChatFind(active, rootRef, composerRef, transcriptRef, findKey)
   const { onLinkClick, openFile, linkActionRequest, requestLinkActions, closeLinkActions } =
     useNativeChatLinkActions(fileLinkContext, rootRef, { sessionId, isVisible })
+  const selection = useNativeSelection(
+    selectionSource
+      ? {
+          ...selectionSource,
+          agent: selectionSource.agent ?? screenMenu.forwardContext?.defaultBotName ?? ''
+        }
+      : undefined,
+    findKey,
+    rootRef,
+    active,
+    () => composerRef.current?.focus()
+  )
   const rootInput = useNativeChatRootInputRouting({
     tabId,
     rootRef,
@@ -107,13 +125,14 @@ export function useNativeChatSurface({
     questionAnswerInputRef,
     isVisible,
     isFocusedGroup,
-    composerReady,
+    composerReady: composerReady && !selection?.mode,
     surfaceReady
   })
   const onPaste = useNativeChatPasteBridge({ rootRef, composerRef, questionAnswerInputRef })
   const contextMenu = useNativeChatContextMenu({
     fileLinkContext,
     ...screenMenu,
+    batchMenu: selection?.menu,
     rootRef,
     composerRef,
     enabled: isVisible,
@@ -164,6 +183,7 @@ export function useNativeChatSurface({
     linkActionRequest,
     closeLinkActions,
     menu: contextMenu.menu,
+    selection,
     sessionHistory
   }
 }

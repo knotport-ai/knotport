@@ -49,14 +49,18 @@ function DialogOverlay({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
   /** `dark` hides the app behind full-window media. */
-  scrim?: 'default' | 'dark'
+  scrim?: 'default' | 'dark' | 'soft'
 }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
         'fixed inset-0 z-50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
-        scrim === 'dark' ? 'bg-black/80' : 'bg-black/55',
+        scrim === 'dark'
+          ? 'bg-black/80'
+          : scrim === 'soft'
+            ? 'bg-black/25 dark:bg-black/50'
+            : 'bg-black/55',
         className
       )}
       {...props}
@@ -81,6 +85,8 @@ const dialogContentVariants = cva('', {
         'gap-0 bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] p-0 dark:bg-[color-mix(in_srgb,var(--foreground)_16%,var(--background))]',
       /** Edge to edge, for an embedded panel that brings its own header and padding. */
       panel: 'gap-0 p-0',
+      'message-sheet': 'message-sheet',
+      'message-drawer': 'message-sheet record-drawer',
       /** `panel`, opaque: content scrolling under sticky headings (`bg-popover`) must not show through. */
       'opaque-panel': 'gap-0 bg-popover p-0',
       /** Full window on the media surround, for notes on a picture edge to edge in either theme. */
@@ -177,7 +183,13 @@ function DialogContent({
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay
         className={overlayClassName}
-        scrim={surface === 'media' || surface === 'media-gallery' ? 'dark' : 'default'}
+        scrim={
+          surface === 'media' || surface === 'media-gallery'
+            ? 'dark'
+            : surface === 'message-sheet' || surface === 'message-drawer'
+              ? 'soft'
+              : 'default'
+        }
       />
       <DialogPrimitive.Content
         data-slot="dialog-content"
@@ -351,7 +363,7 @@ function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title> & {
   /** `display` is the large headline of the two-column feature tip dialogs; `compact` is a short
    *  confirmation's title. */
-  size?: 'default' | 'display' | 'compact'
+  size?: 'default' | 'display' | 'compact' | 'sheet'
 }) {
   const { unified } = useDialogLayout()
   return (
@@ -360,6 +372,7 @@ function DialogTitle({
       data-size={size}
       className={cn(
         'text-sm leading-snug font-semibold break-words data-[size=compact]:text-sm data-[size=display]:text-base data-[size=display]:leading-snug data-[size=display]:tracking-tight',
+        size === 'sheet' && 'text-[21px] leading-8 tracking-tight',
         unified && 'text-sm data-[size=compact]:text-sm',
         className
       )}

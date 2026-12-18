@@ -1,3 +1,5 @@
+import type { SelectionMenu } from '@/components/forward-message/use-message-selection'
+import { BatchMenuItems } from '@/components/forward-message/BatchMenuItems'
 import {
   CircleCheck,
   Clipboard,
@@ -41,6 +43,8 @@ import type { NativeChatContextMenuActions } from './use-native-chat-context-men
 
 /** Default NativeChat / terminal pane menu items when not using the full conversation message menu. */
 export function NativeChatDefaultContextMenuItems({
+  batchMenu,
+  closeBatchMenu,
   image,
   selectedText,
   canPaste,
@@ -65,6 +69,8 @@ export function NativeChatDefaultContextMenuItems({
   resolveKnotportSessionId,
   onWriteClipboard
 }: {
+  batchMenu?: SelectionMenu
+  closeBatchMenu: () => void
   image?: NativeChatCopyImage
   selectedText: string
   canPaste: boolean
@@ -91,6 +97,7 @@ export function NativeChatDefaultContextMenuItems({
 }): React.JSX.Element {
   const t = useTranslate()
   const hasSelection = selectedText.trim().length > 0
+  const handlesRow = !!batchMenu && !!target.messageId
   return (
     <>
       {image ? (
@@ -120,13 +127,18 @@ export function NativeChatDefaultContextMenuItems({
       {hasEditItems && hasSessionItems ? <DropdownMenuSeparator /> : null}
       {onFind ? <NativeChatFindMenuItem onSelect={onFind} /> : null}
       {standaloneQuickCommands}
-      {effectiveHandOff ? (
+      {batchMenu && target.messageId && !hasSelection && (
+        <BatchMenuItems close={closeBatchMenu} menu={batchMenu} id={target.messageId} />
+      )}
+      {effectiveHandOff && !handlesRow ? (
         <AgentSessionContinuationMenuItem
           disabled={effectiveHandOffDisabled}
           onSelect={effectiveHandOff}
         />
       ) : null}
-      {canForwardMessage && (effectiveHandOff || !actions.canContinueAgentSessionInNewSession) ? (
+      {!handlesRow &&
+      canForwardMessage &&
+      (effectiveHandOff || !actions.canContinueAgentSessionInNewSession) ? (
         <ForwardMessageMenuItem onSelect={onOpenForward} />
       ) : null}
       {standaloneSessionItems}
@@ -147,7 +159,7 @@ export function NativeChatDefaultContextMenuItems({
               <AgentSessionContinuationMenuItem
                 onSelect={actions.onContinueAgentSessionInNewSession}
               />
-              {!effectiveHandOff && canForwardMessage ? (
+              {!handlesRow && !effectiveHandOff && canForwardMessage ? (
                 <ForwardMessageMenuItem onSelect={onOpenForward} />
               ) : null}
             </>
@@ -263,13 +275,19 @@ export function ConversationMessageContextMenuItems({
           {t('conversations.messageMenu.copy', 'Copy')}
         </DropdownMenuItem>
       ) : null}
-      {canForwardMessage ? (
+      {conversationMessageActions.batch ? (
+        <BatchMenuItems
+          close={onCloseBeforeFocus}
+          menu={conversationMessageActions.batch}
+          id={messageId}
+        />
+      ) : canForwardMessage ? (
         <DropdownMenuItem data-message-menu-forward="" onSelect={onOpenForward}>
           <Forward />
           {t('conversations.messageMenu.forward', 'Forward')}
         </DropdownMenuItem>
       ) : null}
-      {effectiveHandOff ? (
+      {effectiveHandOff && !conversationMessageActions.batch ? (
         <AgentSessionContinuationMenuItem
           disabled={effectiveHandOffDisabled}
           onSelect={effectiveHandOff}
@@ -285,13 +303,15 @@ export function ConversationMessageContextMenuItems({
           : t('conversations.messageMenu.pin', 'Pin')}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        data-message-menu-select=""
-        onSelect={() => conversationMessageActions.onSelectMessage(messageId)}
-      >
-        <CircleCheck />
-        {t('conversations.messageMenu.select', 'Select')}
-      </DropdownMenuItem>
+      {!conversationMessageActions.batch && (
+        <DropdownMenuItem
+          data-message-menu-select=""
+          onSelect={() => conversationMessageActions.onSelectMessage(messageId)}
+        >
+          <CircleCheck />
+          {t('conversations.messageMenu.select', 'Select')}
+        </DropdownMenuItem>
+      )}
       {canReport ? (
         <DropdownMenuItem
           data-message-menu-report=""

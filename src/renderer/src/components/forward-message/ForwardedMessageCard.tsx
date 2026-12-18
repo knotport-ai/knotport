@@ -1,3 +1,4 @@
+import { ForwardRecordCard } from './ForwardRecordCard'
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import { BotAvatar, BotAvatarTile } from '@/components/bots/BotAvatar'
 import { botFaceSrc } from '@/components/bots/bot-avatar-image'
@@ -270,6 +271,15 @@ export function ForwardedMessageCard({
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  if (forwarded.bundle) {
+    return (
+      <ForwardRecordCard
+        record={forwarded.bundle}
+        source={forwarded.sourceLabel}
+        note={forwarded.note}
+      />
+    )
+  }
   const primaryName = forwarded.senderName || forwarded.sourceLabel
   const contextLabel =
     forwarded.senderName && forwarded.sourceLabel && forwarded.sourceLabel !== forwarded.senderName

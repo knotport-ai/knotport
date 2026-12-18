@@ -1,25 +1,30 @@
-import { Check, Copy, Forward, Trash2, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, Copy, CornerUpRight, Ellipsis, Forward, Trash2, X } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import '../../forward-message/message-batch.css'
 
-/** Subtle circular checkbox rendered beside each message row during multi-select mode. */
 export function MessageSelectCheckbox({
   selected,
   className
 }: {
   selected: boolean
   className?: string
-}): React.JSX.Element {
+}) {
   return (
     <span
       aria-hidden
       data-message-select-checkbox={selected ? 'checked' : 'unchecked'}
       className={cn(
-        'mt-1.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
+        'mt-1.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full',
         selected
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-muted-foreground/45 bg-transparent text-transparent',
+          ? 'bg-foreground text-background'
+          : 'border border-muted-foreground/50 text-transparent',
         className
       )}
     >
@@ -28,89 +33,102 @@ export function MessageSelectCheckbox({
   )
 }
 
-/** Sleek compact bottom action bar replacing the composer during multi-select mode. */
 export function ConversationSelectionBar({
   selectedCount,
   onCopy,
   onForward,
   onDelete,
-  onCancel
+  onCancel,
+  onClear,
+  onHandoff,
+  shareable = true
 }: {
   selectedCount: number
   onCopy: () => void
   onForward: () => void
-  onDelete: () => void
+  onDelete?: () => void
   onCancel: () => void
-}): React.JSX.Element {
+  onClear: () => void
+  onHandoff: () => void
+  shareable?: boolean
+}) {
   const t = useTranslate()
   const disabled = selectedCount === 0
   return (
-    <div data-conversation-selection-bar="" className="px-4 py-2.5">
-      <div className="mx-auto flex w-full max-w-(--chat-content-max-width) items-center justify-between gap-2 rounded-xl border border-border/70 bg-chat-composer-surface px-3 py-2 shadow-xs">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="icon-xs"
-            data-selection-cancel=""
-            aria-label={t('common.cancel', 'Cancel')}
-            onClick={onCancel}
-          >
-            <X className="size-3.5" />
-          </Button>
-          <span
-            data-selection-count={String(selectedCount)}
-            className="text-xs font-medium tabular-nums text-foreground"
-          >
-            {t('conversations.selectionBar.count', '{{count}} selected', {
-              count: selectedCount
-            })}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={disabled}
-            data-selection-copy=""
-            onClick={onCopy}
-          >
-            <Copy className="size-3.5" />
-            {t('conversations.messageMenu.copy', 'Copy')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={disabled}
-            data-selection-forward=""
-            onClick={onForward}
-          >
-            <Forward className="size-3.5" />
-            {t('conversations.messageMenu.forward', 'Forward')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost-destructive"
-            size="xs"
-            disabled={disabled}
-            data-selection-delete=""
-            onClick={onDelete}
-          >
-            <Trash2 className="size-3.5" />
-            {t('conversations.messageMenu.delete', 'Delete')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="xs"
-            data-selection-cancel-button=""
-            onClick={onCancel}
-          >
-            {t('common.cancel', 'Cancel')}
-          </Button>
-        </div>
+    <div
+      data-conversation-selection-bar=""
+      className="shrink-0 px-4 pt-3 pb-6 motion-safe:animate-in motion-safe:fade-in"
+    >
+      <div className="message-selection">
+        <strong
+          aria-live="polite"
+          data-selection-count={selectedCount}
+          className="text-sm font-semibold tabular-nums"
+        >
+          {t('conversations.selectionBar.count', '{{count}} selected', { count: selectedCount })}
+        </strong>
+        <button
+          type="button"
+          className="text-muted-foreground"
+          disabled={disabled}
+          onClick={onClear}
+        >
+          {t('batch.clear', 'Clear')}
+        </button>
+        <div className="flex-1" />
+        <button type="button" disabled={disabled} data-selection-copy="" onClick={onCopy}>
+          <Copy />
+          {t('conversations.messageMenu.copy', 'Copy')}
+        </button>
+        <button
+          type="button"
+          disabled={disabled || !shareable}
+          className="batch-secondary"
+          data-selection-forward=""
+          onClick={onForward}
+        >
+          <Forward />
+          {t('conversations.messageMenu.forward', 'Forward')}
+        </button>
+        <button
+          type="button"
+          disabled={disabled || !shareable}
+          className="batch-primary"
+          data-selection-handoff=""
+          onClick={onHandoff}
+        >
+          <CornerUpRight />
+          {t('batch.handoff', 'Hand off to Agent')}
+        </button>
+        {onDelete && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={t('batch.more', 'More actions')}
+              >
+                <Ellipsis />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem data-selection-delete="" variant="destructive" onSelect={onDelete}>
+                <Trash2 />
+                {t('conversations.messageMenu.delete', 'Delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <button
+          type="button"
+          data-selection-cancel=""
+          className="text-muted-foreground"
+          onClick={onCancel}
+          aria-label={t('common.cancel', 'Cancel')}
+        >
+          <X />
+          {t('batch.esc', 'Esc')}
+        </button>
       </div>
     </div>
   )

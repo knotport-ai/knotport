@@ -169,6 +169,18 @@ describe('ChatStore persistence and invariants', () => {
     store2.close()
   })
 
+  it('keeps encrypted body format visible to the forward guard after history sync', () => {
+    const store = new ChatStore(AVA, ':memory:')
+    store.upsertConversation(makeConversation({ latestSeq: 1 }))
+    const encrypted: MessageSnapshot = {
+      ...makeServerMessage(1, BEN, 'ciphertext'),
+      body_format: 'e2e-v1'
+    }
+    store.applyHistoryPage(CONV_ID, [encrypted], false, 2)
+    expect(store.readHistoryPage(CONV_ID)?.view.messages[0]?.metadata?.body_format).toBe('e2e-v1')
+    store.close()
+  })
+
   it('reconciles an unacked local outbox message when its client_message_id arrives via sync and transitions sent -> delivered -> read', () => {
     const store = new ChatStore(AVA, ':memory:')
     store.upsertConversation(makeConversation())

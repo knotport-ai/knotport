@@ -299,14 +299,9 @@ export function ContactChat({
           </NativeChatDockTranscript>
           <NativeChatDock keepFloatingTerminalTriggerClear>
             {interactions.selectionMode ? (
-              <ConversationSelectionBar
-                selectedCount={interactions.selectedIds.size}
-                onCopy={interactions.copySelected}
-                onForward={interactions.forwardSelected}
-                onDelete={interactions.deleteSelected}
-                onCancel={interactions.cancelSelectMode}
-              />
-            ) : (
+              <ConversationSelectionBar {...interactions.selectionBar} />
+            ) : null}
+            <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
               <ContactChatComposer
                 inputRef={inputRef}
                 fileInputRef={composerImages.fileInputRef}
@@ -362,7 +357,7 @@ export function ContactChat({
                 onSendVoice={sendVoiceMessage}
                 onMention={insertAtMention}
               />
-            )}
+            </div>
           </NativeChatDock>
           {!privateMode.enabled && chat.conversation && !peerUnavailable ? (
             <PrivateCopilotTray

@@ -86,7 +86,7 @@ export function PrivateModeTimeline({
   anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
   selectionMode?: boolean
   selectedIds?: ReadonlySet<string>
-  onToggleSelect?: (messageId: string) => void
+  onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
 }): React.JSX.Element {
@@ -175,7 +175,7 @@ export function PrivateModeTimeline({
             const selectClick = selectionMode
               ? (event: React.MouseEvent) => {
                   event.preventDefault()
-                  onToggleSelect?.(msg.messageId)
+                  onToggleSelect?.(msg.messageId, event.shiftKey)
                 }
               : undefined
 
@@ -257,9 +257,7 @@ export function PrivateModeTimeline({
                       samePrevOutgoing ? 'mt-1' : 'mt-3 first:mt-0',
                       isHighlighted
                         ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-                        : selectionMode && isSelected
-                          ? 'bg-primary/8'
-                          : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+                        : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
                     )}
                   >
                     {selectionMode ? <MessageSelectCheckbox selected={isSelected} /> : null}
@@ -329,9 +327,7 @@ export function PrivateModeTimeline({
                     selectionMode && 'cursor-pointer select-none',
                     isHighlighted
                       ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-                      : selectionMode && isSelected
-                        ? 'bg-primary/8'
-                        : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+                      : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
                   )}
                 >
                   {selectionMode ? <MessageSelectCheckbox selected={isSelected} /> : null}

@@ -1,7 +1,10 @@
+import {
+  useMessageSelection,
+  type SelectionMenu
+} from '@/components/forward-message/use-message-selection'
+import type { BatchMessage } from '@/components/forward-message/message-batch'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ForwardMessageDialog } from '@/components/forward-message/ForwardMessageDialog'
-import type { ForwardMessagePayload } from '@/components/forward-message/forward-message-format'
 import type {
   ForwardedAvatarDescriptor,
   ForwardedSenderKind
@@ -23,10 +26,7 @@ import {
   type DeleteForEveryone
 } from './use-conversation-message-delete'
 
-export type ConversationMessageSummary = {
-  id: string
-  body: string
-  authorName: string
+export type ConversationMessageSummary = BatchMessage & {
   isOwn: boolean
   senderKind?: ForwardedSenderKind
   senderAvatar?: ForwardedAvatarDescriptor | null
@@ -35,6 +35,7 @@ export type ConversationMessageSummary = {
 }
 
 export type ConversationMessageMenuActions = {
+  batch?: SelectionMenu
   onQuoteMessage: (messageId: string) => void
   onOpenDiscussion?: (messageId: string) => void
   onTogglePinMessage: (messageId: string) => void
@@ -79,11 +80,8 @@ export function useConversationMessageInteractions({
   )
   const localState = useConversationMessageState(scopeKey)
   const [quotedMessage, setQuotedMessage] = useState<MessageQuoteReference | null>(null)
-  const [selectionMode, setSelectionMode] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set())
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<ReportMessageTarget | null>(null)
-  const [batchForwardPayload, setBatchForwardPayload] = useState<ForwardMessagePayload | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const deletedIdSet = useMemo(() => new Set(localState.deletedIds), [localState.deletedIds])
@@ -112,8 +110,6 @@ export function useConversationMessageInteractions({
 
   useEffect(() => {
     setQuotedMessage(null)
-    setSelectionMode(false)
-    setSelectedIds(new Set())
   }, [scopeKey])
 
   useEffect(() => {
@@ -123,22 +119,6 @@ export function useConversationMessageInteractions({
       }
     }
   }, [])
-
-  // Exit selection mode cleanly on Escape.
-  useEffect(() => {
-    if (!selectionMode) {
-      return
-    }
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setSelectionMode(false)
-        setSelectedIds(new Set())
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectionMode])
 
   const jumpToMessage = useCallback(
     (messageId: string) => {
@@ -205,28 +185,18 @@ export function useConversationMessageInteractions({
     [scopeKey, t]
   )
 
-  const enterSelectMode = useCallback((messageId: string) => {
-    setSelectionMode(true)
-    setSelectedIds(new Set([messageId]))
-  }, [])
-
-  const toggleSelectMessage = useCallback((messageId: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(messageId)) {
-        next.delete(messageId)
-      } else {
-        next.add(messageId)
-      }
-      return next
-    })
-  }, [])
-
-  const cancelSelectMode = useCallback(() => {
-    setSelectionMode(false)
-    setSelectedIds(new Set())
-  }, [])
-
+  const ordered = useMemo(
+    () => [...messageById.values()].map((m) => ({ ...m, authorName: sharedAuthorName(m) })),
+    [messageById, sharedAuthorName]
+  )
+  const batch = useMessageSelection({
+    scope: scopeKey,
+    source: sourceLabel,
+    messages: ordered,
+    focus: onFocusComposer,
+    root: scrollContainerRef
+  })
+  const { enter: enterSelectMode } = batch.menu
   const clearRemovedQuote = useCallback((ids: readonly string[]) => {
     setQuotedMessage((prev) => (prev && ids.includes(prev.messageId) ? null : prev))
   }, [])
@@ -238,76 +208,10 @@ export function useConversationMessageInteractions({
     onRemoved: clearRemovedQuote
   })
 
-  const getSelectedOrderedMessages = useCallback((): ConversationMessageSummary[] => {
-    const ordered: ConversationMessageSummary[] = []
-    for (const msg of messages) {
-      if (!deletedIdSet.has(msg.id) && selectedIds.has(msg.id)) {
-        ordered.push(msg)
-      }
-    }
-    return ordered
-  }, [deletedIdSet, messages, selectedIds])
-
-  const copySelected = useCallback(() => {
-    const selected = getSelectedOrderedMessages()
-    if (selected.length === 0) {
-      return
-    }
-    const text =
-      selected.length === 1
-        ? selected[0]!.body
-        : selected.map((msg) => `${msg.authorName}: ${msg.body}`).join('\n\n')
-    const write = window.api?.ui?.writeClipboardText
-    if (typeof write === 'function') {
-      void write(text).catch(() => {})
-    } else {
-      void navigator.clipboard?.writeText(text).catch(() => {})
-    }
-    toast.success(
-      selected.length === 1
-        ? t('conversations.selectionBar.copiedOne', 'Copied message')
-        : t('conversations.selectionBar.copiedMany', 'Copied {{count}} messages', {
-            count: selected.length
-          })
-    )
-    cancelSelectMode()
-  }, [cancelSelectMode, getSelectedOrderedMessages, t])
-
-  const forwardSelected = useCallback(() => {
-    const selected = getSelectedOrderedMessages()
-    if (selected.length === 0) {
-      return
-    }
-    if (selected.length === 1) {
-      const only = selected[0]!
-      setBatchForwardPayload({
-        text: only.body,
-        senderName: sharedAuthorName(only),
-        sourceLabel,
-        senderKind: only.senderKind ?? 'person',
-        senderAvatar: only.senderAvatar ?? null
-      })
-    } else {
-      const combinedText = selected
-        .map((msg) => `${sharedAuthorName(msg)}: ${msg.body}`)
-        .join('\n\n')
-      setBatchForwardPayload({
-        text: combinedText,
-        senderName: null,
-        sourceLabel,
-        senderKind: 'person',
-        senderAvatar: null
-      })
-    }
-    cancelSelectMode()
-  }, [cancelSelectMode, getSelectedOrderedMessages, sharedAuthorName, sourceLabel])
-
-  const deleteSelected = useCallback(() => {
-    const ids = getSelectedOrderedMessages().map((msg) => msg.id)
-    void deleteMessageList(ids)
-    cancelSelectMode()
-  }, [cancelSelectMode, deleteMessageList, getSelectedOrderedMessages])
-
+  const deleteSelected = () => {
+    void deleteMessageList([...batch.selectedIds])
+    batch.cancel()
+  }
   const openReport = useCallback(
     (messageId: string) => {
       const msg = messageById.get(messageId)
@@ -350,6 +254,7 @@ export function useConversationMessageInteractions({
       onTogglePinMessage: togglePin,
       isMessagePinned: (messageId: string) => pinnedIdSet.has(messageId),
       onSelectMessage: enterSelectMode,
+      batch: batch.menu,
       ...(allowReport
         ? {
             onReportMessage: openReport,
@@ -365,6 +270,7 @@ export function useConversationMessageInteractions({
       deleteMessageList,
       deleteScope,
       enterSelectMode,
+      batch.menu,
       messageById,
       onOpenDiscussion,
       openReport,
@@ -388,15 +294,7 @@ export function useConversationMessageInteractions({
           toast.success(t('conversations.reportDialog.reportedToast', 'Message reported'))
         }}
       />
-      <ForwardMessageDialog
-        open={batchForwardPayload !== null}
-        payload={batchForwardPayload}
-        onOpenChange={(open) => {
-          if (!open) {
-            setBatchForwardPayload(null)
-          }
-        }}
-      />
+      {batch.dialog}
     </>
   )
 
@@ -408,12 +306,22 @@ export function useConversationMessageInteractions({
     setQuotedMessage,
     startQuote,
     clearQuote,
-    selectionMode,
-    selectedIds,
-    toggleSelectMessage,
-    cancelSelectMode,
-    copySelected,
-    forwardSelected,
+    selectionMode: batch.mode,
+    selectedIds: batch.selectedIds,
+    toggleSelectMessage: batch.toggle,
+    cancelSelectMode: batch.cancel,
+    copySelected: batch.copy,
+    forwardSelected: batch.forward,
+    selectionBar: {
+      selectedCount: batch.selectedIds.size,
+      onClear: batch.clear,
+      onCancel: batch.cancel,
+      onCopy: batch.copy,
+      onForward: batch.forward,
+      onHandoff: batch.handoff,
+      shareable: batch.shareable,
+      onDelete: deleteSelected
+    },
     deleteSelected,
     highlightedMessageId,
     jumpToMessage,

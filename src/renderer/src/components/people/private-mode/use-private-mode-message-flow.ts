@@ -99,6 +99,9 @@ export function usePrivateModeMessageFlow({
         const hasVoice = parsePrivateVoiceMessageBody(msg.body) !== null
         return {
           id: msg.messageId,
+          encrypted: true,
+          timestamp: Date.parse(msg.createdAt),
+          selectable: msg.deliveryState !== 'queued_offline',
           body: hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : msg.body,
           authorName,
           isOwn,

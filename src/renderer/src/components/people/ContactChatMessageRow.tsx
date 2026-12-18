@@ -1,3 +1,4 @@
+import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
@@ -104,7 +105,7 @@ function ContactChatMessageRowView({
   anchoredDiscussion?: AnchoredDiscussionInfo | null
   selectionMode?: boolean
   selected?: boolean
-  onToggleSelect?: (messageId: string) => void
+  onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onRetry: (clientId: ClientMessageId) => void
@@ -114,6 +115,16 @@ function ContactChatMessageRowView({
 }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   const timestamp = parseTimestampMs(message.createdAt)
+  const selectable = selectionMode && messageSelectionFields(message).selectable
+  const selectionProps = selectable
+    ? {
+        onClickCapture: (event: React.MouseEvent) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onToggleSelect?.(message.clientId, event.shiftKey)
+        }
+      }
+    : {}
   const forwarded = parseForwardedMessage(message.body, message.metadata)
   const quote = extractMessageQuote(message.metadata)
   const imageAttachments = extractMessageImageAttachments(message.metadata)
@@ -163,28 +174,19 @@ function ContactChatMessageRowView({
         data-native-chat-reply-unavailable=""
         data-message-highlighted={highlighted ? 'true' : undefined}
         data-message-selected={selectionMode && selected ? 'true' : undefined}
-        onClick={
-          selectionMode
-            ? (event) => {
-                event.preventDefault()
-                onToggleSelect?.(message.clientId)
-              }
-            : undefined
-        }
+        {...selectionProps}
         className={cn(
           'group/msg',
           CHAT_MESSAGE_ROW_CLASS,
           MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
           showHeader ? 'mt-4 first:mt-0' : 'mt-1',
           selectionMode && 'cursor-pointer select-none',
-          highlighted
+          highlighted && !selectionMode
             ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-            : selectionMode && selected
-              ? 'bg-primary/8'
-              : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+            : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
         )}
       >
-        {selectionMode ? <MessageSelectCheckbox selected={selected} /> : null}
+        {selectable ? <MessageSelectCheckbox selected={selected} /> : null}
         <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
           {showHeader
             ? (customAvatar ?? (
@@ -299,27 +301,18 @@ function ContactChatMessageRowView({
       data-message-state={message.state}
       data-message-highlighted={highlighted ? 'true' : undefined}
       data-message-selected={selectionMode && selected ? 'true' : undefined}
-      onClick={
-        selectionMode
-          ? (event) => {
-              event.preventDefault()
-              onToggleSelect?.(message.clientId)
-            }
-          : undefined
-      }
+      {...selectionProps}
       className={cn(
         'group/msg flex items-start',
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
         selectionMode ? 'cursor-pointer justify-between gap-2.5 select-none' : 'flex-col items-end',
         showHeader ? 'mt-4 first:mt-0' : 'mt-1',
-        highlighted
+        highlighted && !selectionMode
           ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-          : selectionMode && selected
-            ? 'bg-primary/8'
-            : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+          : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
       )}
     >
-      {selectionMode ? <MessageSelectCheckbox selected={selected} /> : null}
+      {selectable ? <MessageSelectCheckbox selected={selected} /> : null}
       <div
         className={cn(
           'relative flex min-w-0 flex-col items-end',

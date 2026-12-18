@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
 
 export type TranscriptRowHandlers = {
-  onToggleSelect?: (messageId: string) => void
+  onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onRetry: (clientId: ClientMessageId) => void
@@ -27,7 +27,7 @@ export function useStableRowHandlers(handlers: TranscriptRowHandlers): Transcrip
   return useMemo(
     () => ({
       onToggleSelect: hasToggleSelect
-        ? (messageId: string) => latest.current.onToggleSelect?.(messageId)
+        ? (messageId: string, shift?: boolean) => latest.current.onToggleSelect?.(messageId, shift)
         : undefined,
       onJumpToMessage: hasJumpToMessage
         ? (messageId: string) => latest.current.onJumpToMessage?.(messageId)
