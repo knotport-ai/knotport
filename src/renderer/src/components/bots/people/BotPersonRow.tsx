@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { ConnectorAvatar } from '@/components/ConnectorAvatar'
+import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { cn } from '@/lib/class-names'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import type { BotTeamShareList } from '../team-share/use-bot-team-share-list'
@@ -140,17 +141,13 @@ export function PersonRow({
       status={status}
       trailing={
         <>
-          {fresh ? (
-            <span
-              role="img"
-              aria-label={t('bots.people.newSinceLooked', 'New since you looked')}
-              className="size-1.5 shrink-0 rounded-full bg-foreground"
-            />
-          ) : null}
-          {changedAt > 0 ? (
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {formatUiShortTimeAgo(changedAt, intlLocale)}
-            </span>
+          {fresh || changedAt > 0 ? (
+            <RowAgeColumn
+              unread={fresh}
+              unreadLabel={t('bots.people.newSinceLooked', 'New since you looked')}
+            >
+              {changedAt > 0 ? formatUiShortTimeAgo(changedAt, intlLocale) : null}
+            </RowAgeColumn>
           ) : null}
           {actions.length > 0 ? (
             <DropdownMenu modal={false} onOpenChange={setDropdownOpen}>
@@ -183,6 +180,9 @@ export function PersonRow({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+          ) : fresh || changedAt > 0 ? (
+            // The ⋯'s room, so an age without a menu still ends on the other rows' edge.
+            <span aria-hidden data-person-row-menu-room="" className="size-6 shrink-0" />
           ) : null}
         </>
       }

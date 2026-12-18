@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useMenuPointerExitClose } from '@/components/ui/menu-pointer-exit-close'
+import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -274,38 +275,34 @@ function BotItemRowView({
                     ) : null}
                     {item.title}
                   </span>
-                  {/* Only open rows have hover actions, so only they give the age up to them. */}
+                  {/* Only open rows have hover actions, so only they give the age up to them.
+                      The person leads, so every dot sits on one axis against the age column. */}
                   <span
                     className={cn(
                       'flex shrink-0 items-center gap-2',
-                      compact && 'min-w-8 justify-end',
                       !closed &&
                         'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
                     )}
                   >
-                    {unseen ? (
-                      <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
-                    ) : null}
                     {person ? (
                       <span className="max-w-28 truncate text-xs text-muted-foreground">
                         {person}
                       </span>
                     ) : null}
                     {snoozed && item.snoozedUntil !== null ? (
-                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                      <RowAgeColumn unread={unseen}>
                         {t('bots.items.snooze.rowUntil', 'until {{when}}', {
                           when: formatBotItemSnoozeTime(item.snoozedUntil, now)
                         })}
-                      </span>
+                      </RowAgeColumn>
                     ) : (
-                      <span
-                        className={cn(
-                          'tabular-nums text-muted-foreground',
-                          compact ? 'whitespace-nowrap text-2xs' : 'text-xs @max-[284px]:hidden'
-                        )}
+                      <RowAgeColumn
+                        unread={unseen}
+                        compact={compact}
+                        ageClassName={compact ? undefined : '@max-[284px]:hidden'}
                       >
                         {formatUiShortTimeAgo(botItemActivityAt(item, now), intlLocale, now)}
-                      </span>
+                      </RowAgeColumn>
                     )}
                   </span>
                 </span>
