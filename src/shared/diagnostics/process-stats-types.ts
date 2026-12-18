@@ -1,3 +1,4 @@
+import type { HostResourceHealth } from './resource-health'
 export type StatsSummary = {
   totalAgentsSpawned: number
   totalPRsCreated: number
@@ -76,6 +77,7 @@ export type TeammateMemory = UsageValues & {
 }
 
 export type HostMemory = {
+  resourceHealth?: HostResourceHealth
   totalMemory: number
   /** Immediately free memory reported by Node's host API. */
   freeMemory: number

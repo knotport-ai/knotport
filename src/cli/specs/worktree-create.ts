@@ -6,7 +6,7 @@ export const WORKTREE_CREATE_COMMAND_SPEC: CommandSpec = {
   repeatableFlags: ['reference'],
   summary: 'Create a new Knotport-managed worktree',
   usage:
-    'knotport worktree create --name <name> [--repo <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url>...] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector> [--parent-environment <environment>]] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]',
+    'knotport worktree create --name <name> [--repo <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--read-only] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url>...] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector> [--parent-environment <environment>]] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]',
   allowedFlags: [
     ...GLOBAL_FLAGS,
     'repo',
@@ -30,6 +30,7 @@ export const WORKTREE_CREATE_COMMAND_SPEC: CommandSpec = {
     'gitlab-issue',
     'gitlab-mr',
     'comment',
+    'read-only',
     'setup',
     'parent-worktree',
     'parent-environment',
@@ -37,8 +38,9 @@ export const WORKTREE_CREATE_COMMAND_SPEC: CommandSpec = {
     'run-hooks',
     'activate'
   ],
-  booleanFlags: ['no-parent'],
+  booleanFlags: ['no-parent', 'read-only'],
   notes: [
+    'Use --read-only for review or investigation in a new worktree. This skips setup and cache seeding. It does not restrict filesystem writes.',
     'Repeat --reference to attach full issue or review URLs before setup or agent startup. Cannot combine with legacy link flags.',
     'This creates a new checkout. For a fresh agent in an existing worktree, use `knotport agent launch` instead.',
     'By default, Knotport records the new worktree as a child of the caller context when it can infer one from the Knotport terminal or current directory.',

@@ -126,3 +126,11 @@ export function toSafeWorkspaceCleanupRepoScanError(error: unknown): string {
   }
   return 'Git could not list worktrees.'
 }
+
+export function countCleanupRepoOwners(repos: readonly Repo[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const repo of repos) {
+    counts.set(repo.id, (counts.get(repo.id) ?? 0) + 1)
+  }
+  return counts
+}

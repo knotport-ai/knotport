@@ -1,3 +1,4 @@
+import { maintainRemovedWorktree } from './worktree-removal-maintenance'
 import { lstat } from 'node:fs/promises'
 import { gitEnvWithoutYesNoPrompt } from '../../command-runner/git-environment/git-no-prompt-env'
 import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-types'
@@ -178,6 +179,9 @@ async function performRemoveWorktree(
     }
   })
 
+  if (!options.forbidAnyMarker && !options.wslDistro && !options.forceBranchDelete) {
+    await maintainRemovedWorktree(repoPath, options.signal)
+  }
   if (!branchName) {
     return {}
   }

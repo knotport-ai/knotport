@@ -117,6 +117,7 @@ try {
     runDocker(['build', '--platform', platform, '-t', image, fixture])
     runDocker([
       'run',
+      '--rm',
       '-d',
       '--name',
       container,

@@ -1,3 +1,4 @@
+import type { VolumeSpace } from '../diagnostics/resource-health'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 
 export type WorkspaceSpaceScanStatus =
@@ -30,6 +31,10 @@ export type WorkspaceSpaceWorktree = {
   isSparse: boolean
   canDelete: boolean
   lastActivityAt: number
+  /** Physical headroom on this local checkout's volume. Never sum across rows. */
+  volume?: VolumeSpace
+  /** Nominal top-level cache bytes in inactive checkouts. Shared blocks may release less. */
+  staleCacheBytes?: number
   status: WorkspaceSpaceScanStatus
   error: string | null
   scannedAt: number

@@ -1,3 +1,4 @@
+import { seedWorktreeCaches } from '../../../git/worktrees/creation/seed-worktree-caches'
 import path from 'node:path'
 import { worktreeCreateGit } from '../../../git/worktrees/creation/worktree-create-git-executor'
 import { resolveProjectPrimaryMembersForWorktree } from '../task-folder/project-worktree-companion-members'
@@ -251,6 +252,15 @@ async function performRuntimeLocalWorktreeCreate<T>(
       },
       timing: args.timing
     })
+    // Configured shared paths and includes take precedence over optional cache seeds.
+    if (
+      !worktreeGitOptions.wslDistro &&
+      !request.sparseCheckout &&
+      settings.agentWorkspaceTrustEnabled !== false &&
+      resolveRuntimeSetupDecision(request) !== 'skip'
+    ) {
+      await seedWorktreeCaches(repo, git.created.path, request.signal)
+    }
     return {
       ...materialized,
       worktreePath: effectiveWorktreePath,
