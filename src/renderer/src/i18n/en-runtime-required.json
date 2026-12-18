@@ -3891,6 +3891,13 @@
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
     },
     "appearance": {
+      "appIcon": {
+        "caramel": "Caramel",
+        "coral": "Coral",
+        "glacier": "Glacier Blue",
+        "milk": "Milk White",
+        "orange": "Orange"
+      },
       "language": {
         "chinese": "中文（简体）",
         "chineseTraditional": "繁體中文（台灣）",

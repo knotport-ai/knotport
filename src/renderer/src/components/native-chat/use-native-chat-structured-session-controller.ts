@@ -43,3 +43,21 @@ export function useNativeChatStructuredSessionController(
   })
   return { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller }
 }
+
+/** The transcript and its user actions read the same journal and submissions. */
+export function structuredTranscriptState(
+  controller: ReturnType<typeof useStructuredAgentSession>
+) {
+  return {
+    journalItems: controller.journalItems,
+    journalSubmissions: controller.submissions,
+    journalLatestTurn: controller.latestTurn,
+    journalHostWork: controller.hostWork,
+    subagentRoster: controller.subagentRoster,
+    railOutline: controller.railOutline,
+    isWorking: controller.isWorking,
+    workingStartedAt: controller.workingStartedAt,
+    settledTurns: controller.settledTurns,
+    turnActivity: controller.turnActivity
+  }
+}

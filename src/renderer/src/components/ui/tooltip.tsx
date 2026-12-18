@@ -51,11 +51,14 @@ function TooltipTrigger({
 const TAB_PREVIEW_CLASSES =
   'knotport-popover-glass w-64 max-w-[calc(100vw-1rem)] rounded-xl p-3 text-xs text-popover-foreground motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
 
+const DEFAULT_TOOLTIP_CLASSES =
+  'knotport-popover-glass pointer-events-none w-fit max-w-[min(320px,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] origin-(--radix-tooltip-content-transform-origin) animate-in px-2.5 py-1 whitespace-normal break-words leading-snug text-balance text-popover-foreground fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95'
+
 const tooltipContentVariants = cva('z-[90] rounded-lg text-2xs', {
   variants: {
     variant: {
-      default:
-        'knotport-popover-glass pointer-events-none w-fit max-w-[min(320px,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] origin-(--radix-tooltip-content-transform-origin) animate-in px-2.5 py-1 whitespace-normal break-words leading-snug text-balance text-popover-foreground fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+      default: DEFAULT_TOOLTIP_CLASSES,
+      borderless: [DEFAULT_TOOLTIP_CLASSES, 'border-0 bg-popover shadow-md'],
       'tab-preview': ['pointer-events-none', TAB_PREVIEW_CLASSES],
       // Why: a preview with its own controls takes the pointer; pair it with hoverable content.
       'tab-preview-interactive': TAB_PREVIEW_CLASSES,
@@ -80,6 +83,7 @@ const tooltipArrowVariants = cva('size-2.5 rotate-45', {
   variants: {
     variant: {
       default: GLASS_ARROW_CLASSES,
+      borderless: 'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] bg-popover fill-transparent',
       'tab-preview': GLASS_ARROW_CLASSES,
       'tab-preview-interactive': GLASS_ARROW_CLASSES,
       'notice-card':
