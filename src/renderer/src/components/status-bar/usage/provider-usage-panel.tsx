@@ -16,6 +16,7 @@ import { isCodexUsageSignInRequired } from '../../../../../shared/agent-accounts
 import { formatRateLimitUserFacingError } from '../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import {
   formatKimiSessionExpired,
+  isClaudeLiveSessionWaiting,
   getProviderUsageErrorMessage,
   getProviderUsageStatusLabel
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
@@ -238,8 +239,10 @@ export function ProviderPanel({
             compact ? `flex min-h-7 items-center wrap-anywhere pb-1 ${mutedClass}` : mutedClass
           }
         >
-          {formatRateLimitUserFacingError(p.error, t) ||
-            t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable')}
+          {isClaudeLiveSessionWaiting(p)
+            ? getProviderUsageErrorMessage(p, t)
+            : formatRateLimitUserFacingError(p.error, t) ||
+              t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable')}
         </div>
       </div>
     )

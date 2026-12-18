@@ -5,9 +5,8 @@ import {
   hasAppEnvironment
 } from '../../../../shared/app-lifecycle/app-environment'
 import type {
-  ProviderRateLimits,
-  RateLimitWindow,
-  UsageReadingAccount
+  ClaudeLastReading,
+  RateLimitWindow
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { AtomicSnapshotWriter } from '../../../persistence/atomic-snapshot-writer'
 import { normalizeClaudeConfigDir } from '../../service/service-types'
@@ -16,10 +15,13 @@ const FILE_NAME = 'claude-live-rate-limits.json'
 const SCHEMA_VERSION = 1
 const MAX_STORED_CONFIG_DIRS = 32
 
+// Earlier v1 files only timestamped the whole entry.
+type StoredWindow = RateLimitWindow & { observedAt?: number }
+
 export type PersistedClaudeLiveRateLimitEntry = {
   configDir: string
-  session: RateLimitWindow | null
-  weekly: RateLimitWindow | null
+  session: StoredWindow | null
+  weekly: StoredWindow | null
   updatedAt: number
   planType?: string | null
   /** Opaque non-secret hash of the folder's signed-in account, preventing cross-account reuse on restart. */
@@ -35,7 +37,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function parseWindow(value: unknown): RateLimitWindow | null {
+function parseWindow(value: unknown): StoredWindow | null {
   if (!isRecord(value)) {
     return null
   }
@@ -51,28 +53,38 @@ function parseWindow(value: unknown): RateLimitWindow | null {
   if (typeof windowMinutes !== 'number' || !Number.isFinite(windowMinutes) || windowMinutes <= 0) {
     return null
   }
-  if (resetsAt !== null && (typeof resetsAt !== 'number' || !Number.isFinite(resetsAt))) {
+  if (
+    resetsAt !== null &&
+    (typeof resetsAt !== 'number' || !Number.isFinite(new Date(resetsAt).getTime()))
+  ) {
     return null
   }
   if (resetDescription !== null && typeof resetDescription !== 'string') {
     return null
   }
-  return { usedPercent, windowMinutes, resetsAt, resetDescription }
+  const observedAt = value.observedAt
+  return {
+    usedPercent,
+    windowMinutes,
+    resetsAt,
+    resetDescription,
+    ...(typeof observedAt === 'number' &&
+    Number.isFinite(new Date(observedAt).getTime()) &&
+    observedAt > 0
+      ? { observedAt }
+      : {})
+  }
 }
 
-function isActiveWindow(window: RateLimitWindow | null, now: number): window is RateLimitWindow {
-  return Boolean(window && (typeof window.resetsAt !== 'number' || window.resetsAt > now))
-}
-
-function cloneWindow(w: RateLimitWindow | null): RateLimitWindow | null {
-  return w
-    ? {
-        usedPercent: w.usedPercent,
-        windowMinutes: w.windowMinutes,
-        resetsAt: w.resetsAt,
-        resetDescription: w.resetDescription
-      }
-    : null
+function storedWindow(
+  window: RateLimitWindow | null,
+  reading: ClaudeLastReading['session'],
+  windowMinutes: number
+): StoredWindow | null {
+  if (!reading) {
+    return window
+  }
+  return { ...reading, windowMinutes, resetDescription: window?.resetDescription ?? null }
 }
 
 function parseEntry(rawKey: string, value: unknown): PersistedClaudeLiveRateLimitEntry | null {
@@ -91,7 +103,11 @@ function parseEntry(rawKey: string, value: unknown): PersistedClaudeLiveRateLimi
     return null
   }
   const { updatedAt, planType, accountScope } = value
-  if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt) || updatedAt <= 0) {
+  if (
+    typeof updatedAt !== 'number' ||
+    !Number.isFinite(new Date(updatedAt).getTime()) ||
+    updatedAt <= 0
+  ) {
     return null
   }
   if (planType !== undefined && planType !== null && typeof planType !== 'string') {
@@ -141,27 +157,6 @@ function resolveDefaultFilePath(): string | null {
   }
 }
 
-export function toRehydratedClaudeLiveRateLimits(
-  persisted: PersistedClaudeLiveRateLimitEntry,
-  snapshot: { provenance: string; readingAccount?: UsageReadingAccount }
-): ProviderRateLimits {
-  return {
-    provider: 'claude',
-    session: persisted.session,
-    weekly: persisted.weekly,
-    ...(persisted.planType ? { planType: persisted.planType } : {}),
-    updatedAt: persisted.updatedAt,
-    error: null,
-    status: 'ok',
-    usageMetadata: {
-      source: 'live-session',
-      lastSuccessfulSource: 'live-session',
-      authProvenance: snapshot.provenance,
-      ...(snapshot.readingAccount ? { readingAccount: snapshot.readingAccount } : {})
-    }
-  }
-}
-
 /**
  * Local-only persistence for official Claude Code statusLine 5h/7d quota readings.
  * Stores only non-secret quota percentages, reset timestamps, updatedAt, optional planType, and configDir.
@@ -208,25 +203,21 @@ export class ClaudeLiveRateLimitsStore {
     if (!entry) {
       return null
     }
-    if (
-      expectedAccountScope !== undefined &&
-      entry.accountScope &&
-      entry.accountScope !== expectedAccountScope
-    ) {
+    if ((entry.accountScope ?? null) !== (expectedAccountScope ?? null)) {
       return null
     }
     return entry
   }
 
-  record(entry: PersistedClaudeLiveRateLimitEntry): Promise<void> {
+  record(entry: PersistedClaudeLiveRateLimitEntry, history?: ClaudeLastReading): Promise<void> {
     const key = normalizeClaudeConfigDir(entry.configDir)
     if (!key || (!entry.session && !entry.weekly)) {
       return Promise.resolve()
     }
     const sanitized: PersistedClaudeLiveRateLimitEntry = {
       configDir: key,
-      session: cloneWindow(entry.session),
-      weekly: cloneWindow(entry.weekly),
+      session: storedWindow(entry.session, history?.session, 300),
+      weekly: storedWindow(entry.weekly, history?.weekly, 10080),
       updatedAt: entry.updatedAt,
       ...(entry.planType !== undefined ? { planType: entry.planType } : {}),
       ...(entry.accountScope ? { accountScope: entry.accountScope } : {})
@@ -297,28 +288,10 @@ export class ClaudeLiveRateLimitsStore {
   }
 
   private serialize(): string {
-    const now = Date.now()
-    const activeEntries: PersistedClaudeLiveRateLimitEntry[] = []
-    for (const [key, entry] of this.entries) {
-      const session = isActiveWindow(entry.session, now) ? entry.session : null
-      const weekly = isActiveWindow(entry.weekly, now) ? entry.weekly : null
-      if (!session && !weekly) {
-        this.entries.delete(key)
-        continue
-      }
-      const next: PersistedClaudeLiveRateLimitEntry = {
-        configDir: entry.configDir,
-        session,
-        weekly,
-        updatedAt: entry.updatedAt,
-        ...(entry.planType !== undefined ? { planType: entry.planType } : {}),
-        ...(entry.accountScope ? { accountScope: entry.accountScope } : {})
-      }
-      this.entries.set(key, next)
-      activeEntries.push(next)
-    }
-    activeEntries.sort((a, b) => b.updatedAt - a.updatedAt)
-    const bounded = activeEntries.slice(0, MAX_STORED_CONFIG_DIRS)
+    // Keep one observation per window, even when a different profile writes after reset.
+    const bounded = [...this.entries.values()]
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, MAX_STORED_CONFIG_DIRS)
     const payload: PersistedClaudeLiveRateLimitsFile = {
       version: SCHEMA_VERSION,
       entries: Object.fromEntries(bounded.map((entry) => [entry.configDir, entry]))

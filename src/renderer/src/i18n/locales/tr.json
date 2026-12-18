@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Hesap kullanılamıyor",
+    "accountHint": "Ayarlar bölümünde seçili Claude hesabını kontrol edin.",
+    "empty": "Henüz veri yok",
+    "emptyHint": "Henüz hiçbir Claude oturumu bu hesap için kullanım bildirmedi.",
+    "expired": "Kota sıfırlandı",
+    "expiredHint": "Kota sıfırlandı. Etkin bir Claude oturumu yeni kullanım verileri bildirebilir.",
+    "guidance": "Kullanım verilerini etkin Claude oturumları bildirir. Yenileme yalnızca kayıtlı verileri kontrol eder.",
+    "observed": "Kayıt zamanı {{time}}",
+    "previousSession": "Son 5 saatlik ölçüm · {{percent}} kullanıldı",
+    "previousWeek": "Son haftalık ölçüm · {{percent}} kullanıldı",
+    "reset": "Sıfırlanma zamanı {{time}}"
+  },
   "holiday": {
     "title": "Yılbaşı süsleri",
     "description": "Otomatik modda 15 Aralık ile 5 Ocak arasında mesaj kutusunun üzerinde kar ve süsler görünür.",

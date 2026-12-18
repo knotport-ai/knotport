@@ -92,7 +92,21 @@ export type UsageReadingAccount = {
   wslDistro: string | null
 }
 
+export type ClaudeLastReading = Partial<
+  Record<
+    'session' | 'weekly',
+    {
+      observedAt: number
+      usedPercent: number
+      resetsAt: number | null
+    }
+  >
+>
+
 export type UsageRateLimitMetadata = {
+  claudeSessionReason?: 'no-reading' | 'expired' | 'account-error'
+  /** Historical observations only. Meters must use the current session and weekly windows. */
+  claudeLastReading?: ClaudeLastReading
   source?: UsageRateLimitSource
   attemptedSources?: UsageRateLimitSource[]
   failureKind?: UsageRateLimitFailureKind

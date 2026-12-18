@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Konto nicht verfügbar",
+    "accountHint": "Prüfe das ausgewählte Claude-Konto in den Einstellungen.",
+    "empty": "Noch keine Daten",
+    "emptyHint": "Für dieses Konto hat noch keine Claude-Sitzung Nutzungsdaten gemeldet.",
+    "expired": "Zurückgesetzt",
+    "expiredHint": "Das Kontingent wurde zurückgesetzt. Eine aktive Claude-Sitzung kann neue Werte melden.",
+    "guidance": "Aktive Claude-Sitzungen melden die Nutzung. Beim Aktualisieren werden nur gespeicherte Werte geprüft.",
+    "observed": "Erfasst am {{time}}",
+    "previousSession": "Letzter 5-Stunden-Wert · {{percent}} genutzt",
+    "previousWeek": "Letzter Wochenwert · {{percent}} genutzt",
+    "reset": "Zurückgesetzt am {{time}}"
+  },
   "holiday": {
     "title": "Festtagsdekoration",
     "description": "Im Automatikmodus erscheinen vom 15. Dezember bis 5. Januar Schnee und Schmuck über dem Eingabefeld.",

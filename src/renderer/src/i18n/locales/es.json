@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Cuenta no disponible",
+    "accountHint": "Revisa la cuenta de Claude seleccionada en Configuración.",
+    "empty": "Sin datos aún",
+    "emptyHint": "Ninguna sesión de Claude ha informado del uso de esta cuenta todavía.",
+    "expired": "Cuota reiniciada",
+    "expiredHint": "La cuota se ha reiniciado. Una sesión activa de Claude puede enviar nuevos datos de uso.",
+    "guidance": "Las sesiones activas de Claude informan del uso. Al actualizar solo se consultan los datos guardados.",
+    "observed": "Registro del {{time}}",
+    "previousSession": "Última lectura de 5 horas · {{percent}} usado",
+    "previousWeek": "Última lectura semanal · {{percent}} usado",
+    "reset": "Reinicio del {{time}}"
+  },
   "holiday": {
     "title": "Adornos navideños",
     "description": "En modo automático, la nieve y los adornos aparecen sobre el cuadro de mensaje del 15 de diciembre al 5 de enero.",

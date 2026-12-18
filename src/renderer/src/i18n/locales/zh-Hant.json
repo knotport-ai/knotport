@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "帳號無法使用",
+    "accountHint": "請在設定中檢查所選的 Claude 帳號。",
+    "empty": "尚無讀數",
+    "emptyHint": "尚無 Claude 工作階段回報此帳號的用量。",
+    "expired": "額度已重設",
+    "expiredHint": "額度週期已重設，正在等待 Claude 工作階段回報新用量。",
+    "guidance": "用量由執行中的 Claude 工作階段回報。重新整理只會檢查已儲存的讀數。",
+    "observed": "記錄於 {{time}}",
+    "previousSession": "上次 5 小時用量 · 已用 {{percent}}",
+    "previousWeek": "上次每週用量 · 已用 {{percent}}",
+    "reset": "重設於 {{time}}"
+  },
   "holiday": {
     "title": "聖誕裝飾",
     "description": "自動模式會在 12 月 15 日至 1 月 5 日於訊息輸入框上方顯示飄雪和聖誕裝飾。",
@@ -6600,8 +6613,6 @@
             "notSignedIn": "未登入",
             "usageDetails": "用量詳細資訊與歷程記錄",
             "loadingUsage": "正在載入用量…",
-            "updatesOnNextSession": "下次工作階段時更新",
-            "updatesOnNextSessionShort": "下次工作階段",
             "usageUnavailable": "無法取得用量",
             "noUsageData": "無用量資料",
             "detailed": "詳細",

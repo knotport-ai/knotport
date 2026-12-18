@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "계정 사용 불가",
+    "accountHint": "설정에서 선택한 Claude 계정을 확인하세요.",
+    "empty": "기록 없음",
+    "emptyHint": "이 계정의 사용량을 보고한 Claude 세션이 아직 없습니다.",
+    "expired": "한도 초기화됨",
+    "expiredHint": "한도가 초기화되었습니다. 실행 중인 Claude 세션에서 새 사용량을 보고할 수 있습니다.",
+    "guidance": "실행 중인 Claude 세션에서 사용량을 보고합니다. 새로 고침은 저장된 기록만 확인합니다.",
+    "observed": "기록 시각 {{time}}",
+    "previousSession": "지난 5시간 한도 · {{percent}} 사용",
+    "previousWeek": "지난 주간 한도 · {{percent}} 사용",
+    "reset": "초기화 시각 {{time}}"
+  },
   "holiday": {
     "title": "연말 장식",
     "description": "자동으로 설정하면 12월 15일부터 1월 5일까지 메시지 입력란 위에 눈과 장식이 표시됩니다.",

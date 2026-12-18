@@ -25,12 +25,15 @@ export function getClaudeUsageStatusLabel(
     case 'cli-unavailable':
       return t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')
     case 'usage-unavailable':
-      return isClaudeLiveSessionWaiting(p)
-        ? t(
-            'auto.components.status.bar.UsageRosterPanel.updatesOnNextSession',
-            'Updates on next session'
-          )
-        : t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')
+      if (p.usageMetadata.claudeSessionReason === 'account-error') {
+        return t('claudeUsage.accountError', 'Account unavailable')
+      }
+      if (isClaudeLiveSessionWaiting(p)) {
+        return p.usageMetadata.claudeSessionReason === 'expired'
+          ? t('claudeUsage.expired', 'Window reset')
+          : t('claudeUsage.empty', 'No reading yet')
+      }
+      return t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')
     // Why: the host reports this only for a selected account whose own profile has no login.
     case 'missing-credentials':
       return t('accounts.claude.usageSignInLabel', 'Sign in again')
@@ -77,15 +80,21 @@ export function getClaudeUsageErrorMessage(
     case 'missing-credentials':
       return t('accounts.claude.usageSignInMessage', 'This account needs you to sign in again.')
     case 'usage-unavailable':
-      return isClaudeLiveSessionWaiting(p)
-        ? t(
-            'auto.lib.rateLimits.errors.claudeUsageAppearsOnSession',
-            'Usage appears when a Claude session runs.'
-          )
-        : t(
-            'auto.components.status.bar.tooltip.a7517cccb6',
-            'Claude usage is unavailable right now.'
-          )
+      if (p.usageMetadata.claudeSessionReason === 'account-error') {
+        return t('claudeUsage.accountHint', 'Check the selected Claude account in Settings.')
+      }
+      if (isClaudeLiveSessionWaiting(p)) {
+        return p.usageMetadata.claudeSessionReason === 'expired'
+          ? t(
+              'claudeUsage.expiredHint',
+              'The quota window reset. A live Claude session can report new usage.'
+            )
+          : t('claudeUsage.emptyHint', 'No Claude session has reported usage for this account yet.')
+      }
+      return t(
+        'auto.components.status.bar.tooltip.a7517cccb6',
+        'Claude usage is unavailable right now.'
+      )
     case 'server':
     case 'parse':
     case 'cli-unavailable':

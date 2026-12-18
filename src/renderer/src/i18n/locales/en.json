@@ -1,4 +1,17 @@
 {
+  "claudeUsage": {
+    "accountError": "Account unavailable",
+    "accountHint": "Check the selected Claude account in Settings.",
+    "empty": "No reading yet",
+    "emptyHint": "No Claude session has reported usage for this account yet.",
+    "expired": "Window reset",
+    "expiredHint": "The quota window reset. A live Claude session can report new usage.",
+    "guidance": "Live Claude sessions report usage. Refresh only checks saved readings.",
+    "observed": "Observed {{time}}",
+    "previousSession": "Last 5-hour reading · {{percent}} used",
+    "previousWeek": "Last weekly reading · {{percent}} used",
+    "reset": "Reset {{time}}"
+  },
   "holiday": {
     "title": "Holiday decorations",
     "description": "Auto shows snow and ornaments above the message box from December 15 to January 5.",
@@ -16580,8 +16593,6 @@
             "resetsAt": "Resets {{time}}",
             "resetsInColumn": "Resets in",
             "title": "Usage",
-            "updatesOnNextSession": "Updates on next session",
-            "updatesOnNextSessionShort": "Next session",
             "usageDetails": "Usage details & history",
             "usageUnavailable": "Usage unavailable",
             "wslUsageNotShown": "WSL usage isn't shown yet"

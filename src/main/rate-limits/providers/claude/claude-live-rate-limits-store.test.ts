@@ -80,6 +80,8 @@ describe('Claude statusLine live rate-limit persistence and rehydration', () => 
       const initial = await first.refreshClaudeForTarget()
       expect(initial.claude?.status).toBe('unavailable')
       expect(initial.claude?.error).toBe(CLAUDE_LIVE_SESSION_USAGE_MESSAGE)
+      expect(initial.claude?.usageMetadata?.claudeSessionReason).toBe('no-reading')
+      expect(initial.claude?.usageMetadata?.claudeLastReading).toBeUndefined()
 
       first.ingestLiveClaudeRateLimits({
         configDir,
@@ -167,8 +169,86 @@ describe('Claude statusLine live rate-limit persistence and rehydration', () => 
       expect(state.claude?.session).toBeNull()
       expect(state.claude?.weekly).toBeNull()
       expect(state.claude?.error).toBe(CLAUDE_LIVE_SESSION_USAGE_MESSAGE)
+      expect(state.claude?.usageMetadata?.claudeSessionReason).toBe('expired')
+      expect(state.claude?.usageMetadata?.claudeLastReading?.weekly).toEqual({
+        observedAt: baseNow,
+        resetsAt: sevenDayResetSec * 1000,
+        usedPercent: 24
+      })
     } finally {
       expiredRestart.stop()
+    }
+  })
+
+  it('keeps a v1 weekly observation as history across a partial update, reset and restart', async () => {
+    const { filePath, configDir } = makeTempStorePath()
+    const observedAt = Date.parse('2026-12-15T22:45:46Z')
+    const resetsAt = Date.parse('2026-12-17T08:00:00Z')
+    const now = resetsAt + 20 * 3600_000
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+    const weekly = { usedPercent: 37, resetsAt, windowMinutes: 10080, resetDescription: null }
+    writeFileSync(
+      filePath,
+      JSON.stringify({
+        version: 1,
+        entries: { [configDir]: { configDir, session: null, weekly, updatedAt: observedAt } }
+      })
+    )
+    const service = createService({ filePath, configDir })
+    const history = { observedAt, resetsAt, usedPercent: 37 }
+    try {
+      for (let i = 0; i < 2; i++) {
+        const state = await service.refreshClaudeForTarget()
+        expect(state.claude).toMatchObject({
+          status: 'unavailable',
+          session: null,
+          weekly: null,
+          usageMetadata: { claudeSessionReason: 'expired', claudeLastReading: { weekly: history } }
+        })
+      }
+      service.ingestLiveClaudeRateLimits({
+        configDir,
+        fiveHour: { used_percentage: 0, resets_at: (now + 60000) / 1000 },
+        sevenDay: null
+      })
+      const fresh = (await service.getState()).claude
+      expect(fresh?.session?.usedPercent).toBe(0)
+      expect(fresh?.weekly).toBeNull()
+      expect(fresh?.usageMetadata?.claudeLastReading?.weekly).toEqual(history)
+      await service.flushClaudeLiveRateLimitsPersistence()
+      const changes = vi.fn()
+      service.setAccountUsageDeltasEnabled(() => true)
+      service.onUsageChange(changes)
+      const release = service.addUsageViewer()
+      await vi.advanceTimersByTimeAsync(60000)
+      release()
+      expect(changes).toHaveBeenCalled()
+      const expired = (await service.getState()).claude
+      expect(expired?.session).toBeNull()
+      expect(expired?.usageMetadata?.claudeSessionReason).toBe('expired')
+    } finally {
+      service.stop()
+    }
+    const restarted = createService({ filePath, configDir })
+    try {
+      const state = await restarted.refreshClaudeForTarget()
+      expect(state.claude?.usageMetadata?.claudeLastReading).toEqual({
+        weekly: history,
+        session: { observedAt: now, usedPercent: 0, resetsAt: now + 60000 }
+      })
+      restarted.setClaudeAuthPreparationResolver(async () => ({
+        configDir,
+        envPatch: {},
+        provenance: 'profile:unavailable',
+        usageError: 'Account unavailable'
+      }))
+      const error = (await restarted.refreshClaudeForTarget()).claude
+      expect(error?.status).toBe('error')
+      expect(error?.usageMetadata?.claudeSessionReason).toBe('account-error')
+      expect(error?.usageMetadata?.claudeLastReading).toBeUndefined()
+    } finally {
+      restarted.stop()
     }
   })
 
@@ -302,15 +382,34 @@ describe('Claude statusLine live rate-limit persistence and rehydration', () => 
       expect(state.claude?.status).toBe('ok')
       expect(state.claude?.weekly?.usedPercent).toBe(19)
       expect(state.claude?.planType).toBe('max_20x')
+      vi.setSystemTime(sevenDayResetSec * 1000)
+      const expired = (await sameAccount.getState()).claude
+      expect(expired?.usageMetadata?.claudeLastReading?.weekly?.usedPercent).toBe(19)
+      expect(expired?.weekly).toBeNull()
+
+      writeAccount('bob@example.test', 'org-2')
+      const switched = (await sameAccount.refreshForClaudeAccountChange()).claude
+      expect(switched?.usageMetadata?.claudeSessionReason).toBe('no-reading')
+      expect(switched?.usageMetadata?.claudeLastReading).toBeUndefined()
+      sameAccount.ingestLiveClaudeRateLimits({
+        configDir,
+        fiveHour: { used_percentage: 6, resets_at: sevenDayResetSec + 300 },
+        sevenDay: null
+      })
+      const other = (await sameAccount.getState()).claude
+      expect(other?.session?.usedPercent).toBe(6)
+      expect(other?.usageMetadata?.claudeLastReading?.weekly).toBeUndefined()
+      await sameAccount.flushClaudeLiveRateLimitsPersistence()
     } finally {
       sameAccount.stop()
     }
 
-    // Different account in the same folder must not inherit Alice's quota.
-    writeAccount('bob@example.test', 'org-2')
+    // Switching back must not attach the second login's reading to the first login.
+    writeAccount('alice@example.test', 'org-1')
     const otherAccount = createService({ filePath, configDir })
     try {
       const state = await otherAccount.refreshClaudeForTarget()
+      expect(state.claude?.usageMetadata?.claudeLastReading).toBeUndefined()
       expect(state.claude?.status).toBe('unavailable')
       expect(state.claude?.weekly).toBeNull()
     } finally {
@@ -322,6 +421,7 @@ describe('Claude statusLine live rate-limit persistence and rehydration', () => 
     const signedOut = createService({ filePath, configDir })
     try {
       const state = await signedOut.refreshClaudeForTarget()
+      expect(state.claude?.usageMetadata?.claudeLastReading).toBeUndefined()
       expect(state.claude?.status).toBe('unavailable')
       expect(state.claude?.weekly).toBeNull()
     } finally {

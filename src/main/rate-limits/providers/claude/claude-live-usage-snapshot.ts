@@ -13,6 +13,7 @@ export type ClaudeLiveUsageSlot = NonNullable<ReturnType<LiveUsageAccountResolve
 
 export type ClaudeLiveAuthSnapshot = {
   configDir: string | null
+  usageError?: string
   home: string | undefined
   provenance: string
   readingAccount?: UsageReadingAccount
@@ -54,6 +55,7 @@ export function buildClaudeLiveAuthSnapshot(
   return {
     configDir,
     home: authPreparation?.configDir,
+    usageError: authPreparation?.usageError,
     provenance: authPreparation?.provenance ?? 'system',
     readingAccount: authPreparation?.readingAccount,
     ...(folderUsageScope
@@ -71,7 +73,9 @@ export function didClaudeAuthSnapshotChange(
     liveProvenance !== next.provenance ||
     (previous !== null &&
       (next.configDir !== previous.configDir ||
-        (Boolean(previous.accountScope) && next.accountScope !== previous.accountScope)))
+        next.home !== previous.home ||
+        next.accountScope !== previous.accountScope ||
+        next.usageError !== previous.usageError))
   )
 }
 

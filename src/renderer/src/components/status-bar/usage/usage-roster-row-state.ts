@@ -6,6 +6,7 @@ import {
   getOwnerNotSetUpNote
 } from '../../../../../shared/agent-usage/status-copy/owner-not-set-up-copy'
 import {
+  getProviderUsageErrorMessage,
   getProviderUsageStatusLabel,
   isClaudeLiveSessionWaiting
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
@@ -73,20 +74,20 @@ export function getUsageRosterRowState(
     }
   }
   if (provider.status === 'error') {
-    return { kind: 'error', statusLabel: getProviderUsageStatusLabel(provider, t) }
+    return {
+      kind: 'error',
+      statusLabel: getProviderUsageStatusLabel(provider, t),
+      ...(provider.usageMetadata?.claudeSessionReason === 'account-error'
+        ? { statusTitle: getProviderUsageErrorMessage(provider, t) }
+        : {})
+    }
   }
   if (provider.status === 'unavailable') {
     if (isClaudeLiveSessionWaiting(provider)) {
       return {
         kind: 'unavailable',
-        statusLabel: t(
-          'auto.components.status.bar.UsageRosterPanel.updatesOnNextSessionShort',
-          'Next session'
-        ),
-        statusTitle: t(
-          'auto.components.status.bar.UsageRosterPanel.updatesOnNextSession',
-          'Updates on next session'
-        )
+        statusLabel: getProviderUsageStatusLabel(provider, t),
+        statusTitle: getProviderUsageErrorMessage(provider, t)
       }
     }
     return {

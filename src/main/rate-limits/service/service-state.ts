@@ -4,8 +4,7 @@ import type {
   AntigravityAccountUsage,
   InactiveAccountUsage,
   ProviderRateLimits,
-  RateLimitState,
-  UsageReadingAccount
+  RateLimitState
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { AntigravityAccountUsageRecorder } from '../providers/antigravity/antigravity-account-usage'
 import {
@@ -31,6 +30,7 @@ import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-a
 import type { ClaudeRejectedToken } from '../providers/claude/claude-usage-fetch-options'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
+import type { ClaudeLiveAuthSnapshot } from '../providers/claude/claude-live-usage-snapshot'
 import { ClaudeLiveRateLimitsStore } from '../providers/claude/claude-live-rate-limits-store'
 
 export abstract class RateLimitServiceState {
@@ -123,14 +123,7 @@ export abstract class RateLimitServiceState {
   // Why: cached display receipts cannot establish when the selected account was last checked.
   protected lastClaudeCheckCompletedAt: number | null = null
   // Capture account attribution once per cycle instead of rerunning auth preparation on every post.
-  protected lastClaudeAuthSnapshot: {
-    configDir: string | null
-    home: string | undefined
-    provenance: string
-    readingAccount?: UsageReadingAccount
-    accountScope?: string | null
-    planType?: string | null
-  } | null = null
+  protected lastClaudeAuthSnapshot: ClaudeLiveAuthSnapshot | null = null
   /** Where the applied host-runtime Claude/Codex readings were taken. */
   protected usageReadingAccounts: Partial<
     Record<'claude' | 'codex', { home: string; provenance: string }>
