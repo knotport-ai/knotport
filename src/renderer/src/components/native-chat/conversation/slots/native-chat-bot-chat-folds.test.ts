@@ -1,3 +1,4 @@
+import { projectBotChatDecisions } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { expect, it } from 'vitest'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { BotItemNoteView } from '../../../../../../shared/bots/bot-item-note'
@@ -141,7 +142,7 @@ it('leaves item bookkeeping out of a bot chat, and keeps it elsewhere', () => {
   expect(shape(slotsOf(messages, { botChat: false }))).toContain('n1')
 })
 
-it('keeps structured and legacy asks in the transcript after later owner writes', () => {
+it('keeps one task anchor across legacy, replacement, reply, and cancellation records', () => {
   const first = askNote('first-ask', 'e1')
   const legacy = askNote('ambiguous-ask')
   const current = askNote('current-ask', 'e4')
@@ -153,10 +154,18 @@ it('keeps structured and legacy asks in the transcript after later owner writes'
   const cards = (messages: NativeChatMessage[]) =>
     slotsOf(messages).flatMap((slot) => (slot.kind === 'message' ? (slot.needsYou ?? []) : []))
   const expected = [
-    { uid: ITEM.uid, questionId: 'e1', question: 'CSV or JSON?', intent: 'decision' },
-    { uid: ITEM.uid, question: 'CSV or JSON?', intent: 'decision' },
-    { uid: ITEM.uid, questionId: 'e4', question: 'CSV or JSON?', intent: 'decision' }
+    expect.objectContaining({
+      uid: ITEM.uid,
+      questionId: 'e4',
+      question: 'CSV or JSON?',
+      intent: 'decision'
+    })
   ]
+  expect(shape(slotsOf([mail('a'), mail('b'), first, mail('c'), current]))).toEqual([
+    'fold:a,b,c',
+    'needs-you:item-7'
+  ])
+  expect(cards([first, current, askNote('retry', 'e1')])).toEqual(expected)
   expect(cards([first, legacy, current])).toEqual(expected)
   expect(cards([first, legacy, current, answer, moveNote('canceled')])).toEqual(expected)
   expect(shape(slotsOf([current, answer]))).toEqual(['needs-you:item-7'])
@@ -320,4 +329,23 @@ it('keeps a loaded fold key when an earlier page joins it and a worker row is me
   expect(nativeChatSlotKey(after[0]!)).toBe('one')
   expect(nativeChatSlotIndexOf(after, 'two')).toBe(0)
   expect(shape(after)).toEqual(['fold:previous-page,two'])
+})
+
+it('separates owners and canonicalizes a verified local handoff only on its own host', () => {
+  const ask = askNote('ask', 'e1')
+  const other = askNote('other', 'e1')
+  const origin = { botId: 'one', name: 'First', uid: ITEM.uid, number: 7, chatId: 'a' }
+  const mirror = { ...origin, botId: 'two', name: 'Second', chatId: 'b' }
+  const rows = [ask, { ...other, botItemNote: { ...other.botItemNote!, owner: mirror } }]
+  const scope = { botId: origin.botId, hostId: 'local', views: [] }
+  expect(projectBotChatDecisions(rows, scope).size).toBe(2)
+  const view = {
+    id: 'transfer',
+    origin,
+    mirror,
+    kind: 'handoff' as const,
+    question: { event: 1, eventId: 'e1', askedAt: 1, context: '', waiting: true, lines: [] }
+  }
+  expect(projectBotChatDecisions(rows, { ...scope, views: [view] }).size).toBe(1)
+  expect(projectBotChatDecisions(rows, { ...scope, hostId: 'remote', views: [view] }).size).toBe(2)
 })

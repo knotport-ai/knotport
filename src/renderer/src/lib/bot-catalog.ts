@@ -27,6 +27,7 @@ import {
   readBots,
   readBotThreadReplies,
   readBotItemsNeedingOwner,
+  botItemCountRevision,
   readBotWaits,
   readBotPairedServerAsk,
   readBotWebhooks,
@@ -174,6 +175,10 @@ export function useBotPairedServerAsk(bot: BotRef): boolean {
  *  until one lands, or with no bot. */
 export function useListedBotItemsNeedingOwner(bot: BotRef | null): number | null {
   return useCatalogRead((): number | null => (bot ? readBotItemsNeedingOwner(bot) : null))
+}
+
+export function useBotItemCountRevision(bot: BotRef | null) {
+  return useCatalogRead(() => (bot ? botItemCountRevision(bot.hostId) : undefined))
 }
 
 /** Whether results can go to an event's thread: the host's Knotport Cloud binds it; false for no host. */

@@ -14,7 +14,10 @@ import {
   nativeChatBotChatShownRows,
   nativeChatBotTimedAnchors
 } from './native-chat-bot-chat-folds'
-import { nativeChatBotChatRowKind } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import {
+  nativeChatBotChatRowKind,
+  projectBotChatDecisions
+} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 
 type QuietTurns = ReturnType<typeof quietTurns>
 
@@ -55,11 +58,12 @@ export function nativeChatShownRows(
   input: NativeChatTranscriptSlotsInput,
   settledTurnKeys: ReadonlySet<string>,
   imageSources: NativeChatMarkdownImageSources
-): { quiet: QuietTurns; leaving: QuietTurns; messages: readonly NativeChatMessage[] } {
+) {
   const { turnKeys, turnDiffs, openedPullRequests, workers = [] } = input
   const notes = foldBotItemNotes(input.messages, turnKeys, !input.botChat)
+  const decisions = projectBotChatDecisions(input.botChat ? notes : [], input.decisionScope)
   const rows = nativeChatGeneratedImageAnswers(
-    input.botChat ? nativeChatBotChatShownRows(notes, input.revealedBotItemUid) : notes,
+    input.botChat ? nativeChatBotChatShownRows(notes, input.revealedBotItemUid, decisions) : notes,
     turnKeys,
     settledTurnKeys,
     imageSources
@@ -89,7 +93,7 @@ export function nativeChatShownRows(
       : undefined,
     turnEndsDrawing: (key) => turnDiffs.has(key) || openedPullRequests?.has(key) === true
   })
-  return { quiet, leaving, messages }
+  return { quiet, leaving, messages, decisions }
 }
 
 /** A new bot's first turn when it only greeted: the intro already shows its start time, so its

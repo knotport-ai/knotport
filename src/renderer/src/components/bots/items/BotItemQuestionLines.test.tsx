@@ -26,7 +26,7 @@ it('draws a saved free-text answer as Markdown, its bot mention as a chip', () =
   const { container } = render(
     <BotItemQuestionLines shape={shape} askId="q1" waiting={false} answers={[answer]} />
   )
-  expect(container.textContent).toContain('Merge it now? →')
+  expect(container.textContent).toContain('Merge it now?')
   expect(container.querySelector('strong')?.textContent).toBe('bold')
   expect(container.querySelector('code')?.textContent).toBe('code')
   expect(container.querySelector('[data-knotport-mention]')?.textContent).toContain('Reviewer')
@@ -47,7 +47,7 @@ it('keeps a picked quick reply as its chip wrote it, Markdown-like or not', () =
   const { container, unmount } = render(
     <BotItemQuestionLines shape={one} askId="q1" waiting={false} answers={[owner('1. Merge it')]} />
   )
-  expect(container.textContent).toBe('Merge it now? → 1. Merge it')
+  expect(container.querySelector('[data-item-answer]')?.textContent).toContain('1. Merge it')
   expect(container.querySelector('ol')).toBeNull()
   unmount()
   const spaced = botItemQuestionShape({
@@ -62,7 +62,9 @@ it('keeps a picked quick reply as its chip wrote it, Markdown-like or not', () =
       answers={[owner('1.  Two  spaces')]}
     />
   )
-  expect(spacedLine.container.textContent).toBe('Merge it now? → 1.  Two  spaces')
+  expect(spacedLine.container.querySelector('[data-item-answer]')?.textContent).toContain(
+    '1.  Two  spaces'
+  )
   expect(spacedLine.container.querySelector('ol')).toBeNull()
   spacedLine.unmount()
   const several = botItemQuestionShape({
@@ -82,8 +84,8 @@ it('keeps a picked quick reply as its chip wrote it, Markdown-like or not', () =
   render(
     <BotItemQuestionLines shape={several} askId="q1" waiting={false} answers={[reply, reply]} />
   )
-  expect(document.body.textContent).toContain('Files? → # Ship, Keep __init__.py')
-  expect(document.body.textContent).toContain('Then? → - skip')
+  expect(document.body.textContent).toContain('# Ship, Keep __init__.py')
+  expect(document.body.textContent).toContain('- skip')
   expect(document.body.querySelector('h1, ul, strong')).toBeNull()
 })
 

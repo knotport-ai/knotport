@@ -1,3 +1,5 @@
+import { useDecisionWrites } from './items/decision-writes'
+import { projectDecisionTask } from '../../../../shared/bots/bot-decision-state'
 import { botChatCacheGuard } from './bot-chat-cache-guard'
 import { botChatViewer } from './bot-chat-viewer'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
@@ -211,6 +213,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
   const [pages, setPages] = useState<LoadedPages>({ botKey, byChat: {} })
   const byChat = pages.botKey === botKey ? pages.byChat : NO_PAGES
 
+  const writes = useDecisionWrites(bot)
   const chats = useMemo(() => {
     const entries = sharedHome
       ? withViewerChatTabs(read?.chats ?? [], new Set(localTabs))
@@ -225,11 +228,15 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
           ? unreadBotChat(chat, receipts[botReplyReceiptKey(hostId, replyPane(chat))]) > 0
           : chat.unread
         // An unchanged chat keeps the read's object, so rows memoized on it skip the render.
-        if (!loaded && unread === chat.unread) {
+        const tasks = writes.length
+          ? chat.tasks?.map((task) => projectDecisionTask(task, writes))
+          : chat.tasks
+        if (!loaded && unread === chat.unread && tasks === chat.tasks) {
           return chat
         }
         return {
           ...chat,
+          tasks,
           unread,
           ...(loaded
             ? {
@@ -239,7 +246,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         }
       })
     )
-  }, [read, byChat, hostId, receipts, sharedHome, localTabs])
+  }, [read, byChat, hostId, receipts, sharedHome, localTabs, writes])
   const loading = useRef(new Set<string>())
 
   const botId = bot?.id ?? null

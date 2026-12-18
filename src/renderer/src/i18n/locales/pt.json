@@ -28808,6 +28808,13 @@
       "permissionNeeded": "Permissão necessária"
     },
     "items": {
+      "decision": {
+        "processing": "Em andamento",
+        "yourDecision": "Sua decisão: {{answer}}",
+        "details": "Detalhes da decisão",
+        "view": "Ver",
+        "reply": "Resposta"
+      },
       "ownerAction": {
         "decision": "Decisão necessária",
         "group": {

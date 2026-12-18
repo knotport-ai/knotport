@@ -635,6 +635,15 @@
   pointer-events: none;
 }
 
+/* Keep the scrollport below the entire row, including while status changes. */
+.pane-title-bar[data-bot-chat-header] {
+  position: relative;
+  flex: 0 0 42px;
+  height: 42px;
+  padding-inline: 16px 6px;
+  background: var(--chat-canvas);
+}
+
 .pane-title-bar[data-chromeless] :is(.pane-title-actions, .pane-title-recent-images) {
   pointer-events: auto;
 }

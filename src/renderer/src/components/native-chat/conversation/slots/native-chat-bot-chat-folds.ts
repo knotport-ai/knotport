@@ -12,7 +12,7 @@ import { botItemNoteHasItem } from '../../../../../../shared/bots/bot-item-note'
 import { anchorNativeChatTimedRows } from '../../../../../../shared/native-chat/transcript/native-chat-timed-row-anchors'
 import {
   nativeChatBotChatRowKind,
-  nativeChatBotNoteAskedItems,
+  projectBotChatDecisions,
   type NativeChatBotAskedItem
 } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { nativeChatBotItemNoteClusters } from '../../bot-items/native-chat-bot-item-note-clusters'
@@ -113,14 +113,15 @@ export function nativeChatGroupedSlots(
     | 'timedRows'
     | 'unfoldBotUpdates'
     | 'revealedBotItemUid'
-  >
+  >,
+  decisions: ReturnType<typeof projectBotChatDecisions>
 ): NativeChatTranscriptSlot[] {
   if (!input.botChat) {
     return nativeChatBotItemNoteClusters(slots, input.typography)
   }
   const withQuestions = slots.map((slot) => {
-    const note = slot.kind === 'message' && slot.drawsMessage ? slot.message.botItemNote : undefined
-    const needsYou = note && nativeChatBotNoteAskedItems(note)
+    const needsYou =
+      slot.kind === 'message' && slot.drawsMessage ? decisions.get(slot.message.id) : undefined
     return needsYou?.length ? { ...slot, needsYou } : slot
   })
   return nativeChatBotChatFolds(withQuestions, input.workers ?? [], input)
@@ -154,18 +155,20 @@ export function isHiddenBotRequestMail(
  *  order as `messages`; a left-out row draws nothing, though its turn's bar still does. */
 export function nativeChatBotChatShownRows<T extends readonly NativeChatMessage[]>(
   messages: T,
-  revealedBotItemUid?: string | null
+  revealedBotItemUid?: string | null,
+  decisions = projectBotChatDecisions(messages)
 ): T | NativeChatMessage[] {
-  if (!messages.some((message) => nativeChatBotChatRowKind(message) === 'hidden')) {
-    return messages
-  }
-  const revealedIndex = revealedBotItemUid
-    ? messages.findLastIndex((message) =>
-        botItemNoteHasItem(message.botItemNote, revealedBotItemUid)
-      )
-    : -1
+  const revealAnchor =
+    revealedBotItemUid &&
+    [...decisions.values()].some((group) => group.some((item) => item.uid === revealedBotItemUid))
+  const revealedIndex =
+    !revealAnchor && revealedBotItemUid
+      ? messages.findLastIndex((message) =>
+          botItemNoteHasItem(message.botItemNote, revealedBotItemUid)
+        )
+      : -1
   return messages.map((message, index) =>
-    nativeChatBotChatRowKind(message) === 'hidden' && index !== revealedIndex
+    message.botItemNote && !decisions.has(message.id) && index !== revealedIndex
       ? leftOut(message)
       : message
   )
@@ -299,4 +302,19 @@ export function retainBotUpdateKeys(
       slots[index] = { ...slot, botUpdateKey: key, updates }
     }
   }
+}
+
+/** Local shared requests already represented by an inline task need no second dock button. */
+export function transcriptDecisionOrigins(
+  slots: readonly NativeChatTranscriptSlot[]
+): ReadonlySet<string> {
+  const origins = new Set<string>()
+  for (const slot of slots) {
+    if (slot.kind === 'message' && slot.needsYou) {
+      for (const item of slot.needsYou) {
+        origins.add(JSON.stringify([item.ownerId, item.uid]))
+      }
+    }
+  }
+  return origins
 }

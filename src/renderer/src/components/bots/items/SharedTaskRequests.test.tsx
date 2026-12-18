@@ -135,7 +135,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
       ])
     })
 
-    expect(await task.findByText('Answered · Approve push')).toBeTruthy()
+    expect(await task.findByText('Approve push', { selector: 'p' })).toBeTruthy()
     expect(task.queryByRole('button', { name: 'Approve push' })).toBeNull()
     await waitFor(() => expect(getByTestId('coord-chat').childElementCount).toBe(0))
   })
@@ -315,7 +315,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
       itemUids: { [specialistBot.id]: ['uid-origin'] }
     })
 
-    expect(await findByText('Answered · Decline')).toBeTruthy()
+    expect(await findByText('Decline', { selector: 'p' })).toBeTruthy()
   })
 
   it('disables/hides reply controls on replaced or stale mirrored requests', async () => {
@@ -391,4 +391,21 @@ describe('SharedTaskLink and openTaskNotice', () => {
     fireEvent.click(getByRole('button', { name: /Specialist.*#18/ }))
     expect(await findByText('Task unavailable')).toBeTruthy()
   })
+})
+
+it('does not dock a second trigger for an origin with a transcript anchor', async () => {
+  const view = makeSharedView()
+  const call = vi.spyOn(rpc, 'callRuntimeRpc').mockResolvedValue({ tasks: [view], approvals: [] })
+  const { container, rerender, findByRole } = render(
+    <SharedTaskRequests sessionId={view.mirror.chatId} />
+  )
+  await findByRole('button', { name: '1 decision needed Review' })
+  rerender(
+    <SharedTaskRequests
+      sessionId={view.mirror.chatId}
+      anchored={new Set([JSON.stringify([view.origin.botId, view.origin.uid])])}
+    />
+  )
+  expect(call).toHaveBeenCalled()
+  expect(container.querySelector('button')).toBeNull()
 })

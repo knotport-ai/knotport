@@ -21104,6 +21104,13 @@
       "menu": {
         "waiting": "Waiting…"
       },
+      "decision": {
+        "processing": "Processing",
+        "yourDecision": "Your decision: {{answer}}",
+        "details": "Decision details",
+        "view": "View",
+        "reply": "Reply"
+      },
       "ownerAction": {
         "decision": "Decision needed",
         "group": {
@@ -25095,10 +25102,6 @@
         "haiku": "Fastest for quick answers",
         "opus": "Best for everyday, complex tasks",
         "sonnet": "Efficient for routine tasks"
-      },
-      "needsYou": {
-        "open": "Open",
-        "tag": "Needs you"
       },
       "newRowsAnnouncement": "New messages arrived while you were away",
       "newRowsMarker": "New",
@@ -35060,7 +35063,6 @@
     "relatedTask": "Related task",
     "mirroredIn": "Mirrored in",
     "answered": "Answered",
-    "answeredWith": "Answered · {{answer}}",
     "replaced": "Replaced",
     "resolved": "No longer pending",
     "expired": "Expired",

@@ -1,6 +1,4 @@
-// An open bot chat's status chip under its title, the worker dock's chip in look: shows the
-// highest-priority task count with a compact +N chip that glides open on hover/focus/open to reveal
-// every status, or renders the chat's single activity line with counterpart faces in the same chip.
+// Show distinct task counts. The popover keeps every label visible on narrow panes.
 import { Fragment, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -155,7 +153,6 @@ export function BotChatActivityStatus({
   const segments = counts ? chatTaskCountSegments(t, counts) : []
   if (counts && segments.length > 0) {
     const [primary, ...secondary] = segments
-    const otherCount = secondary.reduce((sum, segment) => sum + segment.count, 0)
     const fullLabel = chatTaskCountsText(t, counts)
     const live = (chat.tasks ?? []).some((task) => runs.runOf(task).kind === 'running')
     return (
@@ -178,29 +175,14 @@ export function BotChatActivityStatus({
                       primary
                       arrivals={primary.kind === 'needs-you' ? arrivals : 0}
                     />
-                    {secondary.length > 0 ? (
-                      <>
-                        <span aria-hidden data-bot-chat-activity-more="">
-                          <span data-bot-chat-activity-more-inner="">
-                            <span data-bot-chat-activity-more-badge="">+{otherCount}</span>
-                          </span>
+                    {secondary.map((segment) => (
+                      <Fragment key={segment.kind}>
+                        <span aria-hidden data-bot-chat-activity-sep="">
+                          ·
                         </span>
-                        <span data-bot-chat-activity-extra="">
-                          <span data-bot-chat-activity-extra-inner="">
-                            <span data-bot-chat-activity-extra-row="">
-                              {secondary.map((segment) => (
-                                <Fragment key={segment.kind}>
-                                  <span aria-hidden data-bot-chat-activity-sep="">
-                                    ·
-                                  </span>
-                                  <StatusCountSegment segment={segment} />
-                                </Fragment>
-                              ))}
-                            </span>
-                          </span>
-                        </span>
-                      </>
-                    ) : null}
+                        <StatusCountSegment segment={segment} />
+                      </Fragment>
+                    ))}
                   </span>
                   <ChevronDown
                     aria-hidden
@@ -211,12 +193,14 @@ export function BotChatActivityStatus({
             </div>
           </PopoverAnchor>
           <PopoverContent
+            aria-label={fullLabel}
             align={hasHomeBanner ? 'start' : 'center'}
             sideOffset={6}
             collisionPadding={8}
             // No fade or zoom: the glass fading over the transcript showed its text through the rows.
             className="scrollbar-sleek max-h-(--radix-popover-content-available-height) w-80 max-w-[min(calc(100vw-1rem),var(--radix-popover-content-available-width))] overflow-y-auto data-[state=closed]:animate-none data-[state=open]:animate-none"
           >
+            <div className="px-2 py-1.5 text-xs text-muted-foreground">{fullLabel}</div>
             <BotChatTaskRows
               bot={bot}
               chat={chat}

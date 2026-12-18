@@ -27951,6 +27951,13 @@
       "permissionNeeded": "Berechtigung erforderlich"
     },
     "items": {
+      "decision": {
+        "processing": "In Bearbeitung",
+        "yourDecision": "Deine Entscheidung: {{answer}}",
+        "details": "Entscheidungsdetails",
+        "view": "Ansehen",
+        "reply": "Antwort"
+      },
       "ownerAction": {
         "decision": "Entscheidung erforderlich",
         "group": {

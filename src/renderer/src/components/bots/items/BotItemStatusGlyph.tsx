@@ -7,7 +7,7 @@ import {
 
 const COLORS: Record<BotItemStatusGlyphKind, string> = {
   planned: 'var(--muted-foreground)',
-  working: 'var(--status-warning-text)',
+  working: 'var(--muted-foreground)',
   waiting:
     'light-dark(var(--color-slate-600), color-mix(in srgb, var(--color-slate-300) 65%, var(--muted-foreground)))',
   needs_you: 'var(--agent-question-text)',
@@ -20,15 +20,17 @@ export function BotItemStatusGlyph({
   status,
   size = 'row',
   stale = false,
+  neutral = false,
   className
 }: {
   status: BotItemStatusGlyphKind
   size?: 'row' | 'menu'
   stale?: boolean
+  neutral?: boolean
   className?: string
 }): React.JSX.Element {
   const classes = cn(size === 'menu' ? 'size-3.5 shrink-0' : 'size-[11px] shrink-0', className)
-  const style = { color: stale ? COLORS.planned : COLORS[status] }
+  const style = { color: neutral || stale ? COLORS.planned : COLORS[status] }
   if (status === 'needs_you') {
     return <Hand aria-hidden className={classes} style={style} />
   }

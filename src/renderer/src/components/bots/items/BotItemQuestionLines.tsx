@@ -1,3 +1,5 @@
+import type { Bot } from '../../../../../shared/bot-types'
+import { isViewerOwnerActor } from './BotItemActivityCard'
 // All open lines are actionable. Keep unacknowledged sends on their original ask.
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -24,6 +26,7 @@ const NO_HELD_SCOPE = 'bot-item-answers:none'
 
 export function BotItemQuestionLines({
   shape,
+  bot,
   attachments,
   askId,
   heldScope,
@@ -34,6 +37,7 @@ export function BotItemQuestionLines({
   onShowLive,
   actions
 }: {
+  bot?: Bot
   attachments?: React.ReactNode
   shape: BotItemQuestionShape
   /** The ask's event id. */
@@ -103,6 +107,8 @@ export function BotItemQuestionLines({
                       : `${t('bots.items.ask.sending', 'Sending…')} ${words}`
                     : words
                 }
+                confirmed={!!answers[index]}
+                viewer={!!bot && !!answers[index] && isViewerOwnerActor(bot, answers[index].actor)}
                 markdown={lines[index]?.markdown}
               />
             )

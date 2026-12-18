@@ -1,3 +1,6 @@
+import { botRefKey } from '@/lib/bot-hosts'
+import { useLocalDecisionWrites } from './decision-writes'
+import { projectSharedQuestion } from '../../../../../shared/bots/bot-decision-state'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -15,7 +18,7 @@ import {
 } from './shared-task-requests-store'
 
 type Place =
-  | { sessionId: string; referencedNumbers?: readonly number[] }
+  | { sessionId: string; referencedNumbers?: readonly number[]; anchored?: ReadonlySet<string> }
   | { pendingFor: string | null }
 
 const NO_NUMBERS: readonly number[] = []
@@ -152,6 +155,7 @@ export function usePendingConnectorApprovals(bot?: Bot | null): WriteApprovalReq
 
 export function SharedTaskRequests(place: Place): React.JSX.Element | null {
   const base = useSharedTaskRequests()
+  const writes = useLocalDecisionWrites()
   const chatViews = useSharedTaskViewsForChat(
     'sessionId' in place ? place.sessionId : null,
     'sessionId' in place ? (place.referencedNumbers ?? NO_NUMBERS) : NO_NUMBERS
@@ -181,20 +185,19 @@ export function SharedTaskRequests(place: Place): React.JSX.Element | null {
   for (const view of chatViews) {
     const matchesChat =
       view.mirror.chatId === place.sessionId || view.mirror.sessionId === place.sessionId
-    const ask = view.question
+    const botKey = botRefKey({ hostId: 'local', id: view.origin.botId })
+    if (place.anchored?.has(JSON.stringify([view.origin.botId, view.origin.uid]))) {
+      continue
+    }
+    const ask = projectSharedQuestion(view, writes.get(botKey) ?? [])
     if (!matchesChat || !ask?.waiting) {
       continue
     }
-    const key = `${view.origin.uid}:${ask.event}`
-    if (seen.has(key)) {
-      continue
-    }
-    seen.add(key)
-    for (const line of ask.lines) {
-      if (!line.answered) {
-        first ??= view
-        count++
-      }
+    const key = JSON.stringify([botKey, view.origin.uid])
+    if (!seen.has(key) && ask.lines.some((line) => !line.answered)) {
+      seen.add(key)
+      first ??= view
+      count++
     }
   }
   return first ? (

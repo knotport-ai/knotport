@@ -98,7 +98,7 @@ export function BotItemBody({
       toast.error(botErrorMessage(error))
     )
   const notes = useBotItemStatusNotes((_items, to, note) => setStatus(to, note))
-  const pending = useBotItemPendingComments(viewBot, item.uid, view.events)
+  const pending = useBotItemPendingComments(viewBot, item.uid, view.events, item)
   const [activityMounted, setActivityMounted] = useState(false)
   useEffect(() => {
     if (!activityMounted || !view.eventsRead) {

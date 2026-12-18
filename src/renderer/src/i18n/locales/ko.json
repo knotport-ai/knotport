@@ -28537,6 +28537,13 @@
       "permissionNeeded": "권한 필요"
     },
     "items": {
+      "decision": {
+        "processing": "처리 중",
+        "yourDecision": "내 결정: {{answer}}",
+        "details": "결정 세부 정보",
+        "view": "보기",
+        "reply": "답변"
+      },
       "ownerAction": {
         "decision": "결정 필요",
         "group": {
