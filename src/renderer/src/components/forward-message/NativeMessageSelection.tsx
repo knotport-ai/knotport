@@ -11,6 +11,8 @@ import {
   MessageSelectCheckbox
 } from '@/components/conversations/message-actions/ConversationSelectionBar'
 import { useMessageSelection } from './use-message-selection'
+import { nativeImage } from './native-batch-images'
+import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { BatchMessage } from './message-batch'
 
 export function botMessageSource(bot: Bot | null | undefined, label: string) {
@@ -25,6 +27,7 @@ export function botMessageSource(bot: Bot | null | undefined, label: string) {
 export type NativeSelectionSource = {
   messages: readonly NativeChatMessage[]
   agent: string
+  owner?: RuntimeFileOperationArgs | null
   working: boolean
 }
 
@@ -69,7 +72,10 @@ export function nativeSelectionMessages(
       continue
     }
     const body = m.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
-    if (!body.trim()) {
+    const media = m.blocks.flatMap((block) =>
+      block.type === 'image-ref' ? [nativeImage(block, source.owner)] : []
+    )
+    if (!body.trim() && !media.length) {
       continue
     }
     rows.push({
@@ -77,7 +83,7 @@ export function nativeSelectionMessages(
       body,
       authorName: m.role === 'user' ? m.asker?.name || m.typist?.name || ownName : source.agent,
       timestamp: m.timestamp,
-      attachments: m.blocks.filter((block) => block.type === 'image-ref').length,
+      media,
       senderKind: m.role === 'user' ? 'person' : 'bot'
     })
   }
@@ -97,13 +103,13 @@ export function useNativeSelection(
   const own =
     useAppStore((s) => s.knotportProfileAuthStatus?.cloud?.displayName?.trim()) ||
     t('bots.groups.you', 'You')
-  const { messages, working, agent } = source ?? {}
+  const { messages, working, agent, owner } = source ?? {}
   const items = useCallback(
     () =>
       messages && agent
-        ? nativeSelectionMessages({ messages, agent, working: !!working }, own)
+        ? nativeSelectionMessages({ messages, agent, owner, working: !!working }, own)
         : [],
-    [messages, working, agent, own]
+    [messages, working, agent, owner, own]
   )
   const selection = useMessageSelection({
     messages: items,

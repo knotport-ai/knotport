@@ -1,10 +1,10 @@
+import { RecordMedia } from './RecordMedia'
 import { useState } from 'react'
-import { ChevronRight, Forward } from 'lucide-react'
+import { ChevronRight, Forward, Paperclip } from 'lucide-react'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { messageTime, type ForwardRecord } from './message-batch'
-import './message-batch.css'
 
 const clockOptions = { timeStyle: 'short' } satisfies Intl.DateTimeFormatOptions
 
@@ -35,7 +35,15 @@ export function ForwardRecordCard({
         {record.entries.slice(0, 2).map((entry) => (
           <small key={entry.sequence} className="flex items-center gap-2 leading-5">
             <b className="max-w-24 truncate font-medium text-foreground">{entry.authorName}</b>
-            <span className="flex-1 truncate">{entry.body}</span>
+            <span className="flex-1 truncate">{entry.body || entry.media?.[0]?.name}</span>
+            {!!entry.media?.length && (
+              <span className="flex max-w-32 items-center gap-1">
+                <Paperclip className="size-3 shrink-0" />
+                <span className="truncate">
+                  {entry.body ? entry.media[0]?.name : entry.media.length}
+                </span>
+              </span>
+            )}
             <time className="text-xs">
               {entry.timestamp !== null
                 ? uiDateTimeFormat(clockOptions).format(entry.timestamp)
@@ -52,6 +60,9 @@ export function ForwardRecordCard({
             <article key={entry.sequence} className="mt-6 break-words">
               <b>{entry.authorName}</b> <small>{messageTime(entry.timestamp)}</small>
               <p className="mt-1 whitespace-pre-wrap">{entry.body}</p>
+              {entry.media?.map((file) => (
+                <RecordMedia key={file.slot} file={file} />
+              ))}
             </article>
           ))}
         </DialogContent>

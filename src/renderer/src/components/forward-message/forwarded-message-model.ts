@@ -1,3 +1,4 @@
+import { mediaSchema } from './batch-attachments'
 import { z } from 'zod'
 import type { ForwardRecord } from './message-batch'
 import { isDisplayableAvatarImageUrl } from '@/components/bots/BotGroupMosaic'
@@ -16,6 +17,11 @@ const recordSchema = z.object({
   entries: z
     .array(
       z.object({
+        media: z
+          .array(mediaSchema)
+          .max(32)
+          .transform((files) => files.map((file, slot) => ({ ...file, slot })))
+          .optional(),
         sequence: z.number().int().nonnegative(),
         authorName: z.string(),
         body: z.string(),

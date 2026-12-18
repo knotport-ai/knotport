@@ -2,6 +2,7 @@
 // its own chats. The second goes as ordinary bot request mail from the calling chat; the item is made
 // in the chat the request landed in, right after it is stored and before that chat is woken. A crash
 // between the two leaves mail naming an item never made.
+import { addHandoffItem } from './bots-items-handoff'
 import { listeningTrace } from '../../../speech/listening/trace'
 import { createHash, randomUUID } from 'node:crypto'
 import type { BotItemsAddParams } from '../../../../shared/rpc-contract/bots-items-params'
@@ -52,6 +53,9 @@ export async function addItem(
 ): Promise<BotItemWriteResult> {
   const { runtime } = context
   const writer = writerOf(params, context)
+  if (params.handoff) {
+    return addHandoffItem(params.handoff, params, context, writer)
+  }
   const listening = context.caller?.kind === 'desktop' && params.listeningModel !== undefined
   if (listening) {
     const origin = readBotConversationActsFor(runtime, writer.actor.chatId)

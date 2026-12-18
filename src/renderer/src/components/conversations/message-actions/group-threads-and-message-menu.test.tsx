@@ -748,7 +748,10 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
     fireEvent.contextMenu(screen.getByText('Alpha line'))
     fireEvent.click(await screen.findByText('Select messages'))
     fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg2.clientId}"]`)!)
-    fireEvent.pointerDown(screen.getByLabelText('More actions'), { button: 0, ctrlKey: false })
+    fireEvent.pointerDown(await screen.findByLabelText('More actions'), {
+      button: 0,
+      ctrlKey: false
+    })
     fireEvent.click(await screen.findByText('Delete'))
 
     expect(screen.queryByText('Alpha line')).toBeNull()

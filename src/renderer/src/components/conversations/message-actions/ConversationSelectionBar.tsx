@@ -7,7 +7,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import '../../forward-message/message-batch.css'
 
 export function MessageSelectCheckbox({
   selected,

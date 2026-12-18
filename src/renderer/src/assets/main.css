@@ -10,6 +10,7 @@
 @import './mobile-page.css';
 @import './profile-card.css';
 @import './text-shimmer.css';
+@import '../components/forward-message/message-batch.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
 
 @font-face {

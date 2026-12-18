@@ -53,6 +53,10 @@ export const BotItemsAdd = lazyZodSchema(() =>
     forBot: OptionalString,
     /** With `--for`, that bot's chat; alone, another chat of the caller's bot. */
     chat: OptionalString,
+    /** The local desktop's selected destination, verified by the dispatcher and item writer. */
+    handoff: z
+      .object({ botId: z.string().min(1), sessionId: z.string().min(1), requestId: z.uuid() })
+      .optional(),
     /** The desktop Listening picker label. Only the host can resolve it to a launch. */
     listeningReview: z
       .object({

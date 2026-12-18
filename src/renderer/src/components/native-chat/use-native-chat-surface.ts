@@ -1,3 +1,4 @@
+import { useNativeChatImageRuntimeContext } from './media/images/native-chat-image-runtime-context'
 import {
   useNativeSelection,
   type NativeSelectionSource
@@ -106,10 +107,12 @@ export function useNativeChatSurface({
   const find = useNativeChatFind(active, rootRef, composerRef, transcriptRef, findKey)
   const { onLinkClick, openFile, linkActionRequest, requestLinkActions, closeLinkActions } =
     useNativeChatLinkActions(fileLinkContext, rootRef, { sessionId, isVisible })
+  const owner = useNativeChatImageRuntimeContext(tabId)
   const selection = useNativeSelection(
     selectionSource
       ? {
           ...selectionSource,
+          owner,
           agent: selectionSource.agent ?? screenMenu.forwardContext?.defaultBotName ?? ''
         }
       : undefined,

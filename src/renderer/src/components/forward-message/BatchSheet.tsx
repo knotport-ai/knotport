@@ -2,7 +2,6 @@ import { LockKeyhole } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import './message-batch.css'
 
 export function BatchSheet({
   title,
