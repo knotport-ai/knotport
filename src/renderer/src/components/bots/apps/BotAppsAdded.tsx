@@ -139,13 +139,13 @@ export function AppsAddedButton({
         {faces.slice(0, FACES).map((face) => (
           <span
             key={face.key}
-            className="relative -ml-1.25 rounded ring-2 ring-dialog-surface first:ml-0 after:pointer-events-none after:absolute after:inset-0 after:rounded after:ring-1 after:ring-border after:ring-inset"
+            className="relative -ml-1.25 rounded ring-2 ring-dialog-surface first:ml-0"
           >
             {face.logo}
           </span>
         ))}
         {extra > 0 ? (
-          <span className="relative -ml-1.25 flex size-5 items-center justify-center rounded border border-border bg-muted text-3xs font-medium text-foreground tabular-nums ring-2 ring-dialog-surface">
+          <span className="relative -ml-1.25 flex size-5 items-center justify-center rounded bg-surface-inner text-3xs font-medium text-foreground tabular-nums ring-2 ring-dialog-surface">
             +{extra}
           </span>
         ) : null}

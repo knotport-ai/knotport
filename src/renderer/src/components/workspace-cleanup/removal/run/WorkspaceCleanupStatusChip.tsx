@@ -122,7 +122,7 @@ export function WorkspaceCleanupStatusChip(): React.JSX.Element | null {
             aria-pressed={expanded}
             {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
             className={cn(
-              '-ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-foreground/[0.06] px-1.5 text-muted-foreground transition-[color,background-color,border-color,opacity] duration-300 hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              '-ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground transition-[color,background-color,border-color,opacity] duration-300 hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               expanded &&
                 'border-foreground/15 bg-foreground/[0.12] text-foreground hover:bg-foreground/[0.16]',
               fading && 'opacity-0'

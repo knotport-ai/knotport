@@ -324,7 +324,7 @@ export function PrivateOutgoingDeliveryMeta({
       data-message-hover-actions=""
       className="pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 text-2xs text-chat-foreground-faint opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100"
     >
-      <div className="flex items-center gap-1 rounded-md border border-border/60 bg-popover/95 px-1.5 py-0.5 shadow-xs">
+      <div className="flex items-center gap-1 rounded-md bg-popover/95 px-1.5 py-0.5 shadow-xs">
         <DeliveryStateLabel message={message} />
       </div>
     </div>
@@ -336,7 +336,7 @@ export function PrivateModeEmptyState({ peerName }: { peerName: string }): React
   return (
     <div
       data-private-mode-empty=""
-      className="mx-auto max-w-md rounded-xl border border-dashed border-border bg-muted/20 px-5 py-6 text-center text-xs text-muted-foreground"
+      className="mx-auto max-w-md rounded-xl bg-surface-inner px-5 py-6 text-center text-xs text-badge-neutral"
     >
       <Lock className="mx-auto mb-2 size-5 text-status-success" aria-hidden />
       <div className="font-semibold text-foreground">

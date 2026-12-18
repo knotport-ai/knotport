@@ -204,7 +204,7 @@ export function PaletteHintPill({
       ref={hintRef}
       data-browser-annotate-hint=""
       className={cn(
-        'pointer-events-none absolute z-40 rounded-md break-words border border-floating-border bg-floating-surface px-2 py-0.5 text-2xs shadow-[0_1px_2px_rgba(0,0,0,0.12)] backdrop-blur-[14px]',
+        'pointer-events-none absolute z-40 rounded-md break-words bg-floating-surface px-2 py-0.5 text-2xs shadow-(--floating-glass-shadow) backdrop-blur-[14px]',
         'transition-opacity duration-100',
         seeThrough && 'opacity-15',
         hintIsError ? 'text-destructive' : 'text-popover-foreground/80'
@@ -276,7 +276,7 @@ export function PaletteToolOptionButton({
             'flex h-6.5 items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-popover focus-visible:outline-none aria-disabled:opacity-50',
             showToolLabels ? 'px-2' : shortActions ? 'w-6 justify-center' : 'w-7 justify-center',
             checked
-              ? 'bg-theme-accent-fill text-theme-accent-foreground shadow-[0_2px_8px_color-mix(in_srgb,var(--color-theme-accent-fill)_55%,transparent)]'
+              ? 'bg-theme-accent-fill text-theme-accent-foreground shadow-(--floating-glass-shadow)'
               : 'text-popover-foreground/80 hover:bg-accent/70 hover:text-popover-foreground'
           )}
           onClick={() => {

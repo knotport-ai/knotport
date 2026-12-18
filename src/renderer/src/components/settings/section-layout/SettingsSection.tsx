@@ -1,4 +1,5 @@
 import type React from 'react'
+import { SettingsPageHeading, type SettingsParent } from '../navigation/SettingsHeader'
 import { createContext, useContext } from 'react'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../store/index'
@@ -14,6 +15,7 @@ export const ActiveSettingsSectionProvider = ActiveSettingsSectionContext.Provid
 type SettingsSectionProps = {
   id: string
   title: React.ReactNode
+  parent?: SettingsParent
   description: React.ReactNode
   searchEntries?: SettingsSearchEntry[]
   children?: React.ReactNode
@@ -36,6 +38,7 @@ type SettingsSectionProps = {
 export function SettingsSection({
   id,
   title,
+  parent,
   description,
   searchEntries,
   children,
@@ -77,7 +80,7 @@ export function SettingsSection({
         className
       )}
     >
-      <h2 className={hideHeader ? 'sr-only' : 'settings-page-title'}>{title}</h2>
+      {hideHeader ? null : <SettingsPageHeading title={title} parent={parent} />}
       {showsVisibleHeader ? (
         <div
           data-settings-section-header=""

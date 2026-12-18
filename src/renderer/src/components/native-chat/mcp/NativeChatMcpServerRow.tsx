@@ -230,7 +230,7 @@ function McpSignInAddressBox({
   const address = callbackUrl.trim()
   return (
     <form
-      className={cn(DETAIL_INSET, 'rounded-md border border-border bg-background p-2')}
+      className={cn(DETAIL_INSET, 'rounded-md bg-surface-inner p-2')}
       onSubmit={(event) => {
         event.preventDefault()
         if (address && !busy) {

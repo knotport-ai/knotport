@@ -28,6 +28,7 @@ export const LINT_STEPS = [
   'lint:js-plugins',
   'oxlint',
   'check:dead-classes',
+  'check:borderless-ratchet',
   'check:layout-writer-ratchets',
   'check:e2e-typecheck-ratchet',
   'check:focus-read-ratchet',

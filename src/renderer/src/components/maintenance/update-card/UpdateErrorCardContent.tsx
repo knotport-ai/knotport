@@ -113,10 +113,8 @@ export function UpdateErrorCardContent({
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
         <div
-          className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/50 ${
-            isSecurity
-              ? 'border-destructive/30 text-destructive'
-              : 'border-border text-muted-foreground'
+          className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md ${
+            isSecurity ? 'bg-status-wash text-badge-error' : 'bg-surface-inner text-badge-neutral'
           }`}
         >
           <Icon className="size-4" />
@@ -141,7 +139,7 @@ export function UpdateErrorCardContent({
       </div>
 
       {explainer ? (
-        <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-2">
+        <div className="rounded-md bg-surface-inner px-3 py-2">
           <p className="text-xs leading-relaxed text-muted-foreground">{explainer}</p>
         </div>
       ) : null}

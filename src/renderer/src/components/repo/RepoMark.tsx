@@ -63,17 +63,15 @@ export function useRepoAutoMarkColor(repo: RepoMarkRepo): string {
   }, [repos, key])
 }
 
-// Why: icons and emoji sit on a faint fill with a hairline edge so they read as a mark like letters do.
+// Why: icons and emoji sit on a faint fill so they read as a mark like letters do.
 const GLYPH_FILL_PERCENT = 16
-const GLYPH_BORDER_PERCENT = 25
 
 function glyphTileStyle(color: string): React.CSSProperties {
   // Neutral has no hue to tint with, so it borrows the foreground at half strength.
   const base = color === DEFAULT_REPO_BADGE_COLOR ? 'var(--foreground)' : color
   const fill = color === DEFAULT_REPO_BADGE_COLOR ? GLYPH_FILL_PERCENT / 2 : GLYPH_FILL_PERCENT
   return {
-    backgroundColor: `color-mix(in srgb, ${base} ${fill}%, transparent)`,
-    boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${base} ${GLYPH_BORDER_PERCENT}%, transparent)`
+    backgroundColor: `color-mix(in srgb, ${base} ${fill}%, transparent)`
   }
 }
 
@@ -145,8 +143,6 @@ export function RepoMarkTile({
       aria-hidden="true"
       className={cn(
         'inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] text-[22px]',
-        // Images fill the tile edge to edge; a hairline keeps dark avatars off the dark card.
-        image && 'ring-1 ring-border ring-inset',
         className
       )}
       // Letters and pictures carry their own colors; icons and emoji sit on a faint tile.

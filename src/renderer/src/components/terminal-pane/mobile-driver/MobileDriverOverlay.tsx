@@ -222,13 +222,13 @@ function LoudOverlay({
         rootClassName
       )}
     >
-      <div className="pointer-events-auto relative flex w-full max-w-sm gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-floating">
+      <div className="pointer-events-auto relative flex w-full max-w-sm gap-3 rounded-lg bg-surface-raised shadow-surface-raised p-4 text-card-foreground">
         <div className="relative mt-0.5 shrink-0">
           <Smartphone className="size-4 text-muted-foreground" aria-hidden="true" />
           {tone === 'driving' ? (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 size-1.5 animate-pulse rounded-full bg-foreground ring-2 ring-card motion-reduce:animate-none"
+              className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-foreground ring-2 ring-card motion-reduce:animate-none"
             />
           ) : null}
         </div>
@@ -307,7 +307,7 @@ function LockChip({
     <div
       ref={rootRef}
       className={cn(
-        'absolute right-2 top-2 z-50 flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-1 text-xs font-medium text-card-foreground shadow-xs',
+        'absolute right-2 top-2 z-50 flex items-center gap-1.5 rounded-full bg-surface-raised shadow-surface-raised px-2 py-1 text-xs font-medium text-card-foreground',
         rootClassName
       )}
     >

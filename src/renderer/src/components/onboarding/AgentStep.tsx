@@ -164,7 +164,7 @@ export function AgentStep({
         />
       )}
       {!hasDetected && !isDetecting && !chatMode && (
-        <div className="shrink-0 rounded-lg border border-border px-4 py-3 text-xs text-muted-foreground">
+        <div className="shrink-0 rounded-lg bg-surface-inner px-4 py-3 text-xs text-badge-neutral">
           {t(
             'auto.components.onboarding.AgentStep.1eee1c7bd8',
             'No agents detected on your PATH. Pick one to install later, or continue with a blank terminal.'
@@ -184,7 +184,7 @@ export function AgentStep({
         <TerminalFitNotice agentLabel={selectedTerminalOnly.label} onUseTerminal={useTerminal} />
       )}
       {selectedEntry && (
-        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-status-warning-border px-4 py-2.5 text-xs text-muted-foreground">
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg bg-surface-inner px-4 py-2.5 text-xs text-badge-neutral">
           <span>
             <Trans
               i18n={i18n}
@@ -221,10 +221,7 @@ export function AgentStep({
         {showSkeleton ? (
           <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3" aria-busy="true">
             {[0, 1, 2].map((key) => (
-              <div
-                key={key}
-                className="h-[54px] animate-pulse rounded-lg border border-border bg-muted/50"
-              />
+              <div key={key} className="h-[54px] animate-pulse rounded-lg bg-surface-inner" />
             ))}
           </div>
         ) : (

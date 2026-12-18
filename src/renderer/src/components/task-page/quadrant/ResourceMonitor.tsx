@@ -85,7 +85,7 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
       data-recovery-overlay=""
       role="dialog"
       aria-label={t('settings.orchestration.remediation', 'Auto-remediation')}
-      className="pointer-events-auto relative mx-4 mb-4 flex max-h-[45%] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-background text-settings-detail shadow-floating motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150"
+      className="pointer-events-auto relative mx-4 mb-4 flex max-h-[45%] shrink-0 flex-col overflow-hidden rounded-xl bg-surface-raised text-settings-detail shadow-floating motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150"
       onDismiss={onClose}
       onFocusOutside={(event) => event.preventDefault()}
       onPointerDownOutside={(event) => {
@@ -202,7 +202,7 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
                             done
                               ? 'bg-status-success/15 text-status-success'
                               : live
-                                ? 'bg-slate-600 text-white motion-safe:animate-pulse'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'bg-muted text-muted-foreground'
                           )}
                         >

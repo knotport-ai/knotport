@@ -69,7 +69,7 @@ export function PrivateModeHeaderControl({
       ) : peerPrivateActive ? (
         <span
           data-private-mode-pulse-dot=""
-          className="size-1.5 shrink-0 animate-pulse rounded-full bg-status-success"
+          className="size-1.5 shrink-0 rounded-full bg-status-success"
           aria-hidden
         />
       ) : (

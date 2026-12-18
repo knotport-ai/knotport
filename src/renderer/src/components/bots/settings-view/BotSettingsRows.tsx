@@ -37,7 +37,7 @@ export function SettingsInsetGroup({
   return (
     <section className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {title || action ? (
-        <div className="flex min-h-5 items-center gap-1.5 px-3">
+        <div data-settings-inset-heading="" className="flex min-h-5 items-center gap-1.5 px-3">
           <h3
             data-settings-group-heading=""
             className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-muted-foreground"

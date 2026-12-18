@@ -44,7 +44,7 @@ export function BotItemSelectionPill({
   const open = items.filter((item) => isOpenBotItemStatus(item.status))
   const waiting = items.every((item) => botHostTakes(botOf(item), BOTS_ITEM_WAITING_CAPABILITY))
   return (
-    <div className="sticky bottom-2 z-10 mx-auto flex items-center gap-0.5 rounded-full border border-border bg-popover py-0.5 pl-3 pr-1 text-xs shadow-lg">
+    <div className="sticky bottom-2 z-10 mx-auto flex items-center gap-0.5 rounded-full bg-popover py-0.5 pl-3 pr-1 text-xs shadow-lg">
       <span className="whitespace-nowrap font-medium tabular-nums">
         {t('bots.items.selected', '{{count}} selected', { count })}
       </span>

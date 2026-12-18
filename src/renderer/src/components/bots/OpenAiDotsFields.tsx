@@ -111,10 +111,7 @@ export function OpenAiDotsFields({
   const keyConfigured = Boolean(status?.configured || draft.pendingApiKey.trim().length > 0)
 
   return (
-    <div
-      data-slot="openai-dots-fields"
-      className="space-y-3 rounded-lg border border-border bg-foreground/[0.025] p-3"
-    >
+    <div data-slot="openai-dots-fields" className="space-y-3 rounded-lg bg-foreground/[0.025] p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Cloud className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

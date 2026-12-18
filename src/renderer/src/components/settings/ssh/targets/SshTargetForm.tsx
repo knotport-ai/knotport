@@ -127,7 +127,7 @@ export function SshTargetForm({
                   )}
             </DialogDescription>
             {showEditingChip ? (
-              <p className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-border/60 bg-muted/20 px-2.5 py-1 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-status-wash px-2.5 py-1 text-[11px] text-badge-neutral">
                 {t('auto.components.settings.SshTargetForm.editingPrefix', 'Editing')}
                 {editingLabel !== '' ? (
                   <span className="font-medium text-foreground">{editingLabel}</span>

@@ -194,7 +194,7 @@ export function GoogleSetupAccountCard({
               leading={
                 <span
                   aria-hidden
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-2xs font-medium text-muted-foreground"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-status-wash text-2xs font-medium text-badge-neutral"
                 >
                   {email.charAt(0).toLocaleUpperCase()}
                 </span>

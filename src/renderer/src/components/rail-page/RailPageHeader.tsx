@@ -204,7 +204,7 @@ export const RailPagePrimaryButton = React.forwardRef<
   )
 })
 
-/** A secondary header action: outline, label hidden when narrow. */
+/** A secondary header action hides its label when narrow. */
 export const RailPageSecondaryButton = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentProps<typeof Button>, 'variant' | 'size' | 'children'> & {
@@ -214,7 +214,7 @@ export const RailPageSecondaryButton = React.forwardRef<
   }
 >(function RailPageSecondaryButton({ icon, label, ...props }, ref) {
   return (
-    <Button ref={ref} type="button" variant="outline" size="toolbar" {...props}>
+    <Button ref={ref} type="button" variant="secondary-pill" size="toolbar" {...props}>
       {icon}
       <span className={RAIL_PAGE_HIDE_NARROW}>{label}</span>
     </Button>

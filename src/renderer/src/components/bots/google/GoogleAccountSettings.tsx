@@ -164,7 +164,7 @@ function AccountList({
     void signIn.connect(services, account)
   return (
     <div className="space-y-3">
-      <div className="divide-y divide-border rounded-md border border-border">
+      <div className="divide-y divide-border rounded-md bg-surface-inner">
         {google.accounts.map((account) => (
           <GoogleAccountRow
             key={account.email}

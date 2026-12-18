@@ -18,7 +18,7 @@ export function RailPageFilterPill({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-full border border-border/60 bg-muted/50 pl-2 pr-1 text-[11px] text-foreground">
+    <span className="inline-flex h-6 items-center gap-1 rounded-full bg-status-wash pl-2 pr-1 text-[11px] text-foreground">
       <span className="text-muted-foreground">{label}:</span>
       <Tooltip>
         <TooltipTrigger asChild>

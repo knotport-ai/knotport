@@ -158,7 +158,7 @@ export function PendingBrowserAnnotationCard({
               <span
                 key={elementSelectionKey(item)}
                 title={item.target.selector}
-                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-2xs text-foreground"
+                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-surface-inner px-1.5 py-0.5 text-2xs text-foreground"
               >
                 {isMultiTarget ? (
                   <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-3xs font-semibold text-primary-foreground">
@@ -353,7 +353,7 @@ export function PendingBrowserAnnotationCard({
           >
             <MessageSquarePlus className="size-3.5" />
             {t('auto.components.browser.pane.BrowserPane.90d021f2ad', 'Add')}
-            <span className="ml-1 inline-flex items-center gap-0.5 rounded border border-white/20 px-1.5 py-0.5 text-[10px] font-medium leading-none text-current/80">
+            <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-status-wash px-1.5 py-0.5 text-[10px] font-medium leading-none text-current/80">
               <span>{submitModifierLabel}</span>
               <CornerDownLeft className="size-3" />
             </span>

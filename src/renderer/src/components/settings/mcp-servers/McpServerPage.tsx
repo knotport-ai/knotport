@@ -1,7 +1,7 @@
 // Settings › MCP servers › one server: its sign-in or connection status, its own details, which
 // agents and workspaces get it, and Remove. A plugin's server keeps its details and stays; its switches still work.
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, Ellipsis, Loader2, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { Ellipsis, Loader2, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -166,7 +166,7 @@ function ConnectionCheckRow({
             </span>
           )}
         </span>
-        <Button variant="outline" size="sm" disabled={checking} onClick={onCheck}>
+        <Button variant="secondary-pill" size="sm" disabled={checking} onClick={onCheck}>
           <RefreshCw className={checking ? 'animate-spin' : undefined} />
           {t('settings.mcpServers.checkConnection', 'Check connection')}
         </Button>
@@ -185,7 +185,7 @@ export function McpServerPage({
   target: RuntimeClientTarget
   hostName: string
   serverId: string
-  /** The breadcrumb's name once the server is read. */
+  /** The page title once the server is read. */
   onTitle: (title: string) => void
   /** Back to the list: the server is gone, or was removed here. */
   onBack: () => void
@@ -226,13 +226,9 @@ export function McpServerPage({
           <>
             <p className="text-sm text-destructive">{error}</p>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={retryPage}>
+              <Button variant="secondary-pill" size="sm" onClick={retryPage}>
                 <RefreshCw />
                 {t('settings.mcpServers.retry', 'Retry')}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onBack}>
-                <ChevronLeft />
-                {t('settings.mcpServers.backToList', 'Back to MCP servers')}
               </Button>
             </div>
           </>
@@ -288,11 +284,11 @@ export function McpServerPage({
     <>
       {error ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/5 px-4 py-3"
           role="alert"
         >
           <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
-          <Button variant="outline" size="sm" onClick={retryPage}>
+          <Button variant="secondary-pill" size="sm" onClick={retryPage}>
             <RefreshCw />
             {t('settings.mcpServers.retry', 'Retry')}
           </Button>
@@ -301,9 +297,6 @@ export function McpServerPage({
       <div className="flex items-center gap-4 border-b border-border/60 pb-5">
         <BotToolLogo name={server.name} detail={server.detail} size="lg" />
         <div className="min-w-0 space-y-1">
-          <h2 className="settings-page-title wrap-anywhere" title={title ?? undefined}>
-            {title}
-          </h2>
           <p
             className="font-mono text-settings-detail wrap-anywhere text-muted-foreground"
             title={plugin ? subtitle : server.detail}

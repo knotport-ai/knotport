@@ -96,7 +96,7 @@ export function PluginDetailInfo({
           profileUrl={pluginAuthorGithubUrl(entry)}
         />
       ) : null}
-      <section className="mt-4 rounded-xl border border-border/50 bg-card/50 p-3.5 shadow-xs first:mt-0">
+      <section className="mt-4 rounded-xl bg-surface-inner p-3.5 first:mt-0">
         <h3 className="mb-2 text-2xs font-semibold text-muted-foreground">
           {t('auto.components.settings.PluginDetailPage.info', 'Info')}
         </h3>

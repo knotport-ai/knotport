@@ -37,7 +37,9 @@ it('keeps the shared settings and panel list open and borderless', () => {
       <button>Slack</button>
     </BotConnectorList>
   )
-  expect(container.querySelector('[data-page]')?.classList.contains('border')).toBe(false)
+  const list = container.querySelector('[data-page]')
+  expect(list?.classList.contains('bg-surface-raised')).toBe(true)
+  expect(list?.className).not.toMatch(/(?:^|\s)(?:border|ring|animate-pulse)\b/)
   expect(screen.getByRole('button', { name: 'Slack' })).toBeTruthy()
 })
 it('renders a single expandable receipt on the shared connector surface', () => {

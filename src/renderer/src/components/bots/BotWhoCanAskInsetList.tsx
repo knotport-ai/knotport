@@ -47,7 +47,7 @@ export function BotWhoCanAskInsetList({
           onSignedIn={refreshAccessRequests}
         />
       ) : null}
-      <SettingsInsetGroup className={paged ? '*:border *:border-border *:bg-card' : undefined}>
+      <SettingsInsetGroup className={paged ? '*:bg-surface-inner' : undefined}>
         {requests.map((request) => {
           const { id, avatarUrl } = request.requester
           const person = accessRequestPerson(request)
@@ -126,7 +126,7 @@ export function BotWhoCanAskInsetList({
                 'text-left text-muted-foreground outline-none transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:bg-accent/60 disabled:pointer-events-none disabled:opacity-50'
               )}
             >
-              <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50">
+              <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-status-wash">
                 {saving ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">
@@ -154,7 +154,7 @@ export function BotWhoCanAskInsetList({
       {save.kind === 'failed' ? (
         <div
           role="alert"
-          className="mt-2 flex items-center gap-2 rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs"
+          className="mt-2 flex items-center gap-2 rounded-md bg-surface-inner px-2.5 py-1.5 text-xs"
         >
           <TriangleAlert className="size-3.5 shrink-0 text-destructive" aria-hidden />
           <span className="min-w-0 flex-1">{save.message}</span>

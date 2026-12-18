@@ -45,7 +45,7 @@ const commandVariants = cva('flex h-full w-full flex-col overflow-hidden rounded
       ],
       // Why: a flat launcher card (split-pane landing): field on a divider over a fixed-height list of 36px rows.
       card: [
-        'rounded-[12px] border border-border',
+        'rounded-[12px]',
         // Field height, list padding, list height (5 rows + padding) and field inset (list padding + row px, so icons align) move as one set.
         '[&_[data-cmdk-input-wrapper]]:h-10 [&_[cmdk-list]]:p-2 [&_[cmdk-list]]:h-[196px] [&_[data-cmdk-input-wrapper]]:px-[18px]',
         '[&_[data-cmdk-input-wrapper]]:gap-2.5 [&_[data-cmdk-input-wrapper]]:bg-transparent [&_[data-cmdk-input-wrapper]]:py-0 [&_[data-cmdk-input-wrapper]>svg]:mr-0 [&_[data-cmdk-input-wrapper]>svg]:opacity-80',

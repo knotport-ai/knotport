@@ -1,5 +1,4 @@
 import { SettingsHeader } from '../navigation/SettingsHeader'
-import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { ActiveSettingsSectionProvider, SettingsSection } from '../section-layout/SettingsSection'
 import { SettingsContentScrollElementProvider } from './settings-content-scroll-element'
 import { SettingsSidebar } from '../navigation/SettingsSidebar'
@@ -59,7 +58,7 @@ import {
 } from './settings-advanced-section-renderers'
 import { renderBotsSettingsSections } from '../bots/settings-bots-section-renderer'
 import { PrivacyPane } from '../privacy/PrivacyPane'
-import { botIdFromSettingsSectionId, isBotsSettingsSection } from '../bots/bot-settings-section-ids'
+import { isBotsSettingsSection } from '../bots/bot-settings-section-ids'
 import {
   SettingsHostScopePicker,
   shouldShowSettingsHostScopePicker
@@ -107,32 +106,6 @@ export function renderSettingsPage(
 
       <div data-settings-card="" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <SettingsHeader
-          title={
-            // A bot's page is under Bots; its view draws its own crumb below.
-            (botIdFromSettingsSectionId(model.activeSectionId) !== null
-              ? t('settings.bots.title', 'Bots')
-              : navigation.navSections.find((section) => section.id === model.activeSectionId)
-                  ?.title) ?? t('settings.breadcrumb.settings', 'Settings')
-          }
-          subPageTitle={
-            model.settingsSearchQuery.trim()
-              ? undefined
-              : model.activeSectionId === 'general' && model.generalSubPage
-                ? getGeneralSubPageTitle(model.generalSubPage, t)
-                : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
-                  ? model.mcpServerSubPage.title
-                  : undefined
-          }
-          onRoot={
-            model.activeSectionId !== 'general' || model.generalSubPage !== null
-              ? () => void actions.scrollToSection('general')
-              : undefined
-          }
-          onParent={() =>
-            model.activeSectionId === 'mcp-servers'
-              ? model.setMcpServerSubPage(null)
-              : void actions.scrollToSection('general')
-          }
           onClose={interactions.closeSettingsPageWithPromptGuard}
           hostPicker={
             !model.isWebClient &&
@@ -152,18 +125,15 @@ export function renderSettingsPage(
         <div
           ref={interactions.setContentScrollNode}
           className={cn(
-            'min-h-0 flex-1',
+            'min-h-0 flex-1 [scrollbar-gutter:stable]',
             // Why a stable gutter: pages that start or stop scrolling must not shift sideways.
-            view.isFocusedShortcutsPane
-              ? 'overflow-hidden'
-              : 'overflow-y-auto scrollbar-sleek [scrollbar-gutter:stable]'
+            view.isFocusedShortcutsPane ? 'overflow-hidden' : 'overflow-y-auto scrollbar-sleek'
           )}
         >
           <div
             className={cn(
-              'mx-auto flex w-full flex-col gap-6 px-8 pt-6',
-              view.isFocusedShortcutsPane ? 'h-full pb-6' : 'pb-24',
-              view.isFocusedSetupGuidePane ? 'max-w-6xl' : 'max-w-[768px]'
+              'mx-auto flex w-full max-w-[768px] flex-col gap-6 px-8 pt-1',
+              view.isFocusedShortcutsPane ? 'h-full pb-6' : 'pb-24'
             )}
           >
             {navigation.visibleNavSections.length === 0 ? (

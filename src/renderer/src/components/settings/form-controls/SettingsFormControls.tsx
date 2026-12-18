@@ -115,7 +115,7 @@ export function SettingsSwitchRow({
 }
 
 type SettingsSubsectionHeaderProps = {
-  title: React.ReactNode
+  title?: React.ReactNode
   description?: React.ReactNode
   action?: React.ReactNode
   className?: string
@@ -130,9 +130,11 @@ export function SettingsSubsectionHeader({
   return (
     <div className={cn('flex items-start justify-between gap-3', className)}>
       <div className="space-y-1">
-        <h3 data-settings-group-heading="" className="text-settings-heading font-semibold">
-          {title}
-        </h3>
+        {title != null ? (
+          <h3 data-settings-group-heading="" className="text-settings-heading font-semibold">
+            {title}
+          </h3>
+        ) : null}
         {description ? (
           <p className="text-settings-detail text-muted-foreground">{description}</p>
         ) : null}

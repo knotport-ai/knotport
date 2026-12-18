@@ -123,9 +123,9 @@ function LoudRestartOverlay({
       }}
       className="absolute inset-0 z-50 flex items-center justify-center p-6 outline-none"
     >
-      <div className="pointer-events-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-lg border border-border bg-card p-6 pb-5 text-card-foreground shadow-xs">
+      <div className="pointer-events-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-lg bg-surface-raised shadow-surface-raised p-6 pb-5 text-card-foreground">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised shadow-surface-raised">
             <RefreshCw className="size-5 text-foreground" aria-hidden="true" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -149,7 +149,7 @@ function LoudRestartOverlay({
           )}
         </div>
         <div className="mt-1 flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onDismiss}>
+          <Button type="button" variant="secondary-pill" size="sm" onClick={onDismiss}>
             {t('auto.components.CodexRestartChip.6133594b12', 'Keep old account')}
           </Button>
           <Button type="button" variant="default" size="sm" onClick={onRestart}>

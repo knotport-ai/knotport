@@ -32,6 +32,7 @@
     "lint:ast-grep-gates": "node config/scripts/static-analysis/structural-scan/ast-grep-gates.mjs",
     "lint:ast-grep:flaky-tests": "ast-grep scan --config config/sgconfig.yml --filter \"^test-\" src config tests mobile",
     "test:ast-grep": "ast-grep test --config config/sgconfig.yml --skip-snapshot-tests",
+    "check:borderless-ratchet": "node config/scripts/static-analysis/ratchets/renderer-surfaces/check-borderless-ratchet.mjs",
     "check:dead-classes": "oxlint --config config/oxlint-dead-classes.json src/renderer",
     "lint:design-system": "oxlint --config config/oxlint-design-system.json src/renderer",
     "check:react-doctor:changed": "node config/scripts/static-analysis/react-doctor/check-react-doctor-changed.mjs",

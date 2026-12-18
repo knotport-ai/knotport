@@ -59,7 +59,6 @@ export function BotTidyUpSection({
   return (
     <section className="space-y-4">
       <SettingsSubsectionHeader
-        title={t('settings.bots.tidyUp.title', 'Memory upkeep')}
         description={tidyUpLine(setting, last?.at)}
         action={
           <Switch

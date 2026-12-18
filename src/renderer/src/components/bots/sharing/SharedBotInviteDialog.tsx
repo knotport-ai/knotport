@@ -98,7 +98,7 @@ export function SharedBotInviteDialog({
         {request.botPurpose ? (
           <p className="line-clamp-4 text-sm text-foreground/90">{request.botPurpose}</p>
         ) : null}
-        <ul className="rounded-lg border border-border py-1 text-sm dark:bg-foreground/[0.02]">
+        <ul className="rounded-lg bg-surface-inner py-1 text-sm dark:bg-foreground/[0.02]">
           <Fact icon={Laptop}>
             {t(
               'bots.share.invite.ownWorkspace',
@@ -127,7 +127,7 @@ export function SharedBotInviteDialog({
               return (
                 <span
                   key={service}
-                  className="inline-flex h-[22px] items-center gap-1.5 rounded-md border border-border px-2 text-foreground dark:border-input"
+                  className="inline-flex h-[22px] items-center gap-1.5 rounded-md bg-surface-inner px-2 text-foreground"
                 >
                   <Icon className="size-3" />
                   {name}

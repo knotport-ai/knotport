@@ -34,7 +34,7 @@ export function SlackTryItPreview({
           name: bot.name
         })}
       </p>
-      <div aria-hidden className="space-y-3 rounded-lg border border-border bg-background p-3">
+      <div aria-hidden className="space-y-3 rounded-lg bg-surface-inner p-3">
         <SlackMessage
           avatar={<SlackPersonPlaceholder />}
           name={asker ?? t('bots.slack.setup.preview.you', 'You')}

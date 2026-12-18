@@ -52,7 +52,7 @@ export function BrowserNewTabWorkspaceCard({
   return (
     <div className="flex flex-col gap-1.5">
       {own.length > 0 || linkedItems.length > 0 ? (
-        <div className="flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1.5">
+        <div className="flex flex-col gap-0.5 rounded-2xl bg-surface-inner p-1.5">
           {own.map((server) => serverRow(server, false))}
           {own.length > 0 && linkedItems.length > 0 ? (
             <div className="mx-3 my-1 h-px bg-border" />

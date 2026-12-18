@@ -13,7 +13,7 @@ export function CodexLoginLinkNotice(): React.JSX.Element | null {
     return null
   }
   return (
-    <div className="space-y-2 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
+    <div className="space-y-2 rounded-md bg-surface-inner px-3 py-2">
       <p className="text-xs text-muted-foreground">
         {t(
           'auto.components.settings.AccountsPane.codexLoginLinkPending',

@@ -151,7 +151,7 @@ function Compare({
   if (lane.status === 'waiting-connection') {
     return (
       <div
-        className="mt-2.5 flex items-start gap-2 rounded-md border border-border/70 px-2.5 py-2"
+        className="mt-2.5 flex items-start gap-2 rounded-md bg-surface-inner px-2.5 py-2"
         role="status"
       >
         <CloudOff className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -174,7 +174,7 @@ function Compare({
   const waiting = lane.status === 'waiting-peer'
   return (
     <>
-      <div className="mt-2.5 rounded-md border border-border/70 px-2.5 py-2">
+      <div className="mt-2.5 rounded-md bg-surface-inner px-2.5 py-2">
         <p className="text-xs leading-4 font-semibold text-muted-foreground">
           {t('people.nearby.codeLabel', 'Matching code')}
         </p>
@@ -264,7 +264,7 @@ function Connecting({
   return (
     <>
       <div
-        className="mt-2.5 flex items-center gap-2 rounded-md border border-border/70 px-2.5 py-3 text-xs leading-4 text-muted-foreground"
+        className="mt-2.5 flex items-center gap-2 rounded-md bg-surface-inner px-2.5 py-3 text-xs leading-4 text-badge-neutral"
         role="status"
       >
         <Loader2

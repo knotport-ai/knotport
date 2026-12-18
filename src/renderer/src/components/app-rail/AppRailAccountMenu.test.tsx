@@ -275,7 +275,7 @@ describe('appRailAccount and multi-account rail menu', () => {
 
       expect(await screen.findByText('Building multi-agent workflows.')).toBeTruthy()
       expect(screen.getByText('San Francisco')).toBeTruthy()
-      expect(screen.getByText('https://alex.dev')).toBeTruthy()
+      expect(screen.getByText('alex.dev').getAttribute('title')).toBe('https://alex.dev')
     } finally {
       Object.defineProperty(window, 'api', { configurable: true, value: originalApi })
     }

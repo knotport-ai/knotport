@@ -316,7 +316,7 @@ function PluginDeclarativeNodeView({
     }
     case 'Code':
       return node.props.block ? (
-        <pre className="scrollbar-sleek overflow-x-auto rounded-md border border-border bg-muted p-2 font-mono text-xs text-foreground">
+        <pre className="scrollbar-sleek overflow-x-auto rounded-md bg-surface-inner p-2 font-mono text-xs text-foreground">
           <code>{children}</code>
         </pre>
       ) : (

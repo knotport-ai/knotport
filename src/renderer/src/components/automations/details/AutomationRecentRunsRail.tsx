@@ -150,7 +150,7 @@ export function AutomationRecentRunsRail({
         data-automation-column-tail=""
         className="min-h-0 flex-1 @max-4xl:hidden"
       >
-        <div className="mt-3 h-[calc(100%-0.75rem)] rounded-lg border border-dashed border-border" />
+        <div className="mt-3 h-[calc(100%-0.75rem)] rounded-lg bg-surface-inner" />
       </div>
     </div>
   )

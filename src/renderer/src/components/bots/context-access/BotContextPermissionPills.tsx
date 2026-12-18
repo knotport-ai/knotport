@@ -80,10 +80,7 @@ export function BotContextPermissionPills({
         aria-label={t('bots.contextAccess.permissionGroupLabel', '{{name}} permission', {
           name: connectorName
         })}
-        className={cn(
-          'flex flex-wrap items-center gap-0.5 rounded-lg bg-muted/60 p-0.5',
-          disabled && 'opacity-60'
-        )}
+        className="flex flex-wrap items-stretch gap-0.5 rounded-lg bg-surface-inner p-0.5"
       >
         {BOT_CONNECTOR_PERMISSION_MODES.map((mode, index) => {
           const selected = value === mode
@@ -105,12 +102,12 @@ export function BotContextPermissionPills({
               }}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                'flex-auto whitespace-nowrap rounded-md px-2 py-1 text-center text-2xs font-medium transition-colors',
+                'min-w-0 flex-auto wrap-anywhere rounded-md px-2 py-1 text-center text-2xs font-medium transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
                 selected
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-                disabled && 'cursor-not-allowed'
+                  ? 'bg-background text-foreground shadow-sm dark:bg-foreground/15 dark:shadow-none'
+                  : 'text-badge-neutral enabled:hover:bg-foreground/5 enabled:hover:text-foreground',
+                disabled && 'cursor-not-allowed text-badge-neutral'
               )}
             >
               {labels[mode]}
@@ -119,7 +116,7 @@ export function BotContextPermissionPills({
         })}
       </div>
       {showDescription ? (
-        <p className="text-2xs leading-4 text-muted-foreground">{descriptions[value]}</p>
+        <p className="text-2xs leading-4 text-badge-neutral">{descriptions[value]}</p>
       ) : null}
     </div>
   )

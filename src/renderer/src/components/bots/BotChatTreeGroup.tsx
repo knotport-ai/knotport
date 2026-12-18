@@ -182,7 +182,7 @@ export function BotChatTreeGroup({
                 onBeginEditingConsumed={consumeBeginRename}
               />
               {chat.unseen ? (
-                <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
+                <span className="shrink-0 rounded bg-status-wash px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}
                 </span>
               ) : null}

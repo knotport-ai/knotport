@@ -187,7 +187,7 @@ export function BotItemsFilterButton({
 function FilterChip({ name, onRemove }: { name: string; onRemove: () => void }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex h-6 min-w-0 items-center gap-1 rounded-md border border-input pl-2 pr-0.5 text-xs">
+    <span className="inline-flex h-6 min-w-0 items-center gap-1 rounded-md bg-status-wash text-badge-neutral pl-2 pr-0.5 text-xs">
       <span className="min-w-0 truncate">{name}</span>
       <Button
         variant="ghost"

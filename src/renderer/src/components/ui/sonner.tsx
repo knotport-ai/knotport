@@ -56,7 +56,6 @@ const TOASTER_OFFSET = {
 const TOASTER_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--floating-glass-surface)',
   '--normal-text': 'var(--popover-foreground)',
-  '--normal-border': 'var(--floating-glass-border)',
   '--border-radius': '12px',
   '--width': 'min(26rem, calc(100vw - 2rem))'
 }

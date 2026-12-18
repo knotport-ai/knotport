@@ -24,7 +24,7 @@ export function RemovalUnsavedFilesNotice({
   }
   const { visible, hiddenCount: hidden } = visibleWithOverflow(files, MAX_LISTED_FILES)
   return (
-    <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+    <div className="rounded-md bg-surface-inner px-3 py-2 text-xs text-badge-neutral">
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 flex-1">

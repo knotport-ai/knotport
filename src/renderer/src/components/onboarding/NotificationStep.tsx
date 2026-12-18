@@ -152,7 +152,7 @@ export function NotificationStep({
 
   if (!notificationSettings) {
     return (
-      <div className="rounded-xl border border-border bg-muted/20 px-5 py-4 text-sm text-muted-foreground">
+      <div className="rounded-xl bg-surface-inner px-5 py-4 text-sm text-badge-neutral">
         {t(
           'auto.components.onboarding.NotificationStep.e52aacf380',
           'Loading notification settings…'

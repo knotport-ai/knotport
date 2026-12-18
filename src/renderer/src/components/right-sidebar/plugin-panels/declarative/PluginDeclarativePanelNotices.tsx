@@ -27,7 +27,7 @@ export function PluginDeclarativeIssueNotice({
     return (
       <div
         role="alert"
-        className="mx-3 mt-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        className="mx-3 mt-2 flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
       >
         <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export function PluginDeclarativeReloadedNotice(): React.JSX.Element | null {
   return (
     <div role="status" className="pointer-events-none absolute top-1.5 right-2 z-10">
       {shown ? (
-        <span className="rounded-md border border-border bg-background px-1.5 py-0.5 text-2xs text-muted-foreground">
+        <span className="rounded-md bg-surface-inner px-1.5 py-0.5 text-2xs text-badge-neutral">
           {t('auto.components.rightSidebar.PluginDeclarativePanel.reloaded', 'Reloaded')}
         </span>
       ) : null}

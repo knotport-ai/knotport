@@ -311,7 +311,7 @@ export function applyBrowserPageViewportLayout(
   }
   viewport.shell.style.display = 'flex'
   viewport.shell.style.opacity = layout.active ? '1' : '0'
-  // At opacity 0 its loops (the agent glow) would still draw every frame.
+  // Pause animations in a hidden viewport even when its shell remains mounted.
   viewport.shell.toggleAttribute(OFFSCREEN_ANIMATION_ATTRIBUTE, !layout.active)
   viewport.shell.style.pointerEvents = layout.active ? 'auto' : 'none'
   viewport.shell.style.zIndex = layout.active ? '1' : '0'

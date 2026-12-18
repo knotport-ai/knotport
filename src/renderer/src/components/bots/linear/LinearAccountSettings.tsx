@@ -149,7 +149,7 @@ export function LinearAccountSettings({
     <section className="space-y-3">
       {header}
       {workspaces.length > 0 ? (
-        <div className="divide-y divide-border rounded-md border border-border">
+        <div className="divide-y divide-border rounded-md bg-surface-inner">
           {workspaces.map((workspace) => (
             <div key={workspace.workspaceId} className="flex items-center gap-3 px-3 py-2">
               <div className="min-w-0 flex-1">

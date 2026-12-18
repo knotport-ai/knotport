@@ -91,7 +91,7 @@ export function McpConfigFileRow({ config, onOpen }: McpConfigFileRowProps): Rea
           {config.servers.map((server) => (
             <div
               key={server.name}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border border-border/40 bg-background/50 px-2.5 py-1.5"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md bg-surface-inner px-2.5 py-1.5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">

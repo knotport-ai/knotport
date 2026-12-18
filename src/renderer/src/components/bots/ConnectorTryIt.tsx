@@ -16,7 +16,7 @@ export function ConnectorTryIt({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <section className="space-y-2 rounded-lg border border-border bg-background p-3">
+    <section className="space-y-2 rounded-lg bg-surface-inner p-3">
       <h3 className="text-xs font-medium">{heading}</h3>
       {ways.map((way) => (
         <div key={way.key} className="space-y-1">

@@ -97,7 +97,7 @@ export function AutomationDeleteDialog({
           </DialogDescription>
         </DialogHeader>
         {deleteTarget && workspaceMode ? (
-          <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
+          <div className="rounded-md bg-surface-inner px-3 py-2 text-xs">
             <div className="break-all font-medium text-foreground">{deleteTarget.name}</div>
             <div className="mt-1 text-muted-foreground">
               {workspaceMode === 'new_per_run'
@@ -213,7 +213,7 @@ export function ExternalAutomationDeleteDialog({
           </DialogDescription>
         </DialogHeader>
         {externalDeleteTarget ? (
-          <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
+          <div className="rounded-md bg-surface-inner px-3 py-2 text-xs">
             <div className="break-all font-medium text-foreground">
               {externalDeleteTarget.job.name}
             </div>

@@ -118,10 +118,7 @@ export default function WorkspaceKanbanSettingsMenu({
             const meta = getWorkspaceStatusVisualMeta(status, t)
             const displayLabel = translateWorkspaceBoardStatusLabel(status)
             return (
-              <div
-                key={status.id}
-                className="rounded-md border border-border/70 bg-background/40 p-1.5"
-              >
+              <div key={status.id} className="rounded-md bg-surface-inner p-1.5">
                 <div className="flex items-center gap-1">
                   <meta.icon className={cn('size-3.5 shrink-0', meta.tone)} />
                   <ImeInput

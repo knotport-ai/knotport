@@ -175,7 +175,7 @@ export function BrowserPasswordList({
   const t = useTranslate()
   return (
     // Why a capped scroll box: a vault can hold hundreds of logins and must not push the rest of Settings away.
-    <div className="scrollbar-sleek max-h-[min(26rem,55vh)] divide-y divide-settings-divider overflow-y-auto overscroll-contain rounded-settings-group border border-border bg-settings-surface p-1">
+    <div className="scrollbar-sleek max-h-[min(26rem,55vh)] divide-y divide-settings-divider overflow-y-auto overscroll-contain rounded-settings-group bg-surface-inner p-1">
       {groupBySite(entries).map((group) =>
         group.entries.length === 1 ? (
           <PasswordRow

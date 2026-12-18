@@ -254,7 +254,7 @@ export function NativeChatAntigravityAuthRecovery({
   return (
     <div
       data-antigravity-auth-recovery=""
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-card/60 px-3 py-2 text-sm text-chat-foreground"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface-inner px-3 py-2 text-sm text-chat-foreground"
     >
       <p className="min-w-0 flex-1 basis-60">
         {lead ? <span className="font-medium">{lead} </span> : null}

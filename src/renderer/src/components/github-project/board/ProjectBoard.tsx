@@ -185,10 +185,8 @@ function BoardColumn({
       data-testid={`board-column-${column.key}`}
       data-board-column-key={column.key}
       className={cn(
-        'flex h-full min-h-0 shrink-0 flex-col rounded-lg border bg-muted/20',
-        highlighted && column.dropValue !== undefined
-          ? 'border-ring/60 bg-accent/40'
-          : 'border-border/50'
+        'flex h-full min-h-0 shrink-0 flex-col rounded-lg bg-surface-inner',
+        highlighted && column.dropValue !== undefined && 'bg-foreground/10'
       )}
       style={{ width: COLUMN_WIDTH_PX }}
       onDragOver={(event) => {
@@ -212,14 +210,11 @@ function BoardColumn({
           <span
             aria-hidden
             className="size-2 shrink-0 rounded-full bg-[var(--github-project-chip-fg-light)] dark:bg-[var(--github-project-chip-fg-dark)]"
-            style={{
-              ...chipStyle(colors),
-              boxShadow: `0 0 0 3px ${colors.bg}`
-            }}
+            style={{ ...chipStyle(colors), backgroundColor: undefined }}
           />
         ) : null}
         <span className="truncate font-medium">{column.label}</span>
-        <span className="rounded-full border border-border/50 bg-background px-1.5 text-[11px] text-muted-foreground">
+        <span className="rounded-full bg-status-wash px-1.5 text-[11px] text-badge-neutral">
           {column.rows.length}
         </span>
       </div>

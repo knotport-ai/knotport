@@ -46,7 +46,7 @@ export function CatalogNotice({
     <div
       role="status"
       data-tone={tone}
-      className="flex items-start gap-2.5 rounded-xl border border-border/50 bg-card/50 px-4 py-2.5 text-xs data-[tone=warning]:bg-status-warning/7"
+      className="flex items-start gap-2.5 rounded-xl bg-surface-inner px-4 py-2.5 text-xs data-[tone=warning]:bg-status-warning/7"
     >
       <Icon
         data-tone={tone}
@@ -164,11 +164,7 @@ export function PluginCardSkeletons(): React.JSX.Element {
   return (
     <>
       {[0, 1, 2, 3].map((index) => (
-        <li
-          key={index}
-          aria-hidden="true"
-          className="overflow-hidden rounded-xl border border-border/70 bg-card"
-        >
+        <li key={index} aria-hidden="true" className="overflow-hidden rounded-xl bg-surface-inner">
           <div className="aspect-[16/10] border-b border-border/70 bg-muted/60" />
           <div className="space-y-2 px-3.5 py-3">
             <div className="h-3.5 w-1/2 rounded bg-muted" />

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useBots } from '@/lib/bot-catalog'
-import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
   SettingsHostScopePicker,
@@ -88,9 +87,9 @@ export function renderBotsSettingsSections(context: SettingsRenderContext): Reac
       <SettingsSection
         key={section.id}
         id={section.id}
-        title={translate('settings.bots.pageTitle', 'Bots > {{name}}', { name: section.title })}
+        title={section.title}
         description={section.description}
-        // The view's own crumb heads the page.
+        // The view owns the parent link and current page title.
         hideHeader
         searchEntries={navigation.getSectionSearchEntries(section.id)}
       >

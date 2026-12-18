@@ -25,16 +25,17 @@ type ChipColors = {
   bg: string
   fgLight: string
   fgDark: string
-  border: string
 }
 
-export function chipStyle(colors: ChipColors): React.CSSProperties {
+type ChipStyle = React.CSSProperties &
+  Record<'--github-project-chip-fg-light' | '--github-project-chip-fg-dark', string>
+
+export function chipStyle(colors: ChipColors): ChipStyle {
   return {
     '--github-project-chip-fg-light': colors.fgLight,
     '--github-project-chip-fg-dark': colors.fgDark,
-    backgroundColor: colors.bg,
-    boxShadow: `inset 0 0 0 1px ${colors.border}`
-  } as React.CSSProperties
+    backgroundColor: colors.bg
+  }
 }
 
 export function singleSelectChipColors(color: string): ChipColors {
@@ -48,8 +49,7 @@ export function labelChipColors(color: string): ChipColors {
   const fallback = {
     bg: 'rgba(125,125,125,0.18)',
     fgLight: '#4b5563',
-    fgDark: '#e6edf3',
-    border: 'rgba(125,125,125,0.36)'
+    fgDark: '#e6edf3'
   }
   if (!color) {
     return fallback
@@ -64,7 +64,6 @@ export function labelChipColors(color: string): ChipColors {
   const [h, s] = rgbToHsl(r, g, b)
   return {
     bg: `rgba(${r}, ${g}, ${b}, 0.18)`,
-    border: `rgba(${r}, ${g}, ${b}, 0.3)`,
     fgLight: hslToCss(h, Math.max(s, 0.45), 0.32),
     fgDark: hslToCss(h, Math.max(s, 0.5), 0.85)
   }

@@ -78,9 +78,7 @@ function SurfaceTile({
       className={cn(
         'block min-w-0 cursor-pointer rounded-xl p-2.5 pb-3.5 transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-ring',
         pending && 'cursor-wait opacity-60',
-        checked
-          ? 'bg-settings-surface shadow-[0_0_0_1.5px_var(--foreground)]'
-          : 'group bg-settings-surface ring-1 ring-inset ring-settings-surface-ring hover:bg-settings-control'
+        checked ? 'bg-foreground/10' : 'group bg-settings-surface hover:bg-settings-control'
       )}
     >
       <input

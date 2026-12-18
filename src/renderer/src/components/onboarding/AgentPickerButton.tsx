@@ -42,9 +42,9 @@ export function AgentPickerButton({
       aria-pressed={selected}
       title={agent.label}
       className={cn(
-        'flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
+        'flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'border-foreground/60 bg-accent' : 'border-border hover:bg-accent/60'
+        selected ? 'bg-foreground/12' : 'bg-surface-inner hover:bg-accent/60'
       )}
       onClick={onClick}
     >

@@ -38,7 +38,7 @@ function AutoRenameBranchFromWorkControl(): JSX.Element {
   const updateSettings = useAppStore((s) => s.updateSettings)
 
   return (
-    <div className="mt-3 rounded-md border border-border/70 bg-muted/35 px-3 py-2.5">
+    <div className="mt-3 rounded-md bg-surface-inner px-3 py-2.5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-foreground">
@@ -82,9 +82,9 @@ function BrowserExtensionIcons({ colored }: { colored: boolean }): JSX.Element {
   return (
     <div
       aria-hidden="true"
-      className="mt-3 flex justify-center rounded-lg border border-border bg-muted/35 px-3 py-3.5"
+      className="mt-3 flex justify-center rounded-lg bg-surface-inner px-3 py-3.5"
     >
-      <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 shadow-xs">
+      <div className="flex h-9 items-center gap-1.5 rounded-lg bg-surface-inner px-2.5">
         {EXTENSION_ICON_TILES.map(({ Icon, tile }, index) => (
           <span
             key={index}

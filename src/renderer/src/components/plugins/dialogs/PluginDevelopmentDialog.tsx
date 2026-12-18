@@ -110,7 +110,7 @@ export function PluginDevelopmentDialog({
           {paths.map((path, index) => (
             <div key={`${path}-${index}`} className="flex min-w-0 items-center gap-2">
               <span
-                className="min-w-0 flex-1 truncate rounded-md border border-border bg-muted/30 px-2.5 py-1.5 font-mono text-xs"
+                className="min-w-0 flex-1 truncate rounded-md bg-surface-inner px-2.5 py-1.5 font-mono text-xs"
                 title={path}
               >
                 {path}

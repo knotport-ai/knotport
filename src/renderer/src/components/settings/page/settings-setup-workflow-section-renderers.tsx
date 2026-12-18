@@ -86,6 +86,14 @@ export function renderGeneralSettingsSection(
   return (
     <SettingsSection
       id="general"
+      parent={
+        page
+          ? {
+              label: t('auto.components.settings.Settings.7807c11c4d', 'General'),
+              onBack: () => void context.actions.scrollToSection('general')
+            }
+          : undefined
+      }
       title={
         page
           ? getGeneralSubPageTitle(page, t)

@@ -31,7 +31,8 @@ describe('StatusBadge', () => {
     const badge = getByText('Connected')
     expect(badge.querySelector('[aria-hidden=true] svg')).toBeTruthy()
     expect(badge.querySelector('.bg-current')).toBeNull()
-    expect(badge.firstElementChild?.className).toContain('motion-safe:animate-pulse')
+    expect(badge.getAttribute('aria-busy')).toBe('true')
+    expect(badge.firstElementChild?.className).not.toContain('animate-pulse')
   })
 
   it('keeps keyboard focus and selected fill on interactive prompt chips', () => {

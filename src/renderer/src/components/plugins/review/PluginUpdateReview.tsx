@@ -105,7 +105,7 @@ export function PluginUpdateReview({
           </p>
           <PluginUpdateAdditionList
             lines={lines}
-            className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm"
+            className="rounded-lg bg-surface-inner px-3 py-2.5 text-sm"
           />
         </div>
       ) : null}

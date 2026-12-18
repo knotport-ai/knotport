@@ -54,14 +54,24 @@ export function renderMcpServersSettingsSection(
   return (
     <SettingsSection
       id="mcp-servers"
-      title={t('settings.mcpServers.title', 'MCP servers')}
-      description={t(
-        'settings.mcpServers.description',
-        'Choose which servers agents can use in new sessions.'
-      )}
+      title={model.mcpServerSubPage?.title ?? t('settings.mcpServers.title', 'MCP servers')}
+      parent={
+        model.mcpServerSubPage
+          ? {
+              label: t('settings.mcpServers.title', 'MCP servers'),
+              onBack: () => model.setMcpServerSubPage(null)
+            }
+          : undefined
+      }
+      description={
+        model.mcpServerSubPage
+          ? null
+          : t(
+              'settings.mcpServers.description',
+              'Choose which servers agents can use in new sessions.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('mcp-servers')}
-      // A server's page draws its own header: its logo, name and address.
-      hideHeader={model.mcpServerSubPage !== null}
     >
       {!view.isSectionMounted('mcp-servers') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />

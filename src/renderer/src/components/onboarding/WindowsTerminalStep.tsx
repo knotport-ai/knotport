@@ -157,7 +157,7 @@ export function WindowsTerminalStep({
 
   if (!settings) {
     return (
-      <div className="rounded-xl border border-border bg-muted/20 px-5 py-4 text-sm text-muted-foreground">
+      <div className="rounded-xl bg-surface-inner px-5 py-4 text-sm text-badge-neutral">
         {t(
           'auto.components.onboarding.WindowsTerminalStep.loading',
           'Loading terminal settings...'
@@ -201,7 +201,7 @@ export function WindowsTerminalStep({
         </div>
 
         {windowsShell === 'wsl.exe' ? (
-          <div className="rounded-xl border border-border bg-muted/20 px-4 py-3">
+          <div className="rounded-xl bg-surface-inner px-4 py-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <div className="text-sm font-medium text-foreground">
@@ -331,10 +331,8 @@ function PreferenceCard({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'group relative min-h-28 rounded-xl border p-4 text-left outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
-        selected
-          ? 'border-foreground/55 bg-foreground/[0.06] ring-2 ring-ring/35'
-          : 'border-border bg-muted/25 hover:bg-muted/45'
+        'group relative min-h-28 rounded-xl p-4 text-left outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
+        selected ? 'bg-foreground/12' : 'bg-surface-inner hover:bg-foreground/5'
       )}
     >
       {selected ? (
@@ -343,7 +341,7 @@ function PreferenceCard({
         </span>
       ) : null}
       <span className="flex min-w-0 items-start gap-3 pr-7">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-inner text-foreground">
           {icon}
         </span>
         <span className="min-w-0 space-y-1">

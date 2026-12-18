@@ -36,7 +36,7 @@ export function TerminalSessionStateSaveFailureDialog({
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
         <DialogHeader className="gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner">
               <AlertCircle className="size-4 text-muted-foreground" />
             </div>
             <DialogTitle>
@@ -57,7 +57,7 @@ export function TerminalSessionStateSaveFailureDialog({
         </DialogHeader>
 
         {capacityFailure && (
-          <div className="rounded-md border border-border bg-muted/35 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+          <div className="rounded-md bg-surface-inner px-3 py-2.5 text-xs leading-5 text-badge-neutral">
             {t(
               'auto.components.terminal.pane.TerminalSessionStateSaveFailureDialog.38c282a2c4',
               'The analyzer opens directly from here. You can also open it later from the lower-left toolbox menu by choosing Space Analyzer.'

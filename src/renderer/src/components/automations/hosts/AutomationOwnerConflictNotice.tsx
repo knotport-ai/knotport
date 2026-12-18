@@ -48,7 +48,7 @@ export function AutomationOwnerConflictNotice({
       role="alert"
       data-testid="automation-owner-conflict"
       className={cn(
-        'flex items-center gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-foreground dark:border-amber-500/35 dark:bg-amber-500/15',
+        'flex items-center gap-2.5 rounded-lg bg-status-warning-background px-3.5 py-2.5 text-xs text-foreground',
         className
       )}
     >

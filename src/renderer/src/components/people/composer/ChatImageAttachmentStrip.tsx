@@ -28,7 +28,7 @@ export function ChatImageAttachmentStrip({
               key={image.id}
               data-chat-composer-attachment={image.id}
               title={image.name}
-              className="group/thumb relative size-14 shrink-0 rounded-lg border border-border/70 bg-muted/40"
+              className="group/thumb relative size-14 shrink-0 rounded-lg bg-surface-inner"
             >
               <img
                 src={image.dataUrl}
@@ -45,7 +45,7 @@ export function ChatImageAttachmentStrip({
                   name: image.name || `${index + 1}`
                 })}
                 onClick={() => onRemove(image.id)}
-                className="absolute -top-1.5 -right-1.5 flex size-4.5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-xs transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="absolute -top-1.5 -right-1.5 flex size-4.5 items-center justify-center rounded-full bg-surface-raised shadow-surface-raised text-badge-neutral transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="size-3" />
               </button>
