@@ -348,4 +348,9 @@ export function commentOnBotItem(
   })
 }
 
-export { botItemsByBot, setBotItemsStatus, snoozeBotItems } from './bot-item-bulk-writes'
+export {
+  botItemsByBot,
+  setBotItemAutoClose,
+  setBotItemsStatus,
+  snoozeBotItems
+} from './bot-item-bulk-writes'

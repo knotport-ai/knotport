@@ -27940,6 +27940,7 @@
       },
       "ownerAction": {
         "decision": "Entscheidung erforderlich",
+        "acceptance": "Bereit zur Abnahme",
         "group": {
           "decide": "Entscheiden",
           "other": "Sonstige",
@@ -27957,6 +27958,8 @@
       },
       "view": {
         "activity": "Aktivität",
+        "autoClose": "{{bot}} darf dies schließen, sobald die Arbeit erledigt ist",
+        "theBot": "Der Bot",
         "canceledNote": "Abgebrochen:",
         "doneNote": "Erledigt:",
         "links": "Links",
@@ -27981,6 +27984,11 @@
         "canceled": "· Abgebrochen",
         "changed": "· Geändert: {{field}}",
         "closed": "· Als erledigt markiert",
+        "accepted": "· Abgenommen und als erledigt markiert",
+        "autoCloseGranted": "· Dem Bot erlaubt, dies nach Abschluss seiner Arbeit zu schließen",
+        "autoCloseTakenBack": "· Erlaubnis zum Schließen durch den Bot zurückgenommen",
+        "selfClosingDeclared": "· Als selbstschließend erklärt: nichts zu übergeben",
+        "selfClosingWithdrawn": "· Selbstschließend zurückgenommen",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Antwort auf: {{question}}. Zur Frage gehen",
         "linked": "hat {{links}} verknüpft",
@@ -28025,6 +28033,8 @@
         "youChanged": "Du hast {{items}} geändert",
         "youMarked": "Du hast {{items}} als erledigt markiert",
         "youMarkedManyDone": "Du hast {{count}} Elemente als erledigt markiert: {{items}}",
+        "youAccepted": "Du hast {{items}} abgenommen",
+        "youAcceptedMany": "Du hast {{count}} Elemente abgenommen: {{items}}",
         "youMoved": "Du hast {{items}} auf „{{status}}“ gesetzt",
         "youMovedMany": "Du hast {{count}} Elemente auf „{{status}}“ gesetzt: {{items}}",
         "moreItems": "+{{count}} mehr",
@@ -28181,7 +28191,11 @@
         "otherToBox": "Mit Shift+Enter die Antwort ins Kommentarfeld übernehmen, um Dateien anzuhängen",
         "sendOther": "Antwort senden",
         "answered": "Beantwortet",
-        "answeredCount": "{{count}} von {{total}} beantwortet"
+        "answeredCount": "{{count}} von {{total}} beantwortet",
+        "accept": "Abnehmen und als erledigt markieren",
+        "acceptDetail": "Schließt das Element als deine Abnahme.",
+        "requestChanges": "Änderungen anfordern",
+        "requestChangesDetail": "Gibt es mit deinen Anmerkungen an den Bot zurück."
       },
       "readMoreClosedFailed": "Weitere geschlossene Einträge konnten nicht gelesen werden",
       "wait": {

@@ -90,7 +90,7 @@ describe('attaching work to another agent’s item', () => {
 
   it('links nothing to a closed item', () => {
     const { store, uid } = itemNeedingYou()
-    store.close(uid, 'done', undefined, OWNER)
+    store.ownerStatus({ uids: [uid], to: 'done' }, { kind: 'owner' })
     expect(() =>
       store.link(uid, [{ kind: 'url', ref: 'https://example.com/run' }], HELPER)
     ).toThrow(/is closed/)

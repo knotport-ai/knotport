@@ -51,7 +51,9 @@ describe("the journal's attribution of each close", () => {
           source: { kind: 'home', title: null },
           title,
           status: 'working',
-          links: []
+          links: [],
+          // Nothing to hand over: the journal reads whom each close was for, not whether it was accepted.
+          selfClosing: true
         },
         { ...HOME, chatId },
         at++

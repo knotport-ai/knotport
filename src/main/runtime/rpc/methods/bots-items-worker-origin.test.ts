@@ -18,7 +18,8 @@ describe('worker-start --item', () => {
           source: { kind: 'home', title: null },
           title,
           status: 'working',
-          links: []
+          links: [],
+          selfClosing: true
         },
         actor
       ).uid

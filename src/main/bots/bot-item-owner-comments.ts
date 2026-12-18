@@ -6,6 +6,7 @@ import {
   type BotItemCommentSkill
 } from '../../shared/bots/bot-items'
 import { validateSharedQuestionAnswer } from './shared-task-question'
+import { botItemAnswerEffect } from '../../shared/bots/bot-item-delivery'
 import { BotItemError } from './bot-item-error'
 import { BotItemsWrites } from './bot-items-writes'
 import {
@@ -173,6 +174,9 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
           ? question
           : this.botQuestion(answeringId)
     const answers = answering ? botItemEventId(answering.id) : undefined
+    // A delivery's quick replies carry what they do: Accept closes the item as the owner's acceptance,
+    // Request changes hands it back. The owner's own words answer as before.
+    const effect = answering ? botItemAnswerEffect(answering.data, questionLine, commentText) : null
     // A question a conversation's turn asked is answered there too (bots-items-mail.ts reads it).
     const askedIn = answering?.data.askedInConversation
     const eventId = this.writeOwnerComment(
@@ -198,16 +202,28 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
     this.endSnooze(uid, actor, now)
     // Pair again inside the write transaction, after this answer and any explicit skips.
     // Leave the original question event in place until the last line is answered.
-    if (item.status === 'needs_you' && this.waitingAsk(item) === null) {
+    const settled = this.waitingAsk(item) === null
+    if (effect === 'accept' && settled && isOpenBotItemStatus(item.status) && answers) {
+      // The owner accepted the delivery: the item is Done as their decision, naming what they accepted,
+      // so a later hand-over needs a fresh acceptance (bot-item-acceptance.ts).
+      this.writeStatus(uid, 'done', null, actor, now)
+      const moved = { from: item.status, to: 'done', cause: 'accept', delivery: answers }
+      this.appendEvent(uid, 'status', actor, moved, true, now)
+    } else if (item.status === 'needs_you' && settled) {
       this.writeStatus(uid, 'working', null, actor, now)
-      const moved = { from: item.status, to: 'working', ...(answers ? { cause: 'answer' } : {}) }
+      const moved = {
+        from: item.status,
+        to: 'working',
+        ...(answers ? { cause: 'answer' } : {}),
+        ...(effect === 'request_changes' ? { effect } : {})
+      }
       this.appendEvent(uid, 'status', actor, moved, true, now)
     }
     return { uid, eventId }
   }
 
   /** The bot's question event; the owner's own Needs you note is no question to answer. */
-  private botQuestion(eventId: number): BotItemEventRecord | null {
+  protected botQuestion(eventId: number): BotItemEventRecord | null {
     const row = this.db.prepare('SELECT * FROM item_events WHERE id = ?').get(eventId)
     const event = row === undefined ? null : eventRecordOf(row)
     return event?.actor.kind === 'bot' && !event.data.botMailId ? event : null

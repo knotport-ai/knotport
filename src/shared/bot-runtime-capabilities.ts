@@ -140,6 +140,12 @@ export const BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY = 'bots.remote-offer-ac
 // Host supports reassigning bot items to another bot or to the owner (bots.items.reassign / bots.items.owner.reassign).
 export const BOTS_ITEM_REASSIGN_CAPABILITY = 'bots.item-reassign.v1' as const
 
+// Host hands items over for the owner's acceptance: bots.items.deliver, the owner's Accept closing the item
+// (status events with `cause: 'accept'`), bots.items.owner.autoClose, `selfClosing` on add/set, and the
+// `owner_acceptance_required` refusal of a bot closing a deliverable item. An older host knows none of it,
+// so the CLI refuses `bot item deliver` there instead of sending an ask the host would strip.
+export const BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY = 'bots.item-acceptance.v1' as const
+
 // Host takes `prune` on Activity's item marks (bots.items.owner.mark) and drops only what its own items say no
 // longer decides anything. An older host ignores the field, so a client sends it only where advertised.
 export const BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY = 'bots.item-mark-prune.v1' as const
@@ -169,6 +175,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_HOME_PIN_RUNTIME_CAPABILITY,
   BOTS_ITEM_WAITING_CAPABILITY,
   BOTS_ITEM_REASSIGN_CAPABILITY,
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
   BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY,
   BOTS_GOOGLE_PHONE_SIGN_IN_RUNTIME_CAPABILITY,
   BOTS_SHARE_WORKSPACES_CAPABILITY,

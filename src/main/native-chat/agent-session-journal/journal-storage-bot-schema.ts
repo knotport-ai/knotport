@@ -250,6 +250,7 @@ export const storedBotItemNote = {
         from: text,
         to: text,
         note: text,
+        cause: text,
         fields: z.array(z.string()).optional(),
         doneMeans: z.string().nullable().optional(),
         text,

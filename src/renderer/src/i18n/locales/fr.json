@@ -28443,6 +28443,7 @@
       },
       "ownerAction": {
         "decision": "Décision requise",
+        "acceptance": "Prêt pour votre validation",
         "group": {
           "decide": "Décider",
           "other": "Autres",
@@ -28460,6 +28461,8 @@
       },
       "view": {
         "activity": "Activité",
+        "autoClose": "Laisser {{bot}} fermer ceci une fois son travail terminé",
+        "theBot": "le bot",
         "canceledNote": "Annulé :",
         "doneNote": "Terminé :",
         "links": "Liens",
@@ -28484,6 +28487,11 @@
         "canceled": "· annulation de cet élément",
         "changed": "· modification du champ « {{field}} »",
         "closed": "· élément marqué comme terminé",
+        "accepted": "· élément accepté et marqué comme terminé",
+        "autoCloseGranted": "· autorisation donnée au bot de fermer ceci une fois son travail terminé",
+        "autoCloseTakenBack": "· autorisation de fermeture par le bot retirée",
+        "selfClosingDeclared": "· déclaré à fermeture autonome : rien à livrer",
+        "selfClosingWithdrawn": "· fermeture autonome retirée",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Réponse à : {{question}}. Aller à la question",
         "linked": "a lié {{links}}",
@@ -28528,6 +28536,8 @@
         "youChanged": "Vous avez modifié {{items}}",
         "youMarked": "Vous avez marqué {{items}} comme terminé",
         "youMarkedManyDone": "Vous avez marqué {{count}} éléments comme terminés : {{items}}",
+        "youAccepted": "Vous avez accepté {{items}}",
+        "youAcceptedMany": "Vous avez accepté {{count}} éléments : {{items}}",
         "youMoved": "Vous avez fait passer {{items}} au statut « {{status}} »",
         "youMovedMany": "Vous avez fait passer {{count}} éléments au statut « {{status}} » : {{items}}",
         "moreItems": "+{{count}} de plus",
@@ -28658,7 +28668,11 @@
         "otherToBox": "Maj+Entrée permet de répondre dans la zone de commentaire, pour joindre des fichiers",
         "sendOther": "Envoyer la réponse",
         "answered": "Répondue",
-        "answeredCount": "Réponses : {{count}} sur {{total}}"
+        "answeredCount": "Réponses : {{count}} sur {{total}}",
+        "accept": "Accepter et marquer comme terminé",
+        "acceptDetail": "Ferme l’élément en tant que votre validation.",
+        "requestChanges": "Demander des modifications",
+        "requestChangesDetail": "Le renvoie au bot avec vos remarques."
       },
       "readMoreClosedFailed": "Impossible de lire plus d’éléments fermés",
       "link": {

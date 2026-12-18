@@ -244,6 +244,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
       })
       store.prWatchUpdate(BOT.botId, 'acme/app#121', { ciCycles: 3, updatedAt: NOW - 4000 })
       store.ownerComment(a2.uid, 'please retry', OWNER)
+      store.ownerAutoClose(a1.uid, true, OWNER)
       store.close(a1.uid, 'done', 'done', BOT)
       store.prWatchSync({ itemUid: a1.uid }, NOW + 50)
       expect(store.prWatchByPr('acme/app#121')[0]).toMatchObject({
@@ -355,6 +356,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
 
       // Owner replied on sibling item 2, then item 1 closes -> hands off AND preserves sibling's owner activity & resumes!
       store.ownerComment(i2.uid, 'continue on item 2', OWNER)
+      store.ownerAutoClose(i1.uid, true, OWNER)
       store.close(i1.uid, 'done', 'finished 1', BOT)
       const handoff = store.prWatchSync({ itemUid: i1.uid }, NOW)
       expect(handoff.subscriptionChanged).toBe(true)
@@ -373,6 +375,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
         commentWakes: 10,
         updatedAt: NOW + 10
       })
+      store.ownerAutoClose(i2.uid, true, OWNER)
       store.close(i2.uid, 'done', 'finished 2', BOT)
       store.prWatchSync({ itemUid: i2.uid }, NOW + 20)
       expect(store.prWatchByPr('acme/app#99')[0]?.pausedReason).toBe('item_closed')
@@ -419,6 +422,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
 
       // Stale candidate arm after item closes or loses bot ownership rejects cleanly;
       // explicit null headSha/draft clears stale metadata on item_closed reactivation.
+      store.ownerAutoClose(i3.uid, true, OWNER)
       store.close(i3.uid, 'done', 'finished 3', BOT)
       store.prWatchSync({ itemUid: i3.uid }, NOW + 70)
       expect(

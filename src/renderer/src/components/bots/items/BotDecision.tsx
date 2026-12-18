@@ -68,11 +68,14 @@ export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed
     .map((w) => w.words)
     .join(' · ')
   const answer = item && !q ? decisionAnswer(item, view.events, answerId) || optimistic : ''
+  const ownerAction = q ? resolveBotItemOwnerActionFromQuestion(q) : null
   return {
     item,
     question: q,
     answer: decisionText(answer),
-    intent: q ? resolveBotItemOwnerActionFromQuestion(q).intent : null,
+    intent: ownerAction?.intent ?? null,
+    /** A delivery for the owner's acceptance: its label and its Accept differ. */
+    delivery: ownerAction?.delivery === true,
     unavailable: view.deleted || (!host && view.failed)
   }
 }
@@ -80,10 +83,13 @@ export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed
 export function BotDecisionLabel({
   status,
   intent,
+  delivery = false,
   number
 }: {
   status: BotItemStatus
   intent?: BotItemOwnerActionKind | null
+  /** A delivery for the owner's acceptance. */
+  delivery?: boolean
   number?: number
 }) {
   const t = useTranslate()
@@ -91,7 +97,7 @@ export function BotDecisionLabel({
     status === 'working'
       ? t('bots.items.decision.processing', 'Processing')
       : status === 'needs_you' && intent
-        ? botItemOwnerActionLabel(intent, t)
+        ? botItemOwnerActionLabel(intent, t, delivery)
         : botItemStatusName(status, t)
   return (
     <div

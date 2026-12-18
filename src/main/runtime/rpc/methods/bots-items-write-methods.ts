@@ -3,12 +3,15 @@ import {
   BotItemsAdd,
   BotItemsCancel,
   BotItemsComment,
+  BotItemsDeliver,
   BotItemsDone,
   BotItemsLink,
-  BotItemsSet
+  BotItemsSet,
+  type BotItemsSetParams
 } from '../../../../shared/rpc-contract/bots-items-params'
 
 import { botItemAskAdvice } from '../../../../shared/bots/bot-item-ask-advice'
+import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import { inferBotItemWriteIntent } from '../../../../shared/bots/bot-item-owner-action'
 import {
   dispatchStarterBotId,
@@ -48,87 +51,122 @@ const ADD = defineMethod({
   handler: addItem
 })
 
+async function setItem(params: BotItemsSetParams, context: RpcContext) {
+  const writer = writerOf(params, context)
+  const store = context.runtime.botItems.store()
+  const item = await resolveItem(store, params.item)
+  const { expectedVersion, title, description, doneMeans, status, note, reason, force } = params
+  const { selfClosing } = params
+  let { comment, ask } = params
+  if (params.files?.length && !comment?.trim() && !ask) {
+    throw new BotItemError('invalid_argument', '--file goes with --comment. Nothing was posted.')
+  }
+  const closing = status === 'done' || status === 'canceled'
+  if (params.files?.length || expectedVersion !== undefined || closing) {
+    // Refuse stale/invalid writes before admitting files or calling GitHub. The transaction checks again.
+    assertBotItemSetInput({ ...params, comment, ask })
+    assertBotItemOwnerWrite(item, writer.actor, status)
+    assertBotItemVersion(item, expectedVersion)
+  }
+  const closeGuard = closing
+    ? await checkBotItemCloseGuard({ context, writer, item, to: status, note, reason, force })
+    : {}
+  // With an ask, the files go under its own context; its comment is the host's rendering of it.
+  const words = ask ? (ask.context ?? '') : (comment ?? '')
+  const attached = await admitBotItemFiles(context, item, words, params.files)
+  if (ask && params.files?.length) {
+    ask = { ...ask, ...(attached.text ? { context: attached.text } : {}) }
+  } else if (!ask && comment !== undefined) {
+    comment = attached.text
+  }
+  const images = attached.images.length > 0 ? attached.images : undefined
+  // Stored explicitly so every view and older peers show the same label as this host infers.
+  const intent =
+    ask?.intent ??
+    params.intent ??
+    (status === 'needs_you' && (ask || comment?.trim())
+      ? (inferBotItemWriteIntent({ ask, comment }) ?? undefined)
+      : undefined)
+  // Asked by the item's own thread chat while its thread's turn ran, the owner's answer, mailed to
+  // that chat, goes back to that thread. Home Chat, which the bot's direct messages share with its
+  // owner in Knotport, keeps it in Knotport, as does an ask about another chat's item.
+  const asked =
+    ask &&
+    writer.source.kind === 'thread' &&
+    writer.actor.chatId === item.chatId &&
+    context.runtime
+      .getExternalConversationSeam()
+      ?.conversationTurn(runtimeChatHost(context.runtime), writer.sessionId)
+      ? { askedInConversation: writer.sessionId }
+      : {}
+  const changes = {
+    ...(closing ? { closedFor: await closingChatActsFor(context, writer, item.uid) } : {}),
+    expectedVersion,
+    title,
+    description,
+    doneMeans,
+    status,
+    note,
+    reason,
+    force,
+    selfClosing,
+    ...closeGuard,
+    comment,
+    ask,
+    intent,
+    images,
+    admittedFiles: attached.admittedFiles,
+    ...asked
+  }
+  const defined = Object.fromEntries(
+    Object.entries(changes).filter(([, value]) => value !== undefined)
+  )
+  const outcome = await store.set(item.uid, defined, writer.actor)
+  const result = await writeResult(context, outcome, writer)
+  // A tip back to the bot when its ask may be hard to read; the ask is already posted as written.
+  const advice =
+    status === 'needs_you' && result.eventId !== null && !ask?.delivery
+      ? botItemAskAdvice({ comment, ask, intent })
+      : null
+  return advice ? { ...result, advice } : result
+}
+
 const SET = defineMethod({
   name: 'bots.items.set',
   permission: 'workspace',
   share: 'not-shared',
   params: BotItemsSet,
+  handler: setItem
+})
+
+/** `bot item deliver`: the result handed over for the owner's acceptance. The host writes the ask, so
+ *  its Accept (which closes the item) and Request changes are never a bot's to grant or skip. */
+const DELIVER = defineMethod({
+  name: 'bots.items.deliver',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: BotItemsDeliver,
   handler: async (params, context) => {
-    const writer = writerOf(params, context)
-    const store = context.runtime.botItems.store()
-    const item = await resolveItem(store, params.item)
-    const { expectedVersion, title, description, doneMeans, status, note, reason, force } = params
-    let { comment, ask } = params
-    if (params.files?.length && !comment?.trim() && !ask) {
-      throw new BotItemError('invalid_argument', '--file goes with --comment. Nothing was posted.')
+    const { callerSessionId, retryRequest, item, expectedVersion, summary, ask, files } = params
+    if (!summary.trim()) {
+      throw new BotItemError(
+        'invalid_argument',
+        'A delivery needs its --summary: what changed, where it is and how to check it.'
+      )
     }
-    const closing = status === 'done' || status === 'canceled'
-    if (params.files?.length || expectedVersion !== undefined || closing) {
-      // Refuse stale/invalid writes before admitting files or calling GitHub. The transaction checks again.
-      assertBotItemSetInput({ ...params, comment, ask })
-      assertBotItemOwnerWrite(item, writer.actor, status)
-      assertBotItemVersion(item, expectedVersion)
-    }
-    const closeGuard = closing
-      ? await checkBotItemCloseGuard({ context, writer, item, to: status, note, reason, force })
-      : {}
-    // With an ask, the files go under its own context; its comment is the host's rendering of it.
-    const words = ask ? (ask.context ?? '') : (comment ?? '')
-    const attached = await admitBotItemFiles(context, item, words, params.files)
-    if (ask && params.files?.length) {
-      ask = { ...ask, ...(attached.text ? { context: attached.text } : {}) }
-    } else if (!ask && comment !== undefined) {
-      comment = attached.text
-    }
-    const images = attached.images.length > 0 ? attached.images : undefined
-    // Stored explicitly so every view and older peers show the same label as this host infers.
-    const intent =
-      ask?.intent ??
-      params.intent ??
-      (status === 'needs_you' && (ask || comment?.trim())
-        ? (inferBotItemWriteIntent({ ask, comment }) ?? undefined)
-        : undefined)
-    // Asked by the item's own thread chat while its thread's turn ran, the owner's answer, mailed to
-    // that chat, goes back to that thread. Home Chat, which the bot's direct messages share with its
-    // owner in Knotport, keeps it in Knotport, as does an ask about another chat's item.
-    const asked =
-      ask &&
-      writer.source.kind === 'thread' &&
-      writer.actor.chatId === item.chatId &&
-      context.runtime
-        .getExternalConversationSeam()
-        ?.conversationTurn(runtimeChatHost(context.runtime), writer.sessionId)
-        ? { askedInConversation: writer.sessionId }
-        : {}
-    const changes = {
-      ...(closing ? { closedFor: await closingChatActsFor(context, writer, item.uid) } : {}),
-      expectedVersion,
-      title,
-      description,
-      doneMeans,
-      status,
-      note,
-      reason,
-      force,
-      ...closeGuard,
-      comment,
-      ask,
-      intent,
-      images,
-      admittedFiles: attached.admittedFiles,
-      ...asked
-    }
-    const defined = Object.fromEntries(
-      Object.entries(changes).filter(([, value]) => value !== undefined)
+    return setItem(
+      {
+        callerSessionId,
+        retryRequest,
+        item,
+        expectedVersion,
+        status: 'needs_you',
+        intent: 'verify',
+        ask: botItemDeliveryAsk(summary, ask?.trim() || undefined),
+        files
+      },
+      context
     )
-    const outcome = await store.set(item.uid, defined, writer.actor)
-    const result = await writeResult(context, outcome, writer)
-    // A tip back to the bot when its ask may be hard to read; the ask is already posted as written.
-    const advice =
-      status === 'needs_you' && result.eventId !== null
-        ? botItemAskAdvice({ comment, ask, intent })
-        : null
-    return advice ? { ...result, advice } : result
   }
 })
 
@@ -281,4 +319,4 @@ function startersOf(
   )
 }
 
-export const BOT_ITEMS_WRITE_METHODS = [ADD, SET, COMMENT, DONE, CANCEL, LINK]
+export const BOT_ITEMS_WRITE_METHODS = [ADD, SET, DELIVER, COMMENT, DONE, CANCEL, LINK]

@@ -356,6 +356,7 @@ describe('tasks for incoming requests', () => {
       expect(history(item.uid)).toHaveLength(1)
       expect(store.newestNumber()).toBe(1)
       expect(sidebar().requests.size).toBe(0)
+      store.ownerAutoClose(item.uid, true, { kind: 'owner' })
       store.close(item.uid, 'done', undefined, actor)
       await recover()
       expect(store.chatActivityItems('docs', Date.now())).toEqual([])
@@ -401,6 +402,7 @@ describe('tasks for incoming requests', () => {
       sender: { botId: 'docs', name: 'Docs' }
     })
     expect(reply.data.answers).toBeUndefined()
+    store.ownerAutoClose(uid, true, { kind: 'owner' })
     store.close(uid, 'done', undefined, actor)
     expect(
       store

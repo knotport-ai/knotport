@@ -14,8 +14,14 @@ import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { BOT_ITEMS_WRITE_METHODS } from '../runtime/rpc/methods/bots-items-write-methods'
 import type * as WriteSupport from '../runtime/rpc/methods/bots-items-write-support'
 import type * as CloseActsFor from '../runtime/rpc/methods/bots-items-close-acts-for'
+import {
+  BOT_ITEM_DELIVERY_ACCEPT,
+  BOT_ITEM_DELIVERY_QUESTION,
+  BOT_ITEM_DELIVERY_REQUEST_CHANGES
+} from '../../shared/bots/bot-item-delivery'
 
 const BOT = { kind: 'bot', botId: 'bot-1', chatId: 'chat-1' } as const
+const OWNER = { kind: 'owner' } as const
 
 vi.mock('../runtime/rpc/methods/bots-items-write-support', async (actual) => ({
   ...(await actual<typeof WriteSupport>()),
@@ -36,6 +42,7 @@ vi.mock('../runtime/rpc/methods/bots-items-close-acts-for', async (actual) => ({
 const doneMethod = BOT_ITEMS_WRITE_METHODS.find((m) => m.name === 'bots.items.done')!
 const cancelMethod = BOT_ITEMS_WRITE_METHODS.find((m) => m.name === 'bots.items.cancel')!
 const setMethod = BOT_ITEMS_WRITE_METHODS.find((m) => m.name === 'bots.items.set')!
+const deliverMethod = BOT_ITEMS_WRITE_METHODS.find((m) => m.name === 'bots.items.deliver')!
 
 type TestAutomation = { id: string; name: string; enabled: boolean; on: [] }
 
@@ -110,6 +117,7 @@ describe('bot item close guard', () => {
       byNumber: async (n: number) => store.byNumber(n),
       get: async (uid: string) => store.get(uid),
       links: async (uid: string) => store.links(uid),
+      closeFacts: async (uid: string) => store.closeFacts(uid),
       close: async (...args: Parameters<BotItemsStore['close']>) => store.close(...args),
       set: async (...args: Parameters<BotItemsStore['set']>) => store.set(...args)
     }
@@ -148,10 +156,14 @@ describe('bot item close guard', () => {
       }
     } as unknown as Parameters<typeof doneMethod.handler>[1]
 
+    /** The open-work tests below are about PRs, workers and waits, so the owner has let the bot close
+     *  each item itself; the acceptance tests pass `owner: 'accepts'` to keep that gate up. */
     const addItem = (
       title: string,
       links: { kind: 'dispatch' | 'pr' | 'url' | 'file' | 'automation'; ref: string }[] = [],
-      status: 'planned' | 'working' = 'working'
+      status: 'planned' | 'working' = 'working',
+      owner: 'lets-close' | 'accepts' = 'lets-close',
+      selfClosing = false
     ) => {
       const { uid } = store.add(
         {
@@ -160,10 +172,14 @@ describe('bot item close guard', () => {
           source: { kind: 'home', title: 'Home Chat' },
           title,
           status,
-          links
+          links,
+          ...(selfClosing ? { selfClosing } : {})
         },
         BOT
       )
+      if (owner === 'lets-close') {
+        store.ownerAutoClose(uid, true, OWNER)
+      }
       return store.get(uid)!
     }
 
@@ -593,5 +609,157 @@ describe('bot item close guard', () => {
     )
     expect(views[0]).toMatchObject({ kind: 'dispatch', state: 'working', host: 'Build Box' })
     expect(views[1]).toMatchObject({ kind: 'dispatch', state: 'completed', host: 'Build Box' })
+  })
+
+  it('refuses a bot’s Done on a deliverable item its owner has not accepted; --force never stands in', async () => {
+    const h = createHarness({ prCache: { 'repo#done': prInfo(101, 'merged', 'Done PR') } })
+    const item = h.addItem(
+      'Merged, not accepted',
+      [{ kind: 'pr', ref: 'knotport-ai/knotport#101' }],
+      'working',
+      'accepts'
+    )
+    const refused = {
+      code: 'owner_acceptance_required',
+      message: expect.stringMatching(/it has 1 PR\.[\s\S]*bot item deliver \d+ --summary/)
+    }
+    await expect(
+      doneMethod.handler({ item: String(item.number) }, h.context)
+    ).rejects.toMatchObject(refused)
+    await expect(
+      doneMethod.handler(
+        { item: String(item.number), force: true, reason: 'Merged, so done' },
+        h.context
+      )
+    ).rejects.toMatchObject({
+      code: 'owner_acceptance_required',
+      message: expect.stringMatching(/--force does not apply/)
+    })
+    await expect(
+      setMethod.handler({ item: String(item.number), status: 'done' }, h.context)
+    ).rejects.toMatchObject(refused)
+    await expect(
+      setMethod.handler({ item: String(item.number), selfClosing: true }, h.context)
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
+    expect(store.getStatus(item.uid)).toBe('working')
+    expect(h.refreshPr).not.toHaveBeenCalled()
+
+    // The owner's own Done from the item is their acceptance.
+    store.ownerStatus({ uids: [item.uid], to: 'done' }, OWNER)
+    expect(store.events(item.uid, 0, 50).at(-1)).toMatchObject({
+      kind: 'status',
+      actor: OWNER,
+      data: { from: 'working', to: 'done', cause: 'accept' }
+    })
+  })
+
+  it('closes a delivery the owner accepts as theirs, and asks for a fresh acceptance once a worker finishes after it', async () => {
+    const worker = makeWorker('running')
+    const h = createHarness()
+    const item = h.addItem('Deliverable', [{ kind: 'dispatch', ref: worker }], 'working', 'accepts')
+    const acceptedAt = Date.now() - 60_000
+    const delivered = await deliverMethod.handler(
+      { item: String(item.number), summary: 'Fixed the flaky test; see the diff.' },
+      h.context
+    )
+    expect(delivered).not.toHaveProperty('advice')
+    expect(store.getStatus(item.uid)).toBe('needs_you')
+    const askId = store.get(item.uid)!.questionEvent!
+    expect(store.viewRows([item.uid]).questions[item.uid]?.data).toMatchObject({
+      ask: {
+        intent: 'verify',
+        delivery: true,
+        context: 'Fixed the flaky test; see the diff.',
+        questions: [
+          {
+            prompt: BOT_ITEM_DELIVERY_QUESTION,
+            options: [
+              { label: BOT_ITEM_DELIVERY_ACCEPT, effect: 'accept' },
+              { label: BOT_ITEM_DELIVERY_REQUEST_CHANGES, effect: 'request_changes' }
+            ]
+          }
+        ]
+      }
+    })
+    // Over its own waiting delivery the bot cannot close, force or not.
+    await expect(
+      doneMethod.handler({ item: String(item.number), force: true, reason: 'x' }, h.context)
+    ).rejects.toMatchObject({
+      code: 'owner_acceptance_required',
+      message: expect.stringMatching(/waits on your owner's answer/)
+    })
+
+    // Request changes hands it back; the bot still may not close it.
+    // A one-question ask's quick reply is its label alone.
+    store.ownerComment(
+      item.uid,
+      BOT_ITEM_DELIVERY_REQUEST_CHANGES,
+      OWNER,
+      [],
+      acceptedAt - 2_000,
+      undefined,
+      askId
+    )
+    expect(store.getStatus(item.uid)).toBe('working')
+    expect(store.events(item.uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
+      kind: 'status',
+      data: { to: 'working', cause: 'answer', effect: 'request_changes' }
+    })
+    await expect(
+      doneMethod.handler({ item: String(item.number) }, h.context)
+    ).rejects.toMatchObject({ code: 'owner_acceptance_required' })
+
+    // Delivered again and accepted: done, by the owner, naming the delivery.
+    await deliverMethod.handler(
+      { item: String(item.number), summary: 'Reworked as asked.' },
+      h.context
+    )
+    const second = store.get(item.uid)!.questionEvent!
+    store.ownerComment(item.uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], acceptedAt, undefined, second)
+    expect(store.getStatus(item.uid)).toBe('done')
+    expect(store.events(item.uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
+      kind: 'status',
+      actor: OWNER,
+      data: { from: 'needs_you', to: 'done', cause: 'accept', delivery: `e${second}` }
+    })
+
+    // Reopened, and the worker finishes after that acceptance: its result is new, so the bot's
+    // Done waits for the owner again.
+    store.ownerStatus({ uids: [item.uid], to: 'working' }, OWNER)
+    db.completeDispatch(worker)
+    await expect(
+      doneMethod.handler({ item: String(item.number) }, h.context)
+    ).rejects.toMatchObject({
+      code: 'owner_acceptance_required',
+      message: expect.stringMatching(/the work moved on since they last accepted/)
+    })
+    expect(store.getStatus(item.uid)).toBe('working')
+  })
+
+  it('lets a bot close a self-closing lookup, and a deliverable item once its owner let it', async () => {
+    const h = createHarness()
+    const lookup = h.addItem('Which port does staging use?', [], 'working', 'accepts', true)
+    await doneMethod.handler({ item: String(lookup.number), note: 'Answered: 8080' }, h.context)
+    expect(store.getStatus(lookup.uid)).toBe('done')
+
+    // Declared self-closing, then a worker lands on it: deliverable after all.
+    const turned = h.addItem('Turned into work', [], 'working', 'accepts', true)
+    store.link(turned.uid, [{ kind: 'dispatch', ref: makeWorker('completed') }], BOT)
+    await expect(
+      doneMethod.handler({ item: String(turned.number) }, h.context)
+    ).rejects.toMatchObject({ code: 'owner_acceptance_required' })
+
+    const worked = h.addItem(
+      'Worker item',
+      [{ kind: 'dispatch', ref: makeWorker('completed') }],
+      'working',
+      'accepts'
+    )
+    await expect(
+      doneMethod.handler({ item: String(worked.number) }, h.context)
+    ).rejects.toMatchObject({ code: 'owner_acceptance_required' })
+    store.ownerAutoClose(worked.uid, true, OWNER)
+    await doneMethod.handler({ item: String(worked.number) }, h.context)
+    expect(store.getStatus(worked.uid)).toBe('done')
   })
 })
