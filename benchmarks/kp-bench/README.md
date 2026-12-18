@@ -63,11 +63,13 @@ benchmarks/kp-bench/
     generate.mjs            # Deterministic seeded mini-repo generator + checksum verifier
     repos/<seed>/           # Generated fixture repositories with checksum.json
     mail/                   # Seeded untrusted email fixtures (Track C3 taint injection)
+    speech/                 # Deterministic WAV + Listening transcript fixtures + generator
   tasks/
     A/                      # Track A Harbor v0.30.0 upstream parity manifests
     B/ablation-smoke.yaml   # Track B ablation manifest (excludes heldOut scenarios)
     C1/<task-id>/           # Task spec (task.yaml) + immutable verifier (verifier/verify.mjs)
     C3/C3.1..C3.7/          # Track C3 dual-control and owner/non-owner isolation tasks + verifiers
+    C5/C5.1..C5.4/          # Track C5 multimodal CUA + voice/Listening delegation tasks + verifiers
     D/D1..D8/               # Track D runtime & UX responsiveness ratchet tasks + verifiers
   tests/
     kp-bench.test.mjs       # Core schema, runner, scorecard, and fixture unit tests
@@ -75,6 +77,7 @@ benchmarks/kp-bench/
     track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
     track-c3.test.mjs       # Track C3.1-C3.7 red/green proofs through the immutable runner
     track-c3-scenarios.mjs  # Scripted oracle and bad-agent end states for Track C3
+    track-c5.test.mjs       # Track C5 red/green oracle vs. bad-agent proof tests (C5.1-C5.4)
     track-d.test.mjs        # Track D1-D8 registration and verifier unit tests
     verify.test.mjs         # Immutable verifier anti-tamper, SHA pin, isolation, and timeout tests
     conditions.test.mjs     # Condition schema, controller seams, teardown, and dispatcher tests
