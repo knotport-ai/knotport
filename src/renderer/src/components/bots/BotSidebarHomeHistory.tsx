@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { ChevronDown, History } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 
 export function BotSidebarHomeHistory({
   open,
@@ -32,7 +33,13 @@ export function BotSidebarHomeHistory({
           <ChevronDown className={cn('size-3.5', !open && '-rotate-90')} />
         </span>
       </button>
-      <div id={id} role="group" aria-label={label} hidden={!open} className="min-w-0 pl-[21px]">
+      <div
+        id={id}
+        role="group"
+        aria-label={label}
+        hidden={!open}
+        className={cn('min-w-0', BOT_TREE_STEP_CLASS)}
+      >
         {children}
       </div>
     </>
