@@ -26001,6 +26001,24 @@
     }
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "Build-Caches",
+      "changed": "Einige Dateien wurden geändert oder werden verwendet. Prüfe die aktualisierten Größen vor dem nächsten Versuch.",
+      "clearCaches": "Caches leeren",
+      "clearFiles": "Dateien löschen",
+      "disk": "Wenig Speicherplatz",
+      "diskHelp": "Weniger als 25 GiB frei.",
+      "empty": "Keine geeigneten Caches in inaktiven Arbeitsbereichen",
+      "failed": "Die Ergebnisse konnten nicht aktualisiert werden. Versuche es erneut.",
+      "free": "{{size}} frei",
+      "multiple": "Wiederherstellbare Dateien aus {{total}} inaktiven Arbeitsbereichen",
+      "safety": "Quelldateien und aktive Arbeitsbereiche bleiben erhalten. Gemeinsam genutzte APFS-Blöcke können den freigegebenen Speicherplatz verringern.",
+      "single": "Wiederherstellbare Dateien aus 1 inaktiven Arbeitsbereich",
+      "swap": "Hohe Swap-Nutzung",
+      "swapHelp": "Schließe ungenutzte Sitzungen, um den Speicherbedarf zu senken.",
+      "tempHelp": "Unvollständige Cache-Kopien, die älter als 24 Stunden sind",
+      "temporary": "Temporäre Dateien"
+    },
     "pty": {
       "bound": "Mit Tab",
       "unbound": "Ohne Tab",

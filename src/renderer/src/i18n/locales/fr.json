@@ -25675,6 +25675,24 @@
     "textTimedOut": "Délai de recherche dépassé"
   },
   "resourceManager": {
+    "cleanup": {
+      "caches": "Caches de compilation",
+      "changed": "Certains fichiers ont changé ou sont utilisés. Vérifiez les tailles actualisées avant de réessayer.",
+      "clearCaches": "Vider les caches",
+      "clearFiles": "Effacer les fichiers",
+      "disk": "Espace disque faible",
+      "diskHelp": "Moins de 25 GiB disponibles.",
+      "empty": "Aucun cache éligible dans les espaces de travail inactifs",
+      "failed": "Impossible d’actualiser les résultats. Réessayez.",
+      "free": "{{size}} libres",
+      "multiple": "Fichiers pouvant être régénérés dans {{total}} espaces de travail inactifs",
+      "safety": "Les fichiers source et les espaces de travail actifs sont préservés. Les blocs APFS partagés peuvent réduire l’espace libéré.",
+      "single": "Fichiers pouvant être régénérés dans 1 espace de travail inactif",
+      "swap": "Utilisation élevée du swap",
+      "swapHelp": "Fermez les sessions inactives pour réduire l’utilisation de la mémoire.",
+      "tempHelp": "Copies de cache incomplètes datant de plus de 24 heures",
+      "temporary": "Fichiers temporaires"
+    },
     "pty": {
       "bound": "A un onglet",
       "unbound": "Sans onglet",

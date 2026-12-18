@@ -4,6 +4,8 @@ import type { WorkspaceCleanupRunFinishedEvent } from '../../../shared/workspace
 import type { PreloadApi } from '../../api-types'
 
 export const workspaceCleanupApi = {
+  resources: (request) => ipcRenderer.invoke('workspaceCleanup:resources', request),
+  resourceHealth: () => ipcRenderer.invoke('workspaceCleanup:resourceHealth'),
   scan: (args, onProgress) => {
     if (!onProgress) {
       return ipcRenderer.invoke('workspaceCleanup:scan', args)
