@@ -8,6 +8,7 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 type SelectedTextCopyMenuProps = {
   children: React.ReactNode
   className?: string
+  statusBar?: boolean
 }
 
 type MenuState = {
@@ -41,6 +42,7 @@ function getSelectionTextInside(container: HTMLElement): string {
 
 export function SelectedTextCopyMenu({
   children,
+  statusBar = false,
   className
 }: SelectedTextCopyMenuProps): React.JSX.Element {
   const t = useTranslate()
@@ -71,28 +73,31 @@ export function SelectedTextCopyMenu({
     }
   }, [menu])
 
-  const handleContextMenu = React.useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    const selectedText = getSelectionTextInside(event.currentTarget)
-    if (!selectedText) {
-      return
-    }
+  const handleContextMenu = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      const selectedText = getSelectionTextInside(event.currentTarget)
+      if (!selectedText) {
+        return
+      }
 
-    // Stop card-menu propagation; portal outside transformed hovercards to keep coordinates correct.
-    event.preventDefault()
-    event.stopPropagation()
-    event.nativeEvent.stopImmediatePropagation()
-    setMenu({
-      text: selectedText,
-      x: Math.max(
-        MENU_MARGIN,
-        Math.min(event.clientX, window.innerWidth - MENU_WIDTH - MENU_MARGIN)
-      ),
-      y: Math.max(
-        MENU_MARGIN,
-        Math.min(event.clientY, window.innerHeight - MENU_HEIGHT - MENU_MARGIN)
-      )
-    })
-  }, [])
+      // Stop card-menu propagation; portal outside transformed hovercards to keep coordinates correct.
+      event.preventDefault()
+      event.stopPropagation()
+      event.nativeEvent.stopImmediatePropagation()
+      setMenu({
+        text: selectedText,
+        x: Math.max(
+          MENU_MARGIN,
+          Math.min(event.clientX, window.innerWidth - MENU_WIDTH - MENU_MARGIN)
+        ),
+        y: Math.max(
+          MENU_MARGIN,
+          Math.min(event.clientY, window.innerHeight - (statusBar ? 48 : MENU_HEIGHT) - MENU_MARGIN)
+        )
+      })
+    },
+    [statusBar]
+  )
 
   const handleCopy = React.useCallback(() => {
     if (!menu) {
@@ -108,13 +113,21 @@ export function SelectedTextCopyMenu({
       {menu &&
         createPortal(
           <div
-            className="knotport-popover-glass fixed z-[100] min-w-36 rounded-[12px] p-1 text-popover-foreground"
+            className={
+              statusBar
+                ? 'status-popover fixed z-[100] min-w-36'
+                : 'knotport-popover-glass fixed z-[100] min-w-36 rounded-[12px] p-1 text-popover-foreground'
+            }
             style={{ left: menu.x, top: menu.y }}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <button
               type="button"
-              className="flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-1 text-left text-[12px] font-[450] leading-5 outline-hidden hover:bg-accent focus:bg-accent"
+              className={
+                statusBar
+                  ? 'flex h-8 w-full cursor-default items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] outline-hidden hover:bg-accent focus:bg-accent'
+                  : 'flex w-full cursor-default items-center gap-2 rounded-[7px] px-2 py-1 text-left text-[12px] font-[450] leading-5 outline-hidden hover:bg-accent focus:bg-accent'
+              }
               onClick={handleCopy}
             >
               <Copy className="size-3.5 text-muted-foreground" />

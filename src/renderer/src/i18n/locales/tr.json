@@ -6514,9 +6514,9 @@
             "tooltipAutoActive": "Bilgisayarı uyanık tut: Etkin",
             "tooltipAutoIdle": "Bilgisayarı uyanık tut: Boşta",
             "tooltipOff": "Bilgisayarı uyanık tut: Kapalı",
-            "onDescription": "Bu bilgisayarı sürekli uyanık tut",
-            "autoDescription": "Bir ajan çalışırken uyanık kal",
-            "offDescription": "Normal sistem uyku davranışına izin ver"
+            "onDescription": "Her zaman uyanık tut",
+            "autoDescription": "Ajan çalışırken uyanık tut",
+            "offDescription": "Sistemin uyku ayarlarını kullan"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "Önceki bağlantı kapandı",

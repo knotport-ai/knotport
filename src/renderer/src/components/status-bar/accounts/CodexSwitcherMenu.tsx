@@ -213,7 +213,7 @@ function CodexSwitcherForOwner({
           <div
             className={
               asSubmenu
-                ? 'space-y-1.5 pb-1 [&>div]:min-h-7 [&>div>div]:wrap-anywhere [&>div>div]:leading-tight'
+                ? 'space-y-2 [&>div]:min-h-8 [&>div>div]:wrap-anywhere [&>div>div]:leading-tight'
                 : 'space-y-1'
             }
           >

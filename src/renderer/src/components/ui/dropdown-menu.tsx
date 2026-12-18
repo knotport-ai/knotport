@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cva } from 'class-variance-authority'
+import type { VariantProps } from 'class-variance-authority'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import * as DropdownMenuPrimitive from 'radix-ui/dropdown-menu'
 import { useControllableState } from 'radix-ui/internal'
@@ -10,7 +10,7 @@ import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-sco
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { keepFocusWhileMenuCloses } from './menu-item-closing-focus'
 import { useMenuPointerHighlight } from './menu-pointer-highlight'
-import { MENU_SURFACE_CLASS } from './menu-surface'
+import { dropdownMenuContentVariants, MENU_SURFACE_CLASS } from './menu-surface'
 import { SECURITY_SURFACE_CLASS } from './security-surface'
 import {
   MENU_ITEM_INDICATOR_CLASS,
@@ -18,6 +18,7 @@ import {
   MENU_SHORTCUT_CLASS,
   MENU_SUB_TRIGGER_CHEVRON_CLASS,
   STATUS_ITEM_VARIANTS,
+  STATUS_MENU_TWO_LINE_ROW,
   MenuDensityProvider,
   menuIndicatorItemVariants,
   menuItemVariants,
@@ -86,8 +87,8 @@ function DropdownMenuContent({
   density?: MenuDensity
   /** `picker`: flush content whose own rows run edge to edge. */
   variant?: 'default' | 'picker'
-  /** Use host colors in security dialogs or an opaque tonal surface over settings rows. */
-  surface?: 'security' | 'tonal'
+  /** Choose the security, tonal settings or status bar surface for this portal. */
+  surface?: 'security' | 'tonal' | 'status'
   // Radix consumes this at its opening focus scope but omits it from the public Menu props.
   onOpenAutoFocus?: (event: Event) => void
 }) {
@@ -104,7 +105,7 @@ function DropdownMenuContent({
               sideOffset={sideOffset}
               className={cn(
                 'z-[70] max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scrollbar-sleek',
-                MENU_SURFACE_CLASS,
+                surface === 'status' ? 'status-popover' : MENU_SURFACE_CLASS,
                 surface === 'security' && SECURITY_SURFACE_CLASS,
                 surface === 'tonal' &&
                   'rounded-[14px] bg-popover shadow-floating dark:bg-surface-raised',
@@ -143,7 +144,7 @@ function DropdownMenuItem({
    *  `combobox`: 32px rows matching the Project combobox menu (e.g. cascaded Add project flyout).
    *  `sortable`: compact drag-handle rows that lift while `data-dragging` is set.
    *  `account-row` / `account-row-action`: an account row and its inline action; the row's wrapper draws one fill for both.
-   *  `status-*`: status-bar popovers. `status-row` 28px footer action, `status-roster` usage row,
+   *  `status-*`: status-bar popovers. `status-row` 32px footer action, `status-roster` usage row,
    *  `status-segment` header switch segment (checked by aria-checked), `status-icon` header icon button,
    *  `status-chip` small text toggle such as a column header. */
   variant?:
@@ -225,20 +226,31 @@ function DropdownMenuRadioItem({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   density?: MenuDensity
-  indicator?: 'dot' | 'check' | 'trailing-check'
+  indicator?: 'dot' | 'check' | 'trailing-check' | 'trailing-dot'
 }) {
   const rowDensity = useMenuDensity(density)
-  const trailing = indicator === 'trailing-check'
+  const trailing = indicator === 'trailing-check' || indicator === 'trailing-dot'
   const Icon = indicator === 'dot' ? CircleIcon : CheckIcon
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(menuIndicatorItemVariants({ density: rowDensity, trailing }), className)}
+      className={cn(
+        menuIndicatorItemVariants({ density: rowDensity, trailing }),
+        indicator === 'trailing-dot' && [
+          STATUS_MENU_TWO_LINE_ROW,
+          'group/status-choice pr-[34px] data-[state=checked]:bg-badge-info/8'
+        ],
+        className
+      )}
       {...props}
     >
       <span className={cn(MENU_ITEM_INDICATOR_CLASS, trailing && 'right-2.5 left-auto')}>
         <DropdownMenuPrimitive.ItemIndicator>
-          <Icon className={indicator === 'dot' ? 'size-2 fill-current' : 'size-3.5'} />
+          {indicator === 'trailing-dot' ? (
+            <span className="block size-1.5 rounded-full bg-badge-info" />
+          ) : (
+            <Icon className={indicator === 'dot' ? 'size-2 fill-current' : 'size-3.5'} />
+          )}
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -313,7 +325,7 @@ function DropdownMenuSubTrigger({
   density?: MenuDensity
   // Why: collision-flipped submenus open leftward, where a right-pointing chevron misleads.
   hideChevron?: boolean
-  variant?: 'default' | 'launch-row' | 'header-chip' | 'icon-row' | 'status-roster'
+  variant?: VariantProps<typeof menuSubTriggerVariants>['variant']
 }) {
   const rowDensity = useMenuDensity(density)
   return (
@@ -343,25 +355,13 @@ function DropdownMenuSubTrigger({
   )
 }
 
-const dropdownMenuContentVariants = cva('', {
-  variants: {
-    density: {
-      default: 'min-w-[11rem]',
-      compact: 'min-w-[11rem]',
-      comfortable: 'min-w-[11rem] p-2',
-      sidebar: 'w-auto min-w-[144px] max-w-[200px] rounded-lg p-1'
-    },
-    variant: { default: '', picker: 'p-0' }
-  },
-  defaultVariants: { density: 'default', variant: 'default' }
-})
-
 function DropdownMenuSubContent({
   className,
   portalContainer,
   style,
   alignOffset,
   scrollable = false,
+  surface,
   variant = 'default',
   density,
   ...props
@@ -370,6 +370,7 @@ function DropdownMenuSubContent({
   /** Defaults to the parent menu's density. */
   density?: MenuDensity
   scrollable?: boolean
+  surface?: 'status'
   variant?: 'default' | 'picker'
 }) {
   const container = usePortalContainer(portalContainer)
@@ -389,9 +390,12 @@ function DropdownMenuSubContent({
               alignOffset={resolvedAlignOffset}
               className={cn(
                 'z-[70] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden',
-                MENU_SURFACE_CLASS,
                 'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+                surface === 'status' ? 'status-popover' : MENU_SURFACE_CLASS,
                 dropdownMenuContentVariants({ density: subDensity, variant }),
+                surface === 'status' &&
+                  variant === 'picker' &&
+                  'transition-none [--tw-enter-translate-x:0px]! [--tw-enter-scale:1]! [--tw-exit-scale:1]!',
                 scrollable &&
                   'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto scrollbar-sleek',
                 className

@@ -171,7 +171,8 @@ export function StatusBarUsageArea({
                 collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
                 variant="picker"
                 // Why fixed: long names and statuses truncate rather than widen the popover.
-                className="w-[328px] max-w-[calc(100vw-1rem)]"
+                surface="status"
+                className="w-[352px] max-w-[calc(100vw-1rem)]"
                 onPointerDownOutside={usageMenuFocusHandoff.onPointerDownOutside}
                 onCloseAutoFocus={usageMenuFocusHandoff.onCloseAutoFocus}
               >

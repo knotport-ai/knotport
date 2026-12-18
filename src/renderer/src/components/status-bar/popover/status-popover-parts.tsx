@@ -11,17 +11,16 @@ export const STATUS_POPOVER_META_TEXT = 'text-[11.5px] leading-4'
 export const STATUS_POPOVER_ROW_TITLE =
   'truncate text-[12.5px] leading-4 font-medium text-foreground'
 export const STATUS_POPOVER_ROW_SUBTITLE =
-  'flex min-w-0 items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground'
-/** Two-line row container: 6px + 16px + 16px + 6px. */
-export const STATUS_POPOVER_TWO_LINE_ROW = 'flex items-center gap-2.5 rounded-md px-2 py-1.5'
+  'flex min-w-0 items-center gap-1.5 text-[11.5px] leading-4 text-(--status-popover-secondary) whitespace-nowrap'
+export { STATUS_MENU_TWO_LINE_ROW as STATUS_POPOVER_TWO_LINE_ROW } from '@/components/ui/menu-item'
 
 /** Small text action at a row's end (Connect, Disconnect, Open). */
 export const STATUS_POPOVER_INLINE_ACTION =
   'inline-flex h-5 shrink-0 cursor-pointer items-center rounded-[5px] px-1.5 text-2xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40'
 
-/** Inset 28px row with a rounded hover, the macOS/Linear menu row. */
+/** Single-line action shared by status panels. */
 export const STATUS_POPOVER_ROW =
-  'flex h-7 min-w-0 items-center gap-2 rounded-md px-2 text-[12.5px] leading-4 text-foreground'
+  'flex h-8 min-w-0 items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] leading-4 text-foreground'
 
 const BUTTON_ROW = cn(
   STATUS_POPOVER_ROW,
@@ -44,12 +43,13 @@ export function StatusPopoverHeader({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex h-9 shrink-0 items-center gap-1.5 ps-3 pe-2', className)}>
+    <div className={cn('flex h-9 shrink-0 items-center gap-2 px-2.5', className)}>
       {icon ? (
         <span className="flex shrink-0 text-muted-foreground [&_svg]:size-3">{icon}</span>
       ) : null}
       <span
-        className={cn('shrink-0 font-semibold text-muted-foreground', STATUS_POPOVER_META_TEXT)}
+        title={typeof title === 'string' ? title : undefined}
+        className={cn('min-w-0 truncate font-semibold text-foreground', STATUS_POPOVER_ROW_TEXT)}
       >
         {title}
       </span>
@@ -69,10 +69,10 @@ export function StatusPopoverHeader({
 }
 
 export function StatusPopoverSeparator({ className }: { className?: string }): React.JSX.Element {
-  return <div role="none" className={cn('h-px shrink-0 bg-border', className)} />
+  return <div role="none" className={cn('h-2 shrink-0', className)} />
 }
 
-/** 4px inset around a run of rows so their rounded hover never touches the popover edge. */
+/** The outer surface owns the inset. Keep only the space between adjacent rows here. */
 export function StatusPopoverSection({
   children,
   className
@@ -80,7 +80,7 @@ export function StatusPopoverSection({
   children: React.ReactNode
   className?: string
 }): React.JSX.Element {
-  return <div className={cn('flex flex-col p-1', className)}>{children}</div>
+  return <div className={cn('flex flex-col gap-0.5', className)}>{children}</div>
 }
 
 export function StatusPopoverSectionLabel({
@@ -93,8 +93,8 @@ export function StatusPopoverSectionLabel({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex min-h-6 items-center gap-2 ps-2 pe-1', className)}>
-      <span className="min-w-0 truncate text-2xs font-semibold text-muted-foreground">{label}</span>
+    <div className={cn('flex min-h-9 items-center gap-2 px-2.5', className)}>
+      <span className="min-w-0 truncate text-[12.5px] font-semibold text-foreground">{label}</span>
       {action ? <span className="ms-auto shrink-0">{action}</span> : null}
     </div>
   )

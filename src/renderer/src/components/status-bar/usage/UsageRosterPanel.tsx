@@ -96,7 +96,13 @@ export function UsageRow({
   )
 
   return (
-    <div data-usage-mode={mode} className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div
+      data-usage-mode={mode}
+      className={cn(
+        'flex min-w-0 flex-1 flex-col gap-0.5',
+        (state.detail || showDetails) && 'py-2'
+      )}
+    >
       {!hasUsage ? (
         <div className="flex min-h-4 items-center gap-2">
           {identity}
@@ -268,9 +274,9 @@ export function UsageRosterPanel({
           <RefreshCw className={cn('size-3 text-current', isRefreshing && 'animate-spin')} />
         </DropdownMenuItem>
       </StatusPopoverHeader>
-      <StatusPopoverSection className="pt-0">
+      <StatusPopoverSection>
         {/* Column header: names what the cells count; its % label flips Used/Left. */}
-        <div className="flex h-6 items-center gap-2 px-2">
+        <div className="flex h-6 items-center gap-2 px-2.5">
           <div className={cn(USAGE_ROSTER_GRID, 'min-w-0 flex-1 text-2xs text-muted-foreground')}>
             <span className="truncate">
               {t('auto.components.status.bar.UsageRosterPanel.agentColumn', 'Agent')}

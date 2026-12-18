@@ -62,9 +62,7 @@ export function GroupedPoolUsage({
         const windows = keyedWindows(buckets)
         return (
           <React.Fragment key={group}>
-            {groupIndex > 0 ? (
-              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
-            ) : null}
+            {groupIndex > 0 ? <span aria-hidden="true" className="w-2 shrink-0" /> : null}
             <span className="max-w-[120px] truncate" title={group}>
               {formatPoolGroupLabel(group, poolLabels)}
             </span>

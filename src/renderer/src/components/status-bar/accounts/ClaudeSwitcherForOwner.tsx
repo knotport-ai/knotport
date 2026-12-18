@@ -379,7 +379,7 @@ export function ClaudeSwitcherForOwner({
           }
         }) ??
         (activeTarget?.needsSignIn ? (
-          <div role="status" className="font-medium">
+          <div role="status" className="flex min-h-8 items-center font-medium">
             {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
           </div>
         ) : undefined)

@@ -6648,9 +6648,9 @@
             "tooltipAutoActive": "保持電腦處於喚醒狀態：生效中",
             "tooltipAutoIdle": "保持電腦處於喚醒狀態：閒置",
             "tooltipOff": "保持電腦處於喚醒狀態：關閉",
-            "onDescription": "讓這台電腦持續處於喚醒狀態",
-            "autoDescription": "代理程式工作時防止電腦進入睡眠狀態",
-            "offDescription": "允許正常的系統睡眠行為"
+            "onDescription": "一律防止電腦進入睡眠",
+            "autoDescription": "僅在代理程式工作時防止睡眠",
+            "offDescription": "使用系統睡眠設定"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "之前的連線關閉了",

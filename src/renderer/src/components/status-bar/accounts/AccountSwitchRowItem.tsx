@@ -27,7 +27,7 @@ export function AccountSwitchRowItem({
     // Why the wrapper owns the fill: the row and its action are two menu items that must hover as one.
     <div
       data-current={active ? 'true' : undefined}
-      className="flex items-center rounded-[8px] data-[current=true]:bg-accent not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-black/8 not-data-[current=true]:has-[[data-highlighted]]:bg-black/8 dark:not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-white/14 dark:not-data-[current=true]:has-[[data-highlighted]]:bg-white/14"
+      className="flex shrink-0 items-center rounded-[9px] data-[current=true]:bg-accent not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-black/8 not-data-[current=true]:has-[[data-highlighted]]:bg-black/8 dark:not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-white/14 dark:not-data-[current=true]:has-[[data-highlighted]]:bg-white/14"
     >
       <DropdownMenuItem
         title={detail ? `${label}\n${detail}` : label}
@@ -36,11 +36,12 @@ export function AccountSwitchRowItem({
         data-current={active ? 'true' : undefined}
         variant="account-row"
         className={cn(
-          'min-w-0 flex-1 group-data-[compact=true]/usage-accounts:min-h-7!',
+          'min-w-0 flex-1 group-data-[compact=true]/usage-accounts:min-h-8!',
+          detail && 'group-data-[compact=true]/usage-accounts:min-h-[52px]!',
           className
         )}
       >
-        <span className="flex w-4 shrink-0 justify-center">
+        <span className="flex w-4 shrink-0 justify-center group-data-[compact=true]/usage-accounts:order-last">
           {active ? (
             <>
               <Check className="size-3.5" />
@@ -50,12 +51,10 @@ export function AccountSwitchRowItem({
             </>
           ) : null}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate group-data-[compact=true]/usage-accounts:line-clamp-2 group-data-[compact=true]/usage-accounts:wrap-anywhere group-data-[compact=true]/usage-accounts:whitespace-normal">
-            {label}
-          </span>
+        <span className="flex min-w-0 flex-1 flex-col group-data-[compact=true]/usage-accounts:gap-0.5">
+          <span className="truncate">{label}</span>
           {detail ? (
-            <span className="truncate text-2xs text-muted-foreground">{detail}</span>
+            <span className="truncate text-[11.5px] text-muted-foreground">{detail}</span>
           ) : null}
         </span>
         {children ? <div className="w-1/2 max-w-48 shrink-0 text-xs">{children}</div> : null}

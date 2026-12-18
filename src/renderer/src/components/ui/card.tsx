@@ -12,7 +12,8 @@ const cardVariants = cva(
         default: 'gap-6 py-6',
         sm: 'gap-3 py-2.5',
         list: 'gap-6 py-1',
-        // A bottom-right notification card: content owns its padding; the shared floating glass.
+        'status-notice': 'status-popover gap-0',
+        // The floating notice owns its own padding.
         notice: ['gap-0 py-0', FLOATING_GLASS_CARD]
       }
     },

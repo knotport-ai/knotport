@@ -43,7 +43,7 @@ export function StatusBarVisibilityMenu({
           style={{ left: menuPoint.x, top: menuPoint.y }}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-0 w-fit" sideOffset={0} align="start">
+      <DropdownMenuContent surface="status" className="min-w-0 w-fit" sideOffset={0} align="start">
         {isStatusBarItemAvailable('claude', detectedAgentIds) && (
           <DropdownMenuCheckboxItem
             checked={statusBarItems.includes('claude')}

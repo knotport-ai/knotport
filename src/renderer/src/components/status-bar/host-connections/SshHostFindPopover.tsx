@@ -54,6 +54,7 @@ export function SshHostFindPopover({
       <PopoverContent
         side="top"
         align="start"
+        tone="status"
         className="w-[min(20rem,calc(100vw-1rem))]"
         onOpenAutoFocus={() => {
           dismissedByPointerRef.current = false
@@ -71,6 +72,7 @@ export function SshHostFindPopover({
       >
         <Command shouldFilter={false} label={searchSshHostsLabel(t)}>
           <CommandInput
+            variant="picker"
             value={query}
             onValueChange={setQuery}
             placeholder={searchSshHostsLabel(t)}
@@ -83,6 +85,7 @@ export function SshHostFindPopover({
                 key={target.id}
                 value={target.id}
                 selection="palette"
+
                 disabled={!canConnectSshStatus(target.status)}
                 onSelect={() => {
                   onOpenChange(false)

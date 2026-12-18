@@ -10,7 +10,14 @@ import {
   type StatusResourceDestination,
   type StatusResourceId
 } from './status-resource-destination'
-import { STATUS_POPOVER_ROW_SUBTITLE } from '../popover/status-popover-parts'
+import { cn } from '@/lib/class-names'
+import {
+  StatusPopoverHeader,
+  StatusPopoverSection,
+  STATUS_POPOVER_ROW_TITLE,
+  STATUS_POPOVER_ROW_SUBTITLE,
+  STATUS_POPOVER_TWO_LINE_ROW
+} from '../popover/status-popover-parts'
 
 const ResourceUsageStatusSegment = lazyWithRetry(() =>
   import('../resources/ResourceUsageStatusSegment').then((module) => ({
@@ -134,13 +141,13 @@ export function StatusBarResources({
             )}
             <PopoverContent
               ref={chooserRef}
-              tone="menu"
               side="top"
               align="end"
               sideOffset={8}
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
               aria-label={label}
-              className="w-[min(13rem,calc(100vw-1rem))] whitespace-normal"
+              tone="status"
+              className="w-[304px] max-w-[calc(100vw-1rem)] whitespace-normal"
               onOpenAutoFocus={(event) => {
                 const id = destinationToFocus.current
                 destinationToFocus.current = null
@@ -165,37 +172,53 @@ export function StatusBarResources({
                 }
               }}
             >
-              <div className="scrollbar-sleek max-h-[calc(var(--radix-popover-content-available-height)-2rem)] overflow-y-auto">
-                {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    data-status-resource-destination={id}
-                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start outline-none hover:bg-accent focus-visible:bg-accent"
-                    onClick={() => {
-                      destinationToOpen.current = id
-                      setOpen(false)
-                    }}
-                  >
-                    <Icon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] leading-4 font-medium text-foreground">
-                        {title}
-                      </span>
-                      <span className={STATUS_POPOVER_ROW_SUBTITLE}>{count}</span>
-                      {note && <span className={STATUS_POPOVER_ROW_SUBTITLE}>{note}</span>}
-                      {rowWarning && (
-                        <span className="block text-[11.5px] leading-4 text-status-warning-text">
-                          {rowWarning}
-                        </span>
+              <div className="scrollbar-sleek max-h-[calc(var(--radix-popover-content-available-height)-1rem)] overflow-y-auto">
+                <StatusPopoverHeader title={t('resourceManager.resources', 'Resources')} />
+                <StatusPopoverSection>
+                  {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      data-status-resource-destination={id}
+                      className={cn(
+                        STATUS_POPOVER_TWO_LINE_ROW,
+                        'w-full min-w-0 cursor-pointer text-start outline-none hover:bg-accent focus-visible:bg-accent'
                       )}
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-3 shrink-0 text-muted-foreground"
-                    />
-                  </button>
-                ))}
+                      aria-describedby={note || rowWarning ? `${warningId}-${id}` : undefined}
+                      onClick={() => {
+                        destinationToOpen.current = id
+                        setOpen(false)
+                      }}
+                    >
+                      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className={STATUS_POPOVER_ROW_TITLE}>{title}</span>
+                        <span className={STATUS_POPOVER_ROW_SUBTITLE}>
+                          <span className="truncate" title={count}>
+                            {count}
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                    </button>
+                  ))}
+                </StatusPopoverSection>
+                {rows.map(({ id, title, note, warning: rowWarning }) =>
+                  note || rowWarning ? (
+                    <p
+                      key={id}
+                      id={`${warningId}-${id}`}
+                      className="mt-2 px-2.5 text-[11.5px] leading-4 text-muted-foreground"
+                    >
+                      <span className="font-medium">{title}</span> · {note}
+                      {note && rowWarning && ' · '}
+                      {rowWarning && <span className="text-status-warning-text">{rowWarning}</span>}
+                    </p>
+                  ) : null
+                )}
               </div>
             </PopoverContent>
           </Popover>

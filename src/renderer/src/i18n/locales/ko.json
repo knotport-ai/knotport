@@ -5370,9 +5370,9 @@
             "tooltipAutoActive": "컴퓨터 절전 방지: 활성",
             "tooltipAutoIdle": "컴퓨터 절전 방지: 유휴",
             "tooltipOff": "컴퓨터 절전 방지: 꺼짐",
-            "onDescription": "이 컴퓨터가 절전 모드로 전환되지 않도록 항상 유지",
-            "autoDescription": "에이전트가 작업하는 동안 절전 모드로 전환되지 않도록 유지",
-            "offDescription": "시스템의 기본 절전 동작 허용"
+            "onDescription": "항상 절전 모드 방지",
+            "autoDescription": "에이전트 작업 중 절전 모드 방지",
+            "offDescription": "시스템 절전 설정 사용"
           },
           "StatusBar": {
             "9659e38343": "포트",

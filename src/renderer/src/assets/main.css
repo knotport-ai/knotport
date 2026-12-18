@@ -9,6 +9,7 @@
 @import './terminal.css';
 @import './mobile-page.css';
 @import './profile-card.css';
+@import '../components/status-bar/popover/status-popover.css';
 @import './text-shimmer.css';
 @import '../components/forward-message/message-batch.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
@@ -3590,39 +3591,6 @@ html.native-shell .app-layout {
     var(--worktree-sidebar-border)
   );
   background: color-mix(in srgb, var(--worktree-sidebar-foreground) 14%, var(--worktree-sidebar));
-}
-
-/* Opaque token-based gradient lifts the callout above surrounding chrome. */
-.status-bar-change-notice-card {
-  --status-bar-notice-border: color-mix(in srgb, var(--popover-foreground) 12%, var(--border));
-  --status-bar-notice-surface-bottom: color-mix(
-    in srgb,
-    var(--popover-foreground) 4%,
-    var(--popover)
-  );
-  border: 1px solid var(--status-bar-notice-border);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--popover-foreground) 10%, var(--popover)),
-    var(--status-bar-notice-surface-bottom)
-  );
-  color: var(--popover-foreground);
-  /* STYLEGUIDE: floating elevation for popovers that escape the editor surface. */
-  box-shadow: var(--shadow-floating);
-}
-
-/* Why: caret points down at the usage meters this notice explains. */
-.status-bar-change-notice-card::after {
-  content: '';
-  position: absolute;
-  left: 1.25rem;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  border-right: 1px solid var(--status-bar-notice-border);
-  border-bottom: 1px solid var(--status-bar-notice-border);
-  background: var(--status-bar-notice-surface-bottom);
 }
 
 /* Why: the first-run Mobile Emulator intro sits directly under that menu row;

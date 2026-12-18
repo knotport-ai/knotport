@@ -16309,10 +16309,10 @@
           "CaffeinateStatusSegment": {
             "active": "Active",
             "ariaLabel": "{{title}}, {{status}}",
-            "autoDescription": "Stay awake while an agent is working",
+            "autoDescription": "Stay awake while an agent works",
             "inactive": "Inactive",
-            "offDescription": "Allow normal system sleep behavior",
-            "onDescription": "Keep this computer awake continuously",
+            "offDescription": "Use system sleep settings",
+            "onDescription": "Stay awake all the time",
             "tooltipAutoActive": "Keep computer awake: Active",
             "tooltipAutoIdle": "Keep computer awake: Idle",
             "tooltipOff": "Keep computer awake: Off",
