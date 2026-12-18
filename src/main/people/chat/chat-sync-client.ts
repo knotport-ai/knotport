@@ -20,6 +20,7 @@ import {
 import { traceChatSendFailure } from './chat-send-failure'
 import { chatSyncAgentRunRoutes } from './chat-sync-agent-run-routes'
 import { chatSyncDelegationRoutes } from './chat-sync-delegation-routes'
+import { chatSyncMessageRoutes } from './chat-sync-message-routes'
 import { chatSyncGroupRoutes } from './chat-sync-group-routes'
 
 export { ChatRequestError }
@@ -76,6 +77,7 @@ export function chatSyncClient(
   }
 
   return {
+    ...chatSyncMessageRoutes(call),
     ...chatSyncGroupRoutes(call),
     ...chatSyncAgentRunRoutes(call),
     ...chatSyncDelegationRoutes(call),
@@ -266,32 +268,6 @@ export function chatSyncClient(
           'POST',
           `/v2/chat/conversations/${enc(args.conversationId)}/read`,
           wire.advanceCursorBody(args.clientOperationId, args.sequence)
-        )
-      ),
-
-    listReaders: async (
-      auth: SyncAuth,
-      args: { conversationId: ConversationId; messageId: ServerMessageId; limit?: number }
-    ): Promise<wire.MessageReadersResponse> => {
-      const query = args.limit !== undefined ? `?limit=${enc(String(args.limit))}` : ''
-      return wire.parseMessageReadersResponse(
-        await call(
-          auth,
-          'GET',
-          `/v2/chat/conversations/${enc(args.conversationId)}/messages/${enc(args.messageId)}/readers${query}`
-        )
-      )
-    },
-
-    deleteMessage: async (
-      auth: SyncAuth,
-      args: { conversationId: ConversationId; messageId: ServerMessageId }
-    ): Promise<wire.MessageSnapshot> =>
-      wire.parseSendMessageResponse(
-        await call(
-          auth,
-          'DELETE',
-          `/v2/chat/conversations/${enc(args.conversationId)}/messages/${enc(args.messageId)}`
         )
       ),
 

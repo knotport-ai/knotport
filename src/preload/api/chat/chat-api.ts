@@ -13,6 +13,7 @@ import type {
   ChatSnapshot,
   ClientMessageId,
   ConversationId,
+  EditMessageArgs,
   DelegationId,
   DirectConversationView,
   GroupConversationView,
@@ -69,6 +70,7 @@ export type ChatApi = {
   }) => Promise<ChatResult<MessageView>>
   retry: (args: { clientId: ClientMessageId }) => Promise<ChatResult<MessageView>>
   discard: (args: { clientId: ClientMessageId }) => Promise<ChatResult<void>>
+  editMessage: (args: EditMessageArgs) => Promise<ChatResult<void>>
   /** Deletes a sent message for everyone; allowed for its sender, or any message for a group owner. */
   deleteMessage: (args: {
     conversationId: ConversationId

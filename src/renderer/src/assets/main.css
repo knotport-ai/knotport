@@ -6696,6 +6696,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 
 /* Resending keeps the original in the transcript. The reply jump uses the same scroll
    machinery, with a tonal pulse in place of the reply's landing outline. */
+[data-people-edit-target] .bg-chat-user-surface,
 [data-native-chat-resend-target] .bg-chat-user-surface {
   background-color: color-mix(in srgb, var(--foreground) 6%, var(--chat-user-surface));
   transition: background-color 200ms ease;
@@ -6706,6 +6707,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   background-color: color-mix(in srgb, var(--foreground) 15%, var(--chat-user-surface));
 }
 
+.native-chat-composer-capsule.people-composer,
 .native-chat-composer-capsule:has([data-native-chat-resend]) {
   border: 0;
   background-color: var(--chat-composer-glass);
@@ -6714,6 +6716,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
     0 2px 9px rgb(0 0 0 / 3.5%);
 }
 
+.dark .native-chat-composer-capsule.people-composer,
 .dark .native-chat-composer-capsule:has([data-native-chat-resend]) {
   box-shadow: 0 6px 28px rgb(0 0 0 / 18%);
 }

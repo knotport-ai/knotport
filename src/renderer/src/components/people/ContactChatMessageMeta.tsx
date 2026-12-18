@@ -1,7 +1,8 @@
-import { AlertCircle, Check, CheckCheck, Clock, Copy, CornerUpLeft } from 'lucide-react'
+import { useMessageEdit } from './message-edit'
+import { AlertCircle, Check, CheckCheck, Clock, Copy, CornerUpLeft, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import type {
   ClientMessageId,
@@ -67,7 +68,9 @@ export function OutgoingHoverMeta({
   const t = useTranslate()
   return (
     <span className="inline-flex items-center gap-1 px-1 text-2xs text-chat-foreground-faint">
-      <NativeChatMessageTimestamp timestamp={timestamp} className="text-2xs" />
+      {!message.editedAt && (
+        <NativeChatMessageTimestamp timestamp={timestamp} className="text-2xs" />
+      )}
       {message.state === 'queued' ? (
         <Clock
           className="size-3 shrink-0"
@@ -103,6 +106,31 @@ export function OutgoingHoverMeta({
   )
 }
 
+function EditedTime({ message, timestamp }: { message: MessageView; timestamp: number | null }) {
+  const t = useTranslate()
+  const locale = useIntlLocale()
+  const date = new Date(message.editedAt ?? '')
+  if (!Number.isFinite(date.getTime())) {
+    return null
+  }
+  const time = date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'medium' })
+  return (
+    <div className="mt-0.5 flex items-center gap-1 px-1 text-2xs text-chat-foreground-faint">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <time tabIndex={0} dateTime={date.toISOString()} data-message-edited="">
+            {t('people.chat.edited', '(edited)')}
+          </time>
+        </TooltipTrigger>
+        <TooltipContent side="left" sideOffset={6} variant="borderless">
+          {t('people.chat.editedAt', 'Edited {{time}}', { time })}
+        </TooltipContent>
+      </Tooltip>
+      <NativeChatMessageTimestamp timestamp={timestamp} className="text-2xs" />
+    </div>
+  )
+}
+
 export function ContactChatHoverActions({
   align,
   message,
@@ -119,56 +147,73 @@ export function ContactChatHoverActions({
   onReply?: (message: MessageView) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const start = useMessageEdit()?.start(message.clientId)
+  const editLabel = t('people.chat.editMessage', 'Edit message')
   return (
-    <div
-      data-message-hover-actions=""
-      className={
-        align === 'left'
-          ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
-          : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
-      }
-    >
-      <div className="flex items-center gap-0.5 rounded-md border border-border/60 bg-popover/95 px-1 py-0.5 shadow-xs">
-        {align === 'left' ? (
-          <NativeChatMessageTimestamp
-            timestamp={timestamp}
-            className="px-1 text-2xs text-chat-foreground-faint"
-          />
-        ) : null}
-        {align === 'right' && onReply ? (
+    <>
+      {message.editedAt && <EditedTime message={message} timestamp={timestamp} />}
+      <div
+        data-message-hover-actions=""
+        className={
+          align === 'left'
+            ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
+            : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
+        }
+      >
+        <div className="flex items-center gap-0.5 rounded-lg bg-popover px-1 py-0.5 shadow-[0_3px_16px_rgb(0_0_0/0.10)] dark:bg-muted dark:shadow-lg">
+          {align === 'left' && !message.editedAt ? (
+            <NativeChatMessageTimestamp
+              timestamp={timestamp}
+              className="px-1 text-2xs text-chat-foreground-faint"
+            />
+          ) : null}
+          {start && (
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={editLabel}
+              title={editLabel}
+              onClick={start}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          )}
+          {align === 'right' && onReply ? (
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={t('people.chat.reply', 'Reply')}
+              onClick={() => onReply(message)}
+            >
+              <CornerUpLeft className="size-3" />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="ghost-muted"
             size="icon-xs"
-            aria-label={t('people.chat.reply', 'Reply')}
-            onClick={() => onReply(message)}
+            aria-label={t('people.chat.copy', 'Copy')}
+            onClick={onCopy}
           >
-            <CornerUpLeft className="size-3" />
+            {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
           </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="icon-xs"
-          aria-label={t('people.chat.copy', 'Copy')}
-          onClick={onCopy}
-        >
-          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-        </Button>
-        {align === 'left' && onReply ? (
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="icon-xs"
-            aria-label={t('people.chat.reply', 'Reply')}
-            onClick={() => onReply(message)}
-          >
-            <CornerUpLeft className="size-3" />
-          </Button>
-        ) : null}
-        {align === 'right' ? <OutgoingHoverMeta message={message} timestamp={timestamp} /> : null}
+          {align === 'left' && onReply ? (
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={t('people.chat.reply', 'Reply')}
+              onClick={() => onReply(message)}
+            >
+              <CornerUpLeft className="size-3" />
+            </Button>
+          ) : null}
+          {align === 'right' ? <OutgoingHoverMeta message={message} timestamp={timestamp} /> : null}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

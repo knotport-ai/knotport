@@ -3,8 +3,7 @@ import type { AccountId } from '../../../shared/conversations/people'
 import type { ConversationId } from '../../../shared/conversations/chat-view'
 import type {
   ConversationCursorSnapshot,
-  ConversationSnapshot,
-  MessageSnapshot
+  ConversationSnapshot
 } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
 import {
@@ -13,24 +12,14 @@ import {
 } from './chat-store-group-ops'
 import {
   mergeConversationPreferences,
-  wireMentionsToView,
   parseConversationRow,
-  parseJsonSafe,
   type StoredConversationRow
 } from './chat-store-schema'
 
 export const CONVERSATION_COLUMNS =
   'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version'
 
-export const MESSAGE_COLUMNS =
-  'conv_id, client_id, server_id, server_seq, local_order, sender, sender_kind, sender_bot_id, kind, body, mentions_json, metadata_json, created_at, state, failure_reason'
-
-export function nextLocalOrderInDb(db: SyncDatabase): number {
-  const row = db
-    .prepare('SELECT COALESCE(MAX(local_order), 0) + 1 AS next_order FROM message')
-    .get()
-  return Number(row?.next_order ?? 1)
-}
+export { MESSAGE_COLUMNS, nextLocalOrderInDb, upsertServerMessageInDb } from './chat-store-message'
 
 export function getStoredConversationInDb(
   db: SyncDatabase,
@@ -190,75 +179,6 @@ export function upsertConversationSnapshotInDb(
   }
 
   return { row: getStoredConversationInDb(db, snapshot.id)!, changed }
-}
-
-export function upsertServerMessageInDb(db: SyncDatabase, msg: MessageSnapshot): void {
-  if (msg.deleted_at !== null) {
-    db.prepare('DELETE FROM outbox WHERE client_id = ?').run(msg.client_message_id)
-    db.prepare('DELETE FROM message WHERE client_id = ? OR (conv_id = ? AND server_seq = ?)').run(
-      msg.client_message_id,
-      msg.conversation_id,
-      msg.conversation_sequence
-    )
-    return
-  }
-
-  db.prepare('DELETE FROM outbox WHERE client_id = ?').run(msg.client_message_id)
-  const row = db
-    .prepare('SELECT local_order, metadata_json FROM message WHERE client_id = ?')
-    .get(msg.client_message_id)
-  const localOrder = row ? Number(row.local_order) : nextLocalOrderInDb(db)
-  const mergedMetadata = {
-    ...parseJsonSafe<Record<string, unknown>>(row?.metadata_json, {}),
-    ...msg.metadata,
-    ...(msg.body_format === 'e2e-v1' ? { body_format: msg.body_format } : {})
-  }
-
-  db.prepare('DELETE FROM message WHERE conv_id = ? AND server_seq = ? AND client_id != ?').run(
-    msg.conversation_id,
-    msg.conversation_sequence,
-    msg.client_message_id
-  )
-
-  db.prepare(
-    `INSERT INTO message (${MESSAGE_COLUMNS})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', NULL)
-     ON CONFLICT(client_id) DO UPDATE SET
-       conv_id = excluded.conv_id,
-       server_id = excluded.server_id,
-       server_seq = excluded.server_seq,
-       sender = excluded.sender,
-       sender_kind = excluded.sender_kind,
-       sender_bot_id = excluded.sender_bot_id,
-       kind = excluded.kind,
-       body = excluded.body,
-       mentions_json = excluded.mentions_json,
-       metadata_json = excluded.metadata_json,
-       created_at = excluded.created_at,
-       state = 'sent',
-       failure_reason = NULL`
-  ).run(
-    msg.conversation_id,
-    msg.client_message_id,
-    msg.id,
-    msg.conversation_sequence,
-    localOrder,
-    msg.sender_account_id,
-    msg.sender_kind ?? 'person',
-    msg.sender_bot_id ?? null,
-    msg.kind ?? 'text',
-    msg.body,
-    JSON.stringify(wireMentionsToView(msg.mentions ?? [])),
-    JSON.stringify(mergedMetadata),
-    msg.created_at
-  )
-
-  db.prepare(
-    `UPDATE conversation
-     SET last_seq = MAX(last_seq, ?),
-         updated_at = CASE WHEN updated_at > ? THEN updated_at ELSE ? END
-     WHERE id = ?`
-  ).run(msg.conversation_sequence, msg.created_at, msg.created_at, msg.conversation_id)
 }
 
 export function applyCursorEventInDb(

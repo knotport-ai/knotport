@@ -1,3 +1,4 @@
+import { useMessageEdit } from './message-edit'
 import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo, useState } from 'react'
 import { cn } from '@/lib/class-names'
@@ -114,6 +115,7 @@ function ContactChatMessageRowView({
   onReply?: (message: MessageView) => void
 }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
+  const edit = useMessageEdit()
   const timestamp = parseTimestampMs(message.createdAt)
   const selectable = selectionMode && messageSelectionFields(message).selectable
   const selectionProps = selectable
@@ -292,6 +294,7 @@ function ContactChatMessageRowView({
   return (
     <div
       data-contact-message={message.clientId}
+      data-people-edit-target={edit?.target?.clientId === message.clientId ? '' : undefined}
       data-message-author="me"
       data-native-chat-message-id={message.clientId}
       data-native-chat-message-author="user"

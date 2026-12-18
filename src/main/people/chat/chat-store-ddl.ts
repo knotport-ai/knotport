@@ -1,7 +1,7 @@
 // SQLite schema and migrations for per-account direct and unified group chat.
 import type SyncDatabase from '../../sqlite/sync-database'
 
-export const CHAT_STORE_SCHEMA_VERSION = 4
+export const CHAT_STORE_SCHEMA_VERSION = 5
 
 export const CHAT_STORE_DDL = `
 CREATE TABLE IF NOT EXISTS sync_head (
@@ -85,6 +85,11 @@ CREATE TABLE IF NOT EXISTS group_bot_session_binding (
   PRIMARY KEY (conv_id, bot_id)
 );
 
+CREATE TABLE IF NOT EXISTS message_tombstone (
+  server_id TEXT PRIMARY KEY,
+  version INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS message (
   conv_id TEXT NOT NULL,
   client_id TEXT PRIMARY KEY,
@@ -96,6 +101,9 @@ CREATE TABLE IF NOT EXISTS message (
   sender_bot_id TEXT,
   kind TEXT NOT NULL DEFAULT 'text',
   body TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 0,
+  edited_at TEXT,
+  body_format TEXT,
   mentions_json TEXT NOT NULL DEFAULT '[]',
   metadata_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL,
@@ -265,6 +273,23 @@ export function migrateChatStoreSchema(db: SyncDatabase): void {
     }
     if (!columns.has('preferences_version')) {
       db.exec('ALTER TABLE conversation ADD COLUMN preferences_version INTEGER NOT NULL DEFAULT 0')
+    }
+  }
+  if (currentVersion < 5) {
+    const columns = new Set(
+      db
+        .prepare('PRAGMA table_info(message)')
+        .all()
+        .map((row) => row.name)
+    )
+    if (!columns.has('version')) {
+      db.exec('ALTER TABLE message ADD COLUMN version INTEGER NOT NULL DEFAULT 0')
+    }
+    if (!columns.has('edited_at')) {
+      db.exec('ALTER TABLE message ADD COLUMN edited_at TEXT')
+    }
+    if (!columns.has('body_format')) {
+      db.exec('ALTER TABLE message ADD COLUMN body_format TEXT')
     }
   }
   db.pragma(`user_version = ${CHAT_STORE_SCHEMA_VERSION}`)

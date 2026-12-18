@@ -1,3 +1,4 @@
+import { MessageEditField, useMessageEdit } from '../people/message-edit'
 import { MentionComposerColumn } from '../people/composer/MentionComposerColumn'
 import { ArrowUp, AtSign } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -110,6 +111,7 @@ export function UnifiedGroupComposer({
   const voiceRecorder = useVoiceRecorder({ disabled: isClosed })
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
+  const edit = useMessageEdit()
 
   const handleVoiceTranscribe = (): void => {
     void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
@@ -136,7 +138,7 @@ export function UnifiedGroupComposer({
         className="relative mx-auto w-full max-w-(--chat-content-max-width)"
       >
         {aboveComposer}
-        {mentionOpen ? (
+        {mentionOpen && !edit?.target ? (
           <UnifiedGroupMentionPicker
             status={mentionStatus}
             candidates={mentionCandidates}
@@ -148,10 +150,10 @@ export function UnifiedGroupComposer({
           />
         ) : null}
         <NativeChatComposerCard
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-          className={cn(isDraggingImages && 'border-primary/60 ring-1 ring-primary/30')}
+          onDragOver={edit?.target ? undefined : onDragOver}
+          onDragLeave={edit?.target ? undefined : onDragLeave}
+          onDrop={edit?.target ? undefined : onDrop}
+          className={cn('people-composer', isDraggingImages && 'bg-muted')}
         >
           <input
             ref={fileInputRef}
@@ -162,89 +164,121 @@ export function UnifiedGroupComposer({
             data-chat-image-input=""
             onChange={onFileInputChange}
           />
-          {quotedMessage ? (
-            <ConversationQuotePreviewBar quote={quotedMessage} onCancel={onClearQuote} />
-          ) : null}
-          <StagedChatDocuments documents={documents} />
-          <ChatImageAttachmentStrip
-            attachments={images}
-            onRemove={onRemoveImage}
-            notice={imageNotice}
-          />
-          {isVoiceRailActive ? (
-            <div className="p-0.5">
-              <VoiceRecordingRail
-                state={voiceRecorder.state}
-                allowVoiceMessage={Boolean(onSendVoice)}
-                onCancel={voiceRecorder.cancel}
-                onTranscribe={handleVoiceTranscribe}
-                onSendVoice={onSendVoice ? handleSendVoice : undefined}
-                onRetry={() => void voiceRecorder.start()}
-              />
-            </div>
-          ) : null}
-          <div className={cn(isVoiceRailActive && 'hidden')}>
-            <MentionHighlightTextarea
-              textareaRef={inputRef}
-              rows={1}
-              value={draft}
-              disabled={isClosed || documents?.busy}
-              mentionHints={mentionHints}
-              placeholder={t('bots.groups.messagePlaceholder', 'Message {{title}}', {
-                title: group.title
-              })}
-              onChange={(event) => {
-                onDraftChange(
-                  event.target.value,
-                  event.target.selectionStart ?? event.target.value.length
-                )
-              }}
-              onSelect={(event) => {
-                onCaretChange(
-                  event.currentTarget.selectionStart ?? event.currentTarget.value.length
-                )
-              }}
-              onPasteCapture={onPasteCapture}
-              onKeyDown={onKeyDown}
-              className="scrollbar-sleek min-h-6 max-h-[calc(8lh+0.5rem)] w-full resize-none overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong placeholder:text-muted-foreground outline-none pointer-coarse:min-h-10"
+          {edit?.target ? (
+            <MessageEditField
+              session={edit}
+              message={edit.target}
+              tools={
+                <>
+                  <NativeChatAttachButton disabled onAttach={onOpenImagePicker ?? (() => {})} />
+                  <Button
+                    type="button"
+                    variant="composer-icon"
+                    size="composer-icon"
+                    aria-label={t('people.chat.mention', 'Mention')}
+                    disabled
+                  >
+                    <AtSign className="size-3.5" />
+                  </Button>
+                </>
+              }
             />
-            <div className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint">
-              <div className="flex items-center gap-0.5">
-                <NativeChatAttachButton disabled={isClosed} onAttach={onOpenImagePicker} />
-                <AddChatDocumentButton documents={documents} />
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="composer-icon"
-                      size="composer-icon"
-                      aria-label={t('people.chat.mention', 'Mention')}
-                      onClick={onInsertAtMention}
-                    >
-                      <AtSign className="size-3.5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={4}>
-                    {t('people.chat.mention', 'Mention')}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <NativeChatDictationButton
-                  disabled={isClosed}
-                  isDictating={false}
-                  isHoldMode={false}
-                  onToggle={() => void voiceRecorder.start()}
-                  onHoldStart={() => void voiceRecorder.start()}
-                  onHoldEnd={() => {}}
+          ) : null}
+          <div hidden={!!edit?.target}>
+            {quotedMessage ? (
+              <ConversationQuotePreviewBar quote={quotedMessage} onCancel={onClearQuote} />
+            ) : null}
+            <StagedChatDocuments documents={documents} />
+            <ChatImageAttachmentStrip
+              attachments={images}
+              onRemove={onRemoveImage}
+              notice={imageNotice}
+            />
+            {isVoiceRailActive ? (
+              <div className="p-0.5">
+                <VoiceRecordingRail
+                  state={voiceRecorder.state}
+                  allowVoiceMessage={Boolean(onSendVoice)}
+                  onCancel={voiceRecorder.cancel}
+                  onTranscribe={handleVoiceTranscribe}
+                  onSendVoice={onSendVoice ? handleSendVoice : undefined}
+                  onRetry={() => void voiceRecorder.start()}
                 />
-                <NativeChatComposerPrimaryButton
-                  aria-label={t('people.chat.send', 'Send message')}
-                  disabled={!canSend}
-                  onClick={onSubmit}
-                >
-                  <ArrowUp className="size-4" />
-                </NativeChatComposerPrimaryButton>
+              </div>
+            ) : null}
+            <div className={cn(isVoiceRailActive && 'hidden')}>
+              <MentionHighlightTextarea
+                textareaRef={inputRef}
+                rows={1}
+                value={draft}
+                disabled={isClosed || documents?.busy}
+                mentionHints={mentionHints}
+                placeholder={t('bots.groups.messagePlaceholder', 'Message {{title}}', {
+                  title: group.title
+                })}
+                onChange={(event) => {
+                  onDraftChange(
+                    event.target.value,
+                    event.target.selectionStart ?? event.target.value.length
+                  )
+                }}
+                onSelect={(event) => {
+                  onCaretChange(
+                    event.currentTarget.selectionStart ?? event.currentTarget.value.length
+                  )
+                }}
+                onPasteCapture={onPasteCapture}
+                onKeyDown={(event) => {
+                  if (
+                    mentionOpen ||
+                    images.length ||
+                    quotedMessage ||
+                    documents?.files.length ||
+                    !edit?.shortcut(event)
+                  ) {
+                    onKeyDown(event)
+                  }
+                }}
+                className="scrollbar-sleek min-h-6 max-h-[calc(8lh+0.5rem)] w-full resize-none overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong placeholder:text-muted-foreground outline-none pointer-coarse:min-h-10"
+              />
+              <div className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint">
+                <div className="flex items-center gap-0.5">
+                  <NativeChatAttachButton disabled={isClosed} onAttach={onOpenImagePicker} />
+                  <AddChatDocumentButton documents={documents} />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="composer-icon"
+                        size="composer-icon"
+                        aria-label={t('people.chat.mention', 'Mention')}
+                        onClick={onInsertAtMention}
+                      >
+                        <AtSign className="size-3.5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={4}>
+                      {t('people.chat.mention', 'Mention')}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <NativeChatDictationButton
+                    disabled={isClosed}
+                    isDictating={false}
+                    isHoldMode={false}
+                    onToggle={() => void voiceRecorder.start()}
+                    onHoldStart={() => void voiceRecorder.start()}
+                    onHoldEnd={() => {}}
+                  />
+                  <NativeChatComposerPrimaryButton
+                    aria-label={t('people.chat.send', 'Send message')}
+                    disabled={!canSend}
+                    onClick={onSubmit}
+                  >
+                    <ArrowUp className="size-4" />
+                  </NativeChatComposerPrimaryButton>
+                </div>
               </div>
             </div>
           </div>

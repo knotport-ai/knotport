@@ -60,7 +60,7 @@ export function enqueueOutboxMessageInDb(
   const localOrder = nextLocalOrderInDb(db)
   db.prepare(
     `INSERT INTO message (${MESSAGE_COLUMNS})
-     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL)`
+     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL)`
   ).run(
     args.conversationId,
     args.clientId,
