@@ -355,22 +355,20 @@ export function PrivateModeChatPane({
           stagedImages={stagedImages.map((entry) => entry.attachment)}
           quotedMessage={interactions.quotedMessage}
           onClearQuote={interactions.clearQuote}
-          aboveComposer={
-            <>
-              <SharedBotApprovalStack conversationId={peerEndpointId} bots={ownBots} />
-              <DirectChatBotMentionOverlays
-                personName={person.name}
-                firstBringBot={botMentions.firstBringBot}
-                bringingBot={botMentions.bringingBot}
-                mentionOpen={Boolean(botMentions.mentionTrigger)}
-                matchingBots={botMentions.matchingBots}
-                mentionIndex={botMentions.mentionIndex}
-                onHoverIndex={botMentions.setMentionIndex}
-                onPickBot={botMentions.pickBot}
-                onChoosePermission={botMentions.handlePermissionChoice}
-                onDismissPermission={botMentions.dismissFirstBring}
-              />
-            </>
+          aboveComposer={<SharedBotApprovalStack conversationId={peerEndpointId} bots={ownBots} />}
+          composerPopover={
+            <DirectChatBotMentionOverlays
+              personName={person.name}
+              firstBringBot={botMentions.firstBringBot}
+              bringingBot={botMentions.bringingBot}
+              mentionOpen={Boolean(botMentions.mentionTrigger)}
+              matchingBots={botMentions.matchingBots}
+              mentionIndex={botMentions.mentionIndex}
+              onHoverIndex={botMentions.setMentionIndex}
+              onPickBot={botMentions.pickBot}
+              onChoosePermission={botMentions.handlePermissionChoice}
+              onDismissPermission={botMentions.dismissFirstBring}
+            />
           }
           onDraftChange={(value, caret) => {
             setDraft(value)

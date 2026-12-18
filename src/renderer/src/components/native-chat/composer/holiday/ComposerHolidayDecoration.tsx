@@ -1,10 +1,13 @@
-import { useEffect, useId, useState } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   showHolidayDecorations,
   type HolidayDecorations
 } from '../../../../../../shared/settings/holiday-decorations'
+import { ComposerRoofContext, ComposerRoofHostContext } from './composer-roof'
+import { alignHolidayLoops, useComposerRoofGlide } from './use-composer-roof-glide'
 import './composer-holiday.css'
 
 const flakeConfigs = [
@@ -180,16 +183,25 @@ function ComposerOrnaments() {
   )
 }
 
+/** The sky band above a composer card. Its roof rests on the card, and rides up onto a menu while
+ *  one is open over the band (see composer-roof.ts), so the menu stays as close to the card as it
+ *  sits with no band. */
 export function ComposerHolidayDecoration() {
   const t = useTranslate()
   const mode = useAppStore((state) => state.settings?.holidayDecorations ?? 'auto')
   const updateSettings = useAppStore((state) => state.updateSettings)
   const enabled = useHolidaySeason(mode)
+  const host = useContext(ComposerRoofHostContext)
+  const follow = useContext(ComposerRoofContext)?.follow
+  const band = useRef<HTMLDivElement>(null)
+  const layer = useRef<HTMLDivElement>(null)
+  useComposerRoofGlide(band, layer, host, follow)
+  useLayoutEffect(() => alignHolidayLoops(layer.current), [host, enabled])
   const label = enabled
     ? t('holiday.disable', 'Turn off holiday decorations')
     : t('holiday.enable', 'Turn on holiday decorations')
-  return (
-    <div className="composer-holiday">
+  const roof = (
+    <div ref={layer} className="composer-roof" data-roof-riding={host ? '' : undefined}>
       {enabled && <ComposerOrnaments />}
       <button
         type="button"
@@ -197,6 +209,8 @@ export function ComposerHolidayDecoration() {
         aria-pressed={enabled}
         aria-label={label}
         title={label}
+        // Keep focus (and an open menu's keyboard) in the composer.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => void updateSettings({ holidayDecorations: enabled ? 'off' : 'on' })}
       >
         <svg
@@ -219,6 +233,11 @@ export function ComposerHolidayDecoration() {
           <polyline points="6.8 17.1 7.8 14.4 5.2 13.4" />
         </svg>
       </button>
+    </div>
+  )
+  return (
+    <div ref={band} className="composer-holiday" data-composer-roof-band="">
+      {host ? createPortal(roof, host) : roof}
     </div>
   )
 }

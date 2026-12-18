@@ -1,4 +1,9 @@
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
+import {
+  ComposerRoofContext,
+  ComposerRoofHostContext,
+  useComposerRoofProvider
+} from '../holiday/composer-roof'
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 
@@ -11,19 +16,28 @@ export function NativeChatComposerColumn({
   launch?: boolean
   children: ReactNode
 }): React.JSX.Element {
+  // The column's menus lend the holiday roof their top edge while they are open.
+  const { roof, host } = useComposerRoofProvider()
   return (
-    <div
-      data-composer-field={launch ? undefined : ''}
-      className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
-    >
-      <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
+    <ComposerRoofContext value={roof}>
+      <ComposerRoofHostContext value={host}>
         <div
-          className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
+          data-composer-field={launch ? undefined : ''}
+          className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
         >
-          {children}
+          <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
+            <div
+              className={cn(
+                'relative w-full',
+                docked && 'mx-auto max-w-(--chat-content-max-width)'
+              )}
+            >
+              {children}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </ComposerRoofHostContext>
+    </ComposerRoofContext>
   )
 }
 
@@ -37,6 +51,7 @@ export function NativeChatComposerCard({
   onDragOver,
   onDragLeave,
   onDrop,
+  popover,
   children
 }: {
   ref?: Ref<HTMLDivElement>
@@ -48,11 +63,15 @@ export function NativeChatComposerCard({
   onDragOver?: React.DragEventHandler<HTMLDivElement>
   onDragLeave?: React.DragEventHandler<HTMLDivElement>
   onDrop?: React.DragEventHandler<HTMLDivElement>
+  /** In-flow menus and prompts anchored on the card (People and Group `@` lists): they sit between
+   *  the holiday band and the card, so the roof rides on their top edge and they keep a tight gap. */
+  popover?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
   return (
     <>
       {!launch && !editing && !joined && <ComposerHolidayDecoration />}
+      {popover !== undefined && <div data-composer-popover-slot="">{popover}</div>}
       <div
         ref={ref}
         data-native-chat-dock-pinned={launch ? undefined : ''}
