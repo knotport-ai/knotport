@@ -1,3 +1,4 @@
+import { registerSplitMenu, type SplitMenuRequest } from './split-menu-request'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { useAppStore } from '../../../store/index'
@@ -7,6 +8,7 @@ const NEW_TAB_MENU_TERMINAL_FOCUS_RETRY_MS = 50
 const NEW_TAB_MENU_TERMINAL_FOCUS_TIMEOUT_MS = 5000
 
 export type TabBarCreateMenuShell = {
+  splitRequest?: SplitMenuRequest
   newTabMenuOpen: boolean
   setNewTabMenuOpen: (open: boolean) => void
   runPendingNewTabMenuFocusAfterClose: () => void
@@ -17,9 +19,25 @@ export type TabBarCreateMenuShell = {
 }
 
 /** Lightweight open/focus shell owned by TabBar; picker/row hooks mount only while the menu is open. */
-export function useTabBarCreateMenuShell(): TabBarCreateMenuShell {
+export function useTabBarCreateMenuShell(
+  worktreeId: string,
+  groupId: string
+): TabBarCreateMenuShell {
   // Why: <webview> clicks are out-of-process, so Radix's document-pointerdown outside-click check misses them; use window blur.
   const [newTabMenuOpen, setNewTabMenuOpen] = useState(false)
+  const [splitRequest, setSplitRequest] = useState<SplitMenuRequest>()
+  const returnFocus = useRef<HTMLElement | null>(null)
+  useEffect(
+    () =>
+      registerSplitMenu(worktreeId, groupId, (request) => {
+        returnFocus.current =
+          request.trigger ??
+          (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+        setSplitRequest(request)
+        setNewTabMenuOpen(true)
+      }),
+    [worktreeId, groupId]
+  )
   useTabCreateMenuOpenBodyFlag(newTabMenuOpen)
 
   const pendingNewTabMenuFocusRef = useRef<{ focus: () => void; synchronous?: true } | null>(null)
@@ -81,7 +99,18 @@ export function useTabBarCreateMenuShell(): TabBarCreateMenuShell {
   )
 
   const runPendingNewTabMenuFocusAfterClose = useCallback((): void => {
+    const previous = returnFocus.current
+    returnFocus.current = null
+    setSplitRequest(undefined)
     const pendingFocus = pendingNewTabMenuFocusRef.current
+    if (
+      !pendingFocus &&
+      previous?.isConnected &&
+      (document.activeElement === document.body ||
+        document.activeElement?.closest('[data-create-menu]'))
+    ) {
+      previous.focus({ preventScroll: true })
+    }
     pendingNewTabMenuFocusRef.current = null
     clearPendingNewTabMenuFocusAnimation()
     clearPendingNewTabMenuFocusRetry()
@@ -119,6 +148,7 @@ export function useTabBarCreateMenuShell(): TabBarCreateMenuShell {
 
   return useMemo(
     () => ({
+      splitRequest,
       newTabMenuOpen,
       setNewTabMenuOpen,
       runPendingNewTabMenuFocusAfterClose,
@@ -129,6 +159,7 @@ export function useTabBarCreateMenuShell(): TabBarCreateMenuShell {
     }),
     [
       clearPendingNewTabMenuFocusOnUnmount,
+      splitRequest,
       newTabMenuOpen,
       queueFocusAfterNewTabMenuClose,
       queueNewActiveTerminalFocusAfterNewTabMenuClose,

@@ -1,4 +1,6 @@
-import { useCallback } from 'react'
+import { StageTabActions } from '@/app-shell/stage/StageTabActions'
+import { StageContext } from '@/app-shell/stage/stage-context'
+import { useContext as useStageContext, useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
@@ -45,9 +47,13 @@ export function TabGroupHeaderStrip({
   reserveCollapsedSidebarHeaderSpace,
   hoveredTabInsertion
 }: TabGroupHeaderStripProps): React.JSX.Element {
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
+  const savedOpen = useAppStore((state) => state.rightSidebarOpen)
+  const stage = useStageContext(StageContext)
+  const rightSidebarOpen = stage?.rightSidebarOpen ?? savedOpen
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
+  const lifted =
+    stage?.worktreeId === worktreeId && stage.groupId === groupId && stage.mode === 'peek'
+  const reserveRightTitlebarSpace = !lifted && reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
     activeTab,
@@ -222,6 +228,9 @@ export function TabGroupHeaderStrip({
             hasSplitGroups={hasSplitGroups}
             onCloseGroup={commands.closeGroup}
           />
+          {stage?.worktreeId === worktreeId && stage.groupId ? (
+            <StageTabActions stage={stage} groupId={groupId} active={activeTab} />
+          ) : null}
         </div>
         {/* Why: this no-drag spacer keeps right-sidebar controls clickable. */}
         {reserveRightTitlebarSpace ? (

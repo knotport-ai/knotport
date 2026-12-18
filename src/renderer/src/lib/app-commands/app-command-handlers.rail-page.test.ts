@@ -97,7 +97,7 @@ it('on a rail page the list commands return to Workspaces with the list showing 
 })
 
 it('elsewhere the list commands keep their behavior', () => {
-  // Workspaces with the rail on, and a page with the rail off: Cmd+B toggles in place.
+  // On a rail page, a legacy disabled preference cannot prevent returning to the list.
   setUp(true, true)
   handlers().get('sidebar.left.toggle')?.()
   expect(useAppStore.getState()).toMatchObject({ activeView: 'terminal', sidebarOpen: false })
@@ -105,7 +105,7 @@ it('elsewhere the list commands keep their behavior', () => {
   setUp(false, true)
   useAppStore.getState().openTaskPage()
   handlers().get('sidebar.left.toggle')?.()
-  expect(useAppStore.getState()).toMatchObject({ activeView: 'tasks', sidebarOpen: false })
+  expect(useAppStore.getState()).toMatchObject({ activeView: 'terminal', sidebarOpen: true })
 
   // Settings: the board command is not claimed and fires nothing.
   setUp(true, true)

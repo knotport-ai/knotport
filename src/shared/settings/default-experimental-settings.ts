@@ -11,7 +11,7 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   agentHibernationIdleMs: 30 * 60 * 1000,
   experimentalNewWorktreeCardStyle: true,
   experimentalWorktreeCardV2: true,
-  // New profiles only; saved profiles without a choice keep both off (keepAppRailAndActivityCenterOffForExistingProfiles).
+  // Compatibility values for clients that still read the former rail preferences.
   experimentalAppRail: true,
   appRailAutoHide: false,
   experimentalRustTerminalHost: false,

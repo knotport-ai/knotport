@@ -21,8 +21,6 @@ import {
   ONE_SHOT_MIGRATION_MARKERS
 } from './new-profile-cohort-seeds'
 
-const APP_RAIL_ROLLOUT_KEYS = ['experimentalAppRail', 'experimentalActivityCenter'] as const
-
 type LoadedCohortMigrationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave'>
 
 export class LoadedCohortMigrationOperations {
@@ -171,8 +169,8 @@ export class LoadedCohortMigrationOperations {
     }
   }
 
-  /** App rail and Activity Center start on for new profiles; profiles saved before without a choice keep each off. */
-  keepAppRailAndActivityCenterOffForExistingProfiles(
+  /** Preserve Activity inbox opt-in separately from the permanently docked rail. */
+  keepActivityCenterOffForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
   ): PersistedState {
@@ -180,13 +178,11 @@ export class LoadedCohortMigrationOperations {
       return state
     }
     const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    const keptOff = APP_RAIL_ROLLOUT_KEYS.filter((key) => typeof saved?.[key] !== 'boolean')
-    if (keptOff.length === 0) {
+    if (typeof saved?.experimentalActivityCenter === 'boolean') {
       return state
     }
     this.runtime.loadNeedsSave = true
-    const off = Object.fromEntries(keptOff.map((key) => [key, false]))
-    return { ...state, settings: { ...state.settings, ...off } }
+    return { ...state, settings: { ...state.settings, experimentalActivityCenter: false } }
   }
 
   /** Keep the desktop Mobile entry visible when a saved profile never chose a preference. */

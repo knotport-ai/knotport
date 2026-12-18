@@ -9,7 +9,7 @@ import { selectTerminalTheme } from '../../../../shared/terminal-themes/terminal
 
 /**
  * A divider color changed from its default also paints tab-group splits, above any theme token;
- * the default stays unset so the built-in 3:1 split color (or the theme's) shows.
+ * the gutter blends the chosen tint with the underlying canvas.
  */
 export function useSplitDividerSetting(): void {
   const systemPrefersDark = useSystemPrefersDark()

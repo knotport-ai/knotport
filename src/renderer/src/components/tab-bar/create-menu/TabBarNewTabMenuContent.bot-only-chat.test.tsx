@@ -1,4 +1,8 @@
 // @vitest-environment happy-dom
+import { requestSplitMenu } from './split-menu-request'
+import { botPanelPage, fixtureCos } from '@/component-fixtures/fixture-bot-panel'
+import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
+import * as agentRows from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { DndContext } from '@dnd-kit/core'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -64,6 +68,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   cleanup()
   publishBots([])
   useAppStore.setState(initial, true)
@@ -86,38 +91,7 @@ it('routes AI chat creation on a non-Bot repo checkout through Bots alongside de
     activeGroupIdByWorktree: { [checkout.id]: 'g-1' }
   })
 
-  const noop = (): void => {}
-  const view = render(
-    <TooltipProvider>
-      <ConfirmationDialogProvider>
-        <DndContext>
-          <TabBar
-            tabs={[]}
-            activeTabId={null}
-            activeTabType="terminal"
-            worktreeId={checkout.id}
-            groupId="g-1"
-            groupActiveTabId={null}
-            expandedPaneByTabId={{}}
-            showAgentLaunchItems
-            onActivate={noop}
-            onClose={noop}
-            onCloseOthers={noop}
-            onCloseToRight={noop}
-            onCloseToLeft={noop}
-            onNewTerminalTab={noop}
-            onNewBrowserTab={noop}
-            onNewFileTab={noop}
-            onOpenFileTab={noop}
-            onSetCustomTitle={noop}
-            onSetTabColor={noop}
-            onTogglePaneExpand={noop}
-          />
-        </DndContext>
-      </ConfirmationDialogProvider>
-    </TooltipProvider>
-  )
-
+  const view = renderMenu(checkout.id)
   const trigger = view.baseElement.querySelector('[data-contextual-tour-target="tab-create-menu"]')!
   await act(async () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
@@ -137,3 +111,120 @@ it('routes AI chat creation on a non-Bot repo checkout through Bots alongside de
   expect(menuText).not.toMatch(/home chat/i)
   expect(view.baseElement.querySelector('[data-projected-agent-menu-item]')).toBeNull()
 })
+
+function renderMenu(workspaceId: string, offerOpenFile = true) {
+  const noop = (): void => {}
+  return render(
+    <TooltipProvider>
+      <ConfirmationDialogProvider>
+        <DndContext>
+          <TabBar
+            tabs={[]}
+            activeTabId={null}
+            activeTabType="terminal"
+            worktreeId={workspaceId}
+            groupId="g-1"
+            groupActiveTabId={null}
+            expandedPaneByTabId={{}}
+            showAgentLaunchItems
+            onActivate={noop}
+            onClose={noop}
+            onCloseOthers={noop}
+            onCloseToRight={noop}
+            onCloseToLeft={noop}
+            onNewTerminalTab={noop}
+            onNewBrowserTab={noop}
+            onNewFileTab={noop}
+            onOpenEntry={async () => {}}
+            onNewSimulatorTab={noop}
+            onOpenFileTab={offerOpenFile ? noop : undefined}
+            onSetCustomTitle={noop}
+            onSetTabColor={noop}
+            onTogglePaneExpand={noop}
+          />
+        </DndContext>
+      </ConfirmationDialogProvider>
+    </TooltipProvider>
+  )
+}
+
+it.each(['split', 'plus'])(
+  'opens the complete bot menu for %s with zero layout writes on cancel',
+  async (origin) => {
+    const page = botPanelPage(true, null)
+    const workspaceId = page.activeWorktreeId!
+    const agents = ['codex', 'claude', 'antigravity', 'omp', 'gemini'] as const
+    vi.spyOn(agentRows, 'useNewTabAgentMenuRows').mockReturnValue({
+      state: 'settled',
+      rows: agents.map((agent) => ({ kind: 'chat', agent })),
+      detection: {
+        detectedIds: [...agents],
+        isLoading: false,
+        detectionFailed: false,
+        isRefreshing: false,
+        needsServerUpdate: false,
+        refresh: async () => []
+      }
+    })
+    setBotHostListing({ hosts: [{ hostId: 'local', state: 'live' }], updateNeeded: [] })
+    publishBots([{ ...fixtureCos, agent: 'codex' }])
+    useAppStore.setState({
+      ...page,
+      settings: { ...getDefaultSettings('/workspace'), mobileEmulatorEnabled: true }
+    })
+    const view = renderMenu(workspaceId, false)
+    const trigger = view.baseElement.querySelector<HTMLButtonElement>(
+      '[data-contextual-tour-target="tab-create-menu"]'
+    )!
+    const before = useAppStore.getState()
+
+    trigger.focus()
+    await act(async () => {
+      if (origin === 'split') {
+        expect(
+          requestSplitMenu({
+            worktreeId: workspaceId,
+            sourceGroupId: 'g-1',
+            splitDirection: 'right'
+          })
+        ).toBe(true)
+      } else {
+        fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+        fireEvent.click(trigger)
+      }
+    })
+    await vi.waitFor(() =>
+      expect(view.baseElement.querySelector('[data-create-menu]')).not.toBeNull()
+    )
+    const menu = view.baseElement.querySelector('[data-create-menu]')!
+    expect(menu.querySelector('input')?.placeholder).toBe(
+      'Search open tabs, history, files, URLs, agents…'
+    )
+    for (const label of [
+      'New chat',
+      'New Claude Code chat',
+      'New Antigravity chat',
+      'New OMP chat',
+      'New Gemini chat',
+      'Reset chat',
+      'starts fresh',
+      'Agent settings…'
+    ]) {
+      expect(menu.textContent).toContain(label)
+    }
+    expect(
+      [...menu.querySelectorAll('[data-create-row-item]')].map((el) =>
+        el.getAttribute('data-create-row-item')
+      )
+    ).toEqual(['terminal', 'browser', 'markdown', 'mobile-emulator'])
+    expect(menu.querySelectorAll('.lucide-settings')).toHaveLength(2)
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    await vi.waitFor(() => expect(view.baseElement.querySelector('[data-create-menu]')).toBeNull())
+    const after = useAppStore.getState()
+    expect(after.layoutByWorktree).toBe(before.layoutByWorktree)
+    expect(after.groupsByWorktree).toBe(before.groupsByWorktree)
+    expect(after.unifiedTabsByWorktree).toBe(before.unifiedTabsByWorktree)
+    expect(after.activeGroupIdByWorktree).toBe(before.activeGroupIdByWorktree)
+    expect(after.rightSidebarOpen).toBe(true)
+  }
+)

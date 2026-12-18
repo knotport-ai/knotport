@@ -1,5 +1,5 @@
 import React from 'react'
-import { LoaderCircle, MoreHorizontal, RefreshCw, X } from 'lucide-react'
+import { LoaderCircle, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -9,8 +9,6 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store/index'
-import { selectAppRailVisible } from '@/components/app-rail/app-rail-layout'
 import { RAIL_PAGE_GUTTER_X } from './RailPage'
 
 /** Hidden when the page is narrow; the control keeps its accessible name through `aria-label`. */
@@ -47,7 +45,6 @@ export function RailPageHeader({
   headingProps,
   count,
   badge,
-  close,
   scope,
   meta,
   metaTitle,
@@ -60,8 +57,6 @@ export function RailPageHeader({
   count?: number | null
   /** Optional non-interactive tag after the count (e.g. Alpha). */
   badge?: React.ReactNode
-  /** Shown only with the rail off: rail-on users leave through the rail, Esc or Back (UX-D Q1). */
-  close?: { label: string; tooltip: string; onClose: () => void }
   scope?: React.ReactNode
   /** Muted context text after the scope; hidden when narrow. */
   meta?: React.ReactNode
@@ -69,28 +64,9 @@ export function RailPageHeader({
   actions?: React.ReactNode
   className?: string
 }): React.JSX.Element {
-  const railVisible = useAppStore(selectAppRailVisible)
   return (
     <RailPageBand className={className}>
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        {close && !railVisible ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-toolbar"
-                onClick={close.onClose}
-                aria-label={close.label}
-                data-rail-page-close=""
-              >
-                <X className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>
-              {close.tooltip}
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
         <h1
           {...headingProps}
           className={cn(

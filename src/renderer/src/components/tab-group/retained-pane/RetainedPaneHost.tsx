@@ -1,3 +1,4 @@
+import { useWindowStage } from '@/app-shell/stage/stage-context'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { tabGroupBodyAnchorName } from './tab-group-body-anchor'
@@ -150,11 +151,18 @@ export function RetainedPaneHost({
   }, [groupId, onFocusOwningGroup])
 
   const paneFrame = useTabGroupOverlayFrame(worktreeId)
+  const stage = useWindowStage(worktreeId)
+  const lifted =
+    stage?.groupId === groupId &&
+    stage?.mode === 'peek' &&
+    isVisible &&
+    shouldUseCssAnchorPositioning()
 
   return (
     <div
       ref={overlayRef}
-      style={style}
+      style={lifted ? { ...style, position: 'fixed', zIndex: 42 } : style}
+      data-stage-tool={lifted ? '' : undefined}
       // Pane-local layers cannot compete with app notifications or escape their split rectangle.
       className="isolate z-10 min-h-0 min-w-0 overflow-hidden"
       data-retained-pane-host=""

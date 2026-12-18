@@ -1,3 +1,4 @@
+import SidebarNav from '@/components/sidebar/chrome/SidebarNav'
 // The sidebar a People fixture sits in: its own viewport, the split with Groups and Bots below People, a
 // Projects header, and stand-ins for the links above and the workspaces below.
 import { stubBots } from './fixture-bots'
@@ -84,18 +85,6 @@ export function setup(): void {
   stubBots(BOTS, undefined, { results: { 'bots.groups.list': { groups: GROUPS } } })
 }
 
-function NavStandIn(): React.JSX.Element {
-  return (
-    <div className="flex shrink-0 flex-col gap-1 px-2 pt-2">
-      {['Search', 'Tasks', 'Automations', 'Knotport Mobile'].map((label) => (
-        <div key={label} className="rounded-md px-2 py-1.5 text-[13px] text-muted-foreground">
-          {label}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 const PROJECT_STAND_INS = Array.from({ length: 6 }, (_, index) => `Project workspace ${index + 1}`)
 
 function ProjectsStandIn(): React.JSX.Element {
@@ -138,7 +127,7 @@ export function SidebarFrame({
       >
         {lead ? <div aria-hidden className="shrink-0" style={{ height: lead }} /> : null}
         <SidebarContentViewport>
-          {nav ? <NavStandIn /> : null}
+          {nav ? <SidebarNav /> : null}
           <SidebarBotsSplit>
             {snapshot ? (
               <FixturePeople snapshot={snapshot} behavior={behavior}>

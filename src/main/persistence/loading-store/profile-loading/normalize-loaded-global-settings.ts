@@ -108,6 +108,8 @@ export function normalizeLoadedGlobalSettings(
       defaults.settings
     ),
     ...loadedWorkerSettings(parsed.settings),
+    experimentalAppRail: true,
+    appRailAutoHide: false,
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),
     botGroupSpeaking: normalizeBotGroupSpeaking(parsed.settings?.botGroupSpeaking),
     ...normalizeAgentDefaultSurfaceDefaultChat(parsed.settings),

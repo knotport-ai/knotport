@@ -1,3 +1,4 @@
+import type { TabSplitTarget } from '../../tabs/tabs-slice-contract'
 // Window writes OpenFile immediately but selects proposed tabs only after main frames draw them. Tab consumers wait via afterPendingTab.
 
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -25,6 +26,7 @@ import {
 } from '../../../../../../shared/workspace-layout/published-layout/workspace-layout-published'
 
 type EditorTabOpen = {
+  split?: TabSplitTarget
   fixedTabId?: string
   fileId: string
   worktreeId: string
@@ -87,14 +89,23 @@ export function openEditorTabThroughLayoutOwner(
     return null
   }
   const tabId = open.fixedTabId ?? createBrowserUuid()
-  const groupId = placementGroupId(state, worktreeId, open.groupId)
+  const groupId = open.split
+    ? createBrowserUuid()
+    : placementGroupId(state, worktreeId, open.groupId)
   const command: WindowLayoutCommand = {
     type: 'openEditorTab',
     tabId,
     fileId,
     contentType: open.contentType,
     ...editorTabContent(file, worktreeId),
-    ...(groupId ? { groupId, ...newGroupSplitOf(state, worktreeId, groupId, tabId) } : {}),
+    ...(open.split
+      ? {
+          groupId,
+          split: { besideGroupId: open.split.sourceGroupId, direction: open.split.splitDirection }
+        }
+      : groupId
+        ? { groupId, ...newGroupSplitOf(state, worktreeId, groupId, tabId) }
+        : {}),
     ...(open.index !== undefined ? { index: open.index } : {}),
     // Main stamps the tab's time (ledger L186); the frame draws it.
     ...(open.isPreview ? { preview: true } : {})

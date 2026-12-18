@@ -1,3 +1,5 @@
+import type { TabSplitTarget } from '@/store/slices/tabs/tabs-slice-contract'
+import { placeMaterializedTab } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { targetBotChatLatest } from '@/lib/agent-session/open/bot-link-item-target'
@@ -144,7 +146,8 @@ export async function openBotChatTab(
 export function startAndOpenBotChat(
   bot: BotHome,
   start: () => Promise<string>,
-  onError: (error: unknown) => void
+  onError: (error: unknown) => void,
+  split?: TabSplitTarget
 ): void {
   const intent = clickBotOpen()
   const focus = captureNativeChatComposerFocusIntent()
@@ -158,11 +161,17 @@ export function startAndOpenBotChat(
       const shown = shownChatTab(workspaceId, sessionId)
       if (shown) {
         intent.stop()
+        if (split) {
+          placeMaterializedTab(workspaceId, shown.id, split)
+        }
         targetBotChatLatest(sessionId)
         focus.request(shown.id, { revealDraft: true })
         return
       }
       if (await openBotChatTab(bot, sessionId, intent)) {
+        if (split) {
+          placeMaterializedTab(workspaceId, sessionId, split)
+        }
         focusChatComposer(workspaceId, sessionId)
       } else {
         focus.cancel()

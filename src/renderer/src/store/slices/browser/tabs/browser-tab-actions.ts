@@ -1,3 +1,4 @@
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 import { queueKagiPrivateInitialNavigation } from '@/lib/kagi-private-initial-navigation'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
@@ -227,7 +228,7 @@ export function createBrowserTabActions(
         throw new Error(browserAvailability.reason)
       }
       const defaultUrl = state.browserDefaultUrl ?? 'about:blank'
-      const split = splitDirection ? { sourceGroupId: groupId, splitDirection } : undefined
+      const placement = workspaceToolPlacement(state, worktreeId, groupId, splitDirection)
       const runtimeEnvironmentId = runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
       if (browserAvailability.provider === 'paired-runtime') {
         if (!runtimeEnvironmentId) {
@@ -242,8 +243,7 @@ export function createBrowserTabActions(
             environmentId: runtimeEnvironmentId,
             url: defaultUrl,
             ...resolveWebRuntimeBrowserClientTargetGroup(
-              get(),
-              { workspaceId: worktreeId, targetGroupId: groupId, split },
+              { workspaceId: worktreeId, ...placement },
               runtimeEnvironmentId
             )
           })
@@ -265,7 +265,7 @@ export function createBrowserTabActions(
         title: translate('auto.store.slices.browser.d175274b6d', 'New Browser Tab'),
         focusAddressBar: true,
         browserRuntimeEnvironmentId: null,
-        ...(split ? { split } : { targetGroupId: groupId })
+        ...placement
       })
       get().recordFeatureInteraction('browser-tab-created')
     },

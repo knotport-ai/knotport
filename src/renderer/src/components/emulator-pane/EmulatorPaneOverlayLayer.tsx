@@ -1,3 +1,4 @@
+import { useWindowStage } from '@/app-shell/stage/stage-context'
 import { memo, useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
@@ -26,6 +27,8 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
   onFocusOwningGroup
 }: SimulatorOverlaySlotProps): React.JSX.Element {
   const paneFrame = useTabGroupOverlayFrame(tab.worktreeId)
+  const stage = useWindowStage(tab.worktreeId)
+  const lifted = stage?.mode === 'peek' && stage.groupId === groupId && isActive
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   const style: React.CSSProperties = useMemo(
     () =>
@@ -47,7 +50,8 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
 
   return (
     <div
-      style={style}
+      style={lifted ? { ...style, position: 'fixed', zIndex: 42 } : style}
+      data-stage-tool={lifted ? '' : undefined}
       className="knotport-emulator-overlay-slot flex min-h-0 min-w-0 flex-col overflow-hidden"
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
       {...paneFrame}

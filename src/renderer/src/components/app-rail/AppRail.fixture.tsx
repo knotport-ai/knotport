@@ -20,9 +20,7 @@ function RailFrame({ height }: { height: number }): React.JSX.Element {
 // The web bridge has no runtime here; echo writes back so toggles land in the store as they do in the app.
 function echoSettingsWrites(overrides: Partial<GlobalSettings> = {}): void {
   useAppStore.setState((state) =>
-    state.settings
-      ? { settings: { ...state.settings, experimentalAppRail: true, ...overrides } }
-      : {}
+    state.settings ? { settings: { ...state.settings, ...overrides } } : {}
   )
   window.api.settings.set = async (updates) => {
     const current = useAppStore.getState().settings

@@ -1,13 +1,11 @@
+import { resolveWebRuntimeBrowserClientTargetGroupId } from './web-runtime-browser-client-target-group'
 // A frame-drawn server's main writes the tab under this desktop's page id before the page starts; its frame then lists the placeholder's own ids.
 
 import { useAppStore } from '../../../store/index'
 import { afterLayoutFrame } from '../../workspace-layout/frames/layout-frame-position'
 import { discardStagedWebRuntimeBrowserTab } from './web-runtime-browser-tab-staging'
 import { serverTabIdOf } from '../../workspace-layout/server/server-layout-frame-ids'
-import {
-  resolveWebRuntimeBrowserClientTargetGroupId,
-  type WebRuntimeBrowserCreationContext
-} from './web-runtime-browser-creation-context'
+import type { WebRuntimeBrowserCreationContext } from './web-runtime-browser-creation-context'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import type { BrowserTabCreateResult } from '../../../../../shared/browser/runtime/runtime-browser-contracts'
 

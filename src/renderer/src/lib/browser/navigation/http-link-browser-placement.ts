@@ -63,7 +63,12 @@ export function openLocalHttpLinkTab(
   placement = resolveHttpLinkBrowserPlacement(state, worktreeId),
   activate = !isHttpLinkBackgroundOpen(state)
 ): void {
-  const tab = state.createBrowserTab(worktreeId, url, { activate, ...placement })
+  // A background link must not reveal a new floating surface or steal the source focus.
+  const destination =
+    !activate && placement && 'split' in placement
+      ? { targetGroupId: placement.split.sourceGroupId }
+      : placement
+  const tab = state.createBrowserTab(worktreeId, url, { activate, ...destination })
   if (!activate) {
     return
   }
@@ -84,7 +89,11 @@ export function prepareRemoteHttpLinkTab(
 ): HttpLinkBrowserRequestFields {
   const placement = resolveHttpLinkBrowserPlacement(state, worktreeId)
   if (isHttpLinkBackgroundOpen(state)) {
-    return { ...placement, focusOnCreate: false, selectWorktree: false }
+    const destination =
+      placement && 'split' in placement
+        ? { targetGroupId: placement.split.sourceGroupId }
+        : placement
+    return { ...destination, focusOnCreate: false, selectWorktree: false }
   }
   showWorkspaceTabs(state, worktreeId)
   return placement ?? {}

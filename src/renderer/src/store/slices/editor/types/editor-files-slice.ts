@@ -1,3 +1,4 @@
+import type { TabSplitTarget } from '../../tabs/tabs-slice-contract'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { CheckRunDetailsTabPatch } from '@/components/editor/check-details/actions/check-run-details-tab'
@@ -131,6 +132,7 @@ export type EditorFilesSlice = {
       Partial<Pick<OpenFile, 'terminalArtifactGrantId' | 'readOnly' | 'operationProvenance'>>,
     options?: {
       anchor?: string | null
+      split?: TabSplitTarget
       targetGroupId?: string
       sourceFileId?: string
       placementWorkspaceId?: string

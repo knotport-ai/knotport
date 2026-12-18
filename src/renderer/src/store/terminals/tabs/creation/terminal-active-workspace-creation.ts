@@ -1,3 +1,4 @@
+import { workspaceToolPlacement } from '@/lib/links/placement/workspace-tool-placement'
 import type { TabSplitTarget } from '../../../slices/tabs/tabs-slice-contract'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
@@ -26,10 +27,16 @@ export function createActiveWorkspaceTerminalActions(
 export async function openNewTerminalTabInWorkspace(
   get: TerminalStoreGet,
   worktreeId: string,
-  groupId?: string,
-  split?: TabSplitTarget
+  requestedGroupId?: string,
+  requestedSplit?: TabSplitTarget
 ): Promise<void> {
   const state = get()
+  const { targetGroupId: groupId, split } = workspaceToolPlacement(
+    state,
+    worktreeId,
+    requestedGroupId,
+    requestedSplit
+  )
   const workspaceScope = parseWorkspaceKey(worktreeId)
   const worktreeRoute =
     worktreeId === FLOATING_TERMINAL_WORKTREE_ID || workspaceScope?.type === 'folder'
@@ -45,33 +52,22 @@ export async function openNewTerminalTabInWorkspace(
         ? worktreeRoute.route.runtimeEnvironmentId
         : runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
   if (runtimeEnvironmentId) {
-    const splitGroupId = split
-      ? state.createEmptySplitGroup(worktreeId, split.sourceGroupId, split.splitDirection)
-      : null
-    if (split && !splitGroupId) {
-      return
-    }
-    const closeEmptySplit = (): void => {
-      if (splitGroupId) {
-        get().closeEmptyGroup(worktreeId, splitGroupId)
-      }
-    }
-    try {
-      const { createWebRuntimeSessionTerminal } =
-        await import('@/runtime/hosted-terminals/creation/web-runtime-terminal-creation')
-      await createWebRuntimeSessionTerminal(
-        {
-          worktreeId,
-          environmentId: runtimeEnvironmentId,
-          targetGroupId: splitGroupId ?? groupId,
-          activate: true,
-          selectWorktree: !split
-        },
-        { userAct: true }
-      )
-    } finally {
-      // Host acceptance can settle before its tab is mirrored; keep only a populated split.
-      closeEmptySplit()
+    const { createWebRuntimeSessionTerminal } =
+      await import('@/runtime/hosted-terminals/creation/web-runtime-terminal-creation')
+    const result = await createWebRuntimeSessionTerminal(
+      {
+        worktreeId,
+        environmentId: runtimeEnvironmentId,
+        targetGroupId: groupId ?? split?.sourceGroupId,
+        activate: true,
+        selectWorktree: !split
+      },
+      { userAct: true }
+    )
+    if (split && result.status === 'created' && result.mirroredTabId) {
+      const { placeMaterializedTab } =
+        await import('@/runtime/workspace-layout/commands/tab-group-layout-owner-commands')
+      placeMaterializedTab(worktreeId, result.mirroredTabId, split)
     }
     return
   }

@@ -1,0 +1,95 @@
+/* Keep the actual secondary group as the sheet, including its drop targets and tab strip. */
+.app-shell-frame[data-peek-open] [data-workspace-shell-content] {
+  isolation: auto;
+}
+.app-shell-frame[data-peek-open]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 18%);
+  pointer-events: none;
+  z-index: 40;
+}
+.dark .app-shell-frame[data-peek-open]::after {
+  background: rgb(0 0 0 / 34%);
+}
+[data-stage-peek] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(75vw, 1440px);
+  height: min(88vh, calc(100vh - 32px));
+  background: var(--shell-frame);
+  border-radius: 16px;
+  box-shadow:
+    0 28px 84px rgb(0 0 0 / 24%),
+    0 6px 20px rgb(0 0 0 / 10%);
+  z-index: 41;
+}
+[data-stage-peek] [data-tab-group-strip-id] {
+  height: 38px;
+  padding-inline: 5px 8px;
+  align-items: center;
+  border: 0;
+}
+[data-stage-peek] [data-tab-group-strip-id],
+[data-stage-peek] [data-tab-group-strip-id] * {
+  -webkit-app-region: no-drag;
+}
+[data-stage-peek] [data-tab-strip-scroller] {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-stage-peek] [data-tab-strip-scroller] {
+    scroll-behavior: auto;
+  }
+}
+@media (max-width: 1100px) {
+  [data-stage-peek] {
+    width: calc(100vw - 32px);
+  }
+}
+[data-stage-peek] [data-tab-id]:hover [data-tab-close-button] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+[data-browser-peek] {
+  --pane-header: color-mix(in srgb, var(--shell-frame) 56%, var(--background));
+}
+
+[data-browser-peek],
+[data-stage-tool] {
+  border-radius: 0 0 16px 16px;
+}
+:is([data-browser-peek], [data-stage-tool]) > .pane-card-slot,
+:is([data-browser-peek], [data-stage-tool]) > .pane-card-slot > [data-pane-card] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+[data-slot='dropdown-menu-content'][data-create-menu] {
+  width: 312px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 18px 50px rgb(0 0 0 / 15%),
+    0 5px 14px rgb(0 0 0 / 7%);
+}
+
+.dark [data-slot='dropdown-menu-content'][data-create-menu],
+.dark [data-stage-peek] {
+  box-shadow:
+    0 20px 56px rgb(0 0 0 / 46%),
+    0 5px 16px rgb(0 0 0 / 25%);
+}
+
+@media (forced-colors: active) {
+  [data-create-menu],
+  [data-stage-peek] {
+    outline: 2px solid CanvasText;
+  }
+}

@@ -182,7 +182,7 @@ function railSetup({ body, activity }: { body: 'workspaces' | 'agents'; activity
     const paneKey = 'fixture-tab:00000000-0000-4000-8000-000000000001'
     useAppStore.setState((state): Partial<AppState> => ({
       settings: state.settings
-        ? { ...state.settings, experimentalAppRail: true, experimentalActivityCenter: true }
+        ? { ...state.settings, experimentalActivityCenter: true }
         : state.settings,
       sidebarOpen: true,
       sidebarBody: body,
@@ -238,7 +238,7 @@ function railSetup({ body, activity }: { body: 'workspaces' | 'agents'; activity
   }
 }
 
-/** The real rail and the list column beside it, as the app lays them out with the rail on. */
+/** The real rail and the list column beside it, as the app lays them out. */
 function RailFrame({ height = 720, children }: { height?: number; children?: React.ReactNode }) {
   return (
     <div className="flex bg-worktree-sidebar text-foreground" style={{ height }}>
@@ -311,7 +311,7 @@ export const quiet = defineFixture({
   )
 })
 
-/** Today, and still with the rail off: the bell sits in the Projects header and carries a dot while agents work. */
+/** Legacy header fixture: the bell sits in the Projects header and carries a dot while agents work. */
 export const bellToday = defineFixture({
   width: 300,
   render: () => (

@@ -58,21 +58,3 @@ export const optedOutAfterEnablingKeepsOptInOnlyExperiments = defineFixture({
   store: { settings: optedOutAfterEnablingSettings },
   render: () => <Pane settings={optedOutAfterEnablingSettings} />
 })
-
-const railOffSettings = {
-  ...getDefaultSettings('/home/test'),
-  experimentalAppRail: false,
-  experimentalActivityCenter: false
-}
-
-/** Toggling Activity Center on while App rail is off asks to turn on App rail too. */
-export const activityCenterAppRailConfirm = defineFixture({
-  width: 760,
-  store: { settings: railOffSettings },
-  render: () => <Pane settings={railOffSettings} />,
-  interact: () => {
-    document
-      .querySelector<HTMLButtonElement>('#experimental-activity-center [role="switch"]')
-      ?.click()
-  }
-})

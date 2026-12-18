@@ -132,8 +132,6 @@ src/components/agent/status/AgentWorkingSpinner.tsx border-[1.5px] 85c0e512546f
 src/components/app-rail/AppRailAccountMenu.tsx ring-1 04d804c5a627
 src/components/app-rail/AppRailAccountMenu.tsx ring-1 04d804c5a627:2
 src/components/app-rail/AppRailAccountMenu.tsx ring-1 04d804c5a627:3
-src/components/app-rail/AppRailFrame.tsx border 5c59c39178d1
-src/components/app-rail/AppRailHideHandle.tsx ring-1 219430e4e793
 src/components/automations/authoring/AutomationDeleteDialogs.tsx border 50c626163132
 src/components/automations/authoring/AutomationEditorPromptEditor.tsx border c0ee977d27f2
 src/components/automations/authoring/AutomationSetupDecisionField.tsx border 39f2abd4f0b8

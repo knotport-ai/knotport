@@ -13,12 +13,15 @@ vi.mock('./AppRailMoreMenu', async (importActual) => ({
 }))
 
 import { AppRail } from './AppRail'
+import SidebarNav from '../sidebar/chrome/SidebarNav'
 
 beforeEach(() => {
   useAppStore.setState({
     settings: {
       ...getDefaultSettings('/home/test'),
-      experimentalAppRail: true,
+      experimentalAppRail: false,
+      appRailAutoHide: true,
+      experimentalActivityCenter: true,
       showTasksButton: true,
       showSkillsButton: true
     },
@@ -34,6 +37,24 @@ afterEach(() => {
 })
 
 describe('AppRail Tasks (T5) and Skills (K5) entries', () => {
+  it('keeps all destinations on the docked rail when loading legacy flags', () => {
+    const { container } = render(
+      <I18nProvider>
+        <TooltipProvider>
+          <AppRail listVisible />
+          <SidebarNav />
+        </TooltipProvider>
+      </I18nProvider>
+    )
+    const navigation = container.querySelector('[data-contextual-tour-target="sidebar-navigation"]')
+    expect(navigation?.textContent).toContain('Search')
+    expect(navigation?.textContent).not.toMatch(/Activity|Tasks|Automations/)
+    expect(container.querySelector('nav')?.style.width).toBe('40px')
+    for (const item of ['activity', 'tasks', 'automations']) {
+      expect(container.querySelectorAll(`nav [data-app-rail-item="${item}"]`)).toHaveLength(1)
+    }
+    expect(container.querySelector('[data-app-rail-auto-hide]')).toBeNull()
+  })
   it('renders KnotportTasksIcon (T5) for Tasks and activates the tasks view on click', () => {
     render(
       <I18nProvider>

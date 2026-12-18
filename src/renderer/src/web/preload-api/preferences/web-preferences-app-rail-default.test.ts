@@ -30,7 +30,7 @@ describe('web app rail default cohort', () => {
     resetUnsavedWebCohortsForTests()
   })
 
-  it('starts App rail and Activity Center on and the sidebar Mobile item off for a new browser, and keeps turning them off', () => {
+  it('starts App rail and Activity Center on and the sidebar Mobile item off for a new browser, and respects the Activity Center preference', () => {
     const fresh = getStoredSettings()
     expect(fresh.experimentalAppRail).toBe(true)
     expect(fresh.experimentalActivityCenter).toBe(true)
@@ -48,7 +48,7 @@ describe('web app rail default cohort', () => {
       experimentalActivityCenter: false
     })
     const turnedOff = getStoredSettings()
-    expect(turnedOff.experimentalAppRail).toBe(false)
+    expect(turnedOff.experimentalAppRail).toBe(true)
     expect(turnedOff.experimentalActivityCenter).toBe(false)
   })
 
@@ -66,14 +66,14 @@ describe('web app rail default cohort', () => {
     expect(getStoredSettings().showMobileButton).toBe(false)
   })
 
-  it('keeps App rail and Activity Center off for an existing browser without a saved choice and keeps explicit opt-in', () => {
+  it('keeps the rail fixed and Activity Center off for an existing browser without a saved choice and keeps explicit opt-in', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'dark' }))
     expect(getStoredSettings()).toMatchObject({
-      experimentalAppRail: false,
+      experimentalAppRail: true,
       experimentalActivityCenter: false
     })
     expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
-      experimentalAppRail: false,
+      experimentalAppRail: true,
       experimentalActivityCenter: false
     })
 
@@ -97,7 +97,7 @@ describe('web app rail default cohort', () => {
     window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ sidebarWidth: 280 }))
     const settings = getStoredSettings()
     expect(settings.showMobileButton).toBe(false)
-    expect(settings.experimentalAppRail).toBe(false)
+    expect(settings.experimentalAppRail).toBe(true)
     expect(settings.experimentalActivityCenter).toBe(false)
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBe('existing')
   })
@@ -132,17 +132,17 @@ describe('web app rail default cohort', () => {
     ['no saved settings', null],
     ['partial saved settings', JSON.stringify({ theme: 'dark' })]
   ])(
-    'keeps App rail and Activity Center off for a browser an earlier release froze as new, with %s',
+    'keeps the rail fixed and Activity Center off for a browser an earlier release froze as new, with %s',
     (_, saved) => {
       window.localStorage.setItem(WEB_DEFAULTS_COHORT_STORAGE_KEY, 'new')
       if (saved) {
         window.localStorage.setItem(SETTINGS_STORAGE_KEY, saved)
       }
-      expect(railAndActivity()).toEqual([false, false])
+      expect(railAndActivity()).toEqual([true, false])
       // Its other new-cohort defaults stay as they were.
       expect(getStoredSettings().showMobileButton).toBe(false)
       expect(window.localStorage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)).toBe('existing')
-      expect(railAndActivity()).toEqual([false, false])
+      expect(railAndActivity()).toEqual([true, false])
     }
   )
 
@@ -193,7 +193,7 @@ describe('web app rail default cohort', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'dark' }))
     denyStorageWrites(() => true)
     expect(getStoredSettings().showMobileButton).toBe(false)
-    expect(railAndActivity()).toEqual([false, false])
+    expect(railAndActivity()).toEqual([true, false])
     expect(window.localStorage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)).toBeNull()
   })
 
@@ -204,7 +204,7 @@ describe('web app rail default cohort', () => {
     const settings = getStoredSettings()
 
     expect(settings.theme).toBe('dark')
-    expect(settings.experimentalAppRail).toBe(false)
+    expect(settings.experimentalAppRail).toBe(true)
     expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toEqual({
       theme: 'dark'
     })
@@ -220,7 +220,7 @@ describe('web app rail default cohort', () => {
     const settings = getStoredSettings()
 
     expect(settings.theme).toBe('dark')
-    expect(settings.experimentalAppRail).toBe(false)
+    expect(settings.experimentalAppRail).toBe(true)
     expect(window.localStorage.getItem(UI_STORAGE_KEY)).toBeNull()
   })
 })

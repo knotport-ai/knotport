@@ -1,3 +1,5 @@
+import { registerBrowserClientPagePositionSync } from '../viewport/browser-client-page-position-driver'
+import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { useEffect, type MutableRefObject } from 'react'
 import {
   isWebviewDragPassthroughActive,
@@ -19,15 +21,30 @@ export function useWebviewInputLock(
     }
     // While a drag holds passthrough, the page stays un-hittable whatever the lock says; release re-applies it.
     const applyLock = (): void => {
-      webview.style.pointerEvents =
-        inputLocked || isWebviewDragPassthroughActive() ? 'none' : 'auto'
+      const covered =
+        document.querySelector('[data-browser-peek]') && !webview.closest('[data-browser-peek]')
+      const events =
+        inputLocked ||
+        covered ||
+        isWebviewDragPassthroughActive() ||
+        hasVisibleOverlay({ ignoreContaining: webview })
+          ? 'none'
+          : 'auto'
+      if (webview.style.pointerEvents !== events) {
+        webview.style.pointerEvents = events
+      }
     }
     applyLock()
     // A drag that started before the lock changed restores the old value on release; re-apply the current lock.
-    return registerWebviewDragPassthroughSurface((passthrough) => {
+    const releaseSync = registerBrowserClientPagePositionSync(applyLock)
+    const releaseDrag = registerWebviewDragPassthroughSurface((passthrough) => {
       if (!passthrough) {
         applyLock()
       }
     })
+    return () => {
+      releaseSync()
+      releaseDrag()
+    }
   }, [inputLocked, webviewRef])
 }

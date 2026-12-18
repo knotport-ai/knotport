@@ -1,3 +1,5 @@
+import { useWindowStage } from '@/app-shell/stage/stage-context'
+import { dockRatio, CHAT_MIN, TOOL_MIN } from '@/app-shell/stage/spatial-budget'
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '../../store/index'
 import TabGroupPanel, { type TabGroupPanelTabStrip } from './TabGroupPanel'
@@ -39,6 +41,7 @@ function SplitNode({
   isTabDragActive: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
 }): React.JSX.Element {
+  const stage = useWindowStage(worktreeId)
   const setTabGroupSplitRatio = useAppStore((state) => state.setTabGroupSplitRatio)
   const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
 
@@ -70,15 +73,30 @@ function SplitNode({
     )
   }
 
-  const isHorizontal = node.direction === 'horizontal'
-  const ratio = node.ratio ?? 0.5
+  const root = nodePath === ''
+  const dock = root && stage?.mode === 'dock'
+  const peek = root && stage?.mode === 'peek'
+  const parked = root && stage?.mode === 'parked'
+  const lifted = peek || parked
+  const stack = stage?.mode === 'stack' || (!root && stage?.mode === 'dock')
+  const isHorizontal = node.direction === 'horizontal' && !stack
+  const ratio =
+    dock && isHorizontal
+      ? dockRatio(stage.available, node.ratio === 0.5 ? undefined : node.ratio)
+      : (node.ratio ?? 0.5)
 
   return (
     <div
       className="flex flex-1 min-w-0 min-h-0 overflow-hidden"
       style={{ flexDirection: isHorizontal ? 'row' : 'column' }}
     >
-      <div className="flex min-w-0 min-h-0 overflow-hidden" style={{ flex: `${ratio} 1 0%` }}>
+      <div
+        className="flex min-w-0 min-h-0 overflow-hidden"
+        style={{
+          flex: lifted ? 1 : `${ratio} 1 0%`,
+          minWidth: dock && isHorizontal ? CHAT_MIN : undefined
+        }}
+      >
         <SplitNode
           node={node.first}
           nodePath={nodePath.length > 0 ? `${nodePath}.first` : 'first'}
@@ -93,21 +111,32 @@ function SplitNode({
           hoveredTabInsertion={hoveredTabInsertion}
         />
       </div>
-      <ResizeHandle
-        direction={node.direction}
-        // Groups resize from a 1px seam whose grab area reaches past the line.
-        gutter
-        // Hidden attached strips unmount; re-arm tab-row measurement when the workspace reveals.
-        avoidTabRows={isHorizontal && tabStrip === 'attached' && isWorktreeActive}
-        layoutKey={node.second}
-        onResizeStart={() => recordFeatureInteraction('terminal-panes')}
-        onRatioChange={(nextRatio) =>
-          KNOTPORT_LAYOUT_OWNER_IS_MAIN
-            ? setGroupRatioThroughLayoutOwner(worktreeId, nodePath, nextRatio)
-            : setTabGroupSplitRatio(worktreeId, nodePath, nextRatio)
-        }
-      />
-      <div className="flex min-w-0 min-h-0 overflow-hidden" style={{ flex: `${1 - ratio} 1 0%` }}>
+      {lifted ? null : (
+        <ResizeHandle
+          direction={isHorizontal ? 'horizontal' : 'vertical'}
+          // Groups resize from a 1px seam whose grab area reaches past the line.
+          gutter
+          // Hidden attached strips unmount; re-arm tab-row measurement when the workspace reveals.
+          avoidTabRows={isHorizontal && tabStrip === 'attached' && isWorktreeActive}
+          layoutKey={node.second}
+          onResizeStart={() => recordFeatureInteraction('terminal-panes')}
+          onRatioChange={(nextRatio) =>
+            KNOTPORT_LAYOUT_OWNER_IS_MAIN
+              ? setGroupRatioThroughLayoutOwner(worktreeId, nodePath, nextRatio)
+              : setTabGroupSplitRatio(worktreeId, nodePath, nextRatio)
+          }
+        />
+      )}
+      <div
+        data-stage-peek={peek ? '' : undefined}
+        data-paints-over-native-views={peek ? '' : undefined}
+        className="flex min-w-0 min-h-0 overflow-hidden"
+        style={{
+          flex: `${1 - ratio} 1 0%`,
+          display: parked ? 'none' : undefined,
+          minWidth: dock && isHorizontal ? TOOL_MIN : undefined
+        }}
+      >
         <SplitNode
           node={node.second}
           nodePath={nodePath.length > 0 ? `${nodePath}.second` : 'second'}

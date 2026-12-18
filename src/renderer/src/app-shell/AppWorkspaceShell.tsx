@@ -1,4 +1,5 @@
-import { memo, Suspense, useCallback, useEffect, useRef } from 'react'
+import { StageContext } from './stage/stage-context'
+import { memo, useContext, Suspense, useCallback, useEffect, useRef } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { scheduleIdleAppPagePreload } from './preload-rail-pages'
 import { TaskPageHost } from './TaskPageHost'
@@ -208,6 +209,7 @@ export function AppWorkspaceShell(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
+  const stage = useContext(StageContext)
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -229,7 +231,6 @@ export function AppWorkspaceShell(props: {
   const contentStartsAtCardTop = !layout.leftTitlebarChromeLayout.shouldMount
   // A full page meeting the docked rail leaves the seam to the rail's own divider, as the workspace list does.
   const contentMeetsRail =
-    layout.appRailWidth > 0 &&
     !(layout.showSidebar && layout.sidebarOpen) &&
     !layout.workspaceChromeActive &&
     !layout.creationLayoutActive
@@ -253,11 +254,12 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
-      {/* With or without the rail, the frame draws one card around the panes (main.css [data-shell-card]) so tabs
+      {/* The frame draws one card around the panes (main.css [data-shell-card]) so tabs
           and sidebar look the same either way; the content column paints nothing of its own. */}
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
+        data-peek-open={stage?.mode === 'peek' ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">

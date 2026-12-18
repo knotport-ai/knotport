@@ -9,11 +9,6 @@ import { showWorkspaceListThen } from '@/components/app-rail/app-rail-navigation
 import { AppShellLeftColumn } from './AppShellLeftColumn'
 import { useAppChromeLayout } from './use-app-chrome-layout'
 
-// Invariant: with the rail on, the workspace list (which owns unsaved dialog drafts, dialog focus and the Workspace
-// Board) keeps its instance when views change, and across rail flag flips while the column header is mounted.
-// Accepted, not asserted: a flag flip with no header mounted (a rail page, or Landing with the list hidden) remounts
-// the list once, because the rail-off layout must stay exactly the plain one (see the component's comment).
-
 let mounts = 0
 
 function ListProbe(): React.JSX.Element {
@@ -29,7 +24,7 @@ function Host(): React.JSX.Element {
     <AppShellLeftColumn
       layout={layout}
       titlebarLeftControls={<div />}
-      rail={<div />}
+      rail={<div data-rail-width={layout.appRailWidth} />}
       list={<ListProbe />}
     />
   )
@@ -41,7 +36,8 @@ function setRail(on: boolean): void {
   useAppStore.setState({
     settings: {
       ...(initial.settings ?? getDefaultSettings('/fixture-home')),
-      experimentalAppRail: on
+      experimentalAppRail: on,
+      appRailAutoHide: !on
     }
   })
 }
@@ -69,7 +65,6 @@ afterEach(() => {
 const ACTIVE_WORKSPACE: Partial<AppState> = { activeView: 'terminal', activeWorktreeId: 'wt-1' }
 
 it('keeps the list instance from an active workspace to a rail page with the list saved closed', () => {
-  // Main moves the list from the column to a sibling here (the header unmounts), remounting it.
   for (const open of [
     (s: AppState) => s.openAutomationsPage(),
     (s: AppState) => s.openTaskPage()
@@ -85,7 +80,6 @@ it('keeps the list instance from an active workspace to a rail page with the lis
 })
 
 it('keeps the list instance when a list command leaves a rail page with the list saved closed', () => {
-  // The Board-command case: main moves the list from a sibling into the column as the list opens.
   const container = start({ activeView: 'terminal', sidebarOpen: false })
   act(() => useAppStore.getState().openTaskPage())
   act(() => {
@@ -103,7 +97,7 @@ it('keeps the list instance from an active workspace to a rail page with the lis
   expect(probeInColumn(container)).toBe(true)
 })
 
-it('keeps the list instance across rail flag flips while the header is mounted', () => {
+it('keeps the list instance when a legacy profile is applied with the header mounted', () => {
   for (const state of [
     { ...ACTIVE_WORKSPACE, sidebarOpen: false },
     { ...ACTIVE_WORKSPACE, sidebarOpen: true },
@@ -111,8 +105,10 @@ it('keeps the list instance across rail flag flips while the header is mounted',
     { activeView: 'terminal' as const, activeWorktreeId: null, sidebarOpen: true }
   ]) {
     mounts = 0
-    start(state, true)
+    const container = start(state, true)
     act(() => setRail(false))
+    expect(container.querySelector('[data-app-left-column] [data-rail-width="40"]')).not.toBeNull()
+    expect(probeInColumn(container)).toBe(true)
     act(() => setRail(true))
     expect(mounts).toBe(1)
     cleanup()
