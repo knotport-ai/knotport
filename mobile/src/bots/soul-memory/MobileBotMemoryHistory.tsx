@@ -8,7 +8,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Sparkles,
+  ListCollapse,
   type LucideIcon
 } from 'lucide-react-native'
 import type { BotMemoryHistoryView } from '../../../../src/shared/bots/bot-memory-history'
@@ -40,7 +40,7 @@ import type { MemoryActions } from './MobileBotMemory'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const ICONS: Record<BotMemoryHistoryKind, LucideIcon> = {
-  'tidy-up': Sparkles,
+  'tidy-up': ListCollapse,
   undo: RotateCcw,
   edit: Pencil,
   forget: Minus,

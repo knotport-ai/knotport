@@ -6,9 +6,9 @@ import {
   CircleDashed,
   CircleX,
   LoaderCircle,
-  RefreshCw,
-  Sparkles
+  RefreshCw
 } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import type { PRCheckDetail } from '../../../../../../shared/github/checks/check-types'
 import type { ConflictReview } from './conflict-summary'
@@ -155,7 +155,7 @@ export function PRTriageStrip({
               {isFixingChecksWithAI ? (
                 <RefreshCw className="size-3 animate-spin" />
               ) : (
-                <Sparkles className="size-3" />
+                <CopilotBotIcon className="size-3" />
               )}
               {t('auto.components.right.sidebar.checks.panel.content.b45db92d0e', 'Fix')}
             </Button>
@@ -296,7 +296,7 @@ export function ConflictTriageStrip({
           {isResolvingConflictsWithAI ? (
             <RefreshCw className="size-3 animate-spin" />
           ) : (
-            <Sparkles className="size-3" />
+            <CopilotBotIcon className="size-3" />
           )}
           {t('auto.components.right.sidebar.checks.panel.content.0c96cd25e5', 'Resolve')}
         </Button>

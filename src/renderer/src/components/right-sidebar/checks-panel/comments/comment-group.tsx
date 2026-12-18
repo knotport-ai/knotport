@@ -1,6 +1,6 @@
 import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
 import React from 'react'
-import { Sparkles } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import {
   Accordion,
   AccordionContent,
@@ -191,7 +191,7 @@ export function PRCommentGroupView({
       <ContextMenuTrigger asChild>{content}</ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem onSelect={() => onQueueForAgent()}>
-          <Sparkles />
+          <CopilotBotIcon />
           {t('auto.components.right.sidebar.checks.panel.content.f8a2c91d04', 'Queue for agent')}
         </ContextMenuItem>
       </ContextMenuContent>

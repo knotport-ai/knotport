@@ -1,5 +1,6 @@
 import React from 'react'
-import { RefreshCw, Sparkles, Square } from 'lucide-react'
+import { RefreshCw, Square } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -93,7 +94,7 @@ export function CommitMessageComposer({
                     'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground'
                 )}
               >
-                <Sparkles className="size-3.5" />
+                <CopilotBotIcon className="size-3.5" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="left" sideOffset={6}>

@@ -1,8 +1,10 @@
 // Quiet, minimal-border header toggle for Private Copilot in Group and 1:1 People chats.
-import { Pause, Sparkles } from 'lucide-react'
+import { Pause } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import './private-copilot-header-toggle.css'
 
 export function PrivateCopilotHeaderToggle({
   enabled,
@@ -26,7 +28,8 @@ export function PrivateCopilotHeaderToggle({
       : t('privateCopilot.header.active', 'Your Copilot active (only visible to you)')
     : t('privateCopilot.header.off', 'Your Copilot (off)')
 
-  const variant = enabled && !paused ? 'theme-accent' : enabled || open ? 'secondary' : 'ghost-muted'
+  const variant =
+    enabled && !paused ? 'theme-accent' : enabled || open ? 'secondary' : 'ghost-muted'
 
   return (
     <Tooltip>
@@ -45,11 +48,9 @@ export function PrivateCopilotHeaderToggle({
           {paused ? (
             <Pause className="size-3 shrink-0" aria-hidden />
           ) : (
-            <Sparkles className="size-3 shrink-0" aria-hidden />
+            <CopilotBotIcon className="size-3 shrink-0" aria-hidden />
           )}
-          <span className="hidden sm:inline">
-            {t('privateCopilot.header.short', 'Copilot')}
-          </span>
+          <span className="hidden sm:inline">{t('privateCopilot.header.short', 'Copilot')}</span>
           {pendingCount > 0 ? (
             <span
               data-private-copilot-badge=""

@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -29,7 +29,7 @@ export function AutomationEditorDialogFooter({
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border/50 px-5 py-3">
       <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground @max-sm:hidden">
-        <Sparkles className="size-3.5 shrink-0" />
+        <Clock className="size-3.5 shrink-0" />
         <span className="truncate">
           {t(
             'auto.components.automations.AutomationEditorDialog.e8c2a14f70',

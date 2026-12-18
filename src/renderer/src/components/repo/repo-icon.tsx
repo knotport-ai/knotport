@@ -18,11 +18,11 @@ import {
   Server,
   // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
-  Sparkles,
   SquareTerminal,
   Wrench,
   type LucideIcon
 } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import type { RepoIcon } from '../../../../shared/repository/appearance/repo-icon'
 import type { RepoMarkPicture } from '../../../../shared/repository/appearance/repo-mark-appearance'
 import { projectPictureImage } from '../../../../shared/avatars/project-picture'
@@ -119,9 +119,10 @@ export const getRepoLucideIconOptions = createLocalizedCatalog(() => [
     icon: Gauge
   },
   {
+    // Existing repositories persist this key for the AI icon.
     name: 'Sparkles',
     label: translate('auto.components.repo.repo.icon.b1b8d99fc4', 'AI'),
-    icon: Sparkles
+    icon: CopilotBotIcon
   },
   {
     name: 'Shapes',

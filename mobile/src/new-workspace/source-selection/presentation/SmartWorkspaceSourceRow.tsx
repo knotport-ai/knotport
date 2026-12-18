@@ -1,6 +1,6 @@
 import { branchRefLabel } from '../../../../../src/shared/git/refs/branch-ref-label'
 import { Text, View } from 'react-native'
-import { GitBranch, Sparkles } from 'lucide-react-native'
+import { GitBranch, CaseSensitive } from 'lucide-react-native'
 import type { SmartWorkspaceSourceRow as SourceRow } from '../../../../../src/shared/new-workspace/smart-workspace-source-results'
 import { radii, spacing, type MobilePalette } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
@@ -26,7 +26,7 @@ function resolveRowContent(row: SourceRow, t: Translate, colors: MobilePalette):
   switch (row.kind) {
     case 'use-name':
       return {
-        icon: <Sparkles size={18} color={colors.textSecondary} />,
+        icon: <CaseSensitive size={18} color={colors.textSecondary} />,
         title: t('components.smartWorkspaceSourceRow.useName', 'Use "{{name}}"', {
           name: row.name
         }),

@@ -1,7 +1,8 @@
 // Resource Detail & Inspector dialog opened by `knotport://` deep links or by clicking
 // a published resource in Network / My artifacts.
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Globe, Loader2, Package, Sparkles } from 'lucide-react'
+import { Check, Copy, Globe, Loader2, Package } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -388,7 +389,7 @@ export function UcpResourceInspectorDialog({
                 handleOpenChange(false)
               }}
             >
-              <Sparkles className="size-3.5" aria-hidden />
+              <CopilotBotIcon className="size-3.5" aria-hidden />
               {t('ucp.inspector.startWithBot', 'Start with Bot')}
             </Button>
           ) : resolved && !initialResource ? (
@@ -403,7 +404,7 @@ export function UcpResourceInspectorDialog({
                 handleOpenChange(false)
               }}
             >
-              <Sparkles className="size-3.5" aria-hidden />
+              <CopilotBotIcon className="size-3.5" aria-hidden />
               {t('ucp.inspector.startWithBot', 'Start with Bot')}
             </Button>
           ) : null}

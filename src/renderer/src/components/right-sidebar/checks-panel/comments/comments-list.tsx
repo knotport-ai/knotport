@@ -1,5 +1,6 @@
 import React from 'react'
-import { MessageSquare, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { MessageSquare, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -142,7 +143,7 @@ export function PRCommentsList(
                       }
                       onClick={() => onResolveSelectedCommentsWithAI?.(selectableGroups)}
                     >
-                      <Sparkles className="size-3" />
+                      <CopilotBotIcon className="size-3" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={4}>

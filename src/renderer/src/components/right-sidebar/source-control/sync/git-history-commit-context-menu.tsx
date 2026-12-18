@@ -1,6 +1,7 @@
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useSourceControlScope } from '../panel/worktree-scope'
-import { Copy, Globe, Hash, Sparkles } from 'lucide-react'
+import { Copy, Globe, Hash } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -58,7 +59,7 @@ export function GitHistoryCommitContextMenu({
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => onAction('explain', item)}>
-        <Sparkles className="size-3.5" />
+        <CopilotBotIcon className="size-3.5" />
         {t(
           'auto.components.right.sidebar.GitHistoryCommitContextMenu.ae4f71cd35',
           'Explain changes'

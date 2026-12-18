@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import {
   buildHandoffTabTitle,
@@ -126,7 +126,7 @@ function SessionWorkerOption({ recommended }: { recommended: boolean }): React.J
   return (
     <SelectItem value="session-worker" data-handoff-target-option="session-worker">
       <span className="flex min-w-0 items-center gap-1.5">
-        <Sparkles
+        <CopilotBotIcon
           className={
             recommended
               ? 'size-3.5 shrink-0 text-primary'

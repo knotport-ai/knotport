@@ -61,7 +61,6 @@ vi.mock('lucide-react-native', () => ({
   ChevronRight: 'ChevronRight',
   MessageSquare: 'MessageSquare',
   Play: 'Play',
-  Sparkles: 'Sparkles',
   Zap: 'Zap'
 }))
 
