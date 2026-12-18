@@ -1203,8 +1203,7 @@
     },
     "breadcrumb": {
       "settings": "Paramètres",
-      "label": "Fil d'Ariane des paramètres",
-      "close": "Fermer les paramètres"
+      "label": "Fil d'Ariane des paramètres"
     },
     "search": {
       "clear": "Effacer la recherche",
@@ -30588,14 +30587,14 @@
       "answered": "Répondu"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "Accès au contexte",
+      "permissionGroupLabel": "Autorisation pour {{name}}",
+      "ownerOnlyNote": "Le contexte personnel est réservé à vos propres requêtes.",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "Désactivé",
+        "read": "Lecture",
+        "askOnWrite": "Demander avant écriture",
+        "autoWrite": "Écriture automatique"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -30604,11 +30603,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "Connecté",
+        "disconnected": "Déconnecté",
+        "needsReauth": "À reconnecter",
+        "syncing": "Synchronisation",
+        "error": "Erreur de synchronisation"
+      },
+      "intro": "Choisissez ce que {{name}} peut lire ou modifier dans vos applications connectées.",
+      "menu": {
+        "off": "Bloquer la lecture et l’écriture.",
+        "read": "Rechercher et lire uniquement.",
+        "askOnWrite": "Demander avant de modifier.",
+        "autoWrite": "Modifier sans demander."
       }
     },
     "cloudBadge": "Cloud",

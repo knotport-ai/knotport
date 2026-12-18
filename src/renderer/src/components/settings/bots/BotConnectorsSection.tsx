@@ -139,6 +139,7 @@ export function BotConnectorList({
   onAdd,
   page = null,
   settingsPage = false,
+  openList = false,
   notices,
   children
 }: {
@@ -146,6 +147,7 @@ export function BotConnectorList({
   onAdd: (() => void) | null
   settingsPage?: boolean
   page?: string | null
+  openList?: boolean
   /** Between the title and the card. */
   notices?: React.ReactNode
   children: React.ReactNode
@@ -162,9 +164,18 @@ export function BotConnectorList({
       {page === null ? (
         <>
           {settingsPage ? (
-            <SettingsGroupHeader title={title} action={add} className="items-center pb-2" />
+            <SettingsGroupHeader
+              title={title}
+              action={add}
+              className="items-center border-b border-settings-divider pb-2 [&_h3]:text-sm"
+            />
           ) : (
-            <div className="flex items-center justify-between gap-2 pr-1 pb-1 pl-3.25">
+            <div
+              className={cn(
+                'flex items-center justify-between gap-2',
+                openList ? 'mx-3 border-b border-settings-divider pb-2' : 'pr-1 pb-1 pl-3.25'
+              )}
+            >
               <h3 className="text-sm font-semibold">{title}</h3>
               {add}
             </div>
@@ -177,7 +188,8 @@ export function BotConnectorList({
         data-page={page !== null}
         className={cn(
           !settingsPage && 'px-1 data-[page=true]:px-0',
-          page === null && 'rounded-xl bg-surface-raised py-1 shadow-surface-raised'
+          settingsPage && page === null && '-mx-2',
+          !openList && page === null && 'rounded-xl bg-surface-raised py-1 shadow-surface-raised'
         )}
       >
         {children}
@@ -221,7 +233,7 @@ export function BotConnectorsSection({
     tools: t('bots.connectors.toolsGroup', 'Tools (MCP)')
   }
   const groups = connectorGroups(entries)
-  const firstGroup = settingsPage ? groups[0]?.group : undefined
+  const firstGroup = groups[0]?.group
   for (const { group, entries: members } of groups) {
     if (page === null && group !== firstGroup) {
       rows.push(
@@ -257,12 +269,17 @@ export function BotConnectorsSection({
           <section className="flex flex-col gap-0.5">
             {offline ? <OfflineNotice /> : null}
             <BotConnectorsHostNotice bot={bot} />
-            <BotContextAccessSection bot={bot} readOnly={readOnly} settingsPage={settingsPage} />
+            <BotContextAccessSection
+              bot={bot}
+              readOnly={readOnly || offline}
+              settingsPage={settingsPage}
+            />
             <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
           </section>
         ) : (
           <section className="flex flex-col gap-0.5" onKeyDown={onKeyDown}>
             <BotConnectorList
+              openList
               settingsPage={settingsPage}
               title={firstGroup ? labels[firstGroup] : t('settings.bots.connectors', 'Connectors')}
               onAdd={readOnly ? null : open}
@@ -276,35 +293,33 @@ export function BotConnectorsSection({
               }
             >
               <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
+              {page === null ? (
+                <div className={settingsPage ? 'mx-2' : undefined}>
+                  <BotContextAccessSection
+                    bot={bot}
+                    readOnly={readOnly || offline}
+                    settingsPage={settingsPage}
+                  />
+                </div>
+              ) : null}
               {page === null && !readOnly && !offline ? (
-                <>
-                  <h4 className={settingsPage ? settingsCaption : caption}>
+                <div className="mx-2 mt-8">
+                  <h4 className="border-b border-settings-divider pb-2.5 text-sm font-semibold">
                     {t('bots.connectors.addMore', 'Add more')}
                   </h4>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start"
-                    onClick={() => shortcut('composio')}
-                  >
+                  <button type="button" className={addRow} onClick={() => shortcut('composio')}>
                     <ComposioIcon className="size-5 text-status-warning-text" />
                     {t('bots.composio.toolName', 'Composio apps')}
                     <Plus className="ml-auto size-4 text-muted-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start"
-                    onClick={() => shortcut('custom')}
-                  >
+                  </button>
+                  <button type="button" className={addRow} onClick={() => shortcut('custom')}>
                     <Server className="size-5 text-theme-accent" />
                     {t('bots.connectors.customServer', 'Custom MCP server')}
                     <Plus className="ml-auto size-4 text-muted-foreground" />
-                  </Button>
-                </>
+                  </button>
+                </div>
               ) : null}
             </BotConnectorList>
-            {page === null ? (
-              <BotContextAccessSection bot={bot} readOnly={readOnly} settingsPage={settingsPage} />
-            ) : null}
           </section>
         )
       }
@@ -312,6 +327,8 @@ export function BotConnectorsSection({
   )
 }
 
+const addRow =
+  'flex min-h-[46px] w-full items-center gap-3 text-left text-sm font-medium hover:bg-accent/40 focus-visible:bg-accent/60 [&+button]:border-t [&+button]:border-settings-divider'
 const settingsCaption =
   'mx-2 mt-6 mb-1 border-b border-settings-divider pb-2 text-settings-heading font-semibold'
 const caption =

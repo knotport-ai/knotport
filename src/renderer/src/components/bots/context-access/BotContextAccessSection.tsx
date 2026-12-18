@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { LockKeyhole } from 'lucide-react'
 import { IntegrationIconBadge } from '../../integrations/presentation/IntegrationIconBadge'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from 'sonner'
@@ -13,7 +14,8 @@ import type {
   ContextConnectorId
 } from '../../../../../shared/context-adapters/types'
 import { botErrorMessage } from '../bot-presentation'
-import { BotContextPermissionPills } from './BotContextPermissionPills'
+import gmailMark from '@/assets/google-products/gmail.svg'
+import { BotContextPermissionMenu } from './BotContextPermissionMenu'
 
 export type BotContextAccessRowData = {
   connection: ContextConnectionSummary
@@ -40,8 +42,16 @@ function StatusIndicator({
         ? 'error'
         : 'neutral'
   return (
-    <StatusBadge tone={tone} busy={status === 'syncing'}>
-      {statusLabel[status]}
+    <StatusBadge tone={tone} busy={status === 'syncing'} title={statusLabel[status]}>
+      <span
+        className={
+          status === 'connected'
+            ? 'text-muted-foreground @max-[400px]/access:sr-only'
+            : 'whitespace-normal'
+        }
+      >
+        {statusLabel[status]}
+      </span>
     </StatusBadge>
   )
 }
@@ -51,13 +61,13 @@ export function BotContextAccessCard({
   onChangeMode,
   disabled = false,
   settingsPage = false,
-  pendingConnectorId = null
+  pendingConnectorIds
 }: {
   rows: readonly BotContextAccessRowData[]
   onChangeMode: (connectorId: ContextConnectorId, mode: BotConnectorPermissionMode) => void
   disabled?: boolean
   settingsPage?: boolean
-  pendingConnectorId?: ContextConnectorId | null
+  pendingConnectorIds?: ReadonlySet<ContextConnectorId>
 }): React.JSX.Element | null {
   const t = useTranslate()
 
@@ -67,55 +77,53 @@ export function BotContextAccessCard({
   }
 
   return (
-    <section className={cn('flex flex-col gap-1', settingsPage ? 'mt-6' : 'pt-2')}>
-      <div
-        className={cn(
-          'flex items-center justify-between gap-2',
-          settingsPage ? 'pb-2' : 'pr-1 pb-0.5 pl-3.25'
-        )}
-      >
-        <h3
-          className={settingsPage ? 'text-settings-heading font-semibold' : 'text-sm font-semibold'}
-        >
-          {t('bots.contextAccess.heading', 'Context access')}
-        </h3>
-      </div>
-      <div className="divide-y divide-settings-divider rounded-xl bg-surface-raised shadow-surface-raised">
+    <section className={cn('@container/access', settingsPage ? 'mt-8' : 'mx-2 mt-6')}>
+      <h3 className="border-b border-settings-divider pb-2.5 text-sm font-semibold">
+        {t('bots.contextAccess.heading', 'Context access')}
+      </h3>
+      <div className="divide-y divide-settings-divider">
         {Array.from(accounts.values()).map((group) => {
           const { connection, mode } = group[0]!
           return (
-            <div key={connection.connectorId} className="flex flex-col gap-2 px-3 py-2.5">
-              {group.map(({ connection: account }) => (
-                <div key={account.accountId} className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <IntegrationIconBadge bare id={connection.connectorId} />
+            <div
+              key={connection.connectorId}
+              className="flex min-h-[59px] items-center gap-4 py-2 @max-[400px]/access:gap-2"
+            >
+              {connection.connectorId === 'gmail' ? (
+                <img src={gmailMark} className="size-5 shrink-0 object-contain" alt="" />
+              ) : (
+                <IntegrationIconBadge bare id={connection.connectorId} />
+              )}
+              <div className="min-w-0 flex-1 space-y-2">
+                {group.map(({ connection: account }) => (
+                  <div key={account.accountId} className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-foreground">
-                        {connection.displayName}
-                      </div>
-                      <div className="truncate text-xs text-badge-neutral">
+                      <div className="truncate text-sm font-medium">{connection.displayName}</div>
+                      <div
+                        className="truncate text-xs text-badge-neutral"
+                        title={account.accountLabel}
+                      >
                         {account.accountLabel}
                       </div>
                     </div>
+                    <StatusIndicator status={account.status} />
                   </div>
-                  <StatusIndicator status={account.status} />
-                </div>
-              ))}
-              <BotContextPermissionPills
+                ))}
+              </div>
+              <BotContextPermissionMenu
                 connectorName={connection.displayName}
                 value={mode}
-                disabled={disabled || pendingConnectorId === connection.connectorId}
+                disabled={disabled}
+                saving={pendingConnectorIds?.has(connection.connectorId) ?? false}
                 onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
               />
             </div>
           )
         })}
       </div>
-      <p className={cn('pt-0.5 text-xs leading-4 text-badge-neutral', !settingsPage && 'px-3')}>
-        {t(
-          'bots.contextAccess.ownerOnlyNote',
-          'Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.'
-        )}
+      <p className="mt-3 flex items-start gap-1.5 text-xs leading-4 text-badge-neutral">
+        <LockKeyhole aria-hidden className="mt-px size-3.5 shrink-0" />
+        {t('bots.contextAccess.ownerOnlyNote', 'Personal context is only available on your turns.')}
       </p>
     </section>
   )
@@ -132,7 +140,9 @@ export function BotContextAccessSection({
 }): React.JSX.Element | null {
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
   const [permissions, setPermissions] = useState<Record<string, BotConnectorPermissionMode>>({})
-  const [pendingConnectorId, setPendingConnectorId] = useState<ContextConnectorId | null>(null)
+  const [pendingConnectorIds, setPendingConnectorIds] = useState<ReadonlySet<ContextConnectorId>>(
+    () => new Set()
+  )
 
   useEffect(() => {
     let active = true
@@ -182,7 +192,7 @@ export function BotContextAccessSection({
   ): void => {
     const previous = permissions[String(connectorId)] ?? 'off'
     setPermissions((current) => ({ ...current, [String(connectorId)]: mode }))
-    setPendingConnectorId(connectorId)
+    setPendingConnectorIds((current) => new Set(current).add(connectorId))
     void callBotRpc<{ permission: BotConnectorPermissionRecord }>(
       bot,
       'contextAdapters.setBotPermission',
@@ -193,7 +203,11 @@ export function BotContextAccessSection({
         toast.error(botErrorMessage(error))
       })
       .finally(() => {
-        setPendingConnectorId((current) => (current === connectorId ? null : current))
+        setPendingConnectorIds((current) => {
+          const next = new Set(current)
+          next.delete(connectorId)
+          return next
+        })
       })
   }
 
@@ -202,7 +216,7 @@ export function BotContextAccessSection({
       settingsPage={settingsPage}
       rows={rows}
       disabled={readOnly}
-      pendingConnectorId={pendingConnectorId}
+      pendingConnectorIds={pendingConnectorIds}
       onChangeMode={handleChangeMode}
     />
   )

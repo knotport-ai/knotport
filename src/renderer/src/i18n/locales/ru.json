@@ -2206,8 +2206,7 @@
     },
     "breadcrumb": {
       "settings": "Настройки",
-      "label": "Навигационная цепочка настроек",
-      "close": "Закрыть настройки"
+      "label": "Навигационная цепочка настроек"
     },
     "search": {
       "clear": "Очистить поиск",
@@ -31771,14 +31770,14 @@
       "answered": "Есть ответ"
     },
     "contextAccess": {
-      "heading": "Context access",
-      "permissionGroupLabel": "{{name}} permission",
-      "ownerOnlyNote": "Personal context access applies only to your own turns. Non-owner group or sandbox callers are denied.",
+      "heading": "Доступ к контексту",
+      "permissionGroupLabel": "Разрешение для {{name}}",
+      "ownerOnlyNote": "Личный контекст доступен только для ваших запросов.",
       "mode": {
-        "off": "Off",
-        "read": "Read",
-        "askOnWrite": "Ask on write",
-        "autoWrite": "Auto write"
+        "off": "Выкл.",
+        "read": "Чтение",
+        "askOnWrite": "Запрос на запись",
+        "autoWrite": "Автозапись"
       },
       "description": {
         "off": "Bot cannot read or write this source.",
@@ -31787,11 +31786,18 @@
         "autoWrite": "Bot can read and execute writes automatically on your turns."
       },
       "status": {
-        "connected": "Connected",
-        "disconnected": "Disconnected",
-        "needsReauth": "Needs reconnect",
-        "syncing": "Syncing",
-        "error": "Sync error"
+        "connected": "Подключено",
+        "disconnected": "Отключено",
+        "needsReauth": "Нужно переподключить",
+        "syncing": "Синхронизация",
+        "error": "Ошибка синхронизации"
+      },
+      "intro": "Выберите, что {{name}} может читать или менять в подключённых приложениях.",
+      "menu": {
+        "off": "Запретить чтение и запись.",
+        "read": "Только поиск и чтение.",
+        "askOnWrite": "Спрашивать перед изменениями.",
+        "autoWrite": "Изменять без подтверждения."
       }
     },
     "cloudBadge": "Облако",
