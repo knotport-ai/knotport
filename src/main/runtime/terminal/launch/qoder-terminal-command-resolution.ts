@@ -8,9 +8,16 @@ import {
   tokenizeStartupCommand,
   type AgentStartupShell
 } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
+import { findAgentExecutableIndex } from '../../../../shared/agent-launch/startup/agent-executable-args'
 import type { TerminalCreateOptions } from './terminal-create-options'
 
-export async function resolveQoderTerminalCommand<
+export function usesTerminalCommandAliases(
+  agent: unknown
+): agent is 'qoder' | 'codebuddy' | 'kimi' {
+  return agent === 'qoder' || agent === 'codebuddy' || agent === 'kimi'
+}
+
+export async function resolveTerminalCommandAlias<
   T extends Pick<TerminalCreateOptions, 'launchAgent' | 'command' | 'launchConfig'>
 >(
   options: T,
@@ -21,7 +28,11 @@ export async function resolveQoderTerminalCommand<
   },
   detect = detectAgentCommandsOnHost
 ): Promise<T> {
-  if (options.launchAgent !== 'qoder' || !options.command) {
+  if (!usesTerminalCommandAliases(options.launchAgent) || !options.command) {
+    return options
+  }
+  // Legacy SSH launches have no local PATH authority. Paired hosts resolve on their own runtime.
+  if (host.connectionId && options.launchAgent !== 'qoder') {
     return options
   }
   const parsed = tokenizeStartupCommand(options.command, host.shell)
@@ -29,17 +40,16 @@ export async function resolveQoderTerminalCommand<
   if (!parsed.ok) {
     return options
   }
-  const executableIndex = parsed.tokens.findIndex(
-    (token, index) =>
-      token === TUI_AGENT_CONFIG.qoder.detectCmd &&
-      (index === 0 ||
-        parsed.tokens[index - 1] === '&&' ||
-        (parsed.tokens[0] === 'Set-Location' && parsed.tokens[index - 1].endsWith(';')))
+  const config = TUI_AGENT_CONFIG[options.launchAgent]
+  const executableIndex = findAgentExecutableIndex(
+    parsed.tokens,
+    host.shell,
+    (token) => token === config.detectCmd
   )
-  if (executableIndex === -1) {
+  if (executableIndex === -1 || parsed.tokens.slice(0, executableIndex).includes('--')) {
     return options
   }
-  const candidates = getTuiAgentDetectCommands(TUI_AGENT_CONFIG.qoder)
+  const candidates = getTuiAgentDetectCommands(config)
   const found = await detect(candidates, host)
   const selected = candidates.find((candidate) => found.has(candidate))
   if (!selected || selected === parsed.tokens[executableIndex]) {
@@ -49,6 +59,11 @@ export async function resolveQoderTerminalCommand<
   if (!first) {
     return options
   }
+  const saved = options.launchConfig?.agentCommand
+  const agentCommand =
+    saved && saved.split(/\s/, 1)[0] === config.detectCmd
+      ? selected + saved.slice(config.detectCmd.length)
+      : saved
   return {
     ...options,
     command: options.command.slice(0, first.start) + selected + options.command.slice(first.end),
@@ -56,7 +71,7 @@ export async function resolveQoderTerminalCommand<
       ? {
           launchConfig: {
             ...options.launchConfig,
-            agentCommand: options.launchConfig.agentCommand?.replace(/^qodercli(?=\s|$)/, selected)
+            agentCommand
           }
         }
       : {})

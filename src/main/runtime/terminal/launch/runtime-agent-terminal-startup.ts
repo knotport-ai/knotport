@@ -37,7 +37,7 @@ import {
   agentLaunchProjectRuntime,
   resolveAgentLaunchRuntime
 } from './agent-launch-scope-runtime'
-import { resolveQoderLaunchCommand } from './qoder-workspace-command'
+import { resolveWorkspaceCommandAlias } from './qoder-workspace-command'
 import { assertTuiAgentLaunchEnabled } from '../../../agent-launch/disabled-agent-launch-refusal'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
 import { isWindowsGitBashShell } from '../../../../shared/shell/launch/windows-terminal-shell'
@@ -147,8 +147,8 @@ export async function resolveAgentTerminalCreateOptions(
   if (!launch.launchAgent) {
     return launch
   }
-  const qoderLaunch = await resolveQoderLaunchCommand(launch, workspace, store, runtime)
-  return runtime ? { ...qoderLaunch, launchRuntime: runtime } : qoderLaunch
+  const resolvedLaunch = await resolveWorkspaceCommandAlias(launch, workspace, store, runtime)
+  return runtime ? { ...resolvedLaunch, launchRuntime: runtime } : resolvedLaunch
 }
 
 async function buildRuntimeAgentTerminalStartupOptions(

@@ -2,9 +2,8 @@ import type { ImageSourcePropType } from 'react-native'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
 
 // Bundle desktop-shared favicons for offline/regional access (#8451), via Metro’s src/shared watch.
-// Missing brand assets use MobileAgentIcon’s letter fallback.
 // Keep literal require paths: Metro cannot resolve dynamic agent-id asset paths.
-export const MOBILE_AGENT_ICON_ASSETS: Partial<Record<TuiAgent, ImageSourcePropType>> = {
+export const MOBILE_AGENT_ICON_ASSETS = {
   openclaude: require('../../../../src/shared/agent-icons/openclaude.png'),
   grok: require('../../../../src/shared/agent-icons/grok.png'),
   copilot: require('../../../../src/shared/agent-icons/copilot.png'),
@@ -38,5 +37,28 @@ export const MOBILE_AGENT_ICON_ASSETS: Partial<Record<TuiAgent, ImageSourcePropT
   muse: require('../../../../src/shared/agent-icons/muse.png'),
   dsh: require('../../../../src/shared/agent-icons/dsh.png'),
   reasonix: require('../../../../src/shared/agent-icons/reasonix.png'),
-  openclaw: require('../../../../src/shared/agent-icons/openclaw.png')
+  openclaw: require('../../../../src/shared/agent-icons/openclaw.png'),
+  'minimax-code': require('../../../../src/shared/agent-icons/minimax-code.png'),
+  crush: require('../../../../src/shared/agent-icons/crush.png'),
+  qoder: require('../../../../src/shared/agent-icons/qoder.png'),
+  'qoder-cn': require('../../../../src/shared/agent-icons/qoder.png'),
+  zcode: require('../../../../src/shared/agent-icons/zcode.png'),
+  jcode: require('../../../../src/shared/agent-icons/jcode.png'),
+  doubao: require('../../../../src/shared/agent-icons/doubao.png'),
+  codebuddy: require('../../../../src/shared/agent-icons/codebuddy.png')
+} satisfies Record<
+  Exclude<
+    TuiAgent,
+    'claude' | 'claude-agent-teams' | 'codex' | 'openai-dots' | 'pi' | 'omp' | 'aider'
+  >,
+  ImageSourcePropType
+>
+
+export const DARK_MOBILE_AGENT_ICON_ASSETS: Partial<Record<TuiAgent, ImageSourcePropType>> = {
+  dsh: require('../../../../src/shared/agent-icons/dsh-dark.png'),
+  qoder: require('../../../../src/shared/agent-icons/qoder-dark.png'),
+  kimi: require('../../../../src/shared/agent-icons/kimi-dark.png'),
+  jcode: require('../../../../src/shared/agent-icons/jcode-dark.png'),
+  zcode: require('../../../../src/shared/agent-icons/zcode-dark.png'),
+  'qoder-cn': require('../../../../src/shared/agent-icons/qoder-dark.png')
 }

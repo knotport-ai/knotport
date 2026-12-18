@@ -50,6 +50,7 @@ const ICONABLE_AGENT_TYPES: Record<TerminalAgent, true> = {
   dsh: true,
   dsb: true,
   reasonix: true,
+  doubao: true,
   jcode: true,
   'openai-dots': true
 }

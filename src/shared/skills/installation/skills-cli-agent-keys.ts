@@ -53,6 +53,7 @@ export const SKILLS_CLI_AGENT_KEY_BY_TUI_AGENT = {
   // DSH uses Cordis plugins rather than a skills --agent target.
   dsh: null,
   reasonix: null,
+  doubao: null,
   jcode: null,
   'openai-dots': null
 } satisfies Record<TuiAgent, string | null>

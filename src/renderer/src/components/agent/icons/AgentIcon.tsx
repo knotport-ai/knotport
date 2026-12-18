@@ -1,6 +1,5 @@
 import type React from 'react'
 import { cn } from '@/lib/class-names'
-import { getAgentCatalog, getAgentLabel } from '../../../lib/agent-catalog/agent-catalog'
 import { ClaudeIcon, DroidIcon, OpenAIIcon } from '@/components/status-bar/accounts/provider-icons'
 import type { TerminalAgent } from '../../../../../shared/agent-status/identity/terminal-agent'
 import {
@@ -12,7 +11,7 @@ import {
   OpenCodeIcon,
   PiIcon
 } from './agent-icon-glyphs'
-import { AGENT_FAVICON_ASSETS } from './agent-favicon-assets'
+import { AGENT_FAVICON_ASSETS, DARK_AGENT_ASSETS } from './agent-favicon-assets'
 
 export function AgentIcon({
   agent,
@@ -57,30 +56,30 @@ export function AgentIcon({
   if (agent === 'opencode' || agent === 'opencode2') {
     return <OpenCodeIcon size={size} className={className} />
   }
-  const catalogEntry = getAgentCatalog().find((a) => a.id === agent)
-  // Prefer bundled favicons for offline use and regions where Google’s service is unreachable (#8451).
-  const iconAgent = agent === 'dsb' ? 'dsh' : agent
-  const bundledFaviconUrl = AGENT_FAVICON_ASSETS[iconAgent]
-  // Resolve src once so empty iconUrl cannot pass a truthy fallback guard yet render src="".
-  const iconSrc = catalogEntry?.iconUrl ?? bundledFaviconUrl
-  if (iconSrc) {
-    return (
-      <img
-        src={iconSrc}
-        width={size}
-        height={size}
-        className={mutedClass}
-        alt=""
-        aria-hidden
-        style={{ borderRadius: 2 }}
-      />
-    )
+  // Index the literal map after narrowing the inline marks. Missing built-ins fail type checking.
+  const id = agent === 'dsb' ? 'dsh' : agent
+  if (!Object.hasOwn(AGENT_FAVICON_ASSETS, id)) {
+    return <AgentLetterIcon letter="?" size={size} className={className} />
   }
-  return (
-    <AgentLetterIcon
-      letter={getAgentLabel(agent).charAt(0).toUpperCase()}
-      size={size}
-      className={className}
+  const dark = DARK_AGENT_ASSETS[id]
+  const image = (src: string, visibility?: string) => (
+    <img
+      src={src}
+      width={size}
+      height={size}
+      className={cn(mutedClass, visibility)}
+      alt=""
+      aria-hidden
+      style={{ borderRadius: 2 }}
     />
+  )
+  const light = AGENT_FAVICON_ASSETS[id]
+  return dark ? (
+    <>
+      {image(light, 'dark:hidden')}
+      {image(dark, 'hidden dark:block')}
+    </>
+  ) : (
+    image(light)
   )
 }

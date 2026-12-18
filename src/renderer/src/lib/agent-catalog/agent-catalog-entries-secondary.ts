@@ -1,3 +1,4 @@
+import { AGENT_SEARCH_ALIASES } from '../../../../shared/agent-launch/catalog/tui-agent-search-aliases'
 import { translate } from '@/i18n/i18n'
 import type { AgentCatalogEntry } from './agent-catalog'
 
@@ -100,6 +101,7 @@ export function secondaryAgentCatalogEntries(): AgentCatalogEntry[] {
       id: 'kimi',
       label: translate('auto.lib.agent.catalog.28810273af', 'Kimi'),
       cmd: 'kimi',
+      searchAliases: AGENT_SEARCH_ALIASES.kimi,
       homepageUrl: 'https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html'
     },
     {
@@ -144,9 +146,17 @@ export function secondaryAgentCatalogEntries(): AgentCatalogEntry[] {
     },
     {
       id: 'codebuddy',
-      label: translate('auto.lib.agent.catalog.codebuddy_label', 'CodeBuddy'),
+      label: translate('auto.lib.agent.catalog.codebuddy_label', 'CodeBuddy CLI (WorkBuddy)'),
+      searchAliases: AGENT_SEARCH_ALIASES.codebuddy,
       cmd: 'codebuddy',
       homepageUrl: 'https://www.codebuddy.ai/cli'
+    },
+    {
+      id: 'doubao',
+      label: translate('auto.lib.agent.catalog.doubao_label', 'Doubao CLI'),
+      cmd: 'doubao',
+      searchAliases: AGENT_SEARCH_ALIASES.doubao,
+      homepageUrl: 'https://www.npmjs.com/package/@bytedance/doubao-cli'
     },
     {
       id: 'jcode',

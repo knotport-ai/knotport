@@ -82,8 +82,9 @@ export function getAgentResumeArgv(
       return providerSession.key === 'session_id'
         ? ['dsh-tui', '--backend=dsh', '--resume', id]
         : null
+    case 'doubao':
     case 'jcode':
-      return providerSession.key === 'session_id' ? ['jcode', '--resume', id] : null
+      return providerSession.key === 'session_id' ? [agent, '--resume', id] : null
     case 'kiro':
       return providerSession.key === 'session_id' ? ['kiro-cli', '--resume-id', id] : null
     case 'hermes':

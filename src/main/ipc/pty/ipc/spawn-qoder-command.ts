@@ -1,12 +1,19 @@
-import { resolveQoderTerminalCommand } from '../../../runtime/terminal/launch/qoder-terminal-command-resolution'
+import {
+  resolveTerminalCommandAlias,
+  usesTerminalCommandAliases
+} from '../../../runtime/terminal/launch/qoder-terminal-command-resolution'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { resolveLocalWindowsAgentStartupShell } from '../../../../shared/shell/launch/windows-terminal-shell'
 import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
 import type { PtyIpcSpawnState } from './spawn-state'
 
-export async function preparePtyIpcQoderCommand(ctx: PtyIpcSpawnState): Promise<void> {
+export async function preparePtyIpcCommandAlias(ctx: PtyIpcSpawnState): Promise<void> {
   // Adopted owners and pane launch plans already determine their own runtime command.
-  if (ctx.preAdoptedStablePane || ctx.paneAgentLaunch || ctx.args.launchAgent !== 'qoder') {
+  if (
+    ctx.preAdoptedStablePane ||
+    ctx.paneAgentLaunch ||
+    !usesTerminalCommandAliases(ctx.args.launchAgent)
+  ) {
     return
   }
   const connectionId = ctx.args.connectionId
@@ -16,7 +23,7 @@ export async function preparePtyIpcQoderCommand(ctx: PtyIpcSpawnState): Promise<
     !connectionId && !isWsl
       ? await resolveEffectiveWindowsTerminalShellAsync(ctx.effectiveShellOverride)
       : ctx.effectiveShellOverride
-  const launch = await resolveQoderTerminalCommand(
+  const launch = await resolveTerminalCommandAlias(
     {
       launchAgent: ctx.args.launchAgent,
       command: ctx.launchCommand,

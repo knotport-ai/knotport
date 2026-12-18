@@ -51,6 +51,7 @@ export const AGENT_KIND_VALUES = [
   'grok',
   'devin',
   'ante',
+  'doubao',
   'jcode',
   'trae',
   'muse',
