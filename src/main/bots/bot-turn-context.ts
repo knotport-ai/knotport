@@ -23,7 +23,12 @@ import {
 } from './bot-turn-linked-skills'
 import type { BotTurnContext, BotFirstRun, Held } from './bot-turn-context-types'
 import type { StructuredAgentSessionTurnContextPlan as TurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
-import { botLaunchedInstructions, withBotRulesUpdate } from './bot-turn-rules-update'
+import {
+  botLaunchedInstructions,
+  withBotRulesUpdate,
+  type BotTurnMeter
+} from './bot-turn-rules-update'
+import { meterChangeBucket, renderMeterLine, type MeterInput } from '../../shared/harness/meter'
 import { type BotTurnGiven as Given, launchedBotTurnGiven } from './bot-turn-given'
 import { writesHomeFile } from './bot-turn-source'
 import {
@@ -44,6 +49,9 @@ import { writeBotTurnMemoryReceipt } from './bot-turn-memory-receipt'
 export { BOT_MEMORY_UPDATED_NOTE } from '../../shared/bots/bot-memory-updated-note'
 
 export type { BotTurnContext, BotFirstRun } from './bot-turn-context-types'
+
+/** The meter's host readings; the turn context adds elapsed time and the turn count. */
+export type BotMeterReadings = Omit<MeterInput, 'elapsedMs' | 'turn'>
 
 const NO_FIRST_RUN: BotFirstRun = { rules: () => null, ownerTurnEnded: () => {} }
 
@@ -73,7 +81,10 @@ export function createBotTurnContext(
   /** Idle work for this chat and, outside automation runs, its owner-question reminders. */
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   /** Current metadata, so a rename also reaches an already-running chat. */
-  currentBotName: (botId: string) => string | null = () => null
+  currentBotName: (botId: string) => string | null = () => null,
+  /** The host's meter readings for this chat; null where it gets no meter (a confined chat). */
+  meterReadings: (sessionId: string) => Promise<BotMeterReadings | null> = async () => null,
+  clock: () => number = Date.now
 ): BotTurnContext {
   const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
@@ -92,16 +103,39 @@ export function createBotTurnContext(
     }
     return given.get(sessionId) ?? entry
   }
-  /** Knotport's Tools and Rules, under the bot's current name, go first, where they outrank memory. */
-  const withRules = (sessionId: string, entry: Given, held: Held, plan: TurnPlan | null) => {
+  // Per launch: elapsed time and turns count from this host's launch of the chat's agent.
+  const launches = new Map<string, { at: number; turns: number }>()
+  const meterNow = async (sessionId: string): Promise<BotTurnMeter | null> => {
+    const launch = launches.get(sessionId) ?? { at: clock(), turns: 0 }
+    launches.set(sessionId, { ...launch, turns: launch.turns + 1 })
+    const readings = await meterReadings(sessionId).catch(() => null)
+    if (!readings) {
+      return null
+    }
+    const input: MeterInput = {
+      ...readings,
+      elapsedMs: clock() - launch.at,
+      turn: launch.turns + 1
+    }
+    return { line: renderMeterLine(input), bucket: meterChangeBucket(input) }
+  }
+  /** Knotport's Tools and Rules, under the bot's current name, go first, where they outrank memory;
+   *  the Meter rides with them, resent only when its bucket moves. */
+  const withRules = async (sessionId: string, entry: Given, held: Held, plan: TurnPlan | null) => {
     const name = currentBotName(entry.botId) ?? entry.knotportRules.name
-    return withBotRulesUpdate({ ...entry.knotportRules, name }, held, plan, (knotportRules) =>
-      update(sessionId, { knotportRules })
+    const meter = await meterNow(sessionId)
+    const { meter: _given, ...rules } = entry.knotportRules
+    return withBotRulesUpdate(
+      { ...rules, name, ...(meter ? { meter } : {}) },
+      held,
+      plan,
+      (knotportRules) => update(sessionId, { knotportRules })
     )
   }
   return {
     launched: (sessionId, botId, folder, files, delivered, knotportRules) => {
       record.started(botId, files.memory)
+      launches.set(sessionId, { at: clock(), turns: 0 })
       given.set(
         sessionId,
         launchedBotTurnGiven({

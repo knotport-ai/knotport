@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { AGENT_STATUS_RULE } from '../../shared/orchestration/mailbox/agent-status-rule'
 import { botRulesKey, withBotRulesUpdate } from './bot-turn-rules-update'
+import { meterChangeBucket, renderMeterLine, UNKNOWN_METER_INPUT } from '../../shared/harness/meter'
 import { botRulesSections, buildBotPreamble } from './bot-preamble'
 import { withoutHeldMailRule } from './bot-mail-rule'
 import { botRequestPayload } from './bot-request-view'
@@ -35,6 +36,60 @@ it('updates name, Tools and Rules independently and retries until acknowledged',
   for (const unknown of [null, 'v2', 'bot-v3:bad']) {
     expect(delta(unknown)?.text).toContain(block)
   }
+})
+
+it('sends a Meter change alone, never resending name, Tools or Rules', () => {
+  const at = (minutes: number, percent: number) => {
+    const input = {
+      ...UNKNOWN_METER_INPUT,
+      elapsedMs: minutes * 60_000,
+      turn: minutes,
+      context: { percent, estimated: true }
+    }
+    return { line: renderMeterLine(input), bucket: meterChangeBucket(input) }
+  }
+  const metered = (meter: ReturnType<typeof at>, held: string | null, keep = vi.fn()) =>
+    withBotRulesUpdate(
+      { ...current, meter, held, recorded: held, rebuilt: false },
+      held,
+      null,
+      keep
+    )
+  const first = at(1, 12)
+  const firstKey = botRulesKey({ ...current, meter: first })
+  expect(firstKey.length).toBeLessThanOrEqual(128)
+  expect(firstKey.startsWith(`${key}:`)).toBe(true)
+  // A launch gave no meter: the first turn sends only the Meter.
+  const keep = vi.fn()
+  const launch = metered(first, key, keep)
+  expect(launch?.text).toBe(
+    `[Knotport rules update] Replace only the entries below. Everything else stays in effect.\n\n## Meter\n${first.line}`
+  )
+  expect(launch?.text).not.toContain('## Rules')
+  expect(launch?.text).not.toContain('## Tools')
+  expect(launch?.text).not.toContain('Your name is')
+  launch?.given({ instructionsRecorded: true })
+  expect(keep).toHaveBeenCalledWith(expect.objectContaining({ held: firstKey }))
+  // Ticks inside the bucket change the line but not the key: nothing is sent.
+  const tick = at(14, 19)
+  expect(tick.line).not.toBe(first.line)
+  expect(botRulesKey({ ...current, meter: tick })).toBe(firstKey)
+  expect(metered(tick, firstKey)).toBeNull()
+  // Crossing a threshold sends the new Meter alone.
+  for (const moved of [at(15, 19), at(1, 20)]) {
+    const plan = metered(moved, firstKey)
+    expect(plan?.text).toContain(`## Meter\n${moved.line}`)
+    expect(plan?.text).not.toContain(rules)
+    expect(plan?.text).not.toContain(tools)
+  }
+  // A dropped meter leaves the agent's copy alone and resends nothing.
+  const dropped = delta(firstKey)
+  expect(dropped?.text).toBe('')
+  // An unknown receipt resends everything, Meter included.
+  const fresh = metered(first, null)
+  expect(fresh?.text).toContain(block)
+  expect(fresh?.text).toContain(`## Meter\n${first.line}`)
+  expect(fresh?.text).toContain('Replace your name, Tools, Rules and Meter.')
 })
 
 it.each(['codex', 'claude', 'antigravity', 'gemini'] as const)(

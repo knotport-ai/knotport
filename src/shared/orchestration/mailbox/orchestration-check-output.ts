@@ -6,6 +6,7 @@ import { formatBotItemReportHint, type BotItemReportFact } from '../../bots/bot-
 import { BOT_ITEM_MAIL_SENDER } from '../../bots/bot-item-mail-sender'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../orchestration-rpc-contract'
 import { escapeTerminalControlCharacters } from '../../terminal/output/terminal-control-character-escape'
+import { renderMeterLine, UNKNOWN_METER_INPUT, withMeterLine } from '../../harness/meter'
 
 export type OrchestrationMessageSummary = {
   id: string
@@ -53,6 +54,8 @@ export type OrchestrationCheckOutput = {
   cancelled?: boolean
   connectionLost?: boolean
   legacyCompatibility?: LegacyCompatibilityResult
+  /** The Live Resource Meter line; absent from older hosts and for callers off this computer. */
+  meter?: string
 }
 
 export function formatMessageReadOnlyTag(
@@ -121,6 +124,14 @@ export function formatOrchestrationCheckText(
   )
   const output = prepared.deliveryId ? `Delivery ${prepared.deliveryId}\n${rendered}` : rendered
   return `${legacyHeader}${output}${deliveryNotice}`
+}
+
+/** Every check's text ends with the Live Resource Meter; a host that sent none reads as unknown. */
+export function withCheckMeter(
+  text: string,
+  value: Pick<OrchestrationCheckOutput, 'meter'>
+): string {
+  return withMeterLine(text, value.meter ?? renderMeterLine(UNKNOWN_METER_INPUT))
 }
 
 export function formatUnacknowledgedDeliveryNotice(deliveryId: string | null | undefined): string {

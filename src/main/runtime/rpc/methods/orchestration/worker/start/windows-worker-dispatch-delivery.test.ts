@@ -373,7 +373,11 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
     expect(sentCalls[0].leadLine).toBeUndefined()
 
     // Non-Windows (macOS / Linux / WSL / SSH): output is byte-for-byte identical to buildDispatchPreamble
+    // The brief starts the Dispatch's first turn, with this host's Live Resource Meter.
+    const meterLine =
+      '[Knotport meter] elapsed 00:00 · turn 1 · context ? · quota ? · host ? cpu ? mem ? · slots ?/? (run 1/8)'
     const expectedNonWindowsPreamble = buildDispatchPreamble({
+      meterLine,
       canDispatchSubWorkers: dispatch.depth < runtime.getNestedWorkerMaxDepth(),
       taskId: task.id,
       dispatchId: dispatch.id,
@@ -407,6 +411,7 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
     })
     expect(sentCalls).toHaveLength(2)
     expect(sentCalls[1].prompt).toBe(expectedNonWindowsPreamble)
+    expect(sentCalls[1].prompt).toContain(`\n${meterLine}\n`)
     expect(sentCalls[1].leadLine).toBe(KNOTPORT_DISPATCH_PROMPT_LEAD_LINE)
   })
 

@@ -33,6 +33,7 @@ import type { AgentMessageSource } from '../../../../../../../../shared/agent-se
 import type { WorkerTurnStartObservation } from './worker-start-turn-observation'
 import { STRUCTURED_AGENT_SESSION_STARTUP_CEILING_MS } from '../../../../../../../native-chat/agent-session-wire/startup/structured-agent-session-startup-attempt-contract'
 import type { createStructuredWorkerSessionForWorktree } from '../placement/worker-placement-topology'
+import { readDispatchMeterLine } from '../../../../../../orchestration/meter/host-meter'
 
 type StructuredSession = Awaited<ReturnType<typeof createStructuredWorkerSessionForWorktree>> | null
 
@@ -70,9 +71,12 @@ export async function deliverWorkerDispatchPreamble(args: {
     recheckLiveForeground: !chat && !structuredSession && !args.launchedAgent,
     fallbackAgent: args.launchedAgent ?? args.structuredSession?.identity.agent
   })
+  // The worker is this host's own agent, so its brief carries the host's meter.
+  const meterLine = await readDispatchMeterLine(runtime, args.dispatchId, { briefing: true })
   args.assertCheckout?.()
   const harnessProfile = args.db.getDispatchContextById(args.dispatchId)?.harness_profile ?? null
   const preamble = buildDispatchPreamble({
+    meterLine,
     canDispatchSubWorkers:
       args.dispatchDepth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), harnessProfile),

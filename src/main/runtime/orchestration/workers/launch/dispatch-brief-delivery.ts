@@ -97,6 +97,8 @@ export function buildStoredDispatchBriefPreamble(args: {
   task: TaskRow
   devMode?: boolean
   fallbackAgent?: string | null
+  /** The Live Resource Meter, for a brief this host's own worker reads. */
+  meterLine?: string
 }): string {
   const { runtime, db, dispatch, task } = args
   const briefContext = parseDispatchBriefContext(dispatch.brief_context)
@@ -124,6 +126,7 @@ export function buildStoredDispatchBriefPreamble(args: {
       ? { ...resolvedCliTarget, runsInAntigravity: briefContext.runsInAntigravity }
       : resolvedCliTarget
   const preamble = buildDispatchPreamble({
+    meterLine: args.meterLine,
     canDispatchSubWorkers:
       dispatch.depth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), dispatch.harness_profile),

@@ -10,6 +10,7 @@ import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { BotProjectRuntimeEnvStore } from './bot-project-runtime-env'
+import type { BotMeterReadings } from './bot-turn-context'
 
 /** A bot as the session host's wiring sees it. */
 export type WiredBot = Bot
@@ -44,6 +45,8 @@ export type BotSessionWiringDeps = {
   pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
   /** A paired computer's name while it is connected; null otherwise. */
   clientName?: (installationId: string) => string | null
+  /** The Live Resource Meter's host readings for a chat; null where the chat gets no meter. */
+  meterReadings?: (sessionId: string) => Promise<BotMeterReadings | null>
   /** Moves saved values an older Knotport left behind out of reach; a launch waits for it. */
   scrubToolSecrets?: (bot: Bot) => Promise<void>
 }

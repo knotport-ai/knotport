@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { renderMeterLine, UNKNOWN_METER_INPUT } from '../../../../../shared/harness/meter'
 import { agentSessionRecordFixture } from '../../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { withOpenedAgentSessionInstructionsKey } from '../../../agent-session/records/agent-session-instructions-receipt'
 import { buildDispatchPreamble } from './worker-dispatch-preamble'
@@ -145,6 +146,25 @@ it('places a meter line after the protocol only when one is given', () => {
     `${workerProtocol('frontier-native')}\nResources: 40% of context left.\n`
   )
 })
+
+it.each(['frontier-native', 'guided'] as const)(
+  'carries the Live Resource Meter verbatim in a %s dispatch brief',
+  (harnessProfile) => {
+    const meterLine = renderMeterLine({
+      ...UNKNOWN_METER_INPUT,
+      elapsedMs: 0,
+      turn: 1,
+      host: { policyMode: 'battery-low', cpuBusyPct: 50, memoryPressure: 'warning' },
+      slots: { active: 2, target: 3 },
+      run: { active: 1, max: 8 }
+    })
+    const without = buildDispatchPreamble({ ...params, harnessProfile })
+    const metered = buildDispatchPreamble({ ...params, harnessProfile, meterLine })
+    expect(metered).toContain(`${workerProtocol(harnessProfile)}\n${meterLine}\n`)
+    expect(meterLine).toContain('host battery-low: new starts refused')
+    expect(metered.length - without.length).toBe(meterLine.length + 1)
+  }
+)
 
 it.each(['gemini', 'antigravity'])('avoids folder-based %s delivery', (provider) => {
   const { instructions, opened, message } = launch(provider)
