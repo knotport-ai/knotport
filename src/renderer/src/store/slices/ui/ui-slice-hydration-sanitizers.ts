@@ -1,3 +1,4 @@
+import { isMobilePageDisabled } from '@/constants/mobile-phone'
 import { isProjectGroupHookTrustKey } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { normalizeExplorerDisplayRootByWorktree } from '../../../../../shared/file-listing/file-explorer-display-root'
 import type { AppState } from '../../types'
@@ -138,7 +139,7 @@ export function sanitizeHydratedActiveView(
   _webClient = isWebClientLocation()
 ): TopLevelView {
   // Why: older data (pre-activeView) or a removed/unavailable view falls back to terminal rather than rendering nothing.
-  if (!isTopLevelView(value) || value === 'plugins') {
+  if (!isTopLevelView(value) || value === 'plugins' || isMobilePageDisabled(value)) {
     return 'terminal'
   }
   return value

@@ -23204,6 +23204,9 @@
         "disconnectedHostLine": "{{host}}이(가) 연결되어 있지 않습니다. 파일은 호스트에 남습니다.",
         "filesStayLine": "파일은 {{host}}에 남습니다.",
         "removing": "제거 중…"
+      },
+      "SidebarNav": {
+        "phone": "휴대폰"
       }
     },
     "terminal": {
@@ -23239,6 +23242,10 @@
         "sentNotesStillListed": "메모를 보냈지만 목록에 남아 있습니다.",
         "removeSentNotes": "제거"
       }
+    },
+    "mobile": {
+      "comingSoon": "출시 예정",
+      "phoneComingSoon": "휴대폰 · 출시 예정"
     }
   },
   "dashboardPopout": {

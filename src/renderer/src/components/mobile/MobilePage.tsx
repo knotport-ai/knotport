@@ -24,8 +24,22 @@ import {
   type MobilePairingAddressChange,
   useMobilePairingAddressPreference
 } from './use-mobile-pairing-address-preference'
+import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 
-export default function MobilePage(): React.JSX.Element {
+// A stale route can bypass the normal navigation and hydration guards.
+function DismissMobilePage(): null {
+  useLayoutEffect(() => {
+    const state = useAppStore.getState()
+    if (state.activeView === 'mobile') {
+      state.setActiveView('terminal')
+    }
+  }, [])
+  return null
+}
+
+export default MOBILE_PHONE_COMING_SOON ? DismissMobilePage : MobilePage
+
+function MobilePage(): React.JSX.Element {
   const [stepIdx, setStepIdx] = useState<StepIndex>(0)
 
   const [platform, setPlatform] = useState<Platform>('ios')

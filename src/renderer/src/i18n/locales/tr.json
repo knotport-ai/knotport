@@ -23931,6 +23931,9 @@
         "disconnectedHostLine": "{{host}} bağlı değil. Dosyalar ana makinede kalır.",
         "filesStayLine": "Dosyalar {{host}} üzerinde kalır.",
         "removing": "Kaldırılıyor…"
+      },
+      "SidebarNav": {
+        "phone": "Telefon"
       }
     },
     "terminal": {
@@ -24035,6 +24038,10 @@
         "sentNotesStillListed": "Notlar gönderildi ama hâlâ listede.",
         "removeSentNotes": "Kaldır"
       }
+    },
+    "mobile": {
+      "comingSoon": "Yakında",
+      "phoneComingSoon": "Telefon · Yakında"
     }
   },
   "dashboardPopout": {

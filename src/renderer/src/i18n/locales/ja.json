@@ -22912,6 +22912,9 @@
         "disconnectedHostLine": "{{host}} は接続されていません。ファイルはホストに残ります。",
         "filesStayLine": "ファイルは {{host}} に残ります。",
         "removing": "削除中…"
+      },
+      "SidebarNav": {
+        "phone": "スマートフォン"
       }
     },
     "terminal": {
@@ -22947,6 +22950,10 @@
         "sentNotesStillListed": "メモを送信しましたが、リストに残っています。",
         "removeSentNotes": "削除"
       }
+    },
+    "mobile": {
+      "comingSoon": "近日公開",
+      "phoneComingSoon": "スマートフォン · 近日公開"
     }
   },
   "dashboardPopout": {

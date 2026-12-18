@@ -3,6 +3,7 @@ import { tryFocusActiveBrowserAddressBar } from '@/components/browser-pane/assem
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
 import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
+import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { subscribeToUnpairedDeviceAuthNotification } from '../../components/mobile/pairing/unpaired-device-auth-notification'
 import { subscribeToDesktopPairingNotifications } from '../../components/mobile/pairing/desktop-pairing-notification-subscription'
 import { showDesktopPairingNotificationToast } from '../../components/mobile/pairing/DesktopPairingNotificationToast'
@@ -89,20 +90,24 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
         ),
         {
           id: 'unpaired-device-auth-failure',
-          description: translate(
-            'auto.hooks.useIpcEvents.11992d0337',
-            'If this was your phone or another Knotport client, re-pair it from Settings → Mobile.'
-          ),
+          description: MOBILE_PHONE_COMING_SOON
+            ? undefined
+            : translate(
+                'auto.hooks.useIpcEvents.11992d0337',
+                'If this was your phone or another Knotport client, re-pair it from Settings → Mobile.'
+              ),
           // Why: main emits this recovery path once per session, so it must remain visible until acted on or dismissed.
           duration: Infinity,
-          action: {
-            label: translate('auto.hooks.useIpcEvents.6573cfe955', 'Open Mobile Settings'),
-            onClick: () => {
-              const store = useAppStore.getState()
-              store.openSettingsTarget({ pane: 'mobile', repoId: null })
-              store.openSettingsPage()
-            }
-          }
+          action: MOBILE_PHONE_COMING_SOON
+            ? undefined
+            : {
+                label: translate('auto.hooks.useIpcEvents.6573cfe955', 'Open Mobile Settings'),
+                onClick: () => {
+                  const store = useAppStore.getState()
+                  store.openSettingsTarget({ pane: 'mobile', repoId: null })
+                  store.openSettingsPage()
+                }
+              }
         }
       )
     })
