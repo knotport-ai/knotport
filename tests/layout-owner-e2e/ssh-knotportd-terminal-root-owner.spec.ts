@@ -183,7 +183,10 @@ test('a managed terminal path link cannot switch to a desktop workspace at the s
     const foreignTarget = await openTerminalWorkspaceRootLink(page, testInfo, intermediate)
     const popover = page.locator('[data-terminal-link-action-popover]')
     await expect(popover).toBeVisible()
-    await expect(popover.locator('[data-terminal-link-destination]')).toHaveText(intermediate)
+    // The menu names the folder by its name, not its full path.
+    await expect(popover.locator('[data-terminal-link-destination]')).toHaveText(
+      path.basename(intermediate)
+    )
     await expect
       .poll(() => popover.evaluate((element) => getComputedStyle(element).opacity))
       .toBe('1')
