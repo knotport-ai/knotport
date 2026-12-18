@@ -18,14 +18,11 @@ export function useBotItemCommentMode(scopeKey: string, question?: BotItemWaitin
       glowNativeChatComposer(scopeKey)
     }
   }, [openTextQuestion, scopeKey])
+  const answer = t('bots.items.ask.yourAnswer', 'Your answer…')
   return {
     glowing,
-    label: question
-      ? t('bots.items.ask.yourAnswer', 'Your answer…')
-      : t('bots.items.comment.label', 'Comment'),
-    placeholder: question
-      ? t('components.native-chat.railEmptyMessage', 'Message')
-      : t('bots.items.comment.add', 'Add a comment…'),
+    label: question ? answer : t('bots.items.comment.label', 'Comment'),
+    placeholder: question ? answer : t('bots.items.comment.add', 'Add a comment…'),
     submit: question
       ? t('bots.items.ask.sendOther', 'Send answer')
       : t('bots.items.comment.submit', 'Comment')

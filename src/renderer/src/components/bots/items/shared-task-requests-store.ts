@@ -112,8 +112,13 @@ function subscribe(listener: () => void): () => void {
 
 const getSnapshot = (): SharedRequestsResponse => snapshotState
 
-export function useSharedTaskRequests(): SharedRequestsResponse {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+const empty: SharedRequestsResponse = { tasks: [], approvals: [] }
+const readEmpty = () => empty
+const skip = () => () => {}
+
+export function useSharedTaskRequests(enabled = true): SharedRequestsResponse {
+  const read = enabled ? getSnapshot : readEmpty
+  return useSyncExternalStore(enabled ? subscribe : skip, read, read)
 }
 
 /**

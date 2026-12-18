@@ -1,12 +1,49 @@
+import { Check, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { botItemCommentFiles } from '../../../../../shared/bots/bot-item-comment-files'
 import type {
   SharedTaskView,
   TaskQuestionLine,
   TaskQuestionSnapshot
 } from '../../../../../shared/bots/shared-task-approval'
+import {
+  isAbsoluteChatPath,
+  nativeChatTextAttachmentParts
+} from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { basename } from '@/lib/path'
+import { BotItemCommentFiles } from './BotItemCommentFiles'
+import { BotItemAttachments } from './BotItemAttachments'
+import { BOT_ITEM_OPEN_QUESTION_BLOCK } from './BotItemQuickReplyRows'
 import { answerSharedTaskQuestion } from './shared-task-requests-store'
+
+// Stored attachments can use chat previews. Other absolute references are
+// links only, so merely displaying a mirror never reads an arbitrary file.
+export function mirroredText(text: string) {
+  const { words, files } = botItemCommentFiles(text)
+  const parts = nativeChatTextAttachmentParts(words, true, isAbsoluteChatPath)
+  const paths = [...new Set(parts.flatMap((part) => part.path ?? []))]
+  return {
+    words: parts
+      .map((part) => (part.path ? '' : part.text))
+      .join('')
+      .trim(),
+    attachments:
+      files.length || paths.length ? (
+        <>
+          {files.length ? <BotItemAttachments images={[]} paths={files} /> : null}
+          <BotItemCommentFiles paths={paths} />
+        </>
+      ) : null
+  }
+}
+
+function optionText(text: string): string {
+  return nativeChatTextAttachmentParts(text, true, isAbsoluteChatPath)
+    .map((part) => (part.path ? basename(part.path) : part.text))
+    .join('')
+}
 
 export function QuestionLineControls({
   view,
@@ -25,6 +62,8 @@ export function QuestionLineControls({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
 
+  const prompt = mirroredText(line.question)
+  const answer = mirroredText(line.answerText ?? '')
   const reply = [
     ...picked.map((index) => line.options[index]?.label ?? '').filter(Boolean),
     text.trim()
@@ -54,16 +93,19 @@ export function QuestionLineControls({
     }
   }
 
+  const question = prompt.words || t('bots.items.status.needsYou', 'Needs you')
   return (
     <div className="space-y-1.5">
-      <div className="text-[13px] font-medium text-foreground [overflow-wrap:anywhere]">
-        {ask.lines.length > 1 ? `${lineIndex + 1}. ${line.question}` : line.question}
+      <div className="text-[13px] font-semibold text-foreground [overflow-wrap:anywhere]">
+        {ask.lines.length > 1 ? `${lineIndex + 1}. ${question}` : question}
       </div>
+      {prompt.attachments}
       {line.answered ? (
         <div role="status" className="text-xs text-muted-foreground">
-          {line.answerText
-            ? t('sharedTask.answeredWith', 'Answered · {{answer}}', { answer: line.answerText })
+          {answer.words
+            ? t('sharedTask.answeredWith', 'Answered · {{answer}}', { answer: answer.words })
             : t('sharedTask.answered', 'Answered')}
+          {answer.attachments}
         </div>
       ) : !ask.waiting ? (
         <div role="status" className="text-xs text-muted-foreground">
@@ -73,7 +115,8 @@ export function QuestionLineControls({
         </div>
       ) : (
         <form
-          className="flex flex-wrap items-center gap-1.5"
+          aria-label={question}
+          className={BOT_ITEM_OPEN_QUESTION_BLOCK}
           onSubmit={(event) => {
             event.preventDefault()
             if (reply) {
@@ -82,12 +125,11 @@ export function QuestionLineControls({
           }}
         >
           {line.options.map((option, index) => (
-            <Button
+            <button
               key={option.label}
               type="button"
-              variant={option.recommended && !line.multi ? 'default' : 'outline'}
-              size="sm"
-              title={option.detail}
+              className="mb-1 flex min-h-8 w-full items-center gap-2 rounded-md bg-background px-2 py-1.5 text-left text-[13px] font-medium text-foreground shadow-sm hover:bg-background/80 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-primary aria-pressed:text-primary-foreground dark:bg-muted/80 dark:hover:bg-muted dark:aria-pressed:bg-primary"
+              title={option.detail ? optionText(option.detail) : undefined}
               disabled={busy}
               aria-pressed={line.multi ? picked.includes(index) : undefined}
               onClick={() => {
@@ -102,21 +144,35 @@ export function QuestionLineControls({
                 }
               }}
             >
-              {option.label}
-            </Button>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {optionText(option.label)}
+                {option.detail ? (
+                  <span className="block text-xs font-normal opacity-75">
+                    {optionText(option.detail)}
+                  </span>
+                ) : null}
+              </span>
+              {line.multi && picked.includes(index) ? (
+                <Check className="size-4" aria-hidden />
+              ) : option.recommended ? (
+                <Star className="size-3.5 fill-current text-theme-accent" aria-hidden />
+              ) : null}
+            </button>
           ))}
-          <input
-            className="h-7 min-w-28 flex-1 rounded-md border border-border bg-background/80 px-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-            aria-label={line.question}
-            placeholder={t('sharedTask.replyPlaceholder', 'Reply…')}
-            value={text}
-            maxLength={4000}
-            onChange={(event) => setText(event.target.value)}
-            disabled={busy}
-          />
-          <Button type="submit" size="sm" disabled={busy || !reply || reply.length > 4000}>
-            {t('sharedTask.reply', 'Reply')}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <input
+              className="h-8 min-w-0 flex-1 rounded-md bg-background/85 px-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              aria-label={question}
+              placeholder={t('bots.items.ask.yourAnswer', 'Your answer…')}
+              value={text}
+              maxLength={4000}
+              onChange={(event) => setText(event.target.value)}
+              disabled={busy}
+            />
+            <Button type="submit" size="sm" disabled={busy || !reply || reply.length > 4000}>
+              {t('bots.items.ask.sendOther', 'Send answer')}
+            </Button>
+          </div>
           {error ? (
             <span role="alert" className="w-full text-xs text-destructive">
               {t('sharedTask.checkTask', 'This request changed. Check the original task.')}

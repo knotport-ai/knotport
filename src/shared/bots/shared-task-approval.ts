@@ -9,6 +9,7 @@ export type TaskEndpoint = {
   sessionId?: string
   number: number
   name: string
+  avatar?: string | null
   title?: string
 }
 
