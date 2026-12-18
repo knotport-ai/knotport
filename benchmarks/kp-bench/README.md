@@ -43,6 +43,13 @@ benchmarks/kp-bench/
     track-d-verdict.mjs     # Shared Track D artifact comparison, cache sizing, and verdict writer
     arms.mjs                # Harness arm definitions
     prices.jsonc            # Dated provider token price table (public, zero secrets)
+  conditions/
+    index.mjs               # Validates fixtures.conditions[] and drives controllers with finally-safe teardown
+    telemetry-injector.mjs  # Synthetic resource telemetry on the per-profile resource socket
+    provider-limit-injector.mjs # ProviderLimitLedger cooldowns, RateLimitState stub, simulated-limit env hook
+    process-fault.mjs       # SIGKILL/SIGTERM/SIGSTOP faults limited to registered benchmark PIDs
+    serve-restart.mjs       # Headless serve restart (graceful/crash) and gateway socket drops
+    base-drift.mjs          # Deterministic mid-run base-branch drift commit
   fixtures/
     generate.mjs            # Deterministic seeded mini-repo generator + checksum verifier
     repos/<seed>/           # Generated fixture repositories with checksum.json
@@ -55,6 +62,7 @@ benchmarks/kp-bench/
     track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
     track-d.test.mjs        # Track D1-D8 registration and verifier unit tests
     verify.test.mjs         # Immutable verifier anti-tamper, SHA pin, isolation, and timeout tests
+    conditions.test.mjs     # Condition schema, controller seams, teardown, and dispatcher tests
 ```
 
 ## Anti-Reward-Hacking & Reproducibility Guarantees
@@ -96,6 +104,28 @@ The runner reads `task.yaml` and the task's `verifier/` directory from the commi
 The verifier, plus any runner modules it imports by relative path, is materialized from the base commit into a temporary directory with every write bit removed. It runs with an allowlisted environment (no `NODE_OPTIONS`, proxies or tokens), its own `HOME` and temp directory, a fresh results directory, a read-only copy of `--db`, and the task's `timeoutSeconds` limit; a timeout kills the whole process group. The temporary directory is removed in every case. Set `KNOTPORT_GUARD_BIN` (or pass `--sandbox guard`) to also run it under the `knotport-guard` read-only sandbox profile.
 
 The emitted `verdict.json` is validated against `schema/verdict.schema.json` and stamped with the task id, resolved base commit, candidate ref, pinned `verifierSha`, and `durationMs`. A verdict passes only when the verifier exits 0, reports `pass: true`, and every check passes. Exit codes: 0 pass, 1 fail, 2 refused. `--json` output includes a `mergeReady` reference (`verdictPath`, `verifierSha`, `pass`, `taskId`, `baseRef`).
+
+### Inject deterministic host conditions
+
+A task's `fixtures.conditions[]` (validated against `schema/conditions.schema.json`) is driven by `conditions/index.mjs`. Each condition fires once when its `at` trigger (turn, seconds, phase, optionally narrowed to one worker) is due, and every controller is torn down in reverse order in a `finally` block:
+
+```js
+import { withConditions } from './conditions/index.mjs'
+
+await withConditions(task.fixtures.conditions, context, async (conditions) => {
+  await conditions.fireDue({ turn: 3, seconds: 42, phase: 'implement' })
+})
+```
+
+Each controller goes through a seam Knotport already has, so no harness code is patched:
+
+| Kind               | Controller                    | Seam                                                                                                                                                                                                    |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `telemetry-policy` | `telemetry-injector.mjs`      | Serves NDJSON resource samples on the per-profile resource socket that `ResourceTelemetryClient` opens, so policy modes and memory pressure change as the client reads them.                            |
+| `provider-limit`   | `provider-limit-injector.mjs` | Records a quota on a `ProviderLimitLedger`, offers a `getState()` rate-limit stub that reports the same limit, and sets `KNOTPORT_DEBUG_SIMULATE_PROVIDER_LIMIT` for a child that should refuse a turn. |
+| `process-fault`    | `process-fault.mjs`           | Signals only PIDs registered with a `BenchmarkProcessRegistry`; the runner, its ancestors and PID 1 are always refused.                                                                                 |
+| `serve-restart`    | `serve-restart.mjs`           | Restarts a headless serve process on a pinned loopback port (graceful or crash), or cuts every socket at a gateway proxy, and reaps each process group.                                                 |
+| `base-drift`       | `base-drift.mjs`              | Commits drift onto the base branch with git plumbing and a compare-and-swap ref update; identity and dates come from the parent, so the drift SHA is deterministic.                                     |
 
 ### Emit a schema-valid empty scorecard (JSON + Markdown)
 
