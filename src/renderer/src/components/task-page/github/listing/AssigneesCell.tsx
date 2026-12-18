@@ -54,7 +54,7 @@ export function GHAssigneesCell(props: GHAssigneesCellProps): React.JSX.Element 
       className={cn(
         'inline-flex h-6 max-w-full items-center gap-1 text-left transition disabled:opacity-60',
         assignees.length > 0
-          ? 'rounded-full border border-border/40 bg-background/70 px-1.5 hover:bg-muted/60'
+          ? 'rounded-md px-1.5 hover:bg-status-wash focus-visible:ring-2 focus-visible:ring-ring'
           : 'w-full rounded-sm border border-transparent bg-transparent px-1 hover:bg-muted/40'
       )}
     >
@@ -260,7 +260,7 @@ function GHAssigneesCellActive({
           className={cn(
             'inline-flex h-6 max-w-full items-center gap-1 text-left transition disabled:opacity-60',
             assignees.length > 0
-              ? 'rounded-full border border-border/40 bg-background/70 px-1.5 hover:bg-muted/60'
+              ? 'rounded-md px-1.5 hover:bg-status-wash focus-visible:ring-2 focus-visible:ring-ring'
               : 'w-full rounded-sm border border-transparent bg-transparent px-1 hover:bg-muted/40'
           )}
         >

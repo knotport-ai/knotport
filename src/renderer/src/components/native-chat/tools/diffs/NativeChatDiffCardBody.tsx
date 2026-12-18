@@ -40,7 +40,7 @@ const DIFF_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--diffs-bg-context-override': 'transparent',
   '--diffs-bg-context-gutter-override': 'transparent',
   '--diffs-bg-buffer-override': 'transparent',
-  '--diffs-bg-separator-override': 'var(--chat-code-border)',
+  '--diffs-bg-separator-override': 'var(--chat-divider)',
   '--diffs-light': 'var(--chat-foreground)',
   '--diffs-dark': 'var(--chat-foreground)',
   '--diffs-fg-number-override': 'var(--chat-foreground-faint)',
@@ -110,7 +110,7 @@ export default function NativeChatDiffCardBody({
     <div
       data-native-chat-code-content
       tabIndex={0}
-      className="ml-6 mt-1 max-h-72 overflow-auto rounded-lg border border-chat-code-border bg-chat-code-surface py-1 scrollbar-sleek focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="ml-6 mt-1 max-h-72 overflow-auto rounded-lg bg-chat-code-surface py-1 scrollbar-sleek focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <WorkerPoolContext value={pool}>
         <FileDiff fileDiff={converted.diff} options={options} style={DIFF_STYLE} />

@@ -69,7 +69,7 @@ export function NotificationCardStack({ children }: { children: ReactNode }): Re
     <div
       ref={stackRef}
       style={STACK_STYLE}
-      className="notification-card-stack pointer-events-none fixed right-0 z-50 flex w-[calc(360px_+_1.5rem)] sm:w-[calc(360px_+_2rem)] max-w-full flex-col-reverse gap-3 overflow-visible px-3 sm:px-4 scrollbar-sleek data-overflowing:overflow-y-auto data-overflowing:pt-3 [&>*]:pointer-events-auto [&>*]:relative [&>*]:z-[calc(10_-_sibling-index())] [&>*]:shrink-0 max-[480px]:left-0 max-[480px]:w-auto [&_[data-slot=card]]:border-[0.75px] [&_[data-slot=card]]:border-(--floating-glass-border) [&_[data-slot=card]]:bg-(--floating-glass-surface) [&_[data-slot=card]]:shadow-(--floating-glass-shadow) [&_[data-slot=card]]:[-webkit-backdrop-filter:var(--floating-glass-filter)] [&_[data-slot=card]]:[backdrop-filter:var(--floating-glass-filter)]"
+      className="notification-card-stack pointer-events-none fixed right-0 z-50 flex w-[calc(360px_+_1.5rem)] sm:w-[calc(360px_+_2rem)] max-w-full flex-col-reverse gap-3 overflow-visible px-3 sm:px-4 scrollbar-sleek data-overflowing:overflow-y-auto data-overflowing:pt-3 [&>*]:pointer-events-auto [&>*]:relative [&>*]:z-[calc(10_-_sibling-index())] [&>*]:shrink-0 max-[480px]:left-0 max-[480px]:w-auto [&_[data-slot=card]]:bg-(--floating-glass-surface) [&_[data-slot=card]]:shadow-(--floating-glass-shadow) [&_[data-slot=card]]:[-webkit-backdrop-filter:var(--floating-glass-filter)] [&_[data-slot=card]]:[backdrop-filter:var(--floating-glass-filter)]"
     >
       {children}
     </div>

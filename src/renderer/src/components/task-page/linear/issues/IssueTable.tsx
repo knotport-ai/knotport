@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/components/ui/status-badge'
 import { useState } from 'react'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { ChevronDown, FolderOpen, ArrowRight, ExternalLink } from 'lucide-react'
@@ -164,12 +165,9 @@ export function TaskPageLinearIssueTable({
             {effectiveLinearDisplayProperties.has('labels') ? (
               <div className="flex min-w-0 items-center gap-1 max-lg:!hidden">
                 {labels.map((label) => (
-                  <span
-                    key={label}
-                    className="max-w-[150px] truncate rounded-full border border-border/50 bg-muted/35 px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                  >
-                    {label}
-                  </span>
+                  <StatusBadge key={label} variant="tag" className="max-w-[150px] shrink">
+                    <span className="truncate">{label}</span>
+                  </StatusBadge>
                 ))}
                 {issue.labels.length > labels.length ? (
                   <span className="text-[11px] text-muted-foreground">
@@ -200,7 +198,7 @@ export function TaskPageLinearIssueTable({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div
-                      className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border/50 bg-muted/40 text-[10px] text-muted-foreground"
+                      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-status-wash text-[10px] text-badge-neutral"
                       aria-label={
                         issue.assignee?.displayName ??
                         t('auto.components.TaskPage.42a9160321', 'Unassigned')

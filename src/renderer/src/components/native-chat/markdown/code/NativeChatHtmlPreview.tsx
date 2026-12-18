@@ -22,7 +22,7 @@ export function NativeChatHtmlPreview({ code }: { code: string }): React.JSX.Ele
       sandbox=""
       referrerPolicy="no-referrer"
       srcDoc={srcDoc}
-      className="block h-50 w-full border-0 border-t border-chat-code-border bg-white"
+      className="block h-50 w-full border-0 border-t border-chat-divider bg-white"
       // Why: pages are authored for a white ground; a dark color-scheme would paint the canvas dark.
       style={{ colorScheme: 'light' }}
     />

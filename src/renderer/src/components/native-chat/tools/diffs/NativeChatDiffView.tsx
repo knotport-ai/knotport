@@ -5,7 +5,7 @@ export function NativeChatDiffView({ lines }: { lines: DiffLine[] }): React.JSX.
   return (
     <div
       data-native-chat-code-content
-      className="overflow-hidden rounded-lg border border-chat-code-border bg-chat-code-surface py-1 font-mono text-chat-code leading-relaxed text-chat-foreground"
+      className="overflow-hidden rounded-lg bg-chat-code-surface py-1 font-mono text-chat-code leading-relaxed text-chat-foreground"
     >
       {lines.map((line, i) => (
         <div

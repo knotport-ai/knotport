@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   useContext,
   useEffect,
@@ -222,7 +223,7 @@ function GitHubPeekContent({
       {retryKey ? (
         <kbd
           aria-hidden
-          className="rounded border border-border px-1 font-mono text-3xs text-muted-foreground"
+          className="rounded bg-status-wash px-1 font-mono text-3xs text-badge-neutral"
         >
           {retryKey.key.toUpperCase()}
         </kbd>
@@ -241,11 +242,7 @@ function GitHubPeekContent({
         </span>
         <span className="shrink-0 font-mono">#{link.number}</span>
         {state.status === 'ready' ? (
-          <WorkItemStateBadge
-            item={state.value}
-            closedIssue="neutral"
-            className="ml-auto h-4.5 px-1.5 text-2xs"
-          />
+          <WorkItemStateBadge item={state.value} closedIssue="neutral" className="ml-auto" />
         ) : null}
       </div>
       {state.status === 'ready' ? (
@@ -256,13 +253,9 @@ function GitHubPeekContent({
           {state.value.type === 'issue' && state.value.labels.length > 0 ? (
             <div className="flex flex-wrap gap-1">
               {state.value.labels.slice(0, 4).map((label) => (
-                <span
-                  key={label}
-                  title={label}
-                  className="max-w-full truncate rounded-full border border-border px-1.5 text-3xs text-muted-foreground"
-                >
-                  {label}
-                </span>
+                <StatusBadge key={label} variant="tag" title={label} compact className="max-w-full">
+                  <span className="truncate">{label}</span>
+                </StatusBadge>
               ))}
             </div>
           ) : null}

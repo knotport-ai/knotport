@@ -220,6 +220,13 @@ function paintPluginTokens(
     // Why: the theme contrast check judges tab text over --card, so the pill keeps mixing into it, not the frame.
     '--tab-active-base': 'var(--tab-bar, var(--card))',
     ...withFloatingSurfaces(safe),
+    // Keep a custom theme's validated card and foreground paired on raised surfaces.
+    ...(safe['--card']
+      ? {
+          '--surface-raised': 'var(--card)',
+          '--surface-inner': 'color-mix(in srgb, var(--card-foreground) 5%, var(--card))'
+        }
+      : {}),
     [HOST_PILL_OUTLINE_MIX_TOKEN]: `${hostPillOutlineMix(safe, base, builtIns, probe)}%`,
     [CHAT_SELECTION_MIX_TOKEN]: `${chatSelectionMix(safe, base, builtIns, probe)}%`,
     [CHAT_HINT_MIX_TOKEN]: `${chatHintMix(safe, base, builtIns, probe)}%`,

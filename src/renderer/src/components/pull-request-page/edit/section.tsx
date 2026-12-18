@@ -1,3 +1,4 @@
+import { statusBadgeVariants } from '@/components/ui/status-badge'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { ArrowRight, ChevronDown, CircleDashed, CircleDot, LoaderCircle } from 'lucide-react'
@@ -131,8 +132,11 @@ export function GHEditSection({
           <button
             type="button"
             className={cn(
-              'group/status inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition hover:brightness-125 hover:ring-1 hover:ring-white/10',
-              getStateTone({ ...item, state: localState })
+              statusBadgeVariants({
+                variant: 'wash',
+                tone: getStateTone({ ...item, state: localState })
+              }),
+              'group/status gap-0.5 px-2 hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
             )}
           >
             {getStateLabel({ ...item, state: localState }, t)}
@@ -198,7 +202,7 @@ export function GHEditSection({
           <button
             type="button"
             disabled={isPending('labels') || repoLabels.loading}
-            className="group/labels inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/20 px-2 py-0.5 text-[11px] transition hover:brightness-125 hover:ring-1 hover:ring-white/10 disabled:opacity-50"
+            className="group/labels inline-flex items-center gap-1 rounded-[7px] bg-status-wash px-2 py-0.5 text-2xs text-badge-neutral transition-colors hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             {localLabels.length === 0 ? (
               <span className="text-muted-foreground">
@@ -269,7 +273,7 @@ export function GHEditSection({
           <button
             type="button"
             disabled={isPending('assignees') || repoAssignees.loading}
-            className="group/assignees inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/20 px-2 py-0.5 text-[11px] transition hover:brightness-125 hover:ring-1 hover:ring-white/10 disabled:opacity-50"
+            className="group/assignees inline-flex items-center gap-1 rounded-[7px] bg-status-wash px-2 py-0.5 text-2xs text-badge-neutral transition-colors hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             {localAssignees.length === 0 ? (
               <span className="text-muted-foreground">

@@ -273,7 +273,7 @@ function WorkerDockCommandTail({
     return (
       <div
         data-worker-dock-command-tail="empty"
-        className="flex h-8 min-w-0 items-center gap-2 rounded-md border border-chat-code-border bg-chat-code-surface px-2 text-xs text-muted-foreground"
+        className="flex h-8 min-w-0 items-center gap-2 rounded-md bg-chat-code-surface px-2 text-xs text-muted-foreground"
       >
         {waiting ? <AgentWorkingSpinner quiet /> : null}
         <span className="min-w-0 truncate">
@@ -295,7 +295,7 @@ function WorkerDockCommandTail({
     <div
       data-worker-dock-command-tail=""
       className={cn(
-        'min-w-0 overflow-hidden rounded-md border border-chat-code-border bg-chat-code-surface px-2 py-1.5 font-mono text-xs leading-[1.55]',
+        'min-w-0 overflow-hidden rounded-md bg-chat-code-surface px-2 py-1.5 font-mono text-xs leading-[1.55]',
         failed ? 'text-destructive' : 'text-chat-code-foreground'
       )}
     >

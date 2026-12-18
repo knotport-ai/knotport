@@ -1,3 +1,4 @@
+import { ReviewStateIcon, getReviewStateTone } from '@/components/github/review-state-presentation'
 import React from 'react'
 import {
   AlertCircle,
@@ -7,13 +8,11 @@ import {
   Clock3,
   Github,
   Gitlab,
-  GitPullRequest,
-  GitPullRequestDraft,
   Minus
 } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { StatusBadge, statusInk, type StatusBadgeTone } from '@/components/ui/status-badge'
 import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { LinearIcon } from '@/components/task-page/task-page-localized-options'
@@ -40,13 +39,17 @@ function KindIcon({ item }: { item: TaskBoardCardModel['item'] }) {
     return null
   }
   if (item.kind === 'pr') {
-    return item.state === 'draft' ? (
-      <GitPullRequestDraft className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-    ) : (
-      <GitPullRequest className="size-3 shrink-0 text-workspace-status-review" aria-hidden />
-    )
+    return <ReviewStateIcon state={item.state} />
   }
-  return <CircleDot className="size-3 shrink-0 text-status-dot-success" aria-hidden />
+  return (
+    <CircleDot
+      className={cn(
+        'size-3 shrink-0',
+        item.state === 'closed' ? statusInk.neutral : statusInk.success
+      )}
+      aria-hidden
+    />
+  )
 }
 
 function CardAvatar({ card }: { card: TaskBoardCardModel }) {
@@ -82,12 +85,12 @@ function stateBadge(
     if (item.state === 'merged') {
       return {
         label: t('auto.components.github.pr.merge.state.83ecdbb4a6', 'Merged'),
-        tone: 'success'
+        tone: getReviewStateTone(item.state)
       }
     }
     return {
       label: item.providerStateName ?? t('auto.components.TaskPage.d09bf34db7', 'Closed'),
-      tone: 'neutral'
+      tone: item.kind === 'pr' ? getReviewStateTone(item.state) : 'neutral'
     }
   }
   if (card.column === 'needs-you' && card.agent !== 'waiting') {
@@ -112,7 +115,7 @@ function stateBadge(
   }
   return {
     label: item.providerStateName ?? t('auto.components.TaskPage.606a85c774', 'Open'),
-    tone: 'neutral'
+    tone: item.kind === 'pr' ? getReviewStateTone(item.state) : 'neutral'
   }
 }
 
@@ -132,15 +135,15 @@ function ChecksPill({ card }: { card: TaskBoardCardModel }) {
           ? Clock3
           : Minus
   return (
-    <span
-      className={cn(
-        'inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-px text-[10px] font-medium',
-        getChecksPillTone({ checksSummary: summary })
-      )}
+    <StatusBadge
+      variant="wash"
+      compact
+      className="max-w-full"
+      tone={getChecksPillTone({ checksSummary: summary })}
+      icon={<Icon className="size-3" />}
     >
-      <Icon className="size-3 shrink-0" aria-hidden />
       <span className="truncate">{getChecksLabel({ checksSummary: summary }, t)}</span>
-    </span>
+    </StatusBadge>
   )
 }
 
@@ -193,10 +196,10 @@ export const TaskBoardCard = React.memo(
           onFocus={() => onFocusCard(card)}
           className={cn(
             // Borderless card on the column's tint; hover and selection only change the fill.
-            'flex cursor-pointer flex-col gap-1.5 rounded-[10px] bg-card px-2.5 pt-2 pb-2.5 text-left outline-none transition-[background-color,opacity]',
+            'flex cursor-pointer flex-col gap-1.5 rounded-[10px] bg-surface-raised shadow-surface-raised px-2.5 pt-2 pb-2.5 text-left outline-none transition-[background-color,opacity]',
             'hover:bg-list-row-hover focus-visible:ring-2 focus-visible:ring-ring/50',
             selected && 'bg-list-row-selected hover:bg-list-row-selected',
-            contextOpen && 'ring-1 ring-ring',
+            contextOpen && 'bg-list-row-selected',
             dragging && 'opacity-50'
           )}
           {...rest}
@@ -232,15 +235,19 @@ export const TaskBoardCard = React.memo(
                 </span>
               ) : null}
               {card.agent === 'waiting' ? (
-                <span className="inline-flex h-4 shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] bg-agent-question/15 px-1.5 text-3xs font-semibold leading-none text-agent-question-text">
+                <StatusBadge variant="wash" tone="warning">
                   {t('sidebar.cardSlot.needsYou', 'Needs you')}
-                </span>
+                </StatusBadge>
               ) : null}
-              {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+              {badge ? (
+                <StatusBadge variant="wash" tone={badge.tone}>
+                  {badge.label}
+                </StatusBadge>
+              ) : null}
               <ChecksPill card={card} />
               {labels.map((label) => (
-                <StatusBadge key={label} variant="tag" className="max-w-28 truncate">
-                  {label}
+                <StatusBadge key={label} variant="tag" className="max-w-28">
+                  <span className="truncate">{label}</span>
                 </StatusBadge>
               ))}
             </div>

@@ -3,9 +3,9 @@
 
 // Raised over the transcript, opaque even when the chat's message-box surface is translucent.
 export const WORKER_DOCK_SURFACE_CLASS =
-  'pointer-events-auto border border-border bg-chat-canvas bg-[linear-gradient(var(--color-chat-composer-surface),var(--color-chat-composer-surface))] text-foreground'
+  'pointer-events-auto bg-surface-raised text-badge-neutral shadow-surface-raised'
 
-export const CHAT_STATUS_CHIP_CLASS = `${WORKER_DOCK_SURFACE_CLASS} flex max-w-full overflow-hidden rounded-xl shadow-sm`
+export const CHAT_STATUS_CHIP_CLASS = `${WORKER_DOCK_SURFACE_CLASS} flex max-w-full overflow-hidden rounded-xl`
 
 /** The chip's one row: its mark, its text, then the chevron of what it opens. */
 export const CHAT_STATUS_CHIP_ROW_CLASS =

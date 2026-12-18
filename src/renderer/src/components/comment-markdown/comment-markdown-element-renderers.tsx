@@ -295,10 +295,10 @@ export function createDocumentCommentMarkdownComponents(
     img: ({ alt, src }) => <DocumentMarkdownImage alt={alt} src={src} onLinkClick={onLinkClick} />,
     // Contain document GFM tables even in wider dashboard dialogs.
     table: ({ node, children }) => (
-      <div className="my-3 max-w-full overflow-x-auto rounded-md border border-border/60">
+      <div className="my-3 max-w-full overflow-x-auto rounded-md bg-surface-raised shadow-surface-raised">
         <table
           dir={markdownNodeDirection(node)}
-          className="min-w-full border-collapse text-[13px] [&_td]:border [&_td]:border-border/50 [&_td]:px-2 [&_td]:py-1.5 [&_th]:border [&_th]:border-border/50 [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-semibold"
+          className="min-w-full border-collapse text-[13px] [&_td]:border-t [&_td]:border-chat-divider [&_td]:px-2 [&_td]:py-1.5 [&_th]:bg-surface-inner [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-semibold"
         >
           {children}
         </table>

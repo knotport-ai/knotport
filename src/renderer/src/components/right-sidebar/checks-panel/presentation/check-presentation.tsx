@@ -9,7 +9,6 @@ import {
   CircleMinus,
   GitPullRequest
 } from 'lucide-react'
-import type { PRInfo } from '../../../../../../shared/github/pull-requests/pull-request-types'
 import type { PRCheckDetail } from '../../../../../../shared/github/checks/check-types'
 
 export const PullRequestIcon = GitPullRequest
@@ -44,17 +43,4 @@ export const CHECK_COLOR: Record<string, string> = {
   timed_out: 'text-rose-500',
   action_required: 'text-amber-500',
   stale: 'text-muted-foreground'
-}
-
-export function prStateColor(state: PRInfo['state']): string {
-  switch (state) {
-    case 'merged':
-      return 'bg-purple-500/15 text-purple-500 border-purple-500/20'
-    case 'closed':
-      return 'bg-destructive/10 text-destructive border-destructive/20'
-    case 'draft':
-      return 'bg-muted text-muted-foreground/70 border-border'
-    case 'open':
-      return 'bg-emerald-500/15 text-emerald-500 border-emerald-500/20'
-  }
 }

@@ -1,16 +1,7 @@
-import {
-  createContext,
-  createElement,
-  useContext,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState
-} from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { GitPullRequest } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
-import { getReviewStateIcon } from '@/components/github/review-state-presentation'
+import { ReviewStateIcon } from '@/components/github/review-state-presentation'
 import { DiffLineCounts } from '@/components/right-sidebar/source-control/listing/diff-line-counts'
 import type { GitHubIssueOrPRLink } from '../../../../../../shared/github/repositories/links'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
@@ -41,13 +32,6 @@ export const NativeChatPullRequestChangeContext = createContext<string | undefin
 // An open pull request rereads this often while its card is on screen; merged or closed ones stop.
 const OPEN_PULL_REQUEST_REFRESH_MS = 60_000
 const MAX_REFRESH_MS = 15 * 60_000
-
-const STATE_TEXT_TONE: Record<GitHubWorkItem['state'], string> = {
-  open: 'text-emerald-600 dark:text-emerald-300',
-  draft: 'text-chat-foreground-faint',
-  merged: 'text-purple-600 dark:text-purple-300',
-  closed: 'text-rose-600 dark:text-rose-300'
-}
 
 /** `knotport#3`, or `owner/other#5` for another repo than the chat's own, which the card can't read. */
 function pullRequestName(
@@ -183,13 +167,10 @@ function OpenedPullRequestRow({
       }}
       className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 text-chat-foreground no-underline hover:bg-chat-code-surface"
     >
-      {createElement((item && getReviewStateIcon(item.state)) || GitPullRequest, {
-        'aria-hidden': true,
-        className: cn(
-          'size-3.5 shrink-0',
-          item ? STATE_TEXT_TONE[item.state] : 'text-chat-foreground-faint'
-        )
-      })}
+      <ReviewStateIcon
+        state={item?.state}
+        className={item ? 'size-3.5' : 'size-3.5 text-chat-foreground-faint'}
+      />
       <span className="shrink-0 text-chat-foreground-faint">
         {pullRequestName(pullRequest, githubRepo)}
       </span>
@@ -208,14 +189,6 @@ function OpenedPullRequestRow({
   )
 }
 
-/** The opened pull request's state glyph and tone once read, else the plain mark. */
-function PullRequestStateIcon({ item }: { item: GitHubWorkItem | null }): React.JSX.Element {
-  return createElement((item && getReviewStateIcon(item.state)) || GitPullRequest, {
-    'aria-hidden': true,
-    className: cn('size-3.5 shrink-0', item ? STATE_TEXT_TONE[item.state] : undefined)
-  })
-}
-
 /** "Opened knotport#3 · title": one pull request, its name opening it. */
 function OneOpenedPullRequest({
   pullRequest,
@@ -232,7 +205,7 @@ function OneOpenedPullRequest({
   const { item, settled } = usePullRequestDetails(previewLink(githubRepo, pullRequest))
   return (
     <NativeChatEventRow
-      icon={<PullRequestStateIcon item={item} />}
+      icon={<ReviewStateIcon state={item?.state} className="size-3.5" />}
       action={action}
       timestamp={timestamp}
     >

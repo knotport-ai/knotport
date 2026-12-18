@@ -101,7 +101,7 @@ export function GHEditSectionLabelsColumn({
           {localLabels.map((name) => (
             <span
               key={name}
-              className="inline-flex items-center rounded-full border border-border/50 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground"
+              className="inline-flex items-center rounded-md bg-status-wash px-2 py-0.5 text-2xs font-medium text-badge-neutral"
             >
               {name}
             </span>
@@ -136,7 +136,7 @@ export function GHEditSectionLabelsPill({
         <button
           type="button"
           disabled={isPending || repoLabels.loading}
-          className="group/labels inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/20 px-2 py-0.5 text-[11px] transition hover:brightness-125 hover:ring-1 hover:ring-white/10 disabled:opacity-50"
+          className="group/labels inline-flex items-center gap-1 rounded-[7px] bg-status-wash px-2 py-0.5 text-2xs text-badge-neutral transition-colors hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           {localLabels.length === 0 ? (
             <span className="text-muted-foreground">

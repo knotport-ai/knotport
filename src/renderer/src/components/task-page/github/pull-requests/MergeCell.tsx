@@ -1,3 +1,4 @@
+import { statusBadgeVariants } from '@/components/ui/status-badge'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
 import type { GitHubPRMergeMethod } from '../../../../../../shared/github/pull-requests/pull-request-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -60,8 +61,8 @@ export function PRMergeCell(props: PRMergeCellProps): React.JSX.Element {
         setEngaged({ openOnMount: true })
       }}
       className={cn(
-        'inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-3xs font-medium transition hover:brightness-110',
-        mergePresentation.tone
+        statusBadgeVariants({ variant: 'wash', tone: mergePresentation.tone }),
+        'max-w-full px-2 hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
       )}
     >
       <GitMerge className="size-3" />
@@ -242,8 +243,8 @@ function PRMergeCellActive({
               type="button"
               onClick={(event) => event.stopPropagation()}
               className={cn(
-                'inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition hover:brightness-110',
-                mergePresentation.tone
+                statusBadgeVariants({ variant: 'wash', tone: mergePresentation.tone }),
+                'max-w-full px-2 hover:bg-status-wash-hover focus-visible:ring-2 focus-visible:ring-ring'
               )}
             >
               {merging ? (

@@ -62,7 +62,7 @@ export function WorkspaceCleanupReasonChip({
       icon={REASON_ICONS[reason] ?? Clock}
       label={label}
       value={label}
-      toneClassName={reason === 'merged' ? getReviewStateTone('merged') : undefined}
+      statusTone={reason === 'merged' ? getReviewStateTone('merged') : undefined}
       wrap={wrap}
     />
   )

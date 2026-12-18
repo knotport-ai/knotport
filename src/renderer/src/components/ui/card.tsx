@@ -2,18 +2,18 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/class-names'
+import { FLOATING_GLASS_CARD } from './floating-glass'
 
 const cardVariants = cva(
-  'flex flex-col rounded-xl border border-border/50 bg-card text-card-foreground shadow-sm',
+  'flex flex-col rounded-xl bg-surface-raised text-card-foreground shadow-surface-raised',
   {
     variants: {
       size: {
         default: 'gap-6 py-6',
-        sm: 'gap-3 py-2.5 shadow-xs',
+        sm: 'gap-3 py-2.5',
         list: 'gap-6 py-1',
         // A bottom-right notification card: content owns its padding; the shared floating glass.
-        notice:
-          'gap-0 border-[0.75px] border-(--floating-glass-border) bg-(--floating-glass-surface) py-0 shadow-(--floating-glass-shadow) [-webkit-backdrop-filter:var(--floating-glass-filter)] [backdrop-filter:var(--floating-glass-filter)] has-[>[data-notice-close]]:pe-4'
+        notice: ['gap-0 py-0', FLOATING_GLASS_CARD]
       }
     },
     defaultVariants: { size: 'default' }
