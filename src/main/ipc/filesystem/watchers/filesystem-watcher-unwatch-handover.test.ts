@@ -17,6 +17,11 @@ vi.mock('../watcher-process/parcel-watcher-process', () => ({
   setSharedWatcherDeliveryStallListener: vi.fn()
 }))
 
+import {
+  WATCHER_TEARDOWN_GRACE_MS,
+  watcherLifecycleState
+} from './filesystem-watcher-lifecycle-state'
+import { closeLocalWatcherForWorktreePath } from './filesystem-watcher-local-removal'
 import { closeAllWatchers } from './filesystem-watcher-shutdown'
 import { registerFilesystemWatcherHandlers } from './filesystem-watcher-handlers'
 
@@ -52,6 +57,16 @@ afterEach(async () => {
 function sender() {
   return { id: 1, isDestroyed: () => false, send: vi.fn(), on: vi.fn(), removeListener: vi.fn() }
 }
+
+it('honors release during the first lazy subscription import', async () => {
+  const event = { sender: sender() }
+  const args = { worktreePath: worktree }
+  const installing = handlers.get('fs:watchWorktree')!(event, args)
+  const leaving = handlers.get('fs:unwatchWorktree')!(event, args)
+  await Promise.all([installing, leaving])
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS)
+  expect(watcherLifecycleState.watchedRoots.size).toBe(0)
+})
 
 it('hands back an edit that was queued or still flushing when the window unwatched', async () => {
   const edit = { type: 'update', path: join(worktree, 'two.md') }
@@ -103,4 +118,40 @@ it('hands back an edit that was queued or still flushing when the window unwatch
       { worktreePath: worktree, handOver: true }
     )
   ).toBeUndefined()
+})
+
+it('keeps shared coverage until the last release, resumes during grace and drains on removal', async () => {
+  const first = { sender: sender() }
+  const second = { sender: { ...sender(), id: 2 } }
+  const args = { worktreePath: worktree }
+  const watch = handlers.get('fs:watchWorktree')!
+  const unwatch = handlers.get('fs:unwatchWorktree')!
+  const closed: string[] = []
+  subscribeMock.mockImplementation(async (dir: string) => ({
+    unsubscribe: async () => {
+      closed.push(dir)
+    }
+  }))
+  await watch(first, args)
+  await watch(second, args)
+  await unwatch(first, args)
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS)
+  expect(closed).toEqual([])
+  await unwatch(second, args)
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS - 1)
+  await watch(first, args)
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS)
+  expect(closed).toEqual([])
+  await unwatch(first, args)
+  await unwatch(first, args)
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS)
+  expect(closed).toEqual([worktree])
+  expect(await watch(first, args)).toBe('watching')
+  await unwatch(first, args)
+  await closeLocalWatcherForWorktreePath(worktree)
+  await vi.advanceTimersByTimeAsync(WATCHER_TEARDOWN_GRACE_MS)
+  expect(closed).toEqual([worktree, worktree])
+  expect(watcherLifecycleState.watchedRoots.size).toBe(0)
+  expect(watcherLifecycleState.pendingTeardowns.size).toBe(0)
+  expect(watcherLifecycleState.pendingLocalUnsubscribes.size).toBe(0)
 })

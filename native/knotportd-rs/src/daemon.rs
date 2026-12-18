@@ -264,7 +264,7 @@ impl StdioDaemonState {
             .subscribe(
                 sub_id,
                 dir,
-                WatcherSubscribeOptions::default(),
+                WatcherSubscribeOptions::workspace(),
                 WatcherDeliveryOptions::default(),
             )
             .map_err(|err| err.to_string())

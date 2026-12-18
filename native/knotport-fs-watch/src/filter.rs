@@ -8,6 +8,26 @@ const CASE_INSENSITIVE_PATHS: bool = true;
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 const CASE_INSENSITIVE_PATHS: bool = false;
 
+impl WatcherSubscribeOptions {
+    /// The standalone daemon receives only a directory. Desktop and runtime clients already
+    /// send this policy in ignoreGlobs. Keep Git metadata and explicit plugin watches separate.
+    pub fn workspace() -> Self {
+        let names: Vec<&str> = serde_json::from_str(include_str!(
+            "../../../src/shared/file-watch/workspace-watch-exclusions.json"
+        ))
+        .expect("invalid workspace watch exclusions");
+        let alternatives = names
+            .iter()
+            .map(|name| regex::escape(name))
+            .collect::<Vec<_>>()
+            .join("|");
+        Self {
+            ignore_globs: vec![format!(r"^(?:[^/]+/)*(?:{alternatives})(?:/[\s\S]*)?$")],
+            ..Self::default()
+        }
+    }
+}
+
 pub struct WatchFilter {
     root: PathBuf,
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
@@ -747,6 +767,30 @@ impl WatchFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_policy_prunes_nested_outputs_and_keeps_metadata_watches_independent() {
+        let root = PathBuf::from("/build/repo");
+        let workspace =
+            WatchFilter::new(root.clone(), &WatcherSubscribeOptions::workspace()).unwrap();
+        for name in [
+            "node_modules",
+            ".git/objects",
+            "DerivedData",
+            ".vite",
+            "out",
+            ".tmp",
+            "target",
+        ] {
+            assert!(!workspace.should_emit(&root.join("pkg").join(name).join("file")));
+        }
+        assert!(workspace.should_emit(&root.join("pkg/output/src.ts")));
+        let git = root.join(".git");
+        let metadata = WatchFilter::new(git.clone(), &WatcherSubscribeOptions::default()).unwrap();
+        for path in ["HEAD", "index", "refs/heads/main"] {
+            assert!(metadata.should_emit(&git.join(path)));
+        }
+    }
 
     #[test]
     fn filters_ignored_segments_paths_and_anchored_relative_regexes() {

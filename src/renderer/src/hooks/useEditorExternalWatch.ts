@@ -1,6 +1,8 @@
 import { useSourceControlWatchConsumers } from '../components/editor/external-changes/watching/source-control-watch-consumers'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
+import { createLiveAgentWorktreeIdsSelector } from '@/lib/workspace/activity/worktree-activity-state'
+import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
 import { subscribeEditorRuntimeFileWatch } from '../components/editor/external-changes/watching/editor-runtime-file-watch'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import type { FsChangedPayload } from '../../../shared/file-watch/filesystem-change-event'
@@ -39,14 +41,21 @@ function warnExternalWatchFailure(target: EditorExternalWatchTarget, err: unknow
 
 export function useEditorExternalWatch(): void {
   const sectionTargets = useSourceControlWatchConsumers()
+  const [selectLiveAgents] = useState(() =>
+    createLiveAgentWorktreeIdsSelector((entry) => entry.state === 'working')
+  )
+  const liveAgentIds = useAppStore((state) =>
+    selectLiveAgents(state, state.tabsByWorktree, getAgentStatusEpochNow(state.agentStatusEpoch))
+  )
   const snapshot = useAppStore(
     useCallback(
-      (state) => selectEditorExternalWatchTargets(state, sectionTargets),
-      [sectionTargets]
+      (state) => selectEditorExternalWatchTargets(state, sectionTargets, liveAgentIds),
+      [sectionTargets, liveAgentIds]
     )
   )
   const targetsRef = useRef<EditorExternalWatchTarget[]>([])
   const unwatchedTargetKeysRef = useRef<ReadonlySet<string>>(new Set())
+  const [pendingRefreshes] = useState(() => new Map<string, EditorExternalWatchTarget>())
   const remoteWatchUnsubsRef = useRef(new Map<string, () => void>())
   const heldWatchRootsRef = useRef<HeldWatchRoots>(new Map())
   const fsChangedHandlerRef = useRef<FsChangedHandler | null>(null)
@@ -104,12 +113,21 @@ export function useEditorExternalWatch(): void {
         symlinkedFolders.noteSettled(target.worktreePath, heldWatchRootsRef.current)
       )
       // After reacquiring trimmed background watches, catch up on changes made while unwatched.
-      if (previousUnwatchedKeys.has(getEditorExternalWatchTargetKey(target))) {
-        void installed.then(resync)
+      const key = getEditorExternalWatchTargetKey(target)
+      if (previousUnwatchedKeys.has(key) || liveAgentIds.has(target.worktreeId)) {
+        pendingRefreshes.set(key, target)
+        void installed.then(() => {
+          // A quick switch can retire or replace this request before the native crawl finishes.
+          if (pendingRefreshes.get(key) === target) {
+            pendingRefreshes.delete(key)
+            resync()
+          }
+        })
       }
     }
     for (const target of removed) {
       const key = getEditorExternalWatchTargetKey(target)
+      pendingRefreshes.delete(key)
       const remoteUnsubscribe = remoteWatchUnsubsRef.current.get(key)
       if (remoteUnsubscribe) {
         remoteUnsubscribe()
@@ -120,7 +138,7 @@ export function useEditorExternalWatch(): void {
     }
     // Why: final unmount cleanup owns teardown so target changes remain differential.
     // Why: the selector keeps the snapshot identity until a target or unwatched key changes.
-  }, [snapshot, symlinkedFolders])
+  }, [snapshot, symlinkedFolders, liveAgentIds, pendingRefreshes])
 
   // Why: runs after the target diff so targetsRef holds the targets these folders belong to.
   useEffect(() => {
@@ -170,13 +188,14 @@ export function useEditorExternalWatch(): void {
         remoteUnsubscribe()
       }
       remoteWatchUnsubs.clear()
+      pendingRefreshes.clear()
       symlinkedFolders.clear()
       releaseAllWatchRoots(heldWatchRoots)
       targetsRef.current = []
       unwatchedTargetKeysRef.current = new Set()
       // Why: module-scoped reload timers survive StrictMode's synthetic cleanup; a late reload dispatch is harmless.
     }
-  }, [symlinkedFolders])
+  }, [symlinkedFolders, pendingRefreshes])
 }
 
 function subscribeRuntimeTarget(

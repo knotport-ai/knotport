@@ -6,7 +6,7 @@ import { watchBatchFlushDelayMs } from '../../../../shared/file-watch/filesystem
 import { watchedDirectoryDeletionCheck } from '../../../../shared/file-watch/windows-deleted-directory-watch'
 import { WATCHER_IGNORE_DIRS } from '../../../../shared/file-watch/watcher-ignore-dirs'
 
-const ignoredWatchDirectories = new Set(WATCHER_IGNORE_DIRS)
+const ignoredWatchDirectories = new Set(WATCHER_IGNORE_DIRS.map((name) => name.toLowerCase()))
 
 // Whole-tree refreshes need a slower pace than precise batches.
 export const WINDOWS_RUNTIME_FILE_WATCH_REFRESH_MS = 500
@@ -66,7 +66,7 @@ export function watchWindowsRuntimeFileExplorer(
       const components = filename.split(/[\\/]/)
       // Keep changes to the directory itself visible, but discard churn within excluded trees.
       for (let index = 0; index < components.length - 1; index++) {
-        if (ignoredWatchDirectories.has(components[index])) {
+        if (ignoredWatchDirectories.has(components[index].toLowerCase())) {
           return
         }
       }

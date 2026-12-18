@@ -295,6 +295,10 @@ export function unsubscribeLocalWatcher(
 
   // Grace teardown lets rapid workspace switches reuse native watchers.
   if (root.listeners.size === 0) {
+    // A new consumer reconciles from disk. A retired queue must not replay stale edits on wake.
+    root.batch.flushing = null
+    root.batch.events = []
+    root.batch.overflowed = false
     if (root.batch.timer) {
       clearTimeout(root.batch.timer)
       // Clear retired handles so grace-window re-subscribe arms a fresh timer.
