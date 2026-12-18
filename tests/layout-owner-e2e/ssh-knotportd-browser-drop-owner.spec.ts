@@ -4,7 +4,6 @@ import type { Page } from '@stablyai/playwright-test'
 import { expect, test } from './helpers/knotport-app'
 import { serverCall } from './helpers/knotportd-convert-flow'
 import { dismissTransientAnnouncement } from './helpers/ssh-config-host-picker'
-import { dismissSetupScriptPrompts } from './helpers/sidebar-setup-prompt'
 import { openFileExplorer } from './helpers/file-explorer'
 import { startBrowserSplitPageServer } from './helpers/browser-split-page-server'
 import {
@@ -145,8 +144,6 @@ test('managed Files drag cannot load a desktop same-path HTML file', async ({
       id: seeded.worktreeId,
       hostId: toRuntimeExecutionHostId(environmentId)
     })
-    // The setup-script prompt can cover the managed row.
-    await dismissSetupScriptPrompts(page)
     await page.locator(`[data-worktree-host-identity="${remoteIdentity}"]:visible`).click()
     await openFileExplorer(page)
     await page.getByRole('button', { name: 'Refresh Explorer', exact: true }).click()

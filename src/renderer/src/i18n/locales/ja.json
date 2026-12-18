@@ -6858,47 +6858,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "サイドバーから非表示"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "折りたたむ",
-          "showMore_other": "さらに {{count}} 行を表示"
-        },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "セットアップスクリプトを追加する",
-          "70715947fb": "セットアップスクリプトを空にすることはできません",
-          "888b83bf78": "セットアップスクリプトの保存に失敗しました",
-          "a49196d538": "Knotport が新規ワークツリーを作成するときに実行されます。",
-          "savedSetupCommand": "セットアップコマンドを保存しました。",
-          "savedInProjectSettings": "この<settings>プロジェクトの設定</settings>に保存済み",
-          "importTitle": "セットアップスクリプトをインポート"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "設定する",
-          "31b8b01a45": "設定",
-          "4a98f907ae": "再試行",
-          "0a98169776": "Knotport が新規ワークツリーを作成するときに実行するセットアップコマンドを追加します。",
-          "aef6c0a213": "Knotport がワークツリーを作成するたびに実行できるように、検出されたコマンドを保存します。",
-          "0155fb9ed3": "現在、このリポジトリのセットアップスクリプトを確認できませんでした。",
-          "eefa756190": "手動で構成する",
-          "ca4efcbc25": "保存",
-          "fdbc6cb064": "検出されたセットアップスクリプト",
-          "822ff300ad": "閉じる",
-          "5bfd5c8779": "セットアップスクリプトを閉じる",
-          "ignoresSharedSetup": "このリポジトリは共有の <yaml>knotport.yaml</yaml> セットアップスクリプトを無視します。ローカルコマンドを追加するか、設定でソースを変更してください。",
-          "reviewSetupScript": "セットアップスクリプトを確認",
-          "foundSetupScriptIn": "<file>{{source}}</file> にセットアップスクリプトが見つかりました。",
-          "7275f674cc": "検出されたセットアップ",
-          "detectedFromSource": "<file>{{source}}</file> から検出"
-        },
-        "SetupScriptReviewDialog": {
-          "title": "セットアップスクリプトを確認",
-          "description": "保存すると、Knotport が {{repo}} のワークツリーを作成するたびに実行されます。",
-          "setupScript": "セットアップスクリプト",
-          "archiveScript": "アーカイブスクリプト",
-          "save": "ローカル設定を保存する",
-          "descriptionWithSource": "取得元: <file>{{source}}</file>。保存すると、Knotport が {{repo}} のワークツリーを作成するたびに実行されます。",
-          "notImported": "インポートされない設定",
-          "notImportedHint": "これらの設定には Knotport で対応するものがないため、保存されません。"
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "キャンセル",
           "8de03e23c5": "入力したフィードバックのみを送信するか、「gh」に接続して GitHub ID を含めます。",
@@ -26669,12 +26628,6 @@
       "tile12": {
         "title": "PDF、画像、CSV、Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex 環境",
-      "packageManager": "パッケージマネージャー"
     }
   },
   "emulator": {

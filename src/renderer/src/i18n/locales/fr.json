@@ -7531,49 +7531,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "Masquer de la barre latérale"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "Afficher moins",
-          "showMore_one": "Afficher {{count}} ligne de plus",
-          "showMore_other": "Afficher {{count}} lignes de plus",
-          "showMore_many": "Afficher {{count}} lignes de plus"
-        },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "Ajouter un script de setup",
-          "70715947fb": "Le script de setup ne peut pas être vide",
-          "888b83bf78": "Échec de l'enregistrement du script de setup",
-          "a49196d538": "S'exécute quand Knotport crée un nouveau worktree.",
-          "savedSetupCommand": "Commande de setup enregistrée.",
-          "savedInProjectSettings": "Enregistré dans les <settings>paramètres de ce projet</settings>",
-          "importTitle": "Importer le script de configuration"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "Configurer",
-          "31b8b01a45": "Paramètres",
-          "4a98f907ae": "Réessayer",
-          "0a98169776": "Ajoutez une commande de setup à exécuter quand Knotport crée de nouveaux worktrees.",
-          "aef6c0a213": "Enregistrez la commande détectée pour l'exécuter chaque fois qu'Knotport crée un worktree.",
-          "0155fb9ed3": "Impossible de vérifier le script de setup de ce dépôt pour le moment.",
-          "eefa756190": "Configurer manuellement",
-          "ca4efcbc25": "Enregistrer",
-          "fdbc6cb064": "Script de setup détecté",
-          "822ff300ad": "Ignorer",
-          "5bfd5c8779": "Ignorer les scripts de setup",
-          "ignoresSharedSetup": "Ce dépôt ignore les scripts de setup partagés de <yaml>knotport.yaml</yaml>. Ajoutez une commande locale ou changez la source dans les paramètres.",
-          "reviewSetupScript": "Vérifier le script de setup",
-          "foundSetupScriptIn": "Script de configuration trouvé dans <file>{{source}}</file>.",
-          "7275f674cc": "Setup détecté",
-          "detectedFromSource": "Détecté dans <file>{{source}}</file>"
-        },
-        "SetupScriptReviewDialog": {
-          "title": "Vérifier le script de setup",
-          "description": "Une fois enregistré, il s'exécute chaque fois qu'Knotport crée un worktree pour {{repo}}.",
-          "setupScript": "Script de setup",
-          "archiveScript": "Script d'archivage",
-          "save": "Enregistrer le setup local",
-          "descriptionWithSource": "Depuis <file>{{source}}</file>. Une fois enregistré, il s'exécute chaque fois qu'Knotport crée un worktree pour {{repo}}.",
-          "notImported": "Non importé",
-          "notImportedHint": "Ces réglages n'ont pas d'équivalent dans Knotport et ne seront pas enregistrés."
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "Annuler",
           "8de03e23c5": "Envoyez avec votre commentaire texte uniquement, ou connectez `gh` pour inclure votre identité GitHub.",
@@ -27502,12 +27459,6 @@
       "tile12": {
         "title": "PDF, images, CSV, Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Environnement Codex",
-      "packageManager": "gestionnaire de packages"
     }
   },
   "emulator": {

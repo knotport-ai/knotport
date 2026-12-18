@@ -7773,48 +7773,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "Aus der Seitenleiste ausblenden"
         },
-        "SetupScriptCodeBlock": {
-          "showLess": "Weniger anzeigen",
-          "showMore_one": "{{count}} weitere Zeile anzeigen",
-          "showMore_other": "{{count}} weitere Zeilen anzeigen"
-        },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "Setup-Skript hinzufügen",
-          "70715947fb": "Setup-Skript darf nicht leer sein",
-          "888b83bf78": "Setup-Skript konnte nicht gespeichert werden",
-          "a49196d538": "Wird ausgeführt, wenn Knotport einen neuen Worktree erstellt.",
-          "savedSetupCommand": "Setup-Befehl gespeichert.",
-          "savedInProjectSettings": "In den <settings>Einstellungen dieses Projekts</settings> gespeichert",
-          "importTitle": "Einrichtungsskript importieren"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "Konfigurieren",
-          "31b8b01a45": "Einstellungen",
-          "4a98f907ae": "Erneut versuchen",
-          "0a98169776": "Einen Setup-Befehl hinzufügen, der ausgeführt wird, wenn Knotport neue Worktrees erstellt.",
-          "aef6c0a213": "Den erkannten Befehl speichern, damit er bei jeder Worktree-Erstellung durch Knotport ausgeführt wird.",
-          "0155fb9ed3": "Das Setup-Skript dieses Repos konnte gerade nicht überprüft werden.",
-          "eefa756190": "Manuell konfigurieren",
-          "ca4efcbc25": "Speichern",
-          "fdbc6cb064": "Erkanntes Setup-Skript",
-          "822ff300ad": "Ausblenden",
-          "5bfd5c8779": "Setup-Skripte ausblenden",
-          "ignoresSharedSetup": "Dieses Repo ignoriert gemeinsame Einrichtungsskripte aus <yaml>knotport.yaml</yaml>. Einen lokalen Befehl hinzufügen oder die Quelle in den Einstellungen ändern.",
-          "reviewSetupScript": "Einrichtungsskript prüfen",
-          "7275f674cc": "Erkanntes Setup",
-          "detectedFromSource": "In <file>{{source}}</file> erkannt",
-          "foundSetupScriptIn": "Einrichtungsskript in <file>{{source}}</file> gefunden."
-        },
-        "SetupScriptReviewDialog": {
-          "title": "Einrichtungsskript prüfen",
-          "description": "Nach dem Speichern wird dies bei jeder Worktree-Erstellung für {{repo}} durch Knotport ausgeführt.",
-          "setupScript": "Einrichtungsskript",
-          "archiveScript": "Archivierungsskript",
-          "save": "Lokales Setup speichern",
-          "descriptionWithSource": "Aus <file>{{source}}</file>. Nach dem Speichern wird dies jedes Mal ausgeführt, wenn Knotport einen Worktree für {{repo}} erstellt.",
-          "notImported": "Nicht importiert",
-          "notImportedHint": "Für diese Einstellungen gibt es in Knotport keine Entsprechung, sie werden nicht gespeichert."
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "Abbrechen",
           "8de03e23c5": "Nur das eingegebene Feedback senden oder `gh` verbinden, um die GitHub-Identität einzuschließen.",
@@ -27003,12 +26961,6 @@
       "tile12": {
         "title": "PDFs, Bilder, CSV, Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex-Umgebung",
-      "packageManager": "Paketverwaltung"
     }
   },
   "emulator": {

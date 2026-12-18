@@ -7083,43 +7083,6 @@
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "从侧边栏隐藏"
         },
-        "SetupScriptPromptCard": {
-          "ff1e819a11": "添加设置脚本",
-          "70715947fb": "安装脚本不能为空",
-          "888b83bf78": "无法保存设置脚本",
-          "a49196d538": "当 Knotport 创建新工作树时运行",
-          "savedSetupCommand": "已保存设置命令",
-          "savedInProjectSettings": "已保存在此<settings>项目的设置</settings>中",
-          "importTitle": "导入设置脚本"
-        },
-        "SetupScriptPromptCardViews": {
-          "3933401d28": "配置",
-          "31b8b01a45": "设置",
-          "4a98f907ae": "重试",
-          "0a98169776": "添加 Knotport 创建新工作树时运行的设置命令",
-          "aef6c0a213": "保存已检测的命令，以便在 Knotport 创建工作树时运行它",
-          "0155fb9ed3": "目前无法验证此仓库的设置脚本",
-          "eefa756190": "手动配置",
-          "ca4efcbc25": "保存",
-          "fdbc6cb064": "已检测的安装脚本",
-          "822ff300ad": "关闭",
-          "5bfd5c8779": "关闭安装脚本",
-          "ignoresSharedSetup": "此仓库会忽略共享的 <yaml>knotport.yaml</yaml> 设置脚本。请添加本地命令，或在“设置”中更改来源",
-          "reviewSetupScript": "查看设置脚本",
-          "7275f674cc": "已检测的设置",
-          "detectedFromSource": "从 <file>{{source}}</file> 已检测",
-          "foundSetupScriptIn": "在 <file>{{source}}</file> 中发现了设置脚本"
-        },
-        "SetupScriptReviewDialog": {
-          "title": "查看设置脚本",
-          "description": "保存后，Knotport 每次为 {{repo}} 创建工作树时都会运行此脚本",
-          "setupScript": "设置脚本",
-          "archiveScript": "归档脚本",
-          "save": "保存本地设置",
-          "descriptionWithSource": "来自 <file>{{source}}</file>，保存后 Knotport 每次为 {{repo}} 创建工作树时都会运行此脚本",
-          "notImported": "未导入",
-          "notImportedHint": "这些设置在 Knotport 中没有对应项，不会被保存"
-        },
         "SidebarFeedbackDialog": {
           "8bf619e4cf": "取消",
           "8de03e23c5": "仅提交你输入的反馈，或连接\"gh\"以包含 GitHub 身份",
@@ -8256,10 +8219,6 @@
           "environment": "无法启动命名智能体",
           "emptyName": "智能体未返回可用的名称",
           "unknown": "命名智能体出错"
-        },
-        "SetupScriptCodeBlock": {
-          "showLess": "收起",
-          "showMore_other": "再显示 {{count}} 行"
         },
         "projectOrderSaveFailed": "无法保存完整的项目顺序"
       },
@@ -27125,12 +27084,6 @@
       "tile12": {
         "title": "PDF、图片、CSV、Markdown"
       }
-    }
-  },
-  "setupScriptPrompt": {
-    "candidateLabels": {
-      "codexEnvironment": "Codex 环境",
-      "packageManager": "包管理器"
     }
   },
   "emulator": {
