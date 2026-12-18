@@ -181,7 +181,7 @@ export function UpdateAvailableSimpleContent({
             void window.api.shell.openUrl(publicRelease.installerUrl).catch(console.error)
           }
         >
-          {t('updates.publicMac.download', 'Download DMG')}
+          {t('updates.publicMac.download', 'Download disk image')}
         </button>
       )}
       {publicRelease && !publicRelease.canInstall && (

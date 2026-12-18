@@ -7,7 +7,6 @@ import {
   commitAgentSessionProviderSwitch
 } from '../../../../runtime/agent-session/records/agent-session-record-provider-switch'
 import { withStructuredChatStatus } from '../../../../runtime/session-lifecycle/projection/runtime-mobile-structured-tab-status'
-import { SwitchProviderParams } from '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import {
   createQueuedMessageTestRig,
   QUEUED_RIG_CALLER,
@@ -19,6 +18,16 @@ import {
   hostTestOperationId
 } from './structured-agent-session-host-test-data.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
+import {
+  claudeHome,
+  codexHome,
+  currentFence,
+  switchHarness,
+  appendAssistantReply,
+  waitForIdleLoop,
+  listHarnessSwitchDividers,
+  dispatchedText
+} from './provider-switch-harness.test-fixture'
 
 vi.mock(
   '../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release',
@@ -30,82 +39,6 @@ afterEach(async () => {
   await rig?.dispose()
   rig = undefined
 })
-
-const claudeHome = { variable: 'CLAUDE_CONFIG_DIR', path: '/private-fixture/claude' } as const
-const codexHome = { variable: 'CODEX_HOME', path: '/private-fixture/codex' } as const
-
-function currentFence(current: QueuedMessageTestRig): number {
-  return current.store.getConversation(SESSION)!.currentFence
-}
-
-async function switchHarness(
-  current: QueuedMessageTestRig,
-  agent: 'claude' | 'codex',
-  options?: Record<string, string>,
-  clientOperationId = hostTestOperationId(),
-  accountHomeOverride?: { variable: string; path: string }
-) {
-  const fence = currentFence(current)
-  const fields = { agent, ...(options && Object.keys(options).length > 0 ? { options } : {}) }
-  const env = {
-    ...current.envelope(fields, 'agentSession.switchProvider', clientOperationId),
-    expectedRuntimeFence: fence
-  }
-  expect(
-    SwitchProviderParams.safeParse({ envelope: env, agent, ...(options ? { options } : {}) })
-      .success
-  ).toBe(true)
-  return current.host.mutations.switchProvider(QUEUED_RIG_CALLER, {
-    envelope: env,
-    agent,
-    accountHome: accountHomeOverride ?? (agent === 'claude' ? claudeHome : codexHome),
-    ...(options ? { options } : {})
-  })
-}
-
-async function appendAssistantReply(
-  current: QueuedMessageTestRig,
-  provider: 'claude',
-  text: string,
-  turnId: string
-): Promise<void> {
-  current
-    .providerEvents()
-    .appendItem(
-      { provider, sessionId: THREAD, uuid: `${turnId}-reply` },
-      { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text }] },
-      { turnScope: AGENT_JOURNAL_THREAD_SCOPE }
-    )
-  await current.host.flushStreamedEvents(SESSION)
-}
-
-async function waitForIdleLoop(current: QueuedMessageTestRig): Promise<void> {
-  await eventually(() =>
-    expect(current.host.collaboratorsForTests().conversationDelivery.loop.isRunning(SESSION)).toBe(
-      false
-    )
-  )
-}
-
-async function listHarnessSwitchDividers(current: QueuedMessageTestRig) {
-  const page = await current.host.history({ sessionId: SESSION, direction: 'tail' })
-  if (!page.ok) {
-    throw new Error('history refused')
-  }
-  return page.page.items.filter(
-    (item) =>
-      item.body.kind === 'status' &&
-      item.body.presentation === AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION
-  )
-}
-
-function dispatchedText(call: Parameters<QueuedMessageTestRig['dispatch']>): string {
-  const body = call[0].body
-  return body.blocks
-    .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
-    .map((block) => block.text)
-    .join('\n')
-}
 
 describe('in-chat harness switching', () => {
   it('recovers one committed idle divider and the outgoing native reference after a lost reply', async () => {

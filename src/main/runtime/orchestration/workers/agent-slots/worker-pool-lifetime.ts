@@ -1,7 +1,10 @@
+import type { KnotportRuntimeService } from '../../../knotport-runtime'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 
-const stopped = new WeakSet<object>()
-const generations = new WeakMap<object, { db: OrchestrationDb; controller: AbortController }>()
+type PoolRuntime = Pick<KnotportRuntimeService, 'getOrchestrationDb'>
+
+const stopped = new WeakSet<PoolRuntime>()
+const generations = new WeakMap<PoolRuntime, { db: OrchestrationDb; controller: AbortController }>()
 
 export class PoolClosed extends Error {
   constructor() {
@@ -10,16 +13,16 @@ export class PoolClosed extends Error {
 }
 
 /** Runtime shutdown is permanent. A database close retires only its own generation. */
-export function shutdownWorkerPool(runtime: object) {
+export function shutdownWorkerPool(runtime: PoolRuntime) {
   stopped.add(runtime)
   generations.get(runtime)?.controller.abort(new PoolClosed())
 }
 
-export function workerPoolStopped(runtime: object) {
+export function workerPoolStopped(runtime: PoolRuntime) {
   return stopped.has(runtime)
 }
 
-export function workerPoolLifetime(runtime: object, db: OrchestrationDb) {
+export function workerPoolLifetime(runtime: PoolRuntime, db: OrchestrationDb) {
   if (stopped.has(runtime)) {
     throw new PoolClosed()
   }

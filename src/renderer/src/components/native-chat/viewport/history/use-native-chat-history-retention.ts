@@ -50,8 +50,10 @@ export function useNativeChatHistoryRetention({
           trimHistory?.()
         }
       },
-      [retainHistory, trimHistory, sourceKey]
-    )
+      [trimHistory]
+    ),
+    sourceKey,
+    retainHistory
   )
   const leaveEnd = useCallback(() => {
     cancelTrim()

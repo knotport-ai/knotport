@@ -43,7 +43,7 @@ export function ReportMessageDialog({
         return t('conversations.reportDialog.reasonHarassment', 'Harassment')
       case 'inappropriate':
         return t('conversations.reportDialog.reasonInappropriate', 'Inappropriate content')
-      default:
+      case 'other':
         return t('conversations.reportDialog.reasonOther', 'Other')
     }
   }

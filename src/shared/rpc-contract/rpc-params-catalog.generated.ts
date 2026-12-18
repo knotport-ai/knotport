@@ -176,6 +176,21 @@ import {
 } from './bot-avatar-params'
 import { ChatGroupList, ChatGroupWrite } from './bot-chat-topic-params'
 import {
+  BotItemsOwnerAnswerSharedQuestion,
+  BotItemsOwnerComment,
+  BotItemsOwnerList,
+  BotItemsOwnerMark,
+  BotItemsOwnerOpened,
+  BotItemsOwnerReassign,
+  BotItemsOwnerRename,
+  BotItemsOwnerResolveLinks,
+  BotItemsOwnerRouteRequest,
+  BotItemsOwnerSharedRequests,
+  BotItemsOwnerShow,
+  BotItemsOwnerSnooze,
+  BotItemsOwnerStatus
+} from './bot-item-owner-params'
+import {
   BotOfferKey,
   BotRemoteOfferReceipt,
   BotRemoteOfferReservation,
@@ -227,19 +242,6 @@ import {
   BotItemsDone,
   BotItemsLink,
   BotItemsList,
-  BotItemsOwnerAnswerSharedQuestion,
-  BotItemsOwnerComment,
-  BotItemsOwnerList,
-  BotItemsOwnerMark,
-  BotItemsOwnerOpened,
-  BotItemsOwnerReassign,
-  BotItemsOwnerRename,
-  BotItemsOwnerResolveLinks,
-  BotItemsOwnerRouteRequest,
-  BotItemsOwnerSharedRequests,
-  BotItemsOwnerShow,
-  BotItemsOwnerSnooze,
-  BotItemsOwnerStatus,
   BotItemsReassign,
   BotItemsSet,
   BotItemsShow

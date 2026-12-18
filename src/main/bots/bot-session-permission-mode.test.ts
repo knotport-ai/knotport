@@ -53,7 +53,7 @@ async function home() {
   const runtime = {
     bots: {
       list: () => bots,
-      update: async (_id: string, updates: object) => Object.assign(bot, updates)
+      update: async (_id: string, updates: Partial<typeof bot>) => Object.assign(bot, updates)
     },
     getSessionConfinementPolicy: vi.fn(() => null),
     getOrchestrationDb: () => ({ getBotConversationActsFor: () => asks }),

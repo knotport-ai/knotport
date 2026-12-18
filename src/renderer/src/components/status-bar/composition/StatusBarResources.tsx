@@ -140,7 +140,7 @@ export function StatusBarResources({
               sideOffset={8}
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
               aria-label={label}
-              className="max-h-(--radix-popover-content-available-height) w-[min(13rem,calc(100vw-1rem))] overflow-y-auto whitespace-normal"
+              className="w-[min(13rem,calc(100vw-1rem))] whitespace-normal"
               onOpenAutoFocus={(event) => {
                 const id = destinationToFocus.current
                 destinationToFocus.current = null
@@ -165,36 +165,38 @@ export function StatusBarResources({
                 }
               }}
             >
-              {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
-                <button
-                  key={id}
-                  type="button"
-                  data-status-resource-destination={id}
-                  className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start outline-none hover:bg-accent focus-visible:bg-accent"
-                  onClick={() => {
-                    destinationToOpen.current = id
-                    setOpen(false)
-                  }}
-                >
-                  <Icon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] leading-4 font-medium text-foreground">
-                      {title}
-                    </span>
-                    <span className={STATUS_POPOVER_ROW_SUBTITLE}>{count}</span>
-                    {note && <span className={STATUS_POPOVER_ROW_SUBTITLE}>{note}</span>}
-                    {rowWarning && (
-                      <span className="block text-[11.5px] leading-4 text-status-warning-text">
-                        {rowWarning}
+              <div className="scrollbar-sleek max-h-[calc(var(--radix-popover-content-available-height)-2rem)] overflow-y-auto">
+                {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    data-status-resource-destination={id}
+                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start outline-none hover:bg-accent focus-visible:bg-accent"
+                    onClick={() => {
+                      destinationToOpen.current = id
+                      setOpen(false)
+                    }}
+                  >
+                    <Icon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12.5px] leading-4 font-medium text-foreground">
+                        {title}
                       </span>
-                    )}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-3 shrink-0 text-muted-foreground"
-                  />
-                </button>
-              ))}
+                      <span className={STATUS_POPOVER_ROW_SUBTITLE}>{count}</span>
+                      {note && <span className={STATUS_POPOVER_ROW_SUBTITLE}>{note}</span>}
+                      {rowWarning && (
+                        <span className="block text-[11.5px] leading-4 text-status-warning-text">
+                          {rowWarning}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-3 shrink-0 text-muted-foreground"
+                    />
+                  </button>
+                ))}
+              </div>
             </PopoverContent>
           </Popover>
         )}

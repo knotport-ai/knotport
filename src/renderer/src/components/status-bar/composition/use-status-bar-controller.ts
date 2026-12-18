@@ -1,6 +1,6 @@
 import { useResetCountdownClock } from '../usage/useResetCountdownClock'
 import { runWithFinally } from '@/lib/run-with-finally'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFloatingWorkspaceShortcutLabel } from '@/lib/keyboard/with-shortcut-hint'
 import { useAppStore } from '../../../store/index'
 import { selectFloatingWorkspaceHasUnread } from '../../../store/workspaces/floating/floating-workspace-unread-selector'
@@ -23,7 +23,6 @@ import {
   usageRowSignInOpensSettings
 } from '../usage/usage-provider-settings-target'
 import { useStatusBarMenuFocusHandoff } from '../usage/ProviderDetailsMenu'
-import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import {
   getUsageOwnerHostScope,
   useOwnerUsageRateLimits
@@ -31,6 +30,7 @@ import {
 import { isOwnerNotSetUpPlaceholder } from '../usage/owner-usage-rate-limits'
 import { isClaudeLiveSessionWaiting } from '../../../../../shared/agent-usage/status-copy/usage-waiting-for-cli'
 import { useTranslate } from '@/i18n/use-translate'
+import { useStatusBarMenuState } from './use-status-bar-menu-state'
 
 export function useStatusBarController(floatingTerminalOpen: boolean) {
   const t = useTranslate()
@@ -71,21 +71,15 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const petEnabled = useAppStore((s) => s.settings?.experimentalPet === true)
   const toggleStatusBarItem = useAppStore((s) => s.toggleStatusBarItem)
   const usageEmptyStateDismissed = useAppStore((s) => s.usageEmptyStateDismissed)
-  const mountedRef = useRef(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [menuPoint, setMenuPoint] = useState({ x: 0, y: 0 })
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-  useEffect(() => {
-    const closeMenu = (): void => setMenuOpen(false)
-    window.addEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, closeMenu)
-    return () => window.removeEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, closeMenu)
-  }, [])
+  const {
+    mountedRef,
+    isRefreshing,
+    setIsRefreshing,
+    menuOpen,
+    setMenuOpen,
+    menuPoint,
+    setMenuPoint
+  } = useStatusBarMenuState()
   useEffect(() => {
     void ensureDetectedAgents()
   }, [ensureDetectedAgents])

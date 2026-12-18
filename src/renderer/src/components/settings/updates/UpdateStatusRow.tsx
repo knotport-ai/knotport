@@ -194,7 +194,7 @@ export function UpdateStatusRow({
                       void window.api.shell.openUrl(publicRelease.installerUrl).catch(console.error)
                     }
                   >
-                    {t('updates.publicMac.download', 'Download DMG')}
+                    {t('updates.publicMac.download', 'Download disk image')}
                   </button>
                 ) : model.notesVersion ? (
                   <span className="shrink-0">

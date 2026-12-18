@@ -361,7 +361,7 @@ module.exports = {
       const outstanding = new Map(manifest)
       await verifyInputTree(join(input, name), outstanding)
       if (outstanding.size > 0) {
-        throw new Error(`Missing staged unsigned packaging files in ${name}`)
+        throw new Error(`Missing staged unsigned packaging files in ${String(name)}`)
       }
     }
     emojibaseLicense.verify(join(input, 'app'))

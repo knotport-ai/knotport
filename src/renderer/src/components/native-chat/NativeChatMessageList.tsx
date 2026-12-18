@@ -1,5 +1,3 @@
-import { extractBotItemReferenceNumbers } from '../../../../shared/bots/bot-item-references'
-import { isTextBlock } from '../../../../shared/native-chat/native-chat-types'
 import { SharedTaskRequests } from '../bots/items/SharedTaskRequests'
 import type { NativeChatMessageListProps } from './native-chat-message-list-props'
 import { nativeChatTranscriptOuterClass } from './appearance/native-chat-appearance-style'
@@ -56,6 +54,7 @@ import { NativeChatPullRequestChangeContext } from './tools/pull-requests/Native
 import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-transcript-tail-row'
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
+import { recentBotItemReferences } from './recent-bot-item-references'
 
 const NO_SLOTS: readonly NativeChatTranscriptSlot[] = []
 
@@ -120,21 +119,7 @@ export function NativeChatMessageList({
     if (!botHome || !isVisible || subagentId !== null || runtimeContext?.target.kind !== 'local') {
       return []
     }
-    const found = new Set<number>()
-    for (let index = Math.max(0, messages.length - 40); index < messages.length; index++) {
-      const message = messages[index]
-      if (!message || message.role !== 'assistant') {
-        continue
-      }
-      for (const block of message.blocks) {
-        if (isTextBlock(block)) {
-          for (const number of extractBotItemReferenceNumbers(block.text)) {
-            found.add(number)
-          }
-        }
-      }
-    }
-    return [...found]
+    return recentBotItemReferences(messages)
   }, [botHome, isVisible, subagentId, runtimeContext?.target.kind, messages])
   useRereadWorkersOnNewRows(journalItems?.length ?? 0)
   // Pending/failed reads cannot page; recovery remounts the sentinel to recheck its range.

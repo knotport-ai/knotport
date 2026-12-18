@@ -79,9 +79,10 @@ export function deviceConfirmationRoutes(call: Call) {
             return { status: 'email-unavailable' }
           case 'verification_challenge_superseded':
             return { status: 'superseded' }
-          default:
-            throw error
+          case undefined:
+            break
         }
+        throw error
       }
     },
     confirmDeviceWithProof: async (
@@ -117,9 +118,10 @@ export function deviceConfirmationRoutes(call: Call) {
             return { status: 'email-unavailable' }
           case 'account_changed':
             return { status: 'account-changed' }
-          default:
-            throw error
+          case undefined:
+            break
         }
+        throw error
       }
     }
   }

@@ -52,7 +52,7 @@ it.each([true, false])(
       })
     )
     expect(html).toContain('Keep &lt;drafts&gt; after restarting.')
-    expect(html).toContain('Download DMG')
+    expect(html).toContain('Download disk image')
     expect(html).toContain('Release notes')
     expect(html.includes('Update and restart')).toBe(canInstall)
   }

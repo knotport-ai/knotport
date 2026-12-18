@@ -28,22 +28,16 @@ import {
   emitHydratedFromStoreIfNeeded,
   enqueueChatSyncWork,
   type ActiveChatSession,
-  type ChatSessionRunnerCallbacks,
-  type ChatSessionRunnerPorts
+  type ChatSessionRunnerCallbacks
 } from './chat-session-runner'
 import { runChatSyncCycle } from './chat-session-sync'
 import { projectDeletedMessageView } from './chat-store-projectors'
+import type { ChatServicePorts } from './chat-service-ports'
+import { chatSessionSnapshot } from './chat-session-snapshot'
+
+export { type ChatServicePorts } from './chat-service-ports'
 
 export { CHAT_POLL_MS }
-
-export type ChatServicePorts = ChatSessionRunnerPorts & {
-  account: () => string | null
-  onChanged: (event: ChatChangedEvent) => void
-  onCollaborationChanged?: (accountId: string, collections: unknown) => void
-  onAccountDeleted?: () => void
-  refreshBotDirectory?: (manual: boolean) => Promise<void>
-  botDirectory?: () => Extract<ChatSnapshot, { status: 'ready' }>['botDirectory']
-}
 
 export class ChatService {
   private session: ActiveChatSession | null = null
@@ -92,21 +86,7 @@ export class ChatService {
 
   snapshot(): ChatSnapshot {
     const s = this.session
-    return s
-      ? {
-          status: 'ready',
-          accountId: s.accountId,
-          reachable: s.reachable,
-          realtimeConnected: s.realtimeConnected,
-          botDirectory: this.ports.botDirectory?.(),
-          conversationsByPeer: s.store.listConversationsByPeer(),
-          groups: s.store.listGroups(),
-          botSessionIdsByConversation: s.store.listBotSessionIdsByConversation(),
-          activeAgentRunsByConversation: this.agentRuns.snapshotActiveRunsForSession(),
-          recentlyEndedAgentRunsByConversation: this.agentRuns.snapshotEndedRuns(),
-          revision: this.revision
-        }
-      : { status: 'off' }
+    return chatSessionSnapshot(s, this.ports, this.agentRuns, this.revision)
   }
 
   async snapshotAsync(): Promise<ChatSnapshot> {

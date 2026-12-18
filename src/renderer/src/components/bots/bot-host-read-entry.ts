@@ -67,3 +67,37 @@ export function botReadPendingApi<T>(
     }
   }
 }
+
+export function botReadEntryLookup<T>(
+  entries: Map<string, BotReadEntry<T>>,
+  lastValues: ReadonlyMap<string, T>
+) {
+  const entryFor = (bot: BotRef): BotReadEntry<T> => {
+    const key = botRefKey(bot)
+    let entry = entries.get(key)
+    if (!entry) {
+      const ref = { hostId: bot.hostId, id: bot.id }
+      entry = {
+        bot: ref,
+        value: lastValues.get(key) ?? null,
+        failure: null,
+        listeners: new Set(),
+        latest: 0,
+        scheduled: false,
+        timer: null,
+        inFlight: false,
+        landed: false,
+        missed: false,
+        again: false,
+        startedAt: 0,
+        parts: null,
+        more: [],
+        settled: new Set()
+      }
+      entries.set(key, entry)
+    }
+    return entry
+  }
+
+  return entryFor
+}

@@ -61,6 +61,8 @@ export function HostCombobox({
   options,
   placeholder,
   searchPlaceholder,
+  emptyLabel,
+  overflowLabel,
   searchFrom = 0,
   ariaLabel,
   inline,
@@ -78,6 +80,8 @@ export function HostCombobox({
   placeholder?: string
   /** Defaults to "Search hosts…". */
   searchPlaceholder?: string
+  emptyLabel?: (query: string) => string
+  overflowLabel?: (count: number) => string
   /** Search shows only from this many rows. */
   searchFrom?: number
   ariaLabel?: string
@@ -174,7 +178,7 @@ export function HostCombobox({
             />
           ) : null}
           <CommandList>
-            <CommandEmpty>{noHostsMatchLabel(t)}</CommandEmpty>
+            <CommandEmpty>{emptyLabel?.(query) ?? noHostsMatchLabel(t)}</CommandEmpty>
             {groupOptions(shown, options).map((group) => (
               <CommandGroup key={group.heading ?? ''} heading={group.heading}>
                 {group.options.map((option) => (
@@ -220,7 +224,7 @@ export function HostCombobox({
               </CommandGroup>
             ))}
           </CommandList>
-          <HostListOverflowNote hiddenCount={hiddenCount} />
+          <HostListOverflowNote hiddenCount={hiddenCount} label={overflowLabel} />
         </Command>
       </PopoverContent>
     </Popover>

@@ -2,10 +2,6 @@ import { openBotHome, openBotHomeTab } from '@/lib/bot-catalog'
 import { endSharedBotPendingOpen, rememberSharedBotOpen } from '@/lib/shared-bot-pending-open'
 import { endTeammateView } from '@/runtime/teammate-view/teammate-view-owner'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import {
-  homeOfPersonWorkspace,
-  isPersonWorkspaceKey
-} from '../../../../shared/workspace/identity/person-workspace-key'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { revealBotHome } from './BotHoverNeedsYou'
@@ -19,10 +15,8 @@ export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
   endSharedBotPendingOpen()
   rowOpenClick += 1
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
-  const active = useAppStore.getState().activeWorktreeId
-  // Clicking the agent's row while viewing a teammate's workspace leaves the view (settling unsaved edits first).
-  if (active && isPersonWorkspaceKey(active) && homeOfPersonWorkspace(active) === home) {
-    endTeammateView(home, 'agent-row', onOpened)
+  // The view owner knows whether this Home is currently showing a teammate's workspace.
+  if (endTeammateView(home, 'agent-row', onOpened)) {
     return true
   }
   if (openBotHome(bot)) {

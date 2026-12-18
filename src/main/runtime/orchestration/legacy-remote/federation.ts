@@ -25,18 +25,12 @@ import { FederationAttachStartParams } from '../../../../shared/rpc-contract/orc
 import { failFederatedAttachmentWithReceipt } from './federation-start-receipt'
 import { prepareFederationWorkerLaunchOnHost } from '../../rpc/methods/orchestration/worker/start/launch/worker-opencode-model-preflight'
 import { reusedWorkerLaunchReceipt } from '../../rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
-import {
-  isWorkerStartTimeoutWithinTimerLimit,
-  resolveWorkerStartReadinessTimeoutMs
-} from '../../../../shared/orchestration/orchestration-timing-budgets'
-import {
-  assertWorkerStartTaskSpecWithinPromptBudget,
-  assertWorkerStartPromptWithinBudget
-} from '../../rpc/methods/orchestration/worker/start/admission/worker-start-prompt-budget'
+import { assertWorkerStartPromptWithinBudget } from '../../rpc/methods/orchestration/worker/start/admission/worker-start-prompt-budget'
 import { prepareFederatedAttachmentAuthority } from './federation-attachment-authority'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../rpc/callers/workspace-creator-context'
 import { claimTerminalForRemoteAttach } from '../db/worker-dispatch/worker-terminal-claim'
 import { refuseUninstalledWorkerAgent } from '../../rpc/methods/orchestration/worker/start/launch/worker-agent-host-preflight'
+import { validateFederationAttach } from './federation-attach-validation'
 
 export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
   defineOrchestrationMethod({
@@ -57,20 +51,7 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
           'Federated worker attachment requires a durable retry request.'
         )
       }
-      await assertWorkerStartTaskSpecWithinPromptBudget(params.taskSpec)
-      if (!isWorkerStartTimeoutWithinTimerLimit(params.timeoutMs)) {
-        throw new OrchestrationError(
-          'invalid_argument',
-          '--timeout-ms is too large for worker-start transport grace; the derived timeout must fit within the timer limit.'
-        )
-      }
-      const readinessTimeoutMs = resolveWorkerStartReadinessTimeoutMs(params.timeoutMs)
-      if (params.worktree === 'current' || params.worktree === 'new-child') {
-        throw new OrchestrationError(
-          'invalid_argument',
-          'A remote worker requires an exact existing worktree or new-top-level.'
-        )
-      }
+      const readinessTimeoutMs = await validateFederationAttach(params)
       const createsWorktree = params.worktree === 'new-top-level'
       const targetLabel = workerStartTargetLabel({
         ...params,

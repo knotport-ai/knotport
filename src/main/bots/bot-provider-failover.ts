@@ -2,7 +2,6 @@
 // Home Chats, 1:1 DMs, unified groups, and Private Mode when a provider hits its usage limit.
 import { isBotAgent, type Bot, type BotAgent } from '../../shared/bot-types'
 import { providerLimitLedger } from '../providers/failover/provider-limit-ledger'
-import { botAgentChoices } from '../../shared/bots/bot-agent-choices'
 import { botOnSetup } from '../../shared/bots/bot-agent-setup'
 import {
   formatProviderFailoverNotice,
@@ -18,18 +17,10 @@ import { switchProviderFields } from '../native-chat/agent-session-wire/operatio
 import { writeStructuredAgentSessionKnotportNote } from '../native-chat/agent-session-wire/structured-agent-session-knotport-note'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
-import { hostBotAgentMenu } from '../runtime/rpc/methods/bots-agent-choices'
 import { requestStructuredAgentSessionSwitch } from '../runtime/rpc/methods/structured-sessions/conversation/structured-agent-session-switch-request'
 import { requireStructuredHost } from './bot-structured-host'
-
-const READY_AGENTS_CACHE_TTL_MS = 15_000
-
-type ReadyAgentsCacheEntry = {
-  agents: BotAgent[]
-  fetchedAt: number
-}
-
-const readyAgentsCache = new WeakMap<KnotportRuntimeService, ReadyAgentsCacheEntry>()
+import { readReadyBotAgents } from './bot-ready-agents'
+export { readReadyBotAgents, clearReadyBotAgentsCache } from './bot-ready-agents'
 
 export type BotProviderFailoverChoice = {
   agent: BotAgent
@@ -44,25 +35,6 @@ export type ResolveBotTurnFailoverFn = (args: {
   triedProviders: ReadonlySet<BotAgent>
   reason: 'pre-flight' | 'reactive'
 }) => Promise<{ agent: BotAgent; notice: string } | null>
-
-/** The agents this host runs chats on now: installed, signed in, ready (cached briefly). */
-export async function readReadyBotAgents(runtime: KnotportRuntimeService): Promise<BotAgent[]> {
-  const cached = readyAgentsCache.get(runtime)
-  const now = Date.now()
-  if (cached && now - cached.fetchedAt < READY_AGENTS_CACHE_TTL_MS) {
-    return cached.agents
-  }
-  const model = await hostBotAgentMenu(runtime)
-  const agents = botAgentChoices(model, undefined, true)
-  readyAgentsCache.set(runtime, { agents, fetchedAt: now })
-  return agents
-}
-
-export function clearReadyBotAgentsCache(runtime?: KnotportRuntimeService): void {
-  if (runtime) {
-    readyAgentsCache.delete(runtime)
-  }
-}
 
 /**
  * Resolves a healthy fallback provider for a Bot when `autoSwitchProviderOnLimit` is ON

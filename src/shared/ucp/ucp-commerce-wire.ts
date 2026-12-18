@@ -10,7 +10,7 @@ import {
   SettlementPolicyWire,
   UcpCapabilityWire,
   UcpVersionDateWire
-} from './ucp-wire'
+} from './ucp-resource-wire'
 
 export const NegotiationStateWire = lazyZodSchema(() =>
   z.enum([

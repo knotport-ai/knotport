@@ -1,21 +1,10 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type {
-  BotDirectoryFailure,
-  BotDirectorySyncState
-} from '../../shared/conversations/bot-host-wire'
-import {
-  blockForFailure,
-  directoryFailure,
-  traceDirectorySync
-} from '../bots/shared-groups/bot-directory-status'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import {
-  BotIdSchema,
   CHAT_IPC_CHANNELS as chatChannels,
   ConversationIdSchema,
-  type BotId,
   type ChatChangedEvent
 } from '../../shared/conversations/chat-view'
 import type { PeopleSnapshot } from '../../shared/conversations/people'
@@ -41,17 +30,15 @@ import { getDesktopOwnerCommandSigner } from '../security/owner-command-signer'
 import {
   attachedBotHostRecovery,
   attachedPeopleChat,
-  attachedPeopleFetch,
-  membershipRequired
+  attachedPeopleFetch
 } from './attached-people-chat'
 import { AttachedPeopleRequest } from './attached-people-channels'
 import type { ConfirmedDesktopWindowAccess } from './desktop-window-authority'
+import { type EnrolledRoute, attachedPeopleRoster } from './attached-people-roster'
 
 export type AttachedPeopleEvent =
   | { type: 'peopleChanged'; snapshot: PeopleSnapshot }
   | { type: 'chatChanged'; event: ChatChangedEvent }
-
-type EnrolledRoute = { botId: BotId; enrollmentId: string }
 const windowsByRuntime = new WeakMap<KnotportRuntimeService, Set<string>>()
 const ConversationArg = lazyZodSchema(() => z.object({ conversationId: ConversationIdSchema }))
 const unavailable = () => new Error('The attached People window authorization is unavailable.')
@@ -86,12 +73,6 @@ export function openAttachedPeopleWindow(options: {
   let closed = false
   const stopped = new AbortController()
   const listeners = new Set<(event: AttachedPeopleEvent) => void>()
-  let registered = new Set<BotId>()
-  let rosterRefresh: Promise<void> | undefined
-  let rosterCheckedAt = 0
-  let rosterState: BotDirectorySyncState = 'idle'
-  let rosterFailure: BotDirectoryFailure | null = null
-
   const current = () => {
     const access = closed ? null : currentAccess()
     return access?.binding === binding &&
@@ -132,32 +113,16 @@ export function openAttachedPeopleWindow(options: {
     options.fetch ?? mainSessionFetch
   )
   const signer = getDesktopOwnerCommandSigner()
-  const botList = () =>
-    runtime.bots.enabled()
-      ? runtime.bots.list().filter((bot) => !bot.paused && (!bot.hostId || bot.hostId === 'local'))
-      : []
-  const registeredBots = () => botList().filter((bot) => registered.has(BotIdSchema.parse(bot.id)))
-  const renew = async (route: EnrolledRoute) => {
-    const access = assertCurrent()
-    if (!botList().some((bot) => bot.id === route.botId)) {
-      throw membershipRequired()
-    }
-    await options.registration.renewWindowRoute(
-      access.auth,
-      access,
-      route,
-      () => current()?.auth.accessToken === access.auth.accessToken
-    )
-    assertCurrent()
-  }
-  const requireBot = async (botId: BotId) => {
-    const route = (await enrolledRoutes()).find((entry) => entry.botId === botId)
-    if (!route || !registered.has(botId)) {
-      throw membershipRequired()
-    }
-    await renew(route)
-  }
-  const isRegistered = (id: BotId) => registered.has(id)
+  const { refreshRoster, registeredBots, requireBot, isRegistered, botDirectory } =
+    attachedPeopleRoster({
+      runtime,
+      current,
+      assertCurrent,
+      enrolledRoutes,
+      registration: options.registration,
+      notify: () => chat.notifyBotRegistrationChanged(),
+      onSignedIn: () => runner?.onSignedIn()
+    })
   const cloud = chatSyncClient(scopedFetch, {
     ownerCommandSigner: {
       signOwnerCommand(input) {
@@ -207,13 +172,7 @@ export function openAttachedPeopleWindow(options: {
       ((account) => worker!.open(account, chatStoreDatabasePath(databaseRoot, account))),
     socketFactory: options.socketFactory,
     refreshBotDirectory: refreshRoster,
-    botDirectory: () => ({
-      syncState: rosterState,
-      failure: rosterFailure,
-      registeredLocalIds: registeredBots().map((bot) => BotIdSchema.parse(bot.id)),
-      off: false,
-      blockedBy: blockForFailure(rosterFailure)
-    }),
+    botDirectory,
     onChanged: (event) => emit({ type: 'chatChanged', event }),
     onAccountDeleted: close
   })
@@ -248,74 +207,6 @@ export function openAttachedPeopleWindow(options: {
     chat.close()
     void people.close().catch(() => {})
     worker?.dispose()
-  }
-
-  function publishRoster(
-    state: BotDirectorySyncState,
-    failure: BotDirectoryFailure | null,
-    error?: unknown
-  ) {
-    rosterState = state
-    rosterFailure = failure
-    traceDirectorySync(
-      state,
-      failure,
-      botList().length,
-      registeredBots().length,
-      Boolean(current()),
-      error
-    )
-    chat.notifyBotRegistrationChanged()
-  }
-
-  function refreshRoster(manual = false): Promise<void> {
-    if (rosterRefresh) {
-      return rosterRefresh
-    }
-    if (Date.now() - rosterCheckedAt < (manual ? 1_000 : 5_000)) {
-      return Promise.resolve()
-    }
-    rosterRefresh = (async () => {
-      assertCurrent()
-      publishRoster('syncing', null)
-      let routeError: unknown
-      const routes = await enrolledRoutes()
-      const ids = new Set(botList().map((bot) => bot.id))
-      const results = await Promise.all(
-        routes
-          .filter((route) => ids.has(route.botId))
-          .map(async (route) => {
-            try {
-              await renew(route)
-              return route.botId
-            } catch (error) {
-              routeError = error
-              return null
-            }
-          })
-      )
-      assertCurrent()
-      registered = new Set(results.filter((id) => id !== null))
-      rosterCheckedAt = Date.now()
-      if (results.includes(null)) {
-        publishRoster('failed', directoryFailure(routeError), routeError)
-      } else {
-        publishRoster('ready', null)
-      }
-    })()
-      .catch((error) => {
-        if (!current()) {
-          return
-        }
-        rosterCheckedAt = Date.now()
-        registered.clear()
-        publishRoster('failed', directoryFailure(error), error)
-      })
-      .then(() => (current() ? runner?.onSignedIn() : undefined))
-      .finally(() => {
-        rosterRefresh = undefined
-      })
-    return rosterRefresh
   }
 
   windows.add(windowKey)

@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { runProcess } from '@knotport/process-host'
 import { parseAntigravityLevelModelId } from '../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
 import { getAgentSessionOptionLaunchCatalog } from '../../shared/agent-session/options/agent-session-option-catalog'
 import { isBotAgent, type BotAgent } from '../../shared/bot-types'
@@ -41,12 +40,17 @@ export async function chatSignedIn(
   const base = await resolveHostStructuredAgentLaunchEnvironment(agent, settings)
   const launch = await program.resolve(base, settings)
   const args = agent === 'claude' ? ['auth', 'status', '--json'] : ['login', 'status']
-  const { stdout } = await promisify(execFile)(launch.command, [...launch.prefixArgs, ...args], {
+  const result = await runProcess({
+    program: launch.command,
+    args: [...launch.prefixArgs, ...args],
     env: { ...launch.env, [home.variable]: home.path },
-    timeout: 5000,
-    windowsHide: true
+    timeoutMs: 5000,
+    maxOutputBytes: 1024 * 1024
   })
-  return agent === 'codex' || JSON.parse(stdout)?.loggedIn === true
+  if (result.code !== 0 || result.timedOut || result.signal) {
+    throw new Error(`Could not check ${agent} login status`)
+  }
+  return agent === 'codex' || JSON.parse(result.stdout)?.loggedIn === true
 }
 
 export function chatSetup(agent: BotAgent, model: string): BotAgentSetup {

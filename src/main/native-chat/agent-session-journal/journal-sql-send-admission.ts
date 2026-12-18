@@ -5,8 +5,6 @@ import { refuse } from '../../../shared/agent-session/failures/agent-session-wir
 import { journalDomainInputEligibility } from './journal-domain-input-eligibility'
 import { JournalSqlScope } from './journal-sql-scope'
 import { journalDomainSubmission } from './journal-domain-status-inputs'
-import { journalDomainLinkedInputs } from './journal-domain-input-populations'
-import { journalDomainQueueRow } from './journal-domain-queue-rows'
 import { nextJournalDomainQueueCard } from './journal-domain-submission-consume'
 import {
   readJournalDomainQueuePauseContext,
@@ -30,6 +28,7 @@ import {
 } from './queued-messages/queued-message-published-bytes'
 import type { JournalWriterCommand } from './journal-writer-command'
 import type { JournalSendAdmissionResult } from './journal-send-admission'
+import { priorQueueAdmission } from './journal-prior-queue-admission'
 
 /** Replay, queue eligibility, byte budget and acceptance share this writer position. */
 export function applyJournalSqlSendAdmission(
@@ -65,35 +64,9 @@ export function applyJournalSqlSendAdmission(
     )
   const { input } = operation
   const id = input.clientMessageId
-  const draft = journalDomainQueueRow(db, scope, id)?.card
-  const consumed =
-    draft?.state === 'dispatched' && draft.consumedAs !== null
-      ? journalDomainSubmission(scope, draft.consumedAs)
-      : undefined
-  let handoff
-  if (!draft) {
-    for (const send of journalDomainLinkedInputs(scope, id)) {
-      if (
-        send.queuedMessageId === id &&
-        (send.submittedSequence ?? 0) >= (handoff?.submittedSequence ?? 0)
-      ) {
-        handoff = send
-      }
-    }
-  }
-  if (draft || handoff) {
-    return empty({
-      kind: 'admitted',
-      value:
-        consumed || (!draft && handoff?.dispatchState !== 'rejected')
-          ? { clientMessageId: id, submission: { ...(consumed ?? handoff!) } }
-          : {
-              clientMessageId: id,
-              queued: draft
-                ? { messageId: id, position: draft.position, state: draft.state }
-                : { messageId: id, position: 0, state: 'withdrawn' }
-            }
-    })
+  const previous = priorQueueAdmission(db, scope, id)
+  if (previous) {
+    return empty(previous)
   }
   const existing = journalDomainSubmission(scope, id)
   if (existing) {

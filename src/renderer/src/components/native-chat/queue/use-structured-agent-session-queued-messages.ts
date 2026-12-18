@@ -6,18 +6,13 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { mapSettledWithConcurrency } from '../../../../../shared/concurrency/map-with-concurrency'
 import type {
-  AgentSessionQueuedMessage,
   AgentSessionQueuedMessageDeleteResult,
-  AgentSessionQueuedMessagesResumeResult,
-  AgentSessionQueuePause
+  AgentSessionQueuedMessagesResumeResult
 } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import type { AgentSessionSendResult } from '../../../../../shared/agent-session/agent-session-wire'
 import { useStructuredAgentSessionQueuedEdit } from './editing/use-structured-agent-session-queued-edit'
-import type { QueuedEditTransport } from './editing/native-chat-queued-edit-session'
-import type { StructuredAgentSessionPendingSend } from '../session/structured/delivery/structured-agent-session-pending-sends'
 import {
   headSteerableQueuedMessageCard,
   projectQueuedMessageCards
@@ -27,59 +22,24 @@ import {
   pendingQueueSendsOnTheirWay,
   sendingQueuedMessageCards
 } from './structured-agent-session-sending-queued-cards'
-import type {
-  AdmitStructuredAgentSessionAction,
-  CaptureStructuredAgentSessionPresentation,
-  StructuredAgentSessionMutate
-} from '../session/structured/writes/use-structured-agent-session-mutate'
 import { createQueueBatchCardSource } from '../../../../../shared/agent-session/view/structured-agent-session-queue-batch'
 import { useStructuredAgentSessionQueueBatch } from './use-structured-agent-session-queue-actions'
+import type { QueuedMessagesPendingAction } from './structured-queue-controller'
+import {
+  NO_SENDS,
+  CLEAR_DELETE_CONCURRENCY,
+  QUEUE_KEY,
+  alreadySentNotice,
+  NONE_IN_FLIGHT
+} from './structured-queue-actions'
+import type { StructuredQueueArgs } from './structured-queue-args'
 
-type QueueController = ReturnType<typeof useStructuredAgentSessionQueuedMessages>
-type OptionalQueueControls = 'reorder' | 'steerInterrupts' | 'sendAll'
-export type StructuredAgentSessionQueuedMessagesController = Omit<
-  QueueController,
-  OptionalQueueControls | 'pause'
-> &
-  Partial<Pick<QueueController, OptionalQueueControls>> & { pause: { reason: string } | null }
+export {
+  type StructuredAgentSessionQueuedMessagesController,
+  type QueuedMessagesPendingAction
+} from './structured-queue-controller'
 
-export type QueuedMessagesPendingAction = 'send' | 'delete' | 'resume' | 'clear' | 'sendAll'
-
-const NO_SENDS: readonly StructuredAgentSessionPendingSend[] = []
-const CLEAR_DELETE_CONCURRENCY = 8
-/** Held by Resume and Clear all, so each refuses the other; message ids never contain NUL. */
-const QUEUE_KEY = '\u0000queue'
-
-function alreadySentNotice(): void {
-  toast.error(
-    translate('components.native-chat.queuedMessages.alreadySent', 'This message was already sent.')
-  )
-}
-
-const NONE_IN_FLIGHT: ReadonlyMap<string, QueuedMessagesPendingAction> = new Map()
-
-export function useStructuredAgentSessionQueuedMessages(args: {
-  /** Host advertises `agent-session.queued-messages.v2` and the transport has a fence. */
-  enabled: boolean
-  batchCurrent?: boolean
-  queuedMessages: readonly AgentSessionQueuedMessage[] | null
-  queuePause: AgentSessionQueuePause | null
-  submissions: readonly AgentJournalSubmission[]
-  hasPendingPrompt: boolean
-  /** A turn is running, whoever started it, or the queue is about to send its next card. */
-  isWorking: boolean
-  steerInterrupts: boolean
-  stopping: boolean
-  /** The pane draws a transcript, where other agents' waiting mail is drawn. */
-  transcriptShown: boolean
-  /** This pane's sends without a host record yet show as sending cards. */
-  sending?: readonly StructuredAgentSessionPendingSend[]
-  composerScopeKey: string | undefined
-  mutate: StructuredAgentSessionMutate
-  admit: AdmitStructuredAgentSessionAction
-  capturePresentation: CaptureStructuredAgentSessionPresentation
-  editTransport: QueuedEditTransport
-}) {
+export function useStructuredAgentSessionQueuedMessages(args: StructuredQueueArgs) {
   const { composerScopeKey, enabled, hasPendingPrompt, mutate, submissions } = args
   const { admit, capturePresentation, isWorking, queuePause } = args
   const queueSource = useMemo(() => createQueueBatchCardSource(), [])

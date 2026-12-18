@@ -10,6 +10,7 @@ import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing
 import { botTurns, runtimeBotAutomationSessions } from './bot-automation-sessions'
 import { systemBackgroundRunPower } from './bot-background-run-power'
 import { requireStructuredHost } from './bot-chat-session'
+import { runtimeBotGroups } from './bot-group-runtime'
 import { botChatReads } from './bot-chat-reads'
 import { withoutExpiredAttachmentReferencesInText } from './bot-chat-attachment-references'
 import { agentSessionAttachmentStoreRoot } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
@@ -111,7 +112,7 @@ export function runtimeTidyUpRunner(runtime: KnotportRuntimeService): BotTidyUpR
     unsettled: runtime.unsettledBotSessions,
     store,
     newChats: async (bot, since) => {
-      const reads = botChatReads(runtime)
+      const reads = botChatReads(runtime, () => runtimeBotGroups(runtime))
       const chats: TidyUpChat[] = []
       // Newest first, and no more than the prompt reads.
       for (const record of chatsSpokenInSince(botSessions(bot), since)) {

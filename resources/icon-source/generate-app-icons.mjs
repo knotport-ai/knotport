@@ -44,7 +44,9 @@ function resizePng(source, size, target) {
     }
     offset = end
   }
-  if (stripped) writeFileSync(target, Buffer.concat(kept))
+  if (stripped) {
+    writeFileSync(target, Buffer.concat(kept))
+  }
 }
 
 function resized(sourcePath, size) {

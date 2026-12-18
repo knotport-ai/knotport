@@ -13,7 +13,6 @@ import {
   uniqueBotItemLinks,
   type BotItemLinkInput
 } from '../../../bots/bot-items-input'
-import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import {
   actsForOwner,
   OWNER_ACTS_FOR,
@@ -28,7 +27,6 @@ import { keptAskers } from './bots-items-close-acts-for'
 import { BOT_NEW_CHAT, botChatAddress } from './orchestration/messaging/bot-chat-address'
 import { assertBotAllowsMultiChat } from '../../../bots/chief-of-staff/single-session-guard'
 import { readBotConversationActsFor } from '../../../bots/bot-conversation-acts-for'
-import { sendToBot } from './orchestration/messaging/bot-request-send'
 import {
   botNamed,
   parseItemLink,
@@ -38,6 +36,8 @@ import {
   type BotItemWriteResult
 } from './bots-items-write-support'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
+import { sendItemRequest } from './bot-item-request'
+export { sendItemRequest } from './bot-item-request'
 
 // Claim the key synchronously before admission can open a new chat. The same
 // deterministic primary key in the Item store also survives a lost receipt.
@@ -278,63 +278,4 @@ function withOrigin(typed: BotItemLinkInput[], url: string): BotItemLinkInput[] 
   // An add already at the link limit keeps its own links: the origin is guidance, never a refusal.
   const full = typed.length >= BOT_ITEM_LIMITS.links
   return full || typed.some((link) => key(link) === key(origin)) ? typed : [...typed, origin]
-}
-
-/** Sends as the verified calling chat, through the path `orchestration send --to bot:` takes, so the
- *  mail carries whom the turn acts for and its chain; resolves the session the request landed in. Its
- *  recipient wakes on `nudge`. */
-export async function sendItemRequest(
-  context: RpcContext,
-  mail: {
-    type: 'handoff' | 'status'
-    to: string
-    messageId: string
-    subject: string
-    body: string
-    chatPicked?: boolean
-    newChat?: boolean
-    listeningModel?: string | null
-    afterReceipt?: (write: () => void) => void
-  }
-): Promise<{ landed: string; nudge: () => void }> {
-  const { runtime } = context
-  const db = runtime.getOrchestrationDb()
-  const caller = sessionCallerOf(context.orchestrationCaller)
-  if (!caller) {
-    throw new BotItemError('invalid_argument', "Run this from the bot's chat.")
-  }
-  const sent = await sendToBot(
-    { ...context, orchestrationCaller: caller, recordMutationReceipt: undefined },
-    {
-      params: { subject: mail.subject, body: mail.body, type: mail.type },
-      from: caller.address,
-      to: mail.to,
-      sender: caller,
-      routing: { run: undefined },
-      messageId: mail.messageId,
-      holdNudge: true,
-      newChat: mail.newChat,
-      listeningModel: mail.listeningModel,
-      afterReceipt: mail.afterReceipt,
-      chatPicked: mail.chatPicked
-    }
-  )
-  const message = sent ? db.getMessageById(mail.messageId) : undefined
-  if (!sent) {
-    throw new BotItemError('invalid_argument', `${mail.to} reaches no bot on this computer.`)
-  }
-  if (!message) {
-    // A blocked admission answers with another send's receipt and stores nothing of this one.
-    throw new BotItemError(
-      'invalid_argument',
-      'That bot already has this request, so nothing was written.'
-    )
-  }
-  const prefix = 'knotport_session_id:'
-  return {
-    landed: message.to_handle.startsWith(prefix)
-      ? message.to_handle.slice(prefix.length)
-      : message.to_handle,
-    nudge: sent.nudge
-  }
 }

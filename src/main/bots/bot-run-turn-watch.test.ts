@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -305,18 +305,7 @@ it('a Claude run steered into a turn waits for it, and fails when that turn fail
 })
 
 it('a Pi run steered into a turn waits for it, and fails when that turn fails', async () => {
-  // Frames Pi sent when a prompt arrived while its turn ran a tool (rpc/__fixtures__/steer-followup.jsonl).
-  const frames = readFileSync(
-    join(__dirname, '../pi/rpc/__fixtures__/steer-followup.jsonl'),
-    'utf8'
-  )
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const { dir, raw }: { dir: 'in' | 'out'; raw: string } = JSON.parse(line)
-      const frame: JsonlRpcRecord = JSON.parse(raw)
-      return { dir, frame }
-    })
+  const sent: JsonlRpcRecord[] = []
   const accepted = new Map<string, AcceptedReceipt>()
   let joined: PiRpcJoinedTurns | undefined
   const lane = new JsonlRpcTimelineLane({
@@ -335,7 +324,9 @@ it('a Pi run steered into a turn waits for it, and fails when that turn fails', 
   const turns = new PiRpcTurns({
     lane,
     generation: 'g',
-    send: async () => {},
+    send: async (frame) => {
+      sent.push(frame)
+    },
     request: () => new Promise(() => {}),
     settled: () => {},
     accepting: (id, opener) => joined!.accepting(id, opener),
@@ -345,22 +336,25 @@ it('a Pi run steered into a turn waits for it, and fails when that turn fails', 
     }
   })
   joined = new PiRpcJoinedTurns(turns, lane)
-  // The person's prompt opens the turn; the run's is sent while it runs; a follow-up comes after.
-  const ids = ['person', 'run', 'later']
-  let turn: AgentJournalItemIdentity | null = null
-  for (const { dir, frame } of frames) {
-    if (dir === 'in' && frame.type === 'prompt') {
-      const { id: _requestId, ...prompt } = frame
-      void turns.submit(ids.shift()!, 1_800_000_000_000, prompt)
-      await Promise.resolve()
-    } else if (dir === 'out' && (frame.type !== 'response' || frame.command === 'prompt')) {
-      turns.receive(frame)
-      turn ??= lane.openTurnIdentity
-    }
-    if (accepted.has('run')) {
-      break
-    }
-  }
+  // Synthetic Pi frames exercise a second prompt arriving while the first turn runs a tool.
+  const at = 1_800_000_000_000
+  await turns.submit('person', at, { type: 'prompt', message: 'Check the project' })
+  turns.receive({ type: 'agent_start' })
+  turns.receive({ type: 'message_end', message: { role: 'user', content: 'Check the project' } })
+  turns.receive({ type: 'response', command: 'prompt', success: true })
+  const turn = lane.openTurnIdentity
+  turns.receive({ type: 'tool_execution_start', toolCallId: 'check', toolName: 'read', args: {} })
+  await turns.submit('run', at + 1, { type: 'prompt', message: 'Include the tests' })
+  expect(sent[1]).toMatchObject({ streamingBehavior: 'steer' })
+  turns.receive({
+    type: 'tool_execution_end',
+    toolCallId: 'check',
+    toolName: 'read',
+    result: {},
+    isError: false
+  })
+  turns.receive({ type: 'message_end', message: { role: 'user', content: 'Include the tests' } })
+  turns.receive({ type: 'response', command: 'prompt', success: true })
   expect(turn).not.toBeNull()
   // The idle send opened the turn; only the one sent while it ran joined it.
   expect(accepted.get('person')?.answeredInTurn).toBeUndefined()

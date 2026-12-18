@@ -3,34 +3,26 @@ import { peopleCompletion, peopleTurnIntent } from './people-turn-delivery'
 // `desktop-shared-group-bot-runner.ts` so Bots in 1:1 DMs and unified groups run through
 // real structured Bot sessions with live step streaming, delegation tools, and Bot Items.
 import { randomUUID } from 'node:crypto'
-import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import {
-  chatPaneKey,
-  runtimeChatHost,
-  stopChat
-} from '../../external-conversations/external-conversation-chat'
+import { runtimeChatHost, stopChat } from '../../external-conversations/external-conversation-chat'
 import { endedTurn } from '../../external-conversations/external-conversation-ended-turn'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { mintAgentSessionOperationId } from '../../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { sendAgentTurn } from '../../runtime/orchestration/turn-delivery/send-agent-turn'
 import { botMessageBody } from '../bot-chat-delivery'
 import {
-  approvalPromptDetails,
   createRuntimeBotItemsPort,
   ensureSharedBotTurnSession,
   resolveOpenAiDotsSharedTurnLaunchOptions
 } from './desktop-bot-shared-turn'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
-import {
-  recordSharedBotPendingApproval,
-  sharedBotPendingApprovals
-} from './shared-bot-pending-approvals'
+import { sharedBotPendingApprovals } from './shared-bot-pending-approvals'
 import {
   getActivePeopleOwnerTurn,
   registerActivePeopleOwnerTurn,
   rememberPeopleBotSession
 } from './people-owner-turn-context'
 import type { ExecuteBotTurnInput } from './shared-group-bot-runner-types'
+import { watchTurnApprovals } from './shared-turn-approvals'
 
 export {
   createRuntimeBotItemsPort,
@@ -113,7 +105,7 @@ export function createKnotportRuntimeBotAdapter(
         if (!conversation) {
           throw new Error(`Bot session unavailable: ${effectiveSessionId}`)
         }
-        const paneKey = chatPaneKey(effectiveSessionId)
+
         let settled = false
         let resolveTurn!: (value: { replyText: string }) => void
         let rejectTurn!: (error: Error) => void
@@ -137,45 +129,14 @@ export function createKnotportRuntimeBotAdapter(
           }
         }
 
-        const approvalConversationId = input.approvalConversationId ?? input.conversationId
-        let activeApprovalPromptId: string | null = null
-        const notifyApprovalCleared = (): void => {
-          if (settled || activeApprovalPromptId === null) {
-            return
-          }
-          const clearedPromptId = activeApprovalPromptId
-          activeApprovalPromptId = null
-          sharedBotPendingApprovals.remove(effectiveSessionId, clearedPromptId)
-          void input.callbacks.onResumedWorking().catch(() => undefined)
-        }
-
-        const stopTransitions = runtime.agentTransitions.subscribe((change) => {
-          if (settled || !lead() || change.paneKey !== paneKey) {
-            return
-          }
-          const row = runtime.agentTransitions.latestRow(paneKey)
-          if (!row) {
-            return
-          }
-          const leadState = (row.mainAgent ?? row).state
-          if (
-            activeApprovalPromptId !== null &&
-            leadState === 'working' &&
-            !chat
-              .publishedWork(effectiveSessionId)
-              ?.actionablePrompts.some((item) => item.itemId === activeApprovalPromptId)
-          ) {
-            notifyApprovalCleared()
-          }
-          if (row.toolName) {
-            input.callbacks.onStepEvent({ kind: 'tool', toolName: row.toolName })
-            return
-          }
-          if (leadState === 'working') {
-            input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
-          }
-        })
-
+        const approvals = watchTurnApprovals(
+          runtime,
+          chat,
+          input,
+          effectiveSessionId,
+          lead,
+          () => settled
+        )
         const stopCompletions = chat.subscribeTurnCompletions({
           id: `shared-group-bot:${effectiveSessionId}:${randomUUID()}`,
           sessionId: effectiveSessionId,
@@ -184,10 +145,9 @@ export function createKnotportRuntimeBotAdapter(
           onState: (state) => {
             if (
               state.sessionId === effectiveSessionId &&
-              activeApprovalPromptId !== null &&
-              !state.pendingPromptIds.includes(activeApprovalPromptId)
+              approvals.missingFrom(state.pendingPromptIds)
             ) {
-              notifyApprovalCleared()
+              approvals.cleared()
             }
           },
           onClosed: (closedSessionId) => {
@@ -197,46 +157,7 @@ export function createKnotportRuntimeBotAdapter(
           },
           emit: (event) => {
             if (event.type === 'prompt' && event.prompt.sessionId === effectiveSessionId) {
-              if (!lead() || settled || activeApprovalPromptId === event.prompt.promptId) {
-                return
-              }
-              const promptId = event.prompt.promptId
-              activeApprovalPromptId = promptId
-              const publishedItem = chat
-                .publishedWork(effectiveSessionId)
-                ?.actionablePrompts.find((item) => item.itemId === promptId)
-              const promptMeta = {
-                sessionId: effectiveSessionId,
-                promptId,
-                botId: input.bot.id,
-                botName: input.bot.name,
-                conversationId: approvalConversationId,
-                ownerAccountId: input.policy.ownerAccountId,
-                ownerRequest: input.policy.isOwnerRequest,
-                runId: input.runId
-              }
-              const reportApproval = (item: AgentJournalRenderItem | undefined): void => {
-                if (settled || activeApprovalPromptId !== promptId) {
-                  return
-                }
-                recordSharedBotPendingApproval({ ...promptMeta, item })
-                void input.callbacks
-                  .onNeedsOwnerApproval(approvalPromptDetails(item))
-                  .catch(() => undefined)
-              }
-              if (publishedItem) {
-                reportApproval(publishedItem)
-              } else {
-                recordSharedBotPendingApproval(promptMeta)
-                void chat
-                  .currentWork(effectiveSessionId)
-                  .then((work) =>
-                    reportApproval(
-                      work?.actionablePrompts().find((item) => item.itemId === promptId)
-                    )
-                  )
-                  .catch(() => reportApproval(undefined))
-              }
+              approvals.prompt(event.prompt.promptId)
               return
             }
             if (event.type !== 'completion' || event.completion.sessionId !== effectiveSessionId) {
@@ -263,7 +184,7 @@ export function createKnotportRuntimeBotAdapter(
                 } else if (input.triggerMessageId) {
                   return
                 }
-                activeApprovalPromptId = null
+                approvals.reset()
                 const replyText = (
                   ended.turnBotProse ??
                   ended.turnProse ??
@@ -339,7 +260,7 @@ export function createKnotportRuntimeBotAdapter(
             sharedBotPendingApprovals.clearSession(effectiveSessionId)
           }
           input.signal.removeEventListener('abort', onAbort)
-          stopTransitions()
+          approvals.stop()
           stopCompletions()
         }
       } finally {

@@ -146,7 +146,7 @@ export function RecoveryOverlay({ pool, state, onClose }: MonitorProps & { onClo
                 <LeaseIndicator health={sample?.leases} detail />
                 <p
                   data-governor-slot=""
-                  className="h-12 overflow-y-auto tabular-nums leading-4"
+                  className="h-12 scrollbar-sleek overflow-y-auto tabular-nums leading-4"
                   aria-hidden={!governor}
                 >
                   {governor?.detail}

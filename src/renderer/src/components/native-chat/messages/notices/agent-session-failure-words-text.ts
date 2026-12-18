@@ -15,6 +15,7 @@ import { PROVIDER_RETRY_PIECES } from './agent-session-provider-retry-words-text
 import { USAGE_LIMIT_PIECES } from './agent-session-usage-limit-words-text'
 import { PROVIDER_FAILURE_PIECES } from './agent-session-provider-failure-words-text'
 import { START_FAILURE_PIECES } from './agent-session-start-failure-words-text'
+import { ARGUMENT_FAILURE_PIECES } from './agent-session-argument-failure-words-text'
 
 // The pieces a refusal notice says too keep the notice's keys, so each has one translation.
 const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopyValues) => string> =
@@ -40,31 +41,7 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
         'components.native-chat.failureWords.sendAgainToTryOnceMore',
         COPY.sendAgainToTryOnceMore
       ),
-    argumentsUnsupportedOption: (values) =>
-      translate(
-        'components.native-chat.failureWords.argumentsUnsupportedOption',
-        COPY.argumentsUnsupportedOption,
-        values
-      ),
-    argumentsMissingValue: (values) =>
-      translate(
-        'components.native-chat.failureWords.argumentsMissingValue',
-        COPY.argumentsMissingValue,
-        values
-      ),
-    argumentsMultipleValues: (values) =>
-      translate(
-        'components.native-chat.failureWords.argumentsMultipleValues',
-        COPY.argumentsMultipleValues,
-        values
-      ),
-    argumentsPositionalPrompt: () =>
-      translate(
-        'components.native-chat.failureWords.argumentsPositionalPrompt',
-        COPY.argumentsPositionalPrompt
-      ),
-    editSavedArguments: () =>
-      translate('components.native-chat.failureWords.editSavedArguments', COPY.editSavedArguments),
+    ...ARGUMENT_FAILURE_PIECES,
     terminalAgentHoldsChat: () =>
       translate(
         'components.native-chat.writeNotice.terminalAgentHoldsChat',

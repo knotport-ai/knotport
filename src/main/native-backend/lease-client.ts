@@ -1,3 +1,4 @@
+import { ResourceSocketFrames } from './resource-socket-frames'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { openResourceSocket } from './resource-telemetry-socket'
@@ -86,26 +87,14 @@ export class LeaseClient {
     try {
       signal.throwIfAborted()
       socket.write(`${JSON.stringify({ v: 1, capability: 'resourceLeases', request })}\n`)
-      let partial = Buffer.alloc(0)
+      const frames = new ResourceSocketFrames(() => new LeaseError('oversized_frame'))
       for await (const chunk of socket) {
         if (!Buffer.isBuffer(chunk)) {
           throw new LeaseError('invalid_frame')
         }
-        let start = 0
-        while (start < chunk.length) {
-          const end = chunk.indexOf(10, start)
-          const part = chunk.subarray(start, end === -1 ? chunk.length : end)
-          if (partial.length + part.length >= 256 * 1024) {
-            throw new LeaseError('oversized_frame')
-          }
-          partial = Buffer.concat([partial, part])
-          if (end === -1) {
-            break
-          }
+        for (const bytes of frames.read(chunk)) {
           signal.throwIfAborted()
-          const frame: unknown = JSON.parse(partial.toString('utf8'))
-          partial = Buffer.alloc(0)
-          start = end + 1
+          const frame: unknown = JSON.parse(bytes.toString('utf8'))
           watchdog.refresh()
           const failure = Failure.safeParse(frame)
           if (failure.success) {

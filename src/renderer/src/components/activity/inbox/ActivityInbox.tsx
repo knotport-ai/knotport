@@ -2,18 +2,9 @@
 // stay, at a lighter title weight, until you clear them; Unreads hides read news but keeps to-dos and every bot
 // item still in Needs you. Never a monitor of what is running.
 import { recomputeOn } from '@/lib/recompute-on'
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
-import { selectBotsEnabled } from '@/lib/bots-enabled'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import {
@@ -22,18 +13,14 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useTranslate } from '@/i18n/use-translate'
-import { readBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { botRefKey } from '@/lib/bot-hosts'
-import { readBotItemsSeenVersion, subscribeBotItemsSeen } from '@/lib/bot-items-seen'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
 import { getFocusedAgentPaneKeyForWorktree } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
 import type { ThreadReadFilter } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
-import { useAllAgentPaneThreads } from '../threads/use-agent-pane-threads'
 import { useActivityThreadActionBindings } from '../thread-list/use-activity-thread-action-bindings'
-import type { Bot } from '../../../../../shared/bot-types'
 import { botOfWorkspace } from './activity-inbox-bot-workspace'
 import { agentEntriesOf, type AgentEntryCache } from './activity-inbox-agent-entries'
-import { ActivityInboxBotItemsReader, useActivityInboxBotSources } from './ActivityInboxBotRows'
+import { ActivityInboxBotItemsReader } from './ActivityInboxBotRows'
 import { ActivityInboxEntryRow, type ActivityInboxEntry } from './activity-inbox-entries'
 import {
   assembleActivityInboxEntries,
@@ -66,17 +53,14 @@ import {
 } from './activity-inbox-selection'
 import { useActivityInboxKeyboard } from './use-activity-inbox-keyboard'
 import { useBotItemsByBot } from './use-bot-items-by-bot'
-import { usePeople } from '@/components/people/use-people'
-import type { ContactRequestView } from '@/components/people/people-view-model'
 import {
   NO_ACTIVITY_INBOX_RANKS,
   orderActivityInboxEntries,
   sameActivityInboxRanks,
   type ActivityInboxRanks
 } from './activity-inbox-order'
+import { useActivityInboxSources } from './use-activity-inbox-sources'
 
-const NO_BOTS: readonly Bot[] = []
-const NO_FRIEND_REQUESTS: readonly ContactRequestView[] = []
 const NO_KEYS: ReadonlySet<string> = new Set()
 // Title, two body lines and the context line; rows measure themselves once mounted.
 const ROW_HEIGHT_ESTIMATE_PX = 96
@@ -100,16 +84,17 @@ export default function ActivityInbox({
   onNavigate?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { storeData, allThreads } = useAllAgentPaneThreads({ inbox: true })
-  const allBots = useSyncExternalStore(subscribeToBotChanges, readBots)
-  const botsEnabled = useAppStore(selectBotsEnabled)
-  const bots = botsEnabled ? allBots : NO_BOTS
-  const sources = useActivityInboxBotSources()
-  const people = usePeople()
-  const incomingFriendRequests =
-    people.snapshot.kind === 'ready' ? people.snapshot.incoming : NO_FRIEND_REQUESTS
-  const seenVersion = useSyncExternalStore(subscribeBotItemsSeen, readBotItemsSeenVersion)
-  const itemMarks = useAppStore((s) => s.botItemActivityMarks)
+  const {
+    storeData,
+    allThreads,
+    allBots,
+    botsEnabled,
+    bots,
+    sources,
+    incomingFriendRequests,
+    seenVersion,
+    itemMarks
+  } = useActivityInboxSources()
   const [opened, setOpened] = useState<ActivityInboxEntry | null>(null)
   const [popoverItem, setPopoverItem] = useState<{ key: string; worktreeId: string | null } | null>(
     null

@@ -150,7 +150,7 @@ export function useIpynbDocumentEditing({
       onContentChangeRef.current(nextContent)
     }
     return nextContent
-  }, [fileId, latestCells])
+  }, [latestCells])
 
   const queueSourceDraftCommit = useCallback((): void => {
     if (sourceCommitTimerRef.current !== null) {
@@ -194,6 +194,15 @@ export function useIpynbDocumentEditing({
       }
     }
   }, [notebook])
+
+  // A reused editor can change files without detaching the root element.
+  useLayoutEffect(
+    () => () => {
+      void flushSourceDrafts()
+      cancelStructuralFrames(structuralFrameIdsRef)
+    },
+    [fileId, flushSourceDrafts]
+  )
 
   const setRootRef = useCallback(
     (node: HTMLDivElement | null): void => {

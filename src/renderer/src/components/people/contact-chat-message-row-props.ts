@@ -1,13 +1,16 @@
 // Props comparison for the memoized transcript row.
 import { isValidElement } from 'react'
 
-type RowPresentationProps = {
-  person: { name: string; face: object }
+type RowPresentationProps = Record<string, unknown> & {
+  person: { name: string; face: Record<string, unknown> }
   customAvatar?: React.ReactNode
-  senderAvatarDescriptor?: object
+  senderAvatarDescriptor?: Record<string, unknown>
 }
 
-function shallowEqualObjects(a: object | null | undefined, b: object | null | undefined): boolean {
+function shallowEqualObjects(
+  a: Record<string, unknown> | null | undefined,
+  b: Record<string, unknown> | null | undefined
+): boolean {
   if (a === b) {
     return true
   }
@@ -15,17 +18,14 @@ function shallowEqualObjects(a: object | null | undefined, b: object | null | un
     return false
   }
   const aKeys = Object.keys(a)
-  return (
-    aKeys.length === Object.keys(b).length &&
-    aKeys.every((key) => Object.is(Reflect.get(a, key), Reflect.get(b, key)))
-  )
+  return aKeys.length === Object.keys(b).length && aKeys.every((key) => Object.is(a[key], b[key]))
 }
 
 function sameAvatarElement(a: React.ReactNode, b: React.ReactNode): boolean {
   if (a === b) {
     return true
   }
-  if (!isValidElement<object>(a) || !isValidElement<object>(b)) {
+  if (!isValidElement<Record<string, unknown>>(a) || !isValidElement<Record<string, unknown>>(b)) {
     return false
   }
   return a.type === b.type && a.key === b.key && shallowEqualObjects(a.props, b.props)
@@ -50,7 +50,7 @@ export function sameMessageRowProps<P extends RowPresentationProps>(prev: P, nex
       case 'senderAvatarDescriptor':
         return shallowEqualObjects(prev.senderAvatarDescriptor, next.senderAvatarDescriptor)
       default:
-        return Object.is(Reflect.get(prev, key), Reflect.get(next, key))
+        return Object.is(prev[key], next[key])
     }
   })
 }

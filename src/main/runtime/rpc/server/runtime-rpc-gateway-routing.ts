@@ -88,7 +88,7 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
         registry: this.deviceRegistry,
         keypair: this.e2eeKeypair
       })
-      const call = (name: string, extra: object): Promise<unknown> =>
+      const call = (name: string, extra: Record<string, unknown>): Promise<unknown> =>
         host.admin(name, { schemaVersion: GATEWAY_SCHEMA_VERSION, ...extra })
       if (method !== 'gateway.admin.linkStatus') {
         await call(method, params)

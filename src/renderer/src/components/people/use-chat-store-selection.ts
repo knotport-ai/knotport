@@ -4,16 +4,16 @@ import { useCallback, useRef, useSyncExternalStore } from 'react'
 import type { ChatSnapshot } from '../../../../shared/conversations/chat-view'
 import { getChatClientStore, type ChatClientStore } from './chat-client-store'
 
-function shallowEqual(a: object, b: object): boolean {
+function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   const aKeys = Object.keys(a)
   if (aKeys.length !== Object.keys(b).length) {
     return false
   }
-  return aKeys.every((key) => Object.is(Reflect.get(a, key), Reflect.get(b, key)))
+  return aKeys.every((key) => Object.is(a[key], b[key]))
 }
 
 /** `select` returns a flat object; the previous object is kept while every field is identical. */
-export function useChatStoreSelection<T extends object>(
+export function useChatStoreSelection<T extends Record<string, unknown>>(
   select: (snapshot: ChatSnapshot, store: ChatClientStore) => T
 ): T {
   const store = getChatClientStore()

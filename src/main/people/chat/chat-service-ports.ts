@@ -1,0 +1,11 @@
+import type { ChatChangedEvent, ChatSnapshot } from '../../../shared/conversations/chat-view'
+import type { ChatSessionRunnerPorts } from './chat-session-runner'
+
+export type ChatServicePorts = ChatSessionRunnerPorts & {
+  account: () => string | null
+  onChanged: (event: ChatChangedEvent) => void
+  onCollaborationChanged?: (accountId: string, collections: unknown) => void
+  onAccountDeleted?: () => void
+  refreshBotDirectory?: (manual: boolean) => Promise<void>
+  botDirectory?: () => Extract<ChatSnapshot, { status: 'ready' }>['botDirectory']
+}

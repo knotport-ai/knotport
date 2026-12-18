@@ -3,7 +3,7 @@ import type { LiveConnectorPolicyInput } from './live-connector-policy-gate'
 
 export function formatLiveConnectorDenialMessage(
   input: Pick<LiveConnectorPolicyInput, 'botId' | 'connector' | 'actionKind' | 'targetRepo'>,
-  reason: ContextAccessReason,
+  reason: Exclude<ContextAccessReason, 'allowed'>,
   approvalRequestId?: string
 ): string {
   const target = input.targetRepo ? ` on ${input.targetRepo}` : ''
@@ -18,8 +18,6 @@ export function formatLiveConnectorDenialMessage(
       return `GitHub write "${input.actionKind}"${target} is blocked: repository is not in bot "${input.botId}"'s allowedRepos allowlist.`
     case 'requires_write_approval':
       return `Write "${input.actionKind}" on "${String(input.connector)}"${target} requires owner confirmation (approval request ${approvalRequestId ?? 'queued'}).`
-    default:
-      return `Connector action "${input.actionKind}" on "${String(input.connector)}" was denied (${reason}).`
   }
 }
 
