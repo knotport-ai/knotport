@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { messageMedia } from './batch-attachments'
+import { resolveBatchImages } from './native-batch-images'
 import { act, renderHook, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
@@ -23,8 +25,7 @@ const first = {
   id: 'a',
   timestamp: 1,
   authorName: 'Ana',
-  body: '@Scout keep offline drafts',
-  attachments: 2
+  body: '@Scout keep offline drafts'
 }
 const last = { id: 'b', timestamp: 2, authorName: 'Leo', body: 'Retry on reconnect' }
 const batch = { source: 'Launch team', messages: [first, last] }
@@ -122,7 +123,7 @@ describe('forward record', () => {
       throw new Error('Missing record')
     }
     expect(unit.text).toContain(transcript(batch.messages))
-    expect(attachmentCount(batch.messages)).toBe(2)
+    expect(attachmentCount(batch.messages)).toBe(0)
     expect(unit.metadata).not.toHaveProperty('attachments')
     const forwarded = parseForwardedMessage(unit.text, unit.metadata)
     if (!forwarded) {
@@ -161,5 +162,102 @@ describe('forward record', () => {
     const large = { ...batch, messages: [{ ...first, body: 'x'.repeat(18000) }, last] }
     expect(forwardUnits(large, false, '')).toBeNull()
     expect(forwardUnits(large, true, '')).toHaveLength(2)
+  })
+})
+
+describe('attachment snapshots', () => {
+  const image = {
+    kind: 'image',
+    id: 'source-token',
+    name: 'private/draft.png',
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,YQ=='
+  }
+  const file = {
+    kind: 'document',
+    fileId: 'secret-file',
+    revisionId: 'private-revision',
+    name: 'folder\\brief.pdf',
+    url: 'file:///private/document'
+  }
+  const voice = {
+    kind: 'voice',
+    id: 'audio-id',
+    mimeType: 'audio/webm',
+    durationMs: 1000,
+    waveform: [0, 0.6],
+    dataUrl: 'data:audio/webm;base64,Yg=='
+  }
+  const media = messageMedia({ attachments: [image, file, voice] })
+  const attached = { ...first, body: '', media }
+  it('keeps the attributed text fallback and opens only admitted inline previews', async () => {
+    const unit = forwardUnits({ ...batch, messages: [attached, last] }, false, '')?.[0]
+    expect(unit?.text).toContain('Name only: brief.pdf')
+    expect(unit?.text).toContain('draft.png')
+    expect(JSON.stringify(unit)).not.toMatch(/private|secret-file|source-token|audio-id|file:\/\//)
+    const forwarded = parseForwardedMessage(unit!.text, unit!.metadata)
+    expect(forwarded?.bundle?.entries[0].media).toHaveLength(3)
+    render(<ForwardedMessageCard forwarded={forwarded!} variant="standalone-peer" />)
+    fireEvent.click(screen.getByRole('button', { name: /Forwarded record/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('img,audio,a')).toBeNull()
+    expect(screen.getByRole('button', { name: /brief.pdf/ }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /draft.png Preview/ }))
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe(image.dataUrl)
+    fireEvent.click(screen.getByRole('button', { name: /Voice message Preview/ }))
+    expect(dialog.querySelector('audio')?.getAttribute('src')).toBe(voice.dataUrl)
+  })
+  it('reattaches image and voice to the individual unit without document grants', () => {
+    const units = forwardUnits({ ...batch, messages: [attached, last] }, true, 'Read')
+    expect(units?.[0].metadata.attachments).toMatchObject([
+      { kind: 'image', name: 'draft.png', dataUrl: image.dataUrl },
+      { kind: 'voice', dataUrl: voice.dataUrl, durationMs: 1000 }
+    ])
+    expect(units?.[0].text).toContain('Name only: brief.pdf')
+    expect(units?.[1].metadata.attachments).toBeUndefined()
+    expect(JSON.stringify(units)).not.toMatch(/private|source-token|fileId|revisionId/)
+  })
+  it.each([
+    'file:///untrusted',
+    'javascript:alert(1)',
+    'https://example.invalid/track',
+    'data:image/svg+xml;base64,YQ=='
+  ])('rejects unsafe record previews %s', (url) => {
+    const unit = forwardUnits({ ...batch, messages: [attached, last] }, false, '')![0]
+    const bundle = {
+      version: 1,
+      entries: [
+        { ...attached, sequence: 0, media: [{ ...media[0], dataUrl: url }] },
+        { ...last, sequence: 1 }
+      ]
+    }
+    expect(
+      parseForwardedMessage(unit.text, { ...unit.metadata, forward_bundle: bundle })?.bundle
+    ).toBeUndefined()
+  })
+  it('keeps image-only Native rows, suppresses remote sources, and falls back on expiry', async () => {
+    const row: NativeChatMessage = {
+      role: 'user',
+      id: 'image',
+      timestamp: 2,
+      source: 'transcript',
+      blocks: [{ type: 'image-ref', path: 'folder/example.png' }]
+    }
+    const messages = nativeSelectionMessages(
+      { agent: 'Scout', messages: [row], working: false },
+      'Ana'
+    )
+    const pending = {
+      ...messages[0].media![0],
+      readImage: vi.fn().mockRejectedValue(new Error('expired'))
+    }
+    const resolved = await resolveBatchImages({
+      source: 'Scout',
+      messages: [{ ...messages[0], media: [pending] }]
+    })
+    const units = forwardUnits(resolved, false, '')
+    expect(units?.[0].text).toContain('Name only: example.png')
+    expect(JSON.stringify(units)).not.toContain('folder')
+    expect(units?.[0].metadata.attachments).toBeUndefined()
   })
 })

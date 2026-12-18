@@ -184,7 +184,24 @@ export function useMessageSelection({
   const valid =
     snapshot?.scope === scope &&
     snapshot.messages.every((item) =>
-      eligible.some((m) => m.id === item.id && m.body === item.body && !m.encrypted)
+      eligible.some(
+        (m) =>
+          m.id === item.id &&
+          m.body === item.body &&
+          !m.encrypted &&
+          (m.media === item.media ||
+            (m.media?.length === item.media?.length &&
+              m.media?.every((file, index) => {
+                const original = item.media?.[index]
+                return (
+                  original &&
+                  original.name === file.name &&
+                  original.kind === file.kind &&
+                  original.mimeType === file.mimeType &&
+                  original.dataUrl === file.dataUrl
+                )
+              })))
+      )
     )
   if (snapshot && !valid) {
     setSnapshot(null)

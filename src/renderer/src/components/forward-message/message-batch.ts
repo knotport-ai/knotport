@@ -1,3 +1,15 @@
+import {
+  MAX_CHAT_ATTACHMENTS_TOTAL_BYTES,
+  MAX_CHAT_IMAGE_ATTACHMENTS,
+  MAX_CHAT_VOICE_ATTACHMENTS
+} from '../../../../shared/conversations/chat-attachments'
+import {
+  chatAttachments,
+  mediaSummary,
+  messageMedia,
+  type Media,
+  type SelectedMedia
+} from './batch-attachments'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
 import { CHAT_MAX_BODY_BYTES } from '../../../../shared/conversations/chat-wire'
@@ -6,10 +18,11 @@ import { buildForwardedMessageMetadata } from './forwarded-message-model'
 
 export type BatchMessage = {
   id: string
+  conversationId?: string
   authorName: string
   body: string
   timestamp?: number | null
-  attachments?: number
+  media?: readonly SelectedMedia[]
   encrypted?: boolean
   selectable?: boolean
   senderKind?: 'person' | 'bot'
@@ -21,10 +34,11 @@ export const MAX_MESSAGES = 50
 export const MAX_TARGETS = 5
 
 export function messageSelectionFields(message: MessageView) {
-  const attachments = message.metadata?.attachments
+  const media = messageMedia(message.metadata)
   return {
+    conversationId: message.conversationId,
     timestamp: Date.parse(message.createdAt),
-    attachments: Array.isArray(attachments) ? attachments.length : 0,
+    media,
     encrypted: message.metadata?.body_format === 'e2e-v1' || message.metadata?.encrypted === true,
     selectable: Boolean(
       !message.deletedAt &&
@@ -32,7 +46,7 @@ export function messageSelectionFields(message: MessageView) {
       message.kind !== 'event' &&
       message.kind !== 'bot_invite_request' &&
       message.kind !== 'delegation' &&
-      message.body.trim() &&
+      (message.body.trim() || media.length) &&
       (message.state === 'sent' || message.state === 'delivered' || message.state === 'read')
     )
   }
@@ -71,7 +85,8 @@ export function messageTime(timestamp?: number | null): string {
 export function transcript(messages: readonly BatchMessage[]): string {
   return messages
     .map(
-      (m) => `${[messageTime(m.timestamp), m.authorName].filter(Boolean).join(' · ')}: ${m.body}`
+      (m) =>
+        `${[messageTime(m.timestamp), m.authorName].filter(Boolean).join(' · ')}: ${m.body || m.media?.map((file) => file.name).join(', ') || ''}`
     )
     .join('\n\n')
 }
@@ -80,25 +95,37 @@ export function canShare(messages: readonly BatchMessage[]): boolean {
   return (
     messages.length > 0 &&
     messages.length <= MAX_MESSAGES &&
-    messages.every((m) => !m.encrypted && m.selectable !== false && !!m.body.trim())
+    messages.every(
+      (m) => !m.encrypted && m.selectable !== false && (!!m.body.trim() || !!m.media?.length)
+    )
   )
 }
 
 export function attachmentCount(messages: readonly BatchMessage[]): number {
-  return messages.reduce((total, m) => total + (m.attachments ?? 0), 0)
+  return messages.reduce((total, m) => total + (m.media?.length ?? 0), 0)
 }
 
 export type ForwardRecord = {
   version: 1
-  entries: { sequence: number; authorName: string; body: string; timestamp: number | null }[]
+  entries: {
+    sequence: number
+    authorName: string
+    body: string
+    timestamp: number | null
+    media?: readonly (Media & { slot: number })[]
+  }[]
 }
 
 function forwardUnit(source: string, messages: readonly BatchMessage[], note: string) {
-  const first = messages[0]
+  const described = messages.map((m) => ({
+    ...m,
+    body: [m.body, ...(m.media ?? []).map(mediaSummary)].filter(Boolean).join('\n')
+  }))
+  const first = described[0]
   const merged = messages.length > 1
   const details = {
     text: merged
-      ? transcript(messages)
+      ? transcript(described)
       : [messageTime(first.timestamp), first.body].filter(Boolean).join('\n'),
     senderName: merged ? null : first.authorName,
     sourceLabel: source,
@@ -112,19 +139,40 @@ function forwardUnit(source: string, messages: readonly BatchMessage[], note: st
   if (merged) {
     metadata.forward_bundle = {
       version: 1,
-      entries: messages.map(({ authorName, body, timestamp }, sequence) => ({
+      entries: messages.map(({ authorName, body, timestamp, media }, sequence) => ({
         sequence,
+        ...(media?.length ? { media: media.map((file, slot) => ({ ...file, slot })) } : {}),
         authorName,
         body,
         timestamp: timestamp ?? null
       }))
     } satisfies ForwardRecord
+  } else if (first.media?.length) {
+    const files = chatAttachments(first.media)
+    if (files.length) {
+      metadata.attachments = files
+    }
   }
   return { text, metadata }
 }
 
+function messagesOverLimit(messages: readonly BatchMessage[], individual: boolean) {
+  return messages.some(
+    ({ media = [] }) =>
+      media.length > 32 ||
+      (individual &&
+        (media.filter((file) => file.kind === 'image' && file.dataUrl).length >
+          MAX_CHAT_IMAGE_ATTACHMENTS ||
+          media.filter((file) => file.kind === 'voice' && file.dataUrl).length >
+            MAX_CHAT_VOICE_ATTACHMENTS))
+  )
+}
+
 export function forwardUnits(batch: MessageBatch, individual: boolean, note: string) {
   if (!canShare(batch.messages)) {
+    return null
+  }
+  if (messagesOverLimit(batch.messages, individual || batch.messages.length === 1)) {
     return null
   }
   const units = individual
@@ -134,7 +182,10 @@ export function forwardUnits(batch: MessageBatch, individual: boolean, note: str
   return units.every(
     ({ text, metadata }) =>
       encoder.encode(text).byteLength <= CHAT_MAX_BODY_BYTES &&
-      encoder.encode(JSON.stringify(metadata)).byteLength <= CHAT_MAX_BODY_BYTES
+      encoder.encode(
+        JSON.stringify(metadata, (key, value) => (key === 'dataUrl' ? undefined : value))
+      ).byteLength <= CHAT_MAX_BODY_BYTES &&
+      encoder.encode(JSON.stringify(metadata)).byteLength <= MAX_CHAT_ATTACHMENTS_TOTAL_BYTES
   )
     ? units
     : null
