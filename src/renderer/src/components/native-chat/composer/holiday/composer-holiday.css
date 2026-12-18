@@ -1,0 +1,259 @@
+.composer-holiday {
+  position: relative;
+  height: 44px;
+  pointer-events: none;
+  --holiday-snow: rgba(125, 162, 214, 0.88);
+  --holiday-snow-soft: rgba(148, 179, 224, 0.26);
+  --holiday-drift-top: rgba(235, 243, 255, 0.98);
+  --holiday-drift-bot: rgba(189, 211, 242, 0.26);
+  --holiday-flake-btn-on-bg: rgba(59, 130, 246, 0.12);
+  --holiday-flake-btn-on-hover: rgba(59, 130, 246, 0.2);
+  --holiday-flake-btn-on-fg: #2563eb;
+  --holiday-flake-btn-off-bg: rgba(15, 23, 42, 0.05);
+  --holiday-flake-btn-off-hover: rgba(15, 23, 42, 0.1);
+  --holiday-flake-btn-off-fg: #8c909d;
+}
+.dark .composer-holiday {
+  --holiday-snow: rgba(242, 247, 255, 0.92);
+  --holiday-snow-soft: rgba(226, 236, 255, 0.24);
+  --holiday-drift-top: rgba(244, 248, 255, 0.9);
+  --holiday-drift-bot: rgba(220, 232, 255, 0.12);
+  --holiday-flake-btn-on-bg: rgba(147, 197, 253, 0.14);
+  --holiday-flake-btn-on-hover: rgba(147, 197, 253, 0.22);
+  --holiday-flake-btn-on-fg: #bae6fd;
+  --holiday-flake-btn-off-bg: rgba(255, 255, 255, 0.06);
+  --holiday-flake-btn-off-hover: rgba(255, 255, 255, 0.12);
+  --holiday-flake-btn-off-fg: #757986;
+}
+.composer-holiday {
+  .composer-ornaments {
+    --holiday-scarlet: #ef4444;
+    --holiday-hat-shadow: #b91c1c;
+    --holiday-fur: #ffffff;
+    --holiday-fur-shadow: #e5e7eb;
+    --holiday-hat-highlight: rgba(255, 255, 255, 0.38);
+    --holiday-holly: #15803d;
+    --holiday-leaf-vein: #4ade80;
+    --holiday-holly-shadow: #166534;
+    --holiday-bell: #f59e0b;
+    --holiday-bell-highlight: #fef3c7;
+    --holiday-clapper: #d97706;
+    --holiday-berry-shadow: #dc2626;
+    --holiday-berry-light: #f87171;
+    --holiday-berry-shine: #fecaca;
+    --holiday-berry-highlight: #fee2e2;
+
+    position: absolute;
+    inset: auto 0 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .snow-sky {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 0;
+    height: 48px;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 22%,
+      #000 78%,
+      transparent 100%
+    );
+  }
+
+  .flake {
+    position: absolute;
+    top: -10px;
+    border-radius: 999px;
+    background: var(--holiday-snow);
+    box-shadow: 0 0 6px var(--holiday-snow-soft);
+
+    animation: composer-snowFall var(--dur, 5.5s) linear var(--delay, 0s) infinite;
+  }
+  .flake.star {
+    background: transparent;
+    box-shadow: none;
+    color: var(--holiday-snow);
+    font-size: var(--sz, 10px);
+    line-height: 1;
+    text-shadow: 0 0 6px var(--holiday-snow-soft);
+  }
+
+  .snowflake-toggle {
+    position: absolute;
+    right: 6px;
+    z-index: 2;
+    top: 2px;
+
+    appearance: none;
+
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--holiday-flake-btn-on-bg);
+    color: var(--holiday-flake-btn-on-fg);
+    transition: transform 140ms ease;
+    pointer-events: auto;
+    box-shadow: 0 0 12px rgba(147, 197, 253, 0.16);
+  }
+  .snowflake-toggle:hover {
+    background: var(--holiday-flake-btn-on-hover);
+    transform: scale(1.06);
+  }
+  .snowflake-toggle:active {
+    transform: scale(0.94);
+  }
+  .snowflake-toggle svg {
+    width: 15px;
+    height: 15px;
+    transition:
+      transform 280ms ease,
+      opacity 200ms ease;
+    animation: composer-slowSpin 18s linear infinite;
+  }
+
+  .snowflake-toggle[aria-pressed='false'] {
+    background: var(--holiday-flake-btn-off-bg);
+    color: var(--holiday-flake-btn-off-fg);
+    box-shadow: none;
+  }
+  .snowflake-toggle[aria-pressed='false']:hover {
+    background: var(--holiday-flake-btn-off-hover);
+    color: var(--foreground);
+  }
+  .snowflake-toggle[aria-pressed='false'] svg {
+    animation: none;
+    opacity: 0.72;
+  }
+  .snow-rim {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: -4px;
+    height: 12px;
+    z-index: 5;
+  }
+  .snow-rim svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .santa-hat {
+    position: absolute;
+    left: -10px;
+    top: -24px;
+    width: 44px;
+    height: 40px;
+    z-index: 7;
+    transform-origin: 65% 80%;
+    animation: composer-hatBob 4.2s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.22));
+  }
+
+  .santa-pom {
+    transform-origin: 36px 22px;
+    animation: composer-pomBounce 4.2s ease-in-out infinite;
+  }
+
+  .right-ornament {
+    position: absolute;
+    z-index: 7;
+    filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.24));
+
+    right: -4px;
+    top: -16px;
+    width: 44px;
+    height: 36px;
+  }
+  .bell-swing {
+    transform-origin: 24px 16px;
+    animation: composer-bellSway 3.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-holiday {
+    .snow-sky {
+      display: none;
+    }
+    .santa-hat,
+    .santa-pom,
+    .bell-swing,
+    .snowflake-toggle svg {
+      animation: none;
+    }
+    .snowflake-toggle,
+    .snowflake-toggle:hover,
+    .snowflake-toggle:active,
+    .snowflake-toggle svg {
+      transition: none;
+      transform: none;
+    }
+  }
+}
+
+@keyframes composer-snowFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--op, 0.85);
+  }
+  50% {
+    transform: translate3d(var(--sway, 10px), 29px, 0) rotate(90deg);
+  }
+  85% {
+    opacity: var(--op, 0.85);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 10px) * -0.6), 58px, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+@keyframes composer-slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes composer-hatBob {
+  0%,
+  100% {
+    transform: rotate(-10deg) translateY(0);
+  }
+  45% {
+    transform: rotate(-5deg) translateY(-1.5px);
+  }
+  65% {
+    transform: rotate(-12deg) translateY(0.5px);
+  }
+}
+@keyframes composer-pomBounce {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1.2px, -1.5px);
+  }
+}
+@keyframes composer-bellSway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}

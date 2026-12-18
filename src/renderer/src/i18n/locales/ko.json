@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "연말 장식",
+    "description": "자동으로 설정하면 12월 15일부터 1월 5일까지 메시지 입력란 위에 눈과 장식이 표시됩니다.",
+    "auto": "자동",
+    "on": "켜기",
+    "off": "끄기",
+    "enable": "연말 장식 켜기",
+    "disable": "연말 장식 끄기"
+  },
   "listeningCopilot": {
     "amendment": "수정 사항 검토",
     "correction": "후속 내용",

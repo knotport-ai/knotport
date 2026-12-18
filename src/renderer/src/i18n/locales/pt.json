@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Decorações de Natal",
+    "description": "No modo automático, a neve e os enfeites aparecem acima da caixa de mensagem de 15 de dezembro a 5 de janeiro.",
+    "auto": "Auto",
+    "on": "Sim",
+    "off": "Não",
+    "enable": "Ativar decorações de Natal",
+    "disable": "Desativar decorações de Natal"
+  },
   "listeningCopilot": {
     "amendment": "Revisar alteração",
     "correction": "Acompanhamento",

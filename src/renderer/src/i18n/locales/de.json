@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Festtagsdekoration",
+    "description": "Im Automatikmodus erscheinen vom 15. Dezember bis 5. Januar Schnee und Schmuck über dem Eingabefeld.",
+    "auto": "Auto",
+    "on": "Ein",
+    "off": "Aus",
+    "enable": "Festtagsdekoration einschalten",
+    "disable": "Festtagsdekoration ausschalten"
+  },
   "listeningCopilot": {
     "amendment": "Änderung prüfen",
     "correction": "Nachtrag",

@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "圣诞装扮",
+    "description": "自动模式下，12 月 15 日至 1 月 5 日会在消息输入框上方显示飘雪和圣诞装饰。",
+    "auto": "自动",
+    "on": "开启",
+    "off": "关闭",
+    "enable": "开启圣诞装扮",
+    "disable": "关闭圣诞装扮"
+  },
   "shadowLeases": {
     "label": "租约",
     "connecting": "正在连接",

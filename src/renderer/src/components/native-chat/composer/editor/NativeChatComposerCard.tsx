@@ -1,3 +1,4 @@
+import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 
@@ -50,30 +51,33 @@ export function NativeChatComposerCard({
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <div
-      ref={ref}
-      data-native-chat-dock-pinned={launch ? undefined : ''}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-      className={cn(
-        'group/composer border',
-        editing
-          ? 'rounded-xl p-1.5'
-          : launch
-            ? 'rounded-[22px] p-1.5'
-            : 'rounded-[22px] pt-[11px] pr-3 pb-[9px] pl-[15px]',
-        joined && 'rounded-t-none',
-        !launch && 'native-chat-composer-card',
-        launch
-          ? 'border-foreground/10 bg-background shadow-xs dark:bg-foreground/[0.04]'
-          : 'native-chat-composer-capsule',
-        '[contain:paint]',
-        glowing && 'native-chat-composer-glow',
-        className
-      )}
-    >
-      {children}
-    </div>
+    <>
+      {!launch && !editing && !joined && <ComposerHolidayDecoration />}
+      <div
+        ref={ref}
+        data-native-chat-dock-pinned={launch ? undefined : ''}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        className={cn(
+          'group/composer border',
+          editing
+            ? 'rounded-xl p-1.5'
+            : launch
+              ? 'rounded-[22px] p-1.5'
+              : 'rounded-[22px] pt-[11px] pr-3 pb-[9px] pl-[15px]',
+          joined && 'rounded-t-none',
+          !launch && 'native-chat-composer-card',
+          launch
+            ? 'border-foreground/10 bg-background shadow-xs dark:bg-foreground/[0.04]'
+            : 'native-chat-composer-capsule',
+          '[contain:paint]',
+          glowing && 'native-chat-composer-glow',
+          className
+        )}
+      >
+        {children}
+      </div>
+    </>
   )
 }

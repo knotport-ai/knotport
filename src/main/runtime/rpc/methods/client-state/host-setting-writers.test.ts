@@ -219,3 +219,34 @@ it('blocks mobile, plugin, and agent RPC callers from writing pausedAccounts whi
   })
   expect(store.getSettings().pausedAccounts).toEqual({ claude: ['c1'] })
 })
+
+it('persists agent holiday updates and publishes them to desktop settings listeners', async () => {
+  const dataFile = join(directory, 'state.json')
+  const store = createSqliteTestStore(Store, { dataFile })
+  const runtime = new KnotportRuntimeService(store)
+  const notify = vi.fn()
+  store.onSettingsChanged(notify)
+  const dispatcher = new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS })
+  const update = (holidayDecorations: string) =>
+    dispatcher.dispatch(
+      {
+        id: 'holiday',
+        authToken: 'test',
+        method: 'settings.update',
+        params: { holidayDecorations }
+      },
+      { clientCapabilities: [CLI_AGENT_CALLER_CLIENT_CAPABILITY] }
+    )
+  expect(runtime.getClientSettings().holidayDecorations).toBe('auto')
+  for (const holidayDecorations of ['off', 'on', 'auto']) {
+    expect(await update(holidayDecorations)).toMatchObject({
+      ok: true,
+      result: { settings: { holidayDecorations } }
+    })
+    expect(notify.mock.calls.at(-1)?.[0]).toMatchObject({ holidayDecorations })
+    store.flushOrThrow()
+    expect(readPersistedState(dataFile).settings.holidayDecorations).toBe(holidayDecorations)
+  }
+  expect(await update('sometimes')).toMatchObject({ ok: false })
+  expect(notify).toHaveBeenCalledTimes(3)
+})

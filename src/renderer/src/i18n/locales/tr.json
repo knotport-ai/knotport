@@ -1,4 +1,13 @@
 {
+  "holiday": {
+    "title": "Yılbaşı süsleri",
+    "description": "Otomatik modda 15 Aralık ile 5 Ocak arasında mesaj kutusunun üzerinde kar ve süsler görünür.",
+    "auto": "Otomatik",
+    "on": "Açık",
+    "off": "Kapalı",
+    "enable": "Yılbaşı süslerini aç",
+    "disable": "Yılbaşı süslerini kapat"
+  },
   "listeningCopilot": {
     "amendment": "Değişikliği incele",
     "correction": "Ek bilgi",
