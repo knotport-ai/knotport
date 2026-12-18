@@ -10,7 +10,8 @@ import type {
 } from '../../../shared/workspace-cleanup/workspace-cleanup'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { applyWorkspaceCleanupDismissArgs } from '../../../shared/workspace-cleanup/workspace-cleanup-ui-state'
-import type { WorkspaceCleanupPRBackfillRuntime } from './workspace-cleanup-pr-backfill'
+import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import type { ResourceCleanupRequest } from '../../../shared/workspace-cleanup/resource-cleanup'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
 import { hasTargetedWorkspaceCleanupScan } from './workspace-cleanup-scan-targets'
 
@@ -26,8 +27,28 @@ function getBroadScanModeKey(senderId: number, args: WorkspaceCleanupScanArgs): 
 export function registerWorkspaceCleanupHandlers(
   store: Store,
   getOrchestrationDb?: () => OrchestrationDb | null,
-  prBackfillRuntime?: WorkspaceCleanupPRBackfillRuntime
+  prBackfillRuntime?: KnotportRuntimeService
 ): void {
+  ipcMain.removeHandler('workspaceCleanup:resources')
+  ipcMain.removeHandler('workspaceCleanup:resourceHealth')
+  if (prBackfillRuntime) {
+    const runtime = prBackfillRuntime
+    const load = async () => {
+      const { createResourceCleanup } = await import('../../workspaces/cleanup/resource-cleanup')
+      return createResourceCleanup(runtime)
+    }
+    let resources: ReturnType<typeof load> | undefined
+    ipcMain.handle(
+      'workspaceCleanup:resources',
+      async (_event, request?: ResourceCleanupRequest) => {
+        resources ??= load()
+        return (await resources)(request)
+      }
+    )
+    ipcMain.handle('workspaceCleanup:resourceHealth', async () =>
+      (await import('../../memory/resource-health')).collectHostResourceHealth()
+    )
+  }
   const snapshotDirectory = store.getProfileStorageDirectory()
   ipcMain.removeHandler('workspaceCleanup:scan')
   ipcMain.removeHandler('workspaceCleanup:cancelScan')

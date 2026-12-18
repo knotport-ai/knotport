@@ -57,12 +57,14 @@ async function readSwapUsage(): Promise<SwapUsage | undefined> {
 }
 
 // Resource Manager and cleanup share even failed probes, so a busy host never spawns per poll.
-export async function collectHostResourceHealth(): Promise<HostResourceHealth | undefined> {
+export async function collectHostResourceHealth(
+  refresh = false
+): Promise<HostResourceHealth | undefined> {
   if (process.platform !== 'darwin') {
     return undefined
   }
   const at = performance.now()
-  if (!sample || at - sample.at >= SAMPLE_INTERVAL_MS) {
+  if (refresh || !sample || at - sample.at >= SAMPLE_INTERVAL_MS) {
     sample = {
       at,
       result: Promise.all([readSwapUsage(), readVolumeSpace('/')]).then(([swap, systemVolume]) => ({

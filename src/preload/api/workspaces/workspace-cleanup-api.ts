@@ -1,4 +1,9 @@
 import type {
+  ResourceCleanupRequest,
+  ResourceCleanupSnapshot
+} from '../../../shared/workspace-cleanup/resource-cleanup'
+import type { HostResourceHealth } from '../../../shared/diagnostics/resource-health'
+import type {
   WorkspaceCleanupDismissArgs,
   WorkspaceCleanupScanArgs,
   WorkspaceCleanupScanProgress,
@@ -16,6 +21,8 @@ import type { WorkspaceCleanupRunFinishedEvent } from '../../../shared/workspace
 import type { WorkspaceSpaceChange } from '../../../shared/workspace-disk-space/workspace-space-change'
 
 export type WorkspaceCleanupApi = {
+  resources?: (request?: ResourceCleanupRequest) => Promise<ResourceCleanupSnapshot>
+  resourceHealth?: () => Promise<HostResourceHealth | undefined>
   scan: (
     args?: WorkspaceCleanupScanArgs,
     onProgress?: (progress: WorkspaceCleanupScanProgress) => void
