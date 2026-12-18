@@ -200,7 +200,9 @@ export abstract class PrivateCopilotAccount {
       }
     }
     for (const message of event.pushedMessages ?? []) {
-      this.considerIncomingMessage(current, event.snapshot, message)
+      if (!message.editedAt) {
+        this.considerIncomingMessage(current, event.snapshot, message)
+      }
     }
     if (fencedIds.length > 0) {
       this.emit(fencedIds)

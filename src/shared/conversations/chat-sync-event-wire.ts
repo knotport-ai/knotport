@@ -62,6 +62,7 @@ export type ParsedChatSyncEvent =
   | { kind: 'conversation.created'; conversation: ConversationSnapshot }
   | { kind: 'conversation.updated'; conversation: ConversationSnapshot }
   | { kind: 'message.created'; message: MessageSnapshot; conversation: ConversationSnapshot }
+  | { kind: 'message.edited'; message: MessageSnapshot; conversation: ConversationSnapshot }
   | { kind: 'message.deleted'; message: MessageSnapshot; conversation: ConversationSnapshot }
   | { kind: 'delivery_cursor.updated'; cursor: ConversationCursorSnapshot }
   | {
@@ -113,8 +114,9 @@ export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncE
         conversation: ConversationSnapshotWire.parse(event.payload.conversation)
       }
     case 'message.created':
+    case 'message.edited':
       return {
-        kind: 'message.created',
+        kind: event.type,
         message: MessageSnapshotWire.parse(event.payload.message),
         conversation: ConversationSnapshotWire.parse(event.payload.conversation)
       }

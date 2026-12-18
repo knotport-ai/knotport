@@ -231,7 +231,7 @@ export function useConversationNotifications(): void {
         people.getSnapshot(),
         state,
         isKnotportWindowForegroundFocused(),
-        pushedMessages
+        pushedMessages?.filter((message) => !message.editedAt)
       )
       const settings = state.settings?.notifications
       if (settings?.enabled) {

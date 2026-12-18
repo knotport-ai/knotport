@@ -70,6 +70,9 @@ export type StoredMessageRow = {
   senderBotId: BotId | null
   kind: MessageKindView
   body: string
+  version: number
+  editedAt: string | null
+  bodyFormat: 'plain' | 'e2e-v1' | null
   mentions: MessageMentionView[]
   metadata: Record<string, unknown>
   createdAt: string
@@ -201,6 +204,10 @@ export function parseMessageRow(row: Record<string, unknown>): StoredMessageRow 
         ? rawKind
         : 'text',
     body: String(row.body),
+    version: Number(row.version ?? 0),
+    editedAt: typeof row.edited_at === 'string' ? row.edited_at : null,
+    bodyFormat:
+      row.body_format === 'plain' || row.body_format === 'e2e-v1' ? row.body_format : null,
     mentions: parseJsonSafe<MessageMentionView[]>(row.mentions_json, []),
     metadata: parseJsonSafe<Record<string, unknown>>(row.metadata_json, {}),
     createdAt: String(row.created_at),

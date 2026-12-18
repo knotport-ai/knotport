@@ -47,6 +47,9 @@ export function projectMessageView(
     senderBotId: msg.senderBotId,
     kind: msg.kind,
     body: msg.body,
+    version: msg.version,
+    editedAt: msg.editedAt,
+    bodyFormat: msg.bodyFormat,
     mentions: msg.mentions,
     metadata: msg.metadata,
     createdAt: msg.createdAt,
@@ -67,6 +70,7 @@ export function projectDeletedMessageView(snapshot: MessageSnapshot): MessageVie
     createdAt: snapshot.created_at,
     state: 'sent',
     failureReason: null,
+    version: snapshot.version,
     deletedAt: snapshot.deleted_at ?? snapshot.created_at
   }
 }

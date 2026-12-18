@@ -24,8 +24,11 @@ function foldIntoPage<P extends { messages: readonly MessageView[] }>(
   if (msg.deletedAt) {
     return { ...page, messages: page.messages.filter((m) => m.clientId !== msg.clientId) }
   }
-  const has = page.messages.some((m) => m.clientId === msg.clientId)
-  const messages = has
+  const previous = page.messages.find((m) => m.clientId === msg.clientId)
+  if (previous?.version && (msg.version ?? 0) <= previous.version) {
+    return page
+  }
+  const messages = previous
     ? page.messages.map((m) => (m.clientId === msg.clientId ? msg : m))
     : [...page.messages, msg]
   return { ...page, messages }
@@ -36,6 +39,10 @@ export function createPushedMessages(cache: HistoryCaches) {
   const record = (messages: readonly MessageView[] | undefined): void => {
     for (const msg of messages ?? []) {
       const bucket = byConv.get(msg.conversationId) ?? { byClientId: new Map(), list: [] }
+      const previous = bucket.byClientId.get(msg.clientId)
+      if (!msg.deletedAt && previous?.version && (msg.version ?? 0) <= previous.version) {
+        continue
+      }
       byConv.set(msg.conversationId, bucket)
       if (msg.deletedAt) {
         bucket.byClientId.delete(msg.clientId)

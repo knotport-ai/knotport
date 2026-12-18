@@ -28982,7 +28982,13 @@
       "botLeftConversation": "{{bot}} left the conversation",
       "agentsSection": "Agents",
       "imageNumber": "Image {{number}}",
-      "approvalUnavailable": "Approval bridge unavailable."
+      "approvalUnavailable": "Approval bridge unavailable.",
+      "editMessage": "Edit message",
+      "saveEdit": "Save edit",
+      "editUnavailable": "This message changed or can no longer be edited.",
+      "editFailed": "Could not save. Your edit is still here.",
+      "edited": "(edited)",
+      "editedAt": "Edited {{time}}"
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",

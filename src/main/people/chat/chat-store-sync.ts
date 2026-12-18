@@ -123,6 +123,18 @@ export function applySyncBatchInDb(
       if (upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)) {
         touched.add(parsed.conversation.id)
       }
+    } else if (parsed.kind === 'message.edited') {
+      const message = parsed.message
+      const conv = getStoredConversationInDb(db, message.conversation_id)
+      if (conv && upsertServerMessageInDb(db, message)) {
+        touched.add(message.conversation_id)
+        const stored = getStoredMessageInDb(db, message.client_message_id)
+        if (stored) {
+          appliedMessages.push(projectMessageView(stored, conv, viewerAccountId))
+        } else if (message.deleted_at) {
+          appliedMessages.push(projectDeletedMessageView(message))
+        }
+      }
     } else if (parsed.kind === 'message.created') {
       const conv = upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)
       upsertServerMessageInDb(db, parsed.message)

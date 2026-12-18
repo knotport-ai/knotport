@@ -25,6 +25,7 @@ export const chatApi = {
   send: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.send, args),
   retry: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.retry, args),
   discard: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.discard, args),
+  editMessage: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.editMessage, args),
   deleteMessage: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.deleteMessage, args),
   markRead: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.markRead, args),
   createGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroup, args),
@@ -59,10 +60,8 @@ export const chatApi = {
   ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args),
   privateCopilotSnapshot: () => ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.snapshot),
   onPrivateCopilotChanged: (callback) => {
-    const listener = (
-      _event: Electron.IpcRendererEvent,
-      event: PrivateCopilotChangedEvent
-    ) => callback(event)
+    const listener = (_event: Electron.IpcRendererEvent, event: PrivateCopilotChangedEvent) =>
+      callback(event)
     ipcRenderer.on(PRIVATE_COPILOT_CHANGED_CHANNEL, listener)
     return () => ipcRenderer.removeListener(PRIVATE_COPILOT_CHANGED_CHANNEL, listener)
   },
@@ -72,8 +71,7 @@ export const chatApi = {
     ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.dismissSuggestion, args),
   privateCopilotDismissAllSuggestions: (args) =>
     ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.dismissAllSuggestions, args),
-  privateCopilotSaveTask: (args) =>
-    ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.saveTask, args),
+  privateCopilotSaveTask: (args) => ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.saveTask, args),
   privateCopilotDelegateTask: (args) =>
     ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.delegateTask, args),
   privateCopilotCancelTask: (args) =>

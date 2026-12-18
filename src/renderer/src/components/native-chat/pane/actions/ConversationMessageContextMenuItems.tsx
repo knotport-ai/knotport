@@ -1,3 +1,4 @@
+import { useMessageEdit } from '@/components/people/message-edit'
 import type { SelectionMenu } from '@/components/forward-message/use-message-selection'
 import { BatchMenuItems } from '@/components/forward-message/BatchMenuItems'
 import {
@@ -8,6 +9,7 @@ import {
   Forward,
   Image as ImageIcon,
   MessagesSquare,
+  Pencil,
   Pin,
   PinOff,
   SquareTerminal,
@@ -217,6 +219,7 @@ export function ConversationMessageContextMenuItems({
 }): React.JSX.Element {
   const t = useTranslate()
   const hasSelection = selectedText.trim().length > 0
+  const edit = useMessageEdit()?.start(messageId)
   const isPinned = conversationMessageActions.isMessagePinned(messageId)
   const canReport = Boolean(
     conversationMessageActions.onReportMessage &&
@@ -236,6 +239,18 @@ export function ConversationMessageContextMenuItems({
         <TextQuote />
         {t('conversations.messageMenu.quote', 'Quote')}
       </DropdownMenuItem>
+      {edit && (
+        <DropdownMenuItem
+          data-message-menu-edit=""
+          onSelect={() => {
+            onCloseBeforeFocus()
+            edit()
+          }}
+        >
+          <Pencil />
+          {t('people.chat.editMessage', 'Edit message')}
+        </DropdownMenuItem>
+      )}
       {conversationMessageActions.onOpenDiscussion ? (
         <DropdownMenuItem
           data-message-menu-open-discussion=""
