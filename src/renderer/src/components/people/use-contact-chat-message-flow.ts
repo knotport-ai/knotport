@@ -1,3 +1,5 @@
+import { orderTranscriptMessages } from '../../../../shared/conversations/message-send-order'
+import { messageSelectionFields } from '@/components/forward-message/message-batch'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -91,7 +93,7 @@ export function useContactChatMessageFlow({
 
   const messageSummaries = useMemo<ConversationMessageSummary[]>(
     () =>
-      threadScopedMessages.map((msg) => {
+      orderTranscriptMessages(threadScopedMessages).map((msg) => {
         const isBot = msg.senderKind === 'bot'
         const isOwn = !isBot && msg.senderId === accountId
         const botMember = isBot
@@ -106,6 +108,7 @@ export function useContactChatMessageFlow({
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
         return {
           id: msg.clientId,
+          ...messageSelectionFields(msg),
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           authorName,
           isOwn,

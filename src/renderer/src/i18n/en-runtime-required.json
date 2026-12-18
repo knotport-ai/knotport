@@ -1614,6 +1614,12 @@
       "wslMoveOwnedByHost": "This automation's project now runs on its WSL host, which runs this automation there. Knotport no longer runs this local copy."
     }
   },
+  "batch": {
+    "send_one": "Forward to {{count}} chat",
+    "send_other": "Forward to {{count}} chats",
+    "source_one": "{{count}} message from {{source}}",
+    "source_other": "{{count}} messages from {{source}}"
+  },
   "bots": {
     "access": {
       "actsAsYou": "They act as you on {{computer}}.",

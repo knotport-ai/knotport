@@ -215,7 +215,7 @@ export function ContactChatTranscriptMessages({
   anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
   selectionMode?: boolean
   selectedIds?: ReadonlySet<string>
-  onToggleSelect?: (messageId: string) => void
+  onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onRetry: (clientId: ClientMessageId) => void

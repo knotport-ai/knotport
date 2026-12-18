@@ -1,3 +1,4 @@
+import { NativeSelectionDock, botMessageSource } from '../forward-message/NativeMessageSelection'
 import { NativeChatStructuredSurface } from './composer/resend/NativeChatStructuredSurface'
 import { ListeningStrip } from '../listening/ListeningStrip'
 import { ListeningChatContext, useListeningChat } from '../listening/ListeningChat'
@@ -63,7 +64,6 @@ import { nativeChatPaneHeader } from '@/components/native-chat/pane/actions/Nati
 import { NativeChatWorkerAutoCloseBanner } from '@/components/native-chat/worker-lifetime/NativeChatWorkerAutoCloseBanner'
 import { useNativeChatHostOutage } from '@/components/native-chat/host-access/use-native-chat-host-outage'
 import { useNativeChatHostOutageNotice } from '@/components/native-chat/host-access/use-native-chat-host-outage-notice'
-import { botFaceSeed } from '../../../../shared/bot-avatar'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { BotHomeNextActionsContext } from '@/components/bots/home-chat/BotHomeNextActions'
 import { useNativeChatHostSendGate } from '@/components/native-chat/host-access/use-native-chat-host-send-gate'
@@ -129,12 +129,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     ownerWorktreeId,
     composerRef,
     rewind: controller.rewind.surface,
-    forwardContext: {
-      sourceLabel: chatBot?.name ?? agentLabel,
-      defaultBotName: chatBot?.name ?? agentLabel,
-      defaultBotId: chatBot?.id ?? null,
-      defaultBotAvatarSeed: chatBot ? botFaceSeed(chatBot) : null
-    }
+    forwardContext: botMessageSource(chatBot, agentLabel)
   })
   const prompt = useBotLinkPrompt(props.sessionId, controller.prompts)
   // Unknown prompts leave the composer usable; a send starts a turn whose cancel can resolve them.
@@ -161,6 +156,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const installLayout = viewState.kind === 'empty' ? 'hero' : 'strip'
   const install = useNativeChatInstallSlot(activeProps, agentLabel, installLayout, sessionActive)
   const surface = useNativeChatSurface({
+    selectionSource: { messages: base.messages, working: controller.isWorking },
     tabId: props.tabId,
     sessionId: props.sessionId,
     isVisible: props.isVisible,
@@ -370,23 +366,25 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 focusComposer={focusComposer}
                 editAttachTo={{ terminalTabId: props.tabId, agent: activeAgent, transport }}
               />
-              <BotHomeNextActionsContext.Provider value={nextActions}>
-                <NativeChatStructuredDockFooter
-                  pane={activeProps}
-                  {...{ paneKey, composerRef, composerShown, showStarterPrompts }}
-                  {...{ botServerDown, hostOutage, install, agentLabel }}
-                  setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
-                  composerStopControls={bot.stopControls.composer}
-                  turnId={controller.turnId}
-                  steerHead={
-                    bot.stopControls.stopping || hostExecution.pendingSwitch !== null
-                      ? undefined
-                      : submits.queuedMessages.steerHead
-                  }
-                  {...{ transport, notices }}
-                  messages={base.messages}
-                />
-              </BotHomeNextActionsContext.Provider>
+              <NativeSelectionDock>
+                <BotHomeNextActionsContext.Provider value={nextActions}>
+                  <NativeChatStructuredDockFooter
+                    pane={activeProps}
+                    {...{ paneKey, composerRef, composerShown, showStarterPrompts }}
+                    {...{ botServerDown, hostOutage, install, agentLabel }}
+                    setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
+                    composerStopControls={bot.stopControls.composer}
+                    turnId={controller.turnId}
+                    steerHead={
+                      bot.stopControls.stopping || hostExecution.pendingSwitch !== null
+                        ? undefined
+                        : submits.queuedMessages.steerHead
+                    }
+                    {...{ transport, notices }}
+                    messages={base.messages}
+                  />
+                </BotHomeNextActionsContext.Provider>
+              </NativeSelectionDock>
             </NativeChatUsageLimitActionsProvider>
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}

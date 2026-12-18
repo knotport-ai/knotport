@@ -1,3 +1,4 @@
+import { NativeSelectionContext } from '../forward-message/NativeMessageSelection'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
@@ -57,12 +58,17 @@ export function NativeChatSurface({
       <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
         <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
           <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
-            {children}
+            <NativeSelectionContext.Provider
+              value={surface.selection?.mode ? surface.selection : null}
+            >
+              {children}
+            </NativeSelectionContext.Provider>
           </NativeChatFindQueryContext>
         </NativeChatSessionHistoryScopeContext.Provider>
       </NativeChatLinkProviders>
 
       {menu}
+      {surface.selection?.dialog}
       <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />
     </div>
   )

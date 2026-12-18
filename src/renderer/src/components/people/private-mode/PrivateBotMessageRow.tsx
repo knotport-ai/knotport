@@ -86,11 +86,7 @@ export function PrivateBotMessageRow({
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
         showHeader ? 'mt-3 first:mt-0' : 'mt-1',
         selectionMode && 'cursor-pointer select-none',
-        isHighlighted
-          ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-          : selectionMode && isSelected
-            ? 'bg-primary/8'
-            : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+        isHighlighted ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
       )}
     >
       {selectionMode ? <MessageSelectCheckbox selected={isSelected} /> : null}

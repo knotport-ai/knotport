@@ -158,6 +158,19 @@ function makeMessage(
   }
 }
 
+function expectMessageActions() {
+  for (const label of [
+    'Open discussion',
+    'Copy',
+    'Forward…',
+    'Hand off to Agent…',
+    'Pin',
+    'Select messages'
+  ]) {
+    expect(screen.getByText(label)).toBeTruthy()
+  }
+}
+
 beforeEach(() => {
   resetConversationMessageStateForTest()
   clearPersistedConversationThreads()
@@ -346,24 +359,14 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
     // Peer message shows full Image #2 menu + Hand off to agent.
     fireEvent.contextMenu(screen.getByText('Can we ship tonight?'))
     expect(await screen.findByText('Quote')).toBeTruthy()
-    expect(screen.getByText('Open discussion')).toBeTruthy()
-    expect(screen.getByText('Copy')).toBeTruthy()
-    expect(screen.getByText('Forward')).toBeTruthy()
-    expect(screen.getByText('Hand off to agent')).toBeTruthy()
-    expect(screen.getByText('Pin')).toBeTruthy()
-    expect(screen.getByText('Select')).toBeTruthy()
+    expectMessageActions()
     expect(screen.getByText('Report')).toBeTruthy()
     expect(screen.getByText('Delete')).toBeTruthy()
 
     // Own message hides Report while keeping all other actions.
     fireEvent.contextMenu(screen.getByText('Yes, final check is green.'))
     expect(await screen.findByText('Quote')).toBeTruthy()
-    expect(screen.getByText('Open discussion')).toBeTruthy()
-    expect(screen.getByText('Copy')).toBeTruthy()
-    expect(screen.getByText('Forward')).toBeTruthy()
-    expect(screen.getByText('Hand off to agent')).toBeTruthy()
-    expect(screen.getByText('Pin')).toBeTruthy()
-    expect(screen.getByText('Select')).toBeTruthy()
+    expectMessageActions()
     expect(screen.queryByText('Report')).toBeNull()
     expect(screen.getByText('Delete')).toBeTruthy()
   })
@@ -674,7 +677,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
       body: 'Gamma line'
     })
 
-    const { container, unmount } = render(
+    const groupView = (
       <TooltipProvider>
         <UnifiedGroupChatView
           group={group}
@@ -688,28 +691,40 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
         />
       </TooltipProvider>
     )
+    const { container, unmount } = render(groupView)
 
     // Enter multi-select via context menu.
     fireEvent.contextMenu(screen.getByText('Alpha line'))
-    fireEvent.click(await screen.findByText('Select'))
+    fireEvent.click(await screen.findByText('Select messages'))
     expect(container.querySelector('[data-conversation-selection-bar]')).not.toBeNull()
     expect(screen.getByText('1 selected')).toBeTruthy()
 
+    fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg3.clientId}"]`)!, {
+      shiftKey: true
+    })
+    expect(screen.getByText('3 selected')).toBeTruthy()
+    fireEvent.click(screen.getByText('Clear'))
+    expect(screen.getByText('0 selected')).toBeTruthy()
+    fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg1.clientId}"]`)!)
     // Click second row to select 2 messages.
     fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg2.clientId}"]`)!)
     expect(screen.getByText('2 selected')).toBeTruthy()
 
     // Batch Copy writes formatted transcript and exits selection mode.
     fireEvent.click(container.querySelector('[data-selection-copy]')!)
-    expect(writeText).toHaveBeenCalledWith('Riya Patel: Alpha line\n\nYou: Beta line')
-    expect(container.querySelector('[data-conversation-selection-bar]')).toBeNull()
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringMatching(/.+ · Riya Patel: Alpha line\n\n.+ · You: Beta line/)
+    )
+    await waitFor(() =>
+      expect(container.querySelector('[data-conversation-selection-bar]')).toBeNull()
+    )
 
-    // Batch Forward opens ForwardMessageDialog with combined selected text.
+    // Batch Forward keeps selection until delivery succeeds.
     fireEvent.contextMenu(screen.getByText('Alpha line'))
-    fireEvent.click(await screen.findByText('Select'))
+    fireEvent.click(await screen.findByText('Select messages'))
     fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg2.clientId}"]`)!)
     fireEvent.click(container.querySelector('[data-selection-forward]')!)
-    expect(await screen.findByText('Forward message')).toBeTruthy()
+    expect(await screen.findByText('Forward messages')).toBeTruthy()
     fireEvent.keyDown(document.body, { key: 'Escape' })
 
     // Report dialog opens for peer message and submits cleanly.
@@ -723,16 +738,18 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
 
     // Enter multi-select again and press Escape to cancel.
     fireEvent.contextMenu(screen.getByText('Alpha line'))
-    fireEvent.click(await screen.findByText('Select'))
+    fireEvent.click(await screen.findByText('Select messages'))
     expect(container.querySelector('[data-conversation-selection-bar]')).not.toBeNull()
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(container.querySelector('[data-conversation-selection-bar]')).toBeNull()
 
     // Enter multi-select, pick msg1 & msg2, and batch Delete.
     fireEvent.contextMenu(screen.getByText('Alpha line'))
-    fireEvent.click(await screen.findByText('Select'))
+    fireEvent.click(await screen.findByText('Select messages'))
     fireEvent.click(container.querySelector(`[data-native-chat-message-id="${msg2.clientId}"]`)!)
-    fireEvent.click(container.querySelector('[data-selection-delete]')!)
+    fireEvent.pointerDown(screen.getByLabelText('More actions'), { button: 0, ctrlKey: false })
+    fireEvent.click(await screen.findByText('Delete'))
 
     expect(screen.queryByText('Alpha line')).toBeNull()
     expect(screen.queryByText('Beta line')).toBeNull()
@@ -740,20 +757,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
 
     // Deletion persists across remount.
     unmount()
-    render(
-      <TooltipProvider>
-        <UnifiedGroupChatView
-          group={group}
-          accountId={ME}
-          messages={[msg1, msg2, msg3]}
-          localBots={[]}
-          onSend={() => {}}
-          onRetry={() => {}}
-          onDiscard={() => {}}
-          onManageMembers={() => {}}
-        />
-      </TooltipProvider>
-    )
+    render(groupView)
     expect(screen.queryByText('Alpha line')).toBeNull()
     expect(screen.queryByText('Beta line')).toBeNull()
     expect(screen.getByText('Gamma line')).toBeTruthy()
@@ -829,12 +833,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
     // Right-click private message -> full menu appears.
     fireEvent.contextMenu(screen.getByText('Top secret note'))
     expect(await screen.findByText('Quote')).toBeTruthy()
-    expect(screen.getByText('Open discussion')).toBeTruthy()
-    expect(screen.getByText('Copy')).toBeTruthy()
-    expect(screen.getByText('Forward')).toBeTruthy()
-    expect(screen.getByText('Hand off to agent')).toBeTruthy()
-    expect(screen.getByText('Pin')).toBeTruthy()
-    expect(screen.getByText('Select')).toBeTruthy()
+    expectMessageActions()
     expect(screen.getByText('Delete')).toBeTruthy()
 
     // Quote & send passes replyToMessageId to sendPrivateMessage.
