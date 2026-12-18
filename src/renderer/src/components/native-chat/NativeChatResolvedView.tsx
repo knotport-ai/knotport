@@ -1,3 +1,5 @@
+import { NativeSelectionDock } from '../forward-message/NativeMessageSelection'
+import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -258,6 +260,11 @@ export function NativeChatResolvedView({
     [contextMenuActions]
   )
   const surface = useNativeChatSurface({
+    selectionSource: {
+      messages: sessionAfterCommandBoundaries.messages,
+      agent: formatAgentTypeLabel(agent),
+      working: turnActive
+    },
     tabId: terminalTabId,
     sessionId,
     isVisible,
@@ -337,35 +344,37 @@ export function NativeChatResolvedView({
             <NativeChatPromptStrip card={collapsedCard} onExpand={promptCardPresentation.expand} />
           ) : null}
           {/* Honor mobile PTY ownership; retain the hidden composer’s state but detach its ref from typing, paste and focus routes. */}
-          <div
-            data-native-chat-dock-contents
-            hidden={shownPromptCard !== null}
-            className="contents"
-          >
-            <NativeChatComposer
-              ref={shownPromptCard ? undefined : composerRef}
-              showStarterPrompts={
-                isVisible && viewState.kind === 'empty' && !isWorking && !shownPromptCard
-              }
-              inputOwnedByCard={shownPromptCard !== null}
-              terminalTabId={terminalTabId}
-              paneKey={paneKey}
-              targetPtyId={targetPtyId}
-              agent={agent}
-              canSend={canSend}
-              isWorking={isWorking}
-              onStop={stopAgent}
-              onOptimisticSend={onOptimisticSend}
-              onOptimisticSendCanceled={delivery.cancel}
-              optimisticSendOutcome={delivery}
-              onSlashCommand={onSlashCommand}
-              onSubmitted={revealLatest}
-              answerCommandLocally={answerLocally}
-              onSwitchToTerminal={onSwitchToTerminal}
-              launchSeed={{ ...launchDraftSignal, ownsTabWideLaunchDraft, readTerminalDraft }}
-              recallSource={{ messages: sessionWithPending.messages, commands: commandMarkers }}
-            />
-          </div>
+          <NativeSelectionDock>
+            <div
+              data-native-chat-dock-contents
+              hidden={shownPromptCard !== null}
+              className="contents"
+            >
+              <NativeChatComposer
+                ref={shownPromptCard ? undefined : composerRef}
+                showStarterPrompts={
+                  isVisible && viewState.kind === 'empty' && !isWorking && !shownPromptCard
+                }
+                inputOwnedByCard={shownPromptCard !== null}
+                terminalTabId={terminalTabId}
+                paneKey={paneKey}
+                targetPtyId={targetPtyId}
+                agent={agent}
+                canSend={canSend}
+                isWorking={isWorking}
+                onStop={stopAgent}
+                onOptimisticSend={onOptimisticSend}
+                onOptimisticSendCanceled={delivery.cancel}
+                optimisticSendOutcome={delivery}
+                onSlashCommand={onSlashCommand}
+                onSubmitted={revealLatest}
+                answerCommandLocally={answerLocally}
+                onSwitchToTerminal={onSwitchToTerminal}
+                launchSeed={{ ...launchDraftSignal, ownsTabWideLaunchDraft, readTerminalDraft }}
+                recallSource={{ messages: sessionWithPending.messages, commands: commandMarkers }}
+              />
+            </div>
+          </NativeSelectionDock>
         </NativeChatDock>
       </NativeChatSubagentSheetLayer>
     </NativeChatSurface>

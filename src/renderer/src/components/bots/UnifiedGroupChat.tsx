@@ -263,67 +263,64 @@ export function UnifiedGroupChatView({
       </div>
 
       {interactions.selectionMode ? (
-        <ConversationSelectionBar
-          selectedCount={interactions.selectedIds.size}
-          onCopy={interactions.copySelected}
-          onForward={interactions.forwardSelected}
-          onDelete={interactions.deleteSelected}
-          onCancel={interactions.cancelSelectMode}
-        />
-      ) : isClosed ? (
-        <UnifiedGroupClosedFooter group={group} />
-      ) : (
-        <UnifiedGroupComposer
-          group={group}
-          localBots={localBots}
-          inputRef={inputRef}
-          fileInputRef={composerImages.fileInputRef}
-          draft={draft}
-          isClosed={isClosed}
-          canSend={canSend}
-          mentionHints={mentionHints}
-          mentionOpen={Boolean(mentionTrigger)}
-          mentionStatus={
-            directory ? (
-              <GroupBotAvailability
-                directory={directory}
-                accountId={accountId}
-                bots={localBots}
-                empty={mentionCandidates.length === 0}
-              />
-            ) : null
-          }
-          mentionCandidates={mentionCandidates}
-          activeMentionIndex={activeMentionIndex}
-          quotedMessage={interactions.quotedMessage}
-          images={composerImages.images}
-          documents={documents}
-          imageNotice={composerImages.notice}
-          isDraggingImages={composerImages.isDraggingImages}
-          aboveComposer={
-            <>
-              <ChatDevicePendingReviewNotice />
-              <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
-            </>
-          }
-          onClearQuote={interactions.clearQuote}
-          onHoverMentionIndex={setMentionIndex}
-          onPickMention={pickMention}
-          onDraftChange={handleDraftChange}
-          onCaretChange={setCaret}
-          onKeyDown={handleComposerKeyDown}
-          onPasteCapture={composerImages.handlePasteCapture}
-          onDragOver={composerImages.handleDragOver}
-          onDragLeave={composerImages.handleDragLeave}
-          onDrop={composerImages.handleDrop}
-          onOpenImagePicker={composerImages.openImagePicker}
-          onFileInputChange={composerImages.handleFileInputChange}
-          onRemoveImage={composerImages.removeImage}
-          onInsertAtMention={insertAtMention}
-          onSendVoice={sendVoiceMessage}
-          onSubmit={submitDraft}
-        />
-      )}
+        <ConversationSelectionBar {...interactions.selectionBar} />
+      ) : null}
+      <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
+        {isClosed ? (
+          <UnifiedGroupClosedFooter group={group} />
+        ) : (
+          <UnifiedGroupComposer
+            group={group}
+            localBots={localBots}
+            inputRef={inputRef}
+            fileInputRef={composerImages.fileInputRef}
+            draft={draft}
+            isClosed={isClosed}
+            canSend={canSend}
+            mentionHints={mentionHints}
+            mentionOpen={Boolean(mentionTrigger)}
+            mentionStatus={
+              directory ? (
+                <GroupBotAvailability
+                  directory={directory}
+                  accountId={accountId}
+                  bots={localBots}
+                  empty={mentionCandidates.length === 0}
+                />
+              ) : null
+            }
+            mentionCandidates={mentionCandidates}
+            activeMentionIndex={activeMentionIndex}
+            quotedMessage={interactions.quotedMessage}
+            images={composerImages.images}
+            documents={documents}
+            imageNotice={composerImages.notice}
+            isDraggingImages={composerImages.isDraggingImages}
+            aboveComposer={
+              <>
+                <ChatDevicePendingReviewNotice />
+                <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
+              </>
+            }
+            onClearQuote={interactions.clearQuote}
+            onHoverMentionIndex={setMentionIndex}
+            onPickMention={pickMention}
+            onDraftChange={handleDraftChange}
+            onCaretChange={setCaret}
+            onKeyDown={handleComposerKeyDown}
+            onPasteCapture={composerImages.handlePasteCapture}
+            onDragOver={composerImages.handleDragOver}
+            onDragLeave={composerImages.handleDragLeave}
+            onDrop={composerImages.handleDrop}
+            onOpenImagePicker={composerImages.openImagePicker}
+            onFileInputChange={composerImages.handleFileInputChange}
+            onRemoveImage={composerImages.removeImage}
+            onInsertAtMention={insertAtMention}
+            onSendVoice={sendVoiceMessage}
+            onSubmit={submitDraft}
+          />
+        )}
+      </div>
       {!isClosed ? (
         <PrivateCopilotTray
           accountId={accountId}

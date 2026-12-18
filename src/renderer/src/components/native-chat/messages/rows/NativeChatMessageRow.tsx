@@ -1,3 +1,4 @@
+import { NativeSelectionRow } from '@/components/forward-message/NativeMessageSelection'
 import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
@@ -124,7 +125,9 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps): Reac
     <NativeChatGalleryMessageContext
       value={nativeChatGalleryMessageId(props.message, props.activeTurnIsWorking)}
     >
-      <MessageRowContent {...props} />
+      <NativeSelectionRow id={props.message.id}>
+        <MessageRowContent {...props} />
+      </NativeSelectionRow>
     </NativeChatGalleryMessageContext>
   )
 }, sameMessageRowProps)

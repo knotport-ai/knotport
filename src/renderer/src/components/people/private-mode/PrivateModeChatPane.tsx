@@ -341,13 +341,7 @@ export function PrivateModeChatPane({
 
       {interactions.selectionMode ? (
         <NativeChatDock keepFloatingTerminalTriggerClear>
-          <ConversationSelectionBar
-            selectedCount={interactions.selectedIds.size}
-            onCopy={interactions.copySelected}
-            onForward={interactions.forwardSelected}
-            onDelete={interactions.deleteSelected}
-            onCancel={interactions.cancelSelectMode}
-          />
+          <ConversationSelectionBar {...interactions.selectionBar} />
         </NativeChatDock>
       ) : (
         <PrivateModeComposer

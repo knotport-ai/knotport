@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import type { ForwardRecord } from './message-batch'
 import { isDisplayableAvatarImageUrl } from '@/components/bots/BotGroupMosaic'
 
 export type ForwardedSenderKind = 'bot' | 'person'
@@ -9,7 +11,22 @@ export type ForwardedAvatarDescriptor = {
   url?: string | null
 }
 
+const recordSchema = z.object({
+  version: z.literal(1),
+  entries: z
+    .array(
+      z.object({
+        sequence: z.number().int().nonnegative(),
+        authorName: z.string(),
+        body: z.string(),
+        timestamp: z.number().min(-8640000000000000).max(8640000000000000).nullable()
+      })
+    )
+    .min(2)
+    .max(50)
+})
 export type ParsedForwardedMessage = {
+  bundle?: ForwardRecord
   senderName: string | null
   sourceLabel: string | null
   senderKind: ForwardedSenderKind | null
@@ -195,7 +212,16 @@ export function parseForwardedMessage(
     const metaBody = typeof record.body === 'string' && record.body.trim() ? record.body : null
     const body = metaBody ?? legacyFallback?.body ?? rawBody.trim()
     if (body.length > 0) {
-      return { senderName, sourceLabel, senderKind, avatar, note, body }
+      const bundle = recordSchema.safeParse(metadata?.forward_bundle).data
+      return {
+        senderName,
+        sourceLabel: bundle ? rawSourceLabel : sourceLabel,
+        senderKind,
+        avatar,
+        note,
+        body,
+        ...(bundle ? { bundle } : {})
+      }
     }
   }
 

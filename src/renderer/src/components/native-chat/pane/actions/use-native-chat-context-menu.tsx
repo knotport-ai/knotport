@@ -1,3 +1,4 @@
+import type { SelectionMenu } from '@/components/forward-message/use-message-selection'
 import {
   useCallback,
   useRef,
@@ -66,6 +67,7 @@ type NativeChatContextMenuState = {
 }
 
 export type UseNativeChatContextMenuArgs = {
+  batchMenu?: SelectionMenu
   rootRef: RefObject<HTMLElement | null>
   composerRef: RefObject<NativeChatComposerHandle | null>
   enabled?: boolean
@@ -154,6 +156,7 @@ export function useNativeChatContextMenu({
   handOffDisabled,
   enableMessageHandOff = false,
   conversationMessageActions,
+  batchMenu,
   menuDensity,
   onForwardMessage,
   forwardContext,
@@ -201,7 +204,7 @@ export function useNativeChatContextMenu({
   })
   const hasSelection = state.selectedText.trim().length > 0
   const useFullConversationMessageMenu = Boolean(
-    conversationMessageActions && target.messageId && (target.messageText || image)
+    !hasSelection && conversationMessageActions && target.messageId && (target.messageText || image)
   )
   const hasEditItems =
     image !== undefined ||
@@ -346,6 +349,8 @@ export function useNativeChatContextMenu({
             />
           ) : (
             <NativeChatDefaultContextMenuItems
+              closeBatchMenu={() => setState((prev) => ({ ...prev, open: false }))}
+              batchMenu={batchMenu ?? conversationMessageActions?.batch}
               image={image}
               selectedText={state.selectedText}
               canPaste={state.canPaste}

@@ -210,7 +210,8 @@ export function upsertServerMessageInDb(db: SyncDatabase, msg: MessageSnapshot):
   const localOrder = row ? Number(row.local_order) : nextLocalOrderInDb(db)
   const mergedMetadata = {
     ...parseJsonSafe<Record<string, unknown>>(row?.metadata_json, {}),
-    ...msg.metadata
+    ...msg.metadata,
+    ...(msg.body_format === 'e2e-v1' ? { body_format: msg.body_format } : {})
   }
 
   db.prepare('DELETE FROM message WHERE conv_id = ? AND server_seq = ? AND client_id != ?').run(

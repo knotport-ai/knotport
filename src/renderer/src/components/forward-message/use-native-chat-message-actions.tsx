@@ -168,15 +168,17 @@ export function useNativeChatMessageContextActions({
   const dialogs = (
     <>
       {messageHandOff.dialog}
-      <ForwardMessageDialog
-        open={forwardPayload !== null}
-        payload={forwardPayload}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setForwardPayload(null)
-          }
-        }}
-      />
+      {forwardPayload && (
+        <ForwardMessageDialog
+          open
+          payload={forwardPayload}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setForwardPayload(null)
+            }
+          }}
+        />
+      )}
     </>
   )
 

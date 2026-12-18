@@ -86,7 +86,7 @@ export function ContactChatTranscriptBody({
   selectedIds: ReadonlySet<string>
   floatingHeader?: React.ReactNode
   findBar?: React.ReactNode
-  onToggleSelect: (messageId: string) => void
+  onToggleSelect: (messageId: string, shift?: boolean) => void
   onJumpToMessage: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onUnpin: (messageId: string) => void
@@ -215,7 +215,7 @@ export function ContactChatTranscriptScroll({
   anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
   selectionMode?: boolean
   selectedIds?: ReadonlySet<string>
-  onToggleSelect?: (messageId: string) => void
+  onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onLoadEarlier: () => void
