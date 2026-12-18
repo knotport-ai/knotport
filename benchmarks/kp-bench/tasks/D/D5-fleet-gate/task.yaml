@@ -1,0 +1,25 @@
+id: D5-fleet-gate
+track: D
+version: 1
+title: Counterbalanced OLD vs NEW fleet-scale performance gate
+surfaces: [desktop]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run pnpm perf:fleet-gate against the synthetic ~1,900-workspace profile and
+  verify zero regressed metrics and zero incomplete scenarios.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: b44f28071b852ca09b4495b747f975abba4b5aef27aad34cd2c970d2e2f67fe0
+  timeoutSeconds: 3600
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d5fleetgt05
+  publishedIn: null
+tags:
+  - track-d
+  - fleet-gate
+  - ratchet

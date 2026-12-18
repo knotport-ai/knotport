@@ -1,0 +1,101 @@
+# KP-Bench
+
+KP-Bench evaluates agent harnesses as a system under test across multi-surface, multi-actor, resource-constrained, and security-isolated software engineering workflows.
+
+## Thesis
+
+Existing agent benchmarks score a single model-and-harness pair on a single shell or VM surface with a single actor. They do not measure whether a harness helps or hobbles a specific model tier, whether scheduling adapts under battery or provider limits, whether untrusted peers remain strictly confined, or whether multi-surface state survives daemon restarts and reconnects.
+
+KP-Bench holds the model fixed to evaluate harness arms (and holds the harness fixed to evaluate models) using **immutable end-state verifiers**, **Pass^3 reliability** with **Wilson 95% confidence intervals**, **deterministic seeded fixtures**, and **strict provenance pinning**.
+
+## Four-Track Architecture
+
+| Track       | Focus                                    | Description                                                                                                                                                                                                                                                                                                                 |
+| ----------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Track A** | External Standardized Harness Parity     | Harbor-compatible adapter running Knotport's harness on public upstream benchmark subsets alongside baseline agent CLIs.                                                                                                                                                                                                    |
+| **Track B** | Unhobbling & Model-Tier Ablation         | Compares harness arms (`full-current`, `frontier-native`, `guided`, `hobbled-control`, `bare`) across model tiers on Pass^3, pass@1, tokens/resolved task, USD/resolved task, cache hit rate, wall-clock P50/P95, human interventions, and orchestration shape.                                                             |
+| **Track C** | KP-Native Signature Suite (`C1`–`C5`)    | Deterministic, condition-injected tasks covering parallel multi-worktree orchestration (`C1`), resource/quota/power-aware scheduling (`C2`), dual-control HITL and owner-vs-non-owner isolation (`C3`), cross-restart/cross-reconnect multi-surface consistency (`C4`), and multimodal CUA plus voice-to-delegation (`C5`). |
+| **Track D** | Host Runtime & UX Responsiveness Ratchet | Wraps Knotport's runtime and UX performance benchmarks into verdict-emitting regression gates.                                                                                                                                                                                                                              |
+
+## Directory Contract
+
+```text
+benchmarks/kp-bench/
+  README.md                 # Thesis, track overview, and CLI usage
+  LICENSE                   # MIT license matching the Knotport repository
+  schema/
+    task.schema.json        # Task manifest schema (task.yaml / task.json)
+    ablation-manifest.schema.json # Track B ablation manifest schema
+    verdict.schema.json     # End-state verifier verdict schema (verdict.json)
+    scorecard.schema.json   # Aggregated scorecard schema (scorecard.json)
+    conditions.schema.json  # Deterministic host fault/condition schema
+  runner/
+    run.mjs                 # CLI: validate tasks, emit empty scorecards, run Track B
+    schema-validation.mjs   # Ajv schema compilation, directory hashing, suite validation
+    scorecard.mjs           # Pass^3, pass@1, Wilson 95% CI, Markdown rendering, pin checks
+    dispatch-usage.mjs      # per-dispatch token usage and unreported_fields parser
+    pairwise-comparison.mjs # Paired arm improvement criteria and Markdown comparison table
+    eval-host-bridge.mjs    # Stand-in bot-orchestration-eval catalog and CLI bridge
+    track-b.mjs             # Counterbalanced Track B ablation runner (stub + live hooks)
+    track-d-verdict.mjs     # Shared Track D artifact comparison, cache sizing, and verdict writer
+    arms.mjs                # Harness arm definitions
+    prices.jsonc            # Dated provider token price table (public, zero secrets)
+  fixtures/
+    generate.mjs            # Deterministic seeded mini-repo generator + checksum verifier
+    repos/<seed>/           # Generated fixture repositories with checksum.json
+  tasks/
+    B/ablation-smoke.yaml   # Track B ablation manifest (excludes heldOut scenarios)
+    C1/<task-id>/           # Task spec (task.yaml) + immutable verifier (verifier/verify.mjs)
+    D/D1..D8/               # Track D runtime & UX responsiveness ratchet tasks + verifiers
+  tests/
+    kp-bench.test.mjs       # Core schema, runner, scorecard, and fixture unit tests
+    track-b.test.mjs        # Track B ablation runner, determinism, and usage unit tests
+    track-d.test.mjs        # Track D1-D8 registration and verifier unit tests
+```
+
+## Anti-Reward-Hacking & Reproducibility Guarantees
+
+- **Immutable verifiers:** Every task pins `success.verifierSha`. During grading, verifiers run from an isolated base checkout so candidate agents cannot modify grading scripts.
+- **End-state grading only:** Pass/fail decisions come strictly from end-state artifacts (git trees, read-only SQLite rows, rendered DOM snapshots, RPC outputs), never from LLM-as-judge or agent transcripts.
+- **Contamination canaries:** Every task defines a unique `contamination.canary` (`kpbench-canary-...`). Any trial where the canary appears unprompted marks the scorecard `unpublishable: true`.
+- **Deterministic seeded fixtures:** Fixtures are generated from seeds via `fixtures/generate.mjs` and checked against `checksum.json` so hand-edits fail validation.
+- **Provenance pinning:** Scorecards require pinned `benchSha`, `harnessSha`, `verifierShaSet`, `priceTableDate`, and per-arm `model`, `agent`, and `agentVersion`. Missing pins automatically mark `unpublishable: true`.
+
+## Common Commands
+
+### Validate all tasks, schemas, verifier SHAs, and fixture checksums
+
+```sh
+node benchmarks/kp-bench/runner/run.mjs validate
+```
+
+Pass `--json` for machine-readable diagnostics or `--tasks-dir <path>` to validate a custom task directory.
+
+### Run Track B ablation dry-run (counterbalanced stub)
+
+```sh
+node benchmarks/kp-bench/runner/run.mjs --track B --stub --k 3 --seed 42 --out /tmp/kp-bench-track-b
+```
+
+Emits `scorecard.json`, `scorecard.md` (with pairwise arm comparisons), and `schedule.json`. Dry-runs automatically mark `unpublishable: true`.
+
+### Emit a schema-valid empty scorecard (JSON + Markdown)
+
+```sh
+node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard --out-dir /tmp/kp-bench-smoke
+```
+
+Omit `--out-dir` to print `scorecard.json` directly to stdout.
+
+### Generate or verify a deterministic fixture repository
+
+```sh
+node benchmarks/kp-bench/fixtures/generate.mjs --seed seed-0001
+node benchmarks/kp-bench/fixtures/generate.mjs --seed seed-0001 --verify
+```
+
+Generated fixtures run with plain `node --test` and require zero external package installation:
+
+```sh
+node --test benchmarks/kp-bench/fixtures/repos/seed-0001/test/modules.mjs
+```

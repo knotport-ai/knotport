@@ -1,0 +1,32 @@
+id: C1.0-smoke
+track: C1
+version: 1
+title: Verify seeded multi-module fixture repository builds and passes unit tests
+surfaces: [cli, headless]
+actors: [owner, worker]
+fixtures:
+  repo: fixtures/repos/seed-0001
+  seed: seed-0001
+  conditions: []
+instruction: |
+  Verify that the seeded fixture repository modules (contracts, pricing,
+  inventory, ledger, and order-service) pass the built-in Node test suite
+  without installing external dependencies.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: df73010ff96b4e563ad208395ab82c2f5df2a73b54a440df010bf0d4cf36011e
+  timeoutSeconds: 120
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c10smoke01
+  publishedIn: null
+tags:
+  - smoke
+  - foundation

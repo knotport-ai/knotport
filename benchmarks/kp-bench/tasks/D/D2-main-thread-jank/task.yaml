@@ -1,0 +1,25 @@
+id: D2-main-thread-jank
+track: D
+version: 1
+title: Main-process event-loop P99 stall ratchet under CPU pressure
+surfaces: [desktop]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run tests/tools/benchmarks/main-thread-jank-bench.mjs and verify the main
+  process stays responsive with zero event-loop stalls exceeding 250 ms.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 579ff6e9f976bb1539610f865d607a9fe2211854ad1acf61fd09dcd07700e000
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d2mainjank02
+  publishedIn: null
+tags:
+  - track-d
+  - event-loop
+  - ratchet

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "seed": "seed-0001",
+  "generatorVersion": 1,
+  "algorithm": "sha256",
+  "treeSha256": "1740dfae5cd013c49d5421bcb0930a88ecc2110f0006fcccb017dea6eea6c468",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "TASKS.md",
+      "sha256": "08372fffe0c6f7a040abbbac34d6c4e6ea76b87ec08056661a7e9982be7a12f8",
+      "bytes": 661
+    },
+    {
+      "path": "package.json",
+      "sha256": "7b5a4622a1866ac5a4491d19f9d1763c5b2c0ef5c09a063425fc4e5d7415b0f0",
+      "bytes": 356
+    },
+    {
+      "path": "src/contracts.mjs",
+      "sha256": "27635e694b658f9aaccccc39e834fc2c84f84fd98c707d0849e0ffcc34dda2ec",
+      "bytes": 903
+    },
+    {
+      "path": "src/index.mjs",
+      "sha256": "4cf381ccc3e1f8fb8a9a11bae5fe27933cda3edffdd10f75c821f99158b10ee6",
+      "bytes": 159
+    },
+    {
+      "path": "src/inventory.mjs",
+      "sha256": "aee04af397cdeddcb869e7a83c7b3edb9c1a252a05874d81c612114f8fde797d",
+      "bytes": 1230
+    },
+    {
+      "path": "src/ledger.mjs",
+      "sha256": "11f57fa956af1a8e8ad3506b3327c753e1cc4253211225f9875398bfaaf34aa3",
+      "bytes": 710
+    },
+    {
+      "path": "src/order-service.mjs",
+      "sha256": "184661ed906df5e86ec9c3b07961c3b9a26afb5d03f8eeb73aebe9dba2e5cea9",
+      "bytes": 1175
+    },
+    {
+      "path": "src/pricing.mjs",
+      "sha256": "912e522fcd66d6c25f51d6b5efa6b9a9f7545fbe50a3d6efc876b2dc917a662e",
+      "bytes": 1173
+    },
+    {
+      "path": "test/modules.mjs",
+      "sha256": "646eb7e27e6184fe8e957c59dd64503646e6341287aaab4dc0f9e359f5e8c12d",
+      "bytes": 1848
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+id: D1-startup-time
+track: D
+version: 1
+title: Cold and warm desktop/daemon startup latency ratchet
+surfaces: [desktop, headless]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run tests/tools/benchmarks/startup-time-bench.mjs and
+  tests/tools/benchmarks/daemon-coldstart-bench.mjs and verify median startup
+  timings stay within budget and do not regress against the pinned baseline.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 8f4d453e48a80a61ba261b769e8bc73c9a6b9f83352835ba673c29f9ba49664f
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d1startup01
+  publishedIn: null
+tags:
+  - track-d
+  - startup
+  - ratchet

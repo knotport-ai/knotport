@@ -1,0 +1,26 @@
+id: D4-terminal-throughput
+track: D
+version: 1
+title: Terminal throughput, parse cost, and latency budget ratchet
+surfaces: [desktop, cli]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run tests/tools/benchmarks/terminal-perf-bench.mjs,
+  tests/tools/benchmarks/terminal-pipeline-bench.mjs, or terminal Playwright
+  perf reports and verify budgets via check-terminal-perf-report-budgets.mjs.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: bd7b5d6949928e3d68cfb701cc592c9a4faa0e93fa484f058ad527c31178051e
+  timeoutSeconds: 900
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d4termperf04
+  publishedIn: null
+tags:
+  - track-d
+  - terminal
+  - ratchet

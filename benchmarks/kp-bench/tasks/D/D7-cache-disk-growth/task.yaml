@@ -1,0 +1,26 @@
+id: D7-cache-disk-growth
+track: D
+version: 1
+title: Build cache and workspace disk growth budget ratchet
+surfaces: [cli, headless]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Measure build-cache disk growth across CACHE_PATHS (native/target, target,
+  .cache, out, node_modules/.cache, .next/cache) and verify growth stays within
+  the configured MiB budget.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 893781b2ac2fdc02addd4f2d7949edebdc06fdfb0e00af303d803781342f3f17
+  timeoutSeconds: 180
+metrics:
+  - pass
+  - disk_growth_mib
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d7diskgrow07
+  publishedIn: null
+tags:
+  - track-d
+  - disk-budget
+  - ratchet
