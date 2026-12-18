@@ -47,8 +47,18 @@ const DEV_SWIFT_CLI_HELPERS = [
     'shifted Option composition stays conservative'
   ],
   ['process-footprint-macos', 'knotport-process-footprint', 'memory panel falls back to top'],
-  ['socket-owner-macos', 'knotport-socket-owner', 'paired port forwards refuse to start']
+  ['socket-owner-macos', 'knotport-socket-owner', 'paired port forwards refuse to start'],
+  [
+    'speech-recognition-macos',
+    'knotport-speech-recognition',
+    'zero-config voice input reports the missing helper'
+  ]
 ]
+
+/** Executables the dev bundle needs beside Electron before a cached copy can be reused. */
+export const DEV_SWIFT_CLI_HELPER_EXECUTABLES = DEV_SWIFT_CLI_HELPERS.map(
+  ([, executable]) => executable
+)
 
 /** Dev bundles build each helper for the host arch; a missing swiftc only degrades that helper's feature. */
 export function buildDevSwiftCliHelpers(macOsDir) {

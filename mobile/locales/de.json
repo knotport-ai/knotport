@@ -4,6 +4,7 @@
     "NSLocalNetworkUsageDescription": "Knotport verbindet sich über das LAN mit der Desktop-App.",
     "NSMicrophoneUsageDescription": "Erlaube Knotport, dein Mikrofon für Sprachdiktat zu verwenden. Es wird auf diesem Telefon oder auf deinem gekoppelten Computer transkribiert.",
     "NSPhotoLibraryAddUsageDescription": "Knotport erlauben, Bilder aus deinen Sitzungen in Fotos zu sichern.",
-    "NSPhotoLibraryUsageDescription": "Knotport erlauben, Fotos aus der Mediathek an eine Terminal-Sitzung auf dem gekoppelten Desktop anzuhängen."
+    "NSPhotoLibraryUsageDescription": "Knotport erlauben, Fotos aus der Mediathek an eine Terminal-Sitzung auf dem gekoppelten Desktop anzuhängen.",
+    "NSSpeechRecognitionUsageDescription": "Erlaube Knotport, die Spracherkennung zu verwenden, um dein Sprachdiktat auf diesem Telefon in Text umzuwandeln."
   }
 }

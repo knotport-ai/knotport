@@ -2,4 +2,13 @@
     xmlns:tools="http://schemas.android.com/tools">
   <!-- On-device speech runs only on API 31+; older devices keep the rest of the module. -->
   <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common" />
+  <!-- The module records the microphone itself, so it declares the permission it needs wherever it is linked. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- From Android 11, SpeechRecognizer only sees and binds a recognition service the app declares it queries;
+       without this, isRecognitionAvailable is false and on-device recognizers can fail to bind. -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
 </manifest>

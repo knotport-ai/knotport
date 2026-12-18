@@ -118,6 +118,8 @@ internal class PlatformSpeechEngine(private val context: Context) : OnDeviceSpee
   }
 
   private fun failureCode(error: Int): String = when (error) {
+    // The recognizer service refuses an app it can't verify holds RECORD_AUDIO; the page names that fix.
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "permission-denied"
     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "unsupported"
     SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "needs-download"
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "busy"

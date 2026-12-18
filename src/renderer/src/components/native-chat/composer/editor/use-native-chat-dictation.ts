@@ -31,7 +31,10 @@ export function useNativeChatDictation(
   disabled: boolean,
   options?: {
     onZeroConfigStart?: () => void
+    /** The zero-config recorder is capturing audio, so the mic shows Stop. */
     zeroConfigActive?: boolean
+    /** The zero-config recorder is transcribing, so the mic has nothing to start or stop. */
+    zeroConfigBusy?: boolean
   }
 ): {
   dictationDisabled: boolean
@@ -56,7 +59,8 @@ export function useNativeChatDictation(
     dictationState === 'listening' ||
     dictationState === 'stopping'
   const dictationDisabled =
-    !isDictating && (disabled || (!legacyDictationConfigured && !zeroConfigAvailable))
+    (!isDictating && (disabled || (!legacyDictationConfigured && !zeroConfigAvailable))) ||
+    Boolean(options?.zeroConfigBusy)
   const focusForDictation = useCallback(() => textareaRef.current?.focus(), [textareaRef])
   const toggleDictation = useCallback(() => {
     if (usesZeroConfigRecorder && options?.onZeroConfigStart) {

@@ -50,8 +50,9 @@ function PillStatus({
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   if (dictation.failure) {
+    // A longer language's reason wraps to a second line rather than losing its end.
     return (
-      <Text style={styles.sub} numberOfLines={1}>
+      <Text style={styles.sub} numberOfLines={2}>
         {`${dictationFailureReason(dictation.failure, t)} · ${dictationControlsCopy.recordingKept(t)}`}
       </Text>
     )
@@ -251,7 +252,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     elevation: 9
   },
   pill: {
-    height: PILL_HEIGHT,
+    minHeight: PILL_HEIGHT,
     borderRadius: radii.pill,
     backgroundColor: colors.bgRaised,
     borderWidth: 1,

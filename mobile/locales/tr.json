@@ -4,6 +4,7 @@
     "NSLocalNetworkUsageDescription": "Knotport, yerel ağınızdaki masaüstü uygulamasına bağlanır.",
     "NSMicrophoneUsageDescription": "Knotport’nın sesli dikte için mikrofonunuzu kullanmasına izin verin; konuşma bu telefonda veya eşlenmiş bilgisayarınızda yazıya dökülür.",
     "NSPhotoLibraryAddUsageDescription": "Knotport'nın oturumlarınızdaki görselleri Fotoğraflar'a kaydetmesine izin verin.",
-    "NSPhotoLibraryUsageDescription": "Knotport'nın arşivinizdeki fotoğrafları eşleştirdiğiniz masaüstü bilgisayardaki bir terminal oturumuna eklemesine izin verin."
+    "NSPhotoLibraryUsageDescription": "Knotport'nın arşivinizdeki fotoğrafları eşleştirdiğiniz masaüstü bilgisayardaki bir terminal oturumuna eklemesine izin verin.",
+    "NSSpeechRecognitionUsageDescription": "Knotport’nın sesli dikteyi bu telefonda metne dönüştürmek için konuşma tanımayı kullanmasına izin verin."
   }
 }

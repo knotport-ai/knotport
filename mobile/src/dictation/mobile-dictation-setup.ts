@@ -115,19 +115,20 @@ export function dictationSessionErrorMessage(
 ): string {
   switch (kind) {
     case 'permission-denied':
+      // Each refusal says what to do next: where to allow it, or what to close first.
       return translate(
         'hooks.useMobileDictation.microphonePermissionDenied',
-        'Microphone permission denied'
+        'Knotport can’t use the microphone. Allow Microphone for Knotport in Settings, then try again.'
       )
     case 'unavailable':
       return translate(
         'hooks.useMobileDictation.microphoneInitFailed',
-        'Failed to initialize microphone'
+        'The microphone isn’t available right now. Close any app that’s using it, then try again.'
       )
     case 'recording-failed':
       return translate(
         'hooks.dictationDesktopStart.recordingFailed',
-        'Failed to start microphone recording'
+        'The microphone couldn’t start recording. Try again.'
       )
     case 'no-speech':
       return translate('hooks.useMobileDictation.noSpeech', 'No speech detected.')

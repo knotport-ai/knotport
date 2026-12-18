@@ -21,6 +21,7 @@ import {
   requirements
 } from './mac-signing-policy.mjs'
 import { verifyPublicMacDmg } from './public-mac-dmg.mjs'
+import privacyUsage from '../../desktop-distribution/macos/macos-privacy-usage-descriptions.cjs'
 
 function display(file, ...args) {
   const result = spawnSync('/usr/bin/codesign', ['-dvvv', '-r-', ...args, file], {
@@ -113,13 +114,21 @@ function inspectApp(app, policy) {
   const bundle = plistValue(app, 'CFBundleIdentifier')
   assert.equal(bundle, publicBundleId)
   assert.equal(plistValue(app, 'CFBundleShortVersionString'), policy.version)
+  privacyUsage.verifyMacPrivacyUsageDescriptions(app)
   const helpers = checkHelpers(app, bundle)
   const { current, legacy } = requirements(bundle, policy.team)
   for (const expression of [legacy, current, policy.previous].filter(Boolean)) {
     execFileSync('/usr/bin/codesign', ['--verify', '--strict', `-R=${expression}`, app])
   }
   const inventory = new Map([['.', signature(app, policy, null, compiledRequirement(current))]])
-  const required = new Set(['Squirrel', 'ShipIt', 'knotportd-rs', 'knotport-guard', 'Knotport'])
+  const required = new Set([
+    'Squirrel',
+    'ShipIt',
+    'knotportd-rs',
+    'knotport-guard',
+    'knotport-speech-recognition',
+    'Knotport'
+  ])
   for (const file of binaries(app)) {
     required.delete(basename(file))
     execFileSync('/usr/bin/codesign', ['--verify', '--strict', file])

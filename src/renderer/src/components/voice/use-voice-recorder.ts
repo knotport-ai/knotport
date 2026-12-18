@@ -134,7 +134,9 @@ export function useVoiceRecorder({
   }, [cleanupMedia, commit])
 
   const start = useCallback(async (): Promise<boolean> => {
-    if (disabled || (stateRef.current.phase !== 'idle' && stateRef.current.phase !== 'error')) {
+    // A failed recording or transcription may be replaced by a fresh recording.
+    const phase = stateRef.current.phase
+    if (disabled || (phase !== 'idle' && phase !== 'error' && phase !== 'transcription-error')) {
       return false
     }
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
