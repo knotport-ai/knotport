@@ -1,8 +1,8 @@
 import { useSidebarTopics, editTopics } from './use-chat-topics'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
 // A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
-// Open, New Home Chat (on the live Home), Rename chat, then Delete chat (stopping it when it runs),
-// off with the reason while it can't go.
+// Open, New Home Chat (on the live Home), Pin, Move to group, Archive (Restore on an archived chat),
+// Rename chat, then Delete chat (stopping it when it runs), off with the reason while it can't go.
 import React from 'react'
 import { ArrowUpRight, Home, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import {
@@ -37,6 +37,7 @@ import {
   type BotChatTreeChat
 } from '../../../../shared/bots/bot-chat-tree'
 import { useBotNewChatLaunch } from './use-bot-new-chat-launch'
+import { BotChatArchiveMenuItem, botChatOffersArchive } from './bot-chat-archive-actions'
 
 type MenuKind = 'dropdown' | 'context'
 export function BotChatMenuItems({
@@ -73,7 +74,8 @@ export function BotChatMenuItems({
   const deleteLabel = t('bots.chats.delete', 'Delete chat')
   const showNewHomeChat =
     !isSharedBot && chat.origin === 'home' && !chat.closed && chat.homeOf === undefined
-  const showPin = chat.origin !== 'home'
+  // An archived chat comes back with Restore; a pin would only hold it there until unpinned.
+  const showPin = chat.origin !== 'home' && chat.archivedAt === undefined
   const showRename = Boolean(onRename) && !isSharedBot && botChatOffersRename(chat)
   return (
     <>
@@ -121,6 +123,9 @@ export function BotChatMenuItems({
             </Item>
           </Content>
         </Sub>
+      ) : null}
+      {botChatOffersArchive(chat, isPinned) ? (
+        <BotChatArchiveMenuItem bot={bot} chat={chat} kind={kind} offline={offline} />
       ) : null}
       {showRename && onRename ? (
         <ActionItem

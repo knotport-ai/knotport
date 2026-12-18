@@ -14,6 +14,7 @@ import { StructuredAgentSessionStatusBridge } from '../components/native-chat/se
 import { NativeChatVisualGuestThemePublisher } from '../components/native-chat/media/visuals/NativeChatVisualGuestThemePublisher'
 import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devices'
 import { useBotSlackIcons } from '../components/bots/use-bot-slack-icons'
+import { BotChatAutoArchive } from '../components/bots/BotChatAutoArchive'
 
 const DashboardPopoutBridge = lazy(
   () => import('../components/dashboard/popout-bridge/DashboardPopoutBridge')
@@ -47,6 +48,8 @@ export function AppBackgroundServices(): React.JSX.Element {
       <AiVaultTabTitleSyncGate />
       <TerminalSessionNameSyncGate />
       <SavedHostScopeWidenGate />
+      {/* Inactive bot side chats move to History › Archived, a batch per pass, after startup settles. */}
+      <BotChatAutoArchive />
       {dashboardPopoutEnabled ? (
         <Suspense fallback={null}>
           <DashboardPopoutBridge />

@@ -1,5 +1,12 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  BOT_CHAT_AUTO_ARCHIVE_BATCH,
+  BOT_CHAT_AUTO_ARCHIVE_MIN_IDLE_MS
+} from '../bots/bot-chat-auto-archive-days'
+
+/** A year: past any idle choice Settings offers. */
+const MAX_IDLE_MS = 366 * 24 * 60 * 60 * 1000
 
 export const ChatGroupList = lazyZodSchema(() =>
   z.object({
@@ -29,7 +36,19 @@ export const ChatGroupWrite = lazyZodSchema(() => {
       }),
       z.object({ action: z.literal('view'), mode: z.enum(['time', 'topic']) }),
       z.object({ action: z.literal('collapse'), id, collapsed: z.boolean() }),
-      z.object({ action: z.literal('undo') })
+      z.object({ action: z.literal('undo') }),
+      // The owner's own archive: History › Archived. Never an agent's (see `bots.chats.group.write`).
+      z.object({ action: z.literal('archive'), chatId }),
+      z.object({ action: z.literal('unarchive'), chatId }),
+      // Each chat with the last activity its client saw; the host refuses any that changed since.
+      z.object({
+        action: z.literal('autoArchive'),
+        idleMs: z.number().int().min(BOT_CHAT_AUTO_ARCHIVE_MIN_IDLE_MS).max(MAX_IDLE_MS),
+        chats: z
+          .array(z.object({ chatId, activeAt: z.number().nonnegative() }))
+          .min(1)
+          .max(BOT_CHAT_AUTO_ARCHIVE_BATCH)
+      })
     ])
   })
 })

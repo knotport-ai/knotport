@@ -15,6 +15,11 @@ import { runtimeBotChats } from '../../../bots/bot-chat-session'
 import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { botHomeOfChat } from '../../../bots/bot-conversation-acts-for'
 import { chatTopicStore } from '../../../bots/bot-chat-topic-store'
+import {
+  botChatArchiveEdit,
+  botOpenItemChats,
+  isChatArchiveChange
+} from '../../../bots/bot-chat-archive-host'
 import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
 import { createChatKnotportSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
@@ -72,7 +77,12 @@ export const BOT_CHAT_TOPIC_METHODS = [
       if (caller && runtime.lookAround?.botOfLook(caller)) {
         throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
       }
-      const needsChats = ['assign', 'ungroup', 'apply'].includes(params.change.action)
+      const archiving = isChatArchiveChange(params.change)
+      // The archive is the owner's own view: an agent never hides a chat from them.
+      if (archiving && caller) {
+        throw new InvalidArgumentError('Only the owner archives chats')
+      }
+      const needsChats = archiving || ['assign', 'ungroup', 'apply'].includes(params.change.action)
       const parts = needsChats ? await readSharedBotChatTreeParts(runtime, { botId: bot.id }) : null
       const eligible = new Set(
         parts?.tree.chats
@@ -86,6 +96,25 @@ export const BOT_CHAT_TOPIC_METHODS = [
           )
           .map((chat) => chat.chatId)
       )
+      if (parts && isChatArchiveChange(params.change)) {
+        const edit = await botChatArchiveEdit({
+          change: params.change,
+          tree: parts.tree,
+          rootOf: parts.rootOf,
+          // A replaced Home lists in History already: archive takes ordinary side chats alone.
+          archivable: new Set(
+            parts.tree.chats.flatMap((chat) =>
+              eligible.has(chat.chatId) && chat.formerHomeAt === undefined ? [chat.chatId] : []
+            )
+          ),
+          openItemChats: async () =>
+            botOpenItemChats(await runtime.botItems.existingStore(false), bot.id, parts.rootOf),
+          now: Date.now()
+        })
+        const archived = await store.archive(edit)
+        runtime.notifyBotsChanged({ botIds: [bot.id], kinds: ['groups'] })
+        return archived
+      }
       const result = await store.write(params.change, {
         manual: params.manual === true && !caller,
         force: params.force === true,

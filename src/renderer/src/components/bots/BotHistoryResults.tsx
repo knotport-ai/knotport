@@ -8,7 +8,8 @@ import type { Bot } from '../../../../shared/bot-types'
 import {
   botChatListView,
   botChatMoreMatchesNote,
-  botChatTreeStepIsPartial
+  botChatTreeStepIsPartial,
+  type BotChatListView
 } from '../../../../shared/bots/bot-chat-tree-view'
 import {
   createBotChatSearchHook,
@@ -83,21 +84,29 @@ export function useBotHistory(
     pick
   })
   const searching = query.trim() !== ''
+  // The host's search answer knows nothing of this viewer's archive: its hits take the list's mark.
+  const marked = withListArchiveMarks(found, chats)
   // A search lists the chats it found by their own words, then the workers it found by title.
-  const chatHits = found.filter((hit) => hit.matches === null)
-  const workerHits = found.flatMap(({ chat, matches }) =>
+  const chatHits = marked.filter((hit) => hit.matches === null)
+  const workerHits = marked.flatMap(({ chat, matches }) =>
     matches
       ? [...chat.running, ...chat.finished]
           .filter((worker) => matches.has(worker.key))
           .map((worker) => ({ chat, worker }))
       : []
   )
-  const archived = chatHits.filter((hit) => hit.chat.formerHomeAt !== undefined)
-  const ended = chatHits.filter((hit) => hit.chat.formerHomeAt === undefined)
+  const formerHomes = chatHits.filter((hit) => hit.chat.formerHomeAt !== undefined)
+  const archived = chatHits.filter(
+    (hit) => hit.chat.formerHomeAt === undefined && hit.chat.archivedAt !== undefined
+  )
+  const ended = chatHits.filter(
+    (hit) => hit.chat.formerHomeAt === undefined && hit.chat.archivedAt === undefined
+  )
   const sections = searching
     ? [[t('bots.chats.title', 'Chats'), chatHits] as const]
     : [
-        [t('bots.topics.old', 'Archived Home Chats'), archived] as const,
+        [t('bots.topics.old', 'Archived Home Chats'), formerHomes] as const,
+        [t('bots.topics.archivedChats', 'Archived chats'), archived] as const,
         [t('bots.topics.closed', 'Ended chats'), ended] as const
       ]
   return {
@@ -234,14 +243,33 @@ export function BotHistoryResults({
   )
 }
 
+function withListArchiveMarks(
+  hits: BotChatListView['found'],
+  chats: readonly BotChatTreeChat[]
+): BotChatListView['found'] {
+  const archivedAt = new Map(
+    chats.flatMap((chat) => (chat.archivedAt === undefined ? [] : [[chat.chatId, chat.archivedAt]]))
+  )
+  return hits.map((hit) => {
+    const at = archivedAt.get(hit.chat.chatId)
+    return at === undefined || hit.chat.archivedAt === at
+      ? hit
+      : { ...hit, chat: { ...hit.chat, archivedAt: at } }
+  })
+}
+
+/** History's chats: replaced Home Chats and archived side chats under Archived, ended chats under
+ *  Ended, all of them under All history; newest first by when each left the sidebar. */
 export function historyChats(chats: BotChatTreeChat[], filter: 'all' | 'archive' | 'ended') {
   return chats
     .filter((chat) =>
-      chat.formerHomeAt !== undefined ? filter !== 'ended' : chat.closed && filter !== 'archive'
+      chat.formerHomeAt !== undefined || chat.archivedAt !== undefined
+        ? filter !== 'ended'
+        : chat.closed && filter !== 'archive'
     )
-    .sort(
-      (a, b) =>
-        (b.formerHomeAt ?? b.closedAt ?? b.lastActiveAt) -
-        (a.formerHomeAt ?? a.closedAt ?? a.lastActiveAt)
-    )
+    .sort((a, b) => historyTime(b) - historyTime(a))
+}
+
+function historyTime(chat: BotChatTreeChat): number {
+  return chat.formerHomeAt ?? chat.archivedAt ?? chat.closedAt ?? chat.lastActiveAt
 }

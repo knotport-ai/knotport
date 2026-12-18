@@ -13,4 +13,7 @@ export type BotsGlobalSettings = {
   skipNewHomeChatConfirm?: boolean
   /** Remove access (Share dialog and People panel) removes without asking, once the owner ticked Don't ask again. */
   skipRemoveAccessConfirm?: boolean
+  /** Archive inactive chats: a bot's side chats idle this many days move to History › Archived; 0 is
+   *  Off. One of `BOT_CHAT_AUTO_ARCHIVE_DAY_CHOICES`; 7 unless set. */
+  botChatAutoArchiveDays?: number
 }
