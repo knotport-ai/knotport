@@ -1,35 +1,20 @@
 // Activity with the app rail on: one flat list of notifications, unread above read, newest first in each. Read rows
 // stay, at a lighter title weight, until you clear them; Unreads hides read news but keeps to-dos and every bot
-// item still in Needs you. Never a monitor of what is running.
-import { recomputeOn } from '@/lib/recompute-on'
+// item still in Needs you. Never a monitor of what is running. The rows come from the window's unread projection
+// (`ActivityUnreadProjectionHost`), the same list the rail's bell counts: what it counts, this lists.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
-import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import {
-  selectDetectedWorktreesByRepo,
-  selectFolderWorkspaces,
-  selectWorktreesByRepo
-} from '@/store/workspaces/catalog/workspace-record-fields'
 import { useTranslate } from '@/i18n/use-translate'
-import { botRefKey } from '@/lib/bot-hosts'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
+import { BotItemsReadFailed } from '@/components/bots/items/BotItemsReadFailed'
 import { getFocusedAgentPaneKeyForWorktree } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
 import type { ThreadReadFilter } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import { useActivityThreadActionBindings } from '../thread-list/use-activity-thread-action-bindings'
 import { botOfWorkspace } from './activity-inbox-bot-workspace'
-import { agentEntriesOf, type AgentEntryCache } from './activity-inbox-agent-entries'
-import { ActivityInboxBotItemsReader } from './ActivityInboxBotRows'
 import { ActivityInboxEntryRow, type ActivityInboxEntry } from './activity-inbox-entries'
-import {
-  assembleActivityInboxEntries,
-  summarizePickedActivityEntries
-} from './activity-inbox-assemble'
-import {
-  SharedTaskRequests,
-  usePendingConnectorApprovals
-} from '../../bots/items/SharedTaskRequests'
+import { summarizePickedActivityEntries } from './activity-inbox-assemble'
+import { SharedTaskRequests } from '../../bots/items/SharedTaskRequests'
 import { ActivityInboxEmpty } from './ActivityInboxEmpty'
 import { ActivityInboxHeaderCount } from './ActivityInboxHeaderCount'
 import { ActivityInboxMarkAllRead } from './ActivityInboxMarkAllRead'
@@ -40,26 +25,22 @@ import {
 } from './activity-inbox-filters'
 import { ActivityInboxRowHandlersContext } from './ActivityInboxRowControls'
 import { useActivityInboxActions } from './use-activity-inbox-actions'
-import {
-  advanceBotItemCursors,
-  pruneBotItemMarks,
-  type ItemEntry
-} from './activity-inbox-bot-item-reads'
+import type { ItemEntry } from './activity-inbox-bot-item-reads'
 import { holdActivityInboxOpen } from './activity-inbox-open'
+import { withOpenedEntry } from './activity-inbox-opened'
 import { isActivityInboxEntryNews } from './activity-inbox-entry-state'
 import {
   createActivityInboxSelection,
   useActivityInboxPickedKeys
 } from './activity-inbox-selection'
 import { useActivityInboxKeyboard } from './use-activity-inbox-keyboard'
-import { useBotItemsByBot } from './use-bot-items-by-bot'
 import {
   NO_ACTIVITY_INBOX_RANKS,
   orderActivityInboxEntries,
   sameActivityInboxRanks,
   type ActivityInboxRanks
 } from './activity-inbox-order'
-import { useActivityInboxSources } from './use-activity-inbox-sources'
+import { hasActivityUnreadNews, useActivityUnreadProjection } from './activity-unread-projection'
 
 const NO_KEYS: ReadonlySet<string> = new Set()
 // Title, two body lines and the context line; rows measure themselves once mounted.
@@ -84,22 +65,14 @@ export default function ActivityInbox({
   onNavigate?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const {
-    storeData,
-    allThreads,
-    allBots,
-    botsEnabled,
-    bots,
-    sources,
-    incomingFriendRequests,
-    seenVersion,
-    itemMarks
-  } = useActivityInboxSources()
+  const projection = useActivityUnreadProjection()
+  const { allThreads, bots, agentEntries, hiddenUnread, itemsByBot, approvals } = projection
+  const acknowledgeAgents = useAppStore((s) => s.acknowledgeAgents)
+  const unacknowledgeAgents = useAppStore((s) => s.unacknowledgeAgents)
   const [opened, setOpened] = useState<ActivityInboxEntry | null>(null)
   const [popoverItem, setPopoverItem] = useState<{ key: string; worktreeId: string | null } | null>(
     null
   )
-  const openedKey = opened?.key ?? null
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   if (popoverItem && popoverItem.worktreeId !== activeWorktreeId) {
     setPopoverItem(null)
@@ -111,66 +84,17 @@ export default function ActivityInbox({
       ? getFocusedAgentPaneKeyForWorktree(s, s.activeWorktreeId)
       : null
   )
-  const [itemsByBot, onItems] = useBotItemsByBot()
+  // Tells the projection host this visit is open: it builds the read rows past the budget and holds the bots'
+  // seen cursors for the visit.
   useEffect(holdActivityInboxOpen, [])
-  const lineage = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
-  const folders = useAppStore(selectFolderWorkspaces)
-  const worktreeRows = useAppStore(selectWorktreesByRepo)
-  const detectedRows = useAppStore(selectDetectedWorktreesByRepo)
-  // One status change rebuilds one entry: unchanged threads keep their object, and so their cached entry.
-  const agentEntryCache = useMemo<AgentEntryCache>(
-    () => recomputeOn([bots, lineage, folders, worktreeRows, detectedRows], () => new WeakMap()),
-    [bots, lineage, folders, worktreeRows, detectedRows]
-  )
-  const { entries: agentEntries, hiddenUnread } = useMemo(
-    () => agentEntriesOf(allThreads, bots, agentEntryCache),
-    [allThreads, bots, agentEntryCache]
-  )
-  // Item rows only for bots the dot counts (live, unpaused, with items needing you).
-  const countedBotsByKey = useMemo(
-    () => new Map(sources.bots.map(({ bot }) => [botRefKey(bot), bot])),
-    [sources.bots]
-  )
+  // The projection's rows, plus the one you opened, kept until another opens.
   const entries = useMemo(
     () =>
-      recomputeOn([seenVersion], () =>
-        assembleActivityInboxEntries({
-          agentEntries,
-          itemsByBot,
-          countedBotsByKey,
-          itemMarks,
-          openedKey,
-          accessRequests: sources.requests,
-          incomingFriendRequests,
-          bots,
-          opened,
-          allThreads,
-          botOfThread: (thread) => botOfWorkspace(useAppStore.getState(), bots, thread.worktree)
-        })
+      withOpenedEntry(projection.entries, opened, allThreads, (thread) =>
+        botOfWorkspace(useAppStore.getState(), bots, thread.worktree)
       ),
-    [
-      agentEntries,
-      itemsByBot,
-      countedBotsByKey,
-      itemMarks,
-      seenVersion,
-      sources.requests,
-      incomingFriendRequests,
-      bots,
-      opened,
-      openedKey,
-      allThreads
-    ]
+    [projection.entries, opened, allThreads, bots]
   )
-
-  // Keep the host cursor and the marks in step with what the bots' lists hold now.
-  useEffect(() => {
-    // allBots: deleting an uncounted bot leaves the counted set unchanged.
-    recomputeOn([seenVersion, allBots], () => {
-      advanceBotItemCursors(itemsByBot, countedBotsByKey.values(), itemMarks)
-      pruneBotItemMarks(itemsByBot, countedBotsByKey, itemMarks, botsEnabled)
-    })
-  }, [itemsByBot, countedBotsByKey, itemMarks, seenVersion, botsEnabled, allBots])
 
   const unreadsOnly = readFilter === 'unread'
   const [statusFilter, setStatusFilter] = useState<ActivityInboxStatusFilter>('all')
@@ -233,7 +157,8 @@ export default function ActivityInbox({
   const pickedKeys = useActivityInboxPickedKeys(selection)
 
   const agentThreads = useMemo(() => agentEntries.map((entry) => entry.thread), [agentEntries])
-  // To-dos are left alone: an agent blocked on you stays unread until you open it or answer it.
+  // To-dos are left alone: an agent blocked on you stays unread until you open it or answer it. A bot's unread
+  // finished turns are read too, as they were when they were listed, though they enable nothing here.
   const markAllReadThreads = useMemo(
     () => [
       ...agentEntries.filter((entry) => !entry.todo).map((entry) => entry.thread),
@@ -244,8 +169,8 @@ export default function ActivityInbox({
   const threadActions = useActivityThreadActionBindings({
     visibleThreads: agentThreads,
     markAllReadThreads,
-    acknowledgeAgents: storeData.acknowledgeAgents,
-    unacknowledgeAgents: storeData.unacknowledgeAgents
+    acknowledgeAgents,
+    unacknowledgeAgents
   })
   const unreadItemRows = useMemo(
     () =>
@@ -255,8 +180,8 @@ export default function ActivityInbox({
       ),
     [entries]
   )
-  // To-dos (access requests, an older host's items) are left alone by Mark all read, so they never keep it enabled.
-  const hasUnread = threadActions.hasUnreadThreads || unreadItemRows.length > 0
+  // Enabled by the very rows Unreads shows: never by a row the list leaves out (a to-do, or a bot's hidden turn).
+  const hasUnread = hasActivityUnreadNews(projection.unread)
 
   const actions = useActivityInboxActions({
     entries,
@@ -266,7 +191,7 @@ export default function ActivityInbox({
     threadActions,
     selection,
     keepListed,
-    openedKey,
+    openedKey: opened?.key ?? null,
     setOpened,
     setPopoverItem
   })
@@ -298,10 +223,8 @@ export default function ActivityInbox({
   })
 
   // A bot whose items are still being read may hold the only rows: say nothing rather than "all caught up".
-  const itemsPending = sources.bots.some(({ bot }) => !itemsByBot.get(botRefKey(bot))?.items)
-  const connectorApprovals = usePendingConnectorApprovals()
-  const showApprovals =
-    connectorApprovals.length > 0 && statusFilter === 'all' && !searchQuery.trim()
+  const itemsPending = projection.pending
+  const showApprovals = approvals > 0 && statusFilter === 'all' && !searchQuery.trim()
   const hasRows = entries.length > 0 || showApprovals
   const headerActions = actionsTarget
     ? createPortal(
@@ -309,6 +232,11 @@ export default function ActivityInbox({
         actionsTarget
       )
     : null
+  // A bot whose list could not be read at all: Retry where its rows would be.
+  const failedReads = useMemo(
+    () => [...itemsByBot].filter(([, report]) => report.failed),
+    [itemsByBot]
+  )
 
   const handlePopoverOpenChange = useCallback((key: string, open: boolean) => {
     setPopoverItem((current) =>
@@ -366,13 +294,13 @@ export default function ActivityInbox({
     <div className="flex min-h-0 flex-1 flex-col">
       {headerActions}
       <ActivityInboxHeaderCount
-        approvals={showApprovals ? connectorApprovals.length : 0}
+        approvals={showApprovals ? approvals : 0}
         rows={shownEntries}
         target={countTarget}
         pending={itemsPending}
       />
-      {sources.bots.map(({ bot }) => (
-        <ActivityInboxBotItemsReader key={botRefKey(bot)} bot={bot} onItems={onItems} />
+      {failedReads.map(([key, report]) => (
+        <BotItemsReadFailed key={key} onRetry={report.retry} />
       ))}
       {hasRows ? (
         <ActivityInboxToolbar

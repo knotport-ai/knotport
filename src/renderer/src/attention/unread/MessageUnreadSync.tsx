@@ -12,13 +12,26 @@ import { useListening } from '@/components/listening/listening-store'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import { conversationUnreadTotal, publishMessageCount } from './message-counts'
+import {
+  conversationUnreadTotal,
+  publishMessageCount,
+  publishUnreadMessages
+} from './message-counts'
 
+/** A sidebar row's pill. */
 function usePublishCount(key: string, count: number): void {
   useLayoutEffect(() => {
     publishMessageCount(key, count)
   }, [key, count])
   useLayoutEffect(() => () => publishMessageCount(key, 0), [key])
+}
+
+/** Unread conversations from one source, which the Dock and menu bar add to unread Activity. */
+function usePublishMessages(source: string, count: number): void {
+  useLayoutEffect(() => {
+    publishUnreadMessages(source, count)
+  }, [source, count])
+  useLayoutEffect(() => () => publishUnreadMessages(source, 0), [source])
 }
 
 // Subscribe outside virtual rows so folding a section cannot drop its unread count.
@@ -55,7 +68,9 @@ function BotCount({
     () => countBotReplies(bot.hostId, own, receipts ?? {}),
     [bot.hostId, own, receipts]
   )
+  // A bot's own chats are conversations: its row's pill, and the Dock's count with them.
   usePublishCount(row, count + unheard)
+  usePublishMessages(row, count + unheard)
   return null
 }
 
@@ -78,10 +93,16 @@ function LegacyGroupCount({ group, row }: { group: BotGroup; row: string }): nul
     }
     return total
   })
+  // Completed turns are Activity's finished turns, which the Dock already counts: a pill only, never a message.
   usePublishCount(row, count)
   return null
 }
 
+/**
+ * Publishes each bot row's and legacy group row's unread count for the sidebar's pills, and the unread
+ * conversations (DM and group cursors, bots' own chats) the Dock and menu bar add to unread Activity. The
+ * rail's bell reads none of this: it counts unread Activity alone (`activity-unread-projection`).
+ */
 export function MessageUnreadSync(): React.JSX.Element {
   useConversationNotifications()
   const { snapshot } = usePeople()
@@ -97,7 +118,7 @@ export function MessageUnreadSync(): React.JSX.Element {
     sessions: chat.status === 'ready' ? chat.botSessionIdsByConversation : undefined,
     groups: chat.status === 'ready' ? chat.groups : undefined
   }))
-  usePublishCount('conversations', total)
+  usePublishMessages('conversations', total)
   const bots = useBots()
   const legacy = useBotGroups()
   const sharedSessions = useMemo(() => {

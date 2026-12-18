@@ -478,6 +478,7 @@
     "statusDone": "Done",
     "statusFailed": "Failed",
     "toDo": "To do",
+    "unreadCount": "{{count}} unread",
     "unreads": "Unreads",
     "friendRequestSent": "{{name}} sent you a friend request",
     "friendRequestSentWithNote": "{{name}} sent you a friend request: {{note}}",
@@ -692,7 +693,7 @@
     "account": "Account",
     "accountSettings": "Account settings",
     "activity": "Activity",
-    "activityNew": "New activity",
+    "activityUnread": "Activity, {{count}} unread",
     "chat": "Chat",
     "customize": "Customize",
     "inviteLink": "Invite link",
@@ -31550,7 +31551,7 @@
       "harborPluck": "Harbor Pluck",
       "preview": "Preview",
       "dockUnreadBadge": {
-        "description": "Show the total number of unread messages.",
+        "description": "Show the number of unread Activity items and unread messages.",
         "label": "Dock badge",
         "search": {
           "badge": "badge",

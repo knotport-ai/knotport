@@ -1822,6 +1822,15 @@
           "tabs": "Tabs",
           "memory": "Arbeitsspeicher"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "Zeigt die Anzahl ungelesener Aktivitätseinträge und ungelesener Nachrichten an.",
+        "label": "Kennzeichen im Dock",
+        "search": {
+          "badge": "Kennzeichen",
+          "dock": "Dock",
+          "unread": "ungelesen"
+        }
       }
     },
     "bots": {
@@ -30460,7 +30469,7 @@
   "appRail": {
     "account": "Konto",
     "activity": "Aktivität",
-    "activityNew": "Neue Aktivität",
+    "activityUnread": "Aktivität, {{count}} ungelesen",
     "customize": "Anpassen",
     "more": "Mehr",
     "navigationLabel": "App-Navigation",
@@ -30528,6 +30537,7 @@
     "itemNoLongerNeedsYou": "Braucht dich nicht mehr",
     "accessContextExpires": "Zugriffsanfrage · {{source}} · Läuft ab in {{left}}",
     "toDo": "Offen",
+    "unreadCount": "{{count}} ungelesen",
     "rowCount_one": "{{count}} Eintrag",
     "rowCount_other": "{{count}} Einträge",
     "friendRequestSent": "{{name}} hat dir eine Freundschaftsanfrage gesendet",

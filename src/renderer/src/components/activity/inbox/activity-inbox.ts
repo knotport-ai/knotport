@@ -1,28 +1,20 @@
 // Activity as an inbox (app rail on): it lists what is addressed to you, requests only you can move and
 // outcomes, read or not, until you clear them; never work that is merely running. Live progress stays on workspace cards.
-import type { AppState } from '@/store/types'
+// What is unread is decided once, on the rows themselves (`activity-unread-projection`); nothing here re-derives it.
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import type { Bot } from '../../../../../shared/bot-types'
-import { migrationUnsupportedToAgentStatusEntry } from '../../../../../shared/agent-status/presentation/migration-unsupported-agent-entry'
 import {
   readBotHostIds,
   readBotHostListed,
   readBotHostState,
   readBotItemsNeedingOwner,
-  readBotNeedsYouOthersLast,
   readBots,
   readHostBots,
   subscribeToBotChanges
 } from '@/lib/bot-catalog-snapshot'
-import { botRefKey } from '@/lib/bot-hosts'
 import type { HostAccessRequest } from '@/lib/bot-access-requests'
-import { readBotItemsSeen, subscribeBotItemsSeen } from '@/lib/bot-items-seen'
-import {
-  freshActivityLiveAgentState,
-  isHistoricalActivityState
-} from '../events/activity-event-state'
+import { subscribeBotItemsSeen } from '@/lib/bot-items-seen'
 import { activityThreadStatusId } from '../threads/activity-thread-presentation'
-import { agentVerdictDisplayMark } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 
 const ASK_STATUSES: ReadonlySet<string> = new Set(['waiting', 'blocked', 'permission'])
@@ -51,7 +43,7 @@ export function activityInboxKind(thread: AgentPaneThread): ActivityInboxKind | 
 
 /**
  * An agent blocked on you right now (a live question or permission ask, or a pane that must be restarted): a to-do,
- * like an access request. It stays listed, and lights the dot, until it is answered, read or not; Mark all read
+ * like an access request. It stays listed, and counted, until it is answered, read or not; Mark all read
  * leaves it alone. Only a wait whose agent went quiet is news that leaves once read.
  */
 export function isActivityInboxToDo(thread: AgentPaneThread): boolean {
@@ -77,92 +69,6 @@ function isChildWorkerThread(thread: AgentPaneThread): boolean {
     isChildWorkerEntry(thread.paneEntry) ||
     isChildWorkerEntry(thread.latestEvent?.entry)
   )
-}
-
-/**
- * Whether one pane lights the dot, by the same rules the list's status and `activityInboxKind` use, so the dot
- * never lights for a row the list leaves out (or misses one it lists). Only the current turn counts.
- */
-// 'failed' is an outcome the list keeps even for a bot: a failure is something only you can fix.
-function paneAttention(
-  entry: AgentStatusEntry,
-  mutedAt: number,
-  now: number
-): ActivityInboxKind | 'failed' | null {
-  const unread = entry.sessionBoundary !== true && mutedAt < entry.stateStartedAt
-  const mark = agentVerdictDisplayMark(entry)
-  const live = freshActivityLiveAgentState(entry, now)
-  // A failed main agent outranks its still-live row: the list shows it as a Failed outcome.
-  if (mark === 'failed') {
-    return unread && (live !== null || isHistoricalActivityState(entry.state)) ? 'failed' : null
-  }
-  if (live === 'waiting' || live === 'blocked') {
-    // An agent blocked on you is a to-do: it lights the dot until it is answered, read or not.
-    return 'ask'
-  }
-  // A cancelled or replaced turn shows as Interrupted, which the list never lists.
-  if (entry.state === 'done' && mark === 'interrupted') {
-    return null
-  }
-  if (!isHistoricalActivityState(entry.state) || !unread) {
-    return null
-  }
-  return entry.state === 'done' ? 'outcome' : 'ask'
-}
-
-type AgentAttentionSource = Pick<
-  AppState,
-  | 'agentStatusByPaneKey'
-  | 'migrationUnsupportedByPtyId'
-  | 'acknowledgedAgentsByPaneKey'
-  | 'activityClearedAtByPaneKey'
-> &
-  Partial<Pick<AppState, 'ptyIdsByTabId' | 'runtimeAgentOrchestrationByPaneKey'>>
-
-/**
- * Whether any agent waits on you or has an outcome you haven't read; stops at the first. `isBotWorkspace` says
- * whether a row's workspace is a bot's: a bot's finished turns are not listed, so they don't light the dot.
- */
-export function hasActivityInboxAgentAttention(
-  source: AgentAttentionSource,
-  now: number,
-  isBotWorkspace: ((worktreeId: string) => boolean) | null = null
-): boolean {
-  const { projection } = source.agentStatusByPaneKey
-  const runtimeOrchestration = source.runtimeAgentOrchestrationByPaneKey
-  for (const unsupported of Object.values(source.migrationUnsupportedByPtyId)) {
-    // Only a pane with a workspace row has an Activity row to show it; child workers are never listed.
-    const paneKey = migrationUnsupportedToAgentStatusEntry(unsupported)?.paneKey
-    if (
-      paneKey &&
-      projection.rowWorktree(paneKey) &&
-      !isChildWorkerEntry(source.agentStatusByPaneKey.get(paneKey)) &&
-      runtimeOrchestration?.[paneKey] === undefined
-    ) {
-      return true
-    }
-  }
-  for (const [paneKey, entry] of source.agentStatusByPaneKey.entries()) {
-    // Panes with no workspace row have no Activity row to clear; child workers are never listed.
-    const worktreeId = projection.rowWorktree(paneKey)
-    if (!worktreeId || isChildWorkerEntry(entry) || runtimeOrchestration?.[paneKey] !== undefined) {
-      continue
-    }
-    const mutedAt = Math.max(
-      source.acknowledgedAgentsByPaneKey[paneKey] ?? 0,
-      source.activityClearedAtByPaneKey?.[paneKey] ?? 0
-    )
-    const kind = paneAttention(entry, mutedAt, now)
-    // The bot check runs only for a pane that would otherwise light the dot, so it costs nothing per heartbeat.
-    if (
-      kind === 'ask' ||
-      kind === 'failed' ||
-      (kind === 'outcome' && !isBotWorkspace?.(worktreeId))
-    ) {
-      return true
-    }
-  }
-  return false
 }
 
 /** Subscribes to both the bot catalog (counts and host seen marks) and this window's own seen marks. */
@@ -200,13 +106,6 @@ export function readActivityInboxBots(botsEnabled: boolean): ActivityInboxBot[] 
   return result
 }
 
-/** The counted bots' `botRefKey`s as one primitive, so a store selector can key on it. */
-export function readActivityInboxBotKeys(botsEnabled: boolean): string {
-  return readActivityInboxBots(botsEnabled)
-    .map(({ bot }) => botRefKey(bot))
-    .join('\u0001')
-}
-
 /**
  * Whether the bot's live host has read its list and no longer lists the bot. Not a paused bot, a bot with no
  * Needs you count (which excludes snoozed items), nor an offline or unlisted host's: those come back.
@@ -222,27 +121,9 @@ export function isBotDroppedByLiveHost(hostId: string, botId: string): boolean {
 }
 
 /**
- * Whether the bot's Needs you holds something new to you: an item someone else moved after the bot's seen mark
- * (the host's, which its Items tab and a paired phone move too). From what the bot list holds; no item read.
- * An older host can't say what is new, so its items stay to-dos until they're answered.
- */
-export function botHasNewNeedingYou(bot: Bot): boolean {
-  if (botNeedsYou(bot) === 0) {
-    return false
-  }
-  const othersLast = readBotNeedsYouOthersLast(bot)
-  return othersLast === null || othersLast > readBotItemsSeen(bot)
-}
-
-/** Whether some bot's Needs you holds something new to you. */
-export function hasActivityInboxBotAttention(botsEnabled: boolean): boolean {
-  return botsEnabled && readBots().some(botHasNewNeedingYou)
-}
-
-/**
  * A request you can still answer: its host is live (the store keeps a disconnected host's), its bot is one this
  * window lists (as the request toast requires), and it hasn't expired. A request is a to-do, not news: it stays
- * listed, and lights the dot, until it is decided or expires.
+ * listed, and counted, until it is decided or expires.
  */
 export function isLiveAccessRequest(request: HostAccessRequest, now: number = Date.now()): boolean {
   return (

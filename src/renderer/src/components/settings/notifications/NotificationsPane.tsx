@@ -222,7 +222,7 @@ export function NotificationsPane({
             label={t('settings.notifications.dockUnreadBadge.label', 'Dock badge')}
             description={t(
               'settings.notifications.dockUnreadBadge.description',
-              'Show the total number of unread messages.'
+              'Show the number of unread Activity items and unread messages.'
             )}
             checked={notificationSettings.dockUnreadBadge}
             onToggle={() =>

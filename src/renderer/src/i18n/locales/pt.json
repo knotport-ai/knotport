@@ -2755,6 +2755,15 @@
           "tabs": "abas",
           "memory": "memória"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "Mostra o número de itens de Atividade não lidos e de mensagens não lidas.",
+        "label": "Aviso no ícone do Dock",
+        "search": {
+          "badge": "aviso",
+          "dock": "dock",
+          "unread": "não lido"
+        }
       }
     },
     "bots": {
@@ -31404,7 +31413,7 @@
   "appRail": {
     "account": "Conta",
     "activity": "Atividade",
-    "activityNew": "Nova atividade",
+    "activityUnread": "Atividade, {{count}} não lido(s)",
     "customize": "Personalizar",
     "more": "Mais",
     "navigationLabel": "Navegação do app",
@@ -31456,6 +31465,7 @@
     "itemNoLongerNeedsYou": "Não precisa mais de você",
     "accessContextExpires": "Solicitação de acesso · {{source}} · Expira em {{left}}",
     "toDo": "A fazer",
+    "unreadCount": "{{count}} não lido(s)",
     "rowCount_one": "{{count}} item",
     "rowCount_other": "{{count}} itens",
     "rowCount_many": "{{count}} itens",

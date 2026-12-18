@@ -1,39 +1,30 @@
 import { cn } from '@/lib/class-names'
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
-import { useMessageCounts } from '@/attention/unread/message-counts'
-import React, { Suspense, useId } from 'react'
+import React, { useId } from 'react'
 import { Bell } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import {
   ACTIVITY_FLOATING_POPOVER_ID,
   ActivityFloatingPopover
 } from '@/components/activity/ActivityFloatingPopover'
 import { useActivityPopoverOpen } from '@/components/activity/activity-popover-store'
-import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
-import { useActivityInboxAttention } from '@/components/activity/inbox/use-activity-inbox-dot'
+import {
+  selectActivityUnreadCount,
+  useActivityUnreadProjection
+} from '@/components/activity/inbox/activity-unread-projection'
+import { useActivityPeopleRequests } from '@/components/activity/inbox/use-activity-people-requests'
 import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
 
-// Loaded only once an unread mark exists, so the rail pays nothing for it otherwise. Optional: a failed load
-// costs a stale dot, never a window reload.
-const ActivityInboxUnreadMarkPruner = lazyWithRetry(
-  () => import('@/components/activity/inbox/ActivityInboxUnreadMarkPruner'),
-  { reloadKey: 'activity-unread-mark-pruner', canRecover: () => false }
-)
-const renderNothing = (): null => null
-
-/** Activity's rail button, right under Workspaces: toggles an anchored floating Activity popover without replacing the left sidebar. */
+/**
+ * Activity's rail button, right under Workspaces: toggles an anchored floating Activity popover without replacing
+ * the left sidebar. Its number is the unread projection's count: exactly the rows Activity's Unreads shows.
+ */
 export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const count = useMessageCounts((s) => s.total)
-  const activity = t('appRail.activity', 'Activity')
+  const count = useActivityUnreadProjection(selectActivityUnreadCount)
   const label = count
-    ? `${activity}, ${
-        count === 1
-          ? t('people.chat.unreadOne', '1 unread message')
-          : t('people.chat.unreadMany', '{{count}} unread messages', { count })
-      }`
-    : activity
+    ? t('appRail.activityUnread', 'Activity, {{count}} unread', { count })
+    : t('appRail.activity', 'Activity')
   const dotId = useId()
   const open = useActivityPopoverOpen()
   return (
@@ -69,7 +60,7 @@ export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX
   )
 }
 
-/** Its own leaf, so a change in what needs you re-renders only the dot and never the rail. */
+/** Its own leaf, so a change in People requests re-renders only the dot and never the rail. */
 const ActivityRailDot = React.memo(function ActivityRailDot({
   id,
   count
@@ -78,33 +69,24 @@ const ActivityRailDot = React.memo(function ActivityRailDot({
   id: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const { agents, bots, peopleRequests, unreadMarkBotKeys } = useActivityInboxAttention()
-  const hasActivity = agents || bots || peopleRequests > 0
+  // The dot is People's: a request waiting that the number may not count (a nearby comparison has no row).
+  const peopleRequests = useActivityPeopleRequests()
   return (
     <>
-      {/* Mounted while the inbox is open too (it stands down then), so closing the inbox re-reads nothing. */}
-      {unreadMarkBotKeys ? (
-        // A failed chunk load is a LazyChunkLoadError, which the boundary never reports; a real crash is.
-        <RecoverableRenderErrorBoundary
-          boundaryId="activity-unread-mark-pruner"
-          surface="sidebar"
-          fallback={renderNothing}
-        >
-          <Suspense fallback={null}>
-            <ActivityInboxUnreadMarkPruner botKeys={unreadMarkBotKeys} />
-          </Suspense>
-        </RecoverableRenderErrorBoundary>
-      ) : null}
-      {/* Always present, so the button's aria-describedby never names a missing element; empty without activity. */}
+      {/* Always present, so the button's aria-describedby never names a missing element; empty without requests. */}
       <span id={id} className="sr-only">
         {peopleRequests > 0
           ? t('people.requests.waiting', 'Requests, {{count}} waiting', { count: peopleRequests })
-          : hasActivity
-            ? t('appRail.activityNew', 'New activity')
-            : ''}
+          : ''}
       </span>
-      {count ? <UnreadMessagePill count={count} rail /> : null}
-      {(!count && hasActivity) || (count > 0 && peopleRequests > 0) ? (
+      {count ? (
+        <UnreadMessagePill
+          count={count}
+          rail
+          label={t('activityInbox.unreadCount', '{{count}} unread', { count })}
+        />
+      ) : null}
+      {peopleRequests > 0 ? (
         <span
           aria-hidden
           className={cn(

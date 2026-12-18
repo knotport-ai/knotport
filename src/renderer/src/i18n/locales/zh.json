@@ -1009,6 +1009,15 @@
           "tabs": "标签页",
           "memory": "内存"
         }
+      },
+      "dockUnreadBadge": {
+        "description": "显示未读活动项目和未读消息的数量。",
+        "label": "Dock 角标",
+        "search": {
+          "badge": "角标",
+          "dock": "Dock",
+          "unread": "未读"
+        }
       }
     },
     "general": {
@@ -31141,7 +31150,7 @@
   "appRail": {
     "account": "账户",
     "activity": "活动",
-    "activityNew": "新活动",
+    "activityUnread": "活动，{{count}} 条未读",
     "customize": "自定义",
     "more": "更多",
     "navigationLabel": "应用导航",
@@ -31196,6 +31205,7 @@
     "itemNoLongerNeedsYou": "不再需要你",
     "accessContextExpires": "访问请求 · {{source}} · {{left}} 后过期",
     "toDo": "待办",
+    "unreadCount": "{{count}} 条未读",
     "rowCount_other": "{{count}} 项",
     "friendRequestSent": "{{name}} 向你发送了好友请求",
     "friendRequestSentWithNote": "{{name}} 向你发送了好友请求：{{note}}",
