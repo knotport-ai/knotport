@@ -18,6 +18,7 @@ import {
   type CachedGroupHistory
 } from './chat-client-cache'
 import { createPushedMessages } from './chat-client-pushed-messages'
+import { awaitAccountSnapshot } from './chat-client-store-readiness'
 import { shareStructure } from './chat-snapshot-sharing'
 
 export type { CachedConversationHistory, CachedGroupHistory }
@@ -248,7 +249,8 @@ export function getChatClientStore(): ChatClientStore {
     },
     getSnapshot: () => current,
     refreshBotDirectory: async (expectedAccountId, manual) => {
-      if (current.status !== 'ready' || current.accountId !== expectedAccountId) {
+      // Hold an early picker or Retry until the first snapshot settles instead of dropping it.
+      if (!(await awaitAccountSnapshot(() => current, listeners, expectedAccountId))) {
         return false
       }
       return api.refreshBotDirectory({ expectedAccountId, manual }).catch(() => false)

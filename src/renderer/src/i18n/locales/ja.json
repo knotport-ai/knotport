@@ -30203,6 +30203,7 @@
       "botCatalogFailed": "このコンピュータのボットを読み込めませんでした。",
       "botSyncOffline": "ボットを同期できませんでした。接続を確認してください。",
       "botSyncFailed": "連絡先とボットを同期できませんでした。",
+      "botSyncRetrying": "ボットをまだ同期できていません。再試行中…",
       "retry": "再試行",
       "placeholder": "{{name}}にメッセージ",
       "send": "メッセージを送信"

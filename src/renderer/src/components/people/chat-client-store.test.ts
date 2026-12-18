@@ -101,7 +101,6 @@ describe('chat client store', () => {
   it('scopes directory refreshes to the current account and handles bridge failures', async () => {
     const store = getChatClientStore()
     store.subscribe(() => {})
-    expect(await store.refreshBotDirectory(ME, false)).toBe(false)
     emit({ snapshot: snapshotAt(1, 7, 'Reading'), touchedConversationIds: [] })
     expect(await store.refreshBotDirectory(MAYA, true)).toBe(false)
     expect(refreshBotDirectory).not.toHaveBeenCalled()
@@ -109,6 +108,34 @@ describe('chat client store', () => {
     expect(refreshBotDirectory).toHaveBeenCalledWith({ expectedAccountId: ME, manual: false })
     refreshBotDirectory.mockRejectedValueOnce(new Error('Unavailable'))
     expect(await store.refreshBotDirectory(ME, true)).toBe(false)
+  })
+
+  it('holds an early refresh until the first snapshot names the account', async () => {
+    const store = getChatClientStore()
+    store.subscribe(() => {})
+    const early = store.refreshBotDirectory(ME, true)
+    const other = store.refreshBotDirectory(MAYA, false)
+    await Promise.resolve()
+    expect(refreshBotDirectory).not.toHaveBeenCalled()
+    emit({ snapshot: snapshotAt(1, 7, 'Reading'), touchedConversationIds: [] })
+    expect(await early).toBe(true)
+    expect(await other).toBe(false)
+    expect(refreshBotDirectory).toHaveBeenCalledOnce()
+    expect(refreshBotDirectory).toHaveBeenCalledWith({ expectedAccountId: ME, manual: true })
+  })
+
+  it('gives up on an early refresh when no snapshot arrives in time', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = getChatClientStore()
+      store.subscribe(() => {})
+      const early = store.refreshBotDirectory(ME, false)
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(await early).toBe(false)
+      expect(refreshBotDirectory).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps an untouched chat’s objects identical when another conversation ticks', () => {

@@ -404,6 +404,7 @@ function directoryState(state: 'ready' | 'failed' | 'syncing'): ChatSnapshot {
     botDirectory: {
       syncState: state,
       failure: state === 'failed' ? 'network' : null,
+      retryAt: null,
       off: false,
       blockedBy: null,
       registeredLocalIds: state === 'ready' ? [BotIdSchema.parse(TEST_BOTS[0]!.id)] : []

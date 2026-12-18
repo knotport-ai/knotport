@@ -31120,6 +31120,7 @@
       "botCatalogFailed": "No se pudieron cargar los bots de este equipo.",
       "botSyncOffline": "No se pudieron sincronizar los bots. Comprueba tu conexión.",
       "botSyncFailed": "No se pudieron sincronizar los bots con Personas.",
+      "botSyncRetrying": "Aún no se pudieron sincronizar los bots. Reintentando…",
       "retry": "Reintentar",
       "placeholder": "Mensaje para {{name}}",
       "send": "Enviar mensaje"

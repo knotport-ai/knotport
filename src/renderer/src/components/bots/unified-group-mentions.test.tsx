@@ -714,6 +714,7 @@ describe('group invitation from the composer', () => {
         registeredLocalIds: [id],
         blockedBy: null,
         failure: null,
+        retryAt: null,
         off: false
       }
     }
@@ -753,6 +754,7 @@ describe('group invitation from the composer', () => {
         registeredLocalIds: [],
         blockedBy: null,
         failure: 'network',
+        retryAt: null,
         off: false
       }
     }

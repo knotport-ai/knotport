@@ -31277,6 +31277,7 @@
       "botCatalogFailed": "无法加载此电脑上的机器人。",
       "botSyncOffline": "无法同步机器人，请检查网络连接。",
       "botSyncFailed": "无法将机器人同步到联系人。",
+      "botSyncRetrying": "尚未同步机器人，正在重试…",
       "retry": "重试",
       "accountSettings": "账号设置",
       "botApproval": {

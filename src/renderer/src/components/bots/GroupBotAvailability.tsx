@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
@@ -19,6 +20,11 @@ export function GroupBotAvailability({
   children?: React.ReactNode
 }) {
   const t = useTranslate()
+  // Stable across renders so the availability effect requests a pass only on state transitions.
+  const refreshBotDirectory = useCallback(
+    (manual: boolean) => getChatClientStore().refreshBotDirectory(accountId, manual),
+    [accountId]
+  )
   return (
     <BotAvailabilityStatus
       bots={bots}
@@ -27,9 +33,10 @@ export function GroupBotAvailability({
         registeredLocalBotIds: directory.registeredLocalIds,
         botDirectorySync: directory.syncState,
         botDirectoryFailure: directory.failure,
+        botDirectoryRetryAt: directory.retryAt,
         botDirectoryBlock: directory.blockedBy,
         botDirectoryOff: directory.off,
-        refreshBotDirectory: (manual) => getChatClientStore().refreshBotDirectory(accountId, manual)
+        refreshBotDirectory
       }}
     >
       {empty ? (
