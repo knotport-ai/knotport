@@ -1,7 +1,19 @@
+/* The band reserves the sky above the card; its roof layer is a zero-height line on the card's top
+   edge that the snowfall, rim, hat, holly and switch hang from. While a menu is open over the band
+   the layer is drawn on the menu's top edge instead (data-roof-riding), so it can paint above it. */
 .composer-holiday {
   position: relative;
   height: 44px;
   pointer-events: none;
+}
+.composer-roof {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 1;
+  /* The rim tucks inside the top corners: the card's 22px radius, or a menu's 12px. */
+  --roof-rim-inset: 12px;
   --holiday-snow: rgba(125, 162, 214, 0.88);
   --holiday-snow-soft: rgba(148, 179, 224, 0.26);
   --holiday-drift-top: rgba(235, 243, 255, 0.98);
@@ -13,7 +25,11 @@
   --holiday-flake-btn-off-hover: rgba(15, 23, 42, 0.1);
   --holiday-flake-btn-off-fg: #8c909d;
 }
-.dark .composer-holiday {
+.composer-roof[data-roof-riding],
+.composer-holiday:has(+ [data-composer-popover-slot] > *) .composer-roof {
+  --roof-rim-inset: 7px;
+}
+.dark .composer-roof {
   --holiday-snow: rgba(242, 247, 255, 0.92);
   --holiday-snow-soft: rgba(226, 236, 255, 0.24);
   --holiday-drift-top: rgba(244, 248, 255, 0.9);
@@ -25,7 +41,7 @@
   --holiday-flake-btn-off-hover: rgba(255, 255, 255, 0.12);
   --holiday-flake-btn-off-fg: #757986;
 }
-.composer-holiday {
+.composer-roof {
   .composer-ornaments {
     --holiday-scarlet: #ef4444;
     --holiday-hat-shadow: #b91c1c;
@@ -87,7 +103,7 @@
     position: absolute;
     right: 6px;
     z-index: 2;
-    top: 2px;
+    bottom: 14px;
 
     appearance: none;
 
@@ -135,8 +151,8 @@
   }
   .snow-rim {
     position: absolute;
-    left: 12px;
-    right: 12px;
+    left: var(--roof-rim-inset);
+    right: var(--roof-rim-inset);
     top: -4px;
     height: 12px;
     z-index: 5;
@@ -180,7 +196,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .composer-holiday {
+  .composer-roof {
     .snow-sky {
       display: none;
     }
