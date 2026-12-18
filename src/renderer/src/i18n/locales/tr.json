@@ -27954,6 +27954,23 @@
         },
         "verify": "Doğrulamaya hazır"
       },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Yalnızca yerel",
+          "pushed": "Gönderildi",
+          "prOpen": "PR açık",
+          "merged": "Merge edildi"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Sizi bekliyor",
+          "accepted": "Kabul edildi",
+          "changesRequested": "Değişiklik istendi",
+          "answered": "Yanıtlandı",
+          "superseded": "Yerini yenisi aldı"
+        },
+        "trail": "Teslimler"
+      },
       "review": {
         "changed": "Görev açıklaması bu istekten sonra değişti.",
         "confirm": "Açıklama değişebilir. Karar vermeden önce sürümü kontrol edin.",
@@ -27993,6 +28010,9 @@
         "changed": "{{field}} alanını değiştirdi",
         "closed": "bunu tamamlandı olarak işaretledi",
         "accepted": "bunu kabul edip tamamlandı olarak işaretledi",
+        "acceptedRevision": "{{rev}} sürümünü kabul edip tamamlandı olarak işaretledi",
+        "requestedChanges": "{{rev}} için değişiklik istedi",
+        "requestedChangesPlain": "değişiklik istedi",
         "autoCloseGranted": "işi bitince botun bunu kapatmasına izin verdi",
         "autoCloseTakenBack": "botun bunu kapatma iznini geri aldı",
         "selfClosingDeclared": "bunu kendiliğinden kapanır olarak bildirdi: teslim edilecek bir şey yok",

@@ -1,4 +1,5 @@
 // The owner's panel's list reads: every open item, and rows where a teammate's item names them, as their chats do.
+import { botItemGateView } from '../../../bots/bot-item-gate-view'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { botChatPerson } from '../../../../shared/bots/bot-chat-people'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
@@ -87,7 +88,7 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
       throw new BotItemError('invalid_argument', 'after and before take an event id such as e41.')
     }
     const limit = BOT_ITEM_LIMITS.eventsPage
-    const [item] = botItemsForClient(
+    const [view] = botItemsForClient(
       await botItems.views(
         [record],
         false,
@@ -97,6 +98,8 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
       ),
       context
     )
+    // The item's own view carries what the acceptance gate knows: the owner's grant and the ledger.
+    const item = { ...view!, ...botItemGateView(await store.closeFacts(record.uid), view!.links) }
     if (params.newest) {
       // The newest page; `earlierCursor` pages back from its oldest event.
       const events = (await store.eventsBefore(record.uid, before, limit + 1)).map(eventViewOf)
@@ -104,7 +107,7 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
       const page = events.slice(-limit)
       const first = page[0]
       return {
-        item: item!,
+        item,
         events: botItemEventsForClient(page, context),
         ...(events.length > limit && first ? { earlierCursor: first.id } : {})
       }
@@ -114,7 +117,7 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
     const page = events.slice(0, limit)
     const last = page.at(-1)
     return {
-      item: item!,
+      item,
       events: botItemEventsForClient(page, context),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }

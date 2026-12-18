@@ -6606,6 +6606,9 @@
         "changed": "が {{field}} を変更しました",
         "closed": "がこれを完了にしました",
         "accepted": "がこれを受け入れて完了にしました",
+        "acceptedRevision": "が{{rev}}を受け入れて完了にしました",
+        "requestedChanges": "が{{rev}}に変更を要求しました",
+        "requestedChangesPlain": "が変更を要求しました",
         "autoCloseGranted": "が作業完了後にボットがこれを閉じることを許可しました",
         "autoCloseTakenBack": "がボットによるクローズの許可を取り消しました",
         "selfClosingDeclared": "がこれを自己完結（引き渡すものなし）として宣言しました",
@@ -6637,6 +6640,22 @@
         "discard": "破棄",
         "mayHaveArrived": "届いている可能性があります。",
         "replyingTo": "返信先: {{question}}。質問へ移動"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "ローカルのみ",
+          "pushed": "プッシュ済み",
+          "prOpen": "PR オープン",
+          "merged": "マージ済み"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "あなたの確認待ち",
+          "accepted": "受け入れ済み",
+          "changesRequested": "変更要求",
+          "answered": "回答済み",
+          "superseded": "置き換え済み"
+        }
       },
       "comment": {
         "offline": "{{host}} はオフラインです。コメントは保持され、オンラインに戻ると「コメント」を再び使えます。",

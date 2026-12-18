@@ -22,6 +22,8 @@ import { botItemStatusName } from './bot-item-status-name'
 import { useBotItemView } from './use-bot-item-view'
 import { useDecisionWrites } from './decision-writes'
 import { botItemLastRead } from './use-bot-items'
+import type { BotItemDeliveryRevisionMark } from '../../../../../shared/bots/bot-item-delivery-revision'
+import { BotItemDeliveryMark } from './BotItemDeliveryMark'
 
 export function decisionText(text: string): string {
   return nativeChatTextAttachmentParts(text, true, isAbsoluteChatPath)
@@ -76,6 +78,8 @@ export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed
     intent: ownerAction?.intent ?? null,
     /** A delivery for the owner's acceptance: its label and its Accept differ. */
     delivery: ownerAction?.delivery === true,
+    /** The delivery's revision and how far its work got, from hosts that record them. */
+    revision: ownerAction?.delivery ? (q?.revision ?? null) : null,
     unavailable: view.deleted || (!host && view.failed)
   }
 }
@@ -84,12 +88,15 @@ export function BotDecisionLabel({
   status,
   intent,
   delivery = false,
+  revision = null,
   number
 }: {
   status: BotItemStatus
   intent?: BotItemOwnerActionKind | null
   /** A delivery for the owner's acceptance. */
   delivery?: boolean
+  /** That delivery's revision and maturity, shown quietly after the label. */
+  revision?: BotItemDeliveryRevisionMark | null
   number?: number
 }) {
   const t = useTranslate()
@@ -110,6 +117,9 @@ export function BotDecisionLabel({
       </span>
       {number !== undefined ? (
         <span className="font-normal text-muted-foreground">#{number}</span>
+      ) : null}
+      {status === 'needs_you' && delivery && revision ? (
+        <BotItemDeliveryMark revision={revision} />
       ) : null}
     </div>
   )

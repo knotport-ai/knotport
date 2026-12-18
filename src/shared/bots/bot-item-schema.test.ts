@@ -41,3 +41,34 @@ describe('BotItemSchema dispatch link agent', () => {
     ])
   })
 })
+
+describe('BotItemSchema delivery ledger', () => {
+  it('parses the ledger, drops a revision a newer host words differently, and reads hosts without it', () => {
+    const accepted = {
+      rev: 1,
+      deliveryId: 'e4',
+      deliveredAt: 1000,
+      maturity: 'merged',
+      outcome: 'accepted',
+      decision: 'accept',
+      decidedAt: 2000,
+      decidedBy: { kind: 'owner', person: { accountId: 'acct_1', name: 'Sam' } }
+    }
+    const parsed = BotItemSchema.parse({
+      ...makeTestBotItem(1),
+      deliveries: [
+        accepted,
+        { rev: 2, deliveryId: 'e7', deliveredAt: 3000, outcome: 'future-outcome' },
+        { rev: 3, deliveryId: 'e9', deliveredAt: 4000, outcome: 'pending', maturity: 'shipped' }
+      ]
+    })
+    expect(parsed.deliveries).toEqual([
+      accepted,
+      { rev: 3, deliveryId: 'e9', deliveredAt: 4000, outcome: 'pending' }
+    ])
+    expect(BotItemSchema.parse(makeTestBotItem(1)).deliveries).toBeUndefined()
+    expect(
+      BotItemSchema.parse({ ...makeTestBotItem(1), deliveries: 'v1' }).deliveries
+    ).toBeUndefined()
+  })
+})

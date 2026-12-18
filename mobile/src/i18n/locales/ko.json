@@ -7503,6 +7503,9 @@
         "changed": "· {{field}} 변경함",
         "closed": "· 이 항목을 완료로 표시함",
         "accepted": "· 이 항목을 수락하고 완료로 표시함",
+        "acceptedRevision": "· {{rev}}을(를) 수락하고 완료로 표시함",
+        "requestedChanges": "· {{rev}}에 변경을 요청함",
+        "requestedChangesPlain": "· 변경을 요청함",
         "autoCloseGranted": "· 작업이 끝나면 봇이 이 항목을 닫도록 허용함",
         "autoCloseTakenBack": "· 봇이 이 항목을 닫도록 한 허용을 취소함",
         "selfClosingDeclared": "· 이 항목을 자체 종료로 선언함: 전달할 것 없음",
@@ -7534,6 +7537,22 @@
         "discard": "버리기",
         "mayHaveArrived": "전달되었을 수 있습니다.",
         "replyingTo": "답장 대상: {{question}}. 질문으로 이동"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "로컬 전용",
+          "pushed": "푸시됨",
+          "prOpen": "PR 열림",
+          "merged": "병합됨"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "확인 대기",
+          "accepted": "수락됨",
+          "changesRequested": "변경 요청됨",
+          "answered": "답변함",
+          "superseded": "대체됨"
+        }
       },
       "comment": {
         "offline": "{{host}}이(가) 오프라인입니다. 작성한 댓글은 유지되며, 다시 연결되면 댓글을 남길 수 있습니다.",

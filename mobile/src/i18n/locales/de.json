@@ -6632,6 +6632,9 @@
         "changed": "· Geändert: {{field}}",
         "closed": "· Als erledigt markiert",
         "accepted": "· Abgenommen und als erledigt markiert",
+        "acceptedRevision": "· {{rev}} abgenommen und als erledigt markiert",
+        "requestedChanges": "· Änderungen an {{rev}} angefordert",
+        "requestedChangesPlain": "· Änderungen angefordert",
         "autoCloseGranted": "· Dem Bot erlaubt, dies nach Abschluss seiner Arbeit zu schließen",
         "autoCloseTakenBack": "· Erlaubnis zum Schließen durch den Bot zurückgenommen",
         "selfClosingDeclared": "· Als selbstschließend erklärt: nichts zu übergeben",
@@ -6663,6 +6666,22 @@
         "discard": "Verwerfen",
         "mayHaveArrived": "Möglicherweise angekommen.",
         "replyingTo": "Antwort auf: {{question}}. Zur Frage springen"
+      },
+      "delivery": {
+        "maturity": {
+          "localOnly": "Nur lokal",
+          "pushed": "Gepusht",
+          "prOpen": "PR offen",
+          "merged": "Gemergt"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "Wartet auf dich",
+          "accepted": "Abgenommen",
+          "changesRequested": "Änderungen angefordert",
+          "answered": "Beantwortet",
+          "superseded": "Überholt"
+        }
       },
       "comment": {
         "offline": "{{host}} ist offline. Dein Kommentar bleibt erhalten; „Kommentieren“ geht wieder, sobald der Host zurück ist.",

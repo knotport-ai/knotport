@@ -137,7 +137,11 @@ it('closes a delivered item as the owner’s acceptance, naming the delivery it 
     actor: OWNER,
     data: { from: 'needs_you', to: 'done', cause: 'accept', delivery: botItemEventId(askId) }
   })
-  expect(store.closeFacts(uid).acceptance).toEqual({ id: last(uid).id, at: last(uid).createdAt })
+  expect(store.closeFacts(uid).acceptance).toEqual({
+    id: last(uid).id,
+    at: last(uid).createdAt,
+    delivery: askId
+  })
   // Their quick reply is a comment of theirs, so the bot hears it.
   expect(
     store.events(uid, 0, 200).filter((e) => e.kind === 'commented' && e.actor.kind === 'owner')

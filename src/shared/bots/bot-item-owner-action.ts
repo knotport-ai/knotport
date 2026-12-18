@@ -1,3 +1,4 @@
+import type { BotItemDeliveryRevisionMark } from './bot-item-delivery-revision'
 import recognition from '../i18n/locales/input-recognition-zh.json'
 // Owner-action classification and display helpers for Needs you bot items.
 // Explicit intent (`verify` | `decision`) always wins; identifiable legacy asks infer intent from
@@ -22,6 +23,8 @@ export type BotItemQuestionViewBase = {
   intent?: BotItemOwnerActionKind
   /** The ask is a delivery (`bot item deliver`): Accept closes the item. */
   delivery?: true
+  /** A delivery's revision and how far its work got, from hosts with `bots.item-acceptance.v2`. */
+  revision?: BotItemDeliveryRevisionMark
 }
 
 export type BotItemOwnerActionDecision = {

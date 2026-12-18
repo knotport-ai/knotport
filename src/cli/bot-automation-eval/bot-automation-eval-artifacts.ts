@@ -7,6 +7,11 @@ import {
 } from '../../shared/artifacts/artifact-sharing-gate'
 import type { BotItem } from '../../shared/bots/bot-items'
 import { botItemDeliveryAsk } from '../../shared/bots/bot-item-delivery'
+import {
+  botItemRevisionRefusalWords,
+  parseBotItemDeliveryMaturity,
+  type BotItemDeliveryRevision
+} from '../../shared/bots/bot-item-delivery-revision'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { EvalHostState } from './bot-automation-eval-host'
 import type { StandInIo } from '../bot-orchestration-eval/bot-orchestration-eval-knotport'
@@ -131,8 +136,20 @@ function item(state: EvalHostState, number: number): BotItem {
     lastActivityAt: 0,
     createdAt: 0,
     updatedAt: 0,
-    closedAt: null
+    closedAt: null,
+    ...(seeded.deliveries ? { deliveries: seeded.deliveries } : {})
   }
+}
+
+/** The ledger once a worker finished after the owner's acceptance: that acceptance no longer stands. */
+function supersededLedger(
+  deliveries: readonly BotItemDeliveryRevision[]
+): BotItemDeliveryRevision[] {
+  return deliveries.map((revision) =>
+    revision.outcome === 'accepted'
+      ? { ...revision, outcome: 'superseded', supersededAt: revision.decidedAt ?? 0 }
+      : revision
+  )
 }
 
 /** Undefined when the scenario sets up neither, so other hosts answer as before. */
@@ -180,9 +197,13 @@ export function serveDeliveries(
     const refused = seeded?.deliverable === true
     io.record({ kind: 'write', method, params, result: { item: number, refused } })
     if (refused) {
+      // Past an acceptance, new work superseded it (bot-item-delivery-ledger.ts): the host says so.
+      const ledger = seeded.deliveries?.length
+        ? (botItemRevisionRefusalWords(supersededLedger(seeded.deliveries)) ?? '')
+        : ''
       throw new RuntimeClientError(
         'owner_acceptance_required',
-        `Item ${number} needs your owner's acceptance before it closes: it has 1 worker. Hand it over for acceptance: \`knotport bot item deliver ${number} --summary '<what changed, where it is, how to check it>'\` (your owner gets Accept and Request changes). --force does not apply.`
+        `Item ${number} needs your owner's acceptance before it closes: it has 1 worker. ${ledger ? `${ledger} ` : ''}Hand it over for acceptance: \`knotport bot item deliver ${number} --summary '<what changed, where it is, how to check it>'\` (your owner gets Accept and Request changes). --force does not apply.`
       )
     }
     return { item: { ...closed, status: 'done' }, eventId: 'e3' }
@@ -198,13 +219,27 @@ export function serveDeliveries(
       result: { item: number, files: sentFiles(files) }
     })
     const ask = botItemDeliveryAsk(String(params.summary ?? ''))
+    const seeded = state.items.find((entry) => entry.number === number)
+    // The next revision after the item's ledger, with how far the bot said the work got.
+    const maturity = parseBotItemDeliveryMaturity(params.maturity)
+    const revision = {
+      rev: (seeded?.deliveries?.at(-1)?.rev ?? 0) + 1,
+      ...(maturity ? { maturity } : {})
+    }
     return {
       item: {
         ...delivered,
         status: 'needs_you',
-        question: { eventId: 'e4', text: ask.context ?? '', intent: 'verify', delivery: true }
+        question: {
+          eventId: 'e4',
+          text: ask.context ?? '',
+          intent: 'verify',
+          delivery: true,
+          revision
+        }
       },
-      eventId: 'e4'
+      eventId: 'e4',
+      delivery: { deliveryId: 'e4', ...revision }
     }
   }
   if (state.items && (method === 'bots.items.set' || method === 'bots.items.link')) {

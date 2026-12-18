@@ -2,7 +2,7 @@
 // must: it is the question); any other status clears that question. A closed item reopens here.
 import { randomUUID } from 'node:crypto'
 import { assertBotItemSetInput, assertBotItemVersion, WAIT_WORDS } from './bot-item-edit-validation'
-import { isOpenBotItemStatus } from '../../shared/bots/bot-items'
+import { botItemEventId, isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { inferBotItemWriteIntent } from '../../shared/bots/bot-item-owner-action'
 import { BotItemError } from './bot-item-error'
 import {
@@ -24,6 +24,7 @@ import {
 import { BotItemsReads } from './bot-items-reads'
 import type { BotItemRecord } from './bot-items-schema'
 import { assertBotItemAcceptance, hasBotItemDeliverableEvidence } from './bot-item-acceptance'
+import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
 
 export { assertBotItemVersion }
 
@@ -190,10 +191,15 @@ export class BotItemsEdits extends BotItemsReads {
       changes.ask?.intent ??
       changes.intent ??
       (changes.status === 'needs_you' ? (inferBotItemWriteIntent(changes) ?? undefined) : undefined)
+    // A delivery is the item's next revision, numbered here so two at once never share one.
+    const revision = changes.ask?.delivery
+      ? nextBotItemDeliveryRevision(this.db, uid, changes.revision)
+      : null
     const commentData =
       commentText !== undefined || changes.ask
         ? {
             ...botItemCommentData(commentText, changes.ask, intent),
+            ...(revision ? { revision } : {}),
             ...images,
             ...(changes.admittedFiles?.length ? { admittedFiles: changes.admittedFiles } : {}),
             ...(changes.ask && changes.askedInConversation
@@ -268,7 +274,11 @@ export class BotItemsEdits extends BotItemsReads {
     if (status !== undefined && !reopening) {
       eventId = move(comment)
     }
-    return { uid, eventId }
+    const delivery =
+      revision && comment !== null
+        ? { delivery: { deliveryId: botItemEventId(comment), ...revision } }
+        : {}
+    return { uid, eventId, ...delivery }
   }
 
   private writeFields(

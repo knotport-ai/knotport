@@ -10,7 +10,6 @@ import {
 } from '../../shared/bots/bot-item-owner-action'
 import { terminalWorkerTargetOfRef } from '../../shared/bots/bot-item-terminal-ref'
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../shared/bots/bot-item-version-capability'
-import { BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY } from '../../shared/bot-runtime-capabilities'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import {
@@ -42,6 +41,7 @@ import {
   type BotItemWriteView
 } from './bot-items-format'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
+import { deliveryNeeds, deliveryRevisionFlags, type HostNeed } from './bot-item-deliver-flags'
 
 type Flags = HandlerContext['flags']
 const ItemVersionHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
@@ -78,32 +78,20 @@ function print<T extends BotItemsView>(
   printResult(response, false, format)
 }
 
-/** A host capability a write needs, and what to say to a host without it. */
-type HostNeed = { capability: string; refused: string }
-
 const VERSION_NEED: HostNeed = {
   capability: BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY,
   refused:
     'This Knotport host cannot check an item version before writing. Update Knotport on that host.'
 }
 
-const ACCEPTANCE_NEED: HostNeed = {
-  capability: BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
-  refused:
-    'This Knotport host does not take item deliveries yet. Update Knotport on that host, or ask your owner to check the result with `knotport bot item set <id> --status needs-you --intent verify`.'
-}
-
 async function write(
   { client, json, flags }: HandlerContext,
   method: string,
   params: Record<string, unknown> & { expectedVersion?: number },
-  need?: HostNeed
+  need: readonly HostNeed[] = []
 ): Promise<void> {
   const request = { ...callerChat(), ...params }
-  const needs = [
-    ...(params.expectedVersion === undefined ? [] : [VERSION_NEED]),
-    ...(need ? [need] : [])
-  ]
+  const needs = [...(params.expectedVersion === undefined ? [] : [VERSION_NEED]), ...need]
   const result =
     needs.length === 0
       ? await callBots<BotItemWriteView>(client, method, request)
@@ -219,6 +207,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
         '--expected-version needs a positive integer.'
       )
     }
+    const revision = deliveryRevisionFlags(flags)
     await write(
       ctx,
       'bots.items.deliver',
@@ -227,9 +216,10 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
         summary: await readTextOrFileFlag(flags, cwd, 'summary', true),
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
         ...optional('ask', getOptionalStringFlag(flags, 'ask')),
+        ...revision,
         ...files(flags, cwd)
       },
-      ACCEPTANCE_NEED
+      deliveryNeeds(revision)
     )
   },
   'bot item comment': async (ctx) => {

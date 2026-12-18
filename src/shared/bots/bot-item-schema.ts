@@ -21,6 +21,12 @@ import {
   type BotItemWorkerState
 } from './bot-items'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  BOT_ITEM_DELIVERY_DECISIONS,
+  BOT_ITEM_DELIVERY_MATURITIES,
+  BOT_ITEM_DELIVERY_OUTCOMES,
+  type BotItemDeliveryRevision
+} from './bot-item-delivery-revision'
 
 const WORKER_STATES = hostUnionArms<BotItemWorkerState>({
   working: true,
@@ -149,6 +155,32 @@ export const BotItemEventSchema: z.ZodType<BotItemEvent, unknown> = lazyZodSchem
   })
 )
 
+// A newer host's outcome or maturity drops that one revision, never the item: the ledger is display only.
+const deliveryRevisionSchema: z.ZodType<BotItemDeliveryRevision, unknown> = lazyZodSchema(() =>
+  z.looseObject({
+    rev: z.number().int().positive(),
+    deliveryId: z.string(),
+    deliveredAt: z.number(),
+    outcome: z.enum(BOT_ITEM_DELIVERY_OUTCOMES),
+    maturity: salvagedOptional('maturity', z.enum(BOT_ITEM_DELIVERY_MATURITIES)),
+    commit: salvagedOptional('commit', z.string()),
+    branch: salvagedOptional('branch', z.string()),
+    decision: salvagedOptional('decision', z.enum(BOT_ITEM_DELIVERY_DECISIONS)),
+    decidedAt: salvagedOptional('decidedAt', z.number()),
+    decidedBy: salvagedOptional(
+      'decidedBy',
+      z.looseObject({
+        kind: z.literal('owner'),
+        person: salvagedOptional(
+          'person',
+          z.looseObject({ accountId: z.string(), name: z.string() })
+        )
+      })
+    ),
+    supersededAt: salvagedOptional('supersededAt', z.number())
+  })
+)
+
 export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
@@ -188,6 +220,8 @@ export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
     othersLastEventId: z.string(),
     // Hosts before snoozing send none: not snoozed.
     snoozedUntil: z.number().nullable().catch(null),
+    // Hosts before the ledger send none; lists never carry it.
+    deliveries: salvagedOptional('deliveries', salvagingArray(deliveryRevisionSchema)),
     lastActivityAt: z.number(),
     createdAt: z.number(),
     updatedAt: z.number(),

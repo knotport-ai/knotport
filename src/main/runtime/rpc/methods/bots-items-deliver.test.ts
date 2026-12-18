@@ -7,11 +7,15 @@ import {
 import { BOT_ITEM_HANDLERS } from '../../../../cli/bots/bot-items'
 import type { HandlerContext } from '../../../../cli/dispatch/dispatch'
 import { BOT_ITEM_COMMAND_SPECS as specs } from '../../../../cli/specs/bot-items'
-import { BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import {
+  BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY
+} from '../../../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_ACCEPT,
   BOT_ITEM_DELIVERY_REQUEST_CHANGES
 } from '../../../../shared/bots/bot-item-delivery'
+import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
 import { callBotItemsOp } from '../../../bots/bot-items-ops'
 import { BotItemsStore } from '../../../bots/bot-items-store'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
@@ -23,6 +27,8 @@ import type * as CloseActsFor from './bots-items-close-acts-for'
 
 const bot = { kind: 'bot', botId: 'builder', chatId: 'home' } as const
 const OWNER = { kind: 'owner' } as const
+/** The host's clock, pinned: every write in these tests happens at this moment. */
+const NOW = 1_800_000_000_000
 
 vi.mock('./bots-items-write-support', async (actual) => ({
   ...(await actual<typeof WriteSupport>()),
@@ -40,9 +46,14 @@ vi.mock('./bots-items-close-acts-for', async (actual) => ({
   closingChatActsFor: async () => [{ kind: 'owner' }]
 }))
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 function harness() {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
   const store = BotItemsStore.open(':memory:')
   const add = (title: string, links: { kind: 'dispatch'; ref: string }[], selfClosing = false) =>
     store.add(
@@ -68,12 +79,14 @@ function harness() {
     close: async (...args: Parameters<BotItemsStore['close']>) =>
       callBotItemsOp(store, 'close', structuredClone(args))
   }
+  // The item's links as the close guard's light read shows them, PR states included.
+  const linked: { views: BotItemLinkView[] } = { views: [] }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these runtime fields.
   const context = {
     runtime: {
       botItems: {
         store: () => remote,
-        join: { readCloseGuardLinkViews: async () => [] },
+        join: { readCloseGuardLinkViews: async () => linked.views },
         refreshPrState: async () => null
       }
     }
@@ -123,8 +136,10 @@ function harness() {
     } as unknown as HandlerContext
     return BOT_ITEM_HANDLERS[`bot item ${rawArgs[2]}`]!(cli)
   }
-  vi.spyOn(console, 'log').mockImplementation(() => undefined)
-  return { store, add, run, calls, host }
+  const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+  /** What the last --json command printed. */
+  const output = (): Record<string, unknown> => JSON.parse(String(printed.mock.calls.at(-1)?.[0]))
+  return { store, add, run, calls, host, linked, output }
 }
 
 it('delivers for acceptance from the CLI, and refuses the bot’s own Done until the owner accepts', async () => {
@@ -187,7 +202,7 @@ it('delivers for acceptance from the CLI, and refuses the bot’s own Done until
     expect(store.get(uid)!.questionEvent).toBe(askId)
 
     // The owner's Accept closes it as theirs.
-    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], Date.now(), undefined, askId)
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], NOW, undefined, askId)
     expect(store.getStatus(uid)).toBe('done')
     expect(store.events(uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
       actor: OWNER,
@@ -222,6 +237,171 @@ it('lets the bot close a lookup it declared self-closing, from add or from set',
     add('Real work', [{ kind: 'dispatch', ref: 'ctx_2' }])
     await expect(run('bot', 'item', 'set', '3', '--self-closing')).rejects.toMatchObject({
       code: 'invalid_argument'
+    })
+  } finally {
+    store.dispose()
+  }
+})
+
+const LEDGER_HOST = [
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY
+]
+
+function pullRequest(state: 'open' | 'merged'): BotItemLinkView {
+  const ref = 'fixture-labs/workbench#12'
+  return {
+    kind: 'pr',
+    ref,
+    pr: {
+      shown: true,
+      ref,
+      number: 12,
+      url: 'https://example.com/fixture-labs/workbench/pull/12',
+      state,
+      checks: null,
+      review: null,
+      checkedAt: null
+    }
+  }
+}
+
+it('numbers each delivery and records how far its work got: stated, else read from linked PRs', async () => {
+  const { store, add, run, host, linked, output } = harness()
+  try {
+    host.capabilities = LEDGER_HOST
+    const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    await run(
+      'bot',
+      'item',
+      'deliver',
+      '1',
+      '--summary',
+      'Fixed on a local branch.',
+      '--maturity',
+      'Local-Only',
+      '--branch',
+      'fix/flaky',
+      '--commit',
+      'abc1234'
+    )
+    const v1 = store.get(uid)!.questionEvent!
+    expect(output()).toMatchObject({
+      result: {
+        delivery: {
+          deliveryId: `e${v1}`,
+          rev: 1,
+          maturity: 'local-only',
+          branch: 'fix/flaky',
+          commit: 'abc1234'
+        }
+      }
+    })
+    expect(output().result).not.toHaveProperty('advice')
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_REQUEST_CHANGES, OWNER, [], NOW, undefined, v1)
+
+    // Unstated, with a worker on the item and no PR to read: delivered, with advice to say how far it got.
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Retry count is 3 now.')
+    expect(output()).toMatchObject({
+      result: { delivery: { rev: 2 }, advice: { codes: ['no_maturity'] } }
+    })
+    expect(output()).not.toHaveProperty('result.delivery.maturity')
+
+    // A linked open PR says it for the bot; a merged one says merged.
+    linked.views = [pullRequest('open')]
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Opened the PR.')
+    expect(output()).toMatchObject({ result: { delivery: { rev: 3, maturity: 'pr-open' } } })
+    expect(output().result).not.toHaveProperty('advice')
+    linked.views = [pullRequest('merged')]
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Merged.')
+    expect(output()).toMatchObject({ result: { delivery: { rev: 4, maturity: 'merged' } } })
+    // What the bot states wins over what the PRs say.
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Docs only.', '--maturity', 'none')
+    expect(output()).toMatchObject({ result: { delivery: { rev: 5, maturity: 'none' } } })
+    expect(store.closeFacts(uid).revisions.map(({ rev, outcome }) => [rev, outcome])).toEqual([
+      [1, 'changes-requested'],
+      [2, 'superseded'],
+      [3, 'superseded'],
+      [4, 'superseded'],
+      [5, 'pending']
+    ])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('refuses revision flags a host before the ledger would drop, and bad ones, before anything is written', async () => {
+  const { store, add, run, calls } = harness()
+  try {
+    const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    // The harness host advertises deliveries (v1) but not the ledger (v2).
+    await expect(
+      run('bot', 'item', 'deliver', '1', '--summary', 'Pushed.', '--maturity', 'pushed')
+    ).rejects.toMatchObject({
+      code: 'incompatible_runtime',
+      message: expect.stringMatching(/does not record --maturity, --commit or --branch/)
+    })
+    expect(store.getStatus(uid)).toBe('working')
+    expect(store.closeFacts(uid).revisions).toEqual([])
+
+    const sent = calls.length
+    for (const flags of [
+      ['--maturity', 'shipped'],
+      ['--commit', 'not-a-sha'],
+      ['--branch', 'has space'],
+      ['--branch', '../escape']
+    ]) {
+      await expect(
+        run('bot', 'item', 'deliver', '1', '--summary', 'Done.', ...flags)
+      ).rejects.toMatchObject({ code: 'invalid_argument' })
+    }
+    expect(calls).toHaveLength(sent)
+
+    // Without them, the same host takes the delivery as before.
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Fixed.')
+    expect(store.getStatus(uid)).toBe('needs_you')
+    // The host checks the flags again for callers that skip the CLI.
+    const deliver = BOT_ITEMS_WRITE_METHODS.find((method) => method.name === 'bots.items.deliver')!
+    const base = { callerSessionId: 'home', item: '1', summary: 'Fixed.' }
+    expect(deliver.params.safeParse(base).success).toBe(true)
+    expect(deliver.params.safeParse({ ...base, maturity: 'shipped' }).success).toBe(false)
+    expect(deliver.params.safeParse({ ...base, commit: 'xyz' }).success).toBe(false)
+    expect(deliver.params.safeParse({ ...base, branch: 'a b' }).success).toBe(false)
+  } finally {
+    store.dispose()
+  }
+})
+
+it('stale-acceptance-after-new-revision: the bot’s Done is refused on v1’s acceptance once new work lands', async () => {
+  const { store, add, run, host, output } = harness()
+  try {
+    host.capabilities = LEDGER_HOST
+    const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Fixed.', '--maturity', 'pr-open')
+    const v1 = store.get(uid)!.questionEvent!
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], NOW, undefined, v1)
+    expect(store.getStatus(uid)).toBe('done')
+
+    await run('bot', 'item', 'set', '1', '--status', 'in-progress')
+    store.link(uid, [{ kind: 'dispatch', ref: 'ctx_2' }], bot)
+    await expect(run('bot', 'item', 'done', '1')).rejects.toMatchObject({
+      code: 'owner_acceptance_required',
+      message: expect.stringMatching(
+        /They accepted delivery v1 \(e\d+\), but new work came after it/
+      ),
+      data: {
+        acceptance: { revision: { rev: 1, outcome: 'superseded' }, acceptedDelivery: `e${v1}` }
+      }
+    })
+    expect(store.getStatus(uid)).toBe('working')
+
+    await run('bot', 'item', 'deliver', '1', '--summary', 'One more fix.', '--maturity', 'merged')
+    expect(output()).toMatchObject({ result: { delivery: { rev: 2, maturity: 'merged' } } })
+    const v2 = store.get(uid)!.questionEvent!
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], NOW, undefined, v2)
+    expect(store.getStatus(uid)).toBe('done')
+    expect(store.events(uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
+      data: { to: 'done', cause: 'accept', delivery: `e${v2}`, rev: 2 }
     })
   } finally {
     store.dispose()

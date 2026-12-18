@@ -64,7 +64,7 @@ export function NativeChatBotNeedsYouCard({
 }) {
   const t = useTranslate()
   const [expanded, setExpanded] = useState(false)
-  const { item, question, answer, intent, delivery, unavailable } = useLiveDecision(
+  const { item, question, answer, intent, delivery, revision, unavailable } = useLiveDecision(
     bot,
     anchor.uid,
     anchor.questionId
@@ -100,6 +100,7 @@ export function NativeChatBotNeedsYouCard({
             number={item.number}
             intent={intent ?? anchor.intent}
             delivery={delivery}
+            revision={revision}
           />
         ) : null}
         <p

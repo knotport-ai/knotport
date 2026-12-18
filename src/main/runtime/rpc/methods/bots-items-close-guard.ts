@@ -6,7 +6,8 @@ import {
   assertBotItemCloseAllowed,
   inspectBotItemCloseGuard
 } from '../../../bots/bot-item-close-guard'
-import { isLiveBotItemWorker, type BotItemLinkView } from '../../../../shared/bots/bot-items'
+import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
+import { latestBotItemWorkDoneAt } from '../../../bots/bot-item-gate-view'
 import { assertBotItemCloseForceArgs, linkWords } from '../../../bots/bot-items-input'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
 import { assertBotItemOwnerWrite } from '../../../bots/bot-items-tables'
@@ -36,13 +37,7 @@ export async function checkBotItemCloseGuard(args: {
     // A worker that settled after the owner last accepted hands over again: its result is new.
     links = rawLinks.length > 0 ? await botItems.join.readCloseGuardLinkViews(rawLinks) : []
     context.signal?.throwIfAborted()
-    const latestWorkDoneAt = links.reduce<number | null>(
-      (latest, link) =>
-        link.kind === 'dispatch' && link.settledAt !== null && !isLiveBotItemWorker(link.state)
-          ? Math.max(latest ?? 0, link.settledAt)
-          : latest,
-      null
-    )
+    const latestWorkDoneAt = latestBotItemWorkDoneAt(links)
     assertBotItemAcceptance(item, facts, { force, latestWorkDoneAt })
   }
   if (force) {

@@ -33,6 +33,8 @@ export type BotItemWriteResult = {
   unchanged?: boolean
   /** A Needs you ask that may be hard to read: why, and one tip for the bot. */
   advice?: BotItemAskAdvice
+  /** A delivery it posted: its comment (`e<id>`) and the revision it recorded. */
+  delivery?: BotItemWriteOutcome['delivery']
 }
 
 /** Stops a write when the caller is not a bot chat, before any store work. The writer is the session

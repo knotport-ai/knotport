@@ -657,12 +657,14 @@ describe('bot item close guard', () => {
     const worker = makeWorker('running')
     const h = createHarness()
     const item = h.addItem('Deliverable', [{ kind: 'dispatch', ref: worker }], 'working', 'accepts')
-    const acceptedAt = Date.now() - 60_000
+    // Long before the worker below finishes, whenever this runs.
+    const acceptedAt = 1_700_000_000_000
     const delivered = await deliverMethod.handler(
       { item: String(item.number), summary: 'Fixed the flaky test; see the diff.' },
       h.context
     )
-    expect(delivered).not.toHaveProperty('advice')
+    // No ask advice (the host wrote the ask); only the tip to say how far a worker's result got.
+    expect(delivered).toMatchObject({ advice: { codes: ['no_maturity'] } })
     expect(store.getStatus(item.uid)).toBe('needs_you')
     const askId = store.get(item.uid)!.questionEvent!
     expect(store.viewRows([item.uid]).questions[item.uid]?.data).toMatchObject({
@@ -720,18 +722,26 @@ describe('bot item close guard', () => {
     expect(store.events(item.uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
       kind: 'status',
       actor: OWNER,
-      data: { from: 'needs_you', to: 'done', cause: 'accept', delivery: `e${second}` }
+      data: { from: 'needs_you', to: 'done', cause: 'accept', delivery: `e${second}`, rev: 2 }
     })
 
     // Reopened, and the worker finishes after that acceptance: its result is new, so the bot's
-    // Done waits for the owner again.
+    // Done waits for the owner again, and the refusal names the revision that acceptance was for.
     store.ownerStatus({ uids: [item.uid], to: 'working' }, OWNER)
     db.completeDispatch(worker)
     await expect(
       doneMethod.handler({ item: String(item.number) }, h.context)
     ).rejects.toMatchObject({
       code: 'owner_acceptance_required',
-      message: expect.stringMatching(/the work moved on since they last accepted/)
+      message: expect.stringMatching(
+        /the work moved on since they last accepted[\s\S]*They accepted delivery v2 \(e\d+\), but new work came after it/
+      ),
+      data: {
+        acceptance: {
+          revision: { rev: 2, outcome: 'superseded' },
+          acceptedDelivery: `e${second}`
+        }
+      }
     })
     expect(store.getStatus(item.uid)).toBe('working')
   })

@@ -8,6 +8,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { markdownPlainLine } from '../markdown/markdown-plain-line'
 import { BOT_ITEM_LIMITS } from './bot-items'
 import { matchPickedOptions } from './bot-item-ask-multi-match'
+import { botItemDeliveryRevisionMarkOf } from './bot-item-delivery-revision'
 import {
   BOT_ITEM_OWNER_ACTION_KINDS,
   resolveBotItemOwnerActionFromEventData,
@@ -337,6 +338,8 @@ export function botItemQuestionView(
 ): BotItemQuestionView {
   const shape = botItemQuestionShape(data)
   const { intent } = resolveBotItemOwnerActionFromEventData(data)
+  const delivery = botItemAskOf(data)?.delivery === true
+  const revision = delivery ? botItemDeliveryRevisionMarkOf(data) : null
   const decisions = openLines
     ? shape.decisions.flatMap((decision, line) =>
         openLines.includes(line) ? [{ ...decision, line }] : []
@@ -353,6 +356,7 @@ export function botItemQuestionView(
     ...(openLines ? { originalPrompts: shape.decisions.map((d) => d.question) } : {}),
     ...(decisions.length > 0 ? { decisions } : {}),
     ...(intent ? { intent } : {}),
-    ...(botItemAskOf(data)?.delivery ? { delivery: true as const } : {})
+    ...(delivery ? { delivery: true as const } : {}),
+    ...(revision ? { revision } : {})
   }
 }

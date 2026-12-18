@@ -5,6 +5,7 @@ import {
   type BotItemStatus
 } from '../../shared/bots/bot-items'
 import { botItemAskIsDelivery } from '../../shared/bots/bot-item-owner-action'
+import { botItemDeliveryRevisionMarkOf } from '../../shared/bots/bot-item-delivery-revision'
 import { BOT_ITEM_SNOOZE_MAX_MS } from '../../shared/bots/bot-item-snooze'
 import { BotItemError } from './bot-item-error'
 import {
@@ -87,12 +88,13 @@ export class BotItemsOwner extends BotItemOwnerComments {
       input.to === 'done' && item.status === 'needs_you' && item.questionEvent !== null
         ? this.botQuestion(item.questionEvent)
         : null
+    const rev = question ? botItemDeliveryRevisionMarkOf(question.data)?.rev : undefined
     const accepted =
       input.to === 'done'
         ? {
             cause: 'accept',
             ...(question && botItemAskIsDelivery(question.data)
-              ? { delivery: botItemEventId(question.id) }
+              ? { delivery: botItemEventId(question.id), ...(rev === undefined ? {} : { rev }) }
               : {})
           }
         : {}

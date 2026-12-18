@@ -1,5 +1,6 @@
 // The acceptance gate's words in a bot's mail: its owner accepted a delivery, asked for changes, or
 // let the bot close the item itself (bot-item-acceptance.ts).
+import { botItemDeliveryRevisionName } from '../../shared/bots/bot-item-delivery-revision'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
 type MailLine = { event: BotItemEventRecord; item: Pick<BotItemRecord, 'number'> }
@@ -16,13 +17,28 @@ export function autoCloseGrant(event: BotItemEventRecord): boolean | null {
   return typeof to === 'boolean' ? to : null
 }
 
+/** The revision an owner's move names (` v2`, ` on v2`); empty for one from before revisions. */
+function revisionWords(event: BotItemEventRecord, lead = ''): string {
+  const rev = event.data.rev
+  return typeof rev === 'number' && Number.isSafeInteger(rev) && rev > 0
+    ? ` ${lead ? `${lead} ` : ''}${botItemDeliveryRevisionName(rev)}`
+    : ''
+}
+
+function nextRevisionWords(event: BotItemEventRecord): string {
+  const rev = event.data.rev
+  return typeof rev === 'number' && Number.isSafeInteger(rev) && rev > 0
+    ? `, which becomes ${botItemDeliveryRevisionName(rev + 1)}`
+    : ''
+}
+
 /** What the mail tells the bot to do next about acceptance. `changesRequested` so the plain "answered"
  *  line stands aside for the Request changes one, which says what to do. */
 export function acceptanceNextLines(
   lines: readonly MailLine[],
   who: string
 ): { next: (string | null)[]; changesRequested: boolean } {
-  const accepted = lines.some(
+  const accepted = lines.find(
     ({ event }) =>
       event.kind === 'status' && event.data.to === 'done' && event.data.cause === 'accept'
   )
@@ -34,10 +50,10 @@ export function acceptanceNextLines(
     changesRequested: changes !== undefined,
     next: [
       accepted
-        ? `${who} accepted your delivery, which closed the item: nothing more is owed on it.`
+        ? `${who} accepted your delivery${revisionWords(accepted.event)}, which closed the item: nothing more is owed on it.`
         : null,
       changes
-        ? `${who} requested changes: read their notes on the item, make them, and hand the result over again with \`knotport bot item deliver ${changes.item.number} --summary '...'\`.`
+        ? `${who} requested changes${revisionWords(changes.event, 'on')}: read their notes on the item, make them, and hand the result over again with \`knotport bot item deliver ${changes.item.number} --summary '...'\`${nextRevisionWords(changes.event)}.`
         : null,
       autoClose
         ? autoCloseGrant(autoClose.event)

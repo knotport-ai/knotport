@@ -28534,6 +28534,23 @@
         },
         "verify": "확인 대기"
       },
+      "delivery": {
+        "maturity": {
+          "localOnly": "로컬 전용",
+          "pushed": "푸시됨",
+          "prOpen": "PR 열림",
+          "merged": "병합됨"
+        },
+        "revision": "v{{rev}}",
+        "outcome": {
+          "pending": "확인 대기",
+          "accepted": "수락됨",
+          "changesRequested": "변경 요청됨",
+          "answered": "답변함",
+          "superseded": "대체됨"
+        },
+        "trail": "전달 기록"
+      },
       "review": {
         "changed": "요청 후 작업 설명이 변경되었습니다.",
         "confirm": "설명은 변경될 수 있습니다. 결정하기 전에 버전을 확인하세요.",
@@ -28571,6 +28588,9 @@
         "changed": "· {{field}} 변경함",
         "closed": "· 이 항목을 완료로 표시함",
         "accepted": "· 이 항목을 수락하고 완료로 표시함",
+        "acceptedRevision": "· {{rev}}을(를) 수락하고 완료로 표시함",
+        "requestedChanges": "· {{rev}}에 변경을 요청함",
+        "requestedChangesPlain": "· 변경을 요청함",
         "autoCloseGranted": "· 작업이 끝나면 봇이 이 항목을 닫도록 허용함",
         "autoCloseTakenBack": "· 봇이 이 항목을 닫도록 한 허용을 취소함",
         "selfClosingDeclared": "· 이 항목을 자체 종료로 선언함: 전달할 것 없음",

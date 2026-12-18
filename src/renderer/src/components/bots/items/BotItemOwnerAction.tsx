@@ -10,6 +10,7 @@ import {
   botItemOwnerActionLabel,
   resolveBotItemOwnerActionFromQuestion
 } from '../../../../../shared/bots/bot-item-owner-action'
+import { BotItemDeliveryMark } from './BotItemDeliveryMark'
 
 export function BotItemOwnerActionLine({
   question
@@ -66,6 +67,9 @@ export function BotItemQuestionCard({
             {intentLabel}
             {number !== undefined ? (
               <span className="font-normal text-muted-foreground">#{number}</span>
+            ) : null}
+            {ownerAction.delivery && question.revision ? (
+              <BotItemDeliveryMark revision={question.revision} />
             ) : null}
           </span>
         ) : null}
