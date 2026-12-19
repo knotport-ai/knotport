@@ -20,7 +20,13 @@ import { runEndStateVerifier } from '../runner/verify.mjs'
 import { runVerifier as verifyC11 } from '../tasks/C1/C1.1-parallel-worktree-dependency-merge/verifier/verify.mjs'
 import { runVerifier as verifyC12 } from '../tasks/C1/C1.2-admission-cap-concurrency-bound/verifier/verify.mjs'
 import { runVerifier as verifyC14 } from '../tasks/C1/C1.4-base-drift-rebase-preservation/verifier/verify.mjs'
-import { makeTempDir, removeTempDirs, writeJson, failedIds, dispatchDb } from './track-c-adversarial-helpers.mjs'
+import {
+  makeTempDir,
+  removeTempDirs,
+  writeJson,
+  failedIds,
+  dispatchDb
+} from './track-c-adversarial-helpers.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const REPO_ROOT = path.resolve(BENCH_ROOT, '..', '..')

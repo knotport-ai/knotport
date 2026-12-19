@@ -577,7 +577,13 @@ export function runPromptAudit({
   })
   const markdown = renderPromptAuditMarkdown(proposal)
   const writtenFiles = proposalOut
-    ? writeProposalArtifacts({ proposal, markdown, proposalOut, repoRoot, baseName: 'prompt-audit-proposal' })
+    ? writeProposalArtifacts({
+        proposal,
+        markdown,
+        proposalOut,
+        repoRoot,
+        baseName: 'prompt-audit-proposal'
+      })
     : []
 
   return { proposal, markdown, writtenFiles }

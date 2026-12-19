@@ -22,12 +22,13 @@ import {
   writeTrialTranscript
 } from './bot-orchestration-eval-track-b-trial'
 
-
 async function main(): Promise<void> {
   const planPath = parseFlag(process.argv.slice(2), 'plan')
   const outPath = parseFlag(process.argv.slice(2), 'out')
   if (!planPath) {
-    throw new Error('Usage: bot-orchestration-eval-track-b-bridge.ts --plan <plan.json> [--out <result.json>]')
+    throw new Error(
+      'Usage: bot-orchestration-eval-track-b-bridge.ts --plan <plan.json> [--out <result.json>]'
+    )
   }
 
   const plan = parseBridgePlan(await readFile(planPath, 'utf8'))
@@ -117,7 +118,9 @@ async function main(): Promise<void> {
       }
 
       const finalThread = thread!
-      const failures = infra ? [`infrastructure: ${infra}`] : gradeThread(finalThread, scenario.checks)
+      const failures = infra
+        ? [`infrastructure: ${infra}`]
+        : gradeThread(finalThread, scenario.checks)
       const pass = !infra && failures.length === 0
       const { usage, providerCostUsd } = summarizeThreadUsage(finalThread, entry.agent)
       const { shape, humanTurns, escalations } = extractOrchestrationShape(finalThread)
@@ -183,6 +186,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  process.stderr.write(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n`)
+  process.stderr.write(
+    `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+  )
   process.exitCode = 1
 })

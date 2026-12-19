@@ -7,7 +7,7 @@ description: >
   v0.30.0 adapters/osworld (Ubuntu OSWorld-Verified, excluding Google Drive
   credential tasks) comparing Knotport profiles against external CLIs.
 harbor:
-  version: "0.30.0"
+  version: '0.30.0'
   tag: v0.30.0
   commit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
   repository: https://github.com/harbor-framework/harbor

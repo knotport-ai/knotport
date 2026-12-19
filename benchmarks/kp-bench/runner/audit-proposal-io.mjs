@@ -76,8 +76,14 @@ export function writeProposalArtifacts({ proposal, markdown, proposalOut, repoRo
     const jsonPath = safeOut.replace(/\.md$/, '.json')
     const mdPath = safeOut.replace(/\.json$/, '.md')
     const [first, second] = safeOut.endsWith('.json')
-      ? [[jsonPath, json], [mdPath, markdown]]
-      : [[mdPath, markdown], [jsonPath, json]]
+      ? [
+          [jsonPath, json],
+          [mdPath, markdown]
+        ]
+      : [
+          [mdPath, markdown],
+          [jsonPath, json]
+        ]
     for (const [file, text] of [first, second]) {
       writeFileSync(file, text, 'utf8')
       writtenFiles.push(file)

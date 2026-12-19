@@ -514,7 +514,13 @@ export function runHarnessAudit({
   })
   const markdown = renderHarnessAuditMarkdown(proposal)
   const writtenFiles = proposalOut
-    ? writeProposalArtifacts({ proposal, markdown, proposalOut, repoRoot, baseName: 'harness-audit-proposal' })
+    ? writeProposalArtifacts({
+        proposal,
+        markdown,
+        proposalOut,
+        repoRoot,
+        baseName: 'harness-audit-proposal'
+      })
     : []
 
   return { proposal, markdown, writtenFiles }
