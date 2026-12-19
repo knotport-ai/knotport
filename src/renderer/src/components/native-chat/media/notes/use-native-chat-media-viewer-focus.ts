@@ -1,16 +1,10 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useRef } from 'react'
 
-/** One open viewer, across the images it steps through (each mounts its own body): where focus was
- *  when it opened, the opener's ancestors (to find its replacement), and how many bodies are
- *  mounted. */
-export type NativeChatMediaViewerFocusSession = {
+/** One open viewer (the same body across every image it steps through): where focus was when it
+ *  opened, and the opener's ancestors, to find its replacement if the opener is gone on close. */
+type NativeChatMediaViewerFocusSession = {
   opener: Element | null
   around: Element[]
-  bodies: number
-}
-
-export function useNativeChatMediaViewerFocusSession(): RefObject<NativeChatMediaViewerFocusSession> {
-  return useRef<NativeChatMediaViewerFocusSession>({ opener: null, around: [], bodies: 0 })
 }
 
 /** How far up from the opener its replacement is looked for. */
@@ -33,13 +27,6 @@ function replacementFor(opener: Element, around: readonly Element[]): HTMLElemen
     (control) => control.tagName === opener.tagName && label(control) === label(opener)
   )
   return alike.at(-1) ?? controls[0] ?? null
-}
-
-function enterBody(session: NativeChatMediaViewerFocusSession): () => void {
-  session.bodies += 1
-  return () => {
-    session.bodies -= 1
-  }
 }
 
 // The control the pointer last pressed. A mouse click on a tile may leave focus on the page (macOS
@@ -82,29 +69,21 @@ export function nominateNativeChatMediaViewerTile(group: Element | null, at: num
 }
 
 function openBody(session: NativeChatMediaViewerFocusSession, event: Event): void {
-  // The first image records the opener; a stepped-to image finds focus already inside the viewer.
-  if (session.opener === null) {
-    const active = document.activeElement
-    session.opener = nominated ?? (active && active !== document.body ? active : pressed)
-    nominated = null
-    session.around = []
-    for (
-      let element = session.opener?.parentElement ?? null;
-      element && session.around.length < AROUND_LEVELS;
-      element = element.parentElement
-    ) {
-      session.around.push(element)
-    }
+  const active = document.activeElement
+  session.opener = nominated ?? (active && active !== document.body ? active : pressed)
+  nominated = null
+  session.around = []
+  for (
+    let element = session.opener?.parentElement ?? null;
+    element && session.around.length < AROUND_LEVELS;
+    element = element.parentElement
+  ) {
+    session.around.push(element)
   }
   event.preventDefault()
 }
 
 function closeBody(session: NativeChatMediaViewerFocusSession, event: Event): void {
-  if (session.bodies > 0) {
-    // Stepped to another image: its body has focus now.
-    event.preventDefault()
-    return
-  }
   const previous = session.opener
   const around = session.around
   session.opener = null
@@ -125,16 +104,14 @@ function closeBody(session: NativeChatMediaViewerFocusSession, event: Event): vo
   }
 }
 
-/** Focus for one image's body: it starts on the media, and only closing the viewer (not stepping to
- *  another image) returns it to what opened the viewer. */
-export function useNativeChatMediaViewerFocus(
-  session: RefObject<NativeChatMediaViewerFocusSession>,
-  focusMedia: () => void
-): {
+/** Focus for the viewer: it starts on the media when the viewer opens and stays where it is while
+ *  the viewer steps between images (no ring flashes on a new element); closing returns it to what
+ *  opened the viewer. */
+export function useNativeChatMediaViewerFocus(focusMedia: () => void): {
   onOpenAutoFocus: (event: Event) => void
   onCloseAutoFocus: (event: Event) => void
 } {
-  useLayoutEffect(() => enterBody(session.current), [session])
+  const session = useRef<NativeChatMediaViewerFocusSession>({ opener: null, around: [] })
   return {
     onOpenAutoFocus: (event) => {
       openBody(session.current, event)

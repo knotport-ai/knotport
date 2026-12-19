@@ -496,7 +496,6 @@ src/components/native-chat/media/notes/NativeChatMediaMarks.tsx ring-1 6e28005f2
 src/components/native-chat/media/notes/NativeChatMediaMarks.tsx ring-4 2ab36b9e0158
 src/components/native-chat/media/notes/NativeChatMediaNotesPanel.tsx border a45f55ee7a95
 src/components/native-chat/media/notes/NativeChatMediaNotesPanel.tsx border a61da626e8e6
-src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx border 0a0d31484373
 src/components/native-chat/messages/actions/NativeChatRewindDialog.tsx border a2db142679d2
 src/components/native-chat/messages/diagnostics/NativeChatProviderDetails.tsx border cd4d7043035c
 src/components/native-chat/messages/events/NativeChatEventRow.tsx border-[1.5px] 5f647b47a24c
@@ -995,7 +994,6 @@ src/components/ucp/UcpResourceInspectorDialog.tsx border f1aa12628374
 src/components/ui/button.tsx border 0b5696e81673
 src/components/ui/button.tsx border 17ee19c0a05d
 src/components/ui/button.tsx border 261c616e5cf2
-src/components/ui/button.tsx border 2e8a5d0c307a
 src/components/ui/button.tsx border 577b0859174a
 src/components/ui/checkbox.tsx border 8cf3763473a6
 src/components/ui/color-picker.tsx border 3800d5be9417

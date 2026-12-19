@@ -95,6 +95,11 @@
   --color-chat-warning: var(--chat-warning);
   --color-media-canvas: var(--media-canvas);
   --color-media-canvas-foreground: var(--media-canvas-foreground);
+  --color-media-canvas-muted: var(--media-canvas-muted);
+  --color-media-dock: var(--media-dock);
+  --color-media-dock-hover: var(--media-dock-hover);
+  --color-media-dock-divider: var(--media-dock-divider);
+  --color-media-dock-faint: var(--media-dock-faint);
   --color-media-note: var(--media-note);
   --color-media-note-hover: var(--media-note-hover);
   --color-media-note-foreground: var(--media-note-foreground);
@@ -304,6 +309,8 @@
   --color-search-match: var(--markdown-search-match);
   --shadow-floating: 0 10px 24px rgb(0 0 0 / 0.18);
   --shadow-notice: var(--notice-shadow);
+  --shadow-media-dock: var(--media-dock-shadow);
+  --shadow-media-image: var(--media-image-shadow);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -1342,23 +1349,64 @@ body[data-modal-overlay-open]
   border-color: transparent;
 }
 
-/* Full-window image viewer: a neutral dark surround in either theme, so a picture's own colors read
-   true; numbered note marks in one hue that stays visible on any picture; and light "paper" tools and
-   notes panel floating over it, the same in both themes. */
+/* Full-window image viewer: numbered note marks in one hue that stays visible on any picture, and a
+   light "paper" notes panel floating over the picture, the same in both themes. */
 :root,
 .dark {
-  --media-canvas: #121212;
-  --media-canvas-foreground: #f5f5f5;
   --media-note: #2f5bd3;
   --media-note-hover: #244bb5;
   --media-note-foreground: #ffffff;
-  --media-note-ring: #8fb0ff;
   --media-note-selected: #ffd54a;
   --media-paper: #ffffff;
   --media-paper-foreground: #171717;
   --media-paper-muted: #575757;
   --media-paper-border: #e3e3e3;
   --media-paper-hover: #ececec;
+}
+
+/* The viewer's surround and its control dock follow the theme: frosted light glass over the app in
+   the light theme, so opening a picture never flashes dark, and a neutral near-black in the dark
+   theme, so a picture's own colors read true. The dock is set apart by its shadow, never a border. */
+:root {
+  --media-canvas: rgb(245 245 247 / 0.9);
+  --media-canvas-filter: blur(40px) saturate(150%);
+  --media-canvas-foreground: #1d1d1f;
+  --media-canvas-muted: #6e6e73;
+  --media-note-ring: #2f5bd3;
+  --media-dock: rgb(255 255 255 / 0.8);
+  --media-dock-filter: blur(24px) saturate(180%);
+  --media-dock-hover: rgb(0 0 0 / 0.06);
+  --media-dock-divider: rgb(0 0 0 / 0.1);
+  --media-dock-faint: rgb(29 29 31 / 0.42);
+  --media-dock-shadow: 0 10px 30px rgb(0 0 0 / 0.1), 0 2px 6px rgb(0 0 0 / 0.06);
+  /* Reaches 14px below the picture, inside the 16px a fitted picture keeps from the stage's
+     clipping edge, so the shadow never ends in a hard line. */
+  --media-image-shadow: 0 2px 12px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
+}
+
+.dark {
+  --media-canvas: #121212;
+  --media-canvas-filter: none;
+  --media-canvas-foreground: #f5f5f5;
+  --media-canvas-muted: #a1a1a6;
+  --media-note-ring: #8fb0ff;
+  --media-dock: rgb(40 40 44 / 0.86);
+  --media-dock-hover: rgb(255 255 255 / 0.09);
+  --media-dock-divider: rgb(255 255 255 / 0.12);
+  --media-dock-faint: rgb(245 245 247 / 0.45);
+  --media-dock-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  --media-image-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
+}
+
+/* Without blur a translucent surround would show the app sharp behind the picture: go solid. */
+:root[data-reduce-effects] {
+  --media-canvas: #f5f5f7;
+  --media-dock: #ffffff;
+}
+
+:root[data-reduce-effects].dark {
+  --media-canvas: #121212;
+  --media-dock: #28282c;
 }
 
 /* Re-evaluate chat colors where the appearance producer supplies their source colors. */

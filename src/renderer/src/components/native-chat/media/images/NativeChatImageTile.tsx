@@ -13,6 +13,7 @@ import {
 } from '../../../../../../shared/native-chat/media/remote-chat-image-url'
 import { NativeChatRemoteImageGate } from './NativeChatRemoteImageGate'
 import { ImageLabelChip, useTranscriptImageSrc, type ImageRef } from './transcript-image-source'
+import { preloadDecodedImage } from '../../../editor/document-images/decoded-image-cache'
 
 /** A thumbnail that asks to open the viewer; it reads its image only near the viewport. `className`
  *  sizes the tile (80 px squares by default) and `imageClassName` fits the image in it. */
@@ -142,6 +143,9 @@ function NativeChatImageTileContent({
         aria-label={`${viewImageLabel}: ${label}`}
         title={label}
         data-native-chat-copy-image-src={copyableNativeChatImageSrc(displaySrc)}
+        // Decoded while the pointer or focus is on its way, so the viewer opens on it at once.
+        onPointerEnter={() => displaySrc && void preloadDecodedImage(displaySrc)}
+        onFocus={() => displaySrc && void preloadDecodedImage(displaySrc)}
         onClick={onOpen}
         className="flex size-full cursor-zoom-in items-center justify-center overflow-hidden rounded-md border border-border bg-chat-canvas transition-colors hover:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >

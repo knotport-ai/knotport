@@ -8,8 +8,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
 import {
   acquireLocalImageSrcLease,
+  loadLocalImageSrc,
   useLocalImageSrcResult
 } from '@/components/editor/document-images/useLocalImageSrc'
+import {
+  useAdjacentImagePreload,
+  type ImagePreload
+} from '@/components/editor/document-images/use-decoded-image-frame'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatFileLinkContext } from '../../../links/actions/native-chat-file-link-context'
 import { copyableNativeChatImageSrc, keepPreviewOpenForChatMenu } from '../native-chat-image-copy'
@@ -38,9 +43,28 @@ function recoverFocus(content: HTMLElement, direction: StepDirection | null): vo
   ;(target ?? content).focus({ preventScroll: true })
 }
 
+/** Reads and decodes a gallery image ahead of a step to it, through the cache its tile reads. */
+function galleryImagePreload(entry: NativeChatGalleryEntry | undefined): ImagePreload | null {
+  if (!entry) {
+    return null
+  }
+  const { source } = entry.image
+  if (source.kind === 'url') {
+    return { key: entry.key, resolve: () => source.url }
+  }
+  const { rawSrc, filePath, connectionId, runtimeContext, access } = source
+  return {
+    key: entry.key,
+    resolve: () => loadLocalImageSrc(rawSrc, filePath, connectionId, runtimeContext, access),
+    lease: () => acquireLocalImageSrcLease(rawSrc, filePath, connectionId, runtimeContext, access)
+  }
+}
+
 export function NativeChatImageGalleryDialog({
   open,
   entry,
+  previousEntry,
+  nextEntry,
   position,
   count,
   announcement,
@@ -52,6 +76,9 @@ export function NativeChatImageGalleryDialog({
 }: {
   open: boolean
   entry: NativeChatGalleryEntry
+  /** The images a step would show, read and decoded ahead so the step swaps in at once. */
+  previousEntry?: NativeChatGalleryEntry
+  nextEntry?: NativeChatGalleryEntry
   /** Among images whose messages are still loaded. */
   position: number
   count: number
@@ -85,35 +112,21 @@ export function NativeChatImageGalleryDialog({
   const decoded = !readable || readable !== undecodable
   const src = decoded ? readable : undefined
   const failed = !decoded || (!readable && read.status === 'failed')
-  // Copy waits for this entry's image to load: a loading or failed image offers none.
-  const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null)
-  const copySrc =
-    src && loaded?.key === entry.key && loaded.src === src
-      ? copyableNativeChatImageSrc(src)
-      : undefined
+  // Copy offers the picture on screen: none before the first one shows or once one fails. While a
+  // step loads, the previous picture is still what shows.
+  const [onScreen, setOnScreen] = useState<string | null>(null)
+  const copySrc = onScreen ? copyableNativeChatImageSrc(onScreen) : undefined
 
-  // Pin the next image before the previous one lets go: releasing can prune and revoke it.
-  const lease = useRef<(() => void) | undefined>(undefined)
-  useLayoutEffect(() => {
-    const next = local
-      ? acquireLocalImageSrcLease(
-          local.rawSrc,
-          local.filePath,
-          local.connectionId,
-          local.runtimeContext,
-          local.access
-        )
-      : undefined
-    const previous = lease.current
-    lease.current = next
-    previous?.()
-  }, [local])
-  useLayoutEffect(
-    () => () => {
-      lease.current?.()
-      lease.current = undefined
-    },
-    []
+  // The shown image and its neighbors stay pinned and decoded; new pins come before old ones go,
+  // since releasing can prune and revoke the image being stepped to.
+  useAdjacentImagePreload(
+    open
+      ? [
+          galleryImagePreload(entry),
+          galleryImagePreload(previousEntry),
+          galleryImagePreload(nextEntry)
+        ]
+      : []
   )
 
   useLayoutEffect(() => {
@@ -130,8 +143,6 @@ export function NativeChatImageGalleryDialog({
 
   const step = (direction: StepDirection): void => {
     setMenuOpen(false)
-    // Stepping back to an image remounts it: its earlier load says nothing about the new one.
-    setLoaded(null)
     stepDirection.current = direction
     onStep(direction)
   }
@@ -186,8 +197,9 @@ export function NativeChatImageGalleryDialog({
       onOpenChange={(next) => !next && onClose('user')}
       src={src}
       imageKey={entry.key}
+      failed={failed}
       onImageError={() => setUndecodable(readable ?? null)}
-      onImageLoad={() => setLoaded(src ? { key: entry.key, src } : null)}
+      onShownImageChange={setOnScreen}
       title={image.title}
       showTitle
       fallback={
@@ -202,7 +214,8 @@ export function NativeChatImageGalleryDialog({
             )
           : loading
       }
-      // A download takes a while; an in-memory local image shows within a frame, so no chip flashes.
+      // Either chip shows only once a step has waited past its grace time; until then the previous
+      // image stays, so a quick local read never flashes one.
       loadingFallback={src && /^https?:/i.test(src) ? loading : undefined}
       data-native-chat-copy-image-src={copySrc}
       onInteractOutside={keepPreviewOpenForChatMenu}

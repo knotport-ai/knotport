@@ -27,6 +27,8 @@ export function useNativeChatNotesEditor(initial: {
   notes?: readonly NativeChatMediaNote[]
   /** Marks already drawn into the image; new numbers continue after them. */
   offset?: number
+  /** The image the notes are on: another image starts over, with nothing to undo into it. */
+  scope?: string
 }) {
   const offset = initial.offset ?? 0
   const [notes, setNotes] = useState<NativeChatMediaNote[]>(() => [...(initial.notes ?? [])])
@@ -38,6 +40,18 @@ export function useNativeChatNotesEditor(initial: {
   // Every change to the notes can be undone and redone, as in Knotport's other annotation tools.
   const [past, setPast] = useState<NativeChatMediaNote[][]>([])
   const [future, setFuture] = useState<NativeChatMediaNote[][]>([])
+  const [scope, setScope] = useState(initial.scope)
+  if (scope !== initial.scope) {
+    setScope(initial.scope)
+    setNotes([...(initial.notes ?? [])])
+    setPending(null)
+    setEditingId(null)
+    setDraftText('')
+    setConfirm(null)
+    setStatus(null)
+    setPast([])
+    setFuture([])
+  }
   // While Close prepares the marked image, the notes it draws can't change under it.
   const lockedRef = useRef(false)
   const [locked, setLockedState] = useState(false)

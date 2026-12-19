@@ -13,7 +13,12 @@ import {
 } from './markdown-image-carousel-export'
 import { PanZoomImageDialog } from './PanZoomImageDialog'
 import type { LocalImageSrcStatus } from './local-image-src-status'
-import { useLocalImageSrcResult } from './useLocalImageSrc'
+import {
+  acquireLocalImageSrcLease,
+  loadLocalImageSrc,
+  useLocalImageSrcResult
+} from './useLocalImageSrc'
+import { useAdjacentImagePreload, type ImagePreload } from './use-decoded-image-frame'
 
 type NonEmptyCarouselImages = [MarkdownCarouselImage, ...MarkdownCarouselImage[]]
 
@@ -198,6 +203,25 @@ function DocumentCarouselSlideImage({
   )
 }
 
+/** Reads and decodes a carousel image ahead of a step to it, through the cache its slide reads.
+ *  A web image is left to load when shown: nothing is fetched from the network ahead. */
+function documentCarouselPreload(
+  image: MarkdownCarouselImage | undefined,
+  imageContext: MarkdownCarouselImageContext
+): ImagePreload | null {
+  const rawSrc = image ? resolveDocumentCarouselSrc(image.src, imageContext) : null
+  if (!rawSrc || /^https?:/i.test(rawSrc)) {
+    return null
+  }
+  const { filePath, runtimeContext } = imageContext
+  const access = documentResourceAccess(filePath)
+  return {
+    key: rawSrc,
+    resolve: () => loadLocalImageSrc(rawSrc, filePath, undefined, runtimeContext, access),
+    lease: () => acquireLocalImageSrcLease(rawSrc, filePath, undefined, runtimeContext, access)
+  }
+}
+
 function DocumentCarouselLightbox({
   onOpenChange,
   images,
@@ -216,6 +240,14 @@ function DocumentCarouselLightbox({
   const { src, status } = useDocumentCarouselImageSrc(image.src, imageContext)
   const spinner = <Loader2 className="size-5 animate-spin text-muted-foreground" />
   const multi = images.length > 1
+  const near = (by: number): MarkdownCarouselImage | undefined =>
+    multi ? images[(active + by + images.length) % images.length] : undefined
+  // The shown image and its neighbors stay read and decoded, so a step swaps in at once.
+  useAdjacentImagePreload([
+    documentCarouselPreload(image, imageContext),
+    documentCarouselPreload(near(-1), imageContext),
+    documentCarouselPreload(near(1), imageContext)
+  ])
 
   return (
     <PanZoomImageDialog
@@ -241,6 +273,7 @@ function DocumentCarouselLightbox({
         ) : undefined
       }
       loadingFallback={spinner}
+      failed={status === 'failed'}
       fallback={
         status === 'loading' ? (
           spinner
