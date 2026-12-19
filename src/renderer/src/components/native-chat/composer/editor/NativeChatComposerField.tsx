@@ -1,7 +1,11 @@
 import { nativeChatEditorClass } from './native-chat-editor-class'
 import { useResendField } from '../resend/NativeChatResendField'
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
-import { NativeChatComposerCard, NativeChatComposerColumn } from './NativeChatComposerCard'
+import {
+  COMPOSER_TOOLBAR_ROW_OFFSET,
+  NativeChatComposerCard,
+  NativeChatComposerColumn
+} from './NativeChatComposerCard'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import {
   writeNativeChatComposerText,
@@ -357,7 +361,7 @@ export function NativeChatComposerField({
         <div
           className={cn(
             'flex flex-wrap items-center gap-2',
-            launch || editSession ? 'pt-0.5' : 'mt-2 -ml-1',
+            launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
             launch &&
               !isDictating &&

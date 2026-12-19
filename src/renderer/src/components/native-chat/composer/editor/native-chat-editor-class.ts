@@ -1,4 +1,5 @@
 import { cn } from '@/lib/class-names'
+import { COMPOSER_EDITOR_MIN_HEIGHT } from './NativeChatComposerCard'
 
 export function nativeChatEditorClass(
   launch: boolean,
@@ -15,8 +16,7 @@ export function nativeChatEditorClass(
       : 'max-h-[calc(8lh+0.5rem)] text-chat-foreground-strong placeholder:text-chat-foreground-faint [[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:has([data-native-chat-question-card])_&]:max-h-[calc(3lh+0.5rem)]',
     // A room's own hint is a reminder, not a status, so it reads paler than faint text.
     showsIdleHint && '[&_p.is-editor-empty:only-child]:before:!text-chat-hint',
-    !launch &&
-      (editSession ? 'min-h-7 pointer-coarse:min-h-11' : 'min-h-6 pointer-coarse:min-h-10'),
+    !launch && (editSession ? 'min-h-7 pointer-coarse:min-h-11' : COMPOSER_EDITOR_MIN_HEIGHT),
     'overflow-y-auto scrollbar-sleek',
     // Why: the editor is a contenteditable, which `:disabled` never matches.
     '[&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50'

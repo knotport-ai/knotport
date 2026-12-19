@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useRef, useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -7,6 +9,18 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
+import {
+  COMPOSER_CARD_PADDING,
+  COMPOSER_CARD_RADIUS,
+  COMPOSER_DOCK_VERTICAL_PADDING,
+  COMPOSER_EDITOR_MIN_HEIGHT,
+  COMPOSER_FOOTER_ROW_GEOMETRY,
+  COMPOSER_TOOLBAR_ROW_OFFSET,
+  NativeChatComposerCard,
+  NativeChatComposerColumn
+} from '../../native-chat/composer/editor/NativeChatComposerCard'
+import { NativeChatComposerFooter } from '../../native-chat/composer/controls/NativeChatComposerFooter'
+import { PrivateModeComposer } from '../../people/private-mode/PrivateModeComposer'
 import { updateNativeChatComposerDraft } from '../../native-chat/drafts/native-chat-composer-draft-store'
 import { BotItemCommentBox } from './BotItemCommentBox'
 import { BotItemStepper } from './BotItemStepper'
@@ -196,4 +210,101 @@ it('submits bottom-composer answers cleanly when an item also has quick-reply op
 
   fireEvent.click(screen.getByRole('button', { name: 'Send answer' }))
   expect(onSend).toHaveBeenCalledExactlyOnceWith('Merge after rebase', [], 'q1:0', [])
+})
+
+it('locks shared composer geometry and fixed 4px spacing across left chat, private mode, and right item panes', () => {
+  const appearanceCss = readFileSync(
+    join(import.meta.dirname, '../../native-chat/appearance/native-chat-appearance.css'),
+    'utf8'
+  )
+  // Both left docked composers and right item columns must stay on the fixed 0.25rem spacing grid
+  // so chat font-size zoom (e.g. 12px) never drifts their top/bottom/footer alignment.
+  expect(appearanceCss).toMatch(
+    /\[data-composer-field\],\s*\[data-bot-item-composer-column\]\s*\{[^}]*--spacing:\s*0\.25rem;/
+  )
+  expect(appearanceCss).toMatch(
+    /\[data-composer-field\]\s+\[data-composer-footer\]\s*\{[^}]*--text-2xs:\s*0\.6875rem;/
+  )
+
+  const { container } = render(
+    <TooltipProvider>
+      <div className="flex">
+        <div data-left-pane="">
+          <NativeChatComposerColumn>
+            <NativeChatComposerCard>
+              <div className={COMPOSER_EDITOR_MIN_HEIGHT} />
+              <div className={COMPOSER_TOOLBAR_ROW_OFFSET} />
+            </NativeChatComposerCard>
+            <NativeChatComposerFooter>
+              <span>host</span>
+            </NativeChatComposerFooter>
+          </NativeChatComposerColumn>
+        </div>
+        <div data-right-pane="">
+          <ComposerWithStepper />
+        </div>
+        <div data-private-pane="">
+          <PrivateModeComposer
+            peerName="Alex"
+            draft=""
+            canSend={false}
+            keyChanged={false}
+            activeTransport="stateless_relay"
+            onDraftChange={() => {}}
+            onSend={() => {}}
+            onFileSelected={() => {}}
+          />
+        </div>
+      </div>
+    </TooltipProvider>
+  )
+
+  const leftField = container.querySelector<HTMLElement>('[data-left-pane] [data-composer-field]')!
+  const leftGutter = leftField.firstElementChild!
+  const leftCard = container.querySelector<HTMLElement>(
+    '[data-left-pane] [data-native-chat-dock-pinned]'
+  )!
+  const leftFooter = container.querySelector<HTMLElement>(
+    '[data-left-pane] [data-composer-footer]'
+  )!
+
+  const rightColumn = container.querySelector<HTMLElement>(
+    '[data-right-pane] [data-bot-item-composer-column]'
+  )!
+  const rightCard = container.querySelector<HTMLElement>(
+    '[data-right-pane] [data-native-chat-composer-scope]'
+  )!
+  const rightEditor = container.querySelector<HTMLElement>(
+    '[data-right-pane] [data-native-chat-prompt-editor]'
+  )!
+  const rightToolbar = container.querySelector<HTMLElement>(
+    '[data-right-pane] [data-bot-item-composer-toolbar]'
+  )!
+  const rightFooter = container.querySelector<HTMLElement>(
+    '[data-right-pane] [data-bot-item-composer-footer]'
+  )!
+
+  const privateFooter = container.querySelector<HTMLElement>(
+    '[data-private-pane] [data-composer-footer]'
+  )
+
+  for (const token of COMPOSER_DOCK_VERTICAL_PADDING.split(' ')) {
+    expect(leftGutter.className).toContain(token)
+    expect(rightColumn.className).toContain(token)
+  }
+  for (const token of `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`.split(' ')) {
+    expect(leftCard.className).toContain(token)
+    expect(rightCard.className).toContain(token)
+  }
+  for (const token of COMPOSER_EDITOR_MIN_HEIGHT.split(' ')) {
+    expect(rightEditor.className).toContain(token)
+  }
+  for (const token of COMPOSER_TOOLBAR_ROW_OFFSET.split(' ')) {
+    expect(rightToolbar.className).toContain(token)
+  }
+  for (const token of COMPOSER_FOOTER_ROW_GEOMETRY.split(' ')) {
+    expect(leftFooter.className).toContain(token)
+    expect(rightFooter.className).toContain(token)
+    expect(privateFooter?.className).toContain(token)
+  }
 })

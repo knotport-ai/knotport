@@ -113,8 +113,23 @@
   );
 }
 
+/* Keep docked composer chrome on the app's fixed 4px spacing grid so left chat composers align
+   with side-by-side right-pane composers (such as BotItemCommentBox) and holiday decorations across
+   every chat text size, while the prompt editor itself still follows --chat-font-size. */
+[data-composer-field],
+[data-bot-item-composer-column] {
+  --spacing: 0.25rem;
+}
+
 [data-composer-field] {
   --composer-atomic-width: calc(var(--spacing) * 10);
+}
+
+/* Keep the outer footer strip on the same 11px cap-height as sibling right-pane footers so
+   workspace context chips and "Item #N" share one baseline regardless of chat text size. */
+[data-composer-field] [data-composer-footer] {
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
 }
 
 .native-chat-composer-gutter {

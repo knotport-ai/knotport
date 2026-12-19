@@ -17,6 +17,8 @@ import { NativeChatComposerFooter } from '../native-chat/composer/controls/Nativ
 import { NativeChatComposerPrimaryButton } from '../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MIN_HEIGHT,
+  COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
   NativeChatComposerColumn
 } from '../native-chat/composer/editor/NativeChatComposerCard'
@@ -259,9 +261,14 @@ export function ContactChatComposer({
                     onKeyDownCapture(event)
                   }
                 }}
-                className="scrollbar-sleek min-h-6 max-h-[calc(8lh+0.5rem)] w-full overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none pointer-coarse:min-h-10"
+                className={cn(
+                  COMPOSER_EDITOR_MIN_HEIGHT,
+                  'scrollbar-sleek max-h-[calc(8lh+0.5rem)] w-full overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none'
+                )}
               />
-              <div className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint">
+              <div
+                className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}
+              >
                 <div className="flex items-center gap-0.5">
                   {onOpenImagePicker ? (
                     <NativeChatAttachButton
