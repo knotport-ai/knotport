@@ -76,7 +76,13 @@ function withAnswer(
   return { ...prev, byQuery, reads, hasMore }
 }
 
-export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boolean, nonce: number) {
+export function useTaskBoardGitHubFeed(
+  input: TaskBoardFeedInput,
+  selected: boolean,
+  active: boolean,
+  nonce: number
+) {
+  const enabled = selected && active
   const fetchAcross = useAppStore((s) => s.fetchWorkItemsAcrossRepos)
   const fetchNextPage = useAppStore((s) => s.fetchWorkItemsNextPage)
   const getCached = useAppStore((s) => s.getCachedWorkItems)
@@ -89,8 +95,8 @@ export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boole
     CROSS_REPO_DISPLAY_LIMIT
   )
   const displayLimit = perRepoLimit * Math.max(1, selectedRepos.length)
-  // Why enabled in the key: a source switched on later starts from the store's cached rows, not an empty board.
-  const requestKey = JSON.stringify([enabled, selectedReposKey, queries, perRepoLimit])
+  // Why selected in the key: hiding the Tasks page keeps its rendered rows warm while pausing fetches.
+  const requestKey = JSON.stringify([selected, selectedReposKey, queries, perRepoLimit])
   const readCached = useCallback((): GitHubFeedState => {
     const byQuery = new Map<string, GitHubWorkItem[]>()
     const reads = new Map<string, TaskBoardReadState>()
@@ -118,7 +124,7 @@ export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boole
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Why: requestKey names the repos and queries this read depends on.
   }, [requestKey, getCached])
   const [state, setState] = useState<GitHubFeedState>(() =>
-    enabled
+    selected
       ? readCached()
       : { key: requestKey, byQuery: new Map(), reads: new Map(), pages: 1, hasMore: false }
   )
@@ -127,8 +133,8 @@ export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boole
   const current = state.key === requestKey ? state : null
   // Until a changed request's state lands, paint its cached rows instead of an empty board.
   const cachedFallback = useMemo(
-    () => (enabled && state.key !== requestKey ? readCached() : null),
-    [enabled, state.key, requestKey, readCached]
+    () => (selected && state.key !== requestKey ? readCached() : null),
+    [selected, state.key, requestKey, readCached]
   )
   useEffect(() => {
     if (!enabled) {
@@ -230,13 +236,13 @@ export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boole
     load.open !== 'cached'
   const items = useMemo(
     () =>
-      enabled && byQuery
+      selected && byQuery
         ? dedupeTaskBoardRows(
             [...queries.open, ...queries.done].flatMap((query) => byQuery.get(query) ?? []),
             githubItemKey
           )
         : EMPTY_GITHUB_ITEMS,
-    [enabled, byQuery, queries]
+    [selected, byQuery, queries]
   )
   const reviewRequested = useMemo(
     () =>
@@ -252,7 +258,7 @@ export function useTaskBoardGitHubFeed(input: TaskBoardFeedInput, enabled: boole
     reviewRequested,
     load,
     error: enabled && failed && openCount === 0 ? 'github' : null,
-    hasMore: enabled && Boolean(current?.hasMore),
+    hasMore: selected && Boolean(current?.hasMore),
     loadingMore,
     loadMore
   }

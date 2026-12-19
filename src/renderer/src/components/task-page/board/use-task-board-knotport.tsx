@@ -7,7 +7,7 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
-import { useBotItems } from '@/components/bots/items/use-bot-items'
+import { botItemsLastRead, useBotItems } from '@/components/bots/items/use-bot-items'
 import {
   knotportItemBoardItem,
   knotportWorkerBoardItem,
@@ -110,8 +110,9 @@ export type TaskBoardKnotport = {
   pending: boolean
 }
 
-export function useTaskBoardKnotport(enabled: boolean): TaskBoardKnotport {
-  const allBots = useBots(enabled)
+export function useTaskBoardKnotport(selected: boolean, active = selected): TaskBoardKnotport {
+  const enabled = selected && active
+  const allBots = useBots(selected)
   const bots = useMemo(() => allBots.filter(isOwnBot), [allBots])
   const [reads, setReads] = useState<ReadonlyMap<string, ProbeRead>>(new Map())
   const onRead = useCallback((key: string, read: ProbeRead) => {
@@ -122,15 +123,16 @@ export function useTaskBoardKnotport(enabled: boolean): TaskBoardKnotport {
         : new Map(prev).set(key, read)
     })
   }, [])
-  const workersKey = useAppStore((s) => (enabled ? selectWorkersKey(s) : ''))
+  const workersKey = useAppStore((s) => (selected ? selectWorkersKey(s) : ''))
   const workers = useMemo(() => parseWorkers(workersKey), [workersKey])
   const items = useMemo(() => {
-    if (!enabled) {
+    if (!selected) {
       return []
     }
     const rows: TaskBoardItem[] = []
     for (const bot of bots) {
-      for (const item of reads.get(botRefKey(bot))?.read?.items ?? []) {
+      const list = reads.get(botRefKey(bot))?.read?.items ?? botItemsLastRead(bot) ?? []
+      for (const item of list) {
         rows.push(knotportItemBoardItem(bot, item))
       }
     }
@@ -138,13 +140,13 @@ export function useTaskBoardKnotport(enabled: boolean): TaskBoardKnotport {
       rows.push(knotportWorkerBoardItem(worker))
     }
     return rows
-  }, [enabled, bots, reads, workers])
+  }, [selected, bots, reads, workers])
   // A bot whose first read failed stops counting as loading, so its column never waits on it.
   const pending =
     enabled &&
     bots.some((bot) => {
       const probe = reads.get(botRefKey(bot))
-      return !probe?.read && !probe?.failed
+      return !probe?.read && !botItemsLastRead(bot) && !probe?.failed
     })
   const probes = enabled
     ? bots.map((bot) => <BotItemsProbe key={botRefKey(bot)} bot={bot} onRead={onRead} />)
