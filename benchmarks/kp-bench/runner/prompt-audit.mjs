@@ -9,32 +9,17 @@
  * INVARIANT: This runner NEVER edits repository files, prompts, or guides.
  */
 
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { fenceDataBlock, parseCliArgs, writeProposalArtifacts } from './audit-proposal-io.mjs'
+
+export { assertSafeProposalOutputPath } from './audit-proposal-io.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const DEFAULT_REPO_ROOT = path.resolve(BENCH_ROOT, '..', '..')
 const MAX_TARGET_EXCERPT_LINES = 24
-
-const PROTECTED_REPO_PREFIXES = Object.freeze([
-  'src/',
-  'skill-guides/',
-  'config/',
-  'mobile/',
-  'native/',
-  'packages/',
-  'resources/',
-  'tests/',
-  'benchmarks/kp-bench/runner/',
-  'benchmarks/kp-bench/schema/',
-  'benchmarks/kp-bench/tasks/',
-  'benchmarks/kp-bench/conditions/',
-  'benchmarks/kp-bench/fixtures/',
-  'benchmarks/kp-bench/adapters/',
-  'benchmarks/kp-bench/tests/'
-])
 
 export const PROMPT_AUDIT_ANTI_PATTERNS = Object.freeze({
   'prompt-contradiction': Object.freeze({
@@ -156,33 +141,6 @@ const COMMAND_TO_GUIDE_HINTS = Object.freeze([
 function toPosixRelative(filePath, repoRoot) {
   const rel = path.relative(repoRoot, filePath).split(path.sep).join('/')
   return rel.startsWith('./') ? rel.slice(2) : rel
-}
-
-/**
- * Guard preventing proposal-only runners from writing into tracked repository
- * code, prompt, config, or benchmark definition directories.
- */
-export function assertSafeProposalOutputPath(outputPath, repoRoot = DEFAULT_REPO_ROOT) {
-  const resolvedOut = path.resolve(outputPath)
-  const resolvedRepo = path.resolve(repoRoot)
-  const rel = path.relative(resolvedRepo, resolvedOut).split(path.sep).join('/')
-  if (rel === '' || rel === '.') {
-    throw new Error('Refusing to write proposal artifacts to the repository root directory.')
-  }
-  if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
-    const normalized = rel.endsWith('/') ? rel : `${rel}/`
-    for (const prefix of PROTECTED_REPO_PREFIXES) {
-      if (normalized.startsWith(prefix) || rel === prefix.slice(0, -1)) {
-        throw new Error(
-          `Refusing to write proposal output inside protected repository path "${rel}". Pass an external directory (for example under /tmp or an out-of-tree proposals folder).`
-        )
-      }
-    }
-    if (rel === 'README.md' || rel === 'benchmarks/kp-bench/README.md' || rel === 'package.json') {
-      throw new Error(`Refusing to overwrite protected repository file "${rel}".`)
-    }
-  }
-  return resolvedOut
 }
 
 /**
@@ -544,12 +502,6 @@ export function renderPromptAuditMarkdown(proposal) {
   return lines.join('\n')
 }
 
-function fenceDataBlock(text) {
-  const maxRun = Math.max(0, ...(String(text).match(/`{3,}/g) ?? []).map((run) => run.length))
-  const fence = '`'.repeat(Math.max(3, maxRun + 1))
-  return `${fence}\n${text}\n${fence}`
-}
-
 /**
  * Build a tool-free (`reply-only`) session prompt modeled on Knotport's
  * `toolFreeSession('reply-only')` policy (`src/main/bots/bot-look-around-policy.ts`).
@@ -624,58 +576,11 @@ export function runPromptAudit({
     generatedAt
   })
   const markdown = renderPromptAuditMarkdown(proposal)
-  const writtenFiles = []
-
-  if (proposalOut) {
-    const safeOut = assertSafeProposalOutputPath(proposalOut, repoRoot)
-    if (safeOut.endsWith('.json')) {
-      mkdirSync(path.dirname(safeOut), { recursive: true })
-      writeFileSync(safeOut, `${JSON.stringify(proposal, null, 2)}\n`, 'utf8')
-      writtenFiles.push(safeOut)
-      const mdTwin = safeOut.replace(/\.json$/, '.md')
-      writeFileSync(mdTwin, markdown, 'utf8')
-      writtenFiles.push(mdTwin)
-    } else if (safeOut.endsWith('.md')) {
-      mkdirSync(path.dirname(safeOut), { recursive: true })
-      writeFileSync(safeOut, markdown, 'utf8')
-      writtenFiles.push(safeOut)
-      const jsonTwin = safeOut.replace(/\.md$/, '.json')
-      writeFileSync(jsonTwin, `${JSON.stringify(proposal, null, 2)}\n`, 'utf8')
-      writtenFiles.push(jsonTwin)
-    } else {
-      mkdirSync(safeOut, { recursive: true })
-      const jsonPath = path.join(safeOut, 'prompt-audit-proposal.json')
-      const mdPath = path.join(safeOut, 'prompt-audit-proposal.md')
-      writeFileSync(jsonPath, `${JSON.stringify(proposal, null, 2)}\n`, 'utf8')
-      writeFileSync(mdPath, markdown, 'utf8')
-      writtenFiles.push(jsonPath, mdPath)
-    }
-  }
+  const writtenFiles = proposalOut
+    ? writeProposalArtifacts({ proposal, markdown, proposalOut, repoRoot, baseName: 'prompt-audit-proposal' })
+    : []
 
   return { proposal, markdown, writtenFiles }
-}
-
-function parseCliArgs(argv) {
-  const flags = new Map()
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index]
-    if (!token.startsWith('--')) {
-      continue
-    }
-    const eqIndex = token.indexOf('=')
-    if (eqIndex !== -1) {
-      flags.set(token.slice(2, eqIndex), token.slice(eqIndex + 1))
-      continue
-    }
-    const next = argv[index + 1]
-    if (next !== undefined && !next.startsWith('--')) {
-      flags.set(token.slice(2), next)
-      index += 1
-    } else {
-      flags.set(token.slice(2), 'true')
-    }
-  }
-  return flags
 }
 
 function printUsage() {

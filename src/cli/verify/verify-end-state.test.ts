@@ -210,6 +210,8 @@ describe('knotport verify end-state', () => {
     expect(error.message).toContain('boom')
   })
 
+  // Builds a real git grading repo and candidate commit, then runs the verifier in a child Node
+  // process inside a fresh sandbox; that takes several seconds on a loaded runner.
   it(
     'grades with the base verifier even after the candidate rewrites it to always pass',
     async () => {
@@ -234,6 +236,8 @@ describe('knotport verify end-state', () => {
     TEST_TIMEOUT_MS
   )
 
+  // Two full grading runs against a real git repo, each spawning the verifier in a sandboxed child
+  // Node process, so it needs more than the default timeout.
   it(
     'passes a good candidate and refuses a tampered pin with the refusal exit code',
     async () => {
@@ -262,6 +266,8 @@ describe('knotport verify end-state', () => {
     TEST_TIMEOUT_MS
   )
 
+  // Creates a real git grading repo and candidate worktree and hashes the runner against the base
+  // ref twice; git process startup alone can exceed the default timeout on slow runners.
   it(
     'refuses when the grading runner differs from the base ref or sits inside the candidate',
     async () => {

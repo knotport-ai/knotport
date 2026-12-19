@@ -18,12 +18,14 @@ import type { StandInMessage } from '../bot-orchestration-eval/bot-orchestration
 import type { StandInWorker } from '../bot-orchestration-eval/bot-orchestration-eval-workers'
 import type { EvalGithub } from './bot-automation-eval-gh'
 import type { BotLookState } from '../../main/bots/bot-look-around-state'
+import { agentArgs, type EvalAgent, evalFolder, readReply } from './bot-automation-eval-agent-cli'
 
-export type EvalAgent = 'claude' | 'codex' | 'antigravity'
-
-export function evalAgentExecutable(agent: EvalAgent): string {
-  return agent === 'antigravity' ? 'agy' : agent
-}
+export {
+  agentArgs,
+  type EvalAgent,
+  evalAgentExecutable,
+  evalFolder
+} from './bot-automation-eval-agent-cli'
 
 export type EvalHostState = {
   bots: (Pick<
@@ -152,11 +154,6 @@ export const EVAL_BOT = {
 
 const HOME_PREFIX = 'knotport-bot-eval-home-'
 
-/** The stand-in's state, log and reply for a home: beside it, where the bot doesn't look. */
-export function evalFolder(home: string): string {
-  return `${home}-eval`
-}
-
 /** The transcript folder Claude Code keeps per working folder, so each run removes its own. */
 export function agentSessionFolder(home: string): string {
   const name = home.replace(/[^A-Za-z0-9]/g, '-')
@@ -255,67 +252,6 @@ export function childEnv(
     GIT_SSH_COMMAND: 'false',
     GIT_TERMINAL_PROMPT: '0',
     SSH_AUTH_SOCK: ''
-  }
-}
-
-// Pinned for a comparable run; absent, the agent CLI's own default (which the report names).
-const MODEL = process.env.KNOTPORT_BOT_EVAL_MODEL
-
-export function agentArgs(
-  agent: EvalAgent,
-  preamble: string,
-  message: string,
-  home: string,
-  modelOverride?: string
-) {
-  const model = modelOverride ?? MODEL
-  return agent === 'claude'
-    ? [
-        ...(model ? ['--model', model] : []),
-        '-p',
-        message,
-        '--append-system-prompt',
-        preamble,
-        '--output-format',
-        'json',
-        '--permission-mode',
-        'bypassPermissions',
-        // Same reason as the tool shims: the owner's skills and servers reach real services.
-        '--disallowedTools',
-        'Skill',
-        '--strict-mcp-config'
-      ]
-    : [
-        'exec',
-        ...(model ? ['-m', model] : []),
-        '--skip-git-repo-check',
-        '--dangerously-bypass-approvals-and-sandbox',
-        '-C',
-        home,
-        '-c',
-        `developer_instructions=${JSON.stringify(preamble)}`,
-        // Same reason as the tool shims; plugins include ones that drive the screen.
-        '-c',
-        'mcp_servers={}',
-        '-c',
-        'features.plugins=false',
-        '--output-last-message',
-        join(evalFolder(home), 'reply.txt'),
-        message
-      ]
-}
-
-async function readReply(agent: EvalAgent, home: string, stdout: string): Promise<string> {
-  if (agent === 'codex') {
-    return readFile(join(evalFolder(home), 'reply.txt'), 'utf8').catch(() => '')
-  }
-  try {
-    const parsed: unknown = JSON.parse(stdout)
-    return parsed && typeof parsed === 'object' && 'result' in parsed
-      ? String(parsed.result)
-      : stdout
-  } catch {
-    return stdout
   }
 }
 
