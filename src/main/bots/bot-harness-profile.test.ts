@@ -63,7 +63,8 @@ describe('bot session harness profile', () => {
     expect(block).toBe(frontier.block)
     expect(preamble).toContain(frontier.tools)
     expect(preamble).toContain(frontier.rules)
-    expect(preamble).not.toContain(botRulesSections('claude', 'guided').tools)
+    expect(preamble).not.toContain(botRulesSections('claude', 'guided').rules)
+    expect(preamble).not.toContain(botRulesSections('claude', 'guided').block)
   })
 
   it('resolves again when a failover relaunches the chat on another provider', async () => {

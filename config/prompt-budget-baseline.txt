@@ -48,14 +48,12 @@
 98 skill-guides/knotport-plugin-authoring/references/testing.md
 257 skill-guides/knotport-plugin-authoring/references/workflow.md
 17 skill-guides/listening-copilot.md
-263 src/main/bots/bot-preamble.ts
-18 src/main/bots/bot-preamble.ts:BOT_BOUNDARY_RULES # boundary rules every harness profile shares; replaced parts of botRules (37) and botItemRules
-15 src/main/bots/bot-preamble.ts:BOT_TOOLS
-120 src/main/bots/bot-process-guidance.ts # guided-only guidance moved out of bot-preamble.ts (309 -> 263; both files 383)
-32 src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE # was bot-preamble.ts:botRules (37)
-36 src/main/bots/bot-process-guidance.ts:BOT_TOOL_GUIDANCE # was bot-preamble.ts:BOT_TOOLS (36), now guided only
-9 src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES # was bot-preamble.ts:FIRST_RUN_RULES (9), now guided only
-13 src/main/bots/bot-process-guidance.ts:botItemRules # was bot-preamble.ts:botItemRules (13), now guided only
+258 src/main/bots/bot-preamble.ts
+14 src/main/bots/bot-preamble.ts:BOT_BOUNDARY_RULES # boundary rules every harness profile shares; replaced parts of botRules (37) and botItemRules
+9 src/main/bots/bot-preamble.ts:BOT_TOOLS
+48 src/main/bots/bot-process-guidance.ts # guided-only guidance moved out of bot-preamble.ts (309 -> 263; both files 383)
+1 src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE # was bot-preamble.ts:botRules (37)
+8 src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES # was bot-preamble.ts:FIRST_RUN_RULES (9), now guided only
 153 src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
 26 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts # protocol text moved out of worker-protocol.ts
 3 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CADENCE # guided-only part of WORKER_PROTOCOL (7)

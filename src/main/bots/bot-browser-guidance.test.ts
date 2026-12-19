@@ -8,7 +8,7 @@ import { resolveTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
 const instructions = async () =>
   buildBotPreamble({ name: 'Superagent', agent: 'claude', soul: null, memory: null })
 
-it('teaches owner chats and running bots how to find the browser without a browser MCP server', async () => {
+it('gives owner chats and running bots self-describing CLI discovery without a browser MCP server', async () => {
   const tools = await SessionMcpTools.for(
     { grant: async () => ({ origin: 'http://localhost', token: 'fixture' }) },
     { bot: { botId: 'bot-owner', folder: '/bot-home' }, agent: 'claude' },
@@ -18,22 +18,12 @@ it('teaches owner chats and running bots how to find the browser without a brows
   expect(options.strictMcpConfig).toBe(true)
   expect(options.mcpServers).toBeUndefined()
   expect(options.tools).toBeUndefined()
-  const guide = `${BOT_KNOTPORT_CLI} skills get knotport-cli --reference browser`
-  expect(options.systemPrompt).toMatchObject({ append: expect.stringContaining(guide) })
+  const searchDiscovery = `${BOT_KNOTPORT_CLI} help --search <words>`
+  const cardsDiscovery = `${BOT_KNOTPORT_CLI} skills list`
+  expect(options.systemPrompt).toMatchObject({ append: expect.stringContaining(searchDiscovery) })
   const rules = botRulesBlock('claude')
-  for (const command of [
-    guide,
-    'tab list',
-    'tab create',
-    'snapshot --page',
-    'computer permissions'
-  ]) {
-    expect(rules).toContain(command)
-  }
-  expect(rules).toContain('own profile')
-  expect(rules).toContain('sign in')
-  expect(rules).toContain('no Computer Use permissions')
-  expect(rules).toContain('Accessibility for control and Screen Recording for screenshots')
+  expect(rules).toContain(searchDiscovery)
+  expect(rules).toContain(cardsDiscovery)
 })
 
 it.each(['look-around', 'reply-only', 'confined'] as const)(
