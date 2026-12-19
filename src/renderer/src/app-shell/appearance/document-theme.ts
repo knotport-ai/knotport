@@ -1,5 +1,9 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import {
+  normalizeAppIconId,
+  type AppIconId
+} from '../../../../shared/app-lifecycle/identity/app-icon'
+import {
   PLUGIN_APP_THEME_TOKENS,
   type PluginThemeRegistration
 } from '../../../../shared/plugins/artifacts/plugin-theme-artifact'
@@ -114,6 +118,21 @@ export function applyDocumentTheme(
   pendingTransitionDisableFrames.push(firstFrame)
 }
 
+type AppIconRoot = {
+  dataset: DOMStringMap
+}
+
+/** Marks the document with the chosen app icon, whose accent main.css paints (light or dark with
+ *  the document) wherever a theme sets no --text-link. Returns the id it applied. */
+export function applyDocumentAppIcon(
+  appIcon: unknown,
+  root: AppIconRoot = document.documentElement
+): AppIconId {
+  const id = normalizeAppIconId(appIcon)
+  root.dataset.appIcon = id
+  return id
+}
+
 type PluginThemeRoot = {
   style: Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>
 }
@@ -161,8 +180,8 @@ function documentBuiltIns(): Record<string, string> {
   const read = (token: string): string => style.getPropertyValue(token).trim()
   return {
     ...Object.fromEntries(PLUGIN_APP_THEME_TOKENS.map((token) => [token, read(token)])),
-    // Why: chat paints an omitted link color as --callout-note, so the bubble check needs it.
-    '--text-link': read('--text-link') || read('--callout-note')
+    // Why: chat paints an omitted link color in the app icon's accent, so the bubble check needs it.
+    '--text-link': read('--text-link') || read('--app-icon-accent') || read('--callout-note')
   }
 }
 

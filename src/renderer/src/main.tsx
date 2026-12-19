@@ -12,10 +12,14 @@ import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/cra
 import { installAutomationHostDiagnostic } from './components/automations/hosts/automation-host-diagnostics'
 import {
   applyCachedPluginAppTheme,
+  applyDocumentAppIcon,
   applyDocumentTheme,
   readCachedPluginAppTheme
 } from './app-shell/appearance/document-theme'
-import { readCachedThemePreference } from './app-shell/appearance/theme-preference-cache'
+import {
+  readCachedAppIcon,
+  readCachedThemePreference
+} from './app-shell/appearance/theme-preference-cache'
 import { dismissBootSplash } from './app-shell/startup/boot-splash'
 import { installTypingLatencyDiagnostic } from './diagnostics/typing-latency/diagnostic'
 import { installFocusedHostGestureWake } from './runtime/rpc/calls/focused-host-gesture-wake'
@@ -77,6 +81,8 @@ const cachedPluginTheme = readCachedPluginAppTheme()
 applyDocumentTheme(cachedPluginTheme?.base ?? readCachedThemePreference() ?? 'system', {
   disableTransitions: false
 })
+// Why before the cached theme: its checks read the built-in accent, which is the icon's.
+applyDocumentAppIcon(readCachedAppIcon())
 if (cachedPluginTheme) {
   applyCachedPluginAppTheme(cachedPluginTheme)
 }

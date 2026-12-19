@@ -654,8 +654,6 @@ src/components/settings/agents/launch/AgentDetectionCatalog.tsx border 3b2dfffb5
 src/components/settings/agents/launch/AgentDetectionCatalog.tsx border 51b2d8c14f4d
 src/components/settings/agents/launch/AgentDetectionCatalog.tsx border f52fb5ed6934
 src/components/settings/agents/surfaces/AgentDefaultSurfaceSection.tsx border 78e8bd413a17
-src/components/settings/appearance/AppIconSelector.tsx ring-2 6f357ccab3b1
-src/components/settings/appearance/AppIconSelector.tsx ring-2 6f357ccab3b1:2
 src/components/settings/appearance/WindowMaterialSetting.tsx border a65e7f994761
 src/components/settings/bots/BotFileChangedNotice.tsx border 30d259c350fe
 src/components/settings/bots/BotSoulEditor.tsx border f25d434d6064

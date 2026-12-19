@@ -26,8 +26,11 @@ export function AppIconSelector({ value, onChange }: AppIconSelectorProps): Reac
       className="mx-auto grid w-full max-w-[560px] grid-cols-5 gap-2"
     >
       {APP_ICON_OPTIONS.map(({ id, label }) => (
+        // Why data-app-icon: main.css gives the option its own icon's accent, so each ring and check
+        // previews the accent that choosing it paints, not the current one.
         <label
           key={id}
+          data-app-icon={id}
           className="relative flex min-w-0 cursor-pointer flex-col items-center gap-1.5 text-center text-xs font-medium [overflow-wrap:anywhere]"
         >
           <input
@@ -38,12 +41,12 @@ export function AppIconSelector({ value, onChange }: AppIconSelectorProps): Reac
             onChange={() => onChange(id)}
             className="peer sr-only"
           />
-          <span className="relative w-full max-w-24 rounded-[24%] hover:ring-2 hover:ring-muted-foreground/50 peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-foreground">
+          <span className="relative w-full max-w-24 rounded-[24%] hover:ring-2 hover:ring-muted-foreground/50 peer-checked:ring-2 peer-checked:ring-(--app-icon-accent-light) dark:peer-checked:ring-(--app-icon-accent-dark) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-foreground">
             <img alt="" src={getBuiltInAppIconUrl(id, isDark)} className="aspect-square w-full" />
             {value === id ? (
               <span
                 aria-hidden="true"
-                className="absolute right-0 bottom-0 grid size-5 place-items-center rounded-full bg-foreground text-background"
+                className="absolute right-0 bottom-0 grid size-5 place-items-center rounded-full bg-(--app-icon-accent-light) text-(--app-icon-accent-foreground) dark:bg-(--app-icon-accent-dark)"
               >
                 <Check className="size-3.5" strokeWidth={3} />
               </span>
