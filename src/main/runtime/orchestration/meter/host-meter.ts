@@ -1,5 +1,6 @@
 // The host's readings for the Live Resource Meter. Every read degrades to `?` instead of throwing,
 // and a slow sampler never holds a brief or a check: it answers within a short budget or not at all.
+import { harnessProfileKnobs, type HarnessPacing } from '../../../../shared/harness/harness-profile'
 import {
   meterInputFromResources,
   renderMeterLine,
@@ -181,6 +182,23 @@ export async function readDispatchMeterLine(
     const counted = usage ? usage.sources.every((source) => source === 'claude-structured') : true
     const done = usage?.reports ?? 0
     const turn = counted ? (options.briefing ? done + 1 : usage ? done : null) : null
+    const tokensSpent = usage
+      ? usage.input_tokens +
+        usage.output_tokens +
+        usage.cached_input_tokens +
+        usage.cache_write_input_tokens
+      : null
+    const timeBudgetMs =
+      dispatch.time_budget_ms !== null
+        ? dispatch.time_budget_ms
+        : dispatch.harness_profile
+          ? harnessProfileKnobs(dispatch.harness_profile).defaultTimeBudgetMs
+          : null
+    const pacing: HarnessPacing | null =
+      dispatch.pacing ??
+      (dispatch.harness_profile
+        ? harnessProfileKnobs(dispatch.harness_profile).defaultPacing
+        : null)
     const [host, context] = await Promise.all([
       readHostMeterReadings(runtime, now),
       readSessionMeterContext(dispatch.assignee_knotport_session_id)
@@ -188,8 +206,12 @@ export async function readDispatchMeterLine(
     return renderMeterLine({
       ...host,
       elapsedMs: elapsedSince(dispatch.created_at, now),
+      timeBudgetMs,
       turn,
       context,
+      tokenBudget: dispatch.token_budget,
+      tokensSpent,
+      pacing,
       run: runReading(runtime, dispatch.run_id)
     })
   } catch {

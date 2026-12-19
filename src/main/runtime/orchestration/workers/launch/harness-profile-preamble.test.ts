@@ -38,15 +38,15 @@ const DISPATCH_VARIANTS: Record<string, PreambleParams> = {
 
 const DISPATCH_DIGESTS = {
   'dispatch:bareShellNoHelpers:frontier-native':
-    'b071ce66168ed66d34be836241db848f2c96a6c15b4cdf9cd1787fabfa4bd3ea',
+    '95cff86c2143405a2e35261a20ec10086cdebd58aae84750575cf45842d3a914',
   'dispatch:bareShellNoHelpers:guided':
-    '7e116affc39e0ae8888fc91280e1542b9f94e8aeb0754ee792992e09048df9b9',
+    '2288969ba27366c73e92dfb00a91fbc25373d71b952776c6ed082b3c26d5dcfc',
   'dispatch:chat:frontier-native':
-    '968f3651be2b54c39ea970d5ad3234588ee4a74e0b529f8a48d9948043406a4a',
-  'dispatch:chat:guided': '7fcb90cf0baf8a89ad2c81fed0d121ec4f298c0bb1f5ad55d66cdb5c98a48c1d',
+    '26ee6716239b3366462f54d552b99c820a7637fe1fcd74ccb8069c3f4cf9add9',
+  'dispatch:chat:guided': 'a4f91de4a3e06b5675b6780145565f95ea56aa2c60d449004893ce144be05f3a',
   'dispatch:terminal:frontier-native':
-    'd75702d43e4d6e23cb675f892087cbe190c7f5286fdf46addfb96561a2db534e',
-  'dispatch:terminal:guided': '23519a23ad101dc9c315360a9dc5ba128794c12236f653a8cc642c0731f9c917'
+    '0193d9e46eb2f068d93527d91020c837550169a30abea07c3536e4a82b2dc93c',
+  'dispatch:terminal:guided': 'e38528dec36b2978bc05439e5c2d19ed9d8d6a0f6bbaed0acc9b80f5681ffbdd'
 }
 
 const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
@@ -229,5 +229,52 @@ describe('harness profile preamble guidance', () => {
         'WORKER_PROTOCOL_CONTRACT'
       )
     ).toBeLessThan(7)
+  })
+
+  it('renders Done means, Checks, pacing, Stops to avoid, sub-dispatch reason and verification contract within 2,500 B', async () => {
+    const { buildDispatchPreamble } = await load(realPlatform)
+    const renderedQuick = buildDispatchPreamble({
+      taskId: 'task_v2',
+      dispatchId: 'ctx_v2',
+      taskSpec: 'Goal: fix export retry.\nStops to avoid: do not ask about fixture paths',
+      coordinatorHandle: 'term_coord',
+      workerHandle: 'term_w1',
+      canDispatchSubWorkers: false,
+      harnessProfile: 'frontier-native',
+      meterLine:
+        '[Knotport meter] elapsed 00:12 of 01:00 · turn 1 · context ? · pacing quick · quota ? · host ? cpu ? mem ? · slots 1/4 (run 1/8)',
+      doneMeans: 'Export retry test passes with zero warnings',
+      checks: ['pnpm test', 'pnpm tc:node'],
+      pacing: 'quick'
+    })
+    const beforeTask = renderedQuick.split('\n\n=== TASK ===\n')[0] ?? ''
+    expect(Buffer.byteLength(beforeTask, 'utf8')).toBeLessThanOrEqual(2_500)
+    expect(renderedQuick).toContain('Finish quickly: report as soon as the done-means hold.')
+    expect(renderedQuick).toContain('Stops to avoid: do not ask about fixture paths')
+    expect(renderedQuick).toContain('Done means: Export retry test passes with zero warnings')
+    expect(renderedQuick).toContain('Checks: pnpm test; pnpm tc:node')
+    expect(renderedQuick).toContain('No helpers or subagents (your context is the budget here).')
+    expect(renderedQuick).toContain(
+      "verification {method:'end-state'|'check'|'manual'|'none',evidence,verdictPath?}"
+    )
+
+    const renderedThorough = buildDispatchPreamble({
+      taskId: 'task_v2',
+      dispatchId: 'ctx_v2',
+      taskSpec: 'Investigate flaky test.',
+      coordinatorHandle: 'term_coord',
+      workerHandle: 'term_w1',
+      canDispatchSubWorkers: false,
+      harnessProfile: 'guided',
+      doneMeans: 'Root cause documented and verified',
+      checks: ['pnpm test'],
+      pacing: 'thorough',
+      stopsToAvoid: 'do not pause for style nits'
+    })
+    const beforeThorough = renderedThorough.split('\n\n=== TASK ===\n')[0] ?? ''
+    expect(Buffer.byteLength(beforeThorough, 'utf8')).toBeLessThanOrEqual(2_500)
+    expect(renderedThorough).toContain('Use the time: check thoroughly before reporting.')
+    expect(renderedThorough).toContain('Stops to avoid: do not pause for style nits')
+    expect(renderedThorough).toContain('report commands and exit codes in verification')
   })
 })

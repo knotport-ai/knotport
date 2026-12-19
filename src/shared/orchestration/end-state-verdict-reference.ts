@@ -32,3 +32,6 @@ export function parseEndStateVerdictReference(value: unknown): EndStateVerdictRe
 export function supportsMergeReady(reference: EndStateVerdictReference): boolean {
   return reference.pass && reference.verdictPath !== null
 }
+
+/** Alias used by settlement and completion consumers checking merge_ready claims. */
+export const verdictBacksMergeReady = supportsMergeReady

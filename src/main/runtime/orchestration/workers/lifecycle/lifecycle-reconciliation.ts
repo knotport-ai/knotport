@@ -62,6 +62,8 @@ export type LifecycleRejectionCode =
   | 'task_dispatch_mismatch'
   | 'inactive_dispatch'
   | 'stale_dispatch'
+  | 'unverified_merge_ready'
+  | 'invalid_verification'
 
 export type LifecycleRejectionResult = {
   action: 'rejected'
@@ -291,12 +293,16 @@ function reconcileWorkerDoneMessage(
     reportPath: typeof payload.reportPath === 'string' ? payload.reportPath : null,
     completedAt: new Date().toISOString()
   })
+  const mergeReady = payload.mergeReady === true || payload.claim === 'merge_ready'
   const settlement = db.settleWorkerReport({
     taskId,
     dispatchId,
     outcome: outcome as WorkerReportOutcome,
     result,
-    observation: workerReportObservation(msg)
+    observation: workerReportObservation(msg),
+    verification: payload.verification,
+    verdict: payload.verdict,
+    mergeReady
   })
   if (settlement.action === 'rejected') {
     return rejectLifecycleMessage(db, msg, settlement.code, settlement.reason, onLog)

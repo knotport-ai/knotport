@@ -42,6 +42,34 @@ export function capToolOutput(text: string, hint: string, max = TOOL_OUTPUT_MAX_
   return `${clipped}\n${truncationNote(text.length, hint, clipped.length)}`
 }
 
+/** Content cut at the active limit with a cursor continuation trailer when a cursor applies. */
+export function capToolOutputWithCursor(
+  text: string,
+  options: {
+    maxChars?: number
+    cursor?: string | null
+    hint?: string
+  } = {}
+): string {
+  const max =
+    typeof options.maxChars === 'number' &&
+    Number.isFinite(options.maxChars) &&
+    options.maxChars > 0
+      ? Math.floor(options.maxChars)
+      : TOOL_OUTPUT_MAX_CHARS
+  if (text.length <= max) {
+    return text
+  }
+  const clipped = sliceAtCodeUnitLimit(text, max)
+  const remainder = text.slice(clipped.length)
+  const remainingLines = Math.max(1, remainder.split('\n').length)
+  if (options.cursor) {
+    return `${clipped}\n... ${remainingLines} more lines; continue with --cursor ${options.cursor}`
+  }
+  const hint = options.hint ?? 'Narrow the query or pass --json.'
+  return `${clipped}\n${truncationNote(text.length, hint, clipped.length)}`
+}
+
 export function formatMegabytes(bytes: number): string {
   return `${(bytes / 1_000_000).toFixed(1).replace(/\.0$/, '')} MB`
 }

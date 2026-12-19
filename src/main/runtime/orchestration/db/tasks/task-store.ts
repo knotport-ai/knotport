@@ -12,12 +12,33 @@ import {
   listTaskIdsByStatus
 } from './task-status-queries'
 
+/** Parses a Task's JSON-encoded `checks` column into a clean list of commands. */
+export function parseTaskChecks(raw: string | null | undefined): string[] {
+  if (!raw) {
+    return []
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+    return parsed
+      .filter((entry): entry is string => typeof entry === 'string')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0)
+  } catch {
+    return []
+  }
+}
+
 export function createTask(
   this: OrchestrationDb,
   task: {
     /** Set only for a Task placed on a paired server: one ID for it here and there, from the start's retry key. */
     id?: string
     spec: string
+    doneMeans?: string | null
+    checks?: readonly string[] | null
     taskTitle?: string
     displayName?: string
     deps?: string[]
@@ -48,6 +69,9 @@ export function createTask(
   }
   const id = task.id ?? generateId('task')
   const depsJson = JSON.stringify(task.deps ?? [])
+  const cleanDoneMeans = task.doneMeans?.trim() || null
+  const cleanChecks = (task.checks ?? []).map((entry) => entry.trim()).filter(Boolean)
+  const checksJson = cleanChecks.length > 0 ? JSON.stringify(cleanChecks) : null
   const display = buildOrchestrationTaskDisplayMetadata({
     spec: task.spec,
     taskTitle: task.taskTitle,
@@ -58,7 +82,7 @@ export function createTask(
       `INSERT INTO tasks (
          id, run_id, parent_id, created_by_terminal_handle, created_by_pane_key,
          created_by_process_incarnation, created_by_run_generation,
-         task_title, display_name, spec, status, deps
+         task_title, display_name, spec, status, deps, done_means, checks
        ) VALUES (
          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
          CASE WHEN EXISTS (
@@ -69,7 +93,7 @@ export function createTask(
               OR dependency.run_id <> ?
               OR dependency.status <> 'completed'
          ) THEN 'pending' ELSE 'ready' END,
-         ?
+         ?, ?, ?
        )`
     )
     .run(
@@ -85,7 +109,9 @@ export function createTask(
       task.spec,
       depsJson,
       runId,
-      depsJson
+      depsJson,
+      cleanDoneMeans,
+      checksJson
     )
   return this.db.prepare(`SELECT ${TASK_COLUMN_LIST} FROM tasks WHERE id = ?`).get(id) as TaskRow
 }
