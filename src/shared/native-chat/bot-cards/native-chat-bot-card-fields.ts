@@ -1,4 +1,4 @@
-import type { BotMemoryUpdatedNote } from '../../bots/bot-memory-updated-note'
+import type { BotMemoryUpdatedNote } from '../../bot-memory/views'
 import type { ConnectorOffer } from '../../bots/bot-connector-offer'
 import type { BotCreateOffer } from '../../bots/bot-proposal'
 import type { BotImportDone, BotImportPlan } from '../../bots/bot-import-cards'

@@ -75,17 +75,87 @@ const EN_QUERY_STOPWORDS = new Set([
 
 let legacyModulesPromise = null
 
+function createFrozenLegacyMemoryModules() {
+  const BOT_MEMORY_INDEX_LINE_CAP = 200
+  const BOT_MEMORY_SOURCE_SEPARATOR = ' · from: '
+  const BOT_MEMORY_SEED_INTRO =
+    'One line per fact, newest first. Longer notes go in memory/<topic>.md.'
+  const FACT_LINE = /^(\s*[-*]\s+)(.*)$/
+  const NOT_A_FACT = /^(?:#{1,6}(?:\s|$)|\||<!--|[\s*_=:-]+$)/
+  const DATED_TEXT = /^(\d{4}-\d{2}-\d{2})(?:\s*[:\u2013\u2014-]\s*|\s+)(.*)$/
+  const KIND_PREFIX = /^(rule|prefers|decided|lesson|fact)(?:\s*\(([^()]{1,40})\))?\s*:\s*/i
+  const STANDING_WORDS =
+    /\b(always|never|from now on|don['\u2019]?t|do not|stop|must|only|instead of|use \S+ instead)\b/i
+  const OWNER_RULE_MARKS =
+    /\bowner rule\b|\bfrom now on\b|\bgoing forward\b|\bfor all future\b|\binstead of\b|\buse\b[^.;]*\binstead\b|\bowner (?:said|says|wants|prefers|decided)\b/i
+  const RULE_OPENING =
+    /(?:^|[:;.!?,(\u2013\u2014]\s*|\s-\s+)[*_]{0,2}(?:please[*_]{0,2}\s+[*_]{0,2})?(?:always|never|don['\u2019]?t|do not|must|only|stop|from now on)(?![a-z0-9])/i
+
+  const loadedBotMemoryLines = (text, cap = BOT_MEMORY_INDEX_LINE_CAP) => {
+    const lines = text.trimEnd().split(/\r?\n/)
+    return { lines: lines.slice(0, cap), omitted: Math.max(0, lines.length - cap) }
+  }
+  const parseBotMemoryFacts = (text) => {
+    const facts = []
+    const lines = text.split(/\r?\n/)
+    for (let line = 0; line < lines.length; line += 1) {
+      const raw = lines[line]
+      const plain = raw.trim()
+      if (!plain || plain === BOT_MEMORY_SEED_INTRO || NOT_A_FACT.test(plain)) {
+        continue
+      }
+      const listed = FACT_LINE.exec(raw)
+      const body = listed ? listed[2].trim() : plain
+      if (!body) {
+        continue
+      }
+      const dated = DATED_TEXT.exec(body)
+      const afterDate = dated ? dated[2].trim() : body
+      const at = afterDate.lastIndexOf(BOT_MEMORY_SOURCE_SEPARATOR)
+      facts.push({
+        line,
+        date: dated?.[1] ?? null,
+        text: at > 0 ? afterDate.slice(0, at).trim() : afterDate,
+        source:
+          at > 0 ? afterDate.slice(at + BOT_MEMORY_SOURCE_SEPARATOR.length).trim() || null : null
+      })
+    }
+    return facts
+  }
+  const isProtectedBotMemoryLine = (text) => {
+    const m = KIND_PREFIX.exec(text.trim())
+    const word = m ? m[1].toLowerCase() : null
+    const ownerKind = word === 'rule' || word === 'prefers' || word === 'decided'
+    if (
+      ownerKind ||
+      OWNER_RULE_MARKS.test(text) ||
+      RULE_OPENING.test(text.trim().replace(/^\d{4}-\d{2}-\d{2}\s+/, ''))
+    ) {
+      return true
+    }
+    return word === null && STANDING_WORDS.test(text)
+  }
+  return {
+    linesMod: { BOT_MEMORY_INDEX_LINE_CAP, loadedBotMemoryLines, parseBotMemoryFacts },
+    kindsMod: { isProtectedBotMemoryLine }
+  }
+}
+
 /**
- * Compile and import the untouched live legacy TypeScript memory modules directly
- * from `src/` so B0 executes the exact production code with zero duplication.
+ * Compile and import the live legacy TypeScript memory modules when present in `src/`,
+ * falling back to the frozen B0 legacy reference once Stage 2 deletes those 38 files.
  */
 export async function loadLegacyMemoryModules(repoRoot = REPO_ROOT) {
   if (repoRoot === REPO_ROOT && legacyModulesPromise) {
     return legacyModulesPromise
   }
   const loader = (async () => {
-    const compileModule = async (relPath) => {
-      const entry = path.join(repoRoot, relPath)
+    const linesEntry = path.join(repoRoot, 'src/shared/bot-memory-lines.ts')
+    const kindsEntry = path.join(repoRoot, 'src/shared/bot-memory-line-kinds.ts')
+    if (!existsSync(linesEntry) || !existsSync(kindsEntry)) {
+      return createFrozenLegacyMemoryModules()
+    }
+    const compileModule = async (entry) => {
       const built = esbuild.buildSync({
         entryPoints: [entry],
         bundle: true,
@@ -97,8 +167,8 @@ export async function loadLegacyMemoryModules(repoRoot = REPO_ROOT) {
       return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
     }
     const [linesMod, kindsMod] = await Promise.all([
-      compileModule('src/shared/bot-memory-lines.ts'),
-      compileModule('src/shared/bot-memory-line-kinds.ts')
+      compileModule(linesEntry),
+      compileModule(kindsEntry)
     ])
     return { linesMod, kindsMod }
   })()

@@ -243,7 +243,8 @@ export async function evaluateArmOnCorpus({ corpusDir, arm, topK = 5 }) {
         abstentionPrecision: rate(absentCorrect, absentCount),
         temporalAnchorableRecall: rate(temporalAnchorableCorrect, temporalAnchorableCount),
         temporalWrongResolutions,
-        temporalAmbiguousUntouched: rate(temporalAmbiguousUntouched, temporalAmbiguousCount),
+        temporalAmbiguousUntouched:
+          temporalAmbiguousCount > 0 ? rate(temporalAmbiguousUntouched, temporalAmbiguousCount) : 1,
         sessionStart
       },
       byClass: byClassSummary,

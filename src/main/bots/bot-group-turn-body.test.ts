@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  AgentJournalItemBody,
-  AgentJournalRenderItem
-} from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { AutomationRunMessage } from '../../shared/automations/automation-run-message'
 import type { BotGroupMessage } from '../../shared/bots/bot-group'
-import { ownerChatLines } from './bot-memory-tidy-up'
 import { botGroupTurnBody } from './bot-group-turn-body'
 
 const RUN: AutomationRunMessage = {
@@ -60,30 +55,6 @@ const handoff = line({
   requester: { id: 'bot-0', name: 'Scout' }
 })
 
-/** What nightly Tidy-up reads as the owner's from a turn that sent `message` and got a reply. */
-function ownerLines({ blocks, memorySource, origin }: ReturnType<typeof botGroupTurnBody>) {
-  const sent: AgentJournalItemBody = {
-    kind: 'message',
-    role: 'user',
-    blocks: blocks.flatMap((block) => (block.type === 'text' ? [block] : [])),
-    ...(memorySource ? { memorySource } : {}),
-    ...(origin ? { origin } : {})
-  }
-  const items = [sent, assistant('Noted.')].map((body, index): AgentJournalRenderItem => ({
-    itemId: `i-${index}`,
-    revision: 1,
-    body,
-    sequence: index,
-    observedAt: 10,
-    turnScope: { kind: 'turn', turnItemId: 'turn-1' }
-  }))
-  return ownerChatLines(items, 0)
-}
-const assistant = (text: string): AgentJournalItemBody => ({
-  kind: 'message',
-  role: 'assistant',
-  blocks: [{ type: 'text', text }]
-})
 const turnOn = (message: BotGroupMessage, original: BotGroupMessage) =>
   botGroupTurnBody({
     message,
@@ -102,7 +73,6 @@ describe("a room turn on an event's or an item's words never reads as the owner'
   ])('%s', (_name, body) => {
     expect(body.blocks[0]).toMatchObject({ text: expect.stringContaining(EVENT_TEXT) })
     expect(body.memorySource).toBeTruthy()
-    expect(ownerLines(body)).toEqual([])
   })
 
   it('keeps the run, its source and who did its event on a replay', () => {
@@ -116,6 +86,6 @@ describe("a room turn on an event's or an item's words never reads as the owner'
 
   it("still reads a hand-off of the owner's own post as the owner's", () => {
     const own = line({ text: 'Ship the release today.' })
-    expect(ownerLines(turnOn(handoff, own)).map(({ by }) => by)).toEqual(['owner', 'bot'])
+    expect(turnOn(handoff, own).memorySource).toBeUndefined()
   })
 })

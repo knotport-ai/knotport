@@ -1,7 +1,7 @@
 // The line under a bot's Look around and Memory upkeep settings, for the desktop and the phone.
 import { lookedDay, type BotLookAround } from './bot-look-around'
 import { lookAroundEveryLabel } from './bot-look-around-every-label'
-import type { BotTidyUp } from './bot-tidy-up'
+import type { BotTidyUp } from '../bot-memory/views'
 
 type Translate = (key: string, fallback: string, values?: Record<string, unknown>) => string
 

@@ -94,26 +94,6 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, () => 'Started a new Home Chat. The old one stays in history.')
   },
-  'bot memory forget': async ({ flags, client, json }) => {
-    const fact = getOptionalStringFlag(flags, 'fact')
-    if (!fact) {
-      throw new RuntimeClientError('invalid_argument', 'Missing --fact')
-    }
-    const selector = getOptionalStringFlag(flags, 'bot')
-    const botId = selector ? (await findBot(client, selector)).id : undefined
-    const result = await callBots<{ forgot: boolean }>(client, 'bots.memory.forget', {
-      ...callerChat(),
-      ...(botId ? { botId } : {}),
-      fact
-    })
-    if (!result.result.forgot) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        'No line in MEMORY.md states that fact. Pass its words as the line has them.'
-      )
-    }
-    printResult(result, json, () => 'Forgot it.')
-  },
   'bot chats': async ({ flags, client, json }) => {
     const selector = getOptionalStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined

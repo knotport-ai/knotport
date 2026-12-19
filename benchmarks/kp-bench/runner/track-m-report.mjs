@@ -308,7 +308,10 @@ export async function runB0BaselineSuite({
         const evalsByArm = new Map(arms.map((a) => [a.id, []]))
 
         for (const seed of seeds) {
-          const corpusDir = path.join(tmpRoot, `${split}-${scale}-seed-${seed}`)
+          const corpusDir = path.join(
+            tmpRoot,
+            `${String(split)}-${String(scale)}-seed-${String(seed)}`
+          )
           const { manifest } = generateTrackMCorpus({ seed, scale, split, outDir: corpusDir })
           lexiconSha = manifest.lexiconSha
           generatorSha = manifest.generatorSha

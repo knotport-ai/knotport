@@ -2,7 +2,7 @@ import { isQuadrantSession } from './quadrant-session'
 // Which of a bot's conversations are its own background runs (Look around, Tidy-up), never chats.
 import type { BotLookAroundStore } from './bot-look-around-store'
 import { LOOK_AROUND_PROMPT_OPENING } from './bot-look-around-prompt'
-import { TIDY_UP_PROMPT_OPENING } from './bot-memory-tidy-up'
+const TIDY_UP_PROMPT_OPENING = 'Tidy up your memory from recent conversations.'
 
 export type BotBackgroundRuns = Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp'>
 

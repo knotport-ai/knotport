@@ -170,16 +170,17 @@ describe('Track M B0 legacy evaluator and G6 static checker', () => {
     expect(resM.metrics.sessionStart.ownerRuleVisibility.overall).toBeLessThan(1)
   })
 
-  it('audits live untouched B0 at 43 files / 5,829 LoC and passes on a clean Option A tree', () => {
+  it('audits live Option A repository passing G6 and passes on a synthetic clean Option A tree', () => {
     const live = runG6StaticAudit({ repoRoot: REPO_ROOT })
-    expect(live.currentFiles).toBe(43)
-    expect(live.currentLoc).toBe(5829)
-    expect(live.legacyFilesDeleted).toBe(0)
-    expect(live.netLocReductionPct).toBe(0)
-    expect(live.keywordGuessingRegexCount).toBeGreaterThan(0)
-    expect(live.dualTidyUpPilotCount).toBeGreaterThan(0)
-    expect(live.adversarialPutBackCount).toBeGreaterThan(0)
-    expect(live.pass).toBe(false)
+    expect(live.baselineFiles).toBe(43)
+    expect(live.baselineLoc).toBe(5829)
+    expect(live.legacyFilesDeleted).toBe(38)
+    expect(live.legacyFilesRemaining).toBe(0)
+    expect(live.netLocReductionPct).toBeGreaterThanOrEqual(60)
+    expect(live.keywordGuessingRegexCount).toBe(0)
+    expect(live.dualTidyUpPilotCount).toBe(0)
+    expect(live.adversarialPutBackCount).toBe(0)
+    expect(live.pass).toBe(true)
 
     // Clean synthetic Option A repository passes G6 cleanly
     const cleanRepo = makeTempDir('kp-m-clean-g6-')

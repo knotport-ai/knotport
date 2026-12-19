@@ -5,6 +5,7 @@ import {
 } from '../../shared/connector-action-contract'
 import { BOT_CHAT_GROUP_SPECS } from './bot-chat-group-specs'
 import { BOT_FALLBACK_SPECS } from './bot-fallback-specs'
+import { BOT_MEMORY_SPECS } from './bot-memory-specs'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
@@ -14,6 +15,7 @@ const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.kno
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
   ...BOT_CHAT_GROUP_SPECS,
   ...BOT_FALLBACK_SPECS,
+  ...BOT_MEMORY_SPECS,
   {
     path: ['bot', 'create'],
     summary:
@@ -88,17 +90,6 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'bot'],
     notes: [
       'The old chat stays in history. Run from a bot’s Home Chat it starts that bot’s, once its owner asks.'
-    ]
-  },
-  {
-    path: ['bot', 'memory', 'forget'],
-    hidden: true,
-    summary: 'Take a fact out of MEMORY.md',
-    usage: 'knotport bot memory forget --fact <text> [--bot <name>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'fact', 'bot'],
-    notes: [
-      'Pass the fact’s words, or its whole line. Every line stating it goes.',
-      'Use it to remove or replace a line: one taken out of MEMORY.md any other way is put back when the turn ends.'
     ]
   },
   {

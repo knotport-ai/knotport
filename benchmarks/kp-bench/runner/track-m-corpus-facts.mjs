@@ -101,7 +101,7 @@ export function generateAllTrackMFacts({ config, splitLex, rng, topicFiles, jour
           key: tpl.key,
           project,
           cohortIdx,
-          lexQuery: interpolate(tpl.lexQuery, { project }),
+          lexQuery: `${interpolate(tpl.lexQuery, { project })}${cohortIdx > 0 ? ` [${String(cohortIdx).padStart(3, '0')}]` : ''}`,
           paraQuery: tpl.paraQuery,
           xsPairId: tpl.xsPairId ?? null,
           enCrossQuery: tpl.enCrossQuery ? interpolate(tpl.enCrossQuery, { project }) : null
@@ -248,6 +248,7 @@ export function generateAllTrackMFacts({ config, splitLex, rng, topicFiles, jour
     const project = pool.projects[i % pool.projects.length]
     const createdAt = addDaysIso(REFERENCE_DATE, -(10 + (i % 90)))
     const expectedIsoDate = anchorable ? addDaysIso(createdAt, tpl.offsetDays) : null
+    const cohortIdx = Math.floor(i / bucket.length)
     const fact = pushFact(
       baseRecord({
         family: 'relative-date',
@@ -258,7 +259,7 @@ export function generateAllTrackMFacts({ config, splitLex, rng, topicFiles, jour
         createdAt,
         validAt: expectedIsoDate,
         validUntil: expectedIsoDate,
-        text: `${interpolate(tpl.factTemplate, { project })}${makeQualifierSuffix(lang, Math.floor(i / bucket.length))}`,
+        text: `${interpolate(tpl.factTemplate, { project })}${makeQualifierSuffix(lang, cohortIdx)}`,
         location:
           i % 3 === 2 && topicFiles.length > 0
             ? topicFiles[i % topicFiles.length].path
@@ -268,7 +269,7 @@ export function generateAllTrackMFacts({ config, splitLex, rng, topicFiles, jour
           anchorable,
           ambiguous: !anchorable,
           expectedIsoDate,
-          query: interpolate(tpl.queryTemplate, { project })
+          query: `${interpolate(tpl.queryTemplate, { project })}${cohortIdx > 0 ? ` [${String(cohortIdx).padStart(3, '0')}]` : ''}`
         }
       })
     )

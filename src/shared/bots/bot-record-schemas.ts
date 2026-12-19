@@ -10,7 +10,7 @@ import type { NativeChatAgent } from '../agent-launch/permissions/agent-chat-per
 import { LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import { BotLookAroundSchema } from './bot-look-around'
 import { BotLaunchSchema } from './bot-launch'
-import { BotTidyUpSchema } from './bot-tidy-up'
+import { BotTidyUpSchema } from '../bot-memory/views'
 import { BotOfferAnswerSchema } from './bot-offer-answers'
 import { BotCancelledWaitSchema } from './bot-cancelled-waits'
 import {

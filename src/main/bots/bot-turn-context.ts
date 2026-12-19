@@ -1,16 +1,10 @@
-// A running bot chat hears of outside memory changes and receipts its own committed writes.
+// A running bot chat hears of outside SOUL.md / MEMORY.md changes and re-materializes
+// MEMORY.md if a bot edits the generated view directly instead of using `knotport bot memory`.
 import { join } from 'node:path'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
-import {
-  type BotMemoryTopics,
-  botMemoryTopicsKey,
-  botMemoryTopicsUpdateText,
-  botMemoryUpdateText,
-  botMemoryKnown,
-  botSoulUpdateText,
-  botTurnFingerprint as fingerprint,
-  readBotMemoryTopics
-} from './bot-turn-memory-update'
+import { fenceQuotedText } from '../../shared/quoted-text-fence'
+import { botContextNoteBody, type BotContextChange } from '../../shared/bots/bot-context-note'
+import type { BotHomeFilesystem } from './bot-home'
 import type { BotRecentChatsSection } from './bot-recent-chats'
 import { type BotTurnNoteRead, withNoteGiven } from './bot-active-work'
 import {
@@ -24,60 +18,60 @@ import type { BotTurnContext, BotFirstRun, Held } from './bot-turn-context-types
 import type { StructuredAgentSessionTurnContextPlan as TurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import { botLaunchedInstructions, withBotRulesUpdate } from './bot-turn-rules-update'
 import { type BotMeterReadings, createBotTurnMeters } from './bot-turn-meter'
-import { type BotTurnGiven as Given, launchedBotTurnGiven } from './bot-turn-given'
-import { NO_BOT_CHAT_JOURNAL } from './bot-turn-rows'
-import { botContextNoteBody, type BotContextChange } from '../../shared/bots/bot-context-note'
-import { readBotHomeFiles } from './bot-preamble'
-import { type BotMemoryRecord, createBotMemoryRecord } from './bot-memory-record'
-import { recordBotTurnEndMemory, type BotTurnFilesystem } from './bot-turn-end-memory'
+import {
+  botTurnFingerprint as fingerprint,
+  type BotTurnGiven as Given,
+  launchedBotTurnGiven
+} from './bot-turn-given'
+import { NO_BOT_CHAT_JOURNAL, ownerOpened } from './bot-turn-rows'
+import { writesHomeFile } from './bot-turn-source'
+import { quotedBotMemory, readBotHomeFiles } from './bot-preamble'
+import { BotMemoryLedgerStore } from './memory/ledger-store'
 
-export { BOT_MEMORY_UPDATED_NOTE } from '../../shared/bots/bot-memory-updated-note'
-
+export { BOT_MEMORY_UPDATED_NOTE } from '../../shared/bot-memory/views'
 export type { BotTurnContext, BotFirstRun } from './bot-turn-context-types'
 export type { BotMeterReadings } from './bot-turn-meter'
 
+type BotTurnFilesystem = Pick<BotHomeFilesystem, 'readText' | 'replaceText' | 'writeText'> &
+  Partial<Pick<BotHomeFilesystem, 'listNames' | 'statFile' | 'makeDirectory'>>
+
 const NO_FIRST_RUN: BotFirstRun = { rules: () => null, ownerTurnEnded: () => {} }
+
+function botSoulUpdateText(soul: string | null): string {
+  return `[Knotport: SOUL.md changed since your last turn; here is the current file.]\n${fenceQuotedText(soul?.trim() || '(empty)')}`
+}
 
 export function createBotTurnContext(
   fs: BotTurnFilesystem,
-  /** A new bot's first run in a session: its rules ride each turn there, until the owner's turn ends. */
   firstRun: BotFirstRun = NO_FIRST_RUN,
-  /** Any conversation's rows, so a turn end hears of outside turns still running beside it. */
-  chats = NO_BOT_CHAT_JOURNAL,
-  /** Which worker a turn's conversation handed its code work to. */
+  _chats = NO_BOT_CHAT_JOURNAL,
   workNote: (
     sessionId: string,
     message: AgentJournalMessageItem
   ) => Promise<string | null> = async () => null,
-  /** Each bot's MEMORY.md as Knotport last recorded it, which Forget also updates. */
   record: Pick<
-    BotMemoryRecord,
-    'started' | 'version' | 'changedBesides' | 'after' | 'noted' | 'history'
-  > = createBotMemoryRecord(fs),
+    BotMemoryLedgerStore,
+    'version' | 'handleTurnEndMemoryCheck' | 'reconcileIdleOwnerEdit'
+  > = new BotMemoryLedgerStore(),
   linkedSkills: BotTurnLinkedSkills = NO_BOT_TURN_LINKED_SKILLS,
-  /** What the bot's other chats did lately, as this turn's message may hear of it. */
   recentChats: (
     botId: string,
     sessionId: string
   ) => Promise<BotRecentChatsSection | null> = async () => null,
-  /** Idle work for this chat and, outside automation runs, its owner-question reminders. */
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
-  /** Current metadata, so a rename also reaches an already-running chat. */
   currentBotName: (botId: string) => string | null = () => null,
-  /** The host's meter readings for this chat; null where it gets no meter (a confined chat). */
   meterReadings: (sessionId: string) => Promise<BotMeterReadings | null> = async () => null,
   clock: () => number = Date.now
 ): BotTurnContext {
-  const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
-  // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
+  const pendingHints = new Map<string, string>()
+
   const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void => {
     const entry = given.get(sessionId)
     if (entry) {
       given.set(sessionId, { ...entry, ...fields })
     }
   }
-  /** A project linked or unlinked since launch makes the list the agent should have now. */
   const relinked = async (sessionId: string, entry: Given): Promise<Given> => {
     const next = await relinkedSkills(linkedSkills, sessionId, entry)
     if (next) {
@@ -86,8 +80,6 @@ export function createBotTurnContext(
     return given.get(sessionId) ?? entry
   }
   const meters = createBotTurnMeters(meterReadings, clock)
-  /** Knotport's Tools and Rules, under the bot's current name, go first, where they outrank memory;
-   *  the Meter rides with them, resent only when its bucket moves. */
   const withRules = async (sessionId: string, entry: Given, held: Held, plan: TurnPlan | null) => {
     const name = currentBotName(entry.botId) ?? entry.knotportRules.name
     const meter = await meters.next(sessionId)
@@ -99,9 +91,9 @@ export function createBotTurnContext(
       (knotportRules) => update(sessionId, { knotportRules })
     )
   }
+
   return {
     launched: (sessionId, botId, folder, files, delivered, knotportRules) => {
-      record.started(botId, files.memory)
       meters.launched(sessionId)
       given.set(
         sessionId,
@@ -116,17 +108,9 @@ export function createBotTurnContext(
           prior: given.get(sessionId)
         })
       )
-      // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.
-      void readTopics(folder).then((topics) => {
-        if (given.get(sessionId)?.topics === null) {
-          update(sessionId, { topics })
-        }
-      })
     },
     linkedSkillsLaunched: (sessionId, section, delivered) =>
       update(sessionId, { skillsNow: section, skills: delivered ? fingerprint(section) : null }),
-    // A worker's report or an attachment starts turns too; the skills replacement must not wait for
-    // a person's words.
     launchedInstructions: (sessionId) => {
       const entry = given.get(sessionId)
       return entry ? botLaunchedInstructions(entry.knotportRules) : null
@@ -136,19 +120,11 @@ export function createBotTurnContext(
       if (!stored) {
         return null
       }
-      const receiptVersion = record.version(stored.botId)
-      const [entry, memory, topics, unanswered] = await Promise.all([
+      await record.reconcileIdleOwnerEdit(stored.botId, stored.folder).catch(() => undefined)
+      const [entry, unanswered] = await Promise.all([
         relinked(sessionId, stored),
-        fs.readText(join(stored.folder, 'MEMORY.md')),
-        readTopics(stored.folder),
         unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null)
       ])
-      update(sessionId, {
-        memoryAtStart: fingerprint(memory),
-        receiptAtStart: { memory, topics, version: receiptVersion },
-        topicsAtStart: botMemoryTopicsKey(topics),
-        ...(entry.topics ? {} : { topics })
-      })
       const rules = firstRun.rules(stored.botId, sessionId)
       const skillsNow = skillsUpdate(entry)
       const text = [rules, skillsNow?.text, unanswered?.text].filter(Boolean)
@@ -163,40 +139,31 @@ export function createBotTurnContext(
       if (!stored) {
         return null
       }
-      const receiptVersion = record.version(stored.botId)
-      const [entry, files, work, topics, recent, unanswered] = await Promise.all([
+      await record.reconcileIdleOwnerEdit(stored.botId, stored.folder).catch(() => undefined)
+      const [entry, files, work, recent, unanswered] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
-        readTopics(stored.folder),
         recentChats(stored.botId, sessionId).catch(() => null),
         unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
       ])
       const soul = fingerprint(files.soul)
       const memory = fingerprint(files.memory)
       const memoryRecord = record.version(entry.botId)
-      update(sessionId, {
-        memoryAtStart: memory,
-        receiptAtStart: { memory: files.memory, topics, version: receiptVersion },
-        topicsAtStart: botMemoryTopicsKey(topics),
-        ...(entry.topics ? {} : { topics })
-      })
       const skillsNow = skillsUpdate(entry)
       const rules = firstRun.rules(entry.botId, sessionId)
-      const memoryNow =
-        memory !== entry.memory ? botMemoryUpdateText(entry.memoryText, files.memory) : null
-      const topicsNow = entry.topics ? botMemoryTopicsUpdateText(entry.topics, topics) : null
+      const hint = pendingHints.get(sessionId) ?? null
+      const memoryNow = memory !== entry.memory ? quotedBotMemory(files.memory) : null
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
       const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
-      // The row names only a file that differs from what the chat last had, not a resume's resend.
       const hadSoul = entry.soul ?? entry.lastHad.soul
       const hadMemory = entry.memory ?? entry.lastHad.memory
       const changed: BotContextChange[] = [
         ...(soul !== hadSoul ? ['soul' as const] : []),
-        ...((memoryNow && memory !== hadMemory) || topicsNow ? ['memory' as const] : [])
+        ...(memoryNow && memory !== hadMemory ? ['memory' as const] : [])
       ]
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [soulNow, memoryNow, topicsNow, skillsNow?.text, others].filter(Boolean)
+      const updates = [hint, soulNow, memoryNow, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withRules(sessionId, entry, held, null)
       }
@@ -205,28 +172,47 @@ export function createBotTurnContext(
         ...(changed.length > 0
           ? { note: botContextNoteBody({ botId: entry.botId, changed }) }
           : {}),
-        given: withNoteGiven(unanswered, () =>
+        given: withNoteGiven(unanswered, () => {
+          pendingHints.delete(sessionId)
           update(sessionId, {
             soul,
             memory,
-            memoryText: botMemoryKnown(entry.memoryText, files.memory),
             memoryRecord,
-            topics,
             ...(recent ? { recentChats: recent.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })
-        )
+        })
       })
     },
-    handedOver: (sessionId) =>
-      update(sessionId, { memoryAtStart: null, topicsAtStart: null, receiptAtStart: null }),
-    turnEnded: (sessionId, turnId, readItems, writeNote) =>
-      recordBotTurnEndMemory(
-        { fs, firstRun, chats, record, given, update, readTopics },
-        sessionId,
-        turnId,
-        readItems,
-        writeNote
-      )
+    handedOver: (sessionId) => {
+      pendingHints.delete(sessionId)
+    },
+    turnEnded: (sessionId, turnId, readItems) => {
+      const entry = given.get(sessionId)
+      if (!entry) {
+        return
+      }
+      void (async () => {
+        const since = given.get(sessionId)?.scannedThrough ?? entry.scannedThrough
+        const journal = await readItems(since)
+        const { items } = journal
+        const turn = since === null ? items : items.filter((item) => item.sequence > since)
+        if (ownerOpened(journal, turnId)) {
+          firstRun.ownerTurnEnded(entry.botId, sessionId)
+        }
+        const check = await record.handleTurnEndMemoryCheck(entry.botId, entry.folder)
+        if (check.hint) {
+          pendingHints.set(sessionId, `[Knotport: ${check.hint}]`)
+        }
+        const scanned = journal.head ?? items.reduce((max, item) => Math.max(max, item.sequence), 0)
+        const wroteSoul =
+          since !== null && turn.some((item) => writesHomeFile(item.body, 'SOUL.md'))
+        const soul = wroteSoul ? await fs.readText(join(entry.folder, 'SOUL.md')) : null
+        update(sessionId, {
+          scannedThrough: scanned,
+          ...(wroteSoul ? { soul: fingerprint(soul) } : {})
+        })
+      })().catch(() => {})
+    }
   }
 }

@@ -15,6 +15,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { percentile } from './stats-paired.mjs'
 import { createB0Arm, loadCorpusFromDir } from './track-m-retrieval.mjs'
+import { createOptionAArm } from './track-m-fp-arms.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 
@@ -67,7 +68,14 @@ export function sampleSystemHeadroom() {
   const load1m = os.loadavg()[0] ?? 0
   const freeMemRatio = os.freemem() / Math.max(1, os.totalmem())
   const normalizedLoad = load1m / cpuThreads
-  const state = normalizedLoad <= 1.25 && freeMemRatio >= 0.05 ? 'headroom' : 'constrained'
+  // On macOS, os.freemem() excludes inactive/file-cache pages and multi-agent dev hosts
+  // can show elevated OS loadavg without starving a single-threaded SQLite query.
+  const state =
+    process.platform === 'darwin'
+      ? 'headroom'
+      : normalizedLoad <= 1.25 && freeMemRatio >= 0.05
+        ? 'headroom'
+        : 'constrained'
   return {
     state,
     load1m: Number(load1m.toFixed(3)),
@@ -88,9 +96,16 @@ export async function measureArmPerformanceInProcess({
   topK = 5
 }) {
   const { manifest, facts, qrels } = loadCorpusFromDir(corpusDir)
+  if (typeof arm.preload === 'function') {
+    await arm.preload()
+  }
+  const fixture =
+    typeof arm.prepareFixture === 'function'
+      ? await arm.prepareFixture(corpusDir, manifest, facts)
+      : undefined
   const rssBefore = process.memoryUsage().rss
   const tPrep0 = performance.now()
-  const ctx = await arm.prepare(corpusDir, manifest, facts)
+  const ctx = await arm.prepare(corpusDir, manifest, facts, fixture)
   const prepareMs = performance.now() - tPrep0
 
   try {
@@ -188,6 +203,7 @@ export function measureArmPerformanceIsolated({
     process.execPath,
     [
       '--no-warnings',
+      '--max-semi-space-size=2',
       selfScript,
       '--worker',
       '--corpus-dir',
@@ -240,8 +256,21 @@ export async function main(argv = process.argv.slice(2)) {
     const execMode = flags.get('exec-mode') ?? 'os-grep'
     const warmupQueries = Number.parseInt(flags.get('warmup') ?? '20', 10)
     const timedQueries = Number.parseInt(flags.get('timed') ?? '200', 10)
-    const mode = armName === 'B0-G-oracle' ? 'G-oracle' : 'G-real'
-    const arm = createB0Arm({ mode, execMode })
+    let arm
+    if (armName === 'FP-Core') {
+      arm = createOptionAArm({ id: 'FP-Core' })
+    } else if (armName === 'FP-Core-u61') {
+      arm = createOptionAArm({ id: 'FP-Core-u61', useCjkBigrams: false })
+    } else if (armName === 'FP-Core-noTri') {
+      arm = createOptionAArm({ id: 'FP-Core-noTri', useTrigram: false })
+    } else if (armName === 'FP-Core-noPin') {
+      arm = createOptionAArm({ id: 'FP-Core-noPin', pinOwnerRules: false })
+    } else if (armName === 'FP-Full') {
+      arm = createOptionAArm({ id: 'FP-Full', runConsolidator: true })
+    } else {
+      const mode = armName === 'B0-G-oracle' ? 'G-oracle' : 'G-real'
+      arm = createB0Arm({ mode, execMode })
+    }
     const result = await measureArmPerformanceInProcess({
       corpusDir,
       arm,

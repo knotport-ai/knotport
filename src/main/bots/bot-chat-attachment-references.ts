@@ -6,7 +6,10 @@ import {
   agentSessionAttachmentTextReferences,
   withoutAgentSessionAttachmentUploads
 } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
-import type { TidyUpChat } from './bot-memory-tidy-up'
+export type TidyUpChat = {
+  title: string | null
+  lines: readonly { text: string; [key: string]: unknown }[]
+}
 
 const UPLOAD_CHECK_CONCURRENCY = 4
 

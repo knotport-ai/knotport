@@ -104,11 +104,19 @@ export function generateTrackMQrels({
           ? `${target.meta.project} ${target.meta.symbol}`
           : target.meta.project
         const query = interpolate(rawTpl, { project: sharedToken })
+        const relevantIds = target.meta.symbol
+          ? [target.id]
+          : enWithXs
+              .filter(
+                (f) =>
+                  f.meta.xsPairId === target.meta.xsPairId && f.meta.project === target.meta.project
+              )
+              .map((f) => f.id)
         addQuery({
           queryClass,
           lang: 'mixed',
           query,
-          relevantIds: [target.id],
+          relevantIds,
           staleIds: [],
           nearMissIds: [],
           absent: false,
@@ -131,7 +139,9 @@ export function generateTrackMQrels({
           queryClass,
           lang: 'zh',
           query,
-          relevantIds: [target.id],
+          relevantIds: crossScriptPureItems
+            .filter((f) => f.meta.xsPureId === target.meta.xsPureId)
+            .map((f) => f.id),
           staleIds: [],
           nearMissIds: [],
           absent: false,

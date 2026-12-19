@@ -6,7 +6,7 @@ import { BotTidyUpReview } from '@/components/bots/BotTidyUpReview'
 import { useBotTidyUp } from '@/components/bots/use-bot-tidy-up'
 import { Popover, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
-import type { BotTidyUpNote } from '../../../../shared/bots/bot-tidy-up'
+import type { BotTidyUpNote } from '../../../../shared/bot-memory/views'
 
 /** Read only once Review is open, so a transcript of old lines asks the host nothing. */
 function Review({

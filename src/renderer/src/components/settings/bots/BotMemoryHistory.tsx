@@ -7,14 +7,14 @@ import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { botErrorMessage } from '@/components/bots/bot-presentation'
 import { cn } from '@/lib/class-names'
-import type { BotMemoryHistoryView } from '../../../../../shared/bots/bot-memory-history'
 import {
   botMemoryHistoryAuthor,
   botMemoryHistoryKind,
   botMemoryHistoryLine,
   botMemoryHistorySummary,
-  type BotMemoryHistoryKind
-} from '../../../../../shared/bots/bot-memory-history-copy'
+  type BotMemoryHistoryKind,
+  type BotMemoryHistoryView
+} from '../../../../../shared/bot-memory/views'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
