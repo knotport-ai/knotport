@@ -1,5 +1,9 @@
 import { renderOrchestrationArgv, type OrchestrationAgentView } from '../agent-view'
 import type { WorkerListRunScope } from './worker-list-run-scope'
+import {
+  summarizeDispatchTokenUsage,
+  type DispatchTokenUsageSummary
+} from '../../../shared/orchestration/dispatch-token-usage'
 import { isActionableOrchestrationFleetAttention } from '../../../shared/orchestration/fleet/orchestration-fleet-attention'
 import {
   progressNoteAgeText,
@@ -40,6 +44,7 @@ type WorkerShowFields = {
   lastError?: string
   autoReleaseAt?: string
   coordinatedFrom?: string
+  usage?: DispatchTokenUsageSummary
   next?: string
 }
 
@@ -94,6 +99,7 @@ export const WORKER_SHOW_VIEW: OrchestrationAgentView<WorkerShowResult, WorkerSh
           : (value.worker.lastError ?? undefined),
       autoReleaseAt: value.autoReleaseAt ?? undefined,
       coordinatedFrom: value.coordinatedFrom ?? undefined,
+      usage: value.usage ? summarizeDispatchTokenUsage(value.usage) : undefined,
       next: value.projection ? renderOrchestrationArgv(value.projection.nextAction.argv) : undefined
     }
   }

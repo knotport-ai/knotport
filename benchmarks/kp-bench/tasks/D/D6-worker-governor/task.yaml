@@ -1,0 +1,26 @@
+id: D6-worker-governor
+track: D
+version: 1
+title: Adaptive versus static concurrency governor responsiveness trial
+surfaces: [headless, cli]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run config/scripts/performance/worker-governor.mjs --json and verify the
+  adaptive governor incurs zero control stalls, bounded reversals, and stays
+  within wake-lateness budget relative to the static baseline.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 7f7c98daf701560b2dd65086e56f9f07330f46b1a841d21b3728c612b433b21c
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d6governor06
+  publishedIn: null
+tags:
+  - track-d
+  - governor
+  - ratchet

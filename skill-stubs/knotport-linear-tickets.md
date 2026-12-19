@@ -5,6 +5,8 @@ This discovery stub uses the legacy name `knotport-linear-tickets` for `knotport
 
 <!-- shared: resolver -->
 
+<!-- shared: shell-quoting -->
+
 ## Load the version-matched guide before running Knotport commands
 
 ```text

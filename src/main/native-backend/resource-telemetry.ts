@@ -10,7 +10,8 @@ import { openResourceSocket, resourceReadings } from './resource-telemetry-socke
 type Snapshot = ResourceTelemetrySnapshot
 type Listener = (reading: Snapshot) => void
 
-async function fallback(workspace: string): Promise<Snapshot> {
+/** What Knotport can read without the native sampler: memory and the workspace volume. */
+export async function fallbackResourceSample(workspace: string): Promise<Snapshot> {
   const volume = await statfs(workspace).catch(() => null)
   const memory = await telemetryMemory()
   return {
@@ -132,7 +133,7 @@ export class ResourceTelemetryClient {
       if (this.latest?.source === 'native' && !this.latest.stale) {
         this.publish({ ...this.latest, stale: true })
       } else {
-        const reading = await fallback(this.workspace)
+        const reading = await fallbackResourceSample(this.workspace)
         if (signal.aborted) {
           return
         }

@@ -1,0 +1,26 @@
+id: D3-paint-latency
+track: D
+version: 1
+title: Foreground workspace-switch paint and layout input latency ratchet
+surfaces: [desktop, gui]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run tests/tools/benchmarks/workspace-switch-paint-latency.mjs or
+  tests/layout-owner-e2e/layout-latency-budget.spec.ts and verify foreground
+  paint and input latencies stay within budget.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: d0ce5e104c2fdb18dfd542ad8c2c45f3ed7574961b64f28433927b5d9107c218
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-d3paintlat03
+  publishedIn: null
+tags:
+  - track-d
+  - paint-latency
+  - ratchet

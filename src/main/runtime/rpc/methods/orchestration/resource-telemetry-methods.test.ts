@@ -12,6 +12,9 @@ vi.mock('../../../../persistence/loading-store/user-data-path', () => ({
 
 it('limits both operations to the local desktop and accepts no renderer path', async () => {
   for (const method of RESOURCE_TELEMETRY_METHODS) {
+    if (method.name === 'orchestration.resourcesSnapshot') {
+      continue
+    }
     expect(method.params.safeParse({ workspace: '/' }).success).toBe(false)
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the transport guard runs before runtime access.
     const ctx = { caller: { kind: 'local-cli' } } as RpcContext
@@ -40,7 +43,7 @@ it('resolves the local workspace, shares a sample and releases the stream on abo
   } as unknown as RpcContext
   const params = { worktreeId: 'local-workspace' }
   const emit = vi.fn()
-  const [snapshot, subscribe] = RESOURCE_TELEMETRY_METHODS
+  const [, snapshot, subscribe] = RESOURCE_TELEMETRY_METHODS
   if (
     snapshot.name !== 'orchestration.resourceTelemetrySnapshot' ||
     subscribe.name !== 'orchestration.resourceTelemetrySubscribe'

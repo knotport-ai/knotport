@@ -21,28 +21,38 @@ export const CHIEF_OF_STAFF_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['cos', 'items'],
-    summary: 'List items across all bots, optionally filtered by target bot, status, or timestamp',
+    summary:
+      'Cross-bot digest view over bot items (`bot item list`), optionally filtered by target bot, status, or timestamp',
     usage:
-      'knotport cos items [--bot <name>] [--status <planned|working|waiting|needs_you|done|canceled>] [--since <iso>] [--limit <n>] [--cos-bot <name>] [--json]',
+      'knotport cos items [--bot <name>] [--status <planned|in-progress|working|waiting|needs-you|needs_you|done|canceled>] [--since <iso>] [--limit <n>] [--cos-bot <name>] [--json]',
     allowedFlags: [...COS_COMMON_FLAGS, 'bot', 'status', 'since', 'limit'],
-    notes: COS_NOTES
+    notes: [
+      ...COS_NOTES,
+      'Read-only cross-bot view over `knotport bot item list` with secret redaction and delta `eventKey`s; use `knotport bot item show` or write verbs for single-bot full records and mutations.'
+    ]
   },
   {
     path: ['cos', 'sessions'],
     summary:
-      'Search and inspect recent sessions across all bots, workspaces, People DMs, and Groups',
+      'Cross-source digest view over recent sessions (`agent list` / `bot chats` / `search`) across bots, workspaces, People DMs, and Groups',
     usage:
       'knotport cos sessions [--since <iso>] [--query <text>] [--agent <id>] [--limit <n>] [--cos-bot <name>] [--json]',
     allowedFlags: [...COS_COMMON_FLAGS, 'since', 'query', 'agent', 'limit'],
-    notes: COS_NOTES
+    notes: [
+      ...COS_NOTES,
+      'Read-only view over structured agent sessions and session search with secret redaction; use `knotport agent list`, `agent show`, or `agent read` for live single-agent state and full transcripts.'
+    ]
   },
   {
     path: ['cos', 'activity'],
     summary:
-      'Read recent unified Activity events, pending connector write approvals, and failed automations',
+      'Unified digest view over recent activity events, pending connector write approvals, and failed automations',
     usage: 'knotport cos activity [--since <iso>] [--limit <n>] [--cos-bot <name>] [--json]',
     allowedFlags: [...COS_COMMON_FLAGS, 'since', 'limit'],
-    notes: COS_NOTES
+    notes: [
+      ...COS_NOTES,
+      'Read-only view over automation runs/failures and pending approvals; use `knotport orchestration worker-list`/`inbox` and `knotport automations runs` for full SSOT records.'
+    ]
   },
   {
     path: ['cos', 'connectors'],

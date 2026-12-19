@@ -192,6 +192,13 @@ async function readModelCatalogResponse(
   return response
 }
 
+/** The host's live model listing for an agent, as `agent models` reads it; throws when unlisted. */
+export async function readAgentLiveModelCatalog(ctx: HandlerContext, agent: TuiAgent) {
+  const { method, params, runtimeId } = await modelCatalogRequest(ctx, agent)
+  const response = await readModelCatalogResponse(ctx.client, method, params, runtimeId)
+  return { ...response, result: listedCatalog(agent, response.result) }
+}
+
 export const AGENT_MODEL_HANDLERS: Record<string, CommandHandler> = {
   'agent models': async (ctx) => {
     const { flags, client, json } = ctx

@@ -4,7 +4,7 @@ import { ensureMutationReceiptCapacity } from '../mutation-receipts/mutation-rec
 import { ORCHESTRATION_CONTRACT_VERSION as CURRENT_CONTRACT_VERSION } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { generateId } from '../generated-id'
 import type { OrchestrationDb } from '../orchestration-db'
-import { insertStartingDispatchContextRow } from '../dispatch-row-writer'
+import { insertStartingDispatchContextRow, type HarnessDispatchStamp } from '../dispatch-row-writer'
 import {
   inheritConnectorTurnSource,
   recordedCreatorIdentity,
@@ -73,7 +73,8 @@ export function createStartingWorkerDispatch(
     forMessageId?: string
     /** Its worker, and the workers under it, start as chats; a retry or follow-up keeps its earlier start's. */
     chatLineage?: boolean
-  }
+    // Plus `--harness-profile` and `--isolation`, recorded only; a retry or follow-up keeps its earlier start's.
+  } & HarnessDispatchStamp
 ): { dispatch: DispatchContextRow; worker: WorkerDispatchRow; task: TaskRow } {
   this.db.exec('BEGIN IMMEDIATE')
   try {
@@ -213,6 +214,7 @@ export function createStartingWorkerDispatch(
         null,
       chatLineage:
         params.chatLineage === true || earlierDispatches.some((row) => row.chat_lineage === 1),
+      harness: params,
       ...creator
     })
     if (params.takesMailOf) {

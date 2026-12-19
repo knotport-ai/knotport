@@ -10,7 +10,8 @@ export const UNIT_INCLUDE = [
   'config/scripts/**/*.test.ts',
   'config/scripts/**/*.test.mjs',
   'tests/tools/**/*.test.mjs',
-  'tests/e2e/**/*.unit.test.ts'
+  'tests/e2e/**/*.unit.test.ts',
+  'benchmarks/kp-bench/**/*.test.mjs'
 ]
 
 export const UNIT_SETUP_FILES = [

@@ -8,6 +8,10 @@ import { isDevCliInvocation } from '../recovery/runtime-compatibility'
 import { resolveCoordinatorTerminalHandle } from '../identity/terminal-identity'
 import { resolveRecipientReference } from '../../tab-reference/copied-tab-reference'
 import { injectedSessionAddress } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import {
+  formatDispatchTokenUsage,
+  type DispatchTokenUsage
+} from '../../../shared/orchestration/dispatch-token-usage'
 
 export const ORCHESTRATION_DISPATCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration dispatch': async ({ flags, client, cwd, json }) => {
@@ -57,6 +61,8 @@ export const ORCHESTRATION_DISPATCH_INSPECTION_HANDLERS: Record<string, CommandH
       : undefined
     const result = await client.call<{
       dispatch: { id: string; task_id: string; status: string } | null
+      /** Absent from hosts that predate per-Dispatch token accounting. */
+      usage?: DispatchTokenUsage | null
       preamble?: string
     }>('orchestration.dispatchShow', {
       task: getRequiredStringFlag(flags, 'task'),
@@ -71,7 +77,8 @@ export const ORCHESTRATION_DISPATCH_INSPECTION_HANDLERS: Record<string, CommandH
       if (!value.dispatch) {
         return 'No dispatch context found.'
       }
-      return `${value.dispatch.id} task=${value.dispatch.task_id} [${value.dispatch.status}]`
+      const line = `${value.dispatch.id} task=${value.dispatch.task_id} [${value.dispatch.status}]`
+      return value.usage ? `${line}\nUsage: ${formatDispatchTokenUsage(value.usage)}` : line
     })
   },
 

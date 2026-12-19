@@ -78,6 +78,487 @@
       ],
       "demotionRule": "Return to candidate on any unexplained flake or loss of platform coverage.",
       "knownGaps": ["No Linux or Windows evidence yet."]
+    },
+    {
+      "id": "kp-bench-d1-startup-time",
+      "title": "KP-Bench D1: Cold and warm startup latency ratchet",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Desktop startup", "Daemon coldstart"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D1-startup-time/task.yaml"],
+      "invariant": "Median cold/warm startup timings stay within budget and do not regress beyond 15% against baseline.",
+      "oracle": "D1 verifier emits schema-valid verdict.json with pass=true when startup-time-bench and daemon-coldstart-bench medians stay within budget and delta bounds.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": ["D1-startup-time passes within budget and fails on startup regression"]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate budget and baseline comparison deltas via compare-benchmark-artifacts.mjs on fixture JSON artifacts.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces <= 5000ms default startup median budget and <= 15% regression against baseline."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Over-budget startup regression fixture fails verdict.pass=false; within-budget fixture passes verdict.pass=true."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration with local fixture verification; awaiting 10-run/7-day soak."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D1 startup pass/regression verdict checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against live startup-time-bench and daemon-coldstart-bench artifacts."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake or unpinned baseline drift.",
+      "knownGaps": ["Awaiting multi-platform live Electron startup soak runs."]
+    },
+    {
+      "id": "kp-bench-d2-main-thread-jank",
+      "title": "KP-Bench D2: Main-process event-loop P99 stall ratchet",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Main process event loop"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D2-main-thread-jank/task.yaml"],
+      "invariant": "Main-process event loop stays responsive under CPU pressure with zero stalls exceeding 250ms.",
+      "oracle": "D2 verifier emits schema-valid verdict.json asserting outcome=ok, maxGapMs <= 250ms, and gapsOver250Ms === 0.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": ["D2-main-thread-jank passes within stall budget and fails on >250ms stall"]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate main-thread-jank-bench result artifacts for both within-budget and >250ms stall failure paths.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces maxGapMs <= 250ms and gapsOver250Ms === 0."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Synthetic 410ms stall fixture fails D2 verdict; 85ms fixture passes."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D2 event-loop stall pass/fail checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against main-thread-jank-bench outputs."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting live host pressure soak history across macOS, Linux, and Windows."]
+    },
+    {
+      "id": "kp-bench-d3-paint-latency",
+      "title": "KP-Bench D3: Foreground paint and workspace-switch latency ratchet",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Desktop renderer", "Workspace switch"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D3-paint-latency/task.yaml"],
+      "invariant": "Foreground workspace-switch paint and layout input latency remain within the 200ms budget.",
+      "oracle": "D3 verifier emits schema-valid verdict.json asserting verdictMs <= budgetMs and pass=true on workspace-switch-paint-latency or layout-latency-budget reports.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": ["D3-paint-latency passes within 200ms budget and fails when over budget"]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate workspace-switch paint latency pass and over-budget failure fixtures.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces workspace-switch paint latency <= 200ms budget."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "315.2ms fixture fails D3 verdict; 92.4ms fixture passes."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D3 paint latency pass/fail checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against live paint latency artifacts."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting multi-platform Playwright and paint-probe soak evidence."]
+    },
+    {
+      "id": "kp-bench-d4-terminal-throughput",
+      "title": "KP-Bench D4: Terminal throughput and parse latency ratchet",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Terminal PTY", "Terminal renderer"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D4-terminal-throughput/task.yaml"],
+      "invariant": "Terminal streaming throughput, DSR latency, and long-task counts stay within pinned budgets with zero timeouts.",
+      "oracle": "D4 verifier validates terminal-perf-bench summaries, terminal-pipeline-bench DSR metrics, or Playwright reports via check-terminal-perf-report-budgets.mjs.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": [
+            "D4-terminal-throughput checks terminal perf summaries and Playwright budget reports"
+          ]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests exercise terminal-perf summary pass/fail and terminal-pipeline DSR fixtures.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces zero timeouts, longtask <= 150ms, DSR P99 <= 100ms, and terminal-perf report budgets."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Timeout and 240ms long-task fixture fails D4 verdict; clean summary and pipeline fixtures pass."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D4 terminal throughput and latency checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against terminal-perf and terminal-pipeline artifacts."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting multi-platform terminal soak evidence."]
+    },
+    {
+      "id": "kp-bench-d5-fleet-gate",
+      "title": "KP-Bench D5: Counterbalanced OLD vs NEW fleet performance gate",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Desktop fleet scale"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": [
+        "benchmarks/kp-bench/tasks/D/D5-fleet-gate/task.yaml",
+        "docs/readme/fleet-perf-gate.md"
+      ],
+      "invariant": "Counterbalanced ~1,900-workspace fleet gate reports result=PASS with zero regressed rows and zero incomplete scenarios.",
+      "oracle": "D5 verifier emits schema-valid verdict.json checking result===PASS, incomplete.length===0, and zero FAIL rows in fleet-gate JSON output.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": [
+            "D5-fleet-gate passes on PASS report and fails on regressed or incomplete report"
+          ]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate PASS and FAIL fleet-gate raw report JSON artifacts.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces all fleet-gate-report.mjs relative/absolute thresholds and idle ceilings."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Regressed FAIL row fixture fails D5 verdict; PASS fixture passes."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D5 fleet-gate pass/fail checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against pnpm perf:fleet-gate outputs."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting multi-platform live fleet-gate soak runs."]
+    },
+    {
+      "id": "kp-bench-d6-worker-governor",
+      "title": "KP-Bench D6: Adaptive vs static concurrency governor trial",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Orchestration scheduler", "Concurrency governor"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D6-worker-governor/task.yaml"],
+      "invariant": "Adaptive concurrency governor incurs zero control stalls, at most one reversal, and preserves wake-lateness P95 relative to static baseline.",
+      "oracle": "D6 verifier emits schema-valid verdict.json over worker-governor.mjs --json output checking stalls, reversals, and lateness P95.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": [
+            "D6-worker-governor parses --json args, builds JSON report, and checks adaptive bounds"
+          ]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate worker-governor.mjs --json argument parsing, report builder, and pass/fail bounds.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces zero stalls, reversals <= 1, and adaptive wake lateness P95 <= static P95 * 1.25 + 5ms."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Thrashing/stalling adaptive fixture fails D6 verdict; bounded adaptive fixture passes."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D6 governor JSON and bound checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against live worker-governor.mjs --json runs."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting multi-platform live governor trial soak history."]
+    },
+    {
+      "id": "kp-bench-d7-cache-disk-growth",
+      "title": "KP-Bench D7: Build cache disk growth budget ratchet",
+      "owner": "Performance",
+      "layer": "performance-benchmark",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Workspace disk caches"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D7-cache-disk-growth/task.yaml"],
+      "invariant": "Aggregate build-cache disk growth across CACHE_PATHS stays within the configured MiB budget per benchmark run.",
+      "oracle": "D7 verifier scans CACHE_PATHS (native/target, target, .cache, out, node_modules/.cache, .next/cache) and emits schema-valid verdict.json asserting diskGrowthMiB <= budgetMiB.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": ["D7-cache-disk-growth measures CACHE_PATHS growth and enforces MiB budget"]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests scan real temporary workspace cache directories under both passing and over-budget MiB thresholds.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Enforces configurable MiB growth ceiling (default 512 MiB) across CACHE_PATHS."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "64 KiB cache fails 0.01 MiB budget and passes 1 MiB budget."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D7 CACHE_PATHS disk budget checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes on live benchmark runs."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting live multi-run disk growth soak telemetry."]
+    },
+    {
+      "id": "kp-bench-d8-perf-contracts",
+      "title": "KP-Bench D8: Performance contract unit test suite ratchet",
+      "owner": "Performance",
+      "layer": "unit",
+      "maturity": "candidate",
+      "protection": "partial",
+      "surfaces": ["Performance contracts"],
+      "platforms": ["macOS", "Linux", "Windows"],
+      "providers": ["Local runtime"],
+      "motivatingLinks": ["benchmarks/kp-bench/tasks/D/D8-perf-contracts/task.yaml"],
+      "invariant": "All *.performance.test.* contracts under pnpm test:perf:contracts pass with zero failed tests or suites.",
+      "oracle": "D8 verifier emits schema-valid verdict.json asserting success===true, numTotalTests > 0, and zero failed tests/suites from Vitest JSON reporter output.",
+      "commands": [
+        "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs"
+      ],
+      "testFiles": ["benchmarks/kp-bench/tests/track-d.test.mjs"],
+      "assertionRefs": [
+        {
+          "file": "benchmarks/kp-bench/tests/track-d.test.mjs",
+          "assertions": ["D8-perf-contracts verifies Vitest performance contract JSON results"]
+        }
+      ],
+      "coveredPlatforms": ["macOS"],
+      "coveredProviders": ["Local runtime"],
+      "coverageNotes": "Verifier unit tests validate passing and failing Vitest performance contract JSON reports.",
+      "runtimeBudget": {
+        "p95Seconds": 30,
+        "scope": "Track D verifier fixture test suite"
+      },
+      "performanceBudget": {
+        "required": true,
+        "evidence": "Requires 100% pass rate across all registered performance contract tests."
+      },
+      "redGreenEvidence": {
+        "status": "complete",
+        "evidence": "Failed-contract JSON report fails D8 verdict; 254/254 passing report passes."
+      },
+      "flakeHistory": {
+        "status": "unknown",
+        "evidence": "Candidate registration; awaiting soak runs."
+      },
+      "evidenceRuns": [
+        {
+          "date": "2026-12-18",
+          "runner": "local",
+          "platform": "macOS",
+          "result": "passed",
+          "command": "node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=1 benchmarks/kp-bench/tests/track-d.test.mjs",
+          "durationSeconds": 0.4,
+          "summary": "All 9 Track D tests passed including D8 perf-contracts pass/fail verdict checks."
+        }
+      ],
+      "promotionCriteria": [
+        "Complete 10 soak runs over 7 days with 0 unexplained flakes against pnpm test:perf:contracts."
+      ],
+      "demotionRule": "Return to candidate on any unexplained flake.",
+      "knownGaps": ["Awaiting hosted multi-platform soak history."]
     }
   ]
 }

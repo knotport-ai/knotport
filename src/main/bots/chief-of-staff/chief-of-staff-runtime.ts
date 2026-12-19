@@ -1,5 +1,5 @@
 import { sessionCallerOf } from '../../runtime/orchestration/addressing/orchestration-caller-identity'
-import { BOT_ITEM_STATUSES } from '../../../shared/bots/bot-items'
+import { BOT_ITEM_STATUSES, type BotItem } from '../../../shared/bots/bot-items'
 import type { Bot } from '../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import {
@@ -41,6 +41,32 @@ export function closeChiefOfStaffStoresForTests(): void {
     store.close()
   }
   storesByPath.clear()
+}
+
+/** Projects an SSOT `BotItem` view onto the raw snapshot shape consumed by `ChiefOfStaffService`. */
+export function projectBotItemViewToCosSnapshot(
+  view: BotItem,
+  fallbackBotName?: string
+): RawBotItemSnapshot {
+  return {
+    uid: view.uid,
+    number: view.number,
+    botId: view.owner.botId,
+    botName: view.owner.name ?? fallbackBotName ?? view.owner.botId,
+    title: view.title,
+    status: view.status,
+    chatId: view.chat.id,
+    waitingOn: view.wait?.text ?? null,
+    updatedAt: view.lastActivityAt,
+    questions: (view.question?.decisions ?? []).map((decision) => {
+      const recommendedIndex = decision.replies.findIndex((reply) => reply.recommended)
+      return {
+        prompt: decision.question,
+        options: decision.replies.map((reply) => reply.label),
+        ...(recommendedIndex !== -1 ? { recommended: recommendedIndex } : {})
+      }
+    })
+  }
 }
 
 /** Builds a ChiefOfStaffService bound to the live Knotport runtime and current RPC context. */
@@ -93,22 +119,9 @@ export function createRuntimeChiefOfStaffService(
         .sort((a, b) => b.lastActivityAt - a.lastActivityAt)
         .slice(0, limit)
       const views = await runtime.botItems.views(sorted).catch(() => [])
-      return views.map((view): RawBotItemSnapshot => ({
-        uid: view.uid,
-        number: view.number,
-        botId: view.owner.botId,
-        botName: view.owner.name ?? botsById.get(view.owner.botId)?.name ?? view.owner.botId,
-        title: view.title,
-        status: view.status,
-        chatId: view.chat.id,
-        waitingOn: view.wait?.text ?? null,
-        updatedAt: view.lastActivityAt,
-        questions: (view.question?.decisions ?? []).map((decision) => ({
-          prompt: decision.prompt,
-          options: decision.options.map((option) => option.label),
-          ...(decision.recommended !== undefined ? { recommended: decision.recommended } : {})
-        }))
-      }))
+      return views.map((view) =>
+        projectBotItemViewToCosSnapshot(view, botsById.get(view.owner.botId)?.name)
+      )
     },
     listWorkers: async ({ since, limit }) => {
       const bots = runtime.bots.list()

@@ -19,6 +19,7 @@
     "docs/reference/plugin-catalog.md",
     "docs/reference/plugin-host-api.md",
     "resources/plugins/types/knotport-host.d.ts",
-    "docs/reference/plugin-theme-tokens.md"
+    "docs/reference/plugin-theme-tokens.md",
+    "benchmarks/kp-bench/fixtures/**"
   ]
 }

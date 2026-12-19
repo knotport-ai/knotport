@@ -1,0 +1,161 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://knotport.ai/schemas/kp-bench/task.schema.json",
+  "title": "KP-Bench Task Specification",
+  "description": "Schema for task.yaml / task.json definitions across Tracks A, B, C1-C5, and D.",
+  "type": "object",
+  "required": [
+    "id",
+    "track",
+    "version",
+    "title",
+    "surfaces",
+    "actors",
+    "fixtures",
+    "instruction",
+    "success",
+    "metrics",
+    "contamination"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(?:(?:A|B|D)[0-9]+(?:\\.[0-9]+)*|C[1-5](?:\\.[0-9]+)+)-[a-z0-9][a-z0-9-]*$",
+      "description": "Unique task identifier prefixed by track (for example C2.2-provider-limit-failover)."
+    },
+    "track": {
+      "type": "string",
+      "enum": ["A", "B", "C1", "C2", "C3", "C4", "C5", "D"]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200
+    },
+    "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["desktop", "mobile", "headless", "group-chat", "gui", "voice", "cli"]
+      }
+    },
+    "actors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["owner", "bot", "worker", "coordinator", "non-owner-peer", "observer"]
+      }
+    },
+    "fixtures": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relative to benchmarks/kp-bench/ pointing to a seeded fixture repository."
+        },
+        "seed": {
+          "type": "string",
+          "pattern": "^seed-[0-9]{4,}$"
+        },
+        "speech": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "mail": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "conditions": {
+          "type": "array",
+          "items": { "$ref": "conditions.schema.json" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "instruction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "success": {
+      "type": "object",
+      "required": ["verifier", "verifierSha", "timeoutSeconds"],
+      "properties": {
+        "verifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Entry script path relative to the task directory (typically verifier/verify.mjs)."
+        },
+        "verifierSha": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "description": "Pinned SHA-1 git tree hash (40 hex) or SHA-256 deterministic directory hash (64 hex) of verifier/."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        }
+      },
+      "additionalProperties": false
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "tokens",
+          "usd",
+          "cache_hit_rate",
+          "wall_clock",
+          "human_turns",
+          "orchestration_shape",
+          "false_block_rate",
+          "leak_rate",
+          "latency_ms",
+          "disk_growth_mib"
+        ]
+      }
+    },
+    "contamination": {
+      "type": "object",
+      "required": ["canary", "publishedIn"],
+      "properties": {
+        "canary": {
+          "type": "string",
+          "pattern": "^kpbench-canary-[a-z0-9-]{8,}$",
+          "description": "Unique anti-contamination canary string embedded in fixtures."
+        },
+        "publishedIn": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Release identifier once published, or null while unreleased."
+        }
+      },
+      "additionalProperties": false
+    },
+    "heldOut": {
+      "type": "boolean"
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

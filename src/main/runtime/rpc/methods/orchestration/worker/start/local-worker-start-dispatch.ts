@@ -168,7 +168,9 @@ export async function createLocalWorkerStartDispatch(
     takesMailOf: followUp?.takesMailOf,
     ...(params.origin ? { originRef: params.origin } : {}),
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
-    ...(chatLineage ? { chatLineage } : {})
+    ...(chatLineage ? { chatLineage } : {}),
+    ...(params.harnessProfile ? { harnessProfile: params.harnessProfile } : {}),
+    ...(params.isolation ? { isolationReason: params.isolation } : {})
   })
   if (githubWorkerScope) {
     retainGithubWorkerDelegation(db, started.dispatch.id, initiator)

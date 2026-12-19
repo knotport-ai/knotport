@@ -6,6 +6,8 @@ Never substitute a non-Knotport subagent tool when the user asked for Knotport o
 
 <!-- shared: resolver -->
 
+<!-- shared: shell-quoting -->
+
 ## Load the version-matched guide before running Knotport commands
 
 ```text

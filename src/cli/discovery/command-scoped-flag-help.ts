@@ -220,6 +220,22 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     x: '--x <n>                Optional viewport CSS pixel x coordinate (requires --y)',
     y: '--y <n>                Optional viewport CSS pixel y coordinate (requires --x)',
     button: '--button <btn>         Mouse button: left (default), right, middle, back, or forward'
+  },
+  'friction report': {
+    kind: '--kind <kind>          Friction category (prompt-contradiction, tool-overlap, missing-signal, truncated-output, unnecessary-step, false-refusal, other)',
+    where: '--where <ref>          File path or command string where friction occurred',
+    note: '--note <text>          Concise description of the friction',
+    'task-id': '--task-id <id>         Optional task ID to associate with the report',
+    'dispatch-id': '--dispatch-id <id>     Optional dispatch ID to associate with the report',
+    agent: '--agent <id>           Optional agent identifier',
+    'harness-profile': '--harness-profile <p>  Optional harness profile (frontier-native or guided)'
+  },
+  'friction list': {
+    since:
+      '--since <iso|duration> Only reports at or after this ISO timestamp or duration (e.g. 7d)',
+    kind: '--kind <kind>          Filter reports by friction category',
+    limit: '--limit <n>            Maximum reports to return (default 50, max 500)',
+    cursor: '--cursor <cursor>      Pagination cursor from the previous page'
   }
 }
 
