@@ -91,6 +91,7 @@ function PairedPhoneCard({
         </div>
         <Switch
           id={taskAccessId}
+          tone="accent"
           checked={device.taskAccess === true}
           // A phone that never connected cannot store the grant yet.
           disabled={revoking || device.lastSeenAt <= 0}

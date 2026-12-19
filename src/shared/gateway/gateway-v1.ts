@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { BotLaunchSchema } from '../bots/bot-launch'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const GATEWAY_SCHEMA_VERSION = 1
@@ -206,7 +207,8 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
       ...commandEnvelope(),
       type: z.literal('startTask'),
       botId: id(),
-      instruction: z.string().min(1).max(16_000)
+      instruction: z.string().min(1).max(16_000),
+      launch: BotLaunchSchema.optional()
     }),
     z.object({
       ...commandEnvelope(),

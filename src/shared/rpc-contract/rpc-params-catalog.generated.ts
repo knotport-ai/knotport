@@ -248,6 +248,7 @@ import {
   BotItemsSet,
   BotItemsShow
 } from './bots-items-params'
+import { BotLaunchChoices } from './bots-launch-choices-params'
 import {
   BotAccessDecide,
   BotAccessRedeem,
@@ -1559,6 +1560,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.set': BotItemsSet,
   'bots.items.show': BotItemsShow,
   'bots.kickoff.retry': BotChat,
+  'bots.launchChoices': BotLaunchChoices,
   'bots.linear.members': BotLinearMembers,
   'bots.linear.setDefaultBot': BotLinearDefaultBot,
   'bots.linear.state': null,

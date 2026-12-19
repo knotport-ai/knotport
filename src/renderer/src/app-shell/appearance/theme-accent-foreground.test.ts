@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { accentInkHex, accentInkContrast } from '../../../../shared/color/accent-ink'
+import { APP_ICON_ACCENTS } from '../../../../shared/app-lifecycle/identity/app-icon-accent'
 import { contrastRatio, hexToRgb } from '../../../../shared/color/rgba-contrast'
 import { safePluginThemeTokens, type ColorProbe } from './plugin-theme-tokens'
 import { themeAccentButtonTokens } from './theme-accent-button-tokens'
@@ -18,7 +19,8 @@ const css = readFileSync(fileURLToPath(new URL('../../assets/main.css', import.m
 const builtIn = (name: string): string[] =>
   [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6});`, 'gi'))].map((match) => match[1])
 const [lightAccent, darkAccent] = builtIn('callout-note')
-const [lightLabel, darkLabel] = builtIn('theme-accent-foreground')
+// Why the icon's label: the built-in --theme-accent-foreground reads it (main.css).
+const [lightLabel, darkLabel] = builtIn('app-icon-accent-foreground')
 
 describe('theme accent label', () => {
   it('matches the built-in light and dark labels main.css paints', () => {
@@ -154,14 +156,17 @@ describe('bundled themes: accent label contrast', () => {
     expect(bundledThemes.length).toBeGreaterThan(0)
   })
 
+  // Why every icon: a theme without a readable accent falls back to the chosen icon's.
   it.each(bundledThemes.map((path) => [basename(path), path]))('%s', (_name, path) => {
     const theme: { base: 'light' | 'dark'; tokens: Record<string, string> } = JSON.parse(
       readFileSync(path, 'utf8')
     )
-    const { fill, label } = paintButton(theme.tokens, theme.base, {
-      '--text-link': theme.base === 'light' ? lightAccent : darkAccent,
-      '--theme-accent-foreground': theme.base === 'light' ? lightLabel : darkLabel
-    })
-    expect(ratio(fill, label)).toBeGreaterThanOrEqual(MIN)
+    for (const icon of Object.values(APP_ICON_ACCENTS)) {
+      const { fill, label } = paintButton(theme.tokens, theme.base, {
+        '--text-link': icon[theme.base].fill,
+        '--theme-accent-foreground': theme.base === 'light' ? lightLabel : darkLabel
+      })
+      expect(ratio(fill, label)).toBeGreaterThanOrEqual(MIN)
+    }
   })
 })

@@ -12,6 +12,16 @@ export function ownerOnly(context: RpcContext, refusal: string): void {
   }
 }
 
+/** The owner's window, and the owner's paired phone (directly or through the paired desktop); never an
+ *  agent's CLI, a teammate's share or any other scope. */
+export function ownerOrOwnPhoneOnly(context: RpcContext, refusal: string): void {
+  ownerOnly(context, refusal)
+  const scope = context.callerScope
+  if (scope && scope.kind !== 'owner' && scope.kind !== 'mobile') {
+    throw new InvalidArgumentError(refusal)
+  }
+}
+
 /** Refuses team-sharing RPCs while the account's team-sharing switch is off. */
 export function requireTeamSharing(): void {
   if (!teamSharingOn()) {

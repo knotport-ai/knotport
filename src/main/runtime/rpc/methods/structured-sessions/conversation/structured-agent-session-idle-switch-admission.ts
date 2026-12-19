@@ -14,18 +14,23 @@ export function idleSwitchCallerAllowed(ctx: RpcContext): boolean {
   if (
     !IDLE_PERSONAL_CHAT_SWITCH_RELEASED ||
     ctx.clientCapabilities?.includes(AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY) !== true ||
-    ctx.plugin
+    ctx.plugin ||
+    ctx.agentPrincipal ||
+    ctx.orchestrationCaller !== undefined
   ) {
     return false
   }
   if (ctx.caller?.kind === 'desktop') {
     return !ctx.callerScope || ctx.callerScope.kind === 'owner'
   }
+  if (ctx.caller?.kind !== 'paired-device' || isAgentRpcCaller(ctx.caller)) {
+    return false
+  }
+  if (ctx.clientKind === 'mobile') {
+    return ctx.callerScope?.kind === 'mobile'
+  }
   return (
-    ctx.caller?.kind === 'paired-device' &&
-    !isAgentRpcCaller(ctx.caller) &&
     ctx.clientKind === 'runtime' &&
-    ctx.orchestrationCaller === undefined &&
     (ctx.callerScope?.kind === 'owner' || ctx.callerScope?.kind === 'runtime-paired')
   )
 }

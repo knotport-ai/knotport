@@ -95,6 +95,8 @@ export function selectNativeChatAppearanceSettings(
     terminalColorOverridesLight: settings?.terminalColorOverridesLight,
     pluginAppThemeDark: settings?.pluginAppThemeDark,
     pluginAppThemeLight: settings?.pluginAppThemeLight,
+    // A terminal-colored chat's selection takes the app icon's accent.
+    appIcon: settings?.appIcon,
     appFontFamily: settings?.appFontFamily,
     editorFontFamily: settings?.nativeChatAppearance?.matchTerminalInterface
       ? undefined
@@ -123,9 +125,10 @@ function applyTerminalChatColors(
     light: boolean
     font: string
     appMatchesTerminal: boolean
+    appIcon: unknown
   }
 ): void {
-  const { background, foreground, light, font, appMatchesTerminal } = input
+  const { background, foreground, light, font, appMatchesTerminal, appIcon } = input
   style.colorScheme = light ? 'light' : 'dark'
   style['--chat-font-family'] = font
   if (!appMatchesTerminal) {
@@ -166,7 +169,8 @@ function applyTerminalChatColors(
       // Why only here: under the Match Terminal app theme the root already carries a checked mix.
       '--chat-selection-mix': `${terminalChatSelectionMix(
         { foreground, background },
-        light ? 'light' : 'dark'
+        light ? 'light' : 'dark',
+        appIcon
       )}%`,
       [CHAT_HINT_MIX_TOKEN]: `${terminalChatHintMix({ foreground, background }, light ? 'light' : 'dark')}%`
     })
@@ -266,7 +270,14 @@ export function nativeChatAppearanceStyle(
       light = isTerminalBackgroundLight(background)
     }
     if (matching) {
-      applyTerminalChatColors(style, { background, foreground, light, font, appMatchesTerminal })
+      applyTerminalChatColors(style, {
+        background,
+        foreground,
+        light,
+        font,
+        appMatchesTerminal,
+        appIcon: settings?.appIcon
+      })
     }
   }
   const bodyMix = matching ? 100 : nativeChatContrastMix(appearance.contrast, light)
