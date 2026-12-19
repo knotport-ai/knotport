@@ -30,12 +30,13 @@ export type TaskBoardFeed = {
 export function useTaskBoardFeed(input: TaskBoardFeedInput): TaskBoardFeed {
   const [nonce, setNonce] = useState(0)
   const effectiveNonce = nonce + input.invalidationNonce
-  const wants = (provider: TaskProvider) => input.active && input.providers.includes(provider)
-  const github = useTaskBoardGitHubFeed(input, wants('github'), effectiveNonce)
-  const gitlab = useTaskBoardGitLabFeed(input, wants('gitlab'), effectiveNonce)
+  const selected = (provider: TaskProvider) => input.providers.includes(provider)
+  const github = useTaskBoardGitHubFeed(input, selected('github'), input.active, effectiveNonce)
+  const gitlab = useTaskBoardGitLabFeed(input, selected('gitlab'), input.active, effectiveNonce)
   const linear = useTaskBoardLinearFeed(
     input,
-    wants('linear') && input.linearConnected,
+    selected('linear') && input.linearConnected,
+    input.active,
     effectiveNonce
   )
   const [checks, setChecks] = useState<ReadonlyMap<string, ProviderCheckSummary>>(new Map())
