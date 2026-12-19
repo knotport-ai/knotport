@@ -18,7 +18,8 @@ import {
 } from '../mcp-servers/session-mcp-launch'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
-import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
+import { botFirstRunRules, botSessionAgent } from './bot-preamble'
+import { botSessionHarnessProfile } from './bot-harness-profile'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
@@ -80,7 +81,8 @@ export function botStructuredSessionWiring(
   const turnContext = createBotTurnContext(
     localBotHomeFilesystem,
     {
-      rules: (botId, sessionId) => (inFirstRun(botId, sessionId) ? BOT_FIRST_RUN_RULES : null),
+      rules: (botId, sessionId) =>
+        inFirstRun(botId, sessionId) ? botFirstRunRules(botSessionHarnessProfile()) : null,
       ownerTurnEnded: (botId, sessionId) => {
         if (inFirstRun(botId, sessionId)) {
           void deps.bots.endFirstRun(botId, sessionId).catch(() => {})
