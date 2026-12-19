@@ -200,7 +200,8 @@ export function useSettingsNavigationMetadata(
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
-  const mobilePairingEnabled = settings?.showMobileButton !== false && canPairMobile()
+  // showMobileButton only hides the rail shortcut; Phone & Gateways stays reachable in Settings.
+  const mobilePairingEnabled = canPairMobile()
   const isWebClient = isWebClientLocation()
   const isLocalDesktop = isLocalDesktopHost()
   const isLinearConnected = useLinearProviderConnected()

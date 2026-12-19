@@ -182,21 +182,38 @@ describe('existing-profile default cohorts', () => {
     expect(railAndActivity(createStore())).toEqual([true, true])
   })
 
-  it('shows the sidebar Mobile item for an existing profile without a choice and keeps a saved choice', async () => {
+  it('recovers unstamped legacy Mobile off defaults once and preserves post-migration opt-outs', async () => {
     writeDataFile(legacyProfile({ theme: 'dark' }))
     const existing = createStore()
     expect(existing.getSettings().showMobileButton).toBe(true)
+    expect(existing.getSettings().showMobileButtonDefaultedOnForAllUsers).toBe(true)
     await existing.flushAsync()
     await closeTestStores()
     expect(readPersistedState().settings.showMobileButton).toBe(true)
+    expect(readPersistedState().settings.showMobileButtonDefaultedOnForAllUsers).toBe(true)
     expect(createStore().getSettings().showMobileButton).toBe(true)
     await closeTestStores()
 
+    // Older rollouts persisted showMobileButton=false without user opt-out; recover once and stamp.
     writeDataFile(legacyProfile({ showMobileButton: false }))
+    const recovered = createStore()
+    expect(recovered.getSettings().showMobileButton).toBe(true)
+    expect(recovered.getSettings().showMobileButtonDefaultedOnForAllUsers).toBe(true)
+    await recovered.flushAsync()
+    await closeTestStores()
+    expect(readPersistedState().settings.showMobileButton).toBe(true)
+    expect(readPersistedState().settings.showMobileButtonDefaultedOnForAllUsers).toBe(true)
+
+    // Once stamped, an explicit user opt-out persists across reloads.
+    writeDataFile(
+      legacyProfile({ showMobileButton: false, showMobileButtonDefaultedOnForAllUsers: true })
+    )
     expect(createStore().getSettings().showMobileButton).toBe(false)
     await closeTestStores()
 
-    writeDataFile(legacyProfile({ showMobileButton: true }))
+    writeDataFile(
+      legacyProfile({ showMobileButton: true, showMobileButtonDefaultedOnForAllUsers: true })
+    )
     expect(createStore().getSettings().showMobileButton).toBe(true)
     await closeTestStores()
 
@@ -729,6 +746,9 @@ describe('existing-profile default cohorts', () => {
       true
     )
     expect(Object.hasOwn(readPersistedState().settings, 'showMobileButton')).toBe(false)
+    expect(
+      Object.hasOwn(readPersistedState().settings, 'showMobileButtonDefaultedOnForAllUsers')
+    ).toBe(false)
     expect(createStore().getSettings().showMobileButton).toBe(true)
   })
 

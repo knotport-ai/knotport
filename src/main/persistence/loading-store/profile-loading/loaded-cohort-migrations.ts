@@ -13,6 +13,7 @@ import { carriedChatUiLaunchSettings } from '../../../../shared/native-chat/sett
 import { savedChatUiWithTerminalDefaultView } from '../../applying-settings/terminal-settings-migrations'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
+import { migrateMobileButtonForExistingProfile } from './mobile-button-migration'
 import {
   EXISTING_PROFILE_ON_COHORT_KEYS,
   isTelemetryOnlyProfile,
@@ -185,20 +186,16 @@ export class LoadedCohortMigrationOperations {
     return { ...state, settings: { ...state.settings, experimentalActivityCenter: false } }
   }
 
-  /** Keep the desktop Mobile entry visible when a saved profile never chose a preference. */
+  /** Recover desktop profiles stamped off by an older rollout while preserving later opt-outs. */
   keepMobileButtonForExistingProfiles(
     state: PersistedState,
     savedProfile: unknown
   ): PersistedState {
-    if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
-      return state
+    const migrated = migrateMobileButtonForExistingProfile(state, savedProfile)
+    if (migrated.changed) {
+      this.runtime.loadNeedsSave = true
     }
-    const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    if (typeof saved?.showMobileButton === 'boolean') {
-      return state
-    }
-    this.runtime.loadNeedsSave = true
-    return { ...state, settings: { ...state.settings, showMobileButton: true } }
+    return migrated.state
   }
 
   /** Knotport chats follow a deleted workspace on new profiles; saved ones keep the older combined switch's choice. */
