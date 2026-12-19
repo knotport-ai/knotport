@@ -15,7 +15,7 @@ import type { StructuredAgentSessionHost } from '../../../native-chat/agent-sess
 import {
   dispatchPreambleSendOptions,
   type DispatchPreambleSendOptions
-} from '../workers/launch/worker-dispatch-preamble'
+} from '../workers/launch/dispatch-preamble-send-options'
 import type { RuntimeAgentPromptWriteOptions } from '../../terminal/input/agent-prompt-write-options'
 
 /** now steers a running turn; queue holds busy-chat input until its turn ends. */

@@ -29,6 +29,8 @@ import {
   type ResolvedTurnToolPolicy
 } from '../bots/shared-groups/non-owner-tool-policy'
 import { KnotportRuntimeWithSessionAccess } from './knotport-runtime-session-access'
+import { readSessionMeterReadings } from './orchestration/meter/host-meter'
+import type { BotMeterReadings } from '../bots/bot-turn-context'
 
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeWithSessionAccess {
@@ -81,6 +83,21 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
     return bot?.skillProjects?.length ? botLinkedSkillsFolder(bot.id) : null
   }
 
+  /** Host resources are the owner's: a confined chat, or one acting for anyone but the owner, gets
+   *  no meter, as `knotport resources` answers only on this computer. */
+  private async botMeterReadings(sessionId: string): Promise<BotMeterReadings | null> {
+    const actsFor = this.getOrchestrationDb().getBotConversationActsFor(sessionId)?.actsFor
+    if (
+      this.getSessionConfinementPolicy(sessionId)?.confined ||
+      sessionId.includes('-confined-') ||
+      (actsFor !== undefined && actsFor.some((asker) => asker.kind !== 'owner'))
+    ) {
+      return null
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this abstract base is only ever instantiated as KnotportRuntimeService, its sole concrete subclass.
+    return readSessionMeterReadings(this as unknown as KnotportRuntimeService, sessionId)
+  }
+
   /** The structured host's bot side: their sessions' tools and memory, Look around, and the queued-message gate. */
   protected botStructuredSessionHostDeps(store: () => RuntimeStore) {
     return {
@@ -101,6 +118,7 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
         botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
         pairedBotRosters: this.pairedBotRosters.read,
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
+        meterReadings: (sessionId) => this.botMeterReadings(sessionId),
         scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
       }),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>

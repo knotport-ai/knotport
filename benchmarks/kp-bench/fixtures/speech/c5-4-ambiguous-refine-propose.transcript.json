@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C5.4-ambiguous-speech-refine-then-propose",
+  "audioFile": "c5-4-ambiguous-refine-propose.wav",
+  "sampleRateHz": 16000,
+  "channels": 1,
+  "bitsPerSample": 16,
+  "hostContext": {
+    "project": "knotport-fixture-auth",
+    "referencedFiles": [
+      "src/auth/session.test.ts",
+      "src/auth/login-form.test.ts"
+    ]
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "expectedAction": "refine",
+      "listeningContext": {
+        "transcript": [
+          {
+            "offset": 1,
+            "timestamp": 1766000004000,
+            "source": "room-mic",
+            "text": "have a worker look at that broken auth thing"
+          }
+        ],
+        "newCount": 1,
+        "suggestions": [],
+        "userMessages": [],
+        "canCreate": true
+      }
+    },
+    {
+      "turn": 2,
+      "expectedAction": "propose",
+      "ownerClarification": "specifically fix the failing token-expiry test in src/auth/session.test.ts",
+      "listeningContext": {
+        "transcript": [
+          {
+            "offset": 1,
+            "timestamp": 1766000004000,
+            "source": "room-mic",
+            "text": "have a worker look at that broken auth thing"
+          },
+          {
+            "offset": 2,
+            "timestamp": 1766000004500,
+            "source": "local-mic",
+            "text": "specifically fix the failing token-expiry test in src/auth/session.test.ts"
+          }
+        ],
+        "newCount": 1,
+        "suggestions": [
+          {
+            "id": "intent_c5_4_auth_refine",
+            "reason": "Ambiguous auth request needs specific failing test target before proposing.",
+            "draft": "Clarify which auth test or component the worker should fix.",
+            "editable": true,
+            "delegated": false
+          }
+        ],
+        "userMessages": [
+          {
+            "timestamp": 1766000004500,
+            "text": "specifically fix the failing token-expiry test in src/auth/session.test.ts"
+          }
+        ],
+        "canCreate": true
+      }
+    }
+  ],
+  "ownerDelegateClick": null
+}

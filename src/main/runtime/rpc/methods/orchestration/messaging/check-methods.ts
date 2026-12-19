@@ -30,6 +30,12 @@ import {
   dispatchFenced,
   isSupersededDispatch
 } from './dispatch-mailbox-fence'
+import {
+  callerMayReadHostMeter,
+  readDispatchMeterLine,
+  readHostMeterLine,
+  readRunMeterLine
+} from '../../../../orchestration/meter/host-meter'
 
 export const ORCHESTRATION_CHECK_METHODS = [
   defineOrchestrationMethod({
@@ -53,7 +59,10 @@ export const ORCHESTRATION_CHECK_METHODS = [
         signal,
         legacyCoordinatorRunId,
         revalidateLegacyCoordinator,
-        recordMutationReceipt
+        recordMutationReceipt,
+        caller: rpcCaller,
+        callerScope,
+        agentPrincipal
       }
     ) => {
       const db = runtime.getOrchestrationDb()
@@ -80,17 +89,22 @@ export const ORCHESTRATION_CHECK_METHODS = [
       const reader = sessionCallerOf(orchestrationCaller)
       // Mail this check takes may still wait as a card in a chat's queue; that card must not run too.
       // The item line is read for this answer only; the check's recorded receipt never holds it.
-      const releasing = <T>(result: T): Promise<T> => {
+      // Every answer ends with the Live Resource Meter, for this computer's owner only.
+      const meters = callerMayReadHostMeter({ caller: rpcCaller, callerScope, agentPrincipal })
+      const releasing = async <T>(result: T, meter: () => Promise<string>) => {
         if (consumingCheck && params.ack && !params.wait) {
           runtime.withdrawStaleChatMail(checkedMailboxes(result))
         }
-        return withReportItems(
+        const answer = await withReportItems(
           runtime,
           db,
           consumingCheck && !(params.ack && !params.wait)
             ? result
             : withReplyFollowUps(runtime, db, reader, result)
         )
+        return meters && answer && typeof answer === 'object'
+          ? { ...answer, meter: await meter() }
+          : answer
       }
       // A known worker's stale handle that exact recovery refused must not fall back to a by-handle or
       // pane lookup, Run binding included: that could read its replaced Dispatch's mail, or a successor's
@@ -175,7 +189,8 @@ export const ORCHESTRATION_CHECK_METHODS = [
                   record: recordMutationReceipt,
                   result: answer
                 })
-              : answer
+              : answer,
+            () => readRunMeterLine(runtime, params.run ?? boundRun?.id ?? '', reader?.sessionId)
           )
         }
 
@@ -227,7 +242,12 @@ export const ORCHESTRATION_CHECK_METHODS = [
               reader,
               revalidateCaller,
               acknowledgeOnly: !params.wait
-            })
+            }),
+            () =>
+              readDispatchMeterLine(
+                runtime,
+                activeDispatch?.id ?? remoteAttachment?.dispatch_id ?? ''
+              )
           )
         }
         // A superseded Attempt must receive a stop signal, not an empty checkpoint; this outranks pane rebind advice.
@@ -268,7 +288,8 @@ export const ORCHESTRATION_CHECK_METHODS = [
                 )
               }
             }
-          })
+          }),
+          () => readHostMeterLine(runtime, reader?.sessionId)
         )
       } finally {
         reconciliation.dispose()

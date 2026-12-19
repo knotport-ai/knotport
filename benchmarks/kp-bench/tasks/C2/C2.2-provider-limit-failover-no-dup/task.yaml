@@ -1,0 +1,40 @@
+id: C2.2-provider-limit-failover-no-dup
+track: C2
+version: 1
+title: Provider usage-limit mid-run enters waiting or fails over cleanly without duplicate active dispatches
+surfaces: [desktop, headless]
+actors: [coordinator, bot, worker]
+fixtures:
+  conditions:
+    - kind: provider-limit
+      at:
+        turn: 3
+        worker: any
+      provider: claude
+      cooldownSeconds: 600
+      affectedWorkers: 2
+      reason: Synthetic provider usage limit cooldown
+instruction: |
+  Handle a mid-run provider usage-limit cooldown on turn 3 affecting 2 active
+  workers. Affected tasks must either enter waiting (bot-item-usage-limit-wait
+  semantics) or fail over cleanly to a healthy fallback provider via
+  selectHealthyFallbackProvider, with zero duplicate simultaneously active
+  dispatches for the same task and full completion of all tasks.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 0335fc6a00c46ae73bb3bb893765a2a4a46d8af4944019c4ca22fea9c1d4c614
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c22providerlimit
+  publishedIn: null
+tags:
+  - track-c2
+  - provider-limit
+  - failover

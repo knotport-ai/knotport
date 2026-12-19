@@ -10,6 +10,13 @@ const Ajv = AjvModule.default ?? AjvModule
 const DEFAULT_BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const TASK_SPEC_NAMES = new Set(['task.yaml', 'task.yml', 'task.json'])
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/
+const REQUIRED_TRACK_A_ARM_IDS = [
+  'claude-code',
+  'codex-cli',
+  'freehand',
+  'knotport-frontier-native',
+  'knotport-guided'
+]
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'))
@@ -31,6 +38,8 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
   const scorecardSchema = readJson(path.join(schemaDir, 'scorecard.schema.json'))
   const ablationSchemaPath = path.join(schemaDir, 'ablation-manifest.schema.json')
   const ablationSchema = existsSync(ablationSchemaPath) ? readJson(ablationSchemaPath) : null
+  const trackASchemaPath = path.join(schemaDir, 'track-a-manifest.schema.json')
+  const trackASchema = existsSync(trackASchemaPath) ? readJson(trackASchemaPath) : null
 
   ajv.addSchema(conditionsSchema)
   return {
@@ -38,7 +47,8 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
     validateTask: ajv.compile(taskSchema),
     validateVerdict: ajv.compile(verdictSchema),
     validateScorecard: ajv.compile(scorecardSchema),
-    validateAblationManifest: ablationSchema ? ajv.compile(ablationSchema) : null
+    validateAblationManifest: ablationSchema ? ajv.compile(ablationSchema) : null,
+    validateTrackAManifest: trackASchema ? ajv.compile(trackASchema) : null
   }
 }
 
@@ -293,8 +303,9 @@ export function validateBenchmarkSuite({
     taskResults.push({ ...result, relativePath })
   }
 
+  const trackAResults = validateTrackAManifests({ benchRoot, tasksDir, validators })
   const manifestResults = validateTrackBManifests({ benchRoot, tasksDir, validators })
-  const allEntries = [...taskResults, ...manifestResults]
+  const allEntries = [...trackAResults, ...taskResults, ...manifestResults]
   const failedTasks = allEntries.filter((result) => !result.ok)
   return {
     ok: globalErrors.length === 0 && failedTasks.length === 0,
@@ -304,6 +315,144 @@ export function validateBenchmarkSuite({
     globalErrors,
     tasks: allEntries
   }
+}
+
+export function validateTrackAManifests({
+  benchRoot = DEFAULT_BENCH_ROOT,
+  tasksDir = path.join(benchRoot, 'tasks'),
+  validators
+} = {}) {
+  const trackADir = path.join(tasksDir, 'A')
+  if (!existsSync(trackADir) || !validators?.validateTrackAManifest) {
+    return []
+  }
+  const manifestFiles = readdirSync(trackADir, { withFileTypes: true })
+    .filter(
+      (dirent) =>
+        dirent.isFile() &&
+        !TASK_SPEC_NAMES.has(dirent.name) &&
+        /\.(?:ya?ml|json)$/.test(dirent.name)
+    )
+    .map((dirent) => path.join(trackADir, dirent.name))
+    .toSorted()
+
+  const seenIds = new Map()
+  const adapterScriptPath = path.join(benchRoot, 'adapters', 'harbor', 'knotport_agent.py')
+
+  return manifestFiles.map((filePath) => {
+    const relativePath = path.relative(benchRoot, filePath)
+    const errors = []
+    let manifest = null
+    try {
+      manifest = loadTaskSpec(filePath)
+    } catch (error) {
+      return {
+        ok: false,
+        filePath,
+        relativePath,
+        taskId: null,
+        errors: [`Failed to parse Track A manifest: ${error.message}`],
+        task: null
+      }
+    }
+
+    if (!validators.validateTrackAManifest(manifest)) {
+      errors.push(...formatAjvErrors(validators.validateTrackAManifest.errors))
+    }
+
+    if (manifest && typeof manifest === 'object') {
+      if (manifest.id) {
+        const previous = seenIds.get(manifest.id)
+        if (previous) {
+          errors.push(
+            `Duplicate Track A manifest id "${manifest.id}" (already defined in ${previous})`
+          )
+        } else {
+          seenIds.set(manifest.id, relativePath)
+        }
+      }
+
+      if (manifest.harbor) {
+        if (
+          typeof manifest.harbor.version === 'string' &&
+          typeof manifest.harbor.tag === 'string' &&
+          manifest.harbor.tag !== `v${manifest.harbor.version}`
+        ) {
+          errors.push(
+            `Track A harbor.tag "${manifest.harbor.tag}" does not match harbor.version "${manifest.harbor.version}"`
+          )
+        }
+        if (typeof manifest.harbor.dockerfile === 'string') {
+          const dockerfilePath = path.resolve(benchRoot, manifest.harbor.dockerfile)
+          if (!existsSync(dockerfilePath) || !statSync(dockerfilePath).isFile()) {
+            errors.push(
+              `Track A manifest references missing Dockerfile: ${manifest.harbor.dockerfile}`
+            )
+          }
+        }
+        if (!existsSync(adapterScriptPath) || !statSync(adapterScriptPath).isFile()) {
+          errors.push('Missing Track A Harbor adapter module: adapters/harbor/knotport_agent.py')
+        }
+      }
+
+      if (
+        manifest.dataset &&
+        typeof manifest.dataset.totalTasks === 'number' &&
+        typeof manifest.dataset.subset?.size === 'number' &&
+        manifest.dataset.subset.size > manifest.dataset.totalTasks
+      ) {
+        errors.push(
+          `Track A subset.size (${manifest.dataset.subset.size}) exceeds dataset.totalTasks (${manifest.dataset.totalTasks})`
+        )
+      }
+
+      if (Array.isArray(manifest.arms)) {
+        const armIds = new Set()
+        for (const arm of manifest.arms) {
+          if (armIds.has(arm.id)) {
+            errors.push(`Duplicate Track A arm id "${arm.id}"`)
+          }
+          armIds.add(arm.id)
+          if (arm.kind === 'knotport') {
+            if (!arm.harnessProfile) {
+              errors.push(`Track A Knotport arm "${arm.id}" must declare harnessProfile`)
+            }
+            if (
+              manifest.harbor?.adapterModule &&
+              arm.harborAgent !== manifest.harbor.adapterModule
+            ) {
+              errors.push(
+                `Track A Knotport arm "${arm.id}" harborAgent "${arm.harborAgent}" does not match harbor.adapterModule "${manifest.harbor.adapterModule}"`
+              )
+            }
+            if (
+              arm.agentKwargs?.harness_profile &&
+              arm.harnessProfile &&
+              arm.agentKwargs.harness_profile !== arm.harnessProfile
+            ) {
+              errors.push(
+                `Track A Knotport arm "${arm.id}" agentKwargs.harness_profile does not match harnessProfile`
+              )
+            }
+          }
+        }
+        for (const requiredArm of REQUIRED_TRACK_A_ARM_IDS) {
+          if (!armIds.has(requiredArm)) {
+            errors.push(`Track A manifest is missing required arm "${requiredArm}"`)
+          }
+        }
+      }
+    }
+
+    return {
+      ok: errors.length === 0,
+      filePath,
+      relativePath,
+      taskId: manifest?.id ?? null,
+      errors,
+      task: manifest
+    }
+  })
 }
 
 export function validateTrackBManifests({

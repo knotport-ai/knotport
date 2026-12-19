@@ -15,12 +15,15 @@ import { isHostShuttingDown } from '../../../../startup/quit/host-shutdown-state
 import type { KnotportRuntimeService } from '../../../knotport-runtime'
 import type { Store } from '../../../../persistence/loading-store/store'
 import { scanModels } from './selector'
+import { scanProfile } from './profile'
+import type { HarnessProfile } from '../../../../../shared/harness/harness-profile'
 
 export async function generateScan(
   runtime: KnotportRuntimeService,
   store: Store,
   prompt: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  promptFor?: (profile: HarnessProfile) => string
 ) {
   const rates = runtime.getUsageRateLimits()
   const current = () =>
@@ -87,7 +90,11 @@ export async function generateScan(
           (await candidates()).some((c) => c.agentId === agentId && c.model === model)
       },
       setup,
-      ['Use your project context to plan this batch.', JSON.stringify(context), prompt].join('\n'),
+      [
+        'Use your project context to plan this batch.',
+        JSON.stringify(context),
+        promptFor?.(scanProfile(agentId, model)) ?? prompt
+      ].join('\n'),
       signal
     ).catch((error: unknown) => {
       signal.throwIfAborted()

@@ -7,44 +7,64 @@ import { botTurnFingerprint as fingerprint } from './bot-turn-memory-update'
 import { BOT_RULES_VERSION } from './bot-mail-rule'
 import { botNameLine } from './bot-preamble'
 
-// The persisted key is bounded to 128 characters. Three 128-bit fingerprints fit
-// without storing prompt text or the bot's name in the session record.
-type Rules = Pick<BotTurnRules, 'block' | 'name'>
+// The persisted key is bounded to 128 characters. Three 128-bit fingerprints and a 64-bit meter
+// bucket fit without storing prompt text or the bot's name in the session record.
+type Rules = Pick<BotTurnRules, 'block' | 'name' | 'meter'>
 const RULES_SEPARATOR = '\n\n## Rules\n'
+const SECTION_PART = /^[a-f0-9]{32}$/
+const METER_PART = /^[a-f0-9]{16}$/
 
-function sections({ block, name }: Rules): string[] {
+function sections({ block, name, meter }: Rules): string[] {
   const split = block.indexOf(RULES_SEPARATOR)
   return [
     botNameLine(name),
     split === -1 ? block : block.slice(0, split),
-    split === -1 ? '' : block.slice(split + 2)
+    split === -1 ? '' : block.slice(split + 2),
+    meter ? `## Meter\n${meter.line}` : ''
   ]
 }
 
+/** The Meter part follows its change bucket, not its text, so a ticking clock resends nothing. */
 export function botRulesKey(rules: Rules): string {
-  return [BOT_RULES_VERSION, ...sections(rules).map((text) => fingerprint(text).slice(0, 32))].join(
-    ':'
-  )
+  const [name, tools, ruleText] = sections(rules)
+  return [
+    BOT_RULES_VERSION,
+    ...[name, tools, ruleText].map((text) => fingerprint(text).slice(0, 32)),
+    ...(rules.meter ? [fingerprint(rules.meter.bucket).slice(0, 16)] : [])
+  ].join(':')
 }
 
-function rulesDelta(rules: BotTurnRules, key: string): string {
+/** Null when nothing the agent holds is out of date: a key that only dropped its Meter part. */
+function rulesDelta(rules: BotTurnRules, key: string): string | null {
   const previous = rules.held?.split(':') ?? []
   const current = key.split(':')
   const parts = sections(rules)
   const full =
     previous[0] !== BOT_RULES_VERSION ||
-    previous.length !== current.length ||
-    previous.slice(1).some((value) => !/^[a-f0-9]{32}$/.test(value)) ||
+    (previous.length !== 4 && previous.length !== 5) ||
+    previous.slice(1, 4).some((value) => !SECTION_PART.test(value)) ||
+    (previous[4] !== undefined && !METER_PART.test(previous[4])) ||
     !parts[2]
+  // Each section is fingerprinted alone: a Meter change never resends Tools or Rules.
   const changed = parts.filter(
     (text, index) => text && (full || current[index + 1] !== previous[index + 1])
   )
-  const scope = full ? 'your name, Tools and Rules' : 'only the entries below'
+  if (changed.length === 0) {
+    return null
+  }
+  const scope = full
+    ? rules.meter
+      ? 'your name, Tools, Rules and Meter'
+      : 'your name, Tools and Rules'
+    : 'only the entries below'
   return [
     `[Knotport rules update] Replace ${scope}. Everything else stays in effect.`,
     ...changed
   ].join('\n\n')
 }
+
+/** The Live Resource Meter a bot turn carries: its line, and the bucket that says when it changed. */
+export type BotTurnMeter = { line: string; bucket: string }
 
 /** What a launch knows of the block. */
 export type BotLaunchedRules = {
@@ -62,6 +82,8 @@ export type BotLaunchedRules = {
 
 export type BotTurnRules = {
   block: string
+  /** The meter this host would give the agent now; absent: none to give. */
+  meter?: BotTurnMeter
   /** The bot's name as of the latest turn, or the launch's. */
   name: string
   /** The key the agent holds, as far as Knotport knows; null: unknown, so the next turn sends it. */
@@ -102,11 +124,10 @@ export function withBotRulesUpdate(
   if (!send && rules.recorded === key) {
     return plan
   }
+  const delta = send ? rulesDelta(rules, key) : null
   return {
     ...plan,
-    text: [...(send ? [rulesDelta(rules, key)] : []), ...(plan?.text ? [plan.text] : [])].join(
-      '\n\n'
-    ),
+    text: [...(delta ? [delta] : []), ...(plan?.text ? [plan.text] : [])].join('\n\n'),
     instructionsKey: key,
     given: (receipt) => {
       plan?.given(receipt)

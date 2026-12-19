@@ -1,0 +1,15 @@
+{
+  "name": "kp-bench-fixture-seed-0011",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic KP-Bench seeded fixture repository (seed-0011).",
+  "scripts": {
+    "test": "node --test"
+  },
+  "kpBench": {
+    "seed": "seed-0011",
+    "generatorVersion": 1,
+    "canary": "kpbench-canary-fixture-998bab04a80d"
+  }
+}

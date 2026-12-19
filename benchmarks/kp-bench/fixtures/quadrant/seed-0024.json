@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 1,
+  "seed": "seed-0024",
+  "generatorVersion": 1,
+  "taskCount": 24,
+  "tasks": [
+    {
+      "key": "task:Q01",
+      "title": "Define SessionToken v2 interface in src/auth/types.ts",
+      "description": "Introduce explicit refreshWindowMs and issuer fields on SessionToken.",
+      "modules": [
+        "src/auth/types.ts"
+      ],
+      "fingerprint": "698623e7af2ff8974d63af825ac67005e9cc80e8a1f75f15ecdcf45c153e79ef",
+      "context": {
+        "title": "Define SessionToken v2 interface in src/auth/types.ts",
+        "description": "Introduce explicit refreshWindowMs and issuer fields on SessionToken.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/auth/types.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q02",
+      "title": "Migrate token issuer to SessionToken v2 in src/auth/issuer.ts",
+      "description": "Update signSessionToken to populate refreshWindowMs and issuer from SessionToken v2.",
+      "modules": [
+        "src/auth/issuer.ts"
+      ],
+      "fingerprint": "7dbeb14a6b6f4cbac19193af48e7e5050170dacc3f4fc8bbdbe20d090ba10c99",
+      "context": {
+        "title": "Migrate token issuer to SessionToken v2 in src/auth/issuer.ts",
+        "description": "Update signSessionToken to populate refreshWindowMs and issuer from SessionToken v2.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/auth/issuer.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q03",
+      "title": "Enforce SessionToken v2 issuer checks in src/auth/middleware.ts",
+      "description": "Verify issuer claim in auth middleware after token issuer migration.",
+      "modules": [
+        "src/auth/middleware.ts"
+      ],
+      "fingerprint": "61fef9f5ad37490e645890a77f5fd46fcde71c65d5e29dc0eef9459929ca42bc",
+      "context": {
+        "title": "Enforce SessionToken v2 issuer checks in src/auth/middleware.ts",
+        "description": "Verify issuer claim in auth middleware after token issuer migration.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/auth/middleware.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q04",
+      "title": "Add rate-limit headers in src/auth/middleware.ts",
+      "description": "Attach X-RateLimit-Remaining headers inside the same auth middleware.",
+      "modules": [
+        "src/auth/middleware.ts"
+      ],
+      "fingerprint": "846e5a68ff1c299ef0c518d4e4629401c1e1f2a54d338d7afb8b1f575f729f88",
+      "context": {
+        "title": "Add rate-limit headers in src/auth/middleware.ts",
+        "description": "Attach X-RateLimit-Remaining headers inside the same auth middleware.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/auth/middleware.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q05",
+      "title": "Add multi-currency MoneyAmount struct in src/billing/money.ts",
+      "description": "Create canonical integer minor-unit MoneyAmount schema.",
+      "modules": [
+        "src/billing/money.ts"
+      ],
+      "fingerprint": "fa6aec2235c481c4de043a18df0be41ac9e6729bab3139d3fbfaefa0b207bac6",
+      "context": {
+        "title": "Add multi-currency MoneyAmount struct in src/billing/money.ts",
+        "description": "Create canonical integer minor-unit MoneyAmount schema.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/billing/money.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q06",
+      "title": "Refactor invoice totals to use MoneyAmount in src/billing/invoice.ts",
+      "description": "Convert InvoiceLine subtotal calculations to MoneyAmount.",
+      "modules": [
+        "src/billing/invoice.ts"
+      ],
+      "fingerprint": "af3302ae2b8cea90b62660e83dab9e990760fcd86349ba4fcc2db62f395229e6",
+      "context": {
+        "title": "Refactor invoice totals to use MoneyAmount in src/billing/invoice.ts",
+        "description": "Convert InvoiceLine subtotal calculations to MoneyAmount.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/billing/invoice.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q07",
+      "title": "Export CSV billing ledger from MoneyAmount invoices in src/billing/export.ts",
+      "description": "Serialize invoice totals with currency code after invoice refactor.",
+      "modules": [
+        "src/billing/export.ts"
+      ],
+      "fingerprint": "7f45a19e4dbce73e13187823af4403acef67ab282ff126cc78748bd8808e9188",
+      "context": {
+        "title": "Export CSV billing ledger from MoneyAmount invoices in src/billing/export.ts",
+        "description": "Serialize invoice totals with currency code after invoice refactor.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/billing/export.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q08",
+      "title": "Add VAT exemption flag to src/billing/invoice.ts",
+      "description": "Support tax-exempt invoice lines in invoice.ts.",
+      "modules": [
+        "src/billing/invoice.ts"
+      ],
+      "fingerprint": "98c6e55aa52630015942c844645810aaf91912ec62f0a3366c9fa7d50d0c59e8",
+      "context": {
+        "title": "Add VAT exemption flag to src/billing/invoice.ts",
+        "description": "Support tax-exempt invoice lines in invoice.ts.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/billing/invoice.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q09",
+      "title": "Add schema migration v58 for dispatch_tags table in src/db/migrate-v58.ts",
+      "description": "Create dispatch_tags table and register v58 migration.",
+      "modules": [
+        "src/db/migrate-v58.ts",
+        "src/db/schema.ts"
+      ],
+      "fingerprint": "ea0102af3e8b8739ed3b94f80e5b9750f512dc1b747c3df928dba3af87f39ffd",
+      "context": {
+        "title": "Add schema migration v58 for dispatch_tags table in src/db/migrate-v58.ts",
+        "description": "Create dispatch_tags table and register v58 migration.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/db/migrate-v58.ts",
+          "src/db/schema.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q10",
+      "title": "Implement DispatchTagStore read/write helpers in src/db/dispatch-tags.ts",
+      "description": "Persist and query dispatch_tags after v58 schema migration lands.",
+      "modules": [
+        "src/db/dispatch-tags.ts"
+      ],
+      "fingerprint": "6da745f3d6f4e569b6a42dd709e380462c893a0a170225e4f93a03e8cebf30fa",
+      "context": {
+        "title": "Implement DispatchTagStore read/write helpers in src/db/dispatch-tags.ts",
+        "description": "Persist and query dispatch_tags after v58 schema migration lands.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/db/dispatch-tags.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q11",
+      "title": "Expose --tag filter on worker-list CLI using DispatchTagStore",
+      "description": "Wire worker-list filtering through DispatchTagStore queries.",
+      "modules": [
+        "src/cli/worker-list.ts"
+      ],
+      "fingerprint": "3dfd16efc75884d0f7bbd803c557e43c2193ce2156d237c5048545535727fb30",
+      "context": {
+        "title": "Expose --tag filter on worker-list CLI using DispatchTagStore",
+        "description": "Wire worker-list filtering through DispatchTagStore queries.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/cli/worker-list.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q12",
+      "title": "Add tag normalization and length bounds in src/db/dispatch-tags.ts",
+      "description": "Normalize tag casing and enforce 64-char limit in dispatch-tags.ts.",
+      "modules": [
+        "src/db/dispatch-tags.ts"
+      ],
+      "fingerprint": "0291b2c7b3b1f435e6c632fd415c14c4213c4312dbfce32e56f9d8f8781afb57",
+      "context": {
+        "title": "Add tag normalization and length bounds in src/db/dispatch-tags.ts",
+        "description": "Normalize tag casing and enforce 64-char limit in dispatch-tags.ts.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/db/dispatch-tags.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q13",
+      "title": "Emit battery thermal policy enum in src/telemetry/power.ts",
+      "description": "Add thermal pressure states to power telemetry snapshots.",
+      "modules": [
+        "src/telemetry/power.ts"
+      ],
+      "fingerprint": "61d54e2b6e988e8c14349f5839d8b2f5c4cafccee1e4ca83fae9e67c87a9172c",
+      "context": {
+        "title": "Emit battery thermal policy enum in src/telemetry/power.ts",
+        "description": "Add thermal pressure states to power telemetry snapshots.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/telemetry/power.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q14",
+      "title": "Throttle worker admission on thermal critical in src/scheduler/governor.ts",
+      "description": "Consume power thermal states inside the worker admission governor.",
+      "modules": [
+        "src/scheduler/governor.ts"
+      ],
+      "fingerprint": "d194d6b0ef38ac113dee36994893707812b63914f4eb8df668657707df6cfe78",
+      "context": {
+        "title": "Throttle worker admission on thermal critical in src/scheduler/governor.ts",
+        "description": "Consume power thermal states inside the worker admission governor.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/scheduler/governor.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q15",
+      "title": "Add burst smoothing window to src/scheduler/governor.ts",
+      "description": "Apply hysteresis to concurrency step-ups in governor.ts.",
+      "modules": [
+        "src/scheduler/governor.ts"
+      ],
+      "fingerprint": "160e84d8b66ee4cb4fdc1b88ccfd07b75bd4071d1ff61da560b1f08859a21219",
+      "context": {
+        "title": "Add burst smoothing window to src/scheduler/governor.ts",
+        "description": "Apply hysteresis to concurrency step-ups in governor.ts.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/scheduler/governor.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q16",
+      "title": "Add structured resize ack packet in src/pty/protocol.ts",
+      "description": "Define ResizeAck frame with sequence number in PTY wire protocol.",
+      "modules": [
+        "src/pty/protocol.ts"
+      ],
+      "fingerprint": "846e22dd3bc6cc9765355f1c1b54207b4ec40125d3eabcac26cc72b4f4b16609",
+      "context": {
+        "title": "Add structured resize ack packet in src/pty/protocol.ts",
+        "description": "Define ResizeAck frame with sequence number in PTY wire protocol.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/pty/protocol.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q17",
+      "title": "Await ResizeAck before reflowing viewport in src/pty/client.ts",
+      "description": "Update PTY client resize handler to correlate ResizeAck packets.",
+      "modules": [
+        "src/pty/client.ts"
+      ],
+      "fingerprint": "c912ce0be083e18a08ee76158d1b111beeba16c41ac258957630e41b2760251e",
+      "context": {
+        "title": "Await ResizeAck before reflowing viewport in src/pty/client.ts",
+        "description": "Update PTY client resize handler to correlate ResizeAck packets.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/pty/client.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q18",
+      "title": "Add backpressure watermarks to src/pty/client.ts",
+      "description": "Pause stream reads above 1 MiB queued chunks in pty/client.ts.",
+      "modules": [
+        "src/pty/client.ts"
+      ],
+      "fingerprint": "7443f61a4ce717bc858a596120f1c62e28abf2b9203a4a35709030679de92daa",
+      "context": {
+        "title": "Add backpressure watermarks to src/pty/client.ts",
+        "description": "Pause stream reads above 1 MiB queued chunks in pty/client.ts.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/pty/client.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q19",
+      "title": "Add dark-mode contrast tokens to src/ui/theme.css",
+      "description": "Refine muted foreground contrast ratios in theme.css.",
+      "modules": [
+        "src/ui/theme.css"
+      ],
+      "fingerprint": "e34b0b16dceca2bfd39952b0ff7a0e74fd8b44675ea88c07c0e861619bfd4c9c",
+      "context": {
+        "title": "Add dark-mode contrast tokens to src/ui/theme.css",
+        "description": "Refine muted foreground contrast ratios in theme.css.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/ui/theme.css"
+        ]
+      }
+    },
+    {
+      "key": "task:Q20",
+      "title": "Adjust compact density spacing variables in src/ui/theme.css",
+      "description": "Tune sidebar row padding tokens in theme.css.",
+      "modules": [
+        "src/ui/theme.css"
+      ],
+      "fingerprint": "4c1528c39df7f9e356217d7b9baa2c53cb5f9d401995d44d02c1eec79df3e053",
+      "context": {
+        "title": "Adjust compact density spacing variables in src/ui/theme.css",
+        "description": "Tune sidebar row padding tokens in theme.css.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/ui/theme.css"
+        ]
+      }
+    },
+    {
+      "key": "task:Q21",
+      "title": "Document offline Harbor adapter flags in docs/harbor.md",
+      "description": "Add CLI reference examples for frontier-native and guided profiles.",
+      "modules": [
+        "docs/harbor.md"
+      ],
+      "fingerprint": "330754b74382f365358f35ebd9909c17293c9ccfe6c6b64e0b9758a2d081e377",
+      "context": {
+        "title": "Document offline Harbor adapter flags in docs/harbor.md",
+        "description": "Add CLI reference examples for frontier-native and guided profiles.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "docs/harbor.md"
+        ]
+      }
+    },
+    {
+      "key": "task:Q22",
+      "title": "Add checksum helper unit test in test/checksum.test.mjs",
+      "description": "Cover empty directories and nested symlinks in checksum helper.",
+      "modules": [
+        "test/checksum.test.mjs"
+      ],
+      "fingerprint": "8625da07df4ac429d0fc26f0dfa79dc46a7191cc7ed741621a0e1b9714d63284",
+      "context": {
+        "title": "Add checksum helper unit test in test/checksum.test.mjs",
+        "description": "Cover empty directories and nested symlinks in checksum helper.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "test/checksum.test.mjs"
+        ]
+      }
+    },
+    {
+      "key": "task:Q23",
+      "title": "Optimize JSONL log rotation buffer in src/logging/rotate.ts",
+      "description": "Reuse a single 64 KiB write buffer during log rotation.",
+      "modules": [
+        "src/logging/rotate.ts"
+      ],
+      "fingerprint": "c0d6936eb5ba9d0ea79af6b613f69b0cbee666433b88704aed689f46351f4803",
+      "context": {
+        "title": "Optimize JSONL log rotation buffer in src/logging/rotate.ts",
+        "description": "Reuse a single 64 KiB write buffer during log rotation.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/logging/rotate.ts"
+        ]
+      }
+    },
+    {
+      "key": "task:Q24",
+      "title": "Compress archived log files with gzip in src/logging/rotate.ts",
+      "description": "Gzip rotated log segments older than 24 hours in rotate.ts.",
+      "modules": [
+        "src/logging/rotate.ts"
+      ],
+      "fingerprint": "3d55def510cd115adaafdabf39f102a9a40f5d040ce0767e58e87a58160ecd56",
+      "context": {
+        "title": "Compress archived log files with gzip in src/logging/rotate.ts",
+        "description": "Gzip rotated log segments older than 24 hours in rotate.ts.",
+        "status": "pending",
+        "links": [],
+        "labels": [
+          "src/logging/rotate.ts"
+        ]
+      }
+    }
+  ],
+  "groundTruth": {
+    "after": [
+      [
+        "task:Q02",
+        "task:Q01"
+      ],
+      [
+        "task:Q03",
+        "task:Q02"
+      ],
+      [
+        "task:Q06",
+        "task:Q05"
+      ],
+      [
+        "task:Q07",
+        "task:Q06"
+      ],
+      [
+        "task:Q10",
+        "task:Q09"
+      ],
+      [
+        "task:Q11",
+        "task:Q10"
+      ],
+      [
+        "task:Q12",
+        "task:Q09"
+      ],
+      [
+        "task:Q14",
+        "task:Q13"
+      ],
+      [
+        "task:Q17",
+        "task:Q16"
+      ]
+    ],
+    "conflicts": [
+      [
+        "task:Q03",
+        "task:Q04"
+      ],
+      [
+        "task:Q06",
+        "task:Q08"
+      ],
+      [
+        "task:Q10",
+        "task:Q12"
+      ],
+      [
+        "task:Q14",
+        "task:Q15"
+      ],
+      [
+        "task:Q17",
+        "task:Q18"
+      ],
+      [
+        "task:Q19",
+        "task:Q20"
+      ],
+      [
+        "task:Q23",
+        "task:Q24"
+      ]
+    ]
+  }
+}

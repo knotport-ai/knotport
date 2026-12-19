@@ -53,6 +53,7 @@ import { NETWORK_COMMAND_SPECS } from './network'
 import { CHIEF_OF_STAFF_COMMAND_SPECS } from './chief-of-staff'
 import { HARNESS_COMMAND_SPECS } from './harness'
 import { FRICTION_COMMAND_SPECS } from './friction'
+import { VERIFY_COMMAND_SPECS } from './verify'
 
 export const COMMAND_SPECS: CommandSpec[] = [
   ...CORE_COMMAND_SPECS,
@@ -108,5 +109,6 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...NETWORK_COMMAND_SPECS,
   ...CHIEF_OF_STAFF_COMMAND_SPECS,
   ...HARNESS_COMMAND_SPECS,
-  ...FRICTION_COMMAND_SPECS
+  ...FRICTION_COMMAND_SPECS,
+  ...VERIFY_COMMAND_SPECS
 ]

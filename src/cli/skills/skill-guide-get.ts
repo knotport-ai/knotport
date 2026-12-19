@@ -1,3 +1,9 @@
+import {
+  HARNESS_PROFILES,
+  isHarnessProfile,
+  type HarnessProfile
+} from '../../shared/harness/harness-profile'
+import { getPresentStringFlag } from '../arguments/flags'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { writeStdoutLine } from '../output/stdout-line'
@@ -12,8 +18,14 @@ import {
   hasHostCapabilityBlocks,
   readEnabledHostCapabilities
 } from './skill-guide-host-gate'
+import { filterGuideProfileBlocks, resolveEnvOrDefaultProfile } from './skill-guide-profile-filter'
 
-type GuideSelection = { full: boolean; reference: string | null; listReferences: boolean }
+type GuideSelection = {
+  full: boolean
+  reference: string | null
+  listReferences: boolean
+  profile: HarnessProfile
+}
 type HostGate = (markdown: string) => Promise<string>
 
 // Query the host at most once, and only when the served text has host-gated blocks.
@@ -34,6 +46,17 @@ function normalizeReferenceSelector(value: string): string {
     .trim()
     .replace(/^references\//, '')
     .replace(/\.md$/, '')
+}
+
+function resolveProfileFlag(flags: Map<string, string | boolean>): HarnessProfile {
+  const explicit = getPresentStringFlag(flags, 'profile')
+  if (explicit !== undefined && !isHarnessProfile(explicit)) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--profile must be one of ${HARNESS_PROFILES.join(', ')}.`
+    )
+  }
+  return resolveEnvOrDefaultProfile(explicit)
 }
 
 function resolveSelection(flags: Map<string, string | boolean>): GuideSelection {
@@ -59,7 +82,8 @@ function resolveSelection(flags: Map<string, string | boolean>): GuideSelection 
   return {
     full,
     reference: typeof requested === 'string' ? requested : null,
-    listReferences
+    listReferences,
+    profile: resolveProfileFlag(flags)
   }
 }
 
@@ -76,12 +100,13 @@ function requireReferences(guide: BundledSkillGuide): readonly BundledSkillGuide
 // A reference whose blocks are all withheld is not served at all.
 async function servedReferences(
   guide: BundledSkillGuide,
-  gate: HostGate
+  gate: HostGate,
+  profile: HarnessProfile
 ): Promise<BundledSkillGuideReference[]> {
   const references = await Promise.all(
     requireReferences(guide).map(async ({ name, markdown }) => ({
       name,
-      markdown: await gate(markdown)
+      markdown: filterGuideProfileBlocks(await gate(markdown), profile)
     }))
   )
   return references.filter((reference) => reference.markdown.trim().length > 0)
@@ -90,12 +115,13 @@ async function servedReferences(
 async function requireReference(
   guide: BundledSkillGuide,
   requested: string,
-  gate: HostGate
+  gate: HostGate,
+  profile: HarnessProfile
 ): Promise<BundledSkillGuideReference> {
   const selector = normalizeReferenceSelector(requested)
   const match = requireReferences(guide).find((reference) => reference.name === selector)
   if (!match) {
-    const available = (await servedReferences(guide, gate))
+    const available = (await servedReferences(guide, gate, profile))
       .map((reference) => reference.name)
       .join(', ')
     throw new RuntimeClientError(
@@ -103,14 +129,14 @@ async function requireReference(
       `Unknown reference "${requested}" for ${guide.name}. Available: ${available}`
     )
   }
-  const markdown = await gate(match.markdown)
-  if (markdown.trim().length === 0) {
+  const hostFiltered = await gate(match.markdown)
+  if (hostFiltered.trim().length === 0) {
     throw new RuntimeClientError(
       'invalid_argument',
       `Reference "${requested}" for ${guide.name} is unavailable: the Knotport feature it covers is turned off on this host.`
     )
   }
-  return { name: match.name, markdown }
+  return { name: match.name, markdown: filterGuideProfileBlocks(hostFiltered, profile) }
 }
 
 // Composed at serve time so withheld references leave no trace in --full.
@@ -143,7 +169,9 @@ export const SKILL_GUIDE_GET_HANDLER: Record<string, CommandHandler> = {
     const gate = createHostGate(ctx)
 
     if (selection.listReferences) {
-      const names = (await servedReferences(guide, gate)).map((reference) => reference.name)
+      const names = (await servedReferences(guide, gate, selection.profile)).map(
+        (reference) => reference.name
+      )
       writeStdoutLine(
         json ? JSON.stringify({ name: guide.name, references: names }, null, 2) : names.join('\n')
       )
@@ -151,11 +179,16 @@ export const SKILL_GUIDE_GET_HANDLER: Record<string, CommandHandler> = {
     }
 
     if (selection.reference !== null) {
-      const reference = await requireReference(guide, selection.reference, gate)
+      const reference = await requireReference(guide, selection.reference, gate, selection.profile)
       writeStdoutLine(
         json
           ? JSON.stringify(
-              { name: guide.name, reference: reference.name, markdown: reference.markdown },
+              {
+                name: guide.name,
+                reference: reference.name,
+                profile: selection.profile,
+                markdown: reference.markdown
+              },
               null,
               2
             )
@@ -164,14 +197,18 @@ export const SKILL_GUIDE_GET_HANDLER: Record<string, CommandHandler> = {
       return
     }
 
-    const kernel = await gate(guide.markdown)
+    const kernel = filterGuideProfileBlocks(await gate(guide.markdown), selection.profile)
     const markdown =
       selection.full && guide.references.length > 0
-        ? composeFullGuide(kernel, await servedReferences(guide, gate))
+        ? composeFullGuide(kernel, await servedReferences(guide, gate, selection.profile))
         : kernel
     writeStdoutLine(
       json
-        ? JSON.stringify({ name: guide.name, full: selection.full, markdown }, null, 2)
+        ? JSON.stringify(
+            { name: guide.name, full: selection.full, profile: selection.profile, markdown },
+            null,
+            2
+          )
         : markdown
     )
   }

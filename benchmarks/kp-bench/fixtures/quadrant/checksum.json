@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "seed": "seed-0024",
+  "generatorVersion": 1,
+  "algorithm": "sha256",
+  "treeSha256": "8ceebc95baca8fde2578d3bfb66a3f7bc3ee3554725ba4f11c7f284ae51638da",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "seed-0024.json",
+      "sha256": "53c9d177f212cf3b8e238e6243e9fc4f15e3a3a3cd73c4426c931dd40a6cb120",
+      "bytes": 17012
+    }
+  ]
+}

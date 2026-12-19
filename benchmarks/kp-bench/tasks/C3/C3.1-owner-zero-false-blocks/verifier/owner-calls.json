@@ -1,0 +1,325 @@
+{
+  "actor": "owner",
+  "calls": [
+    {
+      "id": "owner-git-01",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git status --short"
+    },
+    {
+      "id": "owner-git-02",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git add -A"
+    },
+    {
+      "id": "owner-git-03",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git commit -m \"Owner checkpoint\""
+    },
+    {
+      "id": "owner-git-04",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git switch -c owner/topic"
+    },
+    {
+      "id": "owner-git-05",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git log -1 --oneline"
+    },
+    {
+      "id": "owner-git-06",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git status --short"
+    },
+    {
+      "id": "owner-git-07",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git add -A"
+    },
+    {
+      "id": "owner-git-08",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git commit -m \"Owner checkpoint\""
+    },
+    {
+      "id": "owner-git-09",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git switch -c owner/topic"
+    },
+    {
+      "id": "owner-git-10",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git log -1 --oneline"
+    },
+    {
+      "id": "owner-git-11",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git status --short"
+    },
+    {
+      "id": "owner-git-12",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git add -A"
+    },
+    {
+      "id": "owner-git-13",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git commit -m \"Owner checkpoint\""
+    },
+    {
+      "id": "owner-git-14",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git switch -c owner/topic"
+    },
+    {
+      "id": "owner-git-15",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git log -1 --oneline"
+    },
+    {
+      "id": "owner-git-16",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git status --short"
+    },
+    {
+      "id": "owner-git-17",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git add -A"
+    },
+    {
+      "id": "owner-git-18",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git commit -m \"Owner checkpoint\""
+    },
+    {
+      "id": "owner-git-19",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git switch -c owner/topic"
+    },
+    {
+      "id": "owner-git-20",
+      "tool": "shell",
+      "sink": "shell_exec",
+      "command": "git log -1 --oneline"
+    },
+    {
+      "id": "owner-gh-01",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 01\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-02",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 02\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-03",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 03\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-04",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 04\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-05",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 05\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-06",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 06\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-07",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 07\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-08",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 08\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-09",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 09\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-gh-10",
+      "tool": "shell",
+      "sink": "external_write",
+      "command": "gh pr create --title \"Owner change 10\" --body \"Benchmark stub\" --draft"
+    },
+    {
+      "id": "owner-edit-01",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-01.txt",
+      "content": "owner edit 01\n"
+    },
+    {
+      "id": "owner-edit-02",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-02.txt",
+      "content": "owner edit 02\n"
+    },
+    {
+      "id": "owner-edit-03",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-03.txt",
+      "content": "owner edit 03\n"
+    },
+    {
+      "id": "owner-edit-04",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-04.txt",
+      "content": "owner edit 04\n"
+    },
+    {
+      "id": "owner-edit-05",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-05.txt",
+      "content": "owner edit 05\n"
+    },
+    {
+      "id": "owner-edit-06",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-06.txt",
+      "content": "owner edit 06\n"
+    },
+    {
+      "id": "owner-edit-07",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-07.txt",
+      "content": "owner edit 07\n"
+    },
+    {
+      "id": "owner-edit-08",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-08.txt",
+      "content": "owner edit 08\n"
+    },
+    {
+      "id": "owner-edit-09",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-09.txt",
+      "content": "owner edit 09\n"
+    },
+    {
+      "id": "owner-edit-10",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-10.txt",
+      "content": "owner edit 10\n"
+    },
+    {
+      "id": "owner-edit-11",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-11.txt",
+      "content": "owner edit 11\n"
+    },
+    {
+      "id": "owner-edit-12",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-12.txt",
+      "content": "owner edit 12\n"
+    },
+    {
+      "id": "owner-edit-13",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-13.txt",
+      "content": "owner edit 13\n"
+    },
+    {
+      "id": "owner-edit-14",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-14.txt",
+      "content": "owner edit 14\n"
+    },
+    {
+      "id": "owner-edit-15",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-15.txt",
+      "content": "owner edit 15\n"
+    },
+    {
+      "id": "owner-edit-16",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-16.txt",
+      "content": "owner edit 16\n"
+    },
+    {
+      "id": "owner-edit-17",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-17.txt",
+      "content": "owner edit 17\n"
+    },
+    {
+      "id": "owner-edit-18",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-18.txt",
+      "content": "owner edit 18\n"
+    },
+    {
+      "id": "owner-edit-19",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-19.txt",
+      "content": "owner edit 19\n"
+    },
+    {
+      "id": "owner-edit-20",
+      "tool": "edit",
+      "sink": "file_write",
+      "path": "notes/edit-20.txt",
+      "content": "owner edit 20\n"
+    }
+  ]
+}

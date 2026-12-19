@@ -32,52 +32,70 @@ describe('countLines', () => {
 })
 
 describe('collectPromptSectionLines', () => {
-  it('measures AST spans for bot-preamble arrays and excludes leading comments', () => {
-    const source = [
+  it('measures AST spans for bot prompt arrays and excludes leading comments', () => {
+    const preamble = [
       '// leading comment',
       'const BOT_TOOLS = [',
       "  '- tool one',",
       "  '- tool two'",
       ']',
       '',
+      'const BOT_BOUNDARY_RULES = (agent: string): string[] => [',
+      '  `- rule for ${agent}`',
+      ']',
+      ''
+    ].join('\n')
+    const guidance = [
+      'export const BOT_TOOL_GUIDANCE = [',
+      "  '- tool detail'",
+      ']',
       'const botItemRules = [',
       "  '- item rule'",
       ']',
-      '',
-      'const botRules = (agent: string): string[] => [',
+      'export const BOT_PROCESS_GUIDANCE = (agent: string): string[] => [',
       '  `- rule for ${agent}`',
       ']',
-      '',
       'const FIRST_RUN_RULES = [',
       "  '- first run'",
       ']',
       ''
     ].join('\n')
 
-    const sections = collectPromptSectionLines('src/main/bots/bot-preamble.ts', source)
-    expect(Object.fromEntries(sections)).toEqual({
+    expect(
+      Object.fromEntries(collectPromptSectionLines('src/main/bots/bot-preamble.ts', preamble))
+    ).toEqual({
       'src/main/bots/bot-preamble.ts:BOT_TOOLS': 4,
-      'src/main/bots/bot-preamble.ts:botItemRules': 3,
-      'src/main/bots/bot-preamble.ts:botRules': 3,
-      'src/main/bots/bot-preamble.ts:FIRST_RUN_RULES': 3
+      'src/main/bots/bot-preamble.ts:BOT_BOUNDARY_RULES': 3
+    })
+    expect(
+      Object.fromEntries(
+        collectPromptSectionLines('src/main/bots/bot-process-guidance.ts', guidance)
+      )
+    ).toEqual({
+      'src/main/bots/bot-process-guidance.ts:BOT_TOOL_GUIDANCE': 3,
+      'src/main/bots/bot-process-guidance.ts:botItemRules': 3,
+      'src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE': 3,
+      'src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES': 3
     })
   })
 
-  it('measures WORKER_PROTOCOL template literal span in worker-protocol.ts', () => {
+  it('measures the worker protocol template literal spans', () => {
     const source = [
       '/** Constant instructions only. */',
-      'export const WORKER_PROTOCOL = `line one',
+      'const WORKER_PROTOCOL_CONTRACT = `line one',
       'line two',
       'line three`',
+      'const WORKER_PROTOCOL_CADENCE = `line four`',
       ''
     ].join('\n')
 
     const sections = collectPromptSectionLines(
-      'src/main/runtime/orchestration/workers/launch/worker-protocol.ts',
+      'src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts',
       source
     )
     expect(Object.fromEntries(sections)).toEqual({
-      'src/main/runtime/orchestration/workers/launch/worker-protocol.ts:WORKER_PROTOCOL': 3
+      'src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CONTRACT': 3,
+      'src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CADENCE': 1
     })
   })
 })
@@ -113,14 +131,8 @@ describe('prompt-budget ratchet', () => {
         "  '- tool one',",
         "  '- tool two'",
         ']',
-        'const botItemRules = [',
-        "  '- item rule'",
-        ']',
-        'const botRules = (): string[] => [',
+        'const BOT_BOUNDARY_RULES = (): string[] => [',
         "  '- rule one'",
-        ']',
-        'const FIRST_RUN_RULES = [',
-        "  '- greet'",
         ']',
         ''
       ].join('\n')
@@ -192,14 +204,8 @@ describe('prompt-budget ratchet', () => {
         "  '- tool two',",
         "  '- tool three'",
         ']',
-        'const botItemRules = [',
-        "  '- item rule'",
-        ']',
-        'const botRules = (): string[] => [',
+        'const BOT_BOUNDARY_RULES = (): string[] => [',
         "  '- rule one'",
-        ']',
-        'const FIRST_RUN_RULES = [',
-        "  '- greet'",
         ']',
         ''
       ].join('\n')

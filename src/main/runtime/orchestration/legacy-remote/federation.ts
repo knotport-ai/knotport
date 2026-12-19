@@ -238,7 +238,10 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
           subWorkersInOwnRun: true,
           ...target
         })
-        assertWorkerStartPromptWithinBudget(preamble, { agent: target.agent })
+        assertWorkerStartPromptWithinBudget(preamble, {
+          agent: target.agent,
+          osUnknown: target.pasteTargetOsUnknown === true
+        })
         const briefGuard = createWorkerBriefWriteGuard(runtime, agent, !params.terminal)
         const prompt = await sendAgentTurn({
           kind: 'terminal',

@@ -54,8 +54,70 @@ const STUB_TOPICS = [
   'knotport-orchestration'
 ]
 
+const GUIDED_PROFILE_START_MARKER = '<!-- profile: guided:start -->'
+const GUIDED_PROFILE_END_MARKER = '<!-- profile: guided:end -->'
+const PROFILE_MARKER_PREFIX = /<!--\s*profile\s*:/i
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/
+
 function normalizeMarkdown(markdown) {
   return markdown.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+}
+
+function updateFenceState(line, current) {
+  if (current === null) {
+    const open = FENCE_OPEN.exec(line)
+    return open ? { char: open[1][0], length: open[1].length } : null
+  }
+  const closePattern = new RegExp(`^ {0,3}${current.char}{${current.length},}[ \\t]*$`)
+  return closePattern.test(line) ? null : current
+}
+
+// Fail verify:bundled-skill-guides immediately on unclosed, nested, unmatched, or malformed profile markers.
+function validateGuideProfileMarkers(markdown, sourcePath) {
+  const lines = normalizeMarkdown(markdown).split('\n')
+  let fence = null
+  let openStartLine = null
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
+    const lineNumber = index + 1
+    const nextFence = updateFenceState(line, fence)
+    if (fence !== null || nextFence !== null) {
+      fence = nextFence
+      continue
+    }
+    if (!PROFILE_MARKER_PREFIX.test(line)) {
+      continue
+    }
+    const trimmed = line.trim()
+    const location = sourcePath ? `${sourcePath}:${lineNumber}` : `line ${lineNumber}`
+    if (trimmed === GUIDED_PROFILE_START_MARKER) {
+      if (openStartLine !== null) {
+        throw new Error(
+          `${location}: nested or unclosed ${GUIDED_PROFILE_START_MARKER} (previous block opened at line ${openStartLine}).`
+        )
+      }
+      openStartLine = lineNumber
+      continue
+    }
+    if (trimmed === GUIDED_PROFILE_END_MARKER) {
+      if (openStartLine === null) {
+        throw new Error(
+          `${location}: unmatched ${GUIDED_PROFILE_END_MARKER} with no open ${GUIDED_PROFILE_START_MARKER}.`
+        )
+      }
+      openStartLine = null
+      continue
+    }
+    throw new Error(
+      `${location}: malformed profile marker "${trimmed}". Expected "${GUIDED_PROFILE_START_MARKER}" or "${GUIDED_PROFILE_END_MARKER}".`
+    )
+  }
+  if (openStartLine !== null) {
+    const location = sourcePath ? `${sourcePath}:${openStartLine}` : `line ${openStartLine}`
+    throw new Error(
+      `${location}: unclosed ${GUIDED_PROFILE_START_MARKER} (missing ${GUIDED_PROFILE_END_MARKER}).`
+    )
+  }
 }
 
 function parseFrontmatter(markdown, sourcePath) {
@@ -200,10 +262,12 @@ async function readGuideReferences(repoRoot, guideName) {
       .sort((left, right) => left.name.localeCompare(right.name, 'en'))
       .map(async (entry) => {
         const sourcePath = path.join(referenceRoot, entry.name)
+        const relativePath = toPosixRelativePath(repoRoot, sourcePath)
         const markdown = normalizeMarkdown(await readFile(sourcePath, 'utf8'))
         if (!markdown.trim()) {
-          throw new Error(`Guide reference is empty: ${toPosixRelativePath(repoRoot, sourcePath)}`)
+          throw new Error(`Guide reference is empty: ${relativePath}`)
         }
+        validateGuideProfileMarkers(markdown, relativePath)
         return { name: entry.name.slice(0, -3), markdown }
       })
   )
@@ -279,9 +343,11 @@ async function buildArtifacts(repoRoot = REPO_ROOT) {
   const projections = []
   for (const name of expectedNames) {
     const sourcePath = path.join(guideRoot, `${name}.md`)
+    const relativeSourcePath = toPosixRelativePath(repoRoot, sourcePath)
     // Normalize Git’s native EOLs so embedded guides/projections retain platform-neutral identity.
     const markdown = normalizeMarkdown(await readFile(sourcePath, 'utf8'))
-    const frontmatter = parseFrontmatter(markdown, toPosixRelativePath(repoRoot, sourcePath))
+    validateGuideProfileMarkers(markdown, relativeSourcePath)
+    const frontmatter = parseFrontmatter(markdown, relativeSourcePath)
     if (frontmatter.name !== name) {
       throw new Error(`Guide source ${name}.md declares mismatched name ${frontmatter.name}`)
     }
@@ -364,6 +430,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
 
 export {
   CANONICAL_GUIDE_NAMES,
+  GUIDED_PROFILE_END_MARKER,
+  GUIDED_PROFILE_START_MARKER,
   GUIDE_ALIASES,
   STUB_TOPICS,
   assertAliasContract,
@@ -375,6 +443,7 @@ export {
   readSharedStubBlocks,
   serializeEmbeddedModule,
   toPosixRelativePath,
+  validateGuideProfileMarkers,
   verifyArtifacts,
   writeArtifacts
 }

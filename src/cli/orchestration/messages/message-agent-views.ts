@@ -2,6 +2,7 @@ import {
   formatOrchestrationCheckText,
   formatUnacknowledgedDeliveryNotice,
   isLegacyReadOnlyMessage,
+  withCheckMeter,
   type OrchestrationCheckOutput,
   type OrchestrationMessageSummary
 } from '../../../shared/orchestration/mailbox/orchestration-check-output'
@@ -149,6 +150,19 @@ function actionLineFor(message: OrchestrationMessageSummary, view: MessageView, 
   return `Reply: ${orchestrationCliName()} orchestration reply --id ${message.id}${from} --body '...'`
 }
 
+function checkText(fields: CheckFields, value: CheckAgentResult, checkedTerminal: string): string {
+  // Legacy batches carry safety headers only today's formatter prints.
+  if (fields.legacyCompatibility || !fields.messages.length) {
+    return withReceiptNext(formatOrchestrationCheckText(value, checkedTerminal), fields)
+  }
+  const messages = fields.messages
+    .map((view, index) =>
+      formatMessageViewText(view, actionLineFor(value.messages[index], view, checkedTerminal))
+    )
+    .join('\n\n')
+  return withReceiptNext(messages + formatUnacknowledgedDeliveryNotice(fields.deliveryId), fields)
+}
+
 export type CheckAgentResult = OrchestrationCheckOutput & { replayed?: boolean; next?: string }
 
 type CheckFields = {
@@ -160,6 +174,7 @@ type CheckFields = {
   cancelled?: true
   connectionLost?: true
   legacyCompatibility?: OrchestrationCheckOutput['legacyCompatibility']
+  meter?: string
   next?: string
 }
 
@@ -184,24 +199,11 @@ export function checkView(
         cancelled: value.cancelled ? true : undefined,
         connectionLost: value.connectionLost ? true : undefined,
         legacyCompatibility: value.legacyCompatibility,
+        meter: value.meter,
         next: value.next
       }
     },
-    text: (fields, value) => {
-      // Legacy batches carry safety headers only today's formatter prints.
-      if (fields.legacyCompatibility || !fields.messages.length) {
-        return withReceiptNext(formatOrchestrationCheckText(value, checkedTerminal), fields)
-      }
-      const messages = fields.messages
-        .map((view, index) =>
-          formatMessageViewText(view, actionLineFor(value.messages[index], view, checkedTerminal))
-        )
-        .join('\n\n')
-      return withReceiptNext(
-        messages + formatUnacknowledgedDeliveryNotice(fields.deliveryId),
-        fields
-      )
-    },
+    text: (fields, value) => withCheckMeter(checkText(fields, value, checkedTerminal), value),
     // An interrupted wait delivered nothing; the caller must not read it as an empty mailbox.
     failure: (value) =>
       value.cancelled || value.connectionLost
