@@ -9,9 +9,12 @@ import type {
   ChatImageAttachment,
   ChatVoiceAttachment
 } from '../../../../../shared/conversations/chat-attachments'
+import { NativeChatComposerFooter } from '../../native-chat/composer/controls/NativeChatComposerFooter'
 import { NativeChatComposerPrimaryButton } from '../../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MIN_HEIGHT,
+  COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
   NativeChatComposerColumn
 } from '../../native-chat/composer/editor/NativeChatComposerCard'
@@ -253,9 +256,11 @@ export function PrivateModeComposer({
                     onSend()
                   }
                 }}
-                className="scrollbar-sleek min-h-6 max-h-40 w-full resize-none bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-10"
+                className={`scrollbar-sleek ${COMPOSER_EDITOR_MIN_HEIGHT} max-h-40 w-full resize-none bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60`}
               />
-              <div className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint">
+              <div
+                className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}
+              >
                 <div className="flex min-w-0 items-center gap-0.5">
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -331,6 +336,8 @@ export function PrivateModeComposer({
               </div>
             </div>
           </NativeChatComposerCard>
+          {/* Matches the main chat and DM footer height so Private Mode aligns with right-pane item composers. */}
+          <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
         </MentionComposerColumn>
       </NativeChatComposerColumn>
     </NativeChatDock>

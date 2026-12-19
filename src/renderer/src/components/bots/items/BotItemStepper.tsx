@@ -11,6 +11,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useKeepFloatingTerminalTriggerClear } from '../../floating-terminal/trigger/floating-terminal-trigger-keep-clear'
+import {
+  COMPOSER_DOCK_VERTICAL_PADDING,
+  COMPOSER_FOOTER_ROW_GEOMETRY
+} from '../../native-chat/composer/editor/NativeChatComposerCard'
 import { BOT_ITEM_BOX_INSET } from './bot-item-gutter'
 
 export type BotItemStepDirection = 'previous' | 'next'
@@ -243,7 +247,7 @@ export function BotItemComposerFooter({
   return (
     <div
       data-bot-item-composer-footer=""
-      className="mt-1 flex h-5.5 min-w-0 shrink-0 items-center gap-2 px-1 text-2xs text-muted-foreground"
+      className={`${COMPOSER_FOOTER_ROW_GEOMETRY} gap-2 px-1 text-muted-foreground`}
     >
       {label ? (
         <span
@@ -269,7 +273,11 @@ export function BotItemNavRow({
   // Like the comment box: the floating terminal button moves out of its way.
   useKeepFloatingTerminalTriggerClear(box)
   return (
-    <div ref={box} className={cn(BOT_ITEM_BOX_INSET, 'mt-auto shrink-0 pt-2 pb-4')}>
+    <div
+      ref={box}
+      data-bot-item-composer-column=""
+      className={cn(BOT_ITEM_BOX_INSET, 'mt-auto shrink-0', COMPOSER_DOCK_VERTICAL_PADDING)}
+    >
       <BotItemComposerFooter nav={nav} />
     </div>
   )

@@ -3,6 +3,19 @@ import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 
+/** Shared vertical outer padding for docked composer columns (main chat, DM, group, and item pane). */
+export const COMPOSER_DOCK_VERTICAL_PADDING = 'pt-2 pb-4'
+/** Shared floating capsule corner radius for docked composer cards. */
+export const COMPOSER_CARD_RADIUS = 'rounded-[22px]'
+/** Shared M1 inner padding for docked composer cards (`11px 12px 9px 15px`). */
+export const COMPOSER_CARD_PADDING = 'pt-[11px] pr-3 pb-[9px] pl-[15px]'
+/** Shared single-line idle editor minimum height (24px desktop, 40px touch). */
+export const COMPOSER_EDITOR_MIN_HEIGHT = 'min-h-6 pointer-coarse:min-h-10'
+/** Shared toolbar row spacing below the editor inside docked composer cards. */
+export const COMPOSER_TOOLBAR_ROW_OFFSET = 'mt-2 -ml-1'
+/** Shared outer footer strip geometry below docked composer cards (4px gap + 22px row). */
+export const COMPOSER_FOOTER_ROW_GEOMETRY = 'mt-1 flex h-5.5 min-w-0 shrink-0 items-center text-2xs'
+
 export function NativeChatComposerColumn({
   docked = true,
   launch = false,
@@ -19,7 +32,11 @@ export function NativeChatComposerColumn({
         data-composer-field={launch ? undefined : ''}
         className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
       >
-        <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
+        <div
+          className={
+            docked ? `native-chat-composer-gutter ${COMPOSER_DOCK_VERTICAL_PADDING}` : undefined
+          }
+        >
           <div
             // Isolated, so the holiday snow under the card can fall behind the context row's text.
             className={cn(
@@ -78,8 +95,8 @@ export function NativeChatComposerCard({
           editing
             ? 'rounded-xl p-1.5'
             : launch
-              ? 'rounded-[22px] p-1.5'
-              : 'rounded-[22px] pt-[11px] pr-3 pb-[9px] pl-[15px]',
+              ? `${COMPOSER_CARD_RADIUS} p-1.5`
+              : `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`,
           joined && 'rounded-t-none',
           !launch && 'native-chat-composer-card',
           launch

@@ -1,6 +1,6 @@
-// The item view's comment box: vertical composer matching the main chat composer's exact geometry
-// (rounded-2xl, p-1.5, min-h-12 editor, mirrored + / mic / send toolbar) above a matching h-5.5
-// outer footer strip (Item #<n> on left, item stepper on right) with identical pt-2 pb-4 outer spacing.
+// The item view's comment box: vertical composer sharing the main chat composer's exact geometry
+// (rounded-[22px], 11/12/9/15 padding, min-h-6 editor, mirrored + / mic / send toolbar) above a
+// matching h-5.5 outer footer strip (Item #<n> on left, item stepper on right) with identical pt-2 pb-4 outer spacing.
 // Enter sends, Shift+Enter
 // adds a line; images paste, drop or attach as thumbnails with an "Image #N" pill at the caret,
 // other files as `@path` pills. Uploads go to the item's chat on the bot's host.
@@ -15,6 +15,10 @@ import { NativeChatDictationButton } from '../../native-chat/composer/controls/N
 import { useNativeChatDictation } from '../../native-chat/composer/editor/use-native-chat-dictation'
 import { NativeChatComposerNotices } from '../../native-chat/composer/controls/NativeChatComposerNotices'
 import { useNativeChatComposerNotice } from '../../native-chat/composer/controls/use-native-chat-composer-notice'
+import {
+  COMPOSER_EDITOR_MIN_HEIGHT,
+  COMPOSER_TOOLBAR_ROW_OFFSET
+} from '../../native-chat/composer/editor/NativeChatComposerCard'
 import { NativeChatPromptEditor } from '../../native-chat/composer/editor/NativeChatPromptEditor'
 import { useNativeChatComposerKeyDown } from '../../native-chat/composer/editor/use-native-chat-composer-keydown'
 import { NativeChatComposerMenus } from '../../native-chat/composer/pickers/NativeChatComposerMenus'
@@ -318,7 +322,7 @@ function BotItemCommentField({
     // Outer spacing, M1 card padding, compact editor height, toolbar, and h-5.5 footer
     // mirror NativeChatComposerColumn / NativeChatComposerCard / NativeChatComposerFooter 1:1.
     <NativeChatComposerRoomProvider mentions={mentions}>
-      <div ref={column} className={BOT_ITEM_BOX_COLUMN}>
+      <div ref={column} data-bot-item-composer-column="" className={BOT_ITEM_BOX_COLUMN}>
         <div
           data-native-chat-composer-scope={scopeKey}
           data-bot-item-composer-mode={mode.composerMode}
@@ -376,12 +380,12 @@ function BotItemCommentField({
               onCompositionStart={editorCompositionStart}
               onCompositionEnd={editorCompositionEnd}
               onBlur={editorBlur}
-              className="scrollbar-sleek block max-h-[min(132px,25cqh)] min-h-6 w-full overflow-y-auto bg-transparent px-0 py-0 text-[13px] leading-5 text-chat-foreground-strong outline-none pointer-coarse:min-h-10 [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:mr-[-100%] [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:truncate"
+              className={`${COMPOSER_EDITOR_MIN_HEIGHT} scrollbar-sleek block max-h-[min(132px,25cqh)] w-full overflow-y-auto bg-transparent px-0 py-0 text-[13px] leading-5 text-chat-foreground-strong outline-none [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:mr-[-100%] [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:truncate`}
             />
           </div>
           <div
             data-bot-item-composer-toolbar=""
-            className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint"
+            className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}
           >
             <div className="flex shrink-0 items-center gap-0.5">
               {question && replyMark ? (
