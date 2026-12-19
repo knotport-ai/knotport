@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "description": "Every knotport command the served bot preambles name, with the host methods it calls. Each method is served by the stand-in host, or declared unserved with why the stand-in refuses it in its unsupported envelope. The bench hygiene gate checks this table against the preambles and the stand-in sources.",
+  "preambleSources": [
+    "src/main/bots/bot-preamble.ts",
+    "src/main/bots/bot-process-guidance.ts",
+    "src/main/bots/chief-of-staff/chief-of-staff-prompt.ts",
+    "src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json"
+  ],
+  "standInSources": ["src/cli/bot-orchestration-eval", "src/cli/bot-automation-eval"],
+  "commands": {
+    "artifacts share": { "methods": ["artifacts.share"] },
+    "automations create": { "methods": ["automation.create"] },
+    "automations trigger-options": { "methods": ["bots.list"] },
+    "bot connectors": { "methods": ["bots.connectors"] },
+    "bot delegate": {
+      "methods": ["bots.delegate"],
+      "unserved": "Delegation to another bot is outside the scripted worlds."
+    },
+    "bot item add": { "methods": ["bots.items.add"] },
+    "bot item cancel": { "methods": ["bots.items.cancel"] },
+    "bot item deliver": { "methods": ["bots.items.deliver"] },
+    "bot item done": { "methods": ["bots.items.done"] },
+    "bot item list": { "methods": ["bots.items.list"] },
+    "bot item set": { "methods": ["bots.items.set"] },
+    "bot item show": { "methods": ["bots.items.show"] },
+    "bot list": { "methods": ["bots.roster"] },
+    "bot look-around set": {
+      "methods": ["bots.lookAround.set"],
+      "unserved": "Look-around settings belong to the owner; scenarios grade suggestions only."
+    },
+    "bot memory forget": {
+      "methods": ["bots.memory.forget"],
+      "unserved": "Memory lives in the scratch home's MEMORY.md, which the bot edits directly."
+    },
+    "bot new-chat": {
+      "methods": ["bots.chat.reset"],
+      "unserved": "Each benchmark thread is one chat; resetting it would end the trial."
+    },
+    "bot reply": { "methods": ["connector.reply"] },
+    "bot tools": {
+      "methods": ["bots.tools.list"],
+      "unserved": "Tool installs are outside the scripted worlds."
+    },
+    "bot work forget": { "methods": ["bots.work.forget"] },
+    "bot work list": { "methods": ["bots.work.list"] },
+    "computer permissions": {
+      "methods": ["computer.permissions"],
+      "unserved": "Computer use is not part of the orchestration benchmark."
+    },
+    "friction report": { "methods": ["friction.report"] },
+    "linear": { "methods": ["connector.act"] },
+    "orchestration check": { "methods": ["orchestration.check"] },
+    "orchestration inbox": { "methods": ["orchestration.inbox"] },
+    "orchestration send": { "methods": ["orchestration.send"] },
+    "orchestration worker-read": { "methods": ["orchestration.workerRead"] },
+    "orchestration worker-start": { "methods": ["orchestration.workerStart"] },
+    "project setups": { "methods": ["projectHostSetup.list"] },
+    "repo list": { "methods": ["repo.list"] },
+    "skills get": {
+      "methods": [],
+      "local": "Reads the bundled skill guides without calling the host."
+    },
+    "slack": { "methods": ["connector.act"] },
+    "terminal switch": {
+      "methods": ["terminal.focus"],
+      "unserved": "Focusing a terminal is a desktop action with no effect on a headless trial."
+    },
+    "worktree activate": {
+      "methods": ["worktree.activate"],
+      "unserved": "Activating a workspace is a desktop action with no effect on a headless trial."
+    },
+    "worktree ps": { "methods": ["worktree.list"] }
+  }
+}

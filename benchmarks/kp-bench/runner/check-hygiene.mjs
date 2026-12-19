@@ -25,6 +25,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { checkServedCommands } from './served-commands.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 
@@ -306,12 +307,27 @@ export function main(argv = process.argv.slice(2), env = process.env) {
 
   const rootDir = flags.has('root') ? path.resolve(flags.get('root')) : BENCH_ROOT
   const denylist = loadDenylist(flags.get('denylist') ?? env.KP_BENCH_HYGIENE_DENYLIST)
-  const report = scanDirectoryForHygiene({ rootDir, denylist })
+  const scanned = scanDirectoryForHygiene({ rootDir, denylist })
+  // The bench's own gate also holds the served preambles to what the stand-in host answers.
+  const served = rootDir === BENCH_ROOT ? checkServedCommands() : null
+  const findings = [...scanned.findings, ...(served?.findings ?? [])]
+  const report = {
+    ...scanned,
+    ok: findings.length === 0,
+    findingCount: findings.length,
+    findings,
+    ...(served ? { servedCommands: served.commandsMentioned.length } : {})
+  }
 
   if (flags.get('json') === 'true') {
     console.log(JSON.stringify(report, null, 2))
   } else if (report.ok) {
-    console.log(`KP-Bench hygiene gate passed: ${report.filesScanned} file(s) scanned, 0 findings.`)
+    const commands = served
+      ? `, ${served.commandsMentioned.length} served command(s) cross-checked`
+      : ''
+    console.log(
+      `KP-Bench hygiene gate passed: ${report.filesScanned} file(s) scanned${commands}, 0 findings.`
+    )
   } else {
     console.error(
       `KP-Bench hygiene gate FAILED: ${report.findingCount} finding(s) across ${report.filesScanned} file(s):`
