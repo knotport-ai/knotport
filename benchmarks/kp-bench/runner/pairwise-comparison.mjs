@@ -28,23 +28,24 @@ function computePairedUsdPerResolved(entries) {
   return Number((totalUsd / passedTrials).toFixed(6))
 }
 
-/**
- * Compute paired comparisons between `baselineArm` and every other arm in `results`.
- */
-export function computePairwiseComparisons(results, wilsonFn, { baselineArm = null } = {}) {
-  const armIds = [...new Set(results.map((entry) => entry.arm))]
+function computeGroupPairwiseComparisons(groupResults, wilsonFn, { baselineArm = null } = {}) {
+  const armIds = [...new Set(groupResults.map((entry) => entry.arm))]
   if (armIds.length < 2) {
     return []
   }
+  const suffix = armIds[0].includes('@') ? armIds[0].slice(armIds[0].indexOf('@')) : ''
+  const defaultBaseline = `full-current${suffix}`
   const effectiveBaseline =
     baselineArm && armIds.includes(baselineArm)
       ? baselineArm
-      : armIds.includes('full-current')
-        ? 'full-current'
-        : armIds[0]
+      : armIds.includes(defaultBaseline)
+        ? defaultBaseline
+        : armIds.includes('full-current')
+          ? 'full-current'
+          : armIds[0]
 
   const byArmTask = new Map()
-  for (const entry of results) {
+  for (const entry of groupResults) {
     if (!byArmTask.has(entry.arm)) {
       byArmTask.set(entry.arm, new Map())
     }
@@ -112,6 +113,25 @@ export function computePairwiseComparisons(results, wilsonFn, { baselineArm = nu
   }
 
   return comparisons
+}
+
+/**
+ * Compute paired comparisons between `baselineArm` and every other arm in `results`.
+ * When multiple models are present (model-qualified `<arm>@<model>` labels), each
+ * candidate arm is paired strictly against its own model's baseline.
+ */
+export function computePairwiseComparisons(results, wilsonFn, { baselineArm = null } = {}) {
+  const models = [...new Set(results.map((entry) => entry.model ?? ''))]
+  const hasModelSuffix = results.some((entry) => entry.arm.includes('@'))
+  if (models.length > 1 && hasModelSuffix) {
+    const comparisons = []
+    for (const model of models.toSorted()) {
+      const subset = results.filter((entry) => (entry.model ?? '') === model)
+      comparisons.push(...computeGroupPairwiseComparisons(subset, wilsonFn, { baselineArm }))
+    }
+    return comparisons
+  }
+  return computeGroupPairwiseComparisons(results, wilsonFn, { baselineArm })
 }
 
 function formatPct(rate) {

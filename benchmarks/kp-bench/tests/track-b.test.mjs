@@ -12,7 +12,12 @@ import {
 import { computePairwiseComparisons } from '../runner/pairwise-comparison.mjs'
 import { createSchemaValidators } from '../runner/schema-validation.mjs'
 import { aggregateScorecard, loadPriceTable, wilson95 } from '../runner/scorecard.mjs'
-import { buildSeededArmSchedule, loadAblationManifest, runTrackB } from '../runner/track-b.mjs'
+import {
+  buildSeededArmSchedule,
+  loadAblationManifest,
+  parseTargetList,
+  runTrackB
+} from '../runner/track-b.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const RUN_SCRIPT = path.join(BENCH_ROOT, 'runner', 'run.mjs')
@@ -222,6 +227,35 @@ describe('KP-Bench Track B ablation runner', () => {
 
     expect(bareRow.candidatePassPow3Rate).toBeLessThan(bareRow.baselinePassPow3Rate)
     expect(bareRow.meetsImprovementCriteria).toBe(false)
+
+    // Multi-model scorecards pair each arm strictly against its own model's baseline.
+    expect(parseTargetList('claude:claude-opus-5-5,antigravity:gemini-4-neon-medium')).toEqual([
+      { agent: 'claude', model: 'claude-opus-5-5' },
+      { agent: 'antigravity', model: 'gemini-4-neon-medium' }
+    ])
+    expect(() => parseTargetList('invalid-target')).toThrow(/Invalid --targets/)
+
+    const multiModelResults = [
+      { ...makeResult('T1', 'full-current@claude-opus-5-5', true, 1), model: 'claude-opus-5-5' },
+      {
+        ...makeResult('T1', 'frontier-native@claude-opus-5-5', true, 0.7),
+        model: 'claude-opus-5-5'
+      },
+      {
+        ...makeResult('T1', 'full-current@gemini-4-neon-medium', true, 0.2),
+        model: 'gemini-4-neon-medium'
+      },
+      {
+        ...makeResult('T1', 'frontier-native@gemini-4-neon-medium', true, 0.14),
+        model: 'gemini-4-neon-medium'
+      }
+    ]
+    const multiPairwise = computePairwiseComparisons(multiModelResults, wilson95)
+    expect(multiPairwise).toHaveLength(2)
+    expect(multiPairwise.map((row) => `${row.baselineArm}->${row.candidateArm}`)).toEqual([
+      'full-current@claude-opus-5-5->frontier-native@claude-opus-5-5',
+      'full-current@gemini-4-neon-medium->frontier-native@gemini-4-neon-medium'
+    ])
   })
 
   it('bridges to Knotport orchestration scenarios, enforces heldOut exclusion, and validates suite', () => {

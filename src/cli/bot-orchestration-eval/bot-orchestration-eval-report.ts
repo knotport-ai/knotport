@@ -1,11 +1,14 @@
 // What a benchmark report states besides pass counts: the agent CLI it ran, and how sure a rate is.
 import { runProcess } from '@knotport/process-host'
-import type { EvalAgent } from '../bot-automation-eval/bot-automation-eval-host'
+import {
+  evalAgentExecutable,
+  type EvalAgent
+} from '../bot-automation-eval/bot-automation-eval-host'
 
 /** The agent CLI's own version line, so two reports are compared only on the same build. */
 export async function agentVersion(agent: EvalAgent): Promise<string> {
   const result = await runProcess({
-    program: agent,
+    program: evalAgentExecutable(agent),
     args: ['--version'],
     stdio: ['ignore', 'pipe', 'pipe'],
     timeoutMs: 30_000

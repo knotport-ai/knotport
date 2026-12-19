@@ -19,7 +19,11 @@ import type { StandInWorker } from '../bot-orchestration-eval/bot-orchestration-
 import type { EvalGithub } from './bot-automation-eval-gh'
 import type { BotLookState } from '../../main/bots/bot-look-around-state'
 
-export type EvalAgent = 'claude' | 'codex'
+export type EvalAgent = 'claude' | 'codex' | 'antigravity'
+
+export function evalAgentExecutable(agent: EvalAgent): string {
+  return agent === 'antigravity' ? 'agy' : agent
+}
 
 export type EvalHostState = {
   bots: (Pick<
@@ -206,7 +210,11 @@ export async function prepareStandIn(): Promise<{ dir: string; dispose: () => Pr
 }
 
 // The parent may be a Knotport agent: its pane and hook variables would reach the live app.
-export function childEnv(standIn: string, home: string): Record<string, string> {
+export function childEnv(
+  standIn: string,
+  home: string,
+  extraEnv?: Record<string, string>
+): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
     if (
@@ -218,6 +226,7 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
   }
   return {
     ...env,
+    ...extraEnv,
     PATH: `${join(standIn, 'bin')}${delimiter}${env.PATH ?? ''}`,
     ZDOTDIR: join(standIn, 'zdot'),
     KNOTPORT_CLI_COMMAND: join(standIn, 'bin', 'knotport'),
@@ -252,10 +261,17 @@ export function childEnv(standIn: string, home: string): Record<string, string> 
 // Pinned for a comparable run; absent, the agent CLI's own default (which the report names).
 const MODEL = process.env.KNOTPORT_BOT_EVAL_MODEL
 
-export function agentArgs(agent: EvalAgent, preamble: string, message: string, home: string) {
+export function agentArgs(
+  agent: EvalAgent,
+  preamble: string,
+  message: string,
+  home: string,
+  modelOverride?: string
+) {
+  const model = modelOverride ?? MODEL
   return agent === 'claude'
     ? [
-        ...(MODEL ? ['--model', MODEL] : []),
+        ...(model ? ['--model', model] : []),
         '-p',
         message,
         '--append-system-prompt',
@@ -271,7 +287,7 @@ export function agentArgs(agent: EvalAgent, preamble: string, message: string, h
       ]
     : [
         'exec',
-        ...(MODEL ? ['-m', MODEL] : []),
+        ...(model ? ['-m', model] : []),
         '--skip-git-repo-check',
         '--dangerously-bypass-approvals-and-sandbox',
         '-C',
