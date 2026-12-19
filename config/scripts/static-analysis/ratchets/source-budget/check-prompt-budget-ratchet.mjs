@@ -1,7 +1,23 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
-import { readTrackedSources, runCountRatchet } from '../../ratchet-baseline/ratchet-baseline.mjs'
+import {
+  formatCountBaseline,
+  parseCountNotes,
+  readTrackedSources,
+  runCountRatchet,
+  totalCount
+} from '../../ratchet-baseline/ratchet-baseline.mjs'
+import {
+  RENDERED_BYTES_BASELINE_PATH,
+  RENDERED_BYTES_HEADER,
+  SKILL_CARD_MAX_BYTES,
+  collectRenderedPromptBytes,
+  findAllCapsBoosters,
+  lintSkillCards
+} from './rendered-prompt-bytes.mjs'
 
 // Ratchet gate for core prompt modules and bundled skill guides.
 //
@@ -127,14 +143,44 @@ export function collectPromptBudgets(root = process.cwd()) {
   return counts
 }
 
+function writeUpdatedBaseline(root, baselinePath, header, counts) {
+  const file = path.join(root, baselinePath)
+  const notes = fs.existsSync(file) ? parseCountNotes(fs.readFileSync(file, 'utf8')) : new Map()
+  fs.writeFileSync(file, formatCountBaseline(counts, header, notes))
+  return totalCount(counts)
+}
+
 export function main(root = process.cwd(), arg = undefined) {
-  return runCountRatchet(
+  const cardErrors = lintSkillCards(root)
+  for (const error of cardErrors) {
+    console.error(error)
+  }
+
+  if (arg === '--update') {
+    if (cardErrors.length > 0) {
+      return 1
+    }
+    const lineTotal = writeUpdatedBaseline(root, BASELINE_PATH, HEADER, collectPromptBudgets(root))
+    const byteTotal = writeUpdatedBaseline(
+      root,
+      RENDERED_BYTES_BASELINE_PATH,
+      RENDERED_BYTES_HEADER,
+      collectRenderedPromptBytes(root)
+    )
+    console.log(
+      `Updated ${BASELINE_PATH} (${lineTotal} line(s)) and ${RENDERED_BYTES_BASELINE_PATH} (${byteTotal} byte(s)).`
+    )
+    return 0
+  }
+
+  const lineStatus = runCountRatchet(
     {
       name: 'prompt-budget',
       baselinePath: BASELINE_PATH,
       header: HEADER,
       collect: collectPromptBudgets,
       unit: 'line(s)',
+      pruneCommand: 'pnpm check:prompt-budget-ratchet --prune',
       fix: [
         'Trim the prompt or skill guide back within its baseline instead of expanding it.',
         'When a prompt or guide intentionally shrinks, lock in the lower count with:',
@@ -144,6 +190,35 @@ export function main(root = process.cwd(), arg = undefined) {
     root,
     arg
   )
+
+  const byteStatus = runCountRatchet(
+    {
+      name: 'prompt-rendered-bytes',
+      baselinePath: RENDERED_BYTES_BASELINE_PATH,
+      header: RENDERED_BYTES_HEADER,
+      collect: collectRenderedPromptBytes,
+      unit: 'byte(s)',
+      pruneCommand: 'pnpm check:prompt-budget-ratchet --prune',
+      fix: [
+        'Trim the rendered prompt, guide, or skill card back within its byte baseline instead of expanding it.',
+        'When a rendered artifact intentionally shrinks, lock in the lower byte count with:',
+        'pnpm check:prompt-budget-ratchet --prune'
+      ]
+    },
+    root,
+    arg
+  )
+
+  return lineStatus === 0 && byteStatus === 0 && cardErrors.length === 0 ? 0 : 1
+}
+
+export {
+  RENDERED_BYTES_BASELINE_PATH,
+  RENDERED_BYTES_HEADER,
+  SKILL_CARD_MAX_BYTES,
+  collectRenderedPromptBytes,
+  findAllCapsBoosters,
+  lintSkillCards
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

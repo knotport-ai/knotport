@@ -9,12 +9,22 @@ export const SKILL_HANDLERS: Record<string, CommandHandler> = {
     // Canonical sorting keeps output stable across generated-registry changes.
     const topics = (await loadCanonicalGuides()).map((guide) => ({
       name: guide.name,
-      description: guide.description.replace(/\s+/g, ' ').trim()
+      description: guide.description.replace(/\s+/g, ' ').trim(),
+      cards: guide.cards.map((card) => ({
+        name: card.name,
+        summary: card.summary,
+        bytes: card.bytes
+      }))
     }))
     writeStdoutLine(
       json
         ? JSON.stringify({ topics }, null, 2)
-        : topics.map((topic) => `${topic.name}: ${topic.description}`).join('\n')
+        : topics
+            .flatMap((topic) => [
+              `${topic.name}: ${topic.description}`,
+              ...topic.cards.map((card) => `  card ${card.name} (${card.bytes} B): ${card.summary}`)
+            ])
+            .join('\n')
     )
   },
   ...SKILL_GUIDE_GET_HANDLER,

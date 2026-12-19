@@ -49,20 +49,21 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
       'Reads bundled guide metadata locally without contacting the Knotport runtime.',
-      'With --json, prints a topics array of canonical names and one-line descriptions.',
-      'Use `knotport skills get <name>` for the compact guide, `--full` for its full reference package, or `knotport skills install` to install skills.'
+      'With --json, prints a topics array of canonical names, one-line descriptions, and available intent cards with summaries and exact byte sizes.',
+      'Use `knotport skills get <name> --card <card>` for a focused card, `knotport skills get <name>` for the compact guide, `--full` for its full reference package, or `knotport skills install` to install skills.'
     ]
   },
   {
     path: ['skills', 'get'],
     aliases: [['skills', 'show']],
-    summary: 'Print a version-matched skill guide as Markdown',
+    summary: 'Print a version-matched skill guide or intent card as Markdown',
     usage:
-      'knotport skills get <topic> [--full | --reference <name>] [--profile <frontier-native|guided>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'topic', 'full', 'reference', 'references', 'profile'],
+      'knotport skills get <topic> [--card <name> | --full | --reference <name>] [--profile <frontier-native|guided>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'topic', 'card', 'full', 'reference', 'references', 'profile'],
     positionalArgs: ['topic'],
     notes: [
       'Reads bundled guide content locally without contacting the Knotport runtime.',
+      'Use --card <name> to print one focused intent card verbatim (bare name like start-a-worker or cards/start-a-worker.md); list available cards and sizes with `knotport skills list --json`.',
       'Prints the compact guide by default. Use --full to print the full guide with bundled references when provided.',
       'Use --reference <name> to print one bundled reference alone, which is what an action gate in the compact guide needs; --references lists the available names.',
       'A reference name may be given bare (recovery-and-cleanup) or as the guide spells it (references/recovery-and-cleanup.md).',
@@ -70,6 +71,8 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
       'Use --json for a deterministic object containing canonical topic metadata and content.'
     ],
     examples: [
+      'knotport skills get knotport-orchestration --card start-a-worker',
+      'knotport skills get knotport-cli --card deliver-to-owner',
       'knotport skills get knotport-cli',
       'knotport skills get knotport-cli --profile frontier-native',
       'knotport skills get knotport-orchestration --full',

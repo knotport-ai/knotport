@@ -1,0 +1,18 @@
+# Rendered UTF-8 byte budgets for bot/worker preambles, compact guides, and skill cards.
+# This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
+# Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
+4561 rendered:bot-preamble:frontier-native
+19715 rendered:bot-preamble:guided
+1037 rendered:worker-dispatch-preamble:frontier-native
+1298 rendered:worker-dispatch-preamble:guided
+658 rendered:worker-protocol:frontier-native
+919 rendered:worker-protocol:guided
+16987 skill-guides/knotport-cli.md
+2136 skill-guides/knotport-cli/cards/deliver-to-owner.md
+1539 skill-guides/knotport-cli/cards/report-status.md
+7508 skill-guides/knotport-orchestration.md
+1926 skill-guides/knotport-orchestration/cards/ask-and-reply.md
+2040 skill-guides/knotport-orchestration/cards/pick-up-results.md
+2164 skill-guides/knotport-orchestration/cards/place-remote.md
+2006 skill-guides/knotport-orchestration/cards/start-a-worker.md
+2085 skill-guides/knotport-orchestration/cards/teardown.md
