@@ -1,12 +1,17 @@
 // @vitest-environment happy-dom
 import { useRef, useState } from 'react'
-import { act, fireEvent, render } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { NativeChatMediaViewer } from './NativeChatMediaViewer'
 import {
   nominateNativeChatMediaViewerReplacement,
   nominateNativeChatMediaViewerTile
 } from './use-native-chat-media-viewer-focus'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const SRC =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/%3E'
@@ -219,4 +224,59 @@ it('closing a numbered chip its marked copy replaced returns focus to that copy,
       view.container.querySelector('[data-native-chat-attachment-id="marked"]')
     )
   )
+})
+
+it('stepping leaves focus where it is, so no focus ring flashes on → or ←', async () => {
+  const view = render(<MessageImages />)
+  const tile = view.container.querySelector<HTMLButtonElement>('[data-tile="0"]')!
+  tile.focus()
+  act(() => {
+    tile.click()
+  })
+  await openWithFocus()
+  const focused = document.activeElement
+  const moves: string[] = []
+  const record = (event: FocusEvent) => moves.push(event.type)
+  document.addEventListener('focusin', record)
+  document.addEventListener('focusout', record)
+  try {
+    for (const [key, index] of [
+      ['ArrowRight', 1],
+      ['ArrowRight', 2],
+      ['ArrowLeft', 1]
+    ] as const) {
+      act(() => {
+        fireEvent.keyDown(document.activeElement ?? document.body, { key })
+      })
+      await showing(index)
+    }
+  } finally {
+    document.removeEventListener('focusin', record)
+    document.removeEventListener('focusout', record)
+  }
+  expect(document.activeElement).toBe(focused)
+  expect(moves).toEqual([])
+})
+
+it('arrow keys after a mouse open add no focus ring to the picture', async () => {
+  // happy-dom counts every focus as :focus-visible; a browser does not after a mouse open.
+  const matches = Element.prototype.matches
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+    return selector === ':focus-visible' ? false : matches.call(this, selector)
+  })
+  const view = render(<MessageImages />)
+  const tile = view.container.querySelector<HTMLButtonElement>('[data-tile="0"]')!
+  tile.focus()
+  act(() => {
+    tile.click()
+  })
+  await openWithFocus()
+  const media = document.activeElement
+  act(() => {
+    fireEvent.keyDown(media ?? document.body, { key: 'ArrowRight' })
+  })
+  await showing(1)
+  expect(document.activeElement).toBe(media)
+  expect(media?.className).not.toMatch(/outline-2/)
+  expect(media?.className).toMatch(/\boutline-none\b/)
 })

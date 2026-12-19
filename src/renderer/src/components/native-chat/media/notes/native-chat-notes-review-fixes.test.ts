@@ -8,10 +8,7 @@ import {
   nativeChatNotesCloseBlockedText
 } from './native-chat-notes-reasons'
 import { handleNativeChatMediaViewportKey } from './native-chat-media-viewport-keys'
-import {
-  useNativeChatMediaViewerFocus,
-  type NativeChatMediaViewerFocusSession
-} from './use-native-chat-media-viewer-focus'
+import { useNativeChatMediaViewerFocus } from './use-native-chat-media-viewer-focus'
 import { clearNativeChatComposerDraftsForTests } from '../../drafts/native-chat-draft-reset'
 
 beforeEach(() => {
@@ -70,28 +67,24 @@ it('Shift+arrow pans a larger step than arrow', () => {
   expect(steps[1]).toBeGreaterThan(steps[0])
 })
 
-it('stepping to another image keeps the opener, and closing returns focus to it', () => {
+it('focus starts on the media once; stepping leaves it be, and closing returns it to the opener', () => {
   const opener = document.createElement('button')
   document.body.append(opener)
   opener.focus()
-  const state: NativeChatMediaViewerFocusSession = { opener: null, around: [], bodies: 0 }
-  const session = { current: state }
+  let mediaFocused = 0
   const event = (): Event => new Event('focus', { cancelable: true })
-  // First image: records the opener.
-  const first = renderHook(() => useNativeChatMediaViewerFocus(session, () => {}))
-  first.result.current.onOpenAutoFocus(event())
-  // Step: the next image mounts while focus sits on the page body, then the first unmounts.
+  const viewer = renderHook(() => useNativeChatMediaViewerFocus(() => (mediaFocused += 1)))
+  const opened = event()
+  viewer.result.current.onOpenAutoFocus(opened)
+  expect(opened.defaultPrevented).toBe(true)
+  expect(mediaFocused).toBe(1)
+  // A step re-renders the same body: nothing reopens, so focus stays where the user left it.
   opener.blur()
-  const second = renderHook(() => useNativeChatMediaViewerFocus(session, () => {}))
-  second.result.current.onOpenAutoFocus(event())
-  first.unmount()
-  const stepped = event()
-  first.result.current.onCloseAutoFocus(stepped)
-  expect(stepped.defaultPrevented).toBe(true)
-  expect(document.activeElement).not.toBe(opener)
-  // Close.
-  second.unmount()
-  second.result.current.onCloseAutoFocus(event())
+  viewer.rerender()
+  expect(mediaFocused).toBe(1)
+  const closed = event()
+  viewer.result.current.onCloseAutoFocus(closed)
+  expect(closed.defaultPrevented).toBe(true)
   expect(document.activeElement).toBe(opener)
   opener.remove()
 })

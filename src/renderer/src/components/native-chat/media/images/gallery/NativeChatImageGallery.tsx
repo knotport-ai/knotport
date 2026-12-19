@@ -206,6 +206,8 @@ export function NativeChatImageGallery({
         <NativeChatImageGalleryDialog
           open={session.open}
           entry={session.entries[session.index]}
+          previousEntry={previous >= 0 ? session.entries[previous] : undefined}
+          nextEntry={next >= 0 ? session.entries[next] : undefined}
           position={live.slice(0, session.index + 1).filter(Boolean).length}
           count={live.filter(Boolean).length}
           announcement={session.announcement}

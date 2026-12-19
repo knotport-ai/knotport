@@ -1,9 +1,12 @@
 import { Image as ImageIcon } from 'lucide-react'
 import type { NativeChatBlock } from '../../../../../../shared/native-chat/native-chat-types'
 import {
+  acquireLocalImageSrcLease,
   getLocalImageCacheKey,
+  loadLocalImageSrc,
   useLocalImageSrc
 } from '../../../editor/document-images/useLocalImageSrc'
+import type { ImagePreload } from '../../../editor/document-images/use-decoded-image-frame'
 import { localImagePathToSrc } from '../../../editor/document-images/local-image-src-path'
 import type { RuntimeFileOperationArgs } from '../../../../runtime/files/runtime-file-client-types'
 import { chatImageAccess } from '../../../../lib/files/access/local-file-access'
@@ -67,6 +70,44 @@ export function useTranscriptImageSrc(
     TRANSCRIPT_IMAGE_ACCESS
   )
   return { source, displaySrc: external && active ? source : localSrc, external }
+}
+
+/** Reads and decodes an image ahead of a step to it, through the same cache its tile reads. Only
+ *  images a viewer can show are given here; a plain-http one is never fetched ahead. */
+export function transcriptImagePreload(
+  block: ImageRef,
+  runtimeContext: RuntimeFileOperationArgs | null | undefined
+): ImagePreload | null {
+  const remote = classifyRemoteImageRefBlock(block)
+  if (remote?.kind === 'http') {
+    return null
+  }
+  const source = remote ? remote.url : block.url?.trim() || block.path
+  if (!source) {
+    return null
+  }
+  if (renderableImageSource(source)) {
+    return { key: `external\0${source}`, resolve: () => source }
+  }
+  const rawSrc = transcriptImageLocalRawSrc(block)
+  if (!rawSrc || !runtimeContext) {
+    return null
+  }
+  const filePath = block.path ?? source
+  const { connectionId } = runtimeContext
+  return {
+    key: transcriptImageIdentity(block, runtimeContext),
+    resolve: () =>
+      loadLocalImageSrc(rawSrc, filePath, connectionId, runtimeContext, TRANSCRIPT_IMAGE_ACCESS),
+    lease: () =>
+      acquireLocalImageSrcLease(
+        rawSrc,
+        filePath,
+        connectionId,
+        runtimeContext,
+        TRANSCRIPT_IMAGE_ACCESS
+      )
+  }
 }
 
 export function ImageLabelChip({

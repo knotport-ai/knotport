@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useEffectEvent, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Copy, Maximize, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -18,6 +18,7 @@ import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoo
 import { PanZoomImageSurface } from './PanZoomImageSurface'
 import { usePanZoomViewport } from '../viewer-viewport/use-pan-zoom-viewport'
 import { useViewerZoomCommands } from '../viewer-viewport/use-viewer-zoom-commands'
+import { useDecodedImageFrame } from './use-decoded-image-frame'
 
 type PanZoomImageDialogProps = Omit<
   React.ComponentProps<typeof DialogContent>,
@@ -32,11 +33,13 @@ type PanZoomImageDialogProps = Omit<
   /** Shows the title in the corner; otherwise only screen readers hear it. */
   showTitle?: boolean
   background?: string
-  /** Shown instead of the image while it has no source or after it fails to load. */
+  /** Shown instead of the image when it has no source past a short wait, or after it fails. */
   fallback?: React.ReactNode
-  /** Shown over the image from when it has a source until it loads or fails, e.g. while a remote
-   *  image downloads; the image stays mounted underneath so it can load. */
+  /** Shown instead of `fallback` while a source is still loading past that wait, e.g. while a
+   *  remote image downloads. Until then the previous image stays. */
   loadingFallback?: React.ReactNode
+  /** The caller knows this image has no source to wait for: `fallback` shows at once. */
+  failed?: boolean
   toolbarActions?: React.ReactNode
   /** In a set of images: steps back or on, by the toolbar arrows or ← and →. Null at that end; both
    *  omitted for a lone image, which shows no arrows. */
@@ -52,8 +55,9 @@ type PanZoomImageDialogProps = Omit<
   gallery?: boolean
   /** The image failed to load or decode; it shows `fallback` from then on. */
   onImageError?: () => void
-  /** The shown image finished loading, e.g. to offer Copy only once it is on screen. */
-  onImageLoad?: () => void
+  /** The picture on screen changed: its source, or null while only a fallback shows. Lets Copy
+   *  offer exactly what shows, including the previous picture while a step loads. */
+  onShownImageChange?: (src: string | null) => void
 }
 
 async function copyImageAsPng(
@@ -102,6 +106,7 @@ export function PanZoomImageDialog({
   background,
   fallback,
   loadingFallback,
+  failed,
   toolbarActions,
   onPrevious,
   onNext,
@@ -110,7 +115,7 @@ export function PanZoomImageDialog({
   liveContent,
   gallery = false,
   onImageError,
-  onImageLoad,
+  onShownImageChange,
   onCloseAutoFocus,
   onKeyDown,
   busy,
@@ -167,9 +172,10 @@ export function PanZoomImageDialog({
         }}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        {/* Mount with dialog content, and again per image, so each starts fitted. */}
+        {/* One canvas and toolbar for every image: a step swaps the decoded picture in place and
+            starts it fitted, with no frame where neither image shows. */}
         <PanZoomImageCanvas
-          key={imageKey ?? src ?? title}
+          imageKey={imageKey ?? src ?? title}
           src={src}
           size={size}
           title={title}
@@ -177,13 +183,14 @@ export function PanZoomImageDialog({
           background={background}
           fallback={fallback}
           loadingFallback={loadingFallback}
+          failed={failed}
           toolbarActions={toolbarActions}
           onPrevious={onPrevious}
           onNext={onNext}
           stepStatus={stepStatus}
           gallery={gallery}
           onImageError={onImageError}
-          onImageLoad={onImageLoad}
+          onShownImageChange={onShownImageChange}
           onClose={() => onOpenChange(false)}
           closeOnBackdrop={!busy}
         />
@@ -201,6 +208,7 @@ export function PanZoomImageDialog({
 }
 
 function PanZoomImageCanvas({
+  imageKey,
   src,
   size,
   title,
@@ -208,13 +216,14 @@ function PanZoomImageCanvas({
   background,
   fallback,
   loadingFallback,
+  failed,
   toolbarActions,
   onPrevious,
   onNext,
   stepStatus,
   gallery,
   onImageError,
-  onImageLoad,
+  onShownImageChange,
   onClose,
   closeOnBackdrop
 }: Pick<
@@ -226,64 +235,65 @@ function PanZoomImageCanvas({
   | 'background'
   | 'fallback'
   | 'loadingFallback'
+  | 'failed'
   | 'toolbarActions'
   | 'onPrevious'
   | 'onNext'
   | 'stepStatus'
   | 'gallery'
   | 'onImageError'
-  | 'onImageLoad'
-> & { onClose: () => void; closeOnBackdrop: boolean }): React.JSX.Element {
+  | 'onShownImageChange'
+> & { imageKey: string; onClose: () => void; closeOnBackdrop: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const [loaded, setLoaded] = useState<{ src: string; size: PanZoomSize } | null>(null)
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  // The source whose load or error last fired: until then the image is still on its way.
-  const [settledSrc, setSettledSrc] = useState<string | null>(null)
-  const imageSrc = src && src !== failedSrc ? src : null
-  const loading = loadingFallback !== undefined && imageSrc !== null && imageSrc !== settledSrc
-  const content = size ?? (loaded && loaded.src === imageSrc ? loaded.size : null)
+  // The title and position change with the picture, in the commit that swaps it in.
+  const { frame } = useDecodedImageFrame({
+    key: imageKey,
+    src,
+    size,
+    failed,
+    meta: { title, stepStatus }
+  })
+  const current = frame?.key === imageKey
+  const content = frame?.size ?? null
   // Fitted images stay clear of the toolbar row above them.
   const panZoom = usePanZoomViewport({
     content,
+    contentKey: frame?.key,
     fitPadding: 96,
     actualSizeClickZoom: 2,
     zoomedDragPans: true,
     onClickOutsideContent: closeOnBackdrop ? onClose : undefined
   })
   useViewerZoomCommands(panZoom, 'popup')
+  const shownSrc = frame?.image ? frame.src : null
+  const reportShown = useEffectEvent((next: string | null) => onShownImageChange?.(next))
+  useEffect(() => {
+    reportShown(shownSrc)
+  }, [shownSrc])
+  // Said once per source that fails to decode; a fallback the caller chose says nothing.
+  const failedSrc = current && src && frame.failed ? src : null
+  const reportFailed = useEffectEvent(() => onImageError?.())
+  useEffect(() => {
+    if (failedSrc) {
+      reportFailed()
+    }
+  }, [imageKey, failedSrc])
+  const waitingFallback =
+    src && !failed && loadingFallback !== undefined ? loadingFallback : fallback
 
   return (
     <>
       <PanZoomImageSurface
         panZoom={panZoom}
-        src={imageSrc}
-        alt={title}
+        src={frame?.image ? frame.src : null}
+        alt={frame?.meta.title ?? title}
         content={content}
         className="absolute inset-0"
         background={background}
         backdrop
-        fallback={fallback}
-        onLoad={(event) => {
-          const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-          if (imageSrc && width > 0 && height > 0) {
-            setLoaded({ src: imageSrc, size: { width, height } })
-          }
-          if (imageSrc) {
-            setSettledSrc(imageSrc)
-            onImageLoad?.()
-          }
-        }}
-        onError={() => {
-          setSettledSrc(imageSrc)
-          setFailedSrc(imageSrc)
-          onImageError?.()
-        }}
+        // Before the first picture, nothing: a fallback shows only once the short wait is over.
+        fallback={frame ? (frame.failed ? fallback : waitingFallback) : null}
       />
-      {loading ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          {loadingFallback}
-        </div>
-      ) : null}
       {/* These dialogs can open outside the app tooltip provider. */}
       <TooltipProvider>
         {/* Below the titlebar, clear of native window controls. */}
@@ -303,7 +313,7 @@ function PanZoomImageCanvas({
                 gallery ? 'mr-auto min-w-[10ch]' : 'min-w-0'
               )}
             >
-              {title}
+              {frame?.meta.title ?? title}
             </span>
           ) : null}
           <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shadow-xs">
@@ -325,7 +335,7 @@ function PanZoomImageCanvas({
                 >
                   <ChevronRight />
                 </ToolbarButton>
-                {stepStatus}
+                {frame ? frame.meta.stepStatus : stepStatus}
                 <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
               </>
             ) : null}
@@ -352,9 +362,9 @@ function PanZoomImageCanvas({
             </ToolbarButton>
             <ToolbarButton
               label={t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
-              disabled={!imageSrc || !content}
+              disabled={!frame?.image || !content}
               onClick={() =>
-                imageSrc && content && void copyImageAsPng(imageSrc, content, background)
+                frame?.src && content && void copyImageAsPng(frame.src, content, background)
               }
             >
               <Copy />
