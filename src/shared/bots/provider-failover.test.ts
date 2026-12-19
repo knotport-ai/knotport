@@ -196,6 +196,47 @@ describe('selectHealthyFallbackProvider', () => {
     })
   })
 
+  it('keeps antigravity healthy when derived session rollup is 100% from 3p-5h while Gemini pool has headroom', () => {
+    const rateLimits = makeState({
+      antigravity: makeLimits('antigravity', {
+        session: { usedPercent: 100, windowMinutes: 300, resetsAt: FUTURE, resetDescription: null },
+        weekly: { usedPercent: 36, windowMinutes: 10080, resetsAt: FUTURE, resetDescription: null },
+        buckets: [
+          {
+            id: 'gemini-weekly',
+            name: 'Gemini models',
+            group: 'Gemini models',
+            usedPercent: 24,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          },
+          {
+            id: '3p-weekly',
+            name: 'Claude/GPT models · Weekly',
+            group: 'Claude/GPT models',
+            usedPercent: 36,
+            windowMinutes: 10080,
+            resetsAt: FUTURE,
+            resetDescription: null
+          },
+          {
+            id: '3p-5h',
+            name: 'Claude/GPT models · 5h',
+            group: 'Claude/GPT models',
+            usedPercent: 100,
+            windowMinutes: 300,
+            resetsAt: FUTURE,
+            resetDescription: null
+          }
+        ]
+      })
+    })
+
+    expect(isProviderRateLimited('antigravity', rateLimits, NOW)).toBe(false)
+    expect(providerRemainingHeadroomPercent('antigravity', rateLimits, NOW)).toBe(76)
+  })
+
   it('skips exhausted, unauthenticated, and non-ready providers and ranks healthy ones by remaining headroom', () => {
     const rateLimits = makeState({
       claude: makeLimits('claude', {
