@@ -215,6 +215,10 @@ knotport verify end-state --task-id C1.0-smoke --candidate ../worker-tree --base
 # Deterministic offline dry-run (automatically marked unpublishable: true)
 node benchmarks/kp-bench/runner/run.mjs --track B --stub --k 3 --seed 42 --out /tmp/kp-bench-track-b
 
+# Live run: real agent CLIs, real model API costs. Requires --live; refused under Vitest.
+node benchmarks/kp-bench/runner/run.mjs --track B --live --targets claude:claude-opus-5-5 \
+  --k 3 --seed 42 --concurrency 2 --out /tmp/kp-bench-track-b-live
+
 # Emit a schema-valid empty scorecard template
 node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard --out-dir /tmp/kp-bench-empty
 ```

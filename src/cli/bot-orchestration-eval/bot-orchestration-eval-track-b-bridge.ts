@@ -23,6 +23,10 @@ import {
 } from './bot-orchestration-eval-track-b-trial'
 
 async function main(): Promise<void> {
+  // Every trial here runs a real, paid agent CLI; unit tests must use the runner's --stub mode.
+  if (process.env.VITEST) {
+    throw new Error('Refusing to run live Track B trials under Vitest.')
+  }
   const planPath = parseFlag(process.argv.slice(2), 'plan')
   const outPath = parseFlag(process.argv.slice(2), 'out')
   if (!planPath) {

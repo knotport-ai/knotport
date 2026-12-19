@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,10 +13,12 @@ import { computePairwiseComparisons } from '../runner/pairwise-comparison.mjs'
 import { createSchemaValidators } from '../runner/schema-validation.mjs'
 import { aggregateScorecard, loadPriceTable, wilson95 } from '../runner/scorecard.mjs'
 import {
+  assertLiveTrackBAllowed,
   buildSeededArmSchedule,
   loadAblationManifest,
   parseTargetList,
-  runTrackB
+  runTrackB,
+  runTrackBLive
 } from '../runner/track-b.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
@@ -304,4 +306,46 @@ describe('KP-Bench Track B ablation runner', () => {
     expect(validateOut).toContain('PASS  D8-perf-contracts')
     expect(validateOut).toContain(', 0 failed.')
   })
+})
+
+describe('KP-Bench Track B live execution guard', () => {
+  const REPO_ROOT = path.resolve(BENCH_ROOT, '..', '..')
+  const runTrack = (...args) =>
+    spawnSync(process.execPath, [RUN_SCRIPT, '--track', 'B', ...args], { encoding: 'utf8' })
+
+  it('requires an explicit --stub or --live and never defaults to live trials', () => {
+    for (const args of [[], ['--stub', '--live']]) {
+      const result = runTrack(...args)
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('exactly one of --stub')
+      expect(result.stderr).toContain('--live')
+    }
+  })
+
+  it('refuses live trials under Vitest before planning or spawning anything', async () => {
+    expect(() => assertLiveTrackBAllowed({})).not.toThrow()
+    expect(() => assertLiveTrackBAllowed({ VITEST: 'true' })).toThrow(/under Vitest/)
+    await expect(runTrackBLive({ benchRoot: BENCH_ROOT })).rejects.toThrow(/under Vitest/)
+    const result = runTrack('--live', '--k', '1')
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('under Vitest')
+  })
+
+  // Starts the TypeScript bridge through tsx, whose cold transform can take several seconds.
+  it('makes the live bridge refuse to run under Vitest', () => {
+    const result = spawnSync(
+      path.join(REPO_ROOT, 'node_modules', '.bin', 'tsx'),
+      [
+        path.join(
+          REPO_ROOT,
+          'src/cli/bot-orchestration-eval/bot-orchestration-eval-track-b-bridge.ts'
+        ),
+        '--plan',
+        path.join(makeTempDir('kp-track-b-guard-'), 'missing-plan.json')
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8', env: { ...process.env, VITEST: 'true' } }
+    )
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Refusing to run live Track B trials under Vitest')
+  }, 60_000)
 })

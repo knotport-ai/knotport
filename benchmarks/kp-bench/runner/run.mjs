@@ -48,7 +48,7 @@ function printUsage() {
       'Usage:',
       '  node benchmarks/kp-bench/runner/run.mjs validate [--tasks-dir <dir>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard [--out-dir <dir>] [--out-json <file>] [--out-md <file>] [--k <n>] [--bench-sha <sha>] [--harness-sha <sha>]',
-      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--targets <agent:model,...>] [--tasks <csv>] [--concurrency <n>] [--k <n>] [--seed <seed>] [--manifest <file>] [--stub] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
+      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--targets <agent:model,...>] [--tasks <csv>] [--concurrency <n>] [--k <n>] [--seed <seed>] [--manifest <file>] (--stub | --live) [--resume] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
       '  node benchmarks/kp-bench/runner/run.mjs prompt-audit --friction <friction.json> [--guides-root <repo-root>] [--proposal-out <dir-or-file>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs harness-audit --baseline <prev.json> --candidate <next.json> [--config <harness-profiles.jsonc>] [--proposal-out <dir-or-file>] [--json]'
     ].join('\n')
@@ -163,6 +163,14 @@ export async function runTrackCommand(flags) {
   try {
     const outDir = flags.get('out') ?? flags.get('out-dir') ?? null
     const stub = flags.get('stub') === 'true'
+    const live = flags.get('live') === 'true'
+    // A live run calls paid model CLIs, so it is never the default: one mode must be named.
+    if (stub === live) {
+      console.error(
+        'Track B needs exactly one of --stub (offline, deterministic) or --live (runs real agent CLIs and incurs model API costs).'
+      )
+      return 1
+    }
     const common = {
       benchRoot: BENCH_ROOT,
       manifestPath: flags.has('manifest')

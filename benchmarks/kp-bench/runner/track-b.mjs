@@ -515,6 +515,18 @@ export function assembleTrackBScorecard({
 }
 
 /**
+ * Live trials call paid model CLIs. Unit tests (Vitest sets VITEST) never may, whatever the
+ * caller passes; CI reaches this only through an explicit `run.mjs --track B --live`.
+ */
+export function assertLiveTrackBAllowed(env = process.env) {
+  if (env.VITEST) {
+    throw new Error(
+      'Refusing live Track B execution under Vitest: live trials call paid model CLIs. Use --stub in tests.'
+    )
+  }
+}
+
+/**
  * Execute a live Track B ablation matrix against real agent CLIs using Knotport's
  * stand-in orchestration eval host, real rendered arm preambles, immutable graders,
  * and counterbalanced scheduling.
@@ -536,6 +548,7 @@ export async function runTrackBLive({
   benchSha = null,
   harnessSha = null
 } = {}) {
+  assertLiveTrackBAllowed()
   const repoRoot = path.resolve(benchRoot, '..', '..')
   const manifest = loadAblationManifest(manifestPath, { benchRoot })
   const selectedArms = (arms && arms.length > 0 ? arms : manifest.defaultArms).map((armId) => {
