@@ -26,6 +26,7 @@ export function sanitizeRendererSettingsUpdate(
   // Main-owned: frozen rollout cohorts and one-shot stamps are written only on load.
   delete sanitizedArgs.floatingWorkspaceInSettings
   delete sanitizedArgs.floatingTerminalDefaultedForAllUsers
+  delete sanitizedArgs.showMobileButtonDefaultedOnForAllUsers
   delete sanitizedArgs.worktreeCardStyleInSettings
   delete sanitizedArgs.workspaceBoardAvailable
   // Telemetry identity, consent, and cohorts are main-owned.

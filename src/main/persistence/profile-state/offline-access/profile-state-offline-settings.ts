@@ -139,8 +139,9 @@ export function updateAgentHookSettingsInProfileState(
       artifactSharingEnabled: _artifactSharingEnabled,
       floatingTerminalEnabled: _floatingTerminalEnabled,
       floatingTerminalDefaultedForAllUsers: _floatingTerminalDefaulted,
-      // A missing choice must stay missing so the loader keeps an existing profile's Mobile item shown.
+      // A missing choice or unstamped profile must stay unstamped so the loader runs the Mobile recovery migration.
       showMobileButton: _showMobileButton,
+      showMobileButtonDefaultedOnForAllUsers: _showMobileButtonDefaultedOn,
       // Same for App rail and Activity Center: the loader keeps them off for an existing profile without a choice.
       experimentalAppRail: _experimentalAppRail,
       experimentalActivityCenter: _experimentalActivityCenter,

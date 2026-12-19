@@ -144,7 +144,7 @@ describe('Settings project grouping', () => {
   })
 })
 
-it('shows mobile pairing in Settings only on an opted-in desktop', () => {
+it('shows Phone & Gateways in Settings on pairing-capable desktops and hides it on web clients', () => {
   const mobile = (isWebClient: boolean, mobilePairingEnabled?: boolean) =>
     buildSettingsNavigationMetadata(
       { isMac: true, isWindows: false, isWebClient, repos: [], mobilePairingEnabled },

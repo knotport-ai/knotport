@@ -320,6 +320,7 @@ describe('floating workspace default cohort', () => {
       sanitizeRendererSettingsUpdate({
         floatingWorkspaceInSettings: true,
         floatingTerminalDefaultedForAllUsers: false,
+        showMobileButtonDefaultedOnForAllUsers: false,
         worktreeCardStyleInSettings: true,
         floatingTerminalEnabled: true
       })

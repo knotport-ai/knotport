@@ -114,7 +114,8 @@ export function AppRail({
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
   const workspaceBoardShown = workspacesActive && listVisible && workspaceBoardAvailable
-  const fixedExtraSlots = (activityInbox ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
+  const fixedExtraSlots =
+    (activityInbox ? 1 : 0) + (workspaceBoardShown ? 1 : 0) + (phoneShown ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
