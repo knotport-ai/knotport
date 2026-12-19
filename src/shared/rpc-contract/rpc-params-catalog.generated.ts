@@ -271,6 +271,7 @@ import {
   BotTidyUpUndo,
   BotUpNextSeen
 } from './bots-look-around-params'
+import { BotGroupModelPolicyGet, BotGroupModelPolicySet } from './bots-model-policy-params'
 import {
   BotActivityRead,
   BotChat,
@@ -1516,6 +1517,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.googleSetup.read': GoogleSetupRead,
   'bots.googleSetup.start': GoogleSetupStart,
   'bots.googleSetup.write': GoogleSetupWrite,
+  'bots.groupModelPolicy.get': BotGroupModelPolicyGet,
+  'bots.groupModelPolicy.set': BotGroupModelPolicySet,
   'bots.groups.create': BotGroupCreate,
   'bots.groups.delete': BotGroupDelete,
   'bots.groups.deleteThread': BotGroupDeleteThread,

@@ -14,7 +14,7 @@ import { formatUsageLimitResetClock } from '../../../shared/agent-session/failur
 import type { ChatRequestError } from '../../runtime/orchestration/workers/turn-stops/chat-worker-error-words'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { readReadyBotAgents } from '../../bots/bot-provider-failover'
-import { chooseFailoverAgent } from './failover-agent-choice'
+import { chooseFailoverSetup } from './failover-setup-choice'
 import {
   classifyBotTurnFailureEvidence,
   TRANSIENT_RETRIES_BEFORE_SWITCH,
@@ -209,7 +209,7 @@ async function decide(
   if (host.deps.store.getRecord(input.sessionId)?.provider !== agent) {
     return { kind: 'not-a-limit' }
   }
-  const target = chooseFailoverAgent({
+  const choice = chooseFailoverSetup(input.role.kind === 'bot' ? input.role.bot : null, {
     currentAgent: agent,
     readyAgents,
     rateLimits,
@@ -217,6 +217,7 @@ async function decide(
     tried: state.tried,
     now
   })
+  const target = choice?.agent ?? null
   const resetsAt = providerLimitLedger.get(agent)?.resetsAt
   if (!target) {
     const notice = exhaustedNotice(agent, cause, resetsAt, now)
@@ -236,7 +237,7 @@ async function decide(
       : undefined
   const notice = formatProviderFailoverNotice(agent, target, cause, resetsWhen)
   const move = input.role.kind === 'worker' ? moveWithWorkerCapacity : moveSession
-  const moved = await move(runtime, host, input, agent, target, notice)
+  const moved = await move(runtime, host, input, agent, target, notice, choice?.launch)
   if ('retired' in moved) {
     return { kind: 'not-a-limit' }
   }

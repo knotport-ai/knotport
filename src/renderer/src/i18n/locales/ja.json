@@ -1347,6 +1347,13 @@
       "askNewHomeChatDescription": "ボットの現在の会話を新規ホームチャットに切り替える前に確認します。",
       "memoryAlreadySaved": "その内容はすでにメモリーにあります。",
       "memoryNoFact": "まず言葉を入力してください。",
+      "fallbacks": {
+        "title": "フォールバック",
+        "primary": "プライマリ · 上で設定",
+        "chatDefaults": "チャットの既定",
+        "add": "フォールバックを追加",
+        "note": "{{agent}} が使用量の上限に達した、レート制限が続く、再ログインが必要、または起動できない場合、チャットはこのリストを順に移り、各ステップでそれぞれのモデルと推論レベルを使います。試行済み、サインアウト中、または制限中の Agent はスキップされます。フォールバックがない場合、Knotport は残り枠が最も多い利用可能な Agent を選びます。"
+      },
       "autoArchive": {
         "after": "{{days}} 日後",
         "description": "しばらく動きのないサイドチャットを History › Archived に移します。ピン留め、未読、作業中のチャットは残り、新しいメッセージが届くとチャットは戻ります。",
@@ -29902,6 +29909,12 @@
       "settingsSaveFailed": "OpenAI Dot の設定を保存できませんでした。",
       "saveChanges": "変更を保存"
     },
+    "setupList": {
+      "count": "{{current}} / {{max}}",
+      "moveDown": "{{agent}} を下へ移動",
+      "moveUp": "{{agent}} を上へ移動",
+      "remove": "{{agent}} を削除"
+    },
     "topics": {
       "archivedChats": "アーカイブ済みのチャット"
     }
@@ -30704,5 +30717,38 @@
     "dependencyEdge": "{{from}} の後に {{to}}",
     "conflictEdge": "{{from}} と {{to}} が競合",
     "hours": "約 {{hours}} 時間"
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "ボット",
+      "title": "ボット設定",
+      "subtitleDirect": "{{name}} さんがメンションできるボットと、各ボットがここで使うモデル。",
+      "subtitleGroup": "メンバーがメンションできるボットと、各ボットがここで使うモデル。",
+      "empty": "このチャットにはまだあなたのボットがいません。",
+      "allowMembers": "メンバーが {{bot}} をメンションできるようにする",
+      "summaryPinned": "固定 · {{agent}}",
+      "summaryAllowed": "許可 · {{number}}",
+      "modeLabel": "このチャットのモデル",
+      "modeInherit": "ボットの既定",
+      "modePin": "モデルを固定",
+      "modeAllow": "許可するモデル",
+      "inheritHint": "このチャットでの返信には {{bot}} 自身のモデルとフォールバックが使われます。",
+      "unavailable": "現在 {{bot}} のここでのモデルを読み込めません。コンピュータがオフラインの可能性があります。",
+      "useFallbacks": "{{agent}} が応答できないときはフォールバックを使う",
+      "useFallbacksOn": "オン：返信はこのボットのフォールバックへ順に移ります。",
+      "useFallbacksOff": "オフ：ここでの返信は {{agent}} を待ちます。",
+      "confinedDirect": "この設定では {{name}} さんのメンションには返信されません。他の人からのリクエストは、サンドボックス化できるモデルでのみ実行されます。",
+      "confinedGroup": "この設定では他のメンバーのメンションには返信されません。他の人からのリクエストは、サンドボックス化できるモデルでのみ実行されます。",
+      "fallbacks": "フォールバック",
+      "fallbacksAutomatic": "自動",
+      "addModel": "モデルを追加",
+      "allowedHint": "返信はリストで最初に利用できるモデルから始まり、このリスト内でのみ切り替わります。",
+      "saveFailed": "{{bot}} のモデルを保存できませんでした。もう一度お試しください。",
+      "localMac": "この Mac のみに保存",
+      "localComputer": "このコンピュータのみに保存",
+      "keptOn": "{{computer}} に保存",
+      "hiddenFromPerson": "{{name}} さんには表示されません",
+      "hiddenFromMembers": "他のメンバーには表示されません"
+    }
   }
 }

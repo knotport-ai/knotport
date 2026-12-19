@@ -35,7 +35,6 @@ import {
   createDesktopSharedGroupBotRunner,
   type DesktopSharedGroupBotRunnerHandle
 } from '../bots/shared-groups/desktop-shared-group-bot-runner'
-import { AccountIdSchema } from '../../shared/conversations/people'
 import { parseP2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { chatStoreDatabasePath } from './chat/chat-store-ops'
 import { ChatStoreWorkerClient } from './chat/chat-store-worker-client'
@@ -47,6 +46,7 @@ import { peopleSyncClient } from './people-sync-client'
 import { NearbyPeopleService } from './nearby/nearby-people-service'
 import { getDesktopOwnerCommandSigner } from '../security/owner-command-signer'
 import { connectP2pForAccount, disconnectP2pForAccount } from '../p2p/p2p-runtime'
+import { privateModeDirectChatHooks } from './desktop-private-mode-chat-hooks'
 
 export { desktopPeopleRuntimePorts } from './desktop-people-ports'
 
@@ -177,27 +177,11 @@ export async function installDesktopPeople({
                   const contact = snap.contacts.find((c) => c.person.id === entityId)
                   return contact?.person.name ?? null
                 },
-                isPeerAllowedBot: (peerEndpointId, botId) => {
-                  const entityId = parseP2pEndpointId(peerEndpointId).entityId
-                  const chatSnap = chat?.snapshot()
-                  if (!chatSnap || chatSnap.status !== 'ready') {
-                    return false
-                  }
-                  const peerAcc = AccountIdSchema.safeParse(entityId)
-                  if (!peerAcc.success) {
-                    return false
-                  }
-                  const dm = chatSnap.conversationsByPeer[peerAcc.data]
-                  return Boolean(
-                    dm?.botMembers?.some(
-                      (bm) =>
-                        bm.botId === botId &&
-                        bm.membershipState === 'active' &&
-                        bm.ownerAccountId === accountId &&
-                        bm.mentionableBy === 'members'
-                    )
-                  )
-                }
+                ...privateModeDirectChatHooks({
+                  accountId,
+                  readChat: () => chat?.snapshot(),
+                  getRuntime
+                })
               }
             })
               .then((service) => {

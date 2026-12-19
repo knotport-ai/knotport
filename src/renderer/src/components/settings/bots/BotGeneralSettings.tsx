@@ -29,6 +29,7 @@ import {
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import { BotFallbacksSection } from './BotFallbacksSection'
 import { useBotSettingsModel } from './use-bot-settings-model'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
@@ -67,7 +68,7 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
   return (
     <>
       <SettingsInsetGroup>
-        <div className="flex flex-col gap-2 px-3 py-2.5">
+        <div className="flex flex-col gap-2 px-3 py-2.5 in-[.settings-view-shell]:px-0">
           <div className="min-w-0 text-[13px]">
             <div className="font-medium leading-[18px]">{t('settings.bots.agent', 'Agent')}</div>
             <p className="text-xs leading-4 text-muted-foreground">
@@ -88,6 +89,13 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
           />
         </div>
       </SettingsInsetGroup>
+      <BotFallbacksSection
+        bot={bot}
+        model={menu.model}
+        choices={menu.choices}
+        worktreeId={worktreeId}
+        update={update}
+      />
       {bot.agent === 'openai-dots' ? <BotOpenAiDotsSettingsPage bot={bot} update={update} /> : null}
     </>
   )

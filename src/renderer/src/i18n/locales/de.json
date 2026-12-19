@@ -2105,6 +2105,13 @@
       "askNewHomeChatDescription": "Nachfragen, bevor „Neuer Home-Chat“ die bisherige Unterhaltung des Bots ersetzt.",
       "memoryAlreadySaved": "Diese Erinnerung ist bereits gespeichert.",
       "memoryNoFact": "Gib zuerst ein paar Wörter ein.",
+      "fallbacks": {
+        "title": "Ausweichmodelle",
+        "primary": "Primär · oben festgelegt",
+        "chatDefaults": "Wie im Chat",
+        "add": "Ausweichmodell hinzufügen",
+        "note": "Wenn {{agent}} ein Nutzungslimit erreicht, wiederholt gedrosselt wird, eine neue Anmeldung braucht oder nicht startet, gehen Chats diese Liste der Reihe nach durch, jeweils mit eigenem Modell und eigener Denkstufe. Bereits versuchte, abgemeldete oder begrenzte Agents werden übersprungen. Ohne Ausweichmodelle wählt Knotport einen bereiten Agent mit dem meisten verbleibenden Spielraum."
+      },
       "autoArchive": {
         "after": "Nach {{days}} Tagen",
         "description": "Ruhige Nebenchats nach History › Archived verschieben. Angeheftete, ungelesene und aktive Chats bleiben, und jede neue Nachricht holt einen Chat zurück.",
@@ -30124,6 +30131,12 @@
       "settingsSaveFailed": "OpenAI Dot-Einstellungen konnten nicht gespeichert werden.",
       "saveChanges": "Änderungen speichern"
     },
+    "setupList": {
+      "count": "{{current}} von {{max}}",
+      "moveDown": "{{agent}} nach unten",
+      "moveUp": "{{agent}} nach oben",
+      "remove": "{{agent}} entfernen"
+    },
     "topics": {
       "archivedChats": "Archivierte Chats"
     }
@@ -31113,5 +31126,38 @@
     "dependencyEdge": "{{from}} vor {{to}}",
     "conflictEdge": "{{from}} und {{to}} stehen im Konflikt",
     "hours": "~{{hours}} Std."
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "Bots",
+      "title": "Bot-Einstellungen",
+      "subtitleDirect": "Welche Bots {{name}} erwähnen kann und welches Modell jeder hier nutzt.",
+      "subtitleGroup": "Welche Bots Mitglieder erwähnen können und welches Modell jeder hier nutzt.",
+      "empty": "Noch keiner deiner Bots ist in diesem Chat.",
+      "allowMembers": "Mitgliedern erlauben, {{bot}} zu erwähnen",
+      "summaryPinned": "Festgelegt · {{agent}}",
+      "summaryAllowed": "Erlaubt · {{number}}",
+      "modeLabel": "Modell in diesem Chat",
+      "modeInherit": "Bot-Standard",
+      "modePin": "Modell festlegen",
+      "modeAllow": "Erlaubte Modelle",
+      "inheritHint": "Antworten hier nutzen das eigene Modell und die Ausweichmodelle von {{bot}}.",
+      "unavailable": "Das Modell von {{bot}} hier kann gerade nicht gelesen werden. Sein Computer ist vielleicht offline.",
+      "useFallbacks": "Ausweichmodelle nutzen, wenn {{agent}} nicht antworten kann",
+      "useFallbacksOn": "An: Antworten wechseln der Reihe nach zu den Ausweichmodellen dieses Bots.",
+      "useFallbacksOff": "Aus: Antworten hier warten auf {{agent}}.",
+      "confinedDirect": "Erwähnungen von {{name}} werden mit dieser Wahl nicht beantwortet: Anfragen anderer laufen nur auf Modellen, die in einer Sandbox laufen können.",
+      "confinedGroup": "Erwähnungen anderer Mitglieder werden mit dieser Wahl nicht beantwortet: Anfragen anderer laufen nur auf Modellen, die in einer Sandbox laufen können.",
+      "fallbacks": "Ausweichmodelle",
+      "fallbacksAutomatic": "Automatisch",
+      "addModel": "Modell hinzufügen",
+      "allowedHint": "Antworten starten beim ersten bereiten Modell und bleiben in dieser Liste.",
+      "saveFailed": "Das Modell für {{bot}} konnte nicht gespeichert werden. Versuche es erneut.",
+      "localMac": "Nur auf diesem Mac",
+      "localComputer": "Nur auf diesem Computer",
+      "keptOn": "Gespeichert auf {{computer}}",
+      "hiddenFromPerson": "Für {{name}} nicht sichtbar",
+      "hiddenFromMembers": "Für andere Mitglieder nicht sichtbar"
+    }
   }
 }

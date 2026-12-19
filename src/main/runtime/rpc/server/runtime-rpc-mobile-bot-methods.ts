@@ -51,6 +51,9 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.googleSetup.answer',
   'bots.googleSetup.read',
   'bots.googleSetup.start',
+  // The owner's pick of model per conversation, kept on the bot's host only.
+  'bots.groupModelPolicy.get',
+  'bots.groupModelPolicy.set',
   'bots.groups.create',
   'bots.groups.delete',
   'bots.groups.deleteThread',

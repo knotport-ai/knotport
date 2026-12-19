@@ -15,7 +15,6 @@ import { contactDisplayName, type ContactView } from '../people/people-view-mode
 import { PersonAvatar } from '../people/PersonAvatar'
 import { usePeople } from '../people/use-people'
 import { ConversationHomeBody } from './ConversationHomeBody'
-import { DirectChatBotAccess } from './DirectChatBotAccess'
 
 const EMPTY_SESSION_IDS: readonly string[] = []
 
@@ -106,17 +105,6 @@ function ContactHomeSidebar({
             {displayName.slice(0, 1)}
           </div>
         )
-      }
-      botAccess={
-        conversation && person ? (
-          <DirectChatBotAccess
-            key={conversation.id}
-            accountId={accountId}
-            conversation={conversation}
-            personName={displayName}
-            agentsAllowed={person.agentsAllowed}
-          />
-        ) : null
       }
       memberBots={memberBots}
       botMembers={conversation?.botMembers}

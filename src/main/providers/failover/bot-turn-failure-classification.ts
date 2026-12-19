@@ -30,10 +30,14 @@ export const TRANSIENT_RETRY_DELAY_MS = 5_000
 const NEVER_FAILOVER_ERROR_NAMES: ReadonlySet<string> = new Set([
   'AbortError',
   'UnsupportedConfinedBotAgentError',
+  'ModelPolicyConfinementError',
   'OwnerCommandVerificationError',
   'BotSessionRefusedError'
 ])
-const NEVER_FAILOVER_CODES: ReadonlySet<string> = new Set(['CONFINED_AGENT_UNSUPPORTED'])
+const NEVER_FAILOVER_CODES: ReadonlySet<string> = new Set([
+  'CONFINED_AGENT_UNSUPPORTED',
+  'MODEL_POLICY_CONFINED'
+])
 // Kinds that end a turn for reasons another agent cannot mend, however their words read.
 const NEVER_FAILOVER_KINDS: ReadonlySet<string> = new Set([
   'cancelled',

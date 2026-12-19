@@ -17,7 +17,7 @@ import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-deskto
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { resolveCommitMessageSettings } from '../text-generation/commit-message-text-generation'
 import { HttpP2pKeyDirectoryClient, type P2pKeyDirectoryClient } from './p2p-key-directory-client'
-import { P2pPrivateBotRunner } from './p2p-private-bot-runner'
+import { P2pPrivateBotRunner, type P2pPrivateBotRunnerDeps } from './p2p-private-bot-runner'
 import { P2pPrivateService } from './p2p-private-service'
 import { P2pStoreDb } from './p2p-store-db'
 import { P2pTransportMux } from './p2p-transport-mux'
@@ -125,6 +125,8 @@ export type P2pBotRuntimeHooks = {
   getSettings?: () => Parameters<typeof resolveCommitMessageSettings>[0]
   getPeerDisplayName?: (peerEndpointId: P2pEndpointId) => string | null
   isPeerAllowedBot?: (peerEndpointId: P2pEndpointId, botId: string) => boolean
+  resolveDirectConversationId?: P2pPrivateBotRunnerDeps['resolveDirectConversationId']
+  resolveModelPolicy?: P2pPrivateBotRunnerDeps['resolveModelPolicy']
 }
 
 export type ConnectP2pAccountOptions = {
@@ -203,6 +205,8 @@ export async function connectP2pForAccount(
       getLocalAccountId: () => options.accountId,
       getPeerDisplayName: botRuntime.getPeerDisplayName,
       isPeerAllowedBot: botRuntime.isPeerAllowedBot,
+      resolveDirectConversationId: botRuntime.resolveDirectConversationId,
+      resolveModelPolicy: botRuntime.resolveModelPolicy,
       executeTurn: async (input) => {
         const adapter = resolveAdapter()
         if (adapter) {
@@ -218,7 +222,8 @@ export async function connectP2pForAccount(
         triedProviders,
         reason,
         turnPolicy,
-        cause
+        cause,
+        plan
       }) => {
         const runtime = botRuntime.getRuntime?.() ?? null
         if (!runtime || sharedService !== service) {
@@ -229,7 +234,8 @@ export async function connectP2pForAccount(
           excludeAgents: triedProviders,
           forceSwitch: reason === 'reactive',
           turnPolicy,
-          cause
+          cause,
+          ...(plan ? { plan } : {})
         })
       },
       // Both notices stay on this device, in the bot's Home chat; the peer never reads them.

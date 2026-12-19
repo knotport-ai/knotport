@@ -36,7 +36,9 @@ export async function moveUnconnectedCloudBots(runtime: KnotportRuntimeService):
         bot,
         fromAgent: bot.agent,
         targetAgent: pick.agent,
-        notice: unconnectedCloudBotNotice(bot.agent, pick.agent)
+        notice: unconnectedCloudBotNotice(bot.agent, pick.agent),
+        // Its cloud agent is gone for good: the new agent becomes its primary.
+        replacePrimary: true
       })
     }
   } catch (error) {

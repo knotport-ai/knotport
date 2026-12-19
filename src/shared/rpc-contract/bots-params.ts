@@ -15,6 +15,7 @@ import { BotTakeOverSchema } from '../bots/bot-take-over'
 import { botLookAround, patchLookAround } from '../bots/bot-look-around'
 import { normalizeChiefOfStaffConfig } from '../bots/chief-of-staff-policy'
 import { withBotOfferAnswer } from '../bots/bot-offer-answers'
+import { normalizeBotFallbacks } from '../bots/bot-model-chain'
 import { type BotCancelledWait, withBotCancelledWait } from '../bots/bot-cancelled-waits'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
 import type { BotCreate, BotDelete, BotUpdate } from './bots-lifecycle-params'
@@ -202,6 +203,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
   const {
     permissionMode,
     launch,
+    fallbacks,
     remoteBot,
     chiefOfStaff,
     projectId,
@@ -285,6 +287,16 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     next.launch = launch
   } else if (launch === null || (rest.agent !== undefined && rest.agent !== bot.agent)) {
     delete next.launch
+  }
+  // A chain never lists its primary or an agent twice, so a new primary drops its own entry.
+  const chain = normalizeBotFallbacks(
+    next.agent,
+    fallbacks === null ? [] : (fallbacks ?? bot.fallbacks)
+  )
+  if (chain.length > 0) {
+    next.fallbacks = chain
+  } else {
+    delete next.fallbacks
   }
   if (remoteBot) {
     next.remoteBot = remoteBot

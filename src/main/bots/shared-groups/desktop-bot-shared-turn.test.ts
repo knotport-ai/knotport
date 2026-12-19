@@ -11,6 +11,7 @@ import {
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import type { ConversationChat } from '../../external-conversations/external-conversation-chat'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import type { Bot } from '../../../shared/bot-types'
 import { makeTestBot } from '../bot.test-fixture'
 import {
   ensureSharedBotTurnSession,
@@ -21,7 +22,7 @@ import { resolveTurnToolPolicy } from './non-owner-tool-policy'
 import type { ExecuteBotTurnInput } from './shared-group-bot-runner-types'
 
 const mocks = vi.hoisted(() => {
-  const host: { provider: string | null } = { provider: null }
+  const host: { provider: string | null; options?: Record<string, string> } = { provider: null }
   return {
     host,
     startBotSession: vi.fn<(...args: unknown[]) => Promise<string>>(async () => 'started'),
@@ -39,7 +40,12 @@ vi.mock('../bot-structured-host', () => ({
       store: {
         getRecord: (id: string) =>
           mocks.host.provider
-            ? { sessionId: id, provider: mocks.host.provider, conversationName: 'Bob' }
+            ? {
+                sessionId: id,
+                provider: mocks.host.provider,
+                conversationName: 'Bob',
+                options: mocks.host.options
+              }
             : null
       }
     },
@@ -80,6 +86,7 @@ afterEach(() => {
 
 beforeEach(() => {
   mocks.host.provider = null
+  mocks.host.options = undefined
   mocks.startBotSession.mockClear()
   mocks.switchInPlace.mockClear()
   mocks.rename.mockClear()
@@ -93,10 +100,11 @@ function policyFor(requester: 'owner' | 'peer'): ExecuteBotTurnInput['policy'] {
 
 function turnInput(
   agent: 'claude' | 'codex',
-  policy: ExecuteBotTurnInput['policy']
+  policy: ExecuteBotTurnInput['policy'],
+  launch?: Bot['launch']
 ): ExecuteBotTurnInput {
   return {
-    bot: makeTestBot({ id: BOT_ID, agent }),
+    bot: makeTestBot({ id: BOT_ID, agent, ...(launch ? { launch } : {}) }),
     sessionId: BASE_SESSION_ID,
     conversationId: CONV_ID,
     conversationKind: 'direct',
@@ -212,6 +220,45 @@ describe('ensureSharedBotTurnSession', () => {
       confined: false,
       attachKnotportMcp: false
     })
+  })
+
+  it("carries the turn's model and effort onto a session that moves to another agent", async () => {
+    mocks.host.provider = 'claude'
+    const { service } = fakeRuntime()
+    const owner = turnInput('codex', policyFor('owner'), {
+      model: 'gpt-fallback',
+      options: { effort: 'high' }
+    })
+    await ensureFor(service, chatWith(true), owner)
+    expect(mocks.switchInPlace).toHaveBeenCalledTimes(1)
+    expect(mocks.switchInPlace.mock.calls[0]?.[2]).toMatchObject({
+      fromAgent: 'claude',
+      targetAgent: 'codex',
+      options: { model: 'gpt-fallback', effort: 'high' }
+    })
+  })
+
+  it('re-applies a newly picked model or effort on the same agent, and leaves a matching session alone', async () => {
+    mocks.host.provider = 'codex'
+    mocks.host.options = { model: 'gpt-old', effort: 'high' }
+    const { service } = fakeRuntime()
+    const picked = { model: 'gpt-pinned', options: { effort: 'high' } }
+    await ensureFor(service, chatWith(true), turnInput('codex', policyFor('owner'), picked))
+    expect(mocks.switchInPlace).toHaveBeenCalledTimes(1)
+    expect(mocks.switchInPlace.mock.calls[0]?.[2]).toMatchObject({
+      sessionId: BASE_SESSION_ID,
+      fromAgent: 'codex',
+      targetAgent: 'codex',
+      options: { model: 'gpt-pinned', effort: 'high' },
+      reapplyOptions: true
+    })
+
+    mocks.switchInPlace.mockClear()
+    mocks.host.options = { model: 'gpt-pinned', effort: 'high', extra: 'kept' }
+    await ensureFor(service, chatWith(true), turnInput('codex', policyFor('owner'), picked))
+    // A bot without a picked model or effort never touches the running session's options.
+    await ensureFor(service, chatWith(true), turnInput('codex', policyFor('owner')))
+    expect(mocks.switchInPlace).not.toHaveBeenCalled()
   })
 
   it('gives each agent its own confined session for a member, and the owner the shared one', () => {
