@@ -190,7 +190,11 @@ node benchmarks/kp-bench/runner/run.mjs validate --json
 
 ```sh
 node benchmarks/kp-bench/runner/check-hygiene.mjs
+# Also reject private terms kept in a local, untracked file (one term per line):
+node benchmarks/kp-bench/runner/check-hygiene.mjs --denylist ~/.config/kp-bench/hygiene-denylist.txt
 ```
+
+The public rules reject CJK prose, real home paths, non-reserved emails, credentials, cloud account IDs, and internal work-package or numbered phase labels. Private terms never live in the repository; `--denylist <path>` or `KP_BENCH_HYGIENE_DENYLIST=<path>` adds them for a local run.
 
 ### Grade a candidate with the immutable end-state verifier
 

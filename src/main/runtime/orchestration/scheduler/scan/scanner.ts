@@ -5,6 +5,8 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import { orchestrationReader } from '../../db/reader-worker/orchestration-reader-client'
 import { readPlacement, saveScan } from '../../db/schedule-scans'
 import { ScanRetries } from './retries'
+import { ScanResultCache } from './scan-result-cache'
+import { installScheduleTriggers } from './scan-triggers'
 import {
   batchSize,
   parseScans,
@@ -23,10 +25,6 @@ type Generate = (
   promptFor?: (profile: HarnessProfile) => string
 ) => Promise<{ model: string; raw: string } | null>
 
-// Successful scans by request fingerprint. A batch identical to one already answered reuses the
-// answer instead of launching another quadrant-scan session.
-const resultCacheLimit = 32
-
 const scanners = new WeakMap<OrchestrationDb, ScheduleScanner>()
 export function scannerFor(db: OrchestrationDb) {
   return scanners.get(db)
@@ -38,7 +36,7 @@ export class ScheduleScanner {
   private readonly cards = new Map<string, ScanInput>()
   private readonly newest = new Map<string, { revision: number; fingerprint: string }>()
   private readonly retries = new ScanRetries()
-  private readonly results = new Map<string, { model: string; scans: Map<string, ScheduleScan> }>()
+  private readonly results = new ScanResultCache()
   private itemLinks: AdmissionCard[] = []
   admissionItems() {
     return this.itemLinks
@@ -61,36 +59,7 @@ export class ScheduleScanner {
     if (scanners.has(db)) {
       throw new Error('A schedule scanner already owns this database')
     }
-    // A rolled-back write can wake a read, but cannot supply a task to the prompt.
-    db.db.function('schedule_changed', (key: unknown) => {
-      if (this.controller.signal.aborted) {
-        return null
-      }
-      this.revisitTask(String(key))
-      return null
-    })
-    db.db.exec(`
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_added AFTER INSERT ON main.tasks
-        BEGIN SELECT schedule_changed(NEW.id); END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_edited AFTER UPDATE ON main.tasks
-        WHEN OLD.spec IS NOT NEW.spec OR OLD.status IS NOT NEW.status OR OLD.deps IS NOT NEW.deps
-          OR OLD.task_title IS NOT NEW.task_title OR OLD.display_name IS NOT NEW.display_name
-          OR OLD.run_id IS NOT NEW.run_id OR OLD.parent_id IS NOT NEW.parent_id
-        BEGIN SELECT schedule_changed(NEW.id); END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_removed AFTER DELETE ON main.tasks
-        BEGIN SELECT schedule_changed(OLD.id);
-        DELETE FROM schedule_scans WHERE task_key='task:' || OLD.id; END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_objective AFTER UPDATE ON main.runs
-        WHEN OLD.objective IS NOT NEW.objective OR OLD.legacy IS NOT NEW.legacy
-        BEGIN SELECT schedule_changed(id) FROM tasks WHERE run_id=NEW.id; END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_linked AFTER INSERT ON main.dispatch_contexts
-        WHEN NEW.origin_ref IS NOT NULL BEGIN SELECT schedule_changed(NEW.task_id); END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_link_changed AFTER UPDATE ON main.dispatch_contexts
-        WHEN OLD.origin_ref IS NOT NEW.origin_ref OR (NEW.origin_ref IS NOT NULL AND NEW.status IS NOT OLD.status)
-        BEGIN SELECT schedule_changed(NEW.task_id); END;
-      CREATE TEMP TRIGGER IF NOT EXISTS schedule_unlinked AFTER DELETE ON main.dispatch_contexts
-        WHEN OLD.origin_ref IS NOT NULL BEGIN SELECT schedule_changed(OLD.task_id); END;
-    `)
+    installScheduleTriggers(db, this.controller.signal, (id) => this.revisitTask(id))
     this.detach = db.onClose(() => this.dispose())
     scanners.set(db, this)
     this.schedule()
@@ -219,17 +188,6 @@ export class ScheduleScanner {
       : this.cards.get(input.key)?.fingerprint === input.fingerprint
   }
 
-  private remember(fingerprint: string, model: string, scans: Map<string, ScheduleScan>) {
-    this.results.delete(fingerprint)
-    this.results.set(fingerprint, { model, scans })
-    for (const key of this.results.keys()) {
-      if (this.results.size <= resultCacheLimit) {
-        break
-      }
-      this.results.delete(key)
-    }
-  }
-
   private applyReply(
     batch: ScanInput[],
     peers: ScanPeer[],
@@ -256,7 +214,7 @@ export class ScheduleScanner {
       return
     }
     // Cached before the currency check: a task that changed and changed back rescans for free.
-    this.remember(fingerprint, reply.model, results)
+    this.results.set(fingerprint, reply.model, results)
     this.saveResults(batch, reply.model, results)
   }
 
