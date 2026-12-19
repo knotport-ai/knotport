@@ -240,6 +240,13 @@ export function useNativeChatContextMenu({
 
   const onContextMenuCapture = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
+      // Multi-workspace buttons need the event to reach their own menu trigger.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-conversation-target-menu]')
+      ) {
+        return
+      }
       event.stopPropagation()
       if (opensNativeEditableMenu(event.target)) {
         // A cancelled event opens no native menu that could consume the hint.

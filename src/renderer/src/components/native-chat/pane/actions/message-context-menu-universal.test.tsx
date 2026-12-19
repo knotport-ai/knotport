@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { useMemo, useRef } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ContactChatMessageRow } from '@/components/people/ContactChatMessageRow'
 import { UnifiedGroupChatView } from '@/components/bots/UnifiedGroupChat'
@@ -86,6 +86,25 @@ function ContextMenuHarness({
 }
 
 describe('Universal Hand off to agent & Forward to… message context menus', () => {
+  it('leaves the workspace picker to its trigger and keeps the chat menu elsewhere', async () => {
+    const pick = vi.fn()
+    render(
+      <TooltipProvider>
+        <ContextMenuHarness withPaneHandOff messages={{}}>
+          <button type="button" data-conversation-target-menu="" onContextMenu={pick}>
+            <span>Choose workspace</span>
+          </button>
+          <button type="button">Single workspace</button>
+        </ContextMenuHarness>
+      </TooltipProvider>
+    )
+    fireEvent.contextMenu(screen.getByText('Choose workspace'))
+    expect(pick).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.contextMenu(screen.getByText('Single workspace'))
+    expect(await screen.findByText('Hand off to agent')).toBeTruthy()
+  })
+
   it('shows both Hand off to agent and Forward to… on Bot chat user and Bot messages', async () => {
     render(
       <TooltipProvider>

@@ -635,6 +635,17 @@
   pointer-events: none;
 }
 
+/* Spend the transcript's existing top inset on a stationary row, outside the scrollport. */
+.pane-title-bar[data-native-chat-floating-actions]:not([data-bot-chat-header]) {
+  position: relative;
+  flex: 0 0 34px;
+  height: 34px;
+}
+
+[data-native-chat-floating-actions]:not([data-bot-chat-header]) ~ * .native-chat-transcript-inset {
+  padding-top: max(0px, calc(10 * var(--spacing) - 34px));
+}
+
 /* Keep the scrollport below the entire row, including while status changes. */
 .pane-title-bar[data-bot-chat-header] {
   position: relative;
@@ -743,6 +754,86 @@
 
 .pane-title-split-trigger:disabled:hover {
   color: var(--knotport-pane-title-button-fg, rgb(255 255 255 / 0.3));
+}
+
+/* Chat has its own row, so it needs neither the terminal glyph backing nor its tight hit boxes. */
+[data-native-chat-floating-actions] .pane-title-actions {
+  display: flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline: 2px;
+  gap: 1px;
+  color: var(--chat-source-muted-foreground);
+}
+
+.pane-title-bar[data-native-chat-floating-actions] .pane-title-actions > button {
+  width: auto;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 5px;
+  gap: 3px;
+  border-radius: 7px;
+  color: inherit;
+  box-shadow: none;
+}
+
+.pane-title-bar[data-native-chat-floating-actions] .pane-title-actions > button::before {
+  content: none;
+}
+
+.pane-title-bar[data-native-chat-floating-actions] .pane-title-actions > button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.85px;
+}
+
+.pane-title-bar[data-native-chat-floating-actions]
+  .pane-title-actions
+  > button:is(:hover, :active, :focus-visible, [aria-expanded='true']) {
+  color: var(--chat-foreground-strong);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.pane-title-bar[data-native-chat-floating-actions] .pane-title-actions > button:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Attach the rule to the first pane action only when a conversation action precedes it. */
+[data-native-chat-floating-actions] button ~ [data-conversation-action='open-terminal'] {
+  margin-inline-start: 11px;
+}
+
+[data-native-chat-floating-actions] button ~ [data-conversation-action='open-terminal']::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -6.5px;
+  width: 1px;
+  height: 16px;
+  background: color-mix(in srgb, var(--chat-source-muted-foreground) 42%, transparent);
+}
+
+/* Narrow bot panes give a shown activity chip its own line above the actions; an idle pane keeps
+   one row. The extra height comes from the same inset, so the first message does not move. */
+@container native-chat-pane (max-width: 360px) {
+  .pane-title-bar[data-bot-chat-header]:has(> [data-bot-chat-activity]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 34px 34px;
+    flex-basis: 68px;
+    height: 68px;
+    padding-inline: 2px;
+  }
+
+  .pane-title-bar[data-bot-chat-header]:has(> [data-bot-chat-activity]) .pane-title-actions {
+    grid-row: 2;
+  }
+
+  [data-bot-chat-header]:has(> [data-bot-chat-activity]) ~ * .native-chat-transcript-inset {
+    padding-top: calc(10 * var(--spacing) - 26px);
+  }
 }
 
 /* Match title text while editing to prevent layout shift. */

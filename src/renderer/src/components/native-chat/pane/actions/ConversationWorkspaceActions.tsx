@@ -74,6 +74,35 @@ export function useConversationWorkspaceTargets(
   )
 }
 
+function WorkspaceTargetMenu({
+  button,
+  label,
+  children
+}: {
+  button: React.JSX.Element
+  label: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <ContextMenu onOpenChange={setOpen}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <ContextMenuTrigger asChild data-conversation-target-menu="">
+            {button}
+          </ContextMenuTrigger>
+        </TooltipTrigger>
+        {!open && (
+          <TooltipContent side="bottom" sideOffset={4}>
+            {label}
+          </TooltipContent>
+        )}
+      </Tooltip>
+      <ContextMenuContent className="w-56">{children}</ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
 export function ConversationWorkspaceActions({
   worktreeId,
   groupId,
@@ -235,27 +264,20 @@ export function ConversationWorkspaceActions({
       )}
 
       {targets.length > 1 ? (
-        <ContextMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ContextMenuTrigger asChild>{browseButton}</ContextMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {explorerShortcut ? `${browseFilesLabel} (${explorerShortcut})` : browseFilesLabel}
-            </TooltipContent>
-          </Tooltip>
-          <ContextMenuContent className="w-56">
-            {menuRows.map((target) => (
-              <ContextMenuItem
-                key={target.key}
-                onSelect={() => toggleWorkspaceFileExplorer(target.worktreeId)}
-              >
-                <Files className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">{target.label}</span>
-              </ContextMenuItem>
-            ))}
-          </ContextMenuContent>
-        </ContextMenu>
+        <WorkspaceTargetMenu
+          button={browseButton}
+          label={explorerShortcut ? `${browseFilesLabel} (${explorerShortcut})` : browseFilesLabel}
+        >
+          {menuRows.map((target) => (
+            <ContextMenuItem
+              key={target.key}
+              onSelect={() => toggleWorkspaceFileExplorer(target.worktreeId)}
+            >
+              <Files className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{target.label}</span>
+            </ContextMenuItem>
+          ))}
+        </WorkspaceTargetMenu>
       ) : (
         <Tooltip>
           <TooltipTrigger asChild>{browseButton}</TooltipTrigger>
@@ -266,27 +288,17 @@ export function ConversationWorkspaceActions({
       )}
 
       {targets.length > 1 ? (
-        <ContextMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ContextMenuTrigger asChild>{terminalButton}</ContextMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {openTerminalLabel}
-            </TooltipContent>
-          </Tooltip>
-          <ContextMenuContent className="w-56">
-            {menuRows.map((target) => (
-              <ContextMenuItem
-                key={target.key}
-                onSelect={() => openWorkspaceTerminalTab(target.worktreeId, groupId)}
-              >
-                <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">{target.label}</span>
-              </ContextMenuItem>
-            ))}
-          </ContextMenuContent>
-        </ContextMenu>
+        <WorkspaceTargetMenu button={terminalButton} label={openTerminalLabel}>
+          {menuRows.map((target) => (
+            <ContextMenuItem
+              key={target.key}
+              onSelect={() => openWorkspaceTerminalTab(target.worktreeId, groupId)}
+            >
+              <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{target.label}</span>
+            </ContextMenuItem>
+          ))}
+        </WorkspaceTargetMenu>
       ) : (
         <Tooltip>
           <TooltipTrigger asChild>{terminalButton}</TooltipTrigger>
