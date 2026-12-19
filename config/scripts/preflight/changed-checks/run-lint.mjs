@@ -39,6 +39,7 @@ export const LINT_STEPS = [
   'check:repo-host-read-ratchet',
   'test:ast-grep',
   'check:max-lines-ratchet',
+  'check:prompt-budget-ratchet',
   'check:mobile-shared-dependency-versions',
   'check:ts-nocheck-ratchet',
   'check:vague-module-name-ratchet',

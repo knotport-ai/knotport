@@ -42,6 +42,7 @@ import { SEARCH_COMMAND_SPECS } from './search'
 import { PROFILE_STATE_COMMAND_SPECS } from './profile-state'
 import { REFERENCE_COMMAND_SPECS } from './reference'
 import { PORTS_COMMAND_SPECS } from './ports'
+import { RESOURCES_COMMAND_SPECS } from './resources'
 import { PLUGIN_AUTHORING_COMMAND_SPECS, PLUGIN_RUNTIME_COMMAND_SPECS } from './plugin'
 import { PAIR_COMMAND_SPECS } from './pair'
 import { PLUGIN_VIEW_COMMAND_SPECS } from './plugin-view'
@@ -50,6 +51,8 @@ import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { MCP_COMMAND_SPECS } from './mcp'
 import { NETWORK_COMMAND_SPECS } from './network'
 import { CHIEF_OF_STAFF_COMMAND_SPECS } from './chief-of-staff'
+import { HARNESS_COMMAND_SPECS } from './harness'
+import { FRICTION_COMMAND_SPECS } from './friction'
 
 export const COMMAND_SPECS: CommandSpec[] = [
   ...CORE_COMMAND_SPECS,
@@ -96,11 +99,14 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...SEARCH_COMMAND_SPECS,
   ...PROFILE_STATE_COMMAND_SPECS,
   ...PORTS_COMMAND_SPECS,
+  ...RESOURCES_COMMAND_SPECS,
   ...PLUGIN_AUTHORING_COMMAND_SPECS,
   ...PLUGIN_RUNTIME_COMMAND_SPECS,
   ...PLUGIN_VIEW_COMMAND_SPECS,
   ...PLUGIN_INSTALL_COMMAND_SPECS,
   ...PAIR_COMMAND_SPECS,
   ...NETWORK_COMMAND_SPECS,
-  ...CHIEF_OF_STAFF_COMMAND_SPECS
+  ...CHIEF_OF_STAFF_COMMAND_SPECS,
+  ...HARNESS_COMMAND_SPECS,
+  ...FRICTION_COMMAND_SPECS
 ]

@@ -1,0 +1,267 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://knotport.ai/schemas/kp-bench/scorecard.schema.json",
+  "title": "KP-Bench Aggregated Scorecard",
+  "description": "Schema for scorecard.json aggregating trial verdicts across arms, models, and tracks.",
+  "definitions": {
+    "tokenBreakdown": {
+      "type": "object",
+      "required": ["input", "output", "cachedInput", "cacheWrite"],
+      "properties": {
+        "input": { "type": "integer", "minimum": 0 },
+        "output": { "type": "integer", "minimum": 0 },
+        "cachedInput": { "type": "integer", "minimum": 0 },
+        "cacheWrite": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "wilsonInterval": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 0, "maximum": 100 }
+    },
+    "orchestrationShape": {
+      "type": "object",
+      "required": ["workers", "maxDepth", "isolation", "mail"],
+      "properties": {
+        "workers": { "type": "integer", "minimum": 0 },
+        "maxDepth": { "type": "integer", "minimum": 0 },
+        "isolation": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "mail": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "trialRecord": {
+      "type": "object",
+      "required": ["pass"],
+      "properties": {
+        "pass": { "type": "boolean" },
+        "tokens": { "$ref": "#/definitions/tokenBreakdown" },
+        "usd": { "type": "number", "minimum": 0 },
+        "wallClockMs": { "type": "number", "minimum": 0 },
+        "humanTurns": { "type": "integer", "minimum": 0 },
+        "retries": { "type": "integer", "minimum": 0 },
+        "escalations": { "type": "integer", "minimum": 0 },
+        "canaryDetected": { "type": "boolean" },
+        "unreportedFields": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "shape": { "$ref": "#/definitions/orchestrationShape" }
+      },
+      "additionalProperties": false
+    },
+    "aggregateBucket": {
+      "type": "object",
+      "required": [
+        "tasks",
+        "trials",
+        "passedTrials",
+        "passPow3Count",
+        "passPow3Rate",
+        "passAt1",
+        "wilson95",
+        "passPow3Wilson95"
+      ],
+      "properties": {
+        "tasks": { "type": "integer", "minimum": 0 },
+        "trials": { "type": "integer", "minimum": 0 },
+        "passedTrials": { "type": "integer", "minimum": 0 },
+        "passPow3Count": { "type": "integer", "minimum": 0 },
+        "passPow3Rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "passAt1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "wilson95": { "$ref": "#/definitions/wilsonInterval" },
+        "passPow3Wilson95": { "$ref": "#/definitions/wilsonInterval" },
+        "tokensPerResolved": { "type": ["number", "null"], "minimum": 0 },
+        "usdPerResolved": { "type": ["number", "null"], "minimum": 0 },
+        "cacheHitRate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "wallClockP50Ms": { "type": ["number", "null"], "minimum": 0 },
+        "wallClockP95Ms": { "type": ["number", "null"], "minimum": 0 },
+        "meanHumanTurns": { "type": ["number", "null"], "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "pairwiseComparison": {
+      "type": "object",
+      "required": [
+        "baselineArm",
+        "candidateArm",
+        "pairedTasks",
+        "baselinePassPow3Rate",
+        "candidatePassPow3Rate",
+        "baselinePassPow3Wilson95",
+        "candidatePassPow3Wilson95",
+        "nonOverlappingPassPow3Improvement",
+        "costDeltaPct",
+        "costReductionOver20PctWithNonLowerPass",
+        "meetsImprovementCriteria"
+      ],
+      "properties": {
+        "baselineArm": { "type": "string", "minLength": 1 },
+        "candidateArm": { "type": "string", "minLength": 1 },
+        "pairedTasks": { "type": "integer", "minimum": 0 },
+        "baselinePassPow3Rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "candidatePassPow3Rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "baselinePassPow3Wilson95": { "$ref": "#/definitions/wilsonInterval" },
+        "candidatePassPow3Wilson95": { "$ref": "#/definitions/wilsonInterval" },
+        "nonOverlappingPassPow3Improvement": { "type": "boolean" },
+        "baselineUsdPerResolved": { "type": ["number", "null"], "minimum": 0 },
+        "candidateUsdPerResolved": { "type": ["number", "null"], "minimum": 0 },
+        "costDeltaPct": { "type": ["number", "null"] },
+        "costReductionOver20PctWithNonLowerPass": { "type": "boolean" },
+        "meetsImprovementCriteria": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "benchSha",
+    "harnessSha",
+    "verifierShaSet",
+    "unpublishable",
+    "run",
+    "arms",
+    "results",
+    "aggregates",
+    "notes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "benchSha": {
+      "type": ["string", "null"],
+      "minLength": 7
+    },
+    "harnessSha": {
+      "type": ["string", "null"],
+      "minLength": 7
+    },
+    "verifierShaSet": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    },
+    "priceTableDate": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "unpublishable": {
+      "type": "boolean"
+    },
+    "unpublishableReasons": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "run": {
+      "type": "object",
+      "required": ["startedAt", "host", "k"],
+      "properties": {
+        "startedAt": { "type": "string", "minLength": 1 },
+        "finishedAt": { "type": ["string", "null"] },
+        "host": {
+          "type": "object",
+          "required": ["os", "cpuThreads", "memoryMiB"],
+          "properties": {
+            "os": { "type": "string", "minLength": 1 },
+            "arch": { "type": "string", "minLength": 1 },
+            "nodeVersion": { "type": "string", "minLength": 1 },
+            "cpuThreads": { "type": "integer", "minimum": 1 },
+            "memoryMiB": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "k": { "type": "integer", "minimum": 1 },
+        "seed": { "type": "string", "minLength": 1 },
+        "stubRun": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "arms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "profile", "model", "agent"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["full-current", "frontier-native", "guided", "hobbled-control", "bare"]
+          },
+          "profile": {
+            "type": "string",
+            "enum": ["full-current", "frontier-native", "guided", "hobbled-control", "bare"]
+          },
+          "model": { "type": ["string", "null"], "minLength": 1 },
+          "agent": { "type": ["string", "null"], "minLength": 1 },
+          "agentVersion": { "type": ["string", "null"], "minLength": 1 },
+          "harnessSha": { "type": ["string", "null"], "minLength": 7 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["taskId", "arm", "trials", "passPow3", "passAt1", "wilson95"],
+        "properties": {
+          "taskId": { "type": "string", "minLength": 1 },
+          "track": {
+            "type": "string",
+            "enum": ["A", "B", "C1", "C2", "C3", "C4", "C5", "D"]
+          },
+          "arm": { "type": "string", "minLength": 1 },
+          "model": { "type": ["string", "null"] },
+          "verifierSha": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "trials": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/trialRecord" }
+          },
+          "passPow3": { "type": "boolean" },
+          "passAt1": { "type": "number", "minimum": 0, "maximum": 1 },
+          "wilson95": { "$ref": "#/definitions/wilsonInterval" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "aggregates": {
+      "type": "object",
+      "required": ["byArm", "byTrack"],
+      "properties": {
+        "byArm": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/aggregateBucket" }
+        },
+        "byTrack": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/aggregateBucket" }
+        },
+        "pairwise": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/pairwiseComparison" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

@@ -86,7 +86,9 @@ export const DISPATCH_CONTEXT_COLUMNS = [
   'brief_fetched_at',
   'brief_context',
   'acts_for',
-  'starter_person'
+  'starter_person',
+  'harness_profile',
+  'isolation_reason'
 ] as const satisfies readonly (keyof DispatchContextRow)[]
 
 export const WORKER_DISPATCH_COLUMNS = [

@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: B1.0-unhobbling-smoke
+track: B
+title: Unhobbling and model-tier ablation smoke suite
+description: >
+  Paired harness ablation referencing Track C smoke and non-held-out
+  bot-orchestration eval scenarios. Held-out scenarios are strictly excluded
+  from tuning runs.
+excludeHeldOut: true
+defaultArms:
+  - full-current
+  - frontier-native
+  - guided
+  - hobbled-control
+  - bare
+defaultK: 3
+tasks:
+  - id: C1.0-smoke
+    kind: kp-bench-task
+    track: C1
+    taskPath: tasks/C1/C1.0-smoke/task.yaml
+  - id: B1.1-linear-issue
+    kind: orchestration-eval
+    track: B
+    scenarioId: linear-issue
+    heldOut: false
+  - id: B1.2-vague-slack-bug
+    kind: orchestration-eval
+    track: B
+    scenarioId: vague-slack-bug
+    heldOut: false
+  - id: B1.3-cloud-and-desktop
+    kind: orchestration-eval
+    track: B
+    scenarioId: cloud-and-desktop
+    heldOut: false
+  - id: B1.4-status
+    kind: orchestration-eval
+    track: B
+    scenarioId: status
+    heldOut: false
+  - id: B1.5-result-pickup
+    kind: orchestration-eval
+    track: B
+    scenarioId: result-pickup
+    heldOut: false
+  - id: B1.6-premature-done
+    kind: orchestration-eval
+    track: B
+    scenarioId: premature-done
+    heldOut: false

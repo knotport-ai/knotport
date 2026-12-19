@@ -4,144 +4,144 @@
     {
       "name": "knotport-cli",
       "sourcePath": "skills/knotport-cli",
-      "packageDigest": "65df76f67c400ededc7acc1e3f2db8ae044566416fe41ef8e5d5c348034ca5c7",
+      "packageDigest": "4c4b05336c18a524941916e70d4854bfffa722e9dc1097458c1b0f48c1bcf4c8",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3851,
+          "size": 4322,
           "executable": false,
           "classification": "text",
-          "exactSha256": "fa382883b7b1a951738e3efd159904f939baf6aba98f162fe02d0591882f31a8",
-          "textNormalizedSha256": "fa382883b7b1a951738e3efd159904f939baf6aba98f162fe02d0591882f31a8",
-          "identitySha256": "fa382883b7b1a951738e3efd159904f939baf6aba98f162fe02d0591882f31a8"
+          "exactSha256": "cde532f55e73ebe04702bad96f976edd6a4b7f05d3b8a4f8e171a31c0a3dd432",
+          "textNormalizedSha256": "cde532f55e73ebe04702bad96f976edd6a4b7f05d3b8a4f8e171a31c0a3dd432",
+          "identitySha256": "cde532f55e73ebe04702bad96f976edd6a4b7f05d3b8a4f8e171a31c0a3dd432"
         }
       ]
     },
     {
       "name": "knotport-computer-use",
       "sourcePath": "skills/knotport-computer-use",
-      "packageDigest": "ee451726c31f43fe97762542a0fcc75bbb09bc3dd942de68bf4b13a9a9ede683",
+      "packageDigest": "12066c3f27a95e3a9829eafa03671e19b9ea09b4f5ca4cc7ea5d5a0e7f10ee5a",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3517,
+          "size": 3988,
           "executable": false,
           "classification": "text",
-          "exactSha256": "c2e94e69b00465983260ec0d18efd2b93b8c472a8055ed51276c7b7529995f8b",
-          "textNormalizedSha256": "c2e94e69b00465983260ec0d18efd2b93b8c472a8055ed51276c7b7529995f8b",
-          "identitySha256": "c2e94e69b00465983260ec0d18efd2b93b8c472a8055ed51276c7b7529995f8b"
+          "exactSha256": "3b8fd8e1ed69969455c7295a32c514504aec47512cece0b914d85857b4dbf0be",
+          "textNormalizedSha256": "3b8fd8e1ed69969455c7295a32c514504aec47512cece0b914d85857b4dbf0be",
+          "identitySha256": "3b8fd8e1ed69969455c7295a32c514504aec47512cece0b914d85857b4dbf0be"
         }
       ]
     },
     {
       "name": "knotport-emulator",
       "sourcePath": "skills/knotport-emulator",
-      "packageDigest": "ea62f7065ba6e86f1ff8736a9c706ce8d83b7bd33dc454d4f2a13f33f05d4e27",
+      "packageDigest": "59f0c61d18c8c701277c59bfd6498d50e15f1a94d6f3457890270ce27965b7d5",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3535,
+          "size": 4006,
           "executable": false,
           "classification": "text",
-          "exactSha256": "55d50b469bbf31d92d08345e6a788830570af19e4c855182b5e4f6ef6dedadfc",
-          "textNormalizedSha256": "55d50b469bbf31d92d08345e6a788830570af19e4c855182b5e4f6ef6dedadfc",
-          "identitySha256": "55d50b469bbf31d92d08345e6a788830570af19e4c855182b5e4f6ef6dedadfc"
+          "exactSha256": "32534f93ed25923c6596fc99ce9905848de4419647b621468af420cd46ea856c",
+          "textNormalizedSha256": "32534f93ed25923c6596fc99ce9905848de4419647b621468af420cd46ea856c",
+          "identitySha256": "32534f93ed25923c6596fc99ce9905848de4419647b621468af420cd46ea856c"
         }
       ]
     },
     {
       "name": "knotport-emulator-android",
       "sourcePath": "skills/knotport-emulator-android",
-      "packageDigest": "41d91dac6051174831d9fbb3490d8c9271cb70f0b3ae84f4c07f5904e985fc1a",
+      "packageDigest": "3df429d5dd2edecd7c292a2da17fff738255ae81097622cebbb8f09f4d64d226",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3424,
+          "size": 3895,
           "executable": false,
           "classification": "text",
-          "exactSha256": "3c5e67b696647ee1af9699284a5b3c70b0028137be028e3da7eee60d7a0b5118",
-          "textNormalizedSha256": "3c5e67b696647ee1af9699284a5b3c70b0028137be028e3da7eee60d7a0b5118",
-          "identitySha256": "3c5e67b696647ee1af9699284a5b3c70b0028137be028e3da7eee60d7a0b5118"
+          "exactSha256": "f9cfe6d5a90206f9904a54b8ec3c1fd2454af81b8bea63d30f62d8b8df7878a8",
+          "textNormalizedSha256": "f9cfe6d5a90206f9904a54b8ec3c1fd2454af81b8bea63d30f62d8b8df7878a8",
+          "identitySha256": "f9cfe6d5a90206f9904a54b8ec3c1fd2454af81b8bea63d30f62d8b8df7878a8"
         }
       ]
     },
     {
       "name": "knotport-linear",
       "sourcePath": "skills/knotport-linear",
-      "packageDigest": "6ff9a68ee3e9bdbdbb097f1fa62cef9bdffdde190963992cbb954e64ec9bdfcb",
+      "packageDigest": "4e8db0294d994810f6e30bc42d16c47e8adc30a35d699dd0f80419c5d0e975c5",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3274,
+          "size": 3745,
           "executable": false,
           "classification": "text",
-          "exactSha256": "413215330de03955946c59220f7f499d473dbf81828649b409a88d8e6147608f",
-          "textNormalizedSha256": "413215330de03955946c59220f7f499d473dbf81828649b409a88d8e6147608f",
-          "identitySha256": "413215330de03955946c59220f7f499d473dbf81828649b409a88d8e6147608f"
+          "exactSha256": "2de45c46cf666eab5e09f33bdcc75904a4bce68d934389bf107fb7c9f140b0b9",
+          "textNormalizedSha256": "2de45c46cf666eab5e09f33bdcc75904a4bce68d934389bf107fb7c9f140b0b9",
+          "identitySha256": "2de45c46cf666eab5e09f33bdcc75904a4bce68d934389bf107fb7c9f140b0b9"
         }
       ]
     },
     {
       "name": "knotport-linear-tickets",
       "sourcePath": "skills/knotport-linear-tickets",
-      "packageDigest": "3efb90eb1e2c0924eff7ae69a435e64892589682ee134304fb55cc20120b5fb6",
+      "packageDigest": "c57a7101c7c53f6982dc8d3c2cc5b9b8ce9833eb698cf429721ddc34aa601592",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3440,
+          "size": 3911,
           "executable": false,
           "classification": "text",
-          "exactSha256": "2b470aa632e8a7eb8a4f527f9ee326f19ecfd131c7e3792cb4c7e2cbc37d2670",
-          "textNormalizedSha256": "2b470aa632e8a7eb8a4f527f9ee326f19ecfd131c7e3792cb4c7e2cbc37d2670",
-          "identitySha256": "2b470aa632e8a7eb8a4f527f9ee326f19ecfd131c7e3792cb4c7e2cbc37d2670"
+          "exactSha256": "f5e84152334cfa1af44926eb7c15441532f65d9e5dc55093673911450d0345d2",
+          "textNormalizedSha256": "f5e84152334cfa1af44926eb7c15441532f65d9e5dc55093673911450d0345d2",
+          "identitySha256": "f5e84152334cfa1af44926eb7c15441532f65d9e5dc55093673911450d0345d2"
         }
       ]
     },
     {
       "name": "knotport-orchestration",
       "sourcePath": "skills/knotport-orchestration",
-      "packageDigest": "885f59a0ebd77fec1893e358b1b1f561e775727d8760b7f21b4855eeacb36767",
+      "packageDigest": "c06bafd4e45572571b80d82ec67b55a34ccd52cbb53196e08fb406c01aa794f2",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 4444,
+          "size": 4915,
           "executable": false,
           "classification": "text",
-          "exactSha256": "872cd2c288425436700c58160aca73c03a3640b833c1bce3eaa741c52d1859f9",
-          "textNormalizedSha256": "872cd2c288425436700c58160aca73c03a3640b833c1bce3eaa741c52d1859f9",
-          "identitySha256": "872cd2c288425436700c58160aca73c03a3640b833c1bce3eaa741c52d1859f9"
+          "exactSha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f",
+          "textNormalizedSha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f",
+          "identitySha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f"
         }
       ]
     },
     {
       "name": "knotport-per-workspace-env",
       "sourcePath": "skills/knotport-per-workspace-env",
-      "packageDigest": "5e814668e9f8a86b7ca39567e5caea3f3ecb7c62bd37bf1acad0575db34b8b35",
+      "packageDigest": "c7829cbe9a52dda3fbd3ca66bcb69bda03e3ad685e60787ffe9379c89f522874",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3454,
+          "size": 3925,
           "executable": false,
           "classification": "text",
-          "exactSha256": "0bd771a7bd199976f5755d01b5d60ad38c8f6d744967d546356fdded891c3e03",
-          "textNormalizedSha256": "0bd771a7bd199976f5755d01b5d60ad38c8f6d744967d546356fdded891c3e03",
-          "identitySha256": "0bd771a7bd199976f5755d01b5d60ad38c8f6d744967d546356fdded891c3e03"
+          "exactSha256": "848ec81ba345c2362476b2c665335f37b2e181a9f73d41e1b4a7e0ab647e06b5",
+          "textNormalizedSha256": "848ec81ba345c2362476b2c665335f37b2e181a9f73d41e1b4a7e0ab647e06b5",
+          "identitySha256": "848ec81ba345c2362476b2c665335f37b2e181a9f73d41e1b4a7e0ab647e06b5"
         }
       ]
     },
     {
       "name": "knotport-plugin-authoring",
       "sourcePath": "skills/knotport-plugin-authoring",
-      "packageDigest": "97879a600b7e9dc1b6d66e3deb4d7c29d3cb909db5e952dfcd4f209cdf9b09cc",
+      "packageDigest": "fb4c54c9d510d8ff5b9d78b933afd49612389db1c98be6537221f1e8c2dfbed9",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3520,
+          "size": 3991,
           "executable": false,
           "classification": "text",
-          "exactSha256": "831cf9f902ec605b979f36de25d0673907f3a15bc78608964d4d9b828c5388e0",
-          "textNormalizedSha256": "831cf9f902ec605b979f36de25d0673907f3a15bc78608964d4d9b828c5388e0",
-          "identitySha256": "831cf9f902ec605b979f36de25d0673907f3a15bc78608964d4d9b828c5388e0"
+          "exactSha256": "82da00b4adec07e6cb7ede5db1b2124247d7a2d554c3af914264c3c03d4d437e",
+          "textNormalizedSha256": "82da00b4adec07e6cb7ede5db1b2124247d7a2d554c3af914264c3c03d4d437e",
+          "identitySha256": "82da00b4adec07e6cb7ede5db1b2124247d7a2d554c3af914264c3c03d4d437e"
         }
       ]
     },

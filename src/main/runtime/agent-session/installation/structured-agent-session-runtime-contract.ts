@@ -23,6 +23,7 @@ import type { AgentSessionTurnCompletionEvent } from '../../../../shared/agent-s
 import type { LinkedSkills } from '../../../native-chat/native-chat-skill-roots'
 import type { ClaudeStructuredSessionAdapterDeps } from '../../../claude/structured/claude-structured-session-state'
 import type { OpenAiDotsResolvedSessionConfig } from '../../../openai-dots/openai-dots-structured-session-adapter'
+import type { AgentTokenUsageReport } from '../../orchestration/db/token-usage/dispatch-token-usage-store'
 
 export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportOverrides & {
   /** Host state root. The record store and the journal database both hang off it. */
@@ -141,6 +142,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   autoFallsBackToAsk?: StructuredAgentSessionHostDeps['autoFallsBackToAsk']
   /** See `StructuredAgentSessionHostDeps.autoVersionFallback`. */
   autoVersionFallback?: StructuredAgentSessionHostDeps['autoVersionFallback']
+  /** Token usage a provider reported for a session; absent keeps no per-Dispatch accounting. */
+  onTokenUsage?: (report: AgentTokenUsageReport) => void
   /** See `StructuredAgentSessionHostDeps.queuedAgentMessageOwed`. */
   queuedAgentMessageOwed?: StructuredAgentSessionHostDeps['queuedAgentMessageOwed']
   resolveCodexAccountKind?: (home: string) => AgentSessionAccountKind | undefined

@@ -112,6 +112,13 @@ const RATCHET_INPUTS = {
     'src/renderer/src/',
     'config/person-workspace-key-check-baseline.txt'
   ],
+  'check-prompt-budget-ratchet.mjs': [
+    'src/main/bots/bot-preamble.ts',
+    'src/main/runtime/orchestration/workers/launch/worker-protocol.ts',
+    'src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts',
+    'skill-guides/',
+    'config/prompt-budget-baseline.txt'
+  ],
   'check-worktree-id-composer-ratchet.mjs': ['src/', 'mobile/src/']
 }
 

@@ -279,6 +279,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         .COLLABORATION_BOT_OUTPUT_METHODS
   ),
   group(['p2p.'], async () => (await import('./p2p/p2p-methods')).P2P_METHODS),
+  group(['friction.'], async () => (await import('./friction/friction-methods')).FRICTION_METHODS),
   group(
     ['security.deviceAuthority.'],
     async () =>

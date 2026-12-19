@@ -2,6 +2,10 @@ import type { TerminalExitCause } from '../../../../shared/terminal/pty/lifecycl
 import type { KnotportSessionId } from '../../../../shared/agent-session/identity/knotport-session-address'
 import type { WorkerDispatchState } from './worker-dispatch/worker-dispatch-state'
 import type { DispatchBriefRowFields } from './dispatch-context/dispatch-brief-record'
+import type {
+  HarnessIsolationReason,
+  HarnessProfile
+} from '../../../../shared/harness/harness-profile'
 
 export const MESSAGE_TYPES = [
   'status',
@@ -340,6 +344,11 @@ export type DispatchContextRow = DispatchBriefRowFields & {
   /** Whose work it is (`DispatchStarter`), stamped when it was made: the creating Dispatch's, else
    *  the starting caller's. Null on a Dispatch from before it was stamped. */
   starter_person: string | null
+  /** `--harness-profile` it was started with (`HarnessProfile`); a retry or follow-up without one
+   *  keeps its earlier start's. Recorded only: nothing reads it to change how the worker runs. */
+  harness_profile: HarnessProfile | null
+  /** `--isolation` it was started with (`HarnessIsolationReason`), inherited like the profile. */
+  isolation_reason: HarnessIsolationReason | null
 }
 
 export type DecisionGateRow = {

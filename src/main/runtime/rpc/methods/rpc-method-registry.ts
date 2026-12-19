@@ -103,6 +103,7 @@ import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
 import { UCP_METHODS } from './ucp/ucp-methods'
 import { COLLABORATION_BOT_OUTPUT_METHODS } from './collaboration/collaboration-bot-output-methods'
 import { SECURITY_DEVICE_AUTHORITY_METHODS } from './security/device-authority-methods'
+import { FRICTION_METHODS } from './friction/friction-methods'
 
 const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
@@ -212,6 +213,7 @@ const SERVICE_RPC_METHODS = [
   ...COLLABORATION_BOT_OUTPUT_METHODS,
   ...P2P_METHODS,
   ...COS_METHODS,
+  ...FRICTION_METHODS,
   ...SECURITY_DEVICE_AUTHORITY_METHODS
 ] as const
 

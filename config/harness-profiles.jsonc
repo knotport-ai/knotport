@@ -1,0 +1,41 @@
+// Harness profile catalog: the bundled fallback and the published refresh feed.
+//
+// Knotport resolves a worker's harness profile (frontier-native or guided) in this order:
+//   1. explicit-flag             --harness-profile on the command.
+//   2. benchmark-override        an entry in "overrides" below (measured results, such as a scorecard).
+//   3. live-catalog-capability   the agent's live provider model listing, with any curated
+//                                "capabilities" entry laid over it, classified by "rules".
+//   4. fallback-guided           guided, whenever nothing above can decide.
+//
+// Models are classified by what they can do, never by their names or version numbers, so a model
+// released after a Knotport build is classified as soon as its provider lists it. Keep this file
+// free of version-prefix lists: add an override only for a measured result, and a capability entry
+// only for a fact a live listing cannot report (such as the context window).
+//
+// Clients fetch the copy at "refresh.url" when their cached copy is older than "refresh.ttlSeconds",
+// send the cached ETag, and keep serving the cached copy (or this bundled one) while offline.
+// `knotport harness profile --refresh` checks for a newer copy right away. The bundled copy in the
+// build must stay identical to this file; a unit test compares them.
+{
+  "version": 1,
+  "refresh": {
+    "url": "https://raw.githubusercontent.com/knotport-ai/knotport/main/config/harness-profiles.jsonc",
+    "ttlSeconds": 86400
+  },
+  "rules": {
+    // A live effort menu offering any of these levels shows native extended thinking.
+    "thinkingEffortLevels": ["high", "xhigh", "max"],
+    // A known context window smaller than this keeps a model guided.
+    "minContextWindowTokens": 200000,
+    // Every capability a model must show to run frontier-native.
+    "requiredCapabilities": ["effortParameter", "extendedThinking"]
+  },
+  // Each entry: { "model": "<exact provider model id>", "agent": "<optional agent id>",
+  //               "profile": "frontier-native" | "guided", "evidence": "<where it was measured>" }
+  "overrides": [],
+  // Each entry: { "model": "<exact provider model id>", "agent": "<optional agent id>",
+  //               "capabilities": { "effortParameter": true, "extendedThinking": true,
+  //                                 "interleavedThinking": true, "contextWindowTokens": 1000000,
+  //                                 "tier": "frontier" | "standard" | "compact" } }
+  "capabilities": []
+}

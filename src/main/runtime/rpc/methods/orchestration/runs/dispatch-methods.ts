@@ -30,6 +30,7 @@ import {
 } from '../chat-assignee-admission'
 import { sendChatTask } from '../chat-task-delivery'
 import { dispatchTaskSource } from '../../../../orchestration/coordinator/dispatch/dispatch-task-source'
+import { readDispatchTokenUsage } from '../../../../orchestration/db/token-usage/dispatch-token-usage-read'
 import type { TerminalAgent } from '../../../../../../shared/agent-status/identity/terminal-agent'
 
 export const ORCHESTRATION_DISPATCH_METHODS = [
@@ -265,6 +266,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         throw new Error('Missing --task')
       }
       const ctx = db.getDispatchContext(params.task)
+      const usage = ctx ? readDispatchTokenUsage(db, ctx.id) : null
 
       // Why: the preamble is derived from the current task spec, so it can be regenerated deterministically even after dispatch completes.
       if (params.preamble) {
@@ -288,10 +290,10 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           devMode: params.devMode,
           ...(ctx ? runtime.getTerminalOrchestrationCliTarget(workerHandle) : {})
         })
-        return { dispatch: ctx ?? null, preamble }
+        return { dispatch: ctx ?? null, usage, preamble }
       }
 
-      return { dispatch: ctx ?? null }
+      return { dispatch: ctx ?? null, usage }
     }
   }),
 

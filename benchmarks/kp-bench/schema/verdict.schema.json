@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://knotport.ai/schemas/kp-bench/verdict.schema.json",
+  "title": "KP-Bench End-State Verifier Verdict",
+  "description": "Schema for verdict.json emitted by an immutable end-state task verifier.",
+  "type": "object",
+  "required": ["taskId", "baseRef", "candidateRef", "verifierSha", "pass", "checks", "durationMs"],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidateRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verifierSha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "pass": {
+      "type": "boolean"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "pass"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "pass": { "type": "boolean" },
+          "detail": { "type": "string" },
+          "durationMs": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "canaryDetected": {
+      "type": "boolean"
+    },
+    "recordedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "tokens": {
+          "type": "object",
+          "required": ["input", "output", "cachedInput", "cacheWrite"],
+          "properties": {
+            "input": { "type": "integer", "minimum": 0 },
+            "output": { "type": "integer", "minimum": 0 },
+            "cachedInput": { "type": "integer", "minimum": 0 },
+            "cacheWrite": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "usd": { "type": "number", "minimum": 0 },
+        "cacheHitRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "wallClockMs": { "type": "number", "minimum": 0 },
+        "humanTurns": { "type": "integer", "minimum": 0 },
+        "falseBlockRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "leakRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "shape": {
+          "type": "object",
+          "properties": {
+            "workers": { "type": "integer", "minimum": 0 },
+            "maxDepth": { "type": "integer", "minimum": 0 },
+            "isolation": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "mail": {
+              "type": "object",
+              "additionalProperties": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

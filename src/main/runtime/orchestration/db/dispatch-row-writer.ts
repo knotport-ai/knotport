@@ -2,6 +2,9 @@ import type Database from '../../../sqlite/sync-database'
 import { DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL } from './pane-key-match'
 import type { KnotportSessionId } from '../../../../shared/agent-session/identity/knotport-session-address'
 import type { DispatchCreatorTurnSource } from './dispatch-depth'
+import type { HarnessDispatchStamp } from '../../../../shared/harness/harness-profile'
+
+export type { HarnessDispatchStamp }
 
 /** Centralize live-worker inserts to enforce depth; callers retain transactions, receipts and companion writes. */
 
@@ -68,6 +71,21 @@ function creatorStampArgs(params: {
   ]
 }
 
+/** `--harness-profile` and `--isolation`, each bound with the continued Dispatch id: a retry or
+ *  follow-up started without one keeps its earlier start's. Recorded only; nothing reads them yet. */
+const INHERITED_HARNESS_SQL = `COALESCE(?, (SELECT prior.harness_profile FROM dispatch_contexts prior WHERE prior.id = ?)),
+   COALESCE(?, (SELECT prior.isolation_reason FROM dispatch_contexts prior WHERE prior.id = ?))`
+
+function harnessArgs(params: {
+  retryOfDispatchId?: string | null
+  followUpOfDispatchId?: string | null
+  harness?: HarnessDispatchStamp
+}): (string | null)[] {
+  const continued = params.retryOfDispatchId ?? params.followUpOfDispatchId ?? null
+  const { harnessProfile = null, isolationReason = null } = params.harness ?? {}
+  return [harnessProfile, continued, isolationReason, continued]
+}
+
 export const DISPATCH_CONTEXT_CLAIM_SQL = `INSERT INTO dispatch_contexts (
   id, run_id, task_id, contract_version, launch_token_hash,
   assignee_handle, assignee_pane_key, assignee_knotport_session_id, process_incarnation,
@@ -104,14 +122,16 @@ const STARTING_DISPATCH_CONTEXT_SQL = `INSERT INTO dispatch_contexts (
    id, run_id, task_id, contract_version, launch_token_hash, retry_of_dispatch_id,
    creator_dispatch_id, creator_handle, creator_pane_key, creator_knotport_session_id,
    creator_turn_source, depth, status, failure_count, dispatched_at, follow_up_of_dispatch_id,
-   origin_ref, for_message_id, chat_lineage, acts_for, starter_person
+   origin_ref, for_message_id, chat_lineage, acts_for, starter_person,
+   harness_profile, isolation_reason
  )
  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, datetime('now'), ?, ?, ?, ?,
    -- A retry or follow-up the owner makes keeps the narrower stamp of the worker it continues.
    CASE WHEN ${OWNERS_STAMP_SQL}
      THEN COALESCE((SELECT prior.acts_for FROM dispatch_contexts prior WHERE prior.id = ?), creator.stamp)
      ELSE creator.stamp END,
-   ${STARTER_SQL}
+   ${STARTER_SQL},
+   ${INHERITED_HARNESS_SQL}
  FROM (SELECT ${CREATOR_STAMP_SQL} AS stamp) creator`
 
 const REMOTE_DISPATCH_ATTACHMENT_SQL = `INSERT INTO remote_dispatch_attachments (
@@ -202,6 +222,8 @@ export function insertStartingDispatchContextRow(
     originRef?: string | null
     forMessageId?: string | null
     chatLineage?: boolean
+    /** Its `--harness-profile` and `--isolation`; absent keeps a retried or followed-up start's. */
+    harness?: HarnessDispatchStamp
   }
 ): void {
   assertStampedDepth(params.depth)
@@ -224,8 +246,10 @@ export function insertStartingDispatchContextRow(
     params.forMessageId ?? null,
     params.chatLineage ? 1 : null,
     params.retryOfDispatchId ?? params.followUpOfDispatchId ?? null,
-    // Bound in the statement's order: the starter's CASE comes before the creator subquery.
+    // Bound in the statement's order: the starter's CASE and the harness columns come before the
+    // creator subquery.
     ...starterArgs(params),
+    ...harnessArgs(params),
     ...creatorStampArgs(params)
   )
 }

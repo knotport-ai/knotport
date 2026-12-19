@@ -24,6 +24,8 @@ import {
 } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import { noteClaudeMcpConfigRefused } from '../../../mcp-servers/mcp-agent-problems'
 import { prewarmClaudeCliFlags } from '../../../claude/cli-capabilities/claude-cli-flag-prewarm'
+import type { AgentTokenUsageReport } from '../../orchestration/db/token-usage/dispatch-token-usage-store'
+import { claudeTurnTokenUsageReport } from './structured-agent-token-usage'
 
 export type StructuredClaudeRuntimeAdapterDeps = {
   store: AgentSessionRecordStore
@@ -46,6 +48,7 @@ export type StructuredClaudeRuntimeAdapterDeps = {
   bindAccountRateLimits?: ClaudeStructuredSessionAdapterDeps['bindAccountRateLimits']
   readProcessStartTime?: ClaudeStructuredSessionAdapterDeps['readProcessStartTime']
   onLifecycleEvent: (event: StructuredAgentSessionLifecycleEvent) => void
+  onTokenUsage?: (report: AgentTokenUsageReport) => void
   onDispatchSettledLate?: ClaudeStructuredSessionAdapterDeps['onDispatchSettledLate']
   onUserRenamed?: ClaudeStructuredSessionAdapterDeps['onUserRenamed']
   onChildWorkEvidence?: ClaudeStructuredSessionAdapterDeps['onChildWorkEvidence']
@@ -157,6 +160,10 @@ export function createStructuredClaudeRuntimeAdapter(
       const lifecycle = structuredClaudeLifecycleEvent(event)
       if (lifecycle) {
         deps.onLifecycleEvent(lifecycle)
+      }
+      const usage = deps.onTokenUsage ? claudeTurnTokenUsageReport(event) : null
+      if (usage) {
+        deps.onTokenUsage?.(usage)
       }
     },
     ...(deps.onDispatchSettledLate ? { onDispatchSettledLate: deps.onDispatchSettledLate } : {}),

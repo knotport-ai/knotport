@@ -22,6 +22,13 @@ export const AGENT_HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./agent-models.js')).AGENT_MODEL_HANDLERS
   },
   {
+    // Resolves the harness profile for an agent and model, from that agent's live model listing.
+    name: 'harness',
+    keys: ['harness profile'],
+    load: async () =>
+      (await import('../harness/harness-profile-command.js')).HARNESS_PROFILE_HANDLERS
+  },
+  {
     name: 'agent-conversations',
     keys: ['agent list', 'agent show', 'agent read'],
     load: async () => (await import('./agent-conversations.js')).AGENT_CONVERSATION_HANDLERS

@@ -1,3 +1,4 @@
+import type { DispatchTokenUsage } from '../../../shared/orchestration/dispatch-token-usage'
 // What workerShow and workerList answer, as the CLI reads it; import-free so tsconfig.node.json can list it.
 
 export type WorkerProjection = {
@@ -54,6 +55,8 @@ export type WorkerShowResult = {
   autoReleaseAt?: string | null
   /** The paired Knotport whose Run here coordinates this worker. */
   coordinatedFrom?: string | null
+  /** Token spend recorded for this Dispatch; null when none was, absent from older hosts. */
+  usage?: DispatchTokenUsage | null
 }
 
 /** A worker a paired server runs, as this Knotport names that server and last heard from it. */

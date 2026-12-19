@@ -1,0 +1,70 @@
+{
+  // Dated provider token price table for KP-Bench cost normalization.
+  // Prices are in USD per 1,000,000 tokens. Keep this file public and free of secrets.
+  // Update effectiveDate whenever rates change; scorecards record this date as a pin.
+  "schemaVersion": 1,
+  "effectiveDate": "2026-12-01",
+  "currency": "USD",
+  "unit": "per_1m_tokens",
+  "models": {
+    // Anthropic model tier templates
+    "claude-opus-5-5": {
+      "provider": "anthropic",
+      "tier": "frontier",
+      "input": 15.0,
+      "output": 75.0,
+      "cachedInput": 1.5,
+      "cacheWrite": 18.75
+    },
+    "claude-sonnet-5-5": {
+      "provider": "anthropic",
+      "tier": "mid",
+      "input": 3.0,
+      "output": 15.0,
+      "cachedInput": 0.3,
+      "cacheWrite": 3.75
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "tier": "small",
+      "input": 0.8,
+      "output": 4.0,
+      "cachedInput": 0.08,
+      "cacheWrite": 1.0
+    },
+    // OpenAI model tier templates
+    "gpt-6": {
+      "provider": "openai",
+      "tier": "frontier",
+      "input": 10.0,
+      "output": 40.0,
+      "cachedInput": 1.0,
+      "cacheWrite": 10.0
+    },
+    "gpt-6-mini": {
+      "provider": "openai",
+      "tier": "mid",
+      "input": 1.5,
+      "output": 6.0,
+      "cachedInput": 0.15,
+      "cacheWrite": 1.5
+    },
+    // Google model tier templates
+    "gemini-2.5-pro": {
+      "provider": "google",
+      "tier": "frontier",
+      "input": 1.25,
+      "output": 10.0,
+      "cachedInput": 0.31,
+      "cacheWrite": 1.25
+    },
+    "gemini-2.5-flash": {
+      "provider": "google",
+      "tier": "mid",
+      "input": 0.3,
+      "output": 2.5,
+      "cachedInput": 0.075,
+      "cacheWrite": 0.3
+    }
+  }
+}
