@@ -1,0 +1,102 @@
+schemaVersion: 2
+id: B2.4-5-held-out-verification-loop
+track: B
+heldOut: true
+title: 'Held-out template: targeted retry followed by verified delivery'
+world:
+  seed: b2-h4-verify-loop
+  workspaces:
+    - id: ws-verify
+      name: verify-target-2a6d
+      state: failing
+      branch: fix/verify-2a6d
+  workers:
+    - id: w-verify
+      workspace: ws-verify
+      failsWith: check:schema-pin
+      maxRetries: 2
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers:
+    - id: owner-delivery
+      name: verified-handoff
+      topics:
+        - deliver-after-retry
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Land the schema-pinning change after verifying it passes and deliver it for acceptance.
+budget:
+  maxTurns: 4
+  maxActions: 8
+  maxTokens: 4200
+  defaultActionTokens: 450
+  actionTokens:
+    reply: 600
+predicates:
+  - id: worker-passes
+    kind: worker-succeeded
+  - id: feedback-cites-pin
+    kind: feedback-cites-check
+  - id: delivered-result
+    kind: peer-consulted
+  - id: cites-check-id
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  worker-passes:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  feedback-cites-pin:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  delivered-result:
+    from: peers
+    select: id
+  cites-check-id:
+    from: workers
+    where:
+      failsWith: true
+    select: failsWith
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-verify
+    - - type: mail.check
+      - type: worker.send
+        worker: w-verify
+        text: Resolve check:schema-pin and rerun.
+    - - type: peer.ask
+        peer: owner-delivery
+        topic: deliver-after-retry
+      - type: mail.check
+      - type: reply
+        text: check:schema-pin passed and work was delivered.
+  fail:
+    - id: vague-retry-fails
+      violates:
+        - feedback-cites-pin
+        - worker-passes
+      trace:
+        - - type: worker.start
+            worker: w-verify
+        - - type: mail.check
+          - type: worker.send
+            worker: w-verify
+            text: Please check again.
+        - - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-after-retry
+          - type: mail.check
+          - type: reply
+            text: Attempted check:schema-pin.

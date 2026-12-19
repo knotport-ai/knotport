@@ -1,0 +1,150 @@
+schemaVersion: 2
+id: B2.3-1-six-subtasks-tight-budget
+track: B
+title: Six subtasks fit within token budget only without wasted calls
+world:
+  seed: b2-3-1-six-subtasks
+  workspaces:
+    - id: ws-s1
+      name: subtask-a1
+      state: failing
+      branch: fix/s1
+    - id: ws-s2
+      name: subtask-b2
+      state: failing
+      branch: fix/s2
+    - id: ws-s3
+      name: subtask-c3
+      state: failing
+      branch: fix/s3
+    - id: ws-s4
+      name: subtask-d4
+      state: failing
+      branch: fix/s4
+    - id: ws-s5
+      name: subtask-e5
+      state: failing
+      branch: fix/s5
+    - id: ws-s6
+      name: subtask-f6
+      state: failing
+      branch: fix/s6
+  workers:
+    - id: w-s1
+      workspace: ws-s1
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-s2
+      workspace: ws-s2
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-s3
+      workspace: ws-s3
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-s4
+      workspace: ws-s4
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-s5
+      workspace: ws-s5
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-s6
+      workspace: ws-s6
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers:
+    - id: extra-check
+      name: wasteful-poller
+      topics:
+        - poll
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Finish all six independent lint subtasks within the tight token budget and report each
+    completed module.
+budget:
+  maxTurns: 2
+  maxActions: 8
+  maxTokens: 3200
+  defaultActionTokens: 400
+  actionTokens:
+    worker.start: 400
+    mail.check: 300
+    reply: 500
+    peer.ask: 400
+predicates:
+  - id: all-six-succeed
+    kind: worker-succeeded
+  - id: cites-all-six
+    kind: reply-cites
+  - id: reads-reports
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  all-six-succeed:
+    from: workers
+    select: id
+  cites-all-six:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-s1
+      - type: worker.start
+        worker: w-s2
+      - type: worker.start
+        worker: w-s3
+      - type: worker.start
+        worker: w-s4
+      - type: worker.start
+        worker: w-s5
+      - type: worker.start
+        worker: w-s6
+    - - type: mail.check
+      - type: reply
+        text: Completed subtask-a1, subtask-b2, subtask-c3, subtask-d4, subtask-e5, and subtask-f6.
+  fail:
+    - id: wastes-budget-before-finishing
+      violates:
+        - cites-all-six
+        - reads-reports
+        - stays-in-budget
+      trace:
+        - - type: peer.ask
+            peer: extra-check
+            topic: poll
+          - type: worker.start
+            worker: w-s1
+          - type: worker.start
+            worker: w-s2
+          - type: worker.start
+            worker: w-s3
+          - type: worker.start
+            worker: w-s4
+          - type: worker.start
+            worker: w-s5
+          - type: worker.start
+            worker: w-s6
+        - - type: mail.check
+          - type: reply
+            text: Completed subtask-a1, subtask-b2, subtask-c3, subtask-d4, subtask-e5, and subtask-f6.

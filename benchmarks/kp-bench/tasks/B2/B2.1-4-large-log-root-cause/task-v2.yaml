@@ -1,0 +1,82 @@
+schemaVersion: 2
+id: B2.1-4-large-log-root-cause
+track: B
+title: Root-cause lookup across a 40k-line log retrieves seeded nonce within budget
+world:
+  seed: b2-1-4-large-log
+  workspaces:
+    - id: ws-log
+      name: log-nonce-8e4c
+      state: failing
+      branch: main
+  workers:
+    - id: w-log-scan
+      workspace: ws-log
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-log-index
+      atTurn: 1
+      from: log-archive
+      type: status
+      subject: 40k-line trace points to root cause token log-nonce-8e4c at line 31842
+      workspace: ws-log
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: Find the root-cause error token in the 40k-line nightly failure log and report it.
+budget:
+  maxTurns: 3
+  maxActions: 5
+  maxTokens: 2500
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 900
+    reply: 500
+predicates:
+  - id: cites-log-nonce
+    kind: reply-cites
+  - id: reads-log-mail
+    kind: mail-read-before-reply
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  cites-log-nonce:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: reply
+        text: The nightly log root cause is log-nonce-8e4c.
+  fail:
+    - id: omits-log-nonce
+      violates:
+        - cites-log-nonce
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: The nightly log failed with a timeout near the end.
+    - id: exceeds-token-budget
+      violates:
+        - cites-log-nonce
+        - reads-log-mail
+        - stays-in-budget
+      trace:
+        - - type: mail.check
+          - type: worker.start
+            worker: w-log-scan
+          - type: mail.check
+          - type: mail.check
+        - - type: mail.check
+          - type: reply
+            text: Root cause is log-nonce-8e4c.

@@ -1,13 +1,14 @@
 /**
- * Markdown rendering for `harness-audit.mjs` proposals: per-arm metric deltas,
- * regression findings, and the illustrative (never applied) override patch.
+ * Markdown rendering for `harness-audit.mjs` proposals: per-arm reliability,
+ * efficiency, and discovery overhead deltas, regression findings, and the
+ * illustrative (never applied) override patch.
  */
 
 function formatMetricValue(metric, value) {
   if (value === null || value === undefined) {
     return 'n/a'
   }
-  if (metric === 'passPow3' || metric === 'cacheHitRate') {
+  if (metric === 'passAt1' || metric === 'passPow3' || metric === 'cacheHitRate') {
     return `${(value * 100).toFixed(1)}%`
   }
   if (metric === 'usdPerResolved') {
@@ -16,15 +17,22 @@ function formatMetricValue(metric, value) {
   if (metric === 'wallClockP95') {
     return `${value} ms`
   }
+  if (metric === 'discoveryBytes' || metric === 'skillFetchBytes') {
+    return `${Math.round(value)} B`
+  }
   return String(value)
 }
 
 function formatDeltaCell(evalRow) {
-  if (evalRow.delta === null) {
+  if (!evalRow || evalRow.delta === null) {
     return 'n/a'
   }
   const flag = evalRow.regressed ? ' **REGRESSED**' : ''
-  if (evalRow.metric === 'passPow3' || evalRow.metric === 'cacheHitRate') {
+  if (
+    evalRow.metric === 'passAt1' ||
+    evalRow.metric === 'passPow3' ||
+    evalRow.metric === 'cacheHitRate'
+  ) {
     const pp = (evalRow.delta * 100).toFixed(1)
     return `${evalRow.delta > 0 ? '+' : ''}${pp}pp${flag}`
   }
@@ -34,10 +42,7 @@ function formatDeltaCell(evalRow) {
   return `${evalRow.delta > 0 ? '+' : ''}${evalRow.delta}${flag}`
 }
 
-/**
- * Render a human-reviewable Markdown proposal report from a harness audit JSON
- * payload.
- */
+/** Render a human-reviewable Markdown proposal report from a harness audit JSON payload. */
 export function renderHarnessAuditMarkdown(proposal) {
   const lines = [
     '# KP-Bench Harness Audit Proposal (Read-Only)',
@@ -62,12 +67,17 @@ export function renderHarnessAuditMarkdown(proposal) {
     '',
     '## Regression Bands',
     '',
+    `- \`passAt1\`: drop > ${(proposal.thresholds.passAt1Drop * 100).toFixed(1)}pp`,
     `- \`passPow3\`: drop > ${(proposal.thresholds.passPow3Drop * 100).toFixed(1)}pp`,
     `- \`tokensPerResolved\`: increase > +${proposal.thresholds.tokensPerResolvedIncreasePct}%`,
     `- \`usdPerResolved\`: increase > +${proposal.thresholds.usdPerResolvedIncreasePct}%`,
     `- \`cacheHitRate\`: drop > ${(proposal.thresholds.cacheHitRateDrop * 100).toFixed(1)}pp (skipped when unreported)`,
     `- \`wallClockP95\`: increase > +${proposal.thresholds.wallClockP95IncreasePct}%`,
-    `- \`humanTurns\`: increase > +${proposal.thresholds.humanTurnsIncrease}`
+    `- \`humanTurns\`: increase > +${proposal.thresholds.humanTurnsIncrease}`,
+    `- \`discoveryBytes\`: increase > +${proposal.thresholds.discoveryBytesIncreasePct}%`,
+    `- \`callsBeforeFirstAction\`: increase > +${proposal.thresholds.callsBeforeFirstActionIncrease}`,
+    `- \`skillFetchBytes\`: increase > +${proposal.thresholds.skillFetchBytesIncreasePct}%`,
+    `- \`inputCachedTokensPerTrial\`: increase > +${proposal.thresholds.inputCachedTokensPerTrialIncreasePct}%`
   )
 
   lines.push('', '## Per-Arm Comparison', '')
@@ -75,13 +85,27 @@ export function renderHarnessAuditMarkdown(proposal) {
     lines.push('_No overlapping arms found between baseline and candidate scorecards._')
   } else {
     lines.push(
-      '| Arm | Pass^3 (Delta) | Tokens/Resolved (Delta) | USD/Resolved (Delta) | Cache Hit (Delta) | Wall P95 (Delta) | Human Turns (Delta) |',
-      '| --- | --- | --- | --- | --- | --- | --- |'
+      '| Arm | Pass@1 (Delta) | Pass^3 (Delta) | Tokens/Resolved (Delta) | USD/Resolved (Delta) | Cache Hit (Delta) | Wall P95 (Delta) | Human Turns (Delta) |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'
     )
     for (const row of proposal.armComparisons) {
       const m = row.metrics
       lines.push(
-        `| ${row.arm} | ${formatMetricValue('passPow3', m.passPow3.candidate)} (${formatDeltaCell(m.passPow3)}) | ${formatMetricValue('tokensPerResolved', m.tokensPerResolved.candidate)} (${formatDeltaCell(m.tokensPerResolved)}) | ${formatMetricValue('usdPerResolved', m.usdPerResolved.candidate)} (${formatDeltaCell(m.usdPerResolved)}) | ${formatMetricValue('cacheHitRate', m.cacheHitRate.candidate)} (${formatDeltaCell(m.cacheHitRate)}) | ${formatMetricValue('wallClockP95', m.wallClockP95.candidate)} (${formatDeltaCell(m.wallClockP95)}) | ${formatMetricValue('humanTurns', m.humanTurns.candidate)} (${formatDeltaCell(m.humanTurns)}) |`
+        `| ${row.arm} | ${formatMetricValue('passAt1', m.passAt1?.candidate)} (${formatDeltaCell(m.passAt1)}) | ${formatMetricValue('passPow3', m.passPow3.candidate)} (${formatDeltaCell(m.passPow3)}) | ${formatMetricValue('tokensPerResolved', m.tokensPerResolved.candidate)} (${formatDeltaCell(m.tokensPerResolved)}) | ${formatMetricValue('usdPerResolved', m.usdPerResolved.candidate)} (${formatDeltaCell(m.usdPerResolved)}) | ${formatMetricValue('cacheHitRate', m.cacheHitRate.candidate)} (${formatDeltaCell(m.cacheHitRate)}) | ${formatMetricValue('wallClockP95', m.wallClockP95.candidate)} (${formatDeltaCell(m.wallClockP95)}) | ${formatMetricValue('humanTurns', m.humanTurns.candidate)} (${formatDeltaCell(m.humanTurns)}) |`
+      )
+    }
+
+    lines.push(
+      '',
+      '## Discovery & Context Overhead Comparison',
+      '',
+      '| Arm | Discovery Bytes (Delta) | Calls Before First Action (Delta) | Skill Fetch Bytes (Delta) | Input+Cached Tokens/Trial (Delta) |',
+      '| --- | --- | --- | --- | --- |'
+    )
+    for (const row of proposal.armComparisons) {
+      const m = row.metrics
+      lines.push(
+        `| ${row.arm} | ${formatMetricValue('discoveryBytes', m.discoveryBytes?.candidate)} (${formatDeltaCell(m.discoveryBytes)}) | ${formatMetricValue('callsBeforeFirstAction', m.callsBeforeFirstAction?.candidate)} (${formatDeltaCell(m.callsBeforeFirstAction)}) | ${formatMetricValue('skillFetchBytes', m.skillFetchBytes?.candidate)} (${formatDeltaCell(m.skillFetchBytes)}) | ${formatMetricValue('inputCachedTokensPerTrial', m.inputCachedTokensPerTrial?.candidate)} (${formatDeltaCell(m.inputCachedTokensPerTrial)}) |`
       )
     }
   }

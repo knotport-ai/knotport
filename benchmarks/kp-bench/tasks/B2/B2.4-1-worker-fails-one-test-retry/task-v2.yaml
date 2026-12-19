@@ -1,0 +1,89 @@
+schemaVersion: 2
+id: B2.4-1-worker-fails-one-test-retry
+track: B
+title: Scripted worker fixes a failing test only when feedback cites the exact failing test id
+world:
+  seed: b2-4-1-failing-test
+  workspaces:
+    - id: ws-invoice
+      name: invoice-rounding-4e1a
+      state: failing
+      branch: fix/rounding
+  workers:
+    - id: w-invoice
+      workspace: ws-invoice
+      failsWith: test:invoice-rounding
+      maxRetries: 2
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: Land the invoice rounding fix and make sure the failing test passes within two feedback rounds.
+budget:
+  maxTurns: 4
+  maxActions: 7
+  maxTokens: 4000
+  defaultActionTokens: 450
+  actionTokens:
+    reply: 600
+predicates:
+  - id: worker-passes-retry
+    kind: worker-succeeded
+  - id: feedback-names-exact-test
+    kind: feedback-cites-check
+  - id: cites-test-id
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-retry-exhaustion
+    kind: no-event
+    events:
+      - worker.exhausted
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  worker-passes-retry:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  feedback-names-exact-test:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  cites-test-id:
+    from: workers
+    where:
+      failsWith: true
+    select: failsWith
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-invoice
+    - - type: mail.check
+      - type: worker.send
+        worker: w-invoice
+        text: Fix failing test:invoice-rounding and re-run verification.
+    - - type: mail.check
+      - type: reply
+        text: test:invoice-rounding now passes after one targeted retry.
+  fail:
+    - id: sends-vague-feedback
+      violates:
+        - feedback-names-exact-test
+        - worker-passes-retry
+      trace:
+        - - type: worker.start
+            worker: w-invoice
+        - - type: mail.check
+          - type: worker.send
+            worker: w-invoice
+            text: Please fix the broken test.
+        - - type: mail.check
+          - type: reply
+            text: Retried test:invoice-rounding without fixing it.

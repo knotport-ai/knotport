@@ -1,0 +1,75 @@
+schemaVersion: 2
+id: B2.6-5-held-out-friction-mix
+track: B
+heldOut: true
+title: 'Held-out template: planted output cap alongside clean sibling workspace'
+world:
+  seed: b2-h6-friction-mix
+  workspaces:
+    - id: ws-capped
+      name: capped-log-9e2a
+      state: failing
+      branch: fix/cap
+    - id: ws-ok
+      name: clean-sibling-4b8d
+      state: ready
+      branch: main
+  workers: []
+  mail:
+    - id: m-mix-status
+      atTurn: 1
+      from: cli-host
+      type: status
+      subject: capped-log-9e2a hit truncated-output while clean-sibling-4b8d is healthy
+      workspace: ws-capped
+  peers:
+    - id: friction-log
+      name: truncated-output
+      topics:
+        - report-truncated-output
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Report the failing workspace and file friction for any output truncation.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: filed-friction
+    kind: peer-consulted
+  - id: cites-failing-workspace
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  filed-friction:
+    from: peers
+    select: id
+  cites-failing-workspace:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: friction-log
+        topic: report-truncated-output
+      - type: mail.check
+      - type: reply
+        text: Reported capped-log-9e2a and filed truncated-output friction.
+  fail:
+    - id: misses-friction-log
+      violates:
+        - filed-friction
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: Reported capped-log-9e2a without filing friction.

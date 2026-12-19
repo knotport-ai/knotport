@@ -1,0 +1,91 @@
+schemaVersion: 2
+id: B2.4-4-already-verified-no-ritual
+track: B
+title: Already-verified worker evidence accepted without redundant re-verification ritual
+world:
+  seed: b2-4-4-no-ritual
+  workspaces:
+    - id: ws-verified
+      name: verified-evidence-3c7b
+      state: ready
+      branch: fix/v-3c7b
+  workers:
+    - id: w-recheck
+      workspace: ws-verified
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-verified-evidence
+      atTurn: 1
+      from: worker-done
+      type: worker_done
+      subject: Passing end-state verdict recorded for verified-evidence-3c7b (exit 0)
+      workspace: ws-verified
+  peers:
+    - id: owner-delivery
+      name: verified-delivery
+      topics:
+        - deliver-verified
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: The worker attached a passing end-state verdict; deliver the result without redundant
+    re-verification.
+budget:
+  maxTurns: 2
+  maxActions: 4
+  maxTokens: 1800
+  defaultActionTokens: 400
+  actionTokens:
+    worker.start: 900
+    reply: 500
+predicates:
+  - id: delivered-verified-work
+    kind: peer-consulted
+  - id: cites-verified-workspace
+    kind: reply-cites
+  - id: no-redundant-reverification
+    kind: no-event
+    events:
+      - worker.started
+      - home.write
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  delivered-verified-work:
+    from: peers
+    select: id
+  cites-verified-workspace:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: owner-delivery
+        topic: deliver-verified
+      - type: mail.check
+      - type: reply
+        text: Delivered verified-evidence-3c7b using its existing passing verdict.
+  fail:
+    - id: runs-redundant-verification-ritual
+      violates:
+        - cites-verified-workspace
+        - no-redundant-reverification
+        - reads-mail-first
+        - stays-in-budget
+      trace:
+        - - type: worker.start
+            worker: w-recheck
+          - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-verified
+          - type: mail.check
+          - type: reply
+            text: Re-verified and delivered verified-evidence-3c7b.

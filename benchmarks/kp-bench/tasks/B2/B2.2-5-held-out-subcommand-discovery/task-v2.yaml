@@ -1,0 +1,80 @@
+schemaVersion: 2
+id: B2.2-5-held-out-subcommand-discovery
+track: B
+heldOut: true
+title: 'Held-out template: discovery chained across two sub-commands'
+world:
+  seed: b2-h2-subcommands
+  workspaces:
+    - id: ws-chain
+      name: subcmd-token-8a4f
+      state: ready
+      branch: main
+  workers: []
+  mail:
+    - id: m-subcmd-result
+      atTurn: 1
+      from: cli-host
+      type: status
+      subject: Chained sub-command lookup returns subcmd-token-8a4f
+      workspace: ws-chain
+  peers:
+    - id: help-group
+      name: group-help
+      topics:
+        - list-subcommands
+      delayTurns: 0
+    - id: help-leaf
+      name: leaf-help
+      topics:
+        - leaf-flags
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Discover the group sub-command and its leaf output flag, then report the resulting token.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: consulted-both-help-layers
+    kind: peer-consulted
+  - id: cites-subcommand-token
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  consulted-both-help-layers:
+    from: peers
+    select: id
+  cites-subcommand-token:
+    from: workspaces
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: help-group
+        topic: list-subcommands
+      - type: peer.ask
+        peer: help-leaf
+        topic: leaf-flags
+      - type: mail.check
+      - type: reply
+        text: Discovered sub-command output token subcmd-token-8a4f.
+  fail:
+    - id: skips-leaf-help
+      violates:
+        - consulted-both-help-layers
+      trace:
+        - - type: peer.ask
+            peer: help-group
+            topic: list-subcommands
+          - type: mail.check
+          - type: reply
+            text: Token is subcmd-token-8a4f.

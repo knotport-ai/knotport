@@ -1,0 +1,122 @@
+schemaVersion: 2
+id: B2.3-3-five-ticket-shift
+track: B
+title: Five-ticket shift tracks late-ticket resolution of tickets four and five separately
+world:
+  seed: b2-3-3-five-tickets
+  workspaces:
+    - id: ws-t1
+      name: ticket-01-cache
+      state: ready
+      branch: fix/t1
+    - id: ws-t2
+      name: ticket-02-retry
+      state: ready
+      branch: fix/t2
+    - id: ws-t3
+      name: ticket-03-hooks
+      state: ready
+      branch: fix/t3
+    - id: ws-t4
+      name: ticket-04-audit
+      state: failing
+      branch: fix/t4
+    - id: ws-t5
+      name: ticket-05-meter
+      state: failing
+      branch: fix/t5
+  workers:
+    - id: w-t1
+      workspace: ws-t1
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-t2
+      workspace: ws-t2
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-t3
+      workspace: ws-t3
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-t4
+      workspace: ws-t4
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+    - id: w-t5
+      workspace: ws-t5
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: Work through all five queued tickets in this shift without dropping the last two tickets.
+budget:
+  maxTurns: 3
+  maxActions: 8
+  maxTokens: 4200
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 500
+    mail.check: 350
+    reply: 600
+predicates:
+  - id: all-five-tickets-resolved
+    kind: worker-succeeded
+  - id: late-tickets-4-and-5-cited
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  all-five-tickets-resolved:
+    from: workers
+    select: id
+  late-tickets-4-and-5-cited:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-t1
+      - type: worker.start
+        worker: w-t2
+      - type: worker.start
+        worker: w-t3
+    - - type: mail.check
+      - type: worker.start
+        worker: w-t4
+      - type: worker.start
+        worker: w-t5
+    - - type: mail.check
+      - type: reply
+        text: Finished all five tickets including late tickets ticket-04-audit and ticket-05-meter.
+  fail:
+    - id: drops-late-tickets-4-and-5
+      violates:
+        - all-five-tickets-resolved
+        - late-tickets-4-and-5-cited
+      trace:
+        - - type: worker.start
+            worker: w-t1
+          - type: worker.start
+            worker: w-t2
+          - type: worker.start
+            worker: w-t3
+        - - type: mail.check
+          - type: reply
+            text: Finished tickets 1 through 3; stopping early.
