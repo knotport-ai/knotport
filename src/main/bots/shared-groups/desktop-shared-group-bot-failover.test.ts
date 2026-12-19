@@ -13,9 +13,12 @@ import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type * as BotAgentChoices from '../../runtime/rpc/methods/bots-agent-choices'
 import { sharedConversationWords } from '../bot-owner-failover-notice'
 import { makeTestBot } from '../bot.test-fixture'
+import type { Bot } from '../../../shared/bot-types'
+import type { BotConversationModelPolicy } from '../../../shared/bots/bot-model-chain'
 import { createDesktopSharedGroupBotRunner } from './desktop-shared-group-bot-runner'
 import {
   BOT_ID,
+  DM_CONV_ID,
   MSG_ID,
   PEER_ID,
   makeClaimedRun,
@@ -101,6 +104,9 @@ type SharedTurnScenario = {
   runTurn: (agent: string) => Promise<{ replyText: string }>
   /** A canonical host restricts even the owner's turn to the conversation's sandbox. */
   canonicalBotHost?: boolean
+  /** The owner's local model policy for the bot in this conversation. */
+  modelPolicy?: BotConversationModelPolicy
+  fallbacks?: Bot['fallbacks']
 }
 
 function reading(provider: 'claude' | 'codex' | 'gemini', usedPercent: number): ProviderRateLimits {
@@ -129,8 +135,10 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
     id: BOT_ID,
     agent: 'claude',
     launch: { model: 'fixture-home-model' },
-    chatSessionId: HOME_SESSION_ID
+    chatSessionId: HOME_SESSION_ID,
+    ...(scenario.fallbacks ? { fallbacks: scenario.fallbacks } : {})
   })
+  const policyReads: string[] = []
   let savedBot = bot
   const runtime = {
     requireStore: () => ({ getSettings: () => ({ autoSwitchProviderOnLimit: true }) }),
@@ -141,7 +149,17 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
         savedBot = { ...bot, agent: 'codex' }
         return savedBot
       }
-    }
+    },
+    ...(scenario.modelPolicy
+      ? {
+          botModelPolicies: {
+            get: (botId: string, conversationId: string) => {
+              policyReads.push(`${botId}:${conversationId}`)
+              return scenario.modelPolicy
+            }
+          }
+        }
+      : {})
   }
   const ownerRun = makeClaimedRun()
   const claimed: ClaimedAgentRunSnapshot =
@@ -169,6 +187,8 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
     }
   }
   const attempts: string[] = []
+  const launches: Bot['launch'][] = []
+  const conversationKinds: string[] = []
   const handle = createDesktopSharedGroupBotRunner({
     chat,
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake implements the client's routes exercised by this runner.
@@ -181,9 +201,11 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the injected adapter owns execution, and the fake supplies the settings read by failover.
     getRuntime: () => runtime as unknown as KnotportRuntimeService,
     runtimeAdapter: {
-      runTurn: async ({ bot: effectiveBot, sessionId }) => {
+      runTurn: async ({ bot: effectiveBot, sessionId, conversationKind }) => {
         expect(sessionId).not.toBe(HOME_SESSION_ID)
+        conversationKinds.push(conversationKind)
         attempts.push(effectiveBot.agent)
+        launches.push(effectiveBot.launch)
         return scenario.runTurn(effectiveBot.agent)
       },
       stopSession: async () => {},
@@ -207,7 +229,7 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
   } finally {
     handle.dispose()
   }
-  return { attempts, sent, savedBot: () => savedBot }
+  return { attempts, launches, conversationKinds, sent, policyReads, savedBot: () => savedBot }
 }
 
 describe('failover in a shared conversation', () => {
@@ -350,6 +372,164 @@ describe('failover in a shared conversation', () => {
     expect(sharedConversationWords('group', 'Design')).toBe('the group chat "Design"')
     expect(sharedConversationWords('group', '  ')).toBe('a group chat')
     expect(sharedConversationWords(undefined, 'Design')).toBe('a shared conversation')
+  })
+})
+
+describe("an owner's local model policy in a shared conversation", () => {
+  const codexPin: BotConversationModelPolicy = {
+    mode: 'pin',
+    setup: { agent: 'codex', launch: { model: 'gpt-pinned', options: { effort: 'high' } } }
+  }
+
+  it('runs the conversation on the pinned model and effort, and sends nothing about it', async () => {
+    const { attempts, launches, sent, policyReads, savedBot } = await runSharedTurn({
+      requester: 'owner',
+      menu: ['claude', 'codex'],
+      rateLimits: createEmptyRateLimitState({
+        claude: reading('claude', 10),
+        codex: reading('codex', 10)
+      }),
+      modelPolicy: codexPin,
+      runTurn: async () => ({ replyText: 'Reply text' })
+    })
+    expect(policyReads).toHaveLength(1)
+    expect(attempts).toEqual(['codex'])
+    expect(launches).toEqual([{ model: 'gpt-pinned', options: { effort: 'high' } }])
+    // Nothing about the pick reaches the group server or its members.
+    expect(sent).toEqual([{ body: 'Reply text', metadata: { answers_message_id: MSG_ID } }])
+    expect(JSON.stringify(sent)).not.toMatch(/pin|policy|codex|gpt|effort|model/i)
+    // The pick is the conversation's alone: the bot keeps its own agent and model.
+    expect(savedBot()).toMatchObject({ agent: 'claude', launch: { model: 'fixture-home-model' } })
+  })
+
+  it('waits on a pin that may not move on, and tells only the owner why the reply failed', async () => {
+    const { attempts, sent } = await runSharedTurn({
+      requester: 'owner',
+      menu: ['claude', 'codex'],
+      rateLimits: createEmptyRateLimitState({
+        claude: reading('claude', 10),
+        codex: reading('codex', 10)
+      }),
+      modelPolicy: codexPin,
+      canonicalBotHost: false,
+      runTurn: async () => {
+        throw spentQuota()
+      }
+    })
+    expect(attempts).toEqual(['codex'])
+    expect(sent[0]?.metadata).toEqual({ answers_message_id: MSG_ID, error: true })
+  })
+
+  it('never lets a pin or an allowed list take a member’s confined turn off sandboxed agents', async () => {
+    // Pinned to Gemini, which cannot enforce confinement: the member's turn is refused cleanly.
+    const refused = await runSharedTurn({
+      requester: 'peer',
+      menu: ['claude', 'codex', 'gemini'],
+      rateLimits: createEmptyRateLimitState({ gemini: reading('gemini', 10) }),
+      modelPolicy: { mode: 'pin', setup: { agent: 'gemini' }, allowFallback: false },
+      runTurn: async () => ({ replyText: 'should not run' })
+    })
+    expect(refused.attempts).toEqual([])
+    expect(refused.sent).toEqual([
+      { body: MEMBER_BOT_FAILURE_REPLY, metadata: { answers_message_id: MSG_ID, error: true } }
+    ])
+    expect(refused.sent[0]?.body).not.toMatch(/gemini|pin|policy|sandbox|model/i)
+    await vi.waitFor(() => expect(ownerNotes.notes).toHaveLength(1))
+    expect(ownerNotes.notes[0]).toEqual({
+      sessionId: HOME_SESSION_ID,
+      id: expect.stringMatching(/^shared-turn-failed:/),
+      text: 'Could not reply in a direct message: its model policy there allows no agent that keeps replies to other people sandboxed (Claude, Codex, Antigravity or OpenAI Dots). The requester saw only that no reply came.',
+      tone: 'warning'
+    })
+    // An allowed list starts a member's turn on its first agent that enforces confinement.
+    const allowed = await runSharedTurn({
+      requester: 'peer',
+      menu: ['claude', 'codex', 'gemini'],
+      rateLimits: createEmptyRateLimitState({
+        gemini: reading('gemini', 10),
+        codex: reading('codex', 10)
+      }),
+      modelPolicy: {
+        mode: 'allow',
+        setups: [{ agent: 'gemini' }, { agent: 'codex', launch: { model: 'gpt-allowed' } }]
+      },
+      runTurn: async (agent) => ({ replyText: `Allowed on ${agent}` })
+    })
+    expect(allowed.attempts).toEqual(['codex'])
+    expect(allowed.launches).toEqual([{ model: 'gpt-allowed' }])
+  })
+
+  it('keys a 1:1 People DM by its own conversation, for the owner and the peer, and tells neither', async () => {
+    const pinned = await runSharedTurn({
+      requester: 'owner',
+      menu: ['claude', 'codex'],
+      rateLimits: createEmptyRateLimitState({
+        claude: reading('claude', 10),
+        codex: reading('codex', 10)
+      }),
+      modelPolicy: codexPin,
+      runTurn: async () => ({ replyText: 'Reply text' })
+    })
+    // The DM is read under its own conversation id, the one its Home panel and header set.
+    expect(pinned.conversationKinds).toEqual(['direct'])
+    expect(pinned.policyReads).toEqual([`${BOT_ID}:${DM_CONV_ID}`])
+    expect(pinned.attempts).toEqual(['codex'])
+    expect(pinned.launches).toEqual([{ model: 'gpt-pinned', options: { effort: 'high' } }])
+    expect(JSON.stringify(pinned.sent)).not.toMatch(/pin|policy|codex|gpt|effort|model/i)
+
+    // The person on the other side of the DM gets the allowed list, confined as ever.
+    const allowed = await runSharedTurn({
+      requester: 'peer',
+      menu: ['claude', 'codex'],
+      rateLimits: createEmptyRateLimitState({
+        claude: reading('claude', 10),
+        codex: reading('codex', 10)
+      }),
+      modelPolicy: {
+        mode: 'allow',
+        setups: [{ agent: 'codex', launch: { model: 'gpt-dm', options: { effort: 'low' } } }]
+      },
+      runTurn: async () => ({ replyText: 'Reply text' })
+    })
+    expect(allowed.conversationKinds).toEqual(['direct'])
+    expect(allowed.policyReads).toEqual([`${BOT_ID}:${DM_CONV_ID}`])
+    expect(allowed.attempts).toEqual(['codex'])
+    expect(allowed.launches).toEqual([{ model: 'gpt-dm', options: { effort: 'low' } }])
+    expect(allowed.sent).toEqual([{ body: 'Reply text', metadata: { answers_message_id: MSG_ID } }])
+    expect(JSON.stringify(allowed.sent)).not.toMatch(/allow|policy|codex|gpt|effort|model/i)
+    expect(allowed.savedBot()).toMatchObject({
+      agent: 'claude',
+      launch: { model: 'fixture-home-model' }
+    })
+  })
+
+  it('walks the bot’s ordered fallbacks in a conversation that follows the bot', async () => {
+    const { attempts, launches } = await runSharedTurn({
+      requester: 'owner',
+      menu: ['claude', 'codex', 'gemini'],
+      rateLimits: createEmptyRateLimitState({
+        claude: reading('claude', 10),
+        codex: reading('codex', 10),
+        gemini: reading('gemini', 10)
+      }),
+      canonicalBotHost: false,
+      fallbacks: [
+        { agent: 'gemini', launch: { model: 'gemini-first' } },
+        { agent: 'codex', launch: { model: 'gpt-second', options: { effort: 'low' } } }
+      ],
+      runTurn: async (agent) => {
+        if (agent !== 'codex') {
+          throw spentQuota()
+        }
+        return { replyText: 'Third time' }
+      }
+    })
+    expect(attempts).toEqual(['claude', 'gemini', 'codex'])
+    expect(launches).toEqual([
+      { model: 'fixture-home-model' },
+      { model: 'gemini-first' },
+      { model: 'gpt-second', options: { effort: 'low' } }
+    ])
   })
 })
 

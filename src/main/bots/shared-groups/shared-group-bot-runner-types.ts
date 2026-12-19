@@ -1,6 +1,7 @@
 // Types for `SharedGroupBotRunner` (Phase 5b desktop host runner).
 import type { Bot, BotAgent } from '../../../shared/bot-types'
 import type { ProviderFailoverCause } from '../../../shared/bots/provider-failover'
+import type { BotConversationModelPolicy } from '../../../shared/bots/bot-model-chain'
 import type { ResolveBotTurnFailoverFn } from '../bot-turn-failover'
 import type {
   AgentRunSnapshot,
@@ -163,6 +164,9 @@ export type SharedGroupBotRunnerDeps = {
   executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
   /** Optional provider failover resolver for pre-flight checks and reactive switches on a failed turn. */
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
+  /** The owner's model policy for the bot in this conversation, kept on this computer only; absent
+   *  or `inherit`, the bot's own primary and fallbacks. */
+  resolveModelPolicy?: (botId: string, conversationId: string) => BotConversationModelPolicy | null
   /** Owner-local notice of a failover; never part of what the conversation's members receive. */
   onProviderSwitched?: (info: BotProviderSwitchNotice) => void
   /** Owner-local notice of a failed turn another requester saw only generically. */

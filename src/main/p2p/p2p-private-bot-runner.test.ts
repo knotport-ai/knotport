@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BotSchema, type Bot, type BotAgent } from '../../shared/bot-types'
+import type { BotConversationModelPolicy } from '../../shared/bots/bot-model-chain'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import type { P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pPushEvent } from '../../shared/p2p/p2p-events'
@@ -533,5 +534,140 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
     runner.dispose()
     alice.dispose()
     bob.dispose()
+  })
+})
+
+const BOB_DM_ID = '0193a600-1122-7000-8abc-0011223344aa'
+const ATLAS_MENTION = [{ kind: 'bot' as const, botId: 'bot_atlas', label: 'Atlas' }]
+
+/** One Private Mode turn on Alice's Atlas, under Alice's local model pick for her People DM with Bob. */
+async function runPrivateTurnWithPolicy(args: {
+  requester: 'owner' | 'peer'
+  policy: BotConversationModelPolicy
+  withPeopleDm?: boolean
+}) {
+  const { relay, aliceId, bobId, alice, bob } = createTwoPeers()
+  const atlas = makeBot('bot_atlas', 'Atlas')
+  const bobEvents: P2pPushEvent[] = []
+  bob.onEvent((e) => bobEvents.push(e))
+  const executed: Bot[] = []
+  const policyReads: string[] = []
+  const runner = new P2pPrivateBotRunner({
+    service: alice,
+    listBots: () => [atlas],
+    getLocalAccountId: () => 'acct_alice',
+    getPeerDisplayName: () => 'Bob',
+    stepThrottleMs: 0,
+    trustStore: createInMemoryNonOwnerTrustStore({ bot_atlas: ['acct_bob'] }),
+    resolveDirectConversationId: (peer) =>
+      args.withPeopleDm !== false && peer === bobId ? BOB_DM_ID : null,
+    resolveModelPolicy: (botId, conversationId) => {
+      policyReads.push(`${botId}:${conversationId}`)
+      return args.policy
+    },
+    executeTurn: async (input) => {
+      executed.push(input.bot)
+      return { replyText: 'Private answer' }
+    },
+    onError: () => {}
+  })
+  try {
+    if (args.requester === 'owner') {
+      await alice.sendPrivateMessage({
+        peerEndpointId: bobId,
+        body: '@Atlas summarize the plan',
+        mentions: ATLAS_MENTION,
+        peerBundle: bob.getPublicKeyBundle()
+      })
+    } else {
+      await alice.setPrivateBotPermission({
+        peerEndpointId: bobId,
+        botId: 'bot_atlas',
+        botName: 'Atlas',
+        mentionableBy: 'members',
+        peerBundle: bob.getPublicKeyBundle()
+      })
+      await waitFor(() =>
+        bob
+          .listPrivateBots(aliceId)
+          .some((b) => b.botId === 'bot_atlas' && b.mentionableBy === 'members')
+      )
+      await bob.sendPrivateMessage({
+        peerEndpointId: aliceId,
+        body: '@Atlas help brainstorm',
+        mentions: ATLAS_MENTION
+      })
+    }
+    await waitFor(() => bob.listPrivateMessages(aliceId).some((m) => m.senderKind === 'bot'))
+    const messages = bob.listPrivateMessages(aliceId)
+    return {
+      atlas,
+      executed,
+      policyReads,
+      reply: messages.find((m) => m.senderKind === 'bot'),
+      peerView: JSON.stringify([messages, bob.listPrivateBots(aliceId), bobEvents]),
+      relayView: JSON.stringify(relay.frames)
+    }
+  } finally {
+    runner.dispose()
+    alice.dispose()
+    bob.dispose()
+  }
+}
+
+describe("an owner's local model policy in Private Mode", () => {
+  it('runs the pin the owner set for their People DM with the peer, and the peer learns nothing of it', async () => {
+    const { atlas, executed, policyReads, reply, peerView, relayView } =
+      await runPrivateTurnWithPolicy({
+        requester: 'owner',
+        policy: {
+          mode: 'pin',
+          setup: { agent: 'codex', launch: { model: 'gpt-pinned', options: { effort: 'high' } } }
+        }
+      })
+    // Private Mode is the same 1:1 chat as the People DM, so it reads the DM's pick.
+    expect(policyReads).toEqual([`bot_atlas:${BOB_DM_ID}`])
+    expect(executed.map((bot) => [bot.agent, bot.launch])).toEqual([
+      ['codex', { model: 'gpt-pinned', options: { effort: 'high' } }]
+    ])
+    expect(reply?.body).toBe('Private answer')
+    expect(peerView).not.toMatch(/gpt-pinned|codex|policy|effort/i)
+    expect(relayView).not.toContain('gpt-pinned')
+    // The pick is the chat's alone: the bot keeps its own agent.
+    expect(atlas.agent).toBe('claude')
+  })
+
+  it("starts a peer's confined turn on the first allowed agent that enforces it, and refuses a pin that cannot", async () => {
+    const allowed = await runPrivateTurnWithPolicy({
+      requester: 'peer',
+      policy: {
+        mode: 'allow',
+        setups: [{ agent: 'gemini' }, { agent: 'codex', launch: { model: 'gpt-allowed' } }]
+      }
+    })
+    expect(allowed.executed.map((bot) => [bot.agent, bot.launch])).toEqual([
+      ['codex', { model: 'gpt-allowed' }]
+    ])
+    expect(allowed.reply?.body).toBe('Private answer')
+    expect(allowed.peerView).not.toMatch(/gpt-allowed|codex|gemini|policy/i)
+
+    const refused = await runPrivateTurnWithPolicy({
+      requester: 'peer',
+      policy: { mode: 'pin', setup: { agent: 'gemini' }, allowFallback: false }
+    })
+    expect(refused.executed).toEqual([])
+    expect(refused.reply?.botMeta?.isError).toBe(true)
+    expect(refused.reply?.body).toBe(MEMBER_BOT_FAILURE_REPLY)
+    expect(refused.peerView).not.toMatch(/gemini|policy|sandbox/i)
+  })
+
+  it("leaves a Private Mode chat with no People DM on the bot's own model", async () => {
+    const { executed, policyReads } = await runPrivateTurnWithPolicy({
+      requester: 'owner',
+      withPeopleDm: false,
+      policy: { mode: 'pin', setup: { agent: 'codex' } }
+    })
+    expect(policyReads).toEqual([])
+    expect(executed.map((bot) => bot.agent)).toEqual(['claude'])
   })
 })

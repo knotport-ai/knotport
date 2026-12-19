@@ -1,5 +1,6 @@
 // Pre-execution non-owner approval gate, Bot Item projection, and reply delivery helpers for P2P Private Mode.
 import type { Bot } from '../../shared/bot-types'
+import type { BotConversationModelPolicy } from '../../shared/bots/bot-model-chain'
 import { BotIdSchema } from '../../shared/conversations/chat-view'
 import type { P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pBotAvatarDescriptor } from '../../shared/p2p/p2p-wire'
@@ -32,6 +33,11 @@ export type P2pPrivateBotRunnerDeps = {
   }) => Promise<ConversationMemoryScopeContext | null>
   executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
+  /** The owner's People DM with the peer: Private Mode is that same 1:1 chat, so the owner's
+   *  model pick for it is keyed by that conversation, as Bot access is. */
+  resolveDirectConversationId?: (peerEndpointId: P2pEndpointId) => string | null
+  /** Read on this computer at each turn; nothing about the pick reaches the peer. */
+  resolveModelPolicy?: (botId: string, conversationId: string) => BotConversationModelPolicy | null
   /** Owner-local notice of a failover; the peer only ever sees the bot working. */
   onProviderSwitched?: (info: BotTurnFailoverSwitch & { botId: string }) => void
   /** Owner-local notice that a member's request failed; the peer read only that no reply came. */

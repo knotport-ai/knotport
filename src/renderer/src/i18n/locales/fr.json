@@ -1637,6 +1637,13 @@
       "retry": "Réessayer",
       "edit": "Modifier",
       "composioKeyDescription": "Une clé pour tous les bots de cet ordinateur, pour les applications que vous connectez via Composio. Vos connexions aux applications sont conservées par Composio.",
+      "fallbacks": {
+        "title": "Modèles de secours",
+        "primary": "Principal · défini ci-dessus",
+        "chatDefaults": "Du chat",
+        "add": "Ajouter un modèle de secours",
+        "note": "Si {{agent}} atteint une limite d’utilisation, reste limité en débit, doit se reconnecter ou ne démarre pas, les chats descendent cette liste dans l’ordre, chacun avec son propre modèle et son niveau d’effort. Les agents déjà essayés, déconnectés ou limités sont ignorés. Sans modèles de secours, Knotport choisit un agent prêt disposant de la plus grande marge."
+      },
       "autoArchive": {
         "after": "Après {{days}} jours",
         "description": "Déplace les chats annexes restés calmes vers History › Archived. Les chats épinglés, non lus ou occupés restent, et tout nouveau message ramène le chat.",
@@ -30745,6 +30752,12 @@
       "settingsSaveFailed": "Impossible d’enregistrer les paramètres OpenAI Dot.",
       "saveChanges": "Enregistrer les modifications"
     },
+    "setupList": {
+      "count": "{{current}} sur {{max}}",
+      "moveDown": "Descendre {{agent}}",
+      "moveUp": "Monter {{agent}}",
+      "remove": "Retirer {{agent}}"
+    },
     "topics": {
       "archivedChats": "Chats archivés"
     }
@@ -31611,5 +31624,38 @@
     "dependencyEdge": "{{from}} avant {{to}}",
     "conflictEdge": "{{from}} et {{to}} sont en conflit",
     "hours": "~{{hours}} h"
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "Bots",
+      "title": "Réglages des bots",
+      "subtitleDirect": "Les bots que {{name}} peut mentionner, et le modèle de chacun ici.",
+      "subtitleGroup": "Les bots que les membres peuvent mentionner, et le modèle de chacun ici.",
+      "empty": "Aucun de vos bots n’est encore dans ce chat.",
+      "allowMembers": "Autoriser les membres à mentionner {{bot}}",
+      "summaryPinned": "Fixé · {{agent}}",
+      "summaryAllowed": "Autorisés · {{number}}",
+      "modeLabel": "Modèle dans ce chat",
+      "modeInherit": "Par défaut du bot",
+      "modePin": "Fixer un modèle",
+      "modeAllow": "Modèles autorisés",
+      "inheritHint": "Ici, les réponses utilisent le modèle et les modèles de secours de {{bot}}.",
+      "unavailable": "Impossible de lire le modèle de {{bot}} ici pour le moment. Son ordinateur est peut-être hors ligne.",
+      "useFallbacks": "Utiliser les secours si {{agent}} ne peut pas répondre",
+      "useFallbacksOn": "Activé : les réponses passent dans l’ordre aux modèles de secours de ce bot.",
+      "useFallbacksOff": "Désactivé : ici, les réponses attendent {{agent}}.",
+      "confinedDirect": "Avec ce choix, les mentions de {{name}} resteront sans réponse : les demandes des autres ne s’exécutent que sur des modèles pouvant être isolés dans un bac à sable.",
+      "confinedGroup": "Avec ce choix, les mentions des autres membres resteront sans réponse : les demandes des autres ne s’exécutent que sur des modèles pouvant être isolés dans un bac à sable.",
+      "fallbacks": "Secours",
+      "fallbacksAutomatic": "Automatique",
+      "addModel": "Ajouter un modèle",
+      "allowedHint": "Les réponses commencent sur le premier modèle prêt et restent dans cette liste.",
+      "saveFailed": "Impossible d’enregistrer le modèle de {{bot}}. Réessayez.",
+      "localMac": "Uniquement sur ce Mac",
+      "localComputer": "Uniquement sur cet ordinateur",
+      "keptOn": "Enregistré sur {{computer}}",
+      "hiddenFromPerson": "Invisible pour {{name}}",
+      "hiddenFromMembers": "Invisible pour les autres membres"
+    }
   }
 }

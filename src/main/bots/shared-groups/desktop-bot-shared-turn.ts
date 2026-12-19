@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto'
 import { sanitizeChatDisplayTitle } from '../../../shared/agent-status/presentation/internal-turn-xml'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { Bot } from '../../../shared/bot-types'
+import { botLaunchSeedOptions } from '../../../shared/bots/bot-launch'
 import type { ConversationChat } from '../../external-conversations/external-conversation-chat'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { startBotSession } from '../bot-chat-session'
 import { switchBotSessionProviderInPlace } from '../bot-provider-failover'
+import { supportedStructuredSeedOptions } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import { requireStructuredHost } from '../bot-structured-host'
 import {
   assertConfinedBotAgentSupported,
@@ -117,6 +119,11 @@ export async function ensureSharedBotTurnSession(args: {
 
   const fullHost = await requireStructuredHost(runtime).catch(() => null)
   const existingRecord = fullHost?.deps.store.getRecord(effectiveSessionId)
+  // The turn's setup brings its own model and options (a fallback's, or a conversation's pick).
+  const picked = botLaunchSeedOptions(input.bot.launch)
+  // Only what the agent offers, as a new session starts with, so a dropped option never re-applies.
+  const supported = picked ? supportedStructuredSeedOptions(input.bot.agent, picked) : {}
+  const launchOptions = Object.keys(supported).length > 0 ? supported : undefined
   if (fullHost && existingRecord && existingRecord.provider !== input.bot.agent) {
     if (confinedPolicy) {
       // A confined session belongs to one agent; its raw state never moves to another in place.
@@ -129,7 +136,24 @@ export async function ensureSharedBotTurnSession(args: {
       sessionId: effectiveSessionId,
       fromAgent: existingRecord.provider,
       targetAgent: input.bot.agent,
-      whenBusy: 'stop'
+      whenBusy: 'stop',
+      ...(launchOptions ? { options: launchOptions } : {})
+    })
+  } else if (
+    fullHost &&
+    existingRecord &&
+    launchOptions &&
+    Object.entries(launchOptions).some(([key, value]) => existingRecord.options?.[key] !== value)
+  ) {
+    // Same agent, another model or effort picked since the session started: it runs on the pick.
+    await switchBotSessionProviderInPlace(runtime, fullHost, {
+      botId: input.bot.id,
+      sessionId: effectiveSessionId,
+      fromAgent: input.bot.agent,
+      targetAgent: input.bot.agent,
+      whenBusy: 'stop',
+      options: launchOptions,
+      reapplyOptions: true
     })
   }
   if (fullHost && existingRecord && !sanitizeChatDisplayTitle(existingRecord.conversationName)) {

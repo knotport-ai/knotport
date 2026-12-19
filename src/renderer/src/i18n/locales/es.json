@@ -1225,6 +1225,13 @@
       "askNewHomeChatDescription": "Pide confirmación antes de que «Nuevo chat principal» sustituya la conversación actual del bot.",
       "memoryAlreadySaved": "Ese dato ya está en la memoria.",
       "memoryNoFact": "Escribe algunas palabras primero.",
+      "fallbacks": {
+        "title": "Alternativas",
+        "primary": "Principal · se define arriba",
+        "chatDefaults": "Del chat",
+        "add": "Añadir alternativa",
+        "note": "Si {{agent}} alcanza un límite de uso, sigue con límites de frecuencia, necesita volver a iniciar sesión o no puede arrancar, los chats bajan por esta lista en orden, cada uno con su propio modelo y esfuerzo. Se omiten los agentes ya probados, sin sesión o limitados. Sin alternativas, Knotport elige cualquier agente disponible con más margen."
+      },
       "autoArchive": {
         "after": "Tras {{days}} días",
         "description": "Mueve los chats laterales sin actividad a History › Archived. Los chats fijados, sin leer u ocupados se quedan, y cualquier mensaje nuevo devuelve el chat.",
@@ -30755,6 +30762,12 @@
       "settingsSaveFailed": "No se pudieron guardar los ajustes de OpenAI Dot.",
       "saveChanges": "Guardar cambios"
     },
+    "setupList": {
+      "count": "{{current}} de {{max}}",
+      "moveDown": "Bajar {{agent}}",
+      "moveUp": "Subir {{agent}}",
+      "remove": "Quitar {{agent}}"
+    },
     "topics": {
       "archivedChats": "Chats archivados"
     }
@@ -31621,5 +31634,38 @@
     "dependencyEdge": "{{from}} antes de {{to}}",
     "conflictEdge": "{{from}} y {{to}} están en conflicto",
     "hours": "~{{hours}} h"
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "Bots",
+      "title": "Ajustes de bots",
+      "subtitleDirect": "Qué bots puede mencionar {{name}} y qué modelo usa cada uno aquí.",
+      "subtitleGroup": "Qué bots pueden mencionar los miembros y qué modelo usa cada uno aquí.",
+      "empty": "Ninguno de tus bots está en este chat todavía.",
+      "allowMembers": "Permitir que los miembros mencionen a {{bot}}",
+      "summaryPinned": "Fijado · {{agent}}",
+      "summaryAllowed": "Permitidos · {{number}}",
+      "modeLabel": "Modelo en este chat",
+      "modeInherit": "Predeterminado del bot",
+      "modePin": "Fijar modelo",
+      "modeAllow": "Modelos permitidos",
+      "inheritHint": "Las respuestas aquí usan el modelo y las alternativas propias de {{bot}}.",
+      "unavailable": "Ahora no se puede leer el modelo de {{bot}} aquí. Puede que su equipo esté sin conexión.",
+      "useFallbacks": "Usar alternativas si {{agent}} no puede responder",
+      "useFallbacksOn": "Activado: las respuestas pasan en orden a las alternativas de este bot.",
+      "useFallbacksOff": "Desactivado: las respuestas aquí esperan a {{agent}}.",
+      "confinedDirect": "Con esta opción, las menciones de {{name}} no tendrán respuesta: las solicitudes de otras personas solo se ejecutan en modelos que pueden aislarse en un sandbox.",
+      "confinedGroup": "Con esta opción, las menciones de otros miembros no tendrán respuesta: las solicitudes de otras personas solo se ejecutan en modelos que pueden aislarse en un sandbox.",
+      "fallbacks": "Alternativas",
+      "fallbacksAutomatic": "Automático",
+      "addModel": "Añadir modelo",
+      "allowedHint": "Las respuestas empiezan en el primero disponible y se quedan en esta lista.",
+      "saveFailed": "No se pudo guardar el modelo de {{bot}}. Vuelve a intentarlo.",
+      "localMac": "Solo en este Mac",
+      "localComputer": "Solo en este equipo",
+      "keptOn": "Guardado en {{computer}}",
+      "hiddenFromPerson": "No visible para {{name}}",
+      "hiddenFromMembers": "No visible para otros miembros"
+    }
   }
 }

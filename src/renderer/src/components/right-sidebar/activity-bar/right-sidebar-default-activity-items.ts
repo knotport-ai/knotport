@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   Files,
   GitBranch,
   House,
@@ -93,6 +94,18 @@ export function getDefaultRightSidebarActivityItems({
       botPageOnly: true,
       labeledTab: isBot
     },
+    ...(isConversationChat
+      ? [
+          {
+            // A People DM's or Group's own bots: who can mention them, and on which model.
+            id: 'conversation-bots' as const,
+            icon: Bot,
+            title: t('conversations.botSettings.tab', 'Bots'),
+            shortcut: '',
+            labeledTab: true
+          }
+        ]
+      : []),
     ...(showsPeopleTab
       ? [
           {

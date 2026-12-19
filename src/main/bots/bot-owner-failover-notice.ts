@@ -11,12 +11,15 @@ import {
 import { writeFailoverNote } from '../providers/failover/session-failover-actions'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { requireStructuredHost } from './bot-structured-host'
+import { ModelPolicyConfinementError } from './shared-groups/non-owner-confinement-enforcement'
 import type { BotTurnFailoverSwitch } from './bot-turn-failover'
 import type {
   BotProviderSwitchNotice,
   BotTurnFailureNotice,
   SharedGroupBotRunnerDeps
 } from './shared-groups/shared-group-bot-runner-types'
+
+const CONFINED_AGENT_NAMES = 'Claude, Codex, Antigravity or OpenAI Dots'
 
 type OwnerNotice = { id: string; text: string; tone: 'notice' | 'warning' }
 
@@ -54,6 +57,9 @@ export function providerSwitchOwnerNotice(info: BotProviderSwitchNotice): string
 
 /** ": the model provider <words>", or nothing when the failure names no provider cause. */
 function turnFailureWhy(error: unknown): string {
+  if (error instanceof ModelPolicyConfinementError) {
+    return `: its model policy there allows no agent that keeps replies to other people sandboxed (${CONFINED_AGENT_NAMES})`
+  }
   const cause = botTurnFailureCause(botTurnFailureEvidence(error))
   return cause ? `: the model provider ${FAILOVER_CAUSE_WORDS[cause.kind]}` : ''
 }

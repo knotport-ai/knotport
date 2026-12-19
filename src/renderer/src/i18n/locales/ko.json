@@ -1175,6 +1175,13 @@
       "askNewHomeChatDescription": "새 홈 채팅이 봇이 이어 가는 대화를 대체하기 전에 확인합니다.",
       "memoryAlreadySaved": "이미 메모리에 있는 내용입니다.",
       "memoryNoFact": "먼저 내용을 입력하세요.",
+      "fallbacks": {
+        "title": "대체 모델",
+        "primary": "기본 · 위에서 설정",
+        "chatDefaults": "채팅 기본값",
+        "add": "대체 모델 추가",
+        "note": "{{agent}}이(가) 사용 한도에 도달하거나, 계속 속도 제한을 받거나, 다시 로그인해야 하거나, 시작할 수 없으면 채팅은 이 목록을 순서대로 내려가며 각 단계마다 자체 모델과 추론 강도를 사용합니다. 이미 시도했거나 로그아웃되었거나 제한된 에이전트는 건너뜁니다. 대체 모델이 없으면 Knotport가 남은 여유가 가장 많은 준비된 에이전트를 선택합니다."
+      },
       "autoArchive": {
         "after": "{{days}}일 후",
         "description": "한동안 조용한 사이드 채팅을 History › Archived로 옮깁니다. 고정, 읽지 않음, 작업 중인 채팅은 남고, 새 메시지가 오면 채팅이 다시 돌아옵니다.",
@@ -30616,6 +30623,12 @@
       "settingsSaveFailed": "OpenAI Dot 설정을 저장할 수 없습니다.",
       "saveChanges": "변경 사항 저장"
     },
+    "setupList": {
+      "count": "{{current}}/{{max}}",
+      "moveDown": "{{agent}} 아래로 이동",
+      "moveUp": "{{agent}} 위로 이동",
+      "remove": "{{agent}} 제거"
+    },
     "topics": {
       "archivedChats": "보관된 채팅"
     }
@@ -31474,5 +31487,38 @@
     "dependencyEdge": "{{from}} 다음에 {{to}}",
     "conflictEdge": "{{from}}와(과) {{to}} 충돌",
     "hours": "약 {{hours}}시간"
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "봇",
+      "title": "봇 설정",
+      "subtitleDirect": "{{name}}님이 멘션할 수 있는 봇과 각 봇이 여기서 쓰는 모델.",
+      "subtitleGroup": "멤버가 멘션할 수 있는 봇과 각 봇이 여기서 쓰는 모델.",
+      "empty": "이 채팅에는 아직 내 봇이 없습니다.",
+      "allowMembers": "멤버가 {{bot}}을(를) 멘션하도록 허용",
+      "summaryPinned": "고정 · {{agent}}",
+      "summaryAllowed": "허용 · {{number}}",
+      "modeLabel": "이 채팅의 모델",
+      "modeInherit": "봇 기본값",
+      "modePin": "모델 고정",
+      "modeAllow": "허용 모델",
+      "inheritHint": "이 채팅의 답장은 {{bot}}의 자체 모델과 대체 모델을 사용합니다.",
+      "unavailable": "지금은 {{bot}}의 이 채팅 모델을 읽을 수 없습니다. 컴퓨터가 오프라인일 수 있습니다.",
+      "useFallbacks": "{{agent}}이(가) 답할 수 없으면 대체 모델 사용",
+      "useFallbacksOn": "켬: 답장이 이 봇의 대체 모델로 차례로 넘어갑니다.",
+      "useFallbacksOff": "끔: 여기서의 답장은 {{agent}}을(를) 기다립니다.",
+      "confinedDirect": "이 설정에서는 {{name}}님의 멘션에 답장하지 않습니다. 다른 사람의 요청은 샌드박스로 격리할 수 있는 모델에서만 실행됩니다.",
+      "confinedGroup": "이 설정에서는 다른 멤버의 멘션에 답장하지 않습니다. 다른 사람의 요청은 샌드박스로 격리할 수 있는 모델에서만 실행됩니다.",
+      "fallbacks": "대체 모델",
+      "fallbacksAutomatic": "자동",
+      "addModel": "모델 추가",
+      "allowedHint": "답장은 목록에서 처음으로 준비된 모델에서 시작하며, 이 목록 안에서만 전환됩니다.",
+      "saveFailed": "{{bot}}의 모델을 저장하지 못했습니다. 다시 시도하세요.",
+      "localMac": "이 Mac에만 저장됨",
+      "localComputer": "이 컴퓨터에만 저장됨",
+      "keptOn": "{{computer}}에 저장됨",
+      "hiddenFromPerson": "{{name}}님에게 보이지 않음",
+      "hiddenFromMembers": "다른 멤버에게 보이지 않음"
+    }
   }
 }

@@ -2105,6 +2105,13 @@
       "memoryNoFact": "Önce birkaç kelime yazın.",
       "askRemoveAccess": "Erişimi kaldırmadan önce sor",
       "askRemoveAccessDescription": "Bir botu paylaştığınız biri erişimini kaybetmeden önce onay iste.",
+      "fallbacks": {
+        "title": "Yedek modeller",
+        "primary": "Birincil · yukarıda ayarlanır",
+        "chatDefaults": "Sohbet gibi",
+        "add": "Yedek model ekle",
+        "note": "{{agent}} bir kullanım sınırına ulaşırsa, hız sınırına takılmaya devam ederse, yeniden oturum açması gerekirse veya başlayamazsa sohbetler bu listede sırayla aşağı iner; her adım kendi modelini ve efor düzeyini kullanır. Zaten denenmiş, oturumu kapalı veya sınırlı ajanlar atlanır. Yedek model yoksa Knotport en çok payı kalan hazır ajanı seçer."
+      },
       "autoArchive": {
         "after": "{{days}} gün sonra",
         "description": "Sessiz kalan yan sohbetleri History › Archived bölümüne taşır. Sabitlenmiş, okunmamış ve meşgul sohbetler kalır; yeni bir mesaj sohbeti geri getirir.",
@@ -30512,6 +30519,12 @@
       "settingsSaveFailed": "OpenAI Dot ayarları kaydedilemedi.",
       "saveChanges": "Değişiklikleri kaydet"
     },
+    "setupList": {
+      "count": "{{current}} / {{max}}",
+      "moveDown": "{{agent}} aşağı taşı",
+      "moveUp": "{{agent}} yukarı taşı",
+      "remove": "{{agent}} kaldır"
+    },
     "topics": {
       "archivedChats": "Arşivlenmiş sohbetler"
     }
@@ -31544,5 +31557,38 @@
     "dependencyEdge": "{{to}} öncesinde {{from}}",
     "conflictEdge": "{{from}} ile {{to}} çakışıyor",
     "hours": "~{{hours}} sa"
+  },
+  "conversations": {
+    "botSettings": {
+      "tab": "Botlar",
+      "title": "Bot ayarları",
+      "subtitleDirect": "{{name}} hangi botlardan bahsedebilir ve her bot burada hangi modeli kullanır.",
+      "subtitleGroup": "Üyeler hangi botlardan bahsedebilir ve her bot burada hangi modeli kullanır.",
+      "empty": "Bu sohbette henüz botlarınızdan hiçbiri yok.",
+      "allowMembers": "Üyelerin {{bot}} botundan bahsetmesine izin ver",
+      "summaryPinned": "Sabit · {{agent}}",
+      "summaryAllowed": "İzinli · {{number}}",
+      "modeLabel": "Bu sohbetteki model",
+      "modeInherit": "Bot varsayılanı",
+      "modePin": "Modeli sabitle",
+      "modeAllow": "İzinli modeller",
+      "inheritHint": "Buradaki yanıtlar {{bot}} botunun kendi modelini ve yedek modellerini kullanır.",
+      "unavailable": "{{bot}} botunun buradaki modeli şu anda okunamıyor. Bilgisayarı çevrimdışı olabilir.",
+      "useFallbacks": "{{agent}} yanıt veremezse yedek modelleri kullan",
+      "useFallbacksOn": "Açık: yanıtlar sırayla bu botun yedek modellerine geçer.",
+      "useFallbacksOff": "Kapalı: buradaki yanıtlar {{agent}} için bekler.",
+      "confinedDirect": "Bu seçimle {{name}} tarafından yapılan bahsetmeler yanıtlanmaz: başkalarının istekleri yalnızca korumalı alanda çalışabilen modellerde çalışır.",
+      "confinedGroup": "Bu seçimle diğer üyelerin bahsetmeleri yanıtlanmaz: başkalarının istekleri yalnızca korumalı alanda çalışabilen modellerde çalışır.",
+      "fallbacks": "Yedek modeller",
+      "fallbacksAutomatic": "Otomatik",
+      "addModel": "Model ekle",
+      "allowedHint": "Yanıtlar listedeki ilk hazır modelde başlar ve bu listede kalır.",
+      "saveFailed": "{{bot}} için model kaydedilemedi. Tekrar deneyin.",
+      "localMac": "Yalnızca bu Mac’te",
+      "localComputer": "Yalnızca bu bilgisayarda",
+      "keptOn": "{{computer}} üzerinde saklanır",
+      "hiddenFromPerson": "{{name}} göremez",
+      "hiddenFromMembers": "Diğer üyeler göremez"
+    }
   }
 }
