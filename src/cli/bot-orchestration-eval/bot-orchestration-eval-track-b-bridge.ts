@@ -28,6 +28,7 @@ type BridgePlan = {
   concurrency?: number
   timeoutMs?: number
   maxInfraRetries?: number
+  resume?: boolean
   transcriptDir?: string | null
   checkpointPath?: string | null
   trials: TrialPlanEntry[]
@@ -261,10 +262,52 @@ async function main(): Promise<void> {
     await installGitPushGuard(standIn.dir)
     const timeoutMs = plan.timeoutMs ?? 240_000
     const maxRetries = Math.max(0, Math.min(3, plan.maxInfraRetries ?? 2))
-    const concurrency = Math.max(1, Math.min(2, plan.concurrency ?? 2))
-    let completedCount = 0
+    const concurrency = Math.max(1, Math.min(8, plan.concurrency ?? 2))
+
+    const completedByKey = new Map<string, Record<string, unknown>>()
+    const trialKey = (entry: { taskId: string; arm: string; model: string; trial: number }) =>
+      `${entry.model}\0${entry.taskId}\0${entry.arm}\0${entry.trial}`
+
+    if (plan.resume && plan.checkpointPath) {
+      const existing = await readFile(plan.checkpointPath, 'utf8').catch(() => '')
+      for (const line of existing.split('\n')) {
+        const trimmed = line.trim()
+        if (!trimmed) {
+          continue
+        }
+        try {
+          const parsed: unknown = JSON.parse(trimmed)
+          if (
+            typeof parsed === 'object' &&
+            parsed !== null &&
+            'taskId' in parsed &&
+            'arm' in parsed &&
+            'model' in parsed &&
+            'trial' in parsed
+          ) {
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: validated key fields from prior bridge checkpoint JSONL
+            const record = parsed as Record<string, unknown>
+            const key = `${String(record.model)}\0${String(record.taskId)}\0${String(record.arm)}\0${String(record.trial)}`
+            completedByKey.set(key, record)
+          }
+        } catch {
+          // Ignore partial trailing line if a prior run was interrupted mid-write.
+        }
+      }
+      if (completedByKey.size > 0) {
+        process.stderr.write(
+          `[track-b-live] resumed ${completedByKey.size}/${plan.trials.length} completed trial(s) from checkpoint (concurrency=${concurrency})\n`
+        )
+      }
+    }
+
+    let completedCount = completedByKey.size
 
     const jobs = plan.trials.map((entry) => async () => {
+      const existingVerdict = completedByKey.get(trialKey(entry))
+      if (existingVerdict) {
+        return { ...existingVerdict, step: entry.step }
+      }
       const scenario = scenarioById.get(entry.scenarioId)!
       let retries = 0
       let thread: EvalThreadOutcome | null = null

@@ -496,7 +496,7 @@ export function assembleTrackBScorecard({
     verdicts,
     notes: [
       `Live Track B ablation manifest: ${manifest.id} (${runnableTasks.length} non-held-out orchestration-eval tasks, excludeHeldOut=${String(manifest.excludeHeldOut)}).`,
-      `Models evaluated: ${targets.map((t) => `${t.agent}:${t.model}`).join(', ')} (k=${trialCount}, seed=${String(seed)}, concurrency=${Math.max(1, Math.min(2, concurrency))}).`,
+      `Models evaluated: ${targets.map((t) => `${t.agent}:${t.model}`).join(', ')} (k=${trialCount}, seed=${String(seed)}, concurrency=${Math.max(1, Math.min(8, concurrency))}).`,
       `USD costs normalized from runner/prices.jsonc (${priceTable.effectiveDate}); provider-reported Claude costs and raw per-trial transcripts are archived alongside this scorecard.`,
       ...(infraErrors > 0
         ? [`Infrastructure failures recorded honestly without exclusion: ${infraErrors} trial(s).`]
@@ -531,6 +531,7 @@ export async function runTrackBLive({
   seed = '42',
   concurrency = 2,
   timeoutMs = 240_000,
+  resume = false,
   outDir = null,
   benchSha = null,
   harnessSha = null
@@ -595,9 +596,10 @@ export async function runTrackBLive({
       `${JSON.stringify(
         {
           knotportCheckout: repoRoot,
-          concurrency: Math.max(1, Math.min(2, concurrency)),
+          concurrency: Math.max(1, Math.min(8, concurrency)),
           timeoutMs,
           maxInfraRetries: 2,
+          resume,
           transcriptDir: resolvedOut ? path.join(resolvedOut, 'transcripts') : null,
           checkpointPath: resolvedOut ? path.join(resolvedOut, 'trials.jsonl') : null,
           trials: plannedTrials

@@ -188,7 +188,8 @@ export async function runTrackCommand(flags) {
           targets: parseTargetList(flags.get('targets')),
           taskIds,
           concurrency,
-          timeoutMs
+          timeoutMs,
+          resume: flags.get('resume') === 'true'
         })
 
     if (outDir) {
