@@ -1,4 +1,3 @@
-import { isMobilePageDisabled } from '@/constants/mobile-phone'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { findPrevLiveNonTaskStackHistoryIndex } from './workspace-navigation-history'
 import { createContactChatNavigation } from './contact-chat-navigation'
@@ -33,14 +32,9 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     previousViewBeforeSkills: 'terminal',
     pendingSkillShareId: null,
     pendingSkillsSharedView: false,
-    previousViewBeforeMobile: 'terminal',
     previousViewBeforePlugins: 'terminal',
     previousViewBeforeArtifacts: 'terminal',
-    setActiveView: (view) => {
-      if (!isMobilePageDisabled(view)) {
-        set({ activeView: view })
-      }
-    },
+    setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
     taskResumeState: undefined,
     taskListPosition: null,

@@ -1,10 +1,8 @@
-import { isMobilePageDisabled } from '@/constants/mobile-phone'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import {
   shouldShowArtifactsButton,
   shouldShowAutomationsButton,
-  shouldShowMobileButton,
   shouldShowSkillsButton
 } from '@/components/sidebar/chrome/SidebarNav'
 import { navigateFromRail } from './app-rail-navigation'
@@ -20,24 +18,18 @@ const DESTINATION_VISIBLE: Record<
   tasks: (settings) => settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
   artifacts: shouldShowArtifactsButton,
-  skills: shouldShowSkillsButton,
-  mobile: shouldShowMobileButton
+  skills: shouldShowSkillsButton
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
 const DESTINATION_SETTING: Record<
   AppRailDestinationId,
-  | 'showTasksButton'
-  | 'showAutomationsButton'
-  | 'showArtifactsButton'
-  | 'showSkillsButton'
-  | 'showMobileButton'
+  'showTasksButton' | 'showAutomationsButton' | 'showArtifactsButton' | 'showSkillsButton'
 > = {
   tasks: 'showTasksButton',
   automations: 'showAutomationsButton',
   artifacts: 'showArtifactsButton',
-  skills: 'showSkillsButton',
-  mobile: 'showMobileButton'
+  skills: 'showSkillsButton'
 }
 
 /** Show or hide a rail page. Like Settings' switch, hiding the current page leaves it open; only the button goes. */
@@ -49,8 +41,7 @@ const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> 
   tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
   artifacts: (state) => state.openArtifactsPage(),
-  skills: (state) => state.openSkillsPage(),
-  mobile: (state) => state.openMobilePage()
+  skills: (state) => state.openSkillsPage()
 }
 
 function isRailDestinationId(value: string): value is AppRailDestinationId {
@@ -67,7 +58,7 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
 }
 
 export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null =>
-  isRailDestinationId(s.activeView) && !isMobilePageDisabled(s.activeView) ? s.activeView : null
+  isRailDestinationId(s.activeView) ? s.activeView : null
 
 /**
  * Open a rail destination. From Settings this runs only after its discard check approves, and Settings closes first so
@@ -75,9 +66,6 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
  * destination is left as it is: re-opening would reset its page state.
  */
 export function activateRailDestination(id: AppRailDestinationId): void {
-  if (isMobilePageDisabled(id)) {
-    return
-  }
   navigateFromRail(() => {
     if (useAppStore.getState().activeView === 'settings') {
       useAppStore.getState().closeSettingsPage()

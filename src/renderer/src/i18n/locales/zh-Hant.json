@@ -3903,8 +3903,6 @@
         "f000b2ff76": "沒有作用中的工作樹",
         "7a64b31991": "遠端執行環境運作時，無法建立本機終端機",
         "ef223fbb6b": "有裝置嘗試連線但未配對",
-        "11992d0337": "如果這是你的手機或其他 Knotport 用戶端，請從設定 → 行動版重新配對。",
-        "6573cfe955": "開啟行動版設定",
         "unresolvedTerminalWorktreeOwner": "由於無法解析工作樹擁有者，無法建立終端機"
       },
       "useSettingsNavigationMetadata": {
@@ -7961,7 +7959,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "搜尋",
-          "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "自動化",
           "fee535205b": "任務",
           "artifacts": "網路",
@@ -16879,38 +16876,19 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "繼續",
-          "3f90dbd274": "完成",
           "b622eba64d": "返回",
           "65b3f2e8bc": "產生…",
           "27735e5f4e": "配對 QR Code",
-          "010dddcf27": "複製配對碼",
-          "4c1df4eba7": "無法掃描？",
           "85067b9e06": "重新整理網路介面",
           "dfd2aa9d5d": "網路",
-          "3960f5c339": "第 2 步（共 2 步）",
           "3241f3c26a": "安裝 QR Code",
           "aa97420ba4": "複製安裝連結",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "用手機相機掃描此下載 QR 碼。已經安裝 Knotport Mobile？繼續到第 2 步查看配對 QR 碼。",
-          "0d9b33299e": "下載 App。",
-          "92ddfdfa1f": "第 1 步（共 2 步）",
           "ff48d9d520": "與另一台裝置配對",
           "f9cbf4bb53": "撤銷裝置",
           "34f878d04f": "撤銷 {{value0}}",
-          "94829abdb1": "已配對",
-          "266c18c105": "開啟 Knotport Mobile 從上次中斷的地方繼續，或配對其他裝置。",
-          "5410d55d79": "Knotport Mobile",
-          "10d27b4cba": "開始使用",
-          "da1d5e5ed0": "可用於",
-          "ec0607bf66": "支援的手機平台",
-          "b4ccce5cb7": "透過手機控制 Knotport。離開辦公桌時，也能查看代理程式狀態、審查變更並啟動任務。",
-          "cd4e5e816f": "你的工作區就在你的口袋裡。",
           "a6cffbbb0b": "產生配對碼",
-          "e59a252eca": "重新產生配對碼",
-          "d0b52871ce": "你的手機已配對。",
-          "051978a785": "你的手機已配對。",
           "pairingQrError": "無法將此配對碼呈現為 QR Code。請改為將其複製到 Knotport Mobile。",
           "noRelayCode": "沒有可用的配對碼",
           "noPairingCode": "沒有可用的配對碼",
@@ -16918,10 +16896,6 @@
           "qrRenderFailed": "無法呈現 QR Code — 複製下面的配對碼",
           "qrGeneratePrompt": "產生配對碼以繼續",
           "pairingCodeReady": "配對碼已準備就緒",
-          "pairThisMac": "將此 Mac 配對。",
-          "pairThisPc": "與這台電腦配對。",
-          "pairThisComputer": "配對這台電腦。",
-          "directAddressDisclosure": "本機連線",
           "directAddressHint": "可選。選擇手機在附近（同一 Wi‑Fi 或 Tailscale）時使用的位址，通常比 Relay 更快。外出時仍走 Relay。",
           "androidHelp": {
             "guide": "安裝指南"
@@ -16929,7 +16903,6 @@
           "openAppAndScan": "開啟 Knotport Mobile，點選 <strong>配對電腦</strong>，然後掃描 QR 碼。"
         },
         "MobilePage": {
-          "e17393c6a3": "手機預覽",
           "baea63c445": "複製連結失敗",
           "fad833de8d": "安裝連結已複製",
           "6a66e38943": "複製配對碼失敗",
@@ -16941,67 +16914,12 @@
           "diagnosticsCopied": "已複製診斷資訊",
           "diagnosticsCopyFailed": "無法複製診斷資訊"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "關閉 · Esc",
-          "9883b58693": "關閉 Knotport Mobile",
-          "fb5f28330e": "在側邊欄中顯示",
-          "c669abcf8f": "從側邊欄隱藏",
-          "e1c7b4a92d": "在設定 > 行動版中設定。",
-          "f3d8e5b71a": "將捷徑新增回左側邊欄。"
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "終端機工作階段",
-          "93217b41c1": "工作樹清單",
-          "89c7713645": "Knotport Mobile 主螢幕"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "下載 APK",
               "openAppStore": "開啟 App Store"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "任務",
-            "cf3f98fa3f": "已斷開連線",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "電腦",
-            "af761a0c0d": "設定",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "繼續上次的工作",
-            "c2a0215163": "等待輸入",
-            "0c14dac908": "2 分鐘前",
-            "609517273b": "工作中",
-            "005afbad3d": "剛剛",
-            "04a94cadee": "40 個工作樹 · 5 個使用中",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "配對電腦",
-            "d08ee9c466": "新工作區",
-            "aa44b4a6b2": "瀏覽你的議題與審查",
-            "eda5c8d01b": "自動化",
-            "cd2ad5b641": "排程代理程式工作並檢視執行紀錄"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "傳送",
-            "69334b4b10": "語音聽寫",
-            "29f2d13839": "輸入命令…",
-            "fa22927f13": "貼上",
-            "985373052e": "切換到手機模式",
-            "606aa93192": "檔案",
-            "94febb0976": "原始碼控制",
-            "8d6516312d": "2 個終端機 · claude 使用中",
-            "8fd998acd3": "返回"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "使用中",
-            "79a24ff530": "已固定",
-            "22971156df": "存放庫",
-            "17f9e0d226": "最近的",
-            "0e3e809a4b": "篩選",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "返回"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -23921,7 +23839,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "手機 · 即將推出"
+      "popover": {
+        "title": "配對手機",
+        "installTitle": "取得 Knotport Mobile",
+        "installHint": "用手機相機掃描即可安裝，裝好後再回來配對。",
+        "codeCopied": "代碼已複製",
+        "lanCodeIntro": "在同一個網路上？選擇「輸入代碼」，然後輸入：",
+        "copyCode": "複製代碼",
+        "copyLink": "複製連結",
+        "regenerate": "重新產生",
+        "pairedOn": "{{date}} 配對",
+        "activeNow": "目前在線",
+        "lastSeen": "上次上線 {{date}}",
+        "notConnectedYet": "尚未連線",
+        "noDevices": "這台電腦尚未配對任何手機。",
+        "loadingDevices": "正在載入已配對的手機…",
+        "gatewayConnected": "{{gateway}} · 已連線",
+        "gatewayConnecting": "{{gateway}} · 正在連線…",
+        "gatewayRoute": "閘道 · {{route}}",
+        "getApp": "取得 App",
+        "pairedCount": "已配對 {{count}} 支",
+        "close": "關閉",
+        "pairTab": "配對裝置",
+        "pairedTab": "已配對（{{count}}）",
+        "unpairedDeviceHint": "如果這是你的手機或其他 Knotport 用戶端，請重新配對。"
+      }
     }
   },
   "dashboardPopout": {

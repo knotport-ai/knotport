@@ -29,12 +29,15 @@ export function MobileCloudGatewayManager({
   status,
   busy,
   onBusyChange,
-  onStatus
+  onStatus,
+  trigger
 }: {
   status: MobileGatewayStatus
   busy: boolean
   onBusyChange: (busy: boolean) => void
   onStatus: (status: MobileGatewayStatus, routeChanged: boolean) => void
+  /** A compact surface (the Phone popover footer) supplies its own quiet trigger in place of the Cloud route row. */
+  trigger?: React.ReactElement
 }): React.JSX.Element {
   const t = useTranslate()
   const fieldId = useId()
@@ -167,30 +170,34 @@ export function MobileCloudGatewayManager({
         }
       }}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1 basis-32">
-          <p className="text-sm font-medium">
-            {t('components.mobile.gateways.design.route', 'Cloud route')}
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            {current ? (
-              <span
-                className="max-w-full truncate text-xs text-foreground/80"
-                title={current.relayLabel}
-              >
-                {current.relayLabel}
-              </span>
-            ) : null}
-            {indicator}
+      {trigger ? (
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="min-w-0 flex-1 basis-32">
+            <p className="text-sm font-medium">
+              {t('components.mobile.gateways.design.route', 'Cloud route')}
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {current ? (
+                <span
+                  className="max-w-full truncate text-xs text-foreground/80"
+                  title={current.relayLabel}
+                >
+                  {current.relayLabel}
+                </span>
+              ) : null}
+              {indicator}
+            </div>
+            {reachHint ? <p className="mt-1 text-xs text-muted-foreground">{reachHint}</p> : null}
           </div>
-          {reachHint ? <p className="mt-1 text-xs text-muted-foreground">{reachHint}</p> : null}
+          <DialogTrigger asChild>
+            <Button type="button" variant="outline" size="sm" disabled={busy}>
+              {t('components.mobile.gateways.design.manage', 'Manage gateways')}
+            </Button>
+          </DialogTrigger>
         </div>
-        <DialogTrigger asChild>
-          <Button type="button" variant="outline" size="sm" disabled={busy}>
-            {t('components.mobile.gateways.design.manage', 'Manage gateways')}
-          </Button>
-        </DialogTrigger>
-      </div>
+      )}
       <DialogContent
         size="list"
         scrollable

@@ -9,7 +9,7 @@ import {
   type MobilePairingConnectionMode
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 
-/** Resolve persisted mode and sign-in consistently across MobilePage and MobilePane. */
+/** Resolve persisted mode and sign-in consistently across the Phone popover and MobilePane. */
 export function useMobilePairingConnectionMode(): [
   MobilePairingConnectionMode,
   React.Dispatch<React.SetStateAction<MobilePairingConnectionMode>>

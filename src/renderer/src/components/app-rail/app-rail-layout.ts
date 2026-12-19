@@ -7,13 +7,7 @@ export const APP_RAIL_WIDTH = 40
 export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'
 
 /** Pages that live on the rail below Workspaces, in this order. Each fills the page and hides the list. */
-export const APP_RAIL_DESTINATION_IDS = [
-  'tasks',
-  'automations',
-  'artifacts',
-  'skills',
-  'mobile'
-] as const
+export const APP_RAIL_DESTINATION_IDS = ['tasks', 'automations', 'artifacts', 'skills'] as const
 export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
 
 type AppRailPageState = Pick<UISlice, 'activeView'>

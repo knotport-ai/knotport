@@ -15,9 +15,7 @@ const OPEN_PAGE: Record<(typeof APP_RAIL_DESTINATION_IDS)[number], (s: AppState)
   tasks: (s) => s.openTaskPage(),
   automations: (s) => s.openAutomationsPage(),
   artifacts: (s) => s.openArtifactsPage(),
-  skills: (s) => s.openSkillsPage(),
-  // Exercise recovery from a stale rail view even while new mobile navigation is disabled.
-  mobile: () => useAppStore.setState({ activeView: 'mobile', previousViewBeforeMobile: 'terminal' })
+  skills: (s) => s.openSkillsPage()
 }
 
 const initial = useAppStore.getState()
@@ -121,13 +119,4 @@ it('elsewhere the list commands keep their behavior', () => {
     window.removeEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
   }
   expect(fired).toBe(0)
-})
-
-it('ignores mobile navigation from the workspace while Phone is coming soon', () => {
-  setUp(true, true)
-  const state = useAppStore.getState()
-  state.openMobilePage()
-  expect(useAppStore.getState().activeView).toBe('terminal')
-  state.setActiveView('mobile')
-  expect(useAppStore.getState().activeView).toBe('terminal')
 })

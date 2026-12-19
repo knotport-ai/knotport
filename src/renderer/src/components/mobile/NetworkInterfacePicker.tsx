@@ -25,6 +25,7 @@ export type NetworkInterfacePickerProps = {
   disabled?: boolean
   className?: string
   id?: string
+  triggerVariant?: 'outline' | 'row'
 }
 
 export function NetworkInterfacePicker({
@@ -38,7 +39,8 @@ export function NetworkInterfacePicker({
   beforeCustomAddressChange,
   disabled = false,
   className,
-  id
+  id,
+  triggerVariant
 }: NetworkInterfacePickerProps): React.JSX.Element {
   const t = useTranslate()
   const options = useMemo<AddressOption[]>(
@@ -82,6 +84,7 @@ export function NetworkInterfacePicker({
       disabled={disabled}
       className={className}
       id={id}
+      triggerVariant={triggerVariant}
       formatCustomLabel={formatCustomAddressLabel}
       customSectionLabel={t(
         'auto.components.mobile.NetworkInterfacePicker.custom-section',

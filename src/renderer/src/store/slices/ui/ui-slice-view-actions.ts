@@ -1,4 +1,3 @@
-import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { rewindHistoryIndexPastView } from './workspace-navigation-history'
 import { isAutomationsHistoryEntry } from './automations-page-location'
@@ -144,20 +143,6 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
-      })),
-    openMobilePage: () => {
-      if (MOBILE_PHONE_COMING_SOON) {
-        return
-      }
-      set((state) => ({
-        activeView: 'mobile',
-        previousViewBeforeMobile:
-          state.activeView === 'mobile' ? state.previousViewBeforeMobile : state.activeView
-      }))
-    },
-    closeMobilePage: () =>
-      set((state) => ({
-        activeView: state.previousViewBeforeMobile
       })),
     // Guarded no-op: the legacy Plugins page was removed so internal callers never switch to an unmounted view.
     openPluginsPage: () => {},

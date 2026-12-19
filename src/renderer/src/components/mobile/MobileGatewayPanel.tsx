@@ -1,26 +1,12 @@
-import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { ChevronDown, Cloud, Monitor } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isTailnetIPv4Address } from '../../../../shared/network/tailnet-address'
-import {
-  reachablePairingInterfaces,
-  type PairingNetworkInterface
-} from '../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
-import { MobileCloudGatewayManager, type MobileGatewayStatus } from './MobileCloudGatewayManager'
+import { MobileCloudGatewayManager } from './MobileCloudGatewayManager'
+import { useMobileGatewayStatus } from './use-mobile-gateway-status'
 
 const PRIVATE_NETWORK_INTERFACE =
   /^(?:utun|tun|tap|wg|wt|zt|ppp|ipsec|feth)|wireguard|zerotier|vpn/i
-
-const routeKey = (status: MobileGatewayStatus): string =>
-  JSON.stringify([
-    status.publicAccess,
-    status.publicUrl,
-    status.link?.relayGatewayId,
-    status.link?.url,
-    status.link?.connected
-  ])
 
 export function MobileGatewayPanel({
   onChanged,
@@ -30,54 +16,7 @@ export function MobileGatewayPanel({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [status, setStatus] = useState<MobileGatewayStatus>()
-  const [networks, setNetworks] = useState<PairingNetworkInterface[]>()
-  const [busy, setBusy] = useState(false)
-
-  const previousRoute = useRef<string | undefined>(undefined)
-  const revision = useRef(0)
-  const route = status && routeKey(status)
-  useEffect(() => {
-    if (previousRoute.current !== undefined && route !== previousRoute.current) {
-      onChanged?.()
-    }
-    previousRoute.current = route
-  }, [route, onChanged])
-
-  useEffect(() => {
-    if (busy) {
-      return
-    }
-    let live = true
-    const refresh = (): void => {
-      const request = ++revision.current
-      void window.api.mobile
-        .gatewayLink({ action: 'status' })
-        .then((result) => {
-          if (live && request === revision.current) {
-            setStatus(result.ok ? result : undefined)
-          }
-        })
-        .catch(() => {
-          if (live && request === revision.current) {
-            setStatus(undefined)
-          }
-        })
-      void window.api.mobile
-        .listNetworkInterfaces()
-        .then(({ interfaces }) => live && setNetworks(reachablePairingInterfaces(interfaces)))
-        .catch(() => undefined)
-    }
-    const stop = installWindowVisibilityInterval({
-      run: refresh,
-      intervalMs: 5_000,
-      slowWhileUnfocused: true
-    })
-    return () => {
-      live = false
-      stop()
-    }
-  }, [busy])
+  const { status, networks, busy, onBusyChange, onStatus } = useMobileGatewayStatus(onChanged)
 
   if (!status) {
     return null
@@ -145,19 +84,8 @@ export function MobileGatewayPanel({
           <MobileCloudGatewayManager
             status={status}
             busy={busy}
-            onBusyChange={(active) => {
-              if (active) {
-                revision.current += 1
-              }
-              setBusy(active)
-            }}
-            onStatus={(next, routeChanged) => {
-              if (routeChanged) {
-                previousRoute.current = routeKey(next)
-                onChanged?.()
-              }
-              setStatus(next)
-            }}
+            onBusyChange={onBusyChange}
+            onStatus={onStatus}
           />
         </div>
       </div>

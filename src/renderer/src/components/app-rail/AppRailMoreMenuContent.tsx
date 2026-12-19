@@ -23,7 +23,7 @@ export type AppRailMoreDestination = {
   current: boolean
   /** The page moves focus itself when it opens (Automations' title), so the menu must not refocus its trigger. */
   ownsFocusOnOpen?: boolean
-  onSelect?: () => void
+  onSelect: () => void
 }
 
 export function AppRailMoreMenuContent({
@@ -62,10 +62,9 @@ export function AppRailMoreMenuContent({
       {destinations.map((destination) => (
         <DropdownMenuItem
           key={destination.id}
-          disabled={!destination.onSelect}
           onSelect={() => {
             yieldCloseFocusRef.current = destination.ownsFocusOnOpen === true
-            destination.onSelect?.()
+            destination.onSelect()
           }}
           aria-current={destination.current ? 'page' : undefined}
         >

@@ -133,6 +133,5 @@ export type PersistedTopLevelView =
   | 'skills'
   | 'plugins'
   | 'artifacts'
-  | 'mobile'
 
 export type TopLevelView = PersistedTopLevelView | 'contact-chat' | 'group-chat'

@@ -3921,8 +3921,6 @@
         "f000b2ff76": "Nenhuma worktree ativa",
         "7a64b31991": "A criação de terminal local não está disponível enquanto um runtime remoto está ativo",
         "ef223fbb6b": "Um dispositivo tentou se conectar, mas não está pareado",
-        "11992d0337": "Se este era o seu celular ou outro cliente Knotport, pareie-o novamente em Configurações → Mobile.",
-        "6573cfe955": "Abrir Configurações do Mobile",
         "unresolvedTerminalWorktreeOwner": "A criação de terminal não está disponível porque não foi possível determinar o proprietário da worktree",
         "unsent_notes_close_canceled": "A aba do navegador {{value0}} tem notas não enviadas, e o usuário a manteve aberta"
       },
@@ -13751,7 +13749,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Buscar",
-          "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automações",
           "fee535205b": "Tarefas",
           "artifacts": "Artefatos",
@@ -18518,81 +18515,20 @@
         }
       },
       "mobile": {
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "Tarefas",
-            "cf3f98fa3f": "Desconectado",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Desktops",
-            "af761a0c0d": "Configurações",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "Volte a trabalhar",
-            "c2a0215163": "Esperando entrada",
-            "0c14dac908": "2m",
-            "609517273b": "Trabalhando",
-            "005afbad3d": "agora mesmo",
-            "04a94cadee": "40 worktrees · 5 ativos",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "Emparelhar um computador",
-            "d08ee9c466": "Novo espaço de trabalho",
-            "aa44b4a6b2": "Explore suas issues e revisões",
-            "eda5c8d01b": "Automações",
-            "cd2ad5b641": "Agende o trabalho do agente e visualize execuções"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Enviar",
-            "69334b4b10": "Ditado por voz",
-            "29f2d13839": "Digite um comando…",
-            "fa22927f13": "Colar",
-            "985373052e": "Mudar para o modo celular",
-            "606aa93192": "Arquivos",
-            "94febb0976": "Controle de código-fonte",
-            "8d6516312d": "2 terminais · claude ativo",
-            "8fd998acd3": "Voltar"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "Ativa",
-            "79a24ff530": "Fixada",
-            "22971156df": "Repo",
-            "17f9e0d226": "Recente",
-            "0e3e809a4b": "Filtro",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Voltar"
-          }
-        },
         "MobileHero": {
-          "a8fb43cf1c": "Continuar",
-          "3f90dbd274": "Concluído",
           "b622eba64d": "Voltar",
           "65b3f2e8bc": "Gerando…",
           "27735e5f4e": "QR de Pareamento",
-          "010dddcf27": "Copiar código de pareamento",
-          "4c1df4eba7": "Não consegue escanear?",
           "85067b9e06": "Atualizar interfaces de rede",
           "dfd2aa9d5d": "Rede",
-          "3960f5c339": "Etapa 2 de 2",
           "3241f3c26a": "QR de Instalação",
           "aa97420ba4": "Copiar link de instalação",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "Leia este QR de download com a câmera do celular. Já tem o Knotport Mobile? Continue para a etapa 2 para ver o QR de pareamento.",
-          "0d9b33299e": "Baixe o app.",
-          "92ddfdfa1f": "Etapa 1 de 2",
           "ff48d9d520": "Parear outro dispositivo",
           "f9cbf4bb53": "Revogar dispositivo",
           "34f878d04f": "Revogar {{value0}}",
-          "94829abdb1": "Pareado",
-          "266c18c105": "Abra o Knotport Mobile para continuar de onde você parou, ou pareie outro dispositivo.",
-          "5410d55d79": "Knotport Mobile",
-          "10d27b4cba": "Começar",
-          "da1d5e5ed0": "Disponível em",
-          "ec0607bf66": "Plataformas móveis suportadas",
-          "b4ccce5cb7": "Controle o Knotport a partir do seu celular. Verifique os agentes, revise alterações e inicie tarefas enquanto estiver fora da sua mesa.",
-          "cd4e5e816f": "Seus espaços de trabalho, no seu bolso.",
           "a6cffbbb0b": "Gerar código",
-          "e59a252eca": "Gerar novo código",
-          "d0b52871ce": "Seus celulares estão pareados.",
-          "051978a785": "Seu celular está pareado.",
           "pairingQrError": "Este código de pareamento não pôde ser renderizado como um código QR. Copie-o no Knotport Mobile em vez disso.",
           "noRelayCode": "Nenhum código de pareamento disponível",
           "noPairingCode": "Nenhum código de pareamento disponível",
@@ -18600,10 +18536,6 @@
           "qrRenderFailed": "O QR não pôde ser renderizado — copie o código abaixo",
           "qrGeneratePrompt": "Gere um código de pareamento para continuar",
           "pairingCodeReady": "Código de pareamento pronto",
-          "pairThisMac": "Pareie este Mac.",
-          "pairThisPc": "Pareie este PC.",
-          "pairThisComputer": "Pareie este computador.",
-          "directAddressDisclosure": "Conexão local",
           "directAddressHint": "Opcional. Escolha o endereço de Wi‑Fi ou Tailscale que seu celular deve usar quando estiver por perto — geralmente mais rápido que o Relay. O Relay ainda funciona quando você estiver fora.",
           "androidHelp": {
             "guide": "Guia de instalação"
@@ -18627,7 +18559,6 @@
           "relay-note": "O pareamento ainda funciona pelo Knotport Relay — permitir isto apenas adiciona a conexão local mais rápida."
         },
         "MobilePage": {
-          "e17393c6a3": "Pré-visualização do celular",
           "baea63c445": "Falha ao copiar o link",
           "fad833de8d": "Link de instalação copiado",
           "6a66e38943": "Falha ao copiar o código de pareamento",
@@ -18655,14 +18586,6 @@
           "notEntitledTitle": "O Knotport Relay não está incluído nesta conta Knotport.",
           "rateLimitedBody": "O Knotport Relay está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi."
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "Fechar · Esc",
-          "9883b58693": "Fechar o Knotport Mobile",
-          "fb5f28330e": "Mostrar na barra lateral",
-          "c669abcf8f": "Ocultar da barra lateral",
-          "e1c7b4a92d": "Configure em Configurações > Mobile.",
-          "f3d8e5b71a": "Adiciona o atalho de volta à barra lateral."
-        },
         "CustomNetworkAddressDialog": {
           "title": "Endereço de rede personalizado",
           "description": "Anuncie um endereço que seu celular possa alcançar — por exemplo, um nome de host do Tailscale, endereço IP, ou URL de proxy reverso.",
@@ -18688,11 +18611,6 @@
               "openAppStore": "Abrir App Store"
             }
           }
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "Sessão de terminal",
-          "93217b41c1": "Lista de worktrees",
-          "89c7713645": "Tela inicial do Knotport Mobile"
         },
         "relayClockSkewMessage": {
           "message": "O relógio do seu computador está com uma diferença de cerca de {{seconds}} segundos. Ative a hora automática e tente novamente."
@@ -25172,7 +25090,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "Telefone · Em breve"
+      "popover": {
+        "title": "Parear celular",
+        "installTitle": "Baixe o Knotport Mobile",
+        "installHint": "Leia com a câmera do celular para instalar e depois volte para parear.",
+        "codeCopied": "Código copiado",
+        "lanCodeIntro": "Na mesma rede? Escolha “Inserir um código” e digite:",
+        "copyCode": "Copiar código",
+        "copyLink": "Copiar link",
+        "regenerate": "Gerar novamente",
+        "pairedOn": "Pareado em {{date}}",
+        "activeNow": "Ativo agora",
+        "lastSeen": "Visto em {{date}}",
+        "notConnectedYet": "Ainda não conectado",
+        "noDevices": "Nenhum celular pareado com este computador ainda.",
+        "loadingDevices": "Carregando celulares pareados…",
+        "gatewayConnected": "{{gateway}} · Conectado",
+        "gatewayConnecting": "{{gateway}} · Conectando…",
+        "gatewayRoute": "Gateways · {{route}}",
+        "getApp": "Baixar o app",
+        "pairedCount": "{{count}} pareado(s)",
+        "close": "Fechar",
+        "pairTab": "Parear dispositivo",
+        "pairedTab": "Pareados ({{count}})",
+        "unpairedDeviceHint": "Se este era o seu celular ou outro cliente Knotport, pareie-o novamente."
+      }
     }
   },
   "csv": {

@@ -2961,8 +2961,6 @@
         "f000b2ff76": "활성 워크트리 없음",
         "7a64b31991": "원격 런타임이 활성화된 동안에는 로컬 터미널 생성을 사용할 수 없습니다.",
         "ef223fbb6b": "기기가 연결을 시도했지만 페어링되지 않았습니다.",
-        "11992d0337": "내 휴대폰이나 다른 Knotport 클라이언트라면 설정 → 모바일에서 다시 페어링하세요.",
-        "6573cfe955": "모바일 설정 열기",
         "unresolvedTerminalWorktreeOwner": "워크트리 소유자를 확인할 수 없어 터미널 생성을 사용할 수 없습니다."
       },
       "useSettingsNavigationMetadata": {
@@ -7049,7 +7047,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "검색",
-          "1b5c41caee": "Knotport 모바일",
           "f323383e9a": "자동화",
           "fee535205b": "작업",
           "artifacts": "아티팩트",
@@ -16050,40 +16047,20 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "계속",
-          "3f90dbd274": "완료",
           "b622eba64d": "뒤로",
           "65b3f2e8bc": "생성 중…",
           "27735e5f4e": "페어링 QR",
-          "010dddcf27": "페어링 코드 복사",
-          "4c1df4eba7": "스캔할 수 없나요?",
           "85067b9e06": "네트워크 인터페이스 새로고침",
           "dfd2aa9d5d": "네트워크",
-          "3960f5c339": "2/2단계",
           "3241f3c26a": "설치용 QR",
           "aa97420ba4": "설치 링크 복사",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "휴대폰 카메라로 이 다운로드용 QR 코드를 스캔하세요. 이미 Knotport Mobile이 있나요? 페어링 QR 코드를 보려면 2단계로 이동하세요.",
-          "0d9b33299e": "앱 다운로드.",
-          "92ddfdfa1f": "2단계 중 1단계",
           "ff48d9d520": "다른 기기와 페어링",
           "f9cbf4bb53": "기기 연결 권한 해제",
           "34f878d04f": "{{value0}} 연결 권한 해제",
-          "94829abdb1": "페어링됨",
-          "266c18c105": "Knotport Mobile을 열어 중단한 부분부터 다시 시작하거나 다른 기기를 페어링하세요.",
-          "5410d55d79": "Knotport 모바일",
-          "10d27b4cba": "시작하기",
-          "da1d5e5ed0": "지원 플랫폼",
-          "ec0607bf66": "지원되는 모바일 플랫폼",
-          "b4ccce5cb7": "휴대폰에서 Knotport를 제어하세요. 자리를 비운 동안 에이전트를 확인하고, 변경 사항을 리뷰하고, 작업을 시작하세요.",
-          "cd4e5e816f": "주머니 속의 워크스페이스.",
           "a6cffbbb0b": "코드 생성",
-          "e59a252eca": "코드 재생성",
-          "d0b52871ce": "휴대전화가 페어링되었습니다.",
-          "051978a785": "휴대전화가 페어링되었습니다.",
           "pairingQrError": "이 페어링 코드를 QR 코드로 표시할 수 없습니다. 대신 Knotport Mobile에 복사하세요.",
-          "directAddressDisclosure": "로컬 연결",
           "directAddressHint": "선택 사항. 근처에 있을 때(같은 Wi‑Fi 또는 Tailscale) 휴대폰이 사용할 주소를 고르세요. 보통 Relay보다 빠릅니다. 외부에 있을 때는 여전히 Relay를 사용합니다.",
           "noRelayCode": "사용 가능한 페어링 코드가 없습니다.",
           "noPairingCode": "사용 가능한 페어링 코드가 없습니다.",
@@ -16091,16 +16068,12 @@
           "qrRenderFailed": "QR을 렌더링할 수 없습니다. 아래 코드를 복사하세요.",
           "qrGeneratePrompt": "계속하려면 페어링 코드를 생성하세요.",
           "pairingCodeReady": "페어링 코드 준비됨",
-          "pairThisMac": "이 Mac을 페어링하세요.",
-          "pairThisPc": "이 PC를 페어링하세요.",
-          "pairThisComputer": "이 컴퓨터를 페어링하세요.",
           "androidHelp": {
             "guide": "설치 가이드"
           },
           "openAppAndScan": "Knotport Mobile을 열고 <strong>데스크톱 페어링</strong>을 탭한 다음 코드를 스캔하세요."
         },
         "MobilePage": {
-          "e17393c6a3": "휴대폰 미리보기",
           "baea63c445": "링크를 복사하지 못했습니다.",
           "fad833de8d": "설치 링크 복사됨",
           "6a66e38943": "페어링 코드를 복사하지 못했습니다.",
@@ -16112,67 +16085,12 @@
           "diagnosticsCopied": "진단이 복사되었습니다.",
           "diagnosticsCopyFailed": "진단을 복사하지 못했습니다."
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "닫기 · Esc",
-          "9883b58693": "Knotport 모바일 닫기",
-          "fb5f28330e": "사이드바에 표시",
-          "c669abcf8f": "사이드바에서 숨기기",
-          "e1c7b4a92d": "설정 > 모바일에서 구성하세요.",
-          "f3d8e5b71a": "사이드바에 바로가기를 다시 추가합니다."
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "터미널 세션",
-          "93217b41c1": "워크트리 목록",
-          "89c7713645": "Knotport 모바일 홈 화면"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "APK 다운로드",
               "openAppStore": "App Store 열기"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "작업",
-            "cf3f98fa3f": "연결이 끊김",
-            "19c212e25e": "맥북 프로",
-            "2f1a1d10c4": "데스크톱",
-            "af761a0c0d": "설정",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "바로 이어서 시작",
-            "c2a0215163": "입력 대기 중",
-            "0c14dac908": "2분",
-            "609517273b": "작업 중",
-            "005afbad3d": "지금",
-            "04a94cadee": "워크트리 40개 · 활성 5개",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "데스크톱 페어링",
-            "d08ee9c466": "새로운 워크스페이스",
-            "aa44b4a6b2": "내 이슈와 리뷰 둘러보기",
-            "eda5c8d01b": "자동화",
-            "cd2ad5b641": "에이전트 작업 예약 및 실행 확인"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "보내기",
-            "69334b4b10": "음성 받아쓰기",
-            "29f2d13839": "명령을 입력하세요…",
-            "fa22927f13": "붙여넣기",
-            "985373052e": "휴대폰 모드로 전환",
-            "606aa93192": "파일",
-            "94febb0976": "소스 제어",
-            "8d6516312d": "터미널 2개 · claude 활성",
-            "8fd998acd3": "뒤로"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "활성",
-            "79a24ff530": "고정됨",
-            "22971156df": "저장소",
-            "17f9e0d226": "최근",
-            "0e3e809a4b": "필터",
-            "b4271864bd": "맥북 프로",
-            "cefd048225": "뒤로"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -23221,7 +23139,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "휴대폰 · 출시 예정"
+      "popover": {
+        "title": "휴대폰 페어링",
+        "installTitle": "Knotport Mobile 받기",
+        "installHint": "휴대폰 카메라로 스캔해 설치한 다음 돌아와서 페어링하세요.",
+        "codeCopied": "코드가 복사되었습니다",
+        "lanCodeIntro": "같은 네트워크에 있나요? ‘코드 입력’을 선택하고 다음을 입력하세요:",
+        "copyCode": "코드 복사",
+        "copyLink": "링크 복사",
+        "regenerate": "재생성",
+        "pairedOn": "{{date}} 페어링됨",
+        "activeNow": "지금 활성",
+        "lastSeen": "마지막 접속 {{date}}",
+        "notConnectedYet": "아직 연결되지 않음",
+        "noDevices": "이 컴퓨터와 페어링된 휴대폰이 아직 없습니다.",
+        "loadingDevices": "페어링된 휴대폰을 불러오는 중…",
+        "gatewayConnected": "{{gateway}} · 연결됨",
+        "gatewayConnecting": "{{gateway}} · 연결 중…",
+        "gatewayRoute": "게이트웨이 · {{route}}",
+        "getApp": "앱 받기",
+        "pairedCount": "{{count}}대 페어링됨",
+        "close": "닫기",
+        "pairTab": "기기 페어링",
+        "pairedTab": "페어링됨 ({{count}})",
+        "unpairedDeviceHint": "내 휴대폰이나 다른 Knotport 클라이언트라면 다시 페어링하세요."
+      }
     }
   },
   "dashboardPopout": {

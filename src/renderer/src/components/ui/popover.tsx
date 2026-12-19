@@ -16,7 +16,15 @@ import { PopoverLayerContext } from './popover-layer-context'
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
 
-type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'status' | 'requests'
+type PopoverTone =
+  | 'default'
+  | 'inverted'
+  | 'menu'
+  | 'panel'
+  | 'activity'
+  | 'status'
+  | 'requests'
+  | 'rail-panel'
 
 const popoverToneVariants = cva('', {
   variants: {
@@ -33,7 +41,11 @@ const popoverToneVariants = cva('', {
       requests:
         'knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
       activity:
-        'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none'
+        'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none',
+      // A compact panel opened from a rail button over live content: Activity's motion, its own elevation in both
+      // themes, and one step off the dark canvas (dark glass can resolve to the canvas color itself).
+      'rail-panel':
+        'knotport-popover-glass scrollbar-sleek overflow-y-auto overscroll-contain rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none dark:bg-surface-peek dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]'
     }
   }
 })

@@ -98,6 +98,8 @@ export type AddressPickerProps = {
   disabled?: boolean
   className?: string
   id?: string
+  /** `row` is a borderless value inside a tonal settings row (the Phone popover); `outline` is a standalone field. */
+  triggerVariant?: 'outline' | 'row'
 }
 
 // Why: removable saved rows have two actions, which cannot be represented by a Select option.
@@ -121,7 +123,8 @@ export function AddressPicker({
   triggerAriaLabel,
   disabled = false,
   className,
-  id
+  id,
+  triggerVariant = 'outline'
 }: AddressPickerProps): React.JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -269,7 +272,7 @@ export function AddressPicker({
           <Button
             id={id}
             type="button"
-            variant="outline"
+            variant={triggerVariant === 'row' ? 'ghost' : 'outline'}
             size="sm"
             role="combobox"
             aria-controls={pickerOpen ? listId : undefined}
