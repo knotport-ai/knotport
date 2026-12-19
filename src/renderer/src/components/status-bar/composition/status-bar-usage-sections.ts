@@ -20,23 +20,24 @@ export type StatusBarUsageSection = {
 const STATUS_BAR_BUCKET_NAMES = new Set(['Flash', 'Pro', '1.5 Pro'])
 
 function getHeadlineSections(p: ProviderRateLimits, t: Translate): StatusBarUsageSection[] {
-  // Why 'all': the status bar keeps its original headline, Fable included.
+  // Why 'all': keep a scoped-only reading (e.g. Fable-only) visible when no overall window exists.
   const headline = getUsageHeadlineSection(p, t, 'all')
   if (!headline) {
     return []
   }
   // Why: named pools read "Cursor Models 64%" in Detailed, so Compact keeps that order.
   const isNamedBucket = p.buckets?.some((bucket) => bucket === headline.window) ?? false
-  // Why: Compact shows the percent only; names (Fable, pools) stay, reset countdowns live in the tooltip.
-  const isTimeWindow =
-    !isNamedBucket &&
-    !isScopedUsageWindow(p, headline.window) &&
-    [p.session, p.weekly, p.monthly].includes(headline.window)
+  // Why: Compact shows the overall percent only; names (Fable, single pools) stay, resets live in the tooltip.
+  const isOverallWindow =
+    headline.isAggregate === true ||
+    (!isNamedBucket &&
+      !isScopedUsageWindow(p, headline.window) &&
+      [p.session, p.weekly, p.monthly].includes(headline.window))
   return [
     {
       key: 'headline',
       ...headline,
-      label: isTimeWindow ? '' : headline.label,
+      label: isOverallWindow ? '' : headline.label,
       labelFirst: isNamedBucket
     }
   ]

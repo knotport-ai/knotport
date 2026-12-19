@@ -12,6 +12,8 @@ import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { useAppStore } from '../../../store'
 import { ProviderDetailsMenu } from './ProviderDetailsMenu'
+import { ProviderSegment } from './StatusBarProviderSegment'
+import { UsageUnitLabel } from './usage-unit-label'
 import { UsageRosterPanel } from './UsageRosterPanel'
 
 const NOW = Date.now()
@@ -121,3 +123,130 @@ function preview001Fixture(mode: StatusBarUsageMode, busy = false) {
 export const compact = preview001Fixture('compact')
 export const detailed = preview001Fixture('verbose')
 export const compactOverContent = preview001Fixture('compact', true)
+
+// Overall-total verification: Antigravity's local Claude/GPT 5h bucket is 100% while weekly pools have headroom.
+const LOCAL_FIVE_HOUR_CAPPED_PROVIDERS: ProviderRateLimits[] = [
+  {
+    ...base('codex'),
+    planType: 'pro',
+    session: win(18, 300, 1 * HOUR + 45 * MIN),
+    weekly: win(100, 10_080, 2 * DAY + 4 * HOUR),
+    extraUsage: {
+      unit: 'credits',
+      enabled: true,
+      disabledReason: null,
+      resetsAt: null,
+      balance: 25,
+      unlimited: false
+    }
+  },
+  {
+    ...base('antigravity'),
+    session: win(100, 300, 4 * HOUR + 11 * MIN),
+    weekly: win(36, 10_080, 5 * DAY + 3 * HOUR),
+    buckets: [
+      {
+        ...win(24, 10_080, 5 * DAY + 10 * HOUR),
+        id: 'gemini-weekly',
+        name: 'Gemini models',
+        group: 'Gemini models'
+      },
+      {
+        ...win(36, 10_080, 5 * DAY + 3 * HOUR),
+        id: '3p-weekly',
+        name: 'Claude/GPT models · Weekly',
+        group: 'Claude/GPT models'
+      },
+      {
+        ...win(100, 300, 4 * HOUR + 11 * MIN),
+        id: '3p-5h',
+        name: 'Claude/GPT models · 5h',
+        group: 'Claude/GPT models'
+      }
+    ]
+  },
+  {
+    ...base('claude'),
+    planType: 'max_20x',
+    session: win(100, 300, 2 * HOUR + 15 * MIN),
+    weekly: win(86, 10_080, 4 * DAY + 13 * HOUR),
+    fableWeekly: win(39, 10_080, 4 * DAY + 13 * HOUR)
+  }
+]
+
+function OverallTotalFixtureView({ mode }: { mode: StatusBarUsageMode }): React.JSX.Element {
+  const display = normalizeUsagePercentageDisplay(useAppStore((s) => s.usagePercentageDisplay))
+  return (
+    <div
+      className={
+        mode === 'compact'
+          ? 'flex h-[356px] flex-col justify-between bg-background p-4'
+          : 'flex h-[524px] flex-col justify-between bg-background p-4'
+      }
+    >
+      <div className="flex flex-1 flex-col justify-end">
+        <DropdownMenu defaultOpen modal={false}>
+          <DropdownMenuTrigger asChild>
+            <div
+              data-knotport-status-bar=""
+              className="flex h-7 items-center gap-3.5 rounded-lg bg-muted/40 px-3 text-[11px]"
+            >
+              <UsageUnitLabel display={display} />
+              {LOCAL_FIVE_HOUR_CAPPED_PROVIDERS.map((p) => (
+                <ProviderSegment
+                  key={p.provider}
+                  p={p}
+                  display={display}
+                  mode="compact"
+                  barMode="compact"
+                />
+              ))}
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="start"
+            sideOffset={8}
+            variant="picker"
+            surface="status"
+            className="w-[352px] max-w-[calc(100vw-1rem)]"
+          >
+            <UsageRosterPanel
+              providers={LOCAL_FIVE_HOUR_CAPPED_PROVIDERS}
+              display={display}
+              statusBarUsageMode={mode}
+              onStatusBarUsageModeChange={noop}
+              isRefreshing={false}
+              onRefresh={noop}
+              onOpenProvider={noop}
+              onSignIn={noop}
+              canSignIn={() => false}
+              onManageAccounts={noop}
+              onUsageDetails={noop}
+              renderRow={(p, row) => (
+                <ProviderDetailsMenu
+                  provider={p}
+                  asSubmenu
+                  triggerContent={row}
+                  ariaLabel="Open usage details"
+                />
+              )}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  )
+}
+
+export const overallTotalCompact = defineFixture({
+  width: 400,
+  store: { usagePercentageDisplay: 'used', statusBarUsageMode: 'compact' },
+  render: () => <OverallTotalFixtureView mode="compact" />
+})
+
+export const overallTotalDetailed = defineFixture({
+  width: 400,
+  store: { usagePercentageDisplay: 'used', statusBarUsageMode: 'verbose' },
+  render: () => <OverallTotalFixtureView mode="verbose" />
+})

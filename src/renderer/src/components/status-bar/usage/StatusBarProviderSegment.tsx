@@ -29,7 +29,7 @@ import {
   isUsageStatusNotice,
   isUsageWaitingForCli
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
-import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
+import { getUsageHeadlineSection } from './usage-headline-sections'
 import { formatBareUsagePercentage } from './usage-percentage-label'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { translate } from '@/i18n/i18n'
@@ -131,8 +131,8 @@ export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX
  * the user chose. Why 80: the status bar's original threshold; it drives collapsing, not color.
  */
 export function isUsageUrgent(p: ProviderRateLimits): boolean {
-  const tightest = getTightestUsageSection(p, undefined, 'all')
-  return tightest !== null && clampUsedPercent(tightest.window.usedPercent) >= USAGE_WARNING_PERCENT
+  const headline = getUsageHeadlineSection(p, undefined, 'all')
+  return headline !== null && clampUsedPercent(headline.window.usedPercent) >= USAGE_WARNING_PERCENT
 }
 
 function getProviderLetter(provider: ProviderRateLimits['provider']): string {
@@ -271,11 +271,7 @@ export function ProviderSegment({
   // Why: not a problem; the CLI updates its own login the next time it runs.
   const calm = p ? isUsageWaitingForCli(p) : false
   const calmClock = useNow(60_000, calm && p?.status === 'error')
-  const tightest = p
-    ? mode === 'compact'
-      ? getUsageHeadlineSection(p, t, 'all')
-      : getTightestUsageSection(p, t, 'all')
-    : null
+  const headline = p ? getUsageHeadlineSection(p, t, 'all') : null
   const sections = getStatusBarUsageSections(p, mode, t)
   const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
   const showLabels = mode === 'verbose' || !compact
@@ -373,7 +369,7 @@ export function ProviderSegment({
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
-    mode === 'compact' && (tightest || p.prepaidBalance) && !measuring
+    mode === 'compact' && (headline || p.prepaidBalance) && !measuring
       ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
       : undefined
 
@@ -393,8 +389,8 @@ export function ProviderSegment({
     >
       <ProviderIcon provider={provider} size={12} />
       {limit ? <GaugeMaxIcon className="size-3 text-status-warning-text" /> : null}
-      {!template && mode === 'verbose' && tightest && !compact ? (
-        <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
+      {!template && mode === 'verbose' && headline && !compact ? (
+        <MiniBar usedPct={clampUsedPercent(headline.window.usedPercent)} display={display} />
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={now} />
