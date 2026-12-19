@@ -223,3 +223,15 @@ it('caps only a brief pasted into Windows ConPTY at the slow ingest budget', () 
   expect(workerStartTaskSpecMaxBytes('win32')).toBeLessThan(windows)
   expect(workerStartTaskSpecMaxBytes('darwin')).toBeGreaterThan(windows)
 })
+
+it('keeps the Windows ConPTY cap for a brief pasted into a pane on an SSH host', () => {
+  const windows = workerStartPromptMaxBytes('win32')
+  const brief = 'a'.repeat(windows + 1)
+  expect(() =>
+    assertWorkerStartPromptWithinBudget(brief, { agent: 'claude', osUnknown: true })
+  ).toThrow(/Assembled/)
+  expect(() => assertWorkerStartPromptWithinBudget(brief, { osUnknown: true })).toThrow(/Assembled/)
+  if (process.platform !== 'win32') {
+    expect(() => assertWorkerStartPromptWithinBudget(brief, { agent: 'claude' })).not.toThrow()
+  }
+})

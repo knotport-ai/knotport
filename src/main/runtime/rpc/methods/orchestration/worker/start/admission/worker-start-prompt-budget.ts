@@ -28,10 +28,12 @@ export async function assertWorkerStartTaskSpecWithinPromptBudget(spec: string):
 }
 
 /** Recheck after assembly, when the actual handles, platform and optional sections are known.
- * Admission already bounded the spec. This later guard must not claim no launch effects. */
+ * Admission already bounded the spec. This later guard must not claim no launch effects.
+ * `osUnknown`: the brief is pasted into a pane on an SSH host (or an unresolved one), which may be
+ * Windows ConPTY whatever this host runs, so it keeps the Windows cap. */
 export function assertWorkerStartPromptWithinBudget(
   preamble: string,
-  terminal?: { agent?: string; pointer?: boolean }
+  terminal?: { agent?: string; pointer?: boolean; osUnknown?: boolean }
 ): void {
   const agent = isTuiAgent(terminal?.agent) ? terminal.agent : undefined
   const lead =
@@ -39,7 +41,10 @@ export function assertWorkerStartPromptWithinBudget(
       ? KNOTPORT_DISPATCH_PROMPT_LEAD_LINE
       : undefined
   const bytes = Buffer.byteLength(terminal ? buildAgentPromptPasteBytes(preamble, lead) : preamble)
-  const maxBytes = workerStartPromptMaxBytes(process.platform, terminal?.pointer === true)
+  const maxBytes = workerStartPromptMaxBytes(
+    terminal?.osUnknown ? 'win32' : process.platform,
+    terminal?.pointer === true
+  )
   if (bytes > maxBytes) {
     throw new OrchestrationError(
       'worker_prompt_too_large',
