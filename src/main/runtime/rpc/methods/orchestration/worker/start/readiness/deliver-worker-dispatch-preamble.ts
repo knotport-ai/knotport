@@ -205,7 +205,8 @@ export async function deliverWorkerDispatchPreamble(args: {
   try {
     assertWorkerStartPromptWithinBudget(turn.body, {
       agent: cliTarget.agent,
-      pointer: usesBriefPointer
+      pointer: usesBriefPointer,
+      osUnknown: cliTarget.pasteTargetOsUnknown === true
     })
     const sent = await sendAgentTurn({
       kind: 'terminal',

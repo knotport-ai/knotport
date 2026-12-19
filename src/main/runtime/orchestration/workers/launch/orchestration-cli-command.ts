@@ -61,6 +61,9 @@ export type OrchestrationCliTarget = {
   runsInAntigravity?: boolean
   /** Resolved terminal/session agent when known, used to gate Windows pointer sandbox hints. */
   agent?: string
+  /** A pane on an SSH host, or one that did not resolve: Knotport does not know its OS, so a brief
+   *  pasted there keeps the Windows ConPTY byte cap. */
+  pasteTargetOsUnknown?: true
 }
 
 /** Prefer a live agent observed during admission over cached PTY fields, falling back to launch agent. */
@@ -102,7 +105,8 @@ export async function resolveDeliveryDispatchCliTarget(
 
 const UNRESOLVED_TERMINAL_CLI_TARGET: OrchestrationCliTarget = {
   cliCommand: 'knotport',
-  runsOnNativeWindows: false
+  runsOnNativeWindows: false,
+  pasteTargetOsUnknown: true
 }
 
 export function resolveStructuredSessionAgent(
@@ -184,6 +188,7 @@ export function resolveRuntimeTerminalOrchestrationCliTarget(
       (cliCommand === 'knotport-dev'
         ? resolveTerminalOrchestrationCliCommand(terminal)
         : cliCommand) === 'knotport',
+    ...(pty.connectionId ? { pasteTargetOsUnknown: true as const } : {}),
     ...(terminalAgent
       ? { agent: terminalAgent, runsInAntigravity: terminalAgent === 'antigravity' }
       : {})
