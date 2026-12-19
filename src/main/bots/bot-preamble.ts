@@ -22,7 +22,7 @@ import { BOT_KNOTPORT_CLI } from './bot-knotport-cli'
 import { BOT_FIRST_RUN_RULES, BOT_PROCESS_GUIDANCE } from './bot-process-guidance'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import {
-  HARNESS_PROFILE_KNOBS,
+  harnessProfileKnobs,
   harnessProfileOrGuided,
   type HarnessProfile
 } from '../../shared/harness/harness-profile'
@@ -70,7 +70,7 @@ const FRONTIER_FIRST_RUN_LINE =
 
 /** The first-run turn text for `profile`; guided keeps the compact first-run script. */
 export function botFirstRunRules(profile?: HarnessProfile | null): string {
-  return HARNESS_PROFILE_KNOBS[harnessProfileOrGuided(profile)].inlineFirstRunScript
+  return harnessProfileKnobs(profile).inlineFirstRunScript
     ? BOT_FIRST_RUN_RULES
     : FRONTIER_FIRST_RUN_LINE
 }
@@ -172,7 +172,7 @@ export function botRulesSections(
   if (cached) {
     return cached
   }
-  const { inlineProcessGuidance } = HARNESS_PROFILE_KNOBS[profile]
+  const { inlineProcessGuidance } = harnessProfileKnobs(profile)
   const tools = `## Tools\n\n${BOT_TOOLS.join('\n')}`
   const boundary = `## Rules\n\n${BOT_BOUNDARY_RULES(agent).join('\n')}`
   const rules = inlineProcessGuidance

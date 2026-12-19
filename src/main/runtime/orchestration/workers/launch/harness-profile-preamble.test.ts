@@ -4,7 +4,10 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PreambleParams } from './worker-dispatch-preamble'
 import type { HarnessProfile } from '../../../../../shared/harness/harness-profile'
+import { BUNDLED_SKILL_GUIDES } from '../../../../../cli/skills/bundled-skill-guides'
 import { collectPromptSectionLines } from '../../../../../../config/scripts/static-analysis/ratchets/source-budget/check-prompt-budget-ratchet.mjs'
+
+const LAYER0_PREAMBLE_MAX_BYTES = 3_000
 
 // What each harness profile tells bots and workers. Both profiles share the boundary rules word for
 // word; frontier-native drops the step-by-step process guidance. The digests pin the rendered text
@@ -38,33 +41,33 @@ const DISPATCH_VARIANTS: Record<string, PreambleParams> = {
 
 const DISPATCH_DIGESTS = {
   'dispatch:bareShellNoHelpers:frontier-native':
-    '95cff86c2143405a2e35261a20ec10086cdebd58aae84750575cf45842d3a914',
+    'e0fa8efe2080a97a595568481bd7c76ba35ec34f8251cf35e46ebabbefbf65fd',
   'dispatch:bareShellNoHelpers:guided':
-    '2288969ba27366c73e92dfb00a91fbc25373d71b952776c6ed082b3c26d5dcfc',
+    'c339662ac999f8b9fe792e138137d0472d1fd3f4188a3f0bb45e3e1a1e58abc1',
   'dispatch:chat:frontier-native':
-    '26ee6716239b3366462f54d552b99c820a7637fe1fcd74ccb8069c3f4cf9add9',
-  'dispatch:chat:guided': 'a4f91de4a3e06b5675b6780145565f95ea56aa2c60d449004893ce144be05f3a',
+    'e433163c3b9f313e7124ed6ee87a6634a8d4bbaf323df086efa20dd0a7e5aeac',
+  'dispatch:chat:guided': 'd279a543579eb3168a1f8ee7100d5dfea91c1c05af3549129095c770073c5d6e',
   'dispatch:terminal:frontier-native':
-    '0193d9e46eb2f068d93527d91020c837550169a30abea07c3536e4a82b2dc93c',
-  'dispatch:terminal:guided': 'e38528dec36b2978bc05439e5c2d19ed9d8d6a0f6bbaed0acc9b80f5681ffbdd'
+    '9b22c362390ba11f41ebc005a68ae76a1af6914cc667b699d4c332e20d42e79e',
+  'dispatch:terminal:guided': 'c24b0357e920ac523e803bf6a72d595d426e687bf4a3972d2e73251a0f90eb44'
 }
 
 const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
   darwin: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '60b326f88141a381d485777dd912fa68d0563f6a82d4ca6080b587f7aa1401df',
-    'bot:claude:guided': '3e69cf2106b4ff7e7a8981d3454407d84fe71a48f8913fe4cd4cda62c652bcd3',
-    'bot:codex:frontier-native': '74f8a9004ef875157efa38905b9f844abd2319162f33ecd9f9c8b2eee1a42be4',
-    'bot:codex:guided': 'f3ff98e3e0ba0e6207fcb86b2776f2929fac8e81cdf5950f3d30b94aacc04bd0'
+      'd4c48224a730a6a471682b57ae63a9adec1e613b18d3448ae8a7c4ca32e28103',
+    'bot:claude:guided': '83ef6a064d60c904d51a805e284901260608bcdd60fa9ab7f3e966c085eba578',
+    'bot:codex:frontier-native': '99120cbda23c646b5d43366a6bec4bc6dedcf775a90ed13c3895b1f776b07d0c',
+    'bot:codex:guided': '363900d5920f8b45dce28ab609e5071a79f8d8b2dcf0078a3f73c27868c643a5'
   },
   win32: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '2f9500ec2898fc2cc2c69713cbc4482fb777f0454b76e6e4127c6f2e23641d1a',
-    'bot:claude:guided': '60d19b35acbd8fc769487de645c99742635c58100c1db3efbc4fe9ab85b74d0a',
-    'bot:codex:frontier-native': '3c9ed6425fac3aa2a9c1f62ba8aa1d5ceb82bba95c30a7df9c414a5404926ad5',
-    'bot:codex:guided': '78a0b88d0ff9e453dbb089c9e3fc66c995da2c173511c6278c7e9a60a7bae512'
+      '82a52a1608c5eb6774440ff121178e186912bc825bd3a6c5b9aa4816b3b29098',
+    'bot:claude:guided': '016d72dfa17ba78ec807ff7542056d06ab6d3a50d934bbc409a33daf7b22dadb',
+    'bot:codex:frontier-native': '5a42a74c734f8fa9c0ecc95849a79fcb56005feb1c384c6558e0f4e8b47a9478',
+    'bot:codex:guided': '70a8ee71ca077775a39b086d948b3d5cdf0fe10a6873ffb259e2b88db96dc95a'
   }
 }
 
@@ -121,11 +124,22 @@ describe.each(PLATFORMS)('harness profile preambles on %s', (platform) => {
     ).toEqual(EXPECTED[platform])
   })
 
-  it('keeps frontier-native bot rules and tools within 40 lines and the worker header within 25', async () => {
-    const { botRulesSections, buildDispatchPreamble } = await load(platform)
+  it('keeps frontier-native bot preamble within 3,000 B, rules/tools within 40 lines, and worker header within 25', async () => {
+    const { botRulesSections, buildBotPreamble, buildDispatchPreamble } = await load(platform)
     for (const agent of ['claude', 'codex', 'gemini'] as const) {
       const frontier = botRulesSections(agent, 'frontier-native')
       const guided = botRulesSections(agent, 'guided')
+      const minimalPreamble = buildBotPreamble({
+        agent,
+        name: 'Docs',
+        soul: null,
+        memory: null,
+        heartbeat: null,
+        harnessProfile: 'frontier-native'
+      })
+      expect(Buffer.byteLength(minimalPreamble, 'utf8')).toBeLessThanOrEqual(
+        LAYER0_PREAMBLE_MAX_BYTES
+      )
       expect(lines(frontier.block)).toBeLessThanOrEqual(40)
       expect(lines(frontier.block)).toBeLessThan(lines(guided.block))
       expect(Buffer.byteLength(frontier.block)).toBeLessThan(Buffer.byteLength(guided.block) / 2)
@@ -164,19 +178,28 @@ describe.each(PLATFORMS)('harness profile preambles on %s', (platform) => {
 })
 
 describe('harness profile preamble guidance', () => {
-  it('keeps guided process guidance, first-run script and worker cadence', async () => {
+  it('keeps guided verbatim skill cards, first-run script and worker cadence', async () => {
     const { botRulesSections, botFirstRunRules, BOT_FIRST_RUN_RULES, buildDispatchPreamble } =
       await load(realPlatform)
     const guided = botRulesSections('claude', 'guided').block
     const frontier = botRulesSections('claude', 'frontier-native').block
-    for (const step of [
-      'Promise a later update only if something will wake you',
-      '--status needs-you',
-      'trigger-options --source github',
-      'Only on a direct request to leave the waking Slack thread'
+    const startCard = BUNDLED_SKILL_GUIDES.find(
+      (guide) => guide.name === 'knotport-orchestration'
+    )?.cards.find((card) => card.name === 'start-a-worker')
+    const deliverCard = BUNDLED_SKILL_GUIDES.find(
+      (guide) => guide.name === 'knotport-cli'
+    )?.cards.find((card) => card.name === 'deliver-to-owner')
+    expect(startCard).toBeDefined()
+    expect(deliverCard).toBeDefined()
+    for (const snippet of [
+      startCard!.markdown.trim(),
+      deliverCard!.markdown.trim(),
+      '# Start a worker',
+      '# Deliver to owner',
+      '--status needs-you'
     ]) {
-      expect(guided).toContain(step)
-      expect(frontier).not.toContain(step)
+      expect(guided).toContain(snippet)
+      expect(frontier).not.toContain(snippet)
     }
     expect(botFirstRunRules('guided')).toBe(BOT_FIRST_RUN_RULES)
     expect(botFirstRunRules(null)).toBe(BOT_FIRST_RUN_RULES)

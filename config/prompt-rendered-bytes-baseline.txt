@@ -3,10 +3,10 @@
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
 1819 rendered:bot-preamble:frontier-native
 5963 rendered:bot-preamble:guided
-1037 rendered:worker-dispatch-preamble:frontier-native
-1298 rendered:worker-dispatch-preamble:guided
-658 rendered:worker-protocol:frontier-native
-919 rendered:worker-protocol:guided
+1029 rendered:worker-dispatch-preamble:frontier-native
+1290 rendered:worker-dispatch-preamble:guided
+616 rendered:worker-protocol:frontier-native
+877 rendered:worker-protocol:guided
 16987 skill-guides/knotport-cli.md
 2136 skill-guides/knotport-cli/cards/deliver-to-owner.md
 1539 skill-guides/knotport-cli/cards/report-status.md
