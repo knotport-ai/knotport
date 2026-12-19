@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_HYGIENE_ALLOWLIST,
   checkHygieneText,
+  parseDenylist,
   scanDirectoryForHygiene
 } from '../runner/check-hygiene.mjs'
 
@@ -38,7 +39,7 @@ describe('KP-Bench public hygiene grep gate', () => {
     expect(cliOut).toContain('0 findings.')
   })
 
-  it('flags CJK text, real user paths, real emails, secrets, account IDs, and internal codenames', () => {
+  it('flags CJK text, real user paths, real emails, secrets, account IDs, and plan labels', () => {
     const dir = makeTempDir('kp-hygiene-dirty-')
     mkdirSync(path.join(dir, 'docs'), { recursive: true })
 
@@ -51,7 +52,8 @@ describe('KP-Bench public hygiene grep gate', () => {
     const ghToken = ['ghp', '1234567890abcdefghij123456'].join('_')
     const pemHeader = ['BEGIN', 'RSA', 'PRIVATE', 'KEY'].join(' ')
     const awsArn = ['arn', 'aws', 'iam', '', '123456789012', 'role/bench'].join(':')
-    const codename = ['or', 'ca'].join('')
+    const workPackageLabel = `WP ${3}.${2}`
+    const phaseLabel = `Phase ${2}`
 
     writeFileSync(
       path.join(dir, 'docs', 'dirty.md'),
@@ -64,7 +66,8 @@ describe('KP-Bench public hygiene grep gate', () => {
         `Line 6: ${ghToken}`,
         `Line 7: -----${pemHeader}-----`,
         `Line 8: ${awsArn}`,
-        `Line 9: internal tool ${codename}`
+        `Line 9: planned in ${workPackageLabel}`,
+        `Line 10: lands in ${phaseLabel}`
       ].join('\n'),
       'utf8'
     )
@@ -78,7 +81,9 @@ describe('KP-Bench public hygiene grep gate', () => {
     expect(rules.has('email-address')).toBe(true)
     expect(rules.has('secret-or-token')).toBe(true)
     expect(rules.has('private-account-id')).toBe(true)
-    expect(rules.has('internal-codename')).toBe(true)
+    expect(rules.has('internal-plan-label')).toBe(true)
+    expect(report.findings.some((finding) => finding.match === workPackageLabel)).toBe(true)
+    expect(report.findings.some((finding) => finding.match === phaseLabel)).toBe(true)
 
     // RFC 2606 / RFC 6761 synthetic email must NOT be flagged.
     expect(report.findings.some((finding) => finding.match === syntheticEmail)).toBe(false)
@@ -116,5 +121,54 @@ describe('KP-Bench public hygiene grep gate', () => {
     })
     expect(copiedToReadme).toHaveLength(1)
     expect(copiedToReadme[0].rule).toBe('secret-or-token')
+  })
+
+  it('reads private terms only from an optional local denylist file', () => {
+    const dir = makeTempDir('kp-hygiene-denylist-')
+    const benchDir = path.join(dir, 'bench')
+    mkdirSync(benchDir, { recursive: true })
+    writeFileSync(
+      path.join(benchDir, 'notes.md'),
+      'Launched from internal-codename-example during setup.\nUnrelated internal-codename-examples line.\n',
+      'utf8'
+    )
+    const denylistPath = path.join(dir, 'denylist.txt')
+    writeFileSync(denylistPath, '# local private terms\n\ninternal-codename-example\n', 'utf8')
+
+    expect(parseDenylist('# comment\n term-one \n\nterm.two # trailing\n')).toEqual([
+      'term-one',
+      'term.two'
+    ])
+    expect(scanDirectoryForHygiene({ rootDir: benchDir }).ok).toBe(true)
+
+    const report = scanDirectoryForHygiene({
+      rootDir: benchDir,
+      denylist: parseDenylist('internal-codename-example')
+    })
+    expect(report.findings).toEqual([
+      expect.objectContaining({
+        file: 'notes.md',
+        line: 1,
+        rule: 'private-denylist',
+        match: 'internal-codename-example'
+      })
+    ])
+
+    const runCli = (args, env) => {
+      try {
+        execFileSync(process.execPath, [HYGIENE_SCRIPT, '--root', benchDir, '--json', ...args], {
+          encoding: 'utf8',
+          env: { ...process.env, ...env }
+        })
+        return { status: 0 }
+      } catch (error) {
+        return { status: error.status, report: JSON.parse(error.stdout) }
+      }
+    }
+    expect(runCli(['--denylist', denylistPath], {}).status).toBe(1)
+    const viaEnv = runCli([], { KP_BENCH_HYGIENE_DENYLIST: denylistPath })
+    expect(viaEnv.status).toBe(1)
+    expect(viaEnv.report.findings.map((finding) => finding.rule)).toEqual(['private-denylist'])
+    expect(runCli([], { KP_BENCH_HYGIENE_DENYLIST: '' }).status).toBe(0)
   })
 })
