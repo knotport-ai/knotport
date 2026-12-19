@@ -2487,7 +2487,11 @@
       "archiveGroupDone_one": "Moved {{count}} chat to History › Archived.",
       "archiveGroupDone_other": "Moved {{count}} chats to History › Archived.",
       "archiveGroupPartial_one": "Moved {{count}} chat to History › Archived ({{skipped}} pinned or active kept).",
-      "archiveGroupPartial_other": "Moved {{count}} chats to History › Archived ({{skipped}} pinned or active kept)."
+      "archiveGroupPartial_other": "Moved {{count}} chats to History › Archived ({{skipped}} pinned or active kept).",
+      "groupArchiveKept_one": "{{count}} pinned or active chat stays in the sidebar.",
+      "groupArchiveKept_other": "{{count}} pinned or active chats stay in the sidebar.",
+      "groupArchived_one": "Moved {{name}} and {{count}} chat to History › Archived.",
+      "groupArchived_other": "Moved {{name}} and {{count}} chats to History › Archived."
     },
     "upNext": {
       "newSuggestions": "{{count}} new suggestions · click to see",

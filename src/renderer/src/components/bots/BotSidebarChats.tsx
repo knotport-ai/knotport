@@ -11,7 +11,8 @@ import type { Bot } from '../../../../shared/bot-types'
 import { botChatFoldKey } from '../../../../shared/bots/bot-chat-tree'
 import {
   botLiveWorkspaceIds,
-  botSidebarListedChats
+  botSidebarListedChats,
+  isOrdinaryBotChat
 } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import {
   buildBotSidebarTree,
@@ -33,6 +34,7 @@ import {
   useListHold
 } from './use-bot-sidebar-older-chats'
 import { useBotChatInactiveOptions } from './use-bot-inactive-history'
+import { usePersistRevivedBotChatGroups } from './use-revived-bot-chat-groups'
 
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
@@ -219,6 +221,15 @@ export function BotSidebarChats({
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
   // negotiations under their header, so neither the toggle nor a group reads as a negotiation.
   const { data, filter } = useSidebarTopics()
+  // The ordinary chats the sidebar lists, whatever the filter: one of an archived group brings it back.
+  const archiveScope = useMemo(
+    () => ({
+      chats,
+      listed: new Set(listed.flatMap((chat) => (isOrdinaryBotChat(chat) ? [chat.chatId] : [])))
+    }),
+    [chats, listed]
+  )
+  usePersistRevivedBotChatGroups(bot, data, archiveScope.listed, tree.state === 'ready')
   const [ungroupedClosed, setUngroupedClosed] = useState(false)
   const visible = regularViews.filter(
     ({ chat }) =>
@@ -230,8 +241,16 @@ export function BotSidebarChats({
   const row = (v: BotSidebarChatView<Worktree>) => chatRow(v, false)
   const rows =
     data.viewMode === 'topic'
-      ? topicRows(bot, visible, row, data, rooms, reveal?.target.chatId, ungroupedClosed, () =>
-          setUngroupedClosed(!ungroupedClosed)
+      ? topicRows(
+          bot,
+          visible,
+          row,
+          data,
+          rooms,
+          reveal?.target.chatId,
+          ungroupedClosed,
+          () => setUngroupedClosed(!ungroupedClosed),
+          archiveScope
         )
       : filter !== 'all'
         ? botSidebarRowsBySide(visible, row, rooms)

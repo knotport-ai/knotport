@@ -8,101 +8,14 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import type { Bot } from '../../../../shared/bot-types'
-import { chatIsGoing, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { botChatArchivable } from '../../../../shared/bots/bot-chat-archive'
-import { BOT_CHAT_ARCHIVE_GROUP_MAX } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { editTopics, useBotChatArchives } from './use-chat-topics'
 
+/** Restores one chat; the host brings its archived group back with it. */
 export async function restoreBotChat(bot: Bot, chat: BotChatTreeChat): Promise<boolean> {
   return editTopics(bot, { action: 'unarchive', chatId: chat.chatId })
-}
-
-/** Whether a chat inside a sidebar group can be archived by "Archive group": ordinary, unarchived,
- *  unpinned, and idle (Home, pinned, and running chats stay in the sidebar). */
-export function botChatEligibleForGroupArchive(chat: BotChatTreeChat, pinned: boolean): boolean {
-  return (
-    botChatArchivable(chat) &&
-    !pinned &&
-    chat.archivedAt === undefined &&
-    !chatIsGoing(chat) &&
-    chat.running.length === 0
-  )
-}
-
-async function editArchiveBatches(
-  bot: Bot,
-  action: 'archiveMany' | 'unarchiveMany',
-  chatIds: readonly string[]
-): Promise<boolean> {
-  for (let offset = 0; offset < chatIds.length; offset += BOT_CHAT_ARCHIVE_GROUP_MAX) {
-    const batch = chatIds.slice(offset, offset + BOT_CHAT_ARCHIVE_GROUP_MAX)
-    const ok = await editTopics(bot, { action, chatIds: batch })
-    if (!ok) {
-      return false
-    }
-  }
-  return true
-}
-
-/** Archives all eligible active chats in a sidebar group into History › Archived, skipping pinned,
- *  Home, and running chats, with a single Undo toast to restore them. */
-export async function archiveBotChatGroup(
-  bot: Bot,
-  groupTitle: string,
-  chats: readonly BotChatTreeChat[],
-  pinnedChatIds: readonly string[]
-): Promise<{ archived: number; skipped: number }> {
-  const eligible: BotChatTreeChat[] = []
-  let skipped = 0
-  for (const chat of chats) {
-    if (botChatEligibleForGroupArchive(chat, isBotChatPinned(pinnedChatIds, chat))) {
-      eligible.push(chat)
-    } else {
-      skipped += 1
-    }
-  }
-  if (eligible.length === 0) {
-    toast(
-      translate(
-        'bots.topics.archiveGroupNone',
-        'No archivable chats in {{name}}. Pinned or active chats stay in the sidebar.',
-        { name: groupTitle }
-      ),
-      { id: `bot-group-archive-none:${bot.hostId}:${bot.id}:${groupTitle}` }
-    )
-    return { archived: 0, skipped }
-  }
-  const chatIds = eligible.map((chat) => chat.chatId)
-  const archived = await editArchiveBatches(bot, 'archiveMany', chatIds)
-  if (!archived) {
-    return { archived: 0, skipped }
-  }
-  const message =
-    skipped > 0
-      ? translate(
-          'bots.topics.archiveGroupPartial',
-          'Moved {{count}} chats to History › Archived ({{skipped}} pinned or active kept).',
-          {
-            count: chatIds.length,
-            skipped,
-            defaultValue_one:
-              'Moved {{count}} chat to History › Archived ({{skipped}} pinned or active kept).'
-          }
-        )
-      : translate('bots.topics.archiveGroupDone', 'Moved {{count}} chats to History › Archived.', {
-          count: chatIds.length,
-          defaultValue_one: 'Moved {{count}} chat to History › Archived.'
-        })
-  toast(message, {
-    id: `bot-group-archived:${bot.hostId}:${bot.id}:${groupTitle}`,
-    action: {
-      label: translate('bots.chats.archiveUndo', 'Undo'),
-      onClick: () => void editArchiveBatches(bot, 'unarchiveMany', chatIds)
-    }
-  })
-  return { archived: chatIds.length, skipped }
 }
 
 /** Archive one chat; its toast offers Undo, a restore. */

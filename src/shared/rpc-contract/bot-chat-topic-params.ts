@@ -11,6 +11,10 @@ const MAX_IDLE_MS = 366 * 24 * 60 * 60 * 1000
 /** Maximum chats archived or restored in a single group archive call. */
 export const BOT_CHAT_ARCHIVE_GROUP_MAX = 500
 
+/** Most chats one group archive or restore names: as many as the archive keeps
+ *  (`BOT_CHAT_ARCHIVES_MAX`), so a group of any size archives in one atomic write. */
+export const BOT_CHAT_GROUP_ARCHIVE_MAX = 5000
+
 export const ChatGroupList = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1).optional(),
@@ -50,6 +54,21 @@ export const ChatGroupWrite = lazyZodSchema(() => {
       z.object({
         action: z.literal('unarchiveMany'),
         chatIds: z.array(chatId).min(1).max(BOT_CHAT_ARCHIVE_GROUP_MAX)
+      }),
+      // The group itself with the chats in it, in one write: `id` null is Ungrouped, which has no
+      // state of its own. `keep` names members that stay in the sidebar (pinned or busy).
+      z.object({
+        action: z.literal('archiveGroup'),
+        id: id.nullable(),
+        chatIds: z.array(chatId).max(BOT_CHAT_GROUP_ARCHIVE_MAX),
+        keep: z.array(chatId).max(BOT_CHAT_GROUP_ARCHIVE_MAX).default([])
+      }),
+      // Without `chatIds`, every archived chat in the group comes back with it; with them (an Undo),
+      // exactly those.
+      z.object({
+        action: z.literal('unarchiveGroup'),
+        id: id.nullable(),
+        chatIds: z.array(chatId).max(BOT_CHAT_GROUP_ARCHIVE_MAX).optional()
       }),
       // Each chat with the last activity its client saw; the host refuses any that changed since.
       z.object({

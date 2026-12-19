@@ -9,10 +9,20 @@ import type { ChatGroupEdit } from '../../shared/rpc-contract/bot-chat-topic-par
 import { InvalidArgumentError } from '../runtime/rpc/core'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { ChatArchiveEdit } from './bot-chat-archive-edits'
+import type { ChatGroupArchiveEdit } from './bot-chat-group-archive-edits'
 
 export type ChatArchiveChange = Extract<
   ChatGroupEdit,
-  { action: 'archive' | 'unarchive' | 'archiveMany' | 'unarchiveMany' | 'autoArchive' }
+  {
+    action:
+      | 'archive'
+      | 'unarchive'
+      | 'archiveMany'
+      | 'unarchiveMany'
+      | 'archiveGroup'
+      | 'unarchiveGroup'
+      | 'autoArchive'
+  }
 >
 
 export function isChatArchiveChange(change: ChatGroupEdit): change is ChatArchiveChange {
@@ -21,6 +31,8 @@ export function isChatArchiveChange(change: ChatGroupEdit): change is ChatArchiv
     change.action === 'unarchive' ||
     change.action === 'archiveMany' ||
     change.action === 'unarchiveMany' ||
+    change.action === 'archiveGroup' ||
+    change.action === 'unarchiveGroup' ||
     change.action === 'autoArchive'
   )
 }
@@ -68,10 +80,35 @@ export async function botChatArchiveEdit(input: {
   archivable: ReadonlySet<string>
   openItemChats: () => Promise<ReadonlySet<string> | null>
   now: number
-}): Promise<ChatArchiveEdit> {
+}): Promise<ChatArchiveEdit | ChatGroupArchiveEdit> {
   const { change, tree, rootOf, archivable, now } = input
   const byRoot = new Map(tree.chats.map((chat) => [chat.chatId, chat]))
   const root = (chatId: string): string => rootOf(chatId.replace(/^chat:/, ''))
+  // Open, idle side chats of this bot; anything else stays where it is.
+  const idle = (id: string): boolean => {
+    const chat = byRoot.get(id)
+    return Boolean(chat && archivable.has(id) && chat.live === 'idle' && chat.runningTotal === 0)
+  }
+  if (change.action === 'unarchiveGroup') {
+    return {
+      kind: 'unarchiveGroup',
+      groupId: change.id,
+      ...(change.chatIds ? { roots: change.chatIds.map(root) } : {})
+    }
+  }
+  if (change.action === 'archiveGroup') {
+    const ids = [...new Set(change.chatIds.map(root))]
+    return {
+      kind: 'archiveGroup',
+      groupId: change.id,
+      chats: ids.flatMap((id) => {
+        const chat = byRoot.get(id)
+        return chat && idle(id) ? [{ root: id, activeAt: chat.lastActiveAt }] : []
+      }),
+      // A chat the host would not archive stays in the sidebar like a pinned one.
+      kept: [...change.keep.map(root), ...ids.filter((id) => !idle(id) && byRoot.has(id))]
+    }
+  }
   if (change.action === 'unarchive') {
     return { kind: 'unarchive', root: root(change.chatId) }
   }

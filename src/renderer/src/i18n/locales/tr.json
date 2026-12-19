@@ -30475,7 +30475,16 @@
       "archiveGroupPartial_one": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı ({{skipped}} sabitlenen veya aktif korundu).",
       "archiveGroupPartial_other": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı ({{skipped}} sabitlenen veya aktif korundu).",
       "archivedChats": "Arşivlenmiş sohbetler",
-      "inactiveChats": "Etkin olmayan sohbetler"
+      "archivedGroups": "Arşivlenmiş gruplar",
+      "groupArchiveKept_one": "Sabitlenen veya aktif {{count}} sohbet kenar çubuğunda kalıyor.",
+      "groupArchiveKept_other": "Sabitlenen veya aktif {{count}} sohbet kenar çubuğunda kalıyor.",
+      "groupArchivedEmpty": "{{name}} Geçmiş › Arşivlendi bölümüne taşındı.",
+      "groupArchived_one": "{{name}} ve {{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı.",
+      "groupArchived_other": "{{name}} ve {{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı.",
+      "groupRestored": "{{name}} kenar çubuğuna geri alındı.",
+      "inactiveChats": "Etkin olmayan sohbetler",
+      "restore": "Geri al",
+      "restoreGroup": "Grubu geri al"
     }
   },
   "plugins": {

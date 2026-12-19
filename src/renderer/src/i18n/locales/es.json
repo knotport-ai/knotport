@@ -30720,7 +30720,18 @@
       "archiveGroupPartial_other": "Se movieron {{count}} chats a Historial › Archivados ({{skipped}} fijados o activos conservados).",
       "archiveGroupPartial_many": "Se movieron {{count}} chats a Historial › Archivados ({{skipped}} fijados o activos conservados).",
       "archivedChats": "Chats archivados",
-      "inactiveChats": "Chats inactivos"
+      "archivedGroups": "Grupos archivados",
+      "groupArchiveKept_many": "{{count}} chats fijados o activos permanecen en la barra lateral.",
+      "groupArchiveKept_one": "{{count}} chat fijado o activo permanece en la barra lateral.",
+      "groupArchiveKept_other": "{{count}} chats fijados o activos permanecen en la barra lateral.",
+      "groupArchivedEmpty": "Se movió {{name}} a Historial › Archivados.",
+      "groupArchived_many": "Se movieron {{name}} y {{count}} chats a Historial › Archivados.",
+      "groupArchived_one": "Se movieron {{name}} y {{count}} chat a Historial › Archivados.",
+      "groupArchived_other": "Se movieron {{name}} y {{count}} chats a Historial › Archivados.",
+      "groupRestored": "Se restauró {{name}} en la barra lateral.",
+      "inactiveChats": "Chats inactivos",
+      "restore": "Restaurar",
+      "restoreGroup": "Restaurar grupo"
     }
   },
   "plugins": {

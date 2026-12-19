@@ -29,6 +29,14 @@ import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { botChatPickParam, type BotChatPersonPick } from '../../../../shared/bots/bot-chat-people'
 import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
 import { useBotChatInactiveOptions } from './use-bot-inactive-history'
+import { useChatTopics } from './use-chat-topics'
+import { BotHistoryArchivedGroups, type BotHistoryArchivedGroup } from './BotHistoryArchivedGroups'
+import {
+  botSidebarListedChats,
+  isOrdinaryBotChat
+} from '../../../../shared/bots/bot-sidebar-chat-groups'
+import { botChatGroupArchiveView } from '../../../../shared/bots/bot-chat-group-archive'
+import type { ChatTopics } from '../../../../shared/bots/bot-chat-topics'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -114,12 +122,28 @@ export function useBotHistory(
       : []
   )
   const formerHomes = chatHits.filter((hit) => hit.chat.formerHomeAt !== undefined)
+  const topics = useChatTopics(bot)
+  const archivedGroups = useMemo(
+    () =>
+      searching || history === 'ended'
+        ? []
+        : historyArchivedGroups(chats, topics, records, pinnedChatSet, inactive),
+    [searching, history, chats, topics, records, pinnedChatSet, inactive]
+  )
+  // A chat of an archived group lists under that group, not on its own as well.
+  const grouped = new Set(archivedGroups.flatMap(({ hits }) => hits.map(({ chat }) => chat.chatId)))
   const archived = chatHits.filter(
-    (hit) => hit.chat.formerHomeAt === undefined && hit.chat.archivedAt !== undefined
+    (hit) =>
+      hit.chat.formerHomeAt === undefined &&
+      hit.chat.archivedAt !== undefined &&
+      !grouped.has(hit.chat.chatId)
   )
   const inactiveHits = chatHits.filter(
     (hit) =>
-      hit.chat.formerHomeAt === undefined && hit.chat.archivedAt === undefined && !hit.chat.closed
+      hit.chat.formerHomeAt === undefined &&
+      hit.chat.archivedAt === undefined &&
+      !hit.chat.closed &&
+      !grouped.has(hit.chat.chatId)
   )
   const ended = chatHits.filter(
     (hit) =>
@@ -139,6 +163,7 @@ export function useBotHistory(
     steps,
     setSteps,
     sections,
+    archivedGroups,
     searching,
     chatHits,
     workerHits,
@@ -174,6 +199,7 @@ export function BotHistoryResults({
     steps,
     setSteps,
     sections,
+    archivedGroups,
     searching,
     chatHits,
     workerHits,
@@ -195,11 +221,28 @@ export function BotHistoryResults({
           <ChatsReadNote retry={tree.retry} />
         )
       ) : null}
-      {!searching && tree.state === 'ready' && !chatHits.length ? (
+      {!searching && tree.state === 'ready' && !chatHits.length && !archivedGroups.length ? (
         <p className={NOTE}>
           {t('bots.topics.empty', 'No history here yet. Search to find active chats.')}
         </p>
       ) : null}
+      <BotHistoryArchivedGroups
+        bot={bot}
+        groups={archivedGroups}
+        headingClassName={HEADING}
+        renderChat={(chat) => (
+          <BotChatTreeGroup
+            key={chat.chatId}
+            bot={bot}
+            workspaceId={workspaceId}
+            chat={chat}
+            hidePerson={hidePerson}
+            unfolded={unfolded.has(chat.chatId)}
+            onFold={(open) => fold(chat.chatId, open)}
+            loadMore={tree.loadMore}
+          />
+        )}
+      />
       {sections.map(([heading, hits]) =>
         hits.length ? (
           <section key={heading} className="mb-3">
@@ -315,4 +358,33 @@ export function historyChats(
 
 function historyTime(chat: BotChatTreeChat): number {
   return chat.formerHomeAt ?? chat.archivedAt ?? chat.closedAt ?? chat.lastActiveAt
+}
+
+/** History's archived groups, newest first, each with the chats of it this tab lists (archived or
+ *  inactive, never ended). A group a chat brought back to the sidebar is not archived any more. */
+export function historyArchivedGroups(
+  chats: readonly BotChatTreeChat[],
+  topics: ChatTopics,
+  records: readonly BotChatTreeChat[],
+  pinnedChatIds: ReadonlySet<string> | undefined,
+  inactive: BotChatInactiveOptions | undefined
+): BotHistoryArchivedGroup[] {
+  if (!topics.groups.some((group) => group.archivedAt !== undefined)) {
+    return []
+  }
+  const listed = botSidebarListedChats(chats, pinnedChatIds, false, 'desktop', inactive).flatMap(
+    (chat) => (isOrdinaryBotChat(chat) ? [chat.chatId] : [])
+  )
+  const { archived } = botChatGroupArchiveView(topics, listed)
+  const byGroup = new Map<string, { chat: BotChatTreeChat }[]>()
+  for (const chat of records) {
+    const groupId = topics.assignments[chat.chatId]?.groupId
+    if (groupId && archived.has(groupId) && isOrdinaryBotChat(chat) && !chat.closed) {
+      byGroup.set(groupId, [...(byGroup.get(groupId) ?? []), { chat }])
+    }
+  }
+  return topics.groups
+    .filter((group) => archived.has(group.id))
+    .sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0))
+    .map((group) => ({ group, hits: byGroup.get(group.id) ?? [] }))
 }
