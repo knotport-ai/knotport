@@ -34,9 +34,11 @@ type LinearFeedState = {
 
 export function useTaskBoardLinearFeed(
   input: TaskBoardFeedInput,
-  enabled: boolean,
+  selected: boolean,
+  active: boolean,
   nonce: number
 ): TaskBoardProviderFeed<LinearIssue> {
+  const enabled = selected && active
   const listLinearIssues = useAppStore((s) => s.listLinearIssues)
   const getCachedLinearIssues = useAppStore((s) => s.getCachedLinearIssues)
   const { tab, linearTaskSourceContext, selectedLinearWorkspaceId, linearAttributeFilter } = input
@@ -45,7 +47,7 @@ export function useTaskBoardLinearFeed(
     [tab]
   )
   const requestKey = JSON.stringify([
-    enabled,
+    selected,
     filters,
     selectedLinearWorkspaceId,
     linearTaskSourceContext?.hostId ?? null,
@@ -67,12 +69,12 @@ export function useTaskBoardLinearFeed(
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Why: requestKey names this read's inputs.
   }, [requestKey, getCachedLinearIssues])
   const [state, setState] = useState<LinearFeedState>(() =>
-    enabled ? readCached() : { key: requestKey, byFilter: [], reads: [], error: null }
+    selected ? readCached() : { key: requestKey, byFilter: [], reads: [], error: null }
   )
   const lastNonceRef = useRef(nonce)
   const cachedFallback = useMemo(
-    () => (enabled && state.key !== requestKey ? readCached() : null),
-    [enabled, state.key, requestKey, readCached]
+    () => (selected && state.key !== requestKey ? readCached() : null),
+    [selected, state.key, requestKey, readCached]
   )
   useEffect(() => {
     if (!enabled) {
@@ -139,13 +141,13 @@ export function useTaskBoardLinearFeed(
   const current = state.key === requestKey ? state : cachedFallback
   const items = useMemo(
     () =>
-      enabled && current
+      selected && current
         ? dedupeTaskBoardRows(
             current.byFilter.flat(),
             (issue) => `${issue.workspaceId ?? ''}:${issue.id}`
           )
         : EMPTY_LINEAR,
-    [enabled, current]
+    [selected, current]
   )
   return {
     items,

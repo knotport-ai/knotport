@@ -81,7 +81,8 @@ export function TaskBoardView({
     [preferences.source, model.visibleSourceOptions]
   )
   const knotport = useTaskBoardKnotport(
-    model.taskPageActive && (preferences.source === 'all' || preferences.source === 'knotport')
+    preferences.source === 'all' || preferences.source === 'knotport',
+    model.taskPageActive
   )
   const feed = useTaskBoardFeed({
     active: model.taskPageActive,
@@ -140,7 +141,7 @@ export function TaskBoardView({
     hidden: preferences.hidden,
     now
   })
-  useTaskBoardPrChecks(columns, model.repos, feed.patchChecks)
+  useTaskBoardPrChecks(columns, model.repos, feed.patchChecks, model.taskPageActive)
   // Keep the panel on the freshest copy of the selected task while it stays loaded.
   const selectedItem = selected
     ? (folded.items.find((item) => item.key === selected.key) ?? selected)

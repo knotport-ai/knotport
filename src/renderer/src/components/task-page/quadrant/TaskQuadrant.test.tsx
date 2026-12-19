@@ -7,8 +7,12 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import type { Frame, ScheduleRow } from '../../../../../shared/orchestration/scheduler'
 import { knotportItemBoardItem } from '../board/task-board-items'
-import type { TaskBoardCard } from '../board/use-task-board-columns'
-import { subscribeSchedule } from './schedule-feed'
+import { updateTaskBoardPreferences } from '../board/task-board-preferences'
+import { TaskBoardLoadingFallback } from '../board/TaskBoardLoadingFallback'
+import type { TaskBoardCard, TaskBoardColumns } from '../board/use-task-board-columns'
+import type { ResourceTelemetrySnapshot } from '../../../../../shared/orchestration/resource-telemetry'
+import { subscribeSchedule, subscribeTelemetry } from './schedule-feed'
+import { resetLiveScheduleCacheForTests } from './use-live-schedule'
 import { TaskQuadrant } from './TaskQuadrant'
 
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
@@ -16,7 +20,7 @@ vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
 }))
 vi.mock('./schedule-feed', () => ({
   subscribeSchedule: vi.fn(() => () => {}),
-  subscribeTelemetry: () => () => {}
+  subscribeTelemetry: vi.fn(() => () => {})
 }))
 const testStore = vi.hoisted(() => {
   const repos: { id: string; displayName: string }[] = []
@@ -42,7 +46,12 @@ vi.mock('@/runtime/rpc/targets/runtime-client-target', () => ({
   runtimeRpcTargetForAuthorityKey: () => ({ kind: 'local' })
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetLiveScheduleCacheForTests()
+  vi.mocked(subscribeSchedule).mockClear()
+  vi.mocked(subscribeTelemetry).mockClear()
+})
 it('renders the saved scan in the existing plane, keeps status out of flow and lets the owner reset a pin', () => {
   const frame: Frame = {
     stream: 'stream',
@@ -301,4 +310,302 @@ it('draws real bot and project marks, short titles and the scan relations betwee
     globalThis.ResizeObserver = original
     testStore.repos = []
   }
+})
+
+it('preserves live cards, telemetry and plane identity across feed churn, tab re-entry and remount without empty flashes', () => {
+  const sample: ResourceTelemetrySnapshot = {
+    v: 1,
+    seq: 1,
+    sampledAtMs: 100,
+    source: 'native',
+    stale: false,
+    host: {
+      cpuBusyPct: 22,
+      foregroundHeadroomPct: 81,
+      ramUsedMiB: 9300,
+      ramTotalMiB: 16384,
+      swapUsedMiB: 0,
+      diskFreeGiB: 160,
+      diskTotalGiB: 1000,
+      memoryPressure: 'normal'
+    },
+    power: {
+      source: 'ac',
+      chargePct: 100,
+      remainingMinutes: null,
+      lowPowerMode: false,
+      thermal: 'nominal',
+      policyMode: 'ac-full'
+    }
+  }
+  const frame: Frame = {
+    stream: 'stream',
+    seq: 1,
+    revision: 1,
+    active: 1,
+    slots: [{ name: 'codex', running: 1 }],
+    quotas: [],
+    scanStatus: 'scanning',
+    pool: {
+      id: 'pool',
+      host: 'local',
+      capacity: 4,
+      memoryMiB: 2048,
+      scratchMiB: 2000,
+      accountCap: 2,
+      revision: 1
+    },
+    rows: [
+      {
+        key: 'task:alpha',
+        ready: true,
+        startMs: 0,
+        finishMs: 120000,
+        status: 'running',
+        priority: 85,
+        effectivePriority: 85,
+        after: [],
+        conflicts: [],
+        work: {
+          runId: 'run-1',
+          objective: 'Stabilize quadrant open',
+          taskId: 'alpha',
+          dispatchId: null,
+          title: 'Stabilize quadrant open'
+        },
+        scan: {
+          preference: { priority: 85, preferredLane: 1, pin: { x: 0.72, y: 0.85 } },
+          tier: 'L2',
+          minutes: 10,
+          modules: [],
+          after: [],
+          rationale: 'Active task.'
+        }
+      }
+    ]
+  }
+  const emptyColumns = (): TaskBoardColumns => ({
+    todo: [],
+    done: [],
+    'needs-you': [],
+    'in-review': [],
+    'in-progress': []
+  })
+  const view = (active: boolean) => (
+    <TooltipProvider>
+      <TaskQuadrant
+        columns={emptyColumns()}
+        active={active}
+        includeWork
+        loading={false}
+        search=""
+        more={null}
+        detail={() => null}
+      />
+    </TooltipProvider>
+  )
+  const { container, rerender, unmount } = render(view(true))
+  // Plane stays mounted even before the first frame arrives so axes never flash away.
+  const planeBeforeFirstFrame = container.querySelector('[data-task-plane]')
+  expect(planeBeforeFirstFrame).not.toBeNull()
+  expect(screen.getByText('Loading tasks…')).toBeTruthy()
+  expect(container.querySelector('[data-thermal-slot]')).not.toBeNull()
+
+  const publishSchedule = vi.mocked(subscribeSchedule).mock.calls.at(-1)![2]
+  const publishTelemetry = vi.mocked(subscribeTelemetry).mock.calls.at(-1)![1]
+  act(() => {
+    publishSchedule(frame)
+    publishTelemetry(sample)
+  })
+  expect(container.querySelector('[data-task-plane]')).toBe(planeBeforeFirstFrame)
+  expect(container.querySelectorAll('[data-task-node]')).toHaveLength(1)
+  expect(screen.getByText('Live schedule')).toBeTruthy()
+  expect(screen.getByText('Thermal · nominal')).toBeTruthy()
+  expect(screen.queryByText(/Unavailable|Loading tasks|Connecting/)).toBeNull()
+
+  // Feed churn with equivalent BoardSeed payloads must not restart subscriptions or wipe frames.
+  const subsBeforeChurn = vi.mocked(subscribeSchedule).mock.calls.length
+  const telemetrySubsBeforeChurn = vi.mocked(subscribeTelemetry).mock.calls.length
+  rerender(view(true))
+  expect(vi.mocked(subscribeSchedule)).toHaveBeenCalledTimes(subsBeforeChurn)
+  expect(vi.mocked(subscribeTelemetry)).toHaveBeenCalledTimes(telemetrySubsBeforeChurn)
+  expect(container.querySelectorAll('[data-task-node]')).toHaveLength(1)
+
+  // Toggling scanStatus keeps the banner out-of-flow and leaves the plane mounted.
+  act(() => publishSchedule({ ...frame, seq: 2, scanStatus: undefined }))
+  expect(screen.queryByText(/organizing tasks/)).toBeNull()
+  expect(container.querySelector('[data-task-plane]')).toBe(planeBeforeFirstFrame)
+
+  // Re-entering Tasks (active: true -> false -> true) must not flash empty, loading or Unavailable.
+  rerender(view(false))
+  rerender(view(true))
+  expect(container.querySelector('[data-task-plane]')).toBe(planeBeforeFirstFrame)
+  expect(container.querySelectorAll('[data-task-node]')).toHaveLength(1)
+  expect(screen.getByText('Live schedule')).toBeTruthy()
+  expect(screen.getByText('Thermal · nominal')).toBeTruthy()
+  expect(screen.queryByText(/Unavailable|Loading tasks|Connecting/)).toBeNull()
+
+  // Unmounting and remounting (Board -> Quadrant) must paint cached live state on frame 0.
+  unmount()
+  const remounted = render(view(true))
+  expect(remounted.container.querySelectorAll('[data-task-node]')).toHaveLength(1)
+  expect(remounted.getByText('Live schedule')).toBeTruthy()
+  expect(remounted.getByText('Thermal · nominal')).toBeTruthy()
+  expect(remounted.queryByText(/Unavailable|Loading tasks|Connecting/)).toBeNull()
+})
+
+it('measures plane geometry synchronously before paint and ignores 0x0 hidden ResizeObserver frames', () => {
+  const originalRO = globalThis.ResizeObserver
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  let reportHidden: (() => void) | null = null
+  globalThis.ResizeObserver = class {
+    constructor(cb: ResizeObserverCallback) {
+      reportHidden = () =>
+        cb(
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ResizeObserver test fixture.
+          [{ contentRect: { width: 0, height: 0 } } as ResizeObserverEntry],
+          this
+        )
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    if (this.hasAttribute('data-task-plane')) {
+      return new DOMRect(0, 0, 1000, 600)
+    }
+    return originalRect.call(this)
+  }
+  try {
+    const frame: Frame = {
+      stream: 'stream',
+      seq: 1,
+      revision: 1,
+      active: 0,
+      slots: [],
+      quotas: [],
+      pool: {
+        id: 'pool',
+        host: 'local',
+        capacity: 2,
+        memoryMiB: 1024,
+        scratchMiB: 1000,
+        accountCap: 1,
+        revision: 1
+      },
+      rows: [
+        {
+          key: 'task:a',
+          ready: true,
+          startMs: 0,
+          finishMs: 60000,
+          status: 'queued',
+          priority: 80,
+          effectivePriority: 80,
+          after: [],
+          conflicts: [],
+          work: { runId: 'r', objective: 'A', taskId: 'a', dispatchId: null, title: 'Task A' },
+          scan: {
+            preference: { priority: 80, preferredLane: 1, pin: { x: 0.7, y: 0.8 } },
+            tier: 'L2',
+            minutes: 10,
+            modules: [],
+            after: [],
+            rationale: 'A'
+          }
+        },
+        {
+          key: 'task:b',
+          ready: true,
+          startMs: 0,
+          finishMs: 60000,
+          status: 'queued',
+          priority: 80,
+          effectivePriority: 80,
+          after: ['task:a'],
+          conflicts: [],
+          work: { runId: 'r', objective: 'B', taskId: 'b', dispatchId: null, title: 'Task B' },
+          scan: {
+            preference: { priority: 80, preferredLane: 1, pin: { x: 0.7, y: 0.8 } },
+            tier: 'L2',
+            minutes: 10,
+            modules: [],
+            after: ['task:a'],
+            rationale: 'B'
+          }
+        }
+      ]
+    }
+    const { container, rerender } = render(
+      <TooltipProvider>
+        <TaskQuadrant
+          columns={{ todo: [], done: [], 'needs-you': [], 'in-review': [], 'in-progress': [] }}
+          active
+          includeWork
+          loading={false}
+          search=""
+          more={null}
+          detail={() => null}
+        />
+      </TooltipProvider>
+    )
+    const publish = vi.mocked(subscribeSchedule).mock.calls.at(-1)![2]
+    act(() => publish(frame))
+    // Even without ResizeObserver firing, synchronous useLayoutEffect placed pixels & SVG edge!
+    const nodes = [...container.querySelectorAll<HTMLElement>('[data-task-node]')]
+    expect(nodes).toHaveLength(2)
+    expect(nodes[0].style.left).toMatch(/px$/)
+    expect(nodes[0].style.top).toMatch(/px$/)
+    expect(nodes[0].style.top).not.toBe(nodes[1].style.top)
+    expect(container.querySelectorAll('[data-task-edge="after"]')).toHaveLength(1)
+    const settledPos = nodes.map((n) => [n.style.left, n.style.top])
+
+    // Hiding the page triggers a 0x0 ResizeObserver entry; geometry must not reset to %.
+    act(() => {
+      reportHidden?.()
+    })
+    rerender(
+      <TooltipProvider>
+        <TaskQuadrant
+          columns={{ todo: [], done: [], 'needs-you': [], 'in-review': [], 'in-progress': [] }}
+          active={false}
+          includeWork
+          loading={false}
+          search=""
+          more={null}
+          detail={() => null}
+        />
+      </TooltipProvider>
+    )
+    rerender(
+      <TooltipProvider>
+        <TaskQuadrant
+          columns={{ todo: [], done: [], 'needs-you': [], 'in-review': [], 'in-progress': [] }}
+          active
+          includeWork
+          loading={false}
+          search=""
+          more={null}
+          detail={() => null}
+        />
+      </TooltipProvider>
+    )
+    const afterReentry = [...container.querySelectorAll<HTMLElement>('[data-task-node]')].map(
+      (n) => [n.style.left, n.style.top]
+    )
+    expect(afterReentry).toEqual(settledPos)
+    expect(container.querySelectorAll('[data-task-edge="after"]')).toHaveLength(1)
+  } finally {
+    globalThis.ResizeObserver = originalRO
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+  }
+})
+
+it('renders a matching quadrant loading fallback instead of a blank screen during lazy load', () => {
+  updateTaskBoardPreferences({ view: 'quadrant' })
+  const { container } = render(<TaskBoardLoadingFallback />)
+  const railPage = container.querySelector('[data-rail-page]')
+  expect(railPage).not.toBeNull()
+  expect(railPage?.getAttribute('aria-busy')).toBe('true')
 })

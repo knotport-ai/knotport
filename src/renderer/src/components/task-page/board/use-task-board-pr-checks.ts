@@ -14,11 +14,15 @@ const EAGER_LIMIT = 30
 export function useTaskBoardPrChecks(
   columns: TaskBoardColumns,
   repos: readonly Repo[],
-  patch: (key: string, summary: ProviderCheckSummary) => void
+  patch: (key: string, summary: ProviderCheckSummary) => void,
+  active = true
 ): void {
   const fetchPRChecks = useAppStore((s) => s.fetchPRChecks)
   const requested = useRef(new Set<string>())
   useEffect(() => {
+    if (!active) {
+      return
+    }
     const cards = [...columns['needs-you'], ...columns['in-review'], ...columns['in-progress']]
     let started = 0
     for (const card of cards) {
@@ -59,5 +63,5 @@ export function useTaskBoardPrChecks(
         })
         .catch(() => {})
     }
-  }, [columns, repos, fetchPRChecks, patch])
+  }, [active, columns, repos, fetchPRChecks, patch])
 }

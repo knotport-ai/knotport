@@ -265,21 +265,21 @@ export function TaskQuadrant({
                   : t('taskQuadrant.paused', 'Superagent scan paused')}
             </span>
           )}
-          {nodes.length ? (
-            <TaskPlane
-              nodes={nodes}
-              selectedKey={selectedKey}
-              onSelect={(node) => setSelectedKey(node.item.key)}
-              onDrop={drop}
-              edges={edges.filter((edge) => (edge.conflict ? conflicts : after))}
-            />
-          ) : (
-            <div className="grid flex-1 place-items-center text-settings-detail text-muted-foreground">
-              {loading || (!preview && live.loading)
-                ? t('taskQuadrant.loading', 'Loading tasks…')
-                : t('taskQuadrant.empty', 'No open tasks in this view')}
-            </div>
-          )}
+          <TaskPlane
+            nodes={nodes}
+            selectedKey={selectedKey}
+            active={active}
+            emptyMessage={
+              nodes.length
+                ? null
+                : loading || (!preview && live.loading)
+                  ? t('taskQuadrant.loading', 'Loading tasks…')
+                  : t('taskQuadrant.empty', 'No open tasks in this view')
+            }
+            onSelect={(node) => setSelectedKey(node.item.key)}
+            onDrop={drop}
+            edges={edges.filter((edge) => (edge.conflict ? conflicts : after))}
+          />
           {/* The overlays share space with one another without participating in the plane layout. */}
           <div className="pointer-events-none absolute inset-0 z-40 flex flex-col">
             <div className="relative min-h-0 flex-1">

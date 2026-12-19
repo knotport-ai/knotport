@@ -1,5 +1,4 @@
-import type { LeaseHealth } from '../../../../../shared/orchestration/resource-telemetry'
-import { Percent, PowerIndicator, Metric } from './ResourceMetrics'
+import { LeaseIndicator, Metric, Percent, PowerIndicator } from './ResourceMetrics'
 import { sourceLabel, levelLabel } from './monitor-copy'
 import { governorCopy } from './governor-copy'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
@@ -18,55 +17,6 @@ const labels = new Map(
     knotport: 'Knotport'
   })
 )
-
-function LeaseIndicator({ health, detail = false }: { health?: LeaseHealth; detail?: boolean }) {
-  const t = useTranslate()
-  const style = detail
-    ? 'h-12 min-w-0 overflow-hidden text-ellipsis tabular-nums leading-4'
-    : 'inline-flex h-5 w-28 shrink-0 items-center gap-1.5 overflow-hidden tabular-nums'
-  if (!health) {
-    return <span data-lease-slot="" aria-hidden="true" className={cn(style, detail && 'block')} />
-  }
-  const status = {
-    connecting: t('shadowLeases.connecting', 'Connecting'),
-    live: t('shadowLeases.live', 'Live'),
-    replaying: t('shadowLeases.replaying', 'Replaying'),
-    reconnecting: t('shadowLeases.reconnecting', 'Reconnecting'),
-    fenced: t('shadowLeases.fenced', 'Another controller is active')
-  }[health.connection]
-  const summary = t(
-    'shadowLeases.summary',
-    'Shadow leases · {{active}} active · {{departed}} departed · {{ambiguous}} protected · {{orphaned}} possible orphans · {{missing}} missing · {{mismatched}} mismatched · {{status}} · Cursor {{cursor}}',
-    { ...health, status }
-  )
-  const label = health.resynced
-    ? `${summary} · ${t('shadowLeases.reset', 'Snapshot restored after a replay gap')}`
-    : summary
-  if (detail) {
-    return (
-      <p data-lease-slot="" className={style} title={label}>
-        {label}
-      </p>
-    )
-  }
-  const caution =
-    health.connection !== 'live' ||
-    health.resynced ||
-    health.ambiguous + health.orphaned + health.missing + health.mismatched > 0
-  return (
-    <span
-      data-lease-slot=""
-      data-lease-health={health.connection}
-      title={label}
-      aria-label={label}
-      className={cn(style, caution && 'text-amber-700 dark:text-amber-300')}
-    >
-      <span className="size-1.5 rounded-full bg-current" />
-      {t('shadowLeases.label', 'Leases')}
-      <span className="w-[4ch] text-right">{health.active}</span>
-    </span>
-  )
-}
 
 type MonitorProps = {
   pool: ResourcePool
@@ -298,7 +248,7 @@ export function ResourceMonitor({
           data-monitor-trigger=""
           aria-expanded={open}
           onClick={() => onOpenChange(!open)}
-          className="flex items-center gap-1.5 font-medium text-foreground"
+          className="flex min-w-44 shrink-0 items-center gap-1.5 font-medium text-foreground"
         >
           <Activity
             className={cn(
@@ -337,11 +287,17 @@ export function ResourceMonitor({
           <Percent name="Headroom" value={pool.headroom} />{' '}
           {t('settings.orchestration.space', 'headroom')}
         </span>
-        {pool.telemetry && (
-          <span className="w-28 shrink-0">
-            {t('settings.orchestration.thermal', 'Thermal · {{value}}', {
-              value: levelLabel(t, pool.telemetry.power.thermal)
-            })}
+        {(pool.source || pool.telemetry) && (
+          <span
+            data-thermal-slot=""
+            aria-hidden={!pool.telemetry || undefined}
+            className="inline-flex h-5 w-28 shrink-0 items-center"
+          >
+            {pool.telemetry
+              ? t('settings.orchestration.thermal', 'Thermal · {{value}}', {
+                  value: levelLabel(t, pool.telemetry.power.thermal)
+                })
+              : null}
           </span>
         )}
         <span

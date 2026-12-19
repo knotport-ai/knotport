@@ -1,5 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
-import { useId, useMemo, useState, useLayoutEffect, useRef } from 'react'
+import { useId, useMemo, useState, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { shortRef, TaskNode, type NodeData } from './TaskNode'
 import { edgeCurve, relatedChain, relaxNodes, type NodeBox } from './quadrant-layout'
@@ -44,12 +44,16 @@ export function TaskPlane({
   nodes,
   edges,
   selectedKey,
+  active = true,
+  emptyMessage,
   onSelect,
   onDrop
 }: {
   nodes: NodeData[]
   edges: TaskEdge[]
   selectedKey: string | null
+  active?: boolean
+  emptyMessage?: ReactNode
   onSelect: (node: NodeData) => void
   onDrop: (node: NodeData, coord: QuadrantCoord) => void
 }) {
@@ -63,18 +67,45 @@ export function TaskPlane({
   const [boxes, setBoxes] = useState(new Map<string, { width: number; height: number }>())
   const marker = useId()
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height })
-    )
-    observer.observe(ref.current!)
+    const plane = ref.current
+    if (!plane) {
+      return
+    }
+    const updateSize = (width: number, height: number) => {
+      // Ignore hidden (display: none) 0x0 measurements so re-entering Tasks keeps settled geometry.
+      if (width <= 0 || height <= 0) {
+        return
+      }
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }))
+    }
+    if (active) {
+      const rect = plane.getBoundingClientRect()
+      updateSize(rect.width, rect.height)
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      updateSize(entry.contentRect.width, entry.contentRect.height)
+    })
+    observer.observe(plane)
     return () => observer.disconnect()
-  }, [])
-  const keys = nodes.map((node) => node.item.key).join('\n')
-  // Titles and avatars set each pill's width. Measure once per page so spacing fits real pills.
+  }, [active])
+  const measureKey = nodes
+    .map((node) => `${node.item.key}\0${node.item.title}\0${node.eta.label}\0${node.conflict}`)
+    .join('\n')
+  // Titles and avatars set each pill's width. Measure synchronously before paint so pills never jump.
   useLayoutEffect(() => {
+    if (!active) {
+      return
+    }
     const next = new Map<string, { width: number; height: number }>()
     for (const [key, element] of elements.current) {
-      next.set(key, { width: element.offsetWidth, height: element.offsetHeight })
+      const width = element.offsetWidth
+      const height = element.offsetHeight
+      if (width > 0 && height > 0) {
+        next.set(key, { width, height })
+      }
+    }
+    if (elements.current.size > 0 && next.size === 0) {
+      return
     }
     setBoxes((previous) =>
       previous.size === next.size &&
@@ -85,7 +116,7 @@ export function TaskPlane({
         ? previous
         : next
     )
-  }, [keys, size.width])
+  }, [active, measureKey, size.width])
   const coords = new Map(
     nodes.map(({ guard }) => [guard.key, drag?.key === guard.key ? drag.coord : guard.coord])
   )
@@ -238,6 +269,11 @@ export function TaskPlane({
             )
           })}
         </div>
+        {emptyMessage ? (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-settings-detail text-muted-foreground">
+            {emptyMessage}
+          </div>
+        ) : null}
       </div>
     </div>
   )

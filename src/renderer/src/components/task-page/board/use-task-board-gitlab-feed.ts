@@ -34,9 +34,11 @@ const gitlabSessionCache = new Map<string, GitLabWorkItem[]>()
 
 export function useTaskBoardGitLabFeed(
   input: TaskBoardFeedInput,
-  enabled: boolean,
+  selected: boolean,
+  active: boolean,
   nonce: number
 ): TaskBoardProviderFeed<GitLabWorkItem> {
+  const enabled = selected && active
   const { selectedRepos, selectedReposKey, tab } = input
   const requestKey = JSON.stringify([selectedReposKey, tab])
   const [state, setState] = useState(() => ({
@@ -164,10 +166,10 @@ export function useTaskBoardGitLabFeed(
       ? 'cached'
       : 'waiting'
   return {
-    items: enabled
+    items: selected
       ? (current?.items ?? gitlabSessionCache.get(requestKey) ?? EMPTY_GITLAB)
       : EMPTY_GITLAB,
-    reviewRequestedKeys: enabled ? (current?.reviewKeys ?? EMPTY_KEYS) : EMPTY_KEYS,
+    reviewRequestedKeys: selected ? (current?.reviewKeys ?? EMPTY_KEYS) : EMPTY_KEYS,
     load: enabled ? { open: read, done: read } : TASK_BOARD_LOAD_SETTLED,
     error: enabled ? (current?.error ?? null) : null
   }
