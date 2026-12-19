@@ -10,6 +10,7 @@ import {
   type BotChatTreeWorker,
   type ChatFoldCounts
 } from './bot-chat-tree'
+import type { BotChatInactiveOptions } from './bot-chat-archive'
 import {
   botLiveWorkspaceIds,
   botSidebarLineNotes,
@@ -102,6 +103,8 @@ export function buildBotSidebarTree<T extends { id: string }>(
     /** Pinned chat session IDs sorted immediately below Home. */
     pinnedChatIds?: readonly string[]
     includeFormerHomes?: boolean
+    /** When provided, excludes unpinned idle chats inactive past the threshold (default 72h). */
+    inactive?: BotChatInactiveOptions
   } & ({ activeLineId: string | null } | { activeLine: T | undefined })
 ): BotSidebarTree<T> {
   const groups = groupBotWorkspacesByChat(
@@ -110,7 +113,8 @@ export function buildBotSidebarTree<T extends { id: string }>(
     input.workspaceChats,
     input.pinnedChatIds,
     input.includeFormerHomes,
-    input.policy
+    input.policy,
+    input.inactive
   )
   const liveIds = botLiveWorkspaceIds(input.chats)
   const isActiveLine =

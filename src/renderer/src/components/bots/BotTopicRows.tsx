@@ -1,6 +1,24 @@
 import { useState } from 'react'
-import { ChevronDown, Ellipsis, Folder, FolderOpen } from 'lucide-react'
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Ellipsis,
+  Folder,
+  FolderOpen,
+  LayoutList,
+  Pencil,
+  Trash2
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,36 +27,128 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import { cn } from '@/lib/class-names'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ChatTopic, ChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import { chatWaitingCount, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { TopicNameForm } from './BotOrganizeMenu'
-import { editTopics, useSidebarTopics, type ChatFilter } from './use-chat-topics'
+import {
+  editTopics,
+  useBotChatArchives,
+  useSidebarTopics,
+  type ChatFilter
+} from './use-chat-topics'
 import { openBotChats } from './open-bot-chats'
 import { botSidebarRowsBySide } from './BotSidebarNegotiations'
 import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
+import { openBotRowMenuFromKeyboard } from './BotChatRowMenu'
+import { archiveBotChatGroup } from './bot-chat-archive-actions'
+
+function TopicGroupMenuItems({
+  bot,
+  group,
+  title,
+  members,
+  kind,
+  groupCount,
+  supportsArchive,
+  offline,
+  onRename,
+  onMove
+}: {
+  bot: Bot
+  group?: ChatTopic
+  title: string
+  members: readonly BotChatTreeChat[]
+  kind: 'context' | 'dropdown'
+  groupCount: number
+  supportsArchive: boolean
+  offline: boolean
+  onRename: () => void
+  onMove: (index: number) => void
+}) {
+  const t = useTranslate()
+  const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
+  const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
+  const handleArchiveGroup = (): void => {
+    void archiveBotChatGroup(bot, title, members, useAppStore.getState().pinnedBotChatIds)
+  }
+  return (
+    <>
+      {group ? (
+        <>
+          <Item onSelect={() => openBotChats(bot, group.id)}>
+            <LayoutList className="size-3.5" />
+            {t('bots.topics.overview', 'Topic overview')}
+          </Item>
+          <Separator />
+        </>
+      ) : null}
+      {supportsArchive ? (
+        <Item disabled={offline || members.length === 0} onSelect={handleArchiveGroup}>
+          <Archive className="size-3.5" />
+          {t('bots.topics.archiveGroup', 'Archive group')}
+        </Item>
+      ) : null}
+      {group ? (
+        <>
+          <Item disabled={offline} onSelect={onRename}>
+            <Pencil className="size-3.5" />
+            {t('bots.topics.rename', 'Rename group')}
+          </Item>
+          <Item disabled={offline || group.order === 0} onSelect={() => onMove(group.order - 1)}>
+            <ArrowUp className="size-3.5" />
+            {t('bots.topics.up', 'Move up')}
+          </Item>
+          <Item
+            disabled={offline || group.order === groupCount - 1}
+            onSelect={() => onMove(group.order + 1)}
+          >
+            <ArrowDown className="size-3.5" />
+            {t('bots.topics.down', 'Move down')}
+          </Item>
+          <Separator />
+          <Item
+            variant="destructive"
+            disabled={offline}
+            onSelect={() => void editTopics(bot, { action: 'delete', id: group.id })}
+          >
+            <Trash2 className="size-3.5" />
+            {t('bots.topics.delete', 'Delete group and keep chats')}
+          </Item>
+        </>
+      ) : null}
+    </>
+  )
+}
 
 function TopicHeading({
   bot,
   group,
+  members,
   count,
   expanded,
   toggle
 }: {
   bot: Bot
   group?: ChatTopic
+  members: readonly BotChatTreeChat[]
   count: number
   expanded: boolean
   toggle: () => void
 }) {
   const t = useTranslate()
   const { data } = useSidebarTopics()
+  const supportsArchive = useBotChatArchives(bot) !== null
+  const offline = useBotHostOffline(bot.hostId)
   const [rename, setRename] = useState(false)
   const title = group?.name ?? t('bots.topics.ungrouped', 'Ungrouped')
   const Icon = expanded ? FolderOpen : Folder
+  const hasMenu = Boolean(group) || supportsArchive
   function move(index: number) {
     if (!group) {
       return
@@ -60,14 +170,26 @@ function TopicHeading({
       </div>
     )
   }
+  const menuProps = {
+    bot,
+    group,
+    title,
+    members,
+    groupCount: data.groups.length,
+    supportsArchive,
+    offline,
+    onRename: () => setRename(true),
+    onMove: move
+  }
   // One row, one hover pill and one press: anywhere on it folds or unfolds the folder, as the History
-  // row does; only its ⋯ opens a menu. Its icon, chevron and ⋯ sit in the chat rows' columns.
-  return (
+  // row does; right-click or its ⋯ opens the group menu. Its icon, chevron and ⋯ sit in the chat rows' columns.
+  const headingRow = (
     <div
       role="button"
       tabIndex={0}
       aria-expanded={expanded}
       aria-label={`${title} · ${count}`}
+      aria-keyshortcuts={hasMenu ? 'Shift+F10' : undefined}
       data-bot-topic-row={group?.id ?? ''}
       data-sidebar-interactive-row=""
       className="group/bot-topic mt-1 flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -78,7 +200,13 @@ function TopicHeading({
         }
       }}
       onKeyDown={(event) => {
-        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+        if (event.target !== event.currentTarget) {
+          return
+        }
+        if (hasMenu && openBotRowMenuFromKeyboard(event)) {
+          return
+        }
+        if (event.key !== 'Enter' && event.key !== ' ') {
           return
         }
         event.preventDefault()
@@ -94,7 +222,7 @@ function TopicHeading({
       {/* The ⋯ shows on hover, focus or while open, over a slot as wide as a chat row's time. */}
       <span className="relative flex shrink-0 items-center gap-1">
         <span aria-hidden="true" className="min-w-6" />
-        {group ? (
+        {hasMenu ? (
           <span className="absolute top-1/2 right-5 -translate-y-1/2 opacity-0 group-hover/bot-topic:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
@@ -118,31 +246,7 @@ function TopicHeading({
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => event.stopPropagation()}
               >
-                <DropdownMenuItem onSelect={() => openBotChats(bot, group.id)}>
-                  {t('bots.topics.overview', 'Topic overview')}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setRename(true)}>
-                  {t('bots.topics.rename', 'Rename group')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={group.order === 0}
-                  onSelect={() => move(group.order - 1)}
-                >
-                  {t('bots.topics.up', 'Move up')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={group.order === data.groups.length - 1}
-                  onSelect={() => move(group.order + 1)}
-                >
-                  {t('bots.topics.down', 'Move down')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => void editTopics(bot, { action: 'delete', id: group.id })}
-                >
-                  {t('bots.topics.delete', 'Delete group and keep chats')}
-                </DropdownMenuItem>
+                <TopicGroupMenuItems {...menuProps} kind="dropdown" />
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
@@ -155,6 +259,22 @@ function TopicHeading({
         </span>
       </span>
     </div>
+  )
+  if (!hasMenu) {
+    return headingRow
+  }
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{headingRow}</ContextMenuTrigger>
+      <ContextMenuContent
+        density="sidebar"
+        className="max-w-64"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <TopicGroupMenuItems {...menuProps} kind="context" />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }
 
@@ -216,6 +336,7 @@ export function topicRows<V extends View>(
         key={JSON.stringify(['topic', id])}
         bot={bot}
         group={group}
+        members={members.map((v) => v.chat)}
         count={members.length}
         expanded={expanded}
         toggle={onToggle}

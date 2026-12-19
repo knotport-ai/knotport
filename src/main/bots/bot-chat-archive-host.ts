@@ -12,12 +12,16 @@ import type { ChatArchiveEdit } from './bot-chat-archive-edits'
 
 export type ChatArchiveChange = Extract<
   ChatGroupEdit,
-  { action: 'archive' | 'unarchive' | 'autoArchive' }
+  { action: 'archive' | 'unarchive' | 'archiveMany' | 'unarchiveMany' | 'autoArchive' }
 >
 
 export function isChatArchiveChange(change: ChatGroupEdit): change is ChatArchiveChange {
   return (
-    change.action === 'archive' || change.action === 'unarchive' || change.action === 'autoArchive'
+    change.action === 'archive' ||
+    change.action === 'unarchive' ||
+    change.action === 'archiveMany' ||
+    change.action === 'unarchiveMany' ||
+    change.action === 'autoArchive'
   )
 }
 
@@ -78,6 +82,25 @@ export async function botChatArchiveEdit(input: {
       throw new InvalidArgumentError('Expected an open side chat of this bot')
     }
     return { kind: 'archive', root: id, activeAt: chat.lastActiveAt }
+  }
+  if (change.action === 'unarchiveMany') {
+    return { kind: 'unarchiveMany', roots: [...new Set(change.chatIds.map(root))] }
+  }
+  if (change.action === 'archiveMany') {
+    const seen = new Set<string>()
+    const chats: { root: string; activeAt: number }[] = []
+    for (const chatId of change.chatIds) {
+      const id = root(chatId)
+      if (seen.has(id)) {
+        continue
+      }
+      seen.add(id)
+      const chat = byRoot.get(id)
+      if (chat && archivable.has(id) && chat.live === 'idle' && chat.runningTotal === 0) {
+        chats.push({ root: id, activeAt: chat.lastActiveAt })
+      }
+    }
+    return { kind: 'archiveMany', chats }
   }
   const current = new Map(
     tree.chats.map((chat) => [chat.chatId, archivable.has(chat.chatId) ? chat.lastActiveAt : null])

@@ -19,6 +19,7 @@ import { botSidebarListedChats } from '../../../../shared/bots/bot-sidebar-chat-
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
+import { useBotChatInactiveOptions } from './use-bot-inactive-history'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useBotStatusWorkers } from '@/lib/bot-own-work'
@@ -147,6 +148,7 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
   const showChildren = useSidebarFoldPresence(listsChildren)
   const chatTree = useBotOwnChatTree(showChildren ? bot : null)
   const frontTab = useBotHomeFrontTab(home.id)
+  const inactive = useBotChatInactiveOptions(showChildren ? bot : null, frontTab)
   const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
   const hasActiveVisibleChild = useMemo(() => {
     if (!listsChildren) {
@@ -164,7 +166,7 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
       return false
     }
     const pinnedSet = pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined
-    return botSidebarListedChats(chatTree.chats, pinnedSet).some(
+    return botSidebarListedChats(chatTree.chats, pinnedSet, false, 'desktop', inactive).some(
       (chat) => chat.chatId === frontTab.entityId || chat.liveSessionId === frontTab.entityId
     )
   }, [
@@ -174,7 +176,8 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
     frontTab,
     chatTree.state,
     chatTree.chats,
-    pinnedBotChatIds
+    pinnedBotChatIds,
+    inactive
   ])
   return (
     <TopicContext.Provider value={topics}>

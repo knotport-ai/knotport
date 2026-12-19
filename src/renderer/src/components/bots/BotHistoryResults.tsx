@@ -4,7 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc } from '@/lib/bot-hosts'
+import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
+import {
+  isBotChatInactiveForHistory,
+  type BotChatInactiveOptions
+} from '../../../../shared/bots/bot-chat-archive'
+import { isPinnedKey } from '../../../../shared/sidebar-pins'
 import {
   botChatListView,
   botChatMoreMatchesNote,
@@ -21,6 +27,8 @@ import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatPaging } from './BotChatRowControls'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { botChatPickParam, type BotChatPersonPick } from '../../../../shared/bots/bot-chat-people'
+import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
+import { useBotChatInactiveOptions } from './use-bot-inactive-history'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -75,7 +83,17 @@ export function useBotHistory(
       }),
     [hostId, botId, person]
   )
-  const records = historyChats(chats, history)
+  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
+  const pinnedChatSet = useMemo(
+    () => (pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined),
+    [pinnedBotChatIds]
+  )
+  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
+  const inactive = useBotChatInactiveOptions(bot, front)
+  const records = useMemo(
+    () => historyChats(chats, history, { pinnedChatIds: pinnedChatSet, inactive }),
+    [chats, history, pinnedChatSet, inactive]
+  )
   const search = useBotChatSearch(ask, chats, query)
   const { found, older, noMatch, searchFailed, moreMatches } = botChatListView(records, {
     steps,
@@ -99,14 +117,20 @@ export function useBotHistory(
   const archived = chatHits.filter(
     (hit) => hit.chat.formerHomeAt === undefined && hit.chat.archivedAt !== undefined
   )
+  const inactiveHits = chatHits.filter(
+    (hit) =>
+      hit.chat.formerHomeAt === undefined && hit.chat.archivedAt === undefined && !hit.chat.closed
+  )
   const ended = chatHits.filter(
-    (hit) => hit.chat.formerHomeAt === undefined && hit.chat.archivedAt === undefined
+    (hit) =>
+      hit.chat.formerHomeAt === undefined && hit.chat.archivedAt === undefined && hit.chat.closed
   )
   const sections = searching
     ? [[t('bots.chats.title', 'Chats'), chatHits] as const]
     : [
         [t('bots.topics.old', 'Archived Home Chats'), formerHomes] as const,
         [t('bots.topics.archivedChats', 'Archived chats'), archived] as const,
+        [t('bots.topics.inactiveChats', 'Inactive chats'), inactiveHits] as const,
         [t('bots.topics.closed', 'Ended chats'), ended] as const
       ]
   return {
@@ -258,15 +282,34 @@ function withListArchiveMarks(
   })
 }
 
+export type HistoryChatsOptions = {
+  pinnedChatIds?: ReadonlySet<string>
+  inactive?: BotChatInactiveOptions
+}
+
 /** History's chats: replaced Home Chats and archived side chats under Archived, ended chats under
- *  Ended, all of them under All history; newest first by when each left the sidebar. */
-export function historyChats(chats: BotChatTreeChat[], filter: 'all' | 'archive' | 'ended') {
+ *  Ended, and unpinned chats inactive for >= 3 days alongside them under All history; newest first. */
+export function historyChats(
+  chats: BotChatTreeChat[],
+  filter: 'all' | 'archive' | 'ended',
+  options?: HistoryChatsOptions
+) {
+  const pins = options?.pinnedChatIds
+  const inactive = options?.inactive
   return chats
-    .filter((chat) =>
-      chat.formerHomeAt !== undefined || chat.archivedAt !== undefined
-        ? filter !== 'ended'
-        : chat.closed && filter !== 'archive'
-    )
+    .filter((chat) => {
+      if (chat.formerHomeAt !== undefined || chat.archivedAt !== undefined) {
+        return filter !== 'ended'
+      }
+      if (chat.closed) {
+        return filter !== 'archive'
+      }
+      if (filter !== 'all' || !inactive) {
+        return false
+      }
+      const pinned = pins !== undefined && isPinnedKey(pins, chat.chatId, [chat.liveSessionId])
+      return isBotChatInactiveForHistory(chat, pinned, inactive)
+    })
     .sort((a, b) => historyTime(b) - historyTime(a))
 }
 

@@ -221,7 +221,6 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           {unheard ? (
             <span className="size-1.5 shrink-0 rounded-full bg-current" title={String(unheard)} />
           ) : null}
-          {!renaming ? <BotChatPinButton chat={chat} pinned={pinned} /> : null}
           <BotChatRowEnd
             text={
               view.trailing?.kind === 'tasks' ? (
@@ -231,6 +230,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
               )
             }
             active={active && !renaming}
+            pinned={pinned && !renaming}
             fold={
               foldable
                 ? {
@@ -244,6 +244,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                   }
                 : null
             }
+            pin={!renaming ? <BotChatPinButton chat={chat} pinned={pinned} inActionGroup /> : null}
             menu={
               botChatHasMenu(chat) ? (
                 <BotChatMoreButton
@@ -251,6 +252,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                   chat={chat}
                   onOpen={() => pressRow({ detail: 1 })}
                   onRename={requestRename}
+                  inActionGroup
                 />
               ) : null
             }

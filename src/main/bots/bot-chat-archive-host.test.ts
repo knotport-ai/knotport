@@ -194,6 +194,34 @@ describe('bots.chats.group.write archive edits', () => {
     expect(result.restored).toEqual({ stale: NOW })
   })
 
+  it('archives a group of eligible idle chats in one batch while skipping running and non-archivable chats, and restores them together', async () => {
+    mock.chats = [
+      chat('stale'),
+      chat('idle-2', { lastActiveAt: NOW - DAY }),
+      chat('running', { live: 'replying' }),
+      chat('working', { runningTotal: 1 }),
+      chat('home', { origin: 'home' })
+    ]
+    const archived = await edit(
+      {
+        action: 'archiveMany',
+        chatIds: ['chat:successor', 'idle-2', 'running', 'working', 'home']
+      },
+      { manual: true }
+    )
+    expect(archived.archived).toEqual({
+      stale: { at: NOW, activeAt: STALE, by: 'manual' },
+      'idle-2': { at: NOW, activeAt: NOW - DAY, by: 'manual' }
+    })
+    expect(mock.notify).toHaveBeenCalledWith({ botIds: [bot.id], kinds: ['groups'] })
+    const restored = await edit(
+      { action: 'unarchiveMany', chatIds: ['stale', 'idle-2'] },
+      { manual: true }
+    )
+    expect(restored.archived).toEqual({})
+    expect(restored.restored).toEqual({ stale: NOW, 'idle-2': NOW })
+  })
+
   it('refuses archive edits from an agent session', async () => {
     mock.chats = [chat('stale')]
     await expect(

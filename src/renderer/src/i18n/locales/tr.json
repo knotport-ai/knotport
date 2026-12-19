@@ -30468,7 +30468,14 @@
       "remove": "{{agent}} kaldır"
     },
     "topics": {
-      "archivedChats": "Arşivlenmiş sohbetler"
+      "archiveGroup": "Grubu arşivle",
+      "archiveGroupDone_one": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı.",
+      "archiveGroupDone_other": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı.",
+      "archiveGroupNone": "{{name}} içinde arşivlenebilir sohbet yok. Sabitlenen veya aktif sohbetler kenar çubuğunda kalır.",
+      "archiveGroupPartial_one": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı ({{skipped}} sabitlenen veya aktif korundu).",
+      "archiveGroupPartial_other": "{{count}} sohbet Geçmiş › Arşivlendi bölümüne taşındı ({{skipped}} sabitlenen veya aktif korundu).",
+      "archivedChats": "Arşivlenmiş sohbetler",
+      "inactiveChats": "Etkin olmayan sohbetler"
     }
   },
   "plugins": {

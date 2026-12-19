@@ -158,6 +158,8 @@ function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
       return
     case 'archive':
     case 'unarchive':
+    case 'archiveMany':
+    case 'unarchiveMany':
     case 'autoArchive':
       // Checked against the chats' host first, then `archive`.
       throw new InvalidArgumentError('Archive edits are not group edits')

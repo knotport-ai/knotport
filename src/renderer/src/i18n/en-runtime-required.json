@@ -2483,6 +2483,12 @@
         "watches": "Your Knotport workspaces and their pull requests"
       }
     },
+    "topics": {
+      "archiveGroupDone_one": "Moved {{count}} chat to History › Archived.",
+      "archiveGroupDone_other": "Moved {{count}} chats to History › Archived.",
+      "archiveGroupPartial_one": "Moved {{count}} chat to History › Archived ({{skipped}} pinned or active kept).",
+      "archiveGroupPartial_other": "Moved {{count}} chats to History › Archived ({{skipped}} pinned or active kept)."
+    },
     "upNext": {
       "newSuggestions": "{{count}} new suggestions · click to see",
       "newSuggestions_one": "{{count}} new suggestion · click to see",

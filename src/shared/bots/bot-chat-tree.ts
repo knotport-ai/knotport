@@ -116,6 +116,36 @@ export function chatIsGoing(chat: BotChatTreeChat): boolean {
   return chat.live !== 'idle' || chat.runningTotal > 0
 }
 
+/** A teammate's Home and a room may also have side provenance. Their existing rules still apply. */
+export function isOrdinaryBotChat(chat: BotChatTreeChat): boolean {
+  return (
+    chat.origin === 'side' &&
+    chat.formerHomeAt === undefined &&
+    !chat.homeOf &&
+    !chat.negotiation &&
+    !chat.run &&
+    !isBotGroupMemberSession(chat.chatId)
+  )
+}
+
+/** Whether a chat row represents a scheduled/event automation run rather than a regular conversation. */
+export function isAutomationRunChat(chat: BotChatTreeChat): boolean {
+  return chat.origin === 'automation' || Boolean(chat.run)
+}
+
+/** An automation run only stays in the active sidebar while actively running, awaiting user attention,
+ *  or explicitly pinned; once completed or idle it stays out of Ungrouped. */
+export function automationRunNeedsSidebar(chat: BotChatTreeChat, pinned: boolean): boolean {
+  return (
+    pinned ||
+    chatIsGoing(chat) ||
+    chat.running.length > 0 ||
+    (chat.tasks?.some((task) => task.state.kind === 'needs-you' || task.state.kind === 'working') ??
+      false) ||
+    (chat.requests?.length ?? 0) > 0
+  )
+}
+
 /** A chat's workers waiting on the owner. */
 export function chatWaitingCount(chat: BotChatTreeChat): number {
   return chat.running.filter((worker) => worker.state === 'needs-you').length
