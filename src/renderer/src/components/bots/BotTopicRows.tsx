@@ -1,29 +1,10 @@
 import { useState } from 'react'
-import {
-  Archive,
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  Ellipsis,
-  Folder,
-  FolderOpen,
-  LayoutList,
-  Pencil,
-  Trash2
-} from 'lucide-react'
+import { ChevronDown, Ellipsis, Folder, FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -35,129 +16,48 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { ChatTopic, ChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import { chatWaitingCount, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
-import { TopicNameForm } from './BotOrganizeMenu'
 import {
-  editTopics,
-  useBotChatArchives,
-  useSidebarTopics,
-  type ChatFilter
-} from './use-chat-topics'
-import { openBotChats } from './open-bot-chats'
+  botChatGroupArchivePlan,
+  botChatGroupArchiveView,
+  botChatGroupPlacer
+} from '../../../../shared/bots/bot-chat-group-archive'
+import { TopicNameForm } from './BotOrganizeMenu'
+import { editTopics, useBotChatArchives, type ChatFilter } from './use-chat-topics'
 import { botSidebarRowsBySide } from './BotSidebarNegotiations'
 import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import { openBotRowMenuFromKeyboard } from './BotChatRowMenu'
-import { archiveBotChatGroup } from './bot-chat-archive-actions'
-
-function TopicGroupMenuItems({
-  bot,
-  group,
-  title,
-  members,
-  kind,
-  groupCount,
-  supportsArchive,
-  offline,
-  onRename,
-  onMove
-}: {
-  bot: Bot
-  group?: ChatTopic
-  title: string
-  members: readonly BotChatTreeChat[]
-  kind: 'context' | 'dropdown'
-  groupCount: number
-  supportsArchive: boolean
-  offline: boolean
-  onRename: () => void
-  onMove: (index: number) => void
-}) {
-  const t = useTranslate()
-  const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
-  const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
-  const handleArchiveGroup = (): void => {
-    void archiveBotChatGroup(bot, title, members, useAppStore.getState().pinnedBotChatIds)
-  }
-  return (
-    <>
-      {group ? (
-        <>
-          <Item onSelect={() => openBotChats(bot, group.id)}>
-            <LayoutList className="size-3.5" />
-            {t('bots.topics.overview', 'Topic overview')}
-          </Item>
-          <Separator />
-        </>
-      ) : null}
-      {supportsArchive ? (
-        <Item disabled={offline || members.length === 0} onSelect={handleArchiveGroup}>
-          <Archive className="size-3.5" />
-          {t('bots.topics.archiveGroup', 'Archive group')}
-        </Item>
-      ) : null}
-      {group ? (
-        <>
-          <Item disabled={offline} onSelect={onRename}>
-            <Pencil className="size-3.5" />
-            {t('bots.topics.rename', 'Rename group')}
-          </Item>
-          <Item disabled={offline || group.order === 0} onSelect={() => onMove(group.order - 1)}>
-            <ArrowUp className="size-3.5" />
-            {t('bots.topics.up', 'Move up')}
-          </Item>
-          <Item
-            disabled={offline || group.order === groupCount - 1}
-            onSelect={() => onMove(group.order + 1)}
-          >
-            <ArrowDown className="size-3.5" />
-            {t('bots.topics.down', 'Move down')}
-          </Item>
-          <Separator />
-          <Item
-            variant="destructive"
-            disabled={offline}
-            onSelect={() => void editTopics(bot, { action: 'delete', id: group.id })}
-          >
-            <Trash2 className="size-3.5" />
-            {t('bots.topics.delete', 'Delete group and keep chats')}
-          </Item>
-        </>
-      ) : null}
-    </>
-  )
-}
+import { archiveBotChatGroup } from './bot-chat-group-archive-actions'
+import { TopicGroupMenuItems, type TopicPosition } from './BotTopicGroupMenu'
 
 function TopicHeading({
   bot,
   group,
-  members,
+  position,
   count,
+  groupArchive,
   expanded,
-  toggle
+  toggle,
+  onArchive,
+  onMove
 }: {
   bot: Bot
   group?: ChatTopic
-  members: readonly BotChatTreeChat[]
+  position: TopicPosition
   count: number
+  /** Whether the host archives groups themselves; an older one only archives chats. */
+  groupArchive: boolean
   expanded: boolean
   toggle: () => void
+  onArchive: (title: string) => void
+  onMove: (delta: -1 | 1) => void
 }) {
   const t = useTranslate()
-  const { data } = useSidebarTopics()
   const supportsArchive = useBotChatArchives(bot) !== null
   const offline = useBotHostOffline(bot.hostId)
   const [rename, setRename] = useState(false)
   const title = group?.name ?? t('bots.topics.ungrouped', 'Ungrouped')
   const Icon = expanded ? FolderOpen : Folder
   const hasMenu = Boolean(group) || supportsArchive
-  function move(index: number) {
-    if (!group) {
-      return
-    }
-    const ids = data.groups.map((g) => g.id)
-    ids.splice(group.order, 1)
-    ids.splice(index, 0, group.id)
-    void editTopics(bot, { action: 'reorder', ids })
-  }
   if (rename && group) {
     return (
       <div className="mt-1 min-w-0 pr-0.5 pl-1">
@@ -173,13 +73,13 @@ function TopicHeading({
   const menuProps = {
     bot,
     group,
-    title,
-    members,
-    groupCount: data.groups.length,
-    supportsArchive,
+    position,
+    // A named group archives itself even when empty; Ungrouped and an older host need chats.
+    canArchive: supportsArchive ? (Boolean(group) && groupArchive) || count > 0 : null,
     offline,
+    onArchive: () => onArchive(title),
     onRename: () => setRename(true),
-    onMove: move
+    onMove
   }
   // One row, one hover pill and one press: anywhere on it folds or unfolds the folder, as the History
   // row does; right-click or its ⋯ opens the group menu. Its icon, chevron and ⋯ sit in the chat rows' columns.
@@ -296,6 +196,30 @@ export function matchesFilter(chat: BotChatTreeChat, filter: ChatFilter, pins: r
   )
 }
 
+/** Everything Archive group weighs beyond the rows on screen: every chat of the bot (the ones moved
+ *  to History for inactivity too) and the ones the sidebar lists, which decide whether an archived
+ *  group is back. Without it, the rows given stand for both. */
+export type TopicArchiveScope = {
+  chats: readonly BotChatTreeChat[]
+  listed: ReadonlySet<string>
+}
+
+/** Moves a group one place among the groups the sidebar shows, past any archived one between. */
+function reorderVisible(groups: readonly ChatTopic[], hidden: ReadonlySet<string>) {
+  return (group: ChatTopic, delta: -1 | 1): string[] | null => {
+    const visible = groups.filter((g) => !hidden.has(g.id))
+    const neighbor = visible[visible.findIndex((g) => g.id === group.id) + delta]
+    if (!neighbor) {
+      return null
+    }
+    const ids = groups.map((g) => g.id)
+    const to = ids.indexOf(neighbor.id)
+    ids.splice(ids.indexOf(group.id), 1)
+    ids.splice(to, 0, group.id)
+    return ids
+  }
+}
+
 type View = { chat: BotChatTreeChat }
 export function topicRows<V extends View>(
   bot: Bot,
@@ -305,21 +229,40 @@ export function topicRows<V extends View>(
   extras: React.JSX.Element[],
   revealId: string | undefined,
   ungroupedClosed: boolean,
-  toggle: () => void
+  toggle: () => void,
+  scope?: TopicArchiveScope
 ) {
+  const listed = scope?.listed ?? new Set(views.map((v) => v.chat.chatId))
+  // An archived group leaves the sidebar; its pinned or busy chats list under Ungrouped meanwhile.
+  const { archived } = botChatGroupArchiveView(data, listed)
+  const place = botChatGroupPlacer(data, archived)
+  const shown = data.groups.filter((group) => !archived.has(group.id))
+  const reorder = reorderVisible(data.groups, archived)
   const buckets = new Map<string | null, V[]>()
   const other = views.filter((v) => !isOrdinaryBotChat(v.chat))
   for (const v of views) {
     if (!isOrdinaryBotChat(v.chat)) {
       continue
     }
-    const key = data.assignments[v.chat.chatId]?.groupId ?? null
+    const key = place(v.chat.chatId)
     const bucket = buckets.get(key) ?? []
     bucket.push(v)
     buckets.set(key, bucket)
   }
+  const archiveGroup = (group: ChatTopic | undefined, title: string): void => {
+    const pins = useAppStore.getState().pinnedBotChatIds
+    const plan = botChatGroupArchivePlan({
+      groupId: group?.id ?? null,
+      topics: data,
+      archived,
+      chats: scope?.chats ?? views.map((v) => v.chat),
+      listed,
+      pinned: (chat) => isBotChatPinned(pins, chat)
+    })
+    void archiveBotChatGroup({ bot, group, title, plan, groupArchive: data.groupArchive === true })
+  }
   const order = (v: V) => data.assignments[v.chat.chatId]?.order ?? Number.MAX_SAFE_INTEGER
-  const rows = [...data.groups, undefined].flatMap((group) => {
+  const rows = [...shown, undefined].flatMap((group, index) => {
     const id = group?.id ?? null
     const members = buckets.get(id) ?? []
     if (!members.length && !group) {
@@ -336,10 +279,18 @@ export function topicRows<V extends View>(
         key={JSON.stringify(['topic', id])}
         bot={bot}
         group={group}
-        members={members.map((v) => v.chat)}
+        position={{ index, count: shown.length }}
         count={members.length}
+        groupArchive={data.groupArchive === true}
         expanded={expanded}
         toggle={onToggle}
+        onArchive={(title) => archiveGroup(group, title)}
+        onMove={(delta) => {
+          const ids = group ? reorder(group, delta) : null
+          if (ids) {
+            void editTopics(bot, { action: 'reorder', ids })
+          }
+        }}
       />,
       ...(expanded
         ? members

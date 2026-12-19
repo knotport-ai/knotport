@@ -1,5 +1,6 @@
 import { useSidebarTopics, editTopics } from './use-chat-topics'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
+import { activeBotChatGroups } from '../../../../shared/bots/bot-chat-group-archive'
 // A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
 // Open, New Home Chat (on the live Home), Pin, Move to group, Archive (Restore on an archived chat),
 // Rename chat, then Delete chat (stopping it when it runs), off with the reason while it can't go.
@@ -67,6 +68,8 @@ export function BotChatMenuItems({
   const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
   const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
   const { data } = useSidebarTopics()
+  // An archived group takes no chats: moving one there would hide it.
+  const moveTargets = activeBotChatGroups(data.groups)
   const Sub = kind === 'context' ? ContextMenuSub : DropdownMenuSub
   const Trigger = kind === 'context' ? ContextMenuSubTrigger : DropdownMenuSubTrigger
   const Content = kind === 'context' ? ContextMenuSubContent : DropdownMenuSubContent
@@ -104,11 +107,11 @@ export function BotChatMenuItems({
           {isPinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')}
         </Item>
       ) : null}
-      {isOrdinaryBotChat(chat) && !chat.closed && data.groups.length > 0 ? (
+      {isOrdinaryBotChat(chat) && !chat.closed && moveTargets.length > 0 ? (
         <Sub>
           <Trigger disabled={offline}>{t('bots.topics.move', 'Move to group')}</Trigger>
           <Content className="scrollbar-sleek max-h-72 max-w-56 overflow-y-auto">
-            {data.groups.map((g) => (
+            {moveTargets.map((g) => (
               <Item
                 key={g.id}
                 onSelect={() =>

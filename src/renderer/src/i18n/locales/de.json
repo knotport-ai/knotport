@@ -30087,7 +30087,16 @@
       "archiveGroupPartial_one": "{{count}} Chat nach Verlauf › Archiviert verschoben ({{skipped}} angepinnt oder aktiv behalten).",
       "archiveGroupPartial_other": "{{count}} Chats nach Verlauf › Archiviert verschoben ({{skipped}} angepinnt oder aktiv behalten).",
       "archivedChats": "Archivierte Chats",
-      "inactiveChats": "Inaktive Chats"
+      "archivedGroups": "Archivierte Gruppen",
+      "groupArchiveKept_one": "{{count}} angepinnter oder aktiver Chat bleibt in der Seitenleiste.",
+      "groupArchiveKept_other": "{{count}} angepinnte oder aktive Chats bleiben in der Seitenleiste.",
+      "groupArchivedEmpty": "{{name}} nach Verlauf › Archiviert verschoben.",
+      "groupArchived_one": "{{name}} und {{count}} Chat nach Verlauf › Archiviert verschoben.",
+      "groupArchived_other": "{{name}} und {{count}} Chats nach Verlauf › Archiviert verschoben.",
+      "groupRestored": "{{name}} in die Seitenleiste zurückgeholt.",
+      "inactiveChats": "Inaktive Chats",
+      "restore": "Zurückholen",
+      "restoreGroup": "Gruppe zurückholen"
     }
   },
   "plugins": {

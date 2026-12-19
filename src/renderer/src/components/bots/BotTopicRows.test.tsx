@@ -2,12 +2,17 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useMemo } from 'react'
+import { Toaster, toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { emptyChatTopics, type ChatTopics } from '../../../../shared/bots/bot-chat-topics'
+import {
+  emptyChatTopics,
+  type ChatTopic,
+  type ChatTopics
+} from '../../../../shared/bots/bot-chat-topics'
 import type { ChatGroupEdit } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { BOT_TREE_STEP_CLASS, BotChatRowEnd } from './BotChatRowControls'
 import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
@@ -52,6 +57,12 @@ const initialTopics = (): ChatTopics => ({
 })
 
 let data: ChatTopics
+const activeGroup = (group: ChatTopic): ChatTopic => {
+  const next = { ...group }
+  delete next.archivedAt
+  delete next.archiveKept
+  return next
+}
 const writes: ChatGroupEdit[] = []
 const ungroupedToggle = vi.fn()
 
@@ -81,6 +92,29 @@ beforeEach(() => {
               )
             }
           }
+          if (change.action === 'archiveGroup' || change.action === 'unarchiveGroup') {
+            const archiving = change.action === 'archiveGroup'
+            const archived = { ...data.archived }
+            for (const id of change.chatIds ?? []) {
+              if (archiving) {
+                archived[id] = { at: 1000, activeAt: 100, by: 'manual' }
+              } else {
+                delete archived[id]
+              }
+            }
+            data = {
+              ...data,
+              archived,
+              groups: data.groups.map((group) =>
+                group.id !== change.id
+                  ? group
+                  : archiving
+                    ? { ...group, archivedAt: 1000, archiveKept: change.keep }
+                    : activeGroup(group)
+              )
+            }
+            return { ok: true, result: { ...data, chatIds: change.chatIds ?? [] } }
+          }
           return { ok: true, result: data }
         }
         return new Promise(() => {})
@@ -104,7 +138,8 @@ function Tree(): React.JSX.Element {
     <TopicContext.Provider value={value}>
       {topicRows(
         bot,
-        chats.map((c) => ({ chat: c })),
+        // An archived chat leaves the sidebar's rows, as `botSidebarListedChats` drops it.
+        chats.filter((c) => !topics.archived?.[c.chatId]).map((c) => ({ chat: c })),
         (v) => (
           <span key={v.chat.chatId} data-chat-row={v.chat.chatId}>
             {v.chat.title}
@@ -258,7 +293,7 @@ it('draws one full-row hover pill on the chat rows’ grid, with children one tr
   )
 })
 
-it('offers right-click Archive group on named groups and Ungrouped, skipping pinned and running chats', async () => {
+it('falls back to archiving the chats alone on a host that keeps no group archive', async () => {
   useAppStore.setState({ pinnedBotChatIds: ['listening'] })
   const row = await showTree()
   fireEvent.contextMenu(row)
@@ -272,6 +307,89 @@ it('offers right-click Archive group on named groups and Ungrouped, skipping pin
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive group' }))
   await waitFor(() => expect(writes).toEqual([{ action: 'archiveMany', chatIds: ['loose'] }]))
   expect(collapses()).toHaveLength(0)
+})
+
+it('archives the group itself in one write, keeping pinned chats, and Ungrouped by its chats', async () => {
+  data = { ...initialTopics(), groupArchive: true }
+  useAppStore.setState({ pinnedBotChatIds: ['listening'] })
+  const row = await showTree()
+  fireEvent.contextMenu(row)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive group' }))
+  await waitFor(() =>
+    expect(writes).toEqual([
+      { action: 'archiveGroup', id: 'knotport', chatIds: ['kpdev'], keep: ['listening'] }
+    ])
+  )
+  // The group leaves the sidebar; the pinned chat it kept lists under Ungrouped meanwhile.
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Knotport · 2' })).toBeNull())
+  expect(screen.getByRole('button', { name: 'Ungrouped · 2' })).toBeTruthy()
+  expect(screen.getByText('Listening')).toBeTruthy()
+  writes.length = 0
+  fireEvent.contextMenu(screen.getByRole('button', { name: 'Ungrouped · 2' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive group' }))
+  await waitFor(() =>
+    expect(writes).toEqual([{ action: 'archiveGroup', id: null, chatIds: ['loose'], keep: [] }])
+  )
+})
+
+it('archives an empty named group, and its toast Undo brings exactly that archive back', async () => {
+  data = {
+    ...initialTopics(),
+    groupArchive: true,
+    groups: [
+      ...initialTopics().groups,
+      { id: 'leftover', name: 'Leftover', order: 2, collapsed: false, nameLocked: true }
+    ]
+  }
+  render(<Toaster />)
+  await showTree()
+  const empty = screen.getByRole('button', { name: 'Leftover · 0' })
+  fireEvent.contextMenu(empty)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive group' }))
+  await waitFor(() =>
+    expect(writes).toEqual([{ action: 'archiveGroup', id: 'leftover', chatIds: [], keep: [] }])
+  )
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Leftover · 0' })).toBeNull())
+  const notice = await screen.findByText('Moved Leftover to History › Archived.')
+  // Earlier tests' toasts may still be listed: this archive's own Undo.
+  const card = notice.closest('[data-sonner-toast]')
+  if (!(card instanceof HTMLElement)) {
+    throw new Error('The archive toast rendered no card')
+  }
+  fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
+  await waitFor(() =>
+    expect(writes.at(-1)).toEqual({ action: 'unarchiveGroup', id: 'leftover', chatIds: [] })
+  )
+  expect(await screen.findByRole('button', { name: 'Leftover · 0' })).toBeTruthy()
+  toast.dismiss()
+})
+
+it('leaves an archived group out of the sidebar and moves groups past it', async () => {
+  data = {
+    ...initialTopics(),
+    groupArchive: true,
+    groups: [
+      { id: 'knotport', name: 'Knotport', order: 0, collapsed: false, nameLocked: true },
+      {
+        id: 'old',
+        name: 'Old group',
+        order: 1,
+        collapsed: false,
+        nameLocked: true,
+        archivedAt: 10
+      },
+      { id: 'trips', name: 'Road Trips', order: 2, collapsed: true, nameLocked: true }
+    ]
+  }
+  const row = await showTree()
+  expect(screen.queryByText('Old group')).toBeNull()
+  const more = within(row).getByRole('button', { name: 'Group actions for Knotport' })
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+  fireEvent.click(more)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Move down' }))
+  await waitFor(() =>
+    expect(writes).toEqual([{ action: 'reorder', ids: ['old', 'trips', 'knotport'] }])
+  )
 })
 
 it('omits empty chevron gutter on plain rows and collapses hover actions while idle', () => {
