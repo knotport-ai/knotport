@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { useRef } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { useRef, useState } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { botRefKey } from '@/lib/bot-hosts'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
@@ -130,4 +130,70 @@ it('renders the attachment strip above the full-width editor when images are att
   expect(editorRow?.nextElementSibling).toBe(toolbarRow)
   expect(attachments?.textContent).toContain('#1')
   expect(screen.getByRole('button', { name: 'Remove attachment' })).toBeTruthy()
+})
+
+it('highlights the bottom composer for open-ended questions, submits answers, and toggles plain-comment mode', () => {
+  const onSend = vi.fn(() => null)
+  const question = { id: 'e22', eventId: 'e22', line: 'Ready for verification?', replies: false }
+  updateNativeChatComposerDraft(scopeKey, { text: 'Verified and looks great' }, 'immediate')
+
+  function AnsweringBox(): React.JSX.Element {
+    const [hidden, setHidden] = useState(false)
+    return (
+      <TooltipProvider>
+        <BotItemCommentBox
+          bot={fixtureCos}
+          item={item}
+          attachTo={null}
+          question={question}
+          replyMark={{
+            hidden,
+            hide: () => setHidden(true),
+            show: () => setHidden(false)
+          }}
+          onSend={onSend}
+        />
+      </TooltipProvider>
+    )
+  }
+
+  const { container } = render(<AnsweringBox />)
+  const card = container.querySelector<HTMLElement>('[data-native-chat-composer-scope]')
+  expect(card?.getAttribute('data-bot-item-composer-mode')).toBe('answer-open')
+
+  const sendAnswer = screen.getByRole('button', { name: 'Send answer' })
+  fireEvent.click(sendAnswer)
+  expect(onSend).toHaveBeenCalledExactlyOnceWith('Verified and looks great', [], 'e22', [])
+
+  // Switching to plain comment mode and back to answering stays reversible from the composer toolbar.
+  fireEvent.click(screen.getByRole('button', { name: 'Add a comment…' }))
+  expect(card?.getAttribute('data-bot-item-composer-mode')).toBe('comment')
+  expect(screen.getByRole('button', { name: 'Comment' })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Your answer…' }))
+  expect(card?.getAttribute('data-bot-item-composer-mode')).toBe('answer-open')
+  expect(screen.getByRole('button', { name: 'Send answer' })).toBeTruthy()
+})
+
+it('submits bottom-composer answers cleanly when an item also has quick-reply options', () => {
+  const onSend = vi.fn(() => null)
+  const question = { id: 'q1:0', eventId: 'q1', line: 'Merge now?', replies: true }
+  updateNativeChatComposerDraft(scopeKey, { text: 'Merge after rebase' }, 'immediate')
+
+  const { container } = render(
+    <TooltipProvider>
+      <BotItemCommentBox
+        bot={fixtureCos}
+        item={item}
+        attachTo={null}
+        question={question}
+        onSend={onSend}
+      />
+    </TooltipProvider>
+  )
+  const card = container.querySelector<HTMLElement>('[data-native-chat-composer-scope]')
+  expect(card?.getAttribute('data-bot-item-composer-mode')).toBe('answer')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send answer' }))
+  expect(onSend).toHaveBeenCalledExactlyOnceWith('Merge after rebase', [], 'q1:0', [])
 })

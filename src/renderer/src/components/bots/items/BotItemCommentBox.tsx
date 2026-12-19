@@ -57,7 +57,7 @@ import { useKeepFloatingTerminalTriggerClear } from '../../floating-terminal/tri
 import { BOT_ITEM_BOX_COLUMN, BOT_ITEM_BOX_PADDING } from './bot-item-gutter'
 import { BotItemComposerFooter } from './BotItemStepper'
 import type { BotItemWaitingLine } from '../../../../../shared/bots/bot-item-question-answers'
-import { BotItemPlainCommentButton, useBotItemCommentMode } from './BotItemCommentMode'
+import { BotItemCommentModeButton, useBotItemCommentMode } from './BotItemCommentMode'
 import { cn } from '@/lib/class-names'
 import { BotItemCommentRoom, useBotItemCommentPickers } from './bot-item-comment-pickers'
 import type { useBotItemQuestionSteps } from './use-bot-item-question-steps'
@@ -321,6 +321,7 @@ function BotItemCommentField({
       <div ref={column} className={BOT_ITEM_BOX_COLUMN}>
         <div
           data-native-chat-composer-scope={scopeKey}
+          data-bot-item-composer-mode={mode.composerMode}
           onClick={focusAtEnd}
           className={cn(
             BOT_ITEM_BOX_PADDING,
@@ -383,10 +384,11 @@ function BotItemCommentField({
             className="mt-2 -ml-1 flex items-center justify-between gap-2 text-chat-foreground-faint"
           >
             <div className="flex shrink-0 items-center gap-0.5">
-              {answerLine && replyMark ? (
-                <BotItemPlainCommentButton
-                  onClick={() => {
-                    replyMark.hide()
+              {question && replyMark ? (
+                <BotItemCommentModeButton
+                  answering={Boolean(answerLine)}
+                  onToggle={() => {
+                    ;(answerLine ? replyMark.hide : replyMark.show)()
                     input.current?.focus()
                   }}
                 />

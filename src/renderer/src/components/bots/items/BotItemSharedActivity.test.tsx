@@ -183,9 +183,11 @@ it('puts a regular text-only Needs you last and targets its event when answering
     </TooltipProvider>
   )
   expect(order()).toEqual(['e2', 'e22'])
-  fireEvent.click(screen.getByRole('button', { name: 'Your answer…' }))
-  expect(type).toHaveBeenCalledOnce()
+  // No duplicate "Your answer…" button inside the card; the bottom composer already targets this event.
+  expect(screen.queryByRole('button', { name: 'Your answer…' })).toBeNull()
+  expect(type).not.toHaveBeenCalled()
   expect(result.current.waitingLine?.eventId).toBe(event.id)
+  expect(result.current.waitingLine?.replies).toBe(false)
   act(() => {
     result.current.fromBox('Use the latest', [], result.current.waitingLine!.id)
   })

@@ -4165,6 +4165,10 @@ html.native-shell .app-layout {
     background-color 160ms ease;
 }
 
+.native-chat-composer-capsule[data-bot-item-composer-mode='answer-open'] {
+  border-color: color-mix(in srgb, var(--agent-question) 32%, var(--chat-composer-rim));
+}
+
 .native-chat-composer-capsule:focus-within {
   border-color: var(--chat-composer-rim-focus);
   box-shadow: var(--chat-composer-shadow-focus);

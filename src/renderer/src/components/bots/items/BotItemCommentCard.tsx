@@ -283,15 +283,6 @@ export function BotItemCommentCard({
           )
         ) : null}
         {besideQuestion ? null : attachments}
-        {waiting && total === 0 && quickReplies ? (
-          <button
-            type="button"
-            className="mt-2 w-full rounded-lg bg-background/80 px-2.5 py-2 text-left text-[13px] font-medium text-foreground shadow-sm hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-muted/75 dark:hover:bg-muted"
-            onClick={() => quickReplies.type()}
-          >
-            {t('bots.items.ask.yourAnswer', 'Your answer…')}
-          </button>
-        ) : null}
         {shape.decisions.length > 0 ? (
           <BotItemQuestionLines
             bot={bot}
