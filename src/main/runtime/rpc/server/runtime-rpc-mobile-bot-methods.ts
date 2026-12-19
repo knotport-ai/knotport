@@ -73,6 +73,9 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.items.owner.snooze',
   'bots.items.owner.status',
   'bots.kickoff.retry',
+  // Read-only: the agents, models and efforts a bot's launch and fallbacks may pick, from what the
+  // host has saved, so the phone needs no structured chat sessions for them.
+  'bots.launchChoices',
   'bots.linear.members',
   'bots.linear.setDefaultBot',
   'bots.linear.state',

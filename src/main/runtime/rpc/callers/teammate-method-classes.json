@@ -789,6 +789,7 @@
     "bots.items.set",
     "bots.items.show",
     "bots.kickoff.retry",
+    "bots.launchChoices",
     "bots.linear.setDefaultBot",
     "bots.linear.unlink",
     "bots.links.list",

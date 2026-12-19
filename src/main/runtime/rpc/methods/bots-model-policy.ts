@@ -12,20 +12,12 @@ import {
 } from '../../../../shared/rpc-contract/bots-model-policy-params'
 import { supportsHardConfinedBotAgent } from '../../../bots/shared-groups/non-owner-confinement-enforcement'
 import { defineMethod, InvalidArgumentError, notShared, type RpcContext } from '../core'
-import { ownerOnly } from './bots-caller-gates'
+import { ownerOrOwnPhoneOnly } from './bots-caller-gates'
 
 const OWNER_ONLY = "Only the bot's owner sets its model policy in a conversation, in Knotport."
 
-/** The owner's window, and the owner's paired phone (directly or through the paired desktop). */
-function isOwnerScope(scope: RpcContext['callerScope']): boolean {
-  return !scope || scope.kind === 'owner' || scope.kind === 'mobile'
-}
-
 function ownedBot(context: RpcContext, botId: string): Bot {
-  ownerOnly(context, OWNER_ONLY)
-  if (!isOwnerScope(context.callerScope)) {
-    throw new InvalidArgumentError(OWNER_ONLY)
-  }
+  ownerOrOwnPhoneOnly(context, OWNER_ONLY)
   context.runtime.bots.assertEnabled()
   const bot = context.runtime.bots.list().find((entry) => entry.id === botId)
   if (!bot) {
