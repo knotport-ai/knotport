@@ -8,6 +8,9 @@ import {
 /** A year: past any idle choice Settings offers. */
 const MAX_IDLE_MS = 366 * 24 * 60 * 60 * 1000
 
+/** Maximum chats archived or restored in a single group archive call. */
+export const BOT_CHAT_ARCHIVE_GROUP_MAX = 500
+
 export const ChatGroupList = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1).optional(),
@@ -40,6 +43,14 @@ export const ChatGroupWrite = lazyZodSchema(() => {
       // The owner's own archive: History › Archived. Never an agent's (see `bots.chats.group.write`).
       z.object({ action: z.literal('archive'), chatId }),
       z.object({ action: z.literal('unarchive'), chatId }),
+      z.object({
+        action: z.literal('archiveMany'),
+        chatIds: z.array(chatId).min(1).max(BOT_CHAT_ARCHIVE_GROUP_MAX)
+      }),
+      z.object({
+        action: z.literal('unarchiveMany'),
+        chatIds: z.array(chatId).min(1).max(BOT_CHAT_ARCHIVE_GROUP_MAX)
+      }),
       // Each chat with the last activity its client saw; the host refuses any that changed since.
       z.object({
         action: z.literal('autoArchive'),

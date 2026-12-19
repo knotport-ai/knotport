@@ -29,6 +29,7 @@ import {
   runtimeBotActivityHost,
   type BotActivityHost
 } from './bot-activity-host'
+import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 import type { BotChatTreeParams } from '../../shared/rpc-contract/bots-params'
 import type { Bot } from '../../shared/bot-types'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
@@ -58,6 +59,15 @@ export type BotChatTreeHost = BotActivityHost & {
 
 async function readBotChatBase(host: BotChatTreeHost, bot: Bot) {
   const store = await host.sessionRecords()
+  if (store?.warmAutomationRunOrigins) {
+    const homeIds = store
+      .listRecords()
+      .filter((record) => botOfHomeWorkspace([bot], record.location.workspaceId))
+      .map((record) => record.sessionId)
+    if (homeIds.length > 0) {
+      await store.warmAutomationRunOrigins(homeIds).catch(() => undefined)
+    }
+  }
   const inputs = readBotChatInputs(host, bot)
   // The index keeps the base between reads; without one, a read builds it from every record.
   const build = host.index

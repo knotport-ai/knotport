@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useMemo } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAppStore } from '@/store'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
@@ -90,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   Reflect.deleteProperty(window, 'api')
+  useAppStore.setState({ pinnedBotChatIds: [] })
 })
 
 function Tree(): React.JSX.Element {
@@ -256,10 +258,31 @@ it('draws one full-row hover pill on the chat rows’ grid, with children one tr
   )
 })
 
-it('keeps every chat row’s chevron column, so times and ⋯ share one right column', () => {
+it('offers right-click Archive group on named groups and Ungrouped, skipping pinned and running chats', async () => {
+  useAppStore.setState({ pinnedBotChatIds: ['listening'] })
+  const row = await showTree()
+  fireEvent.contextMenu(row)
+  const archiveGroup = await screen.findByRole('menuitem', { name: 'Archive group' })
+  fireEvent.click(archiveGroup)
+  await waitFor(() => expect(writes).toEqual([{ action: 'archiveMany', chatIds: ['kpdev'] }]))
+  // Right-click on Ungrouped also offers Archive group and archives ungrouped members.
+  writes.length = 0
+  const ungrouped = screen.getByRole('button', { name: 'Ungrouped · 1' })
+  fireEvent.contextMenu(ungrouped)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive group' }))
+  await waitFor(() => expect(writes).toEqual([{ action: 'archiveMany', chatIds: ['loose'] }]))
+  expect(collapses()).toHaveLength(0)
+})
+
+it('omits empty chevron gutter on plain rows and collapses hover actions while idle', () => {
   const end = (fold: Parameters<typeof BotChatRowEnd>[0]['fold']): HTMLElement => {
     const { container } = render(
-      <BotChatRowEnd text="1d" fold={fold} menu={<button type="button">More</button>} />
+      <BotChatRowEnd
+        text="1d"
+        fold={fold}
+        pin={<button type="button">Pin</button>}
+        menu={<button type="button">More</button>}
+      />
     )
     const rowEnd = container.firstElementChild
     if (!(rowEnd instanceof HTMLElement)) {
@@ -269,13 +292,14 @@ it('keeps every chat row’s chevron column, so times and ⋯ share one right co
   }
   const plain = end(null)
   const folding = end({ open: true, name: 'kpdev', onToggle: () => {} })
-  // Last: the chevron, or an empty slot of its size.
-  expect(plain.lastElementChild?.getAttribute('aria-hidden')).toBe('true')
-  expect(plain.lastElementChild?.classList.contains('size-4')).toBe(true)
+  // Plain rows do not reserve an empty 16px chevron spacer, aligning time cleanly to the right edge.
+  expect(plain.querySelector('button[aria-label^="Fold"]')).toBeNull()
+  expect(plain.lastElementChild?.hasAttribute('data-chat-actions')).toBe(true)
+  expect(plain.lastElementChild?.classList.contains('w-0')).toBe(true)
+  expect(plain.lastElementChild?.classList.contains('overflow-hidden')).toBe(true)
+  // Folding rows keep their fold chevron at the end.
   expect(folding.lastElementChild?.getAttribute('aria-label')).toBe('Fold kpdev')
   expect(folding.lastElementChild?.classList.contains('size-4')).toBe(true)
-  // The ⋯ sits the same distance from the edge either way.
-  for (const row of [plain, folding]) {
-    expect(within(row).getByText('More').parentElement?.classList.contains('right-5')).toBe(true)
-  }
+  expect(within(plain).getByText('Pin')).toBeTruthy()
+  expect(within(plain).getByText('More')).toBeTruthy()
 })

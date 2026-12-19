@@ -29858,7 +29858,14 @@
       "remove": "{{agent}} を削除"
     },
     "topics": {
-      "archivedChats": "アーカイブ済みのチャット"
+      "archiveGroup": "グループをアーカイブ",
+      "archiveGroupDone_one": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました。",
+      "archiveGroupDone_other": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました。",
+      "archiveGroupNone": "{{name}} にアーカイブ可能なチャットはありません。ピン留めまたはアクティブなチャットはサイドバーに残ります。",
+      "archiveGroupPartial_one": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました（ピン留めまたはアクティブな {{skipped}} 件は保持）。",
+      "archiveGroupPartial_other": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました（ピン留めまたはアクティブな {{skipped}} 件は保持）。",
+      "archivedChats": "アーカイブ済みのチャット",
+      "inactiveChats": "非アクティブなチャット"
     }
   },
   "speechModelUpdate": {

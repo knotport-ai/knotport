@@ -23,7 +23,9 @@ export function readBotChatInputs(
   const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
   const automations = host
     .automations()
-    .filter((automation) => automation.workspaceId === workspaceId)
+    .filter(
+      (automation) => automation.workspaceId === workspaceId || automation.bot?.botId === bot.id
+    )
   return {
     bot,
     workspaceId,

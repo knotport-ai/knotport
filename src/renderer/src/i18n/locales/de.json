@@ -30080,7 +30080,14 @@
       "remove": "{{agent}} entfernen"
     },
     "topics": {
-      "archivedChats": "Archivierte Chats"
+      "archiveGroup": "Gruppe archivieren",
+      "archiveGroupDone_one": "{{count}} Chat nach Verlauf › Archiviert verschoben.",
+      "archiveGroupDone_other": "{{count}} Chats nach Verlauf › Archiviert verschoben.",
+      "archiveGroupNone": "Keine archivierbaren Chats in {{name}}. Angepinnte oder aktive Chats bleiben in der Seitenleiste.",
+      "archiveGroupPartial_one": "{{count}} Chat nach Verlauf › Archiviert verschoben ({{skipped}} angepinnt oder aktiv behalten).",
+      "archiveGroupPartial_other": "{{count}} Chats nach Verlauf › Archiviert verschoben ({{skipped}} angepinnt oder aktiv behalten).",
+      "archivedChats": "Archivierte Chats",
+      "inactiveChats": "Inaktive Chats"
     }
   },
   "plugins": {

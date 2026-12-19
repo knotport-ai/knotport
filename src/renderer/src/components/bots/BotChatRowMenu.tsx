@@ -37,10 +37,13 @@ export function openBotRowMenuFromKeyboard(event: React.KeyboardEvent<HTMLElemen
 /** A direct version of the same local Pin command used by the row menu. */
 export function BotChatPinButton({
   chat,
-  pinned
+  pinned,
+  inActionGroup = false
 }: {
   chat: BotChatTreeChat
   pinned: boolean
+  /** When true, visibility and layout collapse are controlled by the surrounding hover-action cluster. */
+  inActionGroup?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const toggle = useAppStore((s) => s.togglePinnedBotChat)
@@ -55,6 +58,27 @@ export function BotChatPinButton({
     return null
   }
   const label = pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')
+  const button = (
+    <Button
+      type="button"
+      variant="ghost-on-accent"
+      size="icon-xs"
+      aria-label={label}
+      aria-pressed={pinned}
+      title={label}
+      data-sidebar-pinned={pinned ? '' : undefined}
+      onClick={(event) => {
+        event.stopPropagation()
+        toggle(chat.chatId, chat.liveSessionId ? [chat.liveSessionId] : undefined)
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <Pin aria-hidden="true" className={cn('size-3.5', pinned && 'fill-current')} />
+    </Button>
+  )
+  if (inActionGroup) {
+    return button
+  }
   return (
     <span
       className={cn(
@@ -63,22 +87,7 @@ export function BotChatPinButton({
           'pointer-events-none opacity-0 group-hover/bot-chat:pointer-events-auto group-hover/bot-chat:opacity-100 group-focus-within/bot-chat:pointer-events-auto group-focus-within/bot-chat:opacity-100'
       )}
     >
-      <Button
-        type="button"
-        variant="ghost-on-accent"
-        size="icon-xs"
-        aria-label={label}
-        aria-pressed={pinned}
-        title={label}
-        data-sidebar-pinned={pinned ? '' : undefined}
-        onClick={(event) => {
-          event.stopPropagation()
-          toggle(chat.chatId, chat.liveSessionId ? [chat.liveSessionId] : undefined)
-        }}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
-        <Pin aria-hidden="true" className={cn('size-3.5', pinned && 'fill-current')} />
-      </Button>
+      {button}
     </span>
   )
 }
@@ -155,7 +164,8 @@ export function BotChatMoreButton({
   workspaceId,
   onOpen,
   onRename,
-  className
+  className,
+  inActionGroup = false
 }: {
   bot: Bot
   chat: BotChatTreeChat
@@ -163,6 +173,8 @@ export function BotChatMoreButton({
   onOpen: () => void
   onRename?: () => void
   className?: string
+  /** When true, visibility and layout collapse are controlled by the surrounding hover-action cluster. */
+  inActionGroup?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const skipFocusRestoreRef = useRef(false)
@@ -188,7 +200,8 @@ export function BotChatMoreButton({
       <span
         data-chat-menu=""
         className={cn(
-          'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
+          !inActionGroup &&
+            'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
           className
         )}
       >

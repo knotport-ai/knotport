@@ -64,6 +64,7 @@ import type {
   CompareAndSetConversationName
 } from './agent-session-record-conversation-name'
 import { JournalSqlConnectorReplies } from '../../../native-chat/agent-session-journal/connector-replies/journal-sql-connector-replies'
+import { createAutomationRunOriginCache } from './agent-session-automation-run-origins'
 
 /** Single-writer records/operation ledger in the host chat-journal database. */
 
@@ -182,6 +183,14 @@ export class AgentSessionRecordStore extends AgentSessionRecordForgets {
 
   /** Includes unreadable rows; workspace cleanup can delete the last chat. */
   holdsRecords = (): boolean => this.state.records.size > 0 || this.state.unreadableRecords.size > 0
+
+  private readonly automationRunOrigins = createAutomationRunOriginCache(
+    this.journalDatabase,
+    (id) => this.state.records.get(id)
+  )
+  automationRunOrigin = (sessionId: string) => this.automationRunOrigins.get(sessionId)
+  warmAutomationRunOrigins = (sessionIds: readonly string[]) =>
+    this.automationRunOrigins.warm(sessionIds)
 
   /** One reader-pool point read: the earliest user message submitted at/after `sinceMs`. */
   async firstSubmittedUserPrompt(

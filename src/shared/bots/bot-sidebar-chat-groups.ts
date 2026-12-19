@@ -1,6 +1,15 @@
-import { CHAT_TREE_CAPS, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
-import { isBotGroupMemberSession } from './bot-group'
+import {
+  automationRunNeedsSidebar,
+  CHAT_TREE_CAPS,
+  isAutomationRunChat,
+  isOrdinaryBotChat,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
+} from './bot-chat-tree'
+import { isBotChatInactiveForHistory, type BotChatInactiveOptions } from './bot-chat-archive'
 import { isPinnedKey, partitionPinnedFirst } from '../sidebar-pins'
+
+export { isOrdinaryBotChat }
 
 export type BotSidebarChatGroup<T> = { chat: BotChatTreeChat; workspaces: T[] }
 
@@ -20,43 +29,43 @@ export function withViewerChatTabs(
 
 export type BotSidebarPolicy = 'desktop' | 'mobile'
 
-/** A teammate's Home and a room may also have side provenance. Their existing rules still apply. */
-export function isOrdinaryBotChat(chat: BotChatTreeChat): boolean {
-  return (
-    chat.origin === 'side' &&
-    chat.formerHomeAt === undefined &&
-    !chat.homeOf &&
-    !chat.negotiation &&
-    !chat.run &&
-    !isBotGroupMemberSession(chat.chatId)
-  )
-}
-
 /** The host already scoped the tree to its viewer. A tab is just one view of an open side chat; an
- *  archived one (`archivedAt`) lists in History instead. */
+ *  archived one (`archivedAt`) or inactive unpinned one (`>= 72h`) lists in History instead, and
+ *  completed/idle automation runs stay out of the active sidebar unless running, needing attention, or pinned. */
 export function botSidebarListedChats(
   chats: readonly BotChatTreeChat[],
   pinnedChatIds?: ReadonlySet<string>,
   includeFormerHomes = false,
-  policy: BotSidebarPolicy = 'desktop'
+  policy: BotSidebarPolicy = 'desktop',
+  inactive?: BotChatInactiveOptions
 ): BotChatTreeChat[] {
-  const candidates = chats.filter((chat) =>
-    chat.formerHomeAt !== undefined
-      ? includeFormerHomes
-      : !chat.closed &&
-        // Archived chats list in History › Archived; anything that holds one there already cleared it.
-        chat.archivedAt === undefined &&
-        (chat.origin === 'home' ||
-          (policy === 'desktop' && isOrdinaryBotChat(chat)) ||
-          chat.tab !== false ||
-          chat.live !== 'idle' ||
-          chat.unread ||
-          chat.negotiation !== undefined ||
-          (chat.tasks?.length ?? 0) > 0 ||
-          (chat.requests?.length ?? 0) > 0 ||
-          (pinnedChatIds !== undefined &&
-            isPinnedKey(pinnedChatIds, chat.chatId, [chat.liveSessionId])))
-  )
+  const candidates = chats.filter((chat) => {
+    if (chat.formerHomeAt !== undefined) {
+      return includeFormerHomes
+    }
+    if (chat.closed || chat.archivedAt !== undefined) {
+      return false
+    }
+    const pinned =
+      pinnedChatIds !== undefined && isPinnedKey(pinnedChatIds, chat.chatId, [chat.liveSessionId])
+    if (isAutomationRunChat(chat)) {
+      return automationRunNeedsSidebar(chat, pinned)
+    }
+    if (inactive && isBotChatInactiveForHistory(chat, pinned, inactive)) {
+      return false
+    }
+    return (
+      chat.origin === 'home' ||
+      (policy === 'desktop' && isOrdinaryBotChat(chat)) ||
+      chat.tab !== false ||
+      chat.live !== 'idle' ||
+      chat.unread ||
+      chat.negotiation !== undefined ||
+      (chat.tasks?.length ?? 0) > 0 ||
+      (chat.requests?.length ?? 0) > 0 ||
+      pinned
+    )
+  })
   // A /clear successor can coexist with its root on a mixed-version snapshot. Render the root.
   const seen = new Set<string>()
   for (const chat of candidates) {
@@ -81,10 +90,11 @@ export function groupBotWorkspacesByChat<T extends { id: string }>(
   workspaceChats: Readonly<Record<string, string>>,
   pinnedChatIds?: readonly string[],
   includeFormerHomes = false,
-  policy?: BotSidebarPolicy
+  policy?: BotSidebarPolicy,
+  inactive?: BotChatInactiveOptions
 ): BotSidebarChatGroup<T>[] {
   const pinnedSet = pinnedChatIds && pinnedChatIds.length > 0 ? new Set(pinnedChatIds) : undefined
-  const open = botSidebarListedChats(chats, pinnedSet, includeFormerHomes, policy)
+  const open = botSidebarListedChats(chats, pinnedSet, includeFormerHomes, policy, inactive)
   const nonHome = open.filter((chat) => chat.origin !== 'home')
   const orderedNonHome = pinnedSet
     ? partitionPinnedFirst(nonHome, (chat) =>

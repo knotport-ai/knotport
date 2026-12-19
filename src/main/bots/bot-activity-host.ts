@@ -183,7 +183,9 @@ export async function readBotActivity(
   const readAt = Date.now()
   const automations = host
     .automations()
-    .filter((automation) => automation.workspaceId === workspaceId)
+    .filter(
+      (automation) => automation.workspaceId === workspaceId || automation.bot?.botId === bot.id
+    )
   const runs = automationRuns(host, automations)
 
   const rowByPaneKey = botStatusRowsByPaneKey(host)

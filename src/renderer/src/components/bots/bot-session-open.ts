@@ -37,6 +37,7 @@ import {
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { getChatClientStore } from '../people/chat-client-store'
 import { resolveSharedConversationForSession } from './items/bot-item-chat-target'
+import { markBotChatOpened } from './use-bot-inactive-history'
 
 /** A bot's home as the catalog stamps it: on the host that listed the bot, not only this computer. */
 type BotHome = Pick<Bot, 'folderWorkspaceId'> & BotOnHost
@@ -222,6 +223,7 @@ export function openBotSession(
   sessionId: string,
   workspaceId?: string
 ): void {
+  markBotChatOpened(sessionId)
   // Only a viewed teammate's workspace resolves elsewhere; any other open is the agent's own Home.
   const resolved = workspaceId && 'name' in bot ? resolveWorkspaceAction(bot, workspaceId) : null
   const teammate = resolved?.isOwnWorkspace === false ? resolved : null
@@ -309,6 +311,10 @@ export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceI
   } else if (chat.origin === 'home') {
     void openWorkspaceHomeChatRow(resolved.agent, chat.chatId, resolved.workspaceId)
   } else {
+    markBotChatOpened(chat.chatId)
+    if (chat.liveSessionId) {
+      markBotChatOpened(chat.liveSessionId)
+    }
     openBotSession(resolved.agent, chat.chatId, resolved.workspaceId)
   }
 }

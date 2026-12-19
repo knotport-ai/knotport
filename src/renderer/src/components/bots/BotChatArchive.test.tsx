@@ -20,6 +20,11 @@ import { topicRows } from './BotTopicRows'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { TopicContext, useChatTopics, type ChatFilter } from './use-chat-topics'
 import { historyKey, useHistoryTarget } from './open-bot-chats'
+import {
+  markBotChatOpened,
+  resetBotChatsOpenedForTests,
+  useBotChatInactiveOptions
+} from './use-bot-inactive-history'
 
 const bot = makeTestBot()
 vi.mock('@/lib/bot-catalog', async (importOriginal) => ({
@@ -78,7 +83,12 @@ function archivedData(...ids: string[]): ChatTopics {
 }
 
 type WriteParams = {
-  change: { action: string; chatId?: string; chats?: { chatId: string; activeAt: number }[] }
+  change: {
+    action: string
+    chatId?: string
+    chatIds?: string[]
+    chats?: { chatId: string; activeAt: number }[]
+  }
 }
 
 beforeEach(() => {
@@ -105,16 +115,31 @@ beforeEach(() => {
         if (method === 'bots.chats.group.write') {
           const { change } = params
           const archived = { ...data.archived }
+          const restored = { ...data.restored }
           if (change.action === 'unarchive' && change.chatId) {
             delete archived[change.chatId]
+            restored[change.chatId] = Date.now()
           }
           if (change.action === 'archive' && change.chatId) {
             archived[change.chatId] = { at: Date.now(), activeAt: STALE, by: 'manual' }
+            delete restored[change.chatId]
+          }
+          if (change.action === 'archiveMany' && change.chatIds) {
+            for (const id of change.chatIds) {
+              archived[id] = { at: Date.now(), activeAt: STALE, by: 'manual' }
+              delete restored[id]
+            }
+          }
+          if (change.action === 'unarchiveMany' && change.chatIds) {
+            for (const id of change.chatIds) {
+              delete archived[id]
+              restored[id] = Date.now()
+            }
           }
           for (const pick of change.chats ?? []) {
             archived[pick.chatId] = { at: Date.now(), activeAt: pick.activeAt, by: 'auto' }
           }
-          data = { ...data, archived }
+          data = { ...data, archived, restored }
           return { ok: true, result: data }
         }
         if (method === 'bots.chatTree') {
@@ -141,6 +166,7 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'api')
   useHistoryTarget.setState({ key: '', topic: undefined })
   useAppStore.setState({ pinnedBotChatIds: [] })
+  resetBotChatsOpenedForTests()
 })
 
 function show(child: React.JSX.Element) {
@@ -152,15 +178,27 @@ function show(child: React.JSX.Element) {
 }
 
 /** The sidebar's topic list as `BotSidebarChats` builds it: listed chats only, by group. */
-function Sidebar() {
+function Sidebar({ useInactive = false }: { useInactive?: boolean } = {}) {
   const tree = useBotOwnChatTree(bot)
   const topics = useChatTopics(bot)
+  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
+  const pinnedSet = useMemo(
+    () => (pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined),
+    [pinnedBotChatIds]
+  )
+  const inactive = useBotChatInactiveOptions(useInactive ? bot : null)
   const [filter, setFilter] = useState<ChatFilter>('all')
   const value = useMemo(
     () => ({ data: { ...topics, viewMode: 'topic' as const }, filter, setFilter }),
     [topics, filter]
   )
-  const listed = botSidebarListedChats(tree.chats)
+  const listed = botSidebarListedChats(
+    tree.chats,
+    pinnedSet,
+    false,
+    'desktop',
+    useInactive ? inactive : undefined
+  )
   return (
     <TopicContext.Provider value={value}>
       {topicRows(
@@ -299,7 +337,7 @@ describe('automatic archive', () => {
     useAppStore.setState({
       pinnedBotChatIds: ['pinned'],
       workspaceSessionReady: true,
-      ...(settings ? { settings: { ...settings, botChatAutoArchiveDays: 7 } } : {})
+      ...(settings ? { settings: { ...settings, botChatAutoArchiveDays: 3 } } : {})
     })
     show(
       <>
@@ -312,7 +350,7 @@ describe('automatic archive', () => {
         botId: bot.id,
         change: {
           action: 'autoArchive',
-          idleMs: 7 * DAY,
+          idleMs: 3 * DAY,
           chats: [
             { chatId: 'stale-two', activeAt: STALE - DAY },
             { chatId: 'old-plan', activeAt: STALE }
@@ -338,11 +376,43 @@ describe('automatic archive', () => {
   })
 })
 
+describe('72h inactive auto-history and opening from History', () => {
+  it('auto-moves >= 3d unpinned idle chats out of active sidebar into History › All history and returns them on open or pin', async () => {
+    chats = [
+      chat('home', 'Home Chat', { origin: 'home', lastActiveAt: now - 5 * DAY }),
+      chat('recent', 'Recent plan', { lastActiveAt: now - DAY }),
+      chat('inactive-4d', 'Stale roadmap', { lastActiveAt: now - 4 * DAY, tab: true }),
+      chat('pinned-4d', 'Pinned spec', { lastActiveAt: now - 4 * DAY }),
+      chat('auto-run', 'Sync main run 84', { origin: 'automation', lastActiveAt: now - DAY })
+    ]
+    data = emptyChatTopics()
+    useAppStore.setState({ pinnedBotChatIds: ['pinned-4d'] })
+    useHistoryTarget.setState({ key: historyKey(bot) })
+    show(
+      <>
+        <Sidebar useInactive />
+        <BotChatsTab bot={bot} />
+      </>
+    )
+    await screen.findByText('Inactive chats')
+    expect(screen.getByText('Recent plan')).toBeTruthy()
+    expect(screen.getByText('Pinned spec')).toBeTruthy()
+    expect(screen.queryByText('Sync main run 84')).toBeNull()
+    // Stale roadmap is shown in History › All history (and absent from Ungrouped's 2 active chats).
+    expect(screen.getByText('Stale roadmap')).toBeTruthy()
+    expect(ungroupedCount()).toBe('2')
+    // Opening the inactive chat from History returns it immediately to the active sidebar.
+    act(() => markBotChatOpened('inactive-4d', Date.now()))
+    await waitFor(() => expect(ungroupedCount()).toBe('3'))
+    expect(screen.queryByText('Inactive chats')).toBeNull()
+  })
+})
+
 describe('Settings › Bots', () => {
-  it('shows the idle period, 7 days by default', () => {
-    show(<BotChatAutoArchiveSelect value={7} onChange={() => {}} />)
+  it('shows the idle period, 3 days by default', () => {
+    show(<BotChatAutoArchiveSelect value={3} onChange={() => {}} />)
     expect(screen.getByRole('combobox', { name: 'Archive inactive chats' }).textContent).toContain(
-      'After 7 days'
+      'After 3 days'
     )
   })
 })
