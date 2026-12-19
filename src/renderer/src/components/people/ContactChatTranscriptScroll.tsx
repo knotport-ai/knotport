@@ -19,7 +19,11 @@ import {
 import { ThreadAnchorContextQuote } from '../conversations/message-actions/ThreadAnchorContextQuote'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
-import { useChatTranscriptResize } from './use-chat-transcript-scroll'
+import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
+import {
+  useChatTranscriptJumpToLatest,
+  useChatTranscriptResize
+} from './use-chat-transcript-scroll'
 import { ContactChatEmptyState } from './ContactChatEmptyState'
 import { ContactChatStatusBanners } from './ContactChatHeader'
 import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
@@ -225,15 +229,16 @@ export function ContactChatTranscriptScroll({
   onReply: (message: MessageView) => void
 }): React.JSX.Element {
   useChatTranscriptResize(scrollRef, stickToBottomRef)
+  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef)
   const t = useTranslate()
-  return (
+  const scroller = (
     <div
       ref={scrollRef}
       data-native-chat-scroll=""
       aria-label={t('components.native-chat.transcriptLabel', 'Conversation')}
       onScroll={(event) => {
         const el = event.currentTarget
-        stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+        jump.onScroll(el)
         if (el.scrollTop < 32 && hasMore && !loadingEarlier) {
           onLoadEarlier()
         }
@@ -286,5 +291,12 @@ export function ContactChatTranscriptScroll({
         </div>
       </div>
     </div>
+  )
+  // Floats over the transcript's positioned box, whose bottom edge meets the composer.
+  return (
+    <>
+      {scroller}
+      <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
+    </>
   )
 }
