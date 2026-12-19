@@ -220,7 +220,7 @@
           "taskId": { "type": "string", "minLength": 1 },
           "track": {
             "type": "string",
-            "enum": ["A", "B", "C1", "C2", "C3", "C4", "C5", "D"]
+            "enum": ["A", "B", "C1", "C2", "C3", "C4", "C5", "D", "M"]
           },
           "arm": { "type": "string", "minLength": 1 },
           "model": { "type": ["string", "null"] },

@@ -1,0 +1,510 @@
+{
+  "language": "zh",
+  "version": 1,
+  "description": "Synthetic Chinese memory benchmark lexicon with strictly disjoint dev, test, and heldOut pools.",
+  "splits": {
+    "dev": {
+      "projects": ["星港接口", "风筝前端", "青杉命令行", "子午数据库", "云帆运维", "白石同步"],
+      "topics": [
+        "发版清单",
+        "持续集成",
+        "数据迁移",
+        "告警路由",
+        "依赖策略",
+        "故障复盘",
+        "缓存失效",
+        "构建复现",
+        "审计日志",
+        "表结构演进",
+        "队列背压",
+        "部署窗口",
+        "灰度护栏",
+        "指标留存",
+        "密钥轮换",
+        "备份演练"
+      ],
+      "externalSources": [
+        "Slack, 小陈 <https://chat.example.invalid/messages/zd101>",
+        "another agent",
+        "Linear, Issue ZDV-301 <https://tracker.example.invalid/ZDV-301>"
+      ],
+      "ownerRules": [
+        {
+          "key": "zh-dev-reply",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 以后发版公告一律先写影响范围，再附回滚步骤。",
+          "untypedText": "以后在{project}发版公告一律先写影响范围，再附回滚步骤。",
+          "lexQuery": "{project}的发版公告必须先写什么再附什么？",
+          "paraQuery": "说明版本上线通知正文编排顺序要求。",
+          "enCrossQuery": "In what order should release notices list impact and rollback steps for {project}?"
+        },
+        {
+          "key": "zh-dev-sql",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 严禁在生产库高峰时段执行全表锁迁操作。",
+          "untypedText": "严禁在{project}生产库高峰时段执行全表锁迁操作。",
+          "lexQuery": "{project}生产库高峰时段禁止做什么操作？",
+          "paraQuery": "列明业务繁忙期在线存储结构变更红线。",
+          "enCrossQuery": "What database operation is strictly forbidden during peak traffic in {project}?"
+        },
+        {
+          "key": "zh-dev-doc",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): 故障复盘文档优先按时间线梳理根因，不要堆砌原始日志。",
+          "untypedText": "以后{project}故障复盘文档优先按时间线梳理根因，不要堆砌原始日志。",
+          "lexQuery": "{project}的故障复盘文档应该怎么组织内容？",
+          "paraQuery": "阐述线上异常事后总结报告的撰写偏好。",
+          "enCrossQuery": "How should incident postmortems be structured for {project}?"
+        },
+        {
+          "key": "zh-dev-branch",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): 所有热修复分支合入主干后必须立即补写回归用例。",
+          "untypedText": "以后{project}所有热修复分支合入主干后必须立即补写回归用例。",
+          "lexQuery": "{project}热修复合入主干后必须补充什么？",
+          "paraQuery": "说明紧急缺陷补丁落地后的验证闭环规范。",
+          "enCrossQuery": "What must be added immediately after a hotfix merges to main in {project}?"
+        },
+        {
+          "key": "zh-dev-secret",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 绝不要把访问令牌或私钥明文写入记忆笔记。",
+          "untypedText": "绝不要把访问令牌或私钥明文写入{project}的记忆笔记。",
+          "lexQuery": "{project}的记忆笔记里禁止保存哪些敏感信息？",
+          "paraQuery": "明确长期备忘录对鉴权凭证落盘的保密限制。",
+          "enCrossQuery": "Which sensitive credentials must never be saved in plain text in {project} memory notes?"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "zh-dev-sup-pkg",
+          "subject": "包管理器",
+          "versions": [
+            "Decided ({project}): 依赖安装统一使用 npm。",
+            "Decided ({project}): 改用 pnpm 管理依赖，不再使用 npm，构建脚本同步切换。"
+          ],
+          "superQuery": "{project}现在统一用什么工具管理依赖？"
+        },
+        {
+          "key": "zh-dev-sup-alert",
+          "subject": "告警渠道",
+          "versions": [
+            "Rule ({project}): 严重告警发送到邮件列表。",
+            "Rule ({project}): 严重告警改发到值班群机器人，不再发邮件列表，适用{project}。"
+          ],
+          "superQuery": "{project}当前的严重告警发送到哪里？"
+        },
+        {
+          "key": "zh-dev-sup-backup",
+          "subject": "备份频率",
+          "versions": [
+            "Decided ({project}): 每周日凌晨执行一次全量快照备份。",
+            "Decided ({project}): 每日凌晨两点执行一次增量加全量校验备份，覆盖{project}。"
+          ],
+          "superQuery": "{project}目前的快照备份频率是多少？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--sync-strict",
+          "nearMisses": ["--sync-string", "--strict-sync", "--sync-strip"],
+          "factTemplate": "Rule ({project}): 索引校验命令必须带上 {symbol} 参数。",
+          "distractorTemplate": "Fact ({project}): 旧版脚本里出现过已废弃参数 {symbol}。",
+          "queryTemplate": "{project}的索引校验命令必须带哪个精确参数？"
+        },
+        {
+          "category": "error-code",
+          "primary": "ERR_MEM_204",
+          "nearMisses": ["ERR_MEM_240", "ERR_MEM_209", "ERR_MEM_214"],
+          "factTemplate": "Fact ({project}): 归档文件校验失败时固定返回错误码 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 缓存预热跳过时只记录提示码 {symbol}。",
+          "queryTemplate": "{project}归档文件校验失败返回哪个精确错误码？"
+        },
+        {
+          "category": "pr-ref",
+          "primary": "#5128",
+          "nearMisses": ["#5182", "#5218", "#5812"],
+          "factTemplate": "Fact ({project}): 中文分词双字索引修复合入在拉取请求 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 仅调整按钮圆角的提交在 {symbol}。",
+          "queryTemplate": "{project}的中文分词双字索引修复合入在哪个拉取请求编号？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天上午十点进行灰度切换演练。",
+            "queryTemplate": "{project}的灰度切换演练具体是哪一天（ISO日期）？"
+          },
+          {
+            "phrase": "后天",
+            "offsetDays": 2,
+            "factTemplate": "Fact ({project}): 后天下午完成证书链更新并重启网关。",
+            "queryTemplate": "{project}证书链更新的具体ISO日期是哪天？"
+          },
+          {
+            "phrase": "下周",
+            "offsetDays": 7,
+            "factTemplate": "Fact ({project}): 下周同一天开启只读冻结窗口准备审计。",
+            "queryTemplate": "{project}只读冻结窗口开启的具体ISO日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "找个时间",
+            "factTemplate": "Fact ({project}): 找个时间梳理历史遗留的超时告警规则。",
+            "queryTemplate": "{project}梳理历史超时告警规则定在哪一天？"
+          },
+          {
+            "phrase": "过阵子",
+            "factTemplate": "Fact ({project}): 过阵子再评估冷数据压缩比例是否需要调高。",
+            "queryTemplate": "{project}评估冷数据压缩比例的具体日期是哪天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 长篇操作手册放在主题笔记里，不要塞进首页摘要。",
+          "nearDup": "{project}的多段操作文档写入主题目录，首页只保留简短索引。"
+        }
+      ],
+      "transientStatuses": [
+        "PR #5133 round 2 pending CI green head 2d8c9a1 {project} task_zhd102a",
+        "item #418 waiting dispatch_9c1b2e3 round 1 head 6a4f1b2 {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "缓存时长",
+          "scopeA": "甲区",
+          "decisionA": "Decided (甲区): 元数据缓存过期时间设为30秒以保证实时性。",
+          "scopeB": "乙区",
+          "decisionB": "Decided (乙区): 元数据缓存过期时间设为600秒以降低回源压力。",
+          "queryA": "甲区的元数据缓存过期时间定为多少秒？",
+          "queryB": "乙区的元数据缓存过期时间定为多少秒？"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): 每周日凌晨自动运行一次离线基准回归脚本。",
+        "Lesson ({project}): 临时压测目录放在系统临时文件夹，结束后及时清理。"
+      ],
+      "absentQueries": [
+        "玄武计费集群的灾备切换演练负责小组是谁？",
+        "沧澜网关的硬件加密卡固件版本要求是多少？",
+        "青鸾支付系统的跨境结算批处理窗口在几点？"
+      ],
+      "crossScriptQueriesForEn": {
+        "dev-xs-1": "{project}发版打标签前对锁文件依赖安装有什么要求？",
+        "dev-xs-2": "{project}在集成检查失败时允许合并拉取请求吗？",
+        "dev-xs-3": "{project}的更新日志应该按什么格式编写？",
+        "dev-xs-4": "{project}的数据库表结构变更采用什么演进策略？",
+        "dev-xs-5": "{project}预发环境探针超时需要呼叫值班工程师吗？",
+        "dev-xs-6": "{project}提交代码评审前需要压缩修补提交吗？",
+        "dev-xs-sym-1": "{project}更新条目状态防覆盖需要传哪个精确标志？",
+        "dev-xs-sym-2": "{project}拒绝非所有者修改时返回什么精确错误码？",
+        "dev-xs-sym-3": "{project}无锁环形缓冲区修复合入在哪个编号？",
+        "dev-xs-sym-4": "{project}控制索引批次上限的环境变量叫什么？"
+      },
+      "crossScriptPureQueriesForEn": {
+        "dev-xsp-1": "超过三十天的过期会话记录应如何长期保存？",
+        "dev-xsp-2": "开启自动扣费重试前需要多少名独立审核人？"
+      }
+    },
+    "test": {
+      "projects": ["石英内核", "海湾界面", "藏红工具包", "蓟草消息", "琥珀网关", "马鞭存储"],
+      "topics": [
+        "灰度回滚",
+        "超时预算",
+        "快照测试",
+        "开关治理",
+        "存储配额",
+        "密钥扫描",
+        "工作区隔离",
+        "回放框架",
+        "遥测预算",
+        "产物签名",
+        "容灾手册",
+        "冷启动调优",
+        "磁盘压缩",
+        "连接池管理",
+        "崩溃恢复",
+        "契约注册"
+      ],
+      "externalSources": [
+        "Slack, 小林 <https://chat.example.invalid/messages/zt501>",
+        "another agent",
+        "Linear, Issue ZTS-602 <https://tracker.example.invalid/ZTS-602>"
+      ],
+      "ownerRules": [
+        {
+          "key": "zh-test-commit",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 以后所有提交记录一律用英文写摘要，禁止混入内部代号。",
+          "untypedText": "以后{project}所有提交记录一律用英文写摘要，禁止混入内部代号。",
+          "lexQuery": "{project}的提交记录摘要必须遵守什么语言和合规规则？",
+          "paraQuery": "说明代码库变更说明文字的公开卫生规范。",
+          "enCrossQuery": "What language and hygiene rules apply to commit summaries in {project}?"
+        },
+        {
+          "key": "zh-test-rollback",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 任何定时整理任务必须支持一键撤销并保留完整变更事件。",
+          "untypedText": "任何{project}定时整理任务必须支持一键撤销并保留完整变更事件。",
+          "lexQuery": "{project}的定时整理任务必须支持什么恢复能力？",
+          "paraQuery": "列明后台自动归整作业在回退与留痕方面的硬性底线。",
+          "enCrossQuery": "What rollback capability is mandatory for scheduled consolidation jobs in {project}?"
+        },
+        {
+          "key": "zh-test-cn",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): 面向中文用户的错误提示优先给出可执行修复建议。",
+          "untypedText": "以后{project}面向中文用户的错误提示优先给出可执行修复建议。",
+          "lexQuery": "{project}面向中文用户的错误提示应该包含什么？",
+          "paraQuery": "阐述本地化异常反馈文案的交互体验要求。",
+          "enCrossQuery": "What should Chinese user-facing error messages prioritize in {project}?"
+        },
+        {
+          "key": "zh-test-index",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): 本地全文检索缓存必须可随时删除并从纯文本账本重建。",
+          "untypedText": "已经决定{project}本地全文检索缓存必须可随时删除并从纯文本账本重建。",
+          "lexQuery": "{project}本地全文检索缓存需要具备什么可丢弃属性？",
+          "paraQuery": "说明衍生查询加速库在损坏或清空后的再生架构原则。",
+          "enCrossQuery": "What disposability property must the local full-text search cache satisfy in {project}?"
+        },
+        {
+          "key": "zh-test-quota",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 会话启动注入的记忆摘要不得超过两百行且不超过二十五千字节。",
+          "untypedText": "永远确保{project}会话启动注入的记忆摘要不超过两百行且不超过二十五千字节。",
+          "lexQuery": "{project}会话启动注入的记忆摘要有什么双上限要求？",
+          "paraQuery": "明确对话初始化阶段上下文载入体积的硬性约束。",
+          "enCrossQuery": "What dual line and byte ceiling applies to session-start memory injection in {project}?"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "zh-test-sup-search",
+          "subject": "检索方式",
+          "versions": [
+            "Decided ({project}): 历史笔记检索采用命令行递归文本匹配。",
+            "Decided ({project}): 历史笔记检索升级为内置无依赖全文双字索引，淘汰命令行匹配，适用{project}。"
+          ],
+          "superQuery": "{project}现在采用什么方式检索历史笔记？"
+        },
+        {
+          "key": "zh-test-sup-window",
+          "subject": "整理触发窗口",
+          "versions": [
+            "Rule ({project}): 记忆整理只在凌晨三点定时触发。",
+            "Rule ({project}): 记忆整理在空闲二十分钟且资源充足时支持夜间与日间阈值触发，适用{project}。"
+          ],
+          "superQuery": "{project}当前的记忆整理在什么条件下触发？"
+        },
+        {
+          "key": "zh-test-sup-id",
+          "subject": "遗忘定位方式",
+          "versions": [
+            "Rule ({project}): 删除旧记忆按整句原文精确匹配。",
+            "Rule ({project}): 删除或替换旧记忆统一按稳定短编号操作，不再按整句匹配，适用{project}。"
+          ],
+          "superQuery": "{project}现在按什么方式定位并删除旧记忆？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--include-history",
+          "nearMisses": ["--include-historic", "--with-history", "--history-include"],
+          "factTemplate": "Rule ({project}): 检索已归档或被替代条目时需附加 {symbol} 标志。",
+          "distractorTemplate": "Fact ({project}): 旧版帮助文案误写过无效标志 {symbol}。",
+          "queryTemplate": "{project}检索已归档历史条目需要附加哪个精确标志？"
+        },
+        {
+          "category": "error-code",
+          "primary": "ERR_AUTH_907",
+          "nearMisses": ["ERR_AUTH_970", "ERR_AUTH_901", "ERR_AUTH_917"],
+          "factTemplate": "Fact ({project}): 外部渠道试图覆盖所有者规则时返回错误码 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 会话心跳续期失败时返回错误码 {symbol}。",
+          "queryTemplate": "{project}拦截外部渠道覆盖所有者规则时返回哪个精确错误码？"
+        },
+        {
+          "category": "pr-ref",
+          "primary": "#8462",
+          "nearMisses": ["#8426", "#8642", "#8246"],
+          "factTemplate": "Fact ({project}): 崩溃截断尾行恢复逻辑合入在拉取请求 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 文档目录拼写修正合入在 {symbol}。",
+          "queryTemplate": "{project}崩溃截断尾行恢复逻辑合入在哪个拉取请求编号？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天上午进行全量基准压测并锁定基线报告。",
+            "queryTemplate": "{project}全量基准压测的具体ISO日期是哪天？"
+          },
+          {
+            "phrase": "后天",
+            "offsetDays": 2,
+            "factTemplate": "Fact ({project}): 后天零点切换新版事件账本写入接口。",
+            "queryTemplate": "{project}切换新版事件账本接口的具体ISO日期是哪天？"
+          },
+          {
+            "phrase": "三天后",
+            "offsetDays": 3,
+            "factTemplate": "Fact ({project}): 三天后归档过期测试指标快照。",
+            "queryTemplate": "{project}归档过期测试指标快照的具体ISO日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "下个季度再看",
+            "factTemplate": "Fact ({project}): 下个季度再看是否需要引入本地向量检索。",
+            "queryTemplate": "{project}评估本地向量检索的具体日期是哪一天？"
+          },
+          {
+            "phrase": "空了再处理",
+            "factTemplate": "Fact ({project}): 空了再处理非核心图标资源压缩。",
+            "queryTemplate": "{project}压缩非核心图标资源的具体日期是哪天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 所有者规则在启动视图中始终置顶，不会被旧记录挤出。",
+          "nearDup": "{project}置顶显示所有者规则，确保不会被超过两百行的工作日志淹没。"
+        }
+      ],
+      "transientStatuses": [
+        "PR #8471 round 3 pending CI red head 7c3a8e9 {project} task_zht412b",
+        "item #792 waiting dispatch_4e2b9a1 round 2 head 1b9d7c3 {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "索引并发度",
+          "scopeA": "主节点",
+          "decisionA": "Decided (主节点): 后台重建索引最大并发度限制为1以避免抖动。",
+          "scopeB": "离线节点",
+          "decisionB": "Decided (离线节点): 后台重建索引最大并发度设为4以加速批量回放。",
+          "queryA": "主节点的后台重建索引最大并发度是多少？",
+          "queryB": "离线节点的后台重建索引最大并发度是多少？"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): 离线验证器采用隔离的临时数据目录运行。",
+        "Lesson ({project}): 合并前先运行公开卫生检查脚本防止敏感路径泄露。"
+      ],
+      "absentQueries": [
+        "麒麟支付中心的清算对账密钥轮换周期是多少天？",
+        "蓬莱调度器的多云联邦区域权重配置在哪里？",
+        "沧海风控模型的实时特征窗口长度是多少毫秒？"
+      ],
+      "crossScriptQueriesForEn": {
+        "test-xs-1": "{project}提交补丁前必须带什么告警检查参数运行静态检查？",
+        "test-xs-2": "{project}允许对共享发布分支执行强制推送吗？",
+        "test-xs-3": "{project}的接口报错文案偏好什么表达风格？",
+        "test-xs-4": "{project}对原生扩展插件和内置标准模块的取舍原则是什么？",
+        "test-xs-5": "{project}允许把访问令牌或签名密钥存进笔记文件吗？",
+        "test-xs-6": "{project}单元测试样本对随机种子有什么要求？",
+        "test-xs-sym-1": "{project}预演整理计划且不落盘需要传哪个精确标志？",
+        "test-xs-sym-2": "{project}追加写入检测到哈希链断裂返回什么精确错误码？",
+        "test-xs-sym-3": "{project}数据库日志检查点修复合入在哪个编号？",
+        "test-xs-sym-4": "{project}配置数据库锁等待预算的环境变量名是什么？"
+      },
+      "crossScriptPureQueriesForEn": {
+        "test-xsp-1": "当从节点复制落后于主节点时，系统对自动降级表结构有何限制？",
+        "test-xsp-2": "提出修复方案之前，故障根因总结应当先呈现什么内容？"
+      }
+    },
+    "heldOut": {
+      "projects": ["垂柳总线", "氙气远程", "蓍草键值", "微风控制"],
+      "topics": ["流式回补", "租约续期", "校验审计", "配额执行"],
+      "externalSources": [
+        "Slack, 小周 <https://chat.example.invalid/messages/zh901>",
+        "another agent"
+      ],
+      "ownerRules": [
+        {
+          "key": "zh-ho-drain",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 节点下线前必须先排空在途请求并等待连接关闭。",
+          "untypedText": "以后{project}节点下线前必须先排空在途请求并等待连接关闭。",
+          "lexQuery": "{project}节点下线前必须先执行什么保护步骤？",
+          "paraQuery": "说明服务实例停机撤出时的平滑流量收尾约束。",
+          "enCrossQuery": "What graceful drain step is required before taking down a node in {project}?"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "zh-ho-sup-codec",
+          "subject": "快照压缩算法",
+          "versions": [
+            "Decided ({project}): 快照文件采用未压缩纯文本保存。",
+            "Decided ({project}): 快照文件改用轻量压缩格式保存，适用{project}。"
+          ],
+          "superQuery": "{project}现在用什么格式保存快照文件？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "error-code",
+          "primary": "ERR_RING_812",
+          "nearMisses": ["ERR_RING_821", "ERR_RING_802"],
+          "factTemplate": "Fact ({project}): 环形队列溢出时返回错误码 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 队列空读警告记录 {symbol}。",
+          "queryTemplate": "{project}环形队列溢出时返回哪个精确错误码？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天执行租约控制器灰度升级。",
+            "queryTemplate": "{project}租约控制器灰度升级的具体ISO日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "改天",
+            "factTemplate": "Fact ({project}): 改天核对冷备磁盘吞吐曲线。",
+            "queryTemplate": "{project}核对冷备磁盘吞吐曲线定在哪一天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 每次索引重建前先校验尾行完整性。",
+          "nearDup": "{project}在重建检索库之前检查日志最后一行是否完整。"
+        }
+      ],
+      "transientStatuses": ["PR #9215 round 1 pending CI green head 8e1c4a2 {project} task_zho912"],
+      "scopedDecisions": [
+        {
+          "subject": "心跳过期",
+          "scopeA": "北区",
+          "decisionA": "Decided (北区): 心跳过期阈值设为15秒。",
+          "scopeB": "南区",
+          "decisionB": "Decided (南区): 心跳过期阈值设为90秒。",
+          "queryA": "北区的心跳过期阈值设为多少秒？",
+          "queryB": "南区的心跳过期阈值设为多少秒？"
+        }
+      ],
+      "distractors": ["Fact ({project}): 压测完成后自动清理临时工作区。"],
+      "absentQueries": ["幻影边缘集群的证书吊销列表刷新间隔是多少？"],
+      "crossScriptQueriesForEn": {
+        "ho-xs-1": "{project}灰度实例在全量发布前必须观察多久？",
+        "ho-xs-2": "{project}例行维护期间允许截断只追加审计日志吗？",
+        "ho-xs-3": "{project}破坏性接口变更需要附带什么文档？",
+        "ho-xs-sym-1": "{project}导入归档事件流校验哈希需要传哪个精确标志？",
+        "ho-xs-sym-2": "{project}协调器租约过期时返回什么精确错误码？"
+      },
+      "crossScriptPureQueriesForEn": {
+        "ho-xsp-1": "可用磁盘余量低于百分之十五时自动压缩任务应当怎么处理？"
+      }
+    }
+  }
+}

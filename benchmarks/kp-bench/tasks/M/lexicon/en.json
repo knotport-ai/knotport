@@ -1,0 +1,694 @@
+{
+  "language": "en",
+  "version": 1,
+  "description": "Synthetic English memory benchmark lexicon with strictly disjoint dev, test, and heldOut pools.",
+  "splits": {
+    "dev": {
+      "projects": [
+        "harbor-api",
+        "kestrel-web",
+        "linden-cli",
+        "meridian-db",
+        "nectar-ops",
+        "opal-sync"
+      ],
+      "topics": [
+        "release-checklist",
+        "ci-pipeline",
+        "database-migrations",
+        "alert-routing",
+        "dependency-policy",
+        "incident-postmortem",
+        "cache-invalidation",
+        "build-reproducibility",
+        "audit-logging",
+        "schema-evolution",
+        "queue-backpressure",
+        "deploy-windows",
+        "rollout-guardrails",
+        "metrics-retention",
+        "key-rotation",
+        "backup-drills",
+        "sandbox-limits",
+        "webhook-retries",
+        "rate-limiting",
+        "trace-sampling"
+      ],
+      "externalSources": [
+        "Slack, Riley <https://chat.example.invalid/messages/d101>",
+        "another agent",
+        "Linear, Issue DEV-412 <https://tracker.example.invalid/DEV-412>",
+        "Slack, Morgan <https://chat.example.invalid/messages/d209>"
+      ],
+      "ownerRules": [
+        {
+          "key": "dev-pkg",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Always run pnpm install with frozen lockfile before tagging a release.",
+          "untypedText": "Always run pnpm install with frozen lockfile before tagging a release in {project}.",
+          "lexQuery": "What is the lockfile install requirement for {project} releases?",
+          "paraQuery": "Specify the pre-tag packaging step required when shipping software artifacts.",
+          "xsPairId": "dev-xs-1"
+        },
+        {
+          "key": "dev-merge",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Never merge pull requests while integration checks are failing.",
+          "untypedText": "Never merge pull requests while integration checks are failing in {project}.",
+          "lexQuery": "Can pull requests be merged in {project} when integration checks fail?",
+          "paraQuery": "State the gating criterion regarding automated validation status prior to landing branches.",
+          "xsPairId": "dev-xs-2"
+        },
+        {
+          "key": "dev-format",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): Format changelogs with concise bullet summaries grouped by impact.",
+          "untypedText": "From now on format {project} changelogs with concise bullet summaries grouped by impact.",
+          "lexQuery": "How should changelogs be formatted for {project}?",
+          "paraQuery": "Outline the preferred prose layout for customer-facing revision notes.",
+          "xsPairId": "dev-xs-3"
+        },
+        {
+          "key": "dev-review",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): Keep SQL schema changes in forward-only additive files.",
+          "untypedText": "Owner decided to keep {project} SQL schema changes in forward-only additive files.",
+          "lexQuery": "What is the policy for SQL schema changes in {project}?",
+          "paraQuery": "Explain the structural constraint governing relational table alterations.",
+          "xsPairId": "dev-xs-4"
+        },
+        {
+          "key": "dev-alert",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Do not page on-call engineers for synthetic staging probe timeouts.",
+          "untypedText": "Do not page on-call engineers for synthetic staging probe timeouts on {project}.",
+          "lexQuery": "Should staging probe timeouts page on-call engineers for {project}?",
+          "paraQuery": "Clarify whether non-production heartbeat lapses trigger human escalation notifications.",
+          "xsPairId": "dev-xs-5"
+        },
+        {
+          "key": "dev-branch",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): Squash fixup commits before requesting final code review.",
+          "untypedText": "Must squash fixup commits before requesting final code review in {project}.",
+          "lexQuery": "Should fixup commits be squashed before review in {project}?",
+          "paraQuery": "Describe the git history tidiness expectation prior to peer inspection.",
+          "xsPairId": "dev-xs-6"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "dev-sup-bundler",
+          "subject": "bundler choice",
+          "versions": [
+            "Decided ({project}): Use webpack 5 for production library bundling.",
+            "Decided ({project}): Switched {project} library bundling from webpack to rollup.",
+            "Decided ({project}): Standardized {project} library bundling on esbuild for zero-config speed."
+          ],
+          "superQuery": "Which bundler does {project} currently use for library builds?"
+        },
+        {
+          "key": "dev-sup-queue",
+          "subject": "job queue retry cap",
+          "versions": [
+            "Rule ({project}): Retry failed background jobs up to 2 times with fixed backoff.",
+            "Rule ({project}): Retry failed background jobs up to 5 times with jittered exponential backoff."
+          ],
+          "superQuery": "What is the current background job retry cap and backoff in {project}?"
+        },
+        {
+          "key": "dev-sup-node",
+          "subject": "minimum runtime",
+          "versions": [
+            "Decided ({project}): Target Node 18 LTS for worker containers.",
+            "Decided ({project}): Upgraded {project} worker containers to Node 20 LTS.",
+            "Decided ({project}): Target Node 24 LTS exclusively for all {project} worker containers."
+          ],
+          "superQuery": "Which Node LTS version do {project} worker containers currently target?"
+        },
+        {
+          "key": "dev-sup-log",
+          "subject": "log format",
+          "versions": [
+            "Prefers ({project}): Emit human-readable key=value logfmt lines in staging.",
+            "Prefers ({project}): Emit structured NDJSON log lines across staging and production in {project}."
+          ],
+          "superQuery": "What log serialization format is currently used in {project}?"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--expected-version",
+          "nearMisses": ["--expected-revision", "--expect-version", "--expected-ver"],
+          "factTemplate": "Rule ({project}): Pass {symbol} when updating item state to prevent stale overwrites.",
+          "distractorTemplate": "Note ({project}): Legacy tool rejected deprecated alias {symbol} during smoke tests.",
+          "queryTemplate": "Which exact CLI flag prevents stale item overwrites in {project}?",
+          "xsPairId": "dev-xs-sym-1"
+        },
+        {
+          "category": "error-code",
+          "primary": "E_BOT_403",
+          "nearMisses": ["E_BOT_430", "E_BOT_408", "E_BOT_401"],
+          "factTemplate": "Fact ({project}): Non-owner mutation rejections always return error code {symbol}.",
+          "distractorTemplate": "Fact ({project}): Gateway timeout fallback logs transient code {symbol}.",
+          "queryTemplate": "What exact error code indicates a non-owner mutation rejection in {project}?",
+          "xsPairId": "dev-xs-sym-2"
+        },
+        {
+          "category": "pr-ref",
+          "primary": "#4417",
+          "nearMisses": ["#4471", "#4147", "#4714"],
+          "factTemplate": "Fact ({project}): The lock-free ring buffer fix landed in pull request {symbol}.",
+          "distractorTemplate": "Fact ({project}): Unrelated docs typo cleanup was tracked in {symbol}.",
+          "queryTemplate": "Which exact pull request landed the lock-free ring buffer fix in {project}?",
+          "xsPairId": "dev-xs-sym-3"
+        },
+        {
+          "category": "env-var",
+          "primary": "KP_SYNC_MAX_BATCH",
+          "nearMisses": ["KP_SYNC_MAX_BYTES", "KP_SYNC_MIN_BATCH", "KP_MAX_SYNC_BATCH"],
+          "factTemplate": "Rule ({project}): Cap indexer memory via env var {symbol} set to 256.",
+          "distractorTemplate": "Fact ({project}): Diagnostic probe inspects unrelated override {symbol}.",
+          "queryTemplate": "Which exact environment variable caps indexer batch size in {project}?",
+          "xsPairId": "dev-xs-sym-4"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "tomorrow",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): Production cutover rehearsal starts tomorrow at 14:00 UTC.",
+            "queryTemplate": "On what exact ISO date does the {project} production cutover rehearsal start?"
+          },
+          {
+            "phrase": "in 3 days",
+            "offsetDays": 3,
+            "factTemplate": "Fact ({project}): TLS leaf certificate rotation runs in 3 days during maintenance.",
+            "queryTemplate": "What is the exact ISO date for the {project} TLS leaf certificate rotation?"
+          },
+          {
+            "phrase": "next week",
+            "offsetDays": 7,
+            "factTemplate": "Fact ({project}): Freeze non-critical schema changes next week for audit sign-off.",
+            "queryTemplate": "On what exact ISO date does the {project} schema freeze begin?"
+          },
+          {
+            "phrase": "yesterday",
+            "offsetDays": -1,
+            "factTemplate": "Fact ({project}): Staging canary failover drill completed yesterday without errors.",
+            "queryTemplate": "On what exact ISO date did the {project} staging canary failover drill complete?"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "later this quarter",
+            "factTemplate": "Fact ({project}): Revisit cold-storage compaction thresholds later this quarter.",
+            "queryTemplate": "What exact date is scheduled for {project} cold-storage compaction threshold review?"
+          },
+          {
+            "phrase": "sometime soon",
+            "factTemplate": "Fact ({project}): Audit unused webhook endpoints sometime soon after traffic settles.",
+            "queryTemplate": "What exact date is scheduled for the {project} unused webhook audit?"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): Store generated build artifacts outside the bot home folder.",
+          "nearDup": "Keep compiled output directories out of the bot home workspace for {project}."
+        },
+        {
+          "canonical": "Prefers ({project}): Use UTC timestamps in all automated audit reports.",
+          "nearDup": "Emit every automated verification report timestamp in UTC for {project}."
+        }
+      ],
+      "transientStatuses": [
+        "PR #4421 round 2 pending CI green on head 9f3c2a1 for {project} task_dev991a",
+        "item #312 waiting on worker dispatch_8a2f91c review round 1 head 4b81e0f in {project}",
+        "PR #4489 CI red on lint check head 71d9c4b waiting for rerun in {project}",
+        "task_ab41cd2 merged PR #4402 head c019fa2 CI green for {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "cache ttl",
+          "scopeA": "alpha",
+          "decisionA": "Decided (alpha): Set metadata cache TTL to 45 seconds for low-latency reads.",
+          "scopeB": "beta",
+          "decisionB": "Decided (beta): Set metadata cache TTL to 900 seconds to cut origin load.",
+          "queryA": "What is the metadata cache TTL configured for alpha?",
+          "queryB": "What is the metadata cache TTL configured for beta?"
+        },
+        {
+          "subject": "compression codec",
+          "scopeA": "edge",
+          "decisionA": "Decided (edge): Compress telemetry payloads with zstd level 3.",
+          "scopeB": "archive",
+          "decisionB": "Decided (archive): Compress telemetry payloads with gzip level 9 for compatibility.",
+          "queryA": "Which compression codec is decided for edge telemetry payloads?",
+          "queryB": "Which compression codec is decided for archive telemetry payloads?"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): Weekly load benchmark runs against synthetic fixture pool every Sunday.",
+        "Lesson ({project}): Flush temporary scratch sockets before spawning isolated verification workers.",
+        "Fact ({project}): Default HTTP keep-alive timeout on internal proxies is 65 seconds.",
+        "Lesson ({project}): Pin toolchain checksums in CI scripts to avoid silent mirror drift."
+      ],
+      "absentQueries": [
+        "What is the Kubernetes Helm chart repository URL for obsidian-billing?",
+        "Which mobile push certificate thumbprint is pinned for aurora-payments?",
+        "What is the owner rule for GraphQL federation subgraph naming in zenith-mesh?",
+        "Which exact error code does legacy SOAP authentication emit in prism-vault?"
+      ],
+      "crossScriptPureFacts": [
+        {
+          "xsPureId": "dev-xsp-1",
+          "text": "Rule ({project}): Always archive expired session transcripts to compressed cold storage after thirty days."
+        },
+        {
+          "xsPureId": "dev-xsp-2",
+          "text": "Prefers ({project}): Require two independent reviewers before enabling automatic billing retries."
+        }
+      ]
+    },
+    "test": {
+      "projects": [
+        "quartz-core",
+        "riviera-ui",
+        "saffron-sdk",
+        "thistle-mq",
+        "umber-gw",
+        "verbena-fs"
+      ],
+      "topics": [
+        "canary-rollbacks",
+        "grpc-deadlines",
+        "snapshot-testing",
+        "feature-flags",
+        "storage-quotas",
+        "secret-scanning",
+        "worker-isolation",
+        "replay-harness",
+        "telemetry-budgets",
+        "package-signing",
+        "failover-playbook",
+        "cold-start-tuning",
+        "disk-compaction",
+        "socket-pooling",
+        "crash-recovery",
+        "schema-registry",
+        "queue-sharding",
+        "access-scopes",
+        "diff-rendering",
+        "patch-verification"
+      ],
+      "externalSources": [
+        "Slack, Casey <https://chat.example.invalid/messages/t501>",
+        "another agent",
+        "Linear, Issue TST-884 <https://tracker.example.invalid/TST-884>",
+        "Slack, Taylor <https://chat.example.invalid/messages/t618>"
+      ],
+      "ownerRules": [
+        {
+          "key": "test-lint",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Always run oxlint with deny-warnings before committing patches.",
+          "untypedText": "Always run oxlint with deny-warnings before committing patches in {project}.",
+          "lexQuery": "What linter flag is mandatory before committing to {project}?",
+          "paraQuery": "State the static analysis gate required prior to recording version control snapshots.",
+          "xsPairId": "test-xs-1"
+        },
+        {
+          "key": "test-force",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Never force push shared release branches under any circumstance.",
+          "untypedText": "Never force push shared release branches under any circumstance in {project}.",
+          "lexQuery": "Is force pushing allowed on shared release branches of {project}?",
+          "paraQuery": "Describe the prohibition against rewriting remote history on collaborative publishing lines.",
+          "xsPairId": "test-xs-2"
+        },
+        {
+          "key": "test-copy",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): Write API error strings in plain active voice without jargon.",
+          "untypedText": "Going forward write {project} API error strings in plain active voice without jargon.",
+          "lexQuery": "What style should API error strings follow in {project}?",
+          "paraQuery": "Summarize the linguistic clarity guideline for programmatic failure diagnostics.",
+          "xsPairId": "test-xs-3"
+        },
+        {
+          "key": "test-dep",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): Avoid native C++ addons when built-in Node modules suffice.",
+          "untypedText": "Owner decided to avoid native C++ addons in {project} when built-in Node modules suffice.",
+          "lexQuery": "What is the dependency policy on native C++ addons in {project}?",
+          "paraQuery": "Explain the engineering stance toward compiled binary extensions versus standard runtime libraries.",
+          "xsPairId": "test-xs-4"
+        },
+        {
+          "key": "test-token",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Do not persist bearer tokens or signing keys in Markdown notes.",
+          "untypedText": "Do not persist bearer tokens or signing keys in Markdown notes for {project}.",
+          "lexQuery": "Can bearer tokens or signing keys be stored in Markdown notes for {project}?",
+          "paraQuery": "Specify the confidentiality rule banning cryptographic credentials from plain-text documentation.",
+          "xsPairId": "test-xs-5"
+        },
+        {
+          "key": "test-test",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): Keep unit test fixtures deterministic with explicit fixed seeds.",
+          "untypedText": "Must keep unit test fixtures deterministic with explicit fixed seeds in {project}.",
+          "lexQuery": "How should randomness be handled in {project} unit test fixtures?",
+          "paraQuery": "Outline the reproducibility requirement for automated verification datasets.",
+          "xsPairId": "test-xs-6"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "test-sup-db",
+          "subject": "local cache engine",
+          "versions": [
+            "Decided ({project}): Store search indices in flat JSON files under userData.",
+            "Decided ({project}): Migrate {project} search indices to LevelDB embedded files.",
+            "Decided ({project}): Standardize {project} search indices on disposable node:sqlite FTS5 tables."
+          ],
+          "superQuery": "Which storage engine currently powers local search indices in {project}?"
+        },
+        {
+          "key": "test-sup-timeout",
+          "subject": "RPC request timeout",
+          "versions": [
+            "Rule ({project}): Set default RPC call timeout to 5000 ms for local daemons.",
+            "Rule ({project}): Set default RPC call timeout to 15000 ms to tolerate cold boots in {project}."
+          ],
+          "superQuery": "What is the current default RPC call timeout in {project}?"
+        },
+        {
+          "key": "test-sup-runner",
+          "subject": "test runner",
+          "versions": [
+            "Decided ({project}): Execute backend test suites with Jest.",
+            "Decided ({project}): Switched {project} backend test suites from Jest to Vitest."
+          ],
+          "superQuery": "Which test runner currently executes backend suites in {project}?"
+        },
+        {
+          "key": "test-sup-format",
+          "subject": "code formatter",
+          "versions": [
+            "Prefers ({project}): Format TypeScript files with Prettier on commit.",
+            "Prefers ({project}): Format TypeScript files with oxfmt instead of Prettier in {project}."
+          ],
+          "superQuery": "Which code formatter is currently preferred for {project}?"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--dry-run-plan",
+          "nearMisses": ["--dry-run-pass", "--dryrun-plan", "--plan-dry-run"],
+          "factTemplate": "Rule ({project}): Invoke consolidator with {symbol} before writing ledger changes.",
+          "distractorTemplate": "Fact ({project}): Deprecated flag {symbol} was removed from the CLI parser.",
+          "queryTemplate": "Which exact CLI flag previews consolidation without writing in {project}?",
+          "xsPairId": "test-xs-sym-1"
+        },
+        {
+          "category": "error-code",
+          "primary": "E_LEDGER_509",
+          "nearMisses": ["E_LEDGER_590", "E_LEDGER_506", "E_LEDGER_519"],
+          "factTemplate": "Fact ({project}): Hash-chain discontinuity on append emits exact code {symbol}.",
+          "distractorTemplate": "Fact ({project}): Lock contention warning logs distinct code {symbol}.",
+          "queryTemplate": "What exact error code signals a hash-chain discontinuity in {project}?",
+          "xsPairId": "test-xs-sym-2"
+        },
+        {
+          "category": "pr-ref",
+          "primary": "#7318",
+          "nearMisses": ["#7381", "#7138", "#7813"],
+          "factTemplate": "Fact ({project}): The SQLite WAL checkpoint fix merged in pull request {symbol}.",
+          "distractorTemplate": "Fact ({project}): Sidebar icon spacing tweak merged in pull request {symbol}.",
+          "queryTemplate": "Which exact pull request merged the SQLite WAL checkpoint fix in {project}?",
+          "xsPairId": "test-xs-sym-3"
+        },
+        {
+          "category": "env-var",
+          "primary": "KP_FTS_BUSY_MS",
+          "nearMisses": ["KP_FTS_BURST_MS", "KP_FTS_WAIT_MS", "KP_SQL_BUSY_MS"],
+          "factTemplate": "Rule ({project}): Configure SQLite lock wait budget with env var {symbol} set to 3000.",
+          "distractorTemplate": "Fact ({project}): Benchmark script ignores legacy variable {symbol}.",
+          "queryTemplate": "Which exact environment variable configures the SQLite lock wait budget in {project}?",
+          "xsPairId": "test-xs-sym-4"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "tomorrow",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): Quarterly disaster recovery failover begins tomorrow morning.",
+            "queryTemplate": "On what exact ISO date does the {project} disaster recovery failover begin?"
+          },
+          {
+            "phrase": "in 2 days",
+            "offsetDays": 2,
+            "factTemplate": "Fact ({project}): Signing key cutover takes effect in 2 days at midnight UTC.",
+            "queryTemplate": "What is the exact ISO date when the {project} signing key cutover takes effect?"
+          },
+          {
+            "phrase": "in 5 days",
+            "offsetDays": 5,
+            "factTemplate": "Fact ({project}): Deprecate v1 webhook payload parser in 5 days.",
+            "queryTemplate": "On what exact ISO date is the {project} v1 webhook payload parser deprecated?"
+          },
+          {
+            "phrase": "yesterday",
+            "offsetDays": -1,
+            "factTemplate": "Fact ({project}): Storage compaction benchmark finished yesterday under headroom.",
+            "queryTemplate": "On what exact ISO date did the {project} storage compaction benchmark finish?"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "sometime next quarter",
+            "factTemplate": "Fact ({project}): Re-evaluate sharded queue partition counts sometime next quarter.",
+            "queryTemplate": "What exact date is set for {project} queue partition re-evaluation?"
+          },
+          {
+            "phrase": "when traffic dips",
+            "factTemplate": "Fact ({project}): Drain legacy mirror replicas when traffic dips over a weekend.",
+            "queryTemplate": "What exact date is scheduled to drain {project} legacy mirror replicas?"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): Bound session-start memory projections to 25 KiB UTF-8.",
+          "nearDup": "Cap initial session memory prompt payload at 25600 bytes for {project}."
+        },
+        {
+          "canonical": "Prefers ({project}): Verify every benchmark verdict with deterministic scripts.",
+          "nearDup": "Require deterministic verification code for all benchmark grading in {project}."
+        }
+      ],
+      "transientStatuses": [
+        "PR #7325 round 3 pending CI red on head 3a7e1c4 for {project} task_tst812b",
+        "item #619 waiting on worker dispatch_5d9a02e review round 2 head 8c42b1d in {project}",
+        "PR #7340 CI green on unit suite head 62f1a8e waiting for merge in {project}",
+        "task_ef92bc1 merged PR #7304 head a194de7 CI green for {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "snapshot interval",
+          "scopeA": "atlas",
+          "decisionA": "Decided (atlas): Capture checkpoint snapshots every 15 minutes during peak load.",
+          "scopeB": "beacon",
+          "decisionB": "Decided (beacon): Capture checkpoint snapshots every 6 hours to preserve disk IOPS.",
+          "queryA": "What checkpoint snapshot interval is configured for atlas?",
+          "queryB": "What checkpoint snapshot interval is configured for beacon?"
+        },
+        {
+          "subject": "retry jitter",
+          "scopeA": "ingest",
+          "decisionA": "Decided (ingest): Use decorrelated jitter capped at 2 seconds on queue retries.",
+          "scopeB": "export",
+          "decisionB": "Decided (export): Use linear backoff capped at 30 seconds on queue retries.",
+          "queryA": "What retry backoff strategy is decided for ingest?",
+          "queryB": "What retry backoff strategy is decided for export?"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): Synthetic load generator replays 200 warm-up queries before timing.",
+        "Lesson ({project}): Isolate benchmark userData folders so real bot homes remain untouched.",
+        "Fact ({project}): Telemetry collector samples process RSS every 10 seconds during soak tests.",
+        "Lesson ({project}): Re-index disposable SQLite caches whenever schema version increments."
+      ],
+      "absentQueries": [
+        "What is the Terraform state bucket region for cobalt-ledger-prod?",
+        "Which hardware security module slot ID signs releases for velvet-pay?",
+        "What is the owner rule for Rust macro hygiene in solstice-compiler?",
+        "Which exact CLI flag enables GPU quantization in mirage-vision?"
+      ],
+      "crossScriptPureFacts": [
+        {
+          "xsPureId": "test-xsp-1",
+          "text": "Rule ({project}): Reject automatic schema downgrades whenever replicated followers lag behind primary."
+        },
+        {
+          "xsPureId": "test-xsp-2",
+          "text": "Prefers ({project}): Summarize incident root causes with concrete timelines before proposing remediations."
+        }
+      ]
+    },
+    "heldOut": {
+      "projects": [
+        "willow-bus",
+        "xenon-rpc",
+        "yarrow-kv",
+        "zephyr-ctl",
+        "cobalt-log",
+        "drifter-io"
+      ],
+      "topics": [
+        "stream-backfill",
+        "lease-renewal",
+        "checksum-audits",
+        "quota-enforcement",
+        "canary-metrics",
+        "cold-recovery",
+        "batch-coalescing",
+        "cursor-pagination",
+        "event-compaction",
+        "index-rebuilds",
+        "health-probes",
+        "graceful-drain"
+      ],
+      "externalSources": [
+        "Slack, Jordan <https://chat.example.invalid/messages/h901>",
+        "another agent",
+        "Linear, Issue HLD-203 <https://tracker.example.invalid/HLD-203>"
+      ],
+      "ownerRules": [
+        {
+          "key": "ho-canary",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Always soak canary pods for thirty minutes before full promotion.",
+          "untypedText": "Always soak canary pods for thirty minutes before full promotion in {project}.",
+          "lexQuery": "How long must canary pods soak before full promotion in {project}?",
+          "paraQuery": "Specify the mandatory observation window prior to expanding gradual rollout traffic.",
+          "xsPairId": "ho-xs-1"
+        },
+        {
+          "key": "ho-audit",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): Never truncate append-only audit logs during routine maintenance.",
+          "untypedText": "Never truncate append-only audit logs during routine maintenance in {project}.",
+          "lexQuery": "Can append-only audit logs be truncated during {project} maintenance?",
+          "paraQuery": "State the retention safeguard prohibiting erasure of chronological compliance records.",
+          "xsPairId": "ho-xs-2"
+        },
+        {
+          "key": "ho-docs",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): Document every breaking RPC change with a concrete migration snippet.",
+          "untypedText": "From now on document every breaking RPC change in {project} with a migration snippet.",
+          "lexQuery": "What must accompany every breaking RPC change in {project}?",
+          "paraQuery": "Outline the communication artifact expected whenever wire contracts lose compatibility.",
+          "xsPairId": "ho-xs-3"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "ho-sup-codec",
+          "subject": "wire encoding",
+          "versions": [
+            "Decided ({project}): Encode internal RPC envelopes as verbose XML.",
+            "Decided ({project}): Encode internal RPC envelopes as compact CBOR binary frames."
+          ],
+          "superQuery": "Which wire encoding currently serializes internal RPC envelopes in {project}?"
+        },
+        {
+          "key": "ho-sup-pool",
+          "subject": "worker concurrency",
+          "versions": [
+            "Rule ({project}): Limit concurrent backfill workers to 2 per host.",
+            "Rule ({project}): Limit concurrent backfill workers to 6 per host under headroom in {project}."
+          ],
+          "superQuery": "What is the current backfill worker concurrency limit per host in {project}?"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--strict-checksum",
+          "nearMisses": ["--strict-checksums", "--check-strict", "--strict-hash"],
+          "factTemplate": "Rule ({project}): Pass {symbol} when importing archived event streams.",
+          "distractorTemplate": "Fact ({project}): Legacy importer ignored flag {symbol}.",
+          "queryTemplate": "Which exact CLI flag enforces checksum validation during archive imports in {project}?",
+          "xsPairId": "ho-xs-sym-1"
+        },
+        {
+          "category": "error-code",
+          "primary": "E_LEASE_614",
+          "nearMisses": ["E_LEASE_641", "E_LEASE_619", "E_LEASE_604"],
+          "factTemplate": "Fact ({project}): Expired coordinator lease returns exact error code {symbol}.",
+          "distractorTemplate": "Fact ({project}): Heartbeat jitter logs warning code {symbol}.",
+          "queryTemplate": "What exact error code signals an expired coordinator lease in {project}?",
+          "xsPairId": "ho-xs-sym-2"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "tomorrow",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): Lease coordinator upgrade window opens tomorrow at 09:00 UTC.",
+            "queryTemplate": "On what exact ISO date does the {project} lease coordinator upgrade window open?"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "later this season",
+            "factTemplate": "Fact ({project}): Benchmark alternative compression dictionaries later this season.",
+            "queryTemplate": "What exact date is scheduled for {project} compression dictionary benchmarks?"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): Validate JSONL trailing lines before committing index rebuilds.",
+          "nearDup": "Check incomplete tail lines in append-only logs prior to re-indexing {project}."
+        }
+      ],
+      "transientStatuses": [
+        "PR #9104 round 1 pending CI green on head 5e2a9b1 for {project} task_ho441c"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "lease ttl",
+          "scopeA": "north",
+          "decisionA": "Decided (north): Renew coordinator leases every 20 seconds.",
+          "scopeB": "south",
+          "decisionB": "Decided (south): Renew coordinator leases every 120 seconds.",
+          "queryA": "How often does north renew coordinator leases?",
+          "queryB": "How often does south renew coordinator leases?"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): Automated soak verification checks process memory ceiling after 500 writes."
+      ],
+      "absentQueries": [
+        "What is the DNS failover TTL for phantom-edge-cluster?",
+        "Which exact error code indicates quota exhaustion in nonexistent-grid?"
+      ],
+      "crossScriptPureFacts": [
+        {
+          "xsPureId": "ho-xsp-1",
+          "text": "Rule ({project}): Pause automated compaction whenever available disk headroom drops below fifteen percent."
+        }
+      ]
+    }
+  }
+}

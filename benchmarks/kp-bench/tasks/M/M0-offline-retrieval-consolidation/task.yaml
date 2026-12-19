@@ -1,0 +1,27 @@
+id: M0-offline-retrieval-consolidation
+track: M
+version: 1
+title: Offline bilingual memory retrieval, prompt visibility, performance, and G6 audit
+surfaces: [cli, headless]
+actors: [observer]
+fixtures: {}
+instruction: |
+  Run benchmarks/kp-bench/runner/track-m-verdict.mjs run-b0 across dev (seeds 1-5)
+  and test (seeds 101-105) at S, M, and L scales to evaluate retrieval, CJK recall,
+  exact-symbol hit rate, supersession rejection, temporal resolution, owner-rule
+  visibility, isolated-process latency, and G6 code-deletion/zero-regex checks.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: af808c4cfb38d260bde626f0ab39ea6bd42b25f3efc37ce4609d2b03b76d310d
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - latency_ms
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m0offline01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - offline

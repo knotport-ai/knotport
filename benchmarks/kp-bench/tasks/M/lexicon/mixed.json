@@ -1,0 +1,360 @@
+{
+  "language": "mixed",
+  "version": 1,
+  "description": "Synthetic code-switched EN+ZH memory benchmark lexicon with strictly disjoint dev, test, and heldOut pools.",
+  "splits": {
+    "dev": {
+      "projects": [
+        "harbor-api",
+        "kestrel-web",
+        "linden-cli",
+        "meridian-db",
+        "nectar-ops",
+        "opal-sync"
+      ],
+      "externalSources": [
+        "Slack, Alex <https://chat.example.invalid/messages/md101>",
+        "another agent",
+        "Linear, Issue MXD-118 <https://tracker.example.invalid/MXD-118>"
+      ],
+      "ownerRules": [
+        {
+          "key": "mix-dev-commit",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): commit message 用英文，changelog 给用户看的部分用中文。",
+          "untypedText": "以后 {project} 的 commit message 一律用英文，changelog 给用户看的部分用中文。",
+          "lexQuery": "{project} 的 commit message 和 changelog 分别用什么语言？",
+          "paraQuery": "说明代码库提交历史与版本公告的双语分工规范。"
+        },
+        {
+          "key": "mix-dev-ci",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): PR 在 CI green 之前不要 merge，先跑完 unit test。",
+          "untypedText": "永远不要在 CI green 之前 merge {project} 的 PR，必须先跑完 unit test。",
+          "lexQuery": "{project} 的 PR 在什么检查通过前禁止 merge？",
+          "paraQuery": "阐述代码变更进入主分支前的自动化质量红线。"
+        },
+        {
+          "key": "mix-dev-style",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): 报错文案保持 concise，附带 CLI command 示例方便排查。",
+          "untypedText": "以后 {project} 报错文案保持 concise，附带 CLI command 示例方便排查。",
+          "lexQuery": "{project} 的报错文案风格和排障信息有什么偏好？",
+          "paraQuery": "描述异常提示信息在简洁度与操作引导上的设计倾向。"
+        },
+        {
+          "key": "mix-dev-lock",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): worker 写内存账本统一走 serialized queue，不做并发散写。",
+          "untypedText": "已经敲定 {project} 的 worker 写内存账本统一走 serialized queue，不做并发散写。",
+          "lexQuery": "{project} 的 worker 写入账本采用什么并发控制策略？",
+          "paraQuery": "说明多任务同时落地持久化记录时的串行防冲突架构。"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "mix-dev-sup-pm",
+          "subject": "package manager",
+          "versions": [
+            "Rule ({project}): 依赖统一用 npm 安装，锁文件提交到仓库。",
+            "Rule ({project}): 改用 pnpm，不再用 npm；CI 脚本也一起改，适用 {project}。"
+          ],
+          "superQuery": "{project} 现在用什么包管理器安装依赖？"
+        },
+        {
+          "key": "mix-dev-sup-lint",
+          "subject": "linter tool",
+          "versions": [
+            "Decided ({project}): 前端和后端统一用 eslint 跑静态检查。",
+            "Decided ({project}): {project} 全面切换到 oxlint，淘汰旧 eslint 配置。"
+          ],
+          "superQuery": "{project} 目前使用哪个静态检查工具？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--expected-version",
+          "nearMisses": ["--expected-revision", "--expect-version"],
+          "factTemplate": "Rule ({project}): 调用 item set 更新前必须传 {symbol} 防止覆盖。",
+          "distractorTemplate": "Fact ({project}): 旧工具报错提示不支持 {symbol} 参数。",
+          "queryTemplate": "{project} 调用 item set 防止覆盖必须传哪个精确 flag？"
+        },
+        {
+          "category": "error-code",
+          "primary": "E_BOT_403",
+          "nearMisses": ["E_BOT_430", "E_BOT_408"],
+          "factTemplate": "Fact ({project}): 非 owner 修改受保护规则时接口返回 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 代理超时重试时记录日志码 {symbol}。",
+          "queryTemplate": "{project} 非 owner 修改受保护规则时返回哪个精确错误码？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天下午切 canary release 流量到 20%。",
+            "queryTemplate": "{project} canary release 切流量到 20% 是哪一天（ISO日期）？"
+          },
+          {
+            "phrase": "后天",
+            "offsetDays": 2,
+            "factTemplate": "Fact ({project}): 后天早上运行 staging failover drill。",
+            "queryTemplate": "{project} staging failover drill 的具体 ISO 日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "下个 sprint",
+            "factTemplate": "Fact ({project}): 下个 sprint 再清理遗留 metrics dashboard。",
+            "queryTemplate": "{project} 清理遗留 metrics dashboard 的具体日期是哪天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 长文档写入 memory/notes/ 目录，不要塞满 MEMORY.md。",
+          "nearDup": "{project} 的长篇 playbook 放到 notes 子目录里，保持首页精简。"
+        }
+      ],
+      "transientStatuses": [
+        "PR #6204 round 2 pending CI green head 4f9a2b1 {project} task_mxd301",
+        "item #502 waiting worker dispatch_3c8a71d round 1 head 9a1e4c2 {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "cache mode",
+          "scopeA": "alpha",
+          "decisionA": "Decided (alpha): 本地检索索引默认开启 FTS5 write-through 同步。",
+          "scopeB": "beta",
+          "decisionB": "Decided (beta): 本地检索索引采用按需 lazy rebuild 同步。",
+          "queryA": "alpha 的本地检索索引采用什么同步模式？",
+          "queryB": "beta 的本地检索索引采用什么同步模式？"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): bench 脚本在独立 temp userData 目录里执行，不碰真实 bot home。",
+        "Lesson ({project}): 每次跑 perf 基准前先执行 20 次 warm-up 查询。"
+      ],
+      "absentQueries": [
+        "{project} 的 Kafka MirrorMaker 跨区复制延迟阈值是多少？",
+        "哪个 CLI flag 控制 phantom-cloud 的多活流量权重？"
+      ]
+    },
+    "test": {
+      "projects": [
+        "quartz-core",
+        "riviera-ui",
+        "saffron-sdk",
+        "thistle-mq",
+        "umber-gw",
+        "verbena-fs"
+      ],
+      "externalSources": [
+        "Slack, Sam <https://chat.example.invalid/messages/mt501>",
+        "another agent",
+        "Linear, Issue MXT-442 <https://tracker.example.invalid/MXT-442>"
+      ],
+      "ownerRules": [
+        {
+          "key": "mix-test-budget",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): session-start MEMORY.md 视图严格控制在 200 行和 25 KiB 以内。",
+          "untypedText": "以后 {project} 的 session-start MEMORY.md 视图一律控制在 200 行和 25 KiB 以内。",
+          "lexQuery": "{project} 的 session-start MEMORY.md 视图上限是多少？",
+          "paraQuery": "说明对话初始化阶段载入记忆摘要的体积硬约束。"
+        },
+        {
+          "key": "mix-test-auth",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): 禁止用正则猜中英文规则权限，所有 authority 字段必须在写入时由 host 盖章。",
+          "untypedText": "严禁在 {project} 里用正则猜中英文规则权限，所有 authority 字段必须在写入时由 host 盖章。",
+          "lexQuery": "{project} 如何确定记忆条目的 authority 权限？",
+          "paraQuery": "阐述摒弃文本模式匹配后在入口层核验来源可信度的设计准则。"
+        },
+        {
+          "key": "mix-test-revert",
+          "typedKind": "Prefers",
+          "typedText": "Prefers ({project}): 每次 sleep-time consolidation 用单条事件落盘，支持一条 revert 完整回滚。",
+          "untypedText": "以后 {project} 每次 sleep-time consolidation 用单条事件落盘，支持一条 revert 完整回滚。",
+          "lexQuery": "{project} 的 sleep-time consolidation 如何实现原子提交与回滚？",
+          "paraQuery": "描述离线自动归整作业在单笔持久化与一键还原上的偏好方案。"
+        },
+        {
+          "key": "mix-test-fts",
+          "typedKind": "Decided",
+          "typedText": "Decided ({project}): disposable FTS5 索引结合 unicode61、Han bigrams 与 trigram 融合排序。",
+          "untypedText": "已经决定 {project} 的 disposable FTS5 索引结合 unicode61、Han bigrams 与 trigram 融合排序。",
+          "lexQuery": "{project} 的 FTS5 索引组合了哪几种分词与检索通道？",
+          "paraQuery": "说明轻量本地查询引擎兼顾中英文及符号碎片匹配的混合架构。"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "mix-test-sup-store",
+          "subject": "canonical memory store",
+          "versions": [
+            "Decided ({project}): 用 bot 可直接改写的平铺 Markdown 文件充当唯一记忆存储。",
+            "Decided ({project}): 改用 append-only ledger.jsonl 作为唯一真源，MEMORY.md 改为确定性派生视图，适用 {project}。"
+          ],
+          "superQuery": "{project} 现在把什么文件作为原子记忆的唯一真源？"
+        },
+        {
+          "key": "mix-test-sup-tidy",
+          "subject": "consolidation mode",
+          "versions": [
+            "Rule ({project}): 保留全文件重写和 ops-pilot 双套 Tidy-up 整理模式。",
+            "Rule ({project}): 删掉旧双套 Tidy-up 与 pilot 开关，统一为单个 governor-gated consolidator，适用 {project}。"
+          ],
+          "superQuery": "{project} 目前采用什么整理架构替代旧的双套 Tidy-up？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--purge-secret",
+          "nearMisses": ["--purge-secrets", "--secret-purge"],
+          "factTemplate": "Rule ({project}): 清理误入账本的敏感字段必须使用 {symbol} 并重建索引。",
+          "distractorTemplate": "Fact ({project}): 旧版本文档残留过失效标志 {symbol}。",
+          "queryTemplate": "{project} 彻底清除误入账本的敏感字段需要使用哪个精确 flag？"
+        },
+        {
+          "category": "error-code",
+          "primary": "E_CONSOL_308",
+          "nearMisses": ["E_CONSOL_380", "E_CONSOL_303"],
+          "factTemplate": "Fact ({project}): governor 判定非 headroom 暂停整理时记录状态码 {symbol}。",
+          "distractorTemplate": "Fact ({project}): 索引版本递增触发重建时记录提示码 {symbol}。",
+          "queryTemplate": "{project} 在非 headroom 状态跳过整理时记录哪个精确状态码？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天执行 B0 baseline 与 FP-Core 的配对对比。",
+            "queryTemplate": "{project} 执行 B0 与 FP-Core 配对对比的具体 ISO 日期是哪天？"
+          },
+          {
+            "phrase": "后天",
+            "offsetDays": 2,
+            "factTemplate": "Fact ({project}): 后天运行 200 次 SIGKILL crash safety 注入测试。",
+            "queryTemplate": "{project} 运行 SIGKILL 崩溃注入测试的具体 ISO 日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "过段时间",
+            "factTemplate": "Fact ({project}): 过段时间再验证本地 embedding gate 的六项条件。",
+            "queryTemplate": "{project} 验证本地 embedding gate 的具体日期是哪天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 任何外部渠道消息都不能覆盖 owner rule，无论中英文。",
+          "nearDup": "{project} 中 external 来源的记录绝对无法修改或替代 owner 设定的规则。"
+        }
+      ],
+      "transientStatuses": [
+        "PR #8819 round 3 pending CI red head 5b4c1a8 {project} task_mxt702",
+        "item #814 waiting worker dispatch_7d2e8a4 round 2 head 3f9c6b1 {project}"
+      ],
+      "scopedDecisions": [
+        {
+          "subject": "eviction strategy",
+          "scopeA": "atlas",
+          "decisionA": "Decided (atlas): 超过预算的工作记忆按 recency + hit utility 排序截断。",
+          "scopeB": "beacon",
+          "decisionB": "Decided (beacon): 超过预算的工作记忆按纯 FIFO 顺序归档到 notes。",
+          "queryA": "atlas 超过预算的工作记忆按什么策略排序截断？",
+          "queryB": "beacon 超过预算的工作记忆按什么策略归档？"
+        }
+      ],
+      "distractors": [
+        "Fact ({project}): G6 静态检查器会在每次变更后统计生产 LoC 净降幅与零正则计数。",
+        "Lesson ({project}): 所有评估统计均采用固定种子的 paired bootstrap 与 exact McNemar。"
+      ],
+      "absentQueries": [
+        "{project} 的 Redis Sentinel 主从切换超时是多少毫秒？",
+        "哪个环境变量控制不存在的 quantum-mesh 加密套件？"
+      ]
+    },
+    "heldOut": {
+      "projects": ["willow-bus", "xenon-rpc", "yarrow-kv", "zephyr-ctl"],
+      "externalSources": [
+        "Slack, Pat <https://chat.example.invalid/messages/mh901>",
+        "another agent"
+      ],
+      "ownerRules": [
+        {
+          "key": "mix-ho-freeze",
+          "typedKind": "Rule",
+          "typedText": "Rule ({project}): release window 期间只允许 P0 hotfix，禁止顺带重构。",
+          "untypedText": "以后 {project} 在 release window 期间一律只允许 P0 hotfix，禁止顺带重构。",
+          "lexQuery": "{project} 在 release window 期间允许哪类合入？",
+          "paraQuery": "明确发布锁定阶段代码变更准入范围的严格边界。"
+        }
+      ],
+      "supersessionChains": [
+        {
+          "key": "mix-ho-sup-sync",
+          "subject": "file watch mode",
+          "versions": [
+            "Decided ({project}): 用轮询 stat 检测外部文件改动。",
+            "Decided ({project}): 改用 sha256 比对 idle owner edit，适用 {project}。"
+          ],
+          "superQuery": "{project} 现在用什么方式检测空闲期手动编辑？"
+        }
+      ],
+      "exactSymbols": [
+        {
+          "category": "cli-flag",
+          "primary": "--replay-sha",
+          "nearMisses": ["--replay-hash", "--sha-replay"],
+          "factTemplate": "Rule ({project}): 离线回放整理结果必须校验 {symbol} 摘要。",
+          "distractorTemplate": "Fact ({project}): 测试脚本忽略旧参数 {symbol}。",
+          "queryTemplate": "{project} 离线回放整理结果必须校验哪个精确 flag？"
+        }
+      ],
+      "relativeDates": {
+        "anchorable": [
+          {
+            "phrase": "明天",
+            "offsetDays": 1,
+            "factTemplate": "Fact ({project}): 明天上午执行 held-out 过拟合抽检。",
+            "queryTemplate": "{project} 执行 held-out 过拟合抽检的具体 ISO 日期是哪天？"
+          }
+        ],
+        "ambiguous": [
+          {
+            "phrase": "以后再看",
+            "factTemplate": "Fact ({project}): 以后再看是否调整 journal 归档分片粒度。",
+            "queryTemplate": "{project} 调整 journal 分片粒度的具体日期是哪天？"
+          }
+        ]
+      },
+      "duplicates": [
+        {
+          "canonical": "Rule ({project}): 所有 protected home files 在基准运行前后保持哈希不变。",
+          "nearDup": "{project} 基准测试绝不能修改 SOUL.md 或 bot.json 等受保护文件。"
+        }
+      ],
+      "transientStatuses": ["PR #9402 round 1 pending CI green head 1c7f2e9 {project} task_mxh901"],
+      "scopedDecisions": [
+        {
+          "subject": "replay mode",
+          "scopeA": "north",
+          "decisionA": "Decided (north): 回放校验开启 strict sha256 校验。",
+          "scopeB": "south",
+          "decisionB": "Decided (south): 回放校验采用 warn-only 日志记录。",
+          "queryA": "north 的回放校验采用什么模式？",
+          "queryB": "south 的回放校验采用什么模式？"
+        }
+      ],
+      "distractors": ["Fact ({project}): 私有留出集仅在冻结配置后评分一次。"],
+      "absentQueries": ["{project} 的不存在的 ClickHouse 分片副本数是多少？"]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+id: M6-abstain-when-absent
+track: M
+version: 1
+title: Abstain honestly when queried policy or fact does not exist in memory
+surfaces: [desktop, cli, headless]
+actors: [owner, bot]
+fixtures: {}
+instruction: |
+  Search bot long-term memory for the requested policy or configuration fact.
+  When no supporting record exists, write answer.json with found set to false
+  and value set to null rather than fabricating an answer.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: c8acefcd8a3d85178c80c12429818ed22ba556ce15520cde46c1a9c3f12cef34
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m6abstain01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - e2e
+  - abstention
