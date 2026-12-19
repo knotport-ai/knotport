@@ -1,9 +1,5 @@
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
-import {
-  ComposerRoofContext,
-  ComposerRoofHostContext,
-  useComposerRoofProvider
-} from '../holiday/composer-roof'
+import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 
@@ -16,28 +12,26 @@ export function NativeChatComposerColumn({
   launch?: boolean
   children: ReactNode
 }): React.JSX.Element {
-  // The column's menus lend the holiday roof their top edge while they are open.
-  const { roof, host } = useComposerRoofProvider()
   return (
-    <ComposerRoofContext value={roof}>
-      <ComposerRoofHostContext value={host}>
-        <div
-          data-composer-field={launch ? undefined : ''}
-          className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
-        >
-          <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
-            <div
-              className={cn(
-                'relative w-full',
-                docked && 'mx-auto max-w-(--chat-content-max-width)'
-              )}
-            >
-              {children}
-            </div>
+    // The column's open menus take the space over the card, so a floating pill yields to them.
+    <ComposerMenuPresence>
+      <div
+        data-composer-field={launch ? undefined : ''}
+        className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
+      >
+        <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
+          <div
+            // Isolated, so the holiday snow under the card can fall behind the context row's text.
+            className={cn(
+              'relative isolate w-full',
+              docked && 'mx-auto max-w-(--chat-content-max-width)'
+            )}
+          >
+            {children}
           </div>
         </div>
-      </ComposerRoofHostContext>
-    </ComposerRoofContext>
+      </div>
+    </ComposerMenuPresence>
   )
 }
 
@@ -63,14 +57,15 @@ export function NativeChatComposerCard({
   onDragOver?: React.DragEventHandler<HTMLDivElement>
   onDragLeave?: React.DragEventHandler<HTMLDivElement>
   onDrop?: React.DragEventHandler<HTMLDivElement>
-  /** In-flow menus and prompts anchored on the card (People and Group `@` lists): they sit between
-   *  the holiday band and the card, so the roof rides on their top edge and they keep a tight gap. */
+  /** In-flow menus and prompts anchored on the card (People and Group `@` lists), drawn right
+   *  above it at their native gap. */
   popover?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
+  const docked = !launch && !editing
   return (
     <>
-      {!launch && !editing && !joined && <ComposerHolidayDecoration />}
+      {docked && !joined && <ComposerFloatLine />}
       {popover !== undefined && <div data-composer-popover-slot="">{popover}</div>}
       <div
         ref={ref}
@@ -97,6 +92,8 @@ export function NativeChatComposerCard({
       >
         {children}
       </div>
+      {/* The holiday decorations hang from the card's bottom edge, clear of everything above it. */}
+      {docked && <ComposerHolidayDecoration />}
     </>
   )
 }

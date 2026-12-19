@@ -21,7 +21,7 @@ import { NativeChatStructuredPromptCard } from './prompts/NativeChatStructuredPr
 import { NativeChatHistoryPlaceholder } from './host-access/NativeChatHistoryPlaceholder'
 import { NativeChatSubagentTranscripts } from './subagents/NativeChatSubagentTranscripts'
 import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentSheetLayer'
-import { ComposerFloatSlotProvider } from './composer/holiday/composer-float-slot'
+import { ComposerFloatSlotProvider } from './composer/editor/composer-float-slot'
 import { useStructuredNativeChatSubagents } from './subagents/use-structured-native-chat-subagents'
 import { NativeChatContextClearFade } from './conversation/projection/NativeChatContextClearFade'
 import { useStructuredNativeChatSubmitReveal as useSubmitReveal } from './pane/actions/use-structured-native-chat-submit-reveal'
