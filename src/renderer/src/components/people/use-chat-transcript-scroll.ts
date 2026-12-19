@@ -1,5 +1,11 @@
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
+import {
+  geometryOf,
+  isNearBottom,
+  shouldShowJumpToLatest
+} from '../native-chat/viewport/scroll/native-chat-autoscroll'
 import type { ReconcilableAgentRun } from './use-reconciled-agent-runs'
 
 export function useChatTranscriptAutoScroll({
@@ -84,6 +90,61 @@ export function useChatTranscriptResize(
     observer.observe(content)
     return () => observer.disconnect()
   }, [scrollRef, stickToBottomRef])
+}
+
+/** Jump to latest for People and Group transcripts: each scroll decides whether the reader still
+ *  follows the end; a jump glides back to the newest message and follows again on the way down. */
+export function useChatTranscriptJumpToLatest(
+  scrollRef: React.RefObject<HTMLDivElement | null>,
+  stickToBottomRef: React.RefObject<boolean>
+): {
+  showJump: boolean
+  onScroll: (scroller: HTMLElement) => void
+  jumpToLatest: () => void
+} {
+  const [showJump, setShowJump] = useState(false)
+  // Set while a jump glides down: its passing frames are not the reader leaving the end.
+  const jumpingRef = useRef(false)
+  const lastScrollTopRef = useRef(0)
+
+  const onScroll = useCallback(
+    (scroller: HTMLElement) => {
+      const geometry = geometryOf(scroller)
+      const movedUp = geometry.scrollTop < lastScrollTopRef.current
+      lastScrollTopRef.current = geometry.scrollTop
+      const atEnd = isNearBottom(geometry)
+      // Arriving ends a jump; moving up, or another scroll (the group rail) letting go of the end,
+      // takes over mid-glide.
+      if (atEnd || movedUp || !stickToBottomRef.current) {
+        jumpingRef.current = false
+      }
+      stickToBottomRef.current = jumpingRef.current || atEnd
+      setShowJump(shouldShowJumpToLatest(stickToBottomRef.current, geometry))
+    },
+    [stickToBottomRef]
+  )
+
+  const jumpToLatest = useCallback(() => {
+    const scroller = scrollRef.current
+    if (!scroller) {
+      return
+    }
+    // Following now lets messages that land mid-glide pin the view to the new end.
+    stickToBottomRef.current = true
+    setShowJump(false)
+    const top = scroller.scrollHeight - scroller.clientHeight
+    if (top <= scroller.scrollTop) {
+      return
+    }
+    jumpingRef.current = true
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ top, behavior: motionSafeScrollBehavior() })
+    } else {
+      scroller.scrollTop = top
+    }
+  }, [scrollRef, stickToBottomRef])
+
+  return { showJump, onScroll, jumpToLatest }
 }
 
 export function useAnchoredLoadEarlier(

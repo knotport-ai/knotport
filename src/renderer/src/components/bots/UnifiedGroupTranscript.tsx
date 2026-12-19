@@ -28,9 +28,11 @@ import { useStableRowHandlers } from '../people/use-stable-row-handlers'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import {
   useChatTranscriptAutoScroll,
+  useChatTranscriptJumpToLatest,
   useChatTranscriptResize
 } from '../people/use-chat-transcript-scroll'
 import { useReconciledAgentRuns } from '../people/use-reconciled-agent-runs'
+import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
 import {
@@ -187,6 +189,7 @@ export function UnifiedGroupTranscript({
   })
 
   useChatTranscriptResize(scrollRef, stickToBottomRef)
+  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef)
   useChatTranscriptAutoScroll({
     scrollRef,
     stickToBottomRef,
@@ -219,11 +222,7 @@ export function UnifiedGroupTranscript({
       <div
         ref={scrollRef}
         data-group-chat-scroll=""
-        onScroll={(event) => {
-          const el = event.currentTarget
-          const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-          stickToBottomRef.current = distanceFromBottom < 48
-        }}
+        onScroll={(event) => jump.onScroll(event.currentTarget)}
         className="scrollbar-sleek h-full overflow-x-hidden overflow-y-auto [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
       >
         <div className={cn('pt-10 pb-7', rail.visible ? 'px-11' : 'px-4 sm:px-5')}>
@@ -399,6 +398,7 @@ export function UnifiedGroupTranscript({
         </div>
       </div>
       <GroupMessageRail rail={rail} scrollRef={scrollRef} onSelect={rail.jumpToItem} />
+      <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
     </div>
   )
 }
