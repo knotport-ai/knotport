@@ -24,11 +24,9 @@ export function writeJson(filePath, value) {
   writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
 }
 
-
 export function failedIds(verdict) {
   return verdict.checks.filter((check) => !check.pass).map((check) => check.id)
 }
-
 
 export function dispatchDb(dir, rows, extraSql = '') {
   const dbPath = path.join(dir, 'orchestration.sqlite')

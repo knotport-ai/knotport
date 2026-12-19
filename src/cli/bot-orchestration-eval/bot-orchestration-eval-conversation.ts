@@ -233,9 +233,7 @@ export async function runBotThread(input: {
         (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
       )
       const baseMessage =
-        inFirstRun && typeof words === 'string'
-          ? `${armConfig.firstRunRules}\n\n${words}`
-          : words
+        inFirstRun && typeof words === 'string' ? `${armConfig.firstRunRules}\n\n${words}` : words
       inFirstRun &&= isBotCreatedKickoff(turn.message)
       // A turn the harness couldn't build ends the thread as an infrastructure failure.
       if (baseMessage instanceof Error) {

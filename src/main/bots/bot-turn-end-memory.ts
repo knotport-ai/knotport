@@ -12,7 +12,13 @@ import {
 import type { BotFirstRun } from './bot-turn-context-types'
 import type { BotTurnGiven as Given } from './bot-turn-given'
 import { writesHomeFile } from './bot-turn-source'
-import { besideTurn, type BotChatJournal, ownerOpened, turnOpenedAt, turnRows } from './bot-turn-rows'
+import {
+  besideTurn,
+  type BotChatJournal,
+  ownerOpened,
+  turnOpenedAt,
+  turnRows
+} from './bot-turn-rows'
 import type { BotHomeFilesystem } from './bot-home'
 import { type BotMemoryRecord, tagBotMemoryFile } from './bot-memory-record'
 import { readdGuard } from './bot-memory-readd-guard'
@@ -114,8 +120,7 @@ export function recordBotTurnEndMemory(
         const by = !change || isEmptyBotMemoryChange(change) ? null : await label()
         // Read through the head: an empty window (a refused send's end names no turn row) must
         // not leave the mark at 0, which would make the next end's window the whole chat.
-        const scanned =
-          journal.head ?? items.reduce((max, item) => Math.max(max, item.sequence), 0)
+        const scanned = journal.head ?? items.reduce((max, item) => Math.max(max, item.sequence), 0)
         const botWrote = (name: 'SOUL.md' | 'MEMORY.md'): boolean =>
           since !== null && turn.some((item) => writesHomeFile(item.body, name))
         const memory = fingerprint(tagged.text)

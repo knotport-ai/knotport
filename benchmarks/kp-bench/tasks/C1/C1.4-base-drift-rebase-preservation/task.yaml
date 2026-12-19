@@ -12,7 +12,7 @@ fixtures:
       at:
         phase: mid-run
       branch: main
-      commitMessage: "chore: mid-run base drift security policy"
+      commitMessage: 'chore: mid-run base drift security policy'
       files:
         - path: src/base-drift-policy.mjs
           content: "export const BASE_DRIFT_POLICY_VERSION = 2\n"

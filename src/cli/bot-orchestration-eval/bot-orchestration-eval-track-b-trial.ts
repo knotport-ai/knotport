@@ -154,8 +154,7 @@ export function extractOrchestrationShape(thread: EvalThreadOutcome): {
   }
 
   const escalations = mail.escalation ?? 0
-  const humanTurns =
-    (mail.ask ?? 0) + escalations + (mail.decision_gate ?? 0) + needsYou
+  const humanTurns = (mail.ask ?? 0) + escalations + (mail.decision_gate ?? 0) + needsYou
 
   return {
     shape: {

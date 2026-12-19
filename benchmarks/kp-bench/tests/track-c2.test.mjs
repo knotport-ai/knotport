@@ -362,5 +362,4 @@ describe('KP-Bench Track C2 red/green oracle vs. bad-agent verifier proofs', () 
     )
     expect(writtenBad.checks.find((c) => c.id === 'circuit-breaker-not-tripped')?.pass).toBe(false)
   })
-
 })

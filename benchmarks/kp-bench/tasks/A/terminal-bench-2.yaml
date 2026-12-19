@@ -7,7 +7,7 @@ description: >
   and guided harness profiles against Claude Code, Codex CLI, and Freehand on
   the pinned Harbor v0.30.0 terminal-bench@2.0 registry dataset.
 harbor:
-  version: "0.30.0"
+  version: '0.30.0'
   tag: v0.30.0
   commit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
   repository: https://github.com/harbor-framework/harbor
