@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import AjvModule from 'ajv'
 import { parse as parseYaml } from 'yaml'
-import { scanOrchestrationScenarioCatalog } from './eval-host-bridge.mjs'
-import { loadPriceTable } from './scorecard.mjs'
+import { scanOrchestrationScenarioCatalog } from './eval-scenario-catalog.mjs'
+import { loadPriceTable } from './pricing.mjs'
 
 const Ajv = AjvModule.default ?? AjvModule
 const DEFAULT_BENCH_ROOT = path.resolve(import.meta.dirname, '..')

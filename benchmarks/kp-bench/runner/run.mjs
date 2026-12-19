@@ -12,6 +12,8 @@ import {
 } from './schema-validation.mjs'
 import { createEmptyScorecard, loadPriceTable, renderScorecardMarkdown } from './scorecard.mjs'
 import { parseArmList, parseTargetList, runTrackB, runTrackBLive } from './track-b.mjs'
+import { main as trackBV2Main } from './track-b-v2/run-track-b-v2.mjs'
+import { main as trackCLiveMain } from './track-c-live.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 
@@ -49,10 +51,49 @@ function printUsage() {
       '  node benchmarks/kp-bench/runner/run.mjs validate [--tasks-dir <dir>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard [--out-dir <dir>] [--out-json <file>] [--out-md <file>] [--k <n>] [--bench-sha <sha>] [--harness-sha <sha>]',
       '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--targets <agent:model,...>] [--tasks <csv>] [--concurrency <n>] [--k <n>] [--seed <seed>] [--manifest <file>] (--stub | --live) [--resume] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
+      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B2 --stub [--arms U,C,H,bare] [--tasks <csv>] [--dimensions <csv>] [--k <n>] [--seed <seed>] [--model <id>] [--include-held-out] [--out <dir>] [--json]',
+      '  node benchmarks/kp-bench/runner/run.mjs [run] --track C (--stub | --live) [--tasks c-core|<csv>] [--arms U,C] [--k <n>] [--slots <n>] [--seed <seed>] [--model <id>] [--out <dir>]',
       '  node benchmarks/kp-bench/runner/run.mjs prompt-audit --friction <friction.json> [--guides-root <repo-root>] [--proposal-out <dir-or-file>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs harness-audit --baseline <prev.json> --candidate <next.json> [--config <harness-profiles.jsonc>] [--proposal-out <dir-or-file>] [--json]'
     ].join('\n')
   )
+}
+
+function forwardTrackArgs(argv, { mapConcurrencyToSlots = false } = {}) {
+  const forwarded = []
+  let index = argv[0] === 'run' ? 1 : 0
+  for (; index < argv.length; index += 1) {
+    const token = argv[index]
+    if (token === '--track') {
+      index += 1
+      continue
+    }
+    if (token.startsWith('--track=')) {
+      continue
+    }
+    if (token.startsWith('--') && token.includes('=')) {
+      const eqIndex = token.indexOf('=')
+      let flagName = token.slice(2, eqIndex)
+      const value = token.slice(eqIndex + 1)
+      if (flagName === 'out-dir') {
+        flagName = 'out'
+      } else if (mapConcurrencyToSlots && flagName === 'concurrency') {
+        flagName = 'slots'
+      }
+      forwarded.push(`--${flagName}`, value)
+      continue
+    }
+    if (token === '--out-dir') {
+      forwarded.push('--out')
+      continue
+    }
+    if (mapConcurrencyToSlots && token === '--concurrency') {
+      forwarded.push('--slots')
+      continue
+    }
+    forwarded.push(token)
+  }
+  return forwarded
 }
 
 export function runValidateCommand(flags) {
@@ -135,10 +176,25 @@ export function runEmitEmptyScorecardCommand(flags) {
   return 0
 }
 
-export async function runTrackCommand(flags) {
+export async function runTrackCommand(flags, rawArgv = []) {
   const track = flags.get('track')
+  if (track === 'B2') {
+    if (flags.get('stub') === 'true' && flags.get('live') === 'true') {
+      console.error('Track B2 accepts at most one of --stub or --live.')
+      return 1
+    }
+    try {
+      return await trackBV2Main(forwardTrackArgs(rawArgv))
+    } catch (error) {
+      console.error(`Track B2 error: ${error instanceof Error ? error.message : String(error)}`)
+      return 1
+    }
+  }
+  if (track === 'C') {
+    return await trackCLiveMain(forwardTrackArgs(rawArgv, { mapConcurrencyToSlots: true }))
+  }
   if (track !== 'B') {
-    console.error(`Unsupported --track "${String(track ?? '')}". Currently supported: B`)
+    console.error(`Unsupported --track "${String(track ?? '')}". Currently supported: B, B2, C`)
     return 1
   }
   const kValue = flags.has('k') ? Number.parseInt(flags.get('k'), 10) : null
@@ -217,7 +273,7 @@ export async function runTrackCommand(flags) {
 export async function main(argv = process.argv.slice(2)) {
   const { command, flags } = parseCliArgs(argv)
   if ((command === 'help' && flags.has('track')) || command === 'run') {
-    return await runTrackCommand(flags)
+    return await runTrackCommand(flags, argv)
   }
   if (command === 'help' || command === '--help' || command === '-h') {
     printUsage()

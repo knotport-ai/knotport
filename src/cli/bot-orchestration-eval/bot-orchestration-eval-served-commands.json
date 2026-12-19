@@ -5,7 +5,10 @@
     "src/main/bots/bot-preamble.ts",
     "src/main/bots/bot-process-guidance.ts",
     "src/main/bots/chief-of-staff/chief-of-staff-prompt.ts",
-    "src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json"
+    "skill-guides/knotport-orchestration/cards/start-a-worker.md",
+    "skill-guides/knotport-cli/cards/deliver-to-owner.md",
+    "src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json",
+    "src/cli/bot-orchestration-eval/bot-orchestration-eval-legacy-preamble.ts"
   ],
   "standInSources": ["src/cli/bot-orchestration-eval", "src/cli/bot-automation-eval"],
   "commands": {
@@ -49,6 +52,10 @@
       "unserved": "Computer use is not part of the orchestration benchmark."
     },
     "friction report": { "methods": ["friction.report"] },
+    "help": {
+      "methods": [],
+      "local": "Renders self-describing command help and search without calling the host."
+    },
     "linear": { "methods": ["connector.act"] },
     "orchestration check": { "methods": ["orchestration.check"] },
     "orchestration inbox": { "methods": ["orchestration.inbox"] },
@@ -60,6 +67,10 @@
     "skills get": {
       "methods": [],
       "local": "Reads the bundled skill guides without calling the host."
+    },
+    "skills list": {
+      "methods": [],
+      "local": "Lists the bundled skill guides and intent cards without calling the host."
     },
     "slack": { "methods": ["connector.act"] },
     "terminal switch": {

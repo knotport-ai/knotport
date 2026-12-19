@@ -8,11 +8,15 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 
 const HOBBLED_CONTROL_EVAL_FILE =
   'src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-preamble.ts'
+const ARM_BUNDLES_EVAL_FILE =
+  'src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json'
 
-// Narrow allowlist: ONLY the deliberate negative-control eval addendum may contain ALL-CAPS
-// boosters or narrated verification rituals. Production prompt modules are never allowlisted.
+// Narrow allowlist: ONLY the deliberate negative-control eval bundle catalog's `addenda` section
+// may contain ALL-CAPS boosters or narrated verification rituals. Production prompt modules are
+// never allowlisted.
+const ALLOWLISTED_EVAL_FILES: readonly string[] = [ARM_BUNDLES_EVAL_FILE]
 const ALLOWLISTED_EVAL_BINDINGS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  [HOBBLED_CONTROL_EVAL_FILE, new Set(['HOBBLED_CONTROL_ADDENDUM'])]
+  [HOBBLED_CONTROL_EVAL_FILE, new Set()]
 ])
 
 const ALL_CAPS_BOOSTER_PATTERN =
@@ -156,8 +160,8 @@ function listSkillGuideMarkdownFiles(): string[] {
 
 describe('prompt anti-hobble lint', () => {
   it('never allowlists production prompt modules or skill guides', () => {
-    expect([...ALLOWLISTED_EVAL_BINDINGS.keys()]).toEqual([HOBBLED_CONTROL_EVAL_FILE])
-    for (const file of ALLOWLISTED_EVAL_BINDINGS.keys()) {
+    expect(ALLOWLISTED_EVAL_FILES).toEqual([ARM_BUNDLES_EVAL_FILE])
+    for (const file of [...ALLOWLISTED_EVAL_FILES, ...ALLOWLISTED_EVAL_BINDINGS.keys()]) {
       expect(file.startsWith('src/main/bots/')).toBe(false)
       expect(file.startsWith('skill-guides/')).toBe(false)
     }
@@ -200,16 +204,24 @@ describe('prompt anti-hobble lint', () => {
     }
   })
 
-  it('confines allowlisted boosters and rituals strictly to HOBBLED_CONTROL_ADDENDUM', () => {
+  it('confines planted boosters and rituals strictly to arm bundle addenda', () => {
     const source = readFileSync(path.join(REPO_ROOT, HOBBLED_CONTROL_EVAL_FILE), 'utf8')
-    expect(scanTypeScriptSource(HOBBLED_CONTROL_EVAL_FILE, source, { useAllowlist: true })).toEqual(
-      []
+    expect(
+      scanTypeScriptSource(HOBBLED_CONTROL_EVAL_FILE, source, { useAllowlist: false })
+    ).toEqual([])
+    const catalog = JSON.parse(readFileSync(path.join(REPO_ROOT, ARM_BUNDLES_EVAL_FILE), 'utf8'))
+    const { addenda, ...rest } = catalog
+    const nonAddendaFindings = scanProseText(
+      ARM_BUNDLES_EVAL_FILE,
+      JSON.stringify(rest, null, 2),
+      1
     )
-    const unallowlisted = scanTypeScriptSource(HOBBLED_CONTROL_EVAL_FILE, source, {
-      useAllowlist: false
-    })
-    expect(unallowlisted.some((finding) => finding.kind === 'booster')).toBe(true)
-    expect(unallowlisted.some((finding) => finding.kind === 'ritual')).toBe(true)
+    expect(nonAddendaFindings).toEqual([])
+    const addendaFindings = Object.values(addenda).flatMap((text) =>
+      scanProseText(ARM_BUNDLES_EVAL_FILE, String(text), 1)
+    )
+    expect(addendaFindings.some((finding) => finding.kind === 'booster')).toBe(true)
+    expect(addendaFindings.some((finding) => finding.kind === 'ritual')).toBe(true)
   })
 
   it('detects synthetic boosters and verification rituals while ignoring code, SQL, env vars, and protocol constants', () => {

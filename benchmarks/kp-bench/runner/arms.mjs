@@ -26,7 +26,8 @@ export const HARNESS_RENDER_SOURCES = Object.freeze([
   'src/shared/harness/harness-profile.ts',
   'src/shared/harness/meter.ts',
   'src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-preamble.ts',
-  'src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json'
+  'src/cli/bot-orchestration-eval/bot-orchestration-eval-arm-bundles.json',
+  'src/cli/bot-orchestration-eval/bot-orchestration-eval-legacy-preamble.ts'
 ])
 
 export const ARM_FACTOR_KEYS = Object.freeze([

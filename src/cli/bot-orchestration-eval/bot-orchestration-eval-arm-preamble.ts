@@ -12,6 +12,10 @@ import type { BotAgent } from '../../shared/bot-types'
 import { isHarnessProfile, type HarnessProfile } from '../../shared/harness/harness-profile'
 import { renderMeterLine, withMeterLine } from '../../shared/harness/meter'
 import CATALOG from './bot-orchestration-eval-arm-bundles.json'
+import {
+  buildLegacyGuidedPreamble,
+  LEGACY_FIRST_RUN_RULES
+} from './bot-orchestration-eval-legacy-preamble'
 
 type ArmBundle = (typeof CATALOG.arms)[keyof typeof CATALOG.arms]
 type MeterField = (typeof CATALOG.meterConfigs)[keyof typeof CATALOG.meterConfigs]['fields'][number]
@@ -60,14 +64,6 @@ function bundleFor(arm: EvalHarnessArm): ArmBundle {
   return catalogEntry(ARMS, id, 'arm')
 }
 
-// The pre-unhobbling baseline had no `friction report` bullet; dropping it keeps C faithful.
-function stripPostUnhobblingLines(preamble: string): string {
-  return preamble
-    .split('\n')
-    .filter((line) => !line.includes('friction report --kind'))
-    .join('\n')
-}
-
 function basePreamble(
   base: ArmBundle['factors']['preamble']['base'],
   input: { name: string; agent: BotAgent; soul: string | null; memory: string | null }
@@ -77,11 +73,13 @@ function basePreamble(
     const memoryBlock = input.memory?.trim() ? `\n\n## MEMORY.md\n\n${input.memory.trim()}` : ''
     return `You are ${input.name}, a bot running in Knotport. Your home is the current folder. Use \`${BOT_KNOTPORT_CLI}\` when interacting with Knotport.${soulBlock}${memoryBlock}`
   }
-  const preamble = buildBotPreamble({
+  if (base === 'legacy-guided') {
+    return buildLegacyGuidedPreamble(input)
+  }
+  return buildBotPreamble({
     ...input,
     harnessProfile: base === 'frontier-native' ? 'frontier-native' : 'guided'
   })
-  return base === 'legacy-guided' ? stripPostUnhobblingLines(preamble) : preamble
 }
 
 export function buildArmPreambleConfig(input: {
@@ -98,11 +96,15 @@ export function buildArmPreambleConfig(input: {
   const skillsProfile: HarnessProfile = isHarnessProfile(factors.skillProfile)
     ? factors.skillProfile
     : 'guided'
-  const guidedRules =
-    factors.preamble.base === 'guided' || factors.preamble.base === 'legacy-guided'
+  const firstRunRules =
+    factors.preamble.base === 'legacy-guided'
+      ? LEGACY_FIRST_RUN_RULES
+      : factors.preamble.base === 'guided'
+        ? BOT_FIRST_RUN_RULES
+        : botFirstRunRules('frontier-native')
   return {
     preamble: [basePreamble(factors.preamble.base, input), ...addenda].join('\n\n'),
-    firstRunRules: guidedRules ? BOT_FIRST_RUN_RULES : botFirstRunRules('frontier-native'),
+    firstRunRules,
     skillsProfile,
     includeMeter: meter.enabled,
     meterFields: meter.fields,
@@ -117,29 +119,7 @@ export function tokensSpent(
   return usages.reduce((sum, usage) => sum + (usage?.input ?? 0) + (usage?.output ?? 0), 0)
 }
 
-function budgetSuffix(
-  fields: readonly MeterField[],
-  input: { elapsedMs: number; timeLimitMs?: number; tokensSpent?: number; tokenBudget?: number }
-): string {
-  const parts: string[] = []
-  if (fields.includes('timeLimit') && input.timeLimitMs) {
-    const remaining = Math.max(0, Math.round((input.timeLimitMs - input.elapsedMs) / 1000))
-    const left = fields.includes('timeRemaining') ? `, ${remaining}s left` : ''
-    parts.push(`time limit ${Math.round(input.timeLimitMs / 1000)}s${left}`)
-  }
-  if (fields.includes('tokensSpent') && input.tokensSpent !== undefined) {
-    const budget =
-      fields.includes('tokenBudget') && input.tokenBudget ? ` of ${input.tokenBudget}` : ''
-    const left =
-      fields.includes('tokensRemaining') && input.tokenBudget
-        ? `, ${Math.max(0, input.tokenBudget - input.tokensSpent)} left`
-        : ''
-    parts.push(`tokens ${input.tokensSpent}${budget}${left}`)
-  }
-  return parts.length > 0 ? ` · ${parts.join(' · ')}` : ''
-}
-
-/** Append the live resource meter line on arms that enable it, with the arm's budget fields. */
+/** Append the live Meter v2 line on arms that enable it, honoring the arm's budget fields. */
 export function applyArmTurnMeter(
   message: string,
   input: {
@@ -158,15 +138,22 @@ export function applyArmTurnMeter(
   if (!input.includeMeter) {
     return message
   }
+  const fields = input.meterFields ?? []
+  const includeTimeBudget = fields.includes('timeLimit') && Boolean(input.timeLimitMs)
+  const includeTokenBudget = fields.includes('tokenBudget') && Boolean(input.tokenBudget)
   const meter = renderMeterLine({
     elapsedMs: input.elapsedMs,
+    ...(includeTimeBudget ? { timeBudgetMs: input.timeLimitMs } : {}),
     turn: input.turnNumber,
     context: { percent: Math.min(95, 6 + input.turnNumber * 4), estimated: true },
+    ...(includeTokenBudget
+      ? { tokenBudget: input.tokenBudget, tokensSpent: input.tokensSpent ?? 0 }
+      : {}),
     providers: [{ name: input.agent, cooldown: null }],
     failoverFrom: null,
     host: { policyMode: 'ac-full', cpuBusyPct: 24, memoryPressure: 'normal' },
     slots: { active: input.activeWorkers, target: input.maxWorkers },
     run: { active: input.activeWorkers, max: input.maxWorkers }
   })
-  return withMeterLine(message, `${meter}${budgetSuffix(input.meterFields ?? [], input)}`)
+  return withMeterLine(message, meter)
 }

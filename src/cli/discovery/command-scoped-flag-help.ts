@@ -59,6 +59,8 @@ export const COMMAND_SCOPED_FLAG_HELP: Readonly<Record<string, Readonly<Record<s
       'task-dir': '--task-dir <path>      KP-Bench task directory, read from the base ref',
       'task-id':
         '--task-id <id>         KP-Bench task id, looked up under benchmarks/kp-bench/tasks',
+      'verifier-dir':
+        '--verifier-dir <path>  Committed verifier directory at --base (no task.yaml needed)',
       candidate: '--candidate <path>     Candidate tree to grade',
       base: '--base <ref>           Base ref whose verifier grades the candidate (default HEAD)',
       db: '--db <sqlite>          Database the verifier reads; it gets a read-only copy',

@@ -2,8 +2,19 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { buildBotPreamble } from '../../main/bots/bot-preamble'
+import { METER_LINE_MAX_CHARS } from '../../shared/harness/meter'
+import { buildAgentContext } from '../discovery/agent-context'
+import { resolveCliCallerRole } from '../discovery/caller-role'
+import { searchCommands } from '../discovery/command-search'
+import { COMMAND_SPECS } from '../specs/index'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
+import {
+  childEnv,
+  EVAL_BOT,
+  type EvalHostState
+} from '../bot-automation-eval/bot-automation-eval-host'
+import { applyArmTurnMeter, buildArmPreambleConfig } from './bot-orchestration-eval-arm-preamble'
 import type { EvalTurnOutcome } from './bot-orchestration-eval-conversation'
 import { homeSnapshot, homeWrites } from './bot-orchestration-eval-home'
 import { serveOrchestration } from './bot-orchestration-eval-knotport'
@@ -160,5 +171,73 @@ describe('orchestration eval boundary helpers', () => {
       isRetryableInfra(turn({ error: 'exit 1: overloaded rate limit 529', exitCode: 1 }))
     ).toBe(false)
     expect(isRetryableInfra(undefined)).toBe(false)
+  })
+
+  it('sets KNOTPORT_BOT_ID in childEnv so bot-only commands are discoverable via help and agent-context', () => {
+    const env = childEnv('/tmp/stand-in', '/tmp/eval-home')
+    expect(env.KNOTPORT_BOT_ID).toBe(EVAL_BOT.id)
+    const role = resolveCliCallerRole(env)
+    expect(role).toBe('bot')
+    const searchMatches = searchCommands(COMMAND_SPECS, 'bot item deliver', role).map(
+      (entry) => entry.command
+    )
+    expect(searchMatches).toContain('bot item deliver')
+    const context = buildAgentContext(COMMAND_SPECS, role)
+    const names = context.commands.map((entry) => entry.command)
+    expect(names).toEqual(
+      expect.arrayContaining(['bot item deliver', 'bot item add', 'bot item set'])
+    )
+  })
+
+  it('renders Harness v2 Layer 0 + Meter v2 on arm U and pinned legacy baseline on arm C', () => {
+    const input = { name: 'Scout', agent: 'claude' as const, soul: null, memory: null }
+    const u = buildArmPreambleConfig({ ...input, arm: 'U' })
+    const c = buildArmPreambleConfig({ ...input, arm: 'C' })
+    const nb = buildArmPreambleConfig({ ...input, arm: 'U+NB' })
+
+    expect(u.preamble).toBe(buildBotPreamble({ ...input, harnessProfile: 'frontier-native' }))
+    expect(Buffer.byteLength(u.preamble, 'utf8')).toBeLessThanOrEqual(2_000)
+    expect(u.skillsProfile).toBe('frontier-native')
+    expect(u.includeMeter).toBe(true)
+
+    expect(c.preamble).not.toContain('friction report')
+    expect(Buffer.byteLength(c.preamble, 'utf8')).toBeGreaterThan(
+      Buffer.byteLength(u.preamble, 'utf8') * 5
+    )
+    expect(c.includeMeter).toBe(false)
+
+    const uTurn = applyArmTurnMeter('Check status.', {
+      includeMeter: u.includeMeter,
+      meterFields: u.meterFields,
+      turnNumber: 2,
+      elapsedMs: 12_000,
+      agent: 'claude',
+      activeWorkers: 1,
+      maxWorkers: 4,
+      timeLimitMs: 240_000,
+      tokensSpent: 15_000,
+      tokenBudget: 200_000
+    })
+    const uMeter = uTurn.split('\n').at(-1)!
+    expect(uMeter.length).toBeLessThanOrEqual(METER_LINE_MAX_CHARS)
+    expect(uMeter).toContain('elapsed 00:12 of 04:00')
+    expect(uMeter).toContain('tokens 15k of 200k')
+
+    const nbTurn = applyArmTurnMeter('Check status.', {
+      includeMeter: nb.includeMeter,
+      meterFields: nb.meterFields,
+      turnNumber: 2,
+      elapsedMs: 12_000,
+      agent: 'claude',
+      activeWorkers: 1,
+      maxWorkers: 4,
+      timeLimitMs: 240_000,
+      tokensSpent: 15_000,
+      tokenBudget: 200_000
+    })
+    const nbMeter = nbTurn.split('\n').at(-1)!
+    expect(nbMeter).toContain('elapsed 00:12 ·')
+    expect(nbMeter).not.toContain('of 04:00')
+    expect(nbMeter).not.toContain('tokens 15k of 200k')
   })
 })

@@ -419,6 +419,70 @@ describe('KP-Bench CLI runner and end-state smoke verifier', () => {
     expect(allErrors).toContain('Verifier SHA mismatch')
     expect(allErrors).toContain('Duplicate contamination canary')
   })
+
+  it('dispatches --track B2 --stub and --track C --stub cleanly and fails on unsupported tracks', () => {
+    const b2Out = makeTempDir('kp-bench-run-b2-')
+    const b2Output = execFileSync(
+      process.execPath,
+      [
+        RUN_SCRIPT,
+        '--track',
+        'B2',
+        '--stub',
+        '--tasks',
+        'B2.1-1-config-port-lookup',
+        '--arms',
+        'U,C',
+        '--k',
+        '1',
+        '--out',
+        b2Out
+      ],
+      { encoding: 'utf8' }
+    )
+    expect(b2Output).toContain('Track B v2 run complete')
+    const b2Card = JSON.parse(readFileSync(path.join(b2Out, 'scorecard.json'), 'utf8'))
+    expect(validators.validateScorecard(b2Card)).toBe(true)
+    expect(b2Card.unpublishable).toBe(true)
+
+    const cOut = makeTempDir('kp-bench-run-c-')
+    const cOutput = execFileSync(
+      process.execPath,
+      [
+        RUN_SCRIPT,
+        'run',
+        '--track',
+        'C',
+        '--stub',
+        '--tasks',
+        'C2.2',
+        '--arms',
+        'U,C',
+        '--k',
+        '1',
+        '--out',
+        cOut
+      ],
+      { encoding: 'utf8' }
+    )
+    expect(cOutput).toContain('Track C completed')
+    const cCard = JSON.parse(readFileSync(path.join(cOut, 'scorecard.json'), 'utf8'))
+    expect(validators.validateScorecard(cCard)).toBe(true)
+    expect(cCard.unpublishable).toBe(true)
+
+    let unsupportedError = null
+    try {
+      execFileSync(process.execPath, [RUN_SCRIPT, '--track', 'Z9', '--stub'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } catch (error) {
+      unsupportedError = error
+    }
+    expect(unsupportedError).not.toBeNull()
+    expect(unsupportedError.status).toBe(1)
+    expect(String(unsupportedError.stderr)).toContain('Unsupported --track "Z9"')
+  }, 60_000)
 })
 
 describe('KP-Bench deterministic fixture generator', () => {

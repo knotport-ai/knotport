@@ -238,6 +238,7 @@ export async function runBotThread(input: {
         }),
         cwd: home,
         env: childEnv(input.standIn, home, {
+          KNOTPORT_BOT_ID: state.bots[0]?.id ?? EVAL_BOT.id,
           KNOTPORT_HARNESS_PROFILE: armConfig.skillsProfile
         }),
         stdio: ['ignore', 'pipe', 'pipe'],

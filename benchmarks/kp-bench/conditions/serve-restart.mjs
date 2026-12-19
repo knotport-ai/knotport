@@ -170,7 +170,7 @@ export class ServeRestartController {
     try {
       process.kill(process.platform === 'win32' ? record.pid : -record.pid, signal)
     } catch (error) {
-      if (error.code !== 'ESRCH') {
+      if (error.code !== 'ESRCH' && !(record.exit && error.code === 'EPERM')) {
         throw error
       }
     }
