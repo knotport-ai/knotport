@@ -3,6 +3,8 @@ import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/ag
 import type { Bot } from '../../shared/bot-types'
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import type { ChiefOfStaffTrustContext } from '../../shared/bots/chief-of-staff-policy'
+import type { HarnessProfile } from '../../shared/harness/harness-profile'
+import { botSessionHarnessProfile } from './bot-harness-profile'
 import { botRulesBlock, botSessionPreamble } from './bot-preamble'
 import { type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import type { BotTurnContext } from './bot-turn-context'
@@ -59,7 +61,9 @@ export async function botSessionInstructions(
   launchDirectory: string,
   /** How to use its linked projects' skills; a resumed agent gets it on its next turn. */
   linkedSkills: string | null = null,
-  fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem
+  fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem,
+  /** Resolved per launch; a failover relaunch resolves it again. */
+  harnessProfile: HarnessProfile = botSessionHarnessProfile()
 ): Promise<string | null> {
   let neverLinked = false
   const preamble = await botSessionPreamble(
@@ -69,14 +73,15 @@ export async function botSessionInstructions(
       workspaceId: record.location.workspaceId,
       launchDirectory,
       provider: record.provider,
-      trustContext: sessionTrustContext(record)
+      trustContext: sessionTrustContext(record),
+      harnessProfile
     },
     fs,
     (bot, files, agent) => {
       // Unlinking leaves an empty list, so a bot without one never had linked skills to replace.
       neverLinked = bot.skillProjects === undefined
       context.launched(record.sessionId, bot.id, launchDirectory, files, startsFresh(record), {
-        block: botRulesBlock(agent),
+        block: botRulesBlock(agent, harnessProfile),
         name: bot.name,
         delivered: rulesDelivered(record),
         recorded: record.instructionsKey ?? null,

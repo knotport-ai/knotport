@@ -1,0 +1,85 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { BOT_HARNESS_PROFILE_ENV, botSessionHarnessProfile } from './bot-harness-profile'
+import { botRulesSections } from './bot-preamble'
+import { botSessionInstructions } from './bot-session-instructions'
+import type { BotTurnContext } from './bot-turn-context'
+
+const bot = { id: 'b1', name: 'Scout', agent: 'claude' as const, folderWorkspaceId: 'home' }
+
+async function launch(provider: string, harnessProfile?: 'frontier-native' | 'guided') {
+  const launched: Parameters<BotTurnContext['launched']>[] = []
+  const preamble = await botSessionInstructions(
+    { launched: (...args) => launched.push(args), linkedSkillsLaunched: () => {} },
+    [bot],
+    {
+      sessionId: 's1',
+      provider,
+      instructionsKey: undefined,
+      forkedFrom: undefined,
+      location: { workspaceId: folderWorkspaceKey('home') },
+      providerHandleChain: [],
+      instructionsEachStart: false
+    },
+    '/bots/scout',
+    null,
+    { readText: async () => null },
+    harnessProfile
+  )
+  const [, , , , , rules] = launched[0]
+  return { preamble: preamble ?? '', block: rules.block }
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+describe('bot session harness profile', () => {
+  it('stays guided unless the owner opts the host in with a known profile', () => {
+    expect(botSessionHarnessProfile({})).toBe('guided')
+    expect(botSessionHarnessProfile({ [BOT_HARNESS_PROFILE_ENV]: 'frontier-native' })).toBe(
+      'frontier-native'
+    )
+    expect(botSessionHarnessProfile({ [BOT_HARNESS_PROFILE_ENV]: ' guided ' })).toBe('guided')
+    expect(botSessionHarnessProfile({ [BOT_HARNESS_PROFILE_ENV]: 'Frontier-Native' })).toBe(
+      'guided'
+    )
+    expect(botSessionHarnessProfile({ [BOT_HARNESS_PROFILE_ENV]: 'unhobbled' })).toBe('guided')
+  })
+
+  it('renders and records the guided Tools and Rules by default', async () => {
+    vi.stubEnv(BOT_HARNESS_PROFILE_ENV, '')
+    const { preamble, block } = await launch('claude')
+    const guided = botRulesSections('claude', 'guided')
+    expect(block).toBe(guided.block)
+    expect(preamble).toContain(guided.tools)
+    expect(preamble).toContain(guided.rules)
+  })
+
+  it('renders and records the opted-in profile for the preamble and the rules block alike', async () => {
+    vi.stubEnv(BOT_HARNESS_PROFILE_ENV, 'frontier-native')
+    const { preamble, block } = await launch('claude')
+    const frontier = botRulesSections('claude', 'frontier-native')
+    expect(block).toBe(frontier.block)
+    expect(preamble).toContain(frontier.tools)
+    expect(preamble).toContain(frontier.rules)
+    expect(preamble).not.toContain(botRulesSections('claude', 'guided').tools)
+  })
+
+  it('resolves again when a failover relaunches the chat on another provider', async () => {
+    vi.stubEnv(BOT_HARNESS_PROFILE_ENV, 'frontier-native')
+    expect((await launch('claude')).block).toBe(botRulesSections('claude', 'frontier-native').block)
+    const relaunched = await launch('codex')
+    expect(relaunched.block).toBe(botRulesSections('codex', 'frontier-native').block)
+    expect(relaunched.preamble).toContain(botRulesSections('codex', 'frontier-native').rules)
+    vi.stubEnv(BOT_HARNESS_PROFILE_ENV, '')
+    expect((await launch('codex')).block).toBe(botRulesSections('codex', 'guided').block)
+  })
+
+  it('lets a caller pin the profile explicitly', async () => {
+    vi.stubEnv(BOT_HARNESS_PROFILE_ENV, 'frontier-native')
+    expect((await launch('claude', 'guided')).block).toBe(
+      botRulesSections('claude', 'guided').block
+    )
+  })
+})
