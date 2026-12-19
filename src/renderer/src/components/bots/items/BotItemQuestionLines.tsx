@@ -140,13 +140,17 @@ export function BotItemQuestionLines({
               </div>
             )
           }
+          // A single open-ended question (no predefined options) is answered directly in the
+          // bottom composer rather than duplicating a "Your answer…" button inside the card.
+          // Multi-question asks keep per-line controls so each line can be targeted individually.
+          const showControls = open && Boolean(actions) && (several || decision.replies.length > 0)
           return (
             // A decision's question is unique within its ask.
             <div key={decision.question}>
               <div
                 className={cn(
                   open
-                    ? actions
+                    ? showControls
                       ? BOT_ITEM_OPEN_QUESTION_TEXT
                       : 'font-semibold [&_p]:font-semibold'
                     : 'font-medium text-muted-foreground [&_*]:text-muted-foreground [&_p]:font-medium'
@@ -156,7 +160,7 @@ export function BotItemQuestionLines({
                 <BotItemMarkdown text={decision.question} />
               </div>
               {index === 0 ? attachments : null}
-              {open && actions ? (
+              {showControls && actions ? (
                 <div className={BOT_ITEM_OPEN_QUESTION_BLOCK}>
                   <BotItemQuestionStep
                     key={askId}

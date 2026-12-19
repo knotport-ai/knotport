@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
+import { CornerDownRight, MessageSquarePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -21,6 +21,7 @@ export function useBotItemCommentMode(scopeKey: string, question?: BotItemWaitin
   const answer = t('bots.items.ask.yourAnswer', 'Your answer…')
   return {
     glowing,
+    composerMode: openTextQuestion ? 'answer-open' : question ? 'answer' : 'comment',
     label: question ? answer : t('bots.items.comment.label', 'Comment'),
     placeholder: question ? answer : t('bots.items.comment.add', 'Add a comment…'),
     submit: question
@@ -29,9 +30,17 @@ export function useBotItemCommentMode(scopeKey: string, question?: BotItemWaitin
   }
 }
 
-export function BotItemPlainCommentButton({ onClick }: { onClick: () => void }): React.JSX.Element {
+export function BotItemCommentModeButton({
+  answering,
+  onToggle
+}: {
+  answering: boolean
+  onToggle: () => void
+}): React.JSX.Element {
   const t = useTranslate()
-  const label = t('bots.items.comment.add', 'Add a comment…')
+  const label = answering
+    ? t('bots.items.comment.add', 'Add a comment…')
+    : t('bots.items.ask.yourAnswer', 'Your answer…')
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -40,9 +49,13 @@ export function BotItemPlainCommentButton({ onClick }: { onClick: () => void }):
           variant="composer-icon"
           size="composer-icon"
           aria-label={label}
-          onClick={onClick}
+          onClick={onToggle}
         >
-          <MessageSquarePlus className="size-3.5" />
+          {answering ? (
+            <MessageSquarePlus className="size-3.5" />
+          ) : (
+            <CornerDownRight className="size-3.5" />
+          )}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

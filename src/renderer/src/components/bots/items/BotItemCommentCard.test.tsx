@@ -563,3 +563,171 @@ it('folds a multi-question ask as answered count while keeping the owner reply c
   expect(answerCard.textContent).toContain('You')
   expect(answerCard.textContent).toContain('Region? → Yes')
 })
+
+it('omits any duplicate "Your answer…" button inside open-ended Needs you and Ready for verification cards', () => {
+  const verifyProse: BotItemEvent = {
+    id: 'v1',
+    kind: 'commented',
+    actor: { kind: 'bot', botId: fixtureCos.id, chatId: 'chat-home' },
+    data: {
+      text: 'Changes are ready for verification. Let me know if anything needs adjustment.',
+      intent: 'verify'
+    },
+    at: 1
+  }
+  const verifyItem = makeTestBotItem(66, {
+    status: 'needs_you',
+    question: { eventId: 'v1', text: String(verifyProse.data.text), intent: 'verify' }
+  })
+  const { unmount } = render(
+    <TooltipProvider>
+      <BotItemActivityList
+        bot={fixtureCos}
+        item={verifyItem}
+        events={[verifyProse]}
+        quickReplies={NO_ACTIONS}
+      />
+    </TooltipProvider>
+  )
+  expect(screen.getByText('Ready for verification')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Your answer…' })).toBeNull()
+  unmount()
+
+  const singleNoOptions: BotItemEvent = {
+    id: 'q-open',
+    kind: 'commented',
+    actor: { kind: 'bot', botId: fixtureCos.id, chatId: 'chat-home' },
+    data: {
+      text: 'Which target branch should we cut from?',
+      ask: {
+        intent: 'verify',
+        questions: [{ prompt: 'Which target branch should we cut from?', options: [] }]
+      }
+    },
+    at: 2
+  }
+  const singleOpenItem = makeTestBotItem(67, {
+    status: 'needs_you',
+    question: {
+      eventId: 'q-open',
+      text: 'Which target branch should we cut from?',
+      intent: 'verify'
+    }
+  })
+  render(
+    <TooltipProvider>
+      <BotItemActivityList
+        bot={fixtureCos}
+        item={singleOpenItem}
+        events={[singleNoOptions]}
+        quickReplies={NO_ACTIONS}
+      />
+    </TooltipProvider>
+  )
+  expect(screen.getByText('Which target branch should we cut from?')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Your answer…' })).toBeNull()
+  expect(document.querySelector('[data-bot-item-choices]')).toBeNull()
+})
+
+it('keeps clickable quick-reply options and bottom-composer answering working for single and multi-question asks', () => {
+  const send = vi.fn()
+  const single = askOf('q-opt', ['Ship this build now?'], 1)
+  const singleItem = makeTestBotItem(68, {
+    status: 'needs_you',
+    question: { eventId: 'q-opt', text: 'Ship this build now?' }
+  })
+  const singlePosted: { text: string; questionId?: string; plain?: boolean }[] = []
+  const { result: singleSteps } = renderHook(() =>
+    useBotItemQuestionSteps(
+      fixtureCos,
+      singleItem,
+      [single],
+      (text, _paths, questionId, plain) => void singlePosted.push({ text, questionId, plain }),
+      [],
+      true
+    )
+  )
+  const { unmount } = render(
+    <TooltipProvider>
+      <BotItemActivityList
+        bot={fixtureCos}
+        item={singleItem}
+        events={[single]}
+        quickReplies={{ ...NO_ACTIONS, send }}
+      />
+    </TooltipProvider>
+  )
+  expect(screen.queryByRole('button', { name: 'Your answer…' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Yes/ }))
+  expect(send).toHaveBeenCalledExactlyOnceWith('Yes')
+  act(() => {
+    singleSteps.current.fromBox('Ship after QA signoff', [], singleSteps.current.waitingLine!.id)
+  })
+  expect(singlePosted).toEqual([
+    { text: 'Ship after QA signoff', questionId: 'q-opt', plain: false }
+  ])
+  unmount()
+
+  const multi: BotItemEvent = {
+    id: 'q-multi',
+    kind: 'commented',
+    actor: { kind: 'bot', botId: fixtureCos.id, chatId: 'chat-home' },
+    data: {
+      text: 'Choose release settings',
+      ask: {
+        questions: [
+          { prompt: 'Deploy to staging first?', options: [{ label: 'Yes' }, { label: 'No' }] },
+          { prompt: 'Any release notes to add?', options: [] }
+        ]
+      }
+    },
+    at: 2
+  }
+  const multiItem = makeTestBotItem(69, {
+    status: 'needs_you',
+    question: { eventId: 'q-multi', text: 'Choose release settings' }
+  })
+  const multiPosted: { text: string; questionId?: string; plain?: boolean }[] = []
+  const type = vi.fn()
+  const { result: multiSteps } = renderHook(() =>
+    useBotItemQuestionSteps(
+      fixtureCos,
+      multiItem,
+      [multi],
+      (text, _paths, questionId, plain) => void multiPosted.push({ text, questionId, plain }),
+      [],
+      true
+    )
+  )
+  render(
+    <TooltipProvider>
+      <BotItemActivityList
+        bot={fixtureCos}
+        item={multiItem}
+        events={[multi]}
+        quickReplies={{
+          ...NO_ACTIONS,
+          type,
+          steps: multiSteps.current.steps
+        }}
+      />
+    </TooltipProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: /Yes/ }))
+  expect(multiPosted[0]).toMatchObject({
+    text: 'Deploy to staging first? → Yes',
+    questionId: 'q-multi'
+  })
+  expect(multiPosted[0]?.plain).not.toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: /Your answer…/ }))
+  expect(type).toHaveBeenCalledOnce()
+  expect(multiSteps.current.waitingLine?.id).toBe('q-multi:1')
+  act(() => {
+    multiSteps.current.fromBox('Mention the composer fix', [], multiSteps.current.waitingLine!.id)
+  })
+  expect(multiPosted[1]).toMatchObject({
+    text: 'Any release notes to add? → Mention the composer fix',
+    questionId: 'q-multi'
+  })
+  expect(multiPosted[1]?.plain).not.toBe(true)
+})
