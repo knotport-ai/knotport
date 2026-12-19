@@ -12,6 +12,7 @@ import {
 } from '../bot-types'
 import { botMembersFullError, planBotMemberAdds } from '../bots/bot-member-capacity'
 import { BotTakeOverSchema } from '../bots/bot-take-over'
+import { BotLaunchSchema } from '../bots/bot-launch'
 import { botLookAround, patchLookAround } from '../bots/bot-look-around'
 import { normalizeChiefOfStaffConfig } from '../bots/chief-of-staff-policy'
 import { withBotOfferAnswer } from '../bots/bot-offer-answers'
@@ -130,7 +131,8 @@ export const BotRoster = lazyZodSchema(() =>
   })
 )
 
-/** A new conversation with the bot; `agent` runs it on another of the agents a bot can be.
+/** A new conversation with the bot; `agent` runs it on another of the agents a bot can be, and
+ *  `launch` seeds its model and session options (such as effort) on cold start.
  *  `newChatId`: a shared teammate's id for this new chat, so their start and their message held while
  *  the host was away open the same one; the owner's starts ignore it. */
 export const BotSessionStart = lazyZodSchema(() =>
@@ -138,6 +140,7 @@ export const BotSessionStart = lazyZodSchema(() =>
     /** Start on the bot's current launch even if a blank chat is already open. */
     fresh: z.boolean().optional(),
     agent: z.enum(BOT_AGENTS).optional(),
+    launch: BotLaunchSchema.optional(),
     newChatId: z.string().min(1).max(128).optional()
   })
 )

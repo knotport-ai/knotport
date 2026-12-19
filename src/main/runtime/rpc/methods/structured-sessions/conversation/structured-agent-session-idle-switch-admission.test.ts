@@ -1,16 +1,34 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY,
+  AGENT_SESSION_PHONE_SWITCH_PROVIDER_RUNTIME_CAPABILITY,
+  AGENT_SESSION_RUNTIME_CAPABILITIES,
+  CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+} from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { MOBILE_RUNTIME_CAPABILITIES } from '../../../../../../shared/remote-runtime/protocol/mobile-runtime-capabilities'
 import { WEB_RUNTIME_CLIENT_CAPABILITIES } from '../../../../../../shared/remote-runtime/protocol/web-runtime-client-capabilities'
 import type { AgentSessionExecutionLocation } from '../../../../../../shared/agent-session/lifecycle/agent-session-record'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { SHARE_BY_ENVELOPE_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../../../../ipc/runtime-client/desktop-renderer-runtime-capabilities'
+import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   structuredWorkerIdentities,
   structuredWorkerProcessIncarnation
 } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
+import { denyRpcMethodForCaller } from '../../../callers/rpc-caller-scope'
 import type { RpcContext } from '../../../core'
+import { MOBILE_RPC_METHOD_ROUTES } from '../../../server/runtime-rpc-mobile-method-routing'
+import {
+  clearStructuredHostStub,
+  dispatcher,
+  hostStub
+} from '../protocol/structured-agent-session-rpc.test-fixture'
+import { envelope, request } from '../protocol/structured-agent-session-rpc-client.test-fixture'
+import { STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS } from '../catalog/structured-agent-session-options-read'
+import { STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS } from './structured-agent-session-prompt-response'
 import {
   idleSwitchCallerAllowed,
   idleSwitchPersonalChat,
@@ -74,13 +92,15 @@ function createRuntime(options?: {
     hasRecordedStructuredWorkerSession: (_session: string, incarnation: string) =>
       workerIncarnations.has(incarnation)
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test runtime supplies only bots, chatTabPersonOf, chatTabPeople, requireStore, and getOrchestrationDb.
   return {
     bots: {
       list: () => [
         {
           id: 'bot-1',
           chatSessionId: BOT_HOME_SESSION,
-          homeWorkspaceId: BOT_HOME_WORKSPACE
+          homeWorkspaceId: BOT_HOME_WORKSPACE,
+          folderWorkspaceId: '/bots/assistant'
         }
       ]
     },
@@ -96,12 +116,15 @@ function asRpcContext(partial: Partial<RpcContext>): RpcContext {
 }
 
 describe('idleSwitchCallerAllowed', () => {
-  it('allows owner desktop IPC and owner paired desktop/Tauri callers while rejecting non-owner, mobile, plugin, and agent callers', () => {
+  it('allows owner desktop IPC, owner paired desktop/Tauri, and owner paired mobile phone while rejecting teammates, uncapable phones, CLI, plugin, and agent callers', () => {
     expect(WEB_RUNTIME_CLIENT_CAPABILITIES).toContain(AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY)
     expect(ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES).toContain(
       AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY
     )
     expect(MOBILE_RUNTIME_CAPABILITIES).not.toContain(AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY)
+    expect(AGENT_SESSION_RUNTIME_CAPABILITIES).toContain(
+      AGENT_SESSION_PHONE_SWITCH_PROVIDER_RUNTIME_CAPABILITY
+    )
 
     // Electron local desktop IPC
     expect(
@@ -138,26 +161,72 @@ describe('idleSwitchCallerAllowed', () => {
       )
     ).toBe(true)
 
-    // Teammate share caller must be rejected even if capabilities claim support
+    // Owner's own paired mobile phone (direct or relayed through owner's paired desktop)
+    for (const callerScope of [
+      { kind: 'mobile' as const, delegated: false },
+      { kind: 'mobile' as const, delegated: true }
+    ]) {
+      expect(
+        idleSwitchCallerAllowed(
+          asRpcContext({
+            caller: { kind: 'paired-device', deviceId: 'dev-phone' },
+            clientKind: 'mobile',
+            callerScope,
+            clientCapabilities: [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY]
+          })
+        )
+      ).toBe(true)
+    }
+
+    // Older mobile phone that has not advertised idle-switch support must be rejected
     expect(
       idleSwitchCallerAllowed(
         asRpcContext({
-          caller: { kind: 'paired-device', deviceId: 'dev-teammate' },
-          clientKind: 'runtime',
-          callerScope: { kind: 'bot-share', botId: 'bot-1', accountId: 'acct-2' },
-          clientCapabilities: WEB_RUNTIME_CLIENT_CAPABILITIES
+          caller: { kind: 'paired-device', deviceId: 'dev-phone-old' },
+          clientKind: 'mobile',
+          callerScope: { kind: 'mobile', delegated: false },
+          clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
         })
       )
     ).toBe(false)
 
-    // Mobile caller must be rejected
+    // Teammate share callers (desktop, mobile phone, or owner viewing teammate workspace) must be rejected
+    for (const context of [
+      asRpcContext({
+        caller: { kind: 'paired-device', deviceId: 'dev-teammate' },
+        clientKind: 'runtime',
+        callerScope: { kind: 'bot-share', botId: 'bot-1', accountId: 'acct-2' },
+        clientCapabilities: WEB_RUNTIME_CLIENT_CAPABILITIES
+      }),
+      asRpcContext({
+        caller: { kind: 'paired-device', deviceId: 'dev-teammate-phone' },
+        clientKind: 'mobile',
+        callerScope: { kind: 'bot-share', botId: 'bot-1', accountId: 'acct-2' },
+        clientCapabilities: [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY]
+      }),
+      asRpcContext({
+        caller: { kind: 'paired-device', deviceId: 'dev-owner-view' },
+        clientKind: 'mobile',
+        callerScope: {
+          kind: 'bot-share',
+          botId: 'bot-1',
+          accountId: 'acct-2',
+          viewedBy: 'owner'
+        },
+        clientCapabilities: [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY]
+      })
+    ]) {
+      expect(idleSwitchCallerAllowed(context)).toBe(false)
+    }
+
+    // Mismatched clientKind / callerScope must be rejected
     expect(
       idleSwitchCallerAllowed(
         asRpcContext({
           caller: { kind: 'paired-device', deviceId: 'dev-phone' },
           clientKind: 'mobile',
-          callerScope: { kind: 'mobile' },
-          clientCapabilities: WEB_RUNTIME_CLIENT_CAPABILITIES
+          callerScope: { kind: 'runtime-paired', grants: [] },
+          clientCapabilities: [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY]
         })
       )
     ).toBe(false)
@@ -176,7 +245,33 @@ describe('idleSwitchCallerAllowed', () => {
     expect(
       idleSwitchCallerAllowed(
         asRpcContext({
+          caller: { kind: 'paired-device', deviceId: 'dev-phone-cli', agent: true },
+          clientKind: 'mobile',
+          callerScope: { kind: 'mobile', delegated: false },
+          clientCapabilities: [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY]
+        })
+      )
+    ).toBe(false)
+    expect(
+      idleSwitchCallerAllowed(
+        asRpcContext({
           caller: { kind: 'local-cli' },
+          callerScope: { kind: 'owner' },
+          clientCapabilities: WEB_RUNTIME_CLIENT_CAPABILITIES
+        })
+      )
+    ).toBe(false)
+    expect(
+      idleSwitchCallerAllowed(
+        asRpcContext({
+          caller: {
+            kind: 'agent-session',
+            principalKind: 'bot',
+            botId: 'bot-1',
+            sessionId: BOT_HOME_SESSION,
+            actsFor: 'owner',
+            tainted: false
+          },
           callerScope: { kind: 'owner' },
           clientCapabilities: WEB_RUNTIME_CLIENT_CAPABILITIES
         })
@@ -203,6 +298,159 @@ describe('idleSwitchCallerAllowed', () => {
         })
       )
     ).toBe(false)
+  })
+})
+
+describe('agentSession.switchProvider mobile routing and caller enforcement', () => {
+  afterEach(clearStructuredHostStub)
+
+  const mobileCaps = [
+    STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+    CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+    AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY
+  ]
+
+  function setupSwitchFixture(sessionId: string) {
+    const switchProvider = vi.fn(async () => ({
+      ok: true as const,
+      replayed: false as const,
+      value: { agent: 'claude', applied: 'immediate' as const, options: {} }
+    }))
+    const conversation = {
+      sessionId,
+      provider: 'codex',
+      location: {
+        executionHostId: LOCAL_EXECUTION_HOST_ID,
+        wslDistro: null,
+        workspaceId: BOT_HOME_WORKSPACE,
+        workspaceKind: 'folder' as const
+      }
+    }
+    const host = Object.assign(hostStub(), {
+      sessionAgent: vi.fn(() => 'codex'),
+      mutations: { switchProvider }
+    })
+    Reflect.set(host, 'deps', {
+      ...host.deps,
+      store: {
+        getRecord: () => conversation,
+        getConversation: () => conversation,
+        listConversations: () => [conversation],
+        getVisibleSessionTabIndex: () => ({ present: true, sessionIds: [sessionId] })
+      }
+    })
+    setStructuredAgentSessionHost(host)
+    const runtimeBase = createRuntime()
+    const rpc = dispatcher(
+      {
+        bots: runtimeBase.bots,
+        chatTabPersonOf: runtimeBase.chatTabPersonOf,
+        chatTabPeople: runtimeBase.chatTabPeople,
+        requireStore: runtimeBase.requireStore,
+        getOrchestrationDb: runtimeBase.getOrchestrationDb,
+        ensureStructuredAgentSessionHost: vi.fn(async () => undefined),
+        resolveStructuredAgentAccountHome: vi.fn()
+      },
+      [
+        ...STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS,
+        ...STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS
+      ]
+    )
+    return { rpc, switchProvider }
+  }
+
+  it('routes agentSession.switchProvider to the execution host for the owner’s paired mobile phone', async () => {
+    expect(MOBILE_RPC_METHOD_ROUTES.get('agentSession.switchProvider')).toBe('execution-host')
+    expect(
+      denyRpcMethodForCaller(
+        { kind: 'mobile', delegated: false },
+        'agentSession.switchProvider',
+        'workspace',
+        SHARE_BY_ENVELOPE_SESSION
+      )
+    ).toBeNull()
+
+    const { rpc, switchProvider } = setupSwitchFixture(BOT_HOME_SESSION)
+    const ownerPhone = {
+      pairedDeviceId: 'phone-1',
+      clientKind: 'mobile' as const,
+      callerScope: { kind: 'mobile' as const, delegated: false },
+      clientCapabilities: mobileCaps
+    }
+
+    const optionsReply = await rpc.dispatch(
+      request('agentSession.options', { sessionId: BOT_HOME_SESSION }),
+      ownerPhone
+    )
+    expect(optionsReply).toMatchObject({
+      ok: true,
+      result: { canSwitchIdlePersonalChat: true, canStageBusySwitch: true }
+    })
+
+    const switchReply = await rpc.dispatch(
+      request('agentSession.switchProvider', {
+        envelope: envelope({ sessionId: BOT_HOME_SESSION }),
+        agent: 'claude',
+        idleOnly: true,
+        whenBusy: 'after-turn'
+      }),
+      ownerPhone
+    )
+    expect(switchReply).toMatchObject({ ok: true, result: { ok: true } })
+    expect(switchProvider).toHaveBeenCalledTimes(1)
+    expect(switchProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ clientKind: 'mobile', userClient: 'mobile' }),
+      expect.objectContaining({ agent: 'claude', idleOnly: true, whenBusy: 'after-turn' })
+    )
+  })
+
+  it('refuses teammates, local-cli, and uncapable mobile phones from switching providers', async () => {
+    const { rpc, switchProvider } = setupSwitchFixture(BOT_TOPIC_SESSION)
+    const params = {
+      envelope: envelope({ sessionId: BOT_TOPIC_SESSION }),
+      agent: 'claude',
+      idleOnly: true as const
+    }
+
+    const teammatePhoneReply = await rpc.dispatch(request('agentSession.switchProvider', params), {
+      pairedDeviceId: 'teammate-phone',
+      clientKind: 'mobile',
+      callerScope: { kind: 'bot-share', botId: 'bot-1', accountId: 'acct-2' },
+      clientCapabilities: mobileCaps
+    })
+    expect(
+      teammatePhoneReply.ok ? teammatePhoneReply.result : teammatePhoneReply.error
+    ).toMatchObject(
+      teammatePhoneReply.ok
+        ? { ok: false, refusal: { code: 'structured_agent_session_unsupported' } }
+        : { code: 'not_found' }
+    )
+
+    const uncapablePhoneReply = await rpc.dispatch(request('agentSession.switchProvider', params), {
+      pairedDeviceId: 'phone-old',
+      clientKind: 'mobile',
+      callerScope: { kind: 'mobile', delegated: false },
+      clientCapabilities: [
+        STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+        CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+      ]
+    })
+    expect(uncapablePhoneReply).toMatchObject({
+      ok: true,
+      result: { ok: false, refusal: { code: 'structured_agent_session_unsupported' } }
+    })
+
+    const cliReply = await rpc.dispatch(request('agentSession.switchProvider', params), {
+      caller: { kind: 'local-cli' },
+      callerScope: { kind: 'owner' },
+      clientCapabilities: mobileCaps
+    })
+    expect(cliReply).toMatchObject({
+      ok: true,
+      result: { ok: false, refusal: { code: 'structured_agent_session_unsupported' } }
+    })
+
+    expect(switchProvider).not.toHaveBeenCalled()
   })
 })
 

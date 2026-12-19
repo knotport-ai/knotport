@@ -1,6 +1,7 @@
 import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../../shared/agent-session/agent-session-attachments'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
+import { botOnSetup } from '../../../shared/bots/bot-agent-setup'
 import { runtimeBotChats, startBotSession } from '../../bots/bot-chat-session'
 import { chatThatTookIt } from '../../bots/bot-automation-sessions'
 import { botMessageBody } from '../../bots/bot-run-message-body'
@@ -178,9 +179,12 @@ export function createGatewayCommandEffect(
     if (command.type === 'startTask') {
       const sessionId = context.operationId
       const createdAt = Date.now()
+      const targetBot = command.launch
+        ? botOnSetup(bot, { agent: bot.agent, launch: command.launch })
+        : bot
       onLaunch(sessionId, true)
       try {
-        await startBotSession(runtime, bot, {
+        await startBotSession(runtime, targetBot, {
           sessionId,
           background: true,
           actsFor: { actsFor: [...OWNER_ACTS_FOR] },

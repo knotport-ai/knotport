@@ -21,6 +21,7 @@ import { composioSetupHomes } from '../../../composio/composio-setup-homes'
 import { googleSetupRuns } from '../../../google/google-setup-runs'
 import { readSharedBotActivity } from '../../../bots/bot-activity-host'
 import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
+import { botOnSetup } from '../../../../shared/bots/bot-agent-setup'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
 import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { forgetDeletedBotTools } from './bots-tools'
@@ -191,6 +192,9 @@ export const BOT_METHODS = [
       }
       assertBotAllowsMultiChat(bot, 'extra')
       const onAgent = botOnAgent(bot, params.agent)
+      const targetBot = params.launch
+        ? botOnSetup(onAgent, { agent: onAgent.agent, launch: params.launch })
+        : onAgent
       const opened = async (sessionId: string, reused = false) => {
         if (params.agent) {
           rememberExplicitAgent(runtime, sessionId, params.agent)
@@ -203,39 +207,41 @@ export const BOT_METHODS = [
       if (share) {
         // A teammate picks from the agents the owner's + menu offers, and no other.
         if (
-          onAgent.agent !== bot.agent &&
-          !(await hostOffersNewChatAgent(runtime, onAgent.agent))
+          targetBot.agent !== bot.agent &&
+          !(await hostOffersNewChatAgent(runtime, targetBot.agent))
         ) {
           throw new Error('agent_not_offered')
         }
         return opened(
           await startBotShareSession(
             runtime,
-            onAgent,
+            targetBot,
             share,
             params.newChatId,
-            params.agent !== undefined
+            params.agent !== undefined,
+            params.launch !== undefined
           )
         )
       }
-      // A private input source needs a fresh chat even when its journal stays empty.
+      // A private input source or explicit launch seed needs a fresh chat even when a blank one is open.
       const host = runtimeBotChatTreeHost(runtime)
       const reusable = emptyChatReusableBy(runtime, null)
-      const empty = params.fresh
-        ? null
-        : await openEmptyBotChat(host, onAgent, reusable).catch((error: unknown) => {
-            console.error('[bots] failed to look for an empty chat to reuse:', error)
-            return null
-          })
+      const empty =
+        params.fresh || params.launch !== undefined
+          ? null
+          : await openEmptyBotChat(host, targetBot, reusable).catch((error: unknown) => {
+              console.error('[bots] failed to look for an empty chat to reuse:', error)
+              return null
+            })
       if (empty === null) {
         const launch = {
           explicitAgent: params.agent !== undefined,
           actsFor: { actsFor: [...OWNER_ACTS_FOR] },
           useBotDefaults: params.fresh
         }
-        return opened(await startBotSession(runtime, onAgent, launch))
+        return opened(await startBotSession(runtime, targetBot, launch))
       }
-      await showBotSessionTab(runtime, onAgent, empty).catch((error: unknown) =>
+      await showBotSessionTab(runtime, targetBot, empty).catch((error: unknown) =>
         console.error('[bots] reused chat tab was not opened:', error)
       )
       return opened(empty, true)
