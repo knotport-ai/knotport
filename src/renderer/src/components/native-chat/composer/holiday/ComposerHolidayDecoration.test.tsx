@@ -60,7 +60,7 @@ it('keeps the same snowflake in sync with Appearance in both directions', () => 
   const check = (enabled: boolean) => {
     expect(button.getAttribute('aria-pressed')).toBe(String(enabled))
     expect(button.isConnected).toBe(true)
-    expect(Boolean(container.querySelector('.composer-ornaments'))).toBe(enabled)
+    expect(Boolean(container.querySelector('.composer-snow'))).toBe(enabled)
     expect(
       options.getByRole('radio', { name: enabled ? 'On' : 'Off' }).getAttribute('aria-checked')
     ).toBe('true')
@@ -87,6 +87,21 @@ it('does not duplicate the switch on queue edits or launch prompts', () => {
   expect(container.querySelector('.snowflake-toggle')).toBeNull()
 })
 
+it('decorates a joined card on its bottom edge too, leaving the card joined above it alone', () => {
+  const { container } = render(
+    <>
+      <div data-testid="joined-above">question</div>
+      <NativeChatComposerCard joined>joined</NativeChatComposerCard>
+    </>
+  )
+  const card = container.querySelector('.native-chat-composer-card')!
+  expect(container.querySelectorAll('.snowflake-toggle')).toHaveLength(1)
+  expect(card.nextElementSibling?.matches('[data-composer-holiday]')).toBe(true)
+  // A joined card carries no floating pill line either: its prompt sits in flow.
+  expect(container.querySelector('[data-composer-float-line]')).toBeNull()
+  expect(screen.getByTestId('joined-above').nextElementSibling).toBe(card)
+})
+
 it('respects local holiday boundaries and explicit overrides', () => {
   for (const [month, day, active] of [
     [11, 14, false],
@@ -102,13 +117,26 @@ it('respects local holiday boundaries and explicit overrides', () => {
   }
 })
 
-it('keeps ornaments static without falling snow under reduced motion', () => {
+it('stills the snow and the snowbank and holds the switch still under reduced motion', () => {
   const css = readFileSync(join(import.meta.dirname, 'composer-holiday.css'), 'utf8')
   const reduced = css.split('@media (prefers-reduced-motion: reduce)')[1].split('@keyframes')[0]
-  expect(reduced).toMatch(/\.snow-sky\s*\{\s*display:\s*none/)
-  for (const name of ['santa-hat', 'santa-pom', 'bell-swing', 'snowflake-toggle svg']) {
-    expect(reduced).toContain(`.${name}`)
+  expect(reduced).toMatch(
+    /\.snow-fall,\s*\.snowbank-glow,\s*\.snowbank-sparkle\s*\{\s*display:\s*none/
+  )
+  expect(reduced).toMatch(/\.snowflake-toggle\s*\{\s*transition:\s*none/)
+  // Only the snowfall and the snowbank's shimmer, glints and wisps move; the switch never spins.
+  const outside = css.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\n\}\n/, '')
+  expect(outside.match(/animation:/g)).toHaveLength(4)
+  expect(outside).toMatch(/\.flake\s*\{[^}]*animation: composer-snowFall/)
+  expect(outside).toMatch(/\.snowbank-shimmer\s*\{[^}]*animation: composer-bankShimmer/)
+  expect(outside).toMatch(/\.snowbank-glint\s*\{[^}]*animation: composer-bankGlint/)
+  expect(outside).toMatch(/\.snowbank-drift\s*\{[^}]*animation: composer-bankDrift/)
+  // Every frame moves by transform and opacity alone, so nothing relayouts or repaints the card.
+  const frames = css.split('@keyframes').slice(1)
+  expect(frames).toHaveLength(4)
+  for (const frame of frames) {
+    for (const [, property] of frame.matchAll(/([a-z-]+)\s*:/g)) {
+      expect(['transform', 'opacity'], property).toContain(property)
+    }
   }
-  expect(reduced).toMatch(/animation:\s*none/)
-  expect(reduced).toMatch(/transition:\s*none/)
 })

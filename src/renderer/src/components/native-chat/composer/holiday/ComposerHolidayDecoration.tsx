@@ -1,41 +1,234 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   showHolidayDecorations,
   type HolidayDecorations
 } from '../../../../../../shared/settings/holiday-decorations'
-import { ComposerFloatSlotContext } from './composer-float-slot'
-import { ComposerRoofContext, ComposerRoofHostContext } from './composer-roof'
-import { alignHolidayLoops, useComposerRoofGlide } from './use-composer-roof-glide'
+import {
+  SNOWBANK_HEIGHT,
+  SNOWBANK_RADIUS,
+  snowbankGeometry,
+  snowbankMask
+} from './composer-snowbank'
+import { rowLabelBoxes, snowfallMask } from './composer-snowfall-mask'
 import './composer-holiday.css'
 
-const flakeConfigs = [
-  { left: 6, size: 4, dur: 5.2, delay: -1.1, sway: 9, op: 0.82 },
-  { left: 15, size: 9, dur: 6.8, delay: -3.2, sway: -8, op: 0.72, star: true },
-  { left: 25, size: 3.5, dur: 4.9, delay: -0.4, sway: 7, op: 0.65 },
-  { left: 36, size: 4.5, dur: 6.1, delay: -4.1, sway: -10, op: 0.78 },
-  { left: 48, size: 3, dur: 5.6, delay: -2.2, sway: 6, op: 0.55 },
-  { left: 59, size: 9, dur: 7, delay: -1.8, sway: -9, op: 0.7, star: true },
-  { left: 70, size: 4, dur: 5, delay: -3.7, sway: 8, op: 0.8 },
-  { left: 80, size: 3.5, dur: 6.4, delay: -0.9, sway: -7, op: 0.68 },
-  { left: 89, size: 10, dur: 6.2, delay: -2.9, sway: 10, op: 0.76, star: true },
-  { left: 95, size: 3.5, dur: 5.3, delay: -4.5, sway: -6, op: 0.72 }
-].map(({ left, size, dur, delay, op, sway, star }) => ({
-  left,
-  star,
-  style: {
-    left: `${left}%`,
-    width: size,
-    height: size,
-    fontSize: size,
-    '--dur': `${dur}s`,
-    '--delay': `${delay}s`,
-    '--op': op,
-    '--sway': `${sway}px`
+// A fixed field of flakes spread across the strip: each its own size, speed, phase and sway, so
+// the snowfall never looks like it repeats in rows.
+const FLAKE_COUNT = 34
+const flakes = Array.from({ length: FLAKE_COUNT }, (_, index) => {
+  const left = ((index * 61) % 100) + ((index * 37) % 7) / 7
+  const size = [2, 2.5, 3, 2, 3.5, 2.5][index % 6]
+  const dur = 5.5 + ((index * 13) % 9) * 0.45
+  const delay = -(((index * 29) % 41) / 41) * dur
+  const sway = (((index * 17) % 9) - 4) * 1.5
+  const op = 0.5 + ((index * 23) % 5) * 0.08
+  return {
+    key: index,
+    style: {
+      left: `${left}%`,
+      width: size,
+      height: size,
+      '--dur': `${dur.toFixed(2)}s`,
+      '--delay': `${delay.toFixed(2)}s`,
+      '--op': op.toFixed(2),
+      '--sway': `${sway}px`
+    }
   }
-}))
+})
+
+function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) {
+      return
+    }
+    // Drawn before the first paint, then redrawn as the card resizes.
+    setWidth(Math.round(element.getBoundingClientRect().width))
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) {
+        setWidth(Math.round(entry.contentRect.width))
+      }
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, width]
+}
+
+/** Snow falling across the strip under the card. It passes behind the context row's labels and
+ *  the switch: the snow is masked clear round each one, so a flake never shows between letters. */
+function Snowfall(): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  const fallRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const snow = ref.current
+    const fall = fallRef.current
+    const holiday = snow?.closest('[data-composer-holiday]')
+    if (!snow || !fall || !holiday) {
+      return
+    }
+    const row = holiday.nextElementSibling?.matches('[data-composer-footer]')
+      ? holiday.nextElementSibling
+      : null
+    const update = () => {
+      const labels = row ? rowLabelBoxes(row) : []
+      const toggle = holiday.querySelector('.snowflake-toggle svg')
+      if (toggle) {
+        labels.push(toggle.getBoundingClientRect())
+      }
+      // Set straight on the layer: re-measuring never re-renders the flakes.
+      const mask = snowfallMask(snow.getBoundingClientRect(), labels)
+      if (mask) {
+        fall.style.setProperty('--holiday-row-mask', mask)
+      } else {
+        fall.style.removeProperty('--holiday-row-mask')
+      }
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+    // Labels move when the composer resizes, when an item appears or hides, or when its text or
+    // font changes.
+    const resize = new ResizeObserver(update)
+    resize.observe(snow)
+    const mutation = new MutationObserver(update)
+    if (row) {
+      resize.observe(row)
+      mutation.observe(row, { subtree: true, childList: true, characterData: true })
+    }
+    let live = true
+    void document.fonts?.ready.then(() => live && update())
+    return () => {
+      live = false
+      resize.disconnect()
+      mutation.disconnect()
+    }
+  }, [])
+  return (
+    <div ref={ref} aria-hidden="true" className="composer-snow">
+      <div ref={fallRef} className="snow-fall">
+        {flakes.map((flake) => (
+          <span key={flake.key} className="flake" style={flake.style} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** The snowbank, drawn for the card's width inside the card's own bottom contour. */
+function Snowbank(): React.JSX.Element {
+  const id = useId()
+  const [ref, width] = useWidth()
+  const geometry = useMemo(() => (width > 0 ? snowbankGeometry(width) : null), [width])
+  const mask = geometry && snowbankMask(geometry)
+  return (
+    <div ref={ref} aria-hidden="true" className="composer-snowbank">
+      {geometry && mask && (
+        <div className="snowbank">
+          <svg
+            className="snowbank-art"
+            width={geometry.width}
+            height={SNOWBANK_HEIGHT}
+            viewBox={`0 0 ${geometry.width} ${SNOWBANK_HEIGHT}`}
+          >
+            <defs>
+              <linearGradient
+                id={`${id}body`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={SNOWBANK_HEIGHT}
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0.2" stopColor="var(--holiday-bank-crest)" />
+                <stop offset="0.6" stopColor="var(--holiday-bank-body)" />
+                <stop offset="1" stopColor="var(--holiday-bank-deep)" />
+              </linearGradient>
+              <clipPath id={`${id}snow`}>
+                <path d={geometry.body} />
+              </clipPath>
+              {/* The crest's lines fade as each corner thins, so the snow melts into the outline. */}
+              <linearGradient
+                id={`${id}fade`}
+                x1="0"
+                y1="0"
+                x2={geometry.width}
+                y2="0"
+                gradientUnits="userSpaceOnUse"
+              >
+                {fadeStops(geometry.width).map(([offset, opacity]) => (
+                  <stop
+                    key={offset}
+                    offset={offset}
+                    stopColor="var(--holiday-bank-mask)"
+                    stopOpacity={opacity}
+                  />
+                ))}
+              </linearGradient>
+              <mask id={`${id}ends`} maskUnits="userSpaceOnUse">
+                <rect width={geometry.width} height={SNOWBANK_HEIGHT} fill={`url(#${id}fade)`} />
+              </mask>
+            </defs>
+            <path d={geometry.body} fill={`url(#${id}body)`} />
+            <g mask={`url(#${id}ends)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <path
+                d={geometry.crest}
+                transform="translate(0 1)"
+                clipPath={`url(#${id}snow)`}
+                stroke="var(--holiday-bank-highlight)"
+                strokeWidth="1.3"
+              />
+              <path d={geometry.crest} stroke="var(--holiday-bank-edge)" strokeWidth="0.8" />
+            </g>
+          </svg>
+          <div className="snowbank-glow" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+            <div className="snowbank-shimmer" />
+          </div>
+          <div className="snowbank-sparkle">
+            {geometry.glints.map((glint, index) => {
+              const style = {
+                left: glint.x,
+                top: glint.y,
+                '--delay': `${(-((index * 7) % 13) * 0.37).toFixed(2)}s`,
+                '--dur': `${(2.6 + ((index * 5) % 7) * 0.3).toFixed(2)}s`
+              }
+              return <span key={`glint-${glint.x}`} className="snowbank-glint" style={style} />
+            })}
+            {geometry.peaks.map((peak, index) => {
+              const style = {
+                left: peak.x - 6,
+                top: peak.y - 1,
+                '--delay': `${(-((index * 11) % 9) * 0.6).toFixed(2)}s`
+              }
+              return <span key={`drift-${peak.x}`} className="snowbank-drift" style={style} />
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Full strength along the straight edge, fading out over each corner arc. */
+function fadeStops(width: number): [number, number][] {
+  const at = (x: number): number => Math.round((x / width) * 10_000) / 10_000
+  return [
+    [0, 0],
+    [at(SNOWBANK_RADIUS * 0.3), 0.15],
+    [at(SNOWBANK_RADIUS), 1],
+    [at(width - SNOWBANK_RADIUS), 1],
+    [at(width - SNOWBANK_RADIUS * 0.3), 0.15],
+    [1, 0]
+  ]
+}
 
 function useHolidaySeason(mode: HolidayDecorations) {
   const [today, setToday] = useState(() => new Date())
@@ -59,158 +252,24 @@ function useHolidaySeason(mode: HolidayDecorations) {
   return showHolidayDecorations(mode, today)
 }
 
-function ComposerOrnaments() {
-  const id = useId()
-  return (
-    <div aria-hidden="true" className="composer-ornaments">
-      <div className="snow-sky">
-        {flakeConfigs.map((f) => (
-          <span key={f.left} className={f.star ? 'flake star' : 'flake'} style={f.style}>
-            {f.star ? '❄︎' : null}
-          </span>
-        ))}
-      </div>
-      <div className="snow-rim">
-        <svg viewBox="0 0 700 12" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id={`${id}driftGrad`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--holiday-drift-top)" />
-              <stop offset="100%" stopColor="var(--holiday-drift-bot)" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M0,9 C24,3 64,2 108,6 C158,10 210,2 268,5 C326,8 386,2 444,5 C504,8 564,2 620,5 C656,7 682,4 700,9 L700,12 L0,12 Z"
-            fill={`url(#${id}driftGrad)`}
-          />
-        </svg>
-      </div>
-
-      <div className="santa-hat">
-        <svg viewBox="0 0 48 44" fill="none">
-          <defs>
-            <linearGradient
-              id={`${id}hatRed`}
-              x1="8"
-              y1="4"
-              x2="36"
-              y2="30"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--holiday-scarlet)" />
-              <stop offset="100%" stopColor="var(--holiday-hat-shadow)" />
-            </linearGradient>
-            <linearGradient
-              id={`${id}hatFur`}
-              x1="4"
-              y1="24"
-              x2="30"
-              y2="36"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--holiday-fur)" />
-              <stop offset="100%" stopColor="var(--holiday-fur-shadow)" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M9 28 C10 13 21 5 33 10 C37 12 39 16 38 21 C34 17 29 17 26 24 Z"
-            fill={`url(#${id}hatRed)`}
-          />
-          <path
-            d="M13 22 C15 14 21 10 27 11"
-            stroke="var(--holiday-hat-highlight)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <rect
-            x="5"
-            y="24"
-            width="26"
-            height="8"
-            rx="4"
-            transform="rotate(-8 5 24)"
-            fill={`url(#${id}hatFur)`}
-          />
-          <circle className="santa-pom" cx="38.5" cy="21.5" r="4.6" fill={`url(#${id}hatFur)`} />
-        </svg>
-      </div>
-
-      <div className="right-ornament">
-        <svg viewBox="0 0 48 40" fill="none">
-          <path
-            d="M23 16 C16 11 9 11 5 16 C9 17 10 20 8 23 C13 23 18 22 23 18 Z"
-            fill="var(--holiday-holly)"
-          />
-          <path
-            d="M23 16 C15 14 10 15 7 17"
-            stroke="var(--holiday-leaf-vein)"
-            strokeOpacity="0.45"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M24 16 C31 9 39 9 43 14 C39 16 39 19 41 22 C35 22 29 21 24 18 Z"
-            fill="var(--holiday-holly-shadow)"
-          />
-          <path
-            d="M25 16 C32 13 37 13 40 15"
-            stroke="var(--holiday-leaf-vein)"
-            strokeOpacity="0.4"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-
-          <g className="bell-swing">
-            <path
-              d="M19 23 C19 19 22 17 24 17 C26 17 29 19 29 23 L31 28 H17 L19 23 Z"
-              fill="var(--holiday-bell)"
-            />
-            <path
-              d="M21 20 C21.5 18.5 23 18 24 18"
-              stroke="var(--holiday-bell-highlight)"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <circle cx="24" cy="29.5" r="2.2" fill="var(--holiday-clapper)" />
-          </g>
-
-          <circle cx="21.5" cy="16.5" r="3" fill="var(--holiday-scarlet)" />
-          <circle cx="26.5" cy="16.5" r="3" fill="var(--holiday-berry-shadow)" />
-          <circle cx="24" cy="13.8" r="2.8" fill="var(--holiday-berry-light)" />
-          <circle cx="20.7" cy="15.7" r="0.8" fill="var(--holiday-berry-shine)" />
-          <circle cx="23.4" cy="13" r="0.8" fill="var(--holiday-berry-highlight)" />
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-/** The sky band above a composer card. Its roof rests on the card, and rides up onto a menu while
- *  one is open over the band (see composer-roof.ts), so the menu stays as close to the card as it
- *  sits with no band. The chat may float one pill in the sky (see composer-float-slot.tsx); a menu
- *  open over the band takes the sky, so the pill yields while one shows. */
+/** The holiday decorations under a composer card: a zero-height line on the card's bottom edge.
+ *  A white and ice-blue snowbank has settled along the card's bottom rim, glinting, shimmering and
+ *  losing wisps of snow to the wind; snow falls softly across the strip under the card (behind the
+ *  context row's labels, which stay crisp and clickable); the snowflake switch sits at the far left
+ *  of that row, beside its first item. Nothing above the card changes, so the transcript, its menus
+ *  and prompts never make room for them, and only the switch takes the pointer. */
 export function ComposerHolidayDecoration() {
   const t = useTranslate()
   const mode = useAppStore((state) => state.settings?.holidayDecorations ?? 'auto')
   const updateSettings = useAppStore((state) => state.updateSettings)
   const enabled = useHolidaySeason(mode)
-  const host = useContext(ComposerRoofHostContext)
-  const follow = useContext(ComposerRoofContext)?.follow
-  const attachFloat = useContext(ComposerFloatSlotContext)?.attach
-  const band = useRef<HTMLDivElement>(null)
-  const layer = useRef<HTMLDivElement>(null)
-  const float = useRef<HTMLDivElement>(null)
-  useComposerRoofGlide(band, layer, host, follow)
-  useLayoutEffect(() => alignHolidayLoops(layer.current), [host, enabled])
-  useLayoutEffect(
-    () => (float.current && attachFloat ? attachFloat(float.current) : undefined),
-    [attachFloat]
-  )
   const label = enabled
     ? t('holiday.disable', 'Turn off holiday decorations')
     : t('holiday.enable', 'Turn on holiday decorations')
-  const roof = (
-    <div ref={layer} className="composer-roof" data-roof-riding={host ? '' : undefined}>
-      {enabled && <ComposerOrnaments />}
+  return (
+    <div className="composer-holiday" data-composer-holiday="">
+      {enabled && <Snowfall />}
+      {enabled && <Snowbank />}
       <button
         type="button"
         className="snowflake-toggle"
@@ -226,7 +285,7 @@ export function ComposerHolidayDecoration() {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -241,17 +300,6 @@ export function ComposerHolidayDecoration() {
           <polyline points="6.8 17.1 7.8 14.4 5.2 13.4" />
         </svg>
       </button>
-    </div>
-  )
-  return (
-    <div ref={band} className="composer-holiday" data-composer-roof-band="">
-      {host ? createPortal(roof, host) : roof}
-      <div
-        ref={float}
-        className="composer-float-slot"
-        data-composer-float-slot=""
-        data-composer-float-yield={host ? '' : undefined}
-      />
     </div>
   )
 }

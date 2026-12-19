@@ -1,4 +1,4 @@
-// A bot chat's one Needs you entry: a pill floated in the sky over the composer card, the same raised
+// A bot chat's one Needs you entry: a pill floated just over the composer card, the same raised
 // chip the worker dock draws, so it adds no height under the transcript. It counts everything the chat
 // waits on the owner for; one item opens straight into the Items panel, more open a list over the
 // pill to pick from. Without a composer slot (a chat with no docked composer) it sits in flow.
@@ -14,7 +14,7 @@ import {
   groupByBotItemOwnerAction,
   type BotItemOwnerActionGroup
 } from '../../../../../shared/bots/bot-item-owner-action'
-import { ComposerFloatSlotContext } from '../../native-chat/composer/holiday/composer-float-slot'
+import { ComposerFloatSlotContext } from '../../native-chat/composer/editor/composer-float-slot'
 import { WORKER_DOCK_SURFACE_CLASS } from '../../native-chat/tools/tasks/dock/chat-status-chip'
 import { openBotItem } from './bot-item-open'
 import type { ChatNeedsYouEntry } from './chat-needs-you'

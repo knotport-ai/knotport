@@ -38,7 +38,7 @@ export type PrivateModeComposerProps = {
   activeTransport: PrivateTransportMode
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>
   aboveComposer?: React.ReactNode
-  /** The `@` bot list and its permission prompt, drawn on the card under the holiday roof. */
+  /** The `@` bot list and its permission prompt, drawn right above the card. */
   composerPopover?: React.ReactNode
   mentionHints?: readonly MentionLabelHint[]
   stagedImages?: readonly ChatImageAttachment[]
