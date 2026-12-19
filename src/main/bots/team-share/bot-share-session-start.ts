@@ -41,10 +41,11 @@ export async function startBotShareSession(
   scope: BotShareCallerScope,
   /** Their device's id for this new chat: one chat per id, whether it comes live or held. */
   newChatId?: string,
-  explicitAgent = false
+  explicitAgent = false,
+  fresh = false
 ): Promise<string> {
   if (!newChatId) {
-    return await startNewBotShareSession(runtime, bot, scope, explicitAgent)
+    return await startNewBotShareSession(runtime, bot, scope, explicitAgent, fresh)
   }
   const viewer = scope.viewedBy
   return await openBotShareNewChat(
@@ -63,7 +64,7 @@ export async function startBotShareSession(
           // In the owner's workspace the same id opens a chat apart from their own list's.
           ...(scope.viewsOwnerList ? { list: 'owner' } : {})
         },
-    () => startNewBotShareSession(runtime, bot, scope, explicitAgent)
+    () => startNewBotShareSession(runtime, bot, scope, explicitAgent, fresh)
   )
 }
 
@@ -71,7 +72,8 @@ async function startNewBotShareSession(
   runtime: KnotportRuntimeService,
   bot: Bot,
   scope: BotShareCallerScope,
-  explicitAgent: boolean
+  explicitAgent: boolean,
+  fresh: boolean
 ): Promise<string> {
   if (scope.viewsOwnerList) {
     // Their chat beside the owner's: theirs, listed with his; no one's empty chat is reused.
@@ -106,14 +108,16 @@ async function startNewBotShareSession(
   }
   const asker = botShareAsker(bot, scope)
   const confinement = teammateConfinement(bot, asker, scope.accountId)
-  const empty = await openEmptyBotChat(
-    runtimeBotChatTreeHost(runtime),
-    bot,
-    emptyChatReusableBy(runtime, scope)
-  ).catch((error: unknown) => {
-    console.error('[bots] failed to look for a teammate’s empty chat to reuse:', error)
-    return null
-  })
+  const empty = fresh
+    ? null
+    : await openEmptyBotChat(
+        runtimeBotChatTreeHost(runtime),
+        bot,
+        emptyChatReusableBy(runtime, scope)
+      ).catch((error: unknown) => {
+        console.error('[bots] failed to look for a teammate’s empty chat to reuse:', error)
+        return null
+      })
   if (empty) {
     await applyBotSessionStartConfinement(bot.agent, empty, confinement, runtime)
     return empty

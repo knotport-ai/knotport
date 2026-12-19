@@ -25,6 +25,8 @@ export const MOBILE_AGENT_SESSION_RPC_METHODS = [
   'agentSession.respondToApproval',
   'agentSession.respondToQuestion',
   'agentSession.setOption',
+  // Switch agents in an owner's local personal chat; phones gate on agent-session.switch-provider.phone.v1.
+  'agentSession.switchProvider',
   'agentSession.handoffStatus',
   'agentSession.options',
   'agentSession.modelCatalog',

@@ -116,7 +116,7 @@ const OMITTED_DESCRIPTIONS: Partial<Record<PluginAppThemeToken, string>> = {
   '--chat-inline-code-border': '`--foreground` at 9% light and 8% dark over the chat',
   '--chat-code-block': '`--foreground` mixed lightly into the chat background',
   '--chat-selection':
-    "`--text-link` (else Knotport's link blue) mixed into the chat background, up to 30% light and 40% dark, as deep as keeps selected text 4.5:1 (never under 15%)",
+    "`--text-link` (else the app icon's accent) mixed into the chat background, up to 30% light and 40% dark, as deep as keeps selected text 4.5:1 (never under 15%)",
   '--chat-selection-foreground': 'same as `--foreground`'
 }
 

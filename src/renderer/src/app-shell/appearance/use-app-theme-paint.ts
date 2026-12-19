@@ -9,12 +9,13 @@ import { useDocumentDarkTheme, useSettingsDarkTheme } from '@/hooks/theme/use-do
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
 import {
   applyCachedPluginAppTheme,
+  applyDocumentAppIcon,
   applyDocumentTheme,
   applyPluginAppTheme,
   readCachedPluginAppTheme,
   resolveDocumentTheme
 } from './document-theme'
-import { writeCachedThemePreference } from './theme-preference-cache'
+import { writeCachedAppIcon, writeCachedThemePreference } from './theme-preference-cache'
 import { browserColorProbe } from './plugin-theme-tokens'
 import {
   resolvePaintedTheme,
@@ -68,6 +69,7 @@ export type AppThemePaintState = {
  *  Every Knotport window runs this, so pop-outs follow the main window's theme. */
 export function useAppThemePaint(): AppThemePaintState {
   const theme = useAppStore((s) => s.settings?.theme)
+  const appIcon = useAppStore((s) => s.settings?.appIcon)
   const requestedDark = useSettingsDarkTheme()
   const dark = useDocumentDarkTheme()
   const selected = useAppStore((s) =>
@@ -93,13 +95,21 @@ export function useAppThemePaint(): AppThemePaintState {
     }
   }, [theme, dark])
 
+  // Why before the app theme: its checks read the built-in accent, which is the icon's.
+  useEffect(() => {
+    if (theme) {
+      writeCachedAppIcon(applyDocumentAppIcon(appIcon))
+    }
+  }, [theme, appIcon])
+
   useEffect(() => {
     // Why wait for the list: until it loads, the startup cache is still the right paint.
     // Why theme too: contrast is checked against the built-ins of the current mode.
+    // Why appIcon: a theme without a link color is checked against the icon's accent.
     if (ready && theme) {
       appPainted.current = applyPluginAppTheme(appTheme)
     }
-  }, [appTheme, ready, theme, dark])
+  }, [appTheme, ready, theme, dark, appIcon])
 
   return {
     theme,
@@ -120,6 +130,9 @@ export function useAppThemePaint(): AppThemePaintState {
 export function applyStartupAppTheme(settings: GlobalSettings | null): void {
   const painted = resolvePaintedTheme(settings)
   applyDocumentTheme(painted, { disableTransitions: false })
+  if (settings) {
+    applyDocumentAppIcon(settings.appIcon)
+  }
   const cached = readCachedPluginAppTheme()
   const requestedDark = resolveDocumentTheme(settings?.theme ?? 'system')
   const selected = requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight

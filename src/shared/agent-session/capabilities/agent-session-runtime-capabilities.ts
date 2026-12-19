@@ -172,6 +172,9 @@ export const AGENT_SESSION_PR_EVENTS_RUNTIME_CAPABILITY = 'agent-session.pr-even
 export const AGENT_SESSION_SWITCH_PROVIDER_CAPABILITY = 'agent-session.switch-provider.v1' as const
 export const AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY =
   'agent-session.switch-provider.idle-personal.v1' as const
+// Why: hosts before this advertise idle-personal.v1 but refuse agentSession.switchProvider from a phone.
+export const AGENT_SESSION_PHONE_SWITCH_PROVIDER_RUNTIME_CAPABILITY =
+  'agent-session.switch-provider.phone.v1' as const
 
 // Individual client flags must not retain the unused host capability aggregate.
 export const AGENT_SESSION_RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
@@ -239,6 +242,11 @@ export const AGENT_SESSION_RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
     AGENT_SESSION_PROMPT_SUGGESTIONS_RUNTIME_CAPABILITY,
     AGENT_SESSION_LIVE_TEXT_VIEWER_RUNTIME_CAPABILITY,
     ...(isAgentSessionProviderSwitchReleased() ? [AGENT_SESSION_SWITCH_PROVIDER_CAPABILITY] : []),
-    ...(IDLE_PERSONAL_CHAT_SWITCH_RELEASED ? [AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY] : []),
+    ...(IDLE_PERSONAL_CHAT_SWITCH_RELEASED
+      ? [
+          AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY,
+          AGENT_SESSION_PHONE_SWITCH_PROVIDER_RUNTIME_CAPABILITY
+        ]
+      : []),
     ...AGENT_SESSION_RESUME_RUNTIME_CAPABILITIES
   ] as const)()

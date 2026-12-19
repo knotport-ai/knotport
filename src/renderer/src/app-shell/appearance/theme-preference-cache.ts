@@ -29,3 +29,27 @@ export function writeCachedThemePreference(
     // Storage can be full or unavailable; the cache only prevents a wrong-theme boot splash flash.
   }
 }
+
+export const APP_ICON_CACHE_KEY = 'knotport.appIcon'
+
+/** The last chosen app icon, so the first paint shows its accent before settings load. */
+export function readCachedAppIcon(
+  storage: Storage | null = globalThis.localStorage ?? null
+): string | null {
+  try {
+    return storage?.getItem(APP_ICON_CACHE_KEY) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function writeCachedAppIcon(
+  appIcon: string,
+  storage: Storage | null = globalThis.localStorage ?? null
+): void {
+  try {
+    storage?.setItem(APP_ICON_CACHE_KEY, appIcon)
+  } catch {
+    // Storage can be full or unavailable; the cache only prevents a wrong-accent first paint.
+  }
+}

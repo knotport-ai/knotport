@@ -1,6 +1,7 @@
 import { MIN_TEXT_CONTRAST } from './plugin-theme-contrast-rules'
 import { browserColorProbe, paintedThemeColors, type ColorProbe } from './plugin-theme-tokens'
 import { contrastRatio, mix, type Rgba } from '../../../../shared/color/rgba-contrast'
+import { appIconAccent } from '../../../../shared/app-lifecycle/identity/app-icon-accent'
 
 export const CHAT_SELECTION_MIX_TOKEN = '--chat-selection-mix'
 // Keep in sync with --chat-selection-mix in main.css: about as deep as the system highlight.
@@ -47,25 +48,25 @@ export function chatSelectionMix(
     : CHAT_SELECTION_MIX[base]
 }
 
-// Keep in sync with --callout-note in main.css, which follows the chat's own scheme.
-const KNOTPORT_LINK_BLUE = { light: '#0969da', dark: '#4493f8' } as const
-
 let lastTerminalMix: { key: string; mix: number } | null = null
 
-/** chatSelectionMixOver for a chat painted in the terminal's colors and scheme. */
+/** chatSelectionMixOver for a chat painted in the terminal's colors and scheme. Such a chat drops
+ *  the theme's link color, so its selection takes the app icon's accent (main.css). */
 export function terminalChatSelectionMix(
   colors: { foreground: string; background: string },
   chatBase: 'light' | 'dark',
+  appIcon?: unknown,
   probe: ColorProbe = browserColorProbe
 ): number {
+  const accent = appIconAccent(appIcon, chatBase).fill
   // Why cache: every pane recomputes its chat style per width bucket while resizing.
-  const key = `${colors.foreground}|${colors.background}|${chatBase}`
+  const key = `${colors.foreground}|${colors.background}|${chatBase}|${accent}`
   if (lastTerminalMix?.key === key && probe === browserColorProbe) {
     return lastTerminalMix.mix
   }
   const text = probe(colors.foreground)
   const canvas = probe(colors.background)
-  const hue = probe(KNOTPORT_LINK_BLUE[chatBase])
+  const hue = probe(accent)
   const mixed =
     text && canvas && hue
       ? chatSelectionMixOver(text, canvas, hue, chatBase)
