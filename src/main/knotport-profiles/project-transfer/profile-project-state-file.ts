@@ -136,8 +136,9 @@ export function normalizeProfileProjectState(parsed: Partial<PersistedState>): P
     // must stay missing instead of becoming the new default's false.
     floatingTerminalDefaultedForAllUsers: _floatingTerminalDefaulted,
     floatingTerminalEnabled: _floatingTerminalEnabled,
-    // Same for the Mobile item: the loader keeps it shown for an existing profile without a choice.
+    // Same for the Mobile item: leave unstamped targets to the loader so recovery migration runs cleanly.
     showMobileButton: _showMobileButton,
+    showMobileButtonDefaultedOnForAllUsers: _showMobileButtonDefaultedOn,
     // Same for App rail and Activity Center: the loader keeps them off for an existing profile without a choice.
     experimentalAppRail: _experimentalAppRail,
     experimentalActivityCenter: _experimentalActivityCenter,

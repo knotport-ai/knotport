@@ -69,8 +69,16 @@ type DesktopWindowSettings = {
   linuxTilingWindowMode?: boolean
 }
 
+type MobileRailButtonSettings = {
+  /** Only toggles the rail shortcut; Phone & Gateways stays reachable from Settings. */
+  showMobileButton?: boolean
+  /** One-shot stamp: older builds persisted showMobileButton=false on existing profiles without user opt-out. */
+  showMobileButtonDefaultedOnForAllUsers?: boolean
+}
+
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
+  MobileRailButtonSettings &
   UncHostGlobalSettings &
   TerminalDividerSettings &
   GeminiUsageSettings &

@@ -199,6 +199,7 @@ export function buildDefaultSettings(args: {
     showPluginsButton: false,
     // Desktop profiles show Mobile until the owner hides it. The browser cohort disables it.
     showMobileButton: true,
+    showMobileButtonDefaultedOnForAllUsers: true,
     showPinnedWorktreesInGroups: false,
     ctrlTabOrderMode: 'mru',
     // Why: Knotport-first keeps core shortcuts working from a focused terminal; TUI-ownership users opt in.

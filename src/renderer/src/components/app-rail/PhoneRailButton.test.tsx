@@ -307,6 +307,23 @@ it('offers to pair again from the unpaired-device notice', async () => {
   }
 })
 
+it('reserves its own fixed rail slot so short windows fold destinations before clipping Phone', () => {
+  // With Activity and Board off and 2 top destinations shown (tasks + automations), the rail needs 6 slots:
+  // workspaces + tasks + automations + customize + phone + account.
+  // At capacity 5, Phone and Account stay unclipped while the 2nd destination folds into More.
+  useAppStore.setState({
+    settings: {
+      ...getDefaultSettings('/fixture-home'),
+      showMobileButton: true,
+      experimentalActivityCenter: false,
+      workspaceBoardAvailable: false
+    }
+  })
+  railCapacity.mockReturnValue(5)
+  renderRail()
+  expect(railItemIds()).toEqual(['workspaces', 'tasks', 'more', 'phone', 'account'])
+})
+
 it('hydrates a persisted or peer-sent Phone page back to the workspace', () => {
   expect(isTopLevelView('mobile')).toBe(false)
   expect(sanitizeHydratedActiveView('mobile')).toBe('terminal')

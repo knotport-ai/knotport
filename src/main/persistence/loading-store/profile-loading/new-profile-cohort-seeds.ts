@@ -22,6 +22,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   experimentalAppRail: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalAppRail,
   experimentalActivityCenter: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalActivityCenter,
   showMobileButton: true,
+  showMobileButtonDefaultedOnForAllUsers: true,
   deleteKnotportChatsWithWorkspace: true,
   deleteAgentTranscriptsWithWorkspace: false
 } as const satisfies Partial<GlobalSettings>
@@ -37,7 +38,10 @@ export const EXISTING_PROFILE_ON_COHORT_KEYS = [
 
 /** Markers every load stamps; a profile first saved without them would have its own choices migrated as legacy on the next load. */
 export const ONE_SHOT_MIGRATION_MARKERS = {
-  settings: { terminalMacOptionAsAltMigrated: true },
+  settings: {
+    terminalMacOptionAsAltMigrated: true,
+    showMobileButtonDefaultedOnForAllUsers: true
+  },
   ui: {
     _sortBySmartMigrated: true,
     _groupByProjectDefaulted: true,
