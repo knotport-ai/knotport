@@ -3,7 +3,7 @@ import { useAppStore } from '../../../store'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { useTranslate } from '@/i18n/use-translate'
-import { getTightestUsageSection, usedSections } from '../usage/usage-headline-sections'
+import { getUsageHeadlineSection, usedSections } from '../usage/usage-headline-sections'
 import { getUsageRosterRowState } from '../usage/usage-roster-row-state'
 import {
   isClaudeLiveSessionWaiting,
@@ -44,7 +44,7 @@ export function isClaudeAccountNotChecked(limits: ProviderRateLimits | null | un
   )
 }
 
-/** One mini bar and value per account, for its tightest primary window (5h or weekly). */
+/** One mini bar and value per account, for its overall primary window. */
 export function AccountUsageGauge({
   limits,
   isFetching
@@ -56,7 +56,7 @@ export function AccountUsageGauge({
   const display = normalizeUsagePercentageDisplay(
     useAppStore((state) => state.usagePercentageDisplay)
   )
-  const headline = getTightestUsageSection(limits, t)
+  const headline = getUsageHeadlineSection(limits, t)
   if (!headline) {
     if (usedSections(limits, t).length > 0 || isClaudeAccountNotChecked(limits)) {
       // Why: Fable alone says nothing about ordinary requests, so the account reads as unchecked.

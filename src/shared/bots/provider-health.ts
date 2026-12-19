@@ -146,6 +146,18 @@ export function isProviderRateLimited(
   )
 }
 
+/**
+ * Account-wide windows that block every model on the provider when spent.
+ * Antigravity's `session` and `weekly` fields are derived rollups of `buckets`, not independent
+ * account-wide caps, so pool-level headroom is evaluated via `bucketPoolsHeadroom` instead.
+ */
+function accountLevelWindows(reading: ProviderRateLimits): (RateLimitWindow | null | undefined)[] {
+  if (reading.provider === 'antigravity' && reading.buckets && reading.buckets.length > 0) {
+    return []
+  }
+  return [reading.session, reading.weekly, reading.monthly]
+}
+
 export function isUsageReadingLimited(reading: ProviderRateLimits | null, now: number): boolean {
   if (!reading) {
     return false
@@ -166,7 +178,7 @@ export function isUsageReadingLimited(reading: ProviderRateLimits | null, now: n
   if (hasOverageHeadroom(reading.extraUsage)) {
     return false
   }
-  for (const window of [reading.session, reading.weekly, reading.monthly]) {
+  for (const window of accountLevelWindows(reading)) {
     const remaining = windowRemainingPercent(window, now)
     if (remaining !== null && remaining <= 0) {
       return true
@@ -254,7 +266,7 @@ export function providerRemainingHeadroomPercent(
   if (hasOverageHeadroom(reading.extraUsage)) {
     return 100
   }
-  const accountRemaining = [reading.session, reading.weekly, reading.monthly]
+  const accountRemaining = accountLevelWindows(reading)
     .map((window) => windowRemainingPercent(window, now))
     .filter((value): value is number => value !== null)
   const accountMin = accountRemaining.length > 0 ? Math.min(...accountRemaining) : null
