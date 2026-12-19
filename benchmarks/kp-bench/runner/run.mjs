@@ -11,7 +11,7 @@ import {
   validateBenchmarkSuite
 } from './schema-validation.mjs'
 import { createEmptyScorecard, loadPriceTable, renderScorecardMarkdown } from './scorecard.mjs'
-import { parseArmList, runTrackB } from './track-b.mjs'
+import { parseArmList, parseTargetList, runTrackB, runTrackBLive } from './track-b.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 
@@ -48,7 +48,7 @@ function printUsage() {
       'Usage:',
       '  node benchmarks/kp-bench/runner/run.mjs validate [--tasks-dir <dir>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs emit-empty-scorecard [--out-dir <dir>] [--out-json <file>] [--out-md <file>] [--k <n>] [--bench-sha <sha>] [--harness-sha <sha>]',
-      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--k <n>] [--seed <seed>] [--manifest <file>] [--stub] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
+      '  node benchmarks/kp-bench/runner/run.mjs [run] --track B [--arms <csv>] [--model <id>] [--agent <id>] [--targets <agent:model,...>] [--tasks <csv>] [--concurrency <n>] [--k <n>] [--seed <seed>] [--manifest <file>] [--stub] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>]',
       '  node benchmarks/kp-bench/runner/run.mjs prompt-audit --friction <friction.json> [--guides-root <repo-root>] [--proposal-out <dir-or-file>] [--json]',
       '  node benchmarks/kp-bench/runner/run.mjs harness-audit --baseline <prev.json> --candidate <next.json> [--config <harness-profiles.jsonc>] [--proposal-out <dir-or-file>] [--json]'
     ].join('\n')
@@ -135,7 +135,7 @@ export function runEmitEmptyScorecardCommand(flags) {
   return 0
 }
 
-export function runTrackCommand(flags) {
+export async function runTrackCommand(flags) {
   const track = flags.get('track')
   if (track !== 'B') {
     console.error(`Unsupported --track "${String(track ?? '')}". Currently supported: B`)
@@ -146,10 +146,24 @@ export function runTrackCommand(flags) {
     console.error(`Invalid --k value: ${flags.get('k')}`)
     return 1
   }
+  const concurrency = flags.has('concurrency') ? Number.parseInt(flags.get('concurrency'), 10) : 2
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    console.error(`Invalid --concurrency value: ${flags.get('concurrency')}`)
+    return 1
+  }
+  const timeoutMs = flags.has('timeout-ms') ? Number.parseInt(flags.get('timeout-ms'), 10) : 240_000
+  const taskIds = flags.has('tasks')
+    ? flags
+        .get('tasks')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+    : null
 
   try {
     const outDir = flags.get('out') ?? flags.get('out-dir') ?? null
-    const result = runTrackB({
+    const stub = flags.get('stub') === 'true'
+    const common = {
       benchRoot: BENCH_ROOT,
       manifestPath: flags.has('manifest')
         ? path.resolve(flags.get('manifest'))
@@ -157,14 +171,25 @@ export function runTrackCommand(flags) {
       arms: parseArmList(flags.get('arms')),
       model: flags.get('model') ?? 'claude-opus-5-5',
       agent: flags.get('agent') ?? 'claude',
-      agentVersion: flags.get('agent-version') ?? null,
       k: kValue,
       seed: flags.get('seed') ?? '42',
-      stub: flags.get('stub') === 'true',
       outDir,
       benchSha: flags.get('bench-sha') ?? null,
       harnessSha: flags.get('harness-sha') ?? null
-    })
+    }
+    const result = stub
+      ? runTrackB({
+          ...common,
+          agentVersion: flags.get('agent-version') ?? null,
+          stub: true
+        })
+      : await runTrackBLive({
+          ...common,
+          targets: parseTargetList(flags.get('targets')),
+          taskIds,
+          concurrency,
+          timeoutMs
+        })
 
     if (outDir) {
       console.log(
@@ -180,10 +205,10 @@ export function runTrackCommand(flags) {
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2)) {
   const { command, flags } = parseCliArgs(argv)
   if ((command === 'help' && flags.has('track')) || command === 'run') {
-    return runTrackCommand(flags)
+    return await runTrackCommand(flags)
   }
   if (command === 'help' || command === '--help' || command === '-h') {
     printUsage()
@@ -207,5 +232,13 @@ export function main(argv = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main()
+  main().then(
+    (code) => {
+      process.exitCode = code
+    },
+    (error) => {
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exitCode = 1
+    }
+  )
 }

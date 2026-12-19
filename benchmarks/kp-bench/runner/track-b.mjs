@@ -1,5 +1,7 @@
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { buildCounterbalancedSchedule } from '../../../config/scripts/performance/measurement/counterbalanced-benchmark-schedule.mjs'
 import { createSeededRng } from '../fixtures/generate.mjs'
@@ -357,4 +359,295 @@ export function parseArmList(rawArms) {
     }
   }
   return parsed
+}
+
+/**
+ * Parse `--targets` entries formatted as `agent:model` (comma-separated).
+ */
+export function parseTargetList(rawTargets) {
+  if (!rawTargets) {
+    return null
+  }
+  const targets = rawTargets
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const separator = entry.indexOf(':')
+      if (separator <= 0 || separator === entry.length - 1) {
+        throw new Error(
+          `Invalid --targets entry "${entry}". Expected "<agent>:<model>" (e.g. "claude:claude-opus-5-5").`
+        )
+      }
+      return {
+        agent: entry.slice(0, separator).trim(),
+        model: entry.slice(separator + 1).trim()
+      }
+    })
+  if (targets.length === 0) {
+    throw new Error('Track B --targets requires at least one <agent>:<model> target')
+  }
+  return targets
+}
+
+function resolveGitHeadSha(repoRoot) {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+function runBridgeProcess({ repoRoot, planPath, resultPath }) {
+  const tsxBin = path.join(repoRoot, 'node_modules', '.bin', 'tsx')
+  const bridgePath = path.join(
+    repoRoot,
+    'src',
+    'cli',
+    'bot-orchestration-eval',
+    'bot-orchestration-eval-track-b-bridge.ts'
+  )
+  return new Promise((resolve, reject) => {
+    const child = spawn(tsxBin, [bridgePath, '--plan', planPath, '--out', resultPath], {
+      cwd: repoRoot,
+      env: { ...process.env },
+      stdio: ['ignore', 'inherit', 'inherit']
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve()
+      } else {
+        reject(new Error(`Track B live bridge exited with code ${String(code)}`))
+      }
+    })
+  })
+}
+
+/**
+ * Assemble and Ajv-validate a Track B scorecard from real live bridge verdicts.
+ */
+export function assembleTrackBScorecard({
+  benchRoot = DEFAULT_BENCH_ROOT,
+  manifest,
+  runnableTasks,
+  selectedArms,
+  targets,
+  trialCount,
+  seed,
+  concurrency = 2,
+  startedAt,
+  finishedAt = null,
+  agentVersions = {},
+  bridgeVerdicts = [],
+  benchSha = null,
+  harnessSha = null
+}) {
+  const repoRoot = path.resolve(benchRoot, '..', '..')
+  const resolvedBenchSha = benchSha ?? resolveGitHeadSha(repoRoot)
+  const resolvedHarnessSha = harnessSha ?? resolvedBenchSha
+  const priceTable = loadPriceTable(path.join(benchRoot, 'runner', 'prices.jsonc'))
+  const multiModel = targets.length > 1
+
+  const scorecardArms = targets.flatMap((target) =>
+    selectedArms.map((armId) =>
+      buildScorecardArmEntry({
+        id: armId,
+        model: target.model,
+        agent: target.agent,
+        agentVersion: agentVersions?.[target.agent] ?? null,
+        harnessSha: resolvedHarnessSha
+      })
+    )
+  )
+
+  const verdicts = bridgeVerdicts.map((entry) => ({
+    taskId: entry.taskId,
+    track: entry.track,
+    arm: multiModel ? `${entry.arm}@${entry.model}` : entry.arm,
+    model: entry.model,
+    verifierSha: entry.verifierSha,
+    pass: entry.pass,
+    durationMs: entry.durationMs,
+    usage: entry.usage,
+    humanTurns: entry.humanTurns,
+    retries: entry.retries,
+    escalations: entry.escalations,
+    shape: entry.shape
+  }))
+
+  const infraErrors = bridgeVerdicts.filter((entry) => entry.infrastructure).length
+  const scorecard = aggregateScorecard({
+    benchSha: resolvedBenchSha,
+    harnessSha: resolvedHarnessSha,
+    priceTable,
+    run: {
+      startedAt: startedAt ?? new Date().toISOString(),
+      finishedAt: finishedAt ?? new Date().toISOString(),
+      k: trialCount,
+      seed: String(seed),
+      stubRun: false
+    },
+    arms: scorecardArms,
+    verdicts,
+    notes: [
+      `Live Track B ablation manifest: ${manifest.id} (${runnableTasks.length} non-held-out orchestration-eval tasks, excludeHeldOut=${String(manifest.excludeHeldOut)}).`,
+      `Models evaluated: ${targets.map((t) => `${t.agent}:${t.model}`).join(', ')} (k=${trialCount}, seed=${String(seed)}, concurrency=${Math.max(1, Math.min(2, concurrency))}).`,
+      `USD costs normalized from runner/prices.jsonc (${priceTable.effectiveDate}); provider-reported Claude costs and raw per-trial transcripts are archived alongside this scorecard.`,
+      ...(infraErrors > 0
+        ? [`Infrastructure failures recorded honestly without exclusion: ${infraErrors} trial(s).`]
+        : [])
+    ]
+  })
+
+  const validators = createSchemaValidators(path.join(benchRoot, 'schema'))
+  if (!validators.validateScorecard(scorecard)) {
+    const details = formatAjvErrors(validators.validateScorecard.errors).join('; ')
+    throw new Error(`Track B live run generated invalid scorecard: ${details}`)
+  }
+
+  const markdown = renderScorecardMarkdown(scorecard)
+  return { scorecard, markdown }
+}
+
+/**
+ * Execute a live Track B ablation matrix against real agent CLIs using Knotport's
+ * stand-in orchestration eval host, real rendered arm preambles, immutable graders,
+ * and counterbalanced scheduling.
+ */
+export async function runTrackBLive({
+  benchRoot = DEFAULT_BENCH_ROOT,
+  manifestPath = DEFAULT_MANIFEST_PATH,
+  arms = null,
+  targets = null,
+  model = 'claude-opus-5-5',
+  agent = 'claude',
+  taskIds = null,
+  k = null,
+  seed = '42',
+  concurrency = 2,
+  timeoutMs = 240_000,
+  outDir = null,
+  benchSha = null,
+  harnessSha = null
+} = {}) {
+  const repoRoot = path.resolve(benchRoot, '..', '..')
+  const manifest = loadAblationManifest(manifestPath, { benchRoot })
+  const selectedArms = (arms && arms.length > 0 ? arms : manifest.defaultArms).map((armId) => {
+    getArmDefinition(armId)
+    return armId
+  })
+  const effectiveTargets =
+    Array.isArray(targets) && targets.length > 0 ? targets : [{ agent, model }]
+  const trialCount = k ?? manifest.defaultK ?? 3
+  const taskFilter = Array.isArray(taskIds) && taskIds.length > 0 ? new Set(taskIds) : null
+  const runnableTasks = manifest.tasks.filter((task) => {
+    if (task.kind !== 'orchestration-eval') {
+      return false
+    }
+    return taskFilter ? taskFilter.has(task.id) || taskFilter.has(task.scenarioId) : true
+  })
+  if (runnableTasks.length === 0) {
+    throw new Error('No runnable orchestration-eval tasks matched Track B live selection')
+  }
+
+  const startedAt = new Date().toISOString()
+  const plannedTrials = []
+  for (const target of effectiveTargets) {
+    const modelSchedule = buildSeededArmSchedule({
+      tasks: runnableTasks,
+      arms: selectedArms,
+      k: trialCount,
+      seed: String(seed),
+      model: target.model
+    })
+    for (const step of modelSchedule) {
+      plannedTrials.push({
+        step: plannedTrials.length + 1,
+        taskId: step.taskId,
+        track: step.track,
+        scenarioId: step.scenarioId,
+        arm: step.arm,
+        agent: target.agent,
+        model: target.model,
+        trial: step.trial,
+        verifierSha: resolveTaskVerifierSha(step, benchRoot)
+      })
+    }
+  }
+
+  const resolvedOut = outDir ? path.resolve(outDir) : null
+  if (resolvedOut) {
+    mkdirSync(resolvedOut, { recursive: true })
+  }
+  const scratchDir = mkdtempSync(path.join(os.tmpdir(), 'kp-track-b-live-'))
+  const planPath = path.join(scratchDir, 'plan.json')
+  const resultPath = path.join(scratchDir, 'bridge-result.json')
+
+  let bridgeOutput
+  try {
+    writeFileSync(
+      planPath,
+      `${JSON.stringify(
+        {
+          knotportCheckout: repoRoot,
+          concurrency: Math.max(1, Math.min(2, concurrency)),
+          timeoutMs,
+          maxInfraRetries: 2,
+          transcriptDir: resolvedOut ? path.join(resolvedOut, 'transcripts') : null,
+          checkpointPath: resolvedOut ? path.join(resolvedOut, 'trials.jsonl') : null,
+          trials: plannedTrials
+        },
+        null,
+        2
+      )}\n`,
+      'utf8'
+    )
+    await runBridgeProcess({ repoRoot, planPath, resultPath })
+    bridgeOutput = JSON.parse(readFileSync(resultPath, 'utf8'))
+  } finally {
+    rmSync(scratchDir, { recursive: true, force: true })
+  }
+
+  const { scorecard, markdown } = assembleTrackBScorecard({
+    benchRoot,
+    manifest,
+    runnableTasks,
+    selectedArms,
+    targets: effectiveTargets,
+    trialCount,
+    seed,
+    concurrency,
+    startedAt,
+    finishedAt: bridgeOutput.finishedAt ?? new Date().toISOString(),
+    agentVersions: bridgeOutput.agentVersions ?? {},
+    bridgeVerdicts: bridgeOutput.verdicts,
+    benchSha,
+    harnessSha
+  })
+
+  if (resolvedOut) {
+    writeFileSync(
+      path.join(resolvedOut, 'scorecard.json'),
+      `${JSON.stringify(scorecard, null, 2)}\n`,
+      'utf8'
+    )
+    writeFileSync(path.join(resolvedOut, 'scorecard.md'), markdown, 'utf8')
+    writeFileSync(
+      path.join(resolvedOut, 'schedule.json'),
+      `${JSON.stringify({ seed: String(seed), targets: effectiveTargets, arms: selectedArms, k: trialCount, schedule: plannedTrials }, null, 2)}\n`,
+      'utf8'
+    )
+    writeFileSync(
+      path.join(resolvedOut, 'trials.json'),
+      `${JSON.stringify(bridgeOutput, null, 2)}\n`,
+      'utf8'
+    )
+  }
+
+  return { manifest, schedule: plannedTrials, scorecard, markdown, raw: bridgeOutput }
 }

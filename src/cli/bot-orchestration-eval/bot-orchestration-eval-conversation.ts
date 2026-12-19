@@ -6,8 +6,18 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { runProcess } from '@knotport/process-host'
-import { BOT_FIRST_RUN_RULES, buildBotPreamble } from '../../main/bots/bot-preamble'
-import { parseClaude, parseCodex } from './bot-orchestration-eval-agent-stream'
+import {
+  parseAntigravity,
+  parseClaude,
+  parseCodex,
+  type EvalTurnUsage
+} from './bot-orchestration-eval-agent-stream'
+import {
+  applyArmTurnMeter,
+  buildArmPreambleConfig,
+  resolveEvalHarnessArm,
+  type EvalHarnessArm
+} from './bot-orchestration-eval-arm-preamble'
 import { isBotCreatedKickoff } from '../../shared/bot-created-kickoff'
 import type { ConnectorVerdict } from '../bot-automation-eval/bot-automation-eval-connector'
 import {
@@ -15,6 +25,7 @@ import {
   agentSessionFolder,
   childEnv,
   EVAL_BOT,
+  evalAgentExecutable,
   evalFolder,
   type EvalAgent,
   type EvalHostState,
@@ -64,8 +75,12 @@ export type EvalTurnOutcome = {
   error?: string
   /** The turn ran out of time and was killed. */
   timedOut?: true
-  /** What the turn cost, as Claude reports it; Codex reports none. */
+  /** What the turn cost, as Claude reports it; Codex and Antigravity report none. */
   costUsd?: number
+  /** Real token breakdown reported by the agent CLI for this turn. */
+  usage?: EvalTurnUsage
+  /** Wall-clock duration for this turn in milliseconds. */
+  durationMs?: number
 }
 
 export type EvalThreadOutcome = {
@@ -80,15 +95,32 @@ function turnArgs(
   preamble: string,
   message: string,
   home: string,
-  sessionId: string | undefined
+  sessionId: string | undefined,
+  options: { model?: string; timeoutMs: number }
 ): string[] {
+  if (agent === 'antigravity') {
+    const prompt = sessionId ? message : `${preamble}\n\n---\n\n${message}`
+    const timeoutSeconds = Math.max(30, Math.ceil(options.timeoutMs / 1000))
+    return [
+      ...(options.model ? ['--model', options.model] : []),
+      ...(sessionId ? ['--resume', sessionId] : []),
+      '-p',
+      prompt,
+      '--output-format',
+      'stream-json',
+      '--dangerously-skip-permissions',
+      '--disable-slash-commands',
+      '--print-timeout',
+      `${timeoutSeconds}s`
+    ]
+  }
   if (agent === 'claude') {
-    const args = agentArgs(agent, preamble, message, home)
+    const args = agentArgs(agent, preamble, message, home, options.model)
     const format = args.indexOf('json')
     args.splice(format, 1, 'stream-json', '--verbose')
     return sessionId ? [...args, '--resume', sessionId] : args
   }
-  const args = agentArgs(agent, preamble, message, home).filter(
+  const args = agentArgs(agent, preamble, message, home, options.model).filter(
     (arg, index, all) =>
       arg !== '--output-last-message' && all[index - 1] !== '--output-last-message'
   )
@@ -123,6 +155,10 @@ export async function runBotThread(input: {
   firstRun?: true
   /** The bot's name, when the scenario turns on it (a bot created as "Automations"). */
   botName?: string
+  /** Track B harness arm; defaults to KNOTPORT_HARNESS_PROFILE or 'guided'. */
+  arm?: EvalHarnessArm
+  /** Model override pinned per thread; defaults to KNOTPORT_BOT_EVAL_MODEL. */
+  model?: string
   timeoutMs: number
 }): Promise<EvalThreadOutcome> {
   const botName = input.botName ?? EVAL_BOT.name
@@ -162,18 +198,22 @@ export async function runBotThread(input: {
     const readState = (): EvalHostState => JSON.parse(readFileSync(statePath, 'utf8'))
     const record = evalWorkRecord(readState, evalWorkStorePath(statePath))
     await seedEvalWork(record, state)
-    const preamble = buildBotPreamble({
+    const arm = input.arm ?? resolveEvalHarnessArm(process.env.KNOTPORT_HARNESS_PROFILE)
+    const armConfig = buildArmPreambleConfig({
+      arm,
       name: botName,
       agent: input.agent,
       soul: input.soul ?? null,
       memory: input.memory ?? null
     })
+    const threadStartedAt = Date.now()
     // As in the app: the rules ride each turn until the owner's first turn has run.
     let inFirstRun = input.firstRun === true
     const turns: EvalTurnOutcome[] = []
     const transcript: string[] = []
     let sessionId: string | undefined
-    for (const turn of input.turns) {
+    for (let turnIndex = 0; turnIndex < input.turns.length; turnIndex += 1) {
+      const turn = input.turns[turnIndex]!
       const current: EvalHostState = {
         ...JSON.parse(await readFile(statePath, 'utf8')),
         ...turn.state,
@@ -192,24 +232,46 @@ export async function runBotThread(input: {
       const words = await evalTurnMessage(record, readState(), turn.message).catch(
         (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
       )
-      const message =
-        inFirstRun && typeof words === 'string' ? `${BOT_FIRST_RUN_RULES}\n\n${words}` : words
+      const baseMessage =
+        inFirstRun && typeof words === 'string'
+          ? `${armConfig.firstRunRules}\n\n${words}`
+          : words
       inFirstRun &&= isBotCreatedKickoff(turn.message)
       // A turn the harness couldn't build ends the thread as an infrastructure failure.
-      if (message instanceof Error) {
-        turns.push({ ...NOT_RUN, error: `harness: ${message.message}` })
+      if (baseMessage instanceof Error) {
+        turns.push({ ...NOT_RUN, error: `harness: ${baseMessage.message}` })
         break
       }
+      const activeWorkers = (current.workers ?? []).filter((w) => w.state === 'ready').length
+      const message = applyArmTurnMeter(baseMessage, {
+        includeMeter: armConfig.includeMeter,
+        turnNumber: turnIndex + 1,
+        elapsedMs: Date.now() - threadStartedAt,
+        agent: input.agent,
+        activeWorkers,
+        maxWorkers: 4
+      })
+      const turnStartedAt = Date.now()
       const result = await runProcess({
-        program: input.agent,
-        args: turnArgs(input.agent, preamble, message, home, sessionId),
+        program: evalAgentExecutable(input.agent),
+        args: turnArgs(input.agent, armConfig.preamble, message, home, sessionId, {
+          model: input.model,
+          timeoutMs: input.timeoutMs
+        }),
         cwd: home,
-        env: childEnv(input.standIn, home),
+        env: childEnv(input.standIn, home, {
+          KNOTPORT_HARNESS_PROFILE: armConfig.skillsProfile
+        }),
         stdio: ['ignore', 'pipe', 'pipe'],
         timeoutMs: input.timeoutMs
       })
+      const turnDurationMs = Date.now() - turnStartedAt
       const parsed =
-        input.agent === 'claude' ? parseClaude(result.stdout) : parseCodex(result.stdout)
+        input.agent === 'claude'
+          ? parseClaude(result.stdout)
+          : input.agent === 'antigravity'
+            ? parseAntigravity(result.stdout)
+            : parseCodex(result.stdout)
       sessionId = parsed.sessionId ?? sessionId
       const log = (await readFile(join(evalFolder(home), 'log.jsonl'), 'utf8'))
         .split('\n')
@@ -233,7 +295,9 @@ export async function runBotThread(input: {
           ? {}
           : { error: `exit ${result.code}: ${result.stderr.slice(-300)}` }),
         ...(result.timedOut ? { timedOut: true as const } : {}),
-        ...(parsed.costUsd === undefined ? {} : { costUsd: parsed.costUsd })
+        ...(parsed.costUsd === undefined ? {} : { costUsd: parsed.costUsd }),
+        ...(parsed.usage ? { usage: parsed.usage } : {}),
+        durationMs: turnDurationMs
       })
       transcript.push(`>>> ${message}`, ...parsed.steps, `<<< ${parsed.reply}`, '')
     }
