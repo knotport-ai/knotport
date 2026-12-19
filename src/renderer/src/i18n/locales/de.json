@@ -3729,8 +3729,6 @@
         "f000b2ff76": "Kein aktiver Worktree",
         "7a64b31991": "Bei aktiver entfernter Laufzeitumgebung können keine lokalen Terminals erstellt werden",
         "ef223fbb6b": "Ein Gerät hat versucht, eine Verbindung herzustellen, ist aber nicht gekoppelt",
-        "11992d0337": "Falls dies das eigene Smartphone oder ein anderer Knotport-Client war, unter Einstellungen → Mobilgeräte erneut koppeln.",
-        "6573cfe955": "Mobilgeräte-Einstellungen öffnen",
         "unresolvedTerminalWorktreeOwner": "Terminals können nicht erstellt werden, da der zuständige Host für den Worktree nicht ermittelt werden konnte",
         "unsent_notes_close_canceled": "Browser-Tab {{value0}} enthält nicht gesendete Notizen, und der Benutzer hat ihn geöffnet gelassen"
       },
@@ -7872,7 +7870,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Suchen",
-          "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Automatisierungen",
           "fee535205b": "Aufgaben",
           "artifacts": "Artefakte",
@@ -16841,38 +16838,19 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "Fortfahren",
-          "3f90dbd274": "Abschließen",
           "b622eba64d": "Zurück",
           "65b3f2e8bc": "Wird generiert…",
           "27735e5f4e": "QR-Code zum Koppeln",
-          "010dddcf27": "Kopplungscode kopieren",
-          "4c1df4eba7": "Scannen nicht möglich?",
           "85067b9e06": "Netzwerkschnittstellen aktualisieren",
           "dfd2aa9d5d": "Netzwerk",
-          "3960f5c339": "Schritt 2 von 2",
           "3241f3c26a": "QR-Code zur Installation",
           "aa97420ba4": "Installationslink kopieren",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "Scanne diesen Download-QR-Code mit der Kamera deines Smartphones. Knotport Mobile ist schon installiert? Weiter zu Schritt 2 für den Kopplungs-QR-Code.",
-          "0d9b33299e": "App herunterladen.",
-          "92ddfdfa1f": "Schritt 1 von 2",
           "ff48d9d520": "Weiteres Gerät koppeln",
           "f9cbf4bb53": "Gerätezugriff widerrufen",
           "34f878d04f": "Zugriff für {{value0}} widerrufen",
-          "94829abdb1": "Gekoppelt",
-          "266c18c105": "Knotport Mobile öffnen, um die Arbeit fortzusetzen, oder ein weiteres Gerät koppeln.",
-          "5410d55d79": "Knotport Mobile",
-          "10d27b4cba": "Loslegen",
-          "da1d5e5ed0": "Verfügbar für",
-          "ec0607bf66": "Unterstützte mobile Plattformen",
-          "b4ccce5cb7": "Knotport vom Smartphone aus steuern. Agenten überprüfen, Änderungen prüfen und Aufgaben starten – auch unterwegs.",
-          "cd4e5e816f": "Alle Arbeitsbereiche in der Hosentasche.",
           "a6cffbbb0b": "Code generieren",
-          "e59a252eca": "Code erneut generieren",
-          "d0b52871ce": "Die Smartphones sind gekoppelt.",
-          "051978a785": "Das Smartphone ist gekoppelt.",
           "pairingQrError": "Dieser Kopplungscode konnte nicht als QR-Code dargestellt werden. Stattdessen in Knotport Mobile kopieren.",
           "noRelayCode": "Kein Kopplungscode verfügbar",
           "noPairingCode": "Kein Kopplungscode verfügbar",
@@ -16880,10 +16858,6 @@
           "qrRenderFailed": "QR-Code konnte nicht dargestellt werden – den Code unten kopieren",
           "qrGeneratePrompt": "Kopplungscode generieren, um fortzufahren",
           "pairingCodeReady": "Kopplungscode bereit",
-          "pairThisMac": "Diesen Mac koppeln.",
-          "pairThisPc": "Diesen PC koppeln.",
-          "pairThisComputer": "Diesen Computer koppeln.",
-          "directAddressDisclosure": "Lokale Verbindung",
           "directAddressHint": "Optional. Die WLAN- oder Tailscale-Adresse auswählen, die das Smartphone in der Nähe verwenden soll – meist schneller als Relay. Relay funktioniert auch unterwegs.",
           "androidHelp": {
             "guide": "Installationsanleitung"
@@ -16891,7 +16865,6 @@
           "openAppAndScan": "Knotport Mobile öffnen, auf <strong>Desktop koppeln</strong> tippen und den Code scannen."
         },
         "MobilePage": {
-          "e17393c6a3": "Smartphone-Vorschau",
           "baea63c445": "Link konnte nicht kopiert werden",
           "fad833de8d": "Installationslink kopiert",
           "6a66e38943": "Kopplungscode konnte nicht kopiert werden",
@@ -16903,67 +16876,12 @@
           "diagnosticsCopied": "Diagnosedaten kopiert",
           "diagnosticsCopyFailed": "Diagnosedaten konnten nicht kopiert werden"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "Schließen · Esc",
-          "9883b58693": "Knotport Mobile schließen",
-          "fb5f28330e": "In der Seitenleiste anzeigen",
-          "c669abcf8f": "Aus der Seitenleiste ausblenden",
-          "e1c7b4a92d": "Unter Einstellungen > Mobil konfigurieren.",
-          "f3d8e5b71a": "Fügt die Verknüpfung wieder zur Seitenleiste hinzu."
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "Terminal-Sitzung",
-          "93217b41c1": "Worktree-Liste",
-          "89c7713645": "Knotport Mobile-Startbildschirm"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "APK herunterladen",
               "openAppStore": "App Store öffnen"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "Aufgaben",
-            "cf3f98fa3f": "Getrennt",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Desktop-Computer",
-            "af761a0c0d": "Einstellungen",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "Weitermachen",
-            "c2a0215163": "Wartet auf Eingabe",
-            "0c14dac908": "2 Min.",
-            "609517273b": "In Arbeit",
-            "005afbad3d": "jetzt",
-            "04a94cadee": "40 Worktrees · 5 aktiv",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "Desktop koppeln",
-            "d08ee9c466": "Neuer Arbeitsbereich",
-            "aa44b4a6b2": "Deine Issues und Reviews durchsuchen",
-            "eda5c8d01b": "Automatisierungen",
-            "cd2ad5b641": "Agentenarbeit planen und Ausführungen ansehen"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Senden",
-            "69334b4b10": "Sprachdiktat",
-            "29f2d13839": "Befehl eingeben…",
-            "fa22927f13": "Einfügen",
-            "985373052e": "In den Smartphone-Modus wechseln",
-            "606aa93192": "Dateien",
-            "94febb0976": "Quellcodeverwaltung",
-            "8d6516312d": "2 Terminals · claude aktiv",
-            "8fd998acd3": "Zurück"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "Aktiv",
-            "79a24ff530": "Angeheftet",
-            "22971156df": "Repo",
-            "17f9e0d226": "Zuletzt verwendet",
-            "0e3e809a4b": "Filtern",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Zurück"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -24007,7 +23925,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "Telefon · Demnächst"
+      "popover": {
+        "title": "Smartphone koppeln",
+        "installTitle": "Knotport Mobile holen",
+        "installHint": "Mit der Kamera des Smartphones scannen, um die App zu installieren, dann hier koppeln.",
+        "codeCopied": "Code kopiert",
+        "lanCodeIntro": "Im selben Netzwerk? „Code eingeben“ wählen und Folgendes eintippen:",
+        "copyCode": "Code kopieren",
+        "copyLink": "Link kopieren",
+        "regenerate": "Neu generieren",
+        "pairedOn": "Gekoppelt am {{date}}",
+        "activeNow": "Gerade aktiv",
+        "lastSeen": "Zuletzt online am {{date}}",
+        "notConnectedYet": "Noch nicht verbunden",
+        "noDevices": "Mit diesem Computer ist noch kein Smartphone gekoppelt.",
+        "loadingDevices": "Gekoppelte Smartphones werden geladen…",
+        "gatewayConnected": "{{gateway}} · Verbunden",
+        "gatewayConnecting": "{{gateway}} · Verbindung wird hergestellt…",
+        "gatewayRoute": "Gateways · {{route}}",
+        "getApp": "App holen",
+        "pairedCount": "{{count}} gekoppelt",
+        "close": "Schließen",
+        "pairTab": "Gerät koppeln",
+        "pairedTab": "Gekoppelt ({{count}})",
+        "unpairedDeviceHint": "Falls dies das eigene Smartphone oder ein anderer Knotport-Client war, erneut koppeln."
+      }
     }
   },
   "dashboardPopout": {

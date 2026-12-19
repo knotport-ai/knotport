@@ -9,8 +9,7 @@ const TOP_LEVEL_VIEW_LOOKUP: Record<PersistedTopLevelView, true> = {
   space: true,
   skills: true,
   plugins: true,
-  artifacts: true,
-  mobile: true
+  artifacts: true
 }
 
 export function isTopLevelView(value: unknown): value is PersistedTopLevelView {

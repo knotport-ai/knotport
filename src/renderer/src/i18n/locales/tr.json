@@ -3738,8 +3738,6 @@
         "f000b2ff76": "Etkin worktree yok",
         "7a64b31991": "Uzak bir çalışma zamanı etkinken yerel terminal oluşturma kullanılamaz",
         "ef223fbb6b": "Bir cihaz bağlanmayı denedi ancak eşlenmemiş",
-        "11992d0337": "Bu sizin telefonunuz veya başka bir Knotport istemcisiyse, Ayarlar → Mobil üzerinden yeniden eşleştirin.",
-        "6573cfe955": "Mobil Ayarlarını Aç",
         "unresolvedTerminalWorktreeOwner": "Worktree sahibi belirlenemediği için terminal oluşturma kullanılamıyor",
         "unsent_notes_close_canceled": "{{value0}} tarayıcı sekmesinde gönderilmemiş notlar var. Kullanıcı sekmeyi açık bıraktı."
       },
@@ -7881,7 +7879,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Ara",
-          "1b5c41caee": "Knotport Mobile",
           "f323383e9a": "Otomasyonlar",
           "fee535205b": "Görevler",
           "artifacts": "Artifact'ler",
@@ -16850,38 +16847,19 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "Devam Et",
-          "3f90dbd274": "Bitti",
           "b622eba64d": "Geri",
           "65b3f2e8bc": "Oluşturuluyor…",
           "27735e5f4e": "Eşleştirme QR",
-          "010dddcf27": "Eşleştirme kodunu kopyala",
-          "4c1df4eba7": "Tarayamıyor musunuz?",
           "85067b9e06": "Ağ arabirimlerini yenile",
           "dfd2aa9d5d": "Ağ",
-          "3960f5c339": "Adım 2/2",
           "3241f3c26a": "Kurulum QR",
           "aa97420ba4": "Kurulum bağlantısını kopyala",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "Bu indirme QR kodunu telefonunuzun kamerasıyla tarayın. Knotport Mobile zaten yüklü mü? Eşleştirme QR kodu için 2. adıma geçin.",
-          "0d9b33299e": "Uygulamayı indirin.",
-          "92ddfdfa1f": "Adım 1/2",
           "ff48d9d520": "Başka bir cihaz eşleştir",
           "f9cbf4bb53": "Cihazı iptal et",
           "34f878d04f": "{{value0}} cihazını iptal et",
-          "94829abdb1": "Eşleştirildi",
-          "266c18c105": "Kaldığınız yerden devam etmek için Knotport Mobile'ı açın veya başka bir cihaz eşleştirin.",
-          "5410d55d79": "Knotport Mobile",
-          "10d27b4cba": "Başlayın",
-          "da1d5e5ed0": "Şunlarda kullanılabilir",
-          "ec0607bf66": "Desteklenen mobil platformlar",
-          "b4ccce5cb7": "Knotport'yı telefonunuzdan kontrol edin. Masanızdan uzaktayken ajanlarınızı kontrol edin, değişiklikleri inceleyin ve görevler başlatın.",
-          "cd4e5e816f": "Çalışma alanlarınız, cebinizde.",
           "a6cffbbb0b": "Kod oluştur",
-          "e59a252eca": "Kodu yeniden oluştur",
-          "d0b52871ce": "Telefonlarınız eşleştirildi.",
-          "051978a785": "Telefonunuz eşleştirildi.",
           "pairingQrError": "Bu eşleştirme kodu QR koduna dönüştürülemedi. Bunun yerine kodu Knotport Mobile'a kopyalayın.",
           "noRelayCode": "Kullanılabilir eşleştirme kodu yok",
           "noPairingCode": "Kullanılabilir eşleştirme kodu yok",
@@ -16889,10 +16867,6 @@
           "qrRenderFailed": "QR kodu oluşturulamadı, aşağıdaki kodu kopyalayın",
           "qrGeneratePrompt": "Devam etmek için bir eşleştirme kodu oluşturun",
           "pairingCodeReady": "Eşleştirme kodu hazır",
-          "pairThisMac": "Bu Mac'i eşleştirin.",
-          "pairThisPc": "Bu PC'yi eşleştirin.",
-          "pairThisComputer": "Bu bilgisayarı eşleştirin.",
-          "directAddressDisclosure": "Yerel bağlantı",
           "directAddressHint": "İsteğe bağlı. Telefonunuzun yakındayken kullanması gereken Wi-Fi veya Tailscale adresini seçin; genellikle Relay'den daha hızlıdır. Uzaktayken Relay yine çalışır.",
           "androidHelp": {
             "guide": "Kurulum kılavuzu"
@@ -16900,7 +16874,6 @@
           "openAppAndScan": "Knotport Mobile'ı açın, <strong>Masaüstünü Eşleştir</strong> seçeneğine dokunun ve kodu tarayın."
         },
         "MobilePage": {
-          "e17393c6a3": "Telefon önizlemesi",
           "baea63c445": "Bağlantı kopyalanamadı",
           "fad833de8d": "Kurulum bağlantısı kopyalandı",
           "6a66e38943": "Eşleştirme kodu kopyalanamadı",
@@ -16912,67 +16885,12 @@
           "diagnosticsCopied": "Tanılama bilgileri kopyalandı",
           "diagnosticsCopyFailed": "Tanılama bilgileri kopyalanamadı"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "Kapat · Esc",
-          "9883b58693": "Knotport Mobile'ı kapat",
-          "fb5f28330e": "Kenar çubuğunda göster",
-          "c669abcf8f": "Kenar çubuğundan gizle",
-          "e1c7b4a92d": "Ayarlar > Mobil bölümünden yapılandırın.",
-          "f3d8e5b71a": "Kısayolu kenar çubuğuna geri ekler."
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "Terminal oturumu",
-          "93217b41c1": "Worktree listesi",
-          "89c7713645": "Knotport Mobile ana ekranı"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "APK indir",
               "openAppStore": "App Store'u aç"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "Görevler",
-            "cf3f98fa3f": "Bağlantı Kesildi",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Masaüstleri",
-            "af761a0c0d": "Ayarlar",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "Kaldığınız yerden devam edin",
-            "c2a0215163": "Girdi bekleniyor",
-            "0c14dac908": "2 dk",
-            "609517273b": "Çalışıyor",
-            "005afbad3d": "şimdi",
-            "04a94cadee": "40 worktree · 5 etkin",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "Bir bilgisayar eşleştir",
-            "d08ee9c466": "Yeni çalışma alanı",
-            "aa44b4a6b2": "Kayıtlarınıza ve incelemelerinize göz atın",
-            "eda5c8d01b": "Otomasyonlar",
-            "cd2ad5b641": "Ajanların çalışmalarını zamanlayın ve çalıştırma kayıtlarını görüntüleyin"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Gönder",
-            "69334b4b10": "Sesli yazdırma",
-            "29f2d13839": "Bir komut yazın…",
-            "fa22927f13": "Yapıştır",
-            "985373052e": "Telefon moduna geç",
-            "606aa93192": "Dosyalar",
-            "94febb0976": "Kaynak kontrolü",
-            "8d6516312d": "2 terminal · claude etkin",
-            "8fd998acd3": "Geri"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "Etkin",
-            "79a24ff530": "Sabitlenmiş",
-            "22971156df": "Repo",
-            "17f9e0d226": "Son",
-            "0e3e809a4b": "Filtrele",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Geri"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -24017,7 +23935,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "Telefon · Yakında"
+      "popover": {
+        "title": "Telefon eşleştir",
+        "installTitle": "Knotport Mobile’ı edinin",
+        "installHint": "Yüklemek için telefonunuzun kamerasıyla tarayın, ardından eşleştirmek için geri dönün.",
+        "codeCopied": "Kod kopyalandı",
+        "lanCodeIntro": "Aynı ağda mısınız? “Kod gir”i seçin ve şunu yazın:",
+        "copyCode": "Kodu kopyala",
+        "copyLink": "Bağlantıyı kopyala",
+        "regenerate": "Yeniden oluştur",
+        "pairedOn": "{{date}} tarihinde eşleştirildi",
+        "activeNow": "Şu anda etkin",
+        "lastSeen": "Son görülme {{date}}",
+        "notConnectedYet": "Henüz bağlanmadı",
+        "noDevices": "Bu bilgisayarla henüz eşleştirilmiş telefon yok.",
+        "loadingDevices": "Eşleştirilmiş telefonlar yükleniyor…",
+        "gatewayConnected": "{{gateway}} · Bağlandı",
+        "gatewayConnecting": "{{gateway}} · Bağlanıyor…",
+        "gatewayRoute": "Ağ geçitleri · {{route}}",
+        "getApp": "Uygulamayı edinin",
+        "pairedCount": "{{count}} eşleştirildi",
+        "close": "Kapat",
+        "pairTab": "Cihaz eşleştir",
+        "pairedTab": "Eşleştirilenler ({{count}})",
+        "unpairedDeviceHint": "Bu sizin telefonunuz veya başka bir Knotport istemcisiyse yeniden eşleştirin."
+      }
     }
   },
   "dashboardPopout": {

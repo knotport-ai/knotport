@@ -30,7 +30,9 @@ const tabsListVariants = cva(
         default: 'bg-muted',
         line: 'gap-1 bg-transparent',
         // Section pills on a page: no track, the active pill takes the list-row selected fill.
-        pill: 'gap-1 bg-transparent p-0'
+        pill: 'gap-1 bg-transparent p-0',
+        // A borderless switcher on a floating panel: a tonal track, the active segment lifted in both themes.
+        tonal: 'gap-0.5 bg-modal-tonal-surface-hover'
       },
       size: {
         default: 'group-data-[orientation=horizontal]/tabs:h-9',
@@ -75,6 +77,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         'group-data-[size=sm]/tabs-list:gap-1 group-data-[size=sm]/tabs-list:text-xs',
         'group-data-[variant=pill]/tabs-list:flex-none group-data-[variant=pill]/tabs-list:border-0 group-data-[variant=pill]/tabs-list:px-2.5 group-data-[variant=pill]/tabs-list:data-[state=active]:bg-list-row-selected group-data-[variant=pill]/tabs-list:hover:bg-list-row-hover dark:group-data-[variant=pill]/tabs-list:data-[state=active]:bg-list-row-selected',
         'group-data-[size=segmented]/tabs-list:h-6 group-data-[size=segmented]/tabs-list:text-xs',
+        'group-data-[variant=tonal]/tabs-list:border-0 group-data-[variant=tonal]/tabs-list:text-muted-foreground group-data-[variant=tonal]/tabs-list:data-[state=active]:bg-settings-segment-active group-data-[variant=tonal]/tabs-list:data-[state=active]:text-foreground group-data-[variant=tonal]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=tonal]/tabs-list:data-[state=active]:bg-settings-segment-active dark:group-data-[variant=tonal]/tabs-list:data-[state=active]:shadow-none',
         'group-data-[size=header]/tabs-list:h-full group-data-[size=header]/tabs-list:flex-none group-data-[size=header]/tabs-list:border-0 group-data-[size=header]/tabs-list:px-0 group-data-[size=header]/tabs-list:py-0 group-data-[size=header]/tabs-list:text-xs group-data-[size=header]/tabs-list:font-normal group-data-[size=header]/tabs-list:data-[state=active]:font-medium group-data-[size=header]/tabs-list:group-data-[orientation=horizontal]/tabs:after:bottom-[-1px]',
         'data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground',
         'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100',

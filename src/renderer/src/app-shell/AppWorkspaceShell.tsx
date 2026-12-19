@@ -51,7 +51,6 @@ const PendingNativeChatCreation = lazy(
 )
 const ActivityPrototypePage = lazy(() => import('../components/activity/ActivityPrototypePage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
-const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
     default: module.HandToBotFlow
@@ -171,7 +170,6 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'automations' ? <AutomationsPage /> : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
-      {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'contact-chat' ? (
         <Suspense fallback={<ConversationPageSkeleton />}>
           <ContactChatPage />

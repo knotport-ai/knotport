@@ -1100,18 +1100,6 @@
   "auto.components.linear.scope.selector.89f6580dbf": {
     "ko": "팀 검색..."
   },
-  "auto.components.mobile.MobilePage.e17393c6a3": {
-    "ko": "휴대폰 미리보기"
-  },
-  "auto.components.mobile.PhoneCarousel.93217b41c1": {
-    "ko": "워크트리 목록"
-  },
-  "auto.components.mobile.slides.TerminalSlide.8d6516312d": {
-    "ko": "터미널 2개 · claude 활성"
-  },
-  "auto.components.mobile.slides.WorktreeListSlide.17f9e0d226": {
-    "ko": "최근"
-  },
   "auto.components.new.workspace.ProjectCombobox.empty": {
     "ko": "검색과 일치하는 프로젝트가 없습니다."
   },

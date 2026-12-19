@@ -1,4 +1,3 @@
-import { isMobilePageDisabled } from '@/constants/mobile-phone'
 import { isProjectGroupHookTrustKey } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { normalizeExplorerDisplayRootByWorktree } from '../../../../../shared/file-listing/file-explorer-display-root'
 import type { AppState } from '../../types'
@@ -135,11 +134,13 @@ export function sanitizeWorkspaceCleanupDismissals(
 }
 
 export function sanitizeHydratedActiveView(
-  value: PersistedUIState['activeView'],
+  // Disk can hold a view this build retired (an older 'mobile'), whatever the persisted type says.
+  value: unknown,
   _webClient = isWebClientLocation()
 ): TopLevelView {
-  // Why: older data (pre-activeView) or a removed/unavailable view falls back to terminal rather than rendering nothing.
-  if (!isTopLevelView(value) || value === 'plugins' || isMobilePageDisabled(value)) {
+  // Why: older data (pre-activeView) or a removed view (Plugins, or Phone before it became the rail's popover) falls
+  // back to terminal rather than rendering nothing.
+  if (!isTopLevelView(value) || value === 'plugins') {
     return 'terminal'
   }
   return value

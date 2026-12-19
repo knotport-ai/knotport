@@ -1,4 +1,3 @@
-import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { useState } from 'react'
 import { Check, Loader2, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,7 +9,7 @@ import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
-import { MOBILE_SETTING_ANCHORS } from '../../settings/mobile/mobile-pane-search'
+import { openPhonePairingPopover } from '../popover/phone-pairing-popover-store'
 import { FLOATING_GLASS_CARD } from '@/components/ui/floating-glass'
 import { StatusBadge } from '@/components/ui/status-badge'
 
@@ -271,17 +270,15 @@ export function DesktopPairingNotificationCard({
             t('auto.components.mobile.DesktopPairingNotificationToast.revoke', 'Revoke')
           )}
         </Button>
-        {notification.scope !== 'mobile' || !MOBILE_PHONE_COMING_SOON ? (
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="sm-notice"
-            disabled={isRevoking}
-            onClick={onManage}
-          >
-            {t('auto.components.mobile.DesktopPairingNotificationToast.manage', 'Manage')}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="sm-notice"
+          disabled={isRevoking}
+          onClick={onManage}
+        >
+          {t('auto.components.mobile.DesktopPairingNotificationToast.manage', 'Manage')}
+        </Button>
         <Button
           type="button"
           variant="default"
@@ -309,19 +306,16 @@ export function showDesktopPairingNotificationToast(
 
   const openSettings = (): void => {
     if (notification.scope === 'mobile') {
-      deps.openSettingsTarget({
-        pane: 'mobile',
-        repoId: null,
-        sectionId: MOBILE_SETTING_ANCHORS.devices
-      })
+      // Phones are managed in the rail's Phone popover, beside whatever the owner was doing.
+      openPhonePairingPopover('paired')
     } else {
       deps.openSettingsTarget({
         pane: 'servers',
         repoId: null,
         sectionId: 'share-computer'
       })
+      deps.openSettingsPage()
     }
-    deps.openSettingsPage()
     toast.dismiss(id)
   }
 

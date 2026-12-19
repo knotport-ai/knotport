@@ -2991,8 +2991,6 @@
         "f000b2ff76": "No hay ningún worktree activo",
         "7a64b31991": "La creación de terminales locales no está disponible mientras haya un host remoto activo",
         "ef223fbb6b": "Un dispositivo intentó conectarse pero no está emparejado",
-        "11992d0337": "Si este era su teléfono u otro cliente Knotport, vuelva a vincularlo desde Configuración → Móvil.",
-        "6573cfe955": "Open Mobile Settings",
         "unresolvedTerminalWorktreeOwner": "La creación de terminal no está disponible porque no se pudo resolver el propietario del árbol de trabajo",
         "unsent_notes_close_canceled": "La pestaña del navegador {{value0}} tiene notas sin enviar y el usuario la mantuvo abierta"
       },
@@ -7211,7 +7209,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "Buscar",
-          "1b5c41caee": "Knotport Móvil",
           "f323383e9a": "Automatizaciones",
           "fee535205b": "Tareas",
           "artifacts": "Artefactos",
@@ -16288,40 +16285,20 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "Continuar",
-          "3f90dbd274": "Hecho",
           "b622eba64d": "Atrás",
           "65b3f2e8bc": "Generando…",
           "27735e5f4e": "QR de emparejamiento",
-          "010dddcf27": "Copiar código de emparejamiento",
-          "4c1df4eba7": "¿No puedes escanear?",
           "85067b9e06": "Actualizar interfaces de red",
           "dfd2aa9d5d": "Red",
-          "3960f5c339": "Paso 2 de 2",
           "3241f3c26a": "QR de instalación",
           "aa97420ba4": "Copiar enlace de instalación",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "Escanea este QR de descarga con la cámara de tu teléfono. ¿Ya tienes Knotport Mobile? Continúa al paso 2 para ver el QR de emparejamiento.",
-          "0d9b33299e": "Descarga la app.",
-          "92ddfdfa1f": "Paso 1 de 2",
           "ff48d9d520": "Emparejar otro dispositivo",
           "f9cbf4bb53": "Revocar dispositivo",
           "34f878d04f": "Revocar {{value0}}",
-          "94829abdb1": "Emparejado",
-          "266c18c105": "Abre Knotport Mobile para continuar donde lo dejaste o emparejar otro dispositivo.",
-          "5410d55d79": "Knotport Mobile",
-          "10d27b4cba": "Empezar",
-          "da1d5e5ed0": "Disponible en",
-          "ec0607bf66": "Plataformas móviles compatibles",
-          "b4ccce5cb7": "Controla Knotport desde tu teléfono. Consulta el estado de los agentes, revisa los cambios e inicia tareas cuando estés lejos de tu escritorio.",
-          "cd4e5e816f": "Tus espacios de trabajo, en tu bolsillo.",
           "a6cffbbb0b": "Generar código",
-          "e59a252eca": "Regenerar código",
-          "d0b52871ce": "Tus teléfonos están emparejados.",
-          "051978a785": "Tu teléfono está emparejado.",
           "pairingQrError": "Este código de emparejamiento no se pudo representar como código QR. Cópialo en Knotport Mobile.",
-          "directAddressDisclosure": "Conexión local",
           "directAddressHint": "Opcional. Elige la dirección Wi‑Fi o Tailscale que el teléfono usará cuando esté cerca — suele ser más rápido que Relay. Relay sigue funcionando cuando estás fuera.",
           "pairingCodeReady": "Código de emparejamiento listo",
           "noRelayCode": "No hay código de emparejamiento disponible",
@@ -16329,16 +16306,12 @@
           "qrSignInRequired": "Inicia sesión para crear un código de emparejamiento de Relay",
           "qrRenderFailed": "No se pudo generar el código QR; copia el código de abajo",
           "qrGeneratePrompt": "Genera un código de emparejamiento para continuar",
-          "pairThisMac": "Empareja este Mac.",
-          "pairThisPc": "Empareja este PC.",
-          "pairThisComputer": "Empareja este equipo.",
           "androidHelp": {
             "guide": "Guía de instalación"
           },
           "openAppAndScan": "Abre Knotport Mobile, toca <strong>Emparejar escritorio</strong> y escanea el código."
         },
         "MobilePage": {
-          "e17393c6a3": "Vista previa del teléfono",
           "baea63c445": "No se pudo copiar el enlace",
           "fad833de8d": "Enlace de instalación copiado",
           "6a66e38943": "No se pudo copiar el código de emparejamiento",
@@ -16350,67 +16323,12 @@
           "diagnosticsCopied": "Diagnóstico copiado",
           "diagnosticsCopyFailed": "No se pudieron copiar los diagnósticos"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "Cerrar · Esc",
-          "9883b58693": "Cerrar Knotport Mobile",
-          "fb5f28330e": "Mostrar en la barra lateral",
-          "c669abcf8f": "Ocultar de la barra lateral",
-          "e1c7b4a92d": "Configúralo en Ajustes > Móvil.",
-          "f3d8e5b71a": "Vuelve a añadir el acceso directo a la barra lateral."
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "Sesión terminal",
-          "93217b41c1": "Lista de worktrees",
-          "89c7713645": "Pantalla de inicio de Knotport Móvil"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "Descargar APK",
               "openAppStore": "Abrir App Store"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "Tareas",
-            "cf3f98fa3f": "Desconectado",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Escritorios",
-            "af761a0c0d": "Ajustes",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "Retoma donde lo dejaste",
-            "c2a0215163": "Esperando respuesta",
-            "0c14dac908": "2 min",
-            "609517273b": "Trabajando",
-            "005afbad3d": "ahora",
-            "04a94cadee": "40 worktrees · 5 activos",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "Emparejar un equipo",
-            "d08ee9c466": "Nuevo espacio de trabajo",
-            "aa44b4a6b2": "Explora tus issues y revisiones",
-            "eda5c8d01b": "Automatizaciones",
-            "cd2ad5b641": "Programa trabajo para los agentes y consulta las ejecuciones"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Enviar",
-            "69334b4b10": "Dictado de voz",
-            "29f2d13839": "Escribe un comando…",
-            "fa22927f13": "Pegar",
-            "985373052e": "Cambiar al modo teléfono",
-            "606aa93192": "Archivos",
-            "94febb0976": "Control de código fuente",
-            "8d6516312d": "2 terminales · claude activo",
-            "8fd998acd3": "Atrás"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "Activo",
-            "79a24ff530": "Fijado",
-            "22971156df": "Repositorio",
-            "17f9e0d226": "Reciente",
-            "0e3e809a4b": "Filtrar",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Atrás"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -23624,7 +23542,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "Teléfono · Próximamente"
+      "popover": {
+        "title": "Emparejar teléfono",
+        "installTitle": "Obtén Knotport Mobile",
+        "installHint": "Escanea con la cámara del teléfono para instalarla y vuelve para emparejarlo.",
+        "codeCopied": "Código copiado",
+        "lanCodeIntro": "¿En la misma red? Elige «Introducir un código» y escribe:",
+        "copyCode": "Copiar código",
+        "copyLink": "Copiar enlace",
+        "regenerate": "Regenerar",
+        "pairedOn": "Emparejado el {{date}}",
+        "activeNow": "Activo ahora",
+        "lastSeen": "Visto por última vez el {{date}}",
+        "notConnectedYet": "Aún sin conectar",
+        "noDevices": "Todavía no hay teléfonos emparejados con este ordenador.",
+        "loadingDevices": "Cargando teléfonos emparejados…",
+        "gatewayConnected": "{{gateway}} · Conectado",
+        "gatewayConnecting": "{{gateway}} · Conectando…",
+        "gatewayRoute": "Gateways · {{route}}",
+        "getApp": "Obtener la app",
+        "pairedCount": "{{count}} emparejados",
+        "close": "Cerrar",
+        "pairTab": "Emparejar dispositivo",
+        "pairedTab": "Emparejados ({{count}})",
+        "unpairedDeviceHint": "Si era tu teléfono u otro cliente Knotport, vuelve a emparejarlo."
+      }
     }
   },
   "dashboardPopout": {
