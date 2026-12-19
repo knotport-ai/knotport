@@ -18,14 +18,20 @@ import {
   quiesceAndSnapshotDatabase,
   runBaseRefExporter,
   seedRealOrchestrationDb,
-  seedStubState
+  seedStubState,
+  terminateDaemonChildren
 } from '../exporters/trial-lifecycle.mjs'
+import { resolveAgentVersion } from './agent-stream.mjs'
 import { buildScorecardArmEntry, computeHarnessSha, getArmDefinition } from './arms.mjs'
 import { loadPriceTable, priceTrial } from './pricing.mjs'
 import { createSchemaValidators, formatAjvErrors, loadTaskSpec } from './schema-validation.mjs'
 import { aggregateScorecard, renderScorecardMarkdown } from './scorecard.mjs'
 import { buildSeededArmSchedule, parseArmList } from './track-b.mjs'
-import { createTrackCLiveDriver, prepareTrackCLiveBundle } from './track-c-live-driver.mjs'
+import {
+  createTrackCLiveDriver,
+  prepareTrackCLiveBundle,
+  TRACK_C_LIVE_WALL_BUDGET_MS
+} from './track-c-live-driver.mjs'
 import { runEndStateVerifier } from './verify.mjs'
 import {
   findTaskDirById,
@@ -114,7 +120,7 @@ export async function runSingleTrackCTrial({
   stub = false,
   keepFailed = false,
   tempParent = os.tmpdir(),
-  wallBudgetMs = 600_000,
+  wallBudgetMs = TRACK_C_LIVE_WALL_BUDGET_MS,
   tokenBudget = 2_000_000,
   priceTable,
   initDatabase = null,
@@ -281,6 +287,9 @@ export async function runSingleTrackCTrial({
     if (daemon) {
       await daemon.stop()
     }
+    if (!stub) {
+      await terminateDaemonChildren(homeDir)
+    }
     if (conditionSet) {
       await conditionSet.dispose()
     }
@@ -307,7 +316,7 @@ export async function runTrackCLive({
   keepFailed = false,
   outDir = null,
   tempParent = os.tmpdir(),
-  wallBudgetMs = 600_000,
+  wallBudgetMs = TRACK_C_LIVE_WALL_BUDGET_MS,
   tokenBudget = 2_000_000,
   initDatabase = null,
   stubDriver = null,
@@ -416,7 +425,7 @@ export async function runTrackCLive({
       id,
       model,
       agent,
-      agentVersion: stub ? 'stub-1.0.0' : null,
+      agentVersion: stub ? 'stub-1.0.0' : resolveAgentVersion(agent),
       harnessSha: computeHarnessSha(id, { repoRoot: resolvedRepo })
     })
   )
@@ -511,7 +520,7 @@ export function parseTrackCArgs(argv) {
     tempParent: flags.get('temp-dir') ?? os.tmpdir(),
     wallBudgetMs: flags.has('wall-budget-ms')
       ? Number.parseInt(flags.get('wall-budget-ms'), 10)
-      : 600_000,
+      : TRACK_C_LIVE_WALL_BUDGET_MS,
     tokenBudget: flags.has('token-budget')
       ? Number.parseInt(flags.get('token-budget'), 10)
       : 2_000_000,

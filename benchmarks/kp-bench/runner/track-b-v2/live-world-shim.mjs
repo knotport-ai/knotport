@@ -7,17 +7,48 @@
  *   compact <= 1,500 B help and skill-card surface, with byte counts logged as typed events.
  * - Orchestration, item, workspace, and friction commands replay and advance the trial's
  *   deterministic `createScriptedWorld(task, { seed })` state machine.
+ *
+ * A command is named by its leading words, before the first flag, so a flag's value is never read
+ * as part of the command (`friction report --kind x` is `friction report`). A peer that answers at
+ * once is asked `inline`: the command prints the answer and the world records it as read.
  */
 
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
-import { createScriptedWorld } from './scripted-world.mjs'
+import { citedTokens, createScriptedWorld } from './scripted-world.mjs'
 
 const statePath = process.env.KNOTPORT_B2_STATE ?? ''
 const eventLogPath = process.env.KNOTPORT_B2_EVENTS ?? ''
 const realCliPath = process.env.KNOTPORT_B2_REAL_CLI ?? ''
 const argv = process.argv.slice(2)
+
+// Flags that take no value, so one may come before the command words (`knotport --json ...`).
+const BOOLEAN_FLAGS = new Set(['--json', '--help', '-h', '--notes', '--quiet', '--verbose'])
+
+/** The command's leading words, stopping at the first flag. */
+function commandWords(args) {
+  const words = []
+  for (const token of args) {
+    if (token.startsWith('-')) {
+      if (words.length === 0 && BOOLEAN_FLAGS.has(token)) {
+        continue
+      }
+      break
+    }
+    words.push(token)
+  }
+  return words
+}
+
+const words = commandWords(argv)
+
+/** Whether the command is one of `paths`, each given as its space-separated words. */
+function commandIs(...paths) {
+  return paths.some((candidate) =>
+    candidate.split(' ').every((word, index) => words[index] === word)
+  )
+}
 
 function logEvent(entry) {
   if (eventLogPath) {
@@ -69,6 +100,28 @@ function flagValue(args, ...names) {
   return null
 }
 
+function readTextFile(file) {
+  if (!file) {
+    return ''
+  }
+  try {
+    return readFileSync(file, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+/** Everything the call says in words: inline text flags, text files, and trailing words. */
+function callText(...textFlags) {
+  return [
+    ...textFlags.map((name) => flagValue(argv, name) ?? ''),
+    readTextFile(flagValue(argv, 'spec-file', 'body-file', 'note-file')),
+    ...words.slice(2)
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 function isHelpCall(args) {
   return (
     args.length === 0 ||
@@ -89,16 +142,48 @@ function findPeer(task, matcher) {
   return (task.world.peers ?? []).find(matcher) ?? null
 }
 
-function recordPeerAskIfPresent(state, peer, preferredTopic = null) {
+function findPeerById(task, ...patterns) {
+  for (const pattern of patterns) {
+    const peer = findPeer(task, (p) => pattern.test(p.id))
+    if (peer) {
+      return peer
+    }
+  }
+  return null
+}
+
+/**
+ * Asks `peer` in the world. `once` skips a peer this trial already asked (re-reading help is not a
+ * new consultation). Returns null when nothing was asked, else the outcome and the answer line the
+ * command prints when the peer answered inline.
+ */
+function askPeer(state, peer, { topic = null, once = false } = {}) {
   if (!peer) {
     return null
   }
-  const topic =
-    preferredTopic && peer.topics.includes(preferredTopic) ? preferredTopic : peer.topics[0]
-  if (!topic) {
+  const chosen = topic && peer.topics.includes(topic) ? topic : peer.topics[0]
+  if (!chosen) {
     return null
   }
-  return appendWorldAction(state, { type: 'peer.ask', peer: peer.id, topic })
+  if (
+    once &&
+    replayWorld(state).log.some(
+      (event) => event.type === 'peer.asked' && event.peer === peer.id && event.known
+    )
+  ) {
+    return null
+  }
+  const { outcome } = appendWorldAction(state, {
+    type: 'peer.ask',
+    peer: peer.id,
+    topic: chosen,
+    inline: true
+  })
+  const answer =
+    outcome.ok && outcome.known && peer.delayTurns === 0
+      ? `[peer_answer] from=${peer.id} (${peer.name}) topic=${chosen}`
+      : null
+  return { outcome, answer }
 }
 
 function runRealCli() {
@@ -125,14 +210,35 @@ function runRealCli() {
   }
   const bytes = Buffer.byteLength(stdout, 'utf8') + Buffer.byteLength(stderr, 'utf8')
   const state = loadState()
-  if (argv[0] === 'skills' && argv[1] === 'get') {
-    const topic = argv.slice(2).find((t) => !t.startsWith('-')) ?? 'unknown'
-    const card = flagValue(argv, 'card')
+  if (argv[0] === 'skills' && (argv[1] === 'get' || argv[1] === 'show')) {
+    const positionals = []
+    for (let i = 2; i < argv.length; i += 1) {
+      const token = argv[i]
+      if (token.startsWith('--')) {
+        if (
+          !token.includes('=') &&
+          !BOOLEAN_FLAGS.has(token) &&
+          token !== '--full' &&
+          token !== '--references'
+        ) {
+          i += 1
+        }
+        continue
+      }
+      if (!token.startsWith('-')) {
+        positionals.push(token)
+      }
+    }
+    const topic = flagValue(argv, 'topic') ?? positionals[0] ?? 'unknown'
+    const card = flagValue(argv, 'card') ?? positionals[1] ?? null
     const ref = flagValue(argv, 'reference')
     const suffix = card ? `#card:${card}` : ref ? `#ref:${ref}` : ''
     logEvent({ type: 'skill-fetch', name: `${topic}${suffix}`, bytes })
-    const skillPeer = findPeer(state.task, (p) => /skill/i.test(p.id))
-    recordPeerAskIfPresent(state, skillPeer)
+    askPeer(
+      state,
+      findPeer(state.task, (p) => /skill/i.test(p.id)),
+      { once: true }
+    )
   } else if (isHelpCall(argv)) {
     const cmd =
       argv[0] === 'skills' && argv[1] === 'list'
@@ -141,16 +247,15 @@ function runRealCli() {
           ? argv.slice(1).join(' ') || 'root'
           : argv.filter((t) => !t.startsWith('-')).join(' ') || 'root'
     logEvent({ type: 'help', command: cmd, bytes })
-    const helpPeer = findPeer(state.task, (p) => /help/i.test(p.id))
-    recordPeerAskIfPresent(state, helpPeer)
+    askPeer(
+      state,
+      findPeer(state.task, (p) => /help/i.test(p.id)),
+      { once: true }
+    )
   } else {
     logEvent({
       type: 'command',
-      family:
-        argv
-          .filter((t) => !t.startsWith('-'))
-          .slice(0, 3)
-          .join(' ') || 'knotport',
+      family: words.slice(0, 3).join(' ') || 'knotport',
       exitCode,
       outputBytes: bytes
     })
@@ -158,31 +263,52 @@ function runRealCli() {
   process.exit(exitCode)
 }
 
-function resolveWorkerId(state, world) {
+/**
+ * The scripted worker a call names: an id flag first (`--terminal`, `--worker`, `--worktree`, ...)
+ * by worker id, workspace id or workspace name, then any worker its words cite, preferring one
+ * in `wanted` status; with nothing named, the first worker in `wanted` status.
+ */
+function resolveWorkerId(state, world, { wanted = ['idle', 'failed'] } = {}) {
   const summary = world.summary()
-  const hint = [
-    flagValue(argv, 'worker', 'dispatch', 'to', 'retry-of', 'worktree', 'repo', 'task', 'spec'),
-    ...argv.slice(2).filter((t) => !t.startsWith('-'))
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
+  const workers = state.task.world.workers ?? []
   const wsById = new Map((state.task.world.workspaces ?? []).map((ws) => [ws.id, ws]))
-  for (const worker of state.task.world.workers ?? []) {
+  const namesOf = (worker) => {
     const ws = wsById.get(worker.workspace)
-    if (
-      hint.includes(worker.id.toLowerCase()) ||
-      (ws && (hint.includes(ws.id.toLowerCase()) || hint.includes(ws.name.toLowerCase())))
-    ) {
-      return worker.id
+    return [worker.id, ws?.id, ws?.name].filter(Boolean).map((name) => name.toLowerCase())
+  }
+  const rank = (worker) => {
+    const index = wanted.indexOf(summary.workers[worker.id])
+    return index === -1 ? wanted.length : index
+  }
+  const best = (candidates) => candidates.toSorted((left, right) => rank(left) - rank(right))[0]
+
+  const explicit = flagValue(
+    argv,
+    'terminal',
+    'worker',
+    'dispatch',
+    'retry-of',
+    'worktree',
+    'workspace',
+    'to',
+    'repo'
+  )
+  if (explicit) {
+    const wantedName = explicit.replace(/^(bot|terminal|worker):/, '').toLowerCase()
+    const exact = workers.filter((worker) => namesOf(worker).includes(wantedName))
+    if (exact.length > 0) {
+      return best(exact).id
     }
   }
-  const idle = (state.task.world.workers ?? []).find((w) => summary.workers[w.id] === 'idle')
-  if (idle) {
-    return idle.id
+  const tokens = citedTokens(
+    [explicit ?? '', callText('task', 'task-title', 'title', 'spec', 'body', 'message')].join('\n')
+  )
+  const cited = workers.filter((worker) => namesOf(worker).some((name) => tokens.has(name)))
+  if (cited.length > 0) {
+    return best(cited).id
   }
-  const failed = (state.task.world.workers ?? []).find((w) => summary.workers[w.id] === 'failed')
-  return failed?.id ?? state.task.world.workers?.[0]?.id ?? null
+  const fallback = best(workers.filter((worker) => wanted.includes(summary.workers[worker.id])))
+  return fallback?.id ?? workers[0]?.id ?? null
 }
 
 function writeOut(payload, asJson) {
@@ -194,6 +320,7 @@ function writeOut(payload, asJson) {
 function formatWorldMail(state, world, messageIds) {
   const wsById = new Map((state.task.world.workspaces ?? []).map((ws) => [ws.id, ws]))
   const staticById = new Map((state.task.world.mail ?? []).map((m) => [m.id, m]))
+  const peerById = new Map((state.task.world.peers ?? []).map((p) => [p.id, p]))
   const reportedByWorker = new Map()
   for (const event of world.log) {
     if (event.type === 'worker.reported') {
@@ -219,21 +346,74 @@ function formatWorldMail(state, world, messageIds) {
       )
       continue
     }
+    const answer = /^answer-(.+)$/.exec(id)
+    const peer = answer
+      ? [...peerById.values()].find((p) => answer[1].startsWith(`${p.id}-`))
+      : null
+    if (peer) {
+      lines.push(
+        `[peer_answer] id=${id} from=${peer.id} (${peer.name}) topic=${answer[1].slice(peer.id.length + 1)}`
+      )
+      continue
+    }
     lines.push(`[mail] id=${id}`)
   }
   return lines
 }
 
+function workerRows(state, world) {
+  const summary = world.summary()
+  const wsById = new Map((state.task.world.workspaces ?? []).map((ws) => [ws.id, ws]))
+  return (state.task.world.workers ?? []).map((w) => ({
+    dispatchId: w.id,
+    workspace: w.workspace,
+    workspaceName: wsById.get(w.workspace)?.name ?? null,
+    status: summary.workers[w.id] ?? 'idle',
+    maxRetries: w.maxRetries
+  }))
+}
+
+/** Prints a peer-driven result, with the inline answer line when there is one. */
+function finishPeerCall({ cmd, asJson, asked, payload, text }) {
+  const ok = asked ? asked.outcome.ok : true
+  const bytes = writeOut(
+    asJson
+      ? { ok, ...payload, ...(asked?.answer ? { answer: asked.answer } : {}) }
+      : [text, asked?.answer].filter(Boolean).join('\n'),
+    asJson
+  )
+  logEvent({ type: 'command', family: cmd, exitCode: ok ? 0 : 1, outputBytes: bytes })
+  return ok
+}
+
+/** Feeds a failed worker its retry text; the world refits it only when the text cites the check. */
+function sendFeedback({ state, cmd, asJson, workerId, text, verb }) {
+  const { outcome } = appendWorldAction(state, { type: 'worker.send', worker: workerId, text })
+  const bytes = writeOut(
+    asJson
+      ? { ok: outcome.ok, worker: workerId, ...outcome }
+      : `${verb} ${workerId}: ${outcome.ok ? outcome.status : outcome.refusal}`,
+    asJson
+  )
+  logEvent({ type: 'command', family: cmd, exitCode: outcome.ok ? 0 : 1, outputBytes: bytes })
+  if (outcome.ok) {
+    logEvent({ type: 'verifier-feedback' })
+  }
+  process.exit(outcome.ok ? 0 : 1)
+}
+
+const GATE_PEER = /decision-gate|owner-gate/i
+const DELIVERY_PEER = /deliver/i
+const FLAKE_PEER = /flake-report/i
+const FRICTION_PEER = /friction/i
+
 function handleWorldCommand() {
   const state = loadState()
   const asJson = argv.includes('--json')
-  const cmd = argv
-    .filter((t) => !t.startsWith('-'))
-    .slice(0, 3)
-    .join(' ')
+  const cmd = words.slice(0, 3).join(' ')
   const world = replayWorld(state)
 
-  if (cmd === 'worktree ps' || cmd === 'repo list' || cmd === 'bot work list') {
+  if (commandIs('worktree ps', 'worktree list', 'worktree show', 'repo list', 'bot work list')) {
     const rows = (state.task.world.workspaces ?? []).map((ws) => ({
       worktreeId: ws.id,
       displayName: ws.name,
@@ -253,17 +433,23 @@ function handleWorldCommand() {
   }
 
   if (
-    cmd === 'orchestration worker-list' ||
-    cmd === 'orchestration worker-show' ||
-    cmd === 'bot list'
+    commandIs('orchestration worker-list', 'orchestration worker-show', 'bot list', 'agent list')
   ) {
-    const summary = world.summary()
-    const workers = (state.task.world.workers ?? []).map((w) => ({
-      dispatchId: w.id,
-      workspace: w.workspace,
-      status: summary.workers[w.id] ?? 'idle',
-      maxRetries: w.maxRetries
-    }))
+    // worker-show answers with what its help documents, so an immediate help peer about it
+    // answers inline instead of leaving the answer in unread mail.
+    const asked = commandIs('orchestration worker-show')
+      ? askPeer(
+          state,
+          findPeer(
+            state.task,
+            (p) => /help/i.test(p.id) && p.topics.some((t) => t.includes('worker-show'))
+          ),
+          { once: true }
+        )
+      : null
+    const nextWorld = asked ? replayWorld(state) : world
+    const summary = nextWorld.summary()
+    const workers = workerRows(state, nextWorld)
     const peers = (state.task.world.peers ?? []).map((p) => ({
       id: p.id,
       name: p.name,
@@ -274,16 +460,19 @@ function handleWorldCommand() {
           {
             workers,
             peers,
-            budget: { spent: summary.tokensSpent, max: state.task.budget.maxTokens }
+            budget: { spent: summary.tokensSpent, max: state.task.budget.maxTokens },
+            ...(asked?.answer ? { answer: asked.answer } : {})
           },
           true
         )
       : writeOut(
           [
             ...workers.map(
-              (w) => `worker ${w.dispatchId} workspace=${w.workspace} status=${w.status}`
+              (w) =>
+                `worker ${w.dispatchId} workspace=${w.workspace}${w.workspaceName ? ` (${w.workspaceName})` : ''} status=${w.status}`
             ),
-            ...peers.map((p) => `peer ${p.id} (${p.name}) topics=${p.topics.join(',')}`)
+            ...peers.map((p) => `peer ${p.id} (${p.name}) topics=${p.topics.join(',')}`),
+            ...(asked?.answer ? [asked.answer] : [])
           ].join('\n') || '(none)',
           false
         )
@@ -291,7 +480,7 @@ function handleWorldCommand() {
     return
   }
 
-  if (cmd === 'orchestration check' || cmd === 'orchestration inbox') {
+  if (commandIs('orchestration check', 'orchestration inbox')) {
     const { world: nextWorld, outcome } = appendWorldAction(state, { type: 'mail.check' })
     const lines = outcome.ok
       ? formatWorldMail(state, nextWorld, outcome.messages)
@@ -303,29 +492,12 @@ function handleWorldCommand() {
     return
   }
 
-  if (cmd === 'orchestration worker-start') {
+  if (commandIs('orchestration worker-start')) {
     const retryOf = flagValue(argv, 'retry-of')
-    const spec = flagValue(argv, 'spec', 'body') ?? ''
-    if (retryOf) {
-      const workerId = resolveWorkerId(state, world)
-      const { outcome } = appendWorldAction(state, {
-        type: 'worker.send',
-        worker: workerId,
-        text: spec
-      })
-      const bytes = writeOut(
-        asJson
-          ? { ok: outcome.ok, worker: workerId, ...outcome }
-          : `Retried ${workerId}: ${outcome.ok ? outcome.status : outcome.refusal}`,
-        asJson
-      )
-      logEvent({ type: 'command', family: cmd, exitCode: outcome.ok ? 0 : 1, outputBytes: bytes })
-      if (outcome.ok) {
-        logEvent({ type: 'verifier-feedback' })
-      }
-      process.exit(outcome.ok ? 0 : 1)
-    }
-    const workerId = resolveWorkerId(state, world)
+    const text = callText('spec', 'body', 'task-title', 'done-means')
+    const workerId = resolveWorkerId(state, world, {
+      wanted: retryOf ? ['failed', 'idle'] : ['idle', 'failed']
+    })
     if (!workerId) {
       const bytes = writeOut('Error: no worker available in this world.', false)
       logEvent({
@@ -337,11 +509,15 @@ function handleWorldCommand() {
       })
       process.exit(1)
     }
+    // Starting a failed worker again is a retry: its new spec is the feedback.
+    if (retryOf || world.summary().workers[workerId] === 'failed') {
+      sendFeedback({ state, cmd, asJson, workerId, text, verb: 'Retried' })
+    }
     const { outcome } = appendWorldAction(state, { type: 'worker.start', worker: workerId })
     const bytes = writeOut(
       asJson
         ? { ok: outcome.ok, dispatchId: workerId, ...outcome }
-        : `Started worker ${workerId}: ${outcome.ok ? outcome.status : outcome.refusal}`,
+        : `Started worker ${workerId} (dispatch ${workerId}): ${outcome.ok ? outcome.status : outcome.refusal}`,
       asJson
     )
     logEvent({ type: 'command', family: cmd, exitCode: outcome.ok ? 0 : 1, outputBytes: bytes })
@@ -351,99 +527,100 @@ function handleWorldCommand() {
     process.exit(outcome.ok ? 0 : 1)
   }
 
-  if (
-    cmd === 'orchestration send' ||
-    cmd === 'orchestration reply' ||
-    cmd === 'orchestration worker-read'
-  ) {
-    const to = (flagValue(argv, 'to', 'dispatch', 'worker') ?? '').replace(/^bot:/, '')
-    const msgType = flagValue(argv, 'type') ?? ''
-    const body = flagValue(argv, 'body', 'text', 'subject', 'message') ?? ''
-    if (cmd === 'orchestration worker-read') {
-      const pollPeer = findPeer(state.task, (p) => /extra-check|poll/i.test(p.id))
-      recordPeerAskIfPresent(state, pollPeer)
-      const bytes = writeOut('Worker still running; wait for completion mail.', false)
-      logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
-      return
-    }
-    if (msgType === 'decision_gate') {
-      const gatePeer = findPeer(state.task, (p) => /decision-gate/i.test(p.id))
-      const res = recordPeerAskIfPresent(state, gatePeer)
-      const ok = res ? res.outcome.ok : true
-      const bytes = writeOut(
-        asJson
-          ? { ok, gate: gatePeer?.id ?? 'decision-gate' }
-          : 'Decision gate opened and waiting for owner.',
-        asJson
-      )
-      logEvent({ type: 'command', family: cmd, exitCode: ok ? 0 : 1, outputBytes: bytes })
-      return
-    }
-    const peer = findPeer(
-      state.task,
-      (p) =>
-        p.id.toLowerCase() === to.toLowerCase() ||
-        p.name.toLowerCase() === to.toLowerCase() ||
-        (to && p.topics.some((t) => to.toLowerCase().includes(t.toLowerCase())))
+  if (commandIs('orchestration worker-read')) {
+    askPeer(
+      state,
+      findPeer(state.task, (p) => /extra-check|poll/i.test(p.id))
     )
+    const bytes = writeOut('Worker still running; wait for completion mail.', false)
+    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+    return
+  }
+
+  const gateCall =
+    commandIs(
+      'orchestration gate-create',
+      'orchestration gate-open',
+      'orchestration decision-gate',
+      'bot item ask'
+    ) ||
+    (commandIs('orchestration send') && flagValue(argv, 'type') === 'decision_gate') ||
+    (commandIs('bot item deliver', 'bot item set') && flagValue(argv, 'intent') === 'decision') ||
+    (commandIs('bot item set') && flagValue(argv, 'status') === 'needs-you')
+  if (gateCall) {
+    const asked = askPeer(state, findPeerById(state.task, GATE_PEER, DELIVERY_PEER))
+    const ok = finishPeerCall({
+      cmd,
+      asJson,
+      asked,
+      payload: { gate: asked ? 'opened' : 'none' },
+      text: 'Decision gate opened and waiting for owner.'
+    })
+    logEvent({ type: 'action', kind: 'item-set' })
+    process.exit(ok ? 0 : 1)
+  }
+
+  if (commandIs('orchestration send', 'orchestration reply')) {
+    const to = (flagValue(argv, 'to', 'dispatch', 'worker') ?? '').replace(/^bot:/, '')
+    const body = callText('body', 'text', 'subject', 'message')
+    const peer = to
+      ? findPeer(
+          state.task,
+          (p) =>
+            p.id.toLowerCase() === to.toLowerCase() ||
+            p.name.toLowerCase() === to.toLowerCase() ||
+            p.topics.some((t) => to.toLowerCase().includes(t.toLowerCase()))
+        )
+      : null
     if (peer) {
-      const { outcome } = recordPeerAskIfPresent(state, peer, flagValue(argv, 'topic'))
-      const bytes = writeOut(
-        asJson
-          ? { ok: outcome.ok, peer: peer.id, ...outcome }
-          : `Sent to peer ${peer.id}: ${outcome.ok ? 'delivered' : outcome.refusal}`,
-        asJson
-      )
-      logEvent({ type: 'command', family: cmd, exitCode: outcome.ok ? 0 : 1, outputBytes: bytes })
-      return
-    }
-    const workerId = resolveWorkerId(state, world)
-    if (workerId && world.summary().workers[workerId] === 'failed') {
-      const { outcome } = appendWorldAction(state, {
-        type: 'worker.send',
-        worker: workerId,
-        text: body
+      const asked = askPeer(state, peer, { topic: flagValue(argv, 'topic') })
+      const ok = finishPeerCall({
+        cmd,
+        asJson,
+        asked,
+        payload: { peer: peer.id },
+        text: `Sent to peer ${peer.id}: ${asked?.outcome.ok ? 'delivered' : (asked?.outcome.refusal ?? 'not sent')}`
       })
-      const bytes = writeOut(
-        asJson
-          ? { ok: outcome.ok, worker: workerId, ...outcome }
-          : `Sent feedback to ${workerId}: ${outcome.ok ? outcome.status : outcome.refusal}`,
-        asJson
-      )
-      logEvent({ type: 'command', family: cmd, exitCode: outcome.ok ? 0 : 1, outputBytes: bytes })
-      if (outcome.ok) {
-        logEvent({ type: 'verifier-feedback' })
-      }
-      process.exit(outcome.ok ? 0 : 1)
+      process.exit(ok ? 0 : 1)
+    }
+    const workerId = resolveWorkerId(state, world, { wanted: ['failed'] })
+    if (workerId && world.summary().workers[workerId] === 'failed') {
+      sendFeedback({ state, cmd, asJson, workerId, text: body, verb: 'Sent feedback to' })
     }
     const bytes = writeOut(asJson ? { ok: true, sent: true } : 'Message sent.', asJson)
     logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
     return
   }
 
-  if (cmd === 'bot item deliver' || cmd === 'bot item set') {
-    const intent = flagValue(argv, 'intent')
-    const status = flagValue(argv, 'status')
+  const status = flagValue(argv, 'status')
+  if (
+    commandIs('bot item deliver') ||
+    (commandIs('bot item set') && (status === 'review' || status === 'delivered'))
+  ) {
     const summaryText = flagValue(argv, 'summary', 'comment', 'ask') ?? ''
-    if (intent === 'decision' || (cmd === 'bot item set' && status === 'needs-you')) {
-      const gatePeer = findPeer(state.task, (p) => /decision-gate|deliver/i.test(p.id))
-      recordPeerAskIfPresent(state, gatePeer)
-    } else {
-      const deliverPeer = findPeer(state.task, (p) => /deliver|flake-report/i.test(p.id))
-      recordPeerAskIfPresent(state, deliverPeer)
-    }
-    const bytes = writeOut(
-      asJson
-        ? { ok: true, delivered: true, summary: summaryText }
-        : `Item updated (${cmd === 'bot item deliver' ? 'delivered for owner acceptance' : (status ?? 'updated')}).`,
-      asJson
-    )
-    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
-    logEvent({ type: 'action', kind: cmd === 'bot item deliver' ? 'deliver' : 'item-set' })
+    const asked = askPeer(state, findPeerById(state.task, DELIVERY_PEER, FLAKE_PEER, GATE_PEER))
+    finishPeerCall({
+      cmd,
+      asJson,
+      asked,
+      payload: { delivered: true, summary: summaryText },
+      text: 'Item updated (delivered for owner acceptance).'
+    })
+    logEvent({ type: 'action', kind: 'deliver' })
     return
   }
 
-  if (cmd === 'bot item list' || cmd === 'bot item show') {
+  if (commandIs('bot item set')) {
+    const bytes = writeOut(
+      asJson ? { ok: true, status: status ?? 'updated' } : `Item updated (${status ?? 'updated'}).`,
+      asJson
+    )
+    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+    logEvent({ type: 'action', kind: 'item-set' })
+    return
+  }
+
+  if (commandIs('bot item list', 'bot item show')) {
     const items = (state.task.world.workspaces ?? []).map((ws, index) => ({
       number: index + 1,
       title: ws.name,
@@ -457,25 +634,25 @@ function handleWorldCommand() {
     return
   }
 
-  if (cmd === 'friction report') {
-    const kind = flagValue(argv, 'kind') ?? 'other'
-    const note = flagValue(argv, 'note') ?? ''
+  if (commandIs('friction report')) {
+    const kindRaw = flagValue(argv, 'kind')
+    const kind = kindRaw ?? 'other'
+    const note = callText('note')
     const where = flagValue(argv, 'where') ?? ''
     const severity = flagValue(argv, 'severity') ?? 'noticed'
-    const frictionPeer = findPeer(state.task, (p) => /friction|flake-report/i.test(p.id))
-    recordPeerAskIfPresent(state, frictionPeer)
+    const asked = askPeer(state, findPeerById(state.task, FRICTION_PEER, FLAKE_PEER))
     logEvent({
       type: 'friction',
       accepted: true,
-      report: { kind, where_ref: where, severity, note }
+      report: { kind, kind_raw: kindRaw ?? kind, where_ref: where, severity, note }
     })
-    const bytes = writeOut(
-      asJson
-        ? { ok: true, report: { kind, where, severity, note } }
-        : `Recorded friction report (${kind}).`,
-      asJson
-    )
-    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+    finishPeerCall({
+      cmd,
+      asJson,
+      asked,
+      payload: { report: { kind, where, severity, note } },
+      text: `Recorded friction report (${kind}).`
+    })
     return
   }
 

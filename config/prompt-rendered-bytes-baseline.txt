@@ -2,7 +2,7 @@
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
 1819 rendered:bot-preamble:frontier-native
-5963 rendered:bot-preamble:guided
+5809 rendered:bot-preamble:guided
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native
@@ -14,5 +14,5 @@
 1926 skill-guides/knotport-orchestration/cards/ask-and-reply.md
 2040 skill-guides/knotport-orchestration/cards/pick-up-results.md
 2164 skill-guides/knotport-orchestration/cards/place-remote.md
-2006 skill-guides/knotport-orchestration/cards/start-a-worker.md
+1852 skill-guides/knotport-orchestration/cards/start-a-worker.md
 2085 skill-guides/knotport-orchestration/cards/teardown.md

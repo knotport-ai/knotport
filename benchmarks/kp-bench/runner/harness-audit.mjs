@@ -17,6 +17,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { parse as parseJsonc } from 'jsonc-parser'
 import { fenceDataBlock, parseCliArgs, writeProposalArtifacts } from './audit-proposal-io.mjs'
+import { resolveBundleId } from './arms.mjs'
 import { renderHarnessAuditMarkdown } from './harness-audit-markdown.mjs'
 
 export { renderHarnessAuditMarkdown } from './harness-audit-markdown.mjs'
@@ -243,7 +244,7 @@ function buildRecommendationForFinding({
     case 'passPow3': {
       const guidedBucket = candidateByArm?.guided ?? null
       const suggestGuidedOverride =
-        armId === 'frontier-native' &&
+        canonicalArmId(armId) === 'U' &&
         model !== null &&
         (!guidedBucket || guidedBucket.passPow3Rate >= metricEval.candidate)
       return {
@@ -313,23 +314,68 @@ function buildRecommendationForFinding({
   }
 }
 
+/** Canonical arm id: legacy long names map to their bundle (`frontier-native` -> `U`). */
+export function canonicalArmId(armId) {
+  return resolveBundleId(armId) ?? armId
+}
+
+/**
+ * A scorecard whose arm ids are canonical, so a historical scorecard that used legacy long names
+ * pairs with a current one. A canonical id already present wins over an alias that maps to it.
+ * Returns the normalized scorecard and the aliases it applied.
+ */
+export function normalizeScorecardArms(scorecard) {
+  const applied = {}
+  const byArm = scorecard?.aggregates?.byArm ?? {}
+  const normalizedByArm = {}
+  for (const armId of Object.keys(byArm)) {
+    if (canonicalArmId(armId) === armId) {
+      normalizedByArm[armId] = byArm[armId]
+    }
+  }
+  for (const armId of Object.keys(byArm)) {
+    const canonical = canonicalArmId(armId)
+    if (canonical !== armId && !Object.hasOwn(normalizedByArm, canonical)) {
+      normalizedByArm[canonical] = byArm[armId]
+      applied[armId] = canonical
+    }
+  }
+  const rename = (armId) => (Object.hasOwn(applied, armId) ? applied[armId] : armId)
+  return {
+    scorecard: {
+      ...scorecard,
+      aggregates: { ...scorecard?.aggregates, byArm: normalizedByArm },
+      ...(Array.isArray(scorecard?.arms)
+        ? { arms: scorecard.arms.map((entry) => ({ ...entry, id: rename(entry.id) })) }
+        : {}),
+      ...(Array.isArray(scorecard?.results)
+        ? { results: scorecard.results.map((entry) => ({ ...entry, arm: rename(entry.arm) })) }
+        : {})
+    },
+    applied
+  }
+}
+
 /**
  * Compare two consecutive Track B scorecards and emit a structured,
  * proposal-only regression audit artifact.
  */
 export function compareScorecards({
-  baseline,
-  candidate,
+  baseline: rawBaseline,
+  candidate: rawCandidate,
   thresholds: thresholdOverrides = {},
   harnessProfiles = null,
   generatedAt = new Date().toISOString()
 }) {
-  if (!baseline || typeof baseline !== 'object' || !baseline.aggregates?.byArm) {
+  if (!rawBaseline || typeof rawBaseline !== 'object' || !rawBaseline.aggregates?.byArm) {
     throw new Error('Invalid baseline scorecard: missing aggregates.byArm.')
   }
-  if (!candidate || typeof candidate !== 'object' || !candidate.aggregates?.byArm) {
+  if (!rawCandidate || typeof rawCandidate !== 'object' || !rawCandidate.aggregates?.byArm) {
     throw new Error('Invalid candidate scorecard: missing aggregates.byArm.')
   }
+  const { scorecard: baseline, applied: baselineArmAliases } = normalizeScorecardArms(rawBaseline)
+  const { scorecard: candidate, applied: candidateArmAliases } =
+    normalizeScorecardArms(rawCandidate)
 
   const thresholds = resolveThresholds(thresholdOverrides)
   const baseByArm = baseline.aggregates.byArm
@@ -489,6 +535,7 @@ export function compareScorecards({
     sharedArms,
     addedArms,
     removedArms,
+    armAliases: { baseline: baselineArmAliases, candidate: candidateArmAliases },
     armComparisons,
     findings,
     proposedHarnessProfilePatch

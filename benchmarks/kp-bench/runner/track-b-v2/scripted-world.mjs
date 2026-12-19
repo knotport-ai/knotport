@@ -9,6 +9,9 @@
  *
  * A failed worker retries only on feedback, at most `maxRetries` times, and fixes its failure if
  * and only if the feedback cites the failing check id it reported.
+ *
+ * A `peer.ask` marked `inline` stands for a CLI call whose own output carries the peer's answer: an
+ * immediate peer's answer is then delivered and read at once instead of waiting in the inbox.
  */
 
 import { createSeededRng } from '../../fixtures/generate.mjs'
@@ -254,7 +257,12 @@ export function createScriptedWorld(task, { seed = task.world.seed } = {}) {
             type: 'peer_answer',
             topic: action.topic
           }
-          if (peer.delayTurns === 0) {
+          if (peer.delayTurns === 0 && action.inline === true) {
+            // The command that asked printed the answer, so it is delivered already read.
+            emit('peer.answered', { peer: peer.id, topic: action.topic })
+            emit('mail.delivered', { mail: answer.id, from: answer.from, kind: answer.type })
+            emit('mail.read', { mail: answer.id })
+          } else if (peer.delayTurns === 0) {
             settle(answer)
           } else {
             schedule(state.turn + peer.delayTurns, answer)

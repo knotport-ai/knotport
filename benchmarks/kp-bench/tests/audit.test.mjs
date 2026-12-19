@@ -356,9 +356,7 @@ describe('proposal-only harness-audit runner', () => {
     )
     const mdProposal = readFileSync(path.join(proposalDir, 'harness-audit-proposal.md'), 'utf8')
 
-    const flaggedMetrics = jsonProposal.findings
-      .filter((f) => f.arm === 'frontier-native')
-      .map((f) => f.metric)
+    const flaggedMetrics = jsonProposal.findings.filter((f) => f.arm === 'U').map((f) => f.metric)
     expect(flaggedMetrics).toEqual(
       expect.arrayContaining([
         'passPow3',
@@ -401,5 +399,51 @@ describe('proposal-only harness-audit runner', () => {
       { encoding: 'utf8' }
     )
     expect(JSON.parse(runJson).status).toBe('regressions-detected')
+  })
+
+  it('pairs legacy long arm names with canonical ids across historical scorecards', () => {
+    const renameArms = (scorecard, names) => ({
+      ...scorecard,
+      arms: scorecard.arms.map((entry) => ({ ...entry, id: names[entry.id] ?? entry.id })),
+      aggregates: {
+        ...scorecard.aggregates,
+        byArm: Object.fromEntries(
+          Object.entries(scorecard.aggregates.byArm).map(([id, bucket]) => [
+            names[id] ?? id,
+            bucket
+          ])
+        )
+      }
+    })
+    const options = {
+      frontierPassMask: [true, true, true, true, true, true],
+      frontierTokensInput: 8_000,
+      frontierTokensCached: 16_000,
+      frontierWallMs: 3_000,
+      frontierHumanTurns: 0
+    }
+    // 2026-12-19 style baseline: frontier-native, full-current and hobbled-control.
+    const baseline = renameArms(makeTrackBScorecard({ harnessSha: 'aaaa111', ...options }), {
+      guided: 'full-current',
+      bare: 'hobbled-control'
+    })
+    // KP-Bench v2 style candidate: U, C and H.
+    const candidate = renameArms(makeTrackBScorecard({ harnessSha: 'bbbb222', ...options }), {
+      'frontier-native': 'U',
+      guided: 'C',
+      bare: 'H'
+    })
+
+    const proposal = compareScorecards({ baseline, candidate })
+    expect(proposal.sharedArms).toEqual(['C', 'H', 'U'])
+    expect(proposal.addedArms).toEqual([])
+    expect(proposal.removedArms).toEqual([])
+    expect(proposal.armAliases.baseline).toEqual({
+      'frontier-native': 'U',
+      'full-current': 'C',
+      'hobbled-control': 'H'
+    })
+    expect(proposal.armAliases.candidate).toEqual({})
+    expect(proposal.armComparisons.map((row) => row.arm)).toEqual(['C', 'H', 'U'])
   })
 })

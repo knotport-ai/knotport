@@ -177,6 +177,18 @@ describe('role-scoped discovery', () => {
     expect(bytes(wide.text)).toBeLessThanOrEqual(SEARCH_HELP_BYTE_BUDGET)
   })
 
+  it('surfaces worktree ps when searching for agents or workers status', () => {
+    for (const query of ['agents', 'workers status', 'workers status agents', 'running activity']) {
+      const result = formatHelp(COMMAND_SPECS, [], { search: query, role: 'bot' })
+      expect(result.found, query).toBe(true)
+      expect(result.text, query).toContain('worktree ps')
+      expect(bytes(result.text), query).toBeLessThanOrEqual(SEARCH_HELP_BYTE_BUDGET)
+    }
+    expect(bytes(formatCommandHelp(spec('worktree ps')))).toBeLessThanOrEqual(
+      COMMAND_HELP_BYTE_BUDGET
+    )
+  })
+
   it('reads the role from the environment when none is passed', () => {
     vi.stubEnv('KNOTPORT_BOT_TOOLS_TOKEN', 'grant')
     expect(formatHelp(COMMAND_SPECS, [], { search: 'deliver' }).text).toContain('bot item deliver')

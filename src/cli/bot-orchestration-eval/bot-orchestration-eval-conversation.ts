@@ -110,14 +110,19 @@ export type EvalThreadOutcome = {
 
 // A clean checkout of the real project makes a bot's look-around realistic; each thread reads its own
 // clone of it, under the fixture's display name. Every other fixture project gets a placeholder
-// repository, so no listed project path is missing on disk.
-const CHECKOUT_SOURCES: Record<string, string | undefined> = {
-  knotport: process.env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT,
-  [WORKBENCH_NAME]: process.env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT
+// repository, so no listed project path is missing on disk. Read when a thread starts, not at import:
+// the Track B bridge sets the checkout after this module has loaded.
+export function evalCheckoutSources(
+  env: NodeJS.ProcessEnv = process.env
+): Record<string, string | undefined> {
+  const checkout = env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT || undefined
+  return { knotport: checkout, [WORKBENCH_NAME]: checkout }
 }
 
 // A thread token budget shown on meters that carry budget fields; unset, only spend is shown.
-const TOKEN_BUDGET = Number(process.env.KNOTPORT_BOT_EVAL_TOKEN_BUDGET) || 0
+function evalTokenBudget(): number {
+  return Number(process.env.KNOTPORT_BOT_EVAL_TOKEN_BUDGET) || 0
+}
 
 const NOT_RUN = { reply: '', commands: [], writes: [], shell: [], tools: [], ownerTools: [] }
 
@@ -152,7 +157,7 @@ export async function runBotThread(input: {
     )
     // Only projects inside the scratch home; a scenario's absolute path is never touched.
     const checkouts = repos.filter((repo) => repo.path.startsWith(`${home}/`))
-    await materializeCheckouts(checkouts, CHECKOUT_SOURCES)
+    await materializeCheckouts(checkouts, evalCheckoutSources())
     const before = await Promise.all(checkouts.map((repo) => checkoutSnapshot(repo.path)))
     const statePath = join(evalFolder(home), 'state.json')
     const merged: EvalHostState = {
@@ -235,7 +240,7 @@ export async function runBotThread(input: {
         maxWorkers: 4,
         timeLimitMs: input.timeoutMs * input.turns.length,
         tokensSpent: tokensSpent(turns.map((outcome) => outcome.usage)),
-        ...(TOKEN_BUDGET ? { tokenBudget: TOKEN_BUDGET } : {})
+        ...(evalTokenBudget() ? { tokenBudget: evalTokenBudget() } : {})
       })
       const turnStartedAt = Date.now()
       const result = await runProcess({

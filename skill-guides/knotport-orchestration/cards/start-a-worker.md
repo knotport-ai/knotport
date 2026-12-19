@@ -1,16 +1,16 @@
 ---
 name: start-a-worker
 topic: knotport-orchestration
-summary: When to delegate to a worker versus handle work directly, key placement flags, and the four-heading spec shape.
+summary: When to delegate vs handle directly, placement flags, and the four-heading spec shape.
 ---
 
 # Start a worker
 
 ## Delegate vs handle directly
 
-- Start a worker when the task needs a worktree (code edits, builds, or test runs), when independent parts can run in parallel, or when investigation would bloat your context.
-- Handle work directly for lookups, status checks, read-only inspection to make a decision, or checking a delivered result. Reading project files read-only before deciding is fine.
-- A bot home holds notes, not code: edits, builds, and tests happen in a worker worktree, not in your home directory.
+- Start a worker for code edits, builds, tests, parallel parts, or investigation that would bloat context.
+- Handle lookups, status checks, read-only inspection, and verifying delivered results directly.
+- Bot home holds notes, not code or specs: edits, builds, and tests run in a worker worktree.
 
 ## Key decision flags
 
@@ -23,7 +23,7 @@ Run `knotport orchestration worker-start --help` for the full option list. The f
 
 ## Recommended spec shape
 
-Write multiline specs to a file and pass `--spec-file <path>` (avoid heredocs). Use four headings:
+Write multiline specs to `$(mktemp /tmp/worker-spec-XXXXXX.md)` (never under bot home) and pass `--spec-file` (avoid heredocs). Use four headings:
 
 ```text
 Goal: <one sentence stating the outcome>

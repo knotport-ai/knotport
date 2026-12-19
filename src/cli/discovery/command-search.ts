@@ -13,6 +13,7 @@ const STOP_WORDS: ReadonlySet<string> = new Set(
 
 type Weights = { exact: number; prefix: number; fuzzy: number }
 const NAME_WEIGHTS: Weights = { exact: 3, prefix: 2, fuzzy: 1.5 }
+const KEYWORD_WEIGHTS: Weights = { exact: 2.5, prefix: 1.75, fuzzy: 1.25 }
 const SUMMARY_WEIGHTS: Weights = { exact: 1, prefix: 0.75, fuzzy: 0.5 }
 
 export type CommandSearchMatch = { command: string; summary: string; usage: string; score: number }
@@ -48,11 +49,13 @@ function wordScore(query: string, words: readonly string[], weights: Weights): n
 
 function scoreSpec(spec: CommandSpec, queryWords: readonly string[]): number {
   const nameWords = specPaths(spec).flatMap((path) => tokenize(path.join(' ')))
+  const keywordWords = spec.searchKeywords ? spec.searchKeywords.flatMap(tokenize) : []
   const summaryWords = tokenize(spec.summary)
   let score = 0
   for (const query of queryWords) {
     score += Math.max(
       wordScore(query, nameWords, NAME_WEIGHTS),
+      wordScore(query, keywordWords, KEYWORD_WEIGHTS),
       wordScore(query, summaryWords, SUMMARY_WEIGHTS)
     )
   }

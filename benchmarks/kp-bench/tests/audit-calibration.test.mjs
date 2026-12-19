@@ -341,7 +341,7 @@ describe('calibrated prompt-audit and harness-audit fixtures', () => {
     const { proposal, markdown } = runHarnessAudit({ baseline, candidate })
     expect(proposal.status).toBe('regressions-detected')
     const flagged = proposal.findings
-      .filter((finding) => finding.arm === 'frontier-native')
+      .filter((finding) => finding.arm === 'U')
       .map((finding) => finding.metric)
 
     expect(flagged).toEqual(

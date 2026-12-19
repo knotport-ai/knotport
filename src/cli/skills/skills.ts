@@ -19,12 +19,13 @@ export const SKILL_HANDLERS: Record<string, CommandHandler> = {
     writeStdoutLine(
       json
         ? JSON.stringify({ topics }, null, 2)
-        : topics
-            .flatMap((topic) => [
+        : [
+            ...topics.flatMap((topic) => [
               `${topic.name}: ${topic.description}`,
               ...topic.cards.map((card) => `  card ${card.name} (${card.bytes} B): ${card.summary}`)
-            ])
-            .join('\n')
+            ]),
+            'Fetch a card: knotport skills get <topic> --card <name>'
+          ].join('\n')
     )
   },
   ...SKILL_GUIDE_GET_HANDLER,

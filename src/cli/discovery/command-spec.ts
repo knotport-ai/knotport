@@ -12,6 +12,8 @@ export type CommandSpec = {
   // Discovery only (help, search, agent-context); never execution authority. Default: every role.
   visibility?: readonly CliCallerRole[]
   summary: string
+  // Extra discovery terms for `help --search` without bloating command names or compact `--help`.
+  searchKeywords?: readonly string[]
   usage: string
   allowedFlags: string[]
   // Flag repeatability varies by command, even for the same flag name.

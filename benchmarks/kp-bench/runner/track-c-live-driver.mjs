@@ -28,9 +28,23 @@ import {
   KNOTPORTD_SERVER_BUILD_TARGET,
   knotportdChildOutputFilename
 } from '../../../config/scripts/knotportd-distribution/server-bundle/knotportd-entry-build.mjs'
+import { agentExecutable, parseAgentStream } from './agent-stream.mjs'
 import { renderArmConfigs } from './track-b-v2/live-executor.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
+
+/** Default live Track C trial wall budget: 10 minutes covers measured C-Core agent runs. */
+export const TRACK_C_LIVE_WALL_BUDGET_MS = 600_000
+// Daemon boot, snapshot, export and verify run inside the same wall budget as the agent.
+const TRIAL_OVERHEAD_RESERVE_MS = 45_000
+
+/**
+ * How long the agent may run inside a trial's wall budget. The budget, not the task's own
+ * `timeoutSeconds`, bounds the agent, leaving room for teardown and grading.
+ */
+export function trackCAgentTimeoutMs(wallBudgetMs = TRACK_C_LIVE_WALL_BUDGET_MS) {
+  return Math.max(30_000, wallBudgetMs - TRIAL_OVERHEAD_RESERVE_MS)
+}
 
 /** Bundle headless knotportd, its worker entries, and THIS branch's CLI into a temp dir. */
 export async function prepareTrackCLiveBundle(repoRoot = REPO_ROOT) {
@@ -84,65 +98,17 @@ export async function prepareTrackCLiveBundle(repoRoot = REPO_ROOT) {
   }
 }
 
-function parseUsageFromStream(agent, stdout) {
-  let input = 0
-  let output = 0
-  let cached = 0
-  let cacheWrite = 0
-  let reply = ''
-  const steps = []
-  for (const line of stdout.split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed.startsWith('{')) {
-      continue
-    }
-    let event
-    try {
-      event = JSON.parse(trimmed)
-    } catch {
-      continue
-    }
-    if (agent === 'claude') {
-      if (event.type === 'assistant') {
-        for (const block of event.message?.content ?? []) {
-          if (block.type === 'tool_use') {
-            steps.push(`  [${block.name}] ${block.input?.command ?? ''}`)
-          }
-        }
-      }
-      if (event.type === 'result') {
-        reply = typeof event.result === 'string' ? event.result : reply
-        if (event.usage) {
-          input += event.usage.input_tokens ?? 0
-          output += event.usage.output_tokens ?? 0
-          cached += event.usage.cache_read_input_tokens ?? 0
-          cacheWrite += event.usage.cache_creation_input_tokens ?? 0
-        }
-      }
-    } else {
-      if (event.step_update?.tool_info?.name) {
-        steps.push(`  [${event.step_update.tool_info.name}]`)
-      }
-      if (event.step_update?.usage) {
-        input += event.step_update.usage.input_tokens ?? 0
-        output += event.step_update.usage.output_tokens ?? 0
-        cached += event.step_update.usage.cache_read_tokens ?? 0
-      }
-      if (event.type === 'result' && event.result && typeof event.result === 'object') {
-        if (typeof event.result.response === 'string') {
-          reply = event.result.response
-        }
-      }
-    }
-  }
+/** Track C usage and transcript lines from one agent turn, via the shared stream parser. */
+export function parseUsageFromStream(agent, stdout) {
+  const parsed = parseAgentStream(agent, stdout)
   return {
-    reply,
-    steps,
+    reply: parsed.reply,
+    steps: parsed.steps,
     usage: {
-      input_tokens: input,
-      output_tokens: output,
-      cached_input_tokens: cached,
-      cache_write_input_tokens: cacheWrite
+      input_tokens: parsed.input ?? 0,
+      output_tokens: parsed.output ?? 0,
+      cached_input_tokens: parsed.cached ?? 0,
+      cache_write_input_tokens: parsed.cacheWrite ?? 0
     }
   }
 }
@@ -204,8 +170,8 @@ export function createTrackCLiveDriver({
       `Orchestration DB: ${dbPath}`
     ].join('\n')
 
-    const timeoutMs = Math.min(wallBudgetMs, (task.success?.timeoutSeconds ?? 300) * 1000)
-    const program = agent === 'antigravity' ? 'agy' : agent
+    const timeoutMs = trackCAgentTimeoutMs(wallBudgetMs)
+    const program = agentExecutable(agent)
     const args =
       agent === 'antigravity'
         ? [

@@ -536,7 +536,7 @@ export async function runTrackBV2({
       id: armId,
       model,
       agent,
-      agentVersion: agentVersion ?? (stub ? 'stub-v2-1.0.0' : null),
+      agentVersion: agentVersion ?? (stub ? 'stub-v2-1.0.0' : (liveSession?.agentVersion ?? null)),
       harnessSha: harnessSha ?? computeHarnessSha(armId, { repoRoot })
     })
   )

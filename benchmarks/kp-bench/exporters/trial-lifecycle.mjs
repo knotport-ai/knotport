@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -117,6 +118,112 @@ function killProcessGroup(pid, signal) {
   }
 }
 
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code === 'EPERM'
+  }
+}
+
+function signalPidAndGroup(pid, signal) {
+  killProcessGroup(pid, signal)
+  try {
+    process.kill(pid, signal)
+  } catch {
+    // Process already exited.
+  }
+}
+
+/** Pids recorded in `<homeDir>/daemon/daemon-v*.pid` (JSON `{ pid }` or a bare integer). */
+export function readDaemonPidFiles(homeDir) {
+  const daemonDir = path.join(homeDir, 'daemon')
+  if (!existsSync(daemonDir)) {
+    return []
+  }
+  const pids = []
+  for (const name of readdirSync(daemonDir)) {
+    if (!/^daemon-v\d+\.pid$/.test(name)) {
+      continue
+    }
+    try {
+      const raw = readFileSync(path.join(daemonDir, name), 'utf8').trim()
+      const pid = raw.startsWith('{') ? JSON.parse(raw)?.pid : Number.parseInt(raw, 10)
+      if (Number.isInteger(pid) && pid > 0) {
+        pids.push(pid)
+      }
+    } catch {
+      // A half-written pid file names no process.
+    }
+  }
+  return pids
+}
+
+/** Live processes whose command line names a path under `dir` (either spelling of a macOS tmp path). */
+export function findProcessesUnder(dir) {
+  if (process.platform === 'win32') {
+    return []
+  }
+  const prefix = dir.endsWith(path.sep) ? dir : `${dir}${path.sep}`
+  const spellings = new Set([prefix])
+  if (prefix.startsWith('/private/')) {
+    spellings.add(prefix.slice('/private'.length))
+  }
+  let listing = ''
+  try {
+    listing = execFileSync('ps', ['-axo', 'pid=,command='], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 10_000
+    })
+  } catch {
+    return []
+  }
+  const pids = []
+  for (const line of listing.split('\n')) {
+    const match = /^\s*(\d+)\s+(.*)$/.exec(line)
+    if (!match) {
+      continue
+    }
+    const pid = Number.parseInt(match[1], 10)
+    if (pid !== process.pid && [...spellings].some((spelling) => match[2].includes(spelling))) {
+      pids.push(pid)
+    }
+  }
+  return pids
+}
+
+/**
+ * Ends every process a trial's daemon left behind: the pids in `<homeDir>/daemon/daemon-v*.pid`
+ * and any process whose command line points into the trial home (the detached `daemon-entry.js`
+ * terminal daemon outlives `knotportd`). SIGTERM to each process and its group, then SIGKILL
+ * after `graceMs`. Returns the pids it signalled.
+ */
+export async function terminateDaemonChildren(homeDir, { graceMs = 3_000 } = {}) {
+  const pids = [
+    ...new Set([...readDaemonPidFiles(homeDir), ...findProcessesUnder(homeDir)])
+  ].filter((pid) => pid !== process.pid && isAlive(pid))
+  if (pids.length === 0) {
+    return []
+  }
+  for (const pid of pids) {
+    signalPidAndGroup(pid, 'SIGTERM')
+  }
+  const deadline = Date.now() + graceMs
+  while (Date.now() < deadline && pids.some(isAlive)) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  for (const pid of pids.filter(isAlive)) {
+    signalPidAndGroup(pid, 'SIGKILL')
+  }
+  const killDeadline = Date.now() + 2_000
+  while (Date.now() < killDeadline && pids.some(isAlive)) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  return pids
+}
+
 function nodeMajorVersion(binPath) {
   try {
     const out = execFileSync(binPath, ['-p', 'process.versions.node.split(".")[0]'], {
@@ -205,15 +312,16 @@ export async function bootHeadlessDaemon({
     })
   })
   const stop = async () => {
-    if (!child.pid) {
-      return
+    if (child.pid) {
+      killProcessGroup(child.pid, 'SIGTERM')
+      const done = await Promise.race([exited, new Promise((r) => setTimeout(() => r(null), 5000))])
+      if (!done) {
+        killProcessGroup(child.pid, 'SIGKILL')
+        await exited
+      }
     }
-    killProcessGroup(child.pid, 'SIGTERM')
-    const done = await Promise.race([exited, new Promise((r) => setTimeout(() => r(null), 5000))])
-    if (!done) {
-      killProcessGroup(child.pid, 'SIGKILL')
-      await exited
-    }
+    // The terminal daemon is detached into its own group, so it survives knotportd's group kill.
+    await terminateDaemonChildren(homeDir)
   }
   return { pid: child.pid, child, ready, stop }
 }

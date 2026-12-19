@@ -60,7 +60,7 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     usage:
       'knotport skills get <topic> [--card <name> | --full | --reference <name>] [--profile <frontier-native|guided>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'topic', 'card', 'full', 'reference', 'references', 'profile'],
-    positionalArgs: ['topic'],
+    positionalArgs: ['topic', 'card'],
     notes: [
       'Reads bundled guide content locally without contacting the Knotport runtime.',
       'Use --card <name> to print one focused intent card verbatim (bare name like start-a-worker or cards/start-a-worker.md); list available cards and sizes with `knotport skills list --json`.',

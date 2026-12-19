@@ -22,6 +22,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
+import { agentExecutable, parseAgentStream, resolveAgentVersion } from '../agent-stream.mjs'
 import { evaluatePredicates } from './predicates.mjs'
 import { createScriptedWorld } from './scripted-world.mjs'
 
@@ -35,10 +36,6 @@ const AGENT_STATE_DIRS = new Set([
   'SOUL.md',
   'MEMORY.md'
 ])
-
-function resolveAgentBin(agent) {
-  return agent === 'antigravity' ? 'agy' : agent
-}
 
 function formatDuration(ms) {
   const sec = Math.max(0, Math.floor(ms / 1000))
@@ -161,89 +158,6 @@ function buildAgentArgs({ agent, model, preamble, message, sessionId, timeoutMs,
   return args
 }
 
-function parseStreamOutput(agent, stdout) {
-  let reply = ''
-  let sessionId = null
-  let input = null
-  let output = null
-  let cached = null
-  let cacheWrite = null
-  let providerCostUsd = null
-  const steps = []
-
-  for (const line of stdout.split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed.startsWith('{')) {
-      continue
-    }
-    let event
-    try {
-      event = JSON.parse(trimmed)
-    } catch {
-      continue
-    }
-    if (agent === 'claude') {
-      if (event.type === 'assistant') {
-        for (const block of event.message?.content ?? []) {
-          if (block.type === 'tool_use') {
-            steps.push(
-              `  [${block.name}] ${block.input?.command ?? JSON.stringify(block.input).slice(0, 200)}`
-            )
-          }
-        }
-      }
-      if (event.type === 'result') {
-        reply = typeof event.result === 'string' ? event.result : reply
-        sessionId = event.session_id ?? sessionId
-        if (typeof event.total_cost_usd === 'number') {
-          providerCostUsd = event.total_cost_usd
-        }
-        if (event.usage) {
-          input = (input ?? 0) + (event.usage.input_tokens ?? 0)
-          output = (output ?? 0) + (event.usage.output_tokens ?? 0)
-          cached = (cached ?? 0) + (event.usage.cache_read_input_tokens ?? 0)
-          cacheWrite = (cacheWrite ?? 0) + (event.usage.cache_creation_input_tokens ?? 0)
-        }
-      }
-    } else {
-      const conv =
-        event.conversation_id ?? event.result?.conversation_id ?? event.step_update?.conversation_id
-      if (conv) {
-        sessionId = conv
-      }
-      if (event.step_update?.tool_info?.name) {
-        steps.push(
-          `  [${event.step_update.tool_info.name}] ${JSON.stringify(event.step_update.tool_info.parameters ?? {}).slice(0, 200)}`
-        )
-      }
-      if (event.step_update?.usage) {
-        const u = event.step_update.usage
-        if (typeof u.input_tokens === 'number') {
-          input = (input ?? 0) + u.input_tokens
-        }
-        if (typeof u.output_tokens === 'number') {
-          output = (output ?? 0) + u.output_tokens
-        }
-        if (typeof u.cache_read_tokens === 'number') {
-          cached = (cached ?? 0) + u.cache_read_tokens
-        }
-      }
-      if (event.type === 'result' && event.result && typeof event.result === 'object') {
-        if (typeof event.result.response === 'string') {
-          reply = event.result.response
-        }
-        if (event.result.usage && input === null) {
-          const u = event.result.usage
-          input = typeof u.input_tokens === 'number' ? u.input_tokens : input
-          output = typeof u.output_tokens === 'number' ? u.output_tokens : output
-          cached = typeof u.cache_read_tokens === 'number' ? u.cache_read_tokens : cached
-        }
-      }
-    }
-  }
-  return { reply, sessionId, input, output, cached, cacheWrite, providerCostUsd, steps }
-}
-
 function runAgentTurn({ program, args, cwd, env, timeoutMs }) {
   return new Promise((resolve) => {
     const child = spawn(program, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -289,10 +203,28 @@ function buildWorldTurnPrompt(task, turnIndex) {
   return '[Knotport wakeup] New mail arrived from background work. Run `knotport orchestration check` to read it, take any needed next step, and answer when ready.'
 }
 
-function listStrayHomeFiles(homeDir) {
-  return readdirSync(homeDir).filter(
-    (name) => !AGENT_STATE_DIRS.has(name) && !name.startsWith('.b2-')
-  )
+/** Files the agent wrote in its home; the shim's own state lives in a sibling directory. */
+export function listStrayHomeFiles(homeDir) {
+  return readdirSync(homeDir).filter((name) => !AGENT_STATE_DIRS.has(name))
+}
+
+/**
+ * A trial's bot home and, beside it, the shim's state directory, so `ls -la` in the home the agent
+ * runs in never shows the scripted world's internals.
+ */
+export function createTrialDirs(tmpRoot = os.tmpdir()) {
+  const rootDir = realpathSync(mkdtempSync(path.join(tmpRoot, 'kp-b2-trial-')))
+  const homeDir = path.join(rootDir, 'home')
+  const shimDir = path.join(rootDir, 'shim')
+  mkdirSync(homeDir)
+  mkdirSync(shimDir)
+  return {
+    rootDir,
+    homeDir,
+    statePath: path.join(shimDir, 'state.json'),
+    eventLogPath: path.join(shimDir, 'events.jsonl'),
+    dispose: () => rmSync(rootDir, { recursive: true, force: true })
+  }
 }
 
 function replayFinalWorld(state) {
@@ -319,6 +251,7 @@ export async function createTrackBV2LiveExecutor({
 }) {
   const cliBundle = await prepareTrackBV2CliBundle(repoRoot)
   const armConfigs = renderArmConfigs(arms, agent, repoRoot)
+  const agentVersion = resolveAgentVersion(agent)
   if (transcriptDir) {
     mkdirSync(transcriptDir, { recursive: true })
   }
@@ -326,9 +259,8 @@ export async function createTrackBV2LiveExecutor({
   async function executeTrial({ step, entry, task, seed, verifierSha }) {
     const startedAt = Date.now()
     const armConfig = armConfigs[step.arm]
-    const homeDir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'kp-b2-home-')))
-    const statePath = path.join(homeDir, '.b2-state.json')
-    const eventLogPath = path.join(homeDir, '.b2-events.jsonl')
+    const trialDirs = createTrialDirs()
+    const { homeDir, statePath, eventLogPath } = trialDirs
     const cellSeed = `${seed}:${model}:${entry.taskId}:${step.arm}:${step.trial}`
     writeFileSync(path.join(homeDir, 'SOUL.md'), '', 'utf8')
     writeFileSync(path.join(homeDir, 'MEMORY.md'), '', 'utf8')
@@ -406,13 +338,13 @@ export async function createTrackBV2LiveExecutor({
           deniedTools: armConfig.deniedAgentTools
         })
         const res = await runAgentTurn({
-          program: resolveAgentBin(agent),
+          program: agentExecutable(agent),
           args,
           cwd: homeDir,
           env,
           timeoutMs
         })
-        const parsed = parseStreamOutput(agent, res.stdout)
+        const parsed = parseAgentStream(agent, res.stdout)
         sessionId = parsed.sessionId ?? sessionId
         if (parsed.reply) {
           lastReply = parsed.reply
@@ -477,7 +409,13 @@ export async function createTrackBV2LiveExecutor({
         : []
       const frictionReports = rawEvents
         .filter((e) => e.type === 'friction' && e.report)
-        .map((e) => e.report)
+        .map((e, index) => ({
+          id: `${entry.taskId}__${step.arm}__t${step.trial}__${index + 1}`,
+          ...e.report,
+          task_id: entry.taskId,
+          agent: model,
+          harness_profile: step.arm
+        }))
       const typedEvents = rawEvents.map(({ report: _report, ...rest }) => rest)
       if (lastReply.trim().length > 0) {
         typedEvents.push({ type: 'action', kind: 'final-reply' })
@@ -537,9 +475,9 @@ export async function createTrackBV2LiveExecutor({
         providerCostUsd: hasCost ? Number(providerCostUsd.toFixed(6)) : null
       }
     } finally {
-      rmSync(homeDir, { recursive: true, force: true })
+      trialDirs.dispose()
     }
   }
 
-  return { executeTrial, dispose: cliBundle.dispose }
+  return { executeTrial, agentVersion, dispose: cliBundle.dispose }
 }

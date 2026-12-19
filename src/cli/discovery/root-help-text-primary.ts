@@ -142,7 +142,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  worktree create           Create a new Knotport-managed worktree',
   '  worktree set              Update Knotport metadata for a worktree',
   '  worktree rm               Remove a worktree from Knotport and git',
-  '  worktree ps               Show a compact orchestration summary across worktrees',
+  '  worktree ps               Show running agents, worker status, and activity across worktrees',
   '  ports                     List the listening ports Knotport detected for a workspace',
   '',
   'Workspace Cleanup:',

@@ -370,6 +370,30 @@ describe('knotport skills list and skills get --card', () => {
     expect(textResult.exitCode).toBeUndefined()
     expect(textResult.stdout).toContain('card start-a-worker (')
     expect(textResult.stdout).toContain('card deliver-to-owner (')
+    expect(textResult.stdout.trimEnd().split('\n').at(-1)).toBe(
+      'Fetch a card: knotport skills get <topic> --card <name>'
+    )
+  })
+
+  it('accepts skills show and positional card arguments cleanly', async () => {
+    const diskPath = resolve(
+      REPO_ROOT,
+      'skill-guides',
+      'knotport-orchestration',
+      'cards',
+      'start-a-worker.md'
+    )
+    const expectedMarkdown = readFileSync(diskPath, 'utf8').replace(/\r\n/g, '\n')
+
+    for (const argv of [
+      ['skills', 'show', 'knotport-orchestration', '--card', 'start-a-worker'],
+      ['skills', 'show', 'knotport-orchestration', 'start-a-worker'],
+      ['skills', 'get', 'knotport-orchestration', 'start-a-worker']
+    ]) {
+      const result = await runSkillsCli(argv)
+      expect(result.exitCode, argv.join(' ')).toBeUndefined()
+      expect(result.stdout, argv.join(' ')).toBe(expectedMarkdown)
+    }
   })
 
   it('round-trips exact verbatim bytes for every bundled skill card', async () => {

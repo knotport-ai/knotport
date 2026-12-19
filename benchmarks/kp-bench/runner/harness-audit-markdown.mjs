@@ -56,6 +56,13 @@ export function renderHarnessAuditMarkdown(proposal) {
     `- **Compared Arms:** ${proposal.sharedArms.length > 0 ? proposal.sharedArms.join(', ') : '(none)'}`
   ]
 
+  const aliasNotes = Object.entries({
+    ...proposal.armAliases?.baseline,
+    ...proposal.armAliases?.candidate
+  }).map(([legacy, canonical]) => `${legacy} -> ${canonical}`)
+  if (aliasNotes.length > 0) {
+    lines.push(`- **Legacy Arm Aliases Normalized:** ${aliasNotes.join(', ')}`)
+  }
   if (proposal.addedArms.length > 0) {
     lines.push(`- **Added Arms (not paired):** ${proposal.addedArms.join(', ')}`)
   }
