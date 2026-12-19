@@ -3,6 +3,7 @@
 // so edits a candidate makes to its own checkout can never reach the grader.
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -264,44 +265,99 @@ function relativeImportsOf(source) {
  * Shared helpers (for example runner/track-d-verdict.mjs) therefore also come from the base
  * commit; nothing is loaded from the working tree.
  */
+const EXEC_SCRIPTS_PATTERN =
+  /\bexport\s+const\s+EXEC_SCRIPTS\s*=\s*Object\.freeze\(\s*\[([^\]]*)\]\s*\)/
+
+/**
+ * Repo-relative scripts a verifier runs as child processes, declared as
+ * `export const EXEC_SCRIPTS = Object.freeze(['path/from/repo/root.mjs'])`. They are graded from
+ * the base ref like imports, so a candidate can never swap the script a verifier executes.
+ */
+export function declaredExecScripts(source) {
+  const match = EXEC_SCRIPTS_PATTERN.exec(source)
+  if (!match) {
+    return []
+  }
+  return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(([, raw]) => {
+    const normalized = path.posix.normalize(raw)
+    if (path.posix.isAbsolute(normalized) || normalized.startsWith('../')) {
+      throw new VerifierRefusalError(
+        'verifier_invalid',
+        `EXEC_SCRIPTS entries must be repo-relative paths: ${raw}`,
+        { script: raw }
+      )
+    }
+    return normalized
+  })
+}
+
+/**
+ * Copy every module a verifier needs from the base commit: relative imports, followed
+ * transitively, plus declared EXEC_SCRIPTS and their own imports.
+ */
 export function collectSupportModules(repoRoot, commit, entries, destRoot) {
   const known = new Set(entries.map((entry) => entry.path))
   const queue = entries.map((entry) => entry.path)
   const support = []
+  const add = (resolved, { required }) => {
+    if (known.has(resolved)) {
+      return
+    }
+    known.add(resolved)
+    const [entry] =
+      baseObjectType(repoRoot, commit, resolved) === 'blob'
+        ? listBaseFiles(repoRoot, commit, resolved)
+        : []
+    if (!entry) {
+      if (required) {
+        throw new VerifierRefusalError(
+          'verifier_missing',
+          `Declared verifier script is missing at base: ${resolved}`,
+          { script: resolved, commit }
+        )
+      }
+      return
+    }
+    writeBaseFiles(repoRoot, [entry], destRoot)
+    support.push(entry.path)
+    queue.push(entry.path)
+    if (support.length > MAX_SUPPORT_FILES) {
+      throw new VerifierRefusalError(
+        'verifier_support_too_large',
+        `Verifier imports more than ${MAX_SUPPORT_FILES} support modules`,
+        {}
+      )
+    }
+  }
   while (queue.length > 0) {
     const current = queue.shift()
     if (!SCRIPT_EXTENSIONS.has(path.posix.extname(current))) {
       continue
     }
     const source = readFileSync(path.join(destRoot, ...current.split('/')), 'utf8')
+    for (const script of declaredExecScripts(source)) {
+      add(script, { required: true })
+    }
     for (const specifier of relativeImportsOf(source)) {
       const resolved = path.posix.normalize(
         path.posix.join(path.posix.dirname(current), specifier.split(/[?#]/)[0])
       )
-      if (resolved.startsWith('../') || known.has(resolved)) {
-        continue
-      }
-      known.add(resolved)
-      if (baseObjectType(repoRoot, commit, resolved) !== 'blob') {
-        continue
-      }
-      const [entry] = listBaseFiles(repoRoot, commit, resolved)
-      if (!entry) {
-        continue
-      }
-      writeBaseFiles(repoRoot, [entry], destRoot)
-      support.push(entry.path)
-      queue.push(entry.path)
-      if (support.length > MAX_SUPPORT_FILES) {
-        throw new VerifierRefusalError(
-          'verifier_support_too_large',
-          `Verifier imports more than ${MAX_SUPPORT_FILES} support modules`,
-          {}
-        )
+      if (!resolved.startsWith('../')) {
+        add(resolved, { required: false })
       }
     }
   }
   return support.toSorted()
+}
+
+/** SHA-256 over the base-ref bytes of every support module and executed script. */
+export function computeSupportClosureSha(destRoot, supportPaths) {
+  const hash = createHash('sha256')
+  for (const relative of [...supportPaths].toSorted()) {
+    const content = readFileSync(path.join(destRoot, ...relative.split('/')))
+    hash.update(`${relative}\0${createHash('sha256').update(content).digest('hex')}\n`)
+  }
+  return hash.digest('hex')
 }
 
 /**

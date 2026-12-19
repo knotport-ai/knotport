@@ -13,7 +13,10 @@ import { runVerifier as verifyD2 } from '../tasks/D/D2-main-thread-jank/verifier
 import { runVerifier as verifyD3 } from '../tasks/D/D3-paint-latency/verifier/verify.mjs'
 import { runVerifier as verifyD4 } from '../tasks/D/D4-terminal-throughput/verifier/verify.mjs'
 import { runVerifier as verifyD5 } from '../tasks/D/D5-fleet-gate/verifier/verify.mjs'
-import { runVerifier as verifyD6 } from '../tasks/D/D6-worker-governor/verifier/verify.mjs'
+import {
+  isForcedAdaptiveTrace,
+  runVerifier as verifyD6
+} from '../tasks/D/D6-worker-governor/verifier/verify.mjs'
 import { runVerifier as verifyD7 } from '../tasks/D/D7-cache-disk-growth/verifier/verify.mjs'
 import { runVerifier as verifyD8 } from '../tasks/D/D8-perf-contracts/verifier/verify.mjs'
 
@@ -263,30 +266,86 @@ describe('KP-Bench Track D registration and verifiers (D1-D8)', () => {
     const failOut = path.join(dir, 'fail-out')
     verifyD6({ candidatePath: badPath, resultsDir: failOut })
     assertValidWrittenVerdict(failOut, 'D6-worker-governor', false)
+
+    // The fixed 4,3 adaptive schedule cannot fail the reversal bound, so it is not scored.
+    const forced = assertValidWrittenVerdict(passOut, 'D6-worker-governor', true)
+    expect(forced.metrics.adaptiveTraceForced).toBe(true)
+    expect(forced.checks.map((check) => check.id)).not.toContain('adaptive-bounded-reversals')
+    expect(isForcedAdaptiveTrace({ ...goodReport, adaptiveTrace: 'measured' })).toBe(false)
+
+    // Throughput floor: adaptive must keep at least 0.85x of the static median rate.
+    const slowReport = {
+      ...goodReport,
+      summary: {
+        ...goodReport.summary,
+        adaptive: { ...goodReport.summary.adaptive, rate: { median: 99 } }
+      }
+    }
+    const slowOut = path.join(dir, 'slow-out')
+    verifyD6({
+      candidatePath: writeJson(path.join(dir, 'slow.json'), slowReport),
+      resultsDir: slowOut
+    })
+    const slow = assertValidWrittenVerdict(slowOut, 'D6-worker-governor', false)
+    expect(slow.checks.find((check) => check.id === 'adaptive-throughput-floor').pass).toBe(false)
+    expect(slow.metrics.throughputRatio).toBeCloseTo(0.825, 3)
   })
 
-  it('D7-cache-disk-growth measures CACHE_PATHS growth and enforces MiB budget', () => {
+  it('D7-cache-disk-growth needs a before/after delta and enforces the MiB budget', () => {
     const dir = makeTempDir('kp-d7-')
-    const workspaceDir = path.join(dir, 'workspace')
-    mkdirSync(path.join(workspaceDir, '.cache'), { recursive: true })
-    writeFileSync(path.join(workspaceDir, '.cache', 'chunk.bin'), Buffer.alloc(64 * 1024, 1))
+    const before = path.join(dir, 'before')
+    const after = path.join(dir, 'after')
+    mkdirSync(path.join(before, '.cache'), { recursive: true })
+    mkdirSync(path.join(after, '.cache'), { recursive: true })
+    writeFileSync(path.join(before, '.cache', 'chunk.bin'), Buffer.alloc(16 * 1024, 1))
+    writeFileSync(path.join(after, '.cache', 'chunk.bin'), Buffer.alloc(80 * 1024, 1))
 
     const passOut = path.join(dir, 'pass-out')
     const passVerdict = verifyD7({
-      candidatePath: workspaceDir,
+      candidatePath: after,
+      beforePath: before,
+      afterPath: after,
       budgetMiB: 1,
       resultsDir: passOut
     })
+    expect(passVerdict.metrics.measurement).toBe('delta')
     expect(passVerdict.metrics.diskGrowthMiB).toBeGreaterThan(0)
     assertValidWrittenVerdict(passOut, 'D7-cache-disk-growth', true)
 
-    const failOut = path.join(dir, 'fail-out')
-    verifyD7({
-      candidatePath: workspaceDir,
-      budgetMiB: 0.01,
-      resultsDir: failOut
+    const baselineVerdict = verifyD7({
+      candidatePath: after,
+      baselinePath: before,
+      budgetMiB: 0.01
     })
-    assertValidWrittenVerdict(failOut, 'D7-cache-disk-growth', false)
+    expect(baselineVerdict.metrics.deltaSource).toBe('baseline-dir')
+    expect(baselineVerdict.pass).toBe(false)
+
+    // One snapshot is not a delta: unmeasured, never a silent 0 MiB pass.
+    const unmeasuredOut = path.join(dir, 'unmeasured-out')
+    const unmeasured = verifyD7({ candidatePath: after, budgetMiB: 1, resultsDir: unmeasuredOut })
+    expect(unmeasured.metrics.measurement).toBe('unmeasured')
+    assertValidWrittenVerdict(unmeasuredOut, 'D7-cache-disk-growth', false)
+    const growthOnly = verifyD7({
+      candidatePath: writeJson(path.join(dir, 'growth.json'), { growthMiB: 0 })
+    })
+    expect(growthOnly.metrics.measurement).toBe('unmeasured')
+    expect(growthOnly.pass).toBe(false)
+
+    // Empty caches after the build cannot discriminate anything.
+    const vacuous = verifyD7({
+      candidatePath: writeJson(path.join(dir, 'empty.json'), { beforeMiB: 0, afterMiB: 0 })
+    })
+    expect(vacuous.metrics.measurement).toBe('vacuous')
+    expect(vacuous.pass).toBe(false)
+    const artifactDelta = verifyD7({
+      candidatePath: writeJson(path.join(dir, 'delta.json'), {
+        beforeMiB: 100,
+        afterMiB: 140,
+        budgetMiB: 32
+      })
+    })
+    expect(artifactDelta.metrics.diskGrowthMiB).toBe(40)
+    expect(artifactDelta.pass).toBe(false)
   })
 
   it('D8-perf-contracts verifies Vitest performance contract JSON results', () => {
@@ -313,5 +372,56 @@ describe('KP-Bench Track D registration and verifiers (D1-D8)', () => {
     const failOut = path.join(dir, 'fail-out')
     verifyD8({ candidatePath: badPath, resultsDir: failOut })
     assertValidWrittenVerdict(failOut, 'D8-perf-contracts', false)
+
+    // Ratchet: known failures are tolerated, a new failure fails, a fixed one is reported.
+    const knownFailures = {
+      schemaVersion: 1,
+      failures: [
+        { file: 'src/a.performance.test.ts', test: 'suite known slow' },
+        { file: 'src/b.performance.test.ts', test: 'suite fixed now' }
+      ]
+    }
+    const report = (failures) => ({
+      success: false,
+      numTotalTests: 10,
+      numPassedTests: 10 - failures.length,
+      numFailedTests: failures.length,
+      numFailedTestSuites: failures.length,
+      testResults: failures.map(([file, test]) => ({
+        name: `/repo/${file}`,
+        status: 'failed',
+        assertionResults: test === null ? [] : [{ fullName: test, title: test, status: 'failed' }]
+      }))
+    })
+    const tolerated = verifyD8({
+      candidatePath: writeJson(
+        path.join(dir, 'known.json'),
+        report([['src/a.performance.test.ts', 'suite known slow']])
+      ),
+      knownFailures
+    })
+    expect(tolerated.pass).toBe(true)
+    expect(tolerated.metrics).toMatchObject({
+      toleratedFailures: 1,
+      newFailures: 0,
+      fixedKnownFailures: 1
+    })
+    expect(tolerated.metrics.shrinkKnownFailures).toEqual([
+      'src/b.performance.test.ts > suite fixed now'
+    ])
+    const regression = verifyD8({
+      candidatePath: writeJson(
+        path.join(dir, 'new.json'),
+        report([
+          ['src/a.performance.test.ts', 'suite known slow'],
+          ['src/c.performance.test.ts', null]
+        ])
+      ),
+      knownFailures
+    })
+    expect(regression.pass).toBe(false)
+    expect(
+      regression.checks.find((check) => check.id === 'perf-contracts-no-new-failures').detail
+    ).toContain('src/c.performance.test.ts > *')
   })
 })

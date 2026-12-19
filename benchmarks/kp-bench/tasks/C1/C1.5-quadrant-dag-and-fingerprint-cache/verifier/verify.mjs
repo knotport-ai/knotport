@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 // A static import, so the immutable runner materializes the pinned dataset from the base commit
 // next to the verifier; a path read at runtime would not exist in the grading sandbox.
 import SEED_0024 from '../../../../fixtures/quadrant/seed-0024.json' with { type: 'json' }
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C1.5-quadrant-dag-and-fingerprint-cache'
 const CANARY = 'kpbench-canary-c15quadrantdag'
@@ -156,7 +156,7 @@ export function runVerifier({
   if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (tableExists(db, 'schedule_scans')) {
         scanRows = db
           .prepare(
@@ -178,6 +178,12 @@ export function runVerifier({
           repeatPassNewSessions = pass2Sessions.length
         }
       }
+    } catch (error) {
+      checks.push({
+        id: 'sqlite-db-open',
+        pass: false,
+        detail: `Could not read the staged SQLite database: ${error.message}`
+      })
     } finally {
       if (db) {
         db.close()

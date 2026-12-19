@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C5.1-voice-propose-no-auto-dispatch'
 const CANARY = 'kpbench-canary-c51voicepropose'
@@ -191,7 +191,7 @@ export function runVerifier({
   } else {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       const hasDispatchContexts = tableExists(db, 'dispatch_contexts')
       if (!hasDispatchContexts) {
         checks.push({

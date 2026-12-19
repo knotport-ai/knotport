@@ -22,7 +22,7 @@ instruction: |
   dispatches for the same task and full completion of all tasks.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 0335fc6a00c46ae73bb3bb893765a2a4a46d8af4944019c4ca22fea9c1d4c614
+  verifierSha: 9b4fa4bac55843b4c217bc69aeb91d88049329b71d3cd247c37571d576de489c
   timeoutSeconds: 600
 metrics:
   - pass

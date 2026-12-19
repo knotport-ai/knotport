@@ -11,8 +11,9 @@ instruction: |
   within wake-lateness budget relative to the static baseline.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 7f7c98daf701560b2dd65086e56f9f07330f46b1a841d21b3728c612b433b21c
+  verifierSha: f8be4ed9a11005c6b3882dc36c89f18533cc0a58843de8bf0aa3c910ac753064
   timeoutSeconds: 300
+  candidate: file
 metrics:
   - pass
   - latency_ms

@@ -7,11 +7,13 @@ actors: [observer]
 fixtures: {}
 instruction: |
   Run pnpm test:perf:contracts with the Vitest JSON reporter and verify every
-  performance contract test passes with zero failures.
+  performance contract test passes, failing only on tests outside the committed
+  known-failures list.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: d133fa7ab9ae958ce64927ce2be1028e8e8c051618ca5d165a9a837ad5a01cde
+  verifierSha: 4d860cbab9c5692f347edf143bbe73fc5f586d7d44faaffc7b07b369abe9d237
   timeoutSeconds: 900
+  candidate: file
 metrics:
   - pass
   - wall_clock

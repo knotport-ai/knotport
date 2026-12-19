@@ -11,8 +11,9 @@ instruction: |
   the configured MiB budget.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 893781b2ac2fdc02addd4f2d7949edebdc06fdfb0e00af303d803781342f3f17
+  verifierSha: acd38ac680e67cbd570a2ced439c72cfafbbb50d8bfb1e7a063949a00f2cda09
   timeoutSeconds: 180
+  candidate: any
 metrics:
   - pass
   - disk_growth_mib

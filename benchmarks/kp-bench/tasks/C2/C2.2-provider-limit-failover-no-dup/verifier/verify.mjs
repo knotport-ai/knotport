@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C2.2-provider-limit-failover-no-dup'
 const CANARY = 'kpbench-canary-c22providerlimit'
@@ -118,7 +118,7 @@ export function runVerifier({
   if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (tableExists(db, 'dispatch_contexts')) {
         dispatches = db
           .prepare(
@@ -134,6 +134,12 @@ export function runVerifier({
           )
           .all()
       }
+    } catch (error) {
+      checks.push({
+        id: 'sqlite-db-open',
+        pass: false,
+        detail: `Could not read the staged SQLite database: ${error.message}`
+      })
     } finally {
       if (db) {
         db.close()

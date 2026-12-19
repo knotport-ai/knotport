@@ -12,6 +12,7 @@ success:
   verifier: verifier/verify.mjs
   verifierSha: 579ff6e9f976bb1539610f865d607a9fe2211854ad1acf61fd09dcd07700e000
   timeoutSeconds: 600
+  candidate: file
 metrics:
   - pass
   - latency_ms
