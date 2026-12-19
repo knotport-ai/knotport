@@ -17,6 +17,8 @@ import {
 } from '@/components/editor/document-images/local-image-src-cache'
 import { clearApprovedRemoteChatImageUrlsForTest } from '../../../../../../../shared/native-chat/media/remote-chat-image-url'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+import { stubImageDecoding } from '@/components/editor/document-images/decoded-image-cache.test-fixture'
+import { IMAGE_FRAME_GRACE_MS } from '@/components/editor/document-images/use-decoded-image-frame'
 
 vi.mock('@/components/editor/document-images/local-image-src-reader', () => ({
   readLocalImagePreview: vi.fn()
@@ -31,7 +33,10 @@ const LOCAL: RuntimeFileOperationArgs = {
   worktreePath: '/w'
 }
 
+let decoding: ReturnType<typeof stubImageDecoding>
+
 beforeEach(() => {
+  decoding = stubImageDecoding()
   // No observer: every tile counts as near the viewport and shows its image.
   vi.stubGlobal('IntersectionObserver', undefined)
   const rect = new DOMRect(0, 0, 80, 80)
@@ -104,11 +109,26 @@ const open = (name: string) => {
   }
   fireEvent.click(screen.getByRole('button', { name: `View image: ${name}` }))
 }
-const right = () => fireEvent.keyDown(dialog(), { key: 'ArrowRight' })
-const left = () => fireEvent.keyDown(dialog(), { key: 'ArrowLeft' })
+// Decodes and reads settle on microtasks: each step waits for them, as a frame would.
+const settle = () => act(async () => {})
+const pastGrace = () =>
+  act(() => new Promise((resolve) => setTimeout(resolve, IMAGE_FRAME_GRACE_MS + 50)))
+const right = async () => {
+  fireEvent.keyDown(dialog(), { key: 'ArrowRight' })
+  await settle()
+}
+const left = async () => {
+  fireEvent.keyDown(dialog(), { key: 'ArrowLeft' })
+  await settle()
+}
+const openShown = async (name: string) => {
+  open(name)
+  await settle()
+}
 const loadingChip = () => screen.queryByText('Loading image…')
+const remote = (name: string) => `https://example.invalid/${name}`
 
-it("steps on past a message's last image into the next message", () => {
+it("steps on past a message's last image into the next message", async () => {
   render(
     <Chat
       messages={[
@@ -117,14 +137,14 @@ it("steps on past a message's last image into the next message", () => {
       ]}
     />
   )
-  open('a.png')
-  right()
+  await openShown('a.png')
+  await right()
   expect(shown()).toBe('b.png')
-  right()
+  await right()
   expect(shown()).toBe('c.png')
 })
 
-it('leaves out pending rows, skips unloaded messages and closes when the shown one goes', () => {
+it('leaves out pending rows, skips unloaded messages and closes when the shown one goes', async () => {
   const messages: Message[] = [
     { id: 'first', images: [image('a.png')] },
     { id: null, images: [image('pending.png')] },
@@ -132,8 +152,8 @@ it('leaves out pending rows, skips unloaded messages and closes when the shown o
     { id: 'third', images: [image('c.png')] }
   ]
   const { rerender } = render(<Chat messages={messages} />)
-  open('a.png')
-  right()
+  await openShown('a.png')
+  await right()
   expect(shown()).toBe('b.png')
 
   rerender(<Chat messages={messages} loaded={['first', 'second']} />)
@@ -142,7 +162,7 @@ it('leaves out pending rows, skips unloaded messages and closes when the shown o
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('keeps focus on an arrow when stepping to the end', () => {
+it('keeps focus on an arrow when stepping to the end', async () => {
   render(
     <Chat
       messages={[
@@ -151,15 +171,16 @@ it('keeps focus on an arrow when stepping to the end', () => {
       ]}
     />
   )
-  open('a.png')
+  await openShown('a.png')
   const next = screen.getByRole('button', { name: 'Next image' })
   next.focus()
   fireEvent.click(next)
+  await settle()
   expect(shown()).toBe('b.png')
   expect(document.activeElement?.getAttribute('aria-label')).toBe('Previous image')
 })
 
-it('shows a repeated image afresh and keeps one live region across steps', () => {
+it('swaps a repeated image in place, keeping one image and one live region across steps', async () => {
   const same = 'https://example.invalid/same.png'
   render(
     <Chat
@@ -169,20 +190,22 @@ it('shows a repeated image afresh and keeps one live region across steps', () =>
       ]}
     />
   )
-  open('one.png')
+  await openShown('one.png')
   const before = dialog().querySelector('img')
   const regions = () => dialog().querySelectorAll('[aria-live]')
   expect(regions()).toHaveLength(1)
   const live = regions()[0]
-  act(() => right())
+  await right()
   expect(shown()).toBe('two.png')
-  expect(dialog().querySelector('img')).not.toBe(before)
+  // The same element shows each image: a step never paints a frame with no picture.
+  expect(dialog().querySelector('img')).toBe(before)
   expect(regions()).toHaveLength(1)
   expect(regions()[0]).toBe(live)
   expect(live.textContent).toBe('Image 2 of 2 in this view: two.png. Last image.')
 })
 
-it('shows an image that will not decode as unavailable and offers no copy of it', () => {
+it('shows an image that will not decode as unavailable and offers no copy of it', async () => {
+  decoding.breakWhen((src) => src === remote('broken.png'))
   render(
     <Chat
       messages={[
@@ -191,14 +214,8 @@ it('shows an image that will not decode as unavailable and offers no copy of it'
       ]}
     />
   )
-  open('a.png')
-  right()
-  const broken = dialog().querySelector('img')
-  if (!broken) {
-    throw new Error('expected the broken image to be shown')
-  }
-  expect(broken.getAttribute('alt')).toBe('broken.png')
-  fireEvent.error(broken)
+  await openShown('a.png')
+  await right()
   expect(dialog().querySelector('img')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe("Couldn't load broken.png")
   expect(dialog().hasAttribute('data-native-chat-copy-image-src')).toBe(false)
@@ -226,6 +243,8 @@ it('tries an image again once a reread brings a new payload after one would not 
     isBinary: true,
     mimeType: 'image/png'
   })
+  let firstBlob: string | null = null
+  decoding.breakWhen((src) => src.startsWith('blob:') && (firstBlob ??= src) === src)
   render(
     <Chat
       messages={[
@@ -234,32 +253,28 @@ it('tries an image again once a reread brings a new payload after one would not 
       ]}
     />
   )
-  await act(async () => {})
-  open('a.png')
-  right()
-  const first = dialog().querySelector('img')
-  if (!first) {
-    throw new Error('expected the local image to be shown')
-  }
-  fireEvent.error(first)
+  await settle()
+  await openShown('a.png')
+  await right()
+  expect(dialog().querySelector('img')).toBeNull()
   expect(screen.getByRole('status')).toBeTruthy()
   expect(dialog().hasAttribute('data-native-chat-copy-image-src')).toBe(false)
 
   await act(async () => invalidateLocalImageCache())
-  await act(async () => {})
+  await settle()
   const reread = dialog().querySelector('img')
   if (!reread) {
     throw new Error('expected the reread image to be shown')
   }
-  expect(reread.getAttribute('src')).not.toBe(first.getAttribute('src'))
-  // An in-memory image shows within a frame: no Loading chip flashes over it.
+  expect(reread.getAttribute('src')).not.toBe(firstBlob)
+  // An in-memory image shows at once: no Loading chip flashes over it.
   expect(loadingChip()).toBeNull()
-  expect(dialog().hasAttribute('data-native-chat-copy-image-src')).toBe(false)
-  fireEvent.load(reread)
   expect(dialog().getAttribute('data-native-chat-copy-image-src')).toBe(reread.getAttribute('src'))
 })
 
-it('offers Copy only once the shown image has loaded, and again after each step', () => {
+it('offers Copy of the picture on screen: none before the first shows, then each in turn', async () => {
+  decoding.hold(remote('a.png'))
+  decoding.hold(remote('b.png'))
   render(
     <Chat
       messages={[
@@ -268,58 +283,27 @@ it('offers Copy only once the shown image has loaded, and again after each step'
       ]}
     />
   )
-  open('a.png')
+  await openShown('a.png')
   const copySrc = () => dialog().getAttribute('data-native-chat-copy-image-src')
-  const shownImage = () => {
-    const img = dialog().querySelector('img')
-    if (!img) {
-      throw new Error('expected an image to be shown')
-    }
-    return img
-  }
+  expect(shown()).toBeUndefined()
   expect(copySrc()).toBeNull()
-  fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
-
-  right()
-  expect(shown()).toBe('b.png')
-  expect(copySrc()).toBeNull()
-  fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/b.png')
-})
-
-it('offers no Copy for an image stepped back to until its new view loads', () => {
-  render(
-    <Chat
-      messages={[
-        { id: 'first', images: [image('a.png')] },
-        { id: 'second', images: [image('b.png')] }
-      ]}
-    />
-  )
-  open('a.png')
-  const copySrc = () => dialog().getAttribute('data-native-chat-copy-image-src')
-  const shownImage = () => {
-    const img = dialog().querySelector('img')
-    if (!img) {
-      throw new Error('expected an image to be shown')
-    }
-    return img
-  }
-  fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
-
-  // Back before b.png loads: a.png is drawn afresh and is loading again.
-  right()
-  expect(shown()).toBe('b.png')
-  left()
+  decoding.finish(remote('a.png'))
+  await settle()
   expect(shown()).toBe('a.png')
-  expect(copySrc()).toBeNull()
-  fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
+  expect(copySrc()).toBe(remote('a.png'))
+
+  // While b.png loads, a.png is still what shows, so it is still what Copy takes.
+  await right()
+  expect(shown()).toBe('a.png')
+  expect(copySrc()).toBe(remote('a.png'))
+  decoding.finish(remote('b.png'))
+  await settle()
+  expect(shown()).toBe('b.png')
+  expect(copySrc()).toBe(remote('b.png'))
 })
 
-it('shows Loading over a downloading image until it loads or fails', () => {
+it('drops a step’s decode once the user has stepped back, keeping the image on screen', async () => {
+  decoding.hold(remote('b.png'))
   render(
     <Chat
       messages={[
@@ -328,23 +312,46 @@ it('shows Loading over a downloading image until it loads or fails', () => {
       ]}
     />
   )
-  open('a.png')
-  const downloading = dialog().querySelector('img')
-  if (!downloading) {
-    throw new Error('expected the image to stay mounted while it downloads')
-  }
-  expect(loadingChip()).toBeTruthy()
-  fireEvent.load(downloading)
-  expect(loadingChip()).toBeNull()
+  await openShown('a.png')
+  await right()
+  await left()
+  expect(shown()).toBe('a.png')
+  // b.png finishing late must not take the frame from the image the user stepped back to.
+  decoding.finish(remote('b.png'))
+  await settle()
+  expect(shown()).toBe('a.png')
+  expect(dialog().getAttribute('data-native-chat-copy-image-src')).toBe(remote('a.png'))
+})
 
-  right()
-  const next = dialog().querySelector('img')
-  if (!next) {
-    throw new Error('expected the next image to stay mounted while it downloads')
-  }
-  expect(next.getAttribute('alt')).toBe('b.png')
+it('keeps the previous image through a short wait, then shows Loading until the next loads or fails', async () => {
+  decoding.hold(remote('a.png'))
+  decoding.hold(remote('b.png'))
+  render(
+    <Chat
+      messages={[
+        { id: 'first', images: [image('a.png')] },
+        { id: 'second', images: [image('b.png')] }
+      ]}
+    />
+  )
+  await openShown('a.png')
+  // No chip flashes for a picture that arrives within the grace time.
+  expect(loadingChip()).toBeNull()
+  await pastGrace()
   expect(loadingChip()).toBeTruthy()
-  fireEvent.error(next)
+  decoding.finish(remote('a.png'))
+  await settle()
+  expect(loadingChip()).toBeNull()
+  expect(shown()).toBe('a.png')
+
+  await right()
+  expect(shown()).toBe('a.png')
+  expect(loadingChip()).toBeNull()
+  await pastGrace()
+  expect(dialog().querySelector('img')).toBeNull()
+  expect(loadingChip()).toBeTruthy()
+  decoding.fail(remote('b.png'))
+  await settle()
   expect(loadingChip()).toBeNull()
   expect(screen.getByRole('status').textContent).toBe("Couldn't load b.png")
 })
@@ -365,7 +372,8 @@ function MarkdownChat({ messages }: { messages: { id: string; src: string; alt?:
   )
 }
 
-it('names a Markdown image that fails in the viewer', () => {
+it('names a Markdown image that fails in the viewer', async () => {
+  decoding.breakWhen((src) => src === remote('diagram.png'))
   render(
     <MarkdownChat
       messages={[
@@ -378,13 +386,8 @@ it('names a Markdown image that fails in the viewer', () => {
   for (const button of screen.getAllByRole('button', { name: 'Load image' })) {
     fireEvent.click(button)
   }
-  open('a.png')
-  right()
-  const broken = dialog().querySelector('img')
-  if (!broken) {
-    throw new Error('expected the Markdown image to be shown')
-  }
-  fireEvent.error(broken)
+  await openShown('a.png')
+  await right()
   expect(screen.getByRole('status').textContent).toBe("Couldn't load diagram.png")
 })
 

@@ -33,9 +33,11 @@ import {
   TRANSCRIPT_IMAGE_ACCESS,
   transcriptImageIdentity,
   transcriptImageLocalRawSrc,
+  transcriptImagePreload,
   useTranscriptImageSrc,
   type ImageRef
 } from './transcript-image-source'
+import { useAdjacentImagePreload } from '../../../editor/document-images/use-decoded-image-frame'
 
 export { NativeChatImageTile }
 
@@ -86,6 +88,14 @@ export function NativeChatImageViewer({
   const displaySrc =
     left?.index === index && left.src === read.displaySrc ? undefined : read.displaySrc
   const label = block ? nativeChatImageLabel(block) : ''
+  // The shown image and its neighbors stay read and decoded, so a step swaps in at once.
+  const preloadAt = (at: number) => {
+    const near = blocks[at]
+    return near ? transcriptImagePreload(near, runtimeContext) : null
+  }
+  useAdjacentImagePreload(
+    index === null ? [] : [preloadAt(index), preloadAt(index - 1), preloadAt(index + 1)]
+  )
   const step = (by: number) => {
     if (index === null || blocks.length < 2) {
       return undefined

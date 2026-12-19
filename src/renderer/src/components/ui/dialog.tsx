@@ -48,8 +48,9 @@ function DialogOverlay({
   scrim = 'default',
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
-  /** `dark` hides the app behind full-window media. */
-  scrim?: 'default' | 'dark' | 'soft'
+  /** `dark` hides the app behind full-window media; `none` leaves it to a surface that covers the
+   *  whole window itself. */
+  scrim?: 'default' | 'dark' | 'soft' | 'none'
 }) {
   return (
     <DialogPrimitive.Overlay
@@ -60,7 +61,9 @@ function DialogOverlay({
           ? 'bg-black/80'
           : scrim === 'soft'
             ? 'bg-black/25 dark:bg-black/50'
-            : 'bg-black/55',
+            : scrim === 'none'
+              ? 'bg-transparent'
+              : 'bg-black/55',
         className
       )}
       {...props}
@@ -89,9 +92,11 @@ const dialogContentVariants = cva('', {
       'message-drawer': 'message-sheet record-drawer',
       /** `panel`, opaque: content scrolling under sticky headings (`bg-popover`) must not show through. */
       'opaque-panel': 'gap-0 bg-popover p-0',
-      /** Full window on the media surround, for notes on a picture edge to edge in either theme. */
+      /** Full window on the media surround (frosted in the light theme, near black in the dark),
+       *  for notes on a picture edge to edge. It fades in once on open and never scales: its edge
+       *  controls would slide. */
       'media-canvas':
-        'h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none backdrop-blur-none sm:max-w-none',
+        'h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none duration-150 [-webkit-backdrop-filter:var(--media-canvas-filter)] [backdrop-filter:var(--media-canvas-filter)] data-[state=closed]:[--tw-exit-scale:1]! data-[state=open]:[--tw-enter-scale:1]! sm:max-w-none',
       /** Trust, consent and provenance decisions: host-owned tokens a plugin theme cannot restyle. */
       security: SECURITY_SURFACE_CLASS,
       media: MEDIA_SURFACE_CLASS,
@@ -186,9 +191,11 @@ function DialogContent({
         scrim={
           surface === 'media' || surface === 'media-gallery'
             ? 'dark'
-            : surface === 'message-sheet' || surface === 'message-drawer'
-              ? 'soft'
-              : 'default'
+            : surface === 'media-canvas'
+              ? 'none'
+              : surface === 'message-sheet' || surface === 'message-drawer'
+                ? 'soft'
+                : 'default'
         }
       />
       <DialogPrimitive.Content

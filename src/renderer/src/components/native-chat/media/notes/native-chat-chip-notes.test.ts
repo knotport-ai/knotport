@@ -5,6 +5,7 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useNativeChatGeneratedImageAttach } from '../../paste/use-native-chat-generated-image-attach'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
+import { stubImageDecoding } from '@/components/editor/document-images/decoded-image-cache.test-fixture'
 
 vi.mock('@/components/editor/document-images/useLocalImageSrc', () => ({
   useLocalImageSrc: () => undefined,
@@ -12,10 +13,12 @@ vi.mock('@/components/editor/document-images/useLocalImageSrc', () => ({
 }))
 
 const UNAVAILABLE = 'Notes can’t be drawn on this image.'
-const annotate = (): HTMLElement => screen.getByRole('button', { name: /Annotate/ })
+// The viewer opens once its picture is decoded.
+const annotate = (): Promise<HTMLElement> => screen.findByRole('button', { name: /Annotate/ })
 
 afterEach(() => {
   document.body.replaceChildren()
+  vi.restoreAllMocks()
 })
 
 it('reads a drawn image’s bytes before it starts a chip, so a failed read leaves none', async () => {
@@ -33,7 +36,8 @@ it('reads a drawn image’s bytes before it starts a chip, so a failed read leav
   expect(startImageChip).not.toHaveBeenCalled()
 })
 
-it('a chip in a chat’s message box can be annotated', () => {
+it('a chip in a chat’s message box can be annotated', async () => {
+  stubImageDecoding()
   render(
     createElement(NativeChatImageAttachmentPreview, {
       attachment: { id: 'chip-1', path: '/tmp/shot.png', previewUrl: 'data:image/png;base64,' },
@@ -42,11 +46,13 @@ it('a chip in a chat’s message box can be annotated', () => {
     })
   )
   fireEvent.click(screen.getByTitle('shot.png'))
-  // Annotate waits for the image to load, but nothing makes it unavailable.
-  expect(annotate().getAttribute('title')).not.toBe(UNAVAILABLE)
+  const button = await annotate()
+  expect(button.getAttribute('aria-disabled')).toBe('false')
+  expect(button.getAttribute('title')).not.toBe(UNAVAILABLE)
 })
 
-it('a chip outside a chat’s message box (an item comment, the browser strip) opens view-only', () => {
+it('a chip outside a chat’s message box (an item comment, the browser strip) opens view-only', async () => {
+  stubImageDecoding()
   // Removable there, but with no chat draft for notes to go to.
   render(
     createElement(NativeChatImageAttachmentPreview, {
@@ -55,5 +61,5 @@ it('a chip outside a chat’s message box (an item comment, the browser strip) o
     })
   )
   fireEvent.click(screen.getByTitle('shot.png'))
-  expect(annotate().getAttribute('title')).toBe(UNAVAILABLE)
+  expect((await annotate()).getAttribute('title')).toBe(UNAVAILABLE)
 })

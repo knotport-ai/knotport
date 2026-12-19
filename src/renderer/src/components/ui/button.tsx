@@ -106,13 +106,12 @@ const buttonVariants = cva(
         // A chat notice's quiet icon tool: faint until hovered or open; pressed fills with the theme accent.
         'chat-tool': chatToolButtonClasses,
         'chat-composer-tool': `${chatToolButtonClasses} focus-visible:ring-2 focus-visible:ring-ring`,
-        // The chat media viewer (always a dark surround with light paper over it, in both themes):
-        // its one affirmative action, in the note-mark blue.
+        // The chat media viewer's one affirmative action, in the note-mark blue.
         'media-note':
           'bg-media-note text-media-note-foreground hover:bg-media-note-hover focus-visible:ring-media-note-ring',
-        // A paper tool over the dark surround; unavailable, it fades into the surround.
-        'media-tool':
-          'border border-media-paper-border bg-media-paper text-media-paper-foreground hover:bg-media-paper-hover focus-visible:ring-media-note-ring aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:text-media-canvas-foreground',
+        // A ghost tool in the media viewer's glass dock: a tonal fill on hover, never a border.
+        'media-dock':
+          'text-media-canvas-foreground hover:bg-media-dock-hover focus-visible:ring-media-note-ring aria-disabled:cursor-default aria-disabled:hover:bg-transparent disabled:opacity-40 aria-disabled:opacity-40',
         // A secondary action on the viewer's light notes panel.
         'media-paper':
           'border border-media-paper-border bg-media-paper text-media-paper-foreground hover:bg-media-paper-hover focus-visible:ring-media-note/50',
@@ -191,6 +190,11 @@ const buttonVariants = cva(
         'composer-model':
           "h-6.5 gap-1.5 rounded-md px-2 text-xs has-[>svg]:px-1.5 group-data-[compact=true]/toolbar:gap-1 [&_svg:not([class*='size-'])]:size-3",
         'icon-lg': 'size-10',
+        // The media viewer dock's labelled tools: round 28px pills at 13px.
+        'media-dock': 'h-7 gap-1.5 rounded-full px-2.5 text-[13px]',
+        // The dock's icon tools, round with a 28px target; the larger is its 32px Close.
+        'icon-media-dock': 'size-7 rounded-full',
+        'icon-media-dock-lg': 'size-8 rounded-full',
         chip: "h-4 gap-0.5 rounded px-0.5 text-[10px] leading-none has-[>svg]:px-0.5 [&_svg:not([class*='size-'])]:size-2.5",
         // A sidebar card details-row chip (e.g. inline child toggle): `chip`'s height with 6px horizontal padding and 4px gap.
         'chip-padded':

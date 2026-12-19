@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type PanZoomGeometry, settleView, usePanZoomWheel } from './use-pan-zoom-wheel'
+import { useCanvasSize } from './use-canvas-size'
 import {
   type PanZoomPoint,
   type PanZoomSize,
@@ -58,6 +59,7 @@ export type PanZoomViewport = {
 /** Fit, wheel/pinch zoom at the cursor, click to toggle fit and actual size, and Alt-drag to pan. */
 export function usePanZoomViewport({
   content,
+  contentKey,
   upscale = false,
   contain = false,
   fitPadding,
@@ -67,6 +69,8 @@ export function usePanZoomViewport({
   onClickOutsideContent
 }: {
   content: PanZoomSize | null
+  /** Which content this is: a new key starts fitted, even when the size is the same. */
+  contentKey?: string
   /** Let fit enlarge content past its natural size; vectors stay sharp. */
   upscale?: boolean
   /** Stop panning at the content's edges, keeping content that fits centered. */
@@ -82,22 +86,23 @@ export function usePanZoomViewport({
   /** A click (not a drag) beside the content runs this instead of toggling zoom. */
   onClickOutsideContent?: () => void
 }): PanZoomViewport {
-  // State, not a ref: a dialog's portal canvas mounts after this component's first effects.
-  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
+  const { canvas, setCanvas, size: viewport } = useCanvasSize()
   const gestureRef = useRef<PointerGesture | null>(null)
-  const [viewport, setViewport] = useState<PanZoomSize | null>(null)
   // null is the fitted view, so it follows the canvas as it resizes.
   const [manualView, setManualView] = useState<PanZoomView | null>(null)
   const [dragging, setDragging] = useState(false)
   const [altHeld, setAltHeld] = useState(false)
 
   const [viewContent, setViewContent] = useState(content)
+  const [viewKey, setViewKey] = useState(contentKey)
   if (
     viewContent?.width !== content?.width ||
     viewContent?.height !== content?.height ||
-    (viewContent === null) !== (content === null)
+    (viewContent === null) !== (content === null) ||
+    viewKey !== contentKey
   ) {
     setViewContent(content)
+    setViewKey(contentKey)
     setManualView(null)
   }
 
@@ -136,18 +141,6 @@ export function usePanZoomViewport({
       : (manualView ?? (content ? getFittedPanZoomView(content) : null))
   const scale = geometry && view ? geometry.fitScale * view.zoom : 0
   const offset = geometry && view ? getPanZoomViewOffset(view, geometry.viewport, scale) : null
-
-  useEffect(() => {
-    if (!canvas) {
-      return
-    }
-    // observe() delivers the initial size, so no synchronous measure is needed.
-    const observer = new ResizeObserver(() =>
-      setViewport({ width: canvas.clientWidth, height: canvas.clientHeight })
-    )
-    observer.observe(canvas)
-    return () => observer.disconnect()
-  }, [canvas])
 
   usePanZoomWheel(canvas, geometry, setManualView, metaWheelZooms)
 
