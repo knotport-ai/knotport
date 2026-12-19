@@ -1,8 +1,20 @@
 import type { BrowserGuestDiscardProtectionChange } from '../../../../../shared/browser/guest-lifecycle/browser-guest-discard-protection'
 
+let pinnedResolver: (pageId: string) => boolean = () => false
+
+export function setBrowserGuestPinnedResolver(resolver: (pageId: string) => boolean): () => void {
+  pinnedResolver = resolver
+  return () => {
+    if (pinnedResolver === resolver) {
+      pinnedResolver = () => false
+    }
+  }
+}
+
 export type BrowserGuestActivity = {
   webview: Electron.WebviewTag
   visible: boolean | null
+  pinned?: boolean
   visibilityGeneration: number
   revision: number
   protection?: BrowserGuestDiscardProtectionChange['protection']
@@ -80,17 +92,41 @@ export function updateBrowserGuestProtection(event: BrowserGuestDiscardProtectio
   invalidateBrowserGuestActivity(event.browserPageId)
 }
 
+export function countHiddenLiveBrowserGuests(): number {
+  let count = 0
+  for (const entry of browserGuestActivity.values()) {
+    if (entry.visible === false) {
+      count += 1
+    }
+  }
+  return count
+}
+
+export function syncBrowserGuestPinnedStates(): void {
+  for (const [pageId, entry] of browserGuestActivity) {
+    const pinned = pinnedResolver(pageId)
+    if (entry.pinned !== pinned) {
+      entry.pinned = pinned
+      reportBrowserGuestVisibility(pageId)
+      invalidateBrowserGuestActivity(pageId)
+    }
+  }
+}
+
 export function reportBrowserGuestVisibility(pageId: string): void {
   const entry = browserGuestActivity.get(pageId)
   if (!entry || typeof window === 'undefined') {
     return
   }
+  const pinned = pinnedResolver(pageId)
+  entry.pinned = pinned
   try {
     window.api?.browser.reportGuestVisibility?.({
       browserPageId: pageId,
       webContentsId: entry.webview.getWebContentsId(),
       generation: entry.visibilityGeneration,
-      visible: entry.visible
+      visible: entry.visible,
+      pinned
     })
   } catch {
     // Registration will report again when the native identity is available.

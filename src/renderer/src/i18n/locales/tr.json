@@ -774,6 +774,9 @@
         "blockedFromOrigin": "{{origin}}, Knotport'nın burada desteklemediği bir açılır pencere açmaya çalıştı.",
         "blockedFromSite": "Bir site Knotport'nın burada desteklemediği bir açılır pencere açmaya çalıştı."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Uyandırılıyor…"
     }
   },
   "editor": {
@@ -1274,7 +1277,10 @@
           "idle": "boşta",
           "sleep": "uyku",
           "performance": "performans"
-        }
+        },
+        "maxHiddenTabsLabel": "Arka plan sekmelerini tut",
+        "maxHiddenTabsDescription": "Eski sekmeler uyku moduna geçmeden önce bellekte tutulacak en fazla görüntülenmemiş sekme sayısı. Sınır olmaması için 0 ayarlayın.",
+        "tabsSuffix": "sekme"
       },
       "sessionHost": {
         "sshDetail": "Bu SSH sunucusunun sayfaları bu bilgisayarda açılır."
@@ -25944,7 +25950,8 @@
   "browserTab": {
     "agentDriving": "Bir ajan bu sayfayı kullanıyor",
     "controlledByHost": "{{host}} tarafından kontrol ediliyor",
-    "pendingPrompt": "Sayfa yanıt bekliyor"
+    "pendingPrompt": "Sayfa yanıt bekliyor",
+    "sleepingToSaveMemory": "Bellekten tasarruf etmek için uyku modunda"
   },
   "nativeChat": {
     "linkedMessageMissing": "Bu mesaj bulunamadı.",
@@ -31547,6 +31554,9 @@
       "keptOn": "{{computer}} üzerinde saklanır",
       "hiddenFromPerson": "{{name}} göremez",
       "hiddenFromMembers": "Diğer üyeler göremez"
+    },
+    "jump": {
+      "messageNotLoaded": "Mesaj yüklenen geçmişte bulunamadı."
     }
   }
 }

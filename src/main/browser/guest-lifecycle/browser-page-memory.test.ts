@@ -7,9 +7,13 @@ import {
   associateBrowserPageAttach,
   startBrowserPageAttach,
   waitForBrowserPageReady,
+  canReserveBrowserPageDiscard,
+  claimBrowserMemoryPage,
+  readBrowserMemoryPageDiscardProtection,
   reserveBrowserPageDiscard,
   closeBrowserMemoryPage
 } from './browser-page-memory'
+import { getBrowserPageIdleDiscard } from './browser-page-idle-discard'
 
 const { caller, throttle } = vi.hoisted(() => ({
   caller: { agent: false },
@@ -177,4 +181,49 @@ it('aborts an in-flight discard probe when the page closes explicitly', async ()
   closeBrowserMemoryPage(pageId)
 
   expect(await pending).toBe(false)
+})
+
+it('vetoes discard protection and reservation for pinned pages and active agent claims', async () => {
+  const first = attach(87)
+  first.finishLoad()
+  await waitForBrowserPageReady(pageId, first.guest)
+
+  // Pinned veto.
+  getBrowserPageIdleDiscard().report(
+    { browserPageId: pageId, webContentsId: 87, generation: 1, visible: false, pinned: true },
+    99,
+    () => {}
+  )
+  expect(readBrowserMemoryPageDiscardProtection(pageId, first.guest, 99)).toMatchObject({
+    protection: 'protected',
+    reason: 'pinned'
+  })
+  expect(canReserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
+  expect(await reserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
+
+  // Unpin -> discardable again.
+  getBrowserPageIdleDiscard().report(
+    { browserPageId: pageId, webContentsId: 87, generation: 2, visible: false, pinned: false },
+    99,
+    () => {}
+  )
+  expect(canReserveBrowserPageDiscard(pageId, first.guest)).toBe(true)
+
+  // Active operation claim vetoes reservation until released.
+  const releaseOp = claimBrowserMemoryPage(pageId, 'operation')
+  expect(canReserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
+  expect(await reserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
+  releaseOp()
+  expect(canReserveBrowserPageDiscard(pageId, first.guest)).toBe(true)
+
+  // Agent held claim vetoes protection and reservation.
+  caller.agent = true
+  const releaseAgent = claimBrowserMemoryPage(pageId, 'agent')
+  releaseAgent()
+  expect(readBrowserMemoryPageDiscardProtection(pageId, first.guest, 99)).toMatchObject({
+    protection: 'protected',
+    reason: 'held'
+  })
+  expect(canReserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
+  expect(await reserveBrowserPageDiscard(pageId, first.guest)).toBe(false)
 })
