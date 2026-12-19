@@ -67,6 +67,7 @@ export async function dispatchTaskToWorker(params: {
   coordinatorHandle: string
   worktree: string | undefined
   onLog: (msg: string) => void
+  meterLine?: (dispatchId: string) => Promise<string>
   // Return circuit breaks to the coordinator that owns the failed-task list.
   onCircuitBroken: (taskId: string) => void
   nestedWorkerMaxDepth: number
@@ -103,7 +104,9 @@ export async function dispatchTaskToWorker(params: {
   // Dev workers need knotport-dev to reach the dev socket.
   const devMode = process.env.KNOTPORT_USER_DATA_PATH?.includes('knotport-dev')
   const cliTarget = runtime.getTerminalOrchestrationCliTarget?.(targetHandle)
+  const meterLine = await params.meterLine?.(dispatch.id).catch(() => undefined)
   const preamble = buildDispatchPreamble({
+    meterLine,
     taskId: task.id,
     dispatchId: dispatch.id,
     canDispatchSubWorkers: dispatch.depth < params.nestedWorkerMaxDepth,

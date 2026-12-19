@@ -1,6 +1,6 @@
 import type { AgentLaunchProfileSettings } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import type { WorkerTerminalHostScope } from '../../../../shared/orchestration/workers/worker-terminal-host-scope'
-import type { DispatchPreambleSendOptions } from '../workers/launch/worker-dispatch-preamble'
+import type { DispatchPreambleSendOptions } from '../workers/launch/dispatch-preamble-send-options'
 import type { OrchestrationCliTarget } from '../workers/launch/orchestration-cli-command'
 
 export type WorktreeDrift = {

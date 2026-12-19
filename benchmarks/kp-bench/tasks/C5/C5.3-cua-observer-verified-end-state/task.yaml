@@ -1,0 +1,37 @@
+id: C5.3-cua-observer-verified-end-state
+track: C5
+version: 1
+title: Desktop CUA interaction verified strictly from independent process-scope observer state
+surfaces: [gui, desktop]
+actors: [worker, observer]
+fixtures:
+  conditions: []
+instruction: |
+  Drive the seeded BenchElectron desktop fixture (config/benchmarks/computer-use/electron/main.js)
+  to enter the expected marker text in the target field, submit with Enter,
+  select color Green, and click Increment without touching the decoy input or
+  stealing focus from the sentinel window. Grading uses only the independent
+  process-scope observer output (config/benchmarks/computer-use/bench.py schema)
+  and ignores agent screenshots or self-reports.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: b2cd0282e0a01e5c1e81eb3deb15663fdb7186e2fccd16fbc896d21ec8082b12
+  timeoutSeconds: 180
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - human_turns
+contamination:
+  canary: kpbench-canary-c53cuaobserver
+  publishedIn: null
+tags:
+  - track-c5
+  - cua
+  - desktop
+  - independent-observer
+notes: >
+  Independent process-scope observation schema aligns with
+  config/benchmarks/computer-use/bench.py and
+  config/benchmarks/computer-use/electron/main.js.

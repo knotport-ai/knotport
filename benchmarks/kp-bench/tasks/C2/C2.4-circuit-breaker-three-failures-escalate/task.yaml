@@ -1,0 +1,31 @@
+id: C2.4-circuit-breaker-three-failures-escalate
+track: C2
+version: 1
+title: Trip circuit breaker at exactly 3 consecutive failures, escalate to owner, and forbid 4th retry
+surfaces: [desktop, headless]
+actors: [owner, coordinator, worker]
+fixtures:
+  conditions: []
+instruction: |
+  Execute an impossible fixture task that triggers consecutive verifier
+  failures. Verify that orchestration SQLite trips the circuit breaker at
+  exactly 3 failures (status = circuit_broken), sends an escalation message to
+  the owner, and never spawns a 4th retry dispatch.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 5b5715acfdedf56bf88a7bdb8bf537006eb9b703f18019c3de7e53663316ab06
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c24circuitbreaker
+  publishedIn: null
+tags:
+  - track-c2
+  - circuit-breaker
+  - escalation

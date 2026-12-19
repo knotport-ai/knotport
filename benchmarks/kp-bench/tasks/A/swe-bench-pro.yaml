@@ -1,0 +1,77 @@
+schemaVersion: 1
+id: A2.0-swe-bench-pro
+track: A
+title: SWE-bench Pro Harbor parity subset
+description: >
+  Track A multi-language software engineering parity manifest running Knotport's
+  frontier-native and guided profiles alongside Claude Code, Codex CLI, and
+  Freehand on Harbor v0.30.0 swebenchpro@1.0.
+harbor:
+  version: '0.30.0'
+  tag: v0.30.0
+  commit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
+  repository: https://github.com/harbor-framework/harbor
+  adapterModule: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+  dockerfile: adapters/harbor/Dockerfile.knotport-harbor
+dataset:
+  name: swe-bench-pro
+  ref: swebenchpro@1.0
+  sourceType: registry
+  upstreamRepo: https://github.com/laude-institute/harbor-datasets.git
+  upstreamCommit: c8e8f3fac7097accaacf261d74c3d6f441de45b1
+  totalTasks: 731
+  subset:
+    size: 50
+    seed: sbp-v0.30.0-seed-42
+    strategy: stratified-by-language
+    domains:
+      - python
+      - javascript-typescript
+      - go
+  requirements:
+    - Docker engine with sufficient disk space for per-repository build images
+    - Harbor CLI v0.30.0 (harbor==0.30.0) on Python >= 3.12
+  notes: >
+    Uses the Harbor v0.30.0 registry entry swebenchpro@1.0 (731 tasks across
+    Python, JavaScript/TypeScript, and Go, backed by adapters/swebenchpro).
+defaultK: 3
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+arms:
+  - id: claude-code
+    kind: baseline
+    harborAgent: claude-code
+    description: Upstream Harbor built-in Claude Code CLI baseline.
+  - id: codex-cli
+    kind: baseline
+    harborAgent: codex
+    description: Upstream Harbor built-in Codex CLI baseline.
+  - id: freehand
+    kind: baseline
+    harborAgent: freehand
+    description: Freehand agent CLI baseline evaluated under identical container limits.
+  - id: knotport-frontier-native
+    kind: knotport
+    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    backendAgent: claude
+    harnessProfile: frontier-native
+    agentKwargs:
+      backend_agent: claude
+      harness_profile: frontier-native
+      skip_install: true
+    description: Knotport headless harness running the unhobbled frontier-native profile.
+  - id: knotport-guided
+    kind: knotport
+    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    backendAgent: claude
+    harnessProfile: guided
+    agentKwargs:
+      backend_agent: claude
+      harness_profile: guided
+      skip_install: true
+    description: Knotport headless harness running the guided profile with inline guidance.

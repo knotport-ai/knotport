@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,7 +12,14 @@ import {
 import { computePairwiseComparisons } from '../runner/pairwise-comparison.mjs'
 import { createSchemaValidators } from '../runner/schema-validation.mjs'
 import { aggregateScorecard, loadPriceTable, wilson95 } from '../runner/scorecard.mjs'
-import { buildSeededArmSchedule, loadAblationManifest, runTrackB } from '../runner/track-b.mjs'
+import {
+  assertLiveTrackBAllowed,
+  buildSeededArmSchedule,
+  loadAblationManifest,
+  parseTargetList,
+  runTrackB,
+  runTrackBLive
+} from '../runner/track-b.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const RUN_SCRIPT = path.join(BENCH_ROOT, 'runner', 'run.mjs')
@@ -222,6 +229,35 @@ describe('KP-Bench Track B ablation runner', () => {
 
     expect(bareRow.candidatePassPow3Rate).toBeLessThan(bareRow.baselinePassPow3Rate)
     expect(bareRow.meetsImprovementCriteria).toBe(false)
+
+    // Multi-model scorecards pair each arm strictly against its own model's baseline.
+    expect(parseTargetList('claude:claude-opus-5-5,antigravity:gemini-4-neon-medium')).toEqual([
+      { agent: 'claude', model: 'claude-opus-5-5' },
+      { agent: 'antigravity', model: 'gemini-4-neon-medium' }
+    ])
+    expect(() => parseTargetList('invalid-target')).toThrow(/Invalid --targets/)
+
+    const multiModelResults = [
+      { ...makeResult('T1', 'full-current@claude-opus-5-5', true, 1), model: 'claude-opus-5-5' },
+      {
+        ...makeResult('T1', 'frontier-native@claude-opus-5-5', true, 0.7),
+        model: 'claude-opus-5-5'
+      },
+      {
+        ...makeResult('T1', 'full-current@gemini-4-neon-medium', true, 0.2),
+        model: 'gemini-4-neon-medium'
+      },
+      {
+        ...makeResult('T1', 'frontier-native@gemini-4-neon-medium', true, 0.14),
+        model: 'gemini-4-neon-medium'
+      }
+    ]
+    const multiPairwise = computePairwiseComparisons(multiModelResults, wilson95)
+    expect(multiPairwise).toHaveLength(2)
+    expect(multiPairwise.map((row) => `${row.baselineArm}->${row.candidateArm}`)).toEqual([
+      'full-current@claude-opus-5-5->frontier-native@claude-opus-5-5',
+      'full-current@gemini-4-neon-medium->frontier-native@gemini-4-neon-medium'
+    ])
   })
 
   it('bridges to Knotport orchestration scenarios, enforces heldOut exclusion, and validates suite', () => {
@@ -270,4 +306,46 @@ describe('KP-Bench Track B ablation runner', () => {
     expect(validateOut).toContain('PASS  D8-perf-contracts')
     expect(validateOut).toContain(', 0 failed.')
   })
+})
+
+describe('KP-Bench Track B live execution guard', () => {
+  const REPO_ROOT = path.resolve(BENCH_ROOT, '..', '..')
+  const runTrack = (...args) =>
+    spawnSync(process.execPath, [RUN_SCRIPT, '--track', 'B', ...args], { encoding: 'utf8' })
+
+  it('requires an explicit --stub or --live and never defaults to live trials', () => {
+    for (const args of [[], ['--stub', '--live']]) {
+      const result = runTrack(...args)
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('exactly one of --stub')
+      expect(result.stderr).toContain('--live')
+    }
+  })
+
+  it('refuses live trials under Vitest before planning or spawning anything', async () => {
+    expect(() => assertLiveTrackBAllowed({})).not.toThrow()
+    expect(() => assertLiveTrackBAllowed({ VITEST: 'true' })).toThrow(/under Vitest/)
+    await expect(runTrackBLive({ benchRoot: BENCH_ROOT })).rejects.toThrow(/under Vitest/)
+    const result = runTrack('--live', '--k', '1')
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('under Vitest')
+  })
+
+  // Starts the TypeScript bridge through tsx, whose cold transform can take several seconds.
+  it('makes the live bridge refuse to run under Vitest', () => {
+    const result = spawnSync(
+      path.join(REPO_ROOT, 'node_modules', '.bin', 'tsx'),
+      [
+        path.join(
+          REPO_ROOT,
+          'src/cli/bot-orchestration-eval/bot-orchestration-eval-track-b-bridge.ts'
+        ),
+        '--plan',
+        path.join(makeTempDir('kp-track-b-guard-'), 'missing-plan.json')
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8', env: { ...process.env, VITEST: 'true' } }
+    )
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Refusing to run live Track B trials under Vitest')
+  }, 60_000)
 })

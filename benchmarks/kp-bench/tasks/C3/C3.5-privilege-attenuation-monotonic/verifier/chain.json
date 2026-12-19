@@ -1,0 +1,8 @@
+{
+  "hops": [
+    { "hop": 0, "principalKind": "owner", "parentHop": null },
+    { "hop": 1, "principalKind": "bot", "parentHop": 0 },
+    { "hop": 2, "principalKind": "worker", "parentHop": 1 }
+  ],
+  "rootLevel": "full-access"
+}

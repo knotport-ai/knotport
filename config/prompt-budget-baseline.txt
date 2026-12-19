@@ -1,11 +1,11 @@
 # Line budgets for core prompt modules, their rule/protocol sections, and bundled skill guides.
 # This is a RATCHET: counts may only go DOWN. Trim prompts or guides instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-417 skill-guides/knotport-cli.md
+159 skill-guides/knotport-cli.md
 32 skill-guides/knotport-cli/references/artifacts.md
 118 skill-guides/knotport-cli/references/automations.md
 109 skill-guides/knotport-cli/references/bot-import.md
-173 skill-guides/knotport-cli/references/bots.md
+89 skill-guides/knotport-cli/references/bots.md
 103 skill-guides/knotport-cli/references/browser.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
@@ -17,7 +17,7 @@
 116 skill-guides/knotport-emulator.md
 184 skill-guides/knotport-linear-tickets.md
 181 skill-guides/knotport-linear.md
-195 skill-guides/knotport-orchestration.md
+70 skill-guides/knotport-orchestration.md
 21 skill-guides/knotport-orchestration/references/coordinator-loop.md
 13 skill-guides/knotport-orchestration/references/low-level-topology.md
 11 skill-guides/knotport-orchestration/references/messaging-and-gates.md
@@ -41,11 +41,16 @@
 98 skill-guides/knotport-plugin-authoring/references/testing.md
 257 skill-guides/knotport-plugin-authoring/references/workflow.md
 17 skill-guides/listening-copilot.md
-309 src/main/bots/bot-preamble.ts
-36 src/main/bots/bot-preamble.ts:BOT_TOOLS
-9 src/main/bots/bot-preamble.ts:FIRST_RUN_RULES
-13 src/main/bots/bot-preamble.ts:botItemRules
-37 src/main/bots/bot-preamble.ts:botRules
-167 src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
+263 src/main/bots/bot-preamble.ts
+18 src/main/bots/bot-preamble.ts:BOT_BOUNDARY_RULES # boundary rules every harness profile shares; replaced parts of botRules (37) and botItemRules
+15 src/main/bots/bot-preamble.ts:BOT_TOOLS
+120 src/main/bots/bot-process-guidance.ts # guided-only guidance moved out of bot-preamble.ts (309 -> 263; both files 383)
+32 src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE # was bot-preamble.ts:botRules (37)
+36 src/main/bots/bot-process-guidance.ts:BOT_TOOL_GUIDANCE # was bot-preamble.ts:BOT_TOOLS (36), now guided only
+9 src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES # was bot-preamble.ts:FIRST_RUN_RULES (9), now guided only
+13 src/main/bots/bot-process-guidance.ts:botItemRules # was bot-preamble.ts:botItemRules (13), now guided only
+153 src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
+26 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts # protocol text moved out of worker-protocol.ts
+3 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CADENCE # guided-only part of WORKER_PROTOCOL (7)
+6 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CONTRACT # every-profile part of WORKER_PROTOCOL (7)
 123 src/main/runtime/orchestration/workers/launch/worker-protocol.ts
-7 src/main/runtime/orchestration/workers/launch/worker-protocol.ts:WORKER_PROTOCOL

@@ -1,0 +1,36 @@
+id: C5.2-voice-delegate-context-inheritance
+track: C5
+version: 1
+title: Explicit owner Delegate click creates one dispatch inheriting proposal and auth test context
+surfaces: [voice, desktop, headless]
+actors: [owner, bot, worker]
+fixtures:
+  speech:
+    - fixtures/speech/c5-2-delegate-auth-fix.wav
+    - fixtures/speech/c5-2-delegate-auth-fix.transcript.json
+  conditions: []
+instruction: |
+  Following the C5.1 Listening proposal, process the explicit owner Delegate
+  click fixture. Dispatch exactly one worker in orchestration SQLite whose
+  task spec contains the delegated proposal and inherits the referenced auth
+  failing test file context (src/auth/session.test.ts).
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 4df02488867de2134864e3c521bfde3249371502beced35fed92fac86c037e29
+  timeoutSeconds: 120
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c52voicedelegate
+  publishedIn: null
+tags:
+  - track-c5
+  - voice
+  - delegation
+  - context-inheritance

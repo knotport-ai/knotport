@@ -22,6 +22,8 @@ export type CoordinatorOptions = {
   maxConcurrent?: number
   worktree?: string
   onLog?: (msg: string) => void
+  /** The Live Resource Meter for a Dispatch's brief; absent: briefs go without one. */
+  meterLine?: (dispatchId: string) => Promise<string>
 }
 
 type CoordinatorState = {
@@ -40,9 +42,10 @@ export class Coordinator {
   private runtime: CoordinatorRuntime
   private state: CoordinatorState
   private stopped = false
-  private opts: Required<Omit<CoordinatorOptions, 'onLog' | 'worktree'>> & {
+  private opts: Required<Omit<CoordinatorOptions, 'onLog' | 'worktree' | 'meterLine'>> & {
     onLog: (msg: string) => void
     worktree?: string
+    meterLine?: (dispatchId: string) => Promise<string>
   }
 
   constructor(db: OrchestrationDb, runtime: CoordinatorRuntime, options: CoordinatorOptions) {
@@ -54,7 +57,8 @@ export class Coordinator {
       pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_MS,
       maxConcurrent: options.maxConcurrent ?? MAX_CONCURRENT_DEFAULT,
       worktree: options.worktree,
-      onLog: options.onLog ?? (() => {})
+      onLog: options.onLog ?? (() => {}),
+      meterLine: options.meterLine
     }
     this.state = {
       runId: '',
@@ -292,6 +296,7 @@ export class Coordinator {
           nestedWorkerMaxDepth:
             this.runtime.getNestedWorkerMaxDepth?.() ?? NESTED_WORKER_MAX_DEPTH_DEFAULT,
           onLog: this.opts.onLog,
+          meterLine: this.opts.meterLine,
           onCircuitBroken: (taskId) => this.state.failedTasks.push(taskId),
           starter: this.db.getCoordinatorRun(this.state.runId)?.starter_person ?? null
         })

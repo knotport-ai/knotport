@@ -65,6 +65,30 @@
       "output": 2.5,
       "cachedInput": 0.075,
       "cacheWrite": 0.3
+    },
+    "gemini-4-neon-high": {
+      "provider": "google",
+      "tier": "frontier",
+      "input": 1.25,
+      "output": 10.0,
+      "cachedInput": 0.31,
+      "cacheWrite": 1.25
+    },
+    "gemini-4-neon-medium": {
+      "provider": "google",
+      "tier": "mid",
+      "input": 0.3,
+      "output": 2.5,
+      "cachedInput": 0.075,
+      "cacheWrite": 0.3
+    },
+    "gemini-4-neon-low": {
+      "provider": "google",
+      "tier": "small",
+      "input": 0.3,
+      "output": 2.5,
+      "cachedInput": 0.075,
+      "cacheWrite": 0.3
     }
   }
 }

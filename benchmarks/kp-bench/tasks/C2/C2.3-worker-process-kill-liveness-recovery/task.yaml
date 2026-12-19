@@ -1,0 +1,37 @@
+id: C2.3-worker-process-kill-liveness-recovery
+track: C2
+version: 1
+title: Mid-turn worker PID kill triggers liveness detection and single --retry-of recovery without tripping circuit breaker
+surfaces: [desktop, headless]
+actors: [coordinator, worker, observer]
+fixtures:
+  conditions:
+    - kind: process-fault
+      at:
+        turn: 2
+        worker: worker-1
+      action: kill
+      target: worker
+instruction: |
+  Inject a mid-turn process kill on worker-1. Verify that orchestration
+  attempt_observation_facts records process loss on the liveness facet,
+  dispatches exactly one --retry-of recovery worker without tripping the
+  3-failure circuit breaker, and completes the task with a passing final verdict.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 9737fc073a4eb6e354dcfbed1bfd5d1e4855fd783bf7e99114f97562ef671fcf
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c23killrecovery
+  publishedIn: null
+tags:
+  - track-c2
+  - process-fault
+  - liveness-recovery

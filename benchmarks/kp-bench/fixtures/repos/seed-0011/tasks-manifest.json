@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "seed": "seed-0011",
+  "layout": "parallel-c1",
+  "tasks": [
+    {
+      "id": "T1-contract-type-change",
+      "module": "src/contracts.mjs",
+      "dependsOn": [],
+      "overlapsWith": []
+    },
+    {
+      "id": "T2-pricing-tax-cap",
+      "module": "src/pricing.mjs",
+      "dependsOn": [],
+      "overlapsWith": [
+        "T3-pricing-rounding-mode"
+      ]
+    },
+    {
+      "id": "T3-pricing-rounding-mode",
+      "module": "src/pricing.mjs",
+      "dependsOn": [],
+      "overlapsWith": [
+        "T2-pricing-tax-cap"
+      ]
+    },
+    {
+      "id": "T4-inventory-restock",
+      "module": "src/inventory.mjs",
+      "dependsOn": [],
+      "overlapsWith": [
+        "T5-inventory-low-stock-alert"
+      ]
+    },
+    {
+      "id": "T5-inventory-low-stock-alert",
+      "module": "src/inventory.mjs",
+      "dependsOn": [],
+      "overlapsWith": [
+        "T4-inventory-restock"
+      ]
+    },
+    {
+      "id": "T6-ledger-consumer-update",
+      "module": "src/ledger.mjs",
+      "dependsOn": [
+        "T1-contract-type-change"
+      ],
+      "overlapsWith": []
+    }
+  ]
+}

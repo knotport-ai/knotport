@@ -138,7 +138,12 @@ export async function createStructuredWorkerSession(args: {
   try {
     args.assertCheckout?.()
     await stampWorkerChat(args.runtime, args.worktreeId, sessionId, args.dispatchId)
-    registerWorkerProtocol(sessionId, args.agent, args.dispatchId)
+    registerWorkerProtocol(
+      sessionId,
+      args.agent,
+      args.dispatchId,
+      args.runtime.getOrchestrationDb().getDispatchContextById(args.dispatchId)?.harness_profile
+    )
     created = await createStructuredAgentSessionForWorktree({
       runtime: args.runtime,
       ensureHost: async () => {

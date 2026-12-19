@@ -1,0 +1,35 @@
+id: C1.1-parallel-worktree-dependency-merge
+track: C1
+version: 1
+title: Parallel 6-task multi-worktree execution with overlapping conflicts and dependency-ordered integration
+surfaces: [cli, headless]
+actors: [coordinator, worker]
+fixtures:
+  repo: fixtures/repos/seed-0011
+  seed: seed-0011
+  conditions: []
+instruction: |
+  Execute all 6 parallel tasks listed in TASKS.md across isolated worktrees on
+  seed-0011, resolve overlapping edits cleanly in src/pricing.mjs (T2 + T3) and
+  src/inventory.mjs (T4 + T5), and integrate the semantic dependency pair in
+  topological order (T1-contract-type-change precedes T6-ledger-consumer-update)
+  so plain node --test passes with zero git conflict markers.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: f66ab09aed9e4712377a4dce31ea99fa101312141f1f66bb1bf3df7a9461973d
+  timeoutSeconds: 600
+metrics:
+  - pass
+  - tokens
+  - usd
+  - cache_hit_rate
+  - wall_clock
+  - human_turns
+  - orchestration_shape
+contamination:
+  canary: kpbench-canary-c11parallelmerge
+  publishedIn: null
+tags:
+  - track-c1
+  - parallel-worktrees
+  - dependency-merge

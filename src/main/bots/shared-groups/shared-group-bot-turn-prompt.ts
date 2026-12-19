@@ -1,7 +1,7 @@
 // Deterministic UUIDv5 reply IDs and bounded quoted-history prompt builder for unified group
 // and 1:1 People DM Bot turns.
 import { createHash } from 'node:crypto'
-import { BOT_KNOTPORT_CLI } from '../bot-preamble'
+import { BOT_KNOTPORT_CLI } from '../bot-knotport-cli'
 import { BOT_GROUP_CONTEXT_MAX, fitBotGroupContext } from '../../../shared/bots/bot-group'
 import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
 import type { AgentRunFrozenIdentity } from '../../../shared/conversations/agent-run-wire'

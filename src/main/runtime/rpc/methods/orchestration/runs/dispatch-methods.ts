@@ -2,6 +2,7 @@ import { defineOrchestrationMethod } from '../access/orchestration-method-access
 import { dispatchAccess } from '../access/run-access-rules'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { buildDispatchPreamble } from '../../../../orchestration/workers/launch/worker-dispatch-preamble'
+import { harnessNestedWorkerMaxDepth } from '../../../../../../shared/harness/harness-profile'
 import {
   buildWindowsDispatchBriefPointerForTarget,
   shouldUseWindowsDispatchBriefPointer
@@ -31,6 +32,7 @@ import {
 import { sendChatTask } from '../chat-task-delivery'
 import { dispatchTaskSource } from '../../../../orchestration/coordinator/dispatch/dispatch-task-source'
 import { readDispatchTokenUsage } from '../../../../orchestration/db/token-usage/dispatch-token-usage-read'
+import { readDispatchMeterLine } from '../../../../orchestration/meter/host-meter'
 import type { TerminalAgent } from '../../../../../../shared/agent-status/identity/terminal-agent'
 
 export const ORCHESTRATION_DISPATCH_METHODS = [
@@ -174,9 +176,14 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         observedAgent
       )
       const preamble = buildDispatchPreamble({
+        // Injected into this host's own agent; a preview or a later read stays meter-free.
+        ...(params.inject ? { meterLine: await readDispatchMeterLine(runtime, ctx.id) } : {}),
         taskId: task.id,
         dispatchId: ctx.id,
-        canDispatchSubWorkers: ctx.depth < runtime.getNestedWorkerMaxDepth(),
+        canDispatchSubWorkers:
+          ctx.depth <
+          harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), ctx.harness_profile),
+        harnessProfile: ctx.harness_profile,
         taskSpec: task.spec,
         coordinatorHandle: knotportSessionIdOrHandle(params.from ?? 'coordinator', db),
         workerHandle: knotportSessionIdOrHandle(to, db),
@@ -283,7 +290,10 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           taskId: task.id,
           // Use the real Dispatch id for matching previews; use a placeholder before dispatch.
           dispatchId: ctx?.id ?? 'ctx_preview',
-          canDispatchSubWorkers: (ctx?.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
+          canDispatchSubWorkers:
+            (ctx?.depth ?? 1) <
+            harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), ctx?.harness_profile),
+          harnessProfile: ctx?.harness_profile,
           taskSpec: task.spec,
           coordinatorHandle,
           workerHandle: knotportSessionIdOrHandle(workerHandle, db),

@@ -10,6 +10,7 @@ import type { RuntimeRpcSuccess } from '../../../shared/remote-runtime/rpc/runti
 import {
   formatOrchestrationCheckText,
   prepareOrchestrationCheckOutput,
+  withCheckMeter,
   type LegacyCompatibilityResult,
   type OrchestrationMessageSummary as MessageSummary
 } from '../../../shared/orchestration/mailbox/orchestration-check-output'
@@ -35,6 +36,7 @@ type CheckResult = {
   cancelled?: boolean
   connectionLost?: boolean
   legacyCompatibility?: LegacyCompatibilityResult
+  meter?: string
   next?: string
 }
 
@@ -91,7 +93,10 @@ export const ORCHESTRATION_CHECK_HANDLER: Record<string, CommandHandler> = {
     }
     if (flags.has('full')) {
       printResult(result, json, (value) =>
-        withReceiptNext(formatOrchestrationCheckText(value, callerLabel), value)
+        withCheckMeter(
+          withReceiptNext(formatOrchestrationCheckText(value, callerLabel), value),
+          value
+        )
       )
     } else {
       printOrchestrationResult(result, json, checkView(callerLabel))
