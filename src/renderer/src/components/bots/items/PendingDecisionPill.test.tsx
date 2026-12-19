@@ -19,8 +19,10 @@ import {
   NativeChatComposerCard,
   NativeChatComposerColumn
 } from '@/components/native-chat/composer/editor/NativeChatComposerCard'
-import { ComposerFloatSlotProvider } from '@/components/native-chat/composer/holiday/composer-float-slot'
-import { ComposerRoofContext } from '@/components/native-chat/composer/holiday/composer-roof'
+import {
+  ComposerFloatSlotProvider,
+  ComposerMenuClaimContext
+} from '@/components/native-chat/composer/editor/composer-float-slot'
 import * as itemOpen from './bot-item-open'
 import { coordinatorBot, makeSharedView, specialistBot } from './shared-task.test-fixture'
 import { SharedTaskRequests } from './SharedTaskRequests'
@@ -88,21 +90,10 @@ function serveViews(views: SharedTaskView[]): void {
   )
 }
 
-/** Stands in for a portaled `@` or `/` list: while open it lends the roof its top edge. */
+/** Stands in for a portaled `@` or `/` list: while open it claims the space over the card. */
 function Menu({ open }: { open: boolean }): null {
-  const lend = useContext(ComposerRoofContext)?.lend
-  useLayoutEffect(() => {
-    if (!open || !lend) {
-      return
-    }
-    const edge = document.createElement('div')
-    document.body.appendChild(edge)
-    const release = lend(edge)
-    return () => {
-      release()
-      edge.remove()
-    }
-  }, [open, lend])
+  const claim = useContext(ComposerMenuClaimContext)
+  useLayoutEffect(() => (open && claim ? claim() : undefined), [open, claim])
   return null
 }
 
@@ -132,14 +123,14 @@ function Chat({
 }
 
 function slotOf(container: HTMLElement): HTMLElement {
-  return container.querySelector<HTMLElement>('[data-composer-roof-band] > .composer-float-slot')!
+  return container.querySelector<HTMLElement>('[data-composer-float-line] > .composer-float-slot')!
 }
 
-it('floats one neutral pill in the sky over the composer card, adding nothing under the transcript', async () => {
+it('floats one neutral pill over the composer card, adding nothing under the transcript', async () => {
   serveViews(pendingViews(2))
   const { container, findByRole, getByTestId } = render(<Chat />)
   const pill = await findByRole('button', { name: '2 needs you Review' })
-  // In the band's slot on the card's top edge, not a row of its own under the transcript.
+  // In the slot on the card's top edge, not a row of its own under the transcript.
   expect(getByTestId('transcript-end').childElementCount).toBe(0)
   expect(slotOf(container).contains(pill)).toBe(true)
   expect(pill.getAttribute('data-decision-needed-pill')).toBe('')
@@ -174,7 +165,7 @@ it('opens the pending question where it is asked', async () => {
   await waitFor(() => expect(openItem).toHaveBeenCalledWith(specialistBot, 'origin-0'))
 })
 
-it('yields the sky while a menu rides the roof, and takes it back when the menu closes', async () => {
+it('yields while a portaled menu is open over the card, and comes back when it closes', async () => {
   serveViews(pendingViews(1))
   const { container, findByRole, rerender } = render(<Chat />)
   const pill = await findByRole('button', { name: '1 needs you Review' })
@@ -188,7 +179,7 @@ it('yields the sky while a menu rides the roof, and takes it back when the menu 
   expect(slotOf(container).contains(pill)).toBe(true)
 })
 
-it('keeps the slot in the band next to an in-flow list, which the sky rule hides it under', async () => {
+it('keeps the slot on the card next to an in-flow list, which hides it while open', async () => {
   serveViews(pendingViews(1))
   const list = (
     <div role="listbox">
@@ -197,22 +188,26 @@ it('keeps the slot in the band next to an in-flow list, which the sky rule hides
   )
   const { container, findByRole } = render(<Chat popover={list} />)
   const pill = await findByRole('button', { name: '1 needs you Review' })
-  const band = container.querySelector('[data-composer-roof-band]')!
-  expect(band.nextElementSibling?.matches('[data-composer-popover-slot]')).toBe(true)
+  const line = container.querySelector('[data-composer-float-line]')!
+  expect(line.nextElementSibling?.matches('[data-composer-popover-slot]')).toBe(true)
   expect(slotOf(container).contains(pill)).toBe(true)
+  // The pill's line belongs to the card, not to the holiday decorations on its bottom edge.
+  expect(line.closest('.composer-holiday')).toBeNull()
+  expect(line.querySelector('.composer-ornaments, .snowflake-toggle')).toBeNull()
   const css = readFileSync(
-    join(import.meta.dirname, '../../native-chat/composer/holiday/composer-holiday.css'),
+    join(import.meta.dirname, '../../native-chat/composer/editor/composer-float-slot.css'),
     'utf8'
   )
-  // 10px over the card (6px clear of the rim's top), centered, and hidden under either kind of menu.
-  expect(css).toMatch(/\.composer-holiday \.composer-float-slot \{[^}]*inset: auto 0 10px;/)
-  expect(css).toMatch(/\.composer-holiday \.composer-float-slot \{[^}]*justify-content: center;/)
+  // 10px over the card, centered, and hidden under either kind of menu.
+  expect(css).toMatch(/\.composer-float-line \{[^}]*height: 0;/)
+  expect(css).toMatch(/\.composer-float-line \.composer-float-slot \{[^}]*inset: auto 0 10px;/)
+  expect(css).toMatch(/\.composer-float-line \.composer-float-slot \{[^}]*justify-content: center;/)
   expect(css).toMatch(
-    /\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-holiday:has\(\+ \[data-composer-popover-slot\] > \*\) \.composer-float-slot \{\s*visibility: hidden;/
+    /\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-float-line:has\(\+ \[data-composer-popover-slot\] > \*\) \.composer-float-slot \{\s*visibility: hidden;/
   )
 })
 
-it('stays in the band with the decorations off', async () => {
+it('stays on the card with the decorations off', async () => {
   holiday('off')
   serveViews(pendingViews(1))
   const { container, findByRole } = render(<Chat />)
@@ -340,7 +335,7 @@ it('picks any of several items from the list over the pill', async () => {
   await waitFor(() => expect(openItem).toHaveBeenLastCalledWith(specialistBot, 'origin-0'))
 })
 
-it('yields the sky with its list trigger while a menu rides the roof', async () => {
+it('yields with its list trigger while a portaled menu is open over the card', async () => {
   tree.chats = [coordinatorChat([DECIDE, ACCEPT])]
   serveViews([])
   const { container, findByRole, rerender } = render(<Chat bot={coordinatorBot} />)

@@ -3,17 +3,12 @@ import type { Translate } from '@/i18n/use-translate'
 import type { SkillSourceKind } from '../../../../../../shared/skills/discovery/skills'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
 // The `@`, `/` and `$` menus' shared pieces: the portaled listbox, an option row and a status line.
-import { createPortal, flushSync } from 'react-dom'
+import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import {
-  COMPOSER_ROOF_HEADROOM,
-  ComposerRoofContext,
-  composerHasRoofBand,
-  composerMenuAnchorRect
-} from '../holiday/composer-roof'
+import { ComposerMenuClaimContext } from '../editor/composer-float-slot'
 
 export function PickerStatus({
   busy = false,
@@ -44,12 +39,8 @@ export function PickerListbox({
   children: React.ReactNode
 }): React.JSX.Element {
   const marker = useRef<HTMLSpanElement>(null)
-  const floatingBox = useRef<HTMLDivElement>(null)
   const listbox = useRef<HTMLDivElement>(null)
-  const roofEdge = useRef<HTMLDivElement>(null)
-  const roof = useContext(ComposerRoofContext)
-  const lendRoof = roof?.lend
-  const roofMoved = roof?.moved
+  const claimMenu = useContext(ComposerMenuClaimContext)
   const [container, setContainer] = useState<HTMLElement | null>(null)
   // Inside the launch setup (a popover or the new-tab menu's submenu), take the menu layer those overlays use.
   const [inOverlay, setInOverlay] = useState(false)
@@ -63,82 +54,48 @@ export function PickerListbox({
       )
     )
   }, [])
+  // While open, the menu takes the space over the card from a chat's floating pill.
+  useLayoutEffect(() => claimMenu?.(), [claimMenu])
   useLayoutEffect(() => {
     const anchor = marker.current?.parentElement
-    const floating = floatingBox.current
-    const list = listbox.current
-    if (!anchor || !floating || !list) {
+    const floating = listbox.current
+    if (!anchor || !floating) {
       return
     }
-    // Sit on the first real surface under the holiday band, as close as with no band.
-    const reference = {
-      contextElement: anchor,
-      getBoundingClientRect: () => composerMenuAnchorRect(anchor, marker.current)
-    }
-    let live = true
-    let releaseRoof: (() => void) | null = null
     // autoUpdate also follows moves with no resize or scroll, like dragging the floating panel.
-    const stop = autoUpdate(reference, floating, () => {
-      // Leave the holiday roof's snowfall and switch room above the menu's top edge.
-      const headroom = composerHasRoofBand(anchor) ? COMPOSER_ROOF_HEADROOM : 0
-      void computePosition(reference, floating, {
+    return autoUpdate(anchor, floating, () => {
+      void computePosition(anchor, floating, {
         strategy: 'fixed',
         placement: 'top-start',
         middleware: [
           offset(4),
           size({
-            padding: { top: 8 + headroom, right: 8, bottom: 8, left: 8 },
+            padding: 8,
             apply: ({ rects, availableHeight }) => {
               floating.style.width = `${rects.reference.width}px`
-              list.style.maxHeight = `min(${maxHeight}, ${Math.max(0, availableHeight)}px)`
+              floating.style.maxHeight = `min(${maxHeight}, ${Math.max(0, availableHeight)}px)`
             }
           })
         ]
       }).then(({ x, y }) => {
-        if (!live) {
-          return
-        }
         floating.style.left = `${x}px`
         floating.style.top = `${y}px`
-        // The roof moves over once the menu is placed, then follows each later placement.
-        const edge = roofEdge.current
-        if (releaseRoof) {
-          roofMoved?.()
-        } else if (lendRoof && edge) {
-          // Hand over before this frame paints, or the menu covers the roof for a frame.
-          flushSync(() => {
-            releaseRoof = lendRoof(edge)
-          })
-        }
       })
     })
-    return () => {
-      live = false
-      stop()
-      releaseRoof?.()
-    }
-  }, [container, maxHeight, lendRoof, roofMoved])
+  }, [container, maxHeight])
   return (
     <>
       <span ref={marker} />
       {container &&
         createPortal(
-          <div ref={floatingBox} className={`fixed top-0 left-0 ${inOverlay ? 'z-[70]' : 'z-50'}`}>
-            <div
-              ref={listbox}
-              id={id}
-              role="listbox"
-              data-focus-behavior="composer-suggestions"
-              className="knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-1 text-popover-foreground"
-            >
-              {children}
-            </div>
-            {/* The holiday roof rides this edge while the menu is open. */}
-            <div
-              ref={roofEdge}
-              data-composer-roof-host=""
-              className="pointer-events-none absolute inset-x-0 top-0 h-0"
-            />
+          <div
+            ref={listbox}
+            id={id}
+            role="listbox"
+            data-focus-behavior="composer-suggestions"
+            className={`knotport-popover-glass scrollbar-sleek fixed top-0 left-0 overflow-y-auto rounded-xl p-1 text-popover-foreground ${inOverlay ? 'z-[70]' : 'z-50'}`}
+          >
+            {children}
           </div>,
           container
         )}
