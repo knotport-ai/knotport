@@ -29865,7 +29865,16 @@
       "archiveGroupPartial_one": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました（ピン留めまたはアクティブな {{skipped}} 件は保持）。",
       "archiveGroupPartial_other": "{{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました（ピン留めまたはアクティブな {{skipped}} 件は保持）。",
       "archivedChats": "アーカイブ済みのチャット",
-      "inactiveChats": "非アクティブなチャット"
+      "archivedGroups": "アーカイブ済みのグループ",
+      "groupArchiveKept_one": "ピン留めまたはアクティブな {{count}} 件のチャットはサイドバーに残ります。",
+      "groupArchiveKept_other": "ピン留めまたはアクティブな {{count}} 件のチャットはサイドバーに残ります。",
+      "groupArchivedEmpty": "{{name}} を「履歴 › アーカイブ済み」に移動しました。",
+      "groupArchived_one": "{{name}} と {{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました。",
+      "groupArchived_other": "{{name}} と {{count}} 件のチャットを「履歴 › アーカイブ済み」に移動しました。",
+      "groupRestored": "{{name}} をサイドバーに戻しました。",
+      "inactiveChats": "非アクティブなチャット",
+      "restore": "戻す",
+      "restoreGroup": "グループを戻す"
     }
   },
   "speechModelUpdate": {

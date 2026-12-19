@@ -31098,7 +31098,18 @@
       "archiveGroupPartial_other": "{{count}} conversas movidas para Histórico › Arquivadas ({{skipped}} fixadas ou ativas mantidas).",
       "archiveGroupPartial_many": "{{count}} conversas movidas para Histórico › Arquivadas ({{skipped}} fixadas ou ativas mantidas).",
       "archivedChats": "Chats arquivados",
-      "inactiveChats": "Conversas inativas"
+      "archivedGroups": "Grupos arquivados",
+      "groupArchiveKept_many": "{{count}} conversas fixadas ou ativas permanecem na barra lateral.",
+      "groupArchiveKept_one": "{{count}} conversa fixada ou ativa permanece na barra lateral.",
+      "groupArchiveKept_other": "{{count}} conversas fixadas ou ativas permanecem na barra lateral.",
+      "groupArchivedEmpty": "{{name}} movido para Histórico › Arquivadas.",
+      "groupArchived_many": "{{name}} e {{count}} conversas movidos para Histórico › Arquivadas.",
+      "groupArchived_one": "{{name}} e {{count}} conversa movidos para Histórico › Arquivadas.",
+      "groupArchived_other": "{{name}} e {{count}} conversas movidos para Histórico › Arquivadas.",
+      "groupRestored": "{{name}} restaurado na barra lateral.",
+      "inactiveChats": "Conversas inativas",
+      "restore": "Restaurar",
+      "restoreGroup": "Restaurar grupo"
     }
   },
   "speechModelUpdate": {

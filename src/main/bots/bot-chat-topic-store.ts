@@ -5,16 +5,25 @@ import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import {
   emptyChatTopics,
+  type ChatGroupArchiveResult,
   type ChatTopics,
   type ChatTopic,
   type ChatPlacement
 } from '../../shared/bots/bot-chat-topics'
 import { editChatArchives, type ChatArchiveEdit } from './bot-chat-archive-edits'
+import {
+  editChatGroupArchive,
+  restoreChatGroup,
+  returningChats,
+  reviveChatGroupsOf,
+  type ChatGroupArchiveEdit
+} from './bot-chat-group-archive-edits'
 import type { ChatGroupEdit } from '../../shared/rpc-contract/bot-chat-topic-params'
 import { InvalidArgumentError } from '../runtime/rpc/core'
+import { undoChatTopics, type ChatTopicsSnapshot, type ChatTopicsUndo } from './bot-chat-topic-undo'
 
-type Snapshot = Pick<ChatTopics, 'groups' | 'assignments'>
-type Undo = { before: Snapshot; after: Snapshot }
+type Snapshot = ChatTopicsSnapshot
+type Undo = ChatTopicsUndo
 type State = ChatTopics & { undo?: Undo }
 type Policy = { manual: boolean; force: boolean; root: (chatId: string) => string }
 type Scope = { viewer: string; host: string; bot: string }
@@ -66,7 +75,14 @@ function assign(
       continue
     }
     if (entry.groupId !== null) {
-      group(state, entry.groupId)
+      const target = group(state, entry.groupId)
+      if (target.archivedAt !== undefined) {
+        // Only the owner's own move takes a chat into an archived group, and brings the group back.
+        if (!policy.manual) {
+          continue
+        }
+        restoreChatGroup(target)
+      }
     }
     state.assignments[root] = placement(entry.groupId, order++, policy.manual)
   }
@@ -84,64 +100,6 @@ function remove(state: State, id: string, policy: Policy): void {
   }
 }
 
-function restore(state: State, { before, after }: Undo): void {
-  // A subsequent manual group may have claimed a deleted group's name.
-  for (const original of before.groups) {
-    if (
-      !after.groups.some((g) => g.id === original.id) &&
-      !state.groups.some((g) => g.name.toLowerCase() === original.name.toLowerCase())
-    ) {
-      state.groups.unshift(original)
-    }
-  }
-  const available = new Set(state.groups.map((g) => g.id))
-  // A later manual move owns the entire placement, even if it chose the same group.
-  for (const [root, applied] of Object.entries(after.assignments)) {
-    if (!isDeepStrictEqual(applied, state.assignments[root])) {
-      continue
-    }
-    const original = before.assignments[root]
-    if (!original) {
-      delete state.assignments[root]
-    } else if (!original.groupId || available.has(original.groupId)) {
-      state.assignments[root] = original
-    }
-  }
-  for (const applied of after.groups) {
-    const current = state.groups.find((g) => g.id === applied.id)
-    if (!current) {
-      continue
-    }
-    const original = before.groups.find((g) => g.id === applied.id)
-    if (!original) {
-      if (
-        isDeepStrictEqual(current, applied) &&
-        !Object.values(state.assignments).some((p) => p.groupId === current.id)
-      ) {
-        state.groups = state.groups.filter((g) => g !== current)
-      }
-      continue
-    }
-    if (
-      current.name === applied.name &&
-      current.nameLocked === applied.nameLocked &&
-      !state.groups.some(
-        (g) =>
-          g.id !== current.id &&
-          g.nameLocked &&
-          g.name.toLowerCase() === original.name.toLowerCase()
-      )
-    ) {
-      current.name = original.name
-      current.nameLocked = original.nameLocked
-    }
-    if (current.order === applied.order) {
-      current.order = original.order
-    }
-  }
-  state.groups.sort((a, b) => a.order - b.order)
-}
-
 function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
   switch (edit.action) {
     case 'view':
@@ -152,7 +110,7 @@ function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
       return
     case 'undo':
       if (state.undo) {
-        restore(state, state.undo)
+        undoChatTopics(state, state.undo)
       }
       delete state.undo
       return
@@ -160,12 +118,23 @@ function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
     case 'unarchive':
     case 'archiveMany':
     case 'unarchiveMany':
+    case 'archiveGroup':
+    case 'unarchiveGroup':
     case 'autoArchive':
       // Checked against the chats' host first, then `archive`.
       throw new InvalidArgumentError('Archive edits are not group edits')
-    case 'create':
+    case 'create': {
+      // An archived group keeps its name: creating it again by hand brings that group back.
+      const archived = state.groups.find(
+        (g) => g.archivedAt !== undefined && g.name.toLowerCase() === edit.name.toLowerCase()
+      )
+      if (archived && policy.manual) {
+        restoreChatGroup(archived)
+        break
+      }
       upsert(state, randomUUID(), edit.name, policy)
       break
+    }
     case 'rename':
       upsert(state, group(state, edit.id).id, edit.name, policy)
       break
@@ -213,6 +182,7 @@ function publicTopics({ undo, ...topics }: State): ChatTopics {
     ...topics,
     archived: topics.archived ?? {},
     restored: topics.restored ?? {},
+    groupArchive: true,
     canUndo: Boolean(undo)
   }
 }
@@ -279,13 +249,16 @@ export function chatTopicStore(directory: string, scope: Scope) {
     }
     return publicTopics(state)
   }
-  /** Archive or restore chats; no undo entry, and nothing written when nothing changed. */
+  /** Archive or restore chats; no undo entry, and nothing written when nothing changed. A chat that
+   *  comes back (restored, or new activity past its archive) brings its archived group back too. */
   function archive(edit: ChatArchiveEdit, now = Date.now()): Promise<ChatTopics> {
     return runKeyedSerializedOperation(operations, path, async () => {
       const state = await read()
       const before = { archived: state.archived ?? {}, restored: state.restored ?? {} }
       const after = editChatArchives(before, edit, now)
-      if (isDeepStrictEqual(before, after)) {
+      const groupsBefore = structuredClone(state.groups)
+      reviveChatGroupsOf(state, returningChats(edit, before.archived, after.archived))
+      if (isDeepStrictEqual(before, after) && isDeepStrictEqual(groupsBefore, state.groups)) {
         return publicTopics(state)
       }
       state.archived = after.archived
@@ -293,5 +266,23 @@ export function chatTopicStore(directory: string, scope: Scope) {
       return save(state)
     })
   }
-  return { list, write, archive }
+  /** Archive or restore a group with its chats in one write; no undo entry (the toast's Undo is the
+   *  exact reverse, by the chats this returns). */
+  function archiveGroup(
+    edit: ChatGroupArchiveEdit,
+    now = Date.now()
+  ): Promise<ChatGroupArchiveResult> {
+    return runKeyedSerializedOperation(operations, path, async () => {
+      const state = await read()
+      const before = structuredClone(state)
+      const chatIds = editChatGroupArchive(
+        Object.assign(state, { archived: state.archived ?? {}, restored: state.restored ?? {} }),
+        edit,
+        now
+      )
+      const topics = isDeepStrictEqual(before, state) ? publicTopics(state) : await save(state)
+      return { ...topics, chatIds }
+    })
+  }
+  return { list, write, archive, archiveGroup }
 }

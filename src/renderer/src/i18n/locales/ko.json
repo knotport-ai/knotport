@@ -30579,7 +30579,16 @@
       "archiveGroupPartial_one": "채팅 {{count}}개를 기록 › 보관됨으로 이동했습니다(고정 또는 활성 {{skipped}}개 유지).",
       "archiveGroupPartial_other": "채팅 {{count}}개를 기록 › 보관됨으로 이동했습니다(고정 또는 활성 {{skipped}}개 유지).",
       "archivedChats": "보관된 채팅",
-      "inactiveChats": "비활성 채팅"
+      "archivedGroups": "보관된 그룹",
+      "groupArchiveKept_one": "고정되거나 활성 상태인 채팅 {{count}}개는 사이드바에 유지됩니다.",
+      "groupArchiveKept_other": "고정되거나 활성 상태인 채팅 {{count}}개는 사이드바에 유지됩니다.",
+      "groupArchivedEmpty": "{{name}} 그룹을 기록 › 보관됨으로 이동했습니다.",
+      "groupArchived_one": "{{name}} 그룹과 채팅 {{count}}개를 기록 › 보관됨으로 이동했습니다.",
+      "groupArchived_other": "{{name}} 그룹과 채팅 {{count}}개를 기록 › 보관됨으로 이동했습니다.",
+      "groupRestored": "{{name}} 그룹을 사이드바로 복원했습니다.",
+      "inactiveChats": "비활성 채팅",
+      "restore": "복원",
+      "restoreGroup": "그룹 복원"
     }
   },
   "plugins": {

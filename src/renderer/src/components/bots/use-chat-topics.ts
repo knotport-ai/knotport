@@ -40,13 +40,30 @@ export function rereadChatTopics(bot: Bot): void {
 }
 
 export async function editTopics(bot: Bot, change: ChatGroupEdit): Promise<boolean> {
+  return (await editTopicsResult(bot, change)) !== null
+}
+
+/** A write's answer (null when it failed, which a toast says unless `quiet`), then a re-read. */
+export async function editTopicsResult<T = ChatTopics>(
+  bot: Bot,
+  change: ChatGroupEdit,
+  options: { quiet?: boolean } = {}
+): Promise<T | null> {
   try {
-    await callBotRpc(bot, 'bots.chats.group.write', { botId: bot.id, manual: true, change })
+    const result = await callBotRpc<T>(bot, 'bots.chats.group.write', {
+      botId: bot.id,
+      manual: true,
+      change
+    })
     topics.request(bot)
-    return true
+    return result
   } catch (error) {
-    toast.error(botErrorMessage(error))
-    return false
+    if (options.quiet) {
+      console.error('Failed to write chat groups:', error)
+    } else {
+      toast.error(botErrorMessage(error))
+    }
+    return null
   }
 }
 

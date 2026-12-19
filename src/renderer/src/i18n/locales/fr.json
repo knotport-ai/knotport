@@ -30710,7 +30710,18 @@
       "archiveGroupPartial_other": "{{count}} discussions déplacées vers Historique › Archivées ({{skipped}} épinglée(s) ou active(s) conservée(s)).",
       "archiveGroupPartial_many": "{{count}} discussions déplacées vers Historique › Archivées ({{skipped}} épinglée(s) ou active(s) conservée(s)).",
       "archivedChats": "Chats archivés",
-      "inactiveChats": "Discussions inactives"
+      "archivedGroups": "Groupes archivés",
+      "groupArchiveKept_many": "{{count}} discussions épinglées ou actives restent dans la barre latérale.",
+      "groupArchiveKept_one": "{{count}} discussion épinglée ou active reste dans la barre latérale.",
+      "groupArchiveKept_other": "{{count}} discussions épinglées ou actives restent dans la barre latérale.",
+      "groupArchivedEmpty": "{{name}} déplacé vers Historique › Archivées.",
+      "groupArchived_many": "{{name}} et {{count}} discussions déplacés vers Historique › Archivées.",
+      "groupArchived_one": "{{name}} et {{count}} discussion déplacés vers Historique › Archivées.",
+      "groupArchived_other": "{{name}} et {{count}} discussions déplacés vers Historique › Archivées.",
+      "groupRestored": "{{name}} remis dans la barre latérale.",
+      "inactiveChats": "Discussions inactives",
+      "restore": "Restaurer",
+      "restoreGroup": "Restaurer le groupe"
     }
   },
   "plugins": {

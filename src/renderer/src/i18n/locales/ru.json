@@ -31885,7 +31885,20 @@
       "archiveGroupPartial_one": "{{count}} чат перемещён в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
       "archiveGroupPartial_other": "{{count}} чатов перемещены в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
       "archivedChats": "Архивные чаты",
-      "inactiveChats": "Неактивные чаты"
+      "archivedGroups": "Архивные группы",
+      "groupArchiveKept_few": "{{count}} закреплённых или активных чата остаются в боковой панели.",
+      "groupArchiveKept_many": "{{count}} закреплённых или активных чатов остаются в боковой панели.",
+      "groupArchiveKept_one": "{{count}} закреплённый или активный чат остаётся в боковой панели.",
+      "groupArchiveKept_other": "{{count}} закреплённых или активных чатов остаются в боковой панели.",
+      "groupArchivedEmpty": "«{{name}}» перемещена в История › Архив.",
+      "groupArchived_few": "«{{name}}» и {{count}} чата перемещены в История › Архив.",
+      "groupArchived_many": "«{{name}}» и {{count}} чатов перемещены в История › Архив.",
+      "groupArchived_one": "«{{name}}» и {{count}} чат перемещены в История › Архив.",
+      "groupArchived_other": "«{{name}}» и {{count}} чатов перемещены в История › Архив.",
+      "groupRestored": "«{{name}}» возвращена в боковую панель.",
+      "inactiveChats": "Неактивные чаты",
+      "restore": "Вернуть",
+      "restoreGroup": "Вернуть группу"
     }
   },
   "plugins": {

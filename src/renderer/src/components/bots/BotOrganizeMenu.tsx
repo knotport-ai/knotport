@@ -23,6 +23,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import { botErrorMessage } from './bot-presentation'
+import { activeBotChatGroups } from '../../../../shared/bots/bot-chat-group-archive'
 import { editTopics, useSidebarTopics } from './use-chat-topics'
 import { openBotChats } from './open-bot-chats'
 
@@ -236,7 +237,7 @@ export function BotOrganizeMenu({ bot }: { bot: Bot }) {
           </Button>
           {manage ? (
             <div className="scrollbar-sleek max-h-[var(--radix-popover-content-available-height)] space-y-1 overflow-y-auto p-1">
-              {data.groups.map((g) => (
+              {activeBotChatGroups(data.groups).map((g) => (
                 <Button
                   key={g.id}
                   variant="ghost"

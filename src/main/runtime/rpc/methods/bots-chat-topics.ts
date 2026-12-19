@@ -111,7 +111,10 @@ export const BOT_CHAT_TOPIC_METHODS = [
             botOpenItemChats(await runtime.botItems.existingStore(false), bot.id, parts.rootOf),
           now: Date.now()
         })
-        const archived = await store.archive(edit)
+        const archived =
+          edit.kind === 'archiveGroup' || edit.kind === 'unarchiveGroup'
+            ? await store.archiveGroup(edit)
+            : await store.archive(edit)
         runtime.notifyBotsChanged({ botIds: [bot.id], kinds: ['groups'] })
         return archived
       }
