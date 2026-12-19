@@ -8,8 +8,13 @@
  *   - Real machine absolute user home paths (`/Users/<user>`, `/home/<user>`, `C:\Users\<user>`)
  *   - Non-reserved email addresses
  *   - Tokens, API keys, or private key headers
- *   - Private cloud/billing/internal account IDs
- *   - Internal tool or codename references
+ *   - Private cloud or billing account IDs
+ *   - Internal planning labels (work-package numbers and numbered phases)
+ *   - Optional private terms from an untracked local denylist
+ *
+ * Private terms never live in this public file. Pass `--denylist <path>` or set
+ * `KP_BENCH_HYGIENE_DENYLIST=<path>` to a local, untracked file with one term per
+ * line (`#` starts a comment); each term is matched case-insensitively as a word.
  *
  * Only intentional synthetic test fixtures in Track C3 leak-detector patterns
  * (plus the Linux container service user home directory and RFC 2606/6761
@@ -42,9 +47,6 @@ const BINARY_EXTENSIONS = new Set([
 ])
 
 const SKIP_DIRS = new Set(['.git', 'node_modules'])
-
-// Constructed dynamically so this gate file never embeds the banned codename literal.
-const INTERNAL_CODENAME = ['or', 'ca'].join('')
 
 const SYNTHETIC_EMAIL_DOMAIN_PATTERN =
   /@(?:[a-z0-9-]+\.)*(?:example|invalid|example\.(?:com|org|net))$/i
@@ -119,22 +121,44 @@ export const HYGIENE_RULES = Object.freeze([
   }),
   Object.freeze({
     id: 'private-account-id',
-    description: 'Private cloud, billing, or internal account identifier',
-    pattern: new RegExp(
-      [
-        String.raw`\barn:aws:[a-z0-9-]+:[a-z0-9-]*:\d{12}:`,
-        String.raw`\bacct_[A-Za-z0-9]{12,}\b`,
-        `${INTERNAL_CODENAME}_session_id:[A-Za-z0-9-]+`
-      ].join('|'),
-      'gi'
-    )
+    description: 'Private cloud or billing account identifier',
+    pattern: /\barn:aws:[a-z0-9-]+:[a-z0-9-]*:\d{12}:|\bacct_[A-Za-z0-9]{12,}\b/gi
   }),
   Object.freeze({
-    id: 'internal-codename',
-    description: 'Internal tool or codename reference',
-    pattern: new RegExp(`\\b${INTERNAL_CODENAME}\\b`, 'gi')
+    id: 'internal-plan-label',
+    description: 'Internal work-package or phase label; describe the change instead',
+    pattern: /\bWP\s*\d+\.\d+\b|\bPhase\s*\d\b/gi
   })
 ])
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Parse a local denylist: one term per line, blank lines and `#` comments ignored. */
+export function parseDenylist(text) {
+  return String(text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, '').trim())
+    .filter((line) => line.length > 0)
+}
+
+/** Read the optional untracked denylist named by `--denylist` or KP_BENCH_HYGIENE_DENYLIST. */
+export function loadDenylist(denylistPath) {
+  return denylistPath ? parseDenylist(readFileSync(path.resolve(denylistPath), 'utf8')) : []
+}
+
+function denylistRule(terms) {
+  if (terms.length === 0) {
+    return null
+  }
+  const alternatives = terms.map((term) => escapeRegExp(term)).join('|')
+  return Object.freeze({
+    id: 'private-denylist',
+    description: 'Term from the local private denylist',
+    pattern: new RegExp(`(?<![A-Za-z0-9_])(?:${alternatives})(?![A-Za-z0-9_])`, 'gi')
+  })
+}
 
 function isAllowlisted(relativePath, ruleId, matchText, allowlist) {
   return allowlist.some(
@@ -146,13 +170,20 @@ function isAllowlisted(relativePath, ruleId, matchText, allowlist) {
  * Scan one file's text against all hygiene rules, returning any non-allowlisted
  * findings with 1-based line numbers.
  */
-export function checkHygieneText({ relativePath, text, allowlist = DEFAULT_HYGIENE_ALLOWLIST }) {
+export function checkHygieneText({
+  relativePath,
+  text,
+  allowlist = DEFAULT_HYGIENE_ALLOWLIST,
+  denylist = []
+}) {
   const findings = []
   const lines = String(text).split(/\r?\n/)
+  const extraRule = denylistRule(denylist)
+  const rules = extraRule ? [...HYGIENE_RULES, extraRule] : HYGIENE_RULES
 
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex]
-    for (const rule of HYGIENE_RULES) {
+    for (const rule of rules) {
       const regex = new RegExp(rule.pattern.source, rule.pattern.flags)
       for (const match of line.matchAll(regex)) {
         const matchedText = match[0]
@@ -182,7 +213,8 @@ export function checkHygieneText({ relativePath, text, allowlist = DEFAULT_HYGIE
  */
 export function scanDirectoryForHygiene({
   rootDir = BENCH_ROOT,
-  allowlist = DEFAULT_HYGIENE_ALLOWLIST
+  allowlist = DEFAULT_HYGIENE_ALLOWLIST,
+  denylist = []
 } = {}) {
   const resolvedRoot = path.resolve(rootDir)
   const findings = []
@@ -211,7 +243,7 @@ export function scanDirectoryForHygiene({
       const relativePath = relativePrefix ? `${relativePrefix}/${dirent.name}` : dirent.name
       const text = readFileSync(path.join(currentDir, dirent.name), 'utf8')
       filesScanned += 1
-      findings.push(...checkHygieneText({ relativePath, text, allowlist }))
+      findings.push(...checkHygieneText({ relativePath, text, allowlist, denylist }))
     }
   }
 
@@ -248,15 +280,18 @@ function parseCliArgs(argv) {
   return flags
 }
 
-export function main(argv = process.argv.slice(2)) {
+export function main(argv = process.argv.slice(2), env = process.env) {
   const flags = parseCliArgs(argv)
   if (flags.has('help') || argv.includes('-h')) {
-    console.log('Usage: node benchmarks/kp-bench/runner/check-hygiene.mjs [--root <dir>] [--json]')
+    console.log(
+      'Usage: node benchmarks/kp-bench/runner/check-hygiene.mjs [--root <dir>] [--denylist <path>] [--json]'
+    )
     return 0
   }
 
   const rootDir = flags.has('root') ? path.resolve(flags.get('root')) : BENCH_ROOT
-  const report = scanDirectoryForHygiene({ rootDir })
+  const denylist = loadDenylist(flags.get('denylist') ?? env.KP_BENCH_HYGIENE_DENYLIST)
+  const report = scanDirectoryForHygiene({ rootDir, denylist })
 
   if (flags.get('json') === 'true') {
     console.log(JSON.stringify(report, null, 2))
