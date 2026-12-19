@@ -15,7 +15,7 @@ export const HARNESS_COMMAND_SPECS: CommandSpec[] = [
       'Without --agent, the default agent from Settings is used. Without --model, the default model of the live listing is classified.',
       'The catalog is cached in the Knotport user data folder and re-checked once its TTL passes; --refresh checks it now. Offline, the last good copy (or the copy bundled with Knotport) is used. Set KNOTPORT_HARNESS_PROFILE_FEED_URL to another https URL, or to off to stop refreshing.',
       'JSON includes the profile, reason, catalogSource, catalogUpdatedAt, the knobs the profile defines, and sources.catalog and sources.liveCatalog.',
-      'In this release the profile is reported and recorded only: applied is false, and no prompt or runtime behaviour reads it.'
+      'Active profile knobs govern prompt guidance, first-run scripts, helper nesting depth, tool output limits, meter cadence, budgets, pacing, task-kind effort defaults, verification mode, and bounded verification retries.'
     ],
     examples: [
       'knotport harness profile --json',

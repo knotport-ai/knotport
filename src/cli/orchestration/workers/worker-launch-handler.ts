@@ -30,7 +30,15 @@ import { withResolvedNextCommands } from '../recovery/orchestration-mutation-rec
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
-import { readHarnessProfileFlag, readIsolationFlag } from '../../harness/harness-profile-flags'
+import {
+  readCheckFlags,
+  readDoneMeansFlag,
+  readForceRetryFlags,
+  readHarnessProfileFlag,
+  readIsolationFlag,
+  readPacingFlag,
+  readTimeBudgetMsFlag
+} from '../../harness/harness-profile-flags'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
@@ -64,6 +72,12 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
     const forQuestion = getOptionalStringFlag(flags, 'for')
     const harnessProfile = readHarnessProfileFlag(flags)
     const isolation = readIsolationFlag(flags)
+    const timeBudgetMs = readTimeBudgetMsFlag(flags)
+    const tokenBudget = getOptionalPositiveIntegerValueFlag(flags, 'token-budget')
+    const pacing = readPacingFlag(flags)
+    const doneMeans = readDoneMeansFlag(flags)
+    const checks = readCheckFlags(flags)
+    const forceRetry = readForceRetryFlags(flags)
     const params = {
       task,
       ...(spec ? { spec } : {}),
@@ -73,9 +87,15 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       // The host checks the caller is a bot's own chat and the item is open, then records it.
       ...(item ? { origin: `bot-item:${item}` } : {}),
       ...(forQuestion ? { forQuestion } : {}),
-      // Recorded on the Dispatch only; sent only when passed so older hosts see unchanged params.
+      // Sent only when passed so older hosts see unchanged params.
       ...(harnessProfile ? { harnessProfile } : {}),
       ...(isolation ? { isolation } : {}),
+      ...(timeBudgetMs !== undefined ? { timeBudgetMs } : {}),
+      ...(tokenBudget !== undefined ? { tokenBudget } : {}),
+      ...(pacing ? { pacing } : {}),
+      ...(doneMeans ? { doneMeans } : {}),
+      ...(checks ? { checks } : {}),
+      ...forceRetry,
       on: getOptionalStringFlag(flags, 'on'),
       worktree: getOptionalStringFlag(flags, 'worktree'),
       name: getOptionalStringFlag(flags, 'name'),
