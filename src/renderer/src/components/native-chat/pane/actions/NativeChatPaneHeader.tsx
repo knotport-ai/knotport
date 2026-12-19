@@ -22,6 +22,32 @@ const HEADER_STYLE: React.CSSProperties & Record<'--knotport-pane-title-bg', str
 
 export type NativeChatHeaderHandOff = { open: () => void; disabled: boolean }
 
+function moveActionFocus(event: React.KeyboardEvent<HTMLDivElement>): void {
+  if (
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+    !(event.target instanceof HTMLButtonElement)
+  ) {
+    return
+  }
+  // Menu events also bubble here through React portals. Only move between the header buttons.
+  const buttons = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)')
+  )
+  const index = buttons.indexOf(event.target)
+  if (index === -1) {
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  const step = event.key === 'ArrowRight' ? 1 : -1
+  buttons[(index + step + buttons.length) % buttons.length].focus()
+}
+
 export function NativeChatPaneHeader({
   tabId,
   worktreeId,
@@ -65,7 +91,10 @@ export function NativeChatPaneHeader({
       data-pane-title-surface={light ? 'light' : 'dark'}
     >
       {bot ? <BotChatActivityStatus bot={bot} sessionId={nativeChat.sessionId} /> : null}
-      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0 [-webkit-app-region:no-drag]">
+      <div
+        className="pane-title-actions ml-auto flex items-center [-webkit-app-region:no-drag]"
+        onKeyDown={moveActionFocus}
+      >
         {handOff && focused ? (
           <Tooltip>
             <TooltipTrigger asChild>
