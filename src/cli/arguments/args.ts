@@ -135,6 +135,21 @@ export function resolveHelpPath(parsed: ParsedArgs): string[] | null {
   return null
 }
 
+export type HelpRequest = { path: string[]; notes: boolean; search?: string; json: boolean }
+
+/** `help <cmd> [--notes]`, `<cmd> --help`, and `help --search <words>`; null when no help was asked. */
+export function resolveHelpRequest(parsed: ParsedArgs): HelpRequest | null {
+  const json = parsed.flags.has('json')
+  const search = parsed.flags.get('search')
+  if (parsed.commandPath[0] === 'help' && search !== undefined) {
+    // The flag takes the first word; the rest land in the command path.
+    const words = [typeof search === 'string' ? search : '', ...parsed.commandPath.slice(1)]
+    return { path: [], notes: false, search: words.join(' ').trim(), json }
+  }
+  const path = resolveHelpPath(parsed)
+  return path === null ? null : { path, notes: parsed.flags.has('notes'), json }
+}
+
 export function matches(actual: string[], expected: string[]): boolean {
   return (
     actual.length === expected.length && actual.every((value, index) => value === expected[index])

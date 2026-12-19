@@ -12,6 +12,8 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  diagnostics memory        Collect a memory snapshot for Knotport and managed terminals',
   '',
   'Agent Discovery:',
+  '  help --search <words>     Find commands by what they do',
+  '  help <command> --notes    Print every option, note and example of a command',
   '  agent-context             Print the machine-readable command schema for agents',
   '',
   'References:',

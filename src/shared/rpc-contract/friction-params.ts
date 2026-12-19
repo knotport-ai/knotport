@@ -3,17 +3,17 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   FRICTION_LIST_MAX_LIMIT,
   FRICTION_NOTE_MAX_LENGTH,
-  FRICTION_WHERE_MAX_LENGTH,
-  FrictionKindSchema
+  FRICTION_WHERE_MAX_LENGTH
 } from '../harness/friction-report'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 export const FrictionReportParams = lazyZodSchema(() =>
   z.object({
-    kind: FrictionKindSchema,
-    where: requiredString('Missing --where').pipe(
-      z.string().trim().min(1, 'Missing --where').max(FRICTION_WHERE_MAX_LENGTH)
-    ),
+    // Any label: the host normalizes it, so classification never fails a report.
+    kind: OptionalString,
+    kindRaw: OptionalString,
+    severity: OptionalString,
+    where: z.string().trim().max(FRICTION_WHERE_MAX_LENGTH).optional(),
     note: requiredString('Missing --note').pipe(
       z.string().trim().min(1, 'Missing --note').max(FRICTION_NOTE_MAX_LENGTH)
     ),
@@ -29,7 +29,7 @@ export const FrictionListParams = lazyZodSchema(() =>
   z
     .object({
       since: OptionalString,
-      kind: FrictionKindSchema.optional(),
+      kind: OptionalString,
       limit: z.number().int().min(1).max(FRICTION_LIST_MAX_LIMIT).optional(),
       cursor: OptionalString
     })

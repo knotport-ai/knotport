@@ -67,6 +67,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'network search',
       'network discover',
       'network inspect',
+      'network verify-domain',
       'network unpublish',
       'network space-publish'
     ],

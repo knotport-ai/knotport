@@ -15,7 +15,10 @@ import { WORKER_PRESENCE_SCHEMA_SQL } from '../worker-presence/worker-presence-s
 import { PAIRED_SERVER_ASKS_SCHEMA_SQL } from '../federation/paired-server-asks-store'
 import { WORKER_BOUND_TERMINAL_SCHEMA_SQL } from '../worker-terminal/worker-bound-terminals'
 import { DISPATCH_TOKEN_USAGE_SCHEMA_SQL } from '../token-usage/dispatch-token-usage-store'
-import { FRICTION_REPORTS_SCHEMA_SQL } from '../friction/friction-report-store'
+import {
+  FRICTION_REPORTS_ADDED_COLUMNS,
+  FRICTION_REPORTS_SCHEMA_SQL
+} from '../friction/friction-report-store'
 
 export function createTables(this: OrchestrationDb): void {
   this.db.exec(
@@ -29,6 +32,11 @@ export function createTables(this: OrchestrationDb): void {
   for (const column of ['reserved_by_runtime', 'outcome_unknown']) {
     if (this.hasColumn('remote_placements', column)) {
       this.db.exec(`ALTER TABLE remote_placements DROP COLUMN ${column}`)
+    }
+  }
+  for (const column of FRICTION_REPORTS_ADDED_COLUMNS) {
+    if (!this.hasColumn('friction_reports', column)) {
+      this.db.exec(`ALTER TABLE friction_reports ADD COLUMN ${column} TEXT`)
     }
   }
   if (!this.hasColumn('bot_conversation_acts_for', 'list_holder')) {

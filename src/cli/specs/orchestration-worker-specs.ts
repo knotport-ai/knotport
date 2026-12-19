@@ -41,6 +41,22 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     ],
     booleanFlags: ['read-only'],
     identityFlagRoles: { from: 'caller', terminal: 'target' },
+    flagHelp: {
+      on: '--on <server>          Start the worker on this saved server; the Run stays here',
+      worktree:
+        '--worktree <selector>  current, an existing worktree selector, new-child or new-top-level',
+      agent: '--agent <agent>        Agent id enabled on the worker server, e.g. claude or codex',
+      terminal: '--terminal <handle>    Give the task to this existing agent terminal',
+      'read-only':
+        '--read-only            Review or investigation: skips setup; does not block writes',
+      item: '--item <n>             Link the worker to this bot item (not with --on)',
+      'retry-of':
+        '--retry-of <dispatch_id> Retry a failed Dispatch in its workspace unless --worktree or --terminal is set',
+      'harness-profile':
+        '--harness-profile <p>  Recorded on the Dispatch: frontier-native or guided',
+      isolation:
+        '--isolation <mode>     Recorded on the Dispatch: filesystem, backend, context or verification'
+    },
     notes: [
       'Use --read-only for review or investigation in a new worktree. This skips setup and cache seeding. It does not restrict filesystem writes.',
       "--item <n> (from a bot's own chat) links the worker to that item and moves your own item to In progress, unless it still asks your owner a question (it stays Needs you); another bot's item keeps its status. It can't be combined with --on. Link every worker you start for an item, reviewers included.",

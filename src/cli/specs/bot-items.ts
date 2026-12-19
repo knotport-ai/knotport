@@ -1,7 +1,21 @@
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
-import type { CommandSpec } from '../discovery/command-spec'
+import type { CliCallerRole, CommandSpec } from '../discovery/command-spec'
+import {
+  BOT_ITEM_ADD_FLAG_HELP,
+  BOT_ITEM_CANCEL_FLAG_HELP,
+  BOT_ITEM_COMMENT_FLAG_HELP,
+  BOT_ITEM_DELIVER_FLAG_HELP,
+  BOT_ITEM_DONE_FLAG_HELP,
+  BOT_ITEM_LINK_FLAG_HELP,
+  BOT_ITEM_LIST_FLAG_HELP,
+  BOT_ITEM_REASSIGN_FLAG_HELP,
+  BOT_ITEM_SET_FLAG_HELP,
+  BOT_ITEM_SHOW_FLAG_HELP
+} from './bot-item-flag-help'
 
-// Hidden until the bot preamble teaches them; the owner's panel comes with it.
+// Bots find these in help, search and agent-context; other callers see them only by typing the group.
+const BOT_ONLY: readonly CliCallerRole[] = ['bot']
+
 const ITEM_NOTES = [
   "Run from a bot's chat: the item belongs to that bot and chat. Numbers are per computer; --environment reads another one.",
   'Each text flag has a -file twin that reads a file or - (stdin), so quotes and backticks need no escaping.'
@@ -14,7 +28,8 @@ export const BOT_ITEM_ASK_BOOLEAN_FLAGS = ['multi'] as const
 export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'item', 'add'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_ADD_FLAG_HELP,
     summary: 'Track a deliverable or a decision for your owner as an item',
     usage:
       'knotport bot item add --title <text> [--description <markdown>] [--done-means <text>] [--status planned|in-progress] [--link <ref>]... [--self-closing] [--for bot:<name>] [--chat <id>] [--json]',
@@ -43,7 +58,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'set'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_SET_FLAG_HELP,
     summary: "Change an item's title, description, done-means or status",
     usage:
       'knotport bot item set <id> [--expected-version <n>] [--title <text>] [--description <markdown>] [--done-means <text>] [--status planned|in-progress|waiting|needs-you|done|canceled] [--intent verify|decision] [--comment <text> [--file <path>]...] [--ask <question> [--option <label>[ | <detail>]]... [--recommended <n>] [--multi]]... [--self-closing] [--note <why>] [--reason <why>] [--force] [--json]',
@@ -88,7 +104,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'comment'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_COMMENT_FLAG_HELP,
     summary: 'Add what your owner would want to read later to an item',
     usage: 'knotport bot item comment <id> --text <text> [--file <path>]... [--json]',
     allowedFlags: [...WRITE_FLAGS, 'id', 'text', 'text-file', 'file'],
@@ -102,7 +119,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'deliver'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_DELIVER_FLAG_HELP,
     summary: "Hand an item's result to your owner for acceptance",
     usage:
       'knotport bot item deliver <id> --summary <text> [--maturity local-only|pushed|pr-open|merged|none] [--commit <sha>] [--branch <name>] [--file <path>]... [--ask <question>] [--expected-version <n>] [--json]',
@@ -130,7 +148,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'done'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_DONE_FLAG_HELP,
     summary: 'Close a self-closing item, or one your owner accepted or let you close',
     usage: 'knotport bot item done <id> [--note <text>] [--force --reason <text>] [--json]',
     booleanFlags: ['force'],
@@ -144,7 +163,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'cancel'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_CANCEL_FLAG_HELP,
     summary: 'Close an item that was dropped, with the reason',
     usage: 'knotport bot item cancel <id> --reason <text> [--force] [--json]',
     booleanFlags: ['force'],
@@ -157,7 +177,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'link'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_LINK_FLAG_HELP,
     summary: 'Link workers, PRs, URLs or files to an item',
     usage: 'knotport bot item link <id> <ref>... [--json]',
     allowedFlags: [...WRITE_FLAGS, 'id', 'ref'],
@@ -171,7 +192,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'reassign'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_REASSIGN_FLAG_HELP,
     summary: 'Reassign an open item to another bot or to your owner',
     usage:
       'knotport bot item reassign <id> --to <bot:<name>|owner> [--chat <id>] [--note <text>] [--expected-version <n>] [--json]',
@@ -184,7 +206,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'list'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_LIST_FLAG_HELP,
     summary: "List a bot's items, newest change first",
     usage:
       'knotport bot item list [--bot <name>] [--status <s>[,<s>]] [--all] [--chat <id>|--here] [--link <ref>] [--limit <n>] [--cursor <c>] [--json]',
@@ -208,7 +231,8 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'item', 'show'],
-    hidden: true,
+    visibility: BOT_ONLY,
+    flagHelp: BOT_ITEM_SHOW_FLAG_HELP,
     summary: 'Show one item and its activity',
     usage: 'knotport bot item show <id> [--after <eventId>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'id', 'after'],

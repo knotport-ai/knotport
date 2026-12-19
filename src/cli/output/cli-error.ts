@@ -15,6 +15,12 @@ import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connectio
 import { readableWslDistroCliRefusal } from '../hosts/wsl-distro-cli-refusal'
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import { linearNotConnectedRecovery } from '../linear/linear-not-connected-recovery'
+import {
+  extraNextSteps,
+  formatMessageWithNextSteps,
+  nextStepsFromData,
+  withActionableError
+} from './cli-error-guidance'
 
 type ContextRecovery = { nextSteps: readonly string[] } & Record<string, unknown>
 
@@ -151,7 +157,8 @@ export function reportCliError(error: unknown, json: boolean, context: CliErrorC
   const selector = contextRecovery(error, context)
   const concise = context.conciseOrchestration
   if (json) {
-    const response = cliErrorJsonResponse(error, context, selector)
+    const base = cliErrorJsonResponse(error, context, selector)
+    const response = { ...base, error: withActionableError(base.error, context) }
     console.log(
       concise
         ? JSON.stringify({ ok: false, error: response.error })
@@ -164,14 +171,24 @@ export function reportCliError(error: unknown, json: boolean, context: CliErrorC
     }
   } else if (concise) {
     // Recovery detail goes to stdout so stderr stays the one-line failure.
-    const [first = '', ...detail] = formatCliError(error, context).split('\n')
+    const [first = '', ...detail] = formatActionableCliError(error, context).split('\n')
     if (detail.length > 0) {
       console.log(detail.join('\n'))
     }
     console.error(formatOrchestrationErrorLine(cliErrorCode(error) ?? 'runtime_error', first))
   } else {
-    console.error(formatCliError(error, context))
+    console.error(formatActionableCliError(error, context))
   }
+}
+
+function formatActionableCliError(error: unknown, context: CliErrorContext): string {
+  const text = formatCliError(error, context)
+  const shown = text
+    .split('\n')
+    .filter((line) => line.startsWith('Next step: '))
+    .map((line) => line.slice('Next step: '.length))
+  const extra = extraNextSteps(cliErrorCode(error) ?? 'runtime_error', shown, context)
+  return [text, ...extra.map((step) => `Next step: ${step}`)].join('\n')
 }
 
 // Agents that read only stderr, or pipe stdout through tail, must still see the failure.
@@ -239,13 +256,6 @@ function withAutomationOwnerConflictRecovery(response: RuntimeRpcFailure): Runti
   }
 }
 
-function formatMessageWithNextSteps(message: string, nextSteps: readonly string[]): string {
-  if (nextSteps.length === 0) {
-    return message
-  }
-  return `${message}\n${nextSteps.map((step) => `Next step: ${step}`).join('\n')}`
-}
-
 // Preserve both mutation request IDs and selector recovery hints.
 function mergeContextRecovery(
   data: unknown,
@@ -274,19 +284,6 @@ function mergeContextRecovery(
     ...data,
     nextSteps: [...selector.nextSteps, ...nextStepsFromData(data)]
   }
-}
-
-function nextStepsFromData(data: unknown): string[] {
-  if (
-    data &&
-    typeof data === 'object' &&
-    Array.isArray((data as { nextSteps?: unknown }).nextSteps)
-  ) {
-    return (data as { nextSteps: unknown[] }).nextSteps.filter(
-      (step): step is string => typeof step === 'string'
-    )
-  }
-  return []
 }
 
 // Older servers do not include this recovery hint in error data.
