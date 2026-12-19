@@ -1,12 +1,55 @@
+import { useEffect } from 'react'
+import type { ChatApi } from '../../../../preload/api/chat/chat-api'
 import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
 import type {
   BotId,
   BotMentionableByView,
   ClientMessageId,
+  ConversationId,
   DirectConversationView,
   MessageMentionView,
   MessageView
 } from '../../../../shared/conversations/chat-view'
+
+export function mergeOlderMessagesBySeq(
+  prev: ReadonlyMap<number, MessageView>,
+  messages: readonly MessageView[]
+): ReadonlyMap<number, MessageView> {
+  const next = new Map(prev)
+  for (const msg of messages) {
+    if (msg.serverSeq !== null) {
+      next.set(msg.serverSeq, msg)
+    }
+  }
+  return next
+}
+
+export function useDirectChatReadCursor(
+  api: ChatApi | null,
+  conversationId: ConversationId | null,
+  windowFocused: boolean,
+  conversation: DirectConversationView | null
+): void {
+  const unreadCount = conversation?.unreadCount ?? 0
+  const latestSequence = conversation?.latestSequence ?? 0
+  const readSequence = conversation?.readSequence ?? 0
+  useEffect(() => {
+    if (
+      !api ||
+      !conversationId ||
+      !windowFocused ||
+      unreadCount <= 0 ||
+      latestSequence <= readSequence
+    ) {
+      return
+    }
+    const timer = setTimeout(
+      () => void api.markRead({ conversationId, sequence: latestSequence }),
+      120
+    )
+    return () => clearTimeout(timer)
+  }, [api, conversationId, windowFocused, unreadCount, latestSequence, readSequence])
+}
 
 export type DirectChatState = {
   conversation: DirectConversationView | null
@@ -33,4 +76,6 @@ export type DirectChatState = {
   retry: (clientId: ClientMessageId) => void
   discard: (clientId: ClientMessageId) => void
   loadEarlier: () => void
+  hasOlderLoaded?: boolean
+  trimOlderHistory?: () => void
 }

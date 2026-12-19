@@ -1,7 +1,7 @@
 // Renderer hook for a unified group conversation: subscribes to `CHAT_CHANGED`, pages message
 // history via `groupHistory`, dispatches sends/retries/discards, and advances `markRead` while
 // visible in a focused window.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ClientMessageIdSchema,
   type ClientMessageId,
@@ -40,6 +40,8 @@ export type UnifiedGroupChatState = {
   retry: (clientId: ClientMessageId) => void
   discard: (clientId: ClientMessageId) => void
   loadEarlier: () => void
+  hasOlderLoaded?: boolean
+  trimOlderHistory?: () => void
 }
 
 export function useUnifiedGroupChat(
@@ -78,6 +80,10 @@ export function useUnifiedGroupChat(
   const [error, setError] = useState<string | null>(null)
   const loadingEarlierRef = useRef(false)
   const hasLoadedOlderRef = useRef(false)
+  const tailPagingRef = useRef<{ hasMore: boolean; nextBeforeSequence: number | null }>({
+    hasMore: initialCached?.hasMore ?? false,
+    nextBeforeSequence: initialCached?.nextBeforeSequence ?? null
+  })
 
   const group = summary ?? loadedGroup
   const groupRef = useRef(group)
@@ -94,6 +100,8 @@ export function useUnifiedGroupChat(
     hasLoadedOlderRef.current = false
   }, [conversationId])
 
+  useEffect(() => store.retainActiveConversation?.(conversationId), [conversationId, store])
+
   useEffect(() => {
     if (
       ready &&
@@ -106,7 +114,7 @@ export function useUnifiedGroupChat(
     }
   }, [ready, summary, loadedGroup, store, conversationId])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const api = store.api
     if (!api) {
       setLoadingInitial(false)
@@ -137,6 +145,10 @@ export function useUnifiedGroupChat(
         setLoadedGroup((prev) => shareStructure(prev, res.value.conversation))
         setTailMessages((prev) => shareStructure(prev, res.value.messages))
         store.setCachedGroupHistory(conversationId, res.value)
+        tailPagingRef.current = {
+          hasMore: res.value.hasMore,
+          nextBeforeSequence: res.value.nextBeforeSequence
+        }
         if (!hasLoadedOlderRef.current) {
           setHasMore(res.value.hasMore)
           setNextBeforeSeq(res.value.nextBeforeSequence)
@@ -274,6 +286,17 @@ export function useUnifiedGroupChat(
     [store.api]
   )
 
+  const trimOlderHistory = useCallback(() => {
+    if (!hasLoadedOlderRef.current && olderBySeq.size === 0) {
+      return
+    }
+    hasLoadedOlderRef.current = false
+    setOlderBySeq((prev) => (prev.size === 0 ? prev : new Map()))
+    const cached = store.getCachedGroupHistory(conversationId)
+    setHasMore(cached?.hasMore ?? tailPagingRef.current.hasMore)
+    setNextBeforeSeq(cached?.nextBeforeSequence ?? tailPagingRef.current.nextBeforeSequence)
+  }, [conversationId, olderBySeq.size, store])
+
   return {
     group,
     messages,
@@ -285,6 +308,8 @@ export function useUnifiedGroupChat(
     send,
     retry,
     discard,
-    loadEarlier
+    loadEarlier,
+    hasOlderLoaded: olderBySeq.size > 0,
+    trimOlderHistory
   }
 }

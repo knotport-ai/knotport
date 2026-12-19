@@ -1,6 +1,6 @@
 import { MessageEditProvider } from '../people/message-edit'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { showDraftReplyToast } from '../conversations/private-copilot/draft-reply-toast'
+import { ConversationModelFindContext } from '@/lib/list-interaction/chat-transcript-window'
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
@@ -10,10 +10,7 @@ import {
   useContactChatComposerHandlers,
   useContactChatMessageFlow
 } from './use-contact-chat-message-flow'
-import {
-  writeNativeChatComposerText,
-  type NativeChatComposerInput
-} from '../native-chat/composer/editor/native-chat-composer-input'
+import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
 import { openBotSession } from '../bots/bot-session-open'
 import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/PrivateCopilotHeaderToggle'
 import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
@@ -42,8 +39,14 @@ import { useDirectChatBotMentions } from './use-direct-chat-bot-mentions'
 import { PrivateModeChatPane } from './private-mode/PrivateModeChatPane'
 import { PrivateModeHeaderControl } from './private-mode/PrivateModeHeaderControl'
 import { usePrivateModeChat } from './private-mode/use-private-mode-chat'
+import { createBoundedDraftsMap } from './contact-chat-drafts-lru'
+import { ConversationReturnToEndTrim } from './ConversationReturnToEndTrim'
+import {
+  useConversationTranscriptBridge,
+  useInsertPrivateDraftReply
+} from './use-conversation-transcript-bridge'
 
-const drafts = new Map<string, string>()
+const drafts = createBoundedDraftsMap()
 
 export function ContactChat({
   chatKey,
@@ -62,6 +65,17 @@ export function ContactChat({
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
   const prependAnchorRef = useRef<number | null>(null)
+  const revealRef = useRef<
+    (
+      messageId: string,
+      options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+    ) => void
+  >(() => {})
+  const revealMessage = useCallback(
+    (messageId: string, options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }) =>
+      revealRef.current(messageId, options),
+    []
+  )
 
   const [hasDraftText, setHasDraftText] = useState(
     () => (drafts.get(chatKey)?.trim().length ?? 0) > 0
@@ -90,6 +104,7 @@ export function ContactChat({
     messages: chat.messages,
     ownBots,
     scrollRef,
+    onRevealMessage: revealMessage,
     inputRef,
     onDiscard: chat.discard
   })
@@ -150,8 +165,16 @@ export function ContactChat({
     : !documentDark
 
   useEffect(() => {
-    inputRef.current?.focus()
+    const raf = requestAnimationFrame(() => {
+      inputRef.current?.focus()
+    })
+    return () => cancelAnimationFrame(raf)
   }, [])
+
+  const bridge = useConversationTranscriptBridge(visibleMessages)
+  useEffect(() => {
+    revealRef.current = bridge.revealMessage
+  }, [bridge.revealMessage])
 
   useChatTranscriptAutoScroll({
     scrollRef,
@@ -159,7 +182,9 @@ export function ContactChat({
     prependAnchorRef,
     messages: visibleMessages,
     activeRuns,
-    scrollOnInitial: true
+    scrollOnInitial: true,
+    virtualized: visibleMessages.length >= 150,
+    scrollToEnd: bridge.scrollToEnd
   })
 
   const {
@@ -186,28 +211,7 @@ export function ContactChat({
   })
 
   const handleLoadEarlier = useAnchoredLoadEarlier(scrollRef, prependAnchorRef, chat.loadEarlier)
-  const insertPrivateDraftReply = useCallback(
-    (replyText: string) => {
-      const trimmed = replyText.trim()
-      const input = inputRef.current
-      if (!trimmed || !input) {
-        return
-      }
-      const previous = input.value
-      const next = previous.trim() ? `${previous.trimEnd()}\n${trimmed}` : trimmed
-      writeNativeChatComposerText(input, next, next.length)
-      handleEditorChange(input)
-      input.focus()
-      showDraftReplyToast(() => {
-        const current = inputRef.current
-        if (current) {
-          writeNativeChatComposerText(current, previous, previous.length)
-          handleEditorChange(current)
-        }
-      })
-    },
-    [handleEditorChange]
-  )
+  const insertPrivateDraftReply = useInsertPrivateDraftReply(inputRef, handleEditorChange)
   const openDelegatedThread = useCallback(
     (botId: string, sessionId: string) => {
       const bot = ownBots.find((entry) => entry.id === botId)
@@ -249,145 +253,159 @@ export function ContactChat({
       input={inputRef}
       disabled={peerUnavailable || privateMode.enabled || interactions.selectionMode}
     >
-      <NativeChatSurface
-        surface={surface}
-        working={false}
-        className="relative [container:native-chat-pane/size]"
-        data-contact-chat={person.id}
-      >
-        {privateMode.enabled ? (
-          <PrivateModeChatPane
-            key={JSON.stringify([accountId, person.id])}
-            person={person}
-            accountId={accountId}
-            conversation={chat.conversation}
-            floatingHeader={floatingHeader}
-            {...privateMode.paneProps}
-          />
-        ) : (
-          <>
-            <NativeChatDockTranscript>
-              <ContactChatTranscriptBody
-                origin={origin}
-                activeThread={activeThread}
-                pinnedMessages={interactions.pinnedMessages}
-                reachable={chat.reachable}
-                error={chat.error}
-                loadingInitial={chat.loadingInitial}
-                scrollRef={scrollRef}
-                stickToBottomRef={stickToBottomRef}
-                hasMore={chat.hasMore}
-                loadingEarlier={chat.loadingEarlier}
-                messages={visibleMessages}
-                activeRuns={activeRuns}
-                conversation={chat.conversation}
-                ownBots={ownBots}
-                accountId={accountId}
-                person={person}
-                delegations={delegations}
-                mentionHints={mentionHints}
-                highlightedMessageId={interactions.highlightedMessageId}
-                anchoredDiscussionsByMessageId={
-                  activeThread ? undefined : anchoredDiscussionsByMessageId
-                }
-                selectionMode={interactions.selectionMode}
-                selectedIds={interactions.selectedIds}
-                floatingHeader={floatingHeader}
-                findBar={<NativeChatSurfaceFindBar surface={surface} isVisible />}
-                onToggleSelect={interactions.toggleSelectMessage}
-                onJumpToMessage={interactions.jumpToMessage}
-                onOpenDiscussionThread={openDiscussionThread}
-                onUnpin={interactions.unpin}
-                onLoadEarlier={handleLoadEarlier}
-                onRetry={chat.retry}
-                onEdit={editUnsentMessage}
-                onDiscard={chat.discard}
-                onReply={(msg) => interactions.startQuote(msg.clientId)}
-              />
-            </NativeChatDockTranscript>
-            <NativeChatDock keepFloatingTerminalTriggerClear>
-              {interactions.selectionMode ? (
-                <ConversationSelectionBar {...interactions.selectionBar} />
-              ) : null}
-              <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
-                <ContactChatComposer
-                  inputRef={inputRef}
-                  fileInputRef={composerImages.fileInputRef}
-                  initialValue={drafts.get(chatKey) ?? ''}
+      <ConversationReturnToEndTrim
+        hasOlderLoaded={Boolean(chat.hasOlderLoaded)}
+        stickToBottomStore={bridge.stickToBottomStore}
+        findOpen={surface.find.isOpen}
+        selectionMode={interactions.selectionMode}
+        onTrim={chat.trimOlderHistory}
+      />
+      <ConversationModelFindContext.Provider value={bridge.modelFind}>
+        <NativeChatSurface
+          surface={surface}
+          working={false}
+          className="relative [container:native-chat-pane/size]"
+          data-contact-chat={person.id}
+        >
+          {privateMode.enabled ? (
+            <PrivateModeChatPane
+              key={JSON.stringify([accountId, person.id])}
+              person={person}
+              accountId={accountId}
+              conversation={chat.conversation}
+              floatingHeader={floatingHeader}
+              {...privateMode.paneProps}
+            />
+          ) : (
+            <>
+              <NativeChatDockTranscript>
+                <ContactChatTranscriptBody
+                  origin={origin}
+                  activeThread={activeThread}
+                  pinnedMessages={interactions.pinnedMessages}
+                  reachable={chat.reachable}
+                  error={chat.error}
+                  loadingInitial={chat.loadingInitial}
+                  scrollRef={scrollRef}
+                  stickToBottomRef={stickToBottomRef}
+                  hasMore={chat.hasMore}
+                  loadingEarlier={chat.loadingEarlier}
+                  messages={visibleMessages}
+                  activeRuns={activeRuns}
+                  conversation={chat.conversation}
+                  ownBots={ownBots}
                   accountId={accountId}
                   person={person}
-                  peerUnavailable={peerUnavailable}
-                  canSend={canSend}
-                  documents={documents}
-                  statusHint={statusHint}
-                  hintId={hintId}
-                  quotedMessage={interactions.quotedMessage}
+                  delegations={delegations}
                   mentionHints={mentionHints}
-                  imageAttachments={composerImages.images}
-                  attachmentNotice={composerImages.notice}
-                  isDraggingImages={composerImages.isDraggingImages}
-                  aboveComposer={
-                    <>
-                      <ChatDevicePendingReviewNotice />
-                      <SharedBotApprovalStack
-                        conversationId={chat.conversation?.id ?? null}
-                        bots={ownBots}
-                      />
-                    </>
+                  highlightedMessageId={interactions.highlightedMessageId}
+                  activeFindMessageId={bridge.activeFindMessageId}
+                  quotedMessageId={interactions.quotedMessage?.messageId ?? null}
+                  anchoredDiscussionsByMessageId={
+                    activeThread ? undefined : anchoredDiscussionsByMessageId
                   }
-                  composerPopover={
-                    <DirectChatBotMentionOverlays
-                      personName={person.name}
-                      firstBringBot={botMentions.firstBringBot}
-                      bringingBot={false}
-                      invitesOnSend
-                      mentionOpen={botMentions.mentionOpen}
-                      matchingBots={botMentions.matchingBots}
-                      query={botMentions.mentionTrigger?.query}
-                      directoryStatus={chat}
-                      mentionIndex={botMentions.mentionIndex}
-                      onHoverIndex={botMentions.setMentionIndex}
-                      onPickBot={botMentions.pickBot}
-                      onChoosePermission={botMentions.handlePermissionChoice}
-                      onDismissPermission={botMentions.dismissFirstBring}
-                    />
-                  }
-                  onClearReply={interactions.clearQuote}
-                  onSelect={botMentions.syncTrigger}
-                  onChange={handleEditorChange}
-                  onKeyDownCapture={handleKeyDownCapture}
-                  onPasteCapture={composerImages.handlePasteCapture}
-                  onDragOver={composerImages.handleDragOver}
-                  onDragLeave={composerImages.handleDragLeave}
-                  onDrop={composerImages.handleDrop}
-                  onOpenImagePicker={composerImages.openImagePicker}
-                  onFileInputChange={composerImages.handleFileInputChange}
-                  onRemoveImage={composerImages.removeImage}
-                  onSubmit={submitDraft}
-                  onSendVoice={sendVoiceMessage}
-                  onMention={insertAtMention}
+                  selectionMode={interactions.selectionMode}
+                  selectedIds={interactions.selectedIds}
+                  floatingHeader={floatingHeader}
+                  findBar={<NativeChatSurfaceFindBar surface={surface} isVisible />}
+                  transcriptControlRef={bridge.transcriptControlRef}
+                  onHighlightMessage={interactions.highlightMessage}
+                  onStickToBottomChange={bridge.setStickToBottom}
+                  onToggleSelect={interactions.toggleSelectMessage}
+                  onJumpToMessage={interactions.jumpToMessage}
+                  onOpenDiscussionThread={openDiscussionThread}
+                  onUnpin={interactions.unpin}
+                  onLoadEarlier={handleLoadEarlier}
+                  onRetry={chat.retry}
+                  onEdit={editUnsentMessage}
+                  onDiscard={chat.discard}
+                  onReply={(msg) => interactions.startQuote(msg.clientId)}
                 />
-              </div>
-            </NativeChatDock>
-            {!privateMode.enabled && chat.conversation && !peerUnavailable ? (
-              <PrivateCopilotTray
-                accountId={accountId}
-                conversationId={chat.conversation.id}
-                snapshot={privateCopilot}
-                localBots={ownBots}
-                open={copilotTray.isOpen}
-                onCollapse={copilotTray.collapse}
-                onEnabled={copilotTray.open}
-                onClose={copilotTray.resetAfterDisable}
-                onJumpToMessage={interactions.jumpToMessage}
-                onDraftReply={insertPrivateDraftReply}
-                onOpenDelegatedThread={openDelegatedThread}
-              />
-            ) : null}
-            {interactions.dialogs}
-          </>
-        )}
-      </NativeChatSurface>
+              </NativeChatDockTranscript>
+              <NativeChatDock keepFloatingTerminalTriggerClear>
+                {interactions.selectionMode ? (
+                  <ConversationSelectionBar {...interactions.selectionBar} />
+                ) : null}
+                <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
+                  <ContactChatComposer
+                    inputRef={inputRef}
+                    fileInputRef={composerImages.fileInputRef}
+                    initialValue={drafts.get(chatKey) ?? ''}
+                    accountId={accountId}
+                    person={person}
+                    peerUnavailable={peerUnavailable}
+                    canSend={canSend}
+                    documents={documents}
+                    statusHint={statusHint}
+                    hintId={hintId}
+                    quotedMessage={interactions.quotedMessage}
+                    mentionHints={mentionHints}
+                    imageAttachments={composerImages.images}
+                    attachmentNotice={composerImages.notice}
+                    isDraggingImages={composerImages.isDraggingImages}
+                    aboveComposer={
+                      <>
+                        <ChatDevicePendingReviewNotice />
+                        <SharedBotApprovalStack
+                          conversationId={chat.conversation?.id ?? null}
+                          bots={ownBots}
+                        />
+                      </>
+                    }
+                    composerPopover={
+                      <DirectChatBotMentionOverlays
+                        personName={person.name}
+                        firstBringBot={botMentions.firstBringBot}
+                        bringingBot={false}
+                        invitesOnSend
+                        mentionOpen={botMentions.mentionOpen}
+                        matchingBots={botMentions.matchingBots}
+                        query={botMentions.mentionTrigger?.query}
+                        directoryStatus={chat}
+                        mentionIndex={botMentions.mentionIndex}
+                        onHoverIndex={botMentions.setMentionIndex}
+                        onPickBot={botMentions.pickBot}
+                        onChoosePermission={botMentions.handlePermissionChoice}
+                        onDismissPermission={botMentions.dismissFirstBring}
+                      />
+                    }
+                    onClearReply={interactions.clearQuote}
+                    onSelect={botMentions.syncTrigger}
+                    onChange={handleEditorChange}
+                    onKeyDownCapture={handleKeyDownCapture}
+                    onPasteCapture={composerImages.handlePasteCapture}
+                    onDragOver={composerImages.handleDragOver}
+                    onDragLeave={composerImages.handleDragLeave}
+                    onDrop={composerImages.handleDrop}
+                    onOpenImagePicker={composerImages.openImagePicker}
+                    onFileInputChange={composerImages.handleFileInputChange}
+                    onRemoveImage={composerImages.removeImage}
+                    onSubmit={submitDraft}
+                    onSendVoice={sendVoiceMessage}
+                    onMention={insertAtMention}
+                  />
+                </div>
+              </NativeChatDock>
+              {!privateMode.enabled && chat.conversation && !peerUnavailable ? (
+                <PrivateCopilotTray
+                  accountId={accountId}
+                  conversationId={chat.conversation.id}
+                  snapshot={privateCopilot}
+                  localBots={ownBots}
+                  open={copilotTray.isOpen}
+                  onCollapse={copilotTray.collapse}
+                  onEnabled={copilotTray.open}
+                  onClose={copilotTray.resetAfterDisable}
+                  onJumpToMessage={interactions.jumpToMessage}
+                  onDraftReply={insertPrivateDraftReply}
+                  onOpenDelegatedThread={openDelegatedThread}
+                />
+              ) : null}
+              {interactions.dialogs}
+            </>
+          )}
+        </NativeChatSurface>
+      </ConversationModelFindContext.Provider>
     </MessageEditProvider>
   )
 }

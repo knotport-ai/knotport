@@ -7,6 +7,12 @@ import {
   type GroupMessageRailItem
 } from './group-message-rail-types'
 import { buildGroupSenderColorMap, type GroupRailSenderColor } from './group-rail-sender-color'
+import {
+  findActiveVirtualizedRailId,
+  type VirtualizedGroupRailAdapter
+} from './group-message-rail-virtual'
+
+export type { VirtualizedGroupRailAdapter }
 
 export const GROUP_RAIL_MIN_WIDTH_PX = 512
 const GROUP_RAIL_IDLE_MS = 60
@@ -82,11 +88,13 @@ export type GroupMessageRailState = {
 export function useGroupMessageRail({
   scrollRef,
   items,
-  onBeforeScroll
+  onBeforeScroll,
+  virtualizedRail
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
   items: readonly GroupMessageRailItem[]
   onBeforeScroll?: () => void
+  virtualizedRail?: VirtualizedGroupRailAdapter | null
 }): GroupMessageRailState {
   const [activeId, setActiveId] = useState<string | null>(() => items.at(-1)?.id ?? null)
   const [wideEnough, setWideEnough] = useState(true)
@@ -100,6 +108,7 @@ export function useGroupMessageRail({
   const flashTimerRef = useRef<number | null>(null)
   const flashedElementRef = useRef<HTMLElement | null>(null)
   const onBeforeScrollRef = useRef(onBeforeScroll)
+  const virtualizedRailRef = useRef(virtualizedRail ?? null)
 
   useEffect(() => {
     itemsRef.current = items
@@ -107,7 +116,8 @@ export function useGroupMessageRail({
 
   useEffect(() => {
     onBeforeScrollRef.current = onBeforeScroll
-  }, [onBeforeScroll])
+    virtualizedRailRef.current = virtualizedRail ?? null
+  }, [onBeforeScroll, virtualizedRail])
 
   const readActiveId = useCallback(() => {
     if (Date.now() < jumpLockUntilRef.current) {
@@ -119,8 +129,13 @@ export function useGroupMessageRail({
       setActiveId(null)
       return
     }
-    const scrollerRect = scroller.getBoundingClientRect()
+    const virt = virtualizedRailRef.current
+    if (virt) {
+      setActiveId(findActiveVirtualizedRailId(currentItems, scroller, virt))
+      return
+    }
     const positions: GroupRailScrollPosition[] = []
+    const scrollerRect = scroller.getBoundingClientRect()
     for (const item of currentItems) {
       const target = findScrollTargetElement(scroller, item.scrollKey)
       if (!target) {
@@ -189,12 +204,21 @@ export function useGroupMessageRail({
     if (!element || typeof ResizeObserver === 'undefined') {
       return
     }
-    const measure = (): void => {
-      setWideEnough(element.clientWidth >= GROUP_RAIL_MIN_WIDTH_PX)
-      setMaxTicks(groupRailTickCapacity(element.clientHeight))
+    const apply = (width: number, height: number): void => {
+      if (width <= 0 || height <= 0) {
+        return
+      }
+      const nextWide = width >= GROUP_RAIL_MIN_WIDTH_PX
+      const nextTicks = groupRailTickCapacity(height)
+      setWideEnough((prev) => (prev === nextWide ? prev : nextWide))
+      setMaxTicks((prev) => (prev === nextTicks ? prev : nextTicks))
     }
-    measure()
-    const observer = new ResizeObserver(() => flushSync(measure))
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect
+      if (rect) {
+        flushSync(() => apply(rect.width, rect.height))
+      }
+    })
     observer.observe(element)
     return () => observer.disconnect()
   }, [scrollRef])
@@ -207,6 +231,12 @@ export function useGroupMessageRail({
   const jumpToItem = useCallback(
     (item: GroupMessageRailItem) => {
       onActivate(item.id)
+      const virt = virtualizedRailRef.current
+      if (virt) {
+        onBeforeScrollRef.current?.()
+        virt.revealMessage(item.scrollKey, { align: 'start', highlight: true })
+        return
+      }
       const scroller = scrollRef.current
       if (!scroller) {
         return

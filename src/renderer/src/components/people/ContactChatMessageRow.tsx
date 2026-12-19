@@ -12,7 +12,10 @@ import {
 } from '../../../../shared/conversations/chat-attachments'
 import { VoiceMessageList } from '../voice/VoiceMessageBubble'
 import { NativeChatMarkdown } from '../native-chat/markdown/NativeChatMarkdown'
-import { NativeChatDeferredCodeBlock } from '../native-chat/markdown/code/NativeChatCodeBlock'
+import {
+  NativeChatCodeBlock,
+  NativeChatDeferredCodeBlock
+} from '../native-chat/markdown/code/NativeChatCodeBlock'
 import {
   COMPACT_CHAT_MARKDOWN_CLASS,
   ForwardedMessageCard,
@@ -79,6 +82,7 @@ function ContactChatMessageRowView({
   anchoredDiscussion = null,
   selectionMode = false,
   selected = false,
+  virtualized = false,
   onToggleSelect,
   onJumpToMessage,
   onOpenDiscussionThread,
@@ -106,6 +110,7 @@ function ContactChatMessageRowView({
   anchoredDiscussion?: AnchoredDiscussionInfo | null
   selectionMode?: boolean
   selected?: boolean
+  virtualized?: boolean
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
@@ -245,7 +250,9 @@ function ContactChatMessageRowView({
                   <NativeChatMarkdown
                     content={message.body}
                     variant="document"
-                    renderCodeBlock={NativeChatDeferredCodeBlock}
+                    renderCodeBlock={
+                      virtualized ? NativeChatCodeBlock : NativeChatDeferredCodeBlock
+                    }
                     linkifyFilePaths
                     className={COMPACT_CHAT_MARKDOWN_CLASS}
                   />

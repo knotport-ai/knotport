@@ -8,6 +8,10 @@ import type { NativeChatFind } from './use-native-chat-find'
 import { useNativeChatHostFind } from './use-native-chat-host-find'
 import { NativeChatHostFindContext } from './native-chat-host-find'
 import { nativeChatFindQuery } from './native-chat-find-query'
+import {
+  ConversationModelFindContext,
+  useConversationModelFind
+} from '@/lib/list-interaction/chat-transcript-window'
 import { cn } from '@/lib/class-names'
 import { FLOATING_GLASS_SURFACE } from '@/components/ui/floating-glass'
 
@@ -22,18 +26,29 @@ export function NativeChatFindBar({
   const { query, setQuery, close, rootRef, barRef, inputRef, takeOpenFocus, revealMatch } = find
   const searchQuery = nativeChatFindQuery(query)
   const host = useContext(NativeChatHostFindContext)
+  const model = useContext(ConversationModelFindContext)
   // Local Find keeps the reader in place when opened with a retained query.
   const [initialQuery] = useState(() => (host && find.isOpenedHere?.() ? null : searchQuery))
-  const { matchCount, activeIndex, step, incomplete } = useNativeChatHostFind({
+  const hostFind = useNativeChatHostFind({
     host,
     revealRow: find.revealRow,
     rootRef,
     barRef,
     query: searchQuery,
-    isVisible,
+    isVisible: isVisible && model === null,
     revealMatch,
     restoredQuery: initialQuery
   })
+  const modelFind = useConversationModelFind({
+    model,
+    rootRef,
+    query: searchQuery,
+    isVisible: isVisible && model !== null
+  })
+  const matchCount = model ? modelFind.matchCount : hostFind.matchCount
+  const activeIndex = model ? modelFind.activeIndex : hostFind.activeIndex
+  const step = model ? modelFind.step : hostFind.step
+  const incomplete = model ? false : hostFind.incomplete
 
   const opened = useRef(false)
   useEffect(() => {

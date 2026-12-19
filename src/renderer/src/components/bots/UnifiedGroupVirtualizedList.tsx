@@ -1,0 +1,294 @@
+// Slot renderer for UnifiedGroupChat transcripts (virtualized >= 150 rows; exact plain DOM < 150 rows).
+import { Fragment, memo, useMemo } from 'react'
+import type { VirtualItem } from '@tanstack/react-virtual'
+import type { ConversationTranscriptSlot } from '@/lib/list-interaction/chat-transcript-window'
+import { useTranslate } from '@/i18n/use-translate'
+import type { Bot } from '../../../../shared/bot-types'
+import { botFaceSeed } from '../../../../shared/bot-avatar'
+import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
+import type {
+  ClientMessageId,
+  GroupConversationView,
+  MessageView
+} from '../../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../../shared/conversations/people'
+import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
+import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
+import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
+import { ChatDateDivider } from '../people/chat-date-divider'
+import { resolveAnchoredAdjacentBotReply } from '../people/ChatBotWorkingRow'
+import { ContactChatMessageRow, formatBotOwnerBadge } from '../people/ContactChatMessageRow'
+import type { MentionLabelHint } from '../people/message-mention-segments'
+import { BotAvatar, BotAvatarTile } from './BotAvatar'
+import {
+  groupBotAvatarSrc,
+  groupBotFaceSrc,
+  isDisplayableAvatarImageUrl,
+  personFaceOf
+} from './BotGroupMosaic'
+import {
+  UnifiedGroupActiveRuns,
+  UnifiedGroupEventLine,
+  type UnifiedGroupAgentRunView
+} from './UnifiedGroupChatParts'
+
+const EMPTY_GROUP_RUNS: readonly UnifiedGroupAgentRunView[] = []
+
+function isGroupSystemOrEventMessage(message: MessageView): boolean {
+  return (
+    message.kind === 'event' ||
+    message.senderKind === 'system' ||
+    typeof message.metadata?.event === 'string'
+  )
+}
+
+function resolveGroupBotReplyBotId(message: MessageView): string | null {
+  return message.senderKind === 'bot' && !isGroupSystemOrEventMessage(message)
+    ? (message.senderBotId ?? null)
+    : null
+}
+
+export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualizedList({
+  slots,
+  virtualized = true,
+  virtualItems,
+  totalSize,
+  measureElement,
+  group,
+  accountId,
+  localBots,
+  visibleMessages,
+  byTriggerMessageKey,
+  bottomRuns,
+  allActiveRunIds,
+  workingOrderByRunId,
+  resolvedResetKey,
+  latestMessageKey,
+  latestMessageBotId,
+  forwardAvatarDirectory,
+  mentionHints,
+  nowMs,
+  highlightedMessageId,
+  anchoredDiscussionsByMessageId,
+  selectionMode,
+  selectedIds,
+  rowHandlers
+}: {
+  slots: readonly ConversationTranscriptSlot[]
+  virtualized?: boolean
+  virtualItems: readonly VirtualItem[]
+  totalSize: number
+  measureElement: (node: Element | null) => void
+  group: GroupConversationView
+  accountId: AccountId
+  localBots: readonly Bot[]
+  visibleMessages: readonly MessageView[]
+  byTriggerMessageKey: ReadonlyMap<string, readonly UnifiedGroupAgentRunView[]>
+  bottomRuns: readonly UnifiedGroupAgentRunView[]
+  allActiveRunIds: ReadonlySet<string>
+  workingOrderByRunId: ReadonlyMap<string, number>
+  resolvedResetKey: string
+  latestMessageKey: string | null
+  latestMessageBotId: string | null
+  forwardAvatarDirectory: ForwardedAvatarDirectory
+  mentionHints: readonly MentionLabelHint[]
+  nowMs?: number
+  highlightedMessageId: string | null
+  anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
+  selectionMode: boolean
+  selectedIds?: ReadonlySet<string>
+  rowHandlers: {
+    onToggleSelect?: (messageId: string, shift?: boolean) => void
+    onJumpToMessage?: (messageId: string) => void
+    onOpenDiscussionThread?: (threadId: string) => void
+    onRetry: (clientId: ClientMessageId) => void
+    onEdit?: (message: MessageView) => void
+    onDiscard: (clientId: ClientMessageId) => void
+    onReply?: (message: MessageView) => void
+  }
+}): React.JSX.Element {
+  const t = useTranslate()
+  const botMemberById = useMemo(
+    () => new Map(group.botMembers.map((bot) => [bot.botId, bot])),
+    [group.botMembers]
+  )
+  const localBotById = useMemo(() => new Map(localBots.map((bot) => [bot.id, bot])), [localBots])
+  const personMemberById = useMemo(
+    () => new Map(group.members.map((member) => [member.accountId, member])),
+    [group.members]
+  )
+
+  const renderSlot = (slot: ConversationTranscriptSlot): React.JSX.Element | null => {
+    if (slot.kind === 'date-divider') {
+      return <ChatDateDivider iso={slot.iso} nowMs={nowMs} />
+    }
+    if (slot.kind === 'bottom-runs') {
+      return (
+        <UnifiedGroupActiveRuns
+          group={group}
+          accountId={accountId}
+          localBots={localBots}
+          activeRuns={bottomRuns}
+          resetKey={resolvedResetKey}
+          latestMessageKey={latestMessageKey}
+          latestMessageBotId={latestMessageBotId}
+          allActiveRunIds={allActiveRunIds}
+          queueOrderByRunId={workingOrderByRunId}
+        />
+      )
+    }
+    if (slot.kind === 'anchored-runs') {
+      const anchoredRuns = byTriggerMessageKey.get(slot.triggerMessage.clientId) ?? EMPTY_GROUP_RUNS
+      const adjacentReply = resolveAnchoredAdjacentBotReply(
+        visibleMessages,
+        slot.triggerMessageIndex,
+        {
+          isSystemOrEvent: isGroupSystemOrEventMessage,
+          getMessageKey: (m) => m.clientId,
+          getBotReplyBotId: resolveGroupBotReplyBotId
+        }
+      )
+      return (
+        <UnifiedGroupActiveRuns
+          group={group}
+          accountId={accountId}
+          localBots={localBots}
+          activeRuns={anchoredRuns}
+          resetKey={resolvedResetKey}
+          latestMessageKey={adjacentReply?.replyKey ?? null}
+          latestMessageBotId={adjacentReply?.replyBotId ?? null}
+          allActiveRunIds={allActiveRunIds}
+          queueOrderByRunId={workingOrderByRunId}
+          listDataAttribute="data-anchored-agent-runs"
+          listDataAttributeValue={slot.triggerMessage.serverId ?? slot.triggerMessage.clientId}
+          offlineAlign={slot.isOwn ? 'right' : 'bubble'}
+        />
+      )
+    }
+    if (slot.isSystem) {
+      return <UnifiedGroupEventLine message={slot.message} group={group} />
+    }
+    const message = slot.message
+    const isBot = slot.isBot
+    const botMember =
+      isBot && message.senderBotId ? botMemberById.get(message.senderBotId) : undefined
+    const localBot =
+      isBot && message.senderBotId ? localBotById.get(message.senderBotId) : undefined
+    const personMember = personMemberById.get(message.senderId)
+    const isOwnBot =
+      isBot && (botMember?.ownerAccountId === accountId || (!botMember && Boolean(localBot)))
+    const ownerName = botMember
+      ? personMemberById.get(botMember.ownerAccountId)?.displayName
+      : undefined
+    const senderName = isBot
+      ? (botMember?.displayName ?? localBot?.name ?? 'Bot')
+      : personMember?.displayName || message.senderId
+    const personFace = personFaceOf(message.senderId, personMember?.avatarUrl ?? null)
+    const botUploadedUrl =
+      botMember?.avatarDescriptor.source === 'uploaded' &&
+      isDisplayableAvatarImageUrl(botMember.avatarDescriptor.uploadedAsset)
+        ? botMember.avatarDescriptor.uploadedAsset
+        : null
+    const senderAvatarDescriptor: ForwardedAvatarDescriptor = isBot
+      ? {
+          kind: 'bot',
+          id: message.senderBotId ?? localBot?.id ?? null,
+          seed:
+            botMember?.avatarDescriptor.seed?.trim() ||
+            (localBot ? botFaceSeed(localBot) : null) ||
+            message.senderBotId ||
+            senderName,
+          ...(botUploadedUrl ? { url: botUploadedUrl } : {})
+        }
+      : {
+          kind: 'person',
+          id: message.senderId,
+          ...(personFace.kind === 'generated' ? { seed: personFace.seed } : { url: personFace.src })
+        }
+    return (
+      <ContactChatMessageRow
+        message={message}
+        isOwn={slot.isOwn}
+        isGroup
+        showHeader={slot.showHeader}
+        person={{ name: senderName, face: personFace }}
+        senderBadge={isBot ? formatBotOwnerBadge({ isOwnOwner: isOwnBot, ownerName, t }) : null}
+        customAvatar={
+          isBot ? (
+            localBot ? (
+              <BotAvatar bot={localBot} className="size-6 rounded-[17%] text-2xs" />
+            ) : (
+              <BotAvatarTile
+                src={botMember ? groupBotAvatarSrc(botMember) : null}
+                fallbackSrc={botMember ? groupBotFaceSrc(botMember) : null}
+                fallback={botInitial(senderName)}
+                className="size-6 rounded-[17%] text-2xs"
+              />
+            )
+          ) : undefined
+        }
+        senderAvatarDescriptor={senderAvatarDescriptor}
+        forwardAvatarDirectory={forwardAvatarDirectory}
+        mentionHints={mentionHints}
+        highlighted={highlightedMessageId === message.clientId}
+        anchoredDiscussion={anchoredDiscussionsByMessageId?.get(message.clientId) ?? null}
+        selectionMode={selectionMode}
+        selected={Boolean(selectedIds?.has(message.clientId))}
+        virtualized={virtualized}
+        onToggleSelect={rowHandlers.onToggleSelect}
+        onJumpToMessage={rowHandlers.onJumpToMessage}
+        onOpenDiscussionThread={rowHandlers.onOpenDiscussionThread}
+        onRetry={rowHandlers.onRetry}
+        onEdit={rowHandlers.onEdit}
+        onDiscard={rowHandlers.onDiscard}
+        onReply={rowHandlers.onReply}
+      />
+    )
+  }
+
+  if (!virtualized) {
+    return (
+      <>
+        {slots.map((slot) => (
+          <Fragment key={slot.key}>{renderSlot(slot)}</Fragment>
+        ))}
+      </>
+    )
+  }
+
+  return (
+    <div
+      role="log"
+      aria-live="off"
+      data-virtualized-transcript="true"
+      style={{ height: `${totalSize}px`, position: 'relative', width: '100%' }}
+    >
+      {virtualItems.map((virtualItem) => {
+        const slot = slots[virtualItem.index]
+        if (!slot) {
+          return null
+        }
+        return (
+          <div
+            key={slot.key}
+            ref={measureElement}
+            data-index={virtualItem.index}
+            aria-setsize={slots.length}
+            aria-posinset={virtualItem.index + 1}
+            className="flow-root"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              contain: 'layout style',
+              transform: `translateY(${virtualItem.start}px)`
+            }}
+          >
+            {renderSlot(slot)}
+          </div>
+        )
+      })}
+    </div>
+  )
+})

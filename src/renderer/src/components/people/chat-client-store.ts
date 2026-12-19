@@ -50,6 +50,7 @@ export type ChatClientStore = {
   prefetchConversation: (conversationId: ConversationId) => void
   prefetchGroup: (conversationId: ConversationId) => void
   prefetchPeer: (personId: AccountId) => void
+  retainActiveConversation?: (conversationId: ConversationId) => () => void
 }
 
 const OFF_CHAT_SNAPSHOT: ChatSnapshot = { status: 'off' }
@@ -87,7 +88,8 @@ export function getChatClientStore(): ChatClientStore {
       fetchDelegations: () => Promise.resolve(OFF_CHAT_RESULT),
       prefetchConversation: () => {},
       prefetchGroup: () => {},
-      prefetchPeer: () => {}
+      prefetchPeer: () => {},
+      retainActiveConversation: () => () => {}
     }
     return sharedChatStore
   }
@@ -272,6 +274,7 @@ export function getChatClientStore(): ChatClientStore {
       cache.delegationsCache.set(conversationId, delegations)
     },
     fetchDelegations: cache.fetchDelegations,
+    retainActiveConversation: cache.retainActiveConversation,
     prefetchConversation,
     prefetchGroup,
     prefetchPeer: (personId) => {

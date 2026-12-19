@@ -41,6 +41,7 @@ export function useContactChatMessageFlow({
   messages,
   ownBots,
   scrollRef,
+  onRevealMessage,
   inputRef,
   onDiscard
 }: {
@@ -51,6 +52,10 @@ export function useContactChatMessageFlow({
   messages: readonly MessageView[]
   ownBots: readonly Bot[]
   scrollRef: React.RefObject<HTMLDivElement | null>
+  onRevealMessage?: (
+    messageId: string,
+    options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+  ) => void
   inputRef: React.RefObject<NativeChatComposerInput | null>
   onDiscard: (clientId: ClientMessageId) => void
 }) {
@@ -106,9 +111,16 @@ export function useContactChatMessageFlow({
             ? t('bots.groups.you', 'You')
             : personName
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
+        const selection = messageSelectionFields(msg)
         return {
           id: msg.clientId,
-          ...messageSelectionFields(msg),
+          conversationId: selection.conversationId,
+          timestamp: selection.timestamp,
+          encrypted: selection.encrypted,
+          selectable: selection.selectable,
+          get media() {
+            return selection.media
+          },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           authorName,
           isOwn,
@@ -128,6 +140,7 @@ export function useContactChatMessageFlow({
     sourceLabel: activeThread ? `${personName} · ${activeThread.title}` : personName,
     messages: messageSummaries,
     scrollContainerRef: scrollRef,
+    onRevealMessage,
     onFocusComposer: () => inputRef.current?.focus(),
     onDiscardOutbox: (id) => {
       const found = threadScopedMessages.find((m) => m.clientId === id)
