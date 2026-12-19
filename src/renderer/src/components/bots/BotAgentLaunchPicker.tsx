@@ -221,6 +221,7 @@ export function BotAgentLaunchPicker({
   defaultModelHint,
   withPermission = true,
   showChatDefaultHint = true,
+  showDefaultsLink = true,
   chatDefault,
   disabled,
   inherit,
@@ -238,6 +239,8 @@ export function BotAgentLaunchPicker({
   /** False where the bot's permission has its own control beside the picker. */
   withPermission?: boolean
   showChatDefaultHint?: boolean
+  /** False in a list row, where a link under each picker would crowd the list. */
+  showDefaultsLink?: boolean
   /** Offered first in the menu, in place of the Use chat defaults link. */
   chatDefault?: BotAgentChatDefault
   disabled?: boolean
@@ -300,7 +303,9 @@ export function BotAgentLaunchPicker({
   )
   const resetLabel = t('bots.new.useChatDefaults', 'Use chat defaults')
   const defaults =
-    !chatDefault && !inherit ? botAgentSetupOnDefaults(value, withPermission) : undefined
+    showDefaultsLink && !chatDefault && !inherit
+      ? botAgentSetupOnDefaults(value, withPermission)
+      : undefined
   const chatDefaultLabel = t('bots.new.chatDefault', 'Chat default')
   const chatDefaultChosen = Boolean(chatDefault?.chosen)
   const chatDefaultChoice = chatDefault

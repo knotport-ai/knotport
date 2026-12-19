@@ -23054,6 +23054,12 @@
     },
     "home": {
       "nextActions": "Suggested next actions"
+    },
+    "setupList": {
+      "count": "{{current}} of {{max}}",
+      "moveDown": "Move {{agent}} down",
+      "moveUp": "Move {{agent}} up",
+      "remove": "Remove {{agent}}"
     }
   },
   "browser": {
@@ -27615,6 +27621,37 @@
       "openDiscussionLink": "Open discussion",
       "oneReplyViewThread": "1 reply · View thread",
       "manyRepliesViewThread": "{{count}} replies · View thread"
+    },
+    "botSettings": {
+      "tab": "Bots",
+      "title": "Bot settings",
+      "subtitleDirect": "Which bots {{name}} can mention, and the model each uses here.",
+      "subtitleGroup": "Which bots members can mention, and the model each uses here.",
+      "empty": "None of your bots are in this chat yet.",
+      "allowMembers": "Allow members to mention {{bot}}",
+      "summaryPinned": "Pinned · {{agent}}",
+      "summaryAllowed": "Allowed · {{number}}",
+      "modeLabel": "Model in this chat",
+      "modeInherit": "Bot default",
+      "modePin": "Pin to model",
+      "modeAllow": "Allowed models",
+      "inheritHint": "Replies here use {{bot}}’s own model and fallbacks.",
+      "unavailable": "Can’t read {{bot}}’s model here right now. Its computer may be offline.",
+      "useFallbacks": "Use fallbacks if {{agent}} can’t answer",
+      "useFallbacksOn": "On: replies move down this bot’s fallbacks.",
+      "useFallbacksOff": "Off: replies here wait for {{agent}}.",
+      "confinedDirect": "{{name}}’s mentions won’t be answered with this choice: requests from others only run on models that can be kept sandboxed.",
+      "confinedGroup": "Other members’ mentions won’t be answered with this choice: requests from others only run on models that can be kept sandboxed.",
+      "fallbacks": "Fallbacks",
+      "fallbacksAutomatic": "Automatic",
+      "addModel": "Add model",
+      "allowedHint": "Replies start on the first ready one and stay on this list.",
+      "saveFailed": "Couldn’t save the model for {{bot}}. Try again.",
+      "localMac": "Local to this Mac",
+      "localComputer": "Local to this computer",
+      "keptOn": "Kept on {{computer}}",
+      "hiddenFromPerson": "Not visible to {{name}}",
+      "hiddenFromMembers": "Not visible to other members"
     }
   },
   "crashReport": {
@@ -29140,9 +29177,7 @@
       "agentAccessOff": "“Use my agents” is off for this contact. You can still revoke access here.",
       "allowBotMentions": "Allow {{person}} to mention {{bot}}",
       "binaryPreview": "Binary file cannot be previewed inline.",
-      "botAccess": "Bot access",
       "botAccessFailed": "Couldn’t update access for {{bot}}. Try again.",
-      "botAccessHint": "Choose which bots {{person}} can mention in this chat.",
       "emptyTasksBody": "Mention a bot or add a task to track work scoped to this conversation.",
       "emptyTasksTitle": "No tasks in this chat yet",
       "filesUnavailable": "Files are unavailable for this conversation.",
@@ -30594,6 +30629,13 @@
       },
       "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}}).",
       "botPreferences": "Manage settings for {{name}}.",
+      "fallbacks": {
+        "title": "Fallbacks",
+        "primary": "Primary · set above",
+        "chatDefaults": "Chat defaults",
+        "add": "Add fallback",
+        "note": "If {{agent}} hits a usage limit, keeps rate limiting, needs to sign in again or can’t start, chats move down this list in order, each on its own model and effort. Agents already tried, signed out or limited are skipped. Without fallbacks, Knotport picks any ready agent with the most room left."
+      },
       "autoArchive": {
         "after": "After {{days}} days",
         "description": "Move side chats that stay quiet to History › Archived. Pinned, unread and busy chats stay, and any new message brings a chat back.",

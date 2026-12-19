@@ -74,7 +74,6 @@ export function ConversationHomeBody({
   title,
   subtitle,
   avatar,
-  botAccess,
   memberBots,
   botMembers,
   allBots = EMPTY_BOTS,
@@ -90,7 +89,6 @@ export function ConversationHomeBody({
   title: string
   subtitle: string
   avatar: React.ReactNode
-  botAccess?: React.ReactNode
   memberBots: readonly Bot[]
   botMembers?: readonly GroupBotMemberView[]
   allBots?: readonly Bot[]
@@ -329,8 +327,6 @@ export function ConversationHomeBody({
               onSubmit={(event) => void submitNewTask(event)}
             />
           ) : null}
-
-          {botAccess}
 
           {candidateBots.length > 0 && merged.ready && merged.failedRetry ? (
             <BotItemsReadFailed stale onRetry={merged.failedRetry} />

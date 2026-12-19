@@ -82,7 +82,8 @@ type SettingsInsetRowProps = {
   className?: string
 }
 
-const ROW =
+/** A row's box; exported for rows that hold their own controls, such as an ordered fallback. */
+export const SETTINGS_INSET_ROW_CLASS =
   'flex min-h-11 w-full min-w-0 items-center gap-x-2.5 gap-y-2 py-2 pr-2.5 pl-3 in-[.settings-view-shell]:px-0 in-data-bot-settings-root:min-h-9 in-data-bot-settings-root:py-1 text-left text-[13px] outline-none'
 
 const WRAP_ROW_CLASS = {
@@ -180,7 +181,7 @@ export function SettingsInsetRow({
         data-row-icon={text.icon ? '' : undefined}
         onClick={onOpen}
         className={cn(
-          ROW,
+          SETTINGS_INSET_ROW_CLASS,
           spaciousRootPadding ? 'in-data-bot-settings-root:py-2' : null,
           'transition-colors hover:bg-accent/60 focus-visible:bg-accent/60',
           className
@@ -196,7 +197,7 @@ export function SettingsInsetRow({
       data-inset-row=""
       data-row-icon={text.icon ? '' : undefined}
       className={cn(
-        ROW,
+        SETTINGS_INSET_ROW_CLASS,
         spaciousRootPadding ? 'in-data-bot-settings-root:py-2' : null,
         wrapMode ? WRAP_ROW_CLASS[wrapMode] : null,
         onOpen ? 'transition-colors has-[>button:hover]:bg-accent/60' : null,

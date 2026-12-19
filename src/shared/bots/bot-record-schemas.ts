@@ -78,6 +78,20 @@ export const BOT_NEW_AGENT_PRIORITY: readonly BotAgent[] = BOT_AGENTS.flatMap((a
       : [agent]
 )
 
+/** Most agents a bot falls back to after its primary, in order. */
+export const BOT_MAX_FALLBACKS = 4
+
+/** One step of a bot's fallback chain: an agent with the model and options picked for it, which
+ *  never ride into another agent. Its shape is a bot automation's agent setup. */
+export const BotFallbackSchema = lazyZodSchema(() =>
+  z.object({ agent: z.enum(BOT_AGENTS), launch: BotLaunchSchema.optional() }).strict()
+)
+
+/** The agents a bot moves to, in order, when its primary (`agent` with `launch`) cannot answer. */
+export const BotFallbacksSchema = lazyZodSchema(() =>
+  z.array(BotFallbackSchema).max(BOT_MAX_FALLBACKS)
+)
+
 export const BOT_NAME_MAX_LENGTH = 64
 export const BOT_HANDED_PAIRED_WORKSPACES_MAX = 50
 export const BOT_MAX_MEMBERS = 200
@@ -218,6 +232,10 @@ export const BotSchema = lazyZodSchema(() =>
     /** The owner's model and options for `agent`; absent on older bots and dropped by older hosts. */
     // A malformed value reads as unset rather than losing the whole bot.
     launch: BotLaunchSchema.optional().catch(undefined),
+    /** The owner's ordered fallbacks after the primary, each with its own model and options; absent
+     *  or empty, failover picks any ready agent as it always has. Older hosts drop it, and a
+     *  malformed list reads as unset rather than losing the whole bot. */
+    fallbacks: BotFallbacksSchema.optional().catch(undefined),
     /** Non-secret remote backend config for cloud-backed bots (e.g. OpenAI Dots). Older hosts drop it. */
     remoteBot: BotRemoteConfigSchema.optional().catch(undefined),
     /** Personal Chief-of-Staff omniscient read, delegation, and top-pin config. Older hosts drop it. */

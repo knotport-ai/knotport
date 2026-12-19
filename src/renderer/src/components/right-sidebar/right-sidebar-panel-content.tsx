@@ -18,6 +18,9 @@ const FolderWorkspaceSourceControl = lazy(
   () => import('./folder-workspaces/FolderWorkspaceSourceControlPanel')
 )
 const ChecksPanel = lazy(() => import('./checks-panel/ChecksPanel'))
+const ConversationBotsSidebarPanel = lazy(
+  () => import('../conversations/bot-settings/ConversationBotsSidebarPanel')
+)
 const PortsPanel = lazy(() => import('./ports/PortsPanel'))
 const AiVaultSidebarPanel = lazy(() => import('./ai-vault/panel/AiVaultSidebarPanel'))
 const FolderWorkspaceWorktreesPanel = lazy(
@@ -92,6 +95,9 @@ export function RightSidebarPanelContent({
         {effectiveTab === 'bot-connectors' && <BotConnectorsPanel />}
         {effectiveTab === 'bot-chats' && <BotChatsPanel />}
         {effectiveTab === 'bot-people' && <BotPeoplePanel />}
+        {effectiveTab === 'conversation-bots' && isConversationChat && (
+          <ConversationBotsSidebarPanel />
+        )}
         {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
       </Suspense>
     </div>

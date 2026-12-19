@@ -2,7 +2,14 @@
 // Home Chats, 1:1 DMs, unified groups, and Private Mode when a provider hits its usage limit.
 import { isBotAgent, type Bot, type BotAgent } from '../../shared/bot-types'
 import { providerLimitLedger } from '../providers/failover/provider-limit-ledger'
-import { botOnSetup } from '../../shared/bots/bot-agent-setup'
+import { botOnSetup, type BotAgentSetup } from '../../shared/bots/bot-agent-setup'
+import { botLaunchSeedOptions } from '../../shared/bots/bot-launch'
+import {
+  hasBotFallbacks,
+  nextBotChainSetup,
+  planBotTurnModels,
+  type BotTurnModelPlan
+} from '../../shared/bots/bot-model-chain'
 import {
   formatProviderFailoverNotice,
   isAutoSwitchProviderOnLimitEnabled,
@@ -36,6 +43,8 @@ export {
 
 export type BotProviderFailoverChoice = {
   agent: BotAgent
+  /** The model and options the chain picked for `agent`; absent on an automatic pick. */
+  launch?: BotAgentSetup['launch']
   remainingPercent: number | null
   reason: 'pre-flight' | 'reactive'
   /** Why the current agent is left: what the caller saw fail, else what this host saw it refuse. */
@@ -46,6 +55,8 @@ export type BotProviderFailoverChoice = {
 /**
  * Resolves a healthy fallback provider for a Bot when `autoSwitchProviderOnLimit` is ON
  * and the current provider is rate-limited (or `forceSwitch` is set after a live limit error).
+ * A plan's chain is walked in order first, each setup keeping its own model and options; only a
+ * plan without configured fallbacks (or no plan) then picks any ready agent, most headroom first.
  * A confined turn (a non-owner mention) only ever moves to an agent that enforces its confinement.
  */
 export async function resolveBotFailoverProvider(
@@ -57,6 +68,8 @@ export async function resolveBotFailoverProvider(
     now?: number
     turnPolicy?: ResolvedTurnToolPolicy | null
     cause?: ProviderFailoverCause
+    /** The ordered chain to walk; absent, an automatic pick as before. */
+    plan?: Pick<BotTurnModelPlan, 'primary' | 'fallbacks' | 'automatic'>
   }
 ): Promise<BotProviderFailoverChoice | null> {
   const settings = runtime.requireStore().getSettings()
@@ -77,18 +90,35 @@ export async function resolveBotFailoverProvider(
   const readyAgents = (await readReadyBotAgents(runtime).catch(() => [])).filter(
     (agent) => !confined || supportsHardConfinedBotAgent(agent)
   )
-  const fallback = selectHealthyFallbackProvider({
-    currentAgent: args.currentAgent,
-    readyAgents,
-    rateLimits,
-    excludeAgents: [
-      ...(args.excludeAgents ?? []),
-      ...providerLimitLedger.unavailableAgents()
-    ].filter(isBotAgent),
-    forceSwitch: args.forceSwitch || seen !== undefined,
-    authenticatedAgents: readyAgents.filter((agent) => agent === 'openai-dots'),
-    now
-  })
+  const authenticatedAgents = readyAgents.filter((agent) => agent === 'openai-dots')
+  const unavailable = providerLimitLedger.unavailableAgents()
+  const step = args.plan
+    ? nextBotChainSetup({
+        plan: args.plan,
+        currentAgent: args.currentAgent,
+        tried: [...(args.excludeAgents ?? [])],
+        health: { readyAgents, rateLimits, unavailable, authenticatedAgents, now },
+        ...(confined ? { eligible: supportsHardConfinedBotAgent } : {})
+      })
+    : null
+  const fallback: Omit<BotProviderFailoverChoice, 'cause' | 'notice'> | null = step?.setup
+    ? {
+        agent: step.setup.agent,
+        ...(step.setup.launch ? { launch: step.setup.launch } : {}),
+        remainingPercent: step.remainingPercent,
+        reason: args.forceSwitch ? 'reactive' : 'pre-flight'
+      }
+    : !args.plan || args.plan.automatic
+      ? selectHealthyFallbackProvider({
+          currentAgent: args.currentAgent,
+          readyAgents,
+          rateLimits,
+          excludeAgents: [...(args.excludeAgents ?? []), ...unavailable].filter(isBotAgent),
+          forceSwitch: args.forceSwitch || seen !== undefined,
+          authenticatedAgents,
+          now
+        })
+      : null
   if (!fallback) {
     return null
   }
@@ -127,13 +157,21 @@ export async function switchBotSessionProviderInPlace(
     callerKey?: string
     /** Kept across the switch, where the target supports it (a worker keeps its granted mode). */
     permissionMode?: string
+    /** The model and options the target runs on (a fallback's own); absent, its defaults. */
+    options?: Readonly<Record<string, string>>
+    /** Applies `options` even when the session already runs on the target agent: a pick of another
+     *  model or effort for the same agent. */
+    reapplyOptions?: boolean
     /** Told why an idle-only attempt was refused, so its caller can say so. */
     onRefused?: (message: string) => void
   }
 ): Promise<boolean> {
   const record = host.deps.store.getRecord(args.sessionId)
-  if (!record || record.provider === args.targetAgent) {
-    return record?.provider === args.targetAgent
+  if (!record) {
+    return false
+  }
+  if (record.provider === args.targetAgent && !(args.reapplyOptions && args.options)) {
+    return true
   }
   if (record.provider !== args.fromAgent) {
     return false
@@ -143,6 +181,7 @@ export async function switchBotSessionProviderInPlace(
     agent: args.targetAgent,
     idleOnly: true as const,
     ...(whenBusy === 'idle' ? {} : { whenBusy }),
+    ...(args.options && Object.keys(args.options).length > 0 ? { options: args.options } : {}),
     ...(args.permissionMode ? { permissionMode: args.permissionMode } : {})
   }
   const switched = await requestStructuredAgentSessionSwitch(
@@ -196,8 +235,10 @@ export async function switchBotSessionProviderInPlace(
 }
 
 /**
- * Persists the Bot's failover to `targetAgent` (clearing incompatible model overrides)
- * and switches the active session and owner Home Chat if they are on the exhausted provider.
+ * Moves the Bot's chats off an exhausted provider. A bot without fallbacks saves `targetAgent` as
+ * its agent (clearing incompatible model overrides), as it always has. A bot with an ordered chain
+ * keeps it as its owner set it: only its chats move, each onto the target's own model and options.
+ * Switches the active session and owner Home Chat if they are on the exhausted provider.
  */
 export async function applyBotProviderFailover(
   runtime: KnotportRuntimeService,
@@ -205,18 +246,30 @@ export async function applyBotProviderFailover(
     bot: Bot
     fromAgent: BotAgent
     targetAgent: BotAgent
+    /** The target's own model and options, from the bot's chain. */
+    targetLaunch?: BotAgentSetup['launch']
     notice: string
     sessionId?: string
     host?: Pick<StructuredAgentSessionHost, 'deps' | 'mutations' | 'cancel' | 'conversation'>
     whenBusy?: 'after-turn' | 'stop'
+    /** Saves the target as the bot's agent even when it has a chain (a stranded cloud agent). */
+    replacePrimary?: boolean
   }
 ): Promise<{ bot: Bot; agent: BotAgent; notice: string }> {
   let updatedBot = args.bot
-  if (args.bot.agent !== args.targetAgent || args.bot.launch !== undefined) {
+  if (hasBotFallbacks(args.bot) && !args.replacePrimary) {
+    updatedBot = botOnSetup(
+      args.bot,
+      args.targetLaunch
+        ? { agent: args.targetAgent, launch: args.targetLaunch }
+        : { agent: args.targetAgent }
+    )
+  } else if (args.bot.agent !== args.targetAgent || args.bot.launch !== undefined) {
     updatedBot = await runtime.bots
       .update(args.bot.id, { agent: args.targetAgent, launch: null })
       .catch(() => botOnSetup(args.bot, { agent: args.targetAgent }))
   }
+  const options = botLaunchSeedOptions(updatedBot.launch)
   const host = args.host ?? (await requireStructuredHost(runtime).catch(() => null))
   if (host) {
     const sessionsToSwitch = new Set<string>()
@@ -236,7 +289,8 @@ export async function applyBotProviderFailover(
         fromAgent: args.fromAgent,
         targetAgent: args.targetAgent,
         notice: args.notice,
-        whenBusy: args.whenBusy
+        whenBusy: args.whenBusy,
+        ...(options ? { options } : {})
       })
     }
   }
@@ -256,10 +310,13 @@ export async function resolveAndApplyBotProviderFailover(
     whenBusy?: 'after-turn' | 'stop'
   }
 ): Promise<{ bot: Bot; agent: BotAgent; notice: string } | null> {
+  // A bot with an ordered chain walks it; one without keeps the automatic pick.
+  const planned = hasBotFallbacks(args.bot) ? planBotTurnModels(args.bot, null) : null
   const choice = await resolveBotFailoverProvider(runtime, {
     currentAgent: args.currentAgent,
     excludeAgents: args.excludeAgents,
-    forceSwitch: args.forceSwitch
+    forceSwitch: args.forceSwitch,
+    ...(planned?.ok ? { plan: planned.plan } : {})
   })
   if (!choice) {
     return null
@@ -275,6 +332,7 @@ export async function resolveAndApplyBotProviderFailover(
     bot: args.bot,
     fromAgent: args.currentAgent,
     targetAgent: choice.agent,
+    ...(choice.launch ? { targetLaunch: choice.launch } : {}),
     notice: choice.notice,
     sessionId: args.sessionId,
     host: args.host,

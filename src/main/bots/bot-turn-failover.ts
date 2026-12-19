@@ -1,9 +1,11 @@
 // Pre-flight and reactive provider failover for one Bot turn (a DM, a group, Private Mode). The
 // turn moves to another agent on a spent quota, on throttling and on an outage (each after the same
 // agent's bounded retries), on an account that must sign in again, and on an agent that could not
-// start; never on a Stop, a policy refusal, or a failure after the turn's tools may have acted.
+// start; never on a Stop, a policy refusal, or a failure after the turn's tools may have acted. With
+// a plan, it starts on the plan's primary and moves along its chain with each setup's own model.
 import type { Bot, BotAgent } from '../../shared/bot-types'
-import { botOnSetup } from '../../shared/bots/bot-agent-setup'
+import { botOnSetup, type BotAgentSetup } from '../../shared/bots/bot-agent-setup'
+import type { BotTurnModelPlan } from '../../shared/bots/bot-model-chain'
 import type {
   BotTurnFailureVerdict,
   ProviderFailoverCause
@@ -36,7 +38,15 @@ export type ResolveBotTurnFailoverFn = (args: {
   turnPolicy?: ResolvedTurnToolPolicy | null
   /** Why the current agent failed, on a reactive switch. */
   cause?: ProviderFailoverCause
-}) => Promise<{ agent: BotAgent; notice: string; cause?: ProviderFailoverCause } | null>
+  /** The turn's chain: its fallbacks are walked in order before any automatic pick. */
+  plan?: BotTurnModelPlan
+}) => Promise<{
+  agent: BotAgent
+  /** The model and options the next agent runs on; absent, its defaults. */
+  launch?: BotAgentSetup['launch']
+  notice: string
+  cause?: ProviderFailoverCause
+} | null>
 
 export type BotTurnFailoverSwitch = {
   fromAgent: BotAgent
@@ -63,6 +73,13 @@ function waitBeforeRetry(ms: number, signal?: AbortSignal): Promise<void> {
     }, ms)
     signal?.addEventListener('abort', onAbort, { once: true })
   })
+}
+
+function setupOfChoice(choice: {
+  agent: BotAgent
+  launch?: BotAgentSetup['launch']
+}): BotAgentSetup {
+  return choice.launch ? { agent: choice.agent, launch: choice.launch } : { agent: choice.agent }
 }
 
 /** Remembers a failed agent so new work keeps off it: a quota until its reset, the rest a cooldown. */
@@ -100,6 +117,9 @@ export async function executeBotTurnWithFailover<TResult>(args: {
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
   /** The turn's frozen tool policy: a confined turn never lands on an agent that cannot enforce it. */
   turnPolicy?: ResolvedTurnToolPolicy | null
+  /** Where the turn starts and the chain it may move along; absent, the bot's own agent and launch
+   *  with automatic failover. */
+  plan?: BotTurnModelPlan
   signal?: AbortSignal
   onSwitched?: (info: BotTurnFailoverSwitch) => void
   /** The wait before a same-agent retry; tests pass their own. */
@@ -116,14 +136,16 @@ export async function executeBotTurnWithFailover<TResult>(args: {
   // A confined turn only ever runs on an agent that enforces its confinement, whatever is offered.
   const takes = (agent: BotAgent): boolean =>
     !triedProviders.has(agent) && (!confined || supportsHardConfinedBotAgent(agent))
-  let activeBot = args.bot
+  const { plan } = args
+  let activeBot = plan ? botOnSetup(args.bot, plan.primary) : args.bot
   let switchNotice: string | null = null
-  const switchTo = (agent: BotAgent, notice: string, cause: ProviderFailoverCause): void => {
+  // The next agent runs on its own model and options, never on the last agent's.
+  const switchTo = (setup: BotAgentSetup, notice: string, cause: ProviderFailoverCause): void => {
     const fromAgent = activeBot.agent
     triedProviders.add(fromAgent)
-    activeBot = botOnSetup(activeBot, { agent })
+    activeBot = botOnSetup(activeBot, setup)
     switchNotice = notice
-    args.onSwitched?.({ fromAgent, toAgent: agent, notice, cause })
+    args.onSwitched?.({ fromAgent, toAgent: setup.agent, notice, cause })
   }
 
   if (args.resolveFailoverProvider && !args.signal?.aborted) {
@@ -133,11 +155,12 @@ export async function executeBotTurnWithFailover<TResult>(args: {
         currentAgent: activeBot.agent,
         triedProviders,
         reason: 'pre-flight',
-        turnPolicy: args.turnPolicy
+        turnPolicy: args.turnPolicy,
+        ...(plan ? { plan } : {})
       })
       .catch(() => null)
     if (preflight && preflight.agent !== activeBot.agent && takes(preflight.agent)) {
-      switchTo(preflight.agent, preflight.notice, preflight.cause ?? 'quota')
+      switchTo(setupOfChoice(preflight), preflight.notice, preflight.cause ?? 'quota')
     }
   }
 
@@ -179,7 +202,8 @@ export async function executeBotTurnWithFailover<TResult>(args: {
           triedProviders,
           reason: 'reactive',
           turnPolicy: args.turnPolicy,
-          cause: verdict.kind
+          cause: verdict.kind,
+          ...(plan ? { plan } : {})
         })
         .catch(() => null)
       if (!fallback || !takes(fallback.agent)) {
@@ -187,7 +211,7 @@ export async function executeBotTurnWithFailover<TResult>(args: {
       }
       throttleRetries = 0
       transientRetries = 0
-      switchTo(fallback.agent, fallback.notice, fallback.cause ?? verdict.kind)
+      switchTo(setupOfChoice(fallback), fallback.notice, fallback.cause ?? verdict.kind)
     }
   }
 }

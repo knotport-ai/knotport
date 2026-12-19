@@ -1,5 +1,7 @@
 // The steps failover takes on a chat: move it to the chosen agent, continue it, and say so in it.
 import type { BotAgent } from '../../../shared/bot-types'
+import type { BotAgentSetup } from '../../../shared/bots/bot-agent-setup'
+import { botLaunchSeedOptions } from '../../../shared/bots/bot-launch'
 import {
   botProviderDisplayName,
   FAILOVER_CAUSE_WORDS,
@@ -93,17 +95,20 @@ async function switchWhenIdle(
   }
 }
 
-/** Switches the chat in place to `target`, carrying its conversation; says why it could not. */
+/** Switches the chat in place to `target`, carrying its conversation; says why it could not. A
+ *  bot's chain step brings its own model and options (`targetLaunch`), which the chat starts on. */
 export async function moveSession(
   runtime: KnotportRuntimeService,
   host: FailoverHost,
   input: { role: SessionFailoverRole; sessionId: string; current?: () => boolean },
   from: string,
   target: BotAgent,
-  notice: string
+  notice: string,
+  targetLaunch?: BotAgentSetup['launch']
 ): Promise<MoveSessionResult> {
   const { role, sessionId } = input
   const record = host.deps.store.getRecord(sessionId)
+  const options = role.kind === 'bot' ? botLaunchSeedOptions(targetLaunch) : undefined
   const switched = await switchWhenIdle(
     sessionId,
     () => host.deps.store.getRecord(sessionId)?.provider === target,
@@ -118,6 +123,7 @@ export async function moveSession(
         notice,
         whenBusy,
         onRefused,
+        ...(options ? { options } : {}),
         // A worker keeps the access its coordinator granted for this task.
         ...(role.kind === 'worker' && record?.permissionMode
           ? { permissionMode: record.permissionMode }
@@ -132,6 +138,7 @@ export async function moveSession(
     bot: role.bot,
     fromAgent: from as BotAgent,
     targetAgent: target,
+    ...(targetLaunch ? { targetLaunch } : {}),
     notice,
     host,
     whenBusy: 'after-turn'

@@ -758,6 +758,8 @@
     "bots.delete",
     "bots.github.setDefaultBot",
     "bots.github.unlink",
+    "bots.groupModelPolicy.get",
+    "bots.groupModelPolicy.set",
     "bots.groups.create",
     "bots.groups.delete",
     "bots.groups.deleteThread",

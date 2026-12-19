@@ -11,6 +11,7 @@ import { relinkBotSkills } from '../../../bots/bot-skill-projects'
 import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
+import { normalizeBotFallbacks } from '../../../../shared/bots/bot-model-chain'
 import type { Bot } from '../../../../shared/bot-types'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
@@ -63,6 +64,9 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     context.callerScope.kind !== 'owner'
   ) {
     throw new InvalidArgumentError('Only the owner can change Bot permissions.')
+  }
+  if (u.fallbacks !== undefined) {
+    assertBotFallbacksUpdate(existing, u, context)
   }
   if (u.projectGitHubIssueRepo !== undefined) {
     const refusal = 'Only the owner can change GitHub issue access in Knotport.'
@@ -150,6 +154,27 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   }
   // A teammate's copy, as their list has it: never the share list, and their own Home.
   return { bot: botShareScopedView(context)?.['bots.list']([bot])[0] ?? bot }
+}
+
+/** Only the owner (their window or paired phone, as with the primary agent) orders a bot's
+ *  fallbacks, and each names another agent than the primary, once: a list that would lose an
+ *  entry is refused rather than saved shorter than it was sent. */
+function assertBotFallbacksUpdate(
+  existing: Bot | undefined,
+  updates: BotUpdateParams['updates'],
+  context: RpcContext
+): void {
+  const scope = context.callerScope
+  if (scope && scope.kind !== 'owner' && scope.kind !== 'mobile') {
+    throw new InvalidArgumentError("Only the owner can change a bot's fallbacks.")
+  }
+  const fallbacks = updates.fallbacks ?? []
+  const primary = updates.agent ?? existing?.agent
+  if (primary && normalizeBotFallbacks(primary, fallbacks).length !== fallbacks.length) {
+    throw new InvalidArgumentError(
+      'Each fallback must be an agent other than the primary, listed once.'
+    )
+  }
 }
 
 /** A new agent or model: true when the owner's Home moves with it, null when it stays (clearing a

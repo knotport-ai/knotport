@@ -11,6 +11,7 @@ import type { ChatService } from '../../people/chat/chat-service'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import type { BotConversationModelPolicy } from '../../../shared/bots/bot-model-chain'
 import type { resolveCommitMessageSettings } from '../../text-generation/commit-message-text-generation'
 import {
   createKnotportRuntimeBotAdapter,
@@ -51,6 +52,18 @@ export { executeFallbackBotTurn } from './desktop-fallback-bot-turn'
 export type DesktopSharedGroupBotRunnerHandle = {
   onSignedIn: () => Promise<void>
   dispose: () => void
+}
+
+/** The owner's local pick for the bot in the conversation, a group or a 1:1 chat alike; a runtime
+ *  without the store (a host still starting) leaves the conversation on the bot's own primary and fallbacks. */
+export function readConversationModelPolicy(
+  runtime: KnotportRuntimeService | null,
+  botId: string,
+  conversationId: string
+): BotConversationModelPolicy | null {
+  return runtime && 'botModelPolicies' in runtime
+    ? runtime.botModelPolicies.get(botId, conversationId)
+    : null
 }
 
 export function createDesktopSharedGroupBotRunner(deps: {
@@ -209,7 +222,8 @@ export function createDesktopSharedGroupBotRunner(deps: {
       triedProviders,
       reason,
       turnPolicy,
-      cause
+      cause,
+      plan
     }) => {
       const runtime = deps.getRuntime?.() ?? null
       if (!runtime || !isCurrent()) {
@@ -220,9 +234,13 @@ export function createDesktopSharedGroupBotRunner(deps: {
         excludeAgents: triedProviders,
         forceSwitch: reason === 'reactive',
         turnPolicy,
-        cause
+        cause,
+        ...(plan ? { plan } : {})
       })
     },
+    // Read on this computer at each turn; nothing about it reaches the conversation's server.
+    resolveModelPolicy: (botId, conversationId) =>
+      readConversationModelPolicy(deps.getRuntime?.() ?? null, botId, conversationId),
     // Both notices stay on this device, in the bot's Home chat: the conversation's other members
     // never learn which provider answered, why it changed, or why a reply failed.
     ...botOwnerNoticeHandlers({

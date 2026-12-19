@@ -3,7 +3,10 @@ import type { Bot } from '../../shared/bot-types'
 import { resolveDeliverableBotReply } from '../../shared/bot-quiet-result'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { formatSanitizedBotFailureReply } from '../bots/shared-groups/shared-group-bot-runner'
-import { assertConfinedBotAgentSupported } from '../bots/shared-groups/non-owner-confinement-enforcement'
+import {
+  assertConfinedBotAgentSupported,
+  sharedTurnModelPlan
+} from '../bots/shared-groups/non-owner-confinement-enforcement'
 import { executeBotTurnWithFailover } from '../bots/bot-turn-failover'
 import type { BotTurnCallbacks } from '../bots/shared-groups/shared-group-bot-runner-types'
 import { sanitizeStepLabel } from '../bots/shared-groups/step-label-sanitizer'
@@ -183,6 +186,14 @@ export async function runPrivateBotTurn(
 
     const { result } = await executeBotTurnWithFailover({
       bot,
+      // The owner's local pick for this 1:1 chat, else the bot's own primary and fallbacks; a
+      // confined peer turn only ever runs where its confinement is enforced.
+      plan: sharedTurnModelPlan(
+        bot,
+        turnCtx.policy,
+        deps.resolveDirectConversationId?.(peerEndpointId) ?? undefined,
+        deps.resolveModelPolicy
+      ),
       signal: controller.signal,
       resolveFailoverProvider: deps.resolveFailoverProvider,
       turnPolicy: turnCtx.policy,

@@ -25,6 +25,7 @@ import type {
   TurnItemState
 } from './shared-group-bot-runner-types'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
+import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
 import {
   desktopOwnerCommandVerifier,
   OwnerCommandVerificationError
@@ -214,6 +215,7 @@ export async function runClaimedBotTurn(args: {
   let ownerIntroduction: DirectOwnerIntroduction | null = null
   const { result } = await executeBotTurnWithFailover({
     bot,
+    plan: sharedTurnModelPlan(bot, policy, claimed.conversation_id, deps.resolveModelPolicy),
     signal: active.controller.signal,
     resolveFailoverProvider: deps.resolveFailoverProvider,
     turnPolicy: policy,

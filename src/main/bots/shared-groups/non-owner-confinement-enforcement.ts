@@ -4,6 +4,12 @@ import {
   botTurnFailureCause,
   botTurnFailureEvidence
 } from '../../providers/failover/bot-turn-failure-classification'
+import type { Bot } from '../../../shared/bot-types'
+import {
+  planBotTurnModels,
+  type BotConversationModelPolicy,
+  type BotTurnModelPlan
+} from '../../../shared/bots/bot-model-chain'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 
 export const CONFINED_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set([
@@ -47,6 +53,37 @@ export class UnsupportedConfinedBotAgentError extends Error {
     this.agent = agent
     this.userMessage = userMessage
   }
+}
+
+/** A conversation's model policy leaves no agent that enforces a confined turn's isolation. The
+ *  requester reads only that no reply came; the owner reads why, on their own computer. */
+export class ModelPolicyConfinementError extends Error {
+  readonly code = 'MODEL_POLICY_CONFINED'
+
+  constructor() {
+    super("The conversation's model policy leaves no agent for a confined turn.")
+    this.name = 'ModelPolicyConfinementError'
+  }
+}
+
+/** Where a shared conversation's turn starts and where it may move: the owner's local policy for
+ *  the conversation (read on this computer; members never see it), inside the turn's
+ *  confinement, which no pin or allowed list ever widens. */
+export function sharedTurnModelPlan(
+  bot: Pick<Bot, 'id' | 'agent' | 'launch' | 'fallbacks'>,
+  turnPolicy: ResolvedTurnToolPolicy | null | undefined,
+  conversationId?: string,
+  readModelPolicy?: (botId: string, conversationId: string) => BotConversationModelPolicy | null
+): BotTurnModelPlan {
+  const planned = planBotTurnModels(
+    bot,
+    conversationId === undefined ? null : readModelPolicy?.(bot.id, conversationId),
+    isConfinedTurnPolicy(turnPolicy) ? supportsHardConfinedBotAgent : undefined
+  )
+  if (!planned.ok) {
+    throw new ModelPolicyConfinementError()
+  }
+  return planned.plan
 }
 
 /** Fail closed for any local CLI agent backend that cannot hard-enforce non-owner confinement. */
@@ -108,6 +145,9 @@ export function formatSanitizedBotFailureReply(
   }
   if (audience !== 'owner') {
     return MEMBER_BOT_FAILURE_REPLY
+  }
+  if (error instanceof ModelPolicyConfinementError) {
+    return "I couldn't reply because this conversation's model policy allows no model that can run under its restrictions. Change it in the conversation's member settings."
   }
   switch (botTurnFailureCause(botTurnFailureEvidence(error))?.kind) {
     case 'quota':

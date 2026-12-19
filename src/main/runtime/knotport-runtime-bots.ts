@@ -16,6 +16,11 @@ import {
   lookAroundStoreFile
 } from '../bots/bot-look-around-store'
 import { botsRootFolder, localBotHomeFilesystem } from '../bots/bot-home'
+import {
+  BotModelPolicyStore,
+  botModelPolicyFileIo,
+  botModelPolicyStoreFile
+} from '../bots/bot-model-policy-store'
 import { journaledItemsNotice } from '../bots/bot-memory-journal-runtime'
 import type { BotSharePicksStore } from '../bots/sharing/bot-share-picks-store'
 import type { BotShareDownloadPolicy } from '../bots/sharing/bot-share-receive'
@@ -107,6 +112,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
         .then((picks) => picks.forget(botId))
         .catch(() => undefined)
       this.lookAround.forget(botId)
+      this.botModelPolicies.forget(botId)
       this.unsettledBotSessions.forget(botId)
       await Promise.all([this.botWork.forgetBot(botId), this.botItems.forgetBot(botId)])
       this.bots.memory.removed(botId)
@@ -172,6 +178,11 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
       this.botChatTreeIndex?.lookAroundChanged()
       this.botChangeNotices.changed({ kinds: ['lookAround', 'chats'] })
     }
+  )
+
+  /** Each owned bot's model policy per conversation; only this computer keeps or reads them. */
+  readonly botModelPolicies = new BotModelPolicyStore(
+    botModelPolicyFileIo(() => botModelPolicyStoreFile(getProfileUserDataPath()))
   )
 
   /** Each pane's Dispatch, as worktree ps reads it, for bot Activity. */

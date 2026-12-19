@@ -337,8 +337,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () => {
-  it('enables right sidebar for contact-chat and group-chat and limits tabs to Home + Files', () => {
+describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () => {
+  it('enables right sidebar for contact-chat and group-chat and limits tabs to Home + Files + Bots', () => {
     expect(canShowRightSidebarForView('contact-chat')).toBe(true)
     expect(canShowRightSidebarForView('group-chat')).toBe(true)
 
@@ -359,12 +359,12 @@ describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () =
       isConversationChat: true
     })
 
-    expect(visible.map((item) => item.id)).toEqual(['bot-activity', 'explorer'])
-    expect(visible.map((item) => item.title)).toEqual(['Home', 'Files'])
+    expect(visible.map((item) => item.title)).toEqual(['Home', 'Files', 'Bots'])
+    expect(visible.every((item) => item.labeledTab)).toBe(true)
     expect(visible[0]?.count).toBe(3)
   })
 
-  it('mounts 2-tab Home + Files right sidebar for People 1:1 DM and switches cleanly between tabs', async () => {
+  it('mounts Home + Files + Bots right sidebar for People 1:1 DM and switches cleanly between tabs', async () => {
     useAppStore.setState({
       activeView: 'contact-chat',
       activeContactChat: { accountId: ME_ID, personId: PEER_ID },
@@ -407,9 +407,12 @@ describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () =
         `/tmp/knotport-test/conversations/people-${PEER_ID}`
       )
     })
+    fireEvent.click(screen.getByRole('button', { name: /Bots/i }))
+    const bots = await screen.findByRole('region', { name: 'Bot settings' })
+    expect(bots.getAttribute('data-conversation-bot-settings')).toBe('direct')
   })
 
-  it('mounts 2-tab Home + Files right sidebar for Group chat and switches cleanly between tabs', async () => {
+  it('mounts Home + Files + Bots right sidebar for Group chat and switches cleanly between tabs', async () => {
     useAppStore.setState({
       activeView: 'group-chat',
       activeContactChat: null,
@@ -445,6 +448,9 @@ describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () =
         `/tmp/knotport-test/conversations/group-${GROUP_ID}`
       )
     })
+    fireEvent.click(screen.getByRole('button', { name: /Bots/i }))
+    const bots = await screen.findByRole('region', { name: 'Bot settings' })
+    expect(bots.getAttribute('data-conversation-bot-settings')).toBe('group')
   })
 
   it('skips fs.readFile when tasks.json does not exist yet so opening a conversation logs no ENOENT', async () => {
@@ -535,9 +541,7 @@ describe('2-tab Home + Files Right Sidebar for People 1:1 DM & Group chat', () =
       expect(mockBotRpc).toHaveBeenCalled()
     })
 
-    expect(
-      screen.getByRole('switch', { name: /mention nextknotport/ }).getAttribute('aria-checked')
-    ).toBe('true')
+    expect(screen.queryByRole('switch', { name: /mention nextknotport/ })).toBeNull()
     expect(screen.queryByText('Unrelated dev workflow item')).toBeNull()
     expect(screen.queryByText('Unrelated Home Chat item')).toBeNull()
     expect(screen.queryByText('Unrelated closed dev item')).toBeNull()

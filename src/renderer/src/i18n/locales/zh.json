@@ -1506,6 +1506,13 @@
         "description": "在集成中统一连接 Google、GitHub、Linear、Slack 和 Timneh，然后在每个机器人的面板中设置其访问权限。",
         "openIntegrations": "打开集成"
       },
+      "fallbacks": {
+        "title": "备用模型",
+        "primary": "主模型 · 在上方设置",
+        "chatDefaults": "聊天默认",
+        "add": "添加备用模型",
+        "note": "如果 {{agent}} 达到用量上限、持续被限速、需要重新登录或无法启动，聊天会按此列表依次切换，每一步使用各自的模型和推理强度。已尝试过、已退出登录或受限的智能体会被跳过。未设置备用模型时，Knotport 会选择剩余额度最多的可用智能体。"
+      },
       "autoArchive": {
         "after": "{{days}} 天后",
         "description": "把一段时间没有动静的支线聊天移到“历史 › 已归档”。已固定、有未读或正在忙的聊天会保留，有新消息时聊天会自动回到侧边栏。",
@@ -30883,6 +30890,12 @@
     },
     "tasks": {
       "reviewFirst": "请先选择可用的 Bot 并检查任务。"
+    },
+    "setupList": {
+      "count": "{{current}} / {{max}}",
+      "moveDown": "下移 {{agent}}",
+      "moveUp": "上移 {{agent}}",
+      "remove": "移除 {{agent}}"
     }
   },
   "speechModelUpdate": {
@@ -31528,9 +31541,7 @@
       "agentAccessOff": "此联系人的“可使用我的智能体”选项已关闭。你仍可在此撤销权限。",
       "allowBotMentions": "允许 {{person}} 在此对话中 @ {{bot}}",
       "binaryPreview": "二进制文件无法内联预览。",
-      "botAccess": "机器人使用权限",
       "botAccessFailed": "无法更新 {{bot}} 的使用权限，请重试。",
-      "botAccessHint": "选择允许 {{person}} 在此对话中 @ 的机器人。",
       "emptyTasksBody": "在对话中 @ 机器人或手动添加任务，即可跟踪此对话范围的工作。",
       "emptyTasksTitle": "此对话暂无任务",
       "filesUnavailable": "此对话的文件目录暂不可用。",
@@ -32054,6 +32065,37 @@
       "openDiscussionLink": "进入讨论",
       "oneReplyViewThread": "1 条回复 · 查看讨论",
       "manyRepliesViewThread": "{{count}} 条回复 · 查看讨论"
+    },
+    "botSettings": {
+      "tab": "机器人",
+      "title": "机器人设置",
+      "subtitleDirect": "{{name}} 可以 @ 哪些机器人，以及每个机器人在此使用的模型。",
+      "subtitleGroup": "成员可以 @ 哪些机器人，以及每个机器人在此使用的模型。",
+      "empty": "此对话中还没有你的机器人。",
+      "allowMembers": "允许成员 @ {{bot}}",
+      "summaryPinned": "固定 · {{agent}}",
+      "summaryAllowed": "允许 · {{number}}",
+      "modeLabel": "此对话中的模型",
+      "modeInherit": "机器人默认",
+      "modePin": "固定模型",
+      "modeAllow": "允许的模型",
+      "inheritHint": "此对话中的回复使用 {{bot}} 自己的模型和备用模型。",
+      "unavailable": "暂时无法读取 {{bot}} 在此的模型，它所在的电脑可能已离线。",
+      "useFallbacks": "{{agent}} 无法回复时使用备用模型",
+      "useFallbacksOn": "开启：回复会依次切换到此机器人的备用模型。",
+      "useFallbacksOff": "关闭：此处的回复会等待 {{agent}}。",
+      "confinedDirect": "按此设置，{{name}} 的 @ 将不会得到回复：他人的请求只能在可沙盒隔离的模型上运行。",
+      "confinedGroup": "按此设置，其他成员的 @ 将不会得到回复：他人的请求只能在可沙盒隔离的模型上运行。",
+      "fallbacks": "备用模型",
+      "fallbacksAutomatic": "自动",
+      "addModel": "添加模型",
+      "allowedHint": "回复从列表中第一个可用的模型开始，且只在此列表内切换。",
+      "saveFailed": "无法保存 {{bot}} 的模型，请重试。",
+      "localMac": "仅保存在这台 Mac",
+      "localComputer": "仅保存在这台电脑",
+      "keptOn": "保存在 {{computer}}",
+      "hiddenFromPerson": "{{name}} 不可见",
+      "hiddenFromMembers": "其他成员不可见"
     }
   },
   "cmdJ": {

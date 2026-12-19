@@ -22,6 +22,7 @@ import type {
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
+import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
 
 export async function executeOfflineOwnBotTurn(args: {
   input: OfflineOwnBotTurnInput
@@ -106,6 +107,7 @@ export async function executeOfflineOwnBotTurn(args: {
   try {
     const { result } = await executeBotTurnWithFailover({
       bot,
+      plan: sharedTurnModelPlan(bot, policy, input.conversationId, deps.resolveModelPolicy),
       resolveFailoverProvider: deps.resolveFailoverProvider,
       turnPolicy: policy,
       onSwitched: ({ fromAgent, toAgent, notice, cause }) => {
