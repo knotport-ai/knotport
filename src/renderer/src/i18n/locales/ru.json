@@ -31874,7 +31874,18 @@
       "remove": "Удалить {{agent}}"
     },
     "topics": {
-      "archivedChats": "Архивные чаты"
+      "archiveGroup": "Архивировать группу",
+      "archiveGroupDone_few": "{{count}} чата перемещены в История › Архив.",
+      "archiveGroupDone_many": "{{count}} чатов перемещены в История › Архив.",
+      "archiveGroupDone_one": "{{count}} чат перемещён в История › Архив.",
+      "archiveGroupDone_other": "{{count}} чатов перемещены в История › Архив.",
+      "archiveGroupNone": "В «{{name}}» нет чатов для архивации. Закреплённые или активные чаты остаются в боковой панели.",
+      "archiveGroupPartial_few": "{{count}} чата перемещены в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
+      "archiveGroupPartial_many": "{{count}} чатов перемещены в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
+      "archiveGroupPartial_one": "{{count}} чат перемещён в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
+      "archiveGroupPartial_other": "{{count}} чатов перемещены в История › Архив (оставлено закреплённых или активных: {{skipped}}).",
+      "archivedChats": "Архивные чаты",
+      "inactiveChats": "Неактивные чаты"
     }
   },
   "plugins": {

@@ -1,6 +1,6 @@
 // A bot chat row's fold and paging controls, the same in the sidebar and the Activity panel.
 import { Fragment, useMemo, useRef } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Pin } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -66,45 +66,68 @@ export const BOT_TREE_STEP_CLASS = 'pl-6'
 export const MENU_TAKES_PLACE =
   'group-hover/bot-chat:invisible group-has-[[data-chat-menu]:focus-within]/chat-end:invisible group-has-[[data-state=open]]/chat-end:invisible'
 
+/** Collapses the idle timestamp/dot cluster to zero width when hover actions take its place. */
+const IDLE_TRAIL_SWAP =
+  'group-hover/bot-chat:w-0 group-hover/bot-chat:overflow-hidden group-hover/bot-chat:opacity-0 group-has-[[data-chat-actions]:focus-within]/chat-end:w-0 group-has-[[data-chat-actions]:focus-within]/chat-end:overflow-hidden group-has-[[data-chat-actions]:focus-within]/chat-end:opacity-0 group-has-[[data-state=open]]/chat-end:w-0 group-has-[[data-state=open]]/chat-end:overflow-hidden group-has-[[data-state=open]]/chat-end:opacity-0'
+
+/** Collapses hover-only actions (Pin / ⋯) to zero width while idle so titles use the full row width. */
+const HOVER_ACTIONS_SWAP =
+  'inline-flex items-center gap-0.5 w-0 overflow-hidden opacity-0 pointer-events-none group-hover/bot-chat:w-auto group-hover/bot-chat:overflow-visible group-hover/bot-chat:opacity-100 group-hover/bot-chat:pointer-events-auto focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 focus-within:pointer-events-auto has-[[data-state=open]]:w-auto has-[[data-state=open]]:overflow-visible has-[[data-state=open]]:opacity-100 has-[[data-state=open]]:pointer-events-auto'
+
 const END_TEXT = 'min-w-0 truncate text-3xs whitespace-nowrap text-muted-foreground tabular-nums'
 
-/** The row's right edge: its time or fold summary, which the row's ⋯ takes the place of on hover,
- *  then the fold chevron, shown while folded or unfolded. A row with nothing to fold keeps the
- *  chevron's column empty, so every row's time, dot and ⋯ line up in one column (folder rows
- *  included). Rows using it carry `group/bot-chat`. */
+/** The row's right edge: compact time/summary (and active dot / pinned indicator when applicable)
+ *  aligned cleanly to the row's right edge, swapping smoothly in place for hover actions (Pin / ⋯)
+ *  without permanently reserving dead width on idle rows. Only foldable rows render a fold chevron. */
 export function BotChatRowEnd({
   text,
   active = false,
+  pinned = false,
   fold,
+  pin,
   menu,
   className
 }: {
   text: React.ReactNode
   active?: boolean
+  pinned?: boolean
   /** Null for a chat with nothing under it. */
   fold: { open: boolean; name: string; onToggle: (control: HTMLElement) => void } | null
+  /** Optional Pin control rendered inside the hover-action cluster. */
+  pin?: React.ReactNode
   /** Null for a row with no menu, whose text then stays on hover. */
   menu: React.ReactNode
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const hasActions = Boolean(pin || menu)
   return (
     <span
       className={cn(
-        'group/chat-end relative flex min-w-0 shrink-0 items-center justify-end gap-1',
+        'group/chat-end relative ml-0.5 flex min-w-0 shrink-0 items-center justify-end',
         className
       )}
     >
       <span
+        data-chat-trailing=""
         className={cn(
-          'flex min-w-6 max-w-full items-center justify-end gap-1.5',
-          menu && MENU_TAKES_PLACE
+          'flex max-w-full items-center justify-end gap-1',
+          !fold && 'pr-0.5',
+          hasActions && IDLE_TRAIL_SWAP
         )}
       >
+        {pinned ? (
+          <Pin aria-hidden="true" className="size-3 shrink-0 fill-current text-muted-foreground" />
+        ) : null}
         {text ? <span className={END_TEXT}>{text}</span> : null}
-        {active ? <SidebarActiveDot className="mr-0.5" /> : null}
+        {active ? <SidebarActiveDot /> : null}
       </span>
-      <span className="absolute top-1/2 right-5 -translate-y-1/2">{menu}</span>
+      {hasActions ? (
+        <span data-chat-actions="" className={HOVER_ACTIONS_SWAP}>
+          {pin}
+          {menu}
+        </span>
+      ) : null}
       {fold ? (
         <button
           type="button"
@@ -115,7 +138,7 @@ export function BotChatRowEnd({
               : t('bots.chats.unfold', 'Unfold {{name}}', { name: fold.name })
           }
           // Positioned, so it sits over a row's own full-size button.
-          className={cn('relative size-4', FOLD_TOGGLE_CLASS)}
+          className={cn('relative ml-1 size-4', FOLD_TOGGLE_CLASS)}
           onClick={(event) => {
             event.stopPropagation()
             fold.onToggle(event.currentTarget)
@@ -124,9 +147,7 @@ export function BotChatRowEnd({
         >
           <ChevronDown className={cn('size-3.5', !fold.open && '-rotate-90')} />
         </button>
-      ) : (
-        <span aria-hidden="true" className="size-4 shrink-0" />
-      )}
+      ) : null}
     </span>
   )
 }

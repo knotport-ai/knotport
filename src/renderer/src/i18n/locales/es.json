@@ -30711,7 +30711,16 @@
       "remove": "Quitar {{agent}}"
     },
     "topics": {
-      "archivedChats": "Chats archivados"
+      "archiveGroup": "Archivar grupo",
+      "archiveGroupDone_one": "Se movió {{count}} chat a Historial › Archivados.",
+      "archiveGroupDone_other": "Se movieron {{count}} chats a Historial › Archivados.",
+      "archiveGroupDone_many": "Se movieron {{count}} chats a Historial › Archivados.",
+      "archiveGroupNone": "No hay chats archivables en {{name}}. Los chats fijados o activos permanecen en la barra lateral.",
+      "archiveGroupPartial_one": "Se movió {{count}} chat a Historial › Archivados ({{skipped}} fijados o activos conservados).",
+      "archiveGroupPartial_other": "Se movieron {{count}} chats a Historial › Archivados ({{skipped}} fijados o activos conservados).",
+      "archiveGroupPartial_many": "Se movieron {{count}} chats a Historial › Archivados ({{skipped}} fijados o activos conservados).",
+      "archivedChats": "Chats archivados",
+      "inactiveChats": "Chats inactivos"
     }
   },
   "plugins": {

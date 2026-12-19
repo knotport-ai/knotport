@@ -1,5 +1,9 @@
 import type Database from '../../sqlite/sync-database'
 import {
+  readAutomationRunOrigins,
+  type JournalAutomationRunOrigin
+} from './journal-automation-run-origins'
+import {
   readPRWatchStorage,
   type PRWatchRead,
   type PRWatchReadValues
@@ -86,6 +90,7 @@ export type JournalSqlDatabaseRead =
       turnStartedAt: number
     }
   | { kind: 'stored-output-prepare-oversized'; rowid: number }
+  | { kind: 'automation-run-origins'; sessionIds: readonly string[] }
 
 export type JournalSqlDatabaseReadResult =
   | { kind: 'pr-watch'; value: PRWatchReadValues[PRWatchRead['kind']] }
@@ -111,6 +116,7 @@ export type JournalSqlDatabaseReadResult =
   | { kind: 'connector-replies'; rows: JournalConnectorReplyRow[] }
   | { kind: 'connector-reply-unsent'; unsent: boolean }
   | JournalStoredOutputPreparedRow
+  | { kind: 'automation-run-origins'; origins: Record<string, JournalAutomationRunOrigin> }
 
 /** Profile metadata has no chat projection prerequisite; all reads still share one WAL snapshot. */
 export function readJournalSqlDatabase(
@@ -292,6 +298,11 @@ function read(
       return { kind: 'message-chats', sessionIds: readMessageChats(db, operation.messageId) }
     case 'stored-output-prepare-oversized':
       return prepareOversizedStoredOutputRow(db, operation.rowid)
+    case 'automation-run-origins':
+      return {
+        kind: 'automation-run-origins',
+        origins: readAutomationRunOrigins(db, operation.sessionIds)
+      }
   }
 }
 

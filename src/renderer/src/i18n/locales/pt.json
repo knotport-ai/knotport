@@ -31089,7 +31089,16 @@
       "remove": "Remover {{agent}}"
     },
     "topics": {
-      "archivedChats": "Chats arquivados"
+      "archiveGroup": "Arquivar grupo",
+      "archiveGroupDone_one": "{{count}} conversa movida para Histórico › Arquivadas.",
+      "archiveGroupDone_other": "{{count}} conversas movidas para Histórico › Arquivadas.",
+      "archiveGroupDone_many": "{{count}} conversas movidas para Histórico › Arquivadas.",
+      "archiveGroupNone": "Nenhuma conversa arquivável em {{name}}. Conversas fixadas ou ativas permanecem na barra lateral.",
+      "archiveGroupPartial_one": "{{count}} conversa movida para Histórico › Arquivadas ({{skipped}} fixadas ou ativas mantidas).",
+      "archiveGroupPartial_other": "{{count}} conversas movidas para Histórico › Arquivadas ({{skipped}} fixadas ou ativas mantidas).",
+      "archiveGroupPartial_many": "{{count}} conversas movidas para Histórico › Arquivadas ({{skipped}} fixadas ou ativas mantidas).",
+      "archivedChats": "Chats arquivados",
+      "inactiveChats": "Conversas inativas"
     }
   },
   "speechModelUpdate": {

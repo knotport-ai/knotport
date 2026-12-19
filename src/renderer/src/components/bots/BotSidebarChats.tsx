@@ -32,6 +32,7 @@ import {
   useBotSidebarOlderChats,
   useListHold
 } from './use-bot-sidebar-older-chats'
+import { useBotChatInactiveOptions } from './use-bot-inactive-history'
 
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
@@ -79,11 +80,13 @@ export function BotSidebarChats({
     () => (pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined),
     [pinnedBotChatIds]
   )
+  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
+  const inactive = useBotChatInactiveOptions(bot, front)
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(
-    () => botSidebarListedChats(chats, pinnedChatSet, true),
-    [chats, pinnedChatSet]
+    () => botSidebarListedChats(chats, pinnedChatSet, true, 'desktop', inactive),
+    [chats, pinnedChatSet, inactive]
   )
   const foldKeys = useMemo(
     () => listed.map((chat) => botChatFoldKey(bot.hostId, bot.id, chat.chatId)),
@@ -100,9 +103,20 @@ export function BotSidebarChats({
       stepsOf: (chatId) => steps[chatId] ?? 0,
       activeLineId: activeLine?.id ?? null,
       pinnedChatIds: pinnedBotChatIds,
-      includeFormerHomes: true
+      includeFormerHomes: true,
+      inactive
     })
-  }, [chats, listed, workspaceChats, workspaces, folds, steps, activeLine, pinnedBotChatIds])
+  }, [
+    chats,
+    listed,
+    workspaceChats,
+    workspaces,
+    folds,
+    steps,
+    activeLine,
+    pinnedBotChatIds,
+    inactive
+  ])
   const regularViews = useMemo(
     () => view.chats.filter(({ chat }) => chat.formerHomeAt === undefined),
     [view.chats]
@@ -138,7 +152,6 @@ export function BotSidebarChats({
     }
   }, [revealNonce, holder, setBotChatFold, bot.hostId, bot.id])
   const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
-  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats), [chats])
   const revealHeld = useMemo(
     () =>

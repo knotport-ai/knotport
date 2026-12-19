@@ -36,6 +36,10 @@ import {
 import { botChatRecordEmpty, botChatRecordRow } from '../runtime/rpc/methods/bots-chats'
 
 import { isBotBackgroundRun, type BotBackgroundRuns } from './bot-background-run-records'
+import {
+  automationOriginForRun,
+  resolveFallbackAutomationOrigin
+} from './bot-chat-automation-origin'
 import { BotDispatchPlacement } from './bot-chat-dispatches'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 import { terminalRunChatId } from './bot-chat-tree-rows'
@@ -88,12 +92,13 @@ export type BotChatBaseBuild = {
   homeRoots: ReadonlyMap<string, BotHomeOf>
   formerHomeRoots: ReadonlyMap<string, NonNullable<Bot['formerHomes']>[number]>
   originBySessionId: ReadonlyMap<string, { origin: BotChatOrigin; label?: string; title?: string }>
+  automationNames?: ReadonlySet<string>
 }
 
 type BotChatRecordRow = NonNullable<ReturnType<typeof botChatRecordRow>>
 type BotChatBasePartial = Pick<
   BotChatBaseBuild,
-  'rootOf' | 'homeRoots' | 'formerHomeRoots' | 'originBySessionId'
+  'rootOf' | 'homeRoots' | 'formerHomeRoots' | 'originBySessionId' | 'automationNames'
 >
 
 /** The row a record lists as, or null for none of the bot's (another home, cleared into a successor, a
@@ -152,7 +157,18 @@ function botChatBaseChatOfRow(
   // projection makes it theirs.
   const ownerHome = row.homeOf === 'owner'
   const formerHome = row.homeOf ? undefined : build.formerHomeRoots.get(row.id)
-  const origin = ownerHome ? { origin: 'home' as const } : build.originBySessionId.get(row.id)
+  const origin = ownerHome
+    ? { origin: 'home' as const }
+    : (build.originBySessionId.get(row.id) ??
+      (!row.homeOf && !formerHome
+        ? resolveFallbackAutomationOrigin(
+            store,
+            row.id,
+            record.sessionId,
+            row.title,
+            build.automationNames
+          )
+        : undefined))
   const turn = (live ?? record).lastTurn
   const replies = turn?.replies
   const paneKey = chatPaneKey(live?.sessionId ?? row.id)
@@ -217,12 +233,11 @@ export function buildBotChatBase(
   >()
   for (const run of inputs.runs) {
     const automation = inputs.automationById.get(run.automationId)
-    if (run.chatSessionId && automation) {
-      originBySessionId.set(rootOf(run.chatSessionId), {
-        origin: 'automation',
-        label: automation.name,
-        title: automation.name
-      })
+    if (run.chatSessionId) {
+      originBySessionId.set(
+        rootOf(run.chatSessionId),
+        automationOriginForRun(run, automation?.name)
+      )
     }
   }
   for (const link of inputs.links) {
@@ -239,7 +254,10 @@ export function buildBotChatBase(
   )
   const chats = new Map<string, BotChatBaseChat>()
   const sessionOfChat = new Map<string, string>()
-  const partial = { rootOf, homeRoots, formerHomeRoots, originBySessionId }
+  const automationNames = new Set(
+    [...inputs.automationById.values()].map((automation) => automation.name.trim().toLowerCase())
+  )
+  const partial = { rootOf, homeRoots, formerHomeRoots, originBySessionId, automationNames }
   if (store) {
     const rows = homeRecords.flatMap((record) => {
       const row = botChatBaseRow(ctx, inputs.bot, record, partial)
@@ -313,7 +331,8 @@ export function buildBotChatBase(
     rootOf,
     homeRoots,
     formerHomeRoots,
-    originBySessionId
+    originBySessionId,
+    automationNames
   }
 }
 

@@ -3,6 +3,7 @@ import type { BotChatTreeChat, BotChatTreeWorker } from './bot-chat-tree'
 import {
   botChatArchivedAt,
   botChatAutoArchiveCandidates,
+  isBotChatInactiveForHistory,
   readBotChatArchives,
   withBotChatArchives,
   type BotChatArchives,
@@ -10,6 +11,7 @@ import {
 } from './bot-chat-archive'
 import {
   BOT_CHAT_AUTO_ARCHIVE_BATCH,
+  BOT_CHAT_INACTIVE_HISTORY_MS,
   botChatAutoArchiveIdleMs,
   normalizeBotChatAutoArchiveDays
 } from './bot-chat-auto-archive-days'
@@ -192,12 +194,80 @@ describe('automatic archive eligibility', () => {
     expect(picks([chat('undated', { lastActiveAt: 0 })])).toEqual([])
   })
 
-  it('normalizes the setting to the offered choices, 7 days by default', () => {
-    expect(normalizeBotChatAutoArchiveDays(undefined)).toBe(7)
+  it('normalizes the setting to the offered choices, 3 days by default', () => {
+    expect(normalizeBotChatAutoArchiveDays(undefined)).toBe(3)
     expect(normalizeBotChatAutoArchiveDays(0)).toBe(0)
     expect(normalizeBotChatAutoArchiveDays(30)).toBe(30)
-    expect(normalizeBotChatAutoArchiveDays(5)).toBe(7)
-    expect(normalizeBotChatAutoArchiveDays('14')).toBe(7)
+    expect(normalizeBotChatAutoArchiveDays(5)).toBe(3)
+    expect(normalizeBotChatAutoArchiveDays('14')).toBe(3)
+  })
+})
+
+describe('automation run filtering and 72h inactive history partitioning', () => {
+  it('excludes idle/completed/unread automation runs from active sidebar while keeping running, needs-you, and pinned ones', () => {
+    const chats = [
+      chat('home', { origin: 'home', lastActiveAt: NOW }),
+      chat('auto-idle', { origin: 'automation', lastActiveAt: NOW - DAY, tab: false }),
+      chat('auto-unread', {
+        origin: 'automation',
+        lastActiveAt: NOW - DAY,
+        tab: undefined,
+        unread: true
+      }),
+      chat('auto-terminal-idle', {
+        origin: 'automation',
+        lastActiveAt: NOW - DAY,
+        run: { automationId: 'a1', runId: 'r1' }
+      }),
+      chat('auto-running', { origin: 'automation', lastActiveAt: NOW, live: 'replying' }),
+      chat('auto-needs-you', { origin: 'automation', lastActiveAt: NOW, live: 'needs-you' }),
+      chat('auto-pinned', { origin: 'automation', lastActiveAt: STALE })
+    ]
+    expect(
+      botSidebarListedChats(chats, new Set(['auto-pinned'])).map((entry) => entry.chatId)
+    ).toEqual(['home', 'auto-running', 'auto-needs-you', 'auto-pinned'])
+  })
+
+  it('moves unpinned idle chats inactive >= 72h out of active sidebar into History while keeping protected chats', () => {
+    const justPast3d = NOW - BOT_CHAT_INACTIVE_HISTORY_MS
+    const justUnder3d = NOW - BOT_CHAT_INACTIVE_HISTORY_MS + 1_000
+    const chats = [
+      chat('home', { origin: 'home', lastActiveAt: STALE }),
+      chat('recent', { lastActiveAt: justUnder3d }),
+      chat('inactive-3d', { lastActiveAt: justPast3d, tab: true }),
+      chat('inactive-4d', { lastActiveAt: NOW - 4 * DAY, tab: false }),
+      chat('pinned-old', { lastActiveAt: STALE }),
+      chat('running-old', { lastActiveAt: STALE, live: 'replying' }),
+      chat('needs-you-old', { lastActiveAt: STALE, live: 'needs-you' }),
+      chat('opened-from-history', { lastActiveAt: STALE }),
+      chat('front-active', { lastActiveAt: STALE }),
+      chat('restored-old', { lastActiveAt: STALE }),
+      chat('auto-old', { origin: 'automation', lastActiveAt: STALE })
+    ]
+    const pins = new Set(['pinned-old'])
+    const inactive = {
+      now: NOW,
+      openedAt: new Map([['opened-from-history', NOW - 60_000]]),
+      restored: { 'restored-old': NOW - DAY },
+      activeSessionIds: new Set(['front-active'])
+    }
+    expect(
+      botSidebarListedChats(chats, pins, false, 'desktop', inactive).map((entry) => entry.chatId)
+    ).toEqual([
+      'home',
+      'recent',
+      'pinned-old',
+      'running-old',
+      'needs-you-old',
+      'opened-from-history',
+      'front-active',
+      'restored-old'
+    ])
+    expect(
+      chats
+        .filter((entry) => isBotChatInactiveForHistory(entry, pins.has(entry.chatId), inactive))
+        .map((entry) => entry.chatId)
+    ).toEqual(['inactive-3d', 'inactive-4d'])
   })
 })
 

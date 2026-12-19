@@ -30701,7 +30701,16 @@
       "remove": "Retirer {{agent}}"
     },
     "topics": {
-      "archivedChats": "Chats archivés"
+      "archiveGroup": "Archiver le groupe",
+      "archiveGroupDone_one": "{{count}} discussion déplacée vers Historique › Archivées.",
+      "archiveGroupDone_other": "{{count}} discussions déplacées vers Historique › Archivées.",
+      "archiveGroupDone_many": "{{count}} discussions déplacées vers Historique › Archivées.",
+      "archiveGroupNone": "Aucune discussion archivable dans {{name}}. Les discussions épinglées ou actives restent dans la barre latérale.",
+      "archiveGroupPartial_one": "{{count}} discussion déplacée vers Historique › Archivées ({{skipped}} épinglée(s) ou active(s) conservée(s)).",
+      "archiveGroupPartial_other": "{{count}} discussions déplacées vers Historique › Archivées ({{skipped}} épinglée(s) ou active(s) conservée(s)).",
+      "archiveGroupPartial_many": "{{count}} discussions déplacées vers Historique › Archivées ({{skipped}} épinglée(s) ou active(s) conservée(s)).",
+      "archivedChats": "Chats archivés",
+      "inactiveChats": "Discussions inactives"
     }
   },
   "plugins": {

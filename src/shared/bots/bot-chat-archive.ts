@@ -2,11 +2,16 @@
 // them. The archive is the viewer's own (stored with their chat groups on the bot's host); whether a
 // chat shows as archived is derived on every read, so new activity brings it back without a write.
 import { isPinnedKey } from '../sidebar-pins'
-import { chatIsGoing, type BotChatTreeChat } from './bot-chat-tree'
-import { isOrdinaryBotChat } from './bot-sidebar-chat-groups'
+import {
+  chatIsGoing,
+  isAutomationRunChat,
+  isOrdinaryBotChat,
+  type BotChatTreeChat
+} from './bot-chat-tree'
 import {
   BOT_CHAT_AUTO_ARCHIVE_BATCH,
-  BOT_CHAT_AUTO_ARCHIVE_MIN_IDLE_MS
+  BOT_CHAT_AUTO_ARCHIVE_MIN_IDLE_MS,
+  BOT_CHAT_INACTIVE_HISTORY_MS
 } from './bot-chat-auto-archive-days'
 
 /** One archived chat, by its /clear root. `activeAt` is the chat's last activity when it was archived:
@@ -46,6 +51,59 @@ export function botChatHeldInSidebar(chat: BotChatTreeChat, pinned: boolean): bo
     (chat.requests?.length ?? 0) > 0 ||
     chat.negotiation !== undefined
   )
+}
+
+export type BotChatInactiveOptions = {
+  now: number
+  /** Defaults to `BOT_CHAT_INACTIVE_HISTORY_MS` (72h). Values `<= 0` disable inactive partitioning. */
+  inactiveMs?: number
+  /** Restore timestamps so a recently restored chat stays in the active sidebar for a full window. */
+  restored?: Readonly<Record<string, number>>
+  /** Recent open/focus timestamps so opening a chat from History returns it to the active sidebar. */
+  openedAt?: ReadonlyMap<string, number>
+  /** Session ids currently focused in front so the chat being viewed stays in the active sidebar. */
+  activeSessionIds?: ReadonlySet<string>
+}
+
+/** Whether an unpinned, idle chat has been inactive past the threshold (default 72h / 3 days) and
+ *  should automatically move out of the active sidebar into History › All history. */
+export function isBotChatInactiveForHistory(
+  chat: BotChatTreeChat,
+  pinned: boolean,
+  options: BotChatInactiveOptions
+): boolean {
+  if (
+    chat.origin === 'home' ||
+    chat.homeOf !== undefined ||
+    chat.formerHomeAt !== undefined ||
+    chat.closed ||
+    chat.archivedAt !== undefined ||
+    isAutomationRunChat(chat) ||
+    botChatHeldInSidebar(chat, pinned)
+  ) {
+    return false
+  }
+  const thresholdMs = options.inactiveMs ?? BOT_CHAT_INACTIVE_HISTORY_MS
+  if (!(thresholdMs > 0) || !Number.isFinite(options.now)) {
+    return false
+  }
+  if (!Number.isFinite(chat.lastActiveAt) || chat.lastActiveAt <= 0) {
+    return false
+  }
+  if (
+    options.activeSessionIds &&
+    (options.activeSessionIds.has(chat.chatId) ||
+      (chat.liveSessionId !== undefined && options.activeSessionIds.has(chat.liveSessionId)))
+  ) {
+    return false
+  }
+  const restoredAt = options.restored?.[chat.chatId] ?? 0
+  const openedAt = Math.max(
+    options.openedAt?.get(chat.chatId) ?? 0,
+    chat.liveSessionId ? (options.openedAt?.get(chat.liveSessionId) ?? 0) : 0
+  )
+  const effectiveLastActiveAt = Math.max(chat.lastActiveAt, restoredAt, openedAt)
+  return options.now - effectiveLastActiveAt >= thresholdMs
 }
 
 /** When the archive hid this chat, or undefined while it shows in the sidebar: activity after the

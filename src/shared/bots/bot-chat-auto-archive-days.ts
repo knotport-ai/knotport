@@ -6,7 +6,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** The idle periods Settings offers, in days; 0 is Off. */
 export const BOT_CHAT_AUTO_ARCHIVE_DAY_CHOICES = [0, 3, 7, 14, 30] as const
 export type BotChatAutoArchiveDays = (typeof BOT_CHAT_AUTO_ARCHIVE_DAY_CHOICES)[number]
-export const DEFAULT_BOT_CHAT_AUTO_ARCHIVE_DAYS: BotChatAutoArchiveDays = 7
+export const DEFAULT_BOT_CHAT_AUTO_ARCHIVE_DAYS: BotChatAutoArchiveDays = 3
+
+/** Unpinned chats inactive for at least 3 days (72h) automatically move from the sidebar to History. */
+export const BOT_CHAT_INACTIVE_HISTORY_MS = 3 * DAY_MS
 
 export function normalizeBotChatAutoArchiveDays(value: unknown): BotChatAutoArchiveDays {
   return (

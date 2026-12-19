@@ -38,6 +38,10 @@ export type AgentSessionRecordReader = {
   /** The chat whose provider handle chain names a native session id, from an index the store's
    *  commits keep; readers without it scan the records. */
   providerAliasOwner?: (nativeId: string) => string | null
+  /** Cached automation-run origin from a session's opening journal message. */
+  automationRunOrigin?: (sessionId: string) => { label?: string; title?: string } | undefined
+  /** Warms `automationRunOrigin` for uncached session ids on the journal reader pool. */
+  warmAutomationRunOrigins?: (sessionIds: readonly string[]) => Promise<void>
 }
 
 /** Null until the agent-session host is installed; callers that must see records ensure it first. */
@@ -62,6 +66,8 @@ export function conversationRecordReader(store: {
   conversationCount?: AgentSessionRecordReader['conversationCount']
   recordStamp?: AgentSessionRecordReader['recordStamp']
   providerAliasOwner?: AgentSessionRecordReader['providerAliasOwner']
+  automationRunOrigin?: AgentSessionRecordReader['automationRunOrigin']
+  warmAutomationRunOrigins?: AgentSessionRecordReader['warmAutomationRunOrigins']
 }): AgentSessionRecordReader {
   return {
     getRecord: store.getConversation,
@@ -80,7 +86,11 @@ export function conversationRecordReader(store: {
     ...(store.onRecordsChanged ? { onRecordsChanged: store.onRecordsChanged } : {}),
     ...(store.conversationCount ? { conversationCount: store.conversationCount } : {}),
     ...(store.recordStamp ? { recordStamp: store.recordStamp } : {}),
-    ...(store.providerAliasOwner ? { providerAliasOwner: store.providerAliasOwner } : {})
+    ...(store.providerAliasOwner ? { providerAliasOwner: store.providerAliasOwner } : {}),
+    ...(store.automationRunOrigin ? { automationRunOrigin: store.automationRunOrigin } : {}),
+    ...(store.warmAutomationRunOrigins
+      ? { warmAutomationRunOrigins: store.warmAutomationRunOrigins }
+      : {})
   }
 }
 

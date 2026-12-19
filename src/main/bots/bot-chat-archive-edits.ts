@@ -10,6 +10,8 @@ import {
 export type ChatArchiveEdit =
   | { kind: 'archive'; root: string; activeAt: number }
   | { kind: 'unarchive'; root: string }
+  | { kind: 'archiveMany'; chats: readonly { root: string; activeAt: number }[] }
+  | { kind: 'unarchiveMany'; roots: readonly string[] }
   | {
       kind: 'auto'
       idleMs: number
@@ -40,6 +42,18 @@ export function editChatArchives(
     case 'unarchive':
       delete archived[edit.root]
       restored[edit.root] = now
+      break
+    case 'archiveMany':
+      for (const chat of edit.chats) {
+        archived[chat.root] = { at: now, activeAt: chat.activeAt, by: 'manual' }
+        delete restored[chat.root]
+      }
+      break
+    case 'unarchiveMany':
+      for (const root of edit.roots) {
+        delete archived[root]
+        restored[root] = now
+      }
       break
     case 'auto':
       for (const [root, entry] of Object.entries(archived)) {
